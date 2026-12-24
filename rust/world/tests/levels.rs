@@ -14,7 +14,7 @@ use world::kept::{Keeps, Kept};
 use world::map::crew::Crew;
 use world::map::ways::{face_way, way_face};
 use world::tiles::levels::{near, told};
-use world::tiles::{LEVELS, Lists, Planes, SIDE, TILE, TileKey, TileNumbers, level_size, make};
+use world::tiles::{CELLS, LEVELS, Lists, Planes, SIDE, TILE, TileKey, TileNumbers, level_size, make};
 use world::worlds::{Mapped, Which};
 
 /// So many of a level's tiles, all over its world.
@@ -51,7 +51,8 @@ fn averaged(seed: u32, m: &Mapped) {
                 let mount = (0..16).map(|r| a.land[4 * ((4 * y + r / 4 + 1) * SIDE + 4 * x + r % 4 + 1) + 3]).sum::<f32>() / 16.0;
                 let up = told(b.land[4 * (((key.j % 4) as usize * 16 + y + 1) * SIDE + (key.i % 4) as usize * 16 + x + 1)]);
                 cells += 1;
-                let lake = (0..16).any(|r| a.water[4 * ((4 * y + r / 4 + 1) * SIDE + 4 * x + r % 4 + 1)] > 0.0);
+                // (Under its water, or held by one: its land's relief let be there, `tile.wgsl` besideOf's first.)
+                let lake = (0..16).map(|r| 4 * ((4 * y + r / 4 + 1) * SIDE + 4 * x + r % 4 + 1)).any(|c| a.water[c] > 0.0 || a.water[4 * CELLS + c + 2] % 64.0 < 63.0);
                 if mount > 0.3 && !lake {
                     high.push((mean - up).abs());
                 }

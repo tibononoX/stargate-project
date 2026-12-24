@@ -11,7 +11,7 @@ the stones' laws (`forms/src/rocks/laws.rs`) by the plant maker; [S] sourced in 
 |---|---|---|---|
 | **Solid, large** (the big cells, 5.6 m) | From 0.6 m or more | At most 250 a hectare | Its kind: one of the world's own, by how it came there [C] |
 | **Solid, small** (the small cells, 1.4 m) | 0.3 m to there | 100 to 400 a hectare in woods, meadows and steppe, 700 to 1,760 in deserts, to 2,490 on frozen ground (counted 2026-12-22); 4,000 at most | The same [C] |
-| **Painted** (today's game, `littered.wgsl`) | 2 to 18 cm | One at most to a cell of 42 cm and to one of 15 | Its cover alone: not the stone, not the kind lying there [C] |
+| **Painted** (`littered.wgsl`, the game's until [part 16](16-into-the-game.md)'s fourth piece) | 2 to 18 cm | One at most to a cell of 42 cm and to one of 15 | Its cover alone: not the stone, not the kind lying there [C] |
 | **Painted, new** (part 10's sheets) | 3 to 30 cm | Three grids, in crowds | The world's stone ([part 11](11-by-its-stone.md)) |
 
 A walker is stopped only by those over 0.45 m, which alone throw a shadow [C: `desk/src/stones.rs` `FELT`]; three small ones in four are under that [W].
@@ -100,7 +100,7 @@ would lie in one another, the one whose number is higher gives way, 1 in 500 at 
 |---|---|
 | The groups' rule, a file of its own (`world/rules/clusters.wgsl`): for a way of coming and a place, how many (mean 1), how large there (0 to 1), the group's middle; the most it can be there, cheaply, so that cells are let go early; its peak, a number; a test that each way's mean is 1 | Game - Rust conversion |
 | All that calls it for the solid ones, `stonePlaces.wgsl` and `laws.rs`: the caps, the weakening as cells fill, each kind's floor by its height, sizes, the rivers' and shores' second middle, the row a cover and `stonesUnder_`, their tests | World - Plant generator |
-| The painted ones: their sheets, their stone, their colour, laid by both rules; today's `littered.wgsl` leaving | Game - Rust conversion, with [part 10's M4](10-in-layers.md#the-steps) |
+| The painted ones: their sheets, their stone, their colour, laid by both rules; `littered.wgsl` gone | Game - Rust conversion, with [part 10's M4](10-in-layers.md#the-steps) |
 | Pictures of the same places before and after, for the owner, before either is merged into the game | Both |
 
 ## The order

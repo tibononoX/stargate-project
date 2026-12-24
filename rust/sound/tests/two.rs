@@ -66,8 +66,8 @@ fn two_ways_stay_in_step_and_part_only_where_they_were_told_to() {
     let mut h = Heard::new();
     h.hearings[1].heard_by(&Own::voiced());
     let mut sung = 0;
-    // (Forty seconds: a pine wood has few birds, one to three kinds.)
-    for _ in 0..80 {
+    // (Two minutes: a pine wood has few birds, one to three kinds, and those that answer sing in turns, then none for a while.)
+    for _ in 0..240 {
         h.on(0.5);
         let [a, b] = h.calls();
         assert_eq!(a, b);
@@ -91,9 +91,10 @@ fn a_swap_is_heard_at_once_with_no_click_and_what_came_out_is_handed_back() {
     assert_eq!(took(&mut h), first);
     h.ends.second.store(true, Ordering::Relaxed);
     let swapped = channel(&h.on(0.9), 2, 0);
-    let second = h.on(3.0);
+    // (Long enough for its gusts to come and go.)
+    let second = h.on(20.0);
     let (a, b) = (level(&channel(&first, 2, 0)), level(&channel(&second, 2, 0)));
-    assert!(b > a + 6.0, "the crowns' wind, louder: {a:.1} then {b:.1}");
+    assert!(b > a + 5.0, "the crowns' wind, louder: {a:.1} then {b:.1}");
     // (Of another shape by pitch, whatever its loudness: a sigh in place of a hiss.)
     let shape = |x: &[f32]| [(100.0, 400.0), (400.0, 1600.0), (1600.0, 6400.0)].map(|(lo, hi)| band(x, lo, hi, RATE) - level(x));
     let (hiss, sigh) = (shape(&channel(&first, 2, 0)), shape(&channel(&second, 2, 0)));

@@ -1,7 +1,7 @@
 //! A world's second stage: its map; where its gate stands on it.
 use std::sync::Arc;
 
-use rules::environment::Environment;
+use rules::environment::{Environment, rock_of};
 
 use super::facts::Facts;
 use super::trodden::Trodden;
@@ -22,6 +22,10 @@ pub struct Mapped {
     pub planes: Planes,
 }
 impl Mapped {
+    /// What its ground is painted of: its stone (rules' `Rock`, in its order: `u_paint_rock`); whether things grow on it, 1 or 0 (`u_paint_life`).
+    pub fn stuff(&self) -> (i32, f32) {
+        (rock_of(&self.facts.env, self.facts.seed) as i32, f32::from(u8::from(self.map.kit.no_plants < 0.5)))
+    }
     pub fn new(facts: Arc<Facts>, crew: Crew<'_>) -> Mapped {
         Mapped::sized(facts, FACE, crew)
     }

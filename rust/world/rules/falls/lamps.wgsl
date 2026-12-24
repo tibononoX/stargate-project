@@ -1,0 +1,143 @@
+//! uses: bound, made/blocks
+
+// The lamps' light on what faces `n` at a place, one text for all that is drawn (docs/rust-plan/15-the-new-light/02-the-design.md): his flashlight (sim/src/torch.rs), the
+// gate's (sim/src/gate_light.rs) and molten rock's. A place is told twice: `at`, in the gate's own frame, `rel`, from the eye. `wrap`: how far round it a
+// lamp's light goes on what is thin or round (0: what faces away has none). No other text reads their numbers.
+
+// How much of the event horizon whoever walks hides from there: its light is broad, their shadow softer and fainter the farther it falls.
+fn gateHides_(at: vec3f) -> f32 {
+  let to: vec3f = vec3f(0.0, gate_.gateOn_.w, 0.0) - at;
+  let far: vec2f = fr.u_stands.xz - at.xz;
+  if (at.y - fr.u_stands.y > 0.5 && length(far) < 0.6) {
+    return 0.0;
+  }
+  let k: f32 = clamp(dot(far, to.xz) / max(dot(to.xz, to.xz), 0.01), 0.0, 1.0);
+  let off: f32 = length(far - to.xz * k);
+  let soft: f32 = 0.05 + length(to.xz) * k * 2.6 / max(length(fr.u_stands.xz), 2.0);
+  let high: f32 = at.y + to.y * k - fr.u_stands.y;
+  return min(0.85, 0.3 / (0.2 + soft)) * (1.0 - smoothstep(0.24 - soft, 0.24 + soft, off)) * (1.0 - smoothstep(1.75 - soft, 1.75 + soft, high)) * step(-0.5, high);
+}
+
+// The event horizon's waves, thrown from it, broader the farther: about 1 (as the 2D game's, lib/glSpill.ts).
+fn shimmer(p: vec3f) -> f32 {
+  let wide: f32 = 1.0 + abs(p.z) / 3.0;
+  var q: vec2f = vec2f(p.x, p.y - gate_.gateOn_.w) / (2.600 * wide);
+  let by: f32 = gate_.gateOn_.y * 0.72 * min(1.0, abs(p.z) / 1.6) / (1.0 + abs(p.z) / 22.0) * (1.0 - smoothstep(0.7, 2.1, length(q)));
+  q.y += 0.721 * log(wide);
+  return 1.0 + by * (2.0 * look_u_gateWaves(q / 4.0 + 0.5, 0.0).x - 1.0);
+}
+
+// The gate's light there: the event horizon's (its waves not yet: `gateWaved_`), its chevrons'. At a corner, for what is drawn by the thousand.
+fn gateOn(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<function, vec3f>) {
+  *blue = vec3f(0.0);
+  *orange = vec3f(0.0);
+  let off: f32 = length(at);
+  if (gate_.gateOn_.x < 0.5 || off > 100.0) {
+    return;
+  }
+  // (The disc: what of it is over what it stands on, each point of it as bright, both its faces; on a face as square as it is to it, as square as the disc
+  // is to the way between them, over the square of their distance. At most as much as a sky of it would give.)
+  var e: f32 = 0.0;
+  for (var i: i32 = 0; i < 12; i++) {
+    let r: f32 = sqrt((f32(i) + 0.5) / 12.0) * gate_.gateDisc_.w;
+    let a: f32 = f32(i) * 2.39996;
+    var v: vec3f = vec3f(cos(a) * r, gate_.gateOn_.w + sin(a) * r, 0.0);
+    let shows: f32 = step(gate_.gateOn_.z, v.y);
+    v -= at;
+    let d2: f32 = dot(v, v) + 0.5;
+    e += shows * max(0.0, dot(n, v)) * abs(v.z) / (d2 * d2);
+  }
+  *blue = gate_.gateDisc_.xyz * min(3.1415927, e * 3.1415927 * gate_.gateDisc_.w * gate_.gateDisc_.w / 12.0);
+  // (The kawoosh: a big soft ball of the same light, a little round what faces away; the ring and its disc hide half of it from behind them.)
+  if (gate_.gatePlume_.y > 0.0) {
+    var v: vec3f = vec3f(0.0, gate_.gateOn_.w, gate_.gatePlume_.x) - at;
+    let d2: f32 = dot(v, v);
+    let faces: f32 = max(0.0, (dot(n, v) / sqrt(d2 + 0.01) + 0.25) / 1.25);
+    *blue += gate_.gatePlumeLight_.xyz * faces * 3.1415927 * gate_.gatePlume_.y * gate_.gatePlume_.y / (gate_.gatePlume_.y * gate_.gatePlume_.y + d2) * select(1.0, 0.5, at.z < 0.0);
+  }
+  *blue *= (1.0 - gateHides_(at)) * (1.0 - smoothstep(60.0, 100.0, off));
+  // (Each lit chevron: a small lamp, its candela over the square of the distance.)
+  for (var i: i32 = 0; i < 9; i++) {
+    if (f32(i) >= gate_.gateChevrons_.w) {
+      break;
+    }
+    var v: vec3f = gate_.gateLamps_[i].xyz - at;
+    let d2: f32 = dot(v, v);
+    *orange += gate_.gateChevrons_.xyz * max(0.0, dot(n, v) / sqrt(d2 + 0.01)) / (d2 + 0.05);
+  }
+}
+
+// The same with its waves thrown over it: at a pixel, of what its corners were told.
+fn gateWaved_(at: vec3f, blue: vec3f, orange: vec3f) -> vec3f {
+  if (gate_.gateOn_.x > 0.5 && length(at) < 100.0) {
+    return blue * shimmer(at) + orange;
+  }
+  return vec3f(0.0);
+}
+
+// All of it at once.
+fn gateFalls_(at: vec3f, n: vec3f) -> vec3f {
+  if (gate_.gateOn_.x < 0.5 || length(at) > 100.0) {
+    return vec3f(0.0);
+  }
+  var blue: vec3f;
+  var orange: vec3f;
+  gateOn(at, n, &blue, &orange);
+  return blue * shimmer(at) + orange;
+}
+
+fn torchOn(rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
+  if (torch_.torchAt_.w <= 0.0) {
+    return vec3f(0.0);
+  }
+  let v: vec3f = rel - torch_.torchAt_.xyz;
+  let d2: f32 = dot(v, v);
+  if (d2 >= torch_.torchTo_.w * torch_.torchTo_.w) {
+    return vec3f(0.0);
+  }
+  let d: f32 = sqrt(d2);
+  let l: vec3f = v / max(d, 1e-4);
+  let a: f32 = dot(l, torch_.torchTo_.xyz);
+  let cone: f32 = torch_.torchMore_.x * smoothstep(torch_.torchCone_.x, torch_.torchCone_.y, a) + (1.0 - torch_.torchMore_.x) * smoothstep(torch_.torchCone_.z, torch_.torchCone_.w, a);
+  let faces: f32 = clamp((wrap - dot(n, l)) / (1.0 + wrap), 0.0, 1.0);
+  var lit: vec3f = torch_.torchLight_.xyz * (cone * faces * (1.0 - smoothstep(0.5 * torch_.torchTo_.w, torch_.torchTo_.w, d)) * smoothstep(0.15, 0.4, d) / (d2 + torch_.torchAt_.w));
+  // (By night, what stands nearer than where its beam lands, told dimmer, or a trunk before him is white: `sim::torch::nearer`.)
+  if (torch_.torchMore_.w > 0.0) {
+    lit *= pow(clamp((d2 + torch_.torchAt_.w) * torch_.torchMore_.z / max(cone, 1e-3), 1e-6, 1.0), torch_.torchMore_.w);
+  }
+  return lit;
+}
+
+// The lamps' light here, the torch's and the gate's, and how much brighter it truly is than it is told (`lampSeen_`).
+fn lampsSeen(torch: vec3f, gate: vec3f) -> vec3f {
+  let grey: vec3f = vec3f(0.2126, 0.7152, 0.0722);
+  lampSeen_ = dot(torch, grey) * torch_.torchMore_.y + dot(gate, grey) * gate_.gatePlume_.z;
+  return torch + gate;
+}
+
+// Molten rock's light at rel from the eye on what faces n (lavaLight.ts): each a patch of it, its light on what is turned to it, some round what faces away.
+fn lavaLit(rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
+  var e: f32 = 0.0;
+  for (var i: i32 = 0; i < 8; i++) {
+    if (f32(i) >= gate_.lavaOn_.x) {
+      break;
+    }
+    let v: vec3f = gate_.lavaAt_[i].xyz - rel;
+    let d2: f32 = dot(v, v);
+    e += gate_.lavaAt_[i].w * clamp((dot(n, v) / sqrt(d2 + 0.01) + 0.35 + wrap) / (1.35 + wrap), 0.0, 1.0) / (d2 + 0.3183 * gate_.lavaAt_[i].w + 1.0) * (1.0 - smoothstep(70.0, 140.0, sqrt(d2)));
+  }
+  return vec3f(1.0, 0.36, 0.08) * (0.00751913 * gate_.lavaOn_.y * e);
+}
+
+// All the lamps there (`gate`: `gateWaved_` or `gateFalls_`). Asked once a pixel, before its light is given (`asSeen` reads `lampSeen_`).
+fn lampsFall_(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
+  let lit: vec3f = lampsSeen(torchOn(rel, n, wrap), gate);
+  if (gate_.lavaOn_.x > 0.0) {
+    return lit + lavaLit(rel, n, wrap);
+  }
+  return lit;
+}
+// The land's: its molten rock lights it by itself (made/firePaint `fireOver`).
+fn lampsBare_(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
+  return lampsSeen(torchOn(rel, n, wrap), gate);
+}

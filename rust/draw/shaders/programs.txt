@@ -17,7 +17,9 @@ tile 8 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet m
 # 4 and 5 once more, where all of a tile is past the near ground: none of that one's rings, colours and depth.
 tile 9 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet feet=no_feet made/pass_colour=made/near_kept
 tile 10 fires=no_fire made/fire=no_fire made/firePaint=no_fire feet=no_feet made/pass_colour=made/near_kept
-# program: its vertices, its pixels, by which kinds
+# 5 once more, where a glacier's clear ice is near, seen into (7 draws for it meanwhile, its ice flat).
+tile 11 fires=no_fire made/fire=no_fire made/firePaint=no_fire ground/ice_flat=ground/ice_deep made/pass_colour=made/near_kept
+# program: its vertices, its pixels, by which kinds; a module in the place of another in it alone, by `a=b`
 draw air pass/window pass/air
 draw pack pass/pack_corners pass/pack
 draw coarse pass/window pass/coarse world
@@ -28,13 +30,48 @@ draw skyview pass/window pass/skyview
 # Northern lights: draw/src/aurora.rs.
 draw aurora pass/sky_corners pass/aurora
 draw over pass/sky_corners pass/over
+draw overLight pass/sky_corners pass/over
 # The land's own shadow: draw/src/shade.rs.
 draw shade pass/shade_corners -
-# The ground's textures: draw/src/paint.rs.
-draw paint pass/window pass/paint
+# The ground's textures: draw/src/paint.rs. A painter for each family of its grounds, made side by side: one for all of them was the longest there is, 31 s, and held a first start up (2026-12-24).
+draw paint.0 pass/window pass/paint ground/faces=ground/parts/earth
+draw paint.1 pass/window pass/paint ground/faces=ground/parts/rock
+draw paint.2 pass/window pass/paint ground/faces=ground/parts/sand
+draw paint.3 pass/window pass/paint ground/faces=ground/parts/broken
+draw paint.4 pass/window pass/paint ground/faces=ground/parts/skin
+draw paint.5 pass/window pass/paint ground/faces=ground/parts/ice
+draw paint.6 pass/window pass/paint ground/faces=ground/parts/grown
+draw paint.7 pass/window pass/paint ground/faces=ground/parts/laid
+draw paint.8 pass/window pass/paint made/pass_paint=ground/parts/cracked
 draw halve pass/window pass/halve
-# The planet's ground from afar, unlit, on a cube for the star map: draw/src/globed.rs.
-draw globed pass/window pass/globed world
+# The pictures a world's stones wear, a look each in the place of `stones/look`: each made for a world that wears it alone (draw/src/looks.rs).
+draw look.granite.a pass/window pass/look stones/look=stones/looks/granite/a
+draw look.granite.b pass/window pass/look stones/look=stones/looks/granite/b
+draw look.granite.c pass/window pass/look stones/look=stones/looks/granite/c
+draw look.basalt.a pass/window pass/look stones/look=stones/looks/basalt/a
+draw look.basalt.b pass/window pass/look stones/look=stones/looks/basalt/b
+draw look.basalt.c pass/window pass/look stones/look=stones/looks/basalt/c
+draw look.sandstone.a pass/window pass/look stones/look=stones/looks/sandstone/a
+draw look.sandstone.b pass/window pass/look stones/look=stones/looks/sandstone/b
+draw look.limestone.a pass/window pass/look stones/look=stones/looks/limestone/a
+draw look.limestone.b pass/window pass/look stones/look=stones/looks/limestone/b
+draw look.slate.a pass/window pass/look stones/look=stones/looks/slate/a
+draw look.slate.b pass/window pass/look stones/look=stones/looks/slate/b
+draw look.quartz.a pass/window pass/look stones/look=stones/looks/quartz/a
+draw look.quartz.b pass/window pass/look stones/look=stones/looks/quartz/b
+draw look.scoria.a pass/window pass/look stones/look=stones/looks/scoria/a
+draw look.scoria.b pass/window pass/look stones/look=stones/looks/scoria/b
+draw look.scoria.c pass/window pass/look stones/look=stones/looks/scoria/c
+draw look.gneiss.a pass/window pass/look stones/look=stones/looks/gneiss/a
+draw look.gneiss.b pass/window pass/look stones/look=stones/looks/gneiss/b
+draw look.conglomerate.a pass/window pass/look stones/look=stones/looks/conglomerate/a
+draw look.conglomerate.b pass/window pass/look stones/look=stones/looks/conglomerate/b
+draw look.lichen.a pass/window pass/look stones/look=stones/looks/lichen/a
+draw look.moss.a pass/window pass/look stones/look=stones/looks/moss/a
+# The planet's ground from afar, unlit, on a cube for the star map: draw/src/globed.rs. One for
+# every world, by its own numbers: from an airless moon the sky's planets are painted too, and with a program of airless worlds had no woods, no desert
+# nor grass, one pale land (ticket 24).
+draw globed pass/window pass/globed
 # The land baked for afar, a page at a time: draw/src/afar.rs.
 draw baked pass/window pass/baked world
 # The near ground painted from above, kept in rings: draw/src/rings.rs.
@@ -101,6 +138,14 @@ draw mean2 pass/window pass/mean2
 draw others pass/sky_corners pass/others
 draw sky pass/sky_corners pass/sky
 draw smooth pass/window pass/smooth
+# The new light's end: edges in light, the sun's light spread, one pass that gives it to the screen (docs/rust-plan/15-the-new-light).
+draw smoothLight pass/window pass/smoothLight
+draw raysLight pass/window pass/raysLight
+draw tone pass/window pass/tone
+# The glow round what is brighter than the screen can show: draw/src/glow.rs.
+draw glowFrom pass/window pass/glowFrom
+draw glowDown pass/window pass/glowDown
+draw glowUp pass/window pass/glowUp
 draw keep pass/window pass/keep
 # What is seen of the jumper's speed: the grains it goes by in space: draw/src/sped.rs.
 draw sped pass/sped_corners pass/sped

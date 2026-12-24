@@ -6,7 +6,7 @@ use sound::layers::Layers;
 use ui::help::{Key, Page, Part, Verb};
 use ui::look;
 
-use crate::families::rows::{buttons, fact, fact_helped, lasting, number, pick, ticks, words};
+use crate::families::rows::{buttons, fact, fact_helped, lasting, number, offered, pick, ticks, words};
 use crate::sounds::Sounds as Heard;
 use crate::sounds::asked::OPENED;
 use crate::sounds::look::{GUST, HELD, LAYERS, Look, RANGES, WARM, Whose, recorded};
@@ -99,11 +99,11 @@ impl Tab for Sounds {
                 does: "A sea from 60 m to the east on (there to begin with where the cover lies by the sea), a brook 4 m wide, 25 m to the north, a pond to the south-west, 24 m across, or a lake there, 400 m across, on which the wind raises waves that lap. Heard by its cover, they are ice and silent in the cold, as in the game: the fresh ones under 0.5 °C, the sea under -1.7. Heard as a biome they never freeze.",
             },
             Part { name: "Beyond", does: "Another cover from 30 m to the west on, to hear one give way to the other: the leaves and the wind are each side's own, what calls is the place's. Walk crosses the edge and comes back, at a walking pace; or move the ear by hand." },
-            Part { name: "Before one", does: "A thing 5 m to the north (the DHD 2 m), and a brook's sound 10 m behind it, always the same: what stands between takes some of it, in a proposition of what hides alone. Walk goes past it, 10 m to each side, and back: its shadow is where the sound sinks." },
+            Part { name: "Before one", does: "A thing 5 m to the north (the DHD 2 m), and a brook's sound 10 m behind it, always the same: what stands between takes some of it. Walk goes past it, 10 m to each side, and back: its shadow is where the sound sinks." },
             Part { name: "Who sings", does: "One bird from a place of its own, again and again: a whistle 90 m off, through a wood if one stands in it; or an owl or a nightjar, 35 m off, for which one would wait long." },
             Part { name: "Time of day", does: "Dawn is the sun 2° up, when most birds sing; dusk, 1° under the horizon. Any other hour by the bar under it. The place lies 45° north." },
-            Part { name: "Season", does: "The game tells its living things no season, only how warm it is there now: insects and frogs call while it is mild, birds but in a hard frost. A season can be tried." },
-            Part { name: "Wind", does: "Over open ground, 10 m up. The game's is 6 m/s everywhere, always. What reaches the ear is less, much less under trees." },
+            Part { name: "Season", does: "Its own: the opened world's, as the game tells it to what lives there. A cover's own place has no year, so none: insects and frogs call while it is mild, birds but in a hard frost. Any other can be tried." },
+            Part { name: "Wind", does: "Over open ground, 10 m up. The game's is 6 m/s everywhere, by gusts. What reaches the ear is less, much less under trees." },
             Part { name: "Life", does: "How habitable its world is: how many kinds call, and how often. None: a world with nothing that calls." },
             Part { name: "Air", does: "The denser, the louder and the farther everything is heard; without any, only what comes through one's own body." },
             Part { name: "Voices", does: "Which animals those are, and how each sings, is dealt by the world's seed: the opened world's, or others." },
@@ -111,13 +111,13 @@ impl Tab for Sounds {
             Part { name: "Heard", does: "The layers that are, when none is alone." },
             Part { name: "Also", does: "What one's own presence adds: one's steps on this ground, a gate with its wormhole open 25 m to the north, a jumper with its engine running 16 m away. In the world opened, its own gate where it stands." },
             Part { name: "Whose", does: "The layer whose propositions are heard beside today's, with the letters there are: only what is that layer's is measured to bring the two to one loudness. Beside the layers: what hides a sound; and the night's callers, the insects, the frogs and the birds at once." },
-            Part { name: "Where to hear it", does: "Places where what is proposed is what one hears: the cover, the hour, the wind and the animals that let it out. X there swaps it with today's." },
+            Part { name: "Where to hear it", does: "Places where that family is what one hears: the cover, the hour, the wind and the animals that let it out. X there swaps the proposition with today's." },
             Part {
                 name: "Proposition",
-                does: "That layer by other numbers, or by a recording, from a file of the editor's: ascended/sounds/<layer>/a.json (hides and night beside the layers). Heard again within a second or two of its being saved; one that is wrong stays as it last was. X swaps it with today's, at the same moment of the same wind and the same calls.",
+                does: "That layer by other numbers, by a recording, or as it was before the game had its voices (A of the leaves, the water, what hides, the night), from a file of the editor's: ascended/sounds/<layer>/a.json (hides and night beside the layers). Heard again within a second or two of its being saved; one that is wrong stays as it last was. X swaps it with today's, at the same moment of the same wind and the same calls.",
             },
             Part { name: "Loudness", does: "The louder of two sounds passes for the better one. Each is heard by itself first and measured, and the softer brought up to the louder. Not ticked: each as loud as it would be in the game. What hides a sound is never brought to today's: how much softer it is, is what one judges." },
-            Part { name: "For the game", does: "Writes it to rust/saved/, for the game to be built with: a game that is open hears it once it is built and opened again. A recording is not written this way: it has to be shipped with the game's own first." },
+            Part { name: "For the game", does: "Writes it to rust/saved/, for the game to be built with: a game that is open hears it once it is built and opened again. A recording is not written this way: it has to be shipped with the game's own first. Nor is one that leaves voices out: it is there to compare with." },
             Part { name: "Which sound", does: "One row of the game's table of sounds. Its bars change what is heard on the other side, not today's: X swaps them. A sound of all round has its level alone: the land says the rest." },
             Part { name: "Voice", does: "One of those the place has. Each square is half an hour of a day in one season, the lighter the more often it calls in this wind and warmth; the line is the hour heard." },
             Part { name: "Measures", does: "Under the map: how loud what comes out is, as broadcasters measure it (LUFS); how much of it at each pitch, held over some seconds; and the last twenty seconds as a picture, low at the bottom, louder lighter. A loop shows in it as a pattern, a click as a line." },
@@ -290,7 +290,7 @@ fn beyond(ui: &mut Ui, s: &mut Heard) {
         if look::button(ui, if walks { "Stand still" } else { walk }, true, walks).clicked() {
             s.walk(!walks);
         }
-        if look::button(ui, "Back to the middle", !middle || walks, false).clicked() {
+        if offered(ui, "Back to the middle", !middle || walks).clicked() {
             s.walk(false);
             s.look.stands = [0.0; 2];
         }

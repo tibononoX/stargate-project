@@ -14,6 +14,7 @@ use world::woods::{PATCH, PATCHES, Standing, Woods};
 use world::worlds::Placed;
 
 use crate::card::Card;
+use crate::crests::{Crests, Heights};
 use crate::sight::Sight;
 
 /// So many tiles asked of the jobs at a time; so many kept on the card at the most, before those out of reach are let go: 1,600 to the 6.5 km
@@ -51,6 +52,8 @@ struct Room {
     kinds: Kinds,
     chances: Chances,
     hides: Hides,
+    /// How high its trees stand, square by square: taken with them.
+    crests: Option<Box<Heights>>,
     /// Its trees by the patch, each with the patch it stands in and how high its top is, m over the gate's ground, before they are sorted; then sorted.
     by: Vec<(usize, f64, Stood)>,
     patches: Patches,
@@ -120,6 +123,8 @@ pub struct Afield {
     /// The hands that make tiles, and the tile each is at.
     hands: Vec<(Hand<Room>, Option<Tile>)>,
     there: Vec<There>,
+    /// How high the trees of its tiles stand, for the jumper.
+    pub crests: Crests,
     round: Vec<Tile>,
     shown: Vec<(u64, u32)>,
     /// The trees drawn by their pictures this beat: those of the patches the eye sees in the tiles near enough.
@@ -138,7 +143,7 @@ const TRIMMED: u64 = 1 << 63;
 impl Default for Afield {
     fn default() -> Afield {
         let hands = (0..AT_ONCE * 6).map(|_| (Hand::new(Room::default(), tiled), None)).collect();
-        Afield { world: None, chart: None, untold: false, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), round: Vec::with_capacity(2 * KEPT), shown: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None, kept: None, trimmed: Vec::new(), trimmed_to: None }
+        Afield { world: None, chart: None, untold: false, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), crests: Crests::with_room(KEPT + AT_ONCE * 6), round: Vec::with_capacity(2 * KEPT), shown: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None, kept: None, trimmed: Vec::new(), trimmed_to: None }
     }
 }
 
@@ -201,7 +206,11 @@ pub struct Asks<'a> {
     pub zoom: f64,
 }
 fn key(t: Tile) -> u64 {
-    (t.face as u64) << 48 | u64::from(t.i.cast_unsigned()) << 24 | u64::from(t.j.cast_unsigned())
+    key_of(t.face, t.i, t.j)
+}
+/// The number a tile of trees goes by: its face, its place among its face's tiles.
+pub fn key_of(face: usize, i: i32, j: i32) -> u64 {
+    (face as u64) << 48 | u64::from(i.cast_unsigned()) << 24 | u64::from(j.cast_unsigned())
 }
 /// A tree as the card is told it: its foot on the chart and its size; its turn, its light, its chance, how thick its wood is round it; its ground's way
 /// up, then its half of the planet and its wood's cover (the first bit, then three); which of the pool it is drawn as.
@@ -226,12 +235,17 @@ fn tiled(room: &mut Room, _: &Wanted<'_>) {
     let across = (TILE / PATCH) as usize;
     let mut patches = [(0u32, f64::INFINITY); PATCHES];
     room.by.clear();
+    let mut crests = Box::<Heights>::default();
     // (Each one's bend, worked out as the near trees' are: `forest.rs`.)
     let bends = world::bend::tile(&world::bend::Here::of(p), p, chart, *t, &trees, |_| false);
     for (s, b) in trees.iter().zip(&bends) {
         let Some(which) = own.get(s.tree / 7).copied().filter(|o| *o != usize::MAX).map(|o| o * 7 + s.tree % 7) else { continue };
         let (at, lean) = s.on(p, chart);
         let high = room.heights.get(which).copied().filter(|h| h.is_finite()).unwrap_or(0.0);
+        // (Its true top, as its model is grown; one that lies is no matter to whoever flies.)
+        if high > 0.0 {
+            crests.stands([t.i * TILE, t.j * TILE], s.cell, s.foot + high * s.size);
+        }
         room.stood.push(stood(s, at, lean, which, crate::bent::tall(crate::bent::told(b), high * s.size, high <= 0.0)));
         let of = |c: f64, first: i32| (((c - f64::from(first * TILE)) / f64::from(PATCH)).floor() as usize).min(across - 1);
         let k = of(s.cell[1], t.j) * across + of(s.cell[0], t.i);
@@ -239,6 +253,7 @@ fn tiled(room: &mut Room, _: &Wanted<'_>) {
         let tall = room.tops.get(which).copied().filter(|t| t.is_finite()).map_or(TALLEST, |t| t * s.size);
         room.by.push((k, s.foot + tall, *room.stood.last().expect("just put")));
     }
+    room.crests = Some(crests);
     // (Each patch on the chart: its middle, and the widest round it its sides hold.)
     let r = p.globe.radius;
     let flat = |i: f64, j: f64| chart.flat(p.globe.from_map(p.lattice.way(t.face, i, j)), r);
@@ -301,6 +316,10 @@ impl There {
 }
 
 impl Afield {
+    /// Its tiles listed in one order, whichever came first: what is drawn at one depth is then the same each time (a picture's: `views.rs`).
+    pub(crate) fn in_order(&mut self) {
+        self.there.sort_unstable_by_key(|h| key(h.tile));
+    }
     /// Its tiles let go at its next beat, to be made again.
     pub fn away(&mut self) {
         self.world = None;
@@ -337,11 +356,12 @@ impl Afield {
                 let of = r.of.as_ref().filter(|o| Arc::ptr_eq(&o.0, p) && o.3 == tile)?;
                 let moved = chart.moved(&of.1, [r.middle[0], r.middle[2]], p.globe.radius);
                 scene.trees.tile_put(&card.device, key(tile), &r.stood, moved.map(|m| m as f32));
-                Some((of.1, moved, r.middle, r.radius, r.top, r.kinds, r.chances, r.hides, std::mem::take(&mut r.patches)))
+                Some((of.1, moved, r.middle, r.radius, r.top, r.kinds, r.chances, r.hides, std::mem::take(&mut r.patches), r.crests.take()))
             }) {
                 At::Working => {}
-                At::Done(Some((laid, moved, middle, radius, top, kinds, chances, hides, patches))) => {
+                At::Done(Some((laid, moved, middle, radius, top, kinds, chances, hides, patches, crests))) => {
                     *at = None;
+                    self.crests.put(key(tile), crests.unwrap_or_default());
                     self.there.push(There { laid, moved, tile, middle, radius, top, kinds, chances, hides, patches });
                 }
                 At::Done(None) | At::Free | At::Failed => *at = None,
@@ -424,6 +444,7 @@ impl Afield {
             let Some(old) = self.there.iter().position(|h| most == 0 || !self.round.contains(&h.tile)) else { break };
             let gone = key(self.there.swap_remove(old).tile);
             scene.trees.tile_gone(gone);
+            self.crests.gone(gone);
             if let Some(k) = self.trimmed.iter().position(|t| t.0 == gone | TRIMMED) {
                 scene.trees.tile_gone(self.trimmed.swap_remove(k).0);
             }

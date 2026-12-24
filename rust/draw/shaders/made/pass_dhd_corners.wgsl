@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, dhd, made/blocks, made/flora, made/inputs
+//! uses: bound, carries, dhd, made/blocks, made/flora, made/inputs
 
 var<private> v_at: vec3f;
 
@@ -17,7 +17,9 @@ fn main_() {
   v_at = at;
   v_out = a_out;
   v_world = (dh.u_put * vec4f(at, 1.0)).xyz;
-  round__dhd(v_world);
+  let with_: Carries_ = carries_(v_world, 30.0);
+  v_air_dhd = with_.air;
+  v_shine_dhd = with_.shine;
   gl_Position = dr.u_see * vec4f(v_world - fr.u_eyeAt, 1.0);
 }
 

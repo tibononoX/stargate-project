@@ -3,7 +3,7 @@
 ## Job
 
 The stars a seed has, the planets and moons round them, where each is at a moment, where it stands in the gate's sky, what comes next (an eclipse, a full moon, a rise); Earth's own system as it really is.
-**Not its job**: the gate's world itself ([what a seed is](a-seeds-world.md)); drawing any of it ([sky and air](sky-and-air.md)).
+**Not its job**: the gate's world itself ([what a seed is](a-seeds-world.md)); what a star looks like, its flares ([a sun's face](a-suns-face.md)); drawing any of it ([sky and air](sky-and-air.md)).
 
 ## Owns
 
@@ -22,9 +22,9 @@ The stars a seed has, the planets and moons round them, where each is at a momen
 - `rules/tests/more.rs`
 - `rules/tests/orbits.rs`
 
- The orbits' shapes (`orbits`): `orbits_of`, `Orbits`, `Lie`, `ahead_of_even`, `nearest_season`, `axis_round`, `around_both_oval`; today's flat ones for the tests held to today's, `flat_orbits`, `system_bodies_as_today`.**Door**: `star_system`, `planet_body`, `space_weather`, `tidal_lock`; `system_bodies` and what it gives, `SystemBodies` (`by_id`, `gate`, `places`, `places_in`, `round_of`: a world's eccentricity and nearest season, for its climate; `today_s`: laid as today's), each `SystemBody` with its `facing` and its `BodyOrbit`; `GateSky`, `sky_of`; `next_eclipse`, `next_horizon`, `next_nearest`, `next_full`, `in_shadow`; `planet_giant`, `giant_atmosphere`, `giant_color`; `system_sky`, `system_motion`; `neighbour_world`, `neighbour_moons`; `solar_system`, `earth_environment`, `nearest_season` (when a planet of the Sun is nearest it).
+ The orbits' shapes (`orbits`): `orbits_of`, `Orbits`, `Lie`, `ahead_of_even`, `nearest_season`, `axis_round`, `around_both_oval`; today's flat ones for the tests held to today's, `flat_orbits`, `system_bodies_as_today`.**Door**: `star_system`, `planet_body`, `space_weather`, `tidal_lock`; `SpaceWeather::slot` and `from_its_star` (each `Storm` its star sends: when, how long, how strong; a flare is told from it); `system_bodies` and what it gives, `SystemBodies` (`by_id`, `gate`, `places`, `places_in`, `round_of`: a world's eccentricity and nearest season, for its climate; `today_s`: laid as today's), each `SystemBody` with its `facing` and its `BodyOrbit`; `GateSky`, `sky_of`; `next_eclipse`, `next_horizon`, `next_nearest`, `next_full`, `in_shadow`; `planet_giant`, `giant_atmosphere`, `giant_color`; `system_sky`, `system_motion`; `neighbour_world`, `neighbour_moons`; `solar_system`, `earth_environment`, `nearest_season` (when a planet of the Sun is nearest it).
 
-Door sum: `5dbdc1dc`
+Door sum: `267e4d7c`
 
 ## In and out
 

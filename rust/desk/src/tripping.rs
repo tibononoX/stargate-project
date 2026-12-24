@@ -59,7 +59,7 @@ impl Going {
 pub struct Trip {
     /// The world the open gate leads to: its seed, and it, being made.
     aimed: Option<(u32, WorldId)>,
-    ahead: Making,
+    pub(crate) ahead: Making,
     /// The tunnel to it, worked out meanwhile.
     tunnel: Option<Asked<Tunnelled>>,
     /// How far before the gate one was at the last frame, m.
@@ -83,6 +83,10 @@ impl Trip {
     /// Esc's menu and its pages (`ui::Here::tunnel`).
     pub fn covers(&self) -> bool {
         self.going.is_some() || self.fades.is_some()
+    }
+    /// The tunnel one is in, or whose white is still over the world there: what is heard of it.
+    pub fn ridden(&self) -> Option<&Tunnelled> {
+        self.going.as_ref().map(|g| &g.tunnel).or(self.fades.as_ref())
     }
     /// The card lost: the world there made ready on it, to be made ready again on the next.
     pub(crate) fn lost(&mut self) {
@@ -128,6 +132,15 @@ impl Flown {
         }
         Ok(())
     }
+    /// Given up wherever it is, as if one had never stepped in, the world made ahead for it let go (a list's pictures: `views.rs`).
+    pub(crate) fn no_trip(&mut self, scene: &mut Scene) {
+        if self.trip.covers() {
+            scene.trip_covers(false);
+        }
+        if let Some((_, world)) = std::mem::take(&mut self.trip).aimed {
+            self.made.let_go(world);
+        }
+    }
     /// A beat of the trips: the world the open gate leads to made ahead; one who steps in taken there once it is ready.
     pub(crate) fn trip(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         // (Whatever the gate here leads to: the one come out of leads nowhere.)
@@ -154,7 +167,7 @@ impl Flown {
             let detail = self.detail();
             self.trip.ahead.ask((ID, world), place, (detail, base::jobs::Need::UnderTheFeet), pool);
         }
-        self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust)?;
+        self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust, scene)?;
         if let Some(a) = self.trip.ahead.get_mut(ID) {
             a.grow(pool);
         }

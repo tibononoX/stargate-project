@@ -1,0 +1,205 @@
+//! A view of a list (`views.rs`) as if it were alone: its world opened anew, its clock where the start's is, its land's detail grown again, so many frames
+//! before it; and what may stand in one: someone on foot, a jumper, the worlds beside, a ride through the gate.
+use std::time::Duration;
+
+use base::jobs::Pool;
+use draw::scene::Scene;
+use sim::beat::Asked;
+use world::moment::Over;
+use world::worlds::Which;
+
+use crate::card::Card;
+use crate::dialled::Dialled;
+use crate::flown::Flown;
+use crate::resume::{Jumper, jumper_at, named};
+use crate::walking::EYES;
+
+/// A frame of play, s.
+const BEAT: f64 = 1.0 / 60.0;
+/// Steps the jumper is flown for as it is put there, its camera behind it by then; steps one may take to walk into the gate.
+const FLOWN: usize = 240;
+const WALKS_IN: usize = 600;
+/// Steps on foot there: till he has come down on the ground and stands still.
+const STOOD: usize = 120;
+/// What goes by the frames' own clock, whatever the world's does (the sea's waves, the northern lights, the gate's water), put at this second of it, then
+/// so many frames on: how many all was waited for through is another number each time.
+const OWN_CLOCK: f64 = 100.0;
+const LAST: usize = 120;
+/// The share of its detail a land grows from again (`Land::share_from`), where every one has room; how many times it is waited for at the most.
+const SHARE: f64 = 0.5;
+const GROWS: usize = 12;
+/// The shares of its detail a picture's land may have: the first at which it has room for all it wants, in sight and in its shadow. Where room is short, play keeps what
+/// it can, which goes by the order things came in: four views of the new light were another picture after another view, by up to 64 of 255 (2026-12-24).
+const SHARES: [f64; 10] = [1.0, 0.85, 0.72, 0.61, 0.52, 0.44, 0.37, 0.31, 0.26, 0.22];
+/// A world, and those beside it, waited for so long each at the most.
+const LONG: Duration = Duration::from_secs(60);
+
+/// A frame as play has it, `s` seconds on: its beat, then its scene drawn (`Flown::frame` alone draws nothing). False: something of it is not there yet.
+pub(super) fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, s: f64) -> Result<bool, String> {
+    let mut encoder = card.device.create_command_encoder(&Default::default());
+    let there = f.beat(card, pool, scene, &mut encoder, s)? && scene.draw(&card.queue, &mut encoder, None, None);
+    card.queue.submit([encoder.finish()]);
+    f.sent(scene);
+    card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+    Ok(there)
+}
+/// As if nothing had been seen yet: this world opened in place, the one it is over too, and all of it in (its woods, its pieces of land and their shadow kept
+/// from the view before moved a picture by some steps of 255, 2026-12-24); its gate as a start told `dialled` has it; no frame before.
+pub(super) fn anew(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (world, dialled, now): (Which, Option<f64>, f64)) -> Result<(), String> {
+    f.no_trip(scene);
+    f.put_at(now);
+    // (What the start was told of its light, which goes with the world left.)
+    let (lights, reach) = (f.over.light.still.or(Some([OWN_CLOCK; 2])), f.over.suns.reach);
+    let crowns = f.over.light.crowns.take().filter(|_| f.crowns_told);
+    let from = web_time::Instant::now();
+    if !f.open(world, None, pool) {
+        return Err(format!("{}: no such world, or no room for it", named(world)));
+    }
+    while f.loading().is_some() {
+        if from.elapsed() > LONG {
+            return Err(format!("{}: never made", named(world)));
+        }
+        f.frame(card, pool, scene, BEAT)?;
+    }
+    crate::open::whole(scene, pool)?;
+    (f.over.light.still, f.over.suns.reach, f.dialled) = (lights, reach, dialled);
+    if f.crowns_told {
+        f.over.light.crowns = crowns;
+    }
+    if let Some(g) = &mut f.gated {
+        g.dialled = Some(Dialled::new(world.seed, dialled));
+    }
+    Ok(())
+}
+/// One in the jumper's pilot's seat where the eye was put, flying level the way it looked, looking so far down; or outside it, `far` off.
+pub(super) fn boarded(f: &mut Flown, far: f64) {
+    let (at, chart) = (f.at, f.over.under.chart);
+    let [x, z] = chart.flat(at.up, f.over.radius());
+    f.walk();
+    let foot = [x, at.y, z];
+    jumper_at(f, Jumper { up: at.up, chart, at: foot, q: sim::ship::round_up(at.yaw), on: true, flies: true }, true);
+    if far > 0.0 {
+        f.seen_from(far);
+    }
+    for _ in 0..FLOWN {
+        f.step(&Asked { walks: true, head: [0.0, at.pitch], ..Asked::default() });
+    }
+}
+/// On foot where the eye was put, looking the way it looked.
+pub(super) fn stood(f: &mut Flown) {
+    let still = Asked { walks: true, yaw: f.at.yaw, pitch: f.at.pitch, ..Asked::default() };
+    for _ in 0..STOOD {
+        f.step(&still);
+    }
+}
+/// The worlds near told where they are now, by a beat of the jumper's, the eye where it is.
+pub(super) fn near_told(f: &mut Flown) {
+    f.step(&Asked { walks: f.walks, yaw: f.at.yaw, pitch: f.at.pitch, ..Asked::default() });
+}
+/// The jumper parked by the gate, before the eye goes elsewhere: the worlds near are told by its beats (`Flown::near_now`).
+pub(super) fn parked(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) -> Result<(), String> {
+    f.settled(card, pool, scene)?;
+    near_told(f);
+    f.ship.is_some().then_some(()).ok_or("no jumper by its gate, whose beats tell the worlds near".into())
+}
+/// The worlds near enough waited for, their lands drawn beside.
+fn beside(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) -> Result<(), String> {
+    let from = web_time::Instant::now();
+    f.frame(card, pool, scene, BEAT)?;
+    while f.waits_beside() {
+        if from.elapsed() > LONG {
+            return Err("a world beside never came".into());
+        }
+        f.frame(card, pool, scene, BEAT)?;
+    }
+    Ok(())
+}
+/// The world one is over, and those beside it.
+fn overs(f: &mut Flown) -> impl Iterator<Item = &mut Over> {
+    std::iter::once(&mut f.over).chain(f.others.ahead.all_mut().map(|a| &mut a.over))
+}
+/// To what share of their detail the lands are drawn, its own and those beside, added up.
+fn shares(f: &mut Flown) -> f64 {
+    overs(f).map(|o| o.land.share()).sum()
+}
+/// The lands made again from nothing for this eye, at the first of `SHARES` with room for all of it: the same, whatever was seen before.
+fn from_nothing(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) -> Result<(), String> {
+    let own = overs(f).map(|o| o.land.share()).fold(1.0, f64::min);
+    for share in SHARES.into_iter().filter(|s| *s <= own) {
+        for o in overs(f) {
+            o.land.hold_share(Some(share));
+            o.afresh();
+        }
+        f.settled(card, pool, scene)?;
+        // (Those beside first in sight, then in their shadows.)
+        beside(card, pool, f, scene)?;
+        f.settled(card, pool, scene)?;
+        if overs(f).all(|o| o.land.all_there()) {
+            return Ok(());
+        }
+    }
+    Err("at no share of its detail has its land room for all it wants: its picture would be another each time".into())
+}
+/// All of it there: its land's detail grown to what it has room for from one share, then, for a picture, made from nothing (`from_nothing`); its last frames, as
+/// many each time, and what its beats before counted put at one number. `timed`: as play has its land, its last frames not drawn, its timing drawing its own (other
+/// sessions wait meanwhile).
+pub(super) fn held(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, timed: bool) -> Result<(), String> {
+    beside(card, pool, f, scene)?;
+    for o in overs(f) {
+        o.land.hold_share(None);
+        o.land.share_from(SHARE);
+    }
+    let mut was = shares(f);
+    for k in 0.. {
+        f.settled(card, pool, scene)?;
+        beside(card, pool, f, scene)?;
+        let is = shares(f);
+        if is == was {
+            break;
+        }
+        if k == GROWS {
+            return Err("its land's detail is never still: its picture would be another each time".into());
+        }
+        was = is;
+    }
+    if !timed {
+        from_nothing(card, pool, f, scene)?;
+    }
+    let lights = f.over.light.still;
+    for o in overs(f) {
+        o.told_so_far(OWN_CLOCK);
+        o.light.still = lights;
+    }
+    f.forest.in_order();
+    if let Some(g) = &mut f.gated {
+        g.afresh();
+    }
+    // (No frame before, and the first of the places its edges are seen from.)
+    let edges = std::mem::take(scene.smoothing()).edges;
+    scene.smoothing().edges = edges;
+    for _ in 0..LAST {
+        if !if timed { f.frame(card, pool, scene, BEAT) } else { drawn(card, pool, f, scene, BEAT) }? {
+            return Err("something it is drawn with is not there yet".into());
+        }
+    }
+    Ok(())
+}
+/// Into the open gate on foot, and so long after, s, the world there held back.
+pub(super) fn ridden(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, s: f64) -> Result<(), String> {
+    f.put_by_gate([0.4, 3.0], 0.0);
+    (f.at.y, f.landing) = (EYES, Some(EYES));
+    f.settled(card, pool, scene)?;
+    f.trip.holds = true;
+    let ahead = Asked { walks: true, foot: [0.0, -1.0], ..Asked::default() };
+    for _ in 0..WALKS_IN {
+        f.step(&ahead);
+        f.frame(card, pool, scene, BEAT)?;
+        if f.trip.going() {
+            for _ in 0..(s / BEAT).round() as usize {
+                drawn(card, pool, f, scene, BEAT)?;
+            }
+            return Ok(());
+        }
+    }
+    Err("one never got into the gate: is it open? (dialled=20000)".into())
+}

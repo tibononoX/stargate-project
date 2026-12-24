@@ -184,6 +184,11 @@ pub struct Dim {
     pub chevrons: f32,
 }
 pub const DIMMED: Dim = Dim { horizon: 0.03, kawoosh: 0.06, chevrons: 0.01 };
+/// How bright each is seen to be, cd/m², from those same numbers: the event horizon calm, the kawoosh at its strongest, a chevron's glass (its big lamp's, m²: half of 28 cm
+/// by half of 18): what the shaders draw them by (`draw/shaders/glows.wgsl`), where the picture holds light.
+pub const SHOWN: [f64; 3] =
+    [HORIZON_CD * DIMMED.horizon as f64 / FLICKER_MAX, KAWOOSH_CD * DIMMED.kawoosh as f64, CHEVRON_CD * DIMMED.chevrons as f64 / (PI * 0.5 * CHEVRON_GLASS[0] * 0.5 * CHEVRON_GLASS[1])];
+pub const CHEVRON_GLASS: [f64; 2] = [0.28, 0.177];
 impl Block {
     /// Its lights dimmed so, their colours and places kept.
     pub fn dimmed(mut self, by: &Dim) -> Block {
@@ -192,6 +197,20 @@ impl Block {
                 *c *= k;
             }
         }
+        self
+    }
+}
+
+/// How far before the gate its light is read for the eye used to it, on level ground, m.
+pub const READ_AT: f64 = 5.0;
+impl Block {
+    /// Its light on level ground `READ_AT` before it, by colour, in the units it was told in: the event horizon's and the kawoosh's, the chevrons'.
+    pub fn on_the_ground(&self) -> [[f64; 3]; 2] {
+        light_at(self, [0.0, 0.0, READ_AT], [0.0, 1.0, 0.0]).into()
+    }
+    /// How many cd/m² more a thing lit by a 1 of it is than its picture says (`world::moment::Used`), where the shaders read it.
+    pub fn brighter(mut self, cd: f64) -> Block {
+        self.gate_plume[2] = cd as f32;
         self
     }
 }

@@ -69,6 +69,10 @@ pub enum When {
     Climbing,
     /// Only where there is a screen.
     Shown,
+    /// The frame's end while each program gives the screen's numbers by itself (`Scene::new_light` off).
+    Today,
+    /// Its end while the scene's picture holds light, which one pass gives to the screen (`Scene::new_light`).
+    NewLight,
 }
 
 pub struct Pass {
@@ -108,14 +112,19 @@ pub const FRAME: &[Pass] = &[
     // (The gate's lines after it, laid over their stone as much as they cover.)
     drawn("colour", &["colour", "gateLines"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     // (Another world's land first, where its own scene drew it nearer than all this one's: the sky then only where neither drew anything.)
-    drawn("sky", &["others", "sky", "over"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
+    drawn("sky", &["others", "sky", "over", "overLight"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     // (What is seen through, last, over all that is behind it: the event horizon, its depth first, and the kawoosh laid on the view; then the jumper's
     // glass and its glows, over all that is seen through them or round them, the sky too.)
     drawn("through", &["sheetdeep", "sheet", "lay", "shipGlass", "shipGlow"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
-    drawn("smooth", &["smooth"], &[Res::Colour, Res::Depth, Res::History], &[(Res::View, true), (Res::Smoothed, true)], None),
+    // (Its end is one of two, by the switch of the new light: the next three, or the three after them.)
+    Pass { when: When::Today, ..drawn("smooth", &["smooth"], &[Res::Colour, Res::Depth, Res::History], &[(Res::View, true), (Res::Smoothed, true)], None) },
     // (The sun's light through what stands before it, spread from round it, then laid over the view: none while it is not near the view.)
-    drawn("rays", &["rays"], &[Res::View], &[(Res::Shafts, true)], None),
-    drawn("shafts", &["shafts"], &[Res::Shafts], &[(Res::View, false)], None),
+    Pass { when: When::Today, ..drawn("rays", &["rays"], &[Res::View], &[(Res::Shafts, true)], None) },
+    Pass { when: When::Today, ..drawn("shafts", &["shafts"], &[Res::Shafts], &[(Res::View, false)], None) },
+    // (Edges smoothed in light; the sun's light spread out of it; then all of it given to the screen, once.)
+    Pass { when: When::NewLight, ..drawn("smoothLight", &["smoothLight"], &[Res::Colour, Res::Depth, Res::History], &[(Res::Smoothed, true)], None) },
+    Pass { when: When::NewLight, ..drawn("raysLight", &["raysLight"], &[Res::Smoothed, Res::Depth], &[(Res::Shafts, true)], None) },
+    Pass { when: When::NewLight, ..drawn("tone", &["tone"], &[Res::Smoothed, Res::Shafts, Res::Depth], &[(Res::View, true)], None) },
     // (What is seen of the jumper's speed: the air its nose heats, the grains it goes by in space. Then its HUD on its glass, at the glass's depth: what the
     // cockpit has nearer hides it; a display's pane asks how much land is behind it.)
     drawn("hud", &["sped", "hud"], &[Res::Depth], &[(Res::View, false)], Some((Res::Depth, Deep::Read))),
@@ -211,5 +220,23 @@ mod tests {
         assert!(!run(&[Res::View]).contains(&"show"));
         assert_eq!(run(&[Res::Packed]), ["pack"]);
         assert_eq!(run(&[Res::FarAir]), ["air"]);
+    }
+
+    /// Whichever end a frame has, the view, what is kept for the next frame and the sun's spread light are each made in it before they are read, and the two never mix.
+    #[test]
+    fn each_of_its_two_ends_is_whole() {
+        for end in [When::Today, When::NewLight] {
+            let other = if end == When::Today { When::NewLight } else { When::Today };
+            let passes: Vec<&Pass> = FRAME.iter().filter(|p| p.when != other).collect();
+            let mut made = vec![Res::FarAir, Res::History];
+            for p in &passes {
+                for r in p.reads.iter().copied().chain(p.goes_on()) {
+                    assert!(made.contains(&r), "{end:?}: {} reads {r:?}, not made yet", p.name);
+                }
+                made.extend(p.writes());
+            }
+            assert!([Res::View, Res::Smoothed, Res::Shafts, Res::Screen].iter().all(|r| made.contains(r)), "{end:?}");
+            assert_eq!(passes.iter().filter(|p| p.when == end).count(), 3, "{end:?}");
+        }
     }
 }

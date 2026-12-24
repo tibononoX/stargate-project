@@ -44,6 +44,8 @@ pub struct Others {
     pub(crate) beside: Vec<crate::beside::Beside>,
     pub(crate) laid: [Option<crate::beside::Laid>; SCENES_MOST],
     pub(crate) airs: [i32; SCENES_MOST],
+    /// How much more open the eye is over this world than over each of theirs, as the scene was last told.
+    pub(crate) opens: [f32; SCENES_MOST],
     /// Whether the scene was told those laid in: not yet, the switch after (the one gone over to is the scene now).
     pub(crate) bound: bool,
     /// How many times one went over to another world.
@@ -53,8 +55,14 @@ pub struct Others {
     pub(crate) stays: Vec<u32>,
     /// Whether each is drawn over all of the window, not only in its part of it: for a test to compare.
     pub whole_window: bool,
+    /// None drawn beside, each its ball in the sky: to compare the two, a test's.
+    pub balls_only: bool,
 }
 impl Others {
+    /// Whether another world is being made still, ahead of its being gone to.
+    pub fn making(&self) -> bool {
+        self.ahead.busy()
+    }
     /// Whether that world is one of those held beside its own (a world opened in place may be the same one: `opening.rs`).
     pub(crate) fn holds(&self, world: WorldId) -> bool {
         self.held.iter().any(|h| h.world == world)
@@ -99,7 +107,7 @@ impl Flown {
             let need = if k == 0 { Need::UnderTheFeet } else { Need::Ahead };
             o.ahead.ask((h.id, h.world), place, (detail, need), pool);
         }
-        o.ahead.beat(card, pool, (size, self.screen), &self.trust)?;
+        o.ahead.beat(card, pool, (size, self.screen), &self.trust, scene)?;
         // Its land made whole as its frame nears the jumper flown: not in the switch's own frame.
         for n in o.near.iter().filter(|n| aloft && n.over > 0.0 && n.near < WHOLE_FROM * n.over) {
             if let Some(a) = o.ahead.get_mut(n.id) {
@@ -160,6 +168,27 @@ impl Flown {
         }
         worlds_near(at, ahead, &own, bodies, &may, &mut o.near);
         Some(aloft.is_some())
+    }
+    /// Every world made ahead, whatever for: neared by ship, past the open gate, opened by its name, made again as it was saved.
+    fn all_ahead(&mut self) -> impl Iterator<Item = &mut Ahead> {
+        let more = [&mut self.trip.ahead, &mut self.opening.ahead, &mut self.remade.ahead];
+        self.others.ahead.all_mut().chain(more.into_iter().flat_map(Making::all_mut))
+    }
+    /// Whether the new light can be turned in the scenes of the worlds made ahead (`Scene::light_ready`), each asked, with what this one's (`scene`) has for it.
+    pub fn light_ready(&mut self, card: &Card, pool: &Pool, scene: &Scene, on: bool) -> Result<bool, String> {
+        let mut ready = true;
+        for a in self.all_ahead() {
+            ready &= a.scene.light_ready(&card.device, pool, on, Some(scene))?;
+        }
+        Ok(ready)
+    }
+    /// It turned in them: what they draw is laid into this one's, in its own numbers, and told to it anew, their pictures being others.
+    pub fn light_turned(&mut self, card: &Card, on: bool) -> Result<(), String> {
+        for a in self.all_ahead() {
+            a.scene.light_turned((&card.device, &card.queue), on)?;
+        }
+        self.others.bound = false;
+        Ok(())
     }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {

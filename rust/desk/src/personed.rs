@@ -6,7 +6,7 @@ use draw::scene::Scene;
 use forms::person::model::{Model, Triangles, read_model};
 use sim::aboard::within::Held;
 use sim::foot::{Ground, Mover};
-use sim::person::body::{Walker, Who, driven, walked, walker_again, walker_at};
+use sim::person::body::{Did, Walker, Who, driven, walked, walker_again, walker_at};
 use sim::person::motion::{Motion, motion_of};
 
 use crate::card::Card;
@@ -78,6 +78,19 @@ impl Personed {
     pub fn chest(&self, p: [f64; 3]) -> Option<[f64; 3]> {
         let at = self.walker.as_ref().map(|w| sim::person::body::point_of(w, &self.model, forms::person::skeleton::bone::UPPER_CHEST, p))?;
         Some(self.held.map_or(at, |h| h.at(at)))
+    }
+    /// What he did as he last moved, where he is reckoned.
+    pub fn did(&self) -> &[Did] {
+        self.walker.as_ref().map_or(&[], |w| &w.did[..])
+    }
+    /// How high the sole under each foot's toes is over what lies there (`stood`), m, his left first; none: that foot is in the air.
+    pub fn soles(&self, stood: &dyn Fn(f64, f64) -> f64) -> [Option<f64>; 2] {
+        use forms::person::skeleton::{Sided, reference, sided};
+        [0, 1].map(|side| {
+            let (w, toes) = (self.walker.as_ref().filter(|w| w.feet[side].planted)?, sided(Sided::Toes, side));
+            let [x, y, z] = w.pose.at[toes];
+            Some(y - reference(toes)[1] * self.model.size - stood(x, z))
+        })
     }
     /// How high the ground is that each of his feet was put on, his left first.
     pub fn footing(&self) -> Option<[f64; 2]> {

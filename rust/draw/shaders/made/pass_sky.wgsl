@@ -353,13 +353,14 @@ fn main_() {
   let veiled_: f32 = exp(-mist_.x - mist_.y);
   let mistLight_: vec3f = (fr.u_mistFog * mist_.x + fr.u_mistDust * mist_.y) / max(mist_.x + mist_.y, 1e-7) * (1.0 - veiled_);
   if (fr.u_skyHdr.x > 0.5) {
-    c = asSeen((fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(up)), 0.0).xyz + fr.u_globe.z * through * beyond) * veiled_ + mistLight_);
+    let light_: vec3f = (fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(up)), 0.0).xyz + fr.u_globe.z * through * beyond) * veiled_ + mistLight_;
+    c = asSeen(light_);
   } else {
     // (An old card: the sky as the eye sees it already, the bodies as they were drawn over it.)
-    var body: vec4f = vec4f(asSeen(fr.u_globe.z * (beyond - moons)), 0.0);
+    var body: vec4f = vec4f(shown(fr.u_globe.z * (beyond - moons)), 0.0);
     body = vec4f(mix(body.xyz, moonsOld.xyz, moonsOld.w), moonsOld.w);
-    c = throughAir(body.xyz, mix(vec3f(dot(through, vec3f(0.2126, 0.7152, 0.0722))), through, 0.25), skyAlong(normalize(up)));
-    c = mix(c, asSeen(mistLight_ / max(1.0 - veiled_, 1e-4)), 1.0 - veiled_);
+    c = 1.0 - (1.0 - min(body.xyz * mix(vec3f(dot(through, vec3f(0.2126, 0.7152, 0.0722))), through, 0.25), vec3f(1.0))) * (1.0 - skyAlong(normalize(up)));
+    c = painted(mix(c, shown(mistLight_ / max(1.0 - veiled_, 1e-4)), 1.0 - veiled_));
   }
   // (No clouds in Play in 3D for now: the 2D game's, drawn into two pictures ahead and behind, taken out, the owner's request, 2026-12-11.)
   // (Its ball from space, till it is drawn as its system's other planets are, far out: space.ts HOME_DISC.)
@@ -367,10 +368,12 @@ fn main_() {
     c = mix(c, globeOver(asSeen(fr.u_globe.z * beyond), normalize(way), px), fr.u_globe.x);
   }
   if (fr.u_auroraOn.y > 0.5) {
-    c = 1.0 - (1.0 - min(c, vec3f(1.0))) * (1.0 - asSeen(fr.u_globe.z * aurora));
+    c = lightOver(c, asSeen(fr.u_globe.z * aurora));
   }
-  // The sun's glare in the eye, over all.
-  c = 1.0 - (1.0 - min(c, vec3f(1.0))) * (1.0 - asSeen(glare));
+  // The sun's glare in the eye, over all. (In light, the last pass lays it: pass/tone.wgsl.)
+  if (!inLight()) {
+    c = lightOver(c, asSeen(glare));
+  }
   o = vec4f(dithered(c), 1.0);
 }
 

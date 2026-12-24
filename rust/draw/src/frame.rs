@@ -41,11 +41,15 @@ pub(crate) struct Standing {
     pub stood: Option<Stood>,
     /// The wind's clock, s.
     pub clock: f32,
+    /// How much light one of the eye's units is, cd/m² (`u_adapted`).
+    pub open: f32,
 }
-/// How its edges are smoothed, and from where its last frame was drawn.
+/// How its edges are smoothed, and from where its last frame was drawn; what its last pass lays round what shines.
 #[derive(Default)]
 pub struct Aside {
     pub smooth: Smooth,
+    /// The glow round what is brighter than the screen can show; none for one drawn beside.
+    pub(crate) glow: Option<crate::glow::Glow>,
     pub(crate) standing: Option<Standing>,
 }
 
@@ -67,6 +71,7 @@ impl Scene {
     fn aside(&mut self, queue: &wgpu::Queue) {
         let Some(s) = self.aside.standing else { return };
         self.aside.smooth.clock = s.clock;
+        self.aside.smooth.open = if self.new_light { s.open } else { 0.0 };
         let (by, block) = self.aside.smooth.step(s.stood, self.pictures.size);
         let (mut see, mut way) = (s.see, s.way);
         packet::eye::shifted(&mut see, &mut way, by);
@@ -85,7 +90,13 @@ impl Scene {
     /// Whether a pass is drawn in its next frame, onto a screen or not.
     fn passes(&self, screen: bool, k: usize) -> bool {
         let lane = if self.beside_only { 2 } else { usize::from(!screen) };
-        self.runs[lane][k] && (FRAME[k].when != When::Climbing || (self.climbed && self.given.kind != "airless")) && (!self.covered || FRAME[k].when == When::Shown)
+        let now = match FRAME[k].when {
+            When::Climbing => self.climbed && self.given.kind != "airless",
+            When::Today => !self.new_light,
+            When::NewLight => self.new_light,
+            When::Always | When::Shown => true,
+        };
+        self.runs[lane][k] && now && (!self.covered || FRAME[k].when == When::Shown)
     }
     /// Whether it lacks a program its next frame is drawn with: `draw` would draw nothing of it.
     pub fn lacks(&self, screen: bool) -> bool {
@@ -112,6 +123,10 @@ impl Scene {
             if pass.name == "things" {
                 self.grass.work(encoder, &self.programs, &self.groups);
                 self.meadow.work(encoder, &self.programs, &self.groups);
+            }
+            // (What is scattered round what is brighter than the screen can show, just before the light is given to it.)
+            if let Some(g) = self.aside.glow.as_ref().filter(|_| pass.name == "tone") {
+                g.draw(encoder, &self.programs, &self.groups, times.as_deref_mut());
             }
             match pass.into {
                 Into::Lists(_) => self.lists(encoder, pass, times.as_deref_mut()),
@@ -291,8 +306,8 @@ impl Scene {
             }
             "sunseen" if self.sun_seen.counting().is_some() && self.with(p, base, None).is_some() => self.sun_seen.draw(p),
             "sunseen" => {}
-            "over" if !self.northern => {}
-            "rays" | "shafts" if !self.sun_laid[usize::from(base == "shafts")] => {}
+            "over" | "overLight" if !self.northern || self.new_light != (base == "overLight") => {}
+            "rays" | "raysLight" | "shafts" if !self.sun_laid[usize::from(base == "shafts")] => {}
             "sped" if self.sped.drawn() && self.with(p, base, None).is_some() => self.sped.draw(p),
             "hud" if self.hud.drawn() && self.with(p, base, None).is_some() => self.hud.draw(p),
             "sped" | "hud" => {}
@@ -303,7 +318,7 @@ impl Scene {
                         "coarse" => COARSE,
                         _ => 1,
                     });
-                    p.draw(0..if matches!(base, "sky" | "others" | "over") { 4 } else { 3 }, 0..1);
+                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "overLight") { 4 } else { 3 }, 0..1);
                 }
             }
         }

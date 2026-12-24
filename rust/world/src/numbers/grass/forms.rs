@@ -562,6 +562,7 @@ const C3_STRAW: &[[f64; 3]] = &[[0.78, 0.7, 0.48], [0.82, 0.72, 0.45], [0.76, 0.
 const SEDGE_STRAW: &[[f64; 3]] = &[[0.64, 0.47, 0.3], [0.58, 0.48, 0.34]];
 const RUSH_STRAW: &[[f64; 3]] = &[[0.56, 0.46, 0.3]];
 /// Heads: the warm path's red, purple, copper, silver; the cool's silver, gold, buff, purple; a sedge's brown to black; a rush's brown.
+/// Its kinds are told apart by them; shown, a silver is duller (`dried`).
 const C4_TONES: &[[f64; 3]] = &[[0.58, 0.3, 0.24], [0.46, 0.32, 0.46], [0.66, 0.42, 0.26], [0.8, 0.79, 0.74]];
 const C3_TONES: &[[f64; 3]] = &[[0.8, 0.8, 0.74], [0.82, 0.7, 0.42], [0.76, 0.66, 0.5], [0.5, 0.38, 0.5]];
 const SEDGE_TONES: &[[f64; 3]] = &[[0.2, 0.16, 0.12], [0.3, 0.23, 0.16], [0.36, 0.27, 0.18]];

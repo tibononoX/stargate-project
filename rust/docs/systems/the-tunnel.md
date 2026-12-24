@@ -3,7 +3,7 @@
 ## Job
 
 What one sees on a trip through the gate: today's trip moment by moment (the flash, the last view breaking up into streaks, the tube along the way dialled, the stars closing to a slit, the light at its end, all white), and its drawing in the place of the world's frame. It lasts as long as its way's turns take and hides the making of the world there; nobody arrives before that world is ready.
-**Not its job**: who goes through and when ([the trip through the gate](the-trip-through.md)); its sound (phase 8).
+**Not its job**: who goes through and when ([the trip through the gate](the-trip-through.md)); its sound ([the ride heard](the-ride-heard.md)).
 
 ## Owns
 
@@ -42,9 +42,9 @@ What one sees on a trip through the gate: today's trip moment by moment (the fla
 - `draw/shaders/pass/tripWhite.wgsl`
 - `desk/src/tunnelled.rs`
 
-**Door**: `sim::trip`: `Trip` (`new`, `expect`, `ready`, `step`, `view`, `state`, `over`), `View`, `WORMHOLE`, `seed_of`, `bands_of`; `sim::trip::told`: `Room`, `draw`, `white`, `tube`, `Step`, `Drawn`; `rules::galaxy::Galaxy::wormhole_way`; `draw::trip`: `put`, `Onto`, `Shape`, `Scene::trip_put`, `Scene::trip_from` (taken over by the scene of the world there, with no seam), `trip_has`, `trip_begun`, `trip_ways`, `trip_walled`, `trip_left`, `trip_drawn`, `trip_covers`, `trip_white`; `desk::tunnelled`: `Tunnelled` (`new`, `between`, `ready`, `begin`, `beat`), `Shows`.
+**Door**: `sim::trip`: `Trip` (`new`, `expect`, `ready`, `step`, `view`, `state`, `over`, `seed`, `bands`, `bends`), `View`, `WORMHOLE`, `seed_of`, `bands_of`; `sim::trip::told`: `Room`, `draw`, `white`, `tube`, `Step`, `Drawn`; `rules::galaxy::Galaxy::wormhole_way`; `draw::trip`: `put`, `Onto`, `Shape`, `Scene::trip_put`, `Scene::trip_from` (taken over by the scene of the world there, with no seam), `trip_has`, `trip_begun`, `trip_ways`, `trip_walled`, `trip_left`, `trip_drawn`, `trip_covers`, `trip_white`; `desk::tunnelled`: `Tunnelled` (`new`, `between`, `ready`, `begin`, `beat`; for its sound: `riding`, `passes`, `seed`), `Shows`.
 
-Door sum: `bfe075dd`
+Door sum: `3568e152`
 
 ## In and out
 

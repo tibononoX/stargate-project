@@ -48,8 +48,13 @@ fn the_jumper_is_sat_in_flown_and_left() {
     }
     let b = f.ship.as_ref().unwrap().flying.ship;
     assert!(b.on && b.flies && !b.touching && b.at[1] - ship.at[1] > 7.0, "powered, lifted, in flight mode: {b:?}");
+    // (Steered up and round, not its stick held for so long: held so, it went over onto its back and down to the land, and was as high at the end as it
+    // happened to come off it, 2026-12-24.)
+    let nose = sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q)[2];
+    let began = nose[0].atan2(nose[2]);
     for k in 0..3600 {
-        f.step(&Asked { fly: [0.0, 0.0, 0.0, if k < 1800 { 0.3 } else { 0.0 }, if k < 600 { 0.6 } else { 0.0 }, if (1200..1500).contains(&k) { 0.5 } else { 0.0 }], throttle: 0.5, head: [0.2, -0.1], ..sat });
+        let [yaw, pitch, roll] = steered(&f, climbing(&f, 0.5, began + 0.0006 * f64::from(k.min(1800))), false);
+        f.step(&Asked { fly: [0.0, 0.0, 0.0, yaw, pitch, if (1200..1500).contains(&k) { 0.2 } else { roll }], throttle: 0.5, head: [0.2, -0.1], ..sat });
     }
     let (b, eye) = (f.ship.as_ref().unwrap().flying.ship, f.at);
     println!("after half a minute: {:.0} m up, {:.0} m/s, the eye rolled {:.2}", b.at[1], (b.v[0] * b.v[0] + b.v[1] * b.v[1] + b.v[2] * b.v[2]).sqrt(), eye.roll);
@@ -154,7 +159,7 @@ fn its_cabin_and_its_hull_show_in_space() {
     };
     climb(&mut f, &|f| f.at.y > 130_000.0);
     assert!(f.ship.as_ref().unwrap().flying.sun < 0.01, "in its shadow");
-    let (_, dark) = shown(&mut f, "shadow");
+    let (lamps, dark) = shown(&mut f, "shadow");
     climb(&mut f, &|f| f.ship.as_ref().unwrap().flying.sun > 0.99 && f.at.y > 130_000.0);
     let (bright, sunlit) = shown(&mut f, "sun");
     // (From outside, a quarter turn further round it each time.)
@@ -167,8 +172,17 @@ fn its_cabin_and_its_hull_show_in_space() {
         shown(&mut f, &format!("outside{k}")).0
     }).collect();
     assert!(by_night > 40.0 && dark > 40.0, "its panel in the shadow: {dark:.2} of 255, {by_night:.2} in a flight by night");
-    assert!(bright > 10.0 && sunlit > 40.0, "its cabin in the sun: {bright:.2} % lit, its panel {sunlit:.2} of 255");
+    // (Against its shadow: how much of it the sun lights goes by the side it comes from, 3.8 to 6.9 % more as it is rolled right round, and black it is none.)
+    assert!(bright > lamps + 2.5 && sunlit > 40.0, "its cabin in the sun: {bright:.2} % lit, {lamps:.2} in the shadow, its panel {sunlit:.2} of 255");
     assert!(hull.iter().copied().fold(0.0, f64::max) > 1.0, "its hull: {hull:.2?} % lit");
+}
+
+/// A way that climbs so much (the sine of it) over the land where it is, so far round, radians (the land's frame).
+fn climbing(f: &Flown, up: f64, round: f64) -> [f64; 3] {
+    let (chart, b) = (&f.over.under.chart, &f.ship.as_ref().unwrap().flying.ship);
+    let frame = chart.frame(chart.way([b.at[0], b.at[2]], f.over.radius()));
+    let flat = (1.0 - up * up).sqrt();
+    [0, 1, 2].map(|k| flat * round.sin() * frame[0][k] + up * frame[1][k] + flat * round.cos() * frame[2][k])
 }
 
 /// A hand that steers its nose at a way (the land's frame), wings level if asked: what it asks of the jumper's turns.
@@ -286,11 +300,23 @@ fn length(v: [f64; 3]) -> f64 {
     (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()
 }
 
+/// Its programs' texts changed, none kept by the card used (`COLD=1`): as on a player's first start after an update.
+fn cold() -> Option<u32> {
+    std::env::var_os("COLD").map(|_| std::process::id())
+}
+/// While another world is being made, a beat as long as the player's: the flight, run faster, would be there before its programs, which take what
+/// they take (ticket 34: some seconds on a first start).
+fn in_its_time(f: &Flown, began: std::time::Instant) {
+    if f.others.making() {
+        std::thread::sleep(std::time::Duration::from_secs_f64(8.0 / 120.0).saturating_sub(began.elapsed()));
+    }
+}
+
 /// From the gate's world up into space, to its biggest moon or its smallest (`smallest`); its frame takes the jumper, which comes down and lands
 /// on it (`down`; else so many beats after the switch it ends).
 fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, down: bool) -> Flight {
     let from = From { hour: Some(10.0), now: Some(0.0), ..From::default() };
-    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
+    let trust = open::trust(card, By { salt: cold(), ..By::default() }, &PathBuf::from("../cache"));
     let (mut f, mut scene) = Flown::new(card, pool, Which::gate(seed), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     // (To a small moon, the land alone, no tree and no jumper drawn: its pictures compare the land and the sky.)
     f.bare = smallest;
@@ -367,6 +393,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
             card.device.poll(wgpu::PollType::Poll).expect("drawn");
             let took = timed.elapsed().as_secs_f64() * 1000.0;
             seen.took(&f, took);
+            in_its_time(&f, timed);
             if gone < f.others.gone {
                 seen.far = f.far_beside(left).map(|(kept, _)| (far, kept));
             }

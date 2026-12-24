@@ -332,3 +332,14 @@ fn ovalAt(w: vec3f, east: vec3f) -> vec2f {
   let round_: f32 = atan2(dot(flat_, east), dot(flat_, fr.u_aurora_night));
   return vec2f(asin(min(1.0, abs(z))) - (0.5 - 0.5 * cos(round_)) * fr.u_aurora_oval.z, round_);
 }
+
+// The sky's light along a way as it is, before the eye's curve: its picture's (SKY_GLSL skyAlong); on a card that draws in no floats, its curve undone
+// as near as it can be (its night sight aside).
+fn skyLight_(d: vec3f) -> vec3f {
+  let c: vec3f = look_u_skyView(skyAt(d), 0.0).xyz;
+  if (fr.u_skyHdr.x > 0.5) {
+    return fr.u_skyHdr.y * c;
+  }
+  let t: vec3f = min(pow(c, vec3f(2.2)), vec3f(0.999));
+  return -log(1.0 - t);
+}

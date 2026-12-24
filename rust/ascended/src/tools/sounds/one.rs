@@ -6,7 +6,7 @@ use sound::table::{Src, TABLE};
 use ui::look;
 
 use super::{between, help, ways};
-use crate::families::rows::{buttons, fact, pick, words};
+use crate::families::rows::{buttons, fact, offered, pick, words};
 use crate::sounds::Sounds as Heard;
 use crate::sounds::curves::{callers, falls};
 use crate::sounds::map::said;
@@ -93,11 +93,11 @@ impl One {
         let k = self.row;
         let tried = s.ways.tried.iter().any(|t| t.0 == k);
         buttons(ui, |ui| {
-            if look::button(ui, "Save it for the game", tried, false).on_hover_text(help("For the game")).clicked() {
+            if offered(ui, "Save it for the game", tried).on_hover_text(help("For the game")).clicked() {
                 let went = ways::saved(s, root, k);
                 self.note = Some((k, went.is_ok(), went.unwrap_or_else(|e| e)));
             }
-            if look::button(ui, "Back to the game's", tried, false).clicked() {
+            if offered(ui, "Back to the game's", tried).clicked() {
                 s.ways.tried.retain(|t| t.0 != k);
                 s.look.other &= s.look.proposed.is_some() || !s.ways.tried.is_empty();
             }

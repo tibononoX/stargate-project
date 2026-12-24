@@ -1,5 +1,5 @@
 //! The night's callers near (`nights`): each a point in its own place, where the land has its kind: insects in what grows, frogs at the fresh water's edge or on
-//! wet ground. Only those that have a voice of their own (`own`), tried by a tool or saved: else a chorus is its wide sound only.
+//! wet ground. Only those that have a voice of their own (`own`), as all have in the game: else a chorus is its wide sound only.
 use base::glam::Vec3;
 
 use super::{Hearing, How, Ticket, named};
@@ -12,6 +12,7 @@ use crate::life::{self, ChorusOf, Moment, Singer};
 use crate::made::{Drive, Gen};
 use crate::nights::{Bird, Caller, Callers, Nature, Voice};
 use crate::place::Around;
+use crate::songs::Song;
 
 /// So many at once at the most, of all kinds.
 pub(super) const MOST: usize = 9;
@@ -66,7 +67,7 @@ impl Hearing {
             let of = (v, self.own.calls(v)?);
             let callers = of.1.callers?;
             let thick = r.all().filter(|(_, d)| *d <= callers.near[1] * 1.2).map(|(p, _)| self.living.crowded(i, p)).fold(0.0, f32::max);
-            let on = life::activity(c.class, c.active, m) * rich;
+            let on = self.fright.lives(c.class, c.active, m) * rich;
             Some((c, of, callers, if on > 0.02 { (callers.many * thick * on.sqrt()).ceil() as usize } else { 0 }))
         });
         for k in 0..MOST {
@@ -131,13 +132,12 @@ impl Hearing {
     }
     /// One bird's phrase from a place on the planet, as the game's sing: its kind, its pitch (Hz), its take. For a tool, which hears one where it wants it.
     pub fn sings(&mut self, (kind, pitch, take): (SongKind, f32, u32), at: [f64; 3], db: f32) -> Ticket {
-        let bird = Voice::bird(kind).and_then(|v| Some((v, self.own.calls(v)?)));
-        let source = bird.map_or_else(|| Gen::Phrase(Phrase::new(kind, pitch, take)), |of| Gen::Bird(Bird::new(of, pitch, (4, take))));
+        let source = self.voiced(kind, pitch, (4, take));
         let at = self.frame.map(|f| f.local(at));
         let how = How { layer: Layer::Birds, voice: Named::Song(kind), ..How::of(named("song"), false) };
         self.start(named("song"), at, db, source, how)
     }
-    fn none_near(&mut self) {
+    pub(super) fn none_near(&mut self) {
         for k in 0..MOST {
             if let Some(one) = self.nights.kept[k].take() {
                 self.stop(one.ticket);
@@ -152,7 +152,13 @@ impl Hearing {
     }
     /// A singer's phrase: today's, or a night bird's own.
     pub(super) fn sung(&mut self, s: &Singer, pitch: f32, seed: u32) -> Gen {
-        let bird = Voice::bird(s.kind).and_then(|v| Some((v, self.own.calls(v)?)));
-        bird.map_or_else(|| Gen::Phrase(Phrase::new(s.kind, pitch, seed)), |of| Gen::Bird(Bird::new(of, pitch, (s.seed, seed))))
+        self.voiced(s.kind, pitch, (s.seed, seed))
+    }
+    /// `bird`: what it always is; `take`: this once.
+    fn voiced(&self, kind: SongKind, pitch: f32, (bird, take): (u32, u32)) -> Gen {
+        if let Some(of) = Voice::bird(kind).and_then(|v| Some((v, self.own.calls(v)?))) {
+            return Gen::Bird(Bird::new(of, pitch, (bird, take)));
+        }
+        if self.own.songs && Song::is(kind) { Gen::Song(Song::new(kind, pitch, (bird, take))) } else { Gen::Phrase(Phrase::new(kind, pitch, take)) }
     }
 }

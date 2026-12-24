@@ -1,5 +1,5 @@
-//! The plain things that stand near the ear and hide what is behind them, for the sound's proposition (docs/systems/sounds-proposed.md): the gate, its DHD, the
-//! jumper, the boulders. Asked twice a second, by a tool alone: the game's sound does not ask.
+//! The plain things that stand near the ear and hide what is behind them, for the sound (docs/systems/the-lands-voices.md): the gate, its DHD, the
+//! jumper, the boulders. Asked twice a second.
 use base::glam::Vec3;
 use sim::horizon::told::HORIZON_RADIUS;
 use sound::hides::Thing;

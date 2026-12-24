@@ -210,6 +210,11 @@ impl Default for Opened {
         Opened { adapt: 1.0, settling: 0.0 }
     }
 }
+/// How long the eye takes to how pale the land under it is, s; it, `s` after it `was`, by how many times: at once where none was.
+const PALES: f64 = 0.5;
+pub fn settled_to(was: Option<f64>, now: f64, s: f64) -> f64 {
+    was.map_or(now, |was| exp(log(was) + (log(now) - log(was)) * (1.0 - exp(-s.max(0.0) / PALES))))
+}
 impl Opened {
     /// Over to another world's frame: as open as it was, each world's exposure its own.
     pub fn handed(self, was: f64, exposure: f64) -> Opened {

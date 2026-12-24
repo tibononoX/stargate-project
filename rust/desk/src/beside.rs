@@ -149,10 +149,11 @@ impl Flown {
         let unseen = |id: u32| beside.iter().any(|b| b.id == id && !b.shown);
         o.stays.retain(|&id| !near.iter().any(|n| n.id == id && unseen(id) && n.px < LAND_PX && ball_kept(balls, id, n.near, per)));
         o.beside.clear();
-        for n in o.near.iter().filter(|n| matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && (n.px >= LAND_PX || o.stays.contains(&n.id))) {
+        let lands = !o.balls_only;
+        for n in o.near.iter().filter(|n| lands && matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && (n.px >= LAND_PX || o.stays.contains(&n.id))) {
             let Some(a) = o.ahead.ready(n.id).filter(|_| o.beside.len() < SCENES_MOST) else { continue };
             // (Turned as it is at this land's own moment: told before its first beat, whose eye was nowhere, all the planet's land looked through for
-            // its far land's pages, a frame of 200 ms; and out of the view, where its own moment is not told, it is turned on.)
+            // its far land's pages, a frame of 200 ms; and out of the view, where its own moment is not told, it is turned on: ticket 30 too.)
             a.over.light.sky.turned(time, &mut a.over.light.hour);
             let (r_there, axes_there) = (a.over.radius(), a.over.light.hour.heavens.axes);
             let at = seen_there(&self.at, (&chart, r, &axes), (n.b.at, &a.over.under.chart, r_there, &axes_there));
@@ -191,9 +192,12 @@ impl Flown {
         }
         let planets = &self.over.light.hour.planets;
         let airs = laid.map(|l| l.and_then(|l| planets.iter().position(|p| p.body == Some(l.0 as usize))).map_or(-1, |k| k as i32));
-        if airs != o.airs {
-            scene.beside_airs(&card.queue, airs);
-            o.airs = airs;
+        // (Their light, told by the eye of each over its own world, as this world's eye sees it: it is one eye.)
+        let open = self.over.light.open()[1];
+        let opens = laid.map(|l| l.and_then(|l| o.ahead.get(l.0)).map_or(1.0, |a| (open / a.over.light.open()[1]) as f32));
+        if (airs, opens) != (o.airs, o.opens) {
+            scene.beside_airs(&card.queue, airs, opens);
+            (o.airs, o.opens) = (airs, opens);
         }
         Ok(())
     }
@@ -257,6 +261,13 @@ impl Flown {
     /// The eye over each of the worlds beside, as their lands have it.
     pub fn eyes_beside(&self) -> impl Iterator<Item = &At> {
         self.others.beside.iter().map(|b| &b.at)
+    }
+    /// Whether a world near enough for its own land to be drawn beside is still to come: its scene, its land's pieces.
+    pub(crate) fn waits_beside(&self) -> bool {
+        let o = &self.others;
+        let mut lands = o.near.iter().filter(|n| matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && n.px >= LAND_PX).take(SCENES_MOST);
+        lands.any(|n| o.ahead.get(n.id).is_none_or(|a| a.scene.programs.waiting() || a.over.land.waiting() > 0)
+            || self.far_beside(n.id).is_some_and(|(_, comes)| comes))
     }
     /// Whether a world beside was left undrawn this beat, out of the view.
     pub fn beside_unseen(&self) -> bool {

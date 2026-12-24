@@ -114,6 +114,10 @@ impl Specked {
         let hands = (0..AT_ONCE * 4).map(|_| (Hand::new(Room::default(), tiled as fn(&mut Room, &Wanted<'_>)), None)).collect();
         Specked { what, world: None, chart: None, hands, there: Vec::with_capacity(KEPT + AT_ONCE * 4), round: Vec::with_capacity(2 * KEPT) }
     }
+    /// Its tiles listed in one order, whichever came first (`Afield::in_order`).
+    pub(crate) fn in_order(&mut self) {
+        self.there.sort_unstable_by_key(|h| key(h.tile));
+    }
     /// Its tiles let go at its next beat, to be made again.
     pub fn away(&mut self) {
         self.world = None;

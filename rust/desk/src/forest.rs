@@ -204,7 +204,7 @@ impl Forest {
     /// The sun's maps to be drawn again this beat (`world::moment::suns`): the near one with the trees standing in it, each at its middle level;
     /// the far one with the tiles of trees in it.
     fn shade(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, chart: &Chart, draws: &[Option<Draws>; 2]) {
-        let (card, points) = ((&card.device, &card.queue), [NEAR_POINTS, FAR_POINTS]);
+        let (card, points) = ((&card.device, &card.queue), ([NEAR_POINTS, FAR_POINTS], self.grown.treeless()));
         let (lists, stood, runs, tiles) = &mut self.shaded;
         let mut from = Instant::now();
         let mut lap = |parts: &mut Vec<_>, name: &'static &'static str| {
@@ -303,6 +303,10 @@ impl Forest {
     pub fn tiles(&self) -> impl Iterator<Item = (world::patch::trees::Tile, &[world::woods::Standing])> {
         self.woods.tiles()
     }
+    /// How high its woods stand, as far as its trees are there: for the jumper, low over them.
+    pub fn crests(&self) -> &crate::crests::Crests {
+        &self.afield.crests
+    }
     pub fn model(&self, tree: usize) -> Option<(usize, &crate::pool::Model, f64)> {
         self.grown.model(tree).map(|(which, m)| (which, m, world::woods::trunk_of(self.grown.feet(), tree)))
     }
@@ -328,11 +332,36 @@ impl Forest {
             }
         }
     }
+    /// The tree standing nearest to a place of the chart, of those near within so many m of it and at least so high: where its foot is (x, its height, z) and
+    /// how high it stands, as it is drawn: for the birds. None: its tile is not there yet, or its model not grown.
+    pub fn stands_near(&self, p: &Placed, chart: &Chart, at: [f64; 2], (within, least): (f64, f64)) -> Option<Option<([f64; 3], f64)>> {
+        use world::patch::trees::{CELL, tile_at};
+        let way = p.globe.to_map(chart.way(at, p.globe.radius));
+        let (tile, (_, i, j)) = (tile_at(p.lattice, way).0, p.lattice.cell(way));
+        let (_, trees) = self.woods.tiles().find(|(t, _)| *t == tile)?;
+        // (By its cells first, which are as wide as this or somewhat less: a tile has thousands of trees.)
+        let (most, mut nearest, mut off, mut grows) = (within / (0.7 * CELL), None, within, false);
+        for t in trees.iter().filter(|t| (t.cell[0] - i).abs() < most && (t.cell[1] - j).abs() < most) {
+            let ([x, z], _) = t.on(p, chart);
+            let far = (x - at[0]).hypot(z - at[1]);
+            match self.grown.model(t.tree) {
+                _ if far >= off => {}
+                None => grows = true,
+                Some((_, m)) if !m.lies && m.top * t.size >= least => (nearest, off) = (Some(([x, t.foot, z], m.top * t.size)), far),
+                Some(_) => {}
+            }
+        }
+        if nearest.is_none() && grows { None } else { Some(nearest) }
+    }
     /// How thick a tree of the pool is at its foot, m in its model's size: its drawn model's trunk, else today's number.
     pub fn trunk(&self, tree: usize) -> f64 {
         self.grown.model(tree).map_or_else(|| world::woods::trunk_of(self.grown.feet(), tree), |(_, m)| m.foot)
     }
-    /// Whether some of its far tiles are still to come.
+    /// Its tiles far off listed in one order, whichever came first (`Afield::in_order`).
+    pub(crate) fn in_order(&mut self) {
+        self.afield.in_order();
+        self.things.in_order();
+    }
     /// Its tiles far off let go, to be made again: by other rules (`Flown::look_from_high`).
     pub fn away(&mut self) {
         self.afield.away();
@@ -342,6 +371,7 @@ impl Forest {
     pub fn waits_near(&self) -> bool {
         self.tiler.1.is_some() || self.things.waits_near()
     }
+    /// Whether some of its far tiles are still to come.
     pub fn waits_afield(&self) -> bool {
         self.afield.waits() || self.things.waits_far()
     }

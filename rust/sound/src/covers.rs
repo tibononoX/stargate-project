@@ -45,8 +45,8 @@ pub const COVERS: [Cover; 32] = [
     // (A croak or a thin whistle, far.)
     Cover { birds: (1.0, 1.0), songs: &[Caw, Whistle], ..still("bare rock", 0.0, 0.0, Ground::Rock) },
     // (Its insects whine, which no voice of today's does: no crickets in their place.)
-    Cover { birds: (2.0, 4.0), songs: &[Pipe, Trill, Whistle], sings: Day, night: &[(Hoot, 0.3)], beasts: &[(Howl, 0.4, Night)], ..still("tundra", 0.0, 0.6, Ground::Dirt) },
-    Cover { birds: (1.0, 3.0), songs: &[Whistle, Whistle, Trill, Caw], night: &[(Hoot, 0.8)], beasts: &[(Howl, 0.7, Night), (Bugle, 0.4, Dawn)], ..still("taiga", 0.6, 0.3, Ground::Dirt) },
+    Cover { birds: (2.0, 4.0), songs: &[Pipe, Trill, Whistle], sings: Day, night: &[(Hoot, 0.3)], beasts: &[(Howl, 0.4, Night)], ..still("tundra", 0.0, 0.6, Ground::Moss) },
+    Cover { birds: (1.0, 3.0), songs: &[Whistle, Whistle, Trill, Caw], night: &[(Hoot, 0.8)], beasts: &[(Howl, 0.7, Night), (Bugle, 0.4, Dawn)], ..still("taiga", 0.6, 0.3, Ground::Moss) },
     Cover {
         birds: (3.0, 6.0),
         songs: &[Whistle, Warble, Whistle, Chirps, Coo, Caw],
@@ -89,7 +89,7 @@ pub const COVERS: [Cover; 32] = [
         frogs: 1.0,
         wet: 0.4,
         bees: 0.1,
-        ..still("jungle", 0.9, 0.3, Ground::Dirt)
+        ..still("jungle", 0.9, 0.3, Ground::WetLitter)
     },
     // (Night is when it lives: a far yip, a small owl, a cricket near a bush.)
     Cover { night: &[(Hoot, 0.4)], beasts: &[(Howl, 0.4, Night)], insects: &[(Cr, 0.4, 0.3)], ..still("desert", 0.0, 0.04, Ground::Gravel) },
@@ -97,7 +97,7 @@ pub const COVERS: [Cover; 32] = [
     Cover { birds: (1.0, 2.0), songs: &[Whistle, Whistle, Chirps], sings: Day, ..still("high ground", 0.0, 0.3, Ground::Gravel) },
     Cover { birds: (0.0, 1.0), songs: &[Chirps, Whistle, Caw], ..still("lava plain", 0.0, 0.03, Ground::Gravel) },
     Cover { birds: (0.0, 2.0), songs: &[Whistle, Pipe], sings: Day, ..still("frost-broken stone", 0.0, 0.05, Ground::Rock) },
-    still("dried sea bed", 0.0, 0.0, Ground::Gravel),
+    still("dried sea bed", 0.0, 0.0, Ground::Salt),
     still("sand sea", 0.0, 0.0, Ground::Sand),
     // (By the sea more than by the hour.)
     Cover { birds: (1.0, 3.0), songs: &[Cry, Pipe, Cry], sings: Day, insects: &[(Cr, 0.3, 0.3)], ..still("beach", 0.05, 0.1, Ground::Sand) },
@@ -127,7 +127,7 @@ pub const COVERS: [Cover; 32] = [
     },
     Cover { birds: (2.0, 3.0), songs: &[Trill, Chirps, Trill], night: &[(Churr, 0.8)], insects: &[(Gr, 0.7, 0.6), (Cr, 0.4, 0.3)], frogs: 0.2, bees: 0.9, ..still("heath and moor", 0.02, 0.8, Ground::Grass) },
     // (Few, loud, pure voices.)
-    Cover { birds: (1.0, 3.0), songs: &[Whistle, Whistle, Caw], night: &[(Hoot, 0.4)], frogs: 0.7, wet: 0.2, ..still("temperate rainforest", 0.85, 0.4, Ground::Dirt) },
+    Cover { birds: (1.0, 3.0), songs: &[Whistle, Whistle, Caw], night: &[(Hoot, 0.4)], frogs: 0.7, wet: 0.2, ..still("temperate rainforest", 0.85, 0.4, Ground::WetLitter) },
     Cover {
         birds: (2.0, 4.0),
         songs: &[Pipe, Cry, Pipe, Caw],
@@ -163,7 +163,7 @@ pub const COVERS: [Cover; 32] = [
         bees: 0.2,
         ..still("green ribbon", 0.5, 0.6, Ground::Dirt)
     },
-    still("fresh lava", 0.0, 0.0, Ground::Gravel),
+    still("fresh lava", 0.0, 0.0, Ground::Ash),
     Cover { birds: (1.0, 3.0), songs: &[Chirps, Whistle, Caw], insects: &[(Cr, 0.5, 0.4)], ..still("old lava", 0.25, 0.3, Ground::Dirt) },
 ];
 

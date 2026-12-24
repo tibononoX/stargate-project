@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, made/airNear, made/blocks, made/crowns, made/flora, made/lamps
+//! uses: afar, bound, made/airNear, made/blocks, made/crowns, made/flora, falls/lamps
 
 var<private> v_look_afar: vec4f;
 
@@ -9,33 +9,6 @@ var<private> v_own: vec4f;
 var<private> v_air_afar: vec4f;
 
 var<private> v_shine_afar: vec4f;
-
-fn landOpen_afar(rel: vec3f, n: vec3f) -> f32 {
-  if (fr.u_landShaded <= 0.0) {
-    return 1.0;
-  }
-  // (Read some three quarters of a point of its picture off the ground, 30 m where it reaches 40 km: its points are as wide as its height asks.)
-  let off: f32 = 0.00075 / length(vec3f(fr.u_landSee[0].x, fr.u_landSee[1].x, fr.u_landSee[2].x));
-  let q: vec3f = (fr.u_landSee * vec4f(rel + n * off, 1.0)).xyz * 0.5 + 0.5;
-  let inside: f32 = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
-  if (inside <= 0.0 || q.z >= 1.0) {
-    return 1.0;
-  }
-  var sum: f32 = 0.0;
-  for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * step(q.z - 0.0002, look_u_landDepth(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, 0.0).x);
-  }
-  return mix(1.0, sum, inside * fr.u_landShaded);
-}
-
-fn round__afar(at: vec3f) {
-  var way: vec3f = at - fr.u_eyeAt;
-  let off: f32 = length(way);
-  way /= max(off, 0.001);
-  var through: vec3f;
-  v_air_afar = airAt(at, way, off, 1.0, &through);
-  v_shine_afar = vec4f(through, landOpen_afar(at - fr.u_eyeAt, vec3f(0.0, 1.0, 0.0)));
-}
 
 var<private> cover__afar: f32 = 1.0;
 
@@ -48,38 +21,6 @@ fn octOf_afar(d_in: vec3f) -> vec2f {
   d.y = max(d.y, 0.0);
   d /= abs(d.x) + abs(d.y) + abs(d.z);
   return vec2f(d.x + d.z, d.x - d.z);
-}
-
-fn litLight_afar(col: vec3f, d: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {
-  // (As much as it faces the light, whatever the sun's height: docs/real-sky-plan/05 phase 2. Before, more of it under a low sun.)
-  let boost: f32 = 0.8;
-  let light: vec3f = fr.u_ambient * (0.9 + 0.16 * up) * mix(0.5, 1.0, ao) + fr.u_direct * d * open_ * boost * mix(0.75, 1.0, ao);
-  var c: vec3f = col * light;
-  // (Sunlit leaves glow yellow-green: the Witness's.)
-  c = mix(c, c * vec3f(1.12, 1.14, 0.7) + col * fr.u_direct * vec3f(0.06, 0.08, 0.0), 0.4 * foliage * d * open_);
-  c += col * fr.u_direct * open_ * foliage * 0.45 * through * through * through * vec3f(1.05, 1.1, 0.6);
-  // (The sunlit ground's from below, as much as it faces it, less in its own shade: light.ts groundLight. Before, the grass's colour as it is shown, three
-  // times what it reflects.)
-  return c + col * fr.u_groundLight * (0.5 - 0.5 * up) * (0.4 + 0.6 * open_);
-}
-
-fn litBy_afar(col: vec3f, facing: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {
-  return richer(litLight_afar(col, litFacing(facing, foliage), up, foliage, ao, through, open_));
-}
-
-fn litTree_afar(col: vec3f, n: vec3f, foliage: f32, ao: f32, way: vec3f, open_: f32) -> vec3f {
-  return litBy_afar(col, dot(n, fr.u_sunTo), n.y, foliage, ao, max(dot(way, fr.u_sunTo), 0.0), open_);
-}
-
-fn lampsOn_1_afar(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
-  if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
-  }
-  return torchOn(rel, n, wrap) + gate;
-}
-
-fn lampsOn_2_afar(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
-  return lampsOn_1_afar(rel, n, wrap, gateLight_2(at, n));
 }
 
 fn impostorAt_colours_surfaces(layer: f32, radius: f32, p: vec3f, toward: vec3f, col: ptr<function, vec3f>, n: ptr<function, vec3f>, depth: ptr<function, f32>, foliage: ptr<function, f32>, ao: ptr<function, f32>) -> bool {

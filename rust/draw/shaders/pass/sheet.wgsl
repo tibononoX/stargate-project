@@ -1,4 +1,4 @@
-//! uses: bound, horizon, made/pass_sheet
+//! uses: bound, horizon, made/globe, made/pass_sheet
 
 @fragment
 fn pixels(in: SheetSeen) -> @location(0) vec4f {

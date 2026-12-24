@@ -1,4 +1,4 @@
-//! The night's callers, as proposed (docs/systems/sounds-proposed.md): no window, no world, no device.
+//! The night's callers (docs/systems/the-lands-voices.md): no window, no world, no device.
 use std::sync::Arc;
 
 use base::glam::Vec3;
@@ -163,7 +163,7 @@ impl Night {
 }
 
 #[test]
-fn frogs_are_at_the_water_s_edge_crickets_in_the_grass_and_none_in_the_cold_nor_in_the_game() {
+fn frogs_are_at_the_water_s_edge_crickets_in_the_grass_and_none_in_the_cold() {
     let both = [ChorusKind::Crickets, ChorusKind::Frogs];
     let night = Own::whole(NIGHT);
     let after = |own: &Own, pond, celsius| {

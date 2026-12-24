@@ -1,7 +1,7 @@
 # 21, part 9: what was built and proposed
 
 Part of [the sound, held against today's games](../21-the-sound.md). What each of [its steps](06-the-steps.md#the-steps) measured, does or proposes, a part each. **S1 and S2 are done;
-S3's voices, S4's water, S6's night and S9's what hides are propositions**: the game plays none of those before the owner has heard them and said yes.
+S3's voices, S4's water, S6's night and S9's what hides, made first as propositions, are in the game since 2026-12-24** (the owner: "just improve the sounds and put them in"), not heard yet.
 
 ## What S1 measured
 
@@ -46,12 +46,12 @@ into the game?": "Put it in"). That yes is for this step alone, not for what is 
   −11, marsh −12; at dawn green ribbon −10, and swamp forest −14 with its birds softer too); frogs come at midnight (bog +27), insects on old lava (+21),
   birds on bare rock at dawn (+10). **The louder of two sounds better to an ear, whichever it is**: the tuner brings them to one loudness only with its
   second phase.
-- **Not done**: a tree, a perch, a reach of the brook as a thing of its own (S3, S4, S8); the boots' wet and frozen ground (S7; ice and snow are
+- **Not done**: a tree, a perch, a reach of the brook as a thing of its own (since: S4's banks, [S8's perches](10-what-was-built-since.md#what-s8-does)); the boots' wet and frozen ground (S7; ice and snow are
   told, with today's steps on them).
 
 ## What S3 proposes
 
-2026-12-23, on the branch of Game - Sound: **propositions only; the game plays today's one hiss, whatever grows.** Eleven voices, made by rule, no recording:
+2026-12-23, as propositions beside the one hiss there was; **in the game since 2026-12-24**. Eleven voices, made by rule, no recording:
 
 | What the wind blows through | The covers that have it | What tells it from today's hiss |
 |---|---|---|
@@ -79,15 +79,15 @@ into the game?": "Put it in"). That yes is for this step alone, not for what is 
 - **Found on the way: in a wood the wind is hardly heard at all today.** The leaves over one's head are worked out by the wind at one's ear, which the trunks
   shelter: 19 dB, where a meadow's grass has 36 in the same breeze. As proposed, what grows above one is blown by the wind up in the crowns, so a wood would
   be some 20 dB louder than today in a breeze. In the files both halves have that wind, so that the voice alone is judged; how loud is a question of its own.
-- **Also found**: a meadow's grass is heard mostly from above one's head, as a wood's leaves are, today and in these files. Grass, reeds and sand must come
-  from round one's feet once a voice is chosen.
-- **Not done**: each side its own voice (now one for all the land near, that of most of it: at a wood's edge it would change all at once); trees near as
-  points one can walk up to; the choice, which is the owner's.
+- **Since, as it went into the game (2026-12-24)**: each of the four sides has its own voice, so that a wood walked into comes ahead, then at both sides, then
+  behind, one voice becoming the next over 1.6 s; one wind for all of them, whose gusts go by from where it blows, up and down by a fifth of its speed; grass,
+  reeds and sand from round one's feet, trees from over one. The wind is the crowns', so a wood is louder than it was: the ear gets used to it.
+- **Not done**: trees near as points one can walk up to; the gusts one hears are not yet the ones one sees go over the grass.
 
 ## What S4 proposes
 
-2026-12-24, on the branch of Game - Sound: **propositions only; the game plays today's river and surf.** How it works is in the game's own page,
-[sounds proposed](../../../rust/docs/systems/sounds-proposed.md). In short:
+2026-12-24, **in the game since that day**, in place of one river and one surf. How it works is in the game's own page,
+[sounds proposed](../../../rust/docs/systems/the-lands-voices.md). In short:
 
 - **A brook is heard from its bank**: its nearest place, one up it and one down, slid along as one walks; followed so along a winding one, the ear is taken to
   within 0.3 m of its edge at the worst (a test, on a made land). It babbles in runs of bubbles, each ringing no longer than one of its size does; more water is
@@ -107,10 +107,11 @@ is not named stays as it is today ([a sound proposed](../../../rust/docs/recipes
 fitted to it on the branch of Game - Sound: **done, 2026-12-24**. **Next, Tool - Ascended Editor's**: the three families shown in the tuner, S2's covers in its
 words. The listening page goes once the tuner has all of its families.
 
+**Mended 2026-12-24**: the hiss over sand was cut and begun again every second or so (seen in an open copy's recording, world 77's gate): a slow voice held one level, then snapped to the next. Each now glides from one to the next.
+
 ## What S6 proposes
 
-2026-12-24, on the branch of Game - Sound, **by made ways only** (no recording: that list still waits for the owner's answer): **a proposition only; in the game the night
-is its wide choruses and today's birds.** How it works: [sounds proposed](../../../rust/docs/systems/sounds-proposed.md).
+2026-12-24, **by made ways only** (no recording: that list still waits for the owner's answer), **in the game since that day**, over the night's wide choruses. How it works: [sounds proposed](../../../rust/docs/systems/the-lands-voices.md).
 
 - **Crickets, bush crickets and frogs near are heard one by one**, up to nine, each in its own place and staying there as one walks: by a pond,
   three crickets together 63 dB at the ear over the 56 left of their wide chorus, four frogs 71 over 54 (today the choruses alone: 74 and 68).
@@ -123,11 +124,11 @@ is its wide choruses and today's birds.** How it works: [sounds proposed](../../
   order published for loud kinds, not measured here.
 - **What it costs**: 0.13 % of a core a cricket, 0.09 a frog, nine at the most, over the choruses, which go on. The full scene of the test is still 4.8 %, against
   the 5 the owner chose: little is left for more.
-- **Not done**: owls and nightjars by recordings, which the list has; the day's cicadas and birds (S5, S8); not tried in a world yet.
+- **Not done**: owls and nightjars by recordings, which the list has; the day's cicadas; not tried in a world yet.
 
 ## What S9 proposes
 
-2026-12-24, on the branch of Game - Sound: **a proposition only; in the game only the hills hide.** How it works: [sounds proposed](../../../rust/docs/systems/sounds-proposed.md).
+2026-12-24, **in the game since that day**; before, only the hills hid. How it works: [sounds proposed](../../../rust/docs/systems/the-lands-voices.md).
 
 - **The woods between take a sound's highs**, by how many metres of them lie on its way: a bird 100 m off with 68 m of wood
   between is 3.4 dB softer and keeps its highs up to 2.9 kHz, where the air alone leaves it 5.
@@ -139,3 +140,5 @@ is its wide choruses and today's birds.** How it works: [sounds proposed](../../
   leaves (ISO 9613-2), made harder in the highs by reasoning.
 - **Not done**: trees' trunks one by one (the wood stands for them); the fine land within 100 m, which the plan lets drop: the hills are still the map's coarse
   ones, lifted under the ear; the wide sounds (leaves, the sea) are not hidden; not tried in a world yet.
+
+What went straight into the game (S5, S7, S8, S11 to S16): [the next part](10-what-was-built-since.md).

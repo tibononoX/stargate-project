@@ -22,6 +22,8 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
   --gate=0.1,0.9,0.2,4.7  its gate said to stand there (the way to it from its planet's middle, how it faces, radians): where today's game has it
   --edges=frames    how edges are smoothed: off, simple (in each frame alone), frames (over several frames, as it is without this); F7 in the window
+  --new-light       its picture in light, given to the screen by one pass at the end (docs/rust-plan/15-the-new-light); F1 in the window turns it
+  --glow=1          with it, how much of the glow round what is brighter than the screen can show: 0, none; F2 in the window turns it off or on
   --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
   --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
   --spot='3000 5.08N 29.93E ...'  where the developer's panel says a run was, read off a picture of it: world, place, look, moment, on foot or flying
@@ -57,6 +59,10 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     there, as they were written before, not drawn again (minutes each)
   --views=out/list.txt  many pictures from one start: each view of a list, a line each, `name latitude,longitude hour metres,left,down` (`gate` for a
                     place: over the gate), written to --shot's name, -<the view's> and .rgba
+                    after these four words, what else is there: on=foot, world=12, worlds=beside, dialled=9000 (ms), jumper=inside or jumper=31 (m), trip=2.5 (s);
+                    with --time=200 what each pass takes in each, in the place of its picture
+  --alike           with --views and --now, each begun as if alone, its world opened anew: the same picture each time, within 1 of 255, whatever was seen
+                    before it, for twice the time; and the frame after each, no time gone by
   --before-air      its land drawn without its air, its colour as it is lit (with --shot)
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
@@ -94,6 +100,8 @@ pub struct Told {
     pub live: Option<Which>,
     /// How edges are smoothed; none: over several frames.
     pub edges: Option<Edges>,
+    /// `--glow`: how much of the glow round what is brighter than the screen can show is laid with it (none: the eye's own, 1; F2).
+    pub glow: Option<f64>,
     /// Where the rings of the near ground, as they are kept, are written.
     pub rings: Option<String>,
     pub world: Option<Which>,
@@ -129,6 +137,7 @@ pub struct Told {
     pub scales: Option<Vec<f64>>,
     /// `--views`: the list of the views to take one after another (`views.rs`).
     pub views: Option<String>,
+    pub alike: bool,
     /// `--reference`: straight down at so many heights (km), each view as drawn against its reference (`reference.rs`).
     pub reference: Option<Vec<f64>>,
     /// `--again`: its references read from where `--shot` wrote them before.
@@ -164,6 +173,8 @@ pub struct By {
     pub text: bool,
     pub unchecked: bool,
     pub salt: Option<u32>,
+    /// `--new-light`: a scene's picture holds light, which one pass gives to the screen at the end (F1).
+    pub light: bool,
 }
 
 /// A world, as it is named: its seed, then its body if it is not its gate's.
@@ -190,6 +201,26 @@ pub fn title(program: &str, who: Option<&str>, what: Option<&str>, figures: &str
     if figures.is_empty() { name } else { format!("{name} | {figures}") }
 }
 
+/// `2560x1440`.
+fn sized(value: &str) -> Option<[u32; 2]> {
+    let (w, h) = value.split_once('x')?;
+    Some([w.parse().ok()?, h.parse().ok()?])
+}
+impl By {
+    /// One of its words that say but yes, taken; or not one of them.
+    fn takes(&mut self, word: &str) -> bool {
+        *match word {
+            "--vulkan" => &mut self.vulkan,
+            "--fxc" => &mut self.fxc,
+            "--by-text" => &mut self.text,
+            "--unchecked" => &mut self.unchecked,
+            "--new-light" => &mut self.light,
+            _ => return false,
+        } = true;
+        true
+    }
+}
+
 impl Told {
     /// The session whose copy it is, and what it opened it for as its turn at the computer says it (`scripts/turn.mjs`), empty if that is not
     /// said; none: the owner's own.
@@ -208,10 +239,7 @@ impl Told {
             let wrong = || format!("{a}?\n{HELP}");
             match name {
                 "--help" => t.help = true,
-                "--vulkan" => t.by.vulkan = true,
-                "--fxc" => t.by.fxc = true,
-                "--by-text" => t.by.text = true,
-                "--unchecked" => t.by.unchecked = true,
+                name if t.by.takes(name) => {}
                 "--full" => t.full = true,
                 "--free" => t.free = true,
                 "--lose" => t.lose = true,
@@ -233,6 +261,7 @@ impl Told {
                 "--drive" if cfg!(feature = "driven") && !value.is_empty() => t.drive = Some(value.into()),
                 "--rings" => t.rings = Some(value.into()),
                 "--edges" => t.edges = Some([("off", Edges::Off), ("simple", Edges::Simple), ("frames", Edges::Frames)].into_iter().find(|e| e.0 == value).ok_or_else(wrong)?.1),
+                "--glow" => t.glow = Some(value.parse().ok().filter(|v| (0.0..=10.0).contains(v)).ok_or_else(wrong)?),
                 "--fault" => t.fault = Some(value.into()),
                 "--from-report" => {
                     let was = crate::reports::read(value)?;
@@ -262,6 +291,7 @@ impl Told {
                 "--scales" => t.scales = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 "--reference" => t.reference = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 "--views" => t.views = Some(value.into()),
+                "--alike" => t.alike = true,
                 "--again" => t.again = true,
                 "--before-air" => t.before_air = true,
                 "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
@@ -289,14 +319,15 @@ impl Told {
                 "--at" => (t.from.on, t.fly) = (Some(numbers(value).ok_or_else(wrong)?), true),
                 "--tries" => t.tries = Some(value.into()),
                 "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
-                "--size" => {
-                    let (w, h) = value.split_once('x').ok_or_else(wrong)?;
-                    t.size = Some([w.parse().map_err(|_| wrong())?, h.parse().map_err(|_| wrong())?]);
-                }
+                "--size" => t.size = Some(sized(value).ok_or_else(wrong)?),
                 "--eye" => t.eye = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 view if !view.starts_with("--") => t.view = view.into(),
                 _ => return Err(wrong()),
             }
+        }
+        // (Both lay the screen's colours in a picture of light: a measure of the look before it.)
+        if t.by.light && (t.before_air || t.levels) {
+            return Err("--new-light: not with --before-air, nor with --levels".into());
         }
         // (Driven: silent, and where it is is no one's to resume.)
         Ok(if t.drive.is_some() { Told { quiet: true, resume: None, ..t } } else { t })
@@ -327,6 +358,9 @@ mod tests {
         assert!(of("--vulcan").is_err() && of("--size=12").is_err() && of("--time=").is_err());
         assert!(of("--world=3000 --suns-timed").is_ok_and(|t| t.suns_timed && t.window()));
         assert!(of("--drive").is_err());
+        assert!(of("--world=3000 --new-light").is_ok_and(|t| t.by.light && t.window()) && !of("--world=3000").expect("told").by.light);
+        assert!(of("--world=3000 --new-light --glow=0").is_ok_and(|t| t.glow == Some(0.0)) && of("--world=3000 --glow=-1").is_err() && of("--world=3000 --glow=x").is_err());
+        assert!(of("--world=3000 --new-light --levels").is_err() && of("--world=3000 --new-light --before-air").is_err(), "what draws no light");
     }
     /// The game's and the editor's, whose options are read here too (the owner, 2026-12-23: "Sound should be disabled in a driven copy").
     #[test]
@@ -343,7 +377,8 @@ mod tests {
         assert!(of("--world=3000 --pops-finer=31 --at=-75,10").is_ok_and(|t| t.pops_finer == Some(31) && t.from.on == Some([-75.0, 10.0]) && !t.window()));
         assert!(of("--pops=30 --at=-75").is_err());
         assert!(of("--world=3000 --scales=150,400 --at=-75,10").is_ok_and(|t| t.scales == Some(vec![150.0, 400.0]) && !t.window()));
-        assert!(of("--world=3000 --views=out/list.txt --shot=out/v").is_ok_and(|t| t.views.is_some() && !t.window()));
+        assert!(of("--world=3000 --views=out/list.txt --shot=out/v").is_ok_and(|t| t.views.is_some() && !t.window() && !t.alike));
+        assert!(of("--world=3000 --views=out/list.txt --alike --shot=out/v").is_ok_and(|t| t.alike));
         assert!(of("--world=3000 --reference=250,1100 --at=0.71,41.05").is_ok_and(|t| t.reference == Some(vec![250.0, 1100.0]) && !t.window()));
     }
 }

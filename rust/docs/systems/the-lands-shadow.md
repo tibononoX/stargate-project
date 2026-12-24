@@ -3,7 +3,7 @@
 ## Job
 
 Hills shading the land: when their shadow is drawn again, of which pieces, how it is seen from the light and looked up from the eye.
-**Not its job**: the shadows of what stands on the land (phase 4); how a pixel reads it (`made/light`, today's `landOpen`).
+**Not its job**: the shadows of what stands on the land (phase 4); how a pixel reads it ([the light that falls](the-light-that-falls.md), `landOpen`).
 
 ## Owns
 

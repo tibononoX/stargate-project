@@ -1,0 +1,57 @@
+//! uses: bound, ground/drift
+
+// The scale of colours of a ground (rust-plan/20, part 9, rule 6): what its tone `t` (1 its mean) makes of its colour `c`, in the place of one times the
+// other: its hollows darker and warmer, its worn tops paler and drier, what is a stone the colour of its world's own stone. At 1 it is the colour itself: far off,
+// where every tone is its mean, the ground is as it was. No hue here but the ground's own, more or less of it: what is grey stays grey.
+const LIGHT_: vec3f = vec3f(0.3, 0.55, 0.15);
+// A colour with so much more of its own hue, as light as it was.
+fn richer_(c: vec3f, by: f32) -> vec3f {
+  let own: f32 = dot(c, LIGHT_);
+  return max(vec3f(0.0), own + (c - own) * by);
+}
+// A ground's colour at a place, before its tone: patches a stride or two wide where its own hue is a little stronger, or greyer and nearer its world's stone,
+// and damp ones, darker; a hint of each, seen beside the next one and not by itself; about its own on the whole.
+fn stained_(c: vec3f, stone: vec3f, p: vec2f, px: f32, how: i32) -> vec3f {
+  if (how < 0 || how == 5 || px > 2.7 / 24.0) {
+    return c;
+  }
+  let rich: f32 = stainAt_(p, 2.7, 0.4, 61u, px) + 0.7 * stainAt_(p, 0.83, 1.7, 62u, px) + 0.35 * stainAt_(p, 0.21, 2.9, 63u, px);
+  let damp: f32 = stainAt_(p, 1.9, 1.1, 64u, px) + 0.6 * stainAt_(p, 0.47, 2.3, 65u, px);
+  let own: f32 = dot(c, LIGHT_);
+  let plain: vec3f = mix(richer_(c, 0.86), stone * own / max(dot(stone, LIGHT_), 1e-3), 0.08);
+  let to: vec3f = mix(mix(c, richer_(c, 1.16), smoothstep(0.0, 0.7, rich)), plain, smoothstep(0.0, 0.7, -rich));
+  return to * own / max(dot(to, LIGHT_), 1e-4) * (1.0 + 0.24 * damp);
+}
+fn scaled_(c: vec3f, stone: vec3f, tone: f32, how: i32) -> vec3f {
+  if (how < 0) {
+    return c * tone;
+  }
+  // (A pale ground lights its own hollows, light going from side to side of them, and nothing is paler than white: the paler, the less its tone changes it, about
+  // the same mean. Snow is painted faint already.)
+  let t: f32 = 1.0 + (tone - 1.0) * select(1.0 - 0.55 * smoothstep(0.16, 0.55, dot(c, LIGHT_)), 1.0, how == 5);
+  let low: f32 = 1.0 - smoothstep(0.45, 1.0, t);
+  let high: f32 = smoothstep(1.0, 1.45, t);
+  let own: f32 = dot(c, LIGHT_);
+  // (As light as its tone says, whatever it is tinted by.)
+  var warm: f32 = 1.45;
+  var pale: vec3f = richer_(c, 0.55);
+  if (how == 2) {
+    // (What was shed pales to straw, never to grey.)
+    pale = richer_(c, 0.85) * vec3f(1.1, 1.0, 0.78);
+  }
+  if (how == 1 || how == 7 || how == 10) {
+    // (Dry soil is dusty and a little yellower; only what is much paler than any soil is a stone.)
+    pale = mix(richer_(c, 0.92), stone * own / max(dot(stone, LIGHT_), 1e-3), 0.75 * smoothstep(1.3, 1.8, t));
+  }
+  if (how == 3 || how == 4 || how == 8) {
+    // (A stone's own hue goes through it: hardly paler for its dust, nor richer in its shade.)
+    warm = 1.2;
+    pale = richer_(c, 0.82);
+  }
+  if (how == 6) {
+    warm = 1.25;
+    pale = richer_(c, 0.75);
+  }
+  let to: vec3f = mix(mix(c, richer_(c, warm), low), pale, high);
+  return to * t * own / max(dot(to, LIGHT_), 1e-4);
+}

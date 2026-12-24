@@ -128,6 +128,11 @@ impl At {
     fn look(&self) -> V3 {
         [-sin(self.yaw) * cos(self.pitch), -sin(self.pitch), -cos(self.yaw) * cos(self.pitch)]
     }
+    /// What is over one's head as one looks: right, up and back, as the land lies under it. A ship that banks has it turned with it.
+    pub fn overhead(&self) -> V3 {
+        let ([sa, ca], [s, c], [sr, cr]) = ([sin(self.yaw), cos(self.yaw)], [sin(self.pitch), cos(self.pitch)], [sin(self.roll), cos(self.roll)]);
+        [sr * ca - cr * sa * s, cr * c, -sr * sa - cr * ca * s]
+    }
     /// Where it looks, as the sky has its ways: right, up, ahead.
     pub fn in_sky(&self) -> V3 {
         let [right, up, back] = self.look();
@@ -161,6 +166,16 @@ impl At {
 mod tests {
     use super::*;
     const R: f64 = 7_000_000.0;
+
+    /// As the view is drawn, however it is rolled.
+    #[test]
+    fn what_is_overhead_is_the_views_own_top() {
+        for (yaw, pitch, roll) in [(0.4, 0.0, 0.0), (0.4, 0.3, 1.2), (-2.0, -0.7, 3.1), (1.1, 0.2, -1.6)] {
+            let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw, pitch, roll };
+            let seen = packet::eye::axes(&packet::Eye { yaw: yaw as f32, pitch: pitch as f32, roll: roll as f32, at: [0.0; 3], wide: 1.0 })[1];
+            assert!(at.overhead().iter().zip(seen).all(|(a, b)| (a - f64::from(b)).abs() < 1e-6), "{:?} {seen:?}", at.overhead());
+        }
+    }
 
     #[test]
     fn a_chart_laid_anew_moves_nothing() {

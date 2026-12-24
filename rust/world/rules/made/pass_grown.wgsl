@@ -88,6 +88,8 @@ fn main_() {
       deep3 += share3[at3] * lastWater.x;
       own3[at3] = p;
       if (i == 0) {
+        // (What a glacier's ice tells there is how far across it, no salt.)
+        lastWater.z = select(lastWater.z, 0.0, lastWater.x < -60.0);
         map0 = lastMap;
         shape0 = lastShape;
         salt0 = lastWater.z;

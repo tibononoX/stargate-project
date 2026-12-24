@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: fires, grassSeen, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, sums, world
+//! uses: fires, grassSeen, ice, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, stains, sums, world
 
 // Which of its volcanoes lie on its piece (fire.ts), a bit each.
 var<private> v_fires: i32;
@@ -17,16 +17,6 @@ fn ownClimate() {
 const v_kind: i32 = 4;
 
 const v_thin: f32 = 0.0;
-
-const v_paint: vec4f = vec4f(0.0);
-
-// (The terrain lit pixel by pixel, by its own height and its own star's height there (globeGlsl.ts starLitAt), its woods and stones too:
-// docs/real-sky-plan/05 phase 3. All else by the eye's, u_direct and u_ambient.)
-var<private> landDirect_: vec3f;
-
-var<private> landAmbient_: vec3f;
-
-var<private> landGround_: vec3f;
 
 // Its covers here (cover.ts: one a spot, a pixel wide at their borders) and their tones now, mixed by their shares: its open ground's plants, its woods'
 // canopy, its soil, how wooded (docs/LAND_UP_CLOSE_PLAN.md phase 3); the season's warmth now over its year's (its north's or its south's).
@@ -110,7 +100,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   // (How wet it is there, by its own water, its sea's apart: wetGround.ts, land.ts sharesAt.)
   let above_: f32 = overSea(high - fr.u_land.x, sealess_);
   wetLow_ = select(-pieceWater_.x, 1000.0, !waterKept() || pieceWater_.x < -59.0 || pieceWater_.z > 0.05 || gravelOf(pieceWater_.w) > 0.45 || (pieceWater_.y < 0.0118 && seasOwn(-pieceWater_.x, high - fr.u_land.x)));
-  wetSoft_ = 0.6 * fwidth(pieceWater_.x);
+  wetSoft_ = 0.6 * waterStep_();
   wetRun_ = step(0.0118, pieceWater_.y);
   // (n as the chart's origin has it, its up y: sunnyOf.)
   let up_: f32 = clamp(n.y, 1e-3, 1.0);
@@ -260,6 +250,8 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
     most = cw31_;
     top = 31;
   }
+  topCover_ = top;
+  topShare_ = most;
   if (most > 0.999) {
     grassC_ = toneOf(north, top, 0);
     leafC_ = toneOf(north, top, 1);
@@ -296,7 +288,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * snowField_;
   fieldC_ = snowField_;
   // (None on a world without water but a Mars's frost, where it is as cold then as its caps are all summer: kit.ts, worldGlsl.ts kit_.)
-  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_, 0.3);
+  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_ - cw0_ * iceWarms_(), 0.3);
   // (None lies on a hot springs' warm ground, nor on a flow still hot: docs/biomes-plan/04.)
   if (burns()) {
     snowNow_ *= (1.0 - smoothstep(-28.0, -6.0, fireField_)) * select(1.0, 1.0 - clamp(fireEdge_, 0.0, 1.0), fireYears_ < 4.0);
@@ -364,53 +356,21 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
   farRoughWide(q);
 }
 
-// Whoever walks, as the game lights the characters (lib/character/glPerson.ts): four even tones, creases, the sky's edge of light, glints.
-fn person(n: vec3f, eye: vec3f, all_: vec3f, open_: f32) -> vec3f {
-  let own: vec3f = reflects(mix(v_paint.xyz, v_color, tone(v_paint.w - 0.5, 0.002)));
-  let strong: f32 = clamp(dot(fr.u_direct, vec3f(1.0)) / max(dot(all_, vec3f(1.0)), 1e-4) / 0.44, 0.0, 1.0);
-  let from_: vec3f = normalize(mix(vec3f(0.0, 1.0, 0.0) + 0.25 * vec3f(eye.x, 0.0, eye.z), fr.u_sunTo * 1.6, strong));
-  let dark: f32 = v_look.x;
-  let facing: f32 = dot(n, from_);
-  let seen_: f32 = facing - 0.7 * dark;
-  let lit: f32 = (0.5 * tone(seen_ + 0.02, 0.002) + 0.5 * tone(seen_ - 0.3, 0.002)) * mix(1.0, open_, strong);
-  let high: f32 = tone(seen_ - 0.8, 0.002) * lit;
-  let deep: f32 = tone(dark - 0.62 - 0.2 * facing, 0.002);
-  let gloss: f32 = v_look.y;
-  let low: f32 = 0.76 - 0.14 * strong;
-  // (Its shade the sky's light, as blue as the air makes it: docs/real-sky-plan/05 phase 2; the 2D's was a share of all the light, tinted by hand.)
-  // (In the shade the sky's light, and the sunlit ground's as much as he faces it: light.ts groundLight.)
-  let dim: vec3f = mix(all_ * vec3f(low, low + 0.015, low + 0.06), fr.u_ambient + fr.u_groundLight * (0.5 - 0.5 * n.y), strong);
-  let shade: vec3f = dim * select(vec3f(1.0), vec3f(1.14, 0.98, 0.9), abs(gloss - 0.15) < 0.05);
-  var light: vec3f = mix(shade * (1.0 - 0.3 * deep), all_ * (1.0 + 0.07 * high), lit * (1.0 - 0.45 * deep));
-  let rim: f32 = 1.0 - dot(n, eye);
-  light += (all_ - dim) * 0.55 * (1.0 - lit) * tone(rim - 0.62 - 0.35 * dark + min(0.0, n.y * 0.5 + 0.1), 0.002) * (1.0 - deep);
-  let glint: f32 = tone(dot(n, normalize(from_ + eye)) - mix(0.93, 0.972, gloss), 0.002) * smoothstep(0.1, 0.9, gloss) * (1.0 - dark) * step(0.0, facing + 0.15) * mix(1.0, open_, strong);
-  // (The gate's light on him as on all else: the place's lamps, after this.)
-  return own * light + (own * 0.9 + 0.12 + 0.5 * step(0.9, gloss)) * all_ * glint * 0.6;
-}
-
 // (What its textures are chosen by, docs/land-up-close-plan/10 phase 2: the ground at one's feet's grass and litter, the far land's woods; 0 where
 // that one isn't drawn.)
 var<private> grown_g: f32 = 0.0;
 
 var<private> under_g: f32 = 0.0;
 
-// Small flat shapes strewn about, one in each square of a grid turned its own way: how much of one is here, its chance, which half of it.
-fn strewn(p_in: vec2f, size: f32, narrow: f32, n: i32, px: f32) -> vec3f {
-  var p = p_in;
-  let t: f32 = f32(n);
-  p = vec2f(p.x * cos_(t) - p.y * sin_(t), p.x * sin_(t) + p.y * cos_(t)) / size;
-  let i: vec2i = vec2i(floor(p));
-  let r: vec3f = vec3f(one(i, n), one(i, n + 50), one(i, n + 90));
-  var q: vec2f = fract(p) - 0.5 - 0.34 * (r.xy - 0.5);
-  let a: f32 = r.z * 6.283;
-  q = vec2f(q.x * cos_(a) + q.y * sin_(a), q.y * cos_(a) - q.x * sin_(a));
-  let w: f32 = narrow * (1.0 - pow_(abs(q.x) / (0.2 + 0.12 * r.x), 1.6));
-  let e: f32 = px / size;
-  return vec3f(smoothstep(-e, e, w - abs(q.y)) * (1.0 - smoothstep(narrow * 0.7, narrow * 2.4, e)), r.x * 0.5 + r.y * 0.5, step(0.0, q.y));
-}
+// (The cover it has most of, and how much: what lies on it is that one's.)
+var<private> topCover_: i32 = 0;
 
-fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, lines: vec2f, wood: ptr<function, f32>) -> vec3f {
+var<private> topShare_: f32 = 0.0;
+
+// (How much of a wood stands over it, 0 to 1: what it sheds lies there.)
+var<private> stoodHere_: f32 = 0.0;
+
+fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, wood: ptr<function, f32>) -> vec3f {
   var turf: vec4f = vec4f(0.0);
   if (plantsOn_) {
     turf = turfAt(q, p);
@@ -422,47 +382,38 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, lines: vec2f, wood: ptr<f
     turf.y *= (1.0 - lines.x) * (1.0 - lines.y);
   }
   *wood = turf.y;
+  stoodHere_ = turf.y;
   // (Its grass the far land's meadow, drier and greener patch by patch round it: their mean the meadow's.)
   let grass: vec3f = meadow_ * mix(vec3f(0.78, 0.93, 0.8), vec3f(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3f(0.93, 0.985, 0.875);
   // Earth, darker where it is damp; under the trees, needles and dead leaves.
-  let grain: f32 = lookAt_(9, LOOK9_, q, 37);
+  // (Both soft and some 4 m wide, quiet as the eye goes off, twice as soon as the stains: with no edge of their own, from 14 m they were lumps on sand. stains.wgsl.)
+  let left: f32 = stainLeft_(2.15, fine);
+  let grain: f32 = 0.5 + left * (lookAt_(9, LOOK9_, q, 37) - 0.5);
   let earth: vec3f = soilC_ * (0.9 + 0.2 * grain);
   let under_: f32 = smoothstep(0.15, 0.6, (*wood));
   under_g = under_;
-  let under: vec3f = mix(earth, fr.u_floor * (0.9 + 0.2 * lookAt_(10, LOOK10_, q, 38)), under_);
+  let under: vec3f = mix(earth, fr.u_floor * (1.0 + 0.2 * left * (lookAt_(10, LOOK10_, q, 38) - 0.5)), under_);
   // (None where its covers grow none: under a thin taiga's trees it had grown all the same, 2026-12-16.)
   let grown: f32 = turf.x * (1.0 - smoothstep(0.1, 0.3, steep)) * (1.0 - smoothstep(0.5, 1.0, soil_));
   grown_g = grown;
-  let a: vec3f = strewn(p, 0.25, 0.1, 61, px);
-  let b: vec3f = strewn(p, 0.16, 0.11, 62, px);
-  let d: vec3f = strewn(p + 3.1, 0.1, 0.13, 63, px);
-  // (Its grass under its blades and its blades, by how much of it they cover: STREWN_COVER, their mean the grass's.)
-  var c: vec3f = mix(under, grass * 0.9758, smoothstep(0.3, 0.55, grown + 0.35 * (same(p / 0.31, 39) - 0.5)));
-  // (Where one becomes the other, leaf by leaf and blade by blade: never an outline.)
-  for (var i: i32 = 0; i < 3; i++) {
-    let s: vec3f = select(select(d, b, i == 1), a, i == 0);
-    let chance: f32 = fract(s.y * 9.7);
-    let blade: vec3f = grass * 1.1347 * (0.74 + 0.36 * s.y + 0.07 * s.z);
-    let litter: vec3f = mix(fr.u_floor * (0.72 + 0.75 * s.y), vec3f(0.56, 0.38, 0.17), step(0.86, chance) * 0.7) * (0.92 + 0.12 * s.z);
-    let grit: vec3f = mix(soilC_ * (0.78 + 0.5 * s.y), fr.u_rock * 0.9, step(0.8, chance));
-    c = mix(c, select(select(grit, litter, (*wood) > 0.3 * chance + 0.12), blade, chance < grown * 1.15), s.x * step(0.25, s.y));
-  }
+  // (No flat flecks strewn over it any more, blades, leaves and grit: its paints have their own, and its stones are laid, ground/stones_laid.wgsl.)
+  var c: vec3f = mix(under, grass, smoothstep(0.3, 0.55, grown + 0.35 * (same(p / 0.31, 39) - 0.5)));
   // (Its bare soil, as the far land's open ground has it.)
   c = mix(c, earth, soil_ * (1.0 - under_));
   if (cw1_ + cw0_ + snowNow_ + lines.x + lines.y > 0.0) {
     let stone: vec3f = stone_;
-    var rock: vec3f = stone * (0.9 + 0.2 * grain);
-    for (var i: i32 = 0; i < 2; i++) {
-      let s: vec3f = select(d, a, i == 0);
-      rock = mix(rock, stone * (0.62 + 0.6 * s.y), s.x * step(0.3, s.y));
-    }
-    let snow: vec3f = fr.u_snow * (1.0 + 0.06 * (grain - 0.5)) * (1.0 - select(0.0, 0.06, fr.u_globe.w < 1.5) * b.x * step(0.6, b.y));
+    let rock: vec3f = stone * (0.9 + 0.2 * grain);
+    let snow: vec3f = fr.u_snow * (1.0 + 0.06 * (grain - 0.5));
     // (In the far land's order: its cover's rock, its cover's snow, its snow lying now (less of it under the trees), its lines.)
     c = mix(c, rock, cw1_);
-    c = mix(c, snow, cw0_);
+    var ice: vec3f = snow;
+    if (max(cw0_, lines.y) > 0.0) {
+      ice = iceSeen_(q, p, v_out.xz / max(v_out.y, 0.1), px, stone, snowNow_) * (1.0 + 0.06 * (grain - 0.5));
+    }
+    c = mix(c, ice, cw0_);
     c = mix(c, snow * 0.97, snowNow_ * mix(1.0, 0.55, (*wood)));
     c = mix(c, rock, lines.x);
-    c = mix(c, snow, lines.y);
+    c = mix(c, ice, lines.y);
   }
   return c;
 }

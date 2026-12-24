@@ -1,7 +1,7 @@
-//! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, specks, sown/kinds
+//! uses: bound, carries, falls/lamps, made/blocks, made/crowns, made/flora, made/sky, made/specked, made/strewn, sown/kinds, specks, stones/seated
 
 // A thing of a world's own kind lying far, seen by its pictures (their layer its kind), as today's plants are (made/pass_specks_corners):
-// its ball, how it is turned and its look now its kind's as its world made them (`sownKinds`); a plant's, never a rock's, wearing no snow.
+// its ball, how it is turned and its look now its kind's as its world made them (`sownKinds`); a plant's, or what is left on the ground, never a rock's.
 fn main_() {
   gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
   v_px = 1.0;
@@ -16,6 +16,7 @@ fn main_() {
   v_lies = vec2f(0.0, 1.0);
   v_snow = 0.0;
   v_much = vec2f(0.0);
+  v_soil = vec4f(0.0);
   v_shown = vec2f(0.0);
   v_shine_specks = vec4f(0.0);
   v_air_specks = v_shine_specks;
@@ -79,10 +80,19 @@ fn main_() {
   v_ball = vec4f(r, mix(0.34, 0.03, clamp((px - 4.0) / 20.0, 0.0, 1.0)), min(1.0, px * px), a_more.y);
   v_tintA = look_.xyz * own.y;
   v_tintB = vec3f(0.0);
-  // (A plant's model wears no snow, as the trees' don't.)
-  v_snow = 0.0;
+  // (What is left on the ground, a stump, driftwood, a mound: its ground on its foot, as near; told as a stone's far off: stones/far.)
+  if (sownLeft(i)) {
+    let soil_: vec4f = groundAt_(cover, south, snow, foot.xz);
+    v_soil = vec4f(soil_.xyz, 4.0 * soil_.w + 2.0 + clamp(dot(foot - centre, to[1]) / r, -1.9, 1.9));
+    // (Its ground's slope, in place of a stone's moss and skin.)
+    v_much = a_how.zw;
+  }
+  // (A plant's model wears no snow, as the trees' don't; what is left on the ground does, as a stone.)
+  v_snow = select(0.0, snow, sownLeft(i));
   v_shown = vec2f(0.0, shown);
-  round__specks(centre);
+  let with_: Carries_ = carries_(centre, hillOff_());
+  v_air_specks = with_.air;
+  v_shine_specks = with_.shine;
   var t3_: vec3f;
   var t4_: vec3f;
   gateOn(centre, normalize(toward + vec3f(0.0, 1.0, 0.0)), &t3_, &t4_);

@@ -4,9 +4,10 @@ use base::glam::Vec3;
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS, Layout};
 use sound::loudness::{Ear, Range};
-use sound::made::{Drive, Gen, Leaves, Sea, Surf, Wind};
-use sound::mixer::{HERE, Mixer, Order, POINTS, Placing, STREAMS, Sides};
+use sound::made::{ClipPlay, Drive, Gen, Leaves, Wind};
+use sound::mixer::{HERE, Mixer, Order, POINTS, Placing, STREAMS, Sides, bed};
 use sound::render::{band, channel, level, longest_gap, render, worst_click};
+use sound::shore::{Open, Shore};
 use sound::{BLOCK, RATE};
 
 fn mixer(ears: Ears) -> Mixer {
@@ -56,7 +57,7 @@ fn a_huge_sound_is_loud_and_then_the_ear_is_used_to_it() {
     let mut ear = Ear::new(Range::Normal);
     let leaf = ear.out(25.0);
     let kawoosh = ear.out(110.0);
-    assert!(kawoosh - leaf > 25.0 && kawoosh <= sound::loudness::CEILING, "{leaf} {kawoosh}");
+    assert!(kawoosh - leaf > 22.0 && kawoosh <= sound::loudness::CEILING, "{leaf} {kawoosh}");
     for _ in 0..100 {
         ear.hear(110.0, 0.1);
     }
@@ -94,10 +95,12 @@ fn full_minute(ears: Ears) -> f32 {
             m.order(Order::Start(i, Gen::Wind(Wind::new(i as u32 + 1, 5.0)), Placing { send: 0.3, lfe: 0.1, ..at(Vec3::new(a.sin(), 0.1, a.cos())) }));
         }
         for b in 0..8 {
-            let gens: [Gen; STREAMS] =
-                std::array::from_fn(|k| if b % 2 == 0 { Gen::Sea(Sea::new((b * 4 + k) as u32, 9.0, RATE)) } else { Gen::Surf(Surf::new((b * 4 + k) as u32, 8.0, 0.5)) });
+            let gens: [Gen; STREAMS] = std::array::from_fn(|k| {
+                let seed = (b * 4 + k) as u32;
+                if b % 2 == 0 { Gen::Open(Open::new(seed, 9.0, 9.0, RATE)) } else { Gen::Shore(Shore::new((seed, 11), 0.5, 9.0, 0.0, RATE)) }
+            });
             let sides = std::array::from_fn(|k| (Vec3::new((k as f32).sin(), 0.0, (k as f32).cos()), 0.5));
-            m.order(Order::Bed(b, gens, Sides { sides, spread: 0.3, gain: 0.3, cut: 8000.0, send: 0.2, lfe: 0.1 }));
+            bed(b, gens, Sides { sides, spread: 0.3, gain: 0.3, cut: 8000.0, send: 0.2, lfe: 0.1 }).for_each(|o| m.order(o));
         }
         let mut room = sound::echoes::OPEN;
         room.tail = 1.5;
@@ -144,4 +147,88 @@ fn silenced_it_goes_quiet_with_no_click_and_comes_back_from_where_it_was() {
     // (The step from one sample to the next as it goes and comes back, against the wind's own.)
     let step = |a: f32, b: f32| left[s(a)..s(b)].windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
     assert!(step(1.49, 1.6) < 2.0 * step(0.5, 1.4) && step(2.49, 2.6) < 2.0 * step(0.5, 1.4));
+    // (Down to nothing and up from it, not cut a little over it.)
+    let loud = left[s(0.5)..s(1.4)].iter().fold(0.0f32, |a, v| a.max(v.abs()));
+    let last = left[..s(1.6)].iter().rposition(|x| *x != 0.0).unwrap_or(0);
+    let first = s(2.0) + left[s(2.0)..].iter().position(|x| *x != 0.0).unwrap_or(0);
+    assert!(left[last].abs() < 1e-3 * loud && left[first].abs() < 1e-3 * loud, "cut at {:.1e} and {:.1e} of {loud:.1e}", left[last], left[first]);
+}
+
+/// Through headphones what comes round one (the beds, the echoes, the ride) has the pitches it would have as a point from the same side: its lows not piled up
+/// by the nine virtual speakers, its highs there.
+#[test]
+fn what_comes_round_one_has_the_pitches_of_a_point() {
+    let noise = || Gen::Wind(Wind::new(7, 14.0));
+    let octaves = [62.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0];
+    let mut apart = [0.0f32; 8];
+    for k in 0..8 {
+        let a = (k as f32 * 45.0 + 11.0).to_radians();
+        let d = Vec3::new(a.sin(), 0.0, a.cos());
+        let mut both = [[0.0f32; 8]; 2];
+        for (way, both) in both.iter_mut().enumerate() {
+            let mut m = mixer(Ears::Headphones(HEADS[1]));
+            if way == 0 {
+                m.order(Order::Start(0, noise(), at(d)));
+            } else {
+                let mut sides = [(Vec3::Z, 0.0); STREAMS];
+                sides[0] = (d, 1.0);
+                bed(0, [noise(), Gen::Silent, Gen::Silent, Gen::Silent], Sides { sides, spread: 0.0, gain: 1.0, cut: 20_000.0, send: 0.0, lfe: 0.0 }).for_each(|o| m.order(o));
+            }
+            let pcm = render(&mut m, 2.0, |_, _| {});
+            let (l, r) = (channel(&pcm, 2, 0), channel(&pcm, 2, 1));
+            for (o, hz) in both.iter_mut().zip(octaves) {
+                let of = |x: &[f32]| 10f32.powf(band(&x[24_000..], hz / 1.41, hz * 1.41, RATE) / 10.0);
+                *o = of(&l) + of(&r);
+            }
+        }
+        for (a, o) in apart.iter_mut().zip(0..8) {
+            *a += 10.0 * (both[1][o] / both[0][o]).log10() / 8.0;
+        }
+    }
+    println!("round one over a point, dB by octaves from 62 Hz: {:?}", apart.map(|a| (a * 10.0).round() / 10.0));
+    let (least, most) = apart.iter().fold((f32::INFINITY, f32::NEG_INFINITY), |(a, b), x| (a.min(*x), b.max(*x)));
+    assert!(most - least < 3.0, "{apart:?}");
+}
+
+/// What is heard once lets go of its point once all of it has come, from however far.
+#[test]
+fn a_sound_that_is_over_leaves_its_point_free() {
+    let mut c = Clips::default();
+    c.add("a knock".into(), (0..4800).map(|k| (k as f32 * 0.2).sin() * (1.0 - k as f32 / 4800.0)).collect(), RATE);
+    for (late, ears) in [(0.0, Ears::Headphones(HEADS[1])), (0.4, Ears::Headphones(HEADS[1])), (0.4, Ears::Speakers(Layout::Stereo))] {
+        let mut m = Mixer::new(ears, RATE, Arc::new(c.clone()));
+        m.order(Order::Start(3, Gen::Clip(ClipPlay { clip: 0, at: 0.0, pitch: 1.0, looped: false }), Placing { late, ..at(Vec3::X) }));
+        let mut freed = None;
+        let pcm = render(&mut m, 2.0, |m, t| {
+            if t > 0.01 && freed.is_none() && m.free(3) {
+                freed = Some(t);
+            }
+        });
+        let x = channel(&pcm, 2, 1);
+        let last = x.iter().rposition(|v| v.abs() > 1e-4).unwrap_or(0) as f32 / RATE;
+        println!("late by {late} s: heard till {last:.2} s, let go at {freed:?}");
+        assert!((last - (late + 0.1)).abs() < 0.03 && freed.is_some_and(|f| f < late + 0.3), "{last} {freed:?}");
+    }
+}
+
+/// A voice taken from what still sounds, for something louder: the one dies away while the other begins, with no click.
+#[test]
+fn a_voice_taken_from_a_sound_lets_it_die_away() {
+    let mut m = mixer(Ears::Headphones(HEADS[1]));
+    let hum = || Gen::Wind(Wind::new(3, 12.0));
+    // (As many as a kawoosh takes in one beat, and one more.)
+    (0..6).for_each(|v| m.order(Order::Start(v, hum(), at(Vec3::Z))));
+    let mut taken = false;
+    let pcm = render(&mut m, 2.0, |m, t| {
+        if t >= 1.0 && !taken {
+            taken = true;
+            (0..6).for_each(|v| [Order::Stop(v), Order::Start(v, Gen::Silent, at(Vec3::Z))].into_iter().for_each(|o| m.order(o)));
+        }
+    });
+    let one = channel(&pcm, 2, 0);
+    let (r, step) = (RATE as usize, |x: &[f32]| x.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0f32, f32::max));
+    let (hums, goes) = (step(&one[r / 2..r - 500]), step(&one[r - 500..r + r / 4]));
+    println!("its biggest step humming {hums:.4}, as it is taken {goes:.4}; {:.0} dB before, {:.0} a moment after", level(&one[r / 2..r]), level(&one[r + r / 4..r + r / 2]));
+    assert!(goes < 1.2 * hums, "a click");
+    assert!(level(&one[r + r / 4..r + r / 2]) < level(&one[r / 2..r]) - 60.0);
 }

@@ -45,7 +45,7 @@ pub struct Opening {
     /// The world asked for, and it, being made; where on it, as `--at` (latitude, longitude, degrees: its gate's world only).
     asked: Option<(Which, WorldId)>,
     on: Option<[f64; 2]>,
-    ahead: Making,
+    pub(crate) ahead: Making,
     /// How many worlds were opened so.
     pub opened: u32,
     settling: Option<Settling>,
@@ -197,7 +197,7 @@ impl Flown {
             let detail = self.detail();
             self.opening.ahead.ask((ID, world), place, (detail, Need::UnderTheFeet), pool);
         }
-        self.opening.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust)?;
+        self.opening.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust, scene)?;
         let Some(mut ahead) = self.opening.ahead.take(ID) else { return Ok(()) };
         // (Its land's squares asked of the world's entry, made anew if the sky let go of it while its scene was made.)
         ahead.world = self.made.ahead(which, pool).ok_or("no room for the world opened")?;

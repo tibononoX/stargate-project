@@ -1,8 +1,11 @@
-//! uses: bound, made/blocks, made/flora, sown/kinds
+//! uses: bound, carries, made/blocks, made/flora, sown/kinds, stones/seated
 
 // A thing of a world's own kind by its model's corners, as today's plants are (made/pass_plant_corners): its scale, its ball and how it is turned
 // its kind's as its world made them (`sownKinds`), not a table's of today's kinds; painted and lit by today's plants' pixels (pass/plant).
 var<private> v_at: vec3f;
+
+// How much of the season's snow lies on it.
+var<private> v_lain: f32;
 
 fn main_() {
   let kind: i32 = sownKind(a_own.x);
@@ -31,9 +34,16 @@ fn main_() {
   // (Its spin, as its pixels light it: the turn it was laid by, not its own share.)
   v_how = vec4f(atan2(to[0].z, to[0].x), a_how.y, shown);
   v_at = at;
-  round__plant(at);
+  let with_: Carries_ = carries_(at, 30.0);
+  v_air_plant = with_.air;
+  v_shine_plant = with_.shine;
+  v_lain = select(0.0, snow, sownLeft(i));
   // (Its leaves in their own colours, made for its star already: not the world's tint over today's green ones, which would be twice.)
   v_leaf = vec3f(1.0);
+  // (A mound's: its ground's colour in their place, for its earth, seen from farther than its ground is kept: made/pass_plant.)
+  if (i == 23 || i == 32) {
+    v_leaf = groundAt_(cover, south, snow, a_place.xz).xyz;
+  }
   // (Its chance its light's: each its own, 0.82 to 1.16. None of a kind its world has not.)
   gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(at, 1.0), ball.w > 0.0 && shown.x < shown.y && thereNow(sownAs(i), snow, now, clamp((a_how.y - 0.82) / 0.34, 0.0, 0.999)) && sownNow(i, south, a_own.w, now, snow, clamp((a_how.y - 0.82) / 0.34, 0.0, 0.999)));
 }

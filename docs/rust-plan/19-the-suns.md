@@ -1,7 +1,7 @@
 # 19. The suns: each kind of star its own sight, from a planet, in space and from close
 
 Part of [RUST_PLAN](../RUST_PLAN.md); the plan of the phase "The suns" of [finishing the game](14-finishing-the-game.md), which comes right
-after [the new light](15-the-new-light.md) and sits on it. **Researched and planned on 2026-12-23; nothing built; the owner took every choice
+after [the new light](15-the-new-light.md) and sits on it. **Researched and planned on 2026-12-23; step 1 done on 2026-12-24, with [the measures asked for before step 2](19-the-suns/04-the-steps.md#to-measure-first); the owner took every choice
 as recommended, the same day.** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
 into account stargate's lore"; and 2026-12-21 ([06](06-the-phases.md), "To do after phase 9"): rework the sun as it is drawn, its colour and its
 light in space, and how it lights the ground; there realism may give way a little, for worlds that look more of science fiction.
@@ -14,6 +14,7 @@ light in space, and how it lights the ground; there realism may give way a littl
 | [02-the-design.md](19-the-suns/02-the-design.md) | The design, on the new light's: one description of a sun, from a planet, in space, from close, each kind, two suns; every liberty named |
 | [03-the-lore.md](19-the-suns/03-the-lore.md) | Every episode and film found where a sun matters, as a table; where the show and the science differ, and which we take |
 | [04-the-steps.md](19-the-suns/04-the-steps.md) | The steps with what done means, hours as guesses, what to measure first, the risks, what is left out |
+| [05-flares-and-ovals.md](19-the-suns/05-flares-and-ovals.md) | The two rules the owner said yes to on 2026-12-24, ready to build: red dwarfs' daily flares, hot stars' oval; what a player will meet of each; a great flare's figure to put right |
 
 ## In short
 
@@ -60,14 +61,17 @@ light in space, and how it lights the ground; there realism may give way a littl
    site that shows them could be read, and none of the owner's pictures was asked for. **Recommended: a dozen pictures tagged by the owner
    before step 4**, so the show's worlds are drawn with them at hand. Asked for on 2026-12-23 by seven tags in the frame tiles (amber until a picture has them).
 
-Smaller, and not put to the owner yet: whether hot stars that spin fast may be drawn oval with brighter poles (true; it adds one seeded number and moves no world),
-and whether flares may be in from the first step that draws (recommended: yes, they come from the storms the rules already time).
+Two smaller, both **yes** (the owner, 2026-12-24: "yes to the daily flares and the oval hot stars"): **red dwarfs have small flares by the day**, the great ones being too rare
+to meet (step 2), and **hot stars that spin fast are oval, their poles brighter** (step 4; one seeded number more, no world moves).
+Both rules are ready to build from: [part 05](19-the-suns/05-flares-and-ovals.md). The oval is for the star map and for space: from the ground no such sun is wide enough to show it.
+
+**Settled the same day**: nothing of step 2 or after is built before the new light, not even what could be ("Wait for the light").
 
 ## The steps, in short
 
 Six, the overview's five names kept, one added first, "from close" moved last ([why](19-the-suns/04-the-steps.md#the-cut)):
 
-1. **One description of a sun**, in the rules, read by the sky and the star map.
+1. **One description of a sun**, in the rules, read by the star map, and by the sky from step 2. **Done**, 2026-12-24.
 2. **From a planet**: its disc, edge, face, corona, glare, dawn and dusk, its light on the land.
 3. **In space**: from a point to a disc, its glare, the corona behind a world.
 4. **Each kind of star, and two suns**: the kinds' looks, a black hole's disc, dark suns' dusk, two shadows.
@@ -81,6 +85,6 @@ All of it behind the new light's switch until that yes.
 - **[The new light](15-the-new-light.md)**: nothing of its design. It uses the three places it kept: `falls` looping over the suns, the eye's
   white, the disc's own glare past the ceiling.
 - **[The weather](../RUST_WEATHER_PLAN.md)**: its clouds will shade each sun; nothing to change there now.
-- **The star map** (`ui/src/map`): its stars' colours move in step 1.
+- **The star map** (`ui/src/map`): its stars' colours moved in step 1.
 - **Every world's land, air and orbits**: untouched. Where a seeded number is added (a hot star's spin), it has a stream of its own.
 - **The rules' tests held to today's answers**: untouched; the face is a new thing beside them.

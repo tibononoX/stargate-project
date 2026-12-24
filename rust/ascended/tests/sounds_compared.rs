@@ -9,7 +9,7 @@ use ascended::sounds::file::alone;
 use ascended::sounds::look::{Look, RANGES, Whose};
 use ascended::sounds::scenes::{self, SCENES};
 use ascended::sounds::there::{By, Doing, Kept, placed};
-use ascended::sounds::ways::matched;
+use ascended::sounds::ways::{MEASURED, matched};
 use base::jobs::Pool;
 use sound::RATE;
 use sound::clips::Clips;
@@ -74,7 +74,7 @@ fn the_two_ways_come_out_at_one_loudness() {
     assert!((m.lufs[0] - m.lufs[1]).abs() > 0.5, "{m:?}: these two are not as loud by themselves");
     let kept = s.kept(None).unwrap_or_else(|e| panic!("{e}"));
     let ways: Vec<_> = kept.ways.iter().map(|w| w.1.clone()).collect();
-    let all = kept.kept.heard(&ways, kept.by, 16.0);
+    let all = kept.kept.heard(&ways, kept.by, MEASURED);
     let [a, b] = [0, 1].map(|k| loud(&all[k], kept.by.ears));
     assert!((a - b).abs() < 0.4, "{a} and {b} LUFS, from {m:?}");
     assert!((a.max(b) - m.lufs[0].max(m.lufs[1])).abs() < 0.4, "{a} and {b}, from {m:?}: at the louder's");
@@ -112,7 +112,7 @@ fn what_is_tried_is_the_other_ways_alone() {
     f.spl += 12.0;
     s.ways.tried.push((wind, f));
     till(&mut s, (&pool, &root.0), |s| s.settled());
-    assert!(!s.other && s.hearing().is_some_and(|h| *h.own() == Own::default()));
+    assert!(!s.other && s.hearing().is_some_and(|h| *h.own() == Own::game()));
     assert_eq!(s.hearing_other().map(|o| o.rows[wind]), Some(f));
     s.look.other = true;
     s.frames(None, &pool, 0.02);
@@ -135,7 +135,7 @@ fn the_winds_voices_are_each_heard_on_a_cover_of_their_own_at_todays_loudness() 
     }
 }
 
-/// Today's, and the other with all of a family's voices as Game - Sound made them.
+/// The bare table's, as it was before the game had any voice; and with all of one family's.
 fn with(family: &str) -> [(Own, Arc<Clips>); 2] {
     let clips = Arc::new(Clips::default());
     [(Own::default(), clips.clone()), (Own::whole(family), clips)]
@@ -180,7 +180,7 @@ fn what_hides_is_heard_at_its_own_loudness() {
     assert!(s.look.matched && s.look.family == Whose::Hides);
     till(&mut s, (&pool, &root.0), |s| s.settled() && s.other);
     assert!(s.ways.matched(&s.look).is_none() && s.ways.brings(&s.look).is_none());
-    assert!(s.hearing_other().is_some_and(|o| o.brought.is_none() && *o == Own { brought: None, ..Own::whole(HIDES) }));
+    assert!(s.hearing_other().is_some_and(|o| o.brought.is_none() && *o == Own::game()));
     assert!(s.said().contains("how much it takes"), "{}", s.said());
 }
 

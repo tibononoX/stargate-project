@@ -1,12 +1,13 @@
-//! What the wind blows through, voice by voice: **propositions, not in the game** (docs/rust-plan/21-the-sound/06-the-steps.md, S3): the game plays
-//! `made::Leaves` until the owner has chosen. A voice is its numbers (`Nature`), by name: a file holds them, a proposition's or one chosen (`own.rs`).
+//! What the wind blows through, voice by voice, each side of the ear by its own cover. A voice is its numbers (`Nature`), by name: a file holds them,
+//! a proposition's or one saved over these (`own.rs`).
 //! A plant sounds in two ways (Fégeant 1999, Bolin 2009, whose numbers the web game's `lib/ambience/plants.ts` was made from): its leaves touch, thousands of small knocks and scrapes, in bunches as a branch trembles and an eddy sweeps the crown; and the air sheds whirls
 //! off its needles, twigs and stems, whose pitch is 0.2 times the wind's speed over their thickness, so it climbs with each gust. Sand, a rock's edge and a
 //! gully are told in the same numbers.
 use rules::environment::Season;
 
-use crate::beds::{Of, Patch, Ring, Water};
-use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth};
+use crate::beds::{DISTS, Of, Patch, Ring, Water, side_of};
+use crate::dsp::{Biquad, Kind, Noise, smooth};
+use crate::mixer::STREAMS;
 
 /// What the wind has to play on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,6 +120,32 @@ pub fn most(r: &Ring) -> Option<Through> {
     }
     let k = (0..ALL.len()).max_by(|a, b| sums[*a].total_cmp(&sums[*b]))?;
     (sums[k] > 0.0).then_some(ALL[k])
+}
+
+/// How much of each there is on each of the four sides, nearer more; what is over the ear a part of each.
+pub fn by_sides(r: &Ring, season: Option<Season>) -> [[f32; ALL.len()]; STREAMS] {
+    let mut sums = [[0.0f32; ALL.len()]; STREAMS];
+    let mut add = |sides: std::ops::Range<usize>, p: &Patch, k: f32| {
+        if let Some((t, much)) = at(p) {
+            let of = ALL.iter().position(|o| *o == t.in_season(season)).unwrap_or(0);
+            sums[sides].iter_mut().for_each(|s| s[of] += much * k);
+        }
+    };
+    add(0..STREAMS, &r.here, 1.0);
+    for (k, row) in r.out.iter().enumerate() {
+        let s = side_of(k);
+        row.iter().zip(DISTS).for_each(|(p, far)| add(s..s + 1, p, 0.4 * (-far / 60.0).exp()));
+    }
+    sums
+}
+/// What a side speaks with: the most of it, or what it spoke with till another is well over it (at an edge it does not go to and fro).
+pub fn speaks(sums: &[f32; ALL.len()], was: Option<Through>) -> Option<Through> {
+    let of = |t: Through| ALL.iter().position(|o| *o == t).map_or(0.0, |k| sums[k]);
+    let k = (0..ALL.len()).max_by(|a, b| sums[*a].total_cmp(&sums[*b]))?;
+    match was {
+        Some(w) if sums[k] < 1.4 * of(w) || sums[k] <= 0.0 => Some(w),
+        _ => (sums[k] > 0.0).then_some(ALL[k]),
+    }
 }
 
 /// Its leaves' touch: their band, Hz; how long each lasts, s; how much of it scrapes, 0 to 1; how many a second in a wind; how fast a branch trembles, Hz.
@@ -245,13 +272,17 @@ pub const fn nature(t: Through) -> Nature {
 pub struct Blown {
     nature: Nature,
     pub speed: f32,
+    /// The gust that goes by here now, times that (none told, 0: its own); as it is followed.
+    pub passing: f32,
+    follows: f32,
     noise: Noise,
-    /// How the gusts go by here: two slow turns, where each is.
+    /// Its own gusts: two slow turns, where each is.
     gust: [f32; 2],
-    /// A branch's trembling: what it goes to, for how many samples more.
-    tremble: OnePole,
+    /// A branch's trembling: from what to what it goes, how far it is on its way, how much of it a sample.
+    was: f32,
     want: f32,
-    left: u32,
+    on: f32,
+    by: f32,
     /// Each leaf's touch, dying away: its knock, its scrape.
     env: f32,
     knock: [Biquad; 2],
@@ -280,11 +311,14 @@ impl Blown {
         Blown {
             nature,
             speed,
+            passing: 0.0,
+            follows: 1.0,
             noise,
             gust: at,
-            tremble: OnePole::new(2.0 * t.map_or(1.0, |t| t.trembles.1), rate),
+            was: 0.5,
             want: 0.5,
-            left: 0,
+            on: 1.0,
+            by: 0.0,
             env: 0.0,
             knock: [Biquad::new(Kind::Band, lo * 1.4, 1.2, rate), Biquad::new(Kind::Band, (lo * hi).sqrt() * 1.2, 1.0, rate)],
             scrape: [Biquad::new(Kind::High, lo, 0.7, rate), Biquad::new(Kind::Low, hi, 0.7, rate)],
@@ -296,7 +330,9 @@ impl Blown {
         let n = self.nature;
         let per = rate / out.len() as f32;
         // (A gust some 12 to 20 s apart, a flurry each few seconds.)
-        let g = 1.0 + 0.22 * crate::dsp::turn(&mut self.gust[0], 0.06, per) + 0.12 * crate::dsp::turn(&mut self.gust[1], 0.23, per);
+        let [slow, quick] = [(0, 0.06), (1, 0.23)].map(|(k, hz)| crate::dsp::turn(&mut self.gust[k], hz, per));
+        self.follows += (if self.passing > 0.0 { self.passing } else { 1.0 + 0.22 * slow } - self.follows) * (8.0 / per).min(1.0);
+        let g = self.follows + 0.12 * quick;
         let v = self.speed.max(0.0) * g;
         let all = going(n.from, v);
         // (Today's level is by the wind's mean speed; a gust's own rise and fall is here.)
@@ -315,12 +351,14 @@ impl Blown {
         let dies = (-1.0 / (lasts * rate)).exp();
         let even = 1.0 / (many * lasts).max(0.05).sqrt();
         for o in out.iter_mut() {
-            if self.left == 0 {
+            // (Always on its way, never held and let go: held, a hiss over sand was cut and began again.)
+            if self.on >= 1.0 {
+                self.was = self.want;
                 self.want = self.noise.share().powf(1.6 - all);
-                self.left = (rate / (t.trembles.0 + (t.trembles.1 - t.trembles.0) * self.noise.share())) as u32;
+                (self.on, self.by) = (0.0, (t.trembles.0 + (t.trembles.1 - t.trembles.0) * self.noise.share()) / rate);
             }
-            self.left -= 1;
-            let branch = self.tremble.low(self.want);
+            self.on += self.by;
+            let branch = self.was + (self.want - self.was) * self.on * self.on * (3.0 - 2.0 * self.on);
             let mut y = 0.0;
             if t.many > 0.0 {
                 let hit = if self.noise.share() < chance { 0.3 + 0.7 * self.noise.share() } else { 0.0 };

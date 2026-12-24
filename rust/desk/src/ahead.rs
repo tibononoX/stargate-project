@@ -119,8 +119,9 @@ impl Making {
         let last = self.made.iter().enumerate().filter(|(_, a)| !kept.contains(&a.id) && ranked(a.id) > rank).max_by_key(|(_, a)| ranked(a.id)).map(|(k, _)| k);
         last.map(|k| self.made.swap_remove(k)).is_some()
     }
-    /// A frame: what was made taken, its scene opened (`window`: its size and the screen's colours), its programs taken as they come.
-    pub fn beat(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: &Trust) -> Result<(), String> {
+    /// A frame: what was made taken, its scene opened (`window`: its size and the screen's colours; `by`: the one drawn now, whose programs it draws
+    /// with where they are the same), its programs taken as they come.
+    pub fn beat(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: &Trust, by: &Scene) -> Result<(), String> {
         if let Some((id, world, job)) = &mut self.job {
             match job.take() {
                 State::Waiting => {}
@@ -129,7 +130,7 @@ impl Making {
                 State::Done(Some(over)) => {
                     let (id, world) = (*id, *world);
                     self.job = None;
-                    self.opened(card, pool, (id, world, over), window, trust)?;
+                    self.opened(card, pool, (id, world, over), window, (trust, by))?;
                 }
                 _ => self.job = None,
             }
@@ -143,11 +144,11 @@ impl Making {
         Ok(())
     }
     /// A world's scene opened from its sky and its land, held among those made.
-    fn opened(&mut self, card: &Card, pool: &Pool, (id, world, mut over): (u32, WorldId, Over), window: ([u32; 2], wgpu::TextureFormat), trust: &Trust) -> Result<(), String> {
+    fn opened(&mut self, card: &Card, pool: &Pool, (id, world, mut over): (u32, WorldId, Over), window: ([u32; 2], wgpu::TextureFormat), (trust, by): (&Trust, &Scene)) -> Result<(), String> {
         let kind = if over.light.sky.airless() { "airless" } else { "living" };
         // (Drawn beside one's own till its frame takes the jumper: its colour and its depth alone, and none of its land that cannot reach a pixel
         // from so far, `Scene::take_over` then. Its relief's pages none till they may be wanted, `Scene::whole_land`.)
-        let mut scene = Scene::new_beside(&card.device, &card.queue, pool, Given::empty(window.0, kind), window.1, trust.clone())?;
+        let mut scene = Scene::new_beside(&card.device, &card.queue, pool, Given::empty(window.0, kind), (window.1, trust.clone()), by)?;
         over.land.hold_pages(false);
         scene.over(&card.device, &card.queue, &over)?;
         self.count += 1;
@@ -167,7 +168,7 @@ impl Making {
         if self.made.len() >= SCENES {
             self.made.swap_remove(0);
         }
-        self.opened(card, pool, (id, world, over), window, trust)?;
+        self.opened(card, pool, (id, world, over), window, (trust, was))?;
         match self.made.last_mut() {
             Some(a) => {
                 a.over.land.afar.bakes.clear();
@@ -176,6 +177,10 @@ impl Making {
             }
             None => Ok(()),
         }
+    }
+    /// Whether one is being made still, its land or its programs.
+    pub(crate) fn busy(&self) -> bool {
+        self.job.is_some() || self.made.iter().any(|a| a.scene.programs.waiting())
     }
     /// Which worlds have their scenes there.
     pub fn held(&self) -> impl Iterator<Item = u32> + '_ {
