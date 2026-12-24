@@ -72,7 +72,7 @@ A second copy of the ground's rules would drift from the game's, and what was ch
 
 ## Cost
 
-Nothing in the game or in a player's build. In the editor: nothing until it is opened, then 31 MB of the card's memory a proposition shown, and a draw only when something of it is another; its program takes 28 s to make the first time on a card, then is kept.
+Nothing in the game or in a player's build. In the editor: nothing until it is opened, then 31 MB of the card's memory a proposition shown, and a draw only when something of it is another; its program takes 28 s to make the first time on a card, then is kept. What each proposition would cost the game to paint is told by `what_a_layer_costs_to_paint`, a timing run by hand ([the figures](../../../docs/rust-plan/20-the-ground/09-making-the-textures.md#what-a-layer-costs-to-paint)).
 
 ## State
 
