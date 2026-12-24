@@ -40,7 +40,9 @@ pub enum Said {
     /// A question put in the middle of a turn, which waits for its answer.
     Asks(Ask),
     /// The owner's own message (another session's is not an answer).
-    Owner,
+    Owner(String),
+    /// What it answers as its turn ends.
+    Closes(String),
 }
 
 /// A task list after one more call: the whole anew, or steps passed.
@@ -82,6 +84,21 @@ pub fn ended(list: &mut [Step]) {
     list.iter_mut().filter(|s| s.at == At::Now).for_each(|s| s.at = At::Done);
 }
 
+const NOTHING: &str = "No response requested.";
+/// A message's own words: what the app adds to them, between its marks, left out.
+fn words(content: &Value) -> String {
+    const NOTE: [&str; 2] = ["<system-reminder>", "</system-reminder>"];
+    let mut all = match content {
+        Value::String(t) => t.clone(),
+        many => many.as_array().into_iter().flatten().filter(|c| text(c, "type") == "text").map(|c| text(c, "text")).collect::<Vec<_>>().join("\n"),
+    };
+    while let Some(from) = all.find(NOTE[0]) {
+        let to = all[from..].find(NOTE[1]).map_or(all.len(), |n| from + n + NOTE[1].len());
+        all.replace_range(from..to, "");
+    }
+    all.trim().to_string()
+}
+
 /// What a line says, none for nearly all.
 pub fn said(line: &str) -> Option<(i64, Said)> {
     let v: Value = serde_json::from_str(line).ok()?;
@@ -90,13 +107,23 @@ pub fn said(line: &str) -> Option<(i64, Said)> {
     }
     let at = stamp(&text(&v, "timestamp"))?;
     let kind = text(&v, "type");
+    let human = |v: &Value| v.get("origin").is_some_and(|o| text(o, "kind") == "human");
     if kind == "user" {
-        return (v.get("origin").is_some_and(|o| text(o, "kind") == "human")).then_some((at, Said::Owner));
+        return human(&v).then(|| (at, Said::Owner(v.get("message").and_then(|m| m.get("content")).map_or(String::new(), words))));
+    }
+    // (One the owner sent while it worked.)
+    if let Some(a) = v.get("attachment").filter(|a| text(a, "type") == "queued_command" && human(a)) {
+        return Some((at, Said::Owner(a.get("prompt").map_or(String::new(), words))));
     }
     if kind != "assistant" {
         return None;
     }
     let calls = v.get("message")?.get("content")?.as_array()?;
+    if text(v.get("message")?, "stop_reason") == "end_turn" {
+        let said = words(v.get("message")?.get("content")?);
+        // (What it says when a notice asked nothing of it.)
+        return Some((at, Said::Closes(said))).filter(|(_, s)| !matches!(s, Said::Closes(t) if t.is_empty() || t == NOTHING));
+    }
     calls.iter().rev().filter(|c| text(c, "type") == "tool_use").find_map(|c| {
         let (name, input) = (text(c, "name"), c.get("input")?);
         if name.ends_with("__update_plan") {
@@ -115,7 +142,7 @@ pub fn said(line: &str) -> Option<(i64, Said)> {
     })
 }
 
-const MARKS: [&str; 4] = ["__update_plan\"", "__wrap_up\"", "\"name\":\"AskUserQuestion\"", "\"origin\":{\"kind\":\"human\""];
+const MARKS: [&str; 5] = ["\"stop_reason\":\"end_turn\"", "__update_plan\"", "__wrap_up\"", "\"name\":\"AskUserQuestion\"", "\"origin\":{\"kind\":\"human\""];
 const ENDS: &str = "\"subtype\":\"stop_hook_summary\"";
 const GOES_ON: [&str; 2] = ["\"type\":\"assistant\"", "\"type\":\"user\""];
 /// How much is read at once, and how far back at most for a list.
@@ -132,6 +159,9 @@ pub struct Followed {
     pub listed: i64,
     pub ask: Option<Ask>,
     pub recap: String,
+    /// What the owner last told it, what it last answered: when, and all of it.
+    pub owner: Option<(i64, String)>,
+    pub closing: Option<(i64, String)>,
     /// Its turn has ended: it does nothing until it is spoken to.
     pub stopped: bool,
 }
@@ -149,7 +179,11 @@ impl Followed {
                 self.recap = recap;
             }
             Said::Asks(ask) => self.ask = Some(ask),
-            Said::Owner => self.ask = None,
+            Said::Owner(words) => {
+                self.ask = None;
+                self.owner = Some((at, words)).filter(|w| !w.1.is_empty()).or(self.owner.take());
+            }
+            Said::Closes(words) => self.closing = Some((at, words)),
         }
     }
 

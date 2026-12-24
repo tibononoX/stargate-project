@@ -56,6 +56,8 @@ pub struct Trunk {
     /// Its folder.
     pub tree: PathBuf,
     pub commits: Vec<Commit>,
+    /// When each branch was merged, two months back: further than the commits above.
+    pub merges: Vec<(i64, String)>,
     /// Those that hold work not merged, then those merged whole (none of their `own`), each the newest first.
     pub branches: Vec<Branch>,
     /// The docs read there, by their path.
@@ -245,6 +247,7 @@ impl Reading {
         let mut trunk = log(&["--first-parent", COMMITS, TRUNK]);
         let all = trunk.last().map_or(Vec::new(), |c| log(&[&format!("{}..{TRUNK}", c.id)]));
         let with = brought(&mut trunk, &all);
+        let merges = log(&["--first-parent", "--merges", "--since=62.days", TRUNK]).into_iter().filter_map(|c| Some((c.at, c.merged?))).collect();
         let trees = trees(&git(repo, &["worktree", "list", "--porcelain"]).unwrap_or_default());
         let tree = trees.get(TRUNK).cloned().unwrap_or_default();
         let merged = merging(&tree).and_then(|f| std::fs::read_to_string(f).ok()).unwrap_or_default();
@@ -299,6 +302,6 @@ impl Reading {
             stand.early(was, is);
         }
         let plans::Stand { categories, plans, hands } = stand;
-        Trunk { tree, commits: trunk, branches: both, bugs, budgets, plans, categories, hands, later: pages.collect() }
+        Trunk { tree, merges, commits: trunk, branches: both, bugs, budgets, plans, categories, hands, later: pages.collect() }
     }
 }
