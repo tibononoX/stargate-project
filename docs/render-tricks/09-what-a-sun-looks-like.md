@@ -139,7 +139,7 @@ look too deep; through a screen's curve the hottest star is a pale blue, about #
   from galaxies like it in the Sloan survey [S]; its g-r is 0.682, among the reddest of spirals, Licquia, Newman and Brinchmann 2015 [S]). No blue arms on an orange heart.
 - **Its middle is redder than its arms, by little**: a bulge and the inner disc round it are almost of one colour (Peletier and Balcells 1996 [S]); from there out, B-R falls by
   some 0.6 (de Jong 1996 [S]), by the stars' age more than by dust. Our own sum: some 4,300 K in the middle, 5,000 to 6,000 between the outer arms, 7,000 along
-  them; painted so, all its light together is some 5,100 K.
+  them; painted so, all its light together is some 5,000 K.
 - **Nothing in it is bluer than its hottest stars** (0.55, 0.68, 1 as a screen has it, the Sun's white). Dust takes some 1.3 times as much of blue as of green, and 0.8 of red [M]: brown lanes.
 - **Clouds of gas round young stars are pink**, not salmon: hydrogen's red line with its blue ones, some of nitrogen's red and oxygen's green. By the eye's curves, with lines of
   4, 1, 0.4, 1.6 and 0.5 [M]: 1, 0.15, 0.75 as light; more oxygen, and one is white or green. The stars within add their blue-white.
