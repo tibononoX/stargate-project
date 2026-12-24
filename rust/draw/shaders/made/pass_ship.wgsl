@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/flora, made/globe, ship
+//! uses: falls/ship, made/flora, made/globe, ship
 
 var<private> v_at: vec3f;
 
@@ -44,7 +44,7 @@ fn main_() {
     let r: vec3f = reflect(-v, n);
     let tint: f32 = 0.2;
     // (The sky_ship and the ground in it as bright as they light level ground; the star's glint as a mirror's, a rough one's; its own tint lit by the sky_ship.)
-    let seen_ship: vec3f = sky_ship(r) + shp.u_direct * pow(max(dot(r, shp.u_sun), 0.0), 400.0) * 64.0 * v_shine_ship.w;
+    let seen_ship: vec3f = sky_ship(r) + fallsShip_().direct * pow(max(dot(r, fallsShip_().to), 0.0), 400.0) * 64.0 * v_shine_ship.w;
     let shows: f32 = mirror + tint * (1.0 - mirror);
     o = vec4f(seen__ship(seen_ship * mirror + reflects(col) * (open__ship(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
     return;
@@ -107,7 +107,7 @@ fn main_() {
   // (Out, as what is by them; lit, their own light.)
   if (mat == 5 || mat == 17) {
     let r: vec3f = reflects(col);
-    o = vec4f(seen__ship(r * (0.22 * (shp.u_ambient + lamps_(n)) + ((4000.0 * glowing(v_hull, n)) * shp.u_cd) * glowTint(v_hull, n)), 1.0), 1.0);
+    o = vec4f(seen__ship(r * (0.22 * (fallsShip_().ambient + lamps_(n)) + ((4000.0 * glowing(v_hull, n)) * shp.u_cd) * glowTint(v_hull, n)), 1.0), 1.0);
     return;
   }
   if (mat == 9) {

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/light, made/specked, made/strewn, specks, stones/seated, foot
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, foot, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/specked, made/strewn, specks, stones/seated
 
 var<private> v_at: vec3f;
 
@@ -102,7 +102,8 @@ fn main_() {
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   let q_: vec3f = qAt(v_at.xz);
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
-  let facing: f32 = dot(n, fr.u_sunTo);
+  let falls_: Falls_ = fallsHere_();
+  let facing: f32 = dot(n, falls_.to);
   // (Level ground lit as it faces the light, as all else: a low sun lights it little, and the eye opens for it, as for the sky. Before, it had the
   // light as it was whatever the sun's height, what was turned to a low sun more of it: docs/real-sky-plan/05 phase 2.)
   let level: f32 = 1.0;
@@ -124,27 +125,19 @@ fn main_() {
   var open_: f32 = openAt(v_at + 1.1 * v_ball.x * fr.u_sunTo, n);
   // (From outside it: its picture stands in its middle, in its own shadow.)
   // (Past the sun's maps, among trees: their shade.)
-  open_ *= mix(1.0 - 0.75 * v_ball.w, 1.0, mapped_);
+  open_ *= mix(1.0 - 0.75 * v_ball.w, 1.0, sunMapped_);
   // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
   open_ *= v_shine_specks.w;
   // (Bushes, ferns and rocks in the trees' light, canopy.ts, a rock as their wood; the rest in the land's, its tufts as the grass round them.)
   let as_: bool = v_thin_specks > 0.5 || rock_;
   var t4_: vec3f;
   if (as_) {
-    t4_ = litBy_specks(reflects(c), facing, n.y, select(1.0, 0.0, rock_), left_, max(dot(way, fr.u_sunTo), 0.0), open_);
+    t4_ = litTree(falls_, reflects(c), n, select(1.0, 0.0, rock_), left_, vec4f(0.0), way, open_);
   } else {
     t4_ = vec3f(0.0);
   }
   let grown_: vec3f = t4_;
-  var light: vec3f = fr.u_ambient * sky + fr.u_direct * lit * open_;
-  // A leaf or a blade between the eye and the light lets it through.
-  let through: f32 = max(dot(way, fr.u_sunTo), 0.0);
-  light += fr.u_direct * open_ * v_thin_specks * 0.75 * through * through * through * vec3f(1.05, 1.1, 0.6);
-  // (The sunlit ground lights what is turned to it.)
-  // (The land's by its own colour there, the ground round it as its own: a snowfield's white, a meadow's green. Before, the gate's grass's
-  // everywhere, and a peak's snow in the shade came out olive up close, docs/land-up-close-plan/10 R1.)
-  // (Its light on level ground, as much as it faces the ground: light.ts groundLight. Before, the colour as it is shown, three times what it reflects.)
-  light += fr.u_groundLight * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
+  let light: vec3f = plainLit_(falls_, sky, lit, open_, falls_.ground, n.y) + thinLit_(falls_, v_thin_specks, way, open_);
   let own_: vec3f = mix(c, 0.74 * v_soil.xyz, soiled_);
   if (fr.u_albedo > 0.5) {
     o = vec4f(min(own_, vec3f(1.0)), 1.0);
@@ -152,25 +145,19 @@ fn main_() {
   }
   // (What it reflects, lit by its star and the sky through its air, seen through the eye's curve as the sky is: docs/real-sky-plan/05 phase 2. The 2D's
   // low sun's wash gone with its light.)
-  if (v_kind_specks == 3) {
-    c = stone_specks(v_at, fr.u_eyeAt, reflects(c), n, open_, 1.0);
-  } else if (v_kind_specks == 2) {
-    c = person(n, -way, fr.u_ambient + fr.u_direct, open_);
+  var t5_: vec3f;
+  if (as_) {
+    t5_ = grown_;
   } else {
-    var t5_: vec3f;
-    if (as_) {
-      t5_ = grown_;
-    } else {
-      t5_ = reflects(c) * light;
-    }
-    c = t5_;
-    if (soiled_ > 0.0) {
-      c = mix(c, bankLit_(0.74 * v_soil.xyz, bankWay_(normalize(v_out), vec3f(0.0, 1.0, 0.0), 0.1 * v_ball.x, v_ball.x), open_), soiled_);
-    }
+    t5_ = reflects(c) * light;
+  }
+  c = t5_;
+  if (soiled_ > 0.0) {
+    c = mix(c, bankLit_(0.74 * v_soil.xyz, bankWay_(normalize(v_out), vec3f(0.0, 1.0, 0.0), 0.1 * v_ball.x, v_ball.x), open_), soiled_);
   }
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
-  c += reflects(min(own_, vec3f(1.0))) * lampsOn_1_specks(v_at - fr.u_eyeAt, n, 0.5, gateLight_1(v_at, v_blue, v_orange));
+  c += reflects(min(own_, vec3f(1.0))) * lampsFall_(v_at - fr.u_eyeAt, n, 0.5, gateWaved_(v_at, v_blue, v_orange));
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine_specks.xyz + v_air_specks.xyz);
   o = vec4f(dithered(c), select(partly(filled_), filled_, sharp_ > 0.5));
@@ -178,4 +165,3 @@ fn main_() {
 
 var<private> o: vec4f;
 
-var<private> mapped_: f32 = 0.0;

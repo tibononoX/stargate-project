@@ -27,7 +27,7 @@ const PLACES: &[Place] = &[
         "  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));\n  }\n",
         "  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));\n  }\n  coversTold();\n",
     ),
-    at(NEAR, "  landAmbient_ = t3_;\n", "  landAmbient_ = t3_;\n  lightTold(from_.y);\n"),
+    at(NEAR, "  let from_: vec3f = falls_.to;\n", "  let from_: vec3f = falls_.to;\n  lightTold(&falls_);\n"),
     // Which kinds are there: those laid.
     at(NEAR, "    let gSteep: f32 = smoothstep(0.25, 0.45, 1.0 - mesh.y);\n", "    let gSteep: f32 = steepTold(smoothstep(0.25, 0.45, 1.0 - mesh.y));\n"),
     at(NEAR, "    let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);\n", "    soilsTold(&gHum, &gGrav, &gCrust);\n    let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);\n"),
@@ -44,7 +44,7 @@ const PLACES: &[Place] = &[
     ),
     at(NEAR, "    stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, kFine);\n", "    stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, kFine);\n    fellTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, kFine);\n"),
     // (How clear ice shines, as wet ground does.)
-    at(NEAR, "  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)", "  c += shineTold(look_, from_, landAmbient_ * sky, landDirect_ * open_);\n  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)"),
+    at(NEAR, "  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)", "  c += shineTold(look_, from_, falls_.ambient * sky, falls_.direct * open_);\n  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)"),
     at("made/ground", "//! uses: ", "//! uses: textures/told, "),
     at("made/ground", "  *wood = turf.y;\n", "  turf = turfTold(turf);\n  *wood = turf.y;\n"),
     // What is looked at under it: one of its sizes alone, its hexagons.
@@ -68,8 +68,8 @@ const SWAPS: [(&str, &str); 12] = [
     ("made/airFar", "no_air"),
     ("rings", "textures/no_rings"),
     ("ground/laid_by", "textures/laid_by"),
-    ("made/light", "textures/no_shade"),
-    ("made/lamps", "textures/no_lamps"),
+    ("falls/shade", "textures/no_shade"),
+    ("falls/lamps", "textures/no_lamps"),
 ];
 
 const PROPOSED: &str = "textures/proposed";

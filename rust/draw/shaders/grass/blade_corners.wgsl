@@ -1,4 +1,4 @@
-//! uses: bound, grass/grasses, grass/heads, made/blocks, made/flora, made/inputs, made/lamps
+//! uses: bound, carries, falls/lamps, grass/grasses, grass/heads, made/blocks, made/flora, made/inputs
 
 // A blade's corners: today's things-blades, as it was made into made/pass_blades_corners. Run by pass/blades_corners.wgsl.
 
@@ -91,7 +91,9 @@ fn main_() {
     v_color = mix(v_color, grassRow(kind, 4).xyz * (0.92 + 0.16 * fract(w_ * 9.1)), select(0.25 * up, 0.9, head || up > 0.99));
   }
   v_thin_blades = up;
-  round__blades(v_at);
+  let with_: Carries_ = carries_(v_at, 30.0);
+  v_air_blades = with_.air;
+  v_shine_blades = with_.shine;
   // (Blades stand: they turn a side to the gate.)
   var t1_: vec3f;
   var t2_: vec3f;

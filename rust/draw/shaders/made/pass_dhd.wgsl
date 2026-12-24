@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: dhd, glows, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, made/light, things, foot
+//! uses: dhd, falls/lamps, falls/shade, foot, glows, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, things
 
 var<private> v_at: vec3f;
 
@@ -120,9 +120,9 @@ fn main_() {
     // (It goes on along the arms, fading out towards their tips.)
     let foot: f32 = 1.0 - smoothstep(2.05, 2.5, abs(atan2(-oval.x, oval.y)));
     let low: f32 = past_dhd(outside, 0.0) * (1.0 - past_dhd(n.y, 0.02)) * foot;
-    let round__dhd: f32 = atan2(-oval.x, oval.y) * 22.0;
-    let cut: f32 = max(line_dhd(fract(round__dhd) - 0.5, 0.11), line_dhd(fract(round__dhd * 0.5 + 0.25) - 0.5, 0.05) * past_dhd(-n.y, 0.35));
-    let fine: f32 = 1.0 - smoothstep(0.25, 0.6, fwidth(round__dhd));
+    let about_: f32 = atan2(-oval.x, oval.y) * 22.0;
+    let cut: f32 = max(line_dhd(fract(about_) - 0.5, 0.11), line_dhd(fract(about_ * 0.5 + 0.25) - 0.5, 0.05) * past_dhd(-n.y, 0.35));
+    let fine: f32 = 1.0 - smoothstep(0.25, 0.6, fwidth(about_));
     c = mix(c, vec3f(0.088, 0.082, 0.076), low * (0.35 + 0.5 * cut * fine));
     c = mix(c, vec3f(0.088, 0.082, 0.076), 0.8 * line_dhd(n.y - 0.02, 0.03) * past_dhd(outside, 0.0) * foot);
   } else if (v_part_dhd == 7) {
@@ -211,7 +211,7 @@ fn main_() {
   }
   // (Its lights come through the air better than it does.)
   o = vec4f(min(mix(seen, dh.u_veil.xyz, dh.u_veil.w) + glow * (1.0 - 0.5 * dh.u_veil.w), vec3f(1.0)), 1.0);
-  seen += c * lampsOn_2_dhd(v_world, v_world - fr.u_eyeAt, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.0);
+  seen += c * lampsFall_(v_world - fr.u_eyeAt, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.0, gateFalls_(v_world, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n)));
   let seen_: vec3f = asSeen(seen * v_shine_dhd.xyz + v_air_dhd.xyz);
   if (inLight()) {
     o = vec4f(dithered(seen_ + glows_(glow, LAMP_PAINTED_, LAMP_CD_) * v_shine_dhd.xyz), 1.0);
@@ -222,4 +222,3 @@ fn main_() {
 
 var<private> o: vec4f;
 
-var<private> mapped_: f32 = 0.0;

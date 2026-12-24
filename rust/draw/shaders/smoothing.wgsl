@@ -1,4 +1,4 @@
-//! uses: bound, piece, swift, made/blocks, made/globe
+//! uses: bound, falls, made/blocks, made/globe, piece, swift
 
 // Edges smoothed over frames: what its pass is told (draw/src/smooth.rs), and what its two ends share, today's (pass/smooth.wgsl) and the one in light
 // (pass/smoothLight.wgsl).
@@ -121,7 +121,7 @@ fn throughWater(light: vec3f, d: f32, g: vec2f) -> vec3f {
   let off = select(NEAREST_ * long_ / max(d, 1e-30), 1e6, d <= 0.0);
   let top = select(1e6, under / max(rises, 1e-6), rises > 0.0);
   let way = min(off, top);
-  let day = WATER_ * (fr.u_ambient + fr.u_direct * max(fr.u_sunTo.y, 0.0));
+  let day = WATER_ * levelLit_(fallsHere_());
   var x = light * exp(-LOST_ * max(0.0, under - rises * way));
   // (Flatter than 41 degrees its surface lets nothing in: it gives back the water under it. Straight up, the sky.)
   if (top < off) { x = mix(day, x, smoothstep(0.60, 0.72, rises)); }

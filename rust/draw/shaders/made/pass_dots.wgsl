@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, dots, made/crowns, made/dots, made/flora, made/globe
+//! uses: afar, dots, falls/leaves, made/crowns, made/dots, made/flora, made/globe
 
 fn main_() {
   let its: u32 = v_its.x;

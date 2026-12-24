@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, specks, stones/grown, stones/kinds, stones/seated
+//! uses: bound, carries, falls/lamps, made/blocks, made/crowns, made/flora, made/sky, made/specked, made/strewn, specks, stones/grown, stones/kinds, stones/seated
 
 // A world's own stone lying far, seen by its kind's pictures (their layer its kind), as today's rocks were (made/pass_specks_corners): its ball, how it
 // lies, its colour, its lichens and its dark skin on the whole, its kind's.
@@ -84,7 +84,9 @@ fn main_() {
   v_soil = vec4f(soil_.xyz, 4.0 * soil_.w + 2.0 + clamp(dot(foot - centre, to[1]) / r, -1.9, 1.9));
   v_snow = snowOn(cover, warmNow(a_own.z, a_own.w, south), where_ >> 6u);
   v_shown = vec2f(0.0, shown);
-  round__specks(centre);
+  let with_: Carries_ = carries_(centre, hillOff_());
+  v_air_specks = with_.air;
+  v_shine_specks = with_.shine;
   var blue: vec3f;
   var orange: vec3f;
   gateOn(centre, normalize(toward + vec3f(0.0, 1.0, 0.0)), &blue, &orange);

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, fires, fromHigh, grassSeen, hash, ice, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, openSea, overBeds, relief, sea, seaDepth, shed, world
+//! uses: bound, falls, fires, fromHigh, grassSeen, hash, ice, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, openSea, overBeds, relief, sea, seaDepth, shed, world
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -495,18 +495,6 @@ fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<fun
   *ambient += fr.u_night * (fr.u_eye / 3.1415927);
 }
 
-fn stone(at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open_: f32, sky_: f32) -> vec3f {
-  let to: vec3f = normalize(vec3f(eye.x - at.x, 0.0, eye.z - at.z));
-  let sky: vec3f = normalize(to * 0.6 + vec3f(-0.2 * to.z, 0.8, 0.2 * to.x));
-  let shade: f32 = clamp(1.04 + 0.95 * (dot(n, sky) - 0.6), 0.45, 1.35);
-  let sun: f32 = clamp(1.0 + 1.0 * (dot(n, fr.u_sunTo) - 0.62), 0.55, 1.4);
-  // (Its shade the sky's light alone, blue as the air makes it; the sun's added where it falls, as much as faces it straight at most: docs/real-sky-plan/05
-  // phase 2. Before, the 2D's: the shade lit by all of the light, sun too, tinted blue by hand.)
-  // (And the sunlit ground's, as much as it faces the ground: on an airless world all the shade has.)
-  let shaded: vec3f = landAmbient_ * shade * sky_ + landGround_ * (0.5 - 0.5 * n.y);
-  return c * (shaded + landDirect_ * 0.725 * sun * open_ * edge(dot(n, fr.u_sunTo) - 0.04, 0.02));
-}
-
 // What it is made of the way d, at the flat place p, so high (m, over the gate's ground), on ground facing n, m its map there: its colour; a: how much of it is
 // sea. Its biomes as the land near one has them (the biomes plan's phase 1: one rule on foot, at the gate, on the maps and from space): its covers by
 // their chain (cover.ts), each in its own tones now, its woods standing as the near land's (turf.ts woodsAt); bare rock and snow up its mountains.
@@ -770,10 +758,8 @@ fn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: ve
     return g.xyz;
   }
   n = normalize(mix(n, vec3f(0.0, 1.0, 0.0), g.w));
-  var direct: vec3f;
-  var ambient: vec3f;
-  var from_: vec3f;
-  starLitAt(d, high, &direct, &ambient, &from_);
+  let falls_: Falls_ = fallsAt_(d, high);
+  let from_: vec3f = falls_.to;
   // (In the near land's bands (glTrial.ts, docs/land-up-close-plan/10 R2): as much of the light as it faces, level ground lit as it faces it; the sunlit
   // ground round it lighting what is turned to it, by its own colour. No clouds' shade: none in Play in 3D for now, the owner's request, 2026-12-11.)
   let facing: f32 = dot(n, from_);
@@ -783,14 +769,14 @@ fn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: ve
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(facing, dot(n, look), acos(clamp(dot(look, from_), -1.0, 1.0))), fr.u_dust.z);
   }
-  var light: vec3f = ambient + direct * lit * open_ * (1.0 - shadeOnFloor(woodsFar_, facing)) + direct * g.xyz * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
+  var light: vec3f = falls_.ambient + falls_.direct * lit * open_ * (1.0 - shadeOnFloor(woodsFar_, facing)) + falls_.direct * g.xyz * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
   // (Its woods their trees' light, as the near land's: glTrial.ts.)
   if (canopyFar_ > 0.0 && canopy_ > 0.0 && fr.u_dust.z <= 0.0) {
     light = mix(light, crownLit_, canopyFar_);
   }
-  var c: vec3f = pageLit(reflects(g.xyz) * light, ambient, direct, lit, n, look, from_, open_);
+  var c: vec3f = pageLit(reflects(g.xyz) * light, falls_, lit, n, look, open_);
   if (fr.u_globe.w >= 1.5) {
-    return select(c, seaWaved(c, g.w, d, look, from_, px, step(3.0, high - fr.u_land.x), ambient, direct * open_), g.w > 0.0);
+    return select(c, seaWaved(c, g.w, d, look, from_, px, step(3.0, high - fr.u_land.x), falls_.ambient, falls_.direct * open_), g.w > 0.0);
   }
   // The star in the sea: its light off the water as off a mirror a little rough (Blinn's, as much light as comes in; Schlick's share of it reflected,
   // 2 % straight down, all of it grazing).

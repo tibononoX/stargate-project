@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/flora, made/lamps, trip
+//! uses: bound, made/flora, trip
 
 var<private> v_at: vec2f;
 

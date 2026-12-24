@@ -55,4 +55,4 @@ A new program that only lights ends in `dithered(asSeen(light))` and is right in
 
 ## State
 
-Steps L2a to L2e of the plan. Next: one text for all the light that falls (L3a).
+Steps L2a to L2e of the plan. What is shown comes from [the light that falls](the-light-that-falls.md) (L3a).

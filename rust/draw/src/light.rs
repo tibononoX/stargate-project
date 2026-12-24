@@ -97,4 +97,45 @@ mod tests {
             }
         }
     }
+    /// The functions of a text that read one of these, but where they are told: as a word, whole.
+    fn readers<'a>(text: &'a str, words: &[&str], but: &[&str]) -> Vec<(&'a str, &'a str)> {
+        let mut within = "";
+        let mut out = Vec::new();
+        for l in text.lines() {
+            if let Some(f) = l.strip_prefix("fn ") {
+                within = f.split('(').next().unwrap_or("");
+            }
+            let whole = |w: &&&str| l.match_indices(**w).any(|(k, _)| !l[k + w.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_'));
+            if !within.is_empty() && !but.contains(&within) && !l.trim_start().starts_with("//") {
+                out.extend(words.iter().find(whole).map(|_| (within, l)));
+            }
+        }
+        out
+    }
+
+    /// The light that falls is told in one place (world/rules/falls.wgsl and falls/): no other text reads the lights' numbers, the pictures of what stands in their
+    /// way, nor the lamps', so that a change of one of them (a second sun, a cloud's shade, a lamp more) reaches all that is drawn.
+    #[test]
+    fn the_light_that_falls_is_read_in_one_place() {
+        // (Which words, where they may be read: by `falls` itself; then by what lights nothing or tells its own light, each for its reason.)
+        let kept: [(&[&str], &[&str]); 4] = [
+            (&["fr.u_direct", "fr.u_ambient", "fr.u_groundLight", "fr.u_around"], &["fallsHere_", "overGround_"]),
+            (&["shp.u_direct", "shp.u_ambient", "shp.u_groundLight"], &["fallsShip_"]),
+            (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "hillOpen_", "hillOff_", "landOpen", "seaOpen"]),
+            (
+                &["torch_.torchLight_", "torch_.torchMore_", "gate_.gateDisc_", "gate_.gateLamps_", "gate_.gateChevrons_", "gate_.gatePlumeLight_", "gate_.lavaAt_"],
+                &["gateOn", "torchOn", "lampsSeen", "lavaLit"],
+            ),
+        ];
+        let mut wrong = Vec::new();
+        for p in PROGRAMS {
+            for text in [p.corners, p.pixels, p.run].into_iter().flatten() {
+                for (words, by) in kept {
+                    wrong.extend(readers(text, words, by).into_iter().map(|(f, l)| format!("{}: {f}: {}", p.name, l.trim())));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "read past `falls`:\n{}", wrong.join("\n"));
+        assert!(PROGRAMS.iter().any(|p| p.pixels.is_some_and(|t| !readers(t, &["fr.u_direct"], &[]).is_empty())), "nobody reads the sun's light: its name has changed");
+    }
 }
