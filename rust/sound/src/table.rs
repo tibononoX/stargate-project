@@ -121,6 +121,26 @@ pub const TABLE: &[Row] = &[
     made("a frog", Life, 88.0, 0.1, AIR, 0.0, 1.0),
     made("chorus", Life, 74.0, 1e9, AIR, 0.0, 0.3),
     made("drone", Life, 66.0, 1e9, AIR, 0.2, 0.3),
+    // (The land's rare ones, `rare`: each at its loudest.)
+    made("ice cracking", Wind, 108.0, 30.0, AIR, 0.5, 1.0),
+    made("ice groaning", Wind, 104.0, 40.0, AIR, 0.7, 1.0),
+    made("a stone ticking", Wind, 66.0, 0.2, AIR, 0.0, 1.0),
+    made("a pebble rolling", Wind, 74.0, 0.2, AIR, 0.0, 1.0),
+    made("a rockfall", Wind, 112.0, 25.0, AIR, 0.5, 1.0),
+    made("clay falling", Wind, 80.0, 3.0, AIR, 0.0, 1.0),
+    made("a branch falling", Wind, 94.0, 3.0, AIR, 0.15, 1.0),
+    made("something falling through the leaves", Wind, 72.0, 0.2, AIR, 0.0, 1.0),
+    made("a trunk splitting", Wind, 102.0, 1.0, AIR, 0.1, 1.0),
+    made("a trunk groaning", Wind, 82.0, 1.5, AIR, 0.0, 1.0),
+    made("snow off a bough", Wind, 72.0, 2.0, AIR, 0.0, 1.0),
+    made("a crust ticking", Wind, 72.0, 0.2, AIR, 0.0, 1.0),
+    made("a bubble breaking", Wind, 66.0, 0.2, AIR, 0.0, 1.0),
+    made("something in the water", Wind, 84.0, 1.0, AIR, 0.05, 1.0),
+    made("a dune booming", Wind, 112.0, 60.0, AIR, 0.8, 1.0),
+    made("lava cracking", Wind, 78.0, 3.0, AIR, 0.0, 1.0),
+    made("a vent bursting", Wind, 98.0, 6.0, AIR, 0.5, 1.0),
+    made("a pod bursting", Wind, 72.0, 0.2, AIR, 0.0, 1.0),
+    made("wings", Wind, 78.0, 0.6, AIR, 0.0, 1.0),
 ];
 /// A row by its name. (The names are the table's: a wrong one is caught by the tests.)
 pub fn row(name: &str) -> Option<&'static Row> {
