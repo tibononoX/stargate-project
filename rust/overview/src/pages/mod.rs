@@ -1,4 +1,5 @@
 //! The pages, and what is round them: the heading that moves the window, the pages' names, the keys.
+mod alerts;
 pub mod game;
 mod figures;
 mod home;
@@ -79,6 +80,8 @@ pub enum Asked {
     Open(What),
     /// One of those that wait, gone from here for good.
     Settle(String),
+    /// What a notice opens: a page of the web or a folder.
+    Page(String),
     /// The one plan the first page shows; none, the one followed now.
     Pin(Option<String>),
     /// The kinds of sessions whose jobs go sooner; none, all alike.
@@ -179,6 +182,8 @@ pub struct Shown {
     /// The computer's last two minutes.
     pub live: Live,
     pub asked: Vec<Asked>,
+    /// The notices shown last, and when one last came, s.
+    pub rang: (Vec<crate::view::alerts::Alert>, f64),
 }
 
 impl Shown {
@@ -207,6 +212,7 @@ pub fn help(page: Page) -> &'static str {
     match page {
         Page::Home => {
             "The essentials of every page; a heading opens its page, a line opens what it tells of. All of it is read from what is on this computer; the overview stops and deletes nothing.\n\n\
+A bar in amber over every page: a notice, something to act on soon. It stays, and flashes on the taskbar, until you come; its cross takes it away.\n\n\
 Waits for you: questions left open, tickets to review, things to try, sessions stopped with steps left. The cross takes one away from here and changes nothing for its session.\n\n\
 The gate: the sum of every plan left, or the plan you pinned on the page Plans. A chevron locks at each ninth of it that is done, by its hours, in the order of the show; the ninth once all of it is.\n\n\
 Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the front."
@@ -267,6 +273,7 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     keys(ui, shown);
     header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);
     let body = Rect::from_min_max(screen.min + vec2(2.8, 5.4) * UNIT, screen.max - vec2(2.8, 3.0) * UNIT);
+    let body = alerts::draw(ui, body, &v.alerts, shown);
     // (Opened, it is at its top.)
     if shown.page != Page::Turns {
         (shown.at, shown.down) = (0.0, Some(0.0));
