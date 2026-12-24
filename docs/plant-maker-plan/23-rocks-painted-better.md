@@ -18,20 +18,24 @@ chooses, and only then the game. Marks: [C] read in the code, [P] seen in pictur
 
 ## What is proposed
 
-**The rocks wear the pictures bare rock is painted with.** Game - Rust conversion has painted the ground's rock by its stone ([part 11 of the ground](../rust-plan/20-the-ground/11-by-its-stone.md)): granite, basalt,
-sandstone, limestone, slate and quartz, each broken, worn and in its own way. A fallen block takes the broken one, a river's, a shore's or an old one the worn one. So a rock and the ground it came from are one stuff, the
-work is done once, and mends 1, 3 and 5 come together.
+**The rocks are painted with the same tools and the same stone as bare rock.** Game - Rust conversion has painted the ground's rock by its stone, granite, basalt, sandstone, limestone, slate and quartz
+([part 11 of the ground](../rust-plan/20-the-ground/11-by-its-stone.md), in the Texture Viewer). A rock and the ground it came from are then one stuff, and mends 1, 3 and 5 come together. Two pictures a stone:
+
+- **Worn** (a river's, a shore's, an old one): the ground's own worn rock (`rock/b`): its crystals, its few long cracks, a limestone's flutes, a sandstone's hollows, a slate's straight edges. Its lichens left out of the
+  picture: on a stone they are laid apart, by its place, and none where nothing lives.
+- **Freshly broken** (fallen, frost's, a crater's): **one to be painted**. The ground's broken rock (`rock/a`) is a field of blocks with dark gaps between: on a boulder it would read as a heap stuck on it (Game - Rust
+  conversion's remark, 2026-12-24, true in its picture and its code [C]). In its place flat facets that lean each its own way and hairlines, by the tools the ground's are painted with (`faces_`, `splits_`, `grained_`).
 
 - **Laid on a stone**: a flat face takes the picture straight on, turned its own way; where two faces meet, the picture breaks, as the rock does. A round stone takes it from three sides, blended. Which way does each
-  kind best is the first thing to try.
+  kind best is the first thing to try. Maybe smaller than on the ground, where it is 1.7 m wide with a point each 3.3 mm: a stone is looked at from closer.
 - **Edges** (2): in the paint, nicks along them, paler and of every size; on the big ones, a few chips out of the model itself, within the triangles they have.
 - **What lies on them** (4): lichens as crusts, ragged at the rim, paler there, worn through in the middle, in companies of several sizes; moss from the cracks out; streaks and a desert's dark skin kept as they are.
 - **The dots** (6): the change from one model to the next made short, so that one never stands in it for long; or none, if the two are alike enough once painted better.
 - **Three of our nine rocks have no picture there**: scoria (a volcano's), gneiss and conglomerate (a world's second rock). One each, after the six; quartzite takes quartz's.
 - **Kept**: straight marks, never marbled; painterly, a few clear shapes over a calm body; nothing living on a lifeless world.
 
-**What it costs ~**: a picture is 2.8 MB, and a world's own rock is there already for its ground: at the most two rocks more, two pictures each, 11 MB. In a frame, one to three places read of a picture in place of today's eight or so reads
-of two blocks: about the same, to be timed.
+**What it costs ~**: pictures of their own, apart from the ground's, which hold one stone a world: 1.4 MB each, two a rock, three rocks a world at the most: 8.4 MB. Each painted once, some 2 to 3 ms (the ground's as first painted).
+In a frame, one to three reads of a picture in place of today's eight or so of two blocks: about the same, to be timed.
 
 ## The steps
 
@@ -42,4 +46,4 @@ of two blocks: about the same, to be timed.
 | T3 | Edges and what lies on them | chosen in pictures |
 | T4 | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
 
-**Hangs on**: the ground's rock pictures, chosen by the owner and in the game (its step T4). T1 to T3 do not wait for that: the pictures are in the Texture Viewer already.
+**Hangs on** the ground's rock being agreed by the owner, for its worn picture alone. T1 begins with what does not: how a flat picture is laid on a stone, and the freshly broken one.
