@@ -117,7 +117,7 @@ async function opened(folder, exe, options, most) {
   while (over === null && driven(folder) !== child.pid) await wait(50);
   if (over !== null) return { code: 1, answer: `${over}\n${readFileSync(file, 'utf8').split('\n').slice(-12).join('\n')}` };
   child.unref();
-  turn.copyOpened?.(child.pid); // (Told to the turns: another session's timing waits until it is closed.)
+  turn.copyOpened?.(child.pid, undefined, exe); // (Told to the turns: another session's timing waits until it is closed.)
   const { code, answer } = await sent(folder, [`wait settled ${most}`], { most });
   return { code, answer: `open, process ${child.pid}, driven from ${folder}; what it prints: ${file}\n${answer}` };
 }
