@@ -17,8 +17,8 @@ use sound::loudness::Range;
 use sound::made::Gen;
 use sound::mixer::Order;
 use sound::nights::{Bird, Caller, Voice, nature};
-use sound::place::{EARTH, Nothing};
 use sound::own::{NIGHT, Own};
+use sound::place::{EARTH, Nothing};
 use sound::render::{longest_gap, worst_click};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::Spot;
@@ -101,13 +101,13 @@ fn each_calls_near_its_level_and_has_no_click() {
 #[test]
 fn a_cricket_chirps_quicker_in_the_warmth_and_a_frog_answers_its_neighbour() {
     // (A chirper's, not one that trills on.)
-    let seed = (1..99).find(|s| call_of(ChorusKind::Crickets, &mut Stream::new(*s, 1)).pulses < 20).unwrap();
+    let seed = (1..99).find(|s| call_of(ChorusKind::Crickets, &mut Stream::new(*s, 1)).pulses < 20).unwrap_or_else(|| panic!("no short cricket"));
     let often = |celsius| begins(&played(Gen::Caller(caller(Voice::Cricket, ChorusKind::Crickets, seed, 0, celsius, Warmth::Dolbear)), 60.0)).len();
     let (cool, warm) = (often(12.0), often(24.0));
     println!("a cricket's chirps in a minute: {cool} at 12 degrees, {warm} at 24");
     assert!(warm as f32 > 1.5 * cool as f32 && cool > 5);
     // (Two frogs of a water: the second calls in the first's silences.)
-    let seed = (1..99).find(|s| call_of(ChorusKind::Frogs, &mut Stream::new(*s, 1)).pulse == Pulse::Tone).unwrap();
+    let seed = (1..99).find(|s| call_of(ChorusKind::Frogs, &mut Stream::new(*s, 1)).pulse == Pulse::Tone).unwrap_or_else(|| panic!("no frog of one tone"));
     let [a, b] = [0, 1].map(|k| begins(&played(Gen::Caller(caller(Voice::Frog, ChorusKind::Frogs, seed, k, 20.0, Warmth::Some)), 60.0)));
     let near = b.iter().filter_map(|t| a.iter().map(|u| (t - u).abs()).min_by(f32::total_cmp)).collect::<Vec<_>>();
     let beat = a.windows(2).map(|w| w[1] - w[0]).fold(f32::INFINITY, f32::min);
@@ -124,16 +124,16 @@ struct Meadow {
 impl Land for Meadow {
     fn at(&self, east: f32, north: f32) -> Patch {
         let (e, _) = (self.at[0] + east, self.at[1] + north);
-        let k = COVERS.iter().position(|c| c.name == "meadows").unwrap();
+        let k = COVERS.iter().position(|c| c.name == "meadows").unwrap_or_else(|| panic!("no meadows"));
         let wet = self.pond && e > 9.0 && e < 60.0;
         let p = Patch { water: if wet { Water::Lake } else { Water::Dry }, over: 0.08 * (9.0 - e), grass: COVERS[k].grass, of: Of::Cover(k as u8), ..BARE };
         within(if self.pond { p } else { Patch { over: f32::INFINITY, ..p } }, east.hypot(north))
     }
 }
 fn with(kinds: &[ChorusKind]) -> World {
-    let k = COVERS.iter().position(|c| c.name == "meadows").unwrap();
+    let k = COVERS.iter().position(|c| c.name == "meadows").unwrap_or_else(|| panic!("no meadows"));
     let of = |seed| World { biome: Biome::Forest, variant: None, lives: Life::Complex, habitability: 0.9, seed };
-    (1..4000).map(of).find(|w| kinds.iter().all(|k2| lot_of(k, w).crowds.iter().flatten().any(|c| c.0.kind == *k2))).unwrap()
+    (1..4000).map(of).find(|w| kinds.iter().all(|k2| lot_of(k, w).crowds.iter().flatten().any(|c| c.0.kind == *k2))).unwrap_or_else(|| panic!("no such world"))
 }
 struct Night {
     h: Hearing,
@@ -208,7 +208,7 @@ fn they_stay_where_they_are_as_one_walks_and_one_come_near_is_silent() {
         n.beat([0.0; 2], false, 21.0);
     }
     let first = n.callers("an insect");
-    let to = *first.iter().min_by(|a, b| a.length().total_cmp(&b.length())).unwrap();
+    let to = *first.iter().min_by(|a, b| a.length().total_cmp(&b.length())).unwrap_or_else(|| panic!("no caller"));
     let (far, way) = (to.with_y(0.0).length(), to.with_y(0.0).normalize());
     // (Up to it at a walk, and by it.)
     let mut nearest = f32::INFINITY;

@@ -1,7 +1,7 @@
 # 21, part 9: what was built and proposed
 
-Part of [the sound, held against today's games](../21-the-sound.md). What each of [its steps](06-the-steps.md#the-steps) measured, does or proposes, a part each. **S1 is done; S2 is built and held;
-S3's voices, S4's water, S6's night and S9's what hides are propositions**: the game has none of it before the owner has heard it.
+Part of [the sound, held against today's games](../21-the-sound.md). What each of [its steps](06-the-steps.md#the-steps) measured, does or proposes, a part each. **S1 and S2 are done;
+S3's voices, S4's water, S6's night and S9's what hides are propositions**: the game plays none of those before the owner has heard them and said yes.
 
 ## What S1 measured
 
@@ -17,11 +17,12 @@ S3's voices, S4's water, S6's night and S9's what hides are propositions**: the 
 
 ## What S2 does
 
-Built on 2026-12-23 on the branch of Game - Sound, **not merged: the owner hears it first**. How it works is in the game's own page,
+Built on 2026-12-23, held until the owner had heard it, and put in on 2026-12-24 (asked "Once you've listened, should the sound that follows the land go
+into the game?": "Put it in"). That yes is for this step alone, not for what is proposed below. How it works is in the game's own page,
 [what is heard](../../../rust/docs/systems/what-is-heard.md#how-it-is-built). In short:
 
 - **The land is asked** at 113 places round the ear, by the rule it is drawn by: its cover, its water, its river and what that carries, what the boots meet.
-  12 to 16 µs a frame while one walks, a thousandth of a core; nothing while one stands still. Flown low at 250 m/s, 45 to 55 µs a frame, 0.7 ms the
+  12 to 15 µs a frame while one walks (timed alone), a thousandth of a core; nothing while one stands still. Flown low at 250 m/s, 40 to 45 µs a frame, 0.7 ms the
   longest: a third of a hundredth of a core, over the 0.1 % guessed for this step, on the game's side and not the sound's thread.
 - **Checked against the ground itself**: on a line of 400 m across the nearest river of ten worlds, the river told and the ground's own water agree at each
   place asked.
@@ -102,7 +103,7 @@ Settled between Game - Sound and Tool - Ascended Editor, 2026-12-24, as the owne
 file, JSON, in `rust/ascended/sounds/<layer>/<letter>.json`: the wind's voices, water's, what hides, the night's, each voice by its numbers' names; one that
 is not named stays as it is today ([a sound proposed](../../../rust/docs/recipes/a-sound-proposed.md)). The tuner's phase 2 is merged, and the sound's side
 fitted to it on the branch of Game - Sound: **done, 2026-12-24**. **Next, Tool - Ascended Editor's**: the three families shown in the tuner, S2's covers in its
-words. S2 stays held through all of it. The listening page goes once the tuner has all of its families.
+words. The listening page goes once the tuner has all of its families.
 
 ## What S6 proposes
 

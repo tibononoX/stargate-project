@@ -14,8 +14,8 @@ use sound::hides::{Thing, Veil, nature, past, through, woods};
 use sound::life::Moment;
 use sound::loudness::Range;
 use sound::made::Gen;
-use sound::place::{Around, EARTH, Met, NO_AIR, Nothing, Way, way};
 use sound::own::{HIDES, Own};
+use sound::place::{Around, EARTH, Met, NO_AIR, Nothing, Way, way};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::Spot;
 
@@ -91,7 +91,7 @@ fn past_a_jumper_or_a_boulder_it_goes_and_comes_back_with_no_jump() {
 
 #[test]
 fn a_voice_deep_in_a_wood_is_soft_and_dull() {
-    let k = COVERS.iter().position(|c| c.name == "woods").unwrap();
+    let k = COVERS.iter().position(|c| c.name == "woods").unwrap_or_else(|| panic!("no woods"));
     let wood = Patch { trees: COVERS[k].trees, of: Of::Cover(k as u8), ..BARE };
     let r = Ring { here: wood, out: [[wood; DISTS.len()]; DIRS] };
     // (A clearing about the ear, the wood from 40 m on.)
@@ -146,7 +146,7 @@ fn the_game_does_not_ask_what_stands_near_and_a_tool_hears_it() {
             h.beat(f64::from(k) / 60.0, &l, &gate, &Flat, &m, &Spot { breeze: 1.0, high: 1.7, rough: 0.05, rise: 0.0, from: Vec3::X });
             while rx.pop().is_ok() {}
         }
-        (h.told().iter().find(|t| t.row.name == "bank").unwrap().spl, gate.0.get())
+        (h.told().iter().find(|t| t.row.name == "bank").unwrap_or_else(|| panic!("no bank told")).spl, gate.0.get())
     };
     let (today, asked) = heard(Own::default());
     assert_eq!(asked, 0, "the game asks what stands near");

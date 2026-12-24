@@ -71,8 +71,8 @@ The game's side asks the world and sends orders; the sound thread only mixes. A 
 
 ## Cost
 
-Asking the land, on the game's side: 12 to 16 µs a frame on foot, 45 to 55 flown low at 250 m/s, 0.7 ms the longest (2026-12-23, `land_walk`, on a machine at work); none standing still. The rest is not timed in a world yet: its span is "what is heard" in desk's profile (F8). No memory asked a beat but for a new sound's slot.
+Asking the land, on the game's side: 12 to 15 µs a frame on foot, 40 to 45 flown low at 250 m/s, 0.7 ms the longest (2026-12-24, `land_walk`, timed alone); none standing still. The rest is not timed in a world yet: its span is "what is heard" in desk's profile (F8). No memory asked a beat but for a new sound's slot.
 
 ## State
 
-Works, by its tests; in desk built and fed, not yet heard in the program. **The land read (the sound's plan, S2) is held for the owner's ear: built, not in the game yet.** Steps go by the distance walked, not the body's own cues (`sim`'s `Did` is not handed out yet); the SGC's alarms are never asked (no SGC); the breeze's way one number a world, not the planet's winds.
+Works, by its tests; in desk built and fed, not yet heard in the program. **The land is read** (the sound's plan, S2) since 2026-12-24, on the owner's yes. Steps go by the distance walked, not the body's own cues (`sim`'s `Did` is not handed out yet); the SGC's alarms are never asked (no SGC); the breeze's way one number a world, not the planet's winds.

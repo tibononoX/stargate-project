@@ -18,8 +18,8 @@ use sound::life::Moment;
 use sound::loudness::Range;
 use sound::made::{Gen, River, Surf};
 use sound::mixer::Order;
-use sound::place::{EARTH, Nothing};
 use sound::own::{Own, WATER};
+use sound::place::{EARTH, Nothing};
 use sound::render::{band, level, longest_gap, worst_click};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::{BREEZE, Spot};
@@ -53,7 +53,7 @@ impl<F: Fn(f32, f32) -> Patch> Land for Lies<F> {
     }
 }
 fn number(name: &str) -> Of {
-    Of::Cover(COVERS.iter().position(|c| c.name == name).unwrap() as u8)
+    Of::Cover(COVERS.iter().position(|c| c.name == name).unwrap_or_else(|| panic!("no cover {name}")) as u8)
 }
 /// A brook 4 m wide, its middle so far north at each east.
 fn brook(carries: f32, half: f32, north: impl Fn(f32) -> f32) -> impl Fn(f32, f32) -> Patch {
@@ -152,7 +152,7 @@ fn a_brook_is_followed_by_ear_along_its_bank() {
 #[test]
 fn standing_in_a_stream_it_runs_past_on_both_sides() {
     let r = ring(&Lies(brook(0.15, 2.0, |_| 0.0), [0.0, 0.3]));
-    let (b, carries) = reach(&r).unwrap();
+    let (b, carries) = reach(&r).unwrap_or_else(|| panic!("no reach"));
     assert!((carries - 0.15).abs() < 1e-3 && b.far == 0.0);
     let [Some(_), Some(up), Some(down), None] = b.at else { panic!("{b:?}") };
     assert!(up.z.abs() < 2.5 && down.z.abs() < 2.5 && up.x * down.x < 0.0 && up.x.abs() > 5.0, "{up:?}, {down:?}");
@@ -206,7 +206,7 @@ fn a_beach_is_heard_by_what_it_is_of_and_its_waves_run_along_it() {
         order.sort_by(|a, b| a.0.total_cmp(&b.0));
         let steps: Vec<f32> = order.windows(2).map(|w| w[1].1 - w[0].1).collect();
         assert!(steps.iter().all(|s| s.abs() > 0.2 && s.signum() == steps[0].signum()), "{order:?}");
-        assert_eq!(shore(&r, true, 4).unwrap().2, g);
+        assert_eq!(shore(&r, true, 4).unwrap_or_else(|| panic!("no shore")).2, g);
     }
 }
 
@@ -223,7 +223,7 @@ fn shingle_rattles_as_the_wave_draws_back_and_sand_does_not() {
         let mut sum = [0.0f32; 60];
         for w in 0..28 {
             let from = w * 90;
-            let breaks = (from..from + 60).max_by(|a, b| lo[*a].total_cmp(&lo[*b])).unwrap();
+            let breaks = (from..from + 60).max_by(|a, b| lo[*a].total_cmp(&lo[*b])).unwrap_or_else(|| panic!("no wave"));
             for (s, h) in sum.iter_mut().zip(&hi[breaks..(breaks + 60).min(hi.len())]) {
                 *s += h;
             }

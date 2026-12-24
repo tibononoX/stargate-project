@@ -63,7 +63,7 @@ Its page in the systems: [the Audio Tuner](../../rust/docs/systems/the-audio-tun
 - **A proposition is a file**, `rust/ascended/sounds/<layer>/a.json` ([how to write one](../../rust/docs/recipes/a-sound-proposed.md)): a sound's figures, the wind's voices, a recording in the
   place of a sound of all round. Heard again as it is saved; a wrong one stays as it last was, what is wrong with it said in the tab.
 - **At one loudness**: each way's layer is heard by itself with no device and measured in LUFS, and the softer brought up to the louder; the tab says by how much, a box gives each its own again.
-- **The first proposition is there**: the wind's eleven voices, made by the sound's session (S2, held for the owner's ear), A of the leaves. Each cover has its own: a wood broad leaves, or bare
+- **The first proposition is there**: the wind's eleven voices, made by the sound's session, A of the leaves. Each cover has its own: a wood broad leaves, or bare
   twigs in winter; meadows soft grass; taiga needles; the desert blown sand.
 - **The walk**: another cover past an edge 30 m to the west; "Walk across" goes over it and back at 1.4 m/s; W A S D and the right mouse button move the ear by hand.
 - **Levels and curves**: any sound of the table, its figures by bars that change the other way alone, a player's five volumes; its level against distance; a voice's calls by half hour and season.
@@ -113,7 +113,7 @@ The owner, that day: "Make sure you're working with Game - Sound to coordinate y
 ## What the code says of today's sound
 
 Read in the code as AS1 was begun (2026-12-23), for whoever judges what is heard there. **It is the way before the sound's step S2, which mends most of it**
-([what it does](../rust-plan/21-the-sound/09-what-was-built.md#what-s2-does); "Put it in", the owner, 2026-12-24): with it, a cover is heard by its own line. How it was before is still
+([what it does](../rust-plan/21-the-sound/09-what-was-built.md#what-s2-does); in the game since 2026-12-24): with it, a cover is heard by its own line. How it was before is still
 to be had: under "Heard as", the biome marked "as before"; by order, `sound "Woods" "as before"` beside `sound "Woods"`.
 
 - **Thirteen of the 25 lists of life are ever played.** The game takes a world's biome from the cover at its gate (`world/src/map/covers.rs`
