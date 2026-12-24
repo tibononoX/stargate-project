@@ -52,9 +52,9 @@ pub const WINDS: [(&str, f32); 5] = [("Still", 0.0), ("Light air", 3.0), ("The g
 pub const LIVES: [(&str, Option<f32>); 4] = [("None", None), ("Poor", Some(0.2)), ("Middling", Some(0.5)), ("Rich", Some(0.8))];
 /// Its air's pressure, the Earth's 1.
 pub const AIRS: [(&str, f64); 4] = [("None", 0.0), ("Thin, as on Mars", 0.016), ("As ours", 1.0), ("Thick", 5.0)];
-/// None: as the game has it today, no season told to its life.
+/// Its own: the opened world's, as the game tells its life; none on a cover's own place, which has no year.
 pub const SEASONS: [(&str, Option<Season>); 7] = [
-    ("None, as the game", None),
+    ("Its own", None),
     ("Spring", Some(Season::Spring)),
     ("Summer", Some(Season::Summer)),
     ("Autumn", Some(Season::Autumn)),
@@ -330,15 +330,17 @@ mod tests {
         use sound::beds::{Spread, heard, ring, river, shore};
         let of = |s: Small, f: fn(&Patch) -> f32| heard(&ring(&s), Spread::Line(f));
         let sea = of(Small { shore: true, ..dry }, shore);
-        assert!(sea.sides[0].0.x > 0.95 && (40.0..90.0).contains(&sea.far), "{sea:?}");
+        // (Its sides keep their places round the ear, and what lies between two is shared by them: the way all of it comes from.)
+        let way = |h: &sound::beds::Heard| super::super::map::lean(&h.sides).normalize_or_zero();
+        assert!(way(&sea).x > 0.95 && (40.0..90.0).contains(&sea.far), "{sea:?}");
         let brook = of(Small { brook: true, ..dry }, river);
         // (Its bed runs from side to side: two of its four sides share it.)
-        let lean = brook.sides.iter().map(|s| s.0 * s.1).sum::<Vec3>();
+        let lean = super::super::map::lean(&brook.sides);
         assert!(lean.z > 0.6 && lean.x.abs() < 0.1 && (15.0..45.0).contains(&brook.far), "{brook:?}");
         let pond = of(Small { pond: true, ..dry }, sound::beds::lake);
-        assert!(pond.sides[0].0.x < -0.5 && pond.sides[0].0.z < -0.5 && (15.0..45.0).contains(&pond.far), "{pond:?}");
+        assert!(way(&pond).x < -0.5 && way(&pond).z < -0.5 && (15.0..45.0).contains(&pond.far), "{pond:?}");
         let lake = of(Small { lake: true, ..dry }, sound::beds::lake);
-        assert!(lake.sides[0].0.x < -0.5 && lake.sides[0].0.z < -0.5 && (Small { lake: true, ..dry }.still(0.0, 0.0) - Small { pond: true, ..dry }.still(0.0, 0.0)).abs() < 0.2, "{lake:?}");
+        assert!(way(&lake).x < -0.5 && way(&lake).z < -0.5 && (Small { lake: true, ..dry }.still(0.0, 0.0) - Small { pond: true, ..dry }.still(0.0, 0.0)).abs() < 0.2, "{lake:?}");
         let both = Small { brook: true, pond: true, ..dry };
         assert_eq!((of(both, river), of(both, sound::beds::lake)), (brook, pond));
         assert_eq!(of(dry, shore), sound::beds::NONE);

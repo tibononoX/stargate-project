@@ -3,7 +3,7 @@ use egui::Ui;
 use ui::look;
 
 use super::help;
-use crate::families::rows::{buttons, fact, pick, ticks};
+use crate::families::rows::{buttons, fact, offered, pick, ticks};
 use crate::sounds::Sounds as Heard;
 use crate::sounds::file::brought;
 use crate::sounds::asked::APART;
@@ -62,8 +62,8 @@ pub(super) fn beside(ui: &mut Ui, s: &mut Heard, root: &std::path::Path, note: &
     let read = p.read.clone();
     let mut chosen = false;
     buttons(ui, |ui| {
-        let there = read.as_ref().is_some_and(|r| r.recorded.is_empty());
-        chosen = look::button(ui, &format!("{c} for the game"), there, false).on_hover_text(help("For the game")).clicked();
+        let there = read.as_ref().is_some_and(|r| r.for_the_game());
+        chosen = offered(ui, &format!("{c} for the game"), there).on_hover_text(help("For the game")).on_disabled_hover_text(help("For the game")).clicked();
     });
     if let Some(r) = read.filter(|_| chosen) {
         let mut own = s.ways.game;

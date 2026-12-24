@@ -9,7 +9,7 @@ use rules::environment::Biome;
 use sound::beds::{Land, Of, Patch, Ring, ring};
 use sound::clips::Clips;
 use sound::ears::Ears;
-use sound::events::{self, Body, GateLoops, GateNow, Jumper, JumperNow};
+use sound::events::{self, GateLoops, GateNow, Jumper, JumperNow};
 use sound::foley::Ground;
 use sound::hides::Thing;
 use sound::layers::Layers;
@@ -30,6 +30,8 @@ use super::stands::{self, HIGH, Sounding, With};
 pub const TAKEN: f64 = 0.6;
 /// s between one's own steps, walking.
 const STEP: f64 = 0.55;
+/// How hard they fall, of 1: a walk's.
+const TREADS: f32 = 0.3;
 /// m/s at which the air presses on a jumper the most it does, low down (`sim::felt`).
 const FASTEST: f64 = 510.0;
 /// A jumper overhead: how high, m, how fast, m/s, how long it is heard, s; it comes from the north.
@@ -97,7 +99,7 @@ impl Doing {
         self.walked.0 += dt;
         if (l.steps || l.walks) && self.walked.0 > STEP {
             self.walked = (0.0, self.walked.1.wrapping_add(1));
-            events::body(h, Body::Step, p.underfoot, 0.6, 0.0, None, self.walked.1);
+            events::stride(h, p.underfoot, TREADS, None, self.walked.1);
         }
     }
     /// One of the game's recordings, once, from where it is heard in the game: the gate, the dialling device, one's own ear.
@@ -163,14 +165,14 @@ pub struct By {
     /// All the ways by one ear (`one_ear`).
     pub one_ear: bool,
 }
-/// The world opened's own, as its view's eye has it: what the game's sound is told, but for the season, the wind and the seed asked.
+/// The world opened's own, as its view's eye has it: what the game's sound is told, but for the season, the wind and the seed asked (none asked: its own).
 pub fn opened<'a>(l: &Look, t: &'a There<'a>, rises: bool, wind: f32) -> Told<'a> {
     Told {
         world: World { seed: l.seed.unwrap_or(t.world.seed), ..t.world },
         biome: None,
         listener: Listener { ahead: ahead(l.turned), ..t.listener },
         spot: Spot { breeze: l.wind, ..t.spot },
-        moment: Moment { season: SEASONS[l.season].1, ..t.moment(rises, wind) },
+        moment: Moment { season: SEASONS[l.season].1.or(t.season), ..t.moment(rises, wind) },
         land: &t.land,
         around: &t.land,
         high: t.ground,

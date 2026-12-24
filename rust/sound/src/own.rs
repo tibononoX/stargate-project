@@ -223,6 +223,17 @@ impl Own {
             _ => own,
         }
     }
+    /// The same with a family's voices taken out: that one heard as it was before it had any; the table's rows stay.
+    pub fn without(self, family: &str) -> Own {
+        let plain = Own::default();
+        match family {
+            VOICED => Own { voices: plain.voices, ..self },
+            WATER => Own { water: plain.water, ..self },
+            HIDES => Own { hides: plain.hides, ..self },
+            NIGHT => Own { night: plain.night, ..self },
+            _ => self,
+        }
+    }
     /// What the game is heard by before anything saved: every voice the code has.
     pub fn game() -> Own {
         Own { voices: Own::whole(VOICED).voices, water: Own::whole(WATER).water, hides: Own::whole(HIDES).hides, night: Own::whole(NIGHT).night, ..Own::default() }
@@ -279,6 +290,20 @@ mod tests {
         // (What is all round has its level alone.)
         assert_eq!(o.lay(SOUNDS, "river", &[number("width", &[3.0])]).len(), 1);
         assert_eq!(o, Own::default());
+    }
+
+    /// The game without one family is the game but for that one; without any, the bare table.
+    #[test]
+    fn a_family_s_voices_are_taken_out_and_no_other_s() {
+        let voiced = [VOICED, WATER, HIDES, NIGHT];
+        for family in voiced {
+            let o = Own::game().without(family);
+            for f in voiced {
+                assert!(things(f).iter().all(|t| o.numbers_of(f, t).is_some() == (f != family)), "{f} without {family}");
+            }
+        }
+        assert_eq!(voiced.into_iter().fold(Own::game(), Own::without), Own::default());
+        assert_eq!(Own::game().without(SOUNDS), Own::game());
     }
 
     /// Every number of every voice as the code has it can be written and read again the same; a file that says one number alone keeps the others.
