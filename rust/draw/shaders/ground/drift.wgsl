@@ -1,4 +1,4 @@
-//! uses: made/groundPaint
+//! uses: made/groundPaint, stains
 
 // Soft noises of a place, worked out where they are read (rust-plan/20): what varies a ground at its colours' last step, near the eye.
 // A soft noise of a place, 0 to 1, its cells 1 m.
@@ -16,11 +16,9 @@ fn onDrift_(p: vec2f, k: u32) -> f32 {
   return mix(mix(onStep_(e), onStep_(e + 374761393u), u.x), mix(onStep_(e + 668265263u), onStep_(e + 1043026656u), u.x), u.y);
 }
 fn onSpun_(a: f32) -> mat2x2f { return mat2x2f(cos(a), sin(a), -sin(a), cos(a)); }
-// The same for a ground's patches of colour, quiet as the eye goes off: whole while seven or so of them stand across a picture, gone at fifty (small ones, twice as
-// late), by as much at each doubling of the pixel, as a ring of the near ground kept is to the next. From 60 m a desert was hundreds of them, all alike, camouflage
-// (the owner, 2026-12-24: "those textures looks bad from this point of view").
+// The same for a ground's patches of colour, quiet as the eye goes off (stains.wgsl), small ones twice as late.
 fn stainAt_(p: vec2f, wide: f32, turn: f32, k: u32, px: f32) -> f32 {
-  let much: f32 = 1.0 - clamp(log2(max(px, 1e-5) * select(192.0, 96.0, wide < 0.5) / wide) / 3.0, 0.0, 1.0);
+  let much: f32 = stainLeft_(select(wide, 2.0 * wide, wide < 0.5), px);
   if (much <= 0.0) {
     return 0.0;
   }

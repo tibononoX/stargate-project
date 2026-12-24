@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: fires, ground/ice_flat, ground/ice_tones, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, relief, shed, world
+//! uses: fires, ground/ice_flat, ground/ice_tones, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, relief, shed, stains, world
 
 var<private> v_at: vec3f;
 
@@ -403,14 +403,9 @@ fn main_() {
     leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, mesh.y), px);
     // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)
     c *= 1.0 - 0.55 * contactAt(gAt.xz - fr.u_gateAt);
-    // (Its tone and warmth over a few sizes, broad and soft, their mean as before (VARY): damper and drier patches, warmer and cooler; faded as its textures
-    // fade, so that nothing ends at a line.)
+    // (Its tone and warmth over a few sizes, broad and soft: ground's own patches, stains.wgsl.)
+    c = broadly_(c, v_at.xz, gKa, gKb, gBy, px);
     let gKeep: f32 = 1.0 - smoothstep(1.29, 2.58, px);
-    let gV1: f32 = same(v_at.xz / 2.6, 81);
-    let gV2: f32 = same(v_at.xz / 11.0, 82);
-    let gV3: f32 = same(v_at.xz / 29.0, 83);
-    c *= 1.0 + gKeep * 0.16 * (0.4 * (gV1 - 0.5) + 0.6 * (gV2 - 0.5));
-    c *= mix(vec3f(1.0), mix(vec3f(0.96, f32(1), 1.04), vec3f(1.04, f32(1), 0.96), gV3), gKeep);
     // (Wetter ground darker, its hollows first, by its climate's rain and its material (WET: mud, humus and earth the most, snow none), a soft glint of
     // the sun on the wettest.)
     let gSoaks: f32 = select(select(select(0.7, 0.4, gKa == 3 || gKa == 4 || gKa == 6 || gKa == 8), 0.0, gKa == 5 || gKa > 10), 1.0, gKa == 10 || gKa == 7 || gKa == 1);

@@ -49,7 +49,17 @@ The two coarse sizes come in as the eye goes off (`comes`, `groundOf`), and the 
 painted at a pixel of their own, twice the last one's, and a quicker change was a square's edge round whoever walks. A comparison of versions (`--tries`) paints the ground's textures and rings again for each: before,
 128 m round the eye stayed the first version's, whatever the change.
 
-## What a fresh reader found [mended, 2026-12-24; not built yet]
+## What made sand camouflage [found and mended, 2026-12-24; drawn by the rule, not yet seen in the game]
+
+Two views of sand from 60 and 14 m, each suspect switched off in turn (`--tries`). Two of eight made it, both older than these grounds, and neither went as the eye climbs:
+
+- **A soft noise in every ground's light**, some 4 m wide, a tenth up or down (`grain`, `nearGround`, `made/ground.wgsl`): the lumps.
+- **Patches turned warmer or cooler**, 29 m wide, and lighter or darker, 2.6 and 11 m (in the four near files): the orange beside the green.
+
+Both now go by the rule the stains go by (`rust/world/rules/stains.wgsl`: whole while seven stand across a picture, none at fifty), and the warmth is a third of what it was on sand, snow and crust, which have little of their own to hide
+it. A cold desert, whose patches have clear edges, was right already. With both off, sand was plain: its own long waves, there all along, were too faint to see, and are twice as strong and more.
+
+## What a fresh reader found [mended, 2026-12-24]
 
 - **The grass had lost its straw and its soil its dark** on the way into the game: its bands are read off its tone, and the game read that at 0.35 of its strength (`G_TONE`). Whole now, as in the pictures the owner approved: 37 % soil,
   3 % straw, as light near as far (0.95 to 1).
@@ -57,11 +67,16 @@ painted at a pixel of their own, twice the last one's, and a quicker change was 
 - The sand's long waves were slanted for nine a tile, smooth sand's being seven.
 - Stones on ice lay in mud's bank.
 
+## A first start [cut, 2026-12-24; to be timed]
+
+All these rules were one program, which took 31 s to make, more than any other: a first start waited for it. It is nine now, a family of grounds each (`rust/draw/shaders/ground/parts/`; `PARTS`, `rust/draw/src/paint.rs`), made side by
+side, each layer painted once its own is there. A look more goes in its family's too.
+
 ## The steps
 
 1. Every look of every ground drawn by the rule itself from 14 and 60 m, its blotches measured (done, 2026-12-24).
 2. The patches of colour gone by the height they are camouflage at (written, 2026-12-24, drawn on sand).
-3. The coarse sizes put right, look by look (written, 2026-12-24); the older greenish patches found and mended.
+3. The coarse sizes put right, look by look (written, 2026-12-24); the older greenish patches found and mended (2026-12-24, above).
 4. The 25 places in the game from standing height, 14, 60 and 200 m, before and after.
 5. **Denser real grass** (written, 2026-12-24, neither seen nor timed): it was 512 tufts of six blades to a patch of 4 m, 32 a square metre, as far as 20 m (`TUFTS`, `rust/draw/src/grass.rs`; the bands, `rust/desk/src/turfed.rs`;
    `share_`, `grass/tuft.wgsl`). Now 128 a square metre to 5 m, 64 at 10 m, 32 at 20 m and as it was from there on. Its forms, its light and its cards are [How plants look](../22-how-plants-look.md)'s, by World - Plant generator, told on 2026-12-24.
