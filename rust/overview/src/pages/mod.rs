@@ -37,12 +37,12 @@ use crate::view::runs::Span;
 pub enum Page {
     #[default]
     Home,
-    Sessions,
     Turns,
-    Plans,
+    Sessions,
     Game,
-    Issues,
+    Plans,
     Telemetry,
+    Issues,
     Tokens,
 }
 impl Page {
@@ -55,14 +55,15 @@ impl Page {
         }
     }
 }
+/// In the owner's own order (2026-12-24).
 pub const PAGES: [(Page, &str, Key); 8] = [
     (Page::Home, "Overview", Key::Num1),
-    (Page::Sessions, "Sessions", Key::Num2),
-    (Page::Turns, "Turns", Key::Num3),
-    (Page::Plans, "Plans", Key::Num4),
-    (Page::Game, "Game", Key::Num5),
-    (Page::Issues, "Issues", Key::Num6),
-    (Page::Telemetry, "Telemetry", Key::Num7),
+    (Page::Turns, "Turns", Key::Num2),
+    (Page::Sessions, "Sessions", Key::Num3),
+    (Page::Game, "Game", Key::Num4),
+    (Page::Plans, "Plans", Key::Num5),
+    (Page::Telemetry, "Telemetry", Key::Num6),
+    (Page::Issues, "Issues", Key::Num7),
     (Page::Tokens, "Tokens", Key::Num8),
 ];
 
@@ -241,7 +242,7 @@ category by itself. Bars and shares go by hours; a step nobody guessed counts as
         Page::Game => {
             "The game you play, the branch rust-conversion.\n\n\
 On top, the way of a session's work into it, left to right. The number at a name: its commits not merged yet. Waits to be merged: its session has handed it over to the one that merges.\n\n\
-What is in it: from its own page of the docs, changed by whoever adds or takes away a feature. In lime: new since you last played. Being built: the plans in hand for that area; the mouse on it tells their steps.\n\n\
+What is in it: what you can do or see today, the mouse on a line tells more. In lime: new since you last played. Being built: what the plans in hand bring; To come: what is planned after.\n\n\
 What came in: a click opens it whole. The game: what changes it, by its files and by what was said of it; All: the tools and the docs too."
         }
         Page::Issues => {
