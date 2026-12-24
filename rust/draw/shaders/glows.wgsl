@@ -6,22 +6,19 @@
 const HORIZON_CD_: f32 = 206.9;
 const KAWOOSH_CD_: f32 = 600.0;
 const LAMP_CD_: f32 = 38.5;
-// How bright each is on the whole as it is painted, of white (measured on the game's pictures, 2026-12-24): the painting tells its colours and which of it is brighter,
-// the lamp how bright it all is.
-const HORIZON_PAINTED_: f32 = 0.164;
-const KAWOOSH_PAINTED_: f32 = 0.525;
-const LAMP_PAINTED_: f32 = 0.27;
+// How bright each is on the whole as it is painted, in the eye's own units: the light that is shown so (`painted`; measured on the game's pictures, 2026-12-24, their
+// whites held as below).
+const HORIZON_PAINTED_: f32 = 0.303;
+const KAWOOSH_PAINTED_: f32 = 1.216;
+const LAMP_PAINTED_: f32 = 0.73;
 
-// How bright a lamp of so many cd/m2, painted as bright as `mean` on the whole, is to the eye that looks at it, of its painting: by day, as open as that eye is, a lamp is
-// far under a mid-grey, and is what it is; past one, where it is looked at the eye is used to it nine tenths of the way, in its log (what it lights round it, seven:
-// world/src/moment/light.rs `USED`). No rule for the night: each part of an eye settles by what it sees, else every lamp was one white by night, its colours gone.
-const MID_: f32 = 0.18;
-const SETTLES_: f32 = 0.9;
+// How much of its painting's light a lamp of so many cd/m2, painted as bright as `mean` on the whole, gives the eye as open as it is now. By day it is what it is, next to
+// nothing in the sun. By night it is seen as it is painted, and no more: the eye that looks at it has settled to it, and each part of an eye settles by what it sees.
 fn lampSeenAs_(mean: f32, cd: f32) -> f32 {
-  let x = cd / max(fr.u_adapted.y, 1e-6);
-  return select(x, MID_ * pow(max(x, MID_) / MID_, 1.0 - SETTLES_), x > MID_) / mean;
+  let x = cd / max(fr.u_adapted.y, 1e-6) / mean;
+  return x / sqrt(1.0 + x * x);
 }
-// Its light where it is painted so.
+// Its light where it is painted so. (White held a little under, as `paintedOver` has it.)
 fn glows_(painted_: vec3f, mean: f32, cd: f32) -> vec3f {
-  return unencoded(painted_) * lampSeenAs_(mean, cd);
+  return painted(min(painted_, vec3f(0.98))) * lampSeenAs_(mean, cd);
 }

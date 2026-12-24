@@ -29,8 +29,10 @@ Built on 2026-12-24.
   holds the two together). The painting still tells the colours and which part is brighter.
 - **Lit by the day too**: the horizon as the water it is, its colours by the light that falls on it and some of the sky mirrored, more of it aslant; the foam of the kawoosh; the glass of a lit chevron, a key, the
   dome. So at noon the glow is nothing beside the day and the pool is lit; by night it glows.
-- **What is looked at is settled to, nine tenths in its log** (`SETTLES_`), where part 02 had seven, the share by which the eye takes a lamp into account for the rest of the view: at seven the horizon came out
-  white by night, its waves gone. At nine: the horizon some 2.5 times today's by night, the chevrons 1.4, the kawoosh as today. To be looked at with the rest at L5.
+- **By night each is seen as it is painted, by day as it is**: part 02 had the eye settle to a lamp by seven tenths of its log, the share by which it takes one into account for the rest of the view. So the horizon
+  came out white by night, its waves gone; at nine tenths the kawoosh came out grey (both seen on 2026-12-24). What today's painting shows by night is what the owner approved, and it is painted
+  to one measure: the horizon's 207 cd/m² for 0.41 of the eye's units, the kawoosh's 600 for 1.23, their whites whole: within 5 % of one another. So the painting is taken as what the eye that looks at the lamp sees, the lamp never more than it; where the eye is
+  shut by the day it falls to what it truly is. No number is set by eye.
 
 ## L2d. The smoothing in light
 
