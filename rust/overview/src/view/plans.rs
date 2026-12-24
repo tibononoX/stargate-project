@@ -1,4 +1,4 @@
-//! The plans as they are looked at: "Finishing the game", the sum of all those left, first of all, its nine categories the gate's nine chevrons; then
+//! The plans as they are looked at: "Finishing the game", the sum of all those left, first of all, in its nine categories; then
 //! each category's own, those in hand first; then those finished before.
 use super::Doing;
 use crate::read::plans::{self, Category};
@@ -17,7 +17,7 @@ pub struct Planned {
     pub next: String,
     /// The hours guessed for the rest, and how many of it nobody guessed.
     pub left: String,
-    /// The gate is its own, a chevron a phase: the sum of all, and the first plan, told step by step.
+    /// Its page has the gate: the sum of all, and the first plan, told step by step.
     pub told: bool,
     /// The one the first page shows, as the owner chose.
     pub pinned: bool,
@@ -46,21 +46,6 @@ impl Planned {
     /// Whose a phase is, and whether that session is on it now: at work, the phase in hand.
     pub fn of<'a>(&'a self, one: &'a Phase) -> impl Iterator<Item = (&'a str, bool)> {
         self.hands.iter().filter(|h| h.phases.contains(&one.name)).map(|h| (h.who.as_str(), h.at_work() && one.at() == At::Now))
-    }
-    /// The gate's nine chevrons: a phase each where it has nine; else the share of them that is done, and the next in hand.
-    pub fn chevrons(&self) -> Vec<At> {
-        let phases = &self.plan.phases;
-        if phases.len() == 9 {
-            return phases.iter().map(Phase::at).collect();
-        }
-        let done = 9 * phases.iter().filter(|p| p.at() == At::Done).count() / phases.len().max(1);
-        (0..9)
-            .map(|k| match k {
-                _ if k < done => At::Done,
-                _ if k == done && self.at == At::Now => At::Now,
-                _ => At::Ahead,
-            })
-            .collect()
     }
 }
 /// The one the first page shows: the one pinned, else the sum of all.
@@ -144,7 +129,7 @@ pub fn guessed((lo, hi): (i64, i64)) -> String {
 }
 
 /// Every plan left as one, a category a phase, each phase of its plans a step of it (the owner, 2026-12-23: "a total of all the plans left, if new plan
-/// is made it should react accordingly [...] 9 main categories (for the gate's chevrons matching)"). A step weighs its hours; one nobody guessed, the
+/// is made it should react accordingly [...] 9 main categories"). A step weighs its hours; one nobody guessed, the
 /// mean of its plan's, else of all.
 fn summed(categories: &[Category], read: &[Plan]) -> Option<Plan> {
     let hours = |p: &Phase| p.hours.map(|(lo, hi)| (lo + hi) as f32 / 2.0);
@@ -180,7 +165,7 @@ fn summed(categories: &[Category], read: &[Plan]) -> Option<Plan> {
             ..Phase::default()
         }
     };
-    let line = "The sum of every plan left, in nine categories, one a chevron.";
+    let line = "The sum of every plan left, in nine categories.";
     (!categories.is_empty()).then(|| Plan { name: WHOLE.into(), line: line.into(), phases: categories.iter().map(phase).collect(), ..Plan::default() })
 }
 /// Whose the sum is: whoever has a plan of it, for that plan's category.

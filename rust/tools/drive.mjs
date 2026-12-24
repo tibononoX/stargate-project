@@ -104,7 +104,9 @@ async function opened(folder, exe, options, most) {
   const there = driven(folder);
   if (there) return { code: 1, answer: `one is driven from ${folder} already (process ${there}): drive it, or close it\n` };
   const others = turn.copies?.(turn.folder()) ?? [];
-  if (others.length) return { code: 1, answer: `a copy is open already (${others.join(', ')}), and one is at a time: ask for yours in a turn of --kind=open, which waits for it to be closed (docs/WORKFLOW.md, 1)\n` };
+  // (Two sessions' at once, one while the owner has the turns in slow mode.)
+  const all = turn.gamesNow?.() ?? 1;
+  if (others.length >= all) return { code: 1, answer: `open already: a copy of ${others.join(', and of ')}, ${all === 1 ? 'and one is at a time' : 'and two are at once at most'}: ask for yours in a turn of --kind=open, which waits for one to be closed (docs/WORKFLOW.md, 1)\n` };
   mkdirSync(folder, { recursive: true });
   const file = path.join(folder, 'log.txt');
   const log = openSync(file, 'w');
