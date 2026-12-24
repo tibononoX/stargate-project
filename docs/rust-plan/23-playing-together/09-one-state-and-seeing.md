@@ -1,15 +1,17 @@
 # 23, part 9: one state for all that plays, and two copies that see each other
 
-Part of [playing together](../23-playing-together.md), its [plan](08-the-plan.md). **Proposed on 2026-12-24; not agreed, nothing of it is in the game.** These two phases need no server, no dependency
-and no choice of the owner's but "when": they hold for any layout. Paths from `rust/`, as on `rust-conversion` that day. Every budget is a ceiling proposed, not a figure measured.
+Part of [playing together](../23-playing-together.md), its [plan](08-the-plan.md). **Agreed by the owner on 2026-12-24; nothing of it is in the game.** These two phases need no server, no
+dependency and no sign-in: they hold for any layout. Paths from `rust/`, as on `rust-conversion` that day. Every budget is a ceiling proposed, not a figure measured.
 
-| Step | What the players then see | Leans on | Hours |
+## Its steps
+
+| Step | Its name, and what the players then see | Leans on | Hours |
 |---|---|---|---|
-| TG1 | Nothing. Who builds: eight copies of oneself standing in a row, and what each costs a frame | Nothing | 4 to 6 |
-| TG2 | Nothing: the game as before | TG1 | 6 to 10 |
-| TG3 | Nothing. Who builds: a double who walks, runs and jumps as one did a moment ago, three paces to one's right | TG2 | 8 to 12 |
-| TG4 | Two programs on one machine, on one world: in each, the other's person, where he is | TG3 | 5 to 8 |
-| TG5 | The other seen well from 2 m to 2 km, through a poor line, and gone when he leaves | TG4 | 4 to 6 |
+| TG1 | **Several people on the card.** Nothing. Who builds: eight copies of oneself standing in a row, and what each costs a frame | Nothing | 4 to 6 |
+| TG2 | **Oneself, the first of a list.** Nothing: the game as before | TG1 | 6 to 10 |
+| TG3 | **A double of oneself, through a poor line.** Nothing. Who builds: a double who walks, runs and jumps as one did a moment ago, three paces to one's right | TG2 | 8 to 12 |
+| TG4 | **A line between two programs on one machine.** Two programs on one machine, on one world: in each, the other's person, where he is | TG3 | 5 to 8 |
+| TG5 | **The other shown well.** The other seen well from 2 m to 2 km, through a poor line, and gone when he leaves | TG4 | 4 to 6 |
 
 ## One state for all that plays
 
@@ -35,7 +37,7 @@ and no choice of the owner's but "when": they hold for any layout. Paths from `r
 - **Test**: nothing may change. The tests of `desk` that walk and sit; then one driven copy: `sit "the pilot's seat"`, `leave`, `dial "Chulak"`, `through`, a shot at each, laid on one sheet beside
   the same shots taken before the step. A run kept by `--resume` is read as before (`resume.rs`).
 - **Budget**: nothing more in a frame, read once by `frames 5`.
-- **Not in it**: the jumper and its seats (TG13); the gate (TG10).
+- **Not in it**: the jumper and its seats (TG14); the gate (TG11).
 
 ### A double of oneself, through a poor line (TG3)
 
@@ -83,7 +85,7 @@ and no choice of the owner's but "when": they hold for any layout. Paths from `r
 - **Test**: two driven copies. Shots of the other from 2 m, 20 m, 200 m and 2 km (`go`), on a slope and by the DHD; he jumps off a stone; `line cut 3` while he runs, a shot each half second
   after it; behind a hill, `frames 5` shows he costs nothing.
 - **Budget**: TG1's and TG3's ceilings held with eight; no more bytes.
-- **Not in it**: his name over him (TG23); his lamp lighting the land (after the new light's many lamps: until then it is seen lit and lights nothing); his head turned to where he looks, which
+- **Not in it**: his name over him (TG26); his lamp lighting the land (after the new light's many lamps: until then it is seen lit and lights nothing); his head turned to where he looks, which
   one's own body does not do today either; speech.
 
 ## What the next phase needs from these

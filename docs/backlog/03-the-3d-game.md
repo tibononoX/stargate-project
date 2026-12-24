@@ -181,6 +181,15 @@ sounds and steps under water; the surface seen from below with its waves; light 
 
 Waits on: its 3D model put right.
 
+### Jumpers through the stargate (the owner, 2026-12-24: "later on")
+
+"Jumper will be able to go through the stargate later on so it won't be only one per world". In no plan before that day; a thing of the game alone first. It needs: **the ship to fit the ring**,
+its pods drawn in (ours held against our gate's opening: never measured); **its path in**, lined up and slow, by hand or held by the ship, and what a touch of the ring does; the vortex and the
+gate's back to end a ship as they end a walker (`desk/src/ending.rs`); **who is aboard to go too**, sat or standing; **the ride** seen from a seat (`desk/src/tripping.rs`); **the arrival in
+flight**, out of the far gate at speed, that world made ahead as for a walker; **the kawoosh and the ramp**: a jumper parked before a gate that opens, the gate's own steps under a ship flying in.
+It ends "one's jumper is found by the gate one walks through". Waits on: the owner; dialling from the jumper, above, goes with it. After it, all aboard cross together:
+[playing together](../rust-plan/23-playing-together/12-space-and-the-rest.md), TG23.
+
 ### What the Rust game's plans left in no phase (found on 2026-12-23, every plan held against the code)
 
 - **Trees that glow at night** ([seeded trees](../SEEDED_TREES_PLAN.md), phase 5; [how](../seeded-trees-plan/03-colours-glow-and-names.md)): flowers, fruit, lures, rotting wood, on few worlds, near and far. After the new light, which gives what glows a true amount.
