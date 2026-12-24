@@ -201,6 +201,8 @@ fn one_layer_alone_is_as_loud_as_among_the_others_and_they_are_silent() {
     // (A shore runs from side to side: its sides are shared, but most of it is on the sea's.)
     let lean = sides.iter().map(|s| s.0 * s.1).sum::<Vec3>();
     assert!(lean.x > 0.5 && lean.x > 2.0 * lean.z.abs() && far > 10.0 && far < 80.0 && surf.spl > 40.0, "{surf:?}");
+    // (A tool draws them against the first, its strongest: the east here, not the first the mixer has, the north.)
+    assert!(sides[0].0.x > 0.9 && sides.iter().all(|s| s.1 <= sides[0].1), "{surf:?}");
 }
 
 #[test]
