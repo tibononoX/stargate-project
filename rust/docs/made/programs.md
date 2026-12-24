@@ -7,7 +7,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | Program | Lines | Joined from |
 |---|---|---|
 | air | 554 | bound, fromHigh, lattice, made/airFar, made/blocks, made/globe, made/pass_air, pass/air, pass/window, world |
-| pack | 1548 | bound, fromHigh, hash, kit, made/blocks, made/crowns, made/globe, made/ground, made/inputs, made/pass_pack, made/pass_pack_corners, made/pieces, made/rivers, made/turf, north, packed, packs, pass/pack, pass/pack_corners, piece, relief, world |
+| pack | 1552 | bound, fromHigh, hash, kit, made/blocks, made/crowns, made/globe, made/ground, made/inputs, made/pass_pack, made/pass_pack_corners, made/pieces, made/rivers, made/turf, north, packed, packs, pass/pack, pass/pack_corners, piece, relief, world |
 | coarse.living | 1314 | bound, craters, fromHigh, gullies, hash, kit, lattice, ledges, made/blocks, made/crowns, made/globe, made/ground, made/inputs, made/pass_relief, made/pieces, north, pass/coarse, pass/window, relief, sums_card, tables, world |
 | coarse.airless | 1314 | bound, craters, fromHigh, gullies, hash, kit_airless, lattice, ledges, made/blocks, made/crowns, made/globe, made/ground, made/inputs, made/pass_relief, made/pieces, north, pass/coarse, pass/window, relief, sums_card, tables, world |
 | many | 292 | bound, made/blocks, made/globe, made/pass_many, pass/many, pass/window |
