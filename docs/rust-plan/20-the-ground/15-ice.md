@@ -28,7 +28,8 @@ It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a gues
 - **A ground of its own in the Texture Viewer**, "Ice", three propositions, all to be kept: **A**, weathered, a white crust and blue holes; **B**, clear; **C**, dusty and windswept. In the game (T4) it is a kind of its
   own, two layers more (1.4 MB each) for each kept.
 - **Clear ice is seen into** (`ascended/shaders/clear.wgsl`): its sheet has only what lies on its top (frost, bubbles, scratches). Under it, two depths of cloud and the faces of its cracks, found by the way one looks:
-  they hang like curtains and move under the ice as one walks. It shines as wet ground does. **This cannot be painted once in the rings**: in the game it is worked out each frame, for clear ice near the eye alone (I4).
+  they hang like curtains and move under the ice as one walks. The owner, on the first draft, 2026-12-24: "the cracks parts I highligted are going down in the ground and should have some kind or parallax effect to them":
+  long smooth cracks, their walls 0.5 to 2 m deep in straight streaks, in place of short ones with corners. It shines as wet ground does. **This cannot be painted once in the rings**: in the game it is worked out each frame, for clear ice near the eye alone (I4).
 - **No wavy bands** (the look rules): the real ones' curved stripes across a tongue are left out.
 
 ## The owner's pictures, 2026-12-24
