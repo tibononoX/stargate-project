@@ -98,7 +98,9 @@ pub struct Warp {
     pub size: f64,
     pub by: f64,
 }
-pub const WARP: Warp = Warp { size: 260_000.0, by: 0.03 };
+/// (By 0.03, some 114 km either way over 260, whole valleys were squashed to a third of their width and drawn out into combs. The rules have it as
+/// `ASIDE_`, `rules/made/globe.wgsl`.)
+pub const WARP: Warp = Warp { size: 260_000.0, by: 0.01 };
 /// The way d read so far aside, so that its cells' edges never run straight.
 pub fn aside(d: V3, radius_km: f64) -> V3 {
     let k = (radius_km * 1000.0) / WARP.size;

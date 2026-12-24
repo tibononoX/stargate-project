@@ -34,6 +34,7 @@ fn main_() {
       let up: vec2f = g_lie.xy;
       byShore_ = hilled(g_lie.z);
       let over_: f32 = g_lie.z;
+      lieAt(d_, over_);
       formBy(v_climate.x - fr.u_land.z * over_, v_climate.y, k_.y);
       // (Along the chart's x and z there.)
       let ex: vec3f = carried(fr.u_origin[0], fr.u_origin[1], d_) * e;

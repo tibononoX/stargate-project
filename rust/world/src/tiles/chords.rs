@@ -3,7 +3,7 @@ use core::f64::consts::PI;
 use base::sums;
 
 use crate::map::crew::Crew;
-use crate::map::valleys::{MEANDER, Valleys, width_of};
+use crate::map::valleys::{MEANDER, Valleys, side_of, width_of};
 use crate::map::ways::{Grid, V3, angle, cross, dot, long, noise3, unit};
 use crate::map::{GlobeMap, MapPlan};
 
@@ -35,6 +35,8 @@ pub struct Chord {
 /// How far a valley reaches off its river at most, of its level's cell; how far its rivers wander from its cells' middles.
 pub const REACH: f64 = 0.6;
 pub const WANDER: f64 = 0.3;
+/// The same of a world's own land, whose valleys' sides all end at the next one's: as far as a cell's lists know its streams.
+pub const NEXT: f64 = 1.05;
 /// The narrowest river near one, half its width, m: a brook of three paces.
 pub const NARROWEST: f64 = 1.5;
 
@@ -89,6 +91,8 @@ pub struct Cutter<'a> {
     pub cell_rad: f64,
     /// The side of the tile's own cells, m: what its ways aside hang on.
     pub cell_m: f64,
+    /// Whether it is a world's own land (`Facts::ranges`): its ridges what its streams leave (rust-plan/18, A5).
+    pub ours: bool,
 }
 /// Where a cell's river leaves it: its middle, the way out, the next cell's middle, its bed there.
 pub struct Leaving {
@@ -139,8 +143,10 @@ impl Cutter<'_> {
         let Some(Leaving { from: here, at: end, next: there, bed: end_bed }) = self.leaving(c) else { return };
         let (d, bed, flow) = (w.next(c), f64::from(v.bed[c]), |c: usize| f64::from(w.flow[c]));
         let wide = width_of(flow(c)) / 2.0;
+        // (Its own land's: as steep as its rock holds, its finer streams' valleys what makes it gentler from afar.)
+        let steep = side_of(f64::from(self.map.cells[4 * c + 3]), v.glacial[c] == 1);
         let all = Chord {
-            side: f64::from(v.side[c]),
+            side: if self.ours { steep } else { f64::from(v.side[c]) },
             floor: f64::from(v.floor[c]),
             reach: REACH * self.cell_rad * self.radius_m,
             wide,

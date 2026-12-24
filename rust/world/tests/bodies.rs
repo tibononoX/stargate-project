@@ -81,8 +81,8 @@ fn what_a_body_is_is_today_s() {
     assert!(many > 10 && wrong.is_empty(), "{} names:\n{}", wrong.len(), wrong[..wrong.len().min(30)].join("\n"));
 }
 
-fn mapped(which: Which, size: usize, pool: &Pool) -> Mapped {
-    Mapped::sized(Arc::new(Facts::new(which).unwrap().with_today_s_orbits()), size, Crew(Some(pool)))
+fn mapped(which: Which, size: usize, pool: &Pool) -> Arc<Mapped> {
+    Arc::new(Mapped::sized(Arc::new(Facts::new(which).unwrap().with_today_s_orbits()), size, Crew(Some(pool))))
 }
 /// A list as a file holds it, by the end of its name; as it is told here.
 fn numbers(file: &Path) -> Vec<f64> {
@@ -134,7 +134,13 @@ fn a_body_s_map_is_today_s() {
     }
 }
 
-/// A place but its cells (they are its map's), and but its own ground's slope, which hangs on its finest squares.
+/// A place told, but its cells (they are its map's).
+fn bare(place: &Placed) -> Value {
+    let mut told = serde_json::to_value(place).unwrap();
+    told.as_object_mut().unwrap().retain(|k, _| k != "cells");
+    told
+}
+/// What differs of a place but its cells, and but its own ground's slope, which hangs on its finest squares.
 fn other(today: &Value, ours: &Placed) -> Vec<String> {
     let (mut today, mut ours) = (today.clone(), serde_json::to_value(ours).unwrap());
     for v in [&mut today, &mut ours] {
@@ -150,21 +156,32 @@ fn other(today: &Value, ours: &Placed) -> Vec<String> {
 }
 
 #[test]
-fn one_comes_down_on_a_body_where_today_s_does() {
+fn one_comes_down_on_a_body_where_it_did() {
     let pool = Pool::for_this_computer();
-    for line in told("lands.jsonl").lines() {
+    let all = told("lands.jsonl");
+    let mut wrong = Vec::new();
+    for line in all.lines() {
         let m = mapped(which_of(line), 96, &pool);
         let places = m.places(Crew(Some(&pool)));
         let down = m.landing(&places, [0.5 / RAD, -1.2 / RAD]);
         let drawn = m.gate(&places).0;
-        assert_eq!(other(&line["down"], &down.place), Vec::<String>::new(), "{}", line["which"]);
-        assert_eq!(other(&line["drawn"], &drawn.place), Vec::<String>::new(), "{}", line["which"]);
+        for (name, ours) in [("down", &down.place), ("drawn", &drawn.place)] {
+            let found = other(&line[name], ours);
+            if !found.is_empty() {
+                all.found(&line[name], &bare(ours));
+            }
+            wrong.extend(found.into_iter().map(|w| format!("{}, {name}{w}", line["which"])));
+        }
         // (The seed its land is drawn from names its answers: tools/today/answers/rules.ts, samples.ts.)
         let Some(block) = folder().and_then(|f| std::fs::read(f.join(format!("rules/{}/world.u8", m.facts.seed))).ok()) else { continue };
         let ours = m.numbers();
         let other = block.chunks_exact(4).zip(bytemuck::bytes_of(&ours).chunks_exact(4)).filter(|(a, b)| a != b).count();
         assert!(block.len() == size_of_val(&ours) && other == 0, "{}: {other} of its numbers", line["which"]);
     }
+    if all.keep() {
+        return;
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]

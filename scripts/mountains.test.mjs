@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { wayFace } from './mountains/grids.mjs';
 import { among, ROWS } from './mountains/measure.mjs';
 import { belts, fromSea, ground, hollows, latLon, oneWay, peaks, planet, RAD, relief } from './mountains/measures.mjs';
+import { figures, squareOf } from './mountains/ranges.mjs';
 
 const R = 6371;
 /** A planet's heights every so many degrees, told by latitude and longitude. */
@@ -73,4 +74,17 @@ test('the middle world, the least and the most; a way goes through one face', ()
   expect(among([NaN], String)).toBe('-');
   expect(wayFace([0, 1, 0])).toEqual([2, 0.5, 0.5]);
   expect(wayFace([0, 0, -1])[0]).toBe(5);
+});
+
+test('a window of the real Earth lies as ours do: its middle where told, its first row the northern one, a km as long each way', () => {
+  const [lats, lons] = [[50, 0.1, 101], [0, 0.1, 301]].map(([from, by, n]) => Float64Array.from({ length: n }, (_, k) => from + by * k));
+  const grid = (of) => ({ lats, lons, h: Float32Array.from({ length: lats.length * lons.length }, (_, c) => of(lats[Math.floor(c / lons.length)], lons[c % lons.length])) });
+  const north = squareOf(grid((lat) => 1000 * lat), 55, 15, 100, 2000);
+  expect(north.length).toBe(100 * 100);
+  expect((north[0] - north[99 * 100]) / 1000).toBeCloseTo(198 / 111.195, 2);
+  const cone = squareOf(grid((lat, lon) => 5000 - 10 * 111.195 * Math.hypot(lat - 55, (lon - 15) * Math.cos((lat * Math.PI) / 180))), 55, 15, 100, 2000);
+  expect(Math.abs(cone[50 * 100 + 95] - cone[95 * 100 + 50])).toBeLessThan(15);
+  const f = figures(north, 100, 2000);
+  expect([f.oneWay, f.all].every((v) => v > 0.99)).toBe(true);
+  expect(f.hollows).toBe(0);
 });

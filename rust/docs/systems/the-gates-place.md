@@ -18,7 +18,7 @@ Where a gate can stand on its planet, where its seed draws it, and what it is th
 
 **Door**: `place`: `Places` (`new`, `draw`, `place_at`, `spot`), `Placed`, `dangers_of`, `placed_environment`, the trait `Finest`; `covers`: `MapCovers` (`cover_at`, `biome_at`), `There`, `QuickBiome`; `own`: `Carved` (`of`, `at`), `Own` (`new`, `standing`, `drawn`, `bare`, `fine`, `lattice`); `rolling`: `mid_of`, `mid_shift`, `grows`.
 
-Door sum: `40bec24e`
+Door sum: `dca1c7c6`
 
 ## In and out
 
@@ -30,7 +30,8 @@ In: a map, its environment, its gravity, what its sky does to people. `draw` is 
 - **The land is asked, never written again**: `Own` sets the relief's lattices where every gate stands and asks the land's own rules there, eight places at a time (`rules/gateLand.wgsl`: its relief formed by its climate and footed, how cut it is, its finest bumps, what its shores and rolling land add). A map's cover is asked the same way (`rules/mapCover.wgsl`: `coverWeights`, its borders unbroken, the cover that has most).
 - **It is told what the land's rules are told** (`Carved`): its planet's size, how high its ranges stand, how deep its spurs' valleys, how gullied its slopes. On land held to
   today's none of these, and today's spot (`OWN_AT`).
-- One of those cells is drawn, four times likelier where people could live, twice by water; then a place in it; then, with its tiles, places round one till one is flat enough.
+- One of those cells is drawn, four times likelier where people could live, twice by water; then a place in it; then, with its tiles, places round one till one is flat enough: the ground of its own 20 m, and half the slope its squares tell for the 800 m round it, which the spurs, gullies and crests run down (`tiles/finest.rs`; since rust-plan/18, A5: by its own 20 m alone, world 2's stood on 5.6°).
+- **What passes is then judged as it is drawn** (`worlds/trodden.rs`, since A6): its world made as if its gate stood there, facing as it would, and its ground read 16 ways round at 5, 10 and 20 m. A guess from its squares let three gates of twelve stand on 2 to 4°. Not on land held to today's.
 - No such cell: the gentlest dry one; none dry: the highest.
 - Its biome is its sea, its sea's ice, or the cover that has most of the place by the land's own covers, without the field that breaks their borders nor what water or fire lays.
 
@@ -42,9 +43,9 @@ What makes a place likelier: `Places::new`. A biome: `QuickBiome`, its line in `
 
 - On today's land, where the map is still today's at the way today's gate stands (three and more of the eight kept worlds), its region slopes as today's says, within
   0.001°: `a_gate_s_ground_is_judged_as_today_s`.
-- A place is drawn as today's, from the map alone and with tiles made up, 168 times of 192: `a_place_is_drawn_as_today_s`.
+- A place is drawn as it was, from the map alone and with tiles made up, 192 times (the Rust's own answers, kept, since its maps left today's): `a_place_is_drawn_as_it_was`.
 - A gate's place from its seed alone, tiles, fires and all, on 48 seeds: the Rust's own answers, kept (`tests/given/map/ours.jsonl`; again: `STARGATE_KEEP=1`); none of the 40 that today's are kept of stands where today's does since the climate's fixes of 2026-12-22 and the mountains of 2026-12-23: `a_gate_s_place_is_drawn_by_its_seed_alone`.
-- A gate's own ground, as it is drawn and not only as it is judged, slopes by no more than 1.5° within 20 m, the parked jumper's place in it, on twelve worlds:
+- A gate's own ground, as it is drawn and not only as it is judged, slopes by no more than 1° within 20 m, the parked jumper's place in it, on twelve worlds:
   `a_gate_stands_on_level_ground_as_it_is_drawn` (ticket 115: from 2026-12-21 to 23 the rule was told no size and no ranges, every world was a small moon to it
   without a hill, and world 3000's gate stood on 11°).
 - A place is the biome it is today, 6,000 of them, on worlds with all, without plants, without water: `a_place_is_the_biome_it_is_today`.

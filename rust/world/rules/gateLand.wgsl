@@ -1,4 +1,4 @@
-//! uses: gullies, relief, made/relief, made/foot, made/globe
+//! uses: gullies, overBeds, relief, made/relief, made/foot, made/globe
 
 // What a gate's place asks of the land round it (map/own.rs): the land's own rules, at the lattices of where every gate stands.
 // Its relief there, m, footed by its climate; what it rises about is left in mean_.
@@ -9,9 +9,11 @@ fn gateRelief(q: vec3f, land: vec2f, climate: vec3f) -> f32 {
   return footed(h, mean_);
 }
 
-// The same with its crests sharp and its feet whole: what its slopes are judged by.
+// The same with its crests sharp and its feet whole, all of it, as on a ridge: what its slopes are judged by.
 fn gateBare(q: vec3f, land: vec2f) -> f32 {
   round_ = 0.0;
+  overBed_ = 1.0;
+  bedUnder_ = 1000.0;
   gullyUp_ = vec3f(0.0, 1.0, 0.0);
   return reliefOf(q, land, 0.0, 0.0);
 }

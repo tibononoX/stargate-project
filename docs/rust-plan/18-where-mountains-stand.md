@@ -2,7 +2,7 @@
 
 Part of [RUST_PLAN](../RUST_PLAN.md). **Option A was agreed by the owner on 2026-12-23 ("Option A is good"), the planet's layout
 first (steps 1 to 4), then a range's inside (5 and 6). It is Game - Rust conversion's. Steps 1 to 4 are done and in the game
-since that day; steps 5 to 7 wait for the owner's word, and for no walk any more (dropped by the owner the same day). What
+since that day. The owner, the same day, of the rest: "Yes finish mountain plan then start the ground right after"; and of step 7's pictures, on 2026-12-24: "Yes, put them in": all seven steps are done. What
 each step changed, measured: [part 03](18-where-mountains-stand/03-what-was-built.md).** The owner,
 2026-12-23: "start a high intensity research about how to improve our mountain generation patterns, because I think those look too repetitive
 and clearly noisy (altho i could be wrong)"; then: "It's about the way mountains are distributed on the planets actually, so the planet
@@ -15,6 +15,7 @@ generator itself could need an upgrade".
 | [terrain 2.17](../terrain/2.17-how-others-lay-mountains.md) | Five ways others do it, each with what it gives, lacks and costs; what suits us |
 | [02-the-steps.md](18-where-mountains-stand/02-the-steps.md) | The option recommended, step by step, with what done means and what the player sees; the two dearer options; costs; risks |
 | [03-what-was-built.md](18-where-mountains-stand/03-what-was-built.md) | Each step done: what it is in the code, its figures before and after by the same script, what is left |
+| [04-shown.md](18-where-mountains-stand/04-shown.md) | Step 7: four worlds' highest ranges before and after, a fault the pictures showed and its mend, the light on their snow, what it all costs |
 
 ## In short
 
@@ -44,9 +45,9 @@ One at a time, each measured by the same script before and after, and shown from
 | 2 | **Belts with an inside, each its own** | No two ranges alike on one world: young and old on the same planet, knots and passes along them, a plain at their foot, a plateau or a basin behind | 12 to 20 h |
 | 3 | **Old belts as edges that were** | Low worn ranges that cross a continent in a long arc, in place of loops; high ranges far inland with basins between | 8 to 14 h |
 | 4 | **Low land** | Wide plains along the quiet coasts and inside the continents, the mountains standing over them | 5 to 9 h |
-| 5 | **Ridges from the streams** | Valleys one can follow down to a river, ridges that branch and meet at passes, no pits, no crest that curls into a ring | 14 to 24 h |
-| 6 | **A grain** | Ridges that run with their range and bend with it, long valleys along it, rivers through gaps across it | 10 to 18 h |
-| 7 | **Shown, for the owner's yes** | The same views before and after, seventeen worlds' figures beside the Earth's, the costs measured | 4 to 6 h |
+| 5 | **Ridges from the streams** (**done, 2026-12-24**) | Valleys one can follow down to a river, ridges that branch and meet at passes, no pits, no crest that curls into a ring | 14 to 24 h |
+| 6 | **A grain** (**done, 2026-12-24**) | Ridges that run with their range and bend with it, long valleys along it, rivers through gaps across it | 10 to 18 h |
+| 7 | **Shown, for the owner's yes** (**done, 2026-12-24**: "Yes, put them in") | The same views before and after, seventeen worlds' figures beside the Earth's, the costs measured | 4 to 6 h |
 
 Every step moves every world's land, which is free while the game is in development; the stored copies are made again each time.
 
@@ -59,18 +60,18 @@ the repository since step 1 ([how to run them](18-where-mountains-stand/03-what-
 1. **Which option: settled, A** (the owner, 2026-12-23: "Option A is good"). B is looked at again only on A's pictures (step 7).
 2. **Which group first: settled, the planet's layout** (2 to 4), as asked with A, and what the owner's second sentence is about. The mountains'
    spurs that 5 had to wait for (p2-02, p2-03) are done.
-3. *To ask before step 5.* **Whether the layer of ranges chosen on 2026-12-21 may change its work** ("New layer of relief", [06](06-the-phases.md), 9b, i): step 5
-   makes it roughen the land between streams in place of raising crests of its own. Its reason, ranges with a lit and a shaded side from orbit, is kept as
+3. **Whether the layer of ranges chosen on 2026-12-21 may change its work: settled, yes** (the owner, 2026-12-23: "Yes, change it"; "New layer of relief",
+   [06](06-the-phases.md), 9b, i): step 5 makes it roughen the land between streams in place of raising crests of its own. Its reason, ranges with a lit and a shaded side from orbit, is kept as
    the step's own test.
-4. *Settled, 2026-12-23: as recommended, built by Game - Rust conversion. When 5 to 7 are done is the owner's to say.* **Where it goes in "Finishing the game"** ([14](14-finishing-the-game.md)). In "The land", first of
+4. *Settled, 2026-12-23: as recommended, built by Game - Rust conversion, 5 to 7 right after 1 to 4.* **Where it goes in "Finishing the game"** ([14](14-finishing-the-game.md)). In "The land", first of
    all that is left there, since it moves every world's land and all that stands on it.
-5. *To ask before step 5.* **A yes to fetch six windows of the Earth's relief at one arc minute** (public data of NOAA's, some tens of MB, kept out of the repository):
-   without it the Earth has no figure at a range's own scale, and steps 5 and 6 are judged against land cut by rivers in a try, not against
-   real ranges.
+5. **Six windows of the Earth's relief at one arc minute: settled, fetched and measured** (the owner, 2026-12-23: "yes but one at a time and delete them when you
+   don't need them"; public data of NOAA's, 0.3 MB each, none kept): steps 5 and 6 are judged against real ranges
+   ([2.16](../terrain/2.16-our-mountains-measured.md), "Beside six real ranges").
 
 ## What is unsure
 
-- The figures at a range's scale are from few windows of ground, and the Earth has none there (point 5 above).
-- Hours are guesses. Step 6 is the one most likely to cost more: where three plates meet, a range's own two lengths jump.
+- The figures at a range's scale are from few windows of ground: six of the Earth's, six of ours, 600 km each at 2 km a point; nothing of the Earth's finer than that.
+- Hours are guesses. Step 6 was the one most likely to cost more (where three plates meet, a range's own two lengths jump): read off the map in place of the plates' edges, it did not.
 - What B and C would cost a world's making is guessed from one paper's figures in another language on another machine (2.17).
 - The papers on plates moved through time and on rivers cut over a whole grid could not all be opened (2.17 says which were read, and how).
