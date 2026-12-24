@@ -8,7 +8,7 @@ use crate::families::rows::{buttons, fact, number, pick, ticks};
 use crate::tab::{Group, Host, Tab};
 use crate::textures::Textures as Viewed;
 use crate::textures::figures::{Face, Figures};
-use crate::textures::kinds::{BY_HAND, FROM, KINDS, SHAPES, SHOWN, SIZES, lands, lights};
+use crate::textures::kinds::{BY_HAND, FROM, KINDS, SHAPES, SHOWN, SIZES, THINGS, lands, lights};
 use crate::textures::look::Eye;
 
 pub struct Textures {
@@ -22,7 +22,7 @@ pub struct Textures {
 fn shown_of(t: &Viewed) -> serde_json::Value {
     let l = &t.look;
     serde_json::json!({
-        "kind": KINDS[l.kind].name, "land": l.land.map(|c| lands().swap_remove(c)), "meets": l.meets.map(|k| KINDS[k].name), "border": l.border, "light": l.light, "sun": l.sun, "shape": l.shape,
+        "kind": KINDS[l.kind].name, "land": l.land.map(|c| lands().swap_remove(c)), "meets": l.meets.map(|k| KINDS[k].name), "border": l.border, "on": l.on.map(|k| THINGS[k].0), "much": l.much, "deep in": l.deep_in, "light": l.light, "sun": l.sun, "shape": l.shape,
         "shown": l.shown, "size": l.size, "edges": l.edges, "metre": l.metre, "grey": l.grey, "deep": l.deep,
         "eye": [l.eye.round, l.eye.lift, l.eye.far], "today": t.today, "out": t.out,
     })
@@ -37,6 +37,11 @@ fn shown_as(t: &mut Viewed, k: &serde_json::Value) {
     l.land = k.get("land").and_then(|v| v.as_str()).and_then(|n| lands().iter().position(|c| c == n));
     l.border = k.get("border").and_then(serde_json::Value::as_f64).unwrap_or(l.border).clamp(BORDER[0], BORDER[1]);
     (l.light, l.shape, l.shown, l.size) = (one("light", lights().len()), one("shape", SHAPES.len()), one("shown", SHOWN.len()), one("size", SIZES.len()));
+    l.on = k.get("on").and_then(|v| v.as_str()).and_then(|n| THINGS.iter().position(|t| t.0 == n));
+    if let [small, large] = numbers("much")[..] {
+        l.much = [small.clamp(0.0, 1.0), large.clamp(0.0, 1.0)];
+    }
+    l.deep_in = k.get("deep in").and_then(serde_json::Value::as_f64).unwrap_or(0.0).clamp(0.0, DEEP);
     (l.edges, l.metre, l.grey, l.deep) = (on("edges", false), on("metre", false), on("grey", false), on("deep", true));
     if let [high, round] = numbers("sun")[..] {
         l.sun = [high.clamp(HIGH[0], HIGH[1]), round.rem_euclid(360.0)];
@@ -52,6 +57,8 @@ fn shown_as(t: &mut Viewed, k: &serde_json::Value) {
 /// How wide the border of two kinds is, m; how high the sun is set by hand, degrees.
 const BORDER: [f64; 2] = [0.1, 8.0];
 const HIGH: [f64; 2] = [3.0, 90.0];
+/// How much deeper a ground may lie over what is laid on it, m, at the most.
+const DEEP: f64 = 0.06;
 
 impl Tab for Textures {
     const NAME: &'static str = "Texture Viewer";
@@ -62,6 +69,10 @@ impl Tab for Textures {
             Part { name: "Kind", does: "Which of the eleven kinds of ground the game paints." },
             Part { name: "Colours of", does: "The land it is seen in: the game paints a kind in light and dark, and its colours are those of the land it lies in, of the world opened. To begin with, a land where the kind is much of the ground." },
             Part { name: "It meets", does: "Another kind beside it, and how wide their border is: they mix there by their heights, as in the game." },
+            Part {
+                name: "Laid on it",
+                does: "Stones, each a painted piece laid at a place, a turn, a size and a depth of its own, on whichever kind is shown; how many of the small ones and of the large; how much deeper the ground lies over them, which hides the small ones first. They are the editor's: nothing of them is in the game.",
+            },
             Part {
                 name: "Side by side",
                 does: "Today's, and the propositions the kind has, up to four at once, turned and lit together. A proposition is a file of the editor's, ascended/textures/<kind>/a.wgsl, painted again as it is saved; one that is wrong stays as it last was, what is wrong with it said here.",
@@ -127,6 +138,20 @@ impl Tab for Textures {
             let along = (t.look.border / BORDER[0]).ln() / (BORDER[1] / BORDER[0]).ln();
             if let Some(to) = number(ui, "Their border", (&format!("{:.1} m", t.look.border), "", look::TEXT), along) {
                 t.look.border = (BORDER[0] * (BORDER[1] / BORDER[0]).powf(to) * 10.0).round() / 10.0;
+            }
+        }
+        let things: Vec<String> = std::iter::once("Nothing").chain(THINGS.iter().map(|t| t.0)).map(String::from).collect();
+        if let Some(k) = pick(ui, ("textures on", "Laid on it"), &things, t.look.on.map_or(0, |k| k + 1), help("Laid on it")) {
+            t.look.on = k.checked_sub(1);
+        }
+        if t.look.on.is_some() {
+            for (name, much) in ["Small ones", "Large ones"].into_iter().zip(&mut t.look.much) {
+                if let Some(to) = number(ui, name, (&format!("{:.0} %", 100.0 * *much), "", look::TEXT), *much) {
+                    *much = (100.0 * to).round() / 100.0;
+                }
+            }
+            if let Some(to) = number(ui, "Deeper by", (&format!("{:.1} cm", 100.0 * t.look.deep_in), "", look::TEXT), t.look.deep_in / DEEP) {
+                t.look.deep_in = (1000.0 * DEEP * to).round() / 1000.0;
             }
         }
         beside(ui, t);
@@ -238,6 +263,7 @@ mod tests {
     fn it_is_shown_again_as_it_was_kept() {
         let mut t = Viewed::default();
         (t.look.kind, t.look.meets, t.look.light, t.look.sun, t.look.deep) = (6, Some(3), BY_HAND, [12.0, 200.0], false);
+        (t.look.on, t.look.much, t.look.deep_in) = (Some(0), [0.2, 0.7], 0.015);
         t.look.eye = Eye::from(4.0, 30.0);
         t.out = vec!["B".into()];
         let mut again = Viewed::default();

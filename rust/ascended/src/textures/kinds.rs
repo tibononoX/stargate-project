@@ -24,6 +24,8 @@ pub const KINDS: [Kind; 11] = [
     kind("Crust", "crust", 14),
     kind("Mud", "mud", 24),
 ];
+/// What may be laid on a kind, by its name and its file (`ascended/textures/on/`): a sheet of sixteen for the large ones, its first face, and of sixteen for the small.
+pub const THINGS: [(&str, &str); 1] = [("Stones", "stones")];
 /// The lands a kind may be in the colours of, by their names: every cover of the game's, at its number.
 pub fn lands() -> Vec<String> {
     world::numbers::covers::COVERS.iter().map(|c| desk::hud_land::cover_name(*c).to_string()).collect()

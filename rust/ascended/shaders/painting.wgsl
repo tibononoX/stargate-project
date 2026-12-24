@@ -64,7 +64,8 @@ fn bent_(uv: vec2f, by: f32, n: i32, salt: i32) -> vec2f {
 // Things of one kind laid on a square: how many of its cells have one, from how wide to how wide (in cells), how much rarer the wide ones (a power), how much
 // longer than wide at most, how many sides, how round their corners (0 to 1); how tall for their width, how much of it is sunk, how far their tops lean, how
 // flat they are (a power: 2 a dome, 4 a slab), how wide the shade at their foot (in cells); where they crowd: by a noise of `crowdN` cells, so few of them
-// where it is under `crowd.y`, all from `crowd.z`.
+// where it is under `crowd.y`, all from `crowd.z`; how broken they are: 0 their round shape, 1 flat faces that meet along edges, some steep, one side of
+// them in the light and one out of it.
 struct Things_ {
   share: f32,
   least: f32,
@@ -80,19 +81,61 @@ struct Things_ {
   foot: f32,
   crowd: vec3f,
   crowdN: i32,
+  cut: f32,
 }
-// The one that shows there: how high its top stands, in cells (0: none), its own number, how near the foot of one is where none is (1 at it).
+// The one that shows there: how high it stands there, in cells (0: none), and at its top; its own number; how near the foot of one is where none is (1 at it).
 struct Laid_ {
   h: f32,
+  top: f32,
   id: f32,
   foot: f32,
+}
+// How high it stands in a square's heights: lower if it is tall, its own round shape kept (cut off at a height they were flat, a line round each).
+fn rests_(l: Laid_, n: i32, most: f32) -> f32 {
+  return stands_(l.top, n, most) * l.h / max(l.top, 1e-4);
+}
+// How light a thing is there for its shape alone: its sides see less of the sky than its top. About 0: from -1 at its foot to 0.5.
+fn rounded_(l: Laid_) -> f32 {
+  let up: f32 = clamp(l.h / max(l.top, 1e-4), 0.0, 1.0);
+  return 1.5 * smoothstep(0.0, 0.85, up) - 1.0;
+}
+// How sharp the edges between a broken thing's faces are.
+const FACE_: f32 = 11.0;
+// One thing's shape, `r` a place from its middle in its own half widths, `b` its numbers: how far out that is (1: its outline), how high it stands there, 1 its
+// top or so, 0 past its outline.
+fn shaped_(r: vec2f, cell: vec2i, salt: i32, b: vec4f, o: Things_) -> vec2f {
+  // (Its outline: so many flat sides, each its own way off.)
+  let power: f32 = mix(10.0, 3.0, o.round_);
+  var out: f32 = 0.0;
+  var faces: f32 = 0.0;
+  for (var k: i32 = 0; k < o.sides; k++) {
+    let w: vec4f = dice_(cell * vec2i(3, 5) + vec2i(k, 0), 4096, salt + 31);
+    let turn: f32 = TAU_ * (f32(k) + 0.7 * (w.x - 0.5)) / f32(o.sides);
+    let along: f32 = (cos(turn) * r.x + sin(turn) * r.y) / (0.78 + 0.34 * w.y);
+    out += pow(max(0.0, along), power);
+    // (A face up from that side, steep or slanting; the lowest of them all is the stone's.)
+    faces += exp(-FACE_ * (0.5 + 2.6 * w.z * w.z) * (1.0 - along));
+  }
+  out = pow(out, 1.0 / power);
+  if (out >= 1.0) {
+    return vec2f(out, 0.0);
+  }
+  let way: vec2f = vec2f(cos(TAU_ * b.z), sin(TAU_ * b.z));
+  let shape: f32 = sqrt(1.0 - pow(out, o.flat_)) * (1.0 + o.lean * (0.4 + 0.6 * b.w) * dot(way, r));
+  if (o.cut <= 0.0) {
+    return vec2f(out, shape);
+  }
+  // (Its top: two flat pieces that lean apart, an edge between them.)
+  let one: f32 = 0.95 + 0.4 * dot(way, r);
+  let turn: f32 = TAU_ * (b.z + 0.3 + 0.4 * fract(b.w * 7.7));
+  let two: f32 = 0.85 + 0.55 * fract(b.x * 5.3) * dot(vec2f(cos(turn), sin(turn)), r);
+  return vec2f(out, mix(shape, max(0.0, -log(faces + exp(-FACE_ * one) + exp(-FACE_ * two)) / FACE_), o.cut));
 }
 fn things_(uv: vec2f, n: i32, salt: i32, o: Things_) -> Laid_ {
   let p: vec2f = uv * f32(n);
   let at: vec2i = vec2i(floor(p));
-  var best: Laid_ = Laid_(0.0, 0.0, 0.0);
+  var best: Laid_ = Laid_(0.0, 0.0, 0.0, 0.0);
   let reach: i32 = i32(ceil(0.62 * o.most * o.long_));
-  let power: f32 = mix(10.0, 3.0, o.round_);
   for (var y: i32 = -reach; y <= reach; y++) {
     for (var x: i32 = -reach; x <= reach; x++) {
       let cell: vec2i = at + vec2i(x, y);
@@ -111,25 +154,19 @@ fn things_(uv: vec2f, n: i32, salt: i32, o: Things_) -> Laid_ {
       let c: f32 = cos(TAU_ * b.y);
       let s: f32 = sin(TAU_ * b.y);
       let r: vec2f = vec2f((c * away.x + s * away.y) / long_, c * away.y - s * away.x) / half_;
-      // (Its outline: so many flat sides, each its own way off.)
-      var out: f32 = 0.0;
-      for (var k: i32 = 0; k < o.sides; k++) {
-        let w: vec4f = dice_(cell * vec2i(3, 5) + vec2i(k, 0), 4096, salt + 31);
-        let turn: f32 = TAU_ * (f32(k) + 0.7 * (w.x - 0.5)) / f32(o.sides);
-        out += pow(max(0.0, (cos(turn) * r.x + sin(turn) * r.y) / (0.78 + 0.34 * w.y)), power);
-      }
-      out = pow(out, 1.0 / power);
+      let s_: vec2f = shaped_(r, cell, salt, b, o);
+      let out: f32 = s_.x;
       if (out >= 1.0) {
         best.foot = max(best.foot, 1.0 - clamp((out - 1.0) * half_ / o.foot, 0.0, 1.0));
         continue;
       }
-      let lean: f32 = o.lean * (0.4 + 0.6 * b.w) * dot(vec2f(cos(TAU_ * b.z), sin(TAU_ * b.z)), r);
       let tall: f32 = o.tall * half_ * (0.7 + 0.6 * b.w);
       // (Up from its rim over two of the picture's points and more: a step stood in teeth.)
       let rim: f32 = smoothstep(0.0, RIM_, (1.0 - out) * half_ / f32(n));
-      let h: f32 = tall * rim * (sqrt(1.0 - pow(out, o.flat_)) * (1.0 + lean) - o.sunk);
+      let h: f32 = tall * rim * (s_.y - o.sunk);
       if (h > best.h) {
         best.h = h;
+        best.top = tall * (1.0 - o.sunk);
         best.id = fract(a.z * 91.7 + b.z);
       }
     }
@@ -277,6 +314,121 @@ fn splits_(uv: vec2f, n: i32, salt: i32, share: f32, long_: f32, wide: f32) -> f
   return most;
 }
 
+// Joints: the edges of a pavement of blocks, some open (so many of them: `share`), the rest shut and unseen; each its own width, thinner and wider as it
+// goes, its lips chipped. How deep in one, 0 to 1; how near one is, 1 at its lip; the block's own number.
+fn joints_(uv: vec2f, n: i32, salt: i32, share: f32, wide: f32) -> vec3f {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  var own: vec3f = vec3f(0.0);
+  var near: f32 = 1e9;
+  for (var k: i32 = 0; k < 25; k++) {
+    let c: vec3f = corner_(at + vec2i(k % 5 - 2, k / 5 - 2), n, salt);
+    let d: f32 = dot(c.xy - p, c.xy - p);
+    if (d < near) {
+      near = d;
+      own = c;
+    }
+  }
+  let chip: f32 = 0.5 + 1.1 * swell_(uv, 60, salt + 3) + 0.9 * swell_(uv, 17, salt + 4);
+  var deep: f32 = 0.0;
+  var lip: f32 = 0.0;
+  for (var k: i32 = 0; k < 25; k++) {
+    let c: vec3f = corner_(at + vec2i(k % 5 - 2, k / 5 - 2), n, salt);
+    let way: vec2f = c.xy - own.xy;
+    let l: f32 = length(way);
+    let pair: f32 = fract((c.z + own.z) * 43.7);
+    if (l < 1e-4 || pair > share) {
+      continue;
+    }
+    let off: f32 = dot(0.5 * (c.xy + own.xy) - p, way) / l;
+    let w: f32 = wide * (0.35 + 1.3 * fract(pair * 91.3)) * clamp(chip, 0.12, 1.4);
+    deep = max(deep, 1.0 - smoothstep(0.25 * w, w + 0.5 * RIM_ * f32(n), off));
+    lip = max(lip, 1.0 - smoothstep(w, 3.5 * w + RIM_ * f32(n), off));
+  }
+  return vec3f(deep, lip, own.z);
+}
+
+// Rock in beds: a pavement each of whose blocks lies on a bed of its own, one of `many` by the land's swell and its own chance; two on one bed are one. How
+// high, in beds; the block's own number; how near the foot of a higher one is, 1 at it; how near its own broken lip is, 1 at it.
+fn bedOf_(c: vec3f, n: i32, salt: i32, many: f32) -> f32 {
+  return clamp(floor(many * (0.5 + 0.95 * swell_(c.xy / f32(n), 2, salt + 7) + 0.3 * (fract(c.z * 13.7) - 0.5))), 0.0, many - 1.0);
+}
+fn beds_(uv: vec2f, n: i32, salt: i32, many: f32, foot: f32) -> vec4f {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  var own: vec3f = vec3f(0.0);
+  var near: f32 = 1e9;
+  for (var k: i32 = 0; k < 25; k++) {
+    let c: vec3f = corner_(at + vec2i(k % 5 - 2, k / 5 - 2), n, salt);
+    let d: f32 = dot(c.xy - p, c.xy - p);
+    if (d < near) {
+      near = d;
+      own = c;
+    }
+  }
+  let mine: f32 = bedOf_(own, n, salt, many);
+  var under: f32 = 9.0;
+  var over: f32 = 9.0;
+  var up: f32 = mine;
+  var down: f32 = mine;
+  for (var k: i32 = 0; k < 25; k++) {
+    let c: vec3f = corner_(at + vec2i(k % 5 - 2, k / 5 - 2), n, salt);
+    let way: vec2f = c.xy - own.xy;
+    let l: f32 = length(way);
+    if (l < 1e-4) {
+      continue;
+    }
+    let off: f32 = dot(0.5 * (c.xy + own.xy) - p, way) / l;
+    // (A bed is asked only of a block near enough to matter.)
+    if (off < max(foot, RIM_ * f32(n))) {
+      let its: f32 = bedOf_(c, n, salt, many);
+      if (its > mine && off < under) {
+        under = off;
+        up = its;
+      }
+      if (its < mine && off < over) {
+        over = off;
+        down = its;
+      }
+    }
+  }
+  // (Half its step on either side of the edge.)
+  let rim: f32 = 0.5 * RIM_ * f32(n);
+  let h: f32 = mine + 0.5 * (up - mine) * (1.0 - smoothstep(0.0, rim, under)) - 0.5 * (mine - down) * (1.0 - smoothstep(0.0, rim, over));
+  return vec4f(h, own.z, 1.0 - smoothstep(0.0, foot, under), 1.0 - smoothstep(0.0, foot, over));
+}
+
+// What the wind leaves behind each of the things `things_` lays by the same numbers, on sand: a low tail that thins out down the wind (along v), and a hollow
+// scooped before it. How high, 0 to 1, less than 0 in the hollow; `long_`: a tail's length, in the thing's own half widths.
+fn tails_(uv: vec2f, n: i32, salt: i32, o: Things_, long_: f32) -> f32 {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  let far: i32 = i32(ceil(0.5 * o.most * long_));
+  var high: f32 = 0.0;
+  var low: f32 = 0.0;
+  for (var y: i32 = -far; y <= 1; y++) {
+    for (var x: i32 = -1; x <= 1; x++) {
+      let cell: vec2i = at + vec2i(x, y);
+      let a: vec4f = dice_(cell, n, salt);
+      let half_: f32 = 0.5 * mix(o.least, o.most, pow(a.w, o.few));
+      let r: vec2f = (p - vec2f(cell) - a.xy) / half_;
+      if (abs(r.x) > 1.8 || r.y < -2.2 || r.y > long_) {
+        continue;
+      }
+      let there: f32 = o.crowd.x + (1.0 - o.crowd.x) * smoothstep(o.crowd.y, o.crowd.z, swell_((vec2f(cell) + a.xy) / f32(n), o.crowdN, salt + 9));
+      if (a.z > o.share * there) {
+        continue;
+      }
+      let s: f32 = clamp(r.y / long_, 0.0, 1.0);
+      let across: f32 = r.x / (1.05 - 0.75 * s);
+      high = max(high, half_ * (1.0 - s) * exp(-2.2 * across * across) * smoothstep(-0.6, 0.5, r.y));
+      let before: vec2f = vec2f(r.x, r.y + 1.05);
+      low = max(low, half_ * exp(-1.6 * dot(before, before)));
+    }
+  }
+  return high - 0.7 * low;
+}
+
 // The wind's ripples: three waves of nearly one length and way (each so many a square across and along), each stronger here and weaker there: where they fall out
 // of step a crest forks or ends. Where in one, 0 to 1 from its trough up its long side; how strong they are.
 fn ripples_(uv: vec2f, a: vec3f, b: vec3f, c: vec3f, salt: i32) -> vec2f {
@@ -290,9 +442,30 @@ fn ripples_(uv: vec2f, a: vec3f, b: vec3f, c: vec3f, salt: i32) -> vec2f {
   }
   return vec2f(atan2(sum.y, sum.x) / TAU_ + 0.5, length(sum) / (a.z + b.z + c.z));
 }
-// A ripple's side: the wind climbs its long one, falls from its short one.
+// A ripple's side: the wind climbs its long one, steeper to its crest, and the sand falls from its short one.
 fn rippled_(x: f32) -> f32 {
-  return select(1.0 - smoothstep(0.66, 1.0, x), smoothstep(0.0, 0.72, x), x < 0.66);
+  let up: f32 = clamp(x / 0.7, 0.0, 1.0);
+  let down: f32 = clamp((x - 0.7) / 0.3, 0.0, 1.0);
+  return (0.35 * up + 0.65 * up * up) * (1.0 - smoothstep(0.0, 1.0, down));
+}
+// Fine pits, some so many a square across, where the noise is under `from_`: small dents with an edge, in patches, smooth ground between. How deep, 0 to 1.
+fn pits_(uv: vec2f, n: i32, salt: i32, from_: f32) -> f32 {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  var deep: f32 = 0.0;
+  for (var k: i32 = 0; k < 9; k++) {
+    let cell: vec2i = at + vec2i(k % 3 - 1, k / 3 - 1);
+    let b: vec4f = dice_(cell, n, salt + 1);
+    let mid: vec2f = vec2f(cell) + 0.5 + 0.9 * (b.xy - 0.5);
+    if (swell_(mid / f32(n), 5, salt) + 0.5 * (b.w - 0.5) < from_) {
+      continue;
+    }
+    let turn: f32 = TAU_ * fract(b.w * 13.7);
+    let off: vec2f = p - mid;
+    let r: vec2f = vec2f(cos(turn) * off.x + sin(turn) * off.y, 1.5 * (cos(turn) * off.y - sin(turn) * off.x));
+    deep = max(deep, (0.45 + 0.55 * b.z) * (1.0 - smoothstep(0.35, 1.0, length(r) / mix(0.2, 0.62, b.z * b.z))));
+  }
+  return deep;
 }
 // A grain of sand to each of the picture's points.
 fn grain_(uv: vec2f, salt: i32) -> f32 {

@@ -1,7 +1,7 @@
 //! What an order asks the Texture Viewer to show (`desk::driven` `Order::Ground`), by the words its dropdowns say; the views a kind's sheet has.
 use std::path::Path;
 
-use super::kinds::{FROM, KINDS, LIGHTS, SHAPES, SHOWN, SIZES, lands, named};
+use super::kinds::{FROM, KINDS, LIGHTS, SHAPES, SHOWN, SIZES, THINGS, lands, named};
 use super::look::{Eye, Look};
 use super::{Textures, proposed};
 
@@ -27,6 +27,20 @@ fn begun<'a>(names: impl IntoIterator<Item = &'a str>, word: &str) -> Option<usi
     names.into_iter().position(|n| n.to_lowercase().starts_with(&word))
 }
 
+/// What is laid on it: "Stones"; or how many of its small and of its large, in hundredths, and so many cm deeper in it: "Stones 30 60", "Stones 30 60 1.5".
+fn laid(w: &str) -> Option<(usize, Option<([f64; 2], f64)>)> {
+    let mut all = w.split_whitespace();
+    let name = all.next()?;
+    let k = THINGS.iter().position(|t| t.0.eq_ignore_ascii_case(name))?;
+    let much: Vec<f64> = all.map(|n| n.parse::<f64>().ok().map(|n| (n / 100.0).clamp(0.0, 1.0))).collect::<Option<_>>()?;
+    match much[..] {
+        [] => Some((k, None)),
+        [small, large] => Some((k, Some(([small, large], 0.0)))),
+        [small, large, deep] => Some((k, Some(([small, large], deep)))),
+        _ => None,
+    }
+}
+
 /// What the words ask for: a kind first, then as many as wanted, all else as it is when the viewer opens; the propositions named, today's as "today's".
 pub fn read(words: &[String]) -> Result<(Look, Vec<String>), String> {
     let kinds = || KINDS.iter().map(|k| k.name).collect::<Vec<_>>().join(", ");
@@ -36,6 +50,8 @@ pub fn read(words: &[String]) -> Result<(Look, Vec<String>), String> {
     for w in &words[1..] {
         if let Some(k) = named(w) {
             l.meets = Some(k);
+        } else if let Some((k, much)) = laid(w) {
+            (l.on, (l.much, l.deep_in)) = (Some(k), much.unwrap_or((l.much, l.deep_in)));
         } else if let Some(k) = lands().iter().position(|n| n.eq_ignore_ascii_case(w.trim())) {
             l.land = Some(k);
         } else if w.len() == 1 && w.chars().all(char::is_alphabetic) || w.eq_ignore_ascii_case("today's") {
@@ -56,7 +72,7 @@ pub fn read(words: &[String]) -> Result<(Look, Vec<String>), String> {
                 "a metre" => l.metre = true,
                 "hexagons" => l.edges = true,
                 "no relief" => l.deep = false,
-                _ => return Err(format!("\"{w}\" is none of what the Texture Viewer's tab says: another kind that it meets, a land whose colours it is in, a light, a distance, a shape, what is shown, a size, a proposition's letter, today's, grey, a metre, hexagons, no relief")),
+                _ => return Err(format!("\"{w}\" is none of what the Texture Viewer's tab says: another kind that it meets, what is laid on it (\"Stones\", or \"Stones 30 60 1.5\": how many of the small and the large, %, how much deeper in it, cm), a land whose colours it is in, a light, a distance, a shape, what is shown, a size, a proposition's letter, today's, grey, a metre, hexagons, no relief")),
             }
         }
     }
@@ -93,6 +109,10 @@ mod tests {
         let (l, parts) = read(&words(&["sand", "low sun", "10 m", "a slope", "grass", "b", "today's"])).unwrap_or_else(|e| panic!("{e}"));
         assert_eq!((l.kind, l.meets, l.light, l.shape, l.eye.far), (6, Some(0), 2, 1, 10.0));
         assert_eq!(parts, ["B", "TODAY'S"]);
+        let on = |w| read(&words(&["snow", w])).map(|(l, _)| (l.on, l.much, l.deep_in));
+        assert_eq!((on("stones"), on("Stones 30 60")), (Ok((Some(0), [0.4, 0.4], 0.0)), Ok((Some(0), [0.3, 0.6], 0.0))));
+        assert_eq!(on("stones 30 60 2"), Ok((Some(0), [0.3, 0.6], 0.02)));
+        assert!(on("stones 30").is_err() && on("stones many few").is_err());
         assert!(read(&words(&["Sand", "moonlight"])).is_err_and(|e| e.contains("moonlight")));
         assert!(read(&words(&["Lava"])).is_err() && read(&[]).is_err());
     }

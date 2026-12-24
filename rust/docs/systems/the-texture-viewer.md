@@ -2,7 +2,7 @@
 
 ## Job
 
-A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types properly under decent lighting condition, before even thinking of implementing it in game"; its plan [09](../../../docs/ascended-editor-plan/09-the-texture-viewer.md)): a piece of ground alone in the View, one of the eleven kinds the game paints at a time (or two that meet), today's beside propositions of the editor's, by a light chosen, from any distance.
+A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types properly under decent lighting condition, before even thinking of implementing it in game"; its plan [09](../../../docs/ascended-editor-plan/09-the-texture-viewer.md)): a piece of ground alone in the View, one of the eleven kinds the game paints at a time (or two that meet), today's beside propositions of the editor's, with stones laid on it or not, by a light chosen, from any distance.
 **Not its job**: how a kind is painted, laid, seen in depth or lit (the game's: [the ground](ground.md), [the land's colours](the-lands-colours.md)); saving or changing anything of the game; putting a proposition in the game (done by hand, once the owner chose it: [the recipe](../recipes/a-ground-texture-proposed.md)).
 
 ## Owns
@@ -24,15 +24,19 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/shaders/no_shade.wgsl`
 - `ascended/shaders/no_lamps.wgsl`
 - `ascended/shaders/painting.wgsl`
+- `ascended/shaders/scale.wgsl`
+- `ascended/shaders/laid_on.wgsl`
 - `ascended/textures/earth/*`
 - `ascended/textures/rock/*`
 - `ascended/textures/sand/*`
+- `ascended/textures/snow/*`
+- `ascended/textures/on/*`
 - `ascended/tests/textures.rs`
 - `draw/src/alone.rs`
 
 **Door**: in the editor, Windows › Tools › Texture Viewer: its tab, and "Textures" over the View; by orders, `ground` and `grounds` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_textures`, `Views::ground`, `Views::grounds`; `ascended::textures::Textures`, `textures::look::Look`, `textures::kinds::KINDS`; `draw::alone` (`Alone`, `Painter`, `layout`, `bind`, `SHARED`) and `Scene::lent`, a way to draw by a scene's own numbers with a program no frame has.
 
-Door sum: `92453601`
+Door sum: `96cf4f63`
 
 ## In and out
 
@@ -40,13 +44,15 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 
 ## How it is built
 
-**The game's own pass, cut** (`cut.rs`): what the near ground looks like is one text, `draw/shaders/made/near_kept.wgsl` and the rules it uses. It is read from the disk and cut at thirteen places, each found by its own words, once, or nothing is drawn and which it was is said: where the ground is, which covers and kinds are there, which light falls on it, one of its sizes alone. Each goes on to a rule of `ascended/shaders/told.wgsl`. Whole modules are put in the place of others, as the game's own tiles have them (`draw/shaders/programs.txt`): no fire, nothing far, no air between, no ring, no shade, no lamp. A ground's rule changed is so in the viewer the same moment.
+**The game's own pass, cut** (`cut.rs`): what the near ground looks like is one text, `draw/shaders/made/near_kept.wgsl` and the rules it uses. It is read from the disk and cut at sixteen places, each found by its own words, once, or nothing is drawn and which it was is said: where the ground is, which covers and kinds are there, which light falls on it, one of its sizes alone. Each goes on to a rule of `ascended/shaders/told.wgsl`. Whole modules are put in the place of others, as the game's own tiles have them (`draw/shaders/programs.txt`): no fire, nothing far, no air between, no ring, no shade, no lamp. A ground's rule changed is so in the viewer the same moment.
 
 **What it is told** (`look.rs`): `Told_`, a block of its own (the eye, the part of the picture, the kinds, their covers, the light), and a copy of the world's `Frame` with the piece's own in place: its sun, its near ground's rules at every distance, no weather, no sea. Level ground is made as light for the eye by each light, so that two lights are judged by what they show, not by how strong they are; the world's own light keeps its world's eye.
 
 **A kind alone** is what its cover would lay, all of it: the covers' shares are set, then the bare ground's kinds (humus, gravel, crust, mud), the turf's (grass, litter), the steep's (rock, scree). Two that meet mix by their heights, as in the game. A kind is painted in light and dark alone: its colours are the land's it lies in (`Look::land`, any of the game's covers; to begin with the kind's own, `Kind::cover`), of the world opened.
 
-**A proposition** (`proposed.rs`): a file `ascended/textures/<kind>/<letter>.wgsl` with its own `painted`, put in the place of the game's for that kind's two layers. The game's layers are copied, those two painted over, halved by the game's own program, their means read back. Its file is looked at five times a second. What they are painted with, `ascended/shaders/painting.wgsl`: swells, cracked plates, stones laid by size, the wind's ripples, slabs, each of which meets itself at the square's edges.
+**A proposition** (`proposed.rs`): a file `ascended/textures/<kind>/<letter>.wgsl` with its own `painted`, put in the place of the game's for that kind's two layers. The game's layers are copied, those two painted over, halved by the game's own program, their means read back. Its file is looked at five times a second. What they are painted with, `ascended/shaders/painting.wgsl`: swells, cracked plates, stones laid by size, the wind's ripples, slabs, each of which meets itself at the square's edges. By a line of its own ("Its colours by the scale.") its light and dark are read as colours by `scale.wgsl`: hollows darker and warmer, tops paler; else as the game has them.
+
+**What is laid on a kind** (`laid_on.wgsl`; the design: [the ground in layers](../../../docs/rust-plan/20-the-ground/10-in-layers.md)): a sheet of sixteen pieces, painted as a proposition is (`ascended/textures/on/`), each laid whole at a place, a turn, a size and a depth of its own, on three grids. It shows where it stands higher than the ground there, so ground lying deeper over them hides the small ones first. How it sits is the ground's, by kind: its colour washed over the piece's foot, its rise against it, the wind's tail on sand, a ring of thaw on snow. It takes the place of the small stones the game lays there.
 
 **Drawn** (`laid.rs`) once for each part of the view, only when something of it is another: at rest it costs nothing.
 
@@ -56,6 +62,7 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 
 - **A kind**: its line in `KINDS` (its cover, for its colours; its folder).
 - **A proposition**: its file, its folder's line above if it is new; that each is a program: `every_proposition_is_a_program`.
+- **A thing to lay on a kind**: its line in `THINGS` (`kinds.rs`), its sheet in `ascended/textures/on/`; how each kind of ground takes it: the `ON_` lists of `laid_on.wgsl`.
 - **A light, a distance, a shape**: its line in `kinds.rs` (a shape: its rule in `told.wgsl` too).
 - **A sheet's view**: its line in `asked.rs` `SHEET`.
 
@@ -72,8 +79,8 @@ A second copy of the ground's rules would drift from the game's, and what was ch
 
 ## Cost
 
-Nothing in the game or in a player's build. In the editor: nothing until it is opened, then 31 MB of the card's memory a proposition shown, and a draw only when something of it is another; its program takes 28 s to make the first time on a card, then is kept. What each proposition would cost the game to paint is told by `what_a_layer_costs_to_paint`, a timing run by hand ([the figures](../../../docs/rust-plan/20-the-ground/09-making-the-textures.md#what-a-layer-costs-to-paint)).
+Nothing in the game or in a player's build. In the editor: nothing until it is opened, then 31 MB of the card's memory a proposition shown, and as much for what is laid on it, and a draw only when something of it is another; its program takes 28 s to make the first time on a card, then is kept. What each proposition would cost the game to paint is told by `what_a_layer_costs_to_paint`, a timing run by hand ([the figures](../../../docs/rust-plan/20-the-ground/09-making-the-textures.md#what-a-layer-costs-to-paint)).
 
 ## State
 
-AT1 is all there (2026-12-23): what is left of it is the owner's look at the eleven. Nine propositions since 2026-12-24, three each for earth, sand and rock, the owner's to choose from; the other kinds' are to be made (T2 and T3 of [the ground's textures](../../../docs/rust-plan/20-the-ground/09-making-the-textures.md)); wet, frozen and dusty ground, ice and clinker come with the ground's steps that make them.
+AT1 is all there (2026-12-23): what is left of it is the owner's look at the eleven. Nine propositions since 2026-12-24, three each for earth, sand and rock, all to be kept, painted again since at the owner's word; stones to lay on any kind, the first step of the ground in layers (M1), for the owner to see; the other kinds' are to be made (T2 and T3 of [the ground's textures](../../../docs/rust-plan/20-the-ground/09-making-the-textures.md)); wet, frozen and dusty ground, ice and clinker come with the ground's steps that make them.

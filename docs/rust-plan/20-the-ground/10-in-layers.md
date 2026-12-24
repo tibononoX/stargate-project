@@ -2,8 +2,8 @@
 
 Part of [the ground](../20-the-ground.md). The owner, 2026-12-24, with fifteen pictures of a game's ground textures: "These are exemples of how textures can be improved, to look more
 natural etc, you can see some actuall draws small stones with parallax etc, so maybe you can build a system to ahve to textures be procedurally generated too, and modular so you can
-have like "stones texture" that can mix with snow/dirt/sand etc". Asked for by Game - Rust conversion, whose first idea it starts from. **Proposed, 2026-12-24: nothing is built, tried or
-timed, and the owner has not seen it.** Marks: **[C]** read in our code that day; [R] a page read that day; [S] a search's summary of a page, the page itself not opened; [M] from memory,
+have like "stones texture" that can mix with snow/dirt/sand etc". Asked for by Game - Rust conversion, whose first idea it starts from. **Proposed, 2026-12-24; M1 begun the
+same day, in the editor's viewer alone: nothing is timed, and the owner has seen no picture of it yet.** Marks: **[C]** read in our code that day; [R] a page read that day; [S] a search's summary of a page, the page itself not opened; [M] from memory,
 a guess. Hours and costs are guesses.
 
 ## In short
@@ -83,7 +83,9 @@ one thing (a stone, a stick) or **a handful** (a wisp of straw, a few leaves), s
 3. **How many**: the thing's amount there, times a crowding by patches of some 2 to 3 m, so that calm ground is left. A piece comes or goes whole, never half faded.
 4. **Which shows**: the piece's foot is set at the base's mean level less its sink, and the higher of the two is seen, over a soft band as where two bases meet. **The base's level can be raised**:
    by drifted sand from the place, later by snow from the weather. That alone is "deeper snow buries them".
-5. **No deeper than today**: pieces stand 3.5 cm at the most, because the relief is cut down from the surface that feet and the gate stand on; higher, and those would float [C]. So up to
+5. **None on a steep side** (2026-12-24): pieces are laid from above, so on a side of 60° each would be drawn twice as long as wide, as today's small stones are (the ticket "drawn long down a steep side"). Fewer from 30°,
+   none past 40°, where they would roll off.
+6. **No deeper than today**: pieces stand 3.5 cm at the most, because the relief is cut down from the surface that feet and the gate stand on; higher, and those would float [C]. So up to
    some 20 cm wide; a stone of 30 cm and more is a thing of the land, as now.
 
 ### How it sits, by pair
@@ -162,7 +164,7 @@ takes its place under the same names.
 
 | Step | What it brings | What the owner sees | Done when | Hours |
 |---|---|---|---|---|
-| **M1. The laying** | A sheet of broken stones; the rule that lays it, in the editor's viewer alone; an amount, and a depth for the base | **Stones on earth, sand and snow, from few to many**: one sheet, three grounds | The owner has seen the pictures; no piece cut; a tile's paint timed with and without | 5 to 8 |
+| **M1. The laying** (**begun, 2026-12-24**) | A sheet of broken stones; the rule that lays it, in the editor's viewer alone; an amount, and a depth for the base | **Stones on earth, sand and snow, from few to many**: one sheet, three grounds | The owner has seen the pictures; no piece cut; a tile's paint timed with and without | 5 to 8 |
 | **M2. How it sits** | The wash, the foot, sand's tail, snow's ring, stones on ice and rock | The same three grounds, before and after; snow deepening over stones in five pictures | The owner is happy with one stone on each base, seen at a boot | 4 to 6 |
 | **M3. The other things** | Rounded stones, sticks, leaves, needles, straw, with their pairs | A wood's floor, a steppe, a beach | Each chosen, as in T3 | 6 to 9 |
 | **M4. Into the game** | In the place of today's small stones, both where the rings are painted and where the ground is worked out anew; the mean past them. **With T4** | Before and after, at a boot, 10 m and 100 m | The test of means; timed walking, on steep scree and in the browser | 6 to 9 |

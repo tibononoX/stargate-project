@@ -73,6 +73,10 @@ pub struct Look {
     /// The one it meets, and how wide their border is, m.
     pub meets: Option<usize>,
     pub border: f64,
+    /// What is laid on it (`kinds::THINGS`); how many of its small ones and of its large, 0 to 1; how much deeper the ground lies over them, m.
+    pub on: Option<usize>,
+    pub much: [f64; 2],
+    pub deep_in: f64,
     pub light: usize,
     /// The sun turned by hand: how high, from which side, degrees.
     pub sun: [f64; 2],
@@ -94,20 +98,20 @@ impl Default for Look {
     fn default() -> Look {
         let (_, far, down) = super::kinds::FROM[1];
         let sun = LIGHTS[0].sun;
-        Look { kind: 1, land: None, meets: None, border: 1.0, light: 0, sun, shape: 0, shown: 0, size: 0, edges: false, metre: false, grey: false, deep: true, climate: None, eye: Eye::from(far, down) }
+        Look { kind: 1, land: None, meets: None, border: 1.0, on: None, much: [0.4, 0.4], deep_in: 0.0, light: 0, sun, shape: 0, shown: 0, size: 0, edges: false, metre: false, grey: false, deep: true, climate: None, eye: Eye::from(far, down) }
     }
 }
 
 /// `Told_`, sixteen bytes a row.
-pub type Told = [[f32; 4]; 10];
+pub type Told = [[f32; 4]; 11];
 
 impl Look {
     /// How far the piece reaches from its middle, m: farther once the eye is so far that its edges would show.
     fn reach(&self) -> f64 {
         REACH.max(0.9 * self.eye.far)
     }
-    /// Seen in a part of the picture (where it begins, its size, points).
-    pub fn told(&self, part: [f32; 4]) -> Told {
+    /// Seen in a part of the picture (where it begins, its size, points); its colours by a scale of its tone, or as the game has them.
+    pub fn told(&self, part: [f32; 4], scaled: bool) -> Told {
         let e = &self.eye;
         let ((s, c), (up, along)) = (e.round.sin_cos(), e.lift.sin_cos());
         let back = [s * along, up, c * along];
@@ -120,6 +124,7 @@ impl Look {
         let (kind, meets) = (self.kind.min(KINDS.len() - 1), self.meets.unwrap_or(self.kind).min(KINDS.len() - 1));
         let cover = |k: usize| self.land.map_or(KINDS[k].cover, |c| c as i32);
         let lit = LIGHTS.get(self.light);
+        let [small, large] = self.much.map(|m| if self.on.is_some() { m as f32 } else { 0.0 });
         let [warm, swing, rain] = self.climate.unwrap_or([18.0, 6.0, 0.6]);
         [
             v(eye, 1.0, f32::from(u8::from(self.metre))),
@@ -132,6 +137,7 @@ impl Look {
             [self.border as f32, lit.map_or(0.0, |l| l.clouds), lit.map_or(1.0, |l| l.open), if self.light == WORLDS { 0.0 } else { LIGHT }],
             [self.reach() as f32, warm, swing, rain],
             BACKDROP,
+            [small, large, f32::from(u8::from(scaled)), self.deep_in as f32],
         ]
     }
 
@@ -197,7 +203,7 @@ mod tests {
     #[test]
     fn the_eye_looks_at_its_spot() {
         let mut l = Look { eye: Eye { round: 0.7, lift: 0.6, far: 5.0, at: [1.0, -2.0] }, ..Look::default() };
-        let t = l.told([0.0, 0.0, 800.0, 400.0]);
+        let t = l.told([0.0, 0.0, 800.0, 400.0], false);
         let along = t[0][1] / -t[3][1];
         assert!((t[0][0] + along * t[3][0] - 1.0).abs() < 1e-5 && (t[0][2] + along * t[3][2] + 2.0).abs() < 1e-5, "{t:?}");
         assert!((along - 5.0).abs() < 1e-5);

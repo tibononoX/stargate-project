@@ -49,10 +49,10 @@ costs and trying to keep it low".
   last". The gate's approved look is kept under it: dirt lies on it, never above a metre, and nothing of the Ancients' rusts.
 - **Why the ground looks alike is in how its textures are painted**, not in a repeat: shapes evenly spaced, of one size, round, never lying on one another, the same picture
   blown up for the broad size. [Part 9](20-the-ground/09-making-the-textures.md) says how to make better ones, seen first in a Texture Viewer.
-- **Some 31 to 51 hours for the textures, the viewer among them; 23 to 36 for the ground itself (29 to 44 before the textures had steps of their own), 8 to 12 more with the weather, 14 to 21 for what stands on it** (guesses); most of the weather's share is the
+- **Some 27 to 44 hours for the textures, the viewer among them; 23 to 36 for the ground itself (29 to 44 before the textures had steps of their own), 8 to 12 more with the weather, 14 to 21 for what stands on it** (guesses); most of the weather's share is the
   ground's part of the weather's own phase 8.
 
-- **Proposed since, 2026-12-24: the ground in layers**, a base and what lies on it, so that one sheet of stones serves earth, sand and snow ([part 10](20-the-ground/10-in-layers.md)); nothing built, to be judged from its first pictures.
+- **Proposed since, 2026-12-24: the ground in layers**, a base and what lies on it, so that one sheet of stones serves earth, sand and snow ([part 10](20-the-ground/10-in-layers.md)); M1 begun that day, to be judged from its first pictures.
 
 ## The owner's choices
 

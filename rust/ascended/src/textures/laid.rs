@@ -8,7 +8,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use base::num::V4;
 use desk::card::Card;
 use draw::alone::{Alone, Painter, SHARED, bind, layout};
-use draw::bound::{Bind, What, made};
+use draw::bound::{Bind, Of, Shape, What, made};
 use draw::scene::Scene;
 use world::given::Frame;
 use world::moment::LAYERS;
@@ -21,8 +21,8 @@ struct Texts {
     texts: [String; 2],
     own: Arc<[Bind]>,
 }
-/// The layers a part is laid with, in the place of the game's: their picture, their means.
-pub type Layers<'a> = Option<(&'a wgpu::TextureView, [V4<f32>; LAYERS])>;
+/// The layers a part is laid with, in the place of the game's: their picture, their means, whether their colours are read by a scale of their tone.
+pub type Layers<'a> = Option<(&'a wgpu::TextureView, [V4<f32>; LAYERS], bool)>;
 
 #[derive(Default)]
 pub struct Ground {
@@ -37,14 +37,18 @@ pub struct Ground {
     pub times: u32,
 }
 
-/// What a text's fourth group binds, as the game's programs bind it, and `pieceTold_`.
+/// What a text's fourth group binds, as the game's programs bind it, and the viewer's own.
 pub fn own_of(name: &str, text: &make::join::Joined) -> Result<Arc<[Bind]>, String> {
     let parsed = checked(name, text)?;
     let mut own = Vec::new();
     for (_, g) in parsed.module.global_variables.iter() {
         let (Some(b), Some(name)) = (&g.binding, &g.name) else { continue };
         if b.group == 3 {
-            own.push(if name == "pieceTold_" { Bind { at: b.binding, name: "pieceTold_", what: What::Numbers } } else { bind(name).ok_or(format!("{name} is bound by no program of the game's"))? });
+            own.push(match name.as_str() {
+                "pieceTold_" => Bind { at: b.binding, name: "pieceTold_", what: What::Numbers },
+                "u_things_" => Bind { at: b.binding, name: "u_things_", what: What::Picture(Shape::D2Array, Of::Broken) },
+                _ => bind(name).ok_or(format!("{name} is bound by no program of the game's"))?,
+            });
         }
     }
     own.sort_by_key(|b| b.at);
@@ -115,13 +119,14 @@ impl Ground {
         }
     }
 
-    /// Drawn into a picture, a part for each of `parts` side by side; `world`: the numbers of the world whose colours, air and layers it has, its scene's.
+    /// Drawn into a picture, a part for each of `parts` side by side; `world`: the numbers of the world whose colours, air and layers it has, its scene's;
+    /// `things`: what is laid on it, painted (none yet: nothing is).
     pub fn draw(
         &self,
         card: &Card,
         encoder: &mut wgpu::CommandEncoder,
         (scene, world): (&Scene, &Frame),
-        look: &Look,
+        (look, things): (&Look, Option<&wgpu::TextureView>),
         (into, size): (&wgpu::TextureView, [u32; 2]),
         parts: &[Layers<'_>],
     ) -> Result<(), String> {
@@ -132,13 +137,15 @@ impl Ground {
             card.queue.write_buffer(&b, 0, bytes);
             b
         };
+        let look = Look { on: look.on.filter(|_| things.is_some()), ..*look };
+        let any = scene.painted().ok_or("its world's ground is not painted yet")?.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() });
         let mounds = told("no rocks", &vec![0; size_of::<made::Mounds_>()]);
         for (k, (layers, [x, wide])) in parts.iter().zip(split(size[0], parts.len())).enumerate() {
             let part = [x as f32, 0.0, wide as f32, size[1] as f32];
             let frame = told("a piece's numbers", bytemuck::bytes_of(&*look.frame(world, layers.as_ref().map(|l| l.1))));
-            let block = told("a piece's place", bytemuck::cast_slice(&look.told(part)));
+            let block = told("a piece's place", bytemuck::cast_slice(&look.told(part, layers.as_ref().is_some_and(|l| l.2))));
             let numbers = [("fr", &frame), ("pieceTold_", &block), ("mounds_", &mounds)];
-            let but: Vec<(&str, &wgpu::TextureView)> = layers.iter().map(|l| ("u_ground", l.0)).collect();
+            let but: Vec<(&str, &wgpu::TextureView)> = layers.iter().map(|l| ("u_ground", l.0)).chain([("u_things_", things.unwrap_or(&any))]).collect();
             let groups = groups((&card.device, scene), (own, l), &numbers, &but)?;
             let ops = wgpu::Operations { load: if k == 0 { wgpu::LoadOp::Clear(wgpu::Color::BLACK) } else { wgpu::LoadOp::Load }, store: wgpu::StoreOp::Store };
             let colours = [Some(wgpu::RenderPassColorAttachment { view: into, depth_slice: None, resolve_target: None, ops })];

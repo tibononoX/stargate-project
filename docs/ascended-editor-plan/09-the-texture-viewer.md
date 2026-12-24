@@ -14,6 +14,7 @@ Editor has it. **AT1 begun 2026-12-23**: all of it is there and tried; what is l
 |---|---|
 | **The kind** | A dropdown: the eleven, then ice and clinker once painted; its first or second face, by the size it is laid at |
 | **The proposition** | Today's, A, B, C. A proposition is a file of its own that the editor alone reads, painted again when it is saved, so none is in the game before it is chosen |
+| **Laid on it** (2026-12-24, for [the ground in layers](../rust-plan/20-the-ground/10-in-layers.md)) | Nothing, or stones: how many of the small and of the large, how much deeper the ground lies over them |
 | **Side by side** | Two to four at once, turned and lit together: today's beside A, B, C |
 | **The light** | A good one to begin with: the sun at 35° from the side, an open sky, a set exposure. Then noon, a low sun (10°), overcast, shade; the sun turned by hand; or a real world's own |
 | **The distance** | At a boot, standing, 10 m, 60 m from above, 300 m; or turned and drawn near by hand |
@@ -31,7 +32,7 @@ Wet, frozen and dusty come in it with the ground's steps that make them (G6, G8,
 - **A view of its own that is no world**, as the Planet's: a piece of ground drawn by the editor over a plain backdrop. No second copy of a world is made, so it opens at once, and it can be flat, on a
   slope, hollow, or two kinds meeting, which a world's land would not give when asked. What it needs of a world (its colours, its seed) it takes from the one the editor runs.
 - **The game's own pass, cut, never copied.** What the near ground looks like is in one text of the game's, `rust/draw/shaders/made/near_kept.wgsl`: its kinds, their colours, their relief in depth
-  with its shadow, their laying, their light, the eye's curve. The viewer reads that text as it is on the disk and changes it in thirteen places, each found by its own words: where the ground's place
+  with its shadow, their laying, their light, the eye's curve. The viewer reads that text as it is on the disk and changes it in sixteen places, each found by its own words: where the ground's place
   comes from, which cover and kinds are there, which light falls, and its end (no air between, no planet afar). A place not found, or found twice, is an error said in the view, and a test holds each:
   a change of the game's ground is in the viewer the same day, or the test says where it is to be cut again. A second copy would drift.
 - **A proposition** is a file of the editor's, `rust/ascended/textures/<kind>/<letter>.wgsl`: the rule `painted` of that kind, put in the place of the game's when its two layers are painted, by the

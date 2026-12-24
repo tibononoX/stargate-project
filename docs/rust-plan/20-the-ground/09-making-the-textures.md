@@ -84,19 +84,14 @@ pebbly where the wind has carried the fine away; rock broken on young steep rang
 ## In layers: things laid on a ground
 
 The owner, 2026-12-24, with fifteen pictures of a game's ground: "These are exemples of how textures can be improved, to look more natural etc, you can see some actuall draws small stones with parallax etc, so maybe you can build
-a system to ahve to textures be procedurally generated too, and modular so you can have like "stones texture" that can mix with snow/dirt/sand etc". Doc - Research and plans is asked for the design and its steps, a part 10 of this plan;
-until it is there, what follows is a first try, in the Texture Viewer alone.
+a system to ahve to textures be procedurally generated too, and modular so you can have like "stones texture" that can mix with snow/dirt/sand etc". **The design and its steps are [part 10](10-in-layers.md)**, by Doc -
+Research and plans, that same day: a base, and things laid on it one by one from a sheet of sixteen painted pieces. Its first step (M1) is in hand with the nine, in the Texture Viewer alone.
 
 **What those pictures have that ours have not** (looked at, never copied): stones with flat faces and an edge between them, one side bright and one dark; one large stone among many small ones, the gaps nearly black; stones half
 covered, their colour showing faintly through where the sand over them is thin; the ground's own dust on what lies in it; straw, leaves and sticks of colours of their own over a calm soil; patches of fine pits beside smooth ones.
 
-**The first try**:
-
-- **A thing is a texture of its own**, painted by a rule like a kind of ground: stones first, small and large each on its own square. Where nothing lies its height is none.
-- **It is laid in any ground by heights**: how deep it is buried is one number a place. The ground covers what is lower than it, so deep snow or sand hides the small stones first and leaves the tops of the large ones.
-- **How it sits is the ground's**: sand and snow rise against a stone, earth is damp and dark at its foot; how much of the ground's dust lies on it.
-- **Its colour is its own**: a stone's, the world's own stone.
-- **Where the game has a place for it already**: the small stones of its bare ground (`world/rules/littered.wgsl`) are such a layer, of one thing, always lying on top: painted into the kept rings, so a frame reads nothing more. The viewer puts the new ones in their place.
+**What it asks of this part**: a ground is painted good by itself, with no loose thing on it, and stones, sticks and leaves come over it. Earth C (stony) and sand C (pebbly) stay as painted until the owner has seen a calm ground with
+stones laid on it and finds it as good. The ten other kinds (T3) wait for M1's pictures, which settle what a base leaves out.
 
 ## Checked by numbers, then by eye
 
@@ -138,10 +133,10 @@ above, in the same afternoon light, then one with the sun low. What each would t
 |---|---|---|---|---|
 | **T1. The Texture Viewer** | [Its page](../../ascended-editor-plan/09-the-texture-viewer.md). **Moved**: it counts there, as AT1 | Today's eleven kinds, turned under a good light | Each kind in it is the game's own, to a step of 255; the owner has used it | 7 to 11 |
 | **T2. The tools, and the first three** (**begun, 2026-12-24**: nine propositions made and shown, [how they are painted](../../../rust/docs/systems/the-texture-viewer.md); the owner keeps **all nine**, for variety, and wants them better: [in hand](#all-nine-made-better), with a first try of [stones as a layer](#in-layers-things-laid-on-a-ground) on earth, sand and snow; [what each costs to paint](#what-a-layer-costs-to-paint) is timed; the turned hexagons are not done) | The laying of things, the better noise, the scale of colours, the turned hexagons, the numbers above; earth, sand and rock, three propositions each, both faces | **Pictures of nine propositions beside today's three** | The owner is happy with the nine; the colours' mean holds at every distance | 8 to 13 |
-| **T3. The others** | Ten kinds, two propositions each, in three batches: what is dry, what grows and rots, what is cold or burnt | Pictures, a batch at a time | Every kind chosen | 12 to 20 |
+| **T3. The others** (after [part 10](10-in-layers.md#the-steps)'s M1, which takes 4 to 7 hours of it) | Ten kinds, two propositions each, in three batches: what is dry, what grows and rots, what is cold or burnt; without the stones, twigs and leaves that will be laid on them | Pictures, a batch at a time | Every kind chosen | 8 to 13 |
 | **T4. Into the game** | The chosen rules in the game's paint, the stars laid by the place, the broad size; before and after | The game's ground, before and after | The test of numbers; what it costs to paint when a world is made, timed; nothing more in a frame | 4 to 7 |
 
-**31 to 51 hours**, of which some 6 to 8 were already counted: G4 no longer has its second faces to make over (3 to 5 hours left of 5 to 8), nor G7 its two pictures (2 to 3 left of 6 to 8).
+**27 to 44 hours**, of which some 6 to 8 were already counted: G4 no longer has its second faces to make over (3 to 5 hours left of 5 to 8), nor G7 its two pictures (2 to 3 left of 6 to 8).
 
 ### What a layer costs to paint
 

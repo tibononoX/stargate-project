@@ -17,7 +17,7 @@ use world::given::Frame;
 use world::moment::LAYERS;
 
 use super::cut::{Files, at_its_line, checked};
-use super::kinds::KINDS;
+use super::kinds::{KINDS, THINGS};
 use super::laid::Layers;
 
 const ROW: u64 = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as u64;
@@ -28,15 +28,21 @@ pub struct Proposed {
     kind: usize,
     file: PathBuf,
     seen: Option<SystemTime>,
-    reading: Option<Asked<Result<[String; 2], String>>>,
+    reading: Option<Asked<Result<([String; 2], bool), String>>>,
     asked: Option<Alone>,
     program: Option<wgpu::RenderPipeline>,
     painted: Option<Painted>,
+    /// It is no kind but a sheet of what is laid on one.
+    things: bool,
+    /// Its colours are read by a scale of its tone (`ascended/shaders/scale.wgsl`), as its file asks by a line of `SCALED`.
+    scaled: bool,
     /// What is wrong with its file as it was last saved: it is shown as it last was.
     pub wrong: Option<String>,
     /// How often it was painted: what shows it is drawn again.
     pub times: u32,
 }
+/// What a file says for its colours to be read by a scale of its tone: hollows darker and warmer, tops paler, its stones the colour of the world's stone.
+const SCALED: &str = "// Its colours by the scale.";
 /// Its layers, the others the game's; their means, its own two read back once they are there.
 struct Painted {
     texture: wgpu::Texture,
@@ -57,18 +63,23 @@ pub fn of(root: &Path, kind: usize) -> Vec<Proposed> {
     files.sort();
     files.into_iter().map(|f| Proposed::at(kind, f)).collect()
 }
+/// What is laid on a kind (`kinds::THINGS`): painted as one is, in the place of the first kind's two layers, where it is read.
+pub fn thing(root: &Path, k: usize) -> Proposed {
+    Proposed { things: true, ..Proposed::at(0, root.join("ascended/textures/on").join(THINGS[k].1).with_extension("wgsl")) }
+}
 
-fn read(root: &Path, file: &Path) -> Result<[String; 2], String> {
+fn read(root: &Path, file: &Path, things: bool) -> Result<([String; 2], bool), String> {
     let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
-    let [corners, pixels, _] = Files::read(root)?.paint(Some(&text))?;
+    let files = Files::read(root)?;
+    let [corners, pixels, _] = if things { files.paint_things(&text)? } else { files.paint(Some(&text))? };
     checked("a proposition", &pixels)?;
-    Ok([corners.text, pixels.text])
+    Ok(([corners.text, pixels.text], text.lines().any(|l| l.trim() == SCALED)))
 }
 
 impl Proposed {
     pub fn at(kind: usize, file: PathBuf) -> Proposed {
         let name = file.file_stem().map(|n| n.to_string_lossy().to_uppercase()).unwrap_or_default();
-        Proposed { name, kind, file, seen: None, reading: None, asked: None, program: None, painted: None, wrong: None, times: 0 }
+        Proposed { name, kind, file, seen: None, reading: None, asked: None, program: None, painted: None, things: false, scaled: false, wrong: None, times: 0 }
     }
     pub fn file(&self) -> &Path {
         &self.file
@@ -78,7 +89,7 @@ impl Proposed {
     }
     /// Its layers, once their means are known.
     pub fn layers(&self) -> Layers<'_> {
-        self.painted.as_ref().filter(|p| p.back.is_none()).map(|p| (&p.view, p.means))
+        self.painted.as_ref().filter(|p| p.back.is_none()).map(|p| (&p.view, p.means, self.scaled))
     }
 
     pub fn texture(&self) -> Option<&wgpu::Texture> {
@@ -90,15 +101,15 @@ impl Proposed {
         let saved = std::fs::metadata(&self.file).and_then(|m| m.modified()).ok();
         if all || saved != self.seen {
             self.seen = saved;
-            let (root, file) = (root.to_path_buf(), self.file.clone());
-            self.reading = Some(pool.ask(Need::UnderTheFeet, move |_| read(&root, &file)));
+            let (root, file, things) = (root.to_path_buf(), self.file.clone(), self.things);
+            self.reading = Some(pool.ask(Need::UnderTheFeet, move |_| read(&root, &file, things)));
         }
         match self.reading.as_mut().map(Asked::take) {
             None | Some(State::Waiting) => {}
             Some(State::Failed) => self.reading = None,
             Some(State::Done(Err(e))) => (self.reading, self.wrong) = (None, Some(at_its_line(e))),
-            Some(State::Done(Ok([corners, pixels]))) => {
-                self.reading = None;
+            Some(State::Done(Ok(([corners, pixels], scaled)))) => {
+                (self.reading, self.scaled) = (None, scaled);
                 let p = Painter { name: "a proposition", corners: &corners, pixels: &pixels, own: Arc::from([]) };
                 let none = layout(&card.device, "nothing", &[]);
                 self.asked = Some(Alone::asked(&card.device, pool, &scene.trust, (&scene.programs.shared, &none), p));

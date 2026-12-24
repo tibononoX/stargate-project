@@ -82,7 +82,7 @@ impl Bench {
         let t = self.target(F::Rgba8Unorm, 1);
         let mut encoder = self.card.device.create_command_encoder(&Default::default());
         let into = (&t.create_view(&Default::default()), SIZE);
-        self.ground.draw(&self.card, &mut encoder, (&self.view.scene, &self.view.flown.moment.frame), look, into, &[layers]).unwrap();
+        self.ground.draw(&self.card, &mut encoder, (&self.view.scene, &self.view.flown.moment.frame), (look, None), into, &[layers]).unwrap();
         self.card.queue.submit([encoder.finish()]);
         self.shot(&t)
     }
@@ -134,7 +134,7 @@ impl Games {
         let (d, scene) = (&b.card.device, &b.view.scene);
         let (land, once, t) = (b.target(F::Rgba32Uint, 4), b.target(F::R32Uint, 1), b.target(F::Rgba8Unorm, 1));
         let frame = b.block(bytemuck::bytes_of(&*look.frame(&b.view.flown.moment.frame, None)));
-        let told = b.block(bytemuck::cast_slice(&look.told([0.0, 0.0, SIZE[0] as f32, SIZE[1] as f32])));
+        let told = b.block(bytemuck::cast_slice(&look.told([0.0, 0.0, SIZE[0] as f32, SIZE[1] as f32], false)));
         // (No ring holds it, no rock lies on it, no fire burns in its tiles; its slopes once more, `once`, all zero: none.)
         let none = b.block(&[0; 65536]);
         let numbers = [("fr", &frame), ("pieceTold_", &told), ("rings", &none), ("mounds_", &none), ("burning", &none)];

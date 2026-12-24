@@ -16,7 +16,7 @@ const fn at(module: &'static str, words: &'static str, put: &'static str) -> Pla
     Place { module, words, until: None, put }
 }
 const NEAR: &str = "made/near_kept";
-const PLACES: [Place; 13] = [
+const PLACES: [Place; 16] = [
     at(NEAR, "//! uses: ", "//! uses: textures/told, "),
     // Where its ground is: the piece's, not what was laid of a world's land.
     at(NEAR, "  fromG();\n", "  fromTold(gl_FragCoord.xy);\n"),
@@ -32,6 +32,14 @@ const PLACES: [Place; 13] = [
     at(NEAR, "    let gSteep: f32 = smoothstep(0.25, 0.45, 1.0 - mesh.y);\n", "    let gSteep: f32 = steepTold(smoothstep(0.25, 0.45, 1.0 - mesh.y));\n"),
     at(NEAR, "    let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);\n", "    soilsTold(&gHum, &gGrav, &gCrust);\n    let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);\n"),
     at(NEAR, "    littered(gBareE * gGrav,", "    gMud = mudTold(gMud);\n    littered(gBareE * gGrav,"),
+    // What is laid on it, in the place of the game's small stones; its colours by its tone.
+    at(NEAR, "    let gMoss: f32 = mossed(", "    topTold();\n    let gMoss: f32 = mossed("),
+    at(NEAR, "        var h: f32 = litterOver(gaS * hA + gbS * hB, gSole, o);\n", "        var h: f32 = overTold(gaS * hA + gbS * hB, gSole, o, select(gB, gA, gaS >= 0.5), px);\n"),
+    at(
+        NEAR,
+        "    c *= gT.x * (1.0 - 0.15 * gHollow * gDeep);\n",
+        "    c = scaledTold(c, gT.x, gA, gB, gBy) * (1.0 - 0.15 * gHollow * gDeep);\n    laidTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);\n",
+    ),
     at("made/ground", "//! uses: ", "//! uses: textures/told, "),
     at("made/ground", "  *wood = turf.y;\n", "  turf = turfTold(turf);\n  *wood = turf.y;\n"),
     // What is looked at under it: one of its sizes alone, its hexagons.
@@ -109,7 +117,17 @@ impl Files {
         Ok([l.joined("pass/window", &["corners"], true)?, l.joined_with("textures/viewed", &["pixels"], true, &swaps_of(&SWAPS))?])
     }
     /// What paints a layer: its corners; its pixels, by the game's rules, or for a kind by a proposition's (its text); what makes its half sizes.
-    pub fn paint(mut self, proposed: Option<&str>) -> Result<[Joined; 3], String> {
+    pub fn paint(self, proposed: Option<&str>) -> Result<[Joined; 3], String> {
+        self.painted(proposed, false)
+    }
+    /// So too for what is laid on a kind, a sheet of things: its slopes are of heights much taller for its side (`laid_on.wgsl` `ON_RELIEF_`).
+    pub fn paint_things(self, sheet: &str) -> Result<[Joined; 3], String> {
+        self.painted(Some(sheet), true)
+    }
+    fn painted(mut self, proposed: Option<&str>, things: bool) -> Result<[Joined; 3], String> {
+        if things {
+            self.cut(&at("made/pass_paint", "  let relief: f32 = 0.012;\n", "  let relief: f32 = 0.16;\n"))?;
+        }
         if let Some(text) = proposed {
             self.cut(&PAINTED)?;
             self.cut(&at("made/pass_paint", "//! uses: ", "//! uses: textures/proposed, "))?;
@@ -154,7 +172,7 @@ mod tests {
         checked("the corners", &corners).unwrap_or_else(|e| panic!("{e}"));
         let p = checked("the ground", &pixels).unwrap_or_else(|e| panic!("{e}"));
         let names: Vec<&str> = p.module.global_variables.iter().filter(|(_, g)| g.binding.as_ref().is_some_and(|b| b.group == 3)).filter_map(|(_, g)| g.name.as_deref()).collect();
-        assert!(names.contains(&"u_ground") && names.contains(&"pieceTold_"), "{names:?}");
+        assert!(names.contains(&"u_things_") && names.contains(&"pieceTold_"), "{names:?}");
         // (What the viewer is held against, by tests/textures.rs, are programs too.)
         for made in [Files::games, Files::written] {
             let j = Files::read(root()).and_then(made).unwrap_or_else(|e| panic!("{e}"));

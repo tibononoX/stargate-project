@@ -37,6 +37,8 @@ pub const MOST: usize = 4;
 struct Drawn {
     look: Look,
     size: [u32; 2],
+    /// How often what is laid on it was painted.
+    on: u32,
     parts: Vec<(String, u32)>,
     ground: u32,
     numbers: u32,
@@ -50,6 +52,8 @@ pub struct Textures {
     ground: Ground,
     pub proposed: Vec<Proposed>,
     of: Option<usize>,
+    /// What is laid on it, which.
+    thing: Option<(usize, Proposed)>,
     /// Which are shown: today's; the propositions by their names, put out (new ones are shown).
     pub today: bool,
     pub out: Vec<String>,
@@ -82,6 +86,7 @@ impl Default for Textures {
             ground: Ground::default(),
             proposed: Vec::new(),
             of: None,
+            thing: None,
             today: true,
             out: Vec::new(),
             asked: false,
@@ -139,14 +144,15 @@ impl Textures {
             && self.ground.there()
             && !self.ground.waits()
             && self.of == Some(self.look.kind)
-            && !self.proposed.iter().any(Proposed::waits)
+            && self.thing.as_ref().map(|t| t.0) == self.look.on
+            && !self.proposed.iter().chain(self.thing.iter().map(|t| &t.1)).any(Proposed::waits)
             && self.eye == self.look.eye
             && self.drawn.as_ref().is_some_and(|d| d.look == self.look)
     }
     /// What is wrong, if anything is: with the game's text cut for it, or with a proposition's file.
     pub fn faults(&self) -> impl Iterator<Item = (&str, &str)> {
         let own = self.ground.wrong.as_deref().or(self.wrong.as_deref()).map(|w| ("The ground", w));
-        own.into_iter().chain(self.proposed.iter().filter_map(|p| Some((p.name.as_str(), p.wrong.as_deref()?))))
+        own.into_iter().chain(self.proposed.iter().chain(self.thing.iter().map(|t| &t.1)).filter_map(|p| Some((p.name.as_str(), p.wrong.as_deref()?))))
     }
     fn shown(&self) -> impl Iterator<Item = (&str, Layers<'_>, u32)> {
         let theirs = self.proposed.iter().filter(|p| !self.out.contains(&p.name)).filter_map(|p| Some((p.name.as_str(), Some(p.layers()?), p.times)));
@@ -177,7 +183,7 @@ impl Textures {
             self.world = Some((which, numbers.clone()));
             (self.numbers, self.stale) = (self.numbers + 1, false);
             if another {
-                self.of = None;
+                (self.of, self.thing) = (None, None);
             }
         }
         let Some((_, numbers)) = &self.world else { return Ok(()) };
@@ -205,8 +211,11 @@ impl Textures {
             }
             (self.proposed, self.of) = (now, Some(self.look.kind));
         }
+        if self.thing.as_ref().map(|t| t.0) != self.look.on {
+            self.thing = self.look.on.map(|k| (k, proposed::thing(root, k)));
+        }
         let seed = world.flown.over.light.sky.seed;
-        for p in &mut self.proposed {
+        for p in self.proposed.iter_mut().chain(self.thing.iter_mut().map(|t| &mut t.1)) {
             p.beat((card, pool, root), encoder, (&world.scene, numbers, seed), all)?;
         }
         let since = self.moved.map_or(1.0 / 60.0, |m| m.elapsed().as_secs_f64()).min(0.1);
@@ -214,7 +223,8 @@ impl Textures {
         self.moved = (self.eye != self.look.eye).then(Instant::now);
         let look = Look { eye: self.eye, ..self.look };
         let shown: Vec<_> = self.shown().collect();
-        let now = Drawn { look, size: [wide, high], parts: shown.iter().map(|s| (s.0.to_string(), s.2)).collect(), ground: self.ground.times, numbers: self.numbers };
+        let on = self.thing.as_ref().map_or(0, |t| t.1.times);
+        let now = Drawn { look, size: [wide, high], on, parts: shown.iter().map(|s| (s.0.to_string(), s.2)).collect(), ground: self.ground.times, numbers: self.numbers };
         if !self.ground.there() {
             return Ok(());
         }
@@ -225,7 +235,7 @@ impl Textures {
         let same = self.picture.clone().filter(|p| [p.width(), p.height()] == now.size);
         let another = same.is_none();
         let picture = same.unwrap_or_else(|| sized(card, now.size));
-        self.ground.draw(card, encoder, (&world.scene, numbers), &look, (&picture.create_view(&Default::default()), now.size), &layers)?;
+        self.ground.draw(card, encoder, (&world.scene, numbers), (&look, self.thing.as_ref().and_then(|t| t.1.layers()).map(|l| l.0)), (&picture.create_view(&Default::default()), now.size), &layers)?;
         (self.picture, self.drawn) = (Some(picture), Some(now));
         self.lent &= !another;
         Ok(())
