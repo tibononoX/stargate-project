@@ -6,5 +6,7 @@ target
 /logs
 /settings.json
 /resume.txt
+/marks.txt
+/marks.txt.new
 /ascended.json
 /ascended.json.new

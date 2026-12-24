@@ -1,11 +1,11 @@
 # 16, part 4: the feel of speed, step by step
 
-Part of [16. Flying better](../16-flying-better.md), its phase 2, after [the outside camera](03-the-outside-camera.md). Not begun. The ideas: [part 2](02-the-ideas.md#the-feel-of-speed). Every figure is a first guess, tuned in the open game.
+Part of [16. Flying better](../16-flying-better.md), its phase 2, **the first since 2026-12-24** (the owner: "starting with speed, then camera"). In hand since that day. The ideas: [part 2](02-the-ideas.md#the-feel-of-speed). Every figure is a first guess, tuned in the open game.
 
 ## What there is to build on
 
 - **The seat's lean**: `COCKPIT` (`rust/sim/src/views.rs`: 1.2° and 3 cm at most), eased each beat in `rust/desk/src/piloting.rs`, by the comfort slider (`motion`).
-- **The view's width by speed**: made in phase 1 for the outside; the seat takes the same rule with a smaller number. **To mend first**: the HUD's letters are made anew whenever the width changes
+- **The view's width by speed**: made here (`sim`), for the seat; [the outside camera](03-the-outside-camera.md) takes the same rule later with a larger number. **To mend first**: the HUD's letters are made anew whenever the width changes
   (`rust/desk/src/hud.rs`, `made_for`), so at every frame of a widening. They are to be made for the player's own width, and laid a little larger or smaller.
 - **The air**: `rust/sim/src/air.rs` tells its density, its pressure and the speed of sound with height. How hard it presses is half its density times the speed squared.
 - **The engine's sound**: made by code (`rust/sound/src/foley.rs`, `Engine`: a hum, a whine, a rush), driven by two numbers, the throttle and the speed. A sound is a row in a table ([the sound](../10-sound.md)).

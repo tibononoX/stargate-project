@@ -545,17 +545,7 @@ fn main_() {
   // (Under its sea's level: its sea, but in a hollow that does not reach.)
   let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
   if (planet > 0.0) {
-    if (!mapRead) {
-      d_ = normalize(v_way);
-      m_ = mapAt(d_, &w_);
-    }
-    gullyUp_ = d_;
-    var h: f32 = reliefAt(v_q, vec2f(m_.w * fr.u_land.y, ruggedAt(d_, m_)), px);
-    // (Its coasts finer than the mesh.)
-    h += overAt(d_, v_at.xz, m_, px);
-    landHigh_ = farHigh(v_at.y, h, world_.spacing_ / exp2(v_depth));
-    // (Its light the same as the near land's (starLitAt): only which land's colours and relief are drawn changes, no disc.)
-    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, openOver_), planet);
+    c = farColours(c, n, px, home, way, openOver_, planet);
   }
   if (fr.u_albedo > 0.5) {
     o = vec4f(c, 1.0);
@@ -606,7 +596,11 @@ fn main_() {
     let to: vec3f = fr.u_frame * way;
     // (From where the way comes into the air, from above it: from orbit, all of its steps in the air.)
     let into: f32 = max(0.0, meets(fr.u_frame[1], to, fr.u_airs.z).x);
-    airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, 8, (select(-1.0, 1.0, (1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)) >= 0.0) * mix(1.0, 1.7, abs((1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y))))), &through, &inAir);
+    if (fr.u_farAir.w > 0.5) {
+      airToSeen(way, off, v_at.y, &through, &inAir);
+    } else {
+      airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, 8, (select(-1.0, 1.0, (1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)) >= 0.0) * mix(1.0, 1.7, abs((1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y))))), &through, &inAir);
+    }
     // (The land as it is lit, what the air lets through of its light and what it adds, through the eye's curve at once: docs/real-sky-plan/05 phase 3.
     // Before, its colour seen through the air greyed, the air's light laid over as a screen.)
     // (The gate's light and the flashlight's in it, before its curve as the star's.)

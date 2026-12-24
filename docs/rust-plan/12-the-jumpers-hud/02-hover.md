@@ -9,8 +9,8 @@ left out; a tree before the jumper is drawn before it; ground where it may land 
 The owner, 2026-12-22: "Start phase 3". In hover mode only (the jumper not flying: hovering, or set down powered); as `edge-hover` shows it (`edge.html`,
 `holo`), its sample relief made the land's own.
 
-- **The beam**: out of the sill's middle notch (the one before the eye), 24 points wide there, 44 at the plate 50 points into the glass, .4 fading to nothing:
-  bands across it (the painter draws lines, not fills). Fixed to the glass as the rail is: it moves with the notch on the window and is cut where the glass ends.
+- **The beam**: out of the sill's middle, before the eye, 24 points wide there, 44 at the plate 50 points into the glass, .4 fading to nothing:
+  bands across it (the painter draws lines, not fills). Fixed to the glass as the rail is: it moves with the sill on the window and is cut where the glass ends.
 - **The plate**: the ground under the jumper within a radius by its height (25, 50, 100, 200 or 400 m, the least that is five times its radio height), its
   heading ahead (away from the eye) and its right to the right; laid as the mockup's, 400 points across, 96 deep, narrower behind (by .18), the land's height
   over the spot under it raised at the plate's own scale (true to its width, eased past 60 points). A mesh as the mockup's: 11 lines across, 13 along, each
@@ -53,7 +53,7 @@ this, but with our own artstyle"). Built:
   face's edge, by their way); the tallest of each cell kept, on a grid half as fine as the heights' (some 100 on the block). The heights read as far as the
   block's corners (13 cells round, 529 points, 32 a frame).
 - **The block** (`desk/src/hud_holo.rs`), as the reference: the land under the jumper cut out square, turned with its heading, seen in perspective from
-  behind and over it (26°), fixed to the glass on the beam out of the sill's middle notch. Its top the ground on a 16-cell grid, each face lit by its turn
+  behind and over it (26°), fixed to the glass on the beam out of the sill's middle. Its top the ground on a 16-cell grid, each face lit by its turn
   (dark blue, too steep amber, the sea blue), its grid's lines bright cyan; its front wall gridded down to its floor, its floor's corners lit. Heights true
   to its width, eased past 60 points. No contour lines (the owner's rule against wavy contour patterns).
 - **Solids** (`desk/src/hud_solids.rs`), lit, light cyan: a crown on a trunk (a cone when much taller than wide), a dome, a box; amber in the jumper's room.

@@ -254,6 +254,38 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
 
   On foot and at 4 km, the same as before. The look: the same but where a page was missing, whose relief and dust are back. Flown from 3,000 km to the ground and back in a minute: 24 frames of 3,600 with a jump, 21
   before, none where the pages change sort.
+- **The near ground's colours, from one's feet to 700 m up** (2026-12-24): its program held all of the planet's rules from afar in tiles that show none of it, and the card worked on fewer pixels at once for that,
+  though none of it was ever run; and from 500 m up each of its pixels summed the far air in eight steps, which the far land reads from a picture ([the land](../../../rust/docs/systems/land.md)). 2560x1440, frames a
+  second with nothing to wait for:
+
+  | | before | after |
+  |---|---|---|
+  | on foot, a moor | 87 | 101 |
+  | on foot, a meadow by the sea | 117 | 122 |
+  | on foot, a desert (seed 66) | 171 | 189 |
+  | 200 m up, wooded slopes | 85 | 100 |
+  | 400 m up, looking down | 75 | 103 |
+  | 600 m up | 72 | 119 |
+
+  From 1 km up, over the sea and on the airless moon, the same as before (the moon 167 to 171 from 600 m). The picture: the same to 1 of 255, but for the waves, which are never twice the same. A sliver of sea along
+  a shore, some 200 pixels of a picture, could fall in a tile told to have none, as it already could farther off: `sort` now goes by the lowest of each four pixels (0.06 ms).
+- **The fifteen slowest places of the first survey, timed again** (2026-12-24): all of them quicker, from 1.0 to 2.5 times; the slowest is now the floor of a wet forest. 2560x1440, frames a second:
+
+  | | first | now |
+  |---|---|---|
+  | a wet forest from 200 m up | 48 | 105 |
+  | a jungle from 300 m up | 49 | 97 |
+  | a wet forest, on foot | 55 | 92 |
+  | snow from 300 m up | 58 | 139 |
+  | mountains from 20 km | 63 | 104 |
+  | tall grass | 72 | 139 |
+  | a savanna | 75 | 178 |
+  | mountains from 5 km | 82 | 127 |
+  | a bog with pools | 85 | 134 |
+  | scree | 94 | 209 |
+
+  The last of it: the wet forest's trees drawn the nearest first (86 to 92: [trees drawn](../../../rust/docs/systems/trees-drawn.md)), and the rivers' carving, which each pixel within 220 m of a river works out, its
+  numbers unpacked where they are read, not all at once (0.1 to 0.3 ms in every view, the picture the same to the bit from 200 m up to 40 km).
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
   [the sea](../../../rust/docs/systems/the-sea-seen.md)): on foot or flying free, one goes down through rivers, lakes and the sea to the bed, down to 250 m under its top, its floor level from
