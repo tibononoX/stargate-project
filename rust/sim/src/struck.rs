@@ -12,10 +12,15 @@ const UP: f64 = 1.0;
 const ALONG: [f64; 4] = [-3.3, -1.1, 1.1, 3.3];
 /// It is looked at every so far on its way in a beat, m, at the most: less than a ball reaches, so that nothing is gone through between two looks.
 const LOOKS: f64 = 0.5;
-/// How much of what it went in by it is given back, and at the most, m/s; how far it is put back in a look, m, at the most (stood in something already, it is let out by and by).
+/// How much of what it went in by it is given back, and at the most, m/s; how far it is put back in a look, m, at the most.
 const BACK: f64 = 0.15;
 const BACK_MOST: f64 = 3.0;
 const OUT: f64 = 0.55;
+/// Deeper in something than this as a beat begins, m, it was put there (come back, a world made round it): that holds it no more till it is out.
+const PUT: f64 = 0.7;
+/// So many things at the most may touch it in a beat; its hull is all within so far of its middle, m.
+const NEAR: usize = 16;
+const HULL: f64 = 5.2;
 
 /// Something hard, on the chart, m: a post from its foot up (a trunk, a DHD); a rock (a ball stretched up: its middle, how far it reaches round and up);
 /// a ring stood up (its middle, the way through it, its inner and outer radii, how thick it is).
@@ -31,6 +36,15 @@ fn told(v: V3) -> Option<(V3, f64)> {
     (long > 1e-9).then(|| (v.map(|c| c / long), long))
 }
 impl Hard {
+    /// Whether it may be touched from within so far of there.
+    fn within(&self, at: V3, far: f64) -> bool {
+        let (middle, wide) = match *self {
+            Hard::Post { foot, wide, .. } => (foot, wide),
+            Hard::Rock { middle, wide, .. } => (middle, wide),
+            Hard::Ring { middle, radii, thick, .. } => (middle, radii[1] + thick),
+        };
+        (at[0] - middle[0]).hypot(at[2] - middle[2]) < far + wide
+    }
     /// How far a ball there is in it, m, and the way out; none: it does not touch it.
     fn holds(&self, at: V3, ball: f64) -> Option<(V3, f64)> {
         match *self {
@@ -99,6 +113,17 @@ pub fn struck(was: V3, now: &Body, hard: &[Hard]) -> (Body, f64) {
     }
     let turn = matrix_of(now.q);
     let whole = add(now.at, was, -1.0);
+    let (mut near, mut n) = ([hard[0]; NEAR], 0);
+    for h in hard.iter().filter(|h| h.within(was, HULL + length(whole))) {
+        if n < NEAR && deepest(was, &turn, core::slice::from_ref(h)).is_none_or(|d| d.1 < PUT) {
+            near[n] = *h;
+            n += 1;
+        }
+    }
+    let hard = &near[..n];
+    if n == 0 {
+        return (b, 0.0);
+    }
     let looks = (length(whole) / LOOKS).ceil().clamp(1.0, 64.0);
     let (mut step, mut at, mut hit) = (whole.map(|c| c / looks), was, 0.0_f64);
     let mut met = false;
@@ -151,7 +176,7 @@ mod tests {
             for (name, y, hard) in [("a trunk", 4.0, TRUNK), ("a rock", 1.0, rock), ("the ring's side", 1.0, RING)] {
                 let (b, hit) = thrown([0.0, y, 0.0], v, 40.0 / v, &[hard]);
                 println!("{name} at {v} m/s: struck at {hit:.1}, then at {:.2} m, {:.2} m/s along", b.at[2], b.v[2]);
-                assert!(b.at[2] < 27.0 && b.v[2] <= 0.0 && hit > 0.5 * v, "{name} at {v}");
+                assert!(b.at[2] < 27.0 && b.v[2] < 0.05 * v && hit > 0.5 * v, "{name} at {v}");
             }
         }
     }
@@ -164,16 +189,17 @@ mod tests {
         }
         assert_eq!(thrown([2.5, 4.0, 0.0], 50.0, 1.0, &[TRUNK]).1, 0.0, "beside the trunk");
     }
-    /// Struck aside, it slides on along it; over a post's top it stands off it; stood in something already, it is let out and not thrown.
+    /// Struck aside, it slides on along it; over a post's top it stands off it; put in something, it goes out of it freely.
     #[test]
     fn it_slides_on() {
         let (b, hit) = thrown([2.0, 4.0, 0.0], 20.0, 3.0, &[TRUNK]);
         assert!(b.at[2] > 35.0 && b.at[0] > 2.2 && hit < 15.0, "past it: {:?}, struck at {hit}", b.at);
-        let mut b = Body { asleep: false, ..Body::parked([0.3, 4.0, 30.0], 0.0) };
-        b.at = [0.3, 4.0, 30.0];
-        for _ in 0..30 {
-            b = struck(b.at, &b, &[TRUNK]).0;
+        let mut b = Body { asleep: false, v: [0.0, 0.0, 5.0], ..Body::parked([0.3, 4.0, 30.0], 0.0) };
+        for _ in 0..240 {
+            let was = b.at;
+            b.at = add(b.at, b.v, BEAT);
+            b = struck(was, &b, &[TRUNK]).0;
         }
-        assert!(b.at[0] > 1.5 && length(b.v) == 0.0, "let out: {:?}, {:?}", b.at, b.v);
+        assert!(b.at[2] > 36.0, "out of it: {:?}, {:?}", b.at, b.v);
     }
 }

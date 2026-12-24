@@ -77,8 +77,8 @@ pub fn panel(ui: &mut Ui, (left, most): (f32, f32), lines: &[DevLine], (pace, ho
     let held = ui.scope_builder(UiBuilder::new().max_rect(inner), |ui| {
         ui.spacing_mut().item_spacing.y = 0.1 * UNIT;
         ui.label(egui::RichText::new("DEV  ·  F3").font(look::titled(0.6)).color(SECOND));
-        // (Its clock and its buttons have some 9 units under them, a line 1.05.)
-        let fit = if most > HIGHEST { ((room.height() / UNIT - 9.0) / 1.05).max(0.0) as usize } else { lines.len() };
+        // (Its clock and its buttons have some 12 units under them, with what goes on two lines, a line 1.05.)
+        let fit = if most > HIGHEST { ((room.height() / UNIT - 12.5) / 1.05).max(0.0) as usize } else { lines.len() };
         for l in lines.iter().take(fit) {
             match l {
                 DevLine::Head(h) => {
