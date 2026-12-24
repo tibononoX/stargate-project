@@ -7,8 +7,10 @@ use draw::trees::Stood;
 use crate::hud_holo::{EASE, P3, SIDE, View};
 use crate::hud_stands::{Stands, Tree};
 
-/// Its picture's side is made in steps of so many px: it is made again only as the window or the view changes it by so much.
+/// Its picture's side is made in steps of so many px: it is made again only as the window or the view changes it by so much; one it was made at is kept
+/// while the block fits in it, and is under so many steps smaller (the view widens and comes back with the speed).
 const STEP: u32 = 64;
+const LOOSE: u32 = 3;
 /// So many trees on it at the most.
 const TREES: usize = 4096;
 
@@ -46,7 +48,8 @@ impl Pictured {
         let [x0, x1, y0, y1] = box_;
         let unit = v.unit();
         self.used = [((x1 - x0) * unit).ceil().max(1.0) as u32, ((y1 - y0) * unit).ceil().max(1.0) as u32];
-        self.size = self.used.map(|u| u.div_ceil(STEP) * STEP);
+        let was = self.size;
+        self.size = [0, 1].map(|k| if self.used[k] <= was[k] && was[k] - self.used[k] < LOOSE * STEP { was[k] } else { self.used[k].div_ceil(STEP) * STEP });
         self.corners = [v.window([x0, y1]), v.window([x1, y1]), v.window([x0, y0])];
         let f = |v: f64| v as f32;
         let [fx, fz] = v.shown.ahead;

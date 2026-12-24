@@ -1,0 +1,313 @@
+//! What the jumper's speed feels like (docs/rust-plan/16-flying-better/04-the-feel-of-speed.md): from how fast it goes, what pushes it and the air, four
+//! numbers; whatever moves the view, glows, streams past or sounds by its speed reads them. Its seat gives and trembles by them, its view widens. It
+//! reads the flight and changes nothing in it. Pure.
+use core::f64::consts::TAU;
+
+use base::sums::{exp, log, sin, smooth, tanh};
+
+use crate::air::{Air, air_limit, density_at};
+use crate::aloft::quat_of;
+use crate::drive::level_frame;
+use crate::flying::Flying;
+use crate::ship::{Body, V3, into, matrix_of, out_of, times};
+use crate::space::{CRUISE_LEAST, CRUISE_TOP, GROW};
+use crate::views::FollowHow;
+
+/// How fast it feels, by the logarithm of its speed: half of it from rest to `NEAR` m/s, half from there to the most space mode goes; its speed counted
+/// from `SLOW` m/s up, so that a hover is hardly felt.
+const NEAR: f64 = 1000.0;
+const SLOW: f64 = 10.0;
+/// Its own engines' push felt as so much of the most, m/s² (at so much, three quarters of it); told late by so long, s, so that it swells and never jumps.
+const HARD: f64 = 60.0;
+const SWELLS: f64 = 0.18;
+/// Its nose glows from so fast to so fast, m/s: the air it stops is as hot as that speed makes it, whatever the air (some 600 °C over it, then 1,800); by
+/// how much heat comes through each m² of it as well, which goes by the root of the air's density times the cube of the speed: all of it from so much on.
+const GLOWS: [f64; 2] = [1100.0, 1900.0];
+const HEAT: f64 = 4e8;
+
+/// How it goes now: its speed over the land (its drive's part with it), m/s; its own engines' push ahead, the pull met, m/s²; how fast its speed grows
+/// in space mode, where its drive makes it (less than 0: falls), m/s², 0 in the others; how high over its world's sea, m.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Going {
+    pub speed: f64,
+    pub push: f64,
+    pub grows: f64,
+    pub altitude: f64,
+}
+/// What is felt of it, each from 0, nothing of it, to 1: how fast it feels; how hard it is pushed ahead (down to -1: held back); how hard the air presses
+/// on it, 1 as hard as when it goes as fast as that air lets it; how hot its nose is.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Felt {
+    pub fast: f64,
+    pub pushed: f64,
+    pub pressed: f64,
+    pub hot: f64,
+}
+/// How fast a speed feels, 0 to 1: as much more from 100 m/s to 1 km/s as from there to some thousands of km/s.
+pub fn fast_of(speed: f64) -> f64 {
+    let tens = |v: f64| log(1.0 + v.max(0.0) / SLOW);
+    let (near, top) = (tens(NEAR), tens(CRUISE_TOP));
+    let at = tens(speed);
+    if at < near { 0.5 * at / near } else { (0.5 + 0.5 * (at - near) / (top - near)).min(1.0) }
+}
+/// How hard its space drive pushes it, -1 to 1: its speed there grows by a share of itself, so that as hard as it can is as hard at any speed.
+fn drive_of(g: &Going) -> f64 {
+    (GROW * g.grows / g.speed.max(CRUISE_LEAST * GROW)).max(-1.0).min(1.0)
+}
+/// What is felt of how it goes, in an air (none without any), at once.
+pub fn felt(g: &Going, air: Option<&Air>) -> Felt {
+    let own = tanh(g.push / HARD);
+    let drive = drive_of(g);
+    let limit = air_limit(air, g.altitude);
+    let pressed = (g.speed / limit) * (g.speed / limit);
+    let heat = density_at(air, g.altitude).sqrt() * g.speed * g.speed * g.speed;
+    Felt { fast: fast_of(g.speed), pushed: (own + drive).max(-1.0).min(1.0), pressed: pressed.min(1.0), hot: smooth(GLOWS[0], GLOWS[1], g.speed) * (heat / HEAT).min(1.0) }
+}
+
+/// The mode it flies in, as what changes with it is felt and heard.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Mode {
+    #[default]
+    Hover,
+    Flight,
+    Space,
+}
+/// What is kept of it from beat to beat: what is felt now, its push swelling; its space drive's part of that; how much wider the view is, of the most;
+/// for how long it has been counted, s (its tremble's clock); its mode, and how long since it changed, s; how fast it goes, m/s.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Feeling {
+    pub now: Felt,
+    pub grown: f64,
+    pub wide: f64,
+    pub time: f64,
+    pub mode: Mode,
+    pub since: f64,
+    pub speed: f64,
+}
+/// Long since it changed: nothing of it left.
+const LONG_SINCE: f64 = 1e6;
+impl Default for Feeling {
+    fn default() -> Feeling {
+        Feeling { now: Felt::default(), grown: 0.0, wide: 0.0, time: 0.0, mode: Mode::Hover, since: LONG_SINCE, speed: 0.0 }
+    }
+}
+/// How much wider the view from a seat of it is at the most, degrees from its left edge to its right.
+pub const WIDEST: f64 = 5.0;
+/// The view widens by how fast it feels and by how hard it is pushed, so much of each; to it in so long, s, and back in so long.
+const WIDENS: [f64; 2] = [0.55, 0.45];
+const WIDER: [f64; 2] = [0.5, 1.1];
+impl Feeling {
+    /// A beat on, `dt` s: how it goes (`grows` worked out here, from how fast it went the beat before), its mode.
+    pub fn step(&self, going: &Going, mode: Mode, air: Option<&Air>, dt: f64) -> Feeling {
+        if dt <= 0.0 {
+            return *self;
+        }
+        let grows = if mode == Mode::Space && self.mode == Mode::Space { (going.speed - self.speed) / dt } else { 0.0 };
+        let going = Going { grows, ..*going };
+        let to = felt(&going, air);
+        let pushed = eased(self.now.pushed, to.pushed, dt, SWELLS);
+        let wide = WIDENS[0] * to.fast + WIDENS[1] * pushed.max(0.0);
+        let changed = mode != self.mode;
+        Feeling {
+            now: Felt { pushed, ..to },
+            grown: eased(self.grown, drive_of(&going), dt, SWELLS),
+            wide: eased(self.wide, wide, dt, if wide > self.wide { WIDER[0] } else { WIDER[1] }),
+            time: self.time + dt,
+            mode,
+            since: if changed { 0.0 } else { self.since + dt },
+            speed: going.speed,
+        }
+    }
+}
+/// Some way to a place in `dt` s, so much of what is left in `time` s.
+fn eased(at: f64, to: f64, dt: f64, time: f64) -> f64 {
+    to + (at - to) * exp(-dt / time)
+}
+
+/// Its seat gives as it turns and as it is pushed: more than today's (`views::COCKPIT`), some 3 degrees and 8 cm at the most.
+pub const SEAT: FollowHow = FollowHow { behind: [0.06, 0.06, 0.07], most: [3.0; 3], time: 0.4, shove: [0.0008, 0.0008, 0.0009], reach: [0.03, 0.03, 0.08] };
+/// What its space drive's push and a change of mode add to what its seat feels ahead, m/s², at their most.
+const DRIVE_FELT: f64 = 90.0;
+const NUDGE: f64 = 45.0;
+/// The soft push of a change of mode: at its most after so long, s.
+const NUDGED: f64 = 0.16;
+/// What its seat feels ahead, m/s², besides what its own engines do to it: its space drive growing or falling, and one soft push as its mode changes.
+pub fn seat_push(f: &Feeling) -> f64 {
+    let t = f.since / NUDGED;
+    let nudge = if t < 12.0 { NUDGE * t * exp(1.0 - t) } else { 0.0 };
+    DRIVE_FELT * f.grown + nudge
+}
+
+/// Its tremble: three slow waves of different lengths laid together (turns a second, how much of each), each of its ways on its own time; at its most so
+/// far turned (nose, round, rolled; radians) and so far moved (aside, up; m).
+const WAVES: [[f64; 2]; 3] = [[1.9, 0.5], [3.1, 0.3], [5.3, 0.2]];
+const TURNS: V3 = [0.0026, 0.0013, 0.0022];
+const MOVES: [f64; 2] = [0.002, 0.004];
+/// How far its seat trembles now, turned (its nose's rise, round, rolled) and moved (aside, up), by how hard the air presses on it: none of it where it
+/// presses little, nor in space; `comfort`, the player's, 0 none.
+pub fn trembles(f: &Feeling, comfort: f64) -> (V3, [f64; 2]) {
+    let much = smooth(0.06, 1.0, f.now.pressed) * comfort.max(0.0).min(1.0);
+    if much <= 0.0 {
+        return ([0.0; 3], [0.0; 2]);
+    }
+    let wave = |way: f64| WAVES.iter().enumerate().fold(0.0, |sum, (k, [turns, share])| sum + share * sin(TAU * (turns * f.time + way * 0.37 + k as f64 * 0.21)));
+    ([0, 1, 2].map(|k| much * TURNS[k] * wave(k as f64)), [0, 1].map(|k| much * MOVES[k] * wave(3.0 + k as f64)))
+}
+/// What it felt and what its engines did to it in its last beat, in its own frame (port, up, nose), m/s², the pull met left out of the second (`pull`,
+/// straight down there): both are told on the chart, or, high up and out in space, in the level frame it was flown in there.
+pub fn own_ways(f: &Flying, pull: f64) -> [V3; 2] {
+    let told = |p: V3, q| matrix_of(times(conj(quat_of(level_frame(p))), q));
+    let r = match (&f.far, &f.aloft) {
+        (Some(far), _) => told(far.a.p, far.a.q),
+        (None, Some(a)) => told(a.p, a.q),
+        (None, None) => matrix_of(f.ship.q),
+    };
+    let met = into(&r, [0.0, pull, 0.0]);
+    let [felt, drove] = [f.ship.felt.unwrap_or([0.0, pull, 0.0]), f.ship.drove].map(|v| into(&r, v));
+    [[0, 1, 2].map(|k| felt[k] - met[k]), if f.ship.drive > 0.0 { [0, 1, 2].map(|k| drove[k] - met[k]) } else { [0.0; 3] }]
+}
+/// The jumper as its seat follows it (`views::followed`): what it felt told on the chart wherever it is, and what else is felt ahead with it (`ahead`,
+/// m/s², `seat_push`); `felt`, in its own frame, the pull met left out.
+pub fn seated_body(b: &Body, felt: V3, ahead: f64, pull: f64) -> Body {
+    let on_chart = out_of(&matrix_of(b.q), [felt[0], felt[1], felt[2] + ahead]);
+    Body { felt: Some([on_chart[0], on_chart[1] + pull, on_chart[2]]), ..*b }
+}
+fn conj([w, x, y, z]: [f64; 4]) -> [f64; 4] {
+    [w, -x, -y, -z]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const EARTH: Air = Air { sea: 1.225, hpa: 1013.25, scale: 8400.0, sound: 340.0 };
+    fn at(speed: f64, altitude: f64) -> Felt {
+        felt(&Going { speed, altitude, ..Going::default() }, Some(&EARTH))
+    }
+
+    /// 100 m/s, 1 km/s and a cruise each a clear step from the next; a hover hardly felt, a rest not at all; never less as it goes faster.
+    #[test]
+    fn three_speeds_are_told_apart_and_rest_is_nothing() {
+        assert_eq!(felt(&Going::default(), Some(&EARTH)), Felt::default());
+        assert_eq!(felt(&Going::default(), None), Felt::default());
+        let [hover, slow, quick, light, fifty] = [12.0, 100.0, 1000.0, crate::space::LIGHT, 50.0 * crate::space::LIGHT].map(fast_of);
+        println!("12 m/s {hover:.3}, 100 m/s {slow:.3}, 1 km/s {quick:.3}, 1 c {light:.3}, 50 c {fifty:.3}");
+        assert!(hover < 0.1 && slow - hover > 0.12 && quick - slow > 0.2 && light - quick > 0.2 && fifty - light > 0.05 && fifty < 1.0);
+        let mut last = 0.0;
+        for k in 0..240 {
+            let now = fast_of(10f64.powf(f64::from(k) / 20.0));
+            assert!(now >= last && now <= 1.0);
+            last = now;
+        }
+    }
+    /// The air presses as hard as it can at the most it lets it go, whatever the height; not at all in space nor on a world without any.
+    #[test]
+    fn the_air_presses_by_its_limit_and_not_in_space() {
+        for altitude in [0.0, 5000.0, 20_000.0, 40_000.0] {
+            let most = air_limit(Some(&EARTH), altitude);
+            assert!((at(most, altitude).pressed - 1.0).abs() < 1e-9 && (at(0.5 * most, altitude).pressed - 0.25).abs() < 1e-9);
+        }
+        assert!(at(100.0, 0.0).pressed < 0.05);
+        assert!(at(3040.0, 98_000.0).pressed < 1e-3);
+        let bare = felt(&Going { speed: 900.0, ..Going::default() }, None);
+        assert_eq!((bare.pressed, bare.hot), (0.0, 0.0));
+    }
+    /// Straight down out of space at full throttle, as it was worked out (part 1 of the plan): its nose begins to glow in the thin air, at its hottest
+    /// some 40 to 60 km up, cold again before the last 10; the air's press comes after it, and is at its most lower down.
+    #[test]
+    fn coming_down_out_of_space_the_glow_comes_first_then_the_press() {
+        let down = [
+            (98e3, 3040.0),
+            (80e3, 2800.0),
+            (60e3, 2400.0),
+            (50e3, 2150.0),
+            (40e3, 1950.0),
+            (30e3, 1650.0),
+            (20e3, 1370.0),
+            (10e3, 980.0),
+            (5e3, 690.0),
+            (1e3, 310.0),
+            (100.0, 97.0),
+        ];
+        let told: Vec<(f64, Felt)> = down.iter().map(|&(h, v)| (h, at(v, h))).collect();
+        for (h, f) in &told {
+            println!("{:>6.1} km: hot {:.2}, pressed {:.2}", h / 1000.0, f.hot, f.pressed);
+        }
+        let most = |of: fn(&Felt) -> f64| told.iter().max_by(|a, b| of(&a.1).total_cmp(&of(&b.1))).map_or(0.0, |t| t.0);
+        let (hottest, hardest) = (most(|f| f.hot), most(|f| f.pressed));
+        assert!((35e3..=65e3).contains(&hottest) && hardest < 25e3, "hottest at {hottest} m, hardest at {hardest} m");
+        assert!(told[0].1.hot < 0.25 && told[7].1.hot < 0.02 && told[10].1.pressed < 0.05);
+    }
+    /// Pushed, it swells and never jumps; its space drive as hard as it can feels as hard at any speed; held back is less than nothing.
+    #[test]
+    fn a_push_swells_and_space_pushes_alike_at_any_speed() {
+        let dt = 1.0 / 120.0;
+        let (mut f, mut jump) = (Feeling::default(), 0f64);
+        for _ in 0..120 {
+            let next = f.step(&Going { speed: 200.0, push: 100.0, ..Going::default() }, Mode::Hover, Some(&EARTH), dt);
+            jump = jump.max(next.now.pushed - f.now.pushed);
+            f = next;
+        }
+        assert!(f.now.pushed > 0.9 && jump < 0.06, "pushed {}, at once {jump}", f.now.pushed);
+        for speed in [1e6, 1e9, 1e11] {
+            let hard = felt(&Going { speed, grows: speed / GROW, ..Going::default() }, None).pushed;
+            let held = felt(&Going { speed, grows: -speed, ..Going::default() }, None).pushed;
+            assert!((hard - 1.0).abs() < 1e-9 && held <= -0.99, "at {speed}: {hard}, {held}");
+        }
+    }
+    /// The view widens as it is pushed and comes back as it slows, never past the most, never a step between two beats.
+    #[test]
+    fn the_view_widens_and_comes_back() {
+        let dt = 1.0 / 120.0;
+        let mut f = Feeling::default();
+        let (mut most, mut step, mut speed) = (0f64, 0f64, 100.0);
+        for k in 0..3600 {
+            let push = if k < 1200 {
+                90.0
+            } else if speed > 100.0 {
+                -90.0
+            } else {
+                0.0
+            };
+            speed += push * dt;
+            let next = f.step(&Going { speed, push, ..Going::default() }, Mode::Hover, None, dt);
+            step = step.max((next.wide - f.wide).abs());
+            most = most.max(next.wide);
+            f = next;
+        }
+        println!("at its widest {most:.3} of the most, left at 100 m/s {:.3}, {step:.5} a beat", f.wide);
+        assert!((0.6..=1.0).contains(&most) && f.wide < 0.25 && step < 0.02);
+    }
+    /// It trembles only where the air presses, never past its most, none of it at 0 % comfort; from one beat to the next hardly moved: never a shake.
+    #[test]
+    fn it_trembles_by_the_air_alone_and_never_shakes() {
+        let dt = 1.0 / 120.0;
+        let of = |speed: f64, altitude: f64, time: f64| Feeling { now: at(speed, altitude), time, ..Feeling::default() };
+        assert_eq!(trembles(&of(3000.0, 200_000.0, 3.0), 1.0), ([0.0; 3], [0.0; 2]));
+        assert_eq!(trembles(&of(80.0, 0.0, 3.0), 1.0), ([0.0; 3], [0.0; 2]));
+        assert_eq!(trembles(&of(500.0, 0.0, 3.0), 0.0), ([0.0; 3], [0.0; 2]));
+        let (mut turned, mut step, mut last) = (0f64, 0f64, None);
+        for k in 0..6000 {
+            let (t, m) = trembles(&of(510.0, 0.0, f64::from(k) * dt), 1.0);
+            assert!(t.iter().zip(TURNS).all(|(a, b)| a.abs() <= b) && m.iter().zip(MOVES).all(|(a, b)| a.abs() <= b));
+            turned = turned.max(t[0].abs());
+            step = step.max(last.map_or(0.0, |l: f64| (t[0] - l).abs()));
+            last = Some(t[0]);
+        }
+        assert!(turned > 0.6 * TURNS[0] && step < 0.2 * TURNS[0], "{turned} at most, {step} a beat");
+    }
+    /// A change of mode: one soft push that comes and goes within a second, and nothing before or long after.
+    #[test]
+    fn a_change_of_mode_gives_one_soft_push() {
+        let (dt, still) = (1.0 / 120.0, Going { speed: 60.0, ..Going::default() });
+        let mut f = Feeling::default().step(&still, Mode::Hover, None, dt);
+        assert!(seat_push(&f).abs() < 1e-9);
+        let (mut most, mut left) = (0f64, 0.0);
+        for _ in 0..240 {
+            f = f.step(&still, Mode::Flight, None, dt);
+            left = seat_push(&f);
+            most = most.max(left);
+        }
+        assert!((most - NUDGE).abs() < 0.5 && left < 0.01, "{most} m/s² at most, {left} two seconds on");
+    }
+}

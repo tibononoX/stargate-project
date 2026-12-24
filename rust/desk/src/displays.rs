@@ -261,6 +261,10 @@ impl Displays {
         }
     }
     fn act(&mut self, a: Act) {
+        // (Their key and a way pressed together, as one does in a hurry: the ring's, not a tap of the key.)
+        if matches!(a, Act::Up | Act::Down | Act::Left | Act::Right) {
+            self.called.hurried();
+        }
         if self.called.ringing() {
             match a {
                 Act::Key(down) => self.called.key(down),
@@ -464,8 +468,7 @@ impl Displays {
             });
         }
         self.go.marked(painter, n);
-        let unit = painter.unit;
-        self.small.begin(unit);
+        self.small.begin(if painter.own > 0.0 { painter.own } else { painter.unit });
         let h = &mut Hand::new(painter, &sheet);
         let told =
             Told { mode: f.mode, body: f.body, throttle: f.throttle, parts: f.parts, air: f.air, day: f.day, wrong: self.wrong, keys: &self.keys, now: self.now, head: self.head };
@@ -663,6 +666,12 @@ mod tests {
         d.act(Act::Down);
         d.act(Act::Key(false));
         assert!(d.called.is_out(Icon::Under) && !d.called.is_out(Icon::Ship) && !d.called.ringing());
+        // (Both at once, the key let go before the ring had come by itself.)
+        d.act(Act::Key(true));
+        d.act(Act::Right);
+        d.act(Act::Key(false));
+        assert!(d.called.is_out(Icon::Under) && d.called.is_out(Icon::Ship));
+        d.act(Act::One(1));
         // (By the stick, as it stands; by the mouse, as it moves.)
         d.act(Act::Key(true));
         for _ in 0..20 {

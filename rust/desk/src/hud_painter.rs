@@ -88,8 +88,14 @@ pub struct Painter {
     pub marks: Vec<Mark>,
     pub letters: Option<Letters>,
     pub unit: f64,
+    /// The same at the width of the view the player set (0: not told, the same): what is made once and kept, letters and small pictures, is made for it.
+    pub own: f64,
 }
 impl Painter {
+    /// How many times as wide as the player set it the view is now: its speed widens it, and its letters stay as large.
+    pub fn wider(&self) -> f64 {
+        if self.own > 0.0 { self.own / self.unit.max(1e-9) } else { 1.0 }
+    }
     /// A frame begun: its marks emptied, their room kept.
     pub fn begin(&mut self, unit: f64) {
         if self.marks.capacity() < MOST {

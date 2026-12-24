@@ -2,6 +2,8 @@
 //! docs/jumper-plan/14-hud/edge.html): a lit line in the frame along the pillar and the stepped sill, doubled, straight along the glass's rim, its node at
 //! their corner; the mode in a raised tab of the sill with the throttle; speed and height in another past the nose's; where it goes, at infinity. In the second round's
 //! points (`Painter::unit` of them a pixel), laid each frame from where the glass's edge falls on the window.
+pub use sim::felt::Mode;
+
 use crate::hud::{Lens, Pane};
 use crate::hud_painter::{Align, BLUE, CYAN, GOLD, Ink, LIGHT, PALE, Painter, Pen, Words, height, speed};
 
@@ -79,13 +81,6 @@ impl Rail {
     }
 }
 
-/// The jumper's mode, as its tab says it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mode {
-    Hover,
-    Flight,
-    Space,
-}
 /// What the edge shows of the flight: its mode, its throttle (0 to 1), its nose's way and where it goes (on the chart; none, too slow to say), its speed
 /// (m/s), its height (m) said with what (R: over what is under it), and the figure under that with what it is.
 #[derive(Clone, Copy, Debug)]
@@ -276,7 +271,9 @@ fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> Edged {
     };
     let x = |v: f64| r.side * v;
     let axis = r.at_across(l.across);
-    let tabs = [Tab::of(r, [r.at_across(x(0.93)), r.at_across(x(0.64))]), Tab::of(r, [axis + 0.05, (axis + 0.58).min(end - 0.1)])];
+    // (Each as long on the window however wide its speed makes the view: its words are as large, and the glass smaller there.)
+    let k = p.wider();
+    let tabs = [Tab::of(r, [r.at_across(x(0.64 + 0.29 * k)), r.at_across(x(0.64))]), Tab::of(r, [axis + 0.05, (axis + 0.05 + 0.53 * k).min(end - 0.1)])];
     // (The outer line fades in up the pillar, from nothing at its top to whole a metre above the corner.)
     let top = r.at_up(3.3);
     let fade_in = move |s: f64| (((s - top) / (corner - 0.3 - top).max(0.1)).clamp(0.0, 1.0)) as f32;
@@ -412,7 +409,8 @@ mod tests {
     }
 
     /// From either pilot's seat, at the widest each figure is said: no line of the rail goes through a word of the sill's tabs, though the sill steps
-    /// under them; no two words touch, the mode and the throttle at 100 % the least far apart; the last word ends inside its tab.
+    /// under them; no two words touch, the mode and the throttle at 100 % the least far apart; the last word ends inside its tab. The view widened by its
+    /// speed as well, the letters as large as before.
     #[test]
     fn the_tabs_hold_their_words() {
         let glass = forms::jumper::windshield::glass();
@@ -427,13 +425,14 @@ mod tests {
             (Mode::Space, 1.0, 8.8e7, (None, 2.88e8), Some(("AP", f64::INFINITY))),
         ];
         let mut faults = Vec::new();
-        for side in [1.0, -1.0] {
-            let (lens, rim) = crate::hud::seated_at(side);
+        for (side, wider) in [(1.0, 1.0), (-1.0, 1.0), (1.0, 1.1), (-1.0, 1.1)] {
+            let (lens, rim) = crate::hud::seated_wider(side, wider);
             let rail = Rail::of(&glass, side);
             for (mode, throttle, speed, height, under) in said {
-                let what = format!("seat {side}, {mode:?}, {speed} m/s, {height:?}");
+                let what = format!("seat {side}, {wider} times as wide, {mode:?}, {speed} m/s, {height:?}");
                 let flight = Flight { mode, throttle, nose: [0.0, 0.0, -1.0], going: None, speed, height, under };
-                p.begin(1.0);
+                p.begin(1.0 / wider);
+                p.own = 1.0;
                 let (mut on, mut line, mut fades) = (Vec::new(), Vec::new(), Vec::new());
                 let edged = edge(&mut p, &mut Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail: &rail, on: &mut on, line: &mut line, fades: &mut fades }, &flight);
                 let letters: Vec<[f64; 4]> = p.marks.iter().filter(|m| m[3][0] == 1.0).map(letter).collect();

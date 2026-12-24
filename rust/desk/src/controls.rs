@@ -87,11 +87,14 @@ impl Shown {
     /// A beat of its keys: the HUD up (none is heard else, but their key let go), a display out or its ring.
     fn read(&mut self, b: &Binds, now: &Now, [up, takes, rings]: [bool; 3], dt: f64) {
         let ways = [Act::Up, Act::Down, Act::Left, Act::Right];
+        // (Their key held, the ring still to come: a way brings it at once.)
+        let mut rung = false;
         for k in 0..self.was.len() {
             // (What flies it stays the flight's.)
             let presses = &b.buttons[binds::DISPLAYS + k];
             let held = presses.iter().any(|p| binds::press_of(Some(p), now) > 0.5 && !binds::flies(b, p));
             let was = core::mem::replace(&mut self.was[k], held);
+            rung |= k == 0 && held && up;
             match binds::DISPLAYS + k {
                 binds::DISPLAYS if held != was && (up || was) => self.act(Act::Key(held)),
                 binds::DISPLAY_DO if held && !was && takes => self.act(Act::Do),
@@ -102,7 +105,7 @@ impl Shown {
                     let before = *t;
                     *t = if held { before + dt } else { 0.0 };
                     let again = |t: f64| ((t - AGAIN[0]) / AGAIN[1]).floor().max(-1.0);
-                    if held && (takes || rings) && (!was || !rings && again(*t) > again(before)) {
+                    if held && (takes || rings || rung) && (!was || !rings && again(*t) > again(before)) {
                         self.act(way);
                     }
                 }
@@ -388,6 +391,8 @@ mod tests {
         assert_eq!(asked(&mut c, &["KeyH"], &[], UP, 0.01), [], "held: told once");
         assert_eq!(asked(&mut c, &[], &[], UP, 0.01), [Act::Key(false)]);
         assert_eq!(asked(&mut c, &["ArrowDown", "Enter"], &[], UP, 0.01), [], "none out: nothing to move in");
+        asked(&mut c, &[], &[], UP, 0.01);
+        assert_eq!(asked(&mut c, &["KeyH", "ArrowLeft"], &[], UP, 0.01), [Act::Key(true), Act::Left], "both at once: the ring's");
         asked(&mut c, &[], &[], UP, 0.01);
         assert_eq!(asked(&mut c, &["ArrowDown", "Enter"], &[], OUT, 0.01), [Act::Down, Act::Do]);
         asked(&mut c, &[], &[], OUT, 0.01);

@@ -333,8 +333,13 @@ impl Flown {
     pub fn forest(&self) -> &crate::forest::Forest {
         &self.forest
     }
-    /// The tangent of half its view's width.
+    /// The tangent of half its view's width now: the player's, a little more from a seat of the jumper as its speed widens it (`sim::felt`).
     pub fn wide(&self) -> f32 {
+        let more = self.ship.as_ref().filter(|_| self.seated && self.chased.is_none()).map_or(0.0, |p| p.feeling.wide * self.motion);
+        if more > 0.0 { (self.wide.atan() + (0.5 * sim::felt::WIDEST * more).to_radians() as f32).tan() } else { self.wide }
+    }
+    /// The same as the player set it: what is made for a width, or steered by it, keeps to this one.
+    pub fn own_wide(&self) -> f32 {
         self.wide
     }
     /// The window lost the keys: all let go.
@@ -401,7 +406,7 @@ impl Flown {
         let there = self.seen_beat(card, pool, scene, encoder, s);
         // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
         let size = scene.size();
-        let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let view = View { walks: self.walks && !self.seated, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let part = (&"the worlds beside", Instant::now());
         self.beside_beat(card, scene, encoder, &view)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
@@ -426,7 +431,7 @@ impl Flown {
             self.over.light.galaxy = Some(g);
         }
         let (size, place, r) = (scene.size(), self.over.place().clone(), self.over.radius());
-        let view = View { walks: self.walks && !self.seated, wide: self.wide, tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let view = View { walks: self.walks && !self.seated, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let on = self.eye_over(&place);
         let part = (&"the world's making", Instant::now());
         // (Other worlds' squares round the same eye with its own, if their lands are drawn beside: `beside.rs`.)
@@ -468,7 +473,8 @@ impl Flown {
             self.over.land.afar.anew();
         }
         self.parts.push((part.0, part.1, part.1.elapsed()));
-        // (Its trees: a metre's pixels a metre away, the year's moment for its north and how much later its south's.)
+        // (Its trees: a metre's pixels a metre away, at the width the player set, so that none is drawn finer or coarser as the speed widens it; the year's
+        // moment for its north and how much later its south's.)
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
         let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
         // (Where one walks through the grass, and went these last seconds, its feet's: pushed aside there, by and by standing again.)
