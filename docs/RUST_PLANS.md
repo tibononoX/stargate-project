@@ -44,7 +44,7 @@ How it is lit and what is in the sky: the clock, the light, the suns, the other 
 | Plan | In plain words | Its phases | How it stands |
 |---|---|---|---|
 | The clock at real time | A day on Earth lasts 24 hours, every world's its own real length, the same moment for all players | [step](rust-plan/14-finishing-the-game.md#the-clock-at-real-time) | |
-| The new light | Everything lit the same way, the colours set once at the end, shade in the air between peaks; today's look kept behind a switch until the owner's yes | [steps](rust-plan/15-the-new-light/03-the-steps.md#the-steps), [in short](rust-plan/15-the-new-light.md) | Planned on 2026-12-23, its choices settled by the owner that day; nothing built. |
+| The new light | Everything lit the same way, the colours set once at the end, shade in the air between peaks; today's look kept behind a switch until the owner's yes | [steps](rust-plan/15-the-new-light/03-the-steps.md#the-steps), [in short](rust-plan/15-the-new-light.md) | Planned on 2026-12-23, its choices settled by the owner that day. Its first step alone begun, 2026-12-24. |
 | The suns | Each kind of star its own sight, from a planet, in space and from close: its colour, edge, face, corona and flares, a black hole's disc, two suns' shadows; the show's suns | [steps](rust-plan/19-the-suns/04-the-steps.md#the-steps), [in short](rust-plan/19-the-suns.md) | Researched and planned on 2026-12-23; the owner took all six choices as recommended the same day. Its first step and its measures come now (the owner, 2026-12-24); the others after the new light. |
 
 ## 4. The weather
@@ -116,6 +116,7 @@ Only those given to a session, and not finished.
 | Plan | Whose |
 |---|---|
 | The ground | Game - Rust conversion |
+| The new light | World - New light |
 | The suns | World - Suns |
 | How plants look | World - Plant generator |
 | The plant maker | World - Plant generator |
