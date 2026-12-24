@@ -224,7 +224,7 @@ impl Flown {
         let air = self.over.light.hour.planets.iter().find(|p| p.body == Some(b.id as usize)).map_or(0.0, |p| (p.reach - 1.0) * r);
         let reach = r + RELIEF.max(a.over.light.sky.air.top).max(a.over.land.bounds.highest + 1000.0).max(air);
         let half = [f64::from(view.wide), f64::from(view.wide * view.tall)];
-        a.scene.only(part_of(&b.at, (r + b.at.y, reach), half, size));
+        a.scene.only(if self.others.whole_window { [0, 0, size[0], size[1]] } else { part_of(&b.at, (r + b.at.y, reach), half, size) });
         a.scene.draw(&card.queue, encoder, None, crate::window::timed(&mut a.times, card)).then_some((b.id, a.count, size))
     }
     /// How many beats a land, its own or one beside, would have wanted a page of its relief its scene did not hold (`Land::pages_missed`):
