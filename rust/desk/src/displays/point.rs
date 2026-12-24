@@ -134,7 +134,7 @@ fn look(r: &mut Room, wanted: &Wanted<'_>) {
     r.met = met_along(&mut r.reads, &place, ray, wanted).map(|(far, way, g)| Met { way, high: g.bed + g.water.max(0.0), far, cover: g.cover, sea: g.sea, wet: g.water > 0.0 });
 }
 /// Where a way looked along meets the ground: how far, the way there from the planet's middle, what is there. None: nowhere so near, or not to be read.
-pub fn met_along(reads: &mut Reads, place: &Placed, (eye, way): Ray, wanted: &Wanted<'_>) -> Option<(f64, V3, world::worlds::ground::Here)> {
+pub fn met_along(reads: &mut Reads, place: &Placed, (eye, way): Ray, wanted: &Wanted<'_>) -> Option<(f64, V3, world::worlds::Here)> {
     let radius = place.globe.radius;
     let at = |t: f64| -> (V3, f64) {
         let p: V3 = core::array::from_fn(|k| eye[k] + way[k] * t);

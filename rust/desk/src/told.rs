@@ -24,7 +24,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --edges=frames    how edges are smoothed: off, simple (in each frame alone), frames (over several frames, as it is without this); F7 in the window
   --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
   --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
-  --spot="3000 5.08N 29.93E ..."  where the developer's panel says a run was, read off a picture of it: world, place, look, moment, on foot or flying
+  --spot='3000 5.08N 29.93E ...'  where the developer's panel says a run was, read off a picture of it: world, place, look, moment, on foot or flying
   --from-run=1798094635123:84.2   all as it was at that second of that run, the jumper and its seat too, from its log (logs/runs/), if it is still there
   --walk            on foot from the start (F6): the window's own, through his eyes, unless --fly or --from is told
   --fly             flying freely from the start (F6), not on foot
