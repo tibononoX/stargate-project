@@ -16,8 +16,15 @@ the stones' laws (`forms/src/rocks/laws.rs`) by the plant maker; [S] sourced in 
 
 A walker is stopped only by those over 0.45 m, which alone throw a shadow [C: `desk/src/stones.rs` `FELT`]; three small ones in four are under that [W].
 
-**What the small solid ones cost is not known yet**: a whole stony desert's things, big and small, took 0.94 ms of a frame of 17.1 (2026-12-23). They may cost the ground's paint more: each has a lip of soil, near
-which the ground is worked out anew and not read as kept [C: `rings.wgsl` `lipMet`]. The plant maker is timing floors of 0.3, 0.45 and 0.6 m.
+**What the small solid ones cost** (timed by the plant maker, 2026-12-24: RTX 4060 Ti, 2560 by 1440, on foot by day, the stoniest place found on each world, both polar deserts; ordinary ground not timed):
+
+| Begun at | World 374: frames a second; things; colour, ms | World 3000: the same |
+|---|---|---|
+| **0.3 m** | 135; 0.83; 4.28 | 123; 0.76; 4.71 |
+| 0.45 m | 135; 0.67; 4.46 | 137; 0.55; 4.10 |
+| 0.6 m | 158; 0.46; 3.56 | 148; 0.48; 3.68 |
+
+Those of 0.3 to 0.45 m cost 0.2 ms as things, and up to 0.6 in the ground's colour, most likely for their lips of soil, near which the ground is worked out anew [C: `rings.wgsl` `lipMet`; not measured apart]. **No reason to begin wider.**
 
 ## Which are solid: by how high they stand
 
@@ -98,5 +105,5 @@ would lie in one another, the one whose number is higher gives way, 1 in 500 at 
 
 ## The order
 
-1. The owner's word on the spread (**yes, 2026-12-24**). 2. The floors timed: 0.3 m or 0.45. 3. The groups' rule, round ones (**written**, `clusters.wgsl`), and no grid (**the painted ones written, the solid ones asked for**). 4. The solid ones by it. 5. The painted ones by it. 6. Pictures for the owner. 7. The groups drawn out along a bed, a
+1. The owner's word on the spread (**yes, 2026-12-24**). 2. The floors timed (**done: 0.3 m**). 3. The groups' rule, round ones (**written**, `clusters.wgsl`), and no grid (**the painted ones written, the solid ones asked for**). 4. The solid ones by it (**written by World - Plant generator, being tested**, with `stonesUnder_`: on soil they are one to a group or fewer, so there the groups are seen by the painted ones). 5. The painted ones by it. 6. Pictures for the owner. 7. The groups drawn out along a bed, a
 slope, the water.
