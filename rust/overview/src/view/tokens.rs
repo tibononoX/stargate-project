@@ -88,7 +88,8 @@ fn merges(r: &Read) -> (i64, Vec<(i64, String)>) {
 }
 
 pub fn used(r: &Read, over: Span, clock: Clock, now: i64) -> Used {
-    let from = over.from(clock, now);
+    // (All time: from the first hour kept.)
+    let from = over.from(clock, now).max(r.tokens.by.keys().next().map_or(0, |o| o.hour));
     let title = |who: &str| r.tokens.names.get(who).cloned();
     // (Kept by the hour: the one a time begins in is whole.)
     let of: Vec<(&Of, &Spent, Cost)> = r.tokens.by.iter().filter(|(o, _)| o.hour > from - HOUR).map(|(o, s)| (o, s, cost(o, s).unwrap_or_default())).collect();
@@ -154,7 +155,7 @@ pub fn used(r: &Read, over: Span, clock: Clock, now: i64) -> Used {
     };
     (out.sessions, out.models) = (sorted(sessions), sorted(models));
     let Some(first) = of.first().map(|o| o.0.hour.max(from)) else { return out };
-    let step = [HOUR, 2 * HOUR, 6 * HOUR, 12 * HOUR, DAY].into_iter().find(|s| (now - first) / s < MOST).unwrap_or(DAY);
+    let step = [HOUR, 2 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 7 * DAY, 28 * DAY].into_iter().find(|s| (now - first) / s < MOST).unwrap_or(28 * DAY);
     let cut = |at: i64| (at + clock.ahead).div_euclid(step) * step - clock.ahead;
     let mut at = cut(first);
     while at <= now {

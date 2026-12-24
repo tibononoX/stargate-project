@@ -6,6 +6,7 @@
 //   node scripts/tell.mjs --who=<short name> --settled=<id>
 //   node scripts/tell.mjs --who=<short name> --new="<what a player now sees>"
 //   node scripts/tell.mjs --who=<short name> --figure="<what>" --is=7.8 --unit=ms [--was=11.9] [--note="<how it was measured>"]
+//   node scripts/tell.mjs --who=<short name> --plan=<percent used> --resets=<when, as get_usage says it> [--of=<one model's own limit>]   (asked for by workflowHook.mjs)
 //
 // It adds lines to stargate-build/overview/told.jsonl, beside the repository, never in it.
 import { appendFileSync, mkdirSync } from 'node:fs';
@@ -13,7 +14,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { folder } from './turn.mjs';
 
-const KNOWN = ['who', 'note', 'ask', 'try', 'settled', 'new', 'figure', 'is', 'was', 'unit'];
+const KNOWN = ['who', 'note', 'ask', 'try', 'settled', 'new', 'figure', 'is', 'was', 'unit', 'plan', 'resets', 'of'];
 /** What told a plan's steps until 2026-12-23: "Finishing the game" is the sum of the plans' own pages since. */
 const PLANS = /^(steps|--(step|phase|add|result|hours|now|done|todo)(=[\s\S]*)?)$/;
 
@@ -41,6 +42,11 @@ export function said(args, at) {
   if (o.figure) {
     if (!o.is || !o.unit) throw new Error('--figure: with --is and --unit');
     out.push({ ...base, figure: o.figure, is: number('is'), ...(o.was && { was: number('was') }), unit: o.unit, note: o.note ?? '' });
+  }
+  if (o.plan) {
+    const resets = Date.parse(o.resets ?? '');
+    if (!Number.isFinite(resets) || number('plan') < 0 || number('plan') > 100) throw new Error('--plan: percent used, with --resets=<when>');
+    out.push({ ...base, plan: number('plan'), resets, of: o.of ?? '' });
   }
   if (!out.length) throw new Error('nothing to tell');
   return out;

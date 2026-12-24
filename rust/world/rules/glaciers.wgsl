@@ -48,6 +48,20 @@ fn glacierTongues(ice: f32, summer: f32, river: f32, mountains: f32, sea: f32, r
 // much colder than the land there its ice keeps it, °C.
 var<private> glacierTop_: f32 = -30000.0;
 var<private> glacierCold_: f32 = 0.0;
+
+// How far inside a glacier's edge it is, in cells of what draws it: 1 inside by a cell or more, 0 on the edge, -1 outside by as much. across: how far
+// inside its side, m; under_: how much colder than its snout's end, °C (its floor taken as falling 1 in 5); thick: its ice along its middle, m.
+fn glacierIn(across: f32, under_: f32, thick: f32, px: f32) -> f32 {
+  let cell: f32 = max(px, 0.5);
+  return clamp(min(min(across / cell, under_ / max(0.2 * cell * fr.u_land.z, 1e-4)), thick - 1.0), -1.0, 1.0);
+}
+
+// How much colder than its land's summer a glacier keeps it so far inside its edge, °C: the snow line's (-1 °C) on the edge itself, -8 °C a cell inside,
+// its land's own a cell outside. Its cover, worked out between the points of what draws it, turns to ice on that edge: with ice or none at each point,
+// all at once, it followed the mesh, in teeth as long as a cell (ticket 121).
+fn glacierKeeps(summer: f32, inside: f32) -> f32 {
+  return max(0.0, summer - select(mix(-1.0, summer, -inside), mix(-1.0, -8.0, inside), inside >= 0.0));
+}
 // How deep its valley is there, m: how far its map's heights 900 m round it stand over its own on the mean (landAt's ring, shapeFrom); and its
 // relief's, by its river: within some 800 m of a river its relief is held to `lowOf` its mean (rivers.wgsl hilly), 0.4 of that mean and 20 m under
 // it, some 400 to 600 m where it is all mountains. Its ice fills it no higher than some two thirds of that and 20 m: a glacier lies in its trough,
@@ -79,6 +93,7 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     return h;
   }
   var worn: f32 = 0.0;
+  var inside: f32 = -1.0;
   for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
     let r: vec4f = w.r[i];
     let W: f32 = r.y;
@@ -87,34 +102,36 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     }
     let wide: f32 = glacierWide(W, max(along, worn0));
     let x: f32 = abs(r.x) / wide;
-    if (x >= 1.0) {
+    if (abs(r.x) >= wide + px) {
       continue;
     }
     let held: f32 = r.w * smoothstep(1.0, 3.0, W) * smoothstep(3.0, 8.0, 2.0 * wide / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate);
     worn = max(worn, held * worn0 * (1.0 - smoothstep(0.35, 1.0, x)));
     let thick: f32 = min(glacierThick(W, along), 20.0 + 0.65 * max(0.0, glacierDeep_ + 0.4 * mean_ + 20.0)) * held;
+    let iced: f32 = glacierWide(W, along);
+    inside = max(inside, glacierIn(iced - abs(r.x), reach - 1.0 - summer, thick, px));
     // (Flat across, falling to its edges; over its ground as worn, below.)
-    let ice: f32 = x / (glacierWide(W, along) / wide);
+    let ice: f32 = abs(r.x) / iced;
     glacierTop_ = max(glacierTop_, thick * max(0.0, 1.0 - ice * ice * ice * ice));
   }
   let out: f32 = h - min(TROUGH_, 0.85 * worn * max(0.0, fineRise_));
   if (glacierTop_ > 0.0) {
     glacierTop_ += out;
-    glacierCold_ = max(0.0, summer + 8.0);
   } else {
     glacierTop_ = -30000.0;
   }
+  glacierCold_ = glacierKeeps(summer, inside);
   return out;
 }
 
 // Its ground once its rivers' beds are cut in (h), its glacier's ice over it where that stands higher: its water and its rivers under the ice, none
 // seen; the warmth its map gives there as cold as the ice keeps it (some -8 °C of summer), so that its cover is ice near as far and nothing grows on it.
 fn glacierOn(h: f32) -> f32 {
+  lastMap.y -= glacierCold_;
   if (glacierTop_ <= h) {
     return h;
   }
   lastWater = vec4f(-60.0, 0.0, lastWater.z, 0.0);
   lastRivers = vec3u(0u);
-  lastMap.y -= glacierCold_;
   return glacierTop_;
 }
