@@ -73,6 +73,8 @@ The categories are by what a player sees, not an order. A session takes the next
    ([its order](../rust-weather-plan/12-phases.md#the-order)).
 3. **The ground's look waits for its textures**, chosen by the owner from pictures ("before going further in the ground work", 2026-12-23): the Texture Viewer first, then the propositions. Its gloss (G6) comes after the new light, or it
    would be built twice; what answers the rain (G8, G9, G16) with the weather, some of whose hours are the same work.
+   **How plants look is built on top of both** (the owner, 2026-12-24: "make sure this plan build on top of the light plan and ground plan"): its measure now, its looks in the editor meanwhile, in the game after the light's
+   steps L3a and L5 and the ground's G14 ([its order](22-how-plants-look/07-on-the-light-and-the-ground.md#the-order)).
 4. **The inside of a mountain range** (18, steps 5 to 7) waits for nothing more: done, 2026-12-24.
 5. **The audio tuner comes before any new sound** (the owner, of the sound plan's choices, 2026-12-23: "Yes, all of them"), itself after the Texture Viewer; the sound's first two steps need no listening.
 6. **Flying better comes after the HUD** ("Have [UI - Jumper HUD] work on that whole plan when it's done with its current one", the owner, 2026-12-23).
