@@ -2,7 +2,7 @@
 // the rings it is kept in where there is one. Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: bound, craters, feet, fires, ground/ice_flat, ground/ice_tones, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, rings, world
+//! uses: bound, craters, feet, fires, ground/ice_flat, ground/ice_tones, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, rings, shed, world
 
 var<private> v_at: vec3f;
 
@@ -472,6 +472,7 @@ fn main_() {
     }
     c = groundToned_(c, stone_, gT.x, gA, gB, gBy, (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);
     stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);
+    leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, mesh.y), px);
     // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)
     c *= 1.0 - 0.55 * contactAt(gAt.xz - fr.u_gateAt);
     // (Its tone and warmth over a few sizes, broad and soft, their mean as before (VARY): damper and drier patches, warmer and cooler; faded as its textures
@@ -714,7 +715,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   woods_g = woods;
   floor_ = floorShare(stood_ * crownsC_, soil_);
   let bare_: vec3f = soilC_ * select(bareTint(soilC_, stone_, bared_, saltK_, own_.y), vec3f(1.0), fr.u_groundOn > 0.5 && px < 2.58);
-  let open: vec3f = among(among(meadow_, bare_, soil_), fr.u_floor, floor_);
+  let open: vec3f = among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
   var c: vec3f = open;

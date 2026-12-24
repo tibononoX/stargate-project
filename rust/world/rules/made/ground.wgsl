@@ -402,6 +402,9 @@ var<private> topCover_: i32 = 0;
 
 var<private> topShare_: f32 = 0.0;
 
+// (How much of a wood stands over it, 0 to 1: what it sheds lies there.)
+var<private> stoodHere_: f32 = 0.0;
+
 fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, lines: vec2f, wood: ptr<function, f32>) -> vec3f {
   var turf: vec4f = vec4f(0.0);
   if (plantsOn_) {
@@ -414,6 +417,7 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, lines: vec2f, wood: ptr<f
     turf.y *= (1.0 - lines.x) * (1.0 - lines.y);
   }
   *wood = turf.y;
+  stoodHere_ = turf.y;
   // (Its grass the far land's meadow, drier and greener patch by patch round it: their mean the meadow's.)
   let grass: vec3f = meadow_ * mix(vec3f(0.78, 0.93, 0.8), vec3f(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3f(0.93, 0.985, 0.875);
   // Earth, darker where it is damp; under the trees, needles and dead leaves.

@@ -39,4 +39,5 @@ The trees already change with the year, and **the game already knows every wood'
 
 1. The sheet of leaves and a season to choose, in the Texture Viewer: pictures of one ground in four seasons. 2. Litter painted with the same leaves; needles. 3. In the game with M4 and M5: by wood and time of year.
 **1 is done, 2026-12-24**, tested and seen in the Texture Viewer: broad leaves and needles over any ground, in four seasons, by how much of a wood is over them, in the colours the world's trees have then; far off
-they come to the colour they have near. **Of 2, litter and needles are painted**, but not of the leaves' own sheets. They gather at random yet, not in hollows nor behind stones.
+they come to the colour they have near. **Of 2, litter and needles are painted**, but not of the leaves' own sheets. They gather at random yet, not in hollows nor behind stones. **3 is written, 2026-12-24**, not built yet
+([part 16](16-into-the-game.md), its fifth piece).

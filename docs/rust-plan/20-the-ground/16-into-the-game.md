@@ -35,6 +35,9 @@ What the owner has asked of these grounds, each looked for in the pictures of ea
 - **The small stones** (2026-12-24, written, not seen yet): `rust/draw/shaders/ground/stones_laid.wgsl`. Two layers more, 60 in all. Asked for once a pixel, laid in the rings with their height; where the ground is worked out anew, in its
   colour alone. The soil between them is its cover's colour less theirs, so nothing is laid past the rings and near is as far. Their tails of sand ask four cells of a grid where they asked nine, and the hollow scooped before
   a stone left with it. **Left for later**: frost's rings, whose painted stones lie at their mean, not on the rings the solid ones lie on (G5, what lies where by the land's shape).
+- **The fallen leaves** (2026-12-24, written, not seen yet): `rust/draw/shaders/ground/leaves_laid.wgsl`, how many by `rust/world/rules/shed.wgsl`. Four layers more, 64 in all, some 90 MB. A wood of broad leaves sheds in its autumn, half of a savanna's, a
+  swamp's and a river's trees with it; a jungle, a mediterranean land and a rainforest a few all the year; firs their needles always. A mixed wood has both, by its share of firs. A wood's floor seen from afar takes their mean colour.
+  **Left for later**: a savanna's by its dry season; leaves gathered in hollows and behind stones; larger ones in a jungle.
 - **One text for both**: what paints and colours a kind moves from the editor to `rust/draw/shaders/ground/`, and its propositions call it there. The viewer goes on showing them.
 - Today's paint of a kind leaves with the piece that replaces it. Once the last is in, what each of today's kinds has of its own in the laying (which size shows its depth, which face lies at which size) leaves too.
 
@@ -48,7 +51,7 @@ Each is built once, looked at in the game in the same places before and after, t
 | **2. Scree, gravel, crust, mud, snow** (written, 2026-12-24; to be built after the first) | Two looks each | A mountain's foot, a river's bar, a cold desert, a bog, a snow field |
 | **3. Grass, litter, humus** (written, 2026-12-24; to be built after the second) | Two looks each; the grass's straw from the kind that stands there | A meadow, a wood, a heath; a world whose grass is not green |
 | **4. The stones laid** (M4), with World - Plant generator (written, 2026-12-24; to be built after the third) | The painted stones in the place of today's small ones, by `stonesUnder_` and the groups; their mean past where they are seen; their tails of sand made lighter first; the flat flecks strewn today leave | Stony soil, a desert, scree's foot, snow |
-| **5. The leaves fallen** (M3's, in the game) | Broad leaves and needles, by the wood and the season | One wood in four seasons, a taiga, a jungle, a desert (none) |
+| **5. The leaves fallen** (M3's, in the game; written, 2026-12-24; to be built last) | Broad leaves and needles, by the wood and the season | One wood in four seasons, a taiga, a jungle, a desert (none) |
 
 Then [M5 with G5](10-in-layers.md#the-steps), what lies where by the land's shape. **Small sticks painted in the ground** stay out until the owner has seen them in pictures (part 10, "For the owner").
 

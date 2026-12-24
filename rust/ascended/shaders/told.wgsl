@@ -1,4 +1,4 @@
-//! uses: bound, fromHigh, ground/ice_tones, ground/looks, ground/laid, ground/stones_laid, ground/tones, ice, made/blocks, made/cover, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/turf, sea, soils, sums, ground/clear, textures/fallen, textures/scale, world
+//! uses: bound, fromHigh, ground/ice_tones, ground/looks, ground/laid, ground/stones_laid, ground/tones, ice, made/blocks, made/cover, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/turf, sea, soils, sums, ground/clear, ground/fallen, textures/scale, world
 
 // The Texture Viewer's piece of ground (docs/ascended-editor-plan/09-the-texture-viewer.md): what the game's own near pass (made/near_kept) is told there in the
 // place of a world's land. It is that pass cut at a few places (ascended/src/textures/cut.rs), each going on to a rule of this file.
@@ -27,9 +27,6 @@ struct Told_ {
   fell: vec4f,
 }
 @group(3) @binding(120) var<uniform> pieceTold_: Told_;
-// What fell on it, painted: the fresh ones' sheet, the old ones'.
-@group(3) @binding(122) var u_fallen_: texture_2d_array<f32>;
-fn fallenRead(uv: vec2f, layer: i32, dx: vec2f, dy: vec2f) -> vec4f { return textureSampleGrad(u_fallen_, paint, uv, layer, dx, dy); }
 
 // How high the piece stands there, m, and the way up there.
 fn highTold_(p: vec2f) -> f32 {
@@ -203,9 +200,11 @@ fn shineTold(look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f) -> vec3f {
 }
 // What fell on it, over its colour and its slopes there and over the stones laid on it.
 fn fellTold(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: vec2f, dy: vec2f, px: f32) {
+  // (No more of the game's own over them.)
+  if (laidTold_()) { stoodHere_ = 0.0; }
   if (pieceTold_.fell.x > 0.0) {
     // (Their colour that of the woods' leaves now, on the trees.)
-    let fell = felled_(*c, vec2f((*tilt).y, (*tilt).w), p, dx, dy, px, pieceTold_.fell, fr.u_tones[4 * 3 + 1], fr.u_floor);
+    let fell = felled_(*c, vec2f((*tilt).y, (*tilt).w), p, dx, dy, px, pieceTold_.fell, fr.u_tones[4 * 3 + 1]);
     *c = fell.c;
     *tilt = vec4f((*tilt).x, fell.tilt.x, (*tilt).z, fell.tilt.y);
   }

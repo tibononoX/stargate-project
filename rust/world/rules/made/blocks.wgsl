@@ -164,6 +164,7 @@ struct Frame {
   u_rock: vec3f,
   u_sea: f32,
   u_season: f32,
+  u_shed: array<vec4f, 2>,
   u_seen: vec2f,
   u_shaded: f32,
   u_shady: vec3f,

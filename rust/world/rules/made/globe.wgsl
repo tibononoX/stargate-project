@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, fires, grassSeen, hash, ice, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, sea, world, fromHigh, seaDepth, openSea, overBeds
+//! uses: bound, fires, fromHigh, grassSeen, hash, ice, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, openSea, overBeds, relief, sea, seaDepth, shed, world
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -549,7 +549,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // (Its meadows as the near land's on average (glTrial.ts basesAt: MEADOW_MEAN), under their grass as it is seen past its last tufts (grassSeen.ts); its
   // woods their own trees' crowns (canopy.ts), as they are painted where no tree is drawn; its rock the near land's, its bands' mean.)
   var open: vec3f = mix(grassed(grass * vec3f(0.865, 0.9425, 0.8275), crownUp_, summer, stood_ * trees_ * mix(0.2, 1.0, grown_)), soil, bareSoil);
-  open = among(among(open, soil, tundra_), fr.u_floor, floor_);
+  open = among(among(open, soil, tundra_), floorNow_(leaf, firShare(warm, field), north), floor_);
   // (Its crowns' colour, and their light in litGround, the near land's own for this pixel, worked out already (glTrial.ts farLand): a second copy of either had made the land's
   // programs 80 % longer to compile. Where the near land has no wood, its canopy's leaves.)
   farCrowns(warm, field, north);

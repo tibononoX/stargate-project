@@ -28,7 +28,6 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/shaders/no_lamps.wgsl`
 - `ascended/shaders/scale.wgsl`
 - `ascended/shaders/laid_by.wgsl`
-- `ascended/shaders/fallen.wgsl`
 - `ascended/shaders/plates.wgsl`
 - `ascended/textures/earth/*`
 - `ascended/textures/rock/*`
@@ -52,7 +51,7 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 
 **Door**: in the editor, Windows › Tools › Texture Viewer: its tab, and "Textures" over the View; by orders, `ground` and `grounds` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_textures`, `Views::ground`, `Views::grounds`; `ascended::textures::Textures`, `textures::look::Look`, `textures::kinds::KINDS`; `draw::alone` (`Alone`, `Painter`, `layout`, `bind`, `SHARED`) and `Scene::lent`, a way to draw by a scene's own numbers with a program no frame has.
 
-Door sum: `b01bad87`
+Door sum: `1181b753`
 
 ## In and out
 
@@ -72,7 +71,7 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 
 **What is laid on a kind** (the game's own rule, `draw/shaders/ground/laid.wgsl`, its sheets the viewer's: `laid_by.wgsl`; the design: [the ground in layers](../../../docs/rust-plan/20-the-ground/10-in-layers.md)): a sheet of sixteen pieces, painted as a proposition is (`ascended/textures/on/`), each laid whole at a place, a turn, a size and a depth of its own, on three grids. Its middle is anywhere in its cell and it may cross the edge, so a place reads the four cells nearest it: pieces kept inside their cells stand in rows, and the grid is seen. The fallen leaves are laid the same way. It shows where it stands higher than the ground there, so ground lying deeper over them hides the small ones first. How it sits is the ground's, by kind: its colour washed over the piece's foot, its rise against it, the wind's tail on sand, a ring of thaw on snow. It takes the place of the small stones the game lays there.
 
-**Fallen leaves** (`fallen.rs`, `fallen.wgsl`, their shapes `draw/shaders/ground/leaf.wgsl`; [the design](../../../docs/rust-plan/20-the-ground/12-fallen-leaves.md)): a second sheet, laid over the ground and over the stones, how many and how fresh by the season and by how much of a wood is over them; their colour the wood's leaves' of that season, going to the floor's brown. Litter is painted with the same leaves.
+**Fallen leaves** (`fallen.rs`; the game's own rule, `draw/shaders/ground/fallen.wgsl`, and shapes, `leaf.wgsl`; [the design](../../../docs/rust-plan/20-the-ground/12-fallen-leaves.md)): a second sheet, laid over the ground and over the stones, how many and how fresh by the season and by how much of a wood is over them; their colour the wood's leaves' of that season, going to the floor's brown. Litter is painted with the same leaves.
 
 **A rock's propositions** (`faced.rs`), on the Nature Viewer's stones ("Its paints" under "shown"): the same stone by the game's paint, then by each of `ascended/textures/stones/<rock>/a|b|c.wgsl`, two pictures each (freshly broken, worn), painted after the ground's layers in a copy of them (`Scene::ground_lent`). The stones' own program is asked for again with `ascended/shaders/faced.wgsl` in it, which lays them: a broken stone's face by face, chips off its edges, a worn one's from three sides; a layered rock's beds it draws itself, straight planes through the stone; then what grows on it, lichens, then moss, each from two more pictures (`lichen/a.wgsl`; `moss/a.wgsl`, laid shoot by shoot with `ascended/shaders/moss.wgsl`): their height says what comes first, so little or much grows from the same picture. Files looked at four times a second; none asked for, the view has its own program and layers again.
 
@@ -83,7 +82,7 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 - **A kind**: its line in `KINDS` (its cover, for its colours; its folder).
 - **A proposition**: its file, its folder's line above if it is new; that each is a program: `every_proposition_is_a_program`.
 - **A thing to lay on a kind**: its line in `THINGS` (`kinds.rs`), its sheet in `ascended/textures/on/`; how each kind of ground takes it: `onLies_` of `draw/shaders/ground/laid.wgsl`.
-- **A stone**: its line in `STONES` (`kinds.rs`) and its case in `itsStone_` (`stone.wgsl`). **What falls**: its line in `FALLEN` and its year in `LIE` (`fallen.rs`).
+- **A stone**: its line in `STONES` (`kinds.rs`) and its case in `itsStone_` (`stone.wgsl`). **What falls**: its line in `FALLEN` (`fallen.rs`) and its year in `LIE` (`world/src/sky/shed.rs`).
 - **A rock's paints**: its folder under `ascended/textures/stones/`, its line in `ROCKS` (faced.rs), and which stones wear it: `Stones::faced` (families/stones.rs).
 - **A light, a distance, a shape**: its line in `kinds.rs` (a shape: its rule in `told.wgsl` too).
 - **A sheet's view**: its line in `asked.rs` `SHEET`.
@@ -91,7 +90,7 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 ## What must hold
 
 - It is the game's own ground, the same place by the same light, to a step of 255; each kind is to be seen, no two the same; today's rule as a proposition is today's; both sides without the air between, which the viewer leaves out (a slight blue over the farthest ground in the game); a wrong one says its line and what was painted stays: `it_is_the_games_own_ground`.
-- Stones laid on a ground: none asked for, it is the game's; laid, they are seen on any kind, fewer as it lies deeper over them; leaves, none under no wood, many in autumn: `it_is_the_games_own_ground` (`laid_on`, `fallen_on`), `they_follow_the_year`.
+- Stones laid on a ground: none asked for, it is the game's; laid, they are seen on any kind, fewer as it lies deeper over them; leaves, none under no wood, many in autumn: `it_is_the_games_own_ground` (`laid_on`, `fallen_on`).
 - Each place it is cut at is there, once, and each rule the near pass asks of the rings, the shade and the lamps has its stand-in (`no_rings.wgsl` and the like): `the_games_ground_is_cut_where_it_is`, a second long, for whoever changes the near ground's pass. A proposition takes its kind's place alone: `a_proposition_paints_in_its_kinds_place`.
 - Its figures tell what they say: `ripples_lie_along_one_way_and_grains_along_none`, `a_square_lighter_than_the_rest_is_not_even`, `what_repeats_is_found_and_how_far_apart`.
 

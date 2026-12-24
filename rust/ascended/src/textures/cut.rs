@@ -140,7 +140,7 @@ impl Files {
     }
     fn painted(mut self, proposed: Option<&str>, things: bool) -> Result<[Joined; 3], String> {
         if things {
-            self.cut(&at("made/pass_paint", "select(0.012, 0.16, fr.u_paint_material == LAID_)", "0.16"))?;
+            self.cut(&at("made/pass_paint", "select(0.012, 0.16, fr.u_paint_material >= LAID_)", "0.16"))?;
         }
         if let Some(text) = proposed {
             self.cut(&at("made/pass_paint", "groundFace_(fr.u_paint_material, ", "painted("))?;
