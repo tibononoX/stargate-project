@@ -1,14 +1,15 @@
 //! The Texture Viewer (docs/ascended-editor-plan/09-the-texture-viewer.md): its piece of ground is the game's own ground, the same place by the same light;
-//! each of the eleven kinds is drawn; a proposition takes its kind's place, and nothing else's. A world opened once, for all of it.
+//! each of the eleven kinds is drawn; a proposition takes its kind's place, and nothing else's; stones laid on a ground lie in it. A world opened once, for all
+//! of it.
 #![allow(clippy::unwrap_used)]
 use std::path::PathBuf;
 
 use ascended::orbit::Aim;
 use ascended::textures::cut::Files;
-use ascended::textures::kinds::{KINDS, WORLDS};
+use ascended::textures::kinds::{FROM, KINDS, WORLDS};
 use ascended::textures::laid::{Ground, Layers, begins, groups, own_of};
 use ascended::textures::look::{Eye, Look};
-use ascended::textures::proposed::Proposed;
+use ascended::textures::proposed::{Proposed, thing};
 use ascended::view::View;
 use base::bytemuck;
 use base::jobs::Pool;
@@ -79,10 +80,13 @@ impl Bench {
         })
     }
     fn viewed(&self, look: &Look, layers: Layers<'_>) -> Vec<u8> {
+        self.viewed_with(look, layers, None)
+    }
+    fn viewed_with(&self, look: &Look, layers: Layers<'_>, things: Option<&wgpu::TextureView>) -> Vec<u8> {
         let t = self.target(F::Rgba8Unorm, 1);
         let mut encoder = self.card.device.create_command_encoder(&Default::default());
         let into = (&t.create_view(&Default::default()), SIZE);
-        self.ground.draw(&self.card, &mut encoder, (&self.view.scene, &self.view.flown.moment.frame), (look, None), into, &[layers]).unwrap();
+        self.ground.draw(&self.card, &mut encoder, (&self.view.scene, &self.view.flown.moment.frame), (look, things), into, &[layers]).unwrap();
         self.card.queue.submit([encoder.finish()]);
         self.shot(&t)
     }
@@ -93,6 +97,22 @@ impl Bench {
         let b = self.card.device.create_buffer(&wgpu::BufferDescriptor { label: None, size: bytes.len() as u64, usage: B::UNIFORM | B::STORAGE | B::COPY_DST, mapped_at_creation: false });
         self.card.queue.write_buffer(&b, 0, bytes);
         b
+    }
+    /// The stones' sheet, painted.
+    fn stones(&self) -> Proposed {
+        let mut p = thing(&self.root, 0);
+        let from = std::time::Instant::now();
+        while p.layers().is_none() {
+            let mut encoder = self.card.device.create_command_encoder(&Default::default());
+            let world = (&self.view.scene, &*self.view.flown.moment.frame, self.view.flown.over.light.sky.seed);
+            p.beat((&self.card, &self.pool, &self.root), &mut encoder, world, false).unwrap();
+            self.card.queue.submit([encoder.finish()]);
+            self.card.device.poll(wgpu::PollType::Poll).ok();
+            assert!(p.wrong.is_none(), "{:?}", p.wrong);
+            assert!(from.elapsed().as_secs() < 60, "the stones are painted");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        p
     }
     /// A program of the test's own, a picture over a window into so many targets.
     fn program(&self, text: &str, l: &wgpu::BindGroupLayout, targets: &[F]) -> wgpu::RenderPipeline {
@@ -230,6 +250,20 @@ fn it_is_the_games_own_ground() {
         seen.push(p);
     }
     propositions(&mut b, &seen);
+    laid_on(&b, &seen);
+}
+
+/// None laid on it, a ground is the game's; laid on it they are seen, on any kind; the deeper it lies over them the fewer, at last none.
+fn laid_on(b: &Bench, today: &[Vec<u8>]) {
+    let stones = b.stones();
+    let on = |kind: usize, much: [f64; 2], deep_in: f64| b.viewed_with(&Look { kind, on: Some(0), much, deep_in, ..Look::default() }, None, stones.layers().map(|l| l.0));
+    for kind in [1, 3, 5, 6] {
+        assert_eq!(apart(&today[kind], &on(kind, [0.0; 2], 0.0)).1, 0, "{}: none laid", KINDS[kind].name);
+        let under = on(kind, [0.6; 2], 0.3);
+        let seen = [0.0, 0.01, 0.03].map(|deep| apart(&under, &on(kind, [0.6; 2], deep)).1);
+        println!("{}: points the stones change, the ground 0, 1 and 3 cm deeper over them: {seen:?}", KINDS[kind].name);
+        assert!(seen[0] > 2000 && seen[1] < seen[0] && 4 * seen[2] < seen[0], "{}: {seen:?}", KINDS[kind].name);
+    }
 }
 
 /// One that paints what the game paints is the game's; another is not, its kind alone changed; one that is wrong says its line, what was painted kept.
@@ -271,6 +305,45 @@ fn propositions(b: &mut Bench, today: &[Vec<u8>]) {
     assert_eq!(wrong, "line 2: no definition in scope for identifier: `uvv`");
     assert!(p.layers().is_some(), "as it last was");
     std::fs::remove_dir_all(file.parent().unwrap()).ok();
+}
+
+/// What stones laid on it take of a frame, the ground worked out anew at every point of a view of 1920 by 1080: a view drawn 20 times over, the least of six such
+/// runs. The game's rings, painted once, would not pay it again each frame. A timing: by hand, alone on the machine.
+#[test]
+#[ignore = "a timing"]
+fn what_stones_on_a_ground_cost() {
+    const TIMES: u32 = 20;
+    let Some(b) = Bench::new() else { return };
+    let (stones, size) = (b.stones(), [1920, 1080]);
+    let t = b.card.device.create_texture(&wgpu::TextureDescriptor {
+        label: None,
+        size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: F::Rgba8Unorm,
+        usage: U::RENDER_ATTACHMENT,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    let into = t.create_view(&Default::default());
+    for (from, far, down) in &FROM[..3] {
+        for (name, kind, on, much) in [("earth", 1, None, 0.0), ("earth, stones", 1, Some(0), 0.5), ("sand", 6, None, 0.0), ("sand, stones and their tails", 6, Some(0), 0.5)] {
+            let look = Look { kind, on, much: [much; 2], eye: Eye::from(*far, *down), ..Look::default() };
+            let run = || {
+                let mut encoder = b.card.device.create_command_encoder(&Default::default());
+                for _ in 0..TIMES {
+                    b.ground.draw(&b.card, &mut encoder, (&b.view.scene, &b.view.flown.moment.frame), (&look, stones.layers().map(|l| l.0)), (&into, size), &[None]).unwrap();
+                }
+                let sent = encoder.finish();
+                let from = std::time::Instant::now();
+                b.card.queue.submit([sent]);
+                b.card.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+                from.elapsed().as_secs_f64() * 1000.0 / f64::from(TIMES)
+            };
+            println!("{from}, {name}: {:.3} ms", (0..6).map(|_| run()).fold(f64::MAX, f64::min));
+        }
+    }
 }
 
 /// What each proposition takes the card to paint, beside the game's own rule for its kind: a layer painted 40 times over, the least of six such runs; and
