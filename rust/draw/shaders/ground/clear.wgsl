@@ -13,7 +13,17 @@ struct Into_ {
   left: f32,
 }
 fn highOf_(e: u32, by: u32) -> f32 { return f32((e * by) >> 16u) / 65536.0; }
-fn iceMixed_(c: vec2i, k: u32) -> u32 { return gMixed(vec3u(vec2u(c + 1048576), k)); }
+// A cell's number, and one more of it: a few products each, not gMixed's nine (drift.wgsl onStep_).
+fn iceMixed_(c: vec2i, k: u32) -> u32 {
+  let v: vec2u = vec2u(c + 1048576) * vec2u(374761393u, 668265263u);
+  var e: u32 = v.x + v.y + k * 2246822519u;
+  e = (e ^ (e >> 13u)) * 1274126177u;
+  return e ^ (e >> 16u);
+}
+fn iceAgain_(e: u32, k: u32) -> u32 {
+  let m: u32 = ((e + k) ^ (e >> 15u)) * 2246822519u;
+  return (m ^ (m >> 13u)) * 3266489917u;
+}
 // A noise along a line, 0 to 1.
 fn alongIt_(x: f32, k: u32) -> f32 {
   let i: f32 = floor(x);
@@ -173,30 +183,40 @@ fn cracksIn_(p: vec2f, h: vec2f, slant: f32, all_: Cracks_, to: vec2f, px: f32, 
     let e: u32 = iceMixed_(c, all_.k);
     let middle: vec2f = (vec2f(c) + vec2f(highOf_(e, 1u), highOf_(e, 40503u))) * all_.wide;
     let half_: f32 = all_.long_ * (0.35 + 0.65 * highOf_(e, 30011u));
-    // (No nearer one's sight than it reaches with its forks and its lean: let go at once. Whole ice here, broken there.)
-    let reaches: f32 = select(1.03, 1.4, all_.forks > 0u) * half_ + 0.15 * all_.deep + 0.1;
-    if (aside_(middle - p, far * h) > reaches || highOf_(e, 50021u) > 0.35 + 1.1 * onDrift_(middle / 7.0, all_.k + 4u)) {
+    // (No nearer one's sight than it reaches with its forks and its lean: let go at once, by the least work first. As far along it, then as far beside it, as
+    // a fork can: from 0.75 of it, 0.56 of it long, 0.9 off its way at the most.)
+    let leans: f32 = 0.15 * all_.deep + 0.08 + 2.0 * px;
+    if (aside_(middle - p, far * h) > select(1.03, 1.4, all_.forks > 0u) * half_ + leans) {
       continue;
     }
     var way: f32 = 6.2832 * highOf_(e, 22483u);
     if (all_.sets) {
       way = 0.5 + 1.3 * step(0.68, highOf_(e, 22483u)) + 0.75 * (highOf_(e, 7919u) - 0.5);
     }
-    let e2: u32 = gMixed(vec3u(e, 5u, all_.k + 9u));
-    let k: u32 = e2 % 65521u;
     let turn: mat2x2f = onSpun_(way);
     let at: vec2f = (p - middle) * turn;
+    let along: vec2f = h * turn;
+    let beside: f32 = select(STRAYS_, 0.74, all_.forks > 0u) * half_ + leans;
+    let ends: f32 = at.y + far * along.y;
+    // (Whole ice here, broken there.)
+    if (min(at.y, ends) > beside || max(at.y, ends) < -beside || highOf_(e, 50021u) > 0.35 + 1.1 * onDrift_(middle / 7.0, all_.k + 4u)) {
+      continue;
+    }
+    let e2: u32 = iceAgain_(e, all_.k + 9u);
+    let k: u32 = e2 % 65521u;
     // (It leans a little, never turns.)
-    let runs: vec2f = h * turn - vec2f(0.0, 0.3 * (highOf_(e2, 1u) - 0.5) / slant);
+    let runs: vec2f = along - vec2f(0.0, 0.3 * (highOf_(e2, 1u) - 0.5) / slant);
     let deep: f32 = all_.deep * (0.35 + 0.65 * highOf_(e2, 60013u)) * smoothstep(0.2, 1.2, half_ / all_.long_ + 0.4);
-    let thick: f32 = 0.0018 + 0.0065 * pow(highOf_(e2, 35353u), 3.0);
+    let thin_: f32 = highOf_(e2, 35353u);
+    let thick: f32 = 0.0018 + 0.0065 * thin_ * thin_ * thin_;
     let lit: f32 = 0.35 + 0.5 * abs(turn[0].x * to.y - turn[0].y * to.x);
     crackIn_(at, runs, slant, Crack_(-half_, half_, deep, thick, all_.much, lit, k), px, o);
     // Its forks leave it to one side or the other, shorter and shallower.
     for (var f: u32 = 0u; f < all_.forks; f++) {
-      let e3: u32 = gMixed(vec3u(e2, f, all_.k + 13u));
+      let e3: u32 = iceAgain_(e2, 7919u * (f + 1u) + all_.k);
       let from_: f32 = half_ * (1.5 * highOf_(e3, 1u) - 0.75);
-      let long_: f32 = half_ * (0.14 + 0.42 * pow(highOf_(e3, 22483u), 1.5));
+      let far_: f32 = highOf_(e3, 22483u);
+      let long_: f32 = half_ * (0.14 + 0.42 * far_ * sqrt(far_));
       let deep_: f32 = 0.5 * deep * highOf_(e3, 7919u);
       if (aside_(vec2f(from_, 0.0) - at, deep_ * slant * runs) > 1.05 * long_ + STRAYS_ * half_ + 0.1) {
         continue;
