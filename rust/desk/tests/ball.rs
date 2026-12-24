@@ -81,7 +81,12 @@ fn a_planet_s_ball_is_lit_as_its_own_scene() {
             break;
         }
     }
-    seen(&mut f, 240, 2.4, 30.0);
+    // (Its ground baked once by the program that bakes, itself still being made at first: long looked at as a ball.)
+    f.others.balls_only = true;
+    for _ in 0..400 {
+        seen(&mut f, 4, 2.4, 60.0);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
     for phase in [30.0, 90.0, 130.0, 155.0] {
         f.others.balls_only = false;
         let (laid, own) = seen(&mut f, 60, 2.4, phase);

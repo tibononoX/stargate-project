@@ -147,7 +147,7 @@ impl Light {
         if self.sky.from_high == on {
             return false;
         }
-        self.sky.from_high = on;
+        self.sky.look_from_high(on);
         self.through = air_mass_table(self.sky.air_now());
         true
     }
