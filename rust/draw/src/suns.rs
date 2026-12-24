@@ -240,24 +240,28 @@ impl Suns {
 
 impl crate::scene::Scene {
     /// The sun's near map drawn again with the trees standing in it; `points`: the maps' sides, as they are first made. False: not yet (its programs,
-    /// or the trees' pictures, which the far one reads, are not there).
-    pub fn trees_shade_near(&mut self, card: (&wgpu::Device, &wgpu::Queue), points: [u32; 2], see: &[f32; 16], trees: (&[Stood], &[Run]), lying: Strewn<'_>) -> bool {
+    /// or the trees' pictures, which the far one reads, are not there; `treeless`: none will come, its rocks and its things alone throw their shadows).
+    pub fn trees_shade_near(&mut self, card: (&wgpu::Device, &wgpu::Queue), points: ([u32; 2], bool), see: &[f32; 16], trees: (&[Stood], &[Run]), lying: Strewn<'_>) -> bool {
         self.sunned(card.0, points) && self.suns.as_mut().is_some_and(|s| s.near(card, (&self.programs, &self.groups.shared, &self.trees, &self.things), see, trees, lying))
     }
     /// The far one, with the tiles of trees within it.
-    pub fn trees_shade_far(&mut self, card: (&wgpu::Device, &wgpu::Queue), points: [u32; 2], see: &[f32; 16], tiles: &[u64], lying: Strewn<'_>) -> bool {
+    pub fn trees_shade_far(&mut self, card: (&wgpu::Device, &wgpu::Queue), points: ([u32; 2], bool), see: &[f32; 16], tiles: &[u64], lying: Strewn<'_>) -> bool {
         self.sunned(card.0, points) && self.suns.as_mut().is_some_and(|s| s.far(card, (&self.programs, &self.groups.shared, &self.trees, &self.things), see, tiles, lying))
+    }
+    /// Whether the sun's maps are on the card: till then nothing is to be read as in their shadow.
+    pub fn suns_there(&self) -> bool {
+        self.suns.is_some()
     }
     /// The sun's maps' last times on the card, ms: the near one, the far one (none till drawn and read, or where the card tells no time).
     pub fn suns_took(&self) -> [Option<f64>; 2] {
         self.suns.as_ref().map_or([None; 2], Suns::took)
     }
     /// The maps made, once all that draws into them is there: from then on they are what the shaders read.
-    fn sunned(&mut self, device: &wgpu::Device, points: [u32; 2]) -> bool {
+    fn sunned(&mut self, device: &wgpu::Device, (points, treeless): ([u32; 2], bool)) -> bool {
         if self.suns.is_some() {
             return true;
         }
-        if self.pictured.is_none() || ["shady", "shadow", "sownShade", "stoneShade"].iter().any(|n| self.programs.get(n, None).is_none()) {
+        if (self.pictured.is_none() && !treeless) || ["shady", "shadow", "sownShade", "stoneShade"].iter().any(|n| self.programs.get(n, None).is_none()) {
             return false;
         }
         let Ok(suns) = Suns::new(device, &self.programs, &mut self.data, points) else { return false };

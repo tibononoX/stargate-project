@@ -53,6 +53,8 @@ pub struct Others {
     pub(crate) stays: Vec<u32>,
     /// Whether each is drawn over all of the window, not only in its part of it: for a test to compare.
     pub whole_window: bool,
+    /// None drawn beside, each its ball in the sky: to compare the two, a test's.
+    pub balls_only: bool,
 }
 impl Others {
     /// Whether that world is one of those held beside its own (a world opened in place may be the same one: `opening.rs`).
@@ -99,7 +101,7 @@ impl Flown {
             let need = if k == 0 { Need::UnderTheFeet } else { Need::Ahead };
             o.ahead.ask((h.id, h.world), place, (detail, need), pool);
         }
-        o.ahead.beat(card, pool, (size, self.screen), &self.trust)?;
+        o.ahead.beat(card, pool, (size, self.screen), &self.trust, scene)?;
         // Its land made whole as its frame nears the jumper flown: not in the switch's own frame.
         for n in o.near.iter().filter(|n| aloft && n.over > 0.0 && n.near < WHOLE_FROM * n.over) {
             if let Some(a) = o.ahead.get_mut(n.id) {

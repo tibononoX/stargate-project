@@ -203,7 +203,8 @@ impl SkyGrounds {
                 mip_level_count: levels(side),
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
-                format: FORMAT,
+                // (Read as light, as today's SRGB8_ALPHA8: as they are painted, a planet's land came out bleached in the sky. Ticket 24.)
+                format: FORMAT.add_srgb_suffix(),
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
                 view_formats: &[],
                 texture_binding_view_dimension: None,
