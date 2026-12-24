@@ -82,18 +82,16 @@ fn mudDrying_(uv: vec2f) -> vec2f {
   return vec2f(0.5 + 0.08 * low + 0.08 * (p.id - 0.5) + 0.08 * fine + 0.07 * dry - 0.3 * open_ - 0.05 * (1.0 - over) - 0.14 * j.x - 0.07 * pit,
     clamp(0.12 + 0.1 * low + (1.0 - open_) * (0.36 + 0.2 * over + 0.05 * leaning_(p) + 0.05 * fine - 0.09 * j.x - 0.05 * pit), 0.0, 1.0));
 }
-// Settled snow: soft swells, a thin crust the wind has scoured here and there, its edges a grain high; its second face, broad: drifts with a low sharp lip down
-// the wind.
+// Settled snow: soft swells, a thin crust the wind has scoured here and there, its edges a grain high; its second face, broad: low drifts
+// lying no way more than another (ripples, laid metres apart, had shown from afar as a faint weave, 2026-12-12).
 fn snowSettled_(uv: vec2f) -> vec2f {
   let v: i32 = fr.u_paint_variant;
   let low: f32 = swells_(uv, 3, 201 + 40 * v, 3);
   let fine: f32 = swells_(uv, 34, 202 + 40 * v, 3);
   let grain: f32 = grain_(uv, 203);
   if (v == 1) {
-    let r: vec2f = ripples_(bent_(uv, 0.03, 5, 204), vec3f(1.0, 5.0, 1.0), vec3f(-1.0, 7.0, 0.9), vec3f(2.0, 6.0, 0.8), 205);
-    let alive: f32 = smoothstep(0.15, 0.55, r.y) * smoothstep(-0.1, 0.35, swell_(uv, 3, 206));
-    let up: f32 = alive * (rippled_(r.x) - 0.4);
-    return vec2f(0.5 + 0.05 * low + 0.05 * up + 0.03 * fine, 0.45 + 0.34 * low + 0.3 * up + 0.05 * fine);
+    let up: f32 = swells_(bent_(uv, 0.03, 5, 204), 9, 205, 3);
+    return vec2f(0.5 + 0.05 * low + 0.03 * up + 0.03 * fine, clamp(0.46 + 0.36 * low + 0.16 * up + 0.05 * fine, 0.0, 1.0));
   }
   // (Scoured: a low ragged step round where the crust is gone.)
   let gone: f32 = smoothstep(0.1, 0.19, swells_(bent_(uv, 0.012, 14, 207), 5, 208, 4));

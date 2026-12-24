@@ -91,7 +91,7 @@ fn looksBy_(q: vec3f, px: f32, l: PlaceOf_) {
   // a pan of salt where a sea has dried, of lime in a few patches elsewhere. Mud: drying at the edge of what soaks it, where it rains little. Snow: eaten by the sun where it stays all year,
   // settled where it is this winter's.
   seconds_ = secondOf_(vec4f(0.6 * smoothstep(0.06, 0.26, l.steep) - 0.3 + b, 0.34 - 0.8 * l.stony + a, l.salt - 0.34 + b, 0.5 - 0.6 * l.rain - 0.6 * l.damp + a));
-  snowOld2_ = secondOf_(vec4f(0.55 * l.old - 0.28 + b)).x;
+  snowOld2_ = secondOf_(vec4f(0.55 * l.old - 0.28 + b * min(1.0, 2.0 * l.old))).x;
   // Grass: thick; thin, half soil, under trees, on slopes and thin soils, in a few patches elsewhere. Litter: leaves or needles, by the trees. Humus: a wood's mould; peat.
   grown2_ = secondOf_(vec4f(0.3 * l.wood + 0.45 * smoothstep(0.015, 0.12, l.steep) + 0.35 * l.stony - 0.3 * l.damp - 0.16 + b, 1.1 * needlesHere_(l.summer) - 0.55 + b, peatHere_() - 0.45 + a, -1.0)).xyz;
   rockLooks_ = sharesOf_(0.16 - 0.55 * smoothstep(0.28, 0.6, l.steep) + 0.25 * l.damp + a, select(-1.0, 0.02 + 0.2 * smoothstep(0.28, 0.6, l.steep) + b, own));
