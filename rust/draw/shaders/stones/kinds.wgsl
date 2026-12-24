@@ -11,6 +11,20 @@ struct StoneKinds { rows: array<vec4f, 576> }
 
 fn stoneTold_(kind: i32, k: i32) -> vec4f { return stoneKinds.rows[9 * clamp(kind, 0, 63) + k]; }
 
+// How much of an edge a corner of its model is, and its side's own way out (none: a worn stone's), of the one number that tells both
+// (forms/src/rocks/whole.rs `edged`): whole as it is, a half added to one so large would round it up.
+fn stoneEdge_(told: f32) -> f32 { return f32(i32(told) & 255) / 255.0; }
+fn stoneSide_(told: f32) -> vec3f {
+  let way: i32 = i32(told) >> 8u;
+  if (way == 0) {
+    return vec3f(0.0);
+  }
+  let p: vec2f = (vec2f(f32(way & 255), f32(way >> 8u)) - 1.0) / 127.0 - 1.0;
+  let deep: f32 = 1.0 - abs(p.x) - abs(p.y);
+  let back: f32 = max(-deep, 0.0);
+  return normalize(vec3f(p - select(vec2f(-back), vec2f(back), p >= vec2f(0.0)), deep));
+}
+
 // A kind and its model's level in the number a stone lying is told by: 0 to 63 its kind, then 64 for its middle level.
 fn stoneKind_(own: f32) -> i32 { return i32(own + 0.5) & 63; }
 fn stoneLevel_(own: f32) -> i32 { return i32(own + 0.5) >> 6u; }

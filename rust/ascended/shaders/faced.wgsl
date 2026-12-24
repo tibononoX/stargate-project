@@ -20,12 +20,9 @@ const FACED_TUFTS_: i32 = 0;
 var<private> facedHigh_: f32 = 0.5;
 // How deep in its beds one is, m, and how that changes from one of the screen's points to the next, across and down.
 var<private> facedBed_: vec3f = vec3f(0.0);
-// How its way out changes from one of the screen's points to the next, across, then down; and how much of an edge it is.
-var<private> facedTurnX_: vec3f = vec3f(0.0);
-var<private> facedTurnY_: vec3f = vec3f(0.0);
+// Its side's own way out, the same all over it (none: it is worn); how what tells how much of an edge it is changes from one of the screen's points to the next.
+var<private> facedSide_: vec3f = vec3f(0.0);
 var<private> facedRim_: vec2f = vec2f(0.0);
-// How far the middle of its four points of the screen is, across and down (what changes from one to the next is the same for all four).
-var<private> facedMiddle_: vec2f = vec2f(0.0);
 // The side what grows on it is laid from there, by two ways of the stone's; how far that is from where another side begins, 0 to 1; how much of a chip it is.
 var<private> facedU_: vec3f = vec3f(1.0, 0.0, 0.0);
 var<private> facedV_: vec3f = vec3f(0.0, 1.0, 0.0);
@@ -129,9 +126,8 @@ fn layers_(at: vec3f, dx: vec3f, dy: vec3f, f: vec3f, own: f32, paint: i32) -> S
   return Side_(0.09 * wide.x + 0.15 * thin.x, 0.0024 * wide.y * up + 0.0011 * thin.y * up);
 }
 // The rim of a flat side there: that side's own way out, the way out at the edge itself, how far off the edge is and how wide the rim, m (0: it is in none).
-// (Its corners tell only how much of an edge each is and its way out, both laid evenly between the side's and the edge's, then made 1 long: how fast both change
-// says the rest. All read at the middle of the four points these changes are of: at each point's own place, every other line was a little off, and what lay
-// on the rim came out as a comb.)
+// (That side's way out is told whole by its triangle's first corner: reckoned from how fast the way out turned across the rim, what lay on one a few of the
+// screen's points wide came out as a comb.)
 struct Rim_ {
   face: vec3f,
   mid: vec3f,
@@ -142,23 +138,15 @@ fn rimOf_(dx: vec3f, dy: vec3f, f: vec3f, n: vec3f, edge_: f32) -> Rim_ {
   let across: vec3f = cross(dy, f);
   let along: vec3f = cross(f, dx);
   let all: f32 = dot(dx, across);
+  let face: vec3f = select(n, facedSide_, dot(facedSide_, facedSide_) > 0.5);
   if (abs(all) < 1e-14 || edge_ < 1e-4) {
-    return Rim_(n, n, 1e3, 0.0);
+    return Rim_(face, n, 1e3, 0.0);
   }
-  let up: vec3f = (across * facedRim_.x + along * facedRim_.y) / all;
-  let steep: f32 = length(up);
+  let steep: f32 = length(across * facedRim_.x + along * facedRim_.y) / abs(all);
   if (steep < 0.5) {
-    return Rim_(n, n, 1e3, 0.0);
+    return Rim_(face, n, 1e3, 0.0);
   }
-  let to: vec3f = up / steep;
-  let turn: vec3f = (dot(to, across) * facedTurnX_ + dot(to, along) * facedTurnY_) / (all * steep);
-  let m: vec3f = normalize(n + facedMiddle_.x * facedTurnX_ + facedMiddle_.y * facedTurnY_);
-  let e: f32 = clamp(edge_ + dot(facedMiddle_, facedRim_), 0.0, 1.0);
-  // (How long it was before it was made 1: both ends are 1 long.)
-  let k: f32 = 1.0 - 2.0 * e;
-  let t: f32 = dot(turn, turn);
-  let a: f32 = -k * t / (1.0 + sqrt(max(1.0 - k * k * t, 0.0)));
-  return Rim_(normalize(m * (1.0 - e * a) - e * turn), normalize(m * (1.0 + (1.0 - e) * a) + (1.0 - e) * turn), (1.0 - edge_) / steep, 1.0 / steep);
+  return Rim_(face, normalize(face + (n - face) / max(edge_, 0.2)), (1.0 - edge_) / steep, 1.0 / steep);
 }
 // Chips off an edge, a cell each of `size` m, so many of them there: how far within one, m, bitten in from the edge as a shell is; how it leans.
 struct Chip_ {
@@ -192,8 +180,10 @@ fn chipsOf_(at: vec3f, rim: Rim_, own: f32, size: f32, many: f32) -> Chip_ {
   }
   return most;
 }
-// Its own colour there, before what lies on it: `n` its way out, `own` its own number, `edge_` how much of an edge it is, `fresh` how pale its breaks are.
-fn facedStone_(kind: i32, at: vec3f, n: vec3f, stone: vec3f, own: f32, edge_: f32, fresh: f32, broad: f32, dx: vec3f, dy: vec3f) -> vec3f {
+// Its own colour there, before what lies on it: `n` its way out, `own` its own number, `edge_` how much of an edge it is, `fresh` how pale its breaks are,
+// `wide` its broad swells there.
+fn facedStone_(kind: i32, at: vec3f, n: vec3f, stone: vec3f, own: f32, edge_: f32, fresh: f32, wide: vec4f, dx: vec3f, dy: vec3f) -> vec3f {
+  let broad: f32 = wide.x;
   let layer: i32 = FACED_LAYER_ + 2 * (kind - FACED_FIRST_ - 1) + FACED_WORN_;
   let by: vec2f = vec2f(fract(own * 7.31), fract(own * 23.17));
   let px: f32 = max(length(dx), length(dy));
@@ -213,7 +203,8 @@ fn facedStone_(kind: i32, at: vec3f, n: vec3f, stone: vec3f, own: f32, edge_: f3
     facedU_ = cos(turn) * u0 + sin(turn) * cross(rim.face, u0);
     facedV_ = cross(rim.face, facedU_);
     s = sideOf_(at, dx, dy, facedU_, facedV_, by, layer, FACED_WIDE_);
-    lit = rim.face;
+    // (Never quite flat: as broken rock is.)
+    lit = normalize(rim.face - 0.2 * (wide.yzw - 0.5));
     if (rim.wide > 0.0) {
       var chip: Chip_ = chipsOf_(at, rim, own, 0.12, 0.5);
       let small: Chip_ = chipsOf_(at, rim, fract(own * 3.1), 0.045, 0.5);
