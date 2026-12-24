@@ -114,6 +114,10 @@ Built on 2026-12-23 on the branch of Game - Sound, **not merged: the owner hears
 - **To judge**: `sound/examples/wind_voices.rs` writes a file for each, today's for 14 s, then the proposed one for 14 s, on the same cover, in the same
   wind rising from a breeze to a strong one. Each is brought to the level of today's leaves, so that none wins by being louder; where today has nothing (sand,
   rock, a gully) the first half is the wind alone.
+- **By itself a proposed voice is louder than today's under trees**: some 10 dB in woods, 6 in a marsh or a savanna (worked out from the code; Tool - Ascended
+  Editor measured 10.3, 9.3 and 4.5). Today's hiss follows the wind at the ear, 0.8 m/s in a wood in the breeze; the voices the wind up at the crowns, which
+  is what blows the leaves, 5.3. In those files both halves have the crowns' wind, so today's blows harder there than in the game. Which wind is right for the
+  game is the owner's to hear: a voice's own level can be brought down.
 - **Where the numbers are from**: the plants' from the web game's study of them (Fégeant 1999, Bolin 2009); sand, edges and gullies are reasoned, the least
   sure.
 - **Found on the way: in a wood the wind is hardly heard at all today.** The leaves over one's head are worked out by the wind at one's ear, which the trunks
@@ -138,6 +142,14 @@ Built on 2026-12-23 on the branch of Game - Sound, **not merged: the owner hears
 - **How sure**: a bubble's pitch and how it dies are measured science (Minnaert; van den Doel 2005); how many, how grouped, how loud against the rush, and the
   whole of the shingle and the rocks, are reasoned from the web game's recipes, the least sure.
 - **Not there**: rapids and falls, the land does not tell how steep a river runs; a rock in a brook as a thing of its own; ice that creaks (S10).
+
+## How a proposition is written and heard
+
+Settled between Game - Sound and Tool - Ascended Editor, 2026-12-24, as the owner asked for them to work together; not built on this branch yet. **One
+holder** (`sound/src/own.rs`), one file, JSON, in `rust/ascended/sounds/<layer>/<letter>.json`: the wind's voices, then water's, what hides and the night's, each
+voice by its numbers' names, or a whole family by one word. The text of `proposed.rs` goes. The tuner's phase 2 merges first; Game - Sound then settles
+`sound/` on its own branch, and Tool - Ascended Editor shows the families in the tuner. S2 stays held through all of it. The listening page goes once
+the tuner has all of its families.
 
 ## What S6 proposes
 
