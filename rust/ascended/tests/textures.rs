@@ -349,12 +349,19 @@ fn propositions(b: &mut Bench, today: &[Vec<u8>]) {
     std::fs::remove_dir_all(file.parent().unwrap()).ok();
 }
 
-/// What stones laid on it, and an autumn's leaves, take of a frame, the ground worked out anew at every point of a view of 1920 by 1080: a view drawn 20 times over, the least of six such
+/// Waits until the card has done what it was sent. A batch it works at for two seconds is taken for a hang by Windows, which starts the card again: what waits for it without end then
+/// never comes back (2026-12-24: twelve minutes, every other session's turns held).
+fn answered(d: &wgpu::Device) {
+    let limit = std::time::Duration::from_secs(20);
+    d.poll(wgpu::PollType::Wait { submission_index: None, timeout: Some(limit) }).expect("the card answers: send it less at once");
+}
+
+/// What stones laid on it, and an autumn's leaves, take of a frame, the ground worked out anew at every point of a view of 1920 by 1080: a view drawn 4 times over, the least of six such
 /// runs. The game's rings, painted once, would not pay it again each frame. A timing: by hand, alone on the machine.
 #[test]
 #[ignore = "a timing"]
 fn what_stones_on_a_ground_cost() {
-    const TIMES: u32 = 20;
+    const TIMES: u32 = 4;
     let Some(b) = Bench::new() else { return };
     let (stones, leaves, size) = (b.sheet("stones"), b.sheet("leaves"), [1920, 1080]);
     let t = b.card.device.create_texture(&wgpu::TextureDescriptor {
@@ -382,7 +389,7 @@ fn what_stones_on_a_ground_cost() {
                 let sent = encoder.finish();
                 let from = std::time::Instant::now();
                 b.card.queue.submit([sent]);
-                b.card.device.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+                answered(&b.card.device);
                 from.elapsed().as_secs_f64() * 1000.0 / f64::from(TIMES)
             };
             println!("{from}, {name}: {:.3} ms", (0..6).map(|_| run()).fold(f64::MAX, f64::min));
@@ -442,7 +449,7 @@ fn what_a_layer_costs_to_paint() {
                     let sent = encoder.finish();
                     let from = std::time::Instant::now();
                     b.card.queue.submit([sent]);
-                    d.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+                    answered(d);
                     from.elapsed().as_secs_f64() * 1000.0 / f64::from(TIMES)
                 };
                 (0..6).map(|_| run()).fold(f64::MAX, f64::min)
