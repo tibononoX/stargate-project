@@ -556,9 +556,9 @@ fn main_() {
     o = vec4f(c, 1.0);
     return;
   }
-  c += (1.0 - planet) * iceGlint_(look_, from_, landAmbient_ * sky, landDirect_ * open_, px);
+  c += (1.0 - planet) * iceGlint_(v_at.xz, look_, from_, landAmbient_ * sky, landDirect_ * open_, px);
   if (wetGround_ > 0.0) {
-    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_, wetN_, look_, from_, landAmbient_ * sky, landDirect_ * open_);
+    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_ * iceDull_(px), wetN_, look_, from_, landAmbient_ * sky, landDirect_ * open_);
   }
   // (The star in its water, as in the sea: globeGlsl.ts litGround.)
   // (And a salt flat's film of still water, as much of the sky as its slant gives back: its light all round, no air being dead calm.)
