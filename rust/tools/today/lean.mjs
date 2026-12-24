@@ -202,8 +202,6 @@ const HIGH = [
    'fr.u_what > 1 && salt0 > 0.14 && kind_ != 11 && !isStone_(kind_))'],
   ['    if (kind_ == 1 || kind_ == 11) {\n      let broken',
    '    if (!isStone_(kind_) && (kind_ == 1 || kind_ == 11)) {\n      let broken'],
-  ['    o = vec4u(at.x | (at.y << 16u), bitcast<u32>(y), ((((u32(floor(127.0',
-   '    // (A small stone wholly in its cell, on its ground there: stonePlaces.wgsl stoneHeld_.)\n    let held_: vec2i = stoneHeld_(kind_, in_, size_);\n    let to_: vec3f = stepIn(vec2f(held_) / 256.0 * fr.u_side);\n    y -= dot(n3, to_) / max(up.x, 0.2);\n    let there_: vec2u = vec2u(vec2i(at) + held_);\n    o = vec4u(there_.x | (there_.y << 16u), bitcast<u32>(y), ((((u32(floor(127.0'],
   ['made/wetGround, sums, treePlaces, world\n\nfn main_() {\n  o = vec4u(0u);\n  let c: vec2i = fr.u_first',
    'made/wetGround, soils, stonePlaces, sums, treePlaces, world\n\nfn main_() {\n  o = vec4u(0u);\n  let c: vec2i = fr.u_first'],
   // (A bog's heather its world's own low bush there, the plant maker's slice 6: bushPlaces.wgsl.)

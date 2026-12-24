@@ -413,12 +413,7 @@ fn main_() {
     let mean: u32 = u32(clamp(floor((warm + 1.5 * (field - 2.0 * farField(d, 0.0)) - -64.0) * 8.0 + 0.5), 0.0, 1023.0));
     let half_: u32 = u32(clamp(floor(k.x * 8.0 + 0.5), 0.0, 255.0));
     let lies: u32 = select(select(0u, 1u, rock > 0.5), 2u, -1.0 - summer_ + lapse * (0.7 * rough - 900.0 * max(0.0, 0.78 - up.y)) > 0.0);
-    // (A small stone wholly in its cell, on its ground there: stonePlaces.wgsl stoneHeld_.)
-    let held_: vec2i = stoneHeld_(kind_, in_, size_);
-    let to_: vec3f = stepIn(vec2f(held_) / 256.0 * fr.u_side);
-    y -= dot(n3, to_) / max(up.x, 0.2);
-    let there_: vec2u = vec2u(vec2i(at) + held_);
-    o = vec4u(there_.x | (there_.y << 16u), bitcast<u32>(y), ((((u32(floor(127.0 * size_ + 0.5)) | (u32(kind_) << 7u)) | (u32(top) << 13u)) | (south << 18u)) | (mean << 19u)) | ((half_ & 7u) << 29u), ((((1u | ((half_ >> 3u) << 1u)) | (lies << 6u)) | (climbOf(da - d * (dot(da, n3) / up.x), d) << 8u)) | (climbOf(db - d * (dot(db, n3) / up.x), d) << 16u)) | (u32(255.0 * min(1.0, wooded) + 0.5) << 24u));
+    o = vec4u(at.x | (at.y << 16u), bitcast<u32>(y), ((((u32(floor(127.0 * size_ + 0.5)) | (u32(kind_) << 7u)) | (u32(top) << 13u)) | (south << 18u)) | (mean << 19u)) | ((half_ & 7u) << 29u), ((((1u | ((half_ >> 3u) << 1u)) | (lies << 6u)) | (climbOf(da - d * (dot(da, n3) / up.x), d) << 8u)) | (climbOf(db - d * (dot(db, n3) / up.x), d) << 16u)) | (u32(255.0 * min(1.0, wooded) + 0.5) << 24u));
     return;
   }
   // Its stand, its mothers (treeStands.ts): how many grow there, how old, of what kind; a taiga's patch of one age, by its last fire, but a few it spared (treePlaces.ts grownIn: the same).

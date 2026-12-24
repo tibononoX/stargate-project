@@ -1,8 +1,8 @@
 # 15. The new light: everything lit the same way, the colours set once at the end
 
 Part of [RUST_PLAN](../RUST_PLAN.md); a phase of ["Finishing the game"](14-finishing-the-game.md). Researched and planned on 2026-12-23 by the session
-Doc - High Intensity, from the code read (nothing run) and from the sources opened; its choices settled by the owner the same day. **Nothing is built.** Where each step stands is in the overview
-alone; this page and [part 03](15-the-new-light/03-the-steps.md) say what a step is and when it is done.
+Doc - High Intensity, from the code read (nothing run) and from the sources opened; its choices settled by the owner the same day. **Nothing is built.** Where each step stands is said
+in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 
 ## The owner's words
 

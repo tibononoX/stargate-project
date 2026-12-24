@@ -195,9 +195,9 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
   | three slopes of ice, a polar desert | 4.8 to 5.7 | 4.6 to 5.5 | 104 to 113, as before |
   | steep scree, two places | 14.3, 20.8 | the same | 54 and 41, as before |
 
-  The picture: the same to the eye side by side, the mean 0.1 to 0.7 of 255 (the snow of the trial 1.8). **Steep scree is the one left over the budget**: read from the kept paint too it takes 5.7 and 9.6 (102 and 78
-  frames a second), but its stones lose the faint doubles they have now and their cracks are softer: the owner's to choose, asked on 2026-12-23. Until then ground past 35 degrees whose bumps are over 9 cm deep is
-  painted anew (`ringDeep` in `near_kept`). Past 45 degrees nothing is to be gained (0.2 ms), and it is visibly softer.
+  The picture: the same to the eye side by side, the mean 0.1 to 0.7 of 255 (the snow of the trial 1.8). **Steep scree was left over the budget**, since
+  its look changes a little: read from the kept paint, its stones lose their faint doubles and their cracks are softer. The owner, 2026-12-24: "Use the new version". On the land its streams leave, a slope of 41 degrees
+  with deep stones went from 69 to 178 frames a second (14.0 to 5.4 ms of land), 0.1 % of its picture by more than 3 of 255. Past 45 degrees nothing is to be gained (0.2 ms), and it is visibly softer.
 - **Flying low** (the same day): every timing had been of a still view, and none had what is painted as one moves. Flying, the near ground's finest rings were painted again and again, too fine to be seen from
   there, and past 130 m up none of them is read at all. Now only what can be seen from so high is painted, each tile from the pieces under it, two a frame ([a world on the card](../../../rust/docs/systems/a-world-on-the-card.md)).
   World 3000, 2560x1440, what a beat takes the card, ms (half of them under, 99 % under):
