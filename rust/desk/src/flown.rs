@@ -408,12 +408,12 @@ impl Flown {
         let body = self.at;
         if let Some(eye) = self.eye_on_foot() {
             self.at = eye;
-        } else if !self.walks && !self.seated {
-            // (Flying free, the star map's ground: the view up over the camera, as today's.)
+        } else if !self.walks || self.seated {
+            // (Flying free, or sat in the jumper, the star map's ground: the view up over the camera, as today's.)
             let (chart, r, last) = (self.over.under.chart, self.over.radius(), self.over.under.high);
             let (under, squares) = (&mut self.over.under, self.made.squares());
             let land = |x: f64, z: f64| squares.and_then(|q| under.floor(chart.way([x, z], r), q)).unwrap_or(last);
-            if let Some(at) = self.walking.aloft(&body, (&chart, r), land, s) {
+            if let Some(at) = self.walking.aloft((&body, self.seated), (&chart, r), land, s) {
                 self.at = at;
             }
         }

@@ -37,6 +37,12 @@ const SLOPE: f64 = 0.12;
 const OVER: f64 = 0.5;
 /// How far under the sea its water is told where it holds its land no more, m: from there on its land stands over the sea alone.
 const SUNK: f64 = 30.0;
+/// From so many cells past its shore to so many its told water sinks there: the cells round a place in its water all tell it. Its land's hills go by how
+/// high it stands over that water: they are let be only from about there on (`HILLS`), slowly. Let be before it sank, they came back all at once, in a
+/// wall along the cells round each lake (ticket 42).
+const SINKS: [f64; 2] = [1.42, 2.0];
+/// Its land's hills are let be from so many cells past its shore, whole so many past where it holds its land no more.
+const HILLS: [f64; 2] = [1.2, 0.4];
 
 /// Where its middle is, half its width (m), which of the lattices it is of, which there; whether the ice left it; its water's height, m.
 #[derive(Clone, Copy, Debug)]
@@ -215,15 +221,15 @@ impl Lake {
         if shore < 0.0 {
             (out.water[c], out.water[c + 1]) = (self.level as f32, 0.0);
         } else {
-            // (Told past its shore, so that it is found between the cells, never over lower land; then under its land, further and further to under the sea:
+            // (Told past its shore, so that it is found between the cells, never over lower land; then under its land, soon to under the sea:
             // its land's relief goes by how high it stands over water told, `overWater`, and stood up in a step along the cells where it was told no more.)
             let stands = if high >= self.level + OVER.min(0.03 * shore) { self.level } else { (high - OVER).min(self.level) };
-            out.water[c] = (stands + (stands.min(0.0) - SUNK - stands) * smooth(0.5 * holds, holds - self.cell, shore)) as f32;
+            out.water[c] = (stands + (stands.min(0.0) - SUNK - stands) * smooth(SINKS[0] * self.cell, SINKS[1] * self.cell, shore)) as f32;
         }
         // (How far its land's relief is let be: a 63rd at a time, in the spare room of the first river beside, `besideOf`.)
         let z = &mut out.water[4 * CELLS + c + 2];
         let whole = (*z / 64.0).floor() * 64.0;
-        *z = whole + (*z - whole).min((63.0 * smooth(0.0, holds - 1.5 * self.cell, shore) + 0.5).floor() as f32);
+        *z = whole + (*z - whole).min((63.0 * smooth(HILLS[0] * self.cell, holds + HILLS[1] * self.cell, shore) + 0.5).floor() as f32);
     }
     /// Its floor, or an island of it.
     fn floor(&self, edge: f64, noise: &impl Fn(f64, i32) -> f64) -> f64 {

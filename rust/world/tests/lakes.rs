@@ -5,9 +5,9 @@
 #[allow(dead_code)]
 mod frame;
 
-use base::jobs::Pool;
+use base::jobs::{Need, Pool};
 use world::tiles::{CELLS, Lists, SIDE, TILE, TileKey, TileNumbers, level_size, make};
-use world::worlds::{Mapped, Which};
+use world::worlds::{Eye, Ground, Mapped, Stand, Which, Worlds};
 
 /// So many of a level's squares in its world's lake districts, all over it, with their share of lake.
 fn districts(m: &Mapped, level: u32, many: usize) -> impl Iterator<Item = (TileKey, f64)> + '_ {
@@ -65,4 +65,44 @@ fn a_district_s_lakes_are_whole_and_flat() {
         }
     }
     assert!(told.is_empty(), "{told:#?}");
+}
+
+/// World 3000's lake district at 53 N, 38 W, as one stands on it, 120 m from point to point over 19 km: the land goes up from its big lakes as hills do. It
+/// stood round each in a wall, straight along the map's cells: 148 of these steps over 40 % and 29 over 60 %, till 2026-12-24.
+#[test]
+fn no_wall_stands_round_a_lake() {
+    const SIDE: usize = 160;
+    const STEP: f64 = 120.0;
+    let (pool, from) = (Pool::for_this_computer(), std::time::Instant::now());
+    let mut worlds = Worlds::new(1, 256, pool.threads());
+    let id = worlds.ask_at(Which::gate(3000), Stand::Landing([53.0, -38.0]), Need::Ahead, &pool).unwrap();
+    let wait = |worlds: &mut Worlds, eyes: &[_]| {
+        assert!(from.elapsed().as_secs() < 60, "it never came");
+        std::thread::sleep(std::time::Duration::from_millis(1));
+        worlds.beat(eyes, &pool);
+    };
+    while !worlds.get(id).unwrap().ready() {
+        wait(&mut worlds, &[]);
+    }
+    let (mut ground, mut high, mut wet) = (Ground::new(96), Vec::new(), 0);
+    let radius = f64::from(worlds.get(id).unwrap().placed().unwrap().numbers.R_);
+    for k in 0..SIDE * SIDE {
+        let [x, z] = [k % SIDE, k / SIDE].map(|c| (c as f64 - SIDE as f64 / 2.0) * STEP / radius);
+        let l = (1.0 + x * x + z * z).sqrt();
+        let d = [x / l, 1.0 / l, z / l];
+        while !ground.hold(worlds.get(id).unwrap().placed().unwrap(), d, |k| worlds.get(id).unwrap().squares.get(k)) {
+            let up = worlds.get(id).unwrap().placed().unwrap().globe.to_map(d);
+            wait(&mut worlds, &[(id, Eye { at: up, high: 0.0, reach: 0.4 })]);
+        }
+        let here = ground.here(worlds.get(id).unwrap().placed().unwrap(), d);
+        high.push(here.bed);
+        wet += usize::from(here.water > 0.05);
+    }
+    let pairs = (0..SIDE * (SIDE - 1)).filter(|k| k % SIDE + 1 < SIDE).flat_map(|k| [(k, k + 1), (k, k + SIDE)]);
+    let slopes: Vec<f64> = pairs.map(|(a, b)| (high[a] - high[b]).abs() / STEP).collect();
+    let over = |t: f64| slopes.iter().filter(|s| **s > t).count();
+    let (steep, walls) = (over(0.4), over(0.6));
+    println!("of {} steps {steep} over 40 %, {walls} over 60 %; {wet} points of {} in water", slopes.len(), high.len());
+    assert!(steep < 40 && walls < 6, "a wall: {steep} steps over 40 %, {walls} over 60 %");
+    assert!((1200..3500).contains(&wet), "its lakes: {wet} points in water");
 }
