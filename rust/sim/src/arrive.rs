@@ -324,7 +324,8 @@ pub fn time_left(route: &Route, goes: V3, rules: &Rules) -> Option<f64> {
     if long <= 0.0 {
         return Some(stops(length(goes)));
     }
-    let (mut gone, mut v, mut time) = (0.0, dot(goes, route.at(0.0).1).max(1.0), 0.0);
+    // (Its speed the way it is to go in a second: a last little climb before it is not where it goes.)
+    let (mut gone, mut v, mut time) = (0.0, dot(goes, route.at(length(goes)).1).max(1.0), 0.0);
     let see = |gone: f64| {
         let (at, ahead) = route.at(gone);
         let may = rules.may(at, ahead);

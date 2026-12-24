@@ -1,9 +1,10 @@
-//! The view from outside the jumper while one sits in it (docs/rust-plan/16-flying-better/03-the-outside-camera.md): round a point over it, from behind it
-//! as it turns, a little after it and pushed back as it speeds up (`sim::views::followed`, `CHASE`), back behind it by itself as it goes ahead once not
-//! turned round for a moment (`orbit_back`); how far off and how much it leans to where one goes, by how it flies (`sim::outside`); from the seat out to
-//! it and back in half a second; over a hill between, short of what stands there (`kept_clear`, `sim::clear`), never under the ground.
-use sim::outside::{Going, Outside, Seen, WIDER};
-use sim::ship::{V3, into, matrix_of, out_of};
+//! The view from outside the jumper while one sits in it (docs/rust-plan/16-flying-better/03-the-outside-camera.md): from behind it and over it, turning after
+//! it, its bank as the rest, how far off by how it flies (`sim::outside`); pushed back as it speeds up (`sim::views::followed`, `CHASE`), back behind it by
+//! itself as it goes ahead once not turned round for a moment (`orbit_back`); from the seat out to it and back in half a second; over a hill between, short
+//! of what stands there (`kept_clear`, `sim::clear`), never under the ground.
+use base::sums::length;
+use sim::outside::{Going, Outside, Seen, Trail, WIDER};
+use sim::ship::{V3, into, matrix_of, out_of, times};
 use sim::views::{CHASE, Follow, ORBIT_PITCH, eye_turn, followed, foot_of, orbit_back, round_and_down, ways_in};
 use world::moment::{At, Chart};
 
@@ -18,15 +19,18 @@ const BEFORE: [f64; 3] = [0.0, 5.0, 7.0];
 /// At so many places of its way out from the jumper the land is looked at, and passed so high, m.
 const PLACES: u32 = 4;
 const OVER_LAND: f64 = 1.0;
+/// Held nearer than such a share of its way out by what stands behind, it rises so far over the jumper's roof, m, whole at the second: or that would hide
+/// all that is ahead.
+const HELD: [f64; 2] = [0.8, 0.45];
+const OVER_ROOF: f64 = 1.5;
 
 /// What the player has of it now: how far off the wheel set it, m; half his view's own width, radians; how his head is turned from ahead in free view
-/// (none: [0, 0]), radians; what the stick asks of its turning (right, up), -1 to 1.
+/// (none: [0, 0]), radians.
 #[derive(Clone, Copy, Debug)]
 pub struct Asks {
     pub far: f64,
     pub half: f64,
     pub head: [f64; 2],
-    pub stick: [f64; 2],
 }
 /// How far off the wheel set it, m: kept while one is in one's seat.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -40,6 +44,8 @@ pub struct Chased {
     /// Turned so far round it and down (radians), for so long not turned by hand (s).
     orbit: [f64; 2],
     idle: f64,
+    /// How it turns after the jumper; its push as that speeds up.
+    trail: Option<Trail>,
     chase: Option<Follow>,
     outside: Outside,
     /// What stands near its way out.
@@ -54,7 +60,7 @@ pub struct Chased {
 }
 impl Default for Chased {
     fn default() -> Chased {
-        Chased { orbit: [0.0, ORBIT_PITCH], idle: 9.0, chase: None, outside: Outside::default(), keeps: Keeps::default(), wider: 0.0, out: 0.0, back: false, motion: 1.0 }
+        Chased { orbit: [0.0, ORBIT_PITCH], idle: 9.0, trail: None, chase: None, outside: Outside::default(), keeps: Keeps::default(), wider: 0.0, out: 0.0, back: false, motion: 1.0 }
     }
 }
 impl Chased {
@@ -78,28 +84,32 @@ impl Chased {
     pub fn eye(&mut self, p: &Piloting, (chart, r): (&Chart, f64), ground: impl Fn(f64, f64) -> f64, asks: &Asks, seat: At, dt: f64) -> At {
         let b = &p.flying.ship;
         let m = matrix_of(b.q);
-        let v = into(&m, p.goes(r));
+        let goes = p.goes(r);
         if asks.head == [0.0; 2] {
             self.idle += dt;
-            self.orbit = orbit_back(self.orbit, v[2], self.idle, dt);
+            self.orbit = orbit_back(self.orbit, into(&m, goes)[2], self.idle, dt);
         } else {
             (self.orbit, self.idle) = ([asks.head[0], ORBIT_PITCH + asks.head[1]], 0.0);
         }
-        let goes = p.goes(r);
-        let going = Going { mode: p.mode(), v, sinks: -goes[1], asks: [-asks.stick[0], asks.stick[1]], high: p.high };
+        let going = Going { mode: p.mode(), v: goes, sinks: -goes[1], high: p.high };
         // (Its speed widens it as it does from the seat, only more.)
         let widens = p.feeling.half_wider(self.motion);
-        let Seen { far, turn } = self.outside.step(&going, asks.far, [asks.half, WIDER * widens], self.motion, dt);
-        // (Turned round it by hand, that alone.)
-        let turn = if asks.head == [0.0; 2] { turn } else { [0.0; 2] };
-        let c = followed(self.chase.as_ref(), b, round_and_down(self.orbit[0] - turn[0], self.orbit[1] + turn[1]), p.gravity(), dt, &CHASE, self.motion);
-        let [port, _, nose] = ways_in(c.q);
+        let Seen { far, over: high, down } = self.outside.step(&going, asks.far, [asks.half, WIDER * widens], self.motion, dt);
+        let round = round_and_down(self.orbit[0], self.orbit[1] + down);
+        let c = followed(self.chase.as_ref(), b, round, p.gravity(), dt, &CHASE, self.motion);
+        let [view, place] = self.trail.get_or_insert(Trail::with(b.w)).step(b.w, self.motion, dt).map(|lag| ways_in(times(times(b.q, lag), round)));
+        let [port, up, nose] = view;
         let foot = foot_of(b);
         let over = out_of(&m, [0.0, OVER, 0.0]);
         let middle = [0, 1, 2].map(|k| foot[k] + over[k]);
-        let out = [0, 1, 2].map(|k| middle[k] - nose[k] * far + c.shove[k]);
+        let out = [0, 1, 2].map(|k| middle[k] - place[2][k] * far + up[k] * high + c.shove[k]);
         let lift = if p.high.is_some_and(|h| h < LOW + far) { lifted(middle, out, &ground) } else { 0.0 };
         let mut at = self.keeps.kept(middle, [out[0], out[1] + lift, out[2]], goes, dt);
+        // (Kept near it by what stands behind, over its roof.)
+        let from_it = |p: V3| length([0, 1, 2].map(|k| p[k] - middle[k]));
+        let share = from_it(at) / from_it([out[0], out[1] + lift, out[2]]).max(1e-6);
+        let near = ((HELD[0] - share) / (HELD[0] - HELD[1])).clamp(0.0, 1.0);
+        at = [0, 1, 2].map(|k| at[k] + up[k] * OVER_ROOF * near);
         at[1] = at[1].max(ground(at[0], at[2]) + OVER_LAND);
         let [yaw, pitch, roll] = eye_turn(nose, port.map(|v| -v));
         // (Over a hill, looking down on it as much more.)

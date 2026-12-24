@@ -479,8 +479,13 @@ impl Displays {
         let sheet = g.sheet(&rests);
         // (The world's own marks nearly gone where a display is out over them; hovering, not under its middle one, where the land under it is drawn at all times.)
         let covers: [f64; 3] = core::array::from_fn(|k| if k == Icon::Under as usize && self.under.mode() == Mode::Hover { 0.0 } else { self.called.out[k].v });
-        if covers.iter().any(|v| *v > 0.0) {
+        // (From outside, none over the keys' hints.)
+        let hints = g.flat.map(|unit| crate::hud_outside::Outside::hints(g.lens.size, unit));
+        if hints.is_some() || covers.iter().any(|v| *v > 0.0) {
             painter.dimmed_by(world, &|w| {
+                if hints.is_some_and(|h| w[0] > h[0] && w[1] > h[1]) {
+                    return 0.0;
+                }
                 let v = sheet.point(w).map_or(0.0, |p| DISPLAYS.iter().filter(|k| covering(**k, sheet.moves(**k), p)).map(|k| covers[*k as usize]).fold(0.0, f64::max));
                 1.0 - HIDDEN * v
             });

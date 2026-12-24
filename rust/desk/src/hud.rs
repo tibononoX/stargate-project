@@ -158,7 +158,9 @@ impl crate::flown::Flown {
         let day = dot(self.at.up, self.over.light.hour.heavens.sun) > DUSK;
         let ramp = self.boarding.as_ref().map_or([0.0; 2], |b| b.goes()[0]);
         let dial = self.gated.as_ref().map_or_else(Default::default, |g| g.dial(self.when.played));
-        let meets = [h.displays.under.meets(), h.modes.path.and_then(|p| p.meets).map(|m| m.after)];
+        // (Not warned of the ground it is brought down to: the hand that has it slows for it.)
+        let own = !h.modes.arriving.bringing.has_it();
+        let meets = [h.displays.under.meets(), h.modes.path.and_then(|p| p.meets).map(|m| m.after)].map(|m| m.filter(|_| own));
         let told = crate::displays::Flown::of(p, (flight.mode, flight.throttle), (self.torch.head, ramp), (self.over.under.sea(), day), meets, dial);
         let glass = crate::displays::Glass { lens: &lens, rim: &rim, rail, flat: outside.then_some(unit) };
         h.displays.begun(&mut h.painter, &glass, h.rim, &h.rails, &told, &asked);
