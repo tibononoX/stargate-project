@@ -40,15 +40,18 @@ fn wayAt(p: vec2u) -> vec3f {
 fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) tile: vec3u, @builtin(local_invocation_index) i: u32, @builtin(local_invocation_id) in_: vec3u) {
   let local = in_.xy;
   // (One pixel of each square of four tells what its tile needs: the first that is land, so that a square half sky at a ridge is not left out. Land is
-  // marked 1; the coarsest pieces 1 and 128.)
+  // marked 1; the coarsest pieces 1 and 128. And how low the lowest of the four lies: a sliver of sea in another of them, its tile told none, was coloured
+  // as land under water, some 200 pixels along a shore.)
   let at = 2u * square;
   var p = vec2i(at.xy);
   var land = false;
-  for (var k = 0u; k < 4u && !land; k++) {
+  var low = 1e9;
+  for (var k = 0u; k < 4u; k++) {
     let c = at.xy + vec2u(k & 1u, k >> 1u);
     if (all(c < textureDimensions(marks)) && (textureLoad(marks, vec2i(c), 0).x & 3u) == 1u) {
-      p = vec2i(c);
+      p = select(vec2i(c), p, land);
       land = true;
+      low = min(low, bitcast<f32>(textureLoad(u_g, vec2i(c), 1, 0).x));
     }
   }
   if (land) {
@@ -64,7 +67,7 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     // from 100 km up before the land's measure passes 250 m, and tiles without them beside tiles with them cut the land into squares, ticket 87.)
     var page: Page_;
     let held = bakedGround(way, &page);
-    if (far || held > 0.0 || 0.7 * wide > 250.0 || high < fr.u_land.x + 0.51 + wide) { mine |= PLANET; }
+    if (far || held > 0.0 || 0.7 * wide > 250.0 || low < fr.u_land.x + 0.51 + wide) { mine |= PLANET; }
     // (As near as its ground's textures reach, and a pixel's width more: from its land, so high over the ball it is told on. Without that, land far under
     // or over the gate's was never near, and black round the eye, where the far land's colours leave the near ground's to it.)
     // (No more than as far again: a pixel at the horizon is kilometres wide, and tiles of it drawn as near, whose program sums the far air in few steps, stood
