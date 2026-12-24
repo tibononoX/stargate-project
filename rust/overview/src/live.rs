@@ -112,6 +112,16 @@ pub fn busy(before: [u64; 2], now: [u64; 2], threads: usize) -> Option<f32> {
     (all >= LEAST as u64 * 9_000 * threads.max(1) as u64).then(|| (1.0 - idle as f32 / all as f32).clamp(0.0, 1.0))
 }
 
+/// What each program did of the processor since the last look, 100 a whole thread, by its number and its time spent in all, ms; `spent`, those of the last
+/// look, becomes this one's. (sysinfo's own begins with its mean since the computer started: a compiler that lives two seconds was told at nothing.)
+pub fn shares(spent: &mut HashMap<u32, u64>, all: &[(u32, u64)], took: i64) -> Vec<f32> {
+    // (A number given again counts anew.)
+    let since = |(id, ms): &(u32, u64)| spent.get(id).filter(|was| *was <= ms).map_or(*ms, |was| ms - was);
+    let out = all.iter().map(|p| 100.0 * since(p) as f32 / took.max(1) as f32).collect();
+    *spent = all.iter().copied().collect();
+    out
+}
+
 fn threads() -> usize {
     std::thread::available_parallelism().map_or(1, usize::from)
 }
@@ -127,10 +137,12 @@ struct Looked {
     last: i64,
     then: i64,
     disks: Option<Disks>,
+    /// What each program had used of the processor then, by its number, ms.
+    spent: HashMap<u32, u64>,
 }
 impl Looked {
     fn new() -> Looked {
-        Looked { system: None, card: Nvml::init().ok(), done: machine::processor().unwrap_or_default(), last: now(), then: 0, disks: None }
+        Looked { system: None, card: Nvml::init().ok(), done: machine::processor().unwrap_or_default(), last: now(), then: 0, disks: None, spent: HashMap::new() }
     }
 
     fn sample(&mut self, live: &mut Live, programs: bool) {
@@ -191,16 +203,19 @@ impl Looked {
         }
         // (Its first look has nothing to count from.)
         let first = self.then == 0;
-        let seconds = (at - self.then) as f32 / 1000.0;
+        let took = at - self.then;
         self.then = at;
+        let programs: Vec<_> = system.processes().iter().filter(|(id, _)| id.as_u32() != 0).collect();
+        let time: Vec<_> = programs.iter().map(|(id, p)| (id.as_u32(), p.accumulated_cpu_time())).collect();
+        let busy = shares(&mut self.spent, &time, took);
         if first {
             return;
         }
         // (Of its memory, what is its own alone, at most what it asked for: what the processes of one program share would be told once for each.)
         let own = |p: &sysinfo::Process| p.memory().min(p.virtual_memory());
-        let all: Vec<_> = system.processes().iter().filter(|(id, _)| id.as_u32() != 0).map(|(_, p)| (p.name().to_string_lossy(), p.cpu_usage(), own(p))).collect();
+        let all: Vec<_> = programs.iter().zip(busy).map(|((_, p), busy)| (p.name().to_string_lossy(), busy, own(p))).collect();
         live.takers = takers(all.iter().map(|(name, processor, memory)| (&**name, *processor, *memory)), threads());
-        let sum = |of: fn(&DiskUsage) -> u64| self.disks.iter().flat_map(|d| d.iter()).map(|d| of(&d.usage())).sum::<u64>() as f32 / 1e6 / seconds.max(0.1);
+        let sum = |of: fn(&DiskUsage) -> u64| self.disks.iter().flat_map(|d| d.iter()).map(|d| of(&d.usage())).sum::<u64>() as f32 / 1e3 / took.max(100) as f32;
         live.disks = [sum(|d| d.read_bytes), sum(|d| d.written_bytes)];
     }
 }

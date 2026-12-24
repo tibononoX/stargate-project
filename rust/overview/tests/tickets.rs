@@ -2,7 +2,7 @@
 use std::path::PathBuf;
 
 use overview::handed::{Held, held, picture};
-use overview::live::{Watch, busy, run, takers};
+use overview::live::{Watch, a_while, busy, run, shares, takers};
 use overview::pages::issues::{Picked, pick, sent, whom};
 use overview::pages::{Page, Shown, Writing};
 use overview::read::docs::{Bug, Mend};
@@ -154,6 +154,10 @@ fn what_takes_the_most_is_told_by_program_the_busiest_first() {
     let t = takers(all.into_iter(), 16);
     assert_eq!(t.iter().map(|t| (t.name.as_str(), t.many)).collect::<Vec<_>>(), [("The Rust compiler", 2), ("The game", 1), ("Claude", 1), ("Discord", 1)]);
     assert!((t[0].processor - 0.5).abs() < 1e-6 && (t[0].memory - 2.0).abs() < 1e-6, "{:?}", t[0]);
+    // By what each did since the last look; one begun since counts whole, whatever program had its number.
+    let mut spent = [(1, 9000), (2, 500), (3, 70)].into();
+    assert_eq!(shares(&mut spent, &[(1, 9500), (3, 20), (4, 1000)], 1000), [50.0, 2.0, 100.0]);
+    assert_eq!(shares(&mut spent, &[(1, 9500), (2, 100)], 1000), [0.0, 10.0]);
 }
 
 /// A page opened asks for a look at once: over a few thousandths of a second the processor is at nothing or at its full, and was drawn so.
@@ -175,6 +179,20 @@ fn two_looks_too_near_say_nothing_of_the_processor() {
         }
     });
     assert!(points.len() == 2 && points[1].at - points[0].at >= 400, "{points:?}");
+}
+
+/// For a trial by hand, beside Windows' own counters: the live figures, two seconds at a time.
+#[test]
+#[ignore = "tells of the computer it runs on"]
+fn the_live_figures_are_told() {
+    for _ in 0..8 {
+        let live = a_while(2);
+        let took: Vec<_> = live.takers.iter().take(4).map(|t| format!("{} {:.0} % {:.1} GB", t.name, 100.0 * t.processor, t.memory)).collect();
+        for p in &live.points {
+            println!("{} processor {:.1}", p.at / 1000, 100.0 * p.processor);
+        }
+        println!("{} read {:.1} written {:.1}; {}", live.points.last().map_or(0, |p| p.at / 1000), live.disks[0], live.disks[1], took.join(", "));
+    }
 }
 
 /// For a trial by hand, on a clipboard of its own: says what the clipboard holds, a picture once written and read again.
