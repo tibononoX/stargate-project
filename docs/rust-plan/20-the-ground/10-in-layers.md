@@ -149,6 +149,21 @@ By the land's shape (G5): stones on rises and steep ground, leaves and straw in 
 | **A frame, ground still worked out anew** (very steep, round the rocks' lips, not painted yet) | Small stones: up to 1.2 ms, on steep scree [G1's table] | More, unless held back | There, one grid a thing and only the large cells in the depth's steps |
 | **Past the rings** | The covers' colours | A few sums: under 0.05 ms [a guess] | The mean must hold, below |
 
+**Timed in the Texture Viewer** (2026-12-24, RTX 4060 Ti, alone, 1920 by 1080, all of it ground worked out anew each frame, half of the most stones of both sizes; ms a picture):
+
+| | At a boot | Standing | 10 m high |
+|---|---|---|---|
+| Earth alone | 6.4 | 6.5 | 5.3 |
+| With stones | 23.5 | 28.7 | 18.3 |
+| With fallen leaves | 7.2 | 7.7 | 6.5 |
+| Sand alone | 5.8 | 5.7 | 4.9 |
+| With stones and their tails of sand | 66.0 | 84.5 | 42.0 |
+
+- **So stones are never laid in a frame** (M4): a pixel asks for them at each step of its depth, up to some twenty times. In the rings a point is painted once, asks once and is kept: some 0.02 to 0.05 ms a tile of 256 by 256 [worked
+  out from these]. Where the ground is still worked out anew, the large ones alone, in its colour, not in its depth.
+- **The tails cost two to three times the stones**: one to a stone's group of cells, or painted on the stones' own sheet. To be made lighter before they go in.
+- **Leaves could be laid as they are.**
+
 **The first risk is the mean.** Today a kind's paint only darkens or lightens its cover's colour, so near and far agree by themselves. A grey stone on red earth changes the mean colour. So each sheet says
 how much of its cell its pieces cover, and once they are too small to see, near or far, that share of their colour is laid flat in their place. The test is the one we have: each ring the mean of
 the finer one, and the ground past 130 m the mean of the last.
