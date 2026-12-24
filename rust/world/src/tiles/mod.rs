@@ -152,11 +152,27 @@ impl Standing {
 }
 
 /// A tile: its land (height, m over the sea, warmth, °C, rain, m a year, mountains) and its water (its surface, m, how much of it a river covers, its salt, its
-/// gravel; then the three rivers beside each cell, one after another), four numbers a cell, `SIDE` by `SIDE` of them.
+/// gravel; then the three rivers beside each cell, one after another) and how it lies (the way up its slope on its map's frame, rise over run; how high it
+/// stands over its stream's bed, 0 to 1; nothing for a land held to today's), four numbers a cell, `SIDE` by `SIDE` of them.
 #[derive(Clone, Debug, Default)]
 pub struct TileNumbers {
     pub land: Vec<f32>,
     pub water: Vec<f32>,
+    pub lies: Vec<f32>,
+}
+/// The kinds of four numbers a tile has of each cell.
+pub const KINDS: usize = 3 + RIVERS_KEPT;
+impl TileNumbers {
+    /// As many as a tile has.
+    fn room(&mut self) {
+        for (v, kinds) in [(&mut self.land, 1), (&mut self.water, 1 + RIVERS_KEPT), (&mut self.lies, 1)] {
+            v.resize(4 * CELLS * kinds, 0.0);
+        }
+    }
+    /// Each kind's, as the rules read them one after another.
+    pub fn kinds(&self) -> impl Iterator<Item = &[f32]> {
+        [&self.land, &self.water, &self.lies].into_iter().flat_map(|v| v.chunks_exact(4 * CELLS))
+    }
 }
 /// Makes a tile: its lists, then the rule over all its cells; each of its parent's its cells' mean (`levels.rs`) if `held` (a world's own new land,
 /// `Facts::ranges`; not one held to today's). Asks for no memory once `lists` and `out` have held one as large.
@@ -165,8 +181,7 @@ pub fn make(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists
         return levels::make(levels::Of { plan, map, planes }, key, lists, out);
     }
     let t = set_up(plan, map, planes, key, lists);
-    out.land.resize(4 * CELLS, 0.0);
-    out.water.resize(4 * CELLS * (1 + RIVERS_KEPT), 0.0);
+    out.room();
     let (seen, beside) = out.water.split_at_mut(4 * CELLS);
     let mut s = State::new(&t, &planes.cells, &lists.texels, &plan.summers);
     for b in 0..SIDE {

@@ -1,11 +1,10 @@
 //! The map's squares on the card, as the shaders read them: a picture of their cells (`u_tiles`), and which of its layers holds the square of a place
 //! (`u_where`). Its land has those round its eye (`ground.rs`); the land baked for afar those it is baked from (`afar.rs`).
 use base::bytemuck;
-use world::tiles::{LEVELS, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, level_size};
+use world::tiles::{KINDS, LEVELS, SIDE, TILE, TileKey, TileNumbers, level_size};
 
-/// Squares held of a world; layers of each: its land, its water, its rivers.
+/// Squares held of a world.
 pub const SQUARES: usize = 128;
-const KINDS: usize = 2 + RIVERS_KEPT;
 /// Squares along a face's side at the finest level: a row of `u_where`.
 const ACROSS: usize = level_size(LEVELS) as usize / TILE as usize;
 
@@ -56,8 +55,7 @@ impl OnCard {
                 self.tell(queue, k, 0);
             }
             if let Some((k, t)) = new {
-                let kinds = t.land.chunks_exact(4 * SIDE * SIDE).chain(t.water.chunks_exact(4 * SIDE * SIDE));
-                for (kind, numbers) in kinds.take(KINDS).enumerate() {
+                for (kind, numbers) in t.kinds().enumerate() {
                     self.layer(queue, (kind * SQUARES + slot) as u32, numbers);
                 }
                 self.tell(queue, k, slot as u32 + 1);

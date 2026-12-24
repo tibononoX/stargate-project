@@ -13,6 +13,8 @@ use desk::told::By;
 use world::worlds::Which;
 
 const SIDE: usize = 2048;
+/// So wide and high a picture that the finest ring is not too fine to be seen in it (`rings::Over`): then it is painted.
+const SEEN: [u32; 2] = [960, 540];
 /// How many of the coarser ring's points to a block, each way: what the eye takes for one tone.
 const BLOCK: usize = 16;
 
@@ -29,14 +31,14 @@ static KEPT: LazyLock<Vec<Kept>> = LazyLock::new(|| {
     let at = |(name, on): (&'static str, [f64; 2])| {
         let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
         let from = From { place: [0.0, 0.0, 2.0, 0.0, 20.0], on: Some(on), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
-        let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([160, 90], common::PLAIN), trust).expect("a world");
+        let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, (SEEN, common::PLAIN), trust).expect("a world");
         flown.look_from_high(true, &card, &scene);
         flown.settled(&card, &pool, &mut scene).expect("settled");
         let eye = [f64::from(flown.moment.frame.u_eyeAt.x), f64::from(flown.moment.frame.u_eyeAt.z)];
         let read = |rings: usize, which: usize| (0..rings as u32).map(|k| scene.kept_ground(&card.device, &card.queue, k, which).expect("a ring")).collect();
         Kept { name, eye, colours: read(draw::rings::RINGS, 0), shapes: read(2, 1) }
     };
-    [("savanna", [5.09, 29.93]), ("mountains", [22.72, 40.955]), ("lakes", [53.0, -38.0])].map(at).into()
+    [("savanna", [5.09, 29.93]), ("mountains", [22.9442, 40.3801]), ("lakes", [52.75602, -37.74626])].map(at).into()
 });
 
 fn point(ring: usize) -> f64 {
@@ -107,7 +109,7 @@ fn open_of(shape: &[u8], point: f64, x: i64, z: i64) -> f64 {
             up * up / (1.0 + up * up)
         })
         .sum();
-    (1.0 - 0.25 * shut) / (1.0 - 0.58 * (depth - 0.02).max(0.0))
+    (1.0 - 0.25 * shut) / (1.0 - 2.5 * depth * depth)
 }
 
 /// The crevices' shade is over its mean (`ringOpenMean`): on the ground of each place, smooth soil or gravel, the mean of what `ringOpen` gives is 1.
@@ -119,7 +121,9 @@ fn the_shade_in_its_crevices_leaves_the_ground_as_light() {
             let all: Vec<f64> =
                 (0..SIDE as i64).step_by(5).flat_map(|z| (0..SIDE as i64).step_by(5).map(move |x| (x, z))).map(|(x, z)| open_of(shape, point(ring), x, z)).collect();
             let (mean, least) = (all.iter().sum::<f64>() / all.len() as f64, all.iter().copied().fold(1.0, f64::min));
-            println!("{}, {:.1} mm a point: open {mean:.3} on the whole, {least:.3} at the least", kept.name, 1000.0 * point(ring));
+            let deep = (3..shape.len()).step_by(4 * 97).map(|k| 0.25 * f64::from(shape[k]) / 255.0).collect::<Vec<_>>();
+            let depth = deep.iter().sum::<f64>() / deep.len() as f64;
+            println!("{}, {:.1} mm a point, {:.0} mm deep: open {mean:.3} on the whole, {least:.3} at the least", kept.name, 1000.0 * point(ring), 1000.0 * depth);
             means.push(mean);
         }
     }

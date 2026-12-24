@@ -4,6 +4,8 @@
 
 const PI: f32 = 3.14159265;
 
+// The bed of the one that keeps it so low.
+var<private> v_foot: f32;
 // The lowest its valleys let the ground be; the nearest river's bed, how far off, its floor, its width, its pattern, its phase, its side, its steps, its slope.
 var<private> v_low: f32;
 var<private> v_bed: f32;
@@ -125,13 +127,15 @@ fn rise(x: f32, floor_: f32, side: f32, up: f32) -> f32 {
 }
 
 fn valleys(list: vec2i, d: vec3f, box: f32, h: f32) {
-  let half_: f32 = box / 2.0;
   let R: f32 = tile_.radiusKm * 1000.0;
   for (var n: i32 = 0; n < list.y; n++) {
     let at: i32 = list.x + n * 4;
     let p0: vec4f = listed(at);
     let p1: vec4f = listed(at + 1);
     let p2: vec4f = listed(at + 2);
+    // (A world's own land's over a cell and a half, a fold that runs slantwise over the cells stood in teeth; and a wide floor's foot over more than half
+    // of it, its bed left flat: its two edges ran on as straight lines.)
+    let half_: f32 = select(0.5 * box, max(0.75 * box, 0.6 * p2.y), tile_.meant > 0);
     if (tile_.beside > 0) {
       besides(at, p0, p1, p2, d, box);
     }
@@ -152,10 +156,14 @@ fn valleys(list: vec2i, d: vec3f, box: f32, h: f32) {
     if (up <= 0.0) {
       continue;
     }
-    let side: f32 = max(p2.x, up / max(1.0, p2.z - p2.y));
-    let low: f32 = bed + (rise(off + half_, p2.y, side, up) - rise(off - half_, p2.y, side, up)) / box;
+    // (A world's own land: as steep as told and no steeper, its ridge where the next stream's side comes up; past where any is known, up to its summits.)
+    let ours: bool = tile_.meant > 0;
+    let side: f32 = select(max(p2.x, up / max(1.0, p2.z - p2.y)), p2.x, ours);
+    var low: f32 = bed + (rise(off + half_, p2.y, side, up) - rise(off - half_, p2.y, side, up)) / (2.0 * half_);
+    if (ours) { low += max(0.0, h - low) * smooth_(0.8 * p2.z, p2.z, off); }
     if (low < v_low) {
       v_low = low;
+      v_foot = bed;
     }
     if (off < v_off) {
       let p3: vec4f = listed(at + 3);

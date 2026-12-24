@@ -36,7 +36,6 @@ pub mod dhd_hand;
 pub mod dialled;
 pub mod dialling;
 pub mod displays;
-#[cfg(feature = "watch")]
 #[cfg(feature = "driven")]
 pub mod driven;
 pub mod gated;

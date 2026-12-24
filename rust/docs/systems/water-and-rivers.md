@@ -14,7 +14,7 @@ Where a map's rain goes: its rivers, its lakes, salt flats and land without a wa
 
 **Door**: `water`: `Water` (`next`, `lake_of`, `stands`, `is_ocean`), `Lake`, `Hollow`; `valleys`: `Valleys` (`runs`, `into_cell`, `main_of`), `width_of`, `ridge_over`; `shapes`: `Shapes`, `hash_of`; `marks`: `Marks`, `mark_hash`.
 
-Door sum: `b2b143b0`
+Door sum: `ee8af2d5`
 
 ## In and out
 

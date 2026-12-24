@@ -239,7 +239,12 @@ impl<'a> Places<'a> {
                 }
                 let s = self.spot(d);
                 let Some(fine) = (s.able() && cold(d)).then(|| finest.tilt_at(d)).flatten() else { continue };
-                let steep = self.rings.steep(s.belts, s.rugged, self.drawn.tilt + fine)[0];
+                let judged = self.rings.steep(s.belts, s.rugged, self.drawn.tilt + fine)[0];
+                if best.is_some_and(|b| judged >= b.2) {
+                    continue;
+                }
+                // (As it is drawn too, facing as it will if it is this one: the next its stream draws.)
+                let steep = finest.drawn_at(d, random.clone().share() * 2.0 * PI).map_or(judged, |drawn| drawn.max(judged));
                 if best.is_none_or(|b| steep < b.2) {
                     best = Some((d, s, steep));
                 }
@@ -303,6 +308,10 @@ pub trait Finest {
     fn has(&self, d: V3) -> bool;
     /// How steep it is round the way d (rise over run), its tile made if it is not; none where water lies.
     fn tilt_at(&mut self, d: V3) -> Option<f64>;
+    /// How steep the gate's own ground is drawn there, facing so (radians), degrees; none where that is not asked: it is judged by its rings alone.
+    fn drawn_at(&mut self, _: V3, _: f64) -> Option<f64> {
+        None
+    }
 }
 
 /// The gate placed: its way up, which way it faces (radians), its height over the sea, m; what it is there; of its planet's places, how many it could stand on,
