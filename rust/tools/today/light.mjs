@@ -1,0 +1,81 @@
+// The new light's views (docs/rust-plan/15-the-new-light/03-the-steps.md): the game's pictures of tools/today/light.views, all from one start with no window, its
+// clock held, so that each is the same each time; how still each is; what each takes the card. Kept a folder a set, out of git: <view>.png, figures.json. One view
+// again: its name after the folder. From rust/, in a turn (docs/WORKFLOW.md, 1), the game built in CARGO_TARGET_DIR (or its .exe told: --exe=...):
+//   node tools/today/light.mjs take <folder> [view,view] [--new-light: any option of the game's own]
+//   node tools/today/light.mjs time <folder> [view,view]      in a turn of --timing: nothing else open; into the same figures.json
+//   node tools/today/light.mjs table <folder>                  the plan's table of figures
+//   node tools/today/compare.mjs --sets <before> <after>       one set against another
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { apart, png } from './compare.mjs';
+
+const RUST = resolve(import.meta.dirname, '../..');
+const LIST = join(import.meta.dirname, 'light.views');
+const SIZE = [2560, 1440];
+/** World 3000 at a moment of its own, the plan's window. */
+const START = ['--world=3000', '--now=1765000000000', `--size=${SIZE.join('x')}`];
+/** Frames timed, a view. */
+const FRAMES = 200;
+
+/** The list's views, or those named alone: each its name and its line. */
+export function listed(text, names) {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim() && !l.startsWith('#'));
+  const by = new Map(lines.map((l) => [l.split(/\s+/)[0], l]));
+  for (const n of names ?? []) if (!by.has(n)) throw new Error(`no view ${n}: ${[...by.keys()].join(', ')}`);
+  return (names ?? [...by.keys()]).map((n) => [n, by.get(n)]);
+}
+/** Four bytes a pixel, the lowest row first, as the card gives them: rows of three from the top. */
+export function upright(raw, [w, h]) {
+  const rgb = Buffer.alloc(3 * w * h);
+  for (let y = 0; y < h; y++) for (let x = 0, to = 3 * w * y, from = 4 * w * (h - 1 - y); x < w; x++, to += 3, from += 4) [rgb[to], rgb[to + 1], rgb[to + 2]] = [raw[from], raw[from + 1], raw[from + 2]];
+  return rgb;
+}
+/** The plan's table: a view, all its passes, the slowest five, how still. */
+export function table({ views }) {
+  const rows = Object.entries(views).map(([name, v]) => {
+    const passes = Object.entries(v.passes ?? {}).sort((a, b) => b[1] - a[1]);
+    const all = passes.reduce((n, p) => n + p[1], 0);
+    return `| ${name} | ${passes.length ? all.toFixed(2) : ''} | ${passes.slice(0, 5).map(([p, ms]) => `${p} ${ms.toFixed(2)}`).join(', ')} | ${v.still ? `${v.still.mean.toFixed(3)}, ${v.still.worst}` : ''} |`;
+  });
+  return ['| View | The card, ms | Its slowest passes | Still: mean, worst |', '|---|---|---|---|', ...rows].join('\n');
+}
+
+function gone(what, folder, rest) {
+  const to = resolve(folder);
+  const names = rest.find((a) => !a.startsWith('--'))?.split(',');
+  const exe = rest.find((a) => a.startsWith('--exe='))?.slice(6) ?? join(process.env.CARGO_TARGET_DIR ?? join(RUST, 'target'), 'live/desk.exe');
+  const own = rest.filter((a) => a.startsWith('--') && !a.startsWith('--exe='));
+  const views = listed(readFileSync(LIST, 'utf8'), names);
+  mkdirSync(to, { recursive: true });
+  writeFileSync(join(to, 'views.txt'), views.map((v) => v[1]).join('\n'));
+  const timed = what === 'time' ? [`--time=${FRAMES}`] : [];
+  const run = spawnSync(resolve(exe), [...START, `--views=${join(to, 'views.txt')}`, `--shot=${join(to, 'v')}`, ...timed, ...own], { cwd: RUST, stdio: 'inherit' });
+  if (run.status !== 0) throw new Error(`${exe} ended with ${run.status}`);
+  const file = join(to, 'figures.json');
+  const figures = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { views: {} };
+  figures.commit = execFileSync('git', ['describe', '--always', '--dirty'], { cwd: RUST, encoding: 'utf8' }).trim();
+  for (const [name] of views) {
+    const at = (end) => join(to, `v-${name}${end}`);
+    const told = (figures.views[name] ??= {});
+    if (what === 'time') Object.assign(told, JSON.parse(readFileSync(at('.json'), 'utf8')));
+    else {
+      const [one, next] = ['.rgba', '.next.rgba'].map((e) => readFileSync(at(e)));
+      const { mean, most } = apart(one, next, SIZE[0]);
+      told.still = { mean, worst: most };
+      writeFileSync(join(to, `${name}.png`), png(...SIZE, upright(one, SIZE)));
+    }
+    for (const e of ['.rgba', '.next.rgba', '.json']) rmSync(at(e), { force: true });
+  }
+  // (In the list's own order, whichever was taken again last.)
+  const order = listed(readFileSync(LIST, 'utf8')).map((v) => v[0]);
+  figures.views = Object.fromEntries(order.filter((n) => figures.views[n]).map((n) => [n, figures.views[n]]));
+  writeFileSync(file, JSON.stringify(figures, null, 1));
+}
+
+if (process.argv[1] === import.meta.filename) {
+  const [what, folder, ...rest] = process.argv.slice(2);
+  if (what === 'table') console.log(table(JSON.parse(readFileSync(join(folder, 'figures.json'), 'utf8'))));
+  else if (folder && (what === 'take' || what === 'time')) gone(what, folder, rest);
+  else throw new Error('take, time or table, and a folder: see the first lines of tools/today/light.mjs');
+}
