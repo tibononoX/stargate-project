@@ -19,3 +19,14 @@ Part of [the ground](../20-the-ground.md), cut from [part 10](10-in-layers.md), 
 | **Part 5, "more kinds?"** | Its answer holds: two new kinds, ice and clinker. A thing is not a kind |
 | **Part 8, puffs at a step** | Unchanged. The steps' sound can tell dry leaves and straw from earth by their amounts, later |
 | **The Texture Viewer** ([its page](../../ascended-editor-plan/09-the-texture-viewer.md)) | A base, one or two things, an amount for each, the base's depth |
+
+## What the plants' look takes from it
+
+Agreed by Game - Rust conversion on 2026-12-24, after the owner took [how plants look](../22-how-plants-look.md) to be built "on top of the light plan and ground plan" ([its part 7](../22-how-plants-look/07-on-the-light-and-the-ground.md)):
+
+| Step | What it does for the plants |
+|---|---|
+| **T4** | The array of painted layers may grow by ten for leaves and barks (1.4 MB each; it is one number, and the table of their means beside it). `leaf.wgsl`, what is inside a leaf, moves apart from the outlines of the fallen ones, so that live leaves are painted by the same rule |
+| **T4, M5** | The kind "grass's ground" is the low sward under the blades; its colour is the blades' own |
+| **G14** | The shade under bushes and tufts too, from one number a plant, its cover seen from above: soft and ragged, never an oval. A leaf's and a bark's card are cards like any other |
+| **M3, to be looked at** | Fallen leaves by the species of the wood over them, in place of three kinds by the world's seed. It asks the ground to know which trees stand there: to be costed before it is promised |
