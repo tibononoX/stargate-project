@@ -72,5 +72,5 @@ grains' list is made once. The three numbers are worked out once a beat of the s
 
 ## State
 
-Built and flown in an open copy on 2026-12-24 (world 3000, from the ground to 242 c, down from 82 to 9.6 km at 2.5 km/s): the view 92° to 96° wide at 100 % comfort, still at 0 %; the grains faint streaks at 14 to 242 c. Its seat made anew the same afternoon, the same hand flown before and after at 208 m/s: one's head thrown 0.6 cm aside where it was 3. **Not
+Built and flown in an open copy on 2026-12-24 (world 3000, from the ground to 242 c, down from 82 to 9.6 km at 2.5 km/s): the view 92° to 96° wide at 100 % comfort, still at 0 %; the grains faint streaks at 14 to 242 c. Its seat made anew the same afternoon, the same hand flown before and after at 208 m/s: one's head thrown 0.6 cm aside where it was 3. In space mode the same day (world 3000, 100 km up): turning at 12° a second the view leans by 0.2° where in the air it trails by 2.7°, and pushed by 118 m/s² one's head stays within 8 mm. **Not
 heard by an ear**: its sounds go by their levels, measured. Near 1 c the grains are held by their test alone. The outside camera has none of it yet (plan 16, phase 1).
