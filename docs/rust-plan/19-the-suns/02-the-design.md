@@ -26,12 +26,12 @@ drawing needs, in true units:
 | Its colour as light | Its warmth: a table for O to M dwarfs (17.2), a black body's elsewhere; the Sun's stays white | Red dwarfs orange, hot stars one blue |
 | **How much of its light an eye gets** | Its warmth (17.1's last column, as a rule) | 22 % for a red dwarf, 80 % for an A star, almost none for a brown dwarf |
 | Its edge | Its warmth: how much darker, by colour; how soft (a supergiant's, a Wolf-Rayet's) | 17.3 |
-| Its shape | Round. Oval with brighter poles for hot stars that spin fast (the owner's yes, 2026-12-24; a new seeded number, on a stream of its own: no world moves) | Altair |
+| Its shape | Round. Oval with brighter poles for hot stars that spin fast (the owner's yes, 2026-12-24; [the rule](05-flares-and-ovals.md#the-ovals-the-rule); a new seeded number, on a stream of its own: no world moves) | Altair |
 | Its spots | How much of it they cover, how dark, in which belts: from `activity` and where it is in its cycle (`cycle_hours`, `cycle_offset`), cooler stars more | 17.4 |
 | Its cells | How many across it: none to be seen on dwarfs from far, a few great ones on giants and supergiants | 17.4 |
 | Its bands | A brown dwarf's | As a giant planet's |
 | Its corona | How far, how bright, round or in streamers by its cycle; none for A, B and O stars | 17.4 |
-| **Its flare, now** | From the storms the rules already time (`SpaceWeather::at`): where on the face, how much light it adds, how blue | 17.4: a red dwarf's light doubled and more for minutes |
+| **Its flare, now** | From the storms the rules already time (`SpaceWeather::at`): where on the face, how much light it adds, how blue; a red dwarf's small daily ones from a stream of their own ([part 05](05-flares-and-ovals.md)) | 17.4: a red dwarf's light doubled and more for minutes |
 | A dead star's | A neutron star: a point, blue-white. A black hole: its disc's size, tilt, inner and outer warmth; none without a disc | 17.5 |
 
 The star map's `star_look` is rewritten to read it, and loses its own colours: the map and the sky then show the same star. The flare and the aurora come from one
