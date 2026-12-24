@@ -22,8 +22,9 @@ A folder of its own, `server/src/together/`, and one line of `server/src/index.t
     side by side. A page is taken only from the site's own origin; a program, which sends none, is taken. A page's player is the account signed in (`auth/sessions.ts` `sessionUser`, used as it
     is); a program's gives a name, held to what a guest's may be.
   - `lists.ts`: a group, found by the word its players share, and in it a list for each world. Who is in a list is told to it; who leaves, or says nothing for 30 s, is taken out and the others told.
-  - `relay.ts`: a message of movement is **passed on as it is** to the others of the list, its sender's number put before it. The server reads its first byte and its length, and no more: it
-    holds no land and works nothing out.
+  - `relay.ts`: movement is **gathered, unread**. The server keeps the last move told by each player of a list, of which it reads the first byte and the length and no more, and every 50 ms
+    sends each player one message holding the others' latest, each with its sender's number. A move that a newer one overtook is never sent. An ask (a gate's key, a seat) and its answer go at
+    once. It holds no land and works nothing out.
   - `limits.ts`: every figure in one place, each with its test. Proposed: 64 lines in all, 16 groups, 8 players a group (TG3's figure may move it); a message of 256 bytes at the most; 30 moves a
     second a player and 10 asks, by `realtime/rateLimit.ts` `TokenBucket`, imported as it is; 5 tries of a word a minute from one address. A message too long or of no known kind closes that line.
     A player whose line is slow is sent fewer moves, never a queue that grows.
@@ -33,8 +34,10 @@ A folder of its own, `server/src/together/`, and one line of `server/src/index.t
 - **Test**, all in the server's own tests, with made-up players and a made-up clock: two in a list each get the other's moves, a third in another world or another group gets none; one over
   the most is refused; a flood of moves is thinned and the 2D game's socket still answers during it; a wrong first byte, a message too long, a page from another origin: closed; versions or sums
   that differ: told, and not listed together; with the setting off, nothing answers. The bytes are those of `net`'s own tests' file (TG3), read here.
-- **Budget**: out of the server, 13 kB a second for four in a list and 46 for eight ([part 4](04-what-is-shared.md)). Its work: one copy of some 30 bytes to each other player, 20 times a
-  second: 1,120 small sends a second for eight. No timer but one for those gone silent.
+- **Budget**: out of the server, 13 kB a second for four in a list and 46 for eight ([part 4](04-what-is-shared.md)). Its work: one message to each player 20 times a
+  second, 160 sends a second for eight. A copy of each move sent at once to each other player would be 1,120 sends, and with what a line adds to each some 25 kB a second for four and 119 for
+  eight. **What gathering costs**: a move waits at the server up to 50 ms, 25 on average, added to how late the others are seen. One timer of 50 ms while a list holds two or more, one for
+  those gone silent.
 - **Not in it**: gates (TG11), seats (TG14), any check of a place told against what a walker can do, anything kept on disk or in the database, any migration.
 
 ### Its privacy and its words
@@ -74,11 +77,13 @@ A folder of its own, `server/src/together/`, and one line of `server/src/index.t
 - **Touches**: `desk/src/clocked.rs`. `now_ms()` reads the computer's clock, and `starts` and `goes_on` take the world's moment from it. Together, they take the server's: asked five times on
   joining, the answer with the shortest way there and back kept, asked again every five minutes, a change eased over some seconds. **Together only at the real moment**: a copy opened at another
   pace or a moment picked (`Pace`, `--now`, `Flown::later`, the order `hour`) is told why it cannot join.
-- **Makes**: the refusal shown: a line on the screen when the server says that version or land differ ("this program is older than the site's"), by [the interface's rules](../../UI_STYLE.md).
-  An order, `land 100000`: the height of the land at so many places spread over the whole world one is on, by the processor's own rule and with no card, their bits summed to sixteen figures.
-- **Test**: two copies whose computers' clocks are set apart by the test's own offset (never the machine's clock itself): `here all` gives the same world's moment within 50 ms. **The land,
-  tried for the first time across machines**: `land 100000` on world 3000 and on two more, in a desktop copy and in a driven page: the same sixteen figures. If they differ, the first place that
-  does is found and the fault is the land's rules', mended there before any later step.
+- **Makes**: the refusal shown: a line on the screen when the server says that version or land differ ("this program is older than the site's"), by [the interface's rules](../../UI_STYLE.md). An
+  order, `land 100000`: the height of the land at so many places spread over the whole world one is on, by the processor's own rule and with no card, their bits summed to sixteen figures; and before
+  them the map's own facts (the world's orbit, its seasons' moments, its climate at so many cells), summed the same way.
+- **Test**: two copies whose computers' clocks are set apart by the test's own offset (never the machine's clock itself): `here all` gives the same world's moment within 50 ms. **The land, tried for
+  the first time across machines**: `land 100000` on world 3000 and on two more, one at least with an oval orbit, in a desktop copy and in a driven page: the same figures, for the facts and for the
+  heights. The leak known in the orbits' sums ([part 1](01-what-holds-today.md), promise 3) is mended by its ticket first. If they differ, the first place that does is found and the fault is the
+  land's rules', mended there before any later step.
 - **Budget**: five messages on joining, one every five minutes.
 - **Not in it**: the weather, which follows the moment by itself; a time sped up for a group.
 

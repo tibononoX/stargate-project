@@ -7,8 +7,8 @@ plan: what only a run can tell is said to be so, and is a step.
 
 | What | Made by | The same on two machines | What it means for two players |
 |---|---|---|---|
-| A world's facts, its map, its orbits, where its gate stands | The processor, 64 bits, our own sums | Yes, to the bit [D] | A world and its hour are one |
-| The ground stood on, landed on; trunks, stones and stumps that stop one | The processor, the land's rules as Rust | Yes by its build; **never tried desktop against browser** | Each player's feet are set by his own machine, on the same ground. A landed jumper rests alike for all |
+| A world's facts, its map, its orbits, where its gate stands | The processor, 64 bits, our own sums, but in three places of its orbits [C] | **Not sure between a desktop and a page**: `rules/src/orbits.rs` takes the machine's own `atan2`, and the world's `orbit` that comes of it is read by its climate ([part 1](01-what-holds-today.md), promise 3). Between two desktops it hangs on Windows' own sums, which we do not hold | Once that is mended (its ticket), a world and its hour are one. Until then its climate, and the land after it, may differ in a last bit |
+| The ground stood on, landed on; trunks, stones and stumps that stop one | The processor, the land's rules as Rust | Yes by its build, once the leak above is mended; **never tried desktop against browser** | Each player's feet are set by his own machine, on the same ground. A landed jumper rests alike for all |
 | The land as drawn | The card, the same rules | To 0.2 mm on average, 6.4 mm at the most; a crater at its cell's edge 34 cm, one point in 100,000 [D] | Another's foot may show some millimetres in or over my ground. At a crater's lip, rarely, a hand's width or more |
 | The land drawn far off | The card, coarser with distance | No: each eye has its own levels | A player far away may stand a little in or over the land I draw there. **How much is not known**: to be looked at with two copies |
 | Grass, flowers, far trees | The card | "To a hair" [D] | Nothing is told about them |
@@ -70,8 +70,9 @@ step measures it** for people (one, four, eight and sixteen in one view), and TG
 
 ## 7. Cheating
 
-Each machine is believed about its own place. The server can refuse what the game cannot do (a walker at 100 m/s, a seat already held, a gate's key from another world) and no more: it has no land to
-check a wall by. A player who changes his program can fly, and can be seen where he is not. **Nothing is won or lost by it today.** The day something is, [part 2](02-the-layouts.md)'s layout B.
+Each machine is believed about its own place. The server refuses what it keeps itself (a seat already held, a gate's key from another world) and holds each line to its sizes and rates. **It passes
+movement on unread, so it refuses no speed** (TG6): to do so it would have to read places, a small step left out until a cheat matters; a wall it could never check, having no land. A player who
+changes his program can fly, and can be seen where he is not. **Nothing is won or lost by it today.** The day something is, [part 2](02-the-layouts.md)'s layout B.
 
 ## 8. Others at once
 

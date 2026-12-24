@@ -60,8 +60,8 @@ Paths from `rust/` unless they begin with `server/`. Budgets are ceilings propos
 
 ### The others heard (TG21)
 
-- **Touches**: `desk/src/heard.rs`. `steps` makes one's own steps by `sound::events::body`, whose `at` is "none for one's own": **it takes another's place already**. Each other on foot within
-  earshot makes his steps there, on his own ground; a jumper one is not in is heard from outside, where it is (`ship_heard`). All through the place, as every sound. The gate's sounds come by its cues (TG11).
+- **Touches**: `desk/src/heard.rs`. `steps` makes one's own steps by `sound::events::body`, whose `at` is "none for one's own": **it takes another's place already**. Each other on foot within earshot
+  makes his steps there, on his own ground; a jumper one is not in is heard from outside, where it is (`ship_heard`). All through the place, as every sound. The gate's sounds come by its cues (TG11).
 - **Test**: a driven copy is silent: what is heard is asked in words (the hearing's own list of what sounds, where and how loud; an order for it in the game if the editor's `sound` does not
   serve). The other walks round one at 5 m on gravel, then on grass: his steps are told on the right side, of the right ground. A jumper passes at 100 m.
 - **Budget**: no bytes: worked out from what is told already.

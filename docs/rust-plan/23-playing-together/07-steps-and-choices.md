@@ -25,8 +25,9 @@ the files and functions it touches, its test, its budget and what is not in it.
 | All the rest | The others heard, the grass under them, who is here | TG21 to TG23 | [part 12](12-space-and-the-rest.md) |
 | Measured | An evening's figures; a second road or not | TG24 | [part 12](12-space-and-the-rest.md) |
 
-**115 to 180 hours**, guesses. The first phase is the dear one and is worth doing whatever comes after: it is the promise of 2026-12-17 that was not kept ([part 1](01-what-holds-today.md)), and
-every thing added to the one-player state since makes it dearer.
+**115 to 180 hours** of Claude's own, guessed now, the time between sessions not in them. The Rust plan's first phases took 28 % of their guessed hours: at that pace, some 32 to 50. The first phase is
+the dear one and is worth doing whatever comes after: it is the promise of 2026-12-17 that was not kept ([part 1](01-what-holds-today.md)), and every thing added to the one-player state since makes it
+dearer.
 
 ## The risks
 
@@ -61,17 +62,19 @@ every thing added to the one-player state since makes it dearer.
 | 3 | **The jumper**: the world's one shared by the group, or one for each player | **One, shared**, its ten seats for the group. More than one is a later choice, not a different build |
 | 4 | **Where the server's part runs**: in the site's own program, off unless set on and capped; or on a small machine of its own | **In the site's own program**, since the traffic is small; moved if an evening's figures or the owner's caution say so |
 | 5 | **When**: the first phase soon, as a mend of the game's own build; or all of it later | **The first phase when the plans in hand leave a quiet week; the rest when the owner makes it a focus** |
+| 6 | **Who can play, for the first evenings**: the page is for admins only today, and the desktop program is given to nobody yet (no installer). A friend's account made an admin on the test site; or the page opened to players; or the program's folder handed over | **The friend's account made an admin on the test site**, the owner's hand, before TG8's evening: it exists today, and gives him the hub's tools too. The page opened to players is the browser version's to plan |
 
 Not put to the owner, decided by the rules he gave: the Rust game's gates are their own, apart from the 2D game's; the 2D game is not touched; no dependency before its step asks.
 
 ## What could not be verified
 
 - **Every figure of traffic, delay and frame cost**: worked out by hand or guessed. Nothing was run.
-- **That the land is the same on a desktop and in a browser**: its build says so; no test compares them.
+- **That the land is the same on a desktop and in a browser**: its build says so but for one leak known in the orbits' sums ([part 1](01-what-holds-today.md)); no test compares them.
 - **That the Rust game reads the server's gate messages as they are**: written to, never tried.
 - **What a person or a jumper costs a frame**: not in our docs.
 - **The server's size, its traffic's terms, how the other site is kept apart from ours**: not in the docs, and not to be written in a public repository.
 - **Whether a second listener for loose messages could pass the host's front door**: not looked at.
-- **How the games nearest ours are built**, by their makers: little was reached ([part 6](06-how-others-do-it.md)). Elite's, Sea of Thieves', Deep Rock's and Valheim's ways rest on players' words or a wiki.
+- **How the games nearest ours are built**, by their makers: little was reached ([part 6](06-how-others-do-it.md)). Elite's, Sea of Thieves', Deep Rock's and Valheim's ways rest on players' words or a
+  wiki.
 - **The libraries**: none was tried; no version or date was read.
 - **The jumper's thrust**, for how far a guess of its place can be off; **how the far land's levels differ between two eyes**.

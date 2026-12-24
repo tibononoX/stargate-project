@@ -19,7 +19,8 @@ Eight phases, named; their steps are numbered TG1 to TG24 through all of them. O
 | **All the rest** | TG21 to TG23, [part 12](12-space-and-the-rest.md) | The others heard, the grass bent under them, who is here on a panel, the group's word typed in the game | The sound's steps on steps and the jumper merged | 10 to 16 |
 | **Measured** | TG24, [part 12](12-space-and-the-rest.md) | An evening's figures from two homes, and a yes or no on a second road for the messages | All before | 4 to 6 |
 
-**115 to 180 hours.** Part 7 said 88 to 142 for eight steps: cut finer, the server's side and each of the two lines counted on their own, it comes to more.
+**115 to 180 hours.** Part 7 said 88 to 142 for eight steps: cut finer, the server's side and each of the two lines counted on their own, it comes to more. They are hours of Claude's own, guessed now,
+the time between sessions not in them. The Rust plan's first phases took 28 % of their guessed hours ([06](../06-the-phases.md)): at that pace these would take some 32 to 50.
 
 ## What must be put right first
 
@@ -32,7 +33,7 @@ What [06](../06-the-phases.md) promised on 2026-12-17 and the code does not hold
 | Places with their frame | `base/src/place.rs` is used nowhere in play; play holds the way from the planet's middle and a height (`world/src/moment/place.rs` `At`), and a chart of one's own | TG3 | **Not by moving play onto frames.** A place is sent as `At` has it, which is the same on every machine, and laid on one's own chart on arrival (`Chart::flat`). [06](../06-the-phases.md)'s line is then put right to say so |
 | Gates through a `GateAuthority` | `desk/src/dialling.rs` `Dialling` is the one door, its planets numbered by their place in one's own book (`HERE = 1`) | TG10, TG11 | Planets by their seed; the door given a second side, the server's |
 | The crate `net`, the connection behind a trait | Never made | TG3, TG4 | Made, with no input or output of its own |
-| The same ground, to the bit | By its build; never tried across machines | TG9 | Tried once, a desktop against a page |
+| The same ground, to the bit | By its build, with one leak: `rules/src/orbits.rs` takes the machine's own `atan2` (`nearest`, `ahead_of_even`, `nearest_season`), and a world's climate reads what comes of it. Smaller: `River::kept`, `bend`. Never tried across machines | Its own ticket, before TG9; then TG9 | The leak mended by its ticket. Then tried once, a desktop against a page: the map's own facts on worlds with an oval orbit, and the land's heights |
 
 ## Where it meets the plans in hand
 
@@ -51,7 +52,8 @@ What [06](../06-the-phases.md) promised on 2026-12-17 and the code does not hold
 
 ## The server's side, apart
 
-- All of it is in a new folder, `server/src/together/`, and one line of `server/src/index.ts`. **`server/src/realtime/` is not changed**: its `GateRuntime` and `TokenBucket` are used by import, as they are.
+- All of it is in a new folder, `server/src/together/`, and one line of `server/src/index.ts`. **`server/src/realtime/` is not changed**: its `GateRuntime` and `TokenBucket` are used by import, as
+  they are.
 - It is off unless a setting turns it on (`server/src/config.ts`), and turned off again without a build.
 - **Nothing is built on the server**: GitHub builds the image as today. A builder tries it on his own machine (`npm.cmd run dev`); the test site has it only by a push to `rebuild`, which waits for the
   owner's word each time.
@@ -77,4 +79,5 @@ What [06](../06-the-phases.md) promised on 2026-12-17 and the code does not hold
 | 4. Where the server's part runs | In the site's own program | TG6's last line. On a machine of its own: the same folder started alone, and the address given to the game |
 | 5. When | The first phase in a quiet week; the rest when it becomes a focus | The order only |
 | A dependency, each time | Asked at TG6 (`ws`, named in the server's own list), TG7 (`tungstenite` and a secure line), TG8 (four more parts of `web-sys`) | Each of those three steps waits for its yes |
+| 6. Who can play, for the first evenings | A friend's account made an admin on the test site, by the owner | TG8's evening and TG24's. Until one of the page or the program is opened to him, only the owner and the admins can meet |
 | A push to `rebuild` | Asked at TG8 and at TG24 | The test site has nothing of it before |
