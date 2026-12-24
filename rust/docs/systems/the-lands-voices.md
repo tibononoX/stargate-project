@@ -40,7 +40,7 @@ What the land itself sounds of, thing by thing, **in the game since 2026-12-24**
 
 **Door**: `shore`: `Shore`, `Open` (`new`, `fill`); `rare`: `Rare` (`new`, `length`, `fill`), `Event`, `ALL`, `Nature` (`may`), `nature`, `layer`, `OF_COVERS`; `voiced`: `Voiced` (`ALL`, `name`, `nature`, `each`), `numbers`, `with`, `of`, `whole`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature` (`numbers`, `with`), `VOICES`, `Touch`, `Sough`, `nature`, `at`, `most`, `by_sides`, `speaks`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near` (`only`), `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; `nights`: `Voice` (`of`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); `songs`: `Song` (`is`, `new`, `notes`, `length`, `fill`), `Note`; desk's `between`: `things`.
 
-Door sum: `84c1c3e5`
+Door sum: `29a21763`
 
 ## In and out
 
@@ -77,7 +77,6 @@ A bank is found on the ring the land was asked on, by what each `Patch` tells of
 ## What is modular
 
 - **A rare sound**: its `Event`, its line in `ALL`, `nature`, `layer` and `level` (by what `tests/rare.rs` prints), its sheet in `write`, its row in the table, the covers that have it in `OF_COVERS`.
-
 - **A thing the wind blows through**: its `Through`, its line in `nature`, its name in `Through::name`, the covers that have it in `OF_COVERS`; its level by what `tests/blown.rs` prints.
 - **A water's voice**: its `Voice`, its line in `nature`, its name in `voiced.rs`; its level by what `tests/flowing.rs` prints; where it is heard, in `banks::near`.
 - **A thing that hides**: its line in desk's `between::things`; another shape, in `hides::Thing` (its middle, how far it reaches along a way).
