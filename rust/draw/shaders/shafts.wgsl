@@ -41,7 +41,7 @@ fn sunInEye_(uv: vec2f) -> vec3f {
   }
   var s = vec3f(0.0);
   if (shafts.on > 0.5) {
-    s = painted(min(vec3f(1.0), textureSampleLevel(u_shafts, held, uv, 0.0).r * shafts.colour));
+    s = paintedOn(min(vec3f(1.0), textureSampleLevel(u_shafts, held, uv, 0.0).r * shafts.colour));
   }
   return lightOver(g, s);
 }

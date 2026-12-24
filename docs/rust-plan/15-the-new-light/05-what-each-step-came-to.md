@@ -15,8 +15,9 @@ Built on 2026-12-24. The switch: `--new-light`, or F1 in a development build. Ho
 
 Built on 2026-12-24.
 
-- **The sun in the eye is its own light, added**: today's was a screen over the picture's numbers. The rays (`raysLight`) count as bright what the screen shows bright, as today's: counted by its light, a low
-  sun's orange sky laid them twice as strong over the woods (view 03 1.2 of 255 brighter on the mean, seen on 2026-12-24 and mended with L2e).
+- **The sun in the eye is its own light, added**: today's was a screen over the picture's numbers. The rays (`raysLight`) count as bright what the screen shows bright, as today's.
+  View 03 came out 1.2 of 255 brighter on the mean all the same, most in the dark (seen on 2026-12-24): the encoding shows all light under 0.0008 as black, so what is painted black came back as that much
+  light, added over the whole view. A light that is added is now none where it is painted black (`paintedOn`).
 - **A world beside is seen by this eye**: its scene drew it for its own opening, so what it drew is turned by the ratio of the two before this world's air is laid over it.
 - **The aurora from above** has a program of its own (`overLight`) for its blend is added; today's is a screen.
 - **The far trees' dots** carry their light at their corners by its 1 / x (their packed number holds 0 to 4).

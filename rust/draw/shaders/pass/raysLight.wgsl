@@ -1,7 +1,7 @@
 //! uses: bound, shafts, smoothing, made/globe
 
 // As pass/rays.wgsl, out of the scene's light: what counts as bright is what the screen is given of it, as there (by its light, the orange sky of a low sun would count
-// as much as a white one, and the rays lay twice as strong over the woods).
+// as much as a white one).
 @group(3) @binding(1) var u_smoothed: texture_2d<f32>;
 
 const STEPS_: i32 = 32;

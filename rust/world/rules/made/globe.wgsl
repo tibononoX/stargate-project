@@ -324,6 +324,14 @@ fn painted(c: vec3f) -> vec3f {
   }
   return c;
 }
+// The same of a light that is added: none where it is painted black. (`encoded` shows all light under 0.0008 as black, so black is painted as that much of it:
+// added over a whole view, it lifted every dark place by one or two of 255.)
+fn paintedOn(c: vec3f) -> vec3f {
+  if (inLight()) {
+    return max(painted(c) - painted(vec3f(0.0)), vec3f(0.0));
+  }
+  return c;
+}
 // The same of what is laid over what is there, its colour told times how much of it there is (its fourth): nothing where there is none. (White held a little under:
 // at its full it is 9.2 of the eye's units, of which a tenth laid over the dark is half way to white already; at 0.98, 3.1.)
 fn paintedOver(c_in: vec4f) -> vec4f {

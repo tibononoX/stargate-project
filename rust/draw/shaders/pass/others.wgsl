@@ -47,7 +47,7 @@ fn airOver(behind: vec3f, d: vec3f, way: vec3f, far: f32) -> vec3f {
   if (fr.u_skyHdr.x > 0.5) {
     c = throughAir(behind, through * veiled, asSeen(fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(up)), 0.0).xyz * veiled + mistLight));
   } else {
-    c = throughAir(behind, letThrough(through), painted(skyAlong(normalize(up))));
+    c = throughAir(behind, letThrough(through), paintedOn(skyAlong(normalize(up))));
     c = mix(c, asSeen(mistLight / max(1.0 - veiled, 1e-4)), 1.0 - veiled);
   }
   if (fr.u_globe.x > 0.0) {
