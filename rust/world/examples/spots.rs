@@ -1,7 +1,7 @@
 //! Places to look at and to time, by what covers them and how steep they are, since a change of the land's rules moves every one that was kept by its
-//! latitude and longitude. A world's most mountainous places, far from one another, each looked over on a square; of each cover and each band of slopes
+//! latitude and longitude. A world's most mountainous places (or, with a 1 at the end, its flattest shores), far from one another, each looked over on a square; of each cover and each band of slopes
 //! (degrees), the three whose ground is the most even for 60 m round, as `desk --at --hour` takes them: the world laid by its own gate, its relief hangs on
-//! it; the hour its gate's clock shows when it is eleven there. No game, no card: `spots <threads> <seed> [places] [km a side] [step m]`.
+//! it; the hour its gate's clock shows when it is eleven there. No game, no card: `spots <threads> <seed> [places] [km a side] [step m] [1: shores]`.
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::time::{Duration, Instant};
@@ -15,12 +15,18 @@ use world::worlds::{Eye, Ground, Placed, Which, World, Worlds};
 
 const BANDS: [f64; 6] = [0.0, 10.0, 25.0, 35.0, 45.0, 90.0];
 
-/// A world's most mountainous places over its sea, `apart` km from one another.
-fn mountains(p: &Placed, many: usize, apart: f64) -> Vec<V3> {
+/// A world's most mountainous places over its sea, `apart` km from one another; or the flattest of its shores: low land with the sea in the next cell.
+fn places_of(p: &Placed, many: usize, apart: f64, shores: bool) -> Vec<V3> {
     let (map, size) = (&p.mapped.map, p.mapped.map.size);
     let at = |k: usize| (k as f64 + 0.5) / size as f64;
-    let mut order: Vec<usize> = (0..6 * size * size).filter(|c| map.cells[4 * c] > 300.0).collect();
+    // (The next cells of its own face: a shore by a face's edge is let go.)
+    let by_sea = |c: usize| (c % size > 0 && map.cells[4 * (c - 1)] < 0.0) || (c / size % size > 0 && map.cells[4 * (c - size)] < 0.0);
+    let there = |c: &usize| if shores { (0.0..60.0).contains(&map.cells[4 * c]) && by_sea(*c) } else { map.cells[4 * c] > 300.0 };
+    let mut order: Vec<usize> = (0..6 * size * size).filter(there).collect();
     order.sort_by(|a, b| map.cells[4 * b + 3].total_cmp(&map.cells[4 * a + 3]).then(a.cmp(b)));
+    if shores {
+        order.reverse();
+    }
     let near = (apart / map.radius_km).cos();
     let mut found: Vec<V3> = Vec::new();
     for c in order {
@@ -62,7 +68,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         worlds.beat(&[], &pool);
         std::thread::sleep(Duration::from_millis(1));
     }
-    let places = mountains(worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?, many, 900.0);
+    let places = places_of(worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?, many, 900.0, or(3, 0.0) > 0.5);
     let mut best: BTreeMap<(String, usize), Vec<(f64, String)>> = BTreeMap::new();
     let mut ground = Ground::new(96);
     let n = (side / step) as i32;
