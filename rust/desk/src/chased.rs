@@ -3,7 +3,7 @@
 //! itself as it goes ahead once not turned round for a moment (`back_behind`); from the seat out to it and back in half a second; over a hill between, short
 //! of what stands there (`kept_clear`, `sim::clear`), never under the ground.
 use base::sums::length;
-use sim::outside::{Going, Outside, Seen, Slides, WIDER, back_behind};
+use sim::outside::{Going, Outside, Seen, Slides, WIDER, back_behind, kept_on};
 use sim::ship::{V3, into, matrix_of, out_of, times};
 use sim::views::{CHASE, Follow, eye_between, eye_turn, followed, foot_of, round_and_down, ways_in};
 use world::moment::{At, Chart};
@@ -139,9 +139,10 @@ impl Chased {
         if p.high.is_some() {
             at[1] = at[1].max(ground(at[0], at[2]) + OVER_LAND);
         }
+        // (Over a hill, over its roof, off the ground: turned to it as much more.)
+        let off = |p: V3| [0, 1, 2].map(|k| p[k] - middle[k]);
+        let [nose, port] = kept_on([nose, port], off(out), off(at));
         let [yaw, pitch, roll] = eye_turn(nose, port.map(|v| -v));
-        // (Over a hill, or over its roof, looking down on it as much more.)
-        let pitch = pitch + lift.atan2((out[0] - middle[0]).hypot(out[2] - middle[2]).max(1.0)) + rises.atan2(from_it(at));
         self.chase = Some(c);
         // (At no comfort asked for, a cut.)
         let step = if self.motion > 0.0 { dt / SLIDES } else { 1.0 };

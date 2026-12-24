@@ -171,7 +171,8 @@ impl Piloting {
         let land = Land { ground: &ground, radio: &ground, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
         self.flying.gone_over(jumper, &here, &over.light.hour.heavens.axes, &land);
         let at = self.flying.ship.at;
-        (self.chart, self.up, self.seat, self.here) = (chart, chart.way([at[0], at[2]], r), None, Some(here));
+        // (How one is carried in its seats is in its own frame: as it was.)
+        (self.chart, self.up, self.here) = (chart, chart.way([at[0], at[2]], r), Some(here));
         true
     }
     /// The chart laid anew under it: where it is on the new one, its turn and its speed told there.

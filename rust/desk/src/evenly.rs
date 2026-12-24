@@ -162,6 +162,18 @@ mod tests {
             }
         }
     }
+    /// From a view of the jumper's face back to the one from its seat, all but the other way round: at an even pace, no snap in its middle.
+    #[test]
+    fn a_view_the_other_way_round_is_come_to_evenly() {
+        let way = |[yaw, pitch, _]: V3| [-yaw.sin() * pitch.cos(), -pitch.sin(), -yaw.cos() * pitch.cos()];
+        let (seat, out) = ([0.3, 0.05, 0.1], [0.3 + 178f64.to_radians(), 0.4, -0.2]);
+        let all: Vec<V3> = (0..=60).map(|k| way(eye_between(seat, out, f64::from(k) / 60.0))).collect();
+        let most = all.windows(2).map(|w| (0..3).map(|i| w[0][i] * w[1][i]).sum::<f64>().min(1.0).acos().to_degrees()).fold(0.0, f64::max);
+        assert!(most < 5.0, "{most} degrees in one of 60 steps");
+        for (got, want) in [(all[0], way(seat)), (all[60], way(out))] {
+            assert!((0..3).all(|i| (got[i] - want[i]).abs() < 1e-9), "{got:?} {want:?}");
+        }
+    }
     /// A chart laid anew between the two: the same place, the same way looked, the same turn of the jumper over the land.
     #[test]
     fn a_chart_laid_anew_changes_nothing_seen() {

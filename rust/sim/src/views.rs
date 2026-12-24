@@ -5,7 +5,7 @@ use core::f64::consts::PI;
 
 use base::sums::{asin, atan2, cos, exp, length, power, sin, tanh};
 
-use crate::ship::{Body, Q, STANDS, V3, add, dot, into, matrix_of, out_of, round_up, times};
+use crate::ship::{Body, Q, STANDS, V3, add, dot, into, matrix_of, out_of, round_up, times, unit};
 
 /// How a view follows, along the jumper's own axes (its pitch, its yaw, its roll; its sides, its up, its nose): so many s behind its turning,
 /// never more than `most` degrees; eased in some `time` s; its shove, m per m/s², at most `reach` m.
@@ -97,23 +97,17 @@ pub fn eye_turn(ahead: V3, right: V3) -> V3 {
     let (right0, up0) = ([ca, 0.0, -sa], [-sa * s, c, -ca * s]);
     [yaw, pitch, atan2(-dot(right, up0), dot(right, right0))]
 }
-/// Such a turn (`eye_turn`) between two that are near, so far on from the first, 0 to 1: by where they look and their right, not by their three figures, which
-/// go half round at once as the view passes straight up or down.
+/// Such a turn (`eye_turn`) between two, so far on from the first, 0 to 1, the short way: as whole turns, not by their three figures, which go half round at
+/// once as the view passes straight up or down.
 pub fn eye_between(a: V3, b: V3, k: f64) -> V3 {
     if a == b {
         return b;
     }
-    let ways = |[yaw, pitch, roll]: V3| {
-        let (sa, ca, s, c, sr, cr) = (sin(yaw), cos(yaw), sin(pitch), cos(pitch), sin(roll), cos(roll));
-        ([-sa * c, -s, -ca * c], [cr * ca + sr * sa * s, -sr * c, -cr * sa + sr * ca * s])
-    };
-    let ((ahead, right), (ahead_b, right_b)) = (ways(a), ways(b));
-    let mixed = |p: V3, q: V3| {
-        let v = [0, 1, 2].map(|i| p[i] + (q[i] - p[i]) * k);
-        let long = length(v).max(1e-9);
-        v.map(|c| c / long)
-    };
-    eye_turn(mixed(ahead, ahead_b), mixed(right, right_b))
+    let turn = |[yaw, pitch, roll]: V3| times(round_and_down(yaw + PI, pitch), [cos(roll / 2.0), 0.0, 0.0, sin(roll / 2.0)]);
+    let (p, q) = (turn(a), turn(b));
+    let same = if (0..4).map(|i| p[i] * q[i]).sum::<f64>() < 0.0 { -1.0 } else { 1.0 };
+    let [port, _, nose] = ways_in(unit([0, 1, 2, 3].map(|i| same * p[i] * (1.0 - k) + q[i] * k)));
+    eye_turn(nose, port.map(|c| -c))
 }
 /// Where the jumper stands, as it is met and seen from: its frame's foot so far under its middle along its own up; its turn's ways.
 pub fn foot_of(b: &Body) -> V3 {

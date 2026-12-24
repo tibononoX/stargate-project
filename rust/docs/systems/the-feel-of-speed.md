@@ -32,8 +32,8 @@ engines (its space drive's push counted by the share its speed grows by), swelli
 (coming down over an Earth at full throttle, pressed most some 10 km up). **None for heat**: a jumper does not glow nor trail hot air as it comes in (the owner, 2026-12-24; a glow and streaks were built, flown and taken out that day).
 
 **The view** widens by up to 5°, 55 % of it by how fast it feels and 45 % by how hard it is pushed; there in 0.9 s, back in 1.4. All the frame is drawn with it; what steers, and the size the HUD's letters
-are made at, go by the player's own width (`Flown::own_wide`). **From the seat** (`Seat`) the view turns after the jumper on the outside view's spring (`trail.rs`), 0.3 s
-behind (its roll 0.15), the cabin some 10° aside at the most: no jolt of its turning comes through. It gives by up to 4.5 cm as it is pushed ahead, 1.4 aside and up, softly (any turn at speed is a hard push that way), a soft push at a change of mode; it **trembles** by how hard the air presses: three slow
+are made at, go by the player's own width (`Flown::own_wide`). **From the seat** (`Seat`) the view turns after the jumper on the outside view's spring (`trail.rs`), 0.25 s
+behind (its roll 0.15), the cabin some 13° aside in the hardest turn: no jolt of its turning comes through. It gives by up to 4.5 cm as it is pushed ahead, 1.4 aside and up, softly (any turn at speed is a hard push that way), a soft push at a change of mode; it **trembles** by how hard the air presses: three slow
 waves laid together, 0.08° and 2 mm at the most. All of it times the player's comfort: none at 0 %.
 
 **On the card** (pass `sped`, after `shafts`, before the HUD's marks): the grains, 130 to 380 of them, in a tube round the jumper's way that comes along with it: they go by faster and are longer the

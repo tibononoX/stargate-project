@@ -4,7 +4,7 @@
 use base::sums::{atan2, cos, length, sin, tan};
 
 use crate::felt::Mode;
-use crate::ship::{Q, V3};
+use crate::ship::{Q, V3, dot};
 use crate::trail::{RIGID, STILL, Trail, held_to, swelled, way_of_turn};
 use crate::views::{ORBIT_PITCH, orbit_back, sprung, turn_of_way};
 
@@ -50,7 +50,24 @@ pub fn wheeled(far: f64, notches: f64) -> f64 {
 /// upside down, what is seen still goes the way of the hand.
 pub fn orbited([yaw, pitch]: [f64; 2], [right, down]: [f64; 2]) -> [f64; 2] {
     let right = if cos(pitch) < 0.0 { -right } else { right };
-    [yaw + right, pitch + down].map(|a| atan2(sin(a), cos(a)))
+    // (Its yaw is to port: the hand to the right turns the view to its right, as on foot and as in the web game.)
+    [yaw - right, pitch + down].map(|a| atan2(sin(a), cos(a)))
+}
+/// Where a view looks and its port, its eye moved from where it was round the jumper's middle to where it is (both from that middle: over a hill between, off the
+/// ground): turned as far as the way to the middle is, so that the jumper stays where it was on the window, whether the eye is behind it, over it or under it.
+pub fn kept_on(ways: [V3; 2], was: V3, is: V3) -> [V3; 2] {
+    let long = length(was) * length(is);
+    let cross = |a: V3, b: V3| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let (w, round) = (1.0 + dot(was, is) / long.max(1e-9), cross(was, is).map(|c| c / long.max(1e-9)));
+    // (Right across it: no way round is shorter than another.)
+    if long < 1e-9 || w < 1e-6 {
+        return ways;
+    }
+    ways.map(|v| {
+        let once = cross(round, v);
+        let twice = cross(round, once);
+        [0, 1, 2].map(|k| v[k] + once[k] + twice[k] / w)
+    })
 }
 /// Back behind it by itself, level, as it goes ahead (`views::orbit_back`, whose own way ends looking a little down).
 pub fn back_behind([yaw, pitch]: [f64; 2], ahead: f64, idle: f64, dt: f64) -> [f64; 2] {
@@ -236,13 +253,38 @@ mod tests {
         let mut at = [0.0; 2];
         for k in 1..=1000 {
             at = orbited(at, [0.02, 0.0]);
-            assert!((sin(at[0]) - sin(0.02 * f64::from(k))).abs() < 1e-9 && at[1] == 0.0);
+            assert!((sin(at[0]) + sin(0.02 * f64::from(k))).abs() < 1e-9 && at[1] == 0.0);
         }
         let over = (0..100).fold([0.0; 2], |at, _| orbited(at, [0.0, 0.02]));
-        assert!((over[1] - 2.0).abs() < 1e-9 && orbited(over, [0.1, 0.0])[0] < 0.0, "{over:?}");
+        assert!((over[1] - 2.0).abs() < 1e-9 && orbited(over, [0.1, 0.0])[0] > 0.0, "{over:?}");
         let back = (0..1200).fold([3.0, 2.8], |at, k| back_behind(at, 50.0, f64::from(k) / 120.0, 1.0 / 120.0));
         assert!(back.iter().all(|a| a.abs() < 1e-3), "{back:?}");
         assert_eq!(back_behind([3.0, 0.5], 50.0, 0.9, 0.1), [3.0, 0.5 + ORBIT_PITCH - ORBIT_PITCH], "it stays there a moment");
+    }
+    /// The hand to the right turns the view to its right, whether it looks from behind or upside down. Turned right under the jumper 10 m over the ground and up on
+    /// its other side, its eye kept off that ground: the jumper stays in the window's middle, and the view never snaps round.
+    #[test]
+    fn under_it_by_the_ground_the_jumper_stays_seen() {
+        use crate::views::{round_and_down, ways_in};
+        for pitch in [0.0, 2.8] {
+            let [port, _, _] = ways_in(round_and_down(0.4, pitch));
+            let [yaw, pitch] = orbited([0.4, pitch], [0.05, 0.0]);
+            assert!(dot(ways_in(round_and_down(yaw, pitch))[2], port) < -0.01, "to its right at {pitch}");
+        }
+        let mut was: Option<[V3; 2]> = None;
+        for k in 0..=240 {
+            let [port, _, nose] = ways_in(round_and_down(0.3, (-30.0 - 0.5 * f64::from(k)) * RAD));
+            // (Looking up at it from under it: 20 m off were it not for the ground, 10 m under it.)
+            let out = nose.map(|c| -20.0 * c);
+            let at = [out[0], out[1].max(-9.0), out[2]];
+            let ways = kept_on([nose, port], out, at);
+            assert!((dot(ways[0], at) + length(at)).abs() < 1e-9 && dot(ways[0], ways[1]).abs() < 1e-9, "{k}: off the jumper");
+            if let Some(was) = was {
+                let apart = [0, 1].map(|i| dot(ways[i], was[i]).min(1.0).acos() / RAD);
+                assert!(apart.iter().all(|a| *a < 1.6), "{k}: turned {apart:?} degrees at once");
+            }
+            was = Some(ways);
+        }
     }
     /// Level by itself, whatever it does, parked too; at its feet, those in the window's middle, as it really comes down to land, not as it goes on low.
     #[test]

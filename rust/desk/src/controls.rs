@@ -4,7 +4,7 @@
 use sim::beat::{Asked, LEAVE, LIGHTS, MODE, ENGINE, RAMP, TORCH, USE, VIEW};
 use sim::binds::{self, Binds, Feet, Key, Looks, Now, Pad, Press, Throttle, flight_of, held_of, held_past, look_of, recentred, stick_moved, walk_curved};
 use sim::foot::{Pace, STILL};
-use sim::views::{LOOK_AHEAD, Look, zoom_by, zoom_step};
+use sim::views::{LOOK_AHEAD, LOOK_TAP, Look, zoom_by, zoom_step};
 use world::moment::{At, LOOKS};
 
 use crate::flown::Hands;
@@ -158,6 +158,44 @@ impl Controls {
     pub fn using(&self) -> bool {
         self.was.1
     }
+    /// Free view a beat on, its key `held` or not, the mouse `moved` or not: whether the mouse turns one's head now, or the view from outside.
+    fn looked(&mut self, seen: &Seen, held: bool, moved: bool, dt: f64) -> bool {
+        // (In a seat it is not flown from, free view always, its key not needed: one's head eases ahead from how one sat down till the mouse
+        // first moves, then stays where it is turned. The owner, 2026-12-22: "seating on seats that can't fly the jumper ... should let you free
+        // look at all time and by default (not having to hold Lalt for it)". Its key is the pilot's and the co-pilot's alone, as today's.)
+        let aside = seen.seated && !seen.pilots;
+        // (Up from a seat, one's head is ahead again for the next: turned in one it is not flown from, it stayed so at the controls, ticket 96.)
+        if !seen.seated {
+            self.look = LOOK_AHEAD;
+        }
+        // (Seen from outside, the same by a binding of its own turns the view round the jumper, from where that is; out there or back in, begun anew.)
+        if core::mem::replace(&mut self.outside, seen.outside.is_some()) != seen.outside.is_some() {
+            // (Its key held on: no tap of the new view, whenever it is let go.)
+            self.look = Look { held: self.look.held.map(|_| LOOK_TAP), ..LOOK_AHEAD };
+        }
+        self.look = self.look.step(seen.seated && !aside && held, dt, false);
+        if aside && moved {
+            self.look.back = false;
+        }
+        let looking = aside || seen.seated && self.look.free();
+        if !looking && seen.outside.is_some() {
+            // (Let go, the view stays there, and comes back behind the jumper by itself: `chased.rs`.)
+            self.look = LOOK_AHEAD;
+        }
+        looking
+    }
+    /// What still turns the jumper (its yaw, its nose) while the mouse, a controller's right stick and the arrows turn the view round it: a flight stick, other
+    /// keys. `listed`: a display out has the arrows.
+    fn turned_still(&mut self, now: &Now<'_>, pads: &[Pad<'_>; crate::pads::MOST], listed: bool) -> [f64; 2] {
+        if !listed && look_of(&Now { pads: &[], ..*now }, &self.looks) != [0.0; 2] {
+            (self.ramps[3], self.ramps[4]) = (0.0, 0.0);
+            return [0.0; 2];
+        }
+        // (A standard controller's left stick alone.)
+        let others = pads.map(|p| if p.standard { Pad { axes: &p.axes[..p.axes.len().min(2)], ..p } } else { p });
+        let turns = flight_of(&self.binds, &Now { mouse: [0.0; 2], pads: &others[..now.pads.len()], ..*now }, &mut self.ramps.clone(), 0.0, self.reversed);
+        [turns[3], turns[4]]
+    }
     /// A beat's asks: `mouse`, how far it moved for this beat, px; `at`, the eye, whose way the mouse turns out of the seat; a free eye's
     /// hands and speed.
     pub fn read(&mut self, held: &Held, mouse: [f64; 2], seen: Seen, at: &At, (h, speed): (&Hands, f64), dt: f64) -> Asked {
@@ -190,28 +228,8 @@ impl Controls {
         }
         self.was = (down, uses);
         // (The mouse: the jumper's stick while its engine is on; one's head in free view; out of the seat, the eye's way while its button is held.)
-        // (In a seat it is not flown from, free view always, its key not needed: one's head eases ahead from how one sat down till the mouse
-        // first moves, then stays where it is turned. The owner, 2026-12-22: "seating on seats that can't fly the jumper ... should let you free
-        // look at all time and by default (not having to hold Lalt for it)". Its key is the pilot's and the co-pilot's alone, as today's.)
-        let aside = seen.seated && !pilots;
-        // (Up from a seat, one's head is ahead again for the next: turned in one it is not flown from, it stayed so at the controls, ticket 96.)
-        if !seen.seated {
-            self.look = LOOK_AHEAD;
-        }
-        // (Seen from outside, the same by a binding of its own turns the view round the jumper, from where that is; out there or back in, begun anew.)
-        if core::mem::replace(&mut self.outside, seen.outside.is_some()) != seen.outside.is_some() {
-            self.look = LOOK_AHEAD;
-        }
-        let key = if seen.outside.is_some() { binds::ORBIT } else { binds::LOOK };
-        self.look = self.look.step(seen.seated && !aside && held_of(&b[key], &now), dt, false);
-        if aside && mouse != [0.0; 2] {
-            self.look.back = false;
-        }
-        let looking = aside || seen.seated && self.look.free();
-        if !looking && seen.outside.is_some() {
-            // (Let go, the view stays there, and comes back behind the jumper by itself: `chased.rs`.)
-            self.look = LOOK_AHEAD;
-        }
+        let held_look = held_of(&b[if seen.outside.is_some() { binds::ORBIT } else { binds::LOOK }], &now);
+        let looking = self.looked(&seen, held_look, mouse != [0.0; 2], dt);
         self.zoom = zoom_step(self.zoom, looking && held.right, dt);
         let each = 2.0 * held.wide.1 / f64::from(held.wide.0.max(1)) * self.speed;
         let up = if self.looks.invert { -1.0 } else { 1.0 };
@@ -223,7 +241,7 @@ impl Controls {
             self.stick = stick_moved(self.stick, mouse, self.binds.mouse);
         } else if let Some(at) = seen.outside.filter(|_| looking) {
             // (By the mouse; by the right stick and the arrows as the view on foot, but while a display out has the arrows.)
-            let [left, rises] = if seen.shows[1] { [0.0; 2] } else { look_of(&now, &self.looks) };
+            let [left, rises] = look_of(&Now { keys: if seen.shows[1] { &[] } else { now.keys }, ..now }, &self.looks);
             let by = [mouse[0] * HEAD * self.speed - left * self.looks.turn.to_radians() * dt, (mouse[1] * HEAD * self.speed - rises * self.looks.turn_up.to_radians() * dt) * up];
             [self.look.yaw, self.look.pitch] = sim::outside::orbited(at, by);
         } else if looking {
@@ -246,9 +264,8 @@ impl Controls {
             self.displays.stick = (turns[3].hypot(turns[4]) > 0.1).then_some([turns[3], -turns[4]]);
             (fly[3], fly[4]) = (0.0, 0.0);
         }
-        // (What turns the view round it does not turn the jumper.)
         if looking && seen.outside.is_some() {
-            (fly[3], fly[4]) = (0.0, 0.0);
+            [fly[3], fly[4]] = self.turned_still(&now, &pads, seen.shows[1]);
         }
         // (In its middle in free view; back to the middle by itself as the mouse rests, flying.)
         self.stick = if !piloting || looking { [0.0; 2] } else { recentred(self.stick, dt, self.binds.recenter) };
@@ -468,7 +485,7 @@ mod tests {
         for _ in 0..80 {
             let a = read(&mut c, &alt, [40.0, 0.0], seen);
             let was = seen.outside.unwrap_or_default();
-            round += (a.head[0] - was[0]).rem_euclid(core::f64::consts::TAU);
+            round += (was[0] - a.head[0]).rem_euclid(core::f64::consts::TAU);
             assert!((a.head[1] - 0.1).abs() < 1e-9 && a.fly[3..5] == [0.0; 2], "{a:?}");
             seen.outside = Some(a.head);
         }
@@ -476,13 +493,26 @@ mod tests {
         let a = read(&mut c, &Held::default(), [0.0; 2], seen);
         assert_eq!(a.head, [0.0; 2], "let go: left where it is");
         let pad = crate::pads::Held { id: "Pad".into(), standard: true, axes: vec![0.0, 0.0, 1.0, 0.0], buttons: (0..crate::pads::BUTTONS).map(|k| (k == 11, f64::from(u8::from(k == 11)))).collect(), ..Default::default() };
-        let a = read(&mut c, &Held { pads: vec![pad], ..Held::default() }, [0.0; 2], seen);
+        let a = read(&mut c, &Held { pads: vec![pad.clone()], ..Held::default() }, [0.0; 2], seen);
         assert!(a.head != [0.0; 2] && a.fly[3] == 0.0, "its right stick pressed and pushed: {a:?}");
+        // (A flight stick of one's own goes on turning the jumper; with a display out, the right stick still turns the view.)
+        c.binds.axes[3].push(binds::AxisBind::Axis(binds::Source::Axis(Some("Stick".into()), 0), binds::TUNING));
+        let stick = crate::pads::Held { id: "Stick".into(), axes: vec![0.8], ..Default::default() };
+        let a = read(&mut c, &Held { pads: vec![pad, stick], ..Held::default() }, [0.0; 2], Seen { shows: [true, true, false], ..seen });
+        assert!((a.fly[3] - 0.8).abs() < 0.05 && a.head[0] != seen.outside.unwrap_or_default()[0], "{a:?}");
         let mut c = Controls::default();
         read(&mut c, &alt, [0.0; 2], seen);
         read(&mut c, &Held::default(), [0.0; 2], seen);
         assert!(read(&mut c, &Held::default(), [40.0, 0.0], seen).head != [0.0; 2], "tapped: on");
         assert_eq!(read(&mut c, &Held::default(), [0.0; 2], Seen { outside: None, ..seen }).head, [0.0; 2], "ahead in the seat");
+        // (Its key held as one goes back in or out, and let go just after: no tap, the mouse is the jumper's again.)
+        for outside in [None, Some([0.0; 2])] {
+            let (mut c, there) = (Controls::default(), Seen { outside, ..seen });
+            read(&mut c, &alt, [0.0; 2], Seen { outside: if outside.is_some() { None } else { Some([0.0; 2]) }, ..seen });
+            read(&mut c, &alt, [0.0; 2], there);
+            read(&mut c, &Held::default(), [0.0; 2], there);
+            assert!(read(&mut c, &Held::default(), [40.0, 0.0], there).fly[3].abs() < 1e-9 && c.stick[0] > 0.0, "the mouse is the jumper's: {outside:?}");
+        }
     }
     /// While the ring is out, what turns the jumper pushes it: the mouse and the stick, right and down +; the jumper's nose is left as it is.
     #[test]

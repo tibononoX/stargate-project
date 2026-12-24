@@ -145,6 +145,8 @@ impl Places {
         for &(off, k, w) in &self.seen {
             let q = &self.list[k];
             let open = off < OPENS && opened < OPEN && h.figures.is_none_or(|f| !(w[0] > f[0] - 160.0 * u && w[0] < f[2] && w[1] > f[1] && w[1] < f[3] + 50.0 * u));
+            // (Nor opened where its words would run over a display's.)
+            let open = open && !h.glass.kept([w[0], w[1] - 46.0 * u, w[0] + 90.0 * u, w[1]], 2.0 * u);
             mark(p, w, open.then_some((q.what, q.fact.as_str())));
             opened += usize::from(open);
         }
@@ -194,14 +196,19 @@ pub(crate) fn destination(p: &mut Painter, h: &Here<'_>, at: [f64; 3], (name, ra
             // (As wide as it is seen, at least so wide.)
             let seen = if t[2] > 0.0 { lens.focal * radius / length(e).max(1.0) } else { 0.0 };
             let r = (seen / u + 6.0).max(13.0);
-            brackets(p, w, r);
             let (first, second) = (Ink { size: 2, colour: GOLD, alpha: 1.0, spacing: 0.0 }, Ink { size: 3, colour: PALE, alpha: 1.0, spacing: 0.0 });
             let off = (r + 9.0) * u;
             let (x, wide) = (w[0] + off, p.wide(name, &first).max(p.wide(said.as_str(), &second)));
             let y = w[1] - h.glass.raised([x, w[1] - 16.0 * u, x + wide, w[1] + 18.0 * u]);
+            // (Behind a display out, its brackets are fainter; its words go to its other side where they would run over that one's, or are left out.)
+            let on = |x0: f64| h.glass.kept([x0, y - 16.0 * u, x0 + wide, y + 18.0 * u], 2.0 * u);
+            let side = if !on(x) { Some((x, Align::Start)) } else { Some((w[0] - off, Align::End)).filter(|_| w[0] - off - wide > 6.0 * u && !on(w[0] - off - wide)) };
+            brackets(p, w, r, if h.glass.kept([w[0], w[1], w[0], w[1]], 0.0) { 0.4 } else { 1.0 });
             h.glass.take([w[0] + 40.0 * u, w[1]]);
-            p.word([x, y - 4.0 * u], name, &first, Align::Start);
-            p.word([x, y + 14.0 * u], said.as_str(), &second, Align::Start);
+            if let Some((x, align)) = side {
+                p.word([x, y - 4.0 * u], name, &first, align);
+                p.word([x, y + 14.0 * u], said.as_str(), &second, align);
+            }
         }
         Some(Marked::Docked(at, dir)) => dock(p, h.glass, (at, dir), GOLD, (name, Some(said.as_str()))),
         None => {}
@@ -212,10 +219,10 @@ fn on_glass(h: &Here<'_>, at: [f64; 3]) -> bool {
     let lens = h.glass.lens;
     lens.on_window(lens.turned(h.from.way(at))).is_some_and(|w| h.glass.clear_at(w))
 }
-/// Four corners about a place, so far (points), gold.
-fn brackets(p: &mut Painter, w: [f64; 2], r: f64) {
+/// Four corners about a place, so far (points), gold, so strong.
+fn brackets(p: &mut Painter, w: [f64; 2], r: f64, strong: f32) {
     let u = p.unit;
-    let pen = Pen::of(GOLD, 1.0, 2.0);
+    let pen = Pen::of(GOLD, strong, 2.0);
     for (a, b) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
         let corner = [w[0] + a * r * u, w[1] + b * r * u];
         p.path(&[[corner[0], corner[1] - b * 6.0 * u], corner, [corner[0] - a * 6.0 * u, corner[1]]], &pen, false);

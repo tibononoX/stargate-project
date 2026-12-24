@@ -14,7 +14,7 @@ the window there ([the HUD](the-jumpers-hud.md), "From outside").
 - `desk/src/chased.rs`
 - `desk/src/kept_clear.rs`
 
-**Door**: `sim::outside`: `WHEEL`, `FAR`, `WIDER`, `wheeled`, `orbited`, `back_behind`, `Going`, `Seen`, `Outside` (`step`), `Slides` (`with`, `step`). `sim::trail`: `Trail` (`with`, `step`, `lag`), `way_of_turn`, `held_to`, `swelled`, `RIGID`, `STILL` (the seat's view turns by it too). `sim::clear`: `BALL`, `LEAST`, `Solid`, `goes`, `Clear` (`step`). `desk::chased`: `Asks`, `Far`, `Chased` (`there`, `begun`, `is_in`, `hud`, `eye`, `orbit`, `left`, `keeps`, `wider`, `back`,
+**Door**: `sim::outside`: `WHEEL`, `FAR`, `WIDER`, `wheeled`, `orbited`, `kept_on`, `back_behind`, `Going`, `Seen`, `Outside` (`step`), `Slides` (`with`, `step`). `sim::trail`: `Trail` (`with`, `step`, `lag`), `way_of_turn`, `held_to`, `swelled`, `RIGID`, `STILL` (the seat's view turns by its `Trail` too). `sim::clear`: `BALL`, `LEAST`, `Solid`, `goes`, `Clear` (`step`). `desk::chased`: `Asks`, `Far`, `Chased` (`there`, `begun`, `is_in`, `hud`, `eye`, `orbit`, `left`, `keeps`, `wider`, `back`,
 `motion`); `Flown::outside_wheel`, `seen_from`, `outside_far`. `desk::kept_clear`: `LOW`, `Keeps` (`told`, `kept`), `About`; `Flown::outside_told`.
 
 Door sum: `7e5e5aff`
@@ -34,7 +34,7 @@ down: the jumper goes over to the side it turns to (0.45 of half the window at 2
 under a degree in the first second. The jumper sits a quarter of the way from the window's middle to its foot, the view **level**. It is kept as how far it is turned from the jumper, so that nothing is put right as the chart under both moves on. As the jumper speeds up, it is pushed back
 a little (`views::followed`, its push alone; a third of it sideways and up). Hovering under 12 m and really sinking, hardly moving over the ground, it rises and looks down by up to 16° at 3 m, the jumper's feet and the ground under them seen; level again once down.
 
-**Round it** (`orbited`; the binding `ORBIT`, Left Alt or the right stick pressed at first, held or tapped as free view is): the mouse, the right stick or the arrows turn the view round the jumper from where it is, with no end, over its top and under it too; the jumper flies on. Let go, it stays there a
+**Round it** (`orbited`; the binding `ORBIT`, Left Alt or the right stick pressed at first, held or tapped as free view is): the mouse, the right stick or the arrows turn the view round the jumper from where it is, with no end, over its top and under it too, to the hand's side; the jumper flies on, by a flight stick too. Let go, it stays there a
 second, then comes back behind by itself, going ahead (`back_behind`).
 
 **Never through anything** (`Clear`): the way from the jumper out to the eye is felt with a ball of 1 m against stems, crowns and rocks (balls stretched up) and the gate's ring (through its hole it goes); where it would touch, the eye comes in as far as that, 7.5 m at the nearest, and rises over the jumper's roof there, by up to 1.5 m, looking down as much more, or that would hide all that is ahead. It looks a
@@ -51,6 +51,7 @@ Another thing to go round is another `Solid`, or another line of `hud_stands::ar
 
 - The jumper goes well over to the side it turns to, up and down too, never out of the window; its own turn seen under a degree in the first second; the view from still, never the other way, never past, rigid at no comfort asked for: `it_slides_to_the_side_it_turns_to_and_its_turn_is_seen_late`; its spring right as the
   jumper turns all ways at once: `it_turns_after_it_all_ways_at_once`.
+- Moved off its place by a hill, the ground or what stands behind, its eye is turned as much (`kept_on`), so that the jumper stays where it was on the window, under it too: `under_it_by_the_ground_the_jumper_stays_seen`.
 - It is turned all round with no end, and comes back level: `it_is_turned_all_round_it_with_no_end`; by its binding, a controller's too, the jumper not turned by it: `from_outside_its_binding_turns_the_view_all_round`.
 - The jumper is as wide on the window, and as low, however wide its speed makes the view: `the_jumper_keeps_its_size`; it is level but as the jumper really comes down to land: `it_is_level_but_as_it_lands`.
 - It stops a ball short of a trunk, a crown, a rock: `it_stops_before_what_stands_behind`; goes through the gate's ring, not its side: `it_follows_through_the_ring`; never in anything going past a wood, nearing sooner than it leaves:

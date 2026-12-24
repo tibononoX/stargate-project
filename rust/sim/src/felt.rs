@@ -11,7 +11,7 @@ use crate::drive::level_frame;
 use crate::flying::Flying;
 use crate::ship::{Q, V3, into, matrix_of, times};
 use crate::space::{CRUISE_LEAST, CRUISE_TOP, GROW};
-use crate::trail::{Trail, held_to, swelled};
+use crate::trail::Trail;
 use crate::views::sprung;
 
 /// How fast it feels, by the logarithm of its speed: half of it from rest to `NEAR` m/s, half from there to the most space mode goes; its speed counted
@@ -133,10 +133,9 @@ fn eased(at: f64, to: f64, dt: f64, time: f64) -> f64 {
     to + (at - to) * exp(-dt / time)
 }
 
-/// One's view from a seat turns after the jumper by so many s, by its nose's rise, its yaw, its roll, never farther than some so many radians: the cabin goes
-/// first, softly, and no jolt of its turning comes through (the owner, 2026-12-24: "Internal camera motion is harsh ... not smooth enough and reacts too easily").
-const TURNS_AFTER: V3 = [0.3, 0.3, 0.15];
-const TURNS_MOST: V3 = [0.17, 0.17, 0.3];
+/// One's view from a seat turns after the jumper by so many s, by its nose's rise, its yaw, its roll: the cabin goes first, softly, and no jolt of its turning comes through (the owner, 2026-12-24: "Internal camera motion is harsh ... not smooth enough and reacts too easily").
+/// (No limit to it: one held the cabin in, and the view was more abrupt than the jumper as it began to.)
+const TURNS_AFTER: V3 = [0.25, 0.25, 0.15];
 /// Its seat gives as it is pushed, m for each m/s², never past these, m: aside and up next to nothing, since any turn at speed is a hard push that way, and it
 /// threw one's head from side to side; there in some so long, s.
 const GIVES: V3 = [0.000_12, 0.000_16, 0.0006];
@@ -146,21 +145,18 @@ const GIVES_IN: f64 = 0.6;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Seat {
     trail: Trail,
-    /// How the jumper turns, told late.
-    turns: V3,
     push: V3,
     push_v: V3,
 }
 impl Seat {
     /// Turning with it already, not pushed.
     pub fn with(w: V3) -> Seat {
-        Seat { trail: Trail::with(w), turns: w, push: [0.0; 3], push_v: [0.0; 3] }
+        Seat { trail: Trail::with(w), push: [0.0; 3], push_v: [0.0; 3] }
     }
     /// `dt` s on, the jumper turning so, radians a second, and pushed so, m/s² (its own frame, the pull met left out), `ahead` felt with it (`seat_push`).
     pub fn step(&mut self, w: V3, felt: V3, ahead: f64, comfort: f64, dt: f64) {
         let c = comfort.max(0.0).min(1.0);
-        self.turns = swelled(self.turns, w, dt);
-        self.trail.step(w, [0, 1, 2].map(|k| c * held_to(TURNS_AFTER[k], self.turns[k], TURNS_MOST[k])), dt);
+        self.trail.step(w, TURNS_AFTER.map(|b| b * c), dt);
         let felt = [felt[0], felt[1], felt[2] + ahead];
         let to = [0, 1, 2].map(|k| -c * GIVES_MOST[k] * tanh(felt[k] * GIVES[k] / GIVES_MOST[k]));
         (self.push, self.push_v) = if c > 0.0 { sprung(self.push, self.push_v, to, 2.0 / GIVES_IN, dt) } else { ([0.0; 3], [0.0; 3]) };
@@ -335,12 +331,12 @@ mod tests {
         }
         assert!(turned > 0.6 * TURNS[0] && step < 0.2 * TURNS[0], "{turned} at most, {step} a beat");
     }
-    /// From its seat its turning comes through smooth: the view starts from still though the jumper turns hard at once, never goes past where that is, a small
-    /// turn hardly half as abrupt, the cabin never far aside; in a hard turn at speed one's head is hardly moved; none of it at no comfort asked for.
+    /// From its seat its turning comes through smooth: the view starts from still though the jumper turns hard at once, never goes past where that is, never more
+    /// abrupt than its own turning, a small turn much less, the cabin never far aside; in a hard turn at speed one's head is hardly moved; none of it at no comfort asked for.
     #[test]
     fn from_the_seat_its_turns_come_through_smooth() {
         let dt = 1.0 / 120.0;
-        for (turns, holds, softer, aside) in [(12.0, 30, 0.6, 3.0), (30.0, 200, 1.05, 9.0), (52.0, 200, 1.35, 11.5)] {
+        for (turns, holds, softer, aside) in [(12.0, 30, 0.7, 3.0), (30.0, 200, 1.001, 8.0), (52.0, 200, 1.001, 13.5)] {
             let hard = f64::to_radians(turns);
             let mut s = Seat::with([0.0; 3]);
             let (mut w, mut was, mut turning, mut far, mut head) = (0.0, 0.0, 0.0, 0f64, 0f64);
@@ -351,7 +347,7 @@ mod tests {
                 s.step([0.0, next, 0.0], [208.0 * next, 0.0, 0.0], 0.0, 1.0, dt);
                 let behind = -crate::trail::way_of_turn(s.turned())[1];
                 let now = next - (behind - was) / dt;
-                assert!(behind > -2e-3 && now > -1e-6 && now < 1.12 * hard, "{turns}, {k}: behind {behind}, turning {now}");
+                assert!(behind > -2e-3 && now > -1e-6 && now < hard + 1e-6, "{turns}, {k}: behind {behind}, turning {now}");
                 assert!(k != 12 || now < 0.1 * next, "from still: {now} of {next}");
                 (view, its) = (view.max((now - turning).abs() / dt), its.max((next - w).abs() / dt));
                 (w, was, turning, far, head) = (next, behind, now, far.max(behind.to_degrees()), head.max(s.pushed()[0].abs()));
