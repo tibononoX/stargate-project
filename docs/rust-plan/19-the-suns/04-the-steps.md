@@ -44,6 +44,13 @@ Each is behind the new light's switch; each ends with the tests held to today's 
 
 **In all 31 to 53 hours**, where the overview has 8 to 20 for the phase. Without "from close": 23 to 39.
 
+### Step 2, in hand
+
+**Begun on 2026-12-25** (the owner: "Start step 2"), the new light's L2a to L3a being in the game. Its pieces: each sun's light and face told to the sky; the disc by its own edge,
+colour and spots; the corona and the pink edge at an eclipse; the glare's rays and their slider; the eye's white; the daily flares and the great ones' figure, with an order that
+shows one in a driven copy. **Last, each of two suns lighting the land from its own side**: it is written in the light's own files, which the new light's L3b to L4a are changing, so it
+goes in once they are merged. The dark suns' worlds (brown dwarfs, neutron stars, black holes) keep today's day till step 4, by one named line.
+
 ### What step 1 left, and what step 2 needs
 
 **Built** (2026-12-24; [a sun's face](../../../rust/docs/systems/a-suns-face.md)): `rules::face`: `face_of(star, seed, now)` gives a `Face`; `Flares::of(system, seed)`, `at(now)`, `with_flare`;
@@ -69,8 +76,8 @@ show on its true pale colour; the edge's darkening is shown by less than half, o
 | The eye's white | The new light's three numbers before the curve (L2a) | Set from the light's colour, part of the way (choice 2) |
 | The daily flares, and the great ones' figure | `rules/src/face.rs`: a `SmallFlares` beside `Flares`; `ADDS`, 1.83 to 1.4; the metering told the steady light (`sky/eye.rs` `metered`) | [Part 05](05-flares-and-ovals.md): the rule, its table, its tests |
 
-**It waits on the new light's L2a** (the floats and `tone`: the streaks, the eye's white), **L2d** (the ceiling) **and L3a** (`falls`: each sun from its side). L1 is done, L2a waits for the owner's
-word (2026-12-24). Its names: `fr.u_light.x` is the switch, `.y` is left free for the suns.
+**It waited on the new light's L2a** (the floats and `tone`: the streaks, the eye's white), **L2d** (the ceiling) **and L3a** (`falls`: each sun from its side), all in the game since 2026-12-24.
+`fr.u_light.x` is the switch; what the suns are told has a block of its own, `suns_`.
 
 **Three pieces need nothing of it, and wait for it all the same** (the owner, 2026-12-24: "Wait for the light"): built before, each would be judged a second time once the new
 light changes the tones. The first goes in with step 2, the two others with step 4:
