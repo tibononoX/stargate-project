@@ -42,7 +42,7 @@ In a frame, one to three reads of a picture in place of today's eight or so of t
 | Step | What | Done when |
 |---|---|---|
 | T1, **done 2026-12-24** | **Granite**: today's beside two or three propositions, a block and a round stone, at one pace, at 5 m and at 30 m, by a high sun and a low one, in the Ascended Editor | the owner has chosen one, or asked again |
-| T2, begun 2026-12-24 (the owner: "Start with basalt") | The other five, basalt first (all three of its looks kept), now sandstone, limestone, slate and quartz, two looks each; then the three with no picture | each chosen |
+| T2, begun 2026-12-24 (the owner: "Start with basalt") | The other five, basalt first (all three of its looks kept), then sandstone, limestone, slate and quartz (both looks of each kept). **Left: scoria, gneiss, conglomerate**, on the owner's word | each chosen |
 | T3 | Edges and what lies on them | chosen in pictures |
 | T4 | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
 
@@ -72,7 +72,7 @@ that meet at every angle, **B** its grains first, few faces, **C** sheets come o
 flaked off its dark core (`rust/ascended/textures/stones/basalt/`). Shared out ~: A on what is freshly broken (fallen, frost's, a crater's); B on what a lava broke off or its vent threw; C on what lay long in the soil or
 stands in place; what is worn, smooth or bubbled, by the world's seed, as its flow was. A column's own marks, small steps across its sides as it cooled, are not painted: they would have to follow its length.
 
-**Sandstone, limestone, slate, quartz, as built** (2026-12-24, in the editor alone, two looks each, broken and worn; for the owner to look at): sandstone **A** laid bare, **B** honeycombed by salt and wind; limestone **A** shelly,
+**Sandstone, limestone, slate, quartz, as built** (2026-12-24, in the editor alone, two looks each, broken and worn; **all eight kept**, the owner, the same day: "All of them"): sandstone **A** laid bare, **B** honeycombed by salt and wind; limestone **A** shelly,
 **B** eaten by rain; slate **A** split clean, **B** veined with quartz; quartz (quartzite too) **A** glassy, in scoops, **B** splintered. Learned with them:
 
 - **Beds are not in the pictures**: `layers_` (`rust/ascended/shaders/faced.wgsl`) lays them as straight planes through the stone, from how deep in its beds each point is, so that they run on round its corners.
@@ -80,5 +80,11 @@ stands in place; what is worn, smooth or bubbled, by the world's seed, as its fl
 - Seen [P] near, by a morning sun (world 3000, hour 10): worn, a rock's two looks differ less than broken. Left: a vein on worn slate is beaded where it runs over the edge; a trace of the strip on limestone B. By a low
   sun and from some 5 m (hour 8.2) all eight hold; one small face of sandstone A stands out as a dark square.
 - Hollows that wind or rain made have no corners (`hollows_`), scoops struck out differ in size (`scoops_`): even cells side by side looked like a football or the moon.
+- **Shared out ~** (with T4): sandstone B and limestone B on what stood long in the open (in place, the wind's; a shore's too for sandstone, by its salt), A on the rest; slate's veins on some stones, by each one's own number;
+  quartz A on what fell or a crater threw, B on what frost split.
+- **To mend before the game**: the dark square on sandstone A, the strip's trace on limestone B, the beaded vein on worn slate.
+
+**Their shapes** (the owner asked, 2026-12-24, if they are generated or always the same) [C]: generated, by the world's seed: 2 to 4 a kind (`Stone::forms`), sixteen kinds and forty shapes a world at the most (`ALL_FORMS`),
+each stone laid down with its own size, turn, lean and shade. So a shape comes back within a world, never by the same number in another. All the pictures above show one block and one round stone on purpose, to compare paints.
 
 **Hangs on** the ground's rock being agreed by the owner, for its worn picture alone. T1 begins with what does not: how a flat picture is laid on a stone, and the freshly broken one.
