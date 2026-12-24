@@ -3,7 +3,7 @@
 Part of [the ground](../20-the-ground.md). The owner, 2026-12-23: "In the plan, include how to generate good looking textures that aren't repetitive for grounds"; then:
 "Texture viewer will be needed in the AE too, so I can check each types properly under decent lighting condition, before even thinking of implementing it in game. Also,
 I should get pictures of propositions for each textures before going further in the ground work". Marks: **[C]** read in our shaders that day; [R] a page read that day (named at the
-foot); [M] from memory, a guess. Hours and costs are guesses. **T1 was agreed the same day ("Yes, start it") and given to Tool - Ascended Editor, which built it that day ([how to use it](../../../rust/docs/recipes/a-ground-texture-proposed.md)); T2 begun on 2026-12-24: its first pictures were shown that day. The owner: "They're already much better, but please improve them even more", then "And I think we'll need all those anyway, for variety": all nine are kept, and all are being made better ([below](#all-nine-made-better)). T3 is not begun.**
+foot); [M] from memory, a guess. Hours and costs are guesses. **T1 was agreed the same day ("Yes, start it") and given to Tool - Ascended Editor, which built it that day ([how to use it](../../../rust/docs/recipes/a-ground-texture-proposed.md)); T2 begun on 2026-12-24: its first pictures were shown that day. The owner: "They're already much better, but please improve them even more", then "And I think we'll need all those anyway, for variety": all nine are kept, and all are being made better ([below](#all-nine-made-better)). Later that day, with pictures of another game's ground: textures that mix, "stones" with snow, dirt or sand ([in layers](#in-layers-things-laid-on-a-ground)). T3 is not begun.**
 
 ## The order, which comes before every other step of the ground's look
 
@@ -81,6 +81,23 @@ looks, laid by the place**, and the other ten kinds' propositions (T3) are made 
 **Where each would lie** (T4 lays them, with G4): earth crumbly under trees and in the damp, packed on open flats, stony on slopes and thin soils; sand rippled in the wind, smooth in the lee and by the water,
 pebbly where the wind has carried the fine away; rock broken on young steep ranges, worn on old and low ones, in layers by the region. A look costs 2.8 MB and its painting once, nothing in a frame; a world paints only those it has.
 
+## In layers: things laid on a ground
+
+The owner, 2026-12-24, with fifteen pictures of a game's ground: "These are exemples of how textures can be improved, to look more natural etc, you can see some actuall draws small stones with parallax etc, so maybe you can build
+a system to ahve to textures be procedurally generated too, and modular so you can have like "stones texture" that can mix with snow/dirt/sand etc". Doc - Research and plans is asked for the design and its steps, a part 10 of this plan;
+until it is there, what follows is a first try, in the Texture Viewer alone.
+
+**What those pictures have that ours have not** (looked at, never copied): stones with flat faces and an edge between them, one side bright and one dark; one large stone among many small ones, the gaps nearly black; stones half
+covered, their colour showing faintly through where the sand over them is thin; the ground's own dust on what lies in it; straw, leaves and sticks of colours of their own over a calm soil; patches of fine pits beside smooth ones.
+
+**The first try**:
+
+- **A thing is a texture of its own**, painted by a rule like a kind of ground: stones first, small and large each on its own square. Where nothing lies its height is none.
+- **It is laid in any ground by heights**: how deep it is buried is one number a place. The ground covers what is lower than it, so deep snow or sand hides the small stones first and leaves the tops of the large ones.
+- **How it sits is the ground's**: sand and snow rise against a stone, earth is damp and dark at its foot; how much of the ground's dust lies on it.
+- **Its colour is its own**: a stone's, the world's own stone.
+- **Where the game has a place for it already**: the small stones of its bare ground (`world/rules/littered.wgsl`) are such a layer, of one thing, always lying on top: painted into the kept rings, so a frame reads nothing more. The viewer puts the new ones in their place.
+
 ## Checked by numbers, then by eye
 
 The viewer works these out for a kind, and a test holds the game's to them once it is chosen. The limits are first guesses, to be set on the first three kinds.
@@ -120,7 +137,7 @@ above, in the same afternoon light, then one with the sun low. What each would t
 | Step | What it brings | What the owner sees | Done when | Hours |
 |---|---|---|---|---|
 | **T1. The Texture Viewer** | [Its page](../../ascended-editor-plan/09-the-texture-viewer.md). **Moved**: it counts there, as AT1 | Today's eleven kinds, turned under a good light | Each kind in it is the game's own, to a step of 255; the owner has used it | 7 to 11 |
-| **T2. The tools, and the first three** (**begun, 2026-12-24**: nine propositions made and shown, [how they are painted](../../../rust/docs/systems/the-texture-viewer.md); the owner keeps **all nine**, for variety, and wants them better: [in hand](#all-nine-made-better); [what each costs to paint](#what-a-layer-costs-to-paint) is timed; the turned hexagons are not done) | The laying of things, the better noise, the scale of colours, the turned hexagons, the numbers above; earth, sand and rock, three propositions each, both faces | **Pictures of nine propositions beside today's three** | The owner is happy with the nine; the colours' mean holds at every distance | 8 to 13 |
+| **T2. The tools, and the first three** (**begun, 2026-12-24**: nine propositions made and shown, [how they are painted](../../../rust/docs/systems/the-texture-viewer.md); the owner keeps **all nine**, for variety, and wants them better: [in hand](#all-nine-made-better), with a first try of [stones as a layer](#in-layers-things-laid-on-a-ground) on earth, sand and snow; [what each costs to paint](#what-a-layer-costs-to-paint) is timed; the turned hexagons are not done) | The laying of things, the better noise, the scale of colours, the turned hexagons, the numbers above; earth, sand and rock, three propositions each, both faces | **Pictures of nine propositions beside today's three** | The owner is happy with the nine; the colours' mean holds at every distance | 8 to 13 |
 | **T3. The others** | Ten kinds, two propositions each, in three batches: what is dry, what grows and rots, what is cold or burnt | Pictures, a batch at a time | Every kind chosen | 12 to 20 |
 | **T4. Into the game** | The chosen rules in the game's paint, the stars laid by the place, the broad size; before and after | The game's ground, before and after | The test of numbers; what it costs to paint when a world is made, timed; nothing more in a frame | 4 to 7 |
 
