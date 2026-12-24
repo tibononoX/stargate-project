@@ -2,6 +2,7 @@
 //! plays now, told as it reaches the ear: what the tuner draws.
 use base::glam::Vec3;
 
+use crate::blown::Through;
 use crate::calls::{ChorusKind, SongKind};
 use crate::life::Class;
 use crate::mixer::STREAMS;
@@ -84,7 +85,7 @@ impl Layers {
         if self.has(l) { 1.0 } else { 0.0 }
     }
 }
-/// What of the living things calls (none: no living thing).
+/// What of the living things calls, what the wind blows through (none: neither).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Voice {
     None,
@@ -93,6 +94,7 @@ pub enum Voice {
     Bees,
     Bladders,
     Pipes,
+    Blown(Through),
 }
 /// Where a sound is, from the ear, m (x east, y up, z north).
 #[derive(Clone, Copy, Debug, PartialEq)]

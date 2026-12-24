@@ -4,8 +4,10 @@ use std::path::{Path, PathBuf};
 use std::task::Poll;
 
 use desk::card::Card;
+use base::jobs::Pool;
 use desk::driven::Shooting;
 
+use crate::sounds::file::{Writing, long};
 use crate::textures::Textures;
 use crate::textures::asked::SHEET;
 use crate::textures::kinds::KINDS;
@@ -25,6 +27,8 @@ pub struct Grounds {
     taken: Shooting,
     /// How it was shown before.
     was: Option<(Look, bool, Vec<String>)>,
+    /// A place's sound being written.
+    writing: Option<Writing>,
 }
 
 /// Whether it is drawn as it was asked: then what is shown; or what is wrong with it.
@@ -69,6 +73,30 @@ impl Grounds {
             false if self.frames < MOST => Poll::Pending,
             false => Poll::Ready(Err("it was never heard: is its view before the others, is its world in?".into())),
         }
+    }
+    /// A place heard as it is asked, then some of it written beside the window: its sound, its picture, its figures.
+    pub fn written(&mut self, views: &mut Views, (words, to): (&[String], PathBuf), pool: &Pool, first: bool) -> Poll<Result<String, String>> {
+        let (seconds, words) = match long(words) {
+            Ok(all) => all,
+            Err(e) => return Poll::Ready(Err(e)),
+        };
+        if first {
+            self.writing = None;
+        }
+        if let Some(w) = &mut self.writing {
+            return w.done().map_or(Poll::Pending, Poll::Ready);
+        }
+        match self.heard(views, &words, first) {
+            Poll::Ready(Ok(_)) => {}
+            other => return other,
+        }
+        let asked = views.sounds.as_ref().ok_or("nothing is heard there".to_string());
+        let asked = match asked.and_then(|s| s.kept(views.world.sounded())) {
+            Ok(a) => a,
+            Err(e) => return Poll::Ready(Err(e)),
+        };
+        self.writing = Some(Writing::of(asked, to, seconds, pool));
+        Poll::Pending
     }
     /// `to`: the sheet's file; its pictures by themselves in a folder of its name beside it.
     pub fn sheet(&mut self, views: &mut Views, (card, root): (&Card, &Path), (words, to): (&[String], PathBuf), first: bool) -> Poll<Result<String, String>> {

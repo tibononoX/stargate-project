@@ -74,7 +74,7 @@ Some 1,200 lines, half moved (A1 620, A2 110, A3 230, A4 260). Without the first
   down, Shift five times as fast; half the eye's height a second; the wheel 1.2 times a notch; never under the ground.
 - **F6**, the game's key, puts the character down where the eye is (`Flown::walk`) and back to flying: on foot the game's keys and cameras, the jumper by F beside
   it (Y held to leave), `respawn` by the gate. His model is read once as a world is made (0.6 s).
-- **Orbit** round a spot, for a tab's "Look at it" (part 01 §4); Esc back to flying. Every key hinted in the view's bottom right corner (§8).
+- **Orbit** round a spot, for a tab's "Look at it" (part 01 §4); Esc back to flying. Every key told behind the "?" of the view's bottom right corner (§8).
 
 ## 5. The view: the game's own passes into a picture
 
@@ -187,7 +187,8 @@ is the spot and the near one as wide as what is shown (`Suns` given a middle, wi
   the code's, the saved, in hand); the view's page (the layers, the lamp, the maps' reach from `world::moment::suns`' constants, made public). Short entries, never a
   block of text.
 - **The "?"** (`look::help`) where a row or a part needs more than its name: its text while hovered, as its Helpbook entry, its figures from the code (part 03 §2).
-- **Key hints** in the view's bottom right corner, flat (UI_STYLE): flying, looking, F6, F, and the game's own with them (seated, the address book's Esc); each tab its
+- **Key hints** behind a "?" in the view's bottom right corner, shown while it is pointed at (the owner, 2026-12-24: "In the AE, hide the control tips under a ? display on
+  hover"; always shown until then), flat (UI_STYLE): flying, looking, F6, F, and the game's own with them (seated, the address book's Esc); each tab its
   own in its bottom right, from its Helpbook page's keys; `look::hint` takes its verb ("Press", "Hold", "Turn").
 
 ## 9. The laws

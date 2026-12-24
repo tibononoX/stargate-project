@@ -1,21 +1,26 @@
 //! What the Ascended Editor saved, a thing at a time (docs/ascended-editor-plan/03-tabs.md §4, phase A5): `rust/saved/<family>/<thing>.json`,
 //! built in by `build.rs`, read into `world::saved::Saved` and laid over the code's numbers of every world made (`Worlds::saved`). A file is the
 //! thing's numbers by name, `{"tall": [0.3, 0.7], "stiff": 1.4}`, a range two numbers, the others one; its name is the thing's
-//! (`world::saved::file_of`). What is not the game's is said and left out, never laid.
+//! (`world::saved::file_of`). What is not the game's is said and left out, never laid. The sound's own families (`sound::own`) lie there too, for the
+//! game's hearing: no world is made of them.
 use std::sync::Arc;
 
 use serde_json::Value;
+use sound::own::{FAMILIES as HEARD, Own, things};
 use world::saved::{FAMILIES, Saved, file_of};
 
 include!(concat!(env!("OUT_DIR"), "/saved.rs"));
 
 /// A file's numbers by name, as `Saved::lay` takes them; or why it cannot be read.
 pub fn numbers_of(text: &str) -> Result<Vec<(String, Vec<f64>)>, String> {
-    let v: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    numbers_in(&serde_json::from_str(text).map_err(|e| e.to_string())?)
+}
+/// The same of a value read already.
+pub fn numbers_in(v: &Value) -> Result<Vec<(String, Vec<f64>)>, String> {
     let Value::Object(m) = v else { return Err("not an object of numbers by name".into()) };
-    m.into_iter()
+    m.iter()
         .map(|(name, v)| {
-            let numbers = match &v {
+            let numbers = match v {
                 Value::Number(n) => n.as_f64().map(|n| vec![n]),
                 Value::Array(a) => a.iter().map(Value::as_f64).collect(),
                 _ => None,
@@ -29,7 +34,7 @@ pub fn numbers_of(text: &str) -> Result<Vec<(String, Vec<f64>)>, String> {
 pub fn read(files: &[(&str, &str, &str)]) -> (Saved, Vec<String>) {
     let mut saved = Saved::default();
     let mut refused = Vec::new();
-    for (family, file, text) in files {
+    for (family, file, text) in files.iter().filter(|f| !HEARD.contains(&f.0)) {
         let thing = FAMILIES.iter().find(|f| f.0 == *family).and_then(|f| f.1.iter().find(|t| file_of(t) == *file));
         let Some(thing) = thing else {
             refused.push(format!("{family}/{file}.json: not a thing the game has"));
@@ -43,11 +48,47 @@ pub fn read(files: &[(&str, &str, &str)]) -> (Saved, Vec<String>) {
     (saved, refused)
 }
 
+/// The sound's among them: what a hearing is heard by over the code's (`Hearing::heard_by`). What could not be laid, in words.
+pub fn heard_in(files: &[(&str, &str, &str)]) -> (Own, Vec<String>) {
+    let (mut own, mut refused) = (Own::default(), Vec::new());
+    for (family, file, text) in files.iter().filter(|f| HEARD.contains(&f.0)) {
+        let said = |r| format!("{family}/{file}.json: {r}");
+        let Some(thing) = things(family).into_iter().find(|t| file_of(t) == *file) else {
+            refused.push(said("not a thing the game has".into()));
+            continue;
+        };
+        match numbers_of(text) {
+            Ok(numbers) => refused.extend(own.lay(family, thing, &numbers).into_iter().map(said)),
+            Err(e) => refused.push(said(e)),
+        }
+    }
+    (own, refused)
+}
+/// What was saved of the sound when the game was built.
+pub fn heard_built() -> Own {
+    let (own, refused) = heard_in(FILES);
+    for r in refused {
+        eprintln!("saved, left out: {r}");
+    }
+    own
+}
+/// What is saved of it now under `root`.
+pub fn heard_on_disk(root: &std::path::Path) -> (Own, Vec<String>) {
+    let files = files_under(root, HEARD.into_iter());
+    heard_in(&files.iter().map(|(f, n, t)| (f.as_str(), n.as_str(), t.as_str())).collect::<Vec<_>>())
+}
+
 /// What is saved now under `root` (`rust/`): the code's, each file of `rust/saved/<family>/` laid over as the game builds it in; what could not
 /// be, in words. A running copy's (`Watch`) and the Ascended Editor's.
 pub fn on_disk(root: &std::path::Path) -> (Saved, Vec<String>) {
+    let files = files_under(root, FAMILIES.into_iter().map(|f| f.0));
+    let each: Vec<(&str, &str, &str)> = files.iter().map(|(f, n, t)| (f.as_str(), n.as_str(), t.as_str())).collect();
+    read(&each)
+}
+/// Each file of these families there, in order: its family, its name, its text.
+fn files_under(root: &std::path::Path, families: impl Iterator<Item = &'static str>) -> Vec<(String, String, String)> {
     let mut files: Vec<(String, String, String)> = Vec::new();
-    for (family, _) in FAMILIES {
+    for family in families {
         for entry in std::fs::read_dir(root.join("saved").join(family)).into_iter().flatten().flatten() {
             let path = entry.path();
             if path.extension().is_some_and(|e| e == "json")
@@ -58,8 +99,7 @@ pub fn on_disk(root: &std::path::Path) -> (Saved, Vec<String>) {
         }
     }
     files.sort();
-    let each: Vec<(&str, &str, &str)> = files.iter().map(|(f, n, t)| (f.as_str(), n.as_str(), t.as_str())).collect();
-    read(&each)
+    files
 }
 
 /// What was saved when the game was built, read for a world to be made (a few small files); what could not be laid said on the console.
@@ -79,15 +119,15 @@ mod tests {
     /// drops a number unseen.
     #[test]
     fn every_saved_file_is_a_thing_the_game_has() {
-        let (_, refused) = read(FILES);
-        assert!(refused.is_empty(), "{refused:?}");
+        let (refused, heard) = (read(FILES).1, heard_in(FILES).1);
+        assert!(refused.is_empty() && heard.is_empty(), "{refused:?} {heard:?}");
     }
 
     /// Every number saved is within its row's ends and on its step (`world::saved::Row`), as the Ascended Editor writes it: a file written by
     /// hand past a bar's end is caught here.
     #[test]
     fn every_saved_number_is_within_its_row() {
-        for (family, file, text) in FILES {
+        for (family, file, text) in FILES.iter().filter(|f| !HEARD.contains(&f.0)) {
             let rows = world::saved::rows_of(family);
             for (name, v) in numbers_of(text).expect("numbers") {
                 let row = rows.iter().find(|r| r.key == name).unwrap_or_else(|| panic!("{family}/{file}.json: {name} has no row"));
@@ -106,5 +146,17 @@ mod tests {
         assert!(of.contains(&("tall", vec![0.3, 0.7])) && of.contains(&("stiff", vec![1.4])), "{of:?}");
         assert_eq!(saved.of("grass", "the shade's"), Saved::default().of("grass", "the shade's"), "the code's where it could not be read");
         assert_eq!(file_of("the shade's"), "the-shades");
+    }
+
+    /// The sound's are read for its hearing alone, by the same files: a world's saved never sees them, nor it a world's.
+    #[test]
+    fn a_sound_saved_is_the_hearings_and_no_worlds() {
+        let files = [("sounds", "step", r#"{"level": 60}"#), ("wind-voices", "a-gully", "{}"), ("sounds", "thunder", "{}"), ("grass", "hay-meadow", r#"{"stiff": 1.4}"#)];
+        let (own, refused) = heard_in(&files);
+        assert_eq!(refused, ["sounds/thunder.json: not a thing the game has"]);
+        assert_eq!((own.named("step").spl, own.voices.iter().flatten().count()), (60.0, 1));
+        assert!(own.voice(sound::blown::Through::Gully).is_some());
+        assert_eq!(read(&files).1, Vec::<String>::new());
+        assert_eq!(heard_in(&[]).0, Own::default());
     }
 }

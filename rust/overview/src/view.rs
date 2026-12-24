@@ -9,6 +9,7 @@ pub mod branches;
 pub mod plans;
 pub mod past;
 pub mod runs;
+pub mod third;
 pub mod tokens;
 pub mod trend;
 pub use branches::{Knot, Stand, Stem, Tree};
@@ -26,7 +27,7 @@ use crate::read::runs::Run;
 use crate::read::sessions::Session;
 use crate::read::told::{Figure, Told};
 use crate::read::tokens::Tokens;
-use crate::read::turns::{self, AT_ONCE, WITH_ROOM, Done, Turns, plain};
+use crate::read::turns::{self, AT_ONCE, Done, Turns, plain};
 
 /// A bar's segments: a part of the whole is told by them.
 pub const SEGMENTS: usize = 40;
@@ -184,8 +185,8 @@ pub struct View {
     pub waits: Vec<Wait>,
     pub slots: Vec<Slot>,
     pub free: usize,
-    /// A third may start beside two, and none does.
-    pub third: bool,
+    /// The place of a third beside two.
+    pub third: third::Third,
     /// How much of the computer they may take.
     pub mode: turns::Mode,
     /// The owner has them paused; what a free one is told to be.
@@ -601,7 +602,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         hour: clock.hour(now),
         waits: waits(r, now),
         slots: r.turns.running.iter().map(|t| slot(r, t, now)).collect(),
-        third: r.turns.mode.third() && !alone && r.turns.running.len() < WITH_ROOM,
+        third: third::third(r.turns),
         mode: r.turns.mode,
         free: if alone { 0 } else { AT_ONCE.saturating_sub(r.turns.running.len()) },
         next: next.collect(),

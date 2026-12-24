@@ -62,7 +62,7 @@ pub struct Host<'a> {
 ```rust
 pub struct Page { pub about: &'static str, pub parts: &'static [Part], pub keys: &'static [Key] }  // about: what it is for, two lines at most
 pub struct Part { pub name: &'static str, pub does: &'static str }               // a part of the tab; the "?" by it shows `does` while hovered
-pub struct Key { pub key: &'static str, pub verb: Verb, pub does: &'static str }  // `key` as "Shift + Left"; hinted in the tab's bottom right
+pub struct Key { pub key: &'static str, pub verb: Verb, pub does: &'static str }  // `key` as "Shift + Left"; told behind the "?" of the view's corner
 pub enum Verb { Press, Hold, Turn }                                            // the word `look::hint` writes before the key
 ```
 
@@ -90,7 +90,7 @@ tabs! {                                     // ascended/src/tabs.rs
 | 2 | **No work in a frame**: `ui` lays out, takes answers, asks; growing, meshing, files go by the pool (`UnderTheFeet` for what is seen, `Ahead` the rest), asked once a bar has rested 180 ms ~, a new ask dropping the old; never `join`, `recv`, `block_on`, a lock held, a file read | `a_tab_draws_a_frame_without_waiting` (a pool that never runs) |
 | 3 | **Memory only while open**: all it made dropped as it shuts (its asks cancelled, its pictures, models and stands); no global that changes; shutting waits for nothing | `a_tab_shut_leaves_nothing` |
 | 4 | **Help**: its Helpbook page; a "?" where a row needs more than its name, its figures from its row's table, never typed | `every_tab_has_its_helpbook_page`, `figures_come_from_the_code` |
-| 5 | **Keys** only while `keyed`; its hints in its bottom right corner, from its page's keys | `every_key_hinted_is_in_the_helpbook` |
+| 5 | **Keys** only while `keyed`; its hints behind the "?" of the view's bottom right corner (part 02 §8), told in the Helpbook too | `every_key_hinted_is_in_the_helpbook` |
 | 6 | **The look**: UI_STYLE by `ui::look` and its kit; no stock egui widget; real figures, "–" when unknown | read |
 | 7 | **Any rect**: only inside `ui.max_rect()`, no frame or title of its own; under its least size, one column that scrolls | `tests/tabs.rs`: each at 320 by 600 and 1600 by 900 points |
 | 8 | **The game only through the host**: no `draw`, `wgpu`, scene or device of its own, so what it shows is culled and made again as the game's | read |
@@ -180,7 +180,7 @@ impl Tab for Frames {
    `side.rs:259`): each to a thread, its answer back as a `Msg`, so `new` returns at once and no frame waits on the disk.
 5. Dropping it waits for nothing: no `Drop` joins a thread or waits on a process. Three do today: `Decoder`'s (`decode.rs:84-86`), `gallery::Reader`'s two threads
    (`gallery.rs:60-69`, each maybe in a synchronous ffmpeg `.output()`, :101), `Scan`'s ffmpeg once killed (`scan.rs:80-83`: waited for on a thread of its own).
-6. `pub const HELP: ui::help::Page` (its fields in §1, made by whichever session needs it first); its large view's hints drawn from its keys; its "?" may stay.
+6. `pub const HELP: ui::help::Page` (its fields in §1, made by whichever session needs it first); its large view's hints behind the "?" of its corner; its "?" may stay.
 7. `set_budget(pixels)`: all its pictures on the card held under what AE gives (the tiles 64 million alone, some 256 MB, and the resources' 400 thumbnails, some
    130 MB); some 16 million ~ beside a world; all freed as it is dropped.
 8. AE gives egui's whole input (every key, modifiers, the middle button, the wheel by pixels, text); a file dropped reaches `Tab::dropped`; `is_video` by its list.
