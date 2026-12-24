@@ -2,15 +2,18 @@
 
 // Soft noises of a place, worked out where they are read (rust-plan/20): what varies a ground at its colours' last step, near the eye.
 // A soft noise of a place, 0 to 1, its cells 1 m.
+// (Its cell's number a product a corner, not gMixed's nine: a whole product of integers is slow on a card, and clear ice asks this some hundred times a pixel.)
+fn onStep_(h: u32) -> f32 {
+  let e: u32 = (h ^ (h >> 13u)) * 1274126177u;
+  return f32((e ^ (e >> 16u)) & 0xffffu) / 65535.0;
+}
 fn onDrift_(p: vec2f, k: u32) -> f32 {
   let i: vec2f = floor(p);
   let t: vec2f = p - i;
   let u: vec2f = t * t * (3.0 - 2.0 * t);
-  let c: vec2u = vec2u(vec2i(i) + 1048576);
-  let q: vec4f = vec4f(
-    f32(gMixed(vec3u(c, k)) & 0xffffu), f32(gMixed(vec3u(c + vec2u(1u, 0u), k)) & 0xffffu),
-    f32(gMixed(vec3u(c + vec2u(0u, 1u), k)) & 0xffffu), f32(gMixed(vec3u(c + vec2u(1u, 1u), k)) & 0xffffu)) / 65535.0;
-  return mix(mix(q.x, q.y, u.x), mix(q.z, q.w, u.x), u.y);
+  let c: vec2u = vec2u(vec2i(i) + 1048576) * vec2u(374761393u, 668265263u);
+  let e: u32 = c.x + c.y + k * 2246822519u;
+  return mix(mix(onStep_(e), onStep_(e + 374761393u), u.x), mix(onStep_(e + 668265263u), onStep_(e + 1043026656u), u.x), u.y);
 }
 fn onSpun_(a: f32) -> mat2x2f { return mat2x2f(cos(a), sin(a), -sin(a), cos(a)); }
 // A soft noise of a place about 0, its cells `wide` m, turned so that none lies along another's; gone where a pixel is no longer small beside them.

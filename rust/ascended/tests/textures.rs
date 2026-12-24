@@ -232,10 +232,15 @@ fn varied(p: &[u8]) -> f64 {
     (all.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / all.len() as f64).sqrt()
 }
 
+/// Run with room enough for a world's numbers: a test's own thread has 2 MB, too few.
+fn deep(run: fn()) {
+    std::thread::Builder::new().stack_size(8 << 20).spawn(run).expect("a thread").join().expect("passed");
+}
+
 #[test]
 fn it_is_the_games_own_ground() {
     // (A ground's program is deep to compile, deeper than a test's own thread has room for since one sees into its ice.)
-    std::thread::Builder::new().stack_size(8 << 20).spawn(own_ground).expect("a thread").join().expect("passed");
+    deep(own_ground);
 }
 fn own_ground() {
     let Some(mut b) = Bench::new() else { return };
@@ -401,6 +406,9 @@ fn answered(d: &wgpu::Device) {
 #[test]
 #[ignore = "a timing"]
 fn what_stones_on_a_ground_cost() {
+    deep(stones_cost);
+}
+fn stones_cost() {
     let Some(b) = Bench::new() else { return };
     let (stones, leaves) = (b.sheet("stones"), b.sheet("leaves"));
     let into = b.wide();
@@ -418,6 +426,9 @@ fn what_stones_on_a_ground_cost() {
 #[test]
 #[ignore = "a timing"]
 fn what_ice_costs() {
+    deep(ice_costs);
+}
+fn ice_costs() {
     let Some(b) = Bench::new() else { return };
     let into = b.wide();
     let ices: Vec<Proposed> = of(&b.root, ICE).into_iter().map(|p| b.done(p)).collect();
@@ -434,6 +445,9 @@ fn what_ice_costs() {
 #[test]
 #[ignore = "a timing"]
 fn what_a_layer_costs_to_paint() {
+    deep(layers_cost);
+}
+fn layers_cost() {
     const TIMES: u32 = 40;
     let Some(b) = Bench::new() else { return };
     let (d, scene) = (&b.card.device, &b.view.scene);

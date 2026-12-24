@@ -2,8 +2,8 @@
 
 // Clear ice near, seen into (rust-plan/20, part 15): in the place of ice_flat.wgsl in the program of the tiles that hold some (pass/sort.wgsl `ICE`), no other land's
 // paying for it. Its ground is painted with the mean of what is seen into it, `ICE_INTO_`; here, that goes out and what is seen into it there comes in.
-// How much of it is worked out there: none by a pixel 0.11 m wide, short of where its tiles end (pass/sort.wgsl).
-fn iceNear_(px: f32) -> f32 { return iceInto_ * (1.0 - smoothstep(0.02, 0.11, px)); }
+// How much of it is worked out there: none by a pixel 0.11 m wide, short of where its tiles end (pass/sort.wgsl); none where the ground's relief is seen in no depth.
+fn iceNear_(px: f32) -> f32 { return select(0.0, iceInto_ * (1.0 - smoothstep(0.02, 0.11, px)), fr.u_parallax > 0.0); }
 fn iceDeep_(c: vec3f, p: vec2f, rel: vec3f, px: f32) -> vec3f {
   let much: f32 = iceNear_(px);
   if (much <= 0.004) {
