@@ -99,7 +99,7 @@ The owner, that day: "Make sure you're working with Game - Sound to coordinate y
 ## What the code says of today's sound
 
 Read in the code as AS1 was begun (2026-12-23), for whoever judges what is heard there. **It is the way before the sound's step S2, which mends most of it**
-([what it does](../rust-plan/21-the-sound/06-the-steps.md#what-s2-does); held for the owner's ear): with it, a cover is heard by its own line. How it was before is still
+([what it does](../rust-plan/21-the-sound/09-what-was-built.md#what-s2-does); held for the owner's ear): with it, a cover is heard by its own line. How it was before is still
 to be had: under "Heard as", the biome marked "as before"; by order, `sound "Woods" "as before"` beside `sound "Woods"`.
 
 - **Thirteen of the 25 lists of life are ever played.** The game takes a world's biome from the cover at its gate (`world/src/map/covers.rs`

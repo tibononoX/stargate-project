@@ -20,7 +20,7 @@ Part of [the sound, held against today's games](../21-the-sound.md).
 ## What is needed from the game
 
 1. The sound's thread timed alone on the machine: a point, a bed, a full scene (S1). The 6 % was taken on a busy machine. **Done**: 4.8 %
-   through headphones ([what S1 measured](06-the-steps.md#what-s1-measured)).
+   through headphones ([what S1 measured](09-what-was-built.md#what-s1-measured)).
 2. The game's loudness over a half hour of play, in LUFS, with its true peak, in each of the three ranges (S1). **Done**, the same page.
 3. Whether a thing flying past changes pitch by itself (the delay line), heard with a jumper.
 4. What the world can answer in a call, and how fast: the cover, the water and the trees within 40 m of a place.
