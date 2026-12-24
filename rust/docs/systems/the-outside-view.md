@@ -17,7 +17,7 @@ the window there ([the HUD](the-jumpers-hud.md), "From outside").
 **Door**: `sim::outside`: `WHEEL`, `FAR`, `WIDER`, `wheeled`, `orbited`, `STEEPEST`, `held_over`, `UNDER`, `kept_on`, `back_behind`, `Going`, `Seen`, `Outside` (`step`), `Slides` (`with`, `step`). `sim::trail`: `Trail` (`with`, `step`, `lag`), `way_of_turn`, `held_to`, `swelled`, `RIGID`, `STILL` (the seat's view turns by its `Trail` too). `sim::clear`: `BALL`, `LEAST`, `Solid`, `goes`, `Clear` (`step`). `desk::chased`: `Asks`, `Far`, `Chased` (`there`, `begun`, `is_in`, `hud`, `eye`, `orbit`, `left`, `keeps`, `wider`, `back`,
 `motion`); `Flown::outside_wheel`, `seen_from`, `outside_far`. `desk::kept_clear`: `LOW`, `Keeps` (`told`, `kept`), `About`; `Flown::outside_told`.
 
-Door sum: `7e5e5aff`
+Door sum: `ad1379df`
 
 ## In and out
 
@@ -41,7 +41,7 @@ second, then comes back behind by itself, going ahead (`back_behind`).
 quarter and half a second ahead, by the jumper's own speed, and nears over 0.16 s; it goes back out over 1.5 s. A stem under half a metre may cross; one it began inside (the jumper in leaves) does not hold it. What stands near is told a tenth a frame (`Keeps`), under 90 m over the ground
 only, along where the two of them go in 0.65 s. **A hill between**: the land's height is looked at in four places of the way out, one a beat in its turn, and the eye raised over it, in some 0.12 s, back down over 0.6 s, looking down as much more; never under a metre over the ground.
 
-**Out and in**: the view key slides it from the seat, bent over the windshield, in half a second, or back; pressed on the way, it turns back. At no comfort asked for, a cut.
+**Out and in**: the view key slides it from the seat, bent over the windshield, in half a second (a second from right before it), or back; pressed on the way, it turns back. At no comfort asked for, a cut.
 
 ## What is modular
 
@@ -73,5 +73,5 @@ Nothing to be told from the seat's: a beat of all the play took 339 µs from out
 
 ## State
 
-Built on 2026-12-24, flown four times that day (a wood, hard turns and rolls, a yaw held, landings, hover to flight and back at 442 m/s, the displays out). Its slide, its level and its orbit were made anew the same afternoon, the same hand flown before and after at 208 m/s: across 0.30 of half the window where it was 0.14, up and down 0.43 in all where it was 0.13. Not seen in the open game: a hill between, a tall or a very wide window, no comfort asked for, from the co-pilot's seat. How stiff and how
+Built on 2026-12-24, flown four times that day (a wood, hard turns and rolls, a yaw held, landings, hover to flight and back at 442 m/s, the displays out). Its slide, its level and its orbit were made anew the same afternoon, the same hand flown before and after at 208 m/s: across 0.30 of half the window where it was 0.14, up and down 0.43 in all where it was 0.13; loops, the ground met from under it, its top and its bottom flown, no frame turned more than the hand or the jumper asked. Not seen in the open game: a hill between, a tall or a very wide window, no comfort asked for, from the co-pilot's seat. How stiff and how
 far it slides are the owner's to judge.

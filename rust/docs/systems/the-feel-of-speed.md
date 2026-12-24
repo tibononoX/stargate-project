@@ -17,7 +17,7 @@ read by the flight); its figures and the edge itself ([the HUD](the-jumpers-hud.
 **Door**: `sim::felt`: `Going`, `Felt`, `felt`, `fast_of`, `Mode`, `Feeling` (`step`, one beat; `half_wider`, how much it widens the view), `WIDEST`, `Seat` (`with`, `step`, `turned`, `pushed`), `seat_push`, `trembles`, `own_ways`. `desk::sped`: `Sped` (`lay`), `Told`, `cruises`;
 `Flown::sped_laid`. `draw::sped`: `Block`, `Mark`, `MOST`, `BLOCK`, `MARKS`; `Scene::sped_put`, `sped_has`, `sped_told`.
 
-Door sum: `4734200a`
+Door sum: `0d6ba011`
 
 ## In and out
 
@@ -68,5 +68,5 @@ grains' list is made once. The three numbers are worked out once a beat of the s
 
 ## State
 
-Built and flown in an open copy on 2026-12-24 (world 3000, from the ground to 242 c, down from 82 to 9.6 km at 2.5 km/s): the view 92° to 96° wide at 100 % comfort, still at 0 %; the grains faint streaks at 14 to 242 c. **Not
+Built and flown in an open copy on 2026-12-24 (world 3000, from the ground to 242 c, down from 82 to 9.6 km at 2.5 km/s): the view 92° to 96° wide at 100 % comfort, still at 0 %; the grains faint streaks at 14 to 242 c. Its seat made anew the same afternoon, the same hand flown before and after at 208 m/s: one's head thrown 0.6 cm aside where it was 3. **Not
 heard by an ear**: its sounds go by their levels, measured. Near 1 c the grains are held by their test alone. The outside camera has none of it yet (plan 16, phase 1).
