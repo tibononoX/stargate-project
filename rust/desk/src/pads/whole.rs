@@ -107,8 +107,9 @@ impl Layout {
                 let (page, n) = (item.is(if item.named { 0 } else { i }) >> 16, item.is(if item.named { 0 } else { i }) & 0xffff);
                 let part = match (page, n) {
                     (PRESSED, first) if item.named => {
-                        l.buttons = l.buttons.max((first as usize + most as usize).min(MOST));
-                        Part::Named((first as usize).max(1) - 1)
+                        let first = (first as usize).max(1) - 1;
+                        l.buttons = l.buttons.max((first + most as usize).min(MOST));
+                        Part::Named(first)
                     }
                     (PRESSED, n) if n > 0 && n as usize <= MOST => {
                         l.buttons = l.buttons.max(n as usize);
@@ -149,12 +150,18 @@ impl Layout {
         !self.fields.is_empty()
     }
 
-    /// What it sent, put in how it is held: a report's bytes, its number not among them. What another report tells is left as it was.
-    pub fn read(&self, report: u8, sent: &[u8], h: &mut Held) {
+    /// A device as it is met: all of its buttons, its axes, none heard from yet.
+    pub fn met(&self, h: &mut Held) {
+        h.standard = false;
         h.buttons.resize(self.buttons, (false, 0.0));
         let axes = if self.hats > 0 { HAT + 2 * self.hats } else { self.axes };
         h.axes.resize(axes, 0.0);
         h.seen.resize(axes, false);
+    }
+
+    /// What it sent, put in how it is held: a report's bytes, its number not among them. What another report tells is left as it was.
+    pub fn read(&self, report: u8, sent: &[u8], h: &mut Held) {
+        self.met(h);
         let of = || self.fields.iter().filter(|f| f.report == report);
         if of().any(|f| matches!(f.part, Part::Named(_))) {
             h.buttons.fill((false, 0.0));

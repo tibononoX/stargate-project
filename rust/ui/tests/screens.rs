@@ -357,7 +357,7 @@ fn a_device_is_picked_to_be_read_whole_in_a_page_alone() {
         let mut i = Input { size: SIZE, time: t, pointer: Some(pointer), clicks, may_ask, ..Input::default() };
         s.frame(&mut i, &Here::default()).1.device
     };
-    let there = |s: &Screens| s.told.as_ref().expect("told").controls.iter().find(|c| c.name.starts_with("Read one whole")).and_then(|c| c.at);
+    let there = |s: &Screens| s.told.as_ref().expect("told").controls.iter().find(|c| c.name.starts_with("Add a device")).and_then(|c| c.at);
     for _ in 0..20 {
         assert!(!beat(&mut s, false, [0.0, 0.0], Vec::new()));
     }

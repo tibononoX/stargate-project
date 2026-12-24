@@ -7,6 +7,8 @@ use gilrs::{Axis, Button, EventType, GamepadId, Gilrs, MappingSource};
 
 #[cfg(target_arch = "wasm32")]
 mod paged;
+#[cfg(windows)]
+mod still;
 pub mod whole;
 
 /// The standard pad's buttons: A B X Y, the bumpers, the triggers, Back, Start, the sticks pressed, the cross, the middle one.
@@ -46,8 +48,11 @@ pub struct Held {
     pub id: String,
     pub standard: bool,
     pub axes: Vec<f64>,
-    /// Whether each axis has been heard from yet (Windows tells an axis only once it moves).
+    /// Whether each axis has told where it is yet: until then it is taken for none (`sim::binds::heard`), never for half way.
     pub seen: Vec<bool>,
+    /// Whether Windows has told where all of them stand, moved or not (`still`).
+    #[cfg(windows)]
+    still: bool,
     pub buttons: Vec<(bool, f64)>,
 }
 
@@ -60,13 +65,22 @@ pub struct Pads {
     /// Each device's name as play and the binds know it, given once it is plugged in.
     #[cfg(not(target_arch = "wasm32"))]
     named: Vec<(GamepadId, String)>,
+    /// When Windows was last asked where the levers it had not heard from stand.
+    #[cfg(windows)]
+    asked: Option<std::time::Instant>,
     #[cfg(target_arch = "wasm32")]
     known: Vec<paged::Known>,
 }
 #[cfg(not(target_arch = "wasm32"))]
 impl Default for Pads {
     fn default() -> Pads {
-        Pads { gilrs: Gilrs::new().ok(), list: Vec::with_capacity(MOST), named: Vec::new() }
+        Pads {
+            gilrs: Gilrs::new().ok(),
+            list: Vec::with_capacity(MOST),
+            named: Vec::new(),
+            #[cfg(windows)]
+            asked: None,
+        }
     }
 }
 
@@ -167,6 +181,13 @@ impl Pads {
                 }
             }
         }
+        // (Windows has a device's first reading some tenths of a second after it is met: asked again now and then until it has.)
+        #[cfg(windows)]
+        let asks = self.asked.is_none_or(|t| t.elapsed().as_millis() > 250);
+        #[cfg(windows)]
+        if asks {
+            self.asked = Some(std::time::Instant::now());
+        }
         let mut n = 0;
         for (id, pad) in g.gamepads().take(MOST) {
             if !self.named.iter().any(|n| n.0 == id) {
@@ -194,6 +215,15 @@ impl Pads {
                 }
             } else {
                 read_raw(h, pad.state());
+                #[cfg(windows)]
+                if asks && !h.still {
+                    let numbers = |p: &gilrs::Gamepad| (p.vendor_id().unwrap_or(0), p.product_id().unwrap_or(0));
+                    let (v, d) = numbers(&pad);
+                    let nth = g.gamepads().take_while(|p| p.0 != id).filter(|p| numbers(&p.1) == (v, d)).count();
+                    if let Some(axes) = still::axes(v, d, nth) {
+                        stand(h, &axes, &turned(&pad));
+                    }
+                }
             }
             n += 1;
         }
@@ -214,6 +244,39 @@ impl Pads {
             s.buttons.clear();
             s.buttons.extend(h.buttons.iter().map(|b| b.0));
         }
+    }
+}
+
+/// The axes gilrs turns over: those it takes for a stick's up and down.
+#[cfg(windows)]
+fn turned(p: &gilrs::Gamepad) -> Vec<usize> {
+    let of = |a| p.axis_code(a).map(raw).filter(|c| c.0 == 1).map(|c| c.1);
+    [Axis::LeftStickY, Axis::RightStickY].into_iter().filter_map(of).collect()
+}
+/// Where a device's axes stand (0 to 1, as Windows has them) put where nothing was told of them yet, turned as gilrs will turn them once they move.
+#[cfg(windows)]
+fn stand(h: &mut Held, axes: &[f64], turned: &[usize]) {
+    h.still = true;
+    for (i, a) in axes.iter().enumerate() {
+        if !h.seen.get(i).copied().unwrap_or(false) {
+            put(&mut h.axes, i, (a * 2.0 - 1.0) * if turned.contains(&i) { -1.0 } else { 1.0 });
+            put(&mut h.seen, i, true);
+        }
+    }
+    let n = h.axes.len();
+    h.seen.resize(n, false);
+}
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    /// (The owner's throttle: two of its levers rest at their end, which is where a device not heard from yet has them, so gilrs never told of them.)
+    #[test]
+    fn a_lever_stands_where_windows_has_it_before_it_moves() {
+        let mut h = Held { axes: vec![0.25, 0.0], seen: vec![true, false], ..Held::default() };
+        stand(&mut h, &[0.5, 1.0, 0.5, 0.0, 0.0, 1.0], &[1, 5]);
+        assert_eq!(h.axes, [0.25, -1.0, 0.0, -1.0, -1.0, -1.0], "what gilrs told of is kept, the rest where it stands");
+        assert!(h.still && h.seen.iter().all(|s| *s) && h.seen.len() == 6);
     }
 }
 

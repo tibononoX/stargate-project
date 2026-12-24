@@ -24,6 +24,8 @@ pub(super) struct Known {
     number: u32,
     name: String,
     layout: Option<Layout>,
+    /// How many of its reports were heard: what is held as one first comes, a throttle's switches, was not pressed then.
+    heard: usize,
 }
 
 impl Pads {
@@ -36,29 +38,30 @@ impl Pads {
             if !self.known.iter().any(|k| k.number == n) {
                 let own = name(i);
                 let named = alike(if own.is_empty() { "Game controller".into() } else { own }, self.known.iter().map(|k| k.name.as_str()));
-                self.known.push(Known { number: n, name: named, layout: (kind(i) == WHOLE).then(|| Layout::of(&Item::all(&layout(i)))) });
+                self.known.push(Known { number: n, name: named, layout: (kind(i) == WHOLE).then(|| Layout::of(&Item::all(&layout(i)))), heard: 0 });
             }
-            let k = self.known.iter().find(|k| k.number == n).expect("known by now");
+            let k = self.known.iter_mut().find(|k| k.number == n).expect("known by now");
             if i == self.list.len() {
                 self.list.push(Held::default());
             }
             let h = &mut self.list[i];
-            // (What is held as a device is met, a throttle's switches, was not pressed now.)
-            let met = h.id != k.name;
+            let mut met = h.id != k.name;
             if met {
                 *h = Held { id: k.name.clone(), ..Held::default() };
             }
             let was: Vec<bool> = h.buttons.iter().map(|b| b.0).collect();
             let told = state(i);
             if let Some(l) = &k.layout {
-                h.standard = false;
-                let mut rest = told.as_slice();
+                l.met(h);
+                let (mut heard, mut rest) = (0, told.as_slice());
                 while let [report, length, more @ ..] = rest {
                     let end = (*length as usize).min(more.len());
                     let sent: Vec<u8> = more[..end].iter().map(|b| *b as u8).collect();
                     l.read(*report as u8, &sent, h);
-                    rest = &more[end..];
+                    (heard, rest) = (heard + 1, &more[end..]);
                 }
+                met |= heard > k.heard;
+                k.heard = heard;
             } else if let [axes, more @ ..] = told.as_slice() {
                 let (axes, buttons) = more.split_at((*axes as usize).min(more.len()));
                 let buttons: Vec<_> = buttons.chunks_exact(2).map(|b| (b[0] > 0.0, b[1])).collect();

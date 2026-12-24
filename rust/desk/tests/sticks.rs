@@ -114,3 +114,22 @@ fn what_a_device_says_is_read_as_the_page_tells_it() {
     named.read(1, &[40, 0, 255, 255], &mut h);
     assert_eq!((pressed(&h), h.buttons.len(), h.axes[0]), (vec![39], 40, 1.0));
 }
+
+/// What the devices plugged in here tell the game, nothing of them touched: run by hand (`-- --ignored --nocapture the_devices_here`), a driven copy reading none.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+#[ignore = "it tells of the devices of the computer it runs on"]
+fn the_devices_here() {
+    let (mut pads, mut pressed) = (desk::pads::Pads::default(), Vec::new());
+    for beat in 0..120 {
+        pads.read(&mut pressed);
+        if [0, 30, 119].contains(&beat) {
+            println!("after {} ms:", beat * 25);
+            for h in &pads.list {
+                let axes: Vec<_> = h.axes.iter().zip(&h.seen).map(|(a, seen)| if *seen { format!("{a:.2}") } else { "none yet".into() }).collect();
+                println!("  {} (standard {}): {} buttons, axes {}", h.id, h.standard, h.buttons.len(), axes.join(", "));
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+}
