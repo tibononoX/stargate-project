@@ -9,6 +9,11 @@ of it is told any more. Tell it only what nothing else says, in one line each, w
 
     node F:/devWeb/stargate-react/scripts/tell.mjs --who=<you> --ask="<a question to the owner>"     --try="<what to try, and where>"        both print an id; once answered: --settled=<id>
     ... --new="<what a player now sees>"      --figure="<what>" --is=7.8 --unit=ms --was=11.9 --note="<how it was measured>"
+    ... --alert="<a few words>" --text="<one line>" --open=<an https link, or a folder> --until=<45m, 2h, 18:30 or a date>
+
+**A notice** (`--alert`; the owner, 2026-12-24: "it needs to catch my attention no matter which tab I'm on") stands over every page and flashes on the taskbar until they put it away. Rare: only what
+they must act on soon, or asked to be told; the rest is `--ask` or `--try`. The same words again are the same notice; taken back with `--settled=<id>`; the overview may be closed. What it says is
+kept beside the repository, never in it.
 
 Plain words, as the owner reads them. Never a figure that wasn't measured, nor hours nobody guessed.
 

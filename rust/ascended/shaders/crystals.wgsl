@@ -159,3 +159,54 @@ fn arcs_(uv: vec2f, n: i32, salt: i32, many: f32, alike: f32) -> f32 {
   }
   return most;
 }
+// Bits of other rock held in it, a cell each of `n` a square across, so many of them there, round (1) or with sharp corners (0): how far within one, 0 to 1; its own
+// number; how near its rim one is outside it.
+fn bits_(uv: vec2f, n: i32, salt: i32, many: f32, round_: f32) -> vec3f {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  var best: vec3f = vec3f(0.0);
+  for (var k: i32 = 0; k < 9; k++) {
+    let cell: vec2i = at + vec2i(k % 3 - 1, k / 3 - 1);
+    let a: vec4f = dice_(cell, n, salt);
+    if (a.z > many) {
+      continue;
+    }
+    let b: vec4f = dice_(cell, n, salt + 1);
+    let away: vec2f = p - vec2f(cell) - 0.5 - 0.5 * (a.xy - 0.5);
+    let way: f32 = TAU_ * b.z;
+    let r: vec2f = vec2f((cos(way) * away.x + sin(way) * away.y) / (1.0 + 0.5 * b.y), cos(way) * away.y - sin(way) * away.x) / mix(0.24, 0.56, sqrt(b.x));
+    // (Its flat sides: five, each its own way and as far off as it is.)
+    var sides: f32 = 0.0;
+    for (var s: i32 = 0; s < 5; s++) {
+      let c: vec4f = dice_(cell * vec2i(3, 5) + vec2i(s, 0), 4096, salt + 2);
+      let turn: f32 = TAU_ * (f32(s) + 0.8 * (c.x - 0.5)) / 5.0;
+      sides = max(sides, dot(r, vec2f(cos(turn), sin(turn))) / (0.62 + 0.4 * c.y));
+    }
+    let q: f32 = mix(sides, length(r), round_);
+    if (1.0 - q > best.x) {
+      best = vec3f(1.0 - q, fract(a.w * 7.3 + b.w), best.z);
+    }
+    best.z = max(best.z, (1.0 - smoothstep(1.0, 1.35, q)) * step(1.0, q));
+  }
+  return vec3f(best.xy, best.z * (1.0 - step(1e-5, best.x)));
+}
+// A crust split in plates, wide and narrow, some `n` a square across: how far the nearest crack is, in cells; that crack's own number, the same from both its sides.
+fn crust_(uv: vec2f, n: i32, salt: i32) -> vec2f {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  var near: vec4f = vec4f(9.0, 0.0, 0.0, 0.0);
+  var next: vec4f = near;
+  for (var k: i32 = 0; k < 25; k++) {
+    let cell: vec2i = at + vec2i(k % 5 - 2, k / 5 - 2);
+    let a: vec4f = dice_(cell, n, salt);
+    let c: vec2f = vec2f(cell) + a.xy;
+    let here: vec4f = vec4f(dot(c - p, c - p) + 0.9 * a.z, a.w, c);
+    if (here.x < near.x) {
+      next = near;
+      near = here;
+    } else if (here.x < next.x) {
+      next = here;
+    }
+  }
+  return vec2f((next.x - near.x) / (2.0 * max(length(next.zw - near.zw), 0.05)), fract((near.y + next.y) * 57.31));
+}
