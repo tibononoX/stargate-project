@@ -8,8 +8,14 @@ use crate::clock::{Clock, DAY, HOUR, MINUTE, span, took};
 use crate::read::turns::{AT_ONCE, WITH_ROOM, Past, SEVERAL, Turns};
 
 /// The times they are looked at over, by the menu's line.
-pub const OVER: [(Span, &str); 5] =
-    [(Span::Today, "Today"), (Span::Hour, "The last hour"), (Span::Day, "The last 24 hours"), (Span::Week, "The last 7 days"), (Span::Month, "The last 30 days")];
+pub const OVER: [(Span, &str); 6] = [
+    (Span::Today, "Today"),
+    (Span::Hour, "The last hour"),
+    (Span::Day, "The last 24 hours"),
+    (Span::Week, "The last 7 days"),
+    (Span::Month, "The last 30 days"),
+    (Span::All, "All time"),
+];
 /// How long a stretch of the curves may be, and how many of them at most.
 const STEPS: [i64; 9] = [5 * MINUTE, 10 * MINUTE, 15 * MINUTE, 30 * MINUTE, HOUR, 2 * HOUR, 6 * HOUR, 12 * HOUR, DAY];
 const MOST: i64 = 40;

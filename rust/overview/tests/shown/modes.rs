@@ -126,18 +126,130 @@ fn the_third_turn_says_what_opens_it() {
     assert_eq!(told(&all(Mode::Slow, &young, std::slice::from_ref(&build)), &quiet), of(false, "processor at 40 %, opens under 26 %"), "the one begun isn't seen yet");
     // (By the turns alone, whatever the computer does.)
     let timing = Ticket { timing: true, ..ticket("t", "t", 1) };
+    let timing_waits = timing.clone();
     let play = Ticket { play: true, timing: true, ..ticket("p", "p", 1) };
     let game = Ticket { kind: "open".into(), ..ticket("g", "g", 1) };
     for (turns, words) in [
         (all(Mode::Slower, &two, &[]), "two at most in Slower"),
         (all(Mode::Normal, &two[..1], &[]), "opens once two run"),
         (all(Mode::Normal, &two, std::slice::from_ref(&timing)), "a timing is next, alone"),
-        (all(Mode::Normal, &[Ticket { started: Some(1), ..timing }], &[]), "a timing runs alone"),
         (all(Mode::Normal, &two, &[play]), "your own game goes alone"),
         (all(Mode::Normal, &[two[1].clone(), on("e", "pictures", MINUTE)], &[game]), "two run the game already, only games wait"),
         (Turns { paused: Some(1), ..all(Mode::Normal, &two, &[]) }, "paused"),
     ] {
         assert_eq!(told(&turns, &quiet), of(false, words));
     }
+    // (A turn that is free is shut by it too, once others are waited for no more; in Slower no timing starts, so it holds nobody back.)
+    let mut seen = All::made();
+    let mut idle = |turns: Turns| {
+        seen.turns = turns;
+        let v = seen.view(NOW);
+        (v.shut, v.idle)
+    };
+    let one = |mode| all(mode, &two[..1], std::slice::from_ref(&timing_waits));
+    assert_eq!(idle(one(Mode::Normal)), (true, "Locked: a timing is next, alone"));
+    for free in [Turns { gather: Some(NOW + MINUTE), ..one(Mode::Normal) }, one(Mode::Slower), all(Mode::Normal, &two[..1], &[])] {
+        assert_eq!(idle(free), (false, "Free: the next heavy job starts at once"));
+    }
+    assert_eq!(idle(Turns { paused: Some(1), ..one(Mode::Normal) }), (true, "Paused: nothing starts here"));
     assert_eq!(told(&all(Mode::Normal, &[two.clone(), young.to_vec()].concat(), &[]), &quiet), None, "three run");
+    assert_eq!(told(&all(Mode::Normal, &[Ticket { started: Some(1), ..timing }], &[]), &quiet), None, "it has the place of all three");
+}
+
+/// What the owner puts first by hand goes before all, as scripts/turn.mjs has it; the file is written here alone, and forgets those that wait no more.
+#[test]
+fn one_in_line_is_put_first_by_hand() {
+    use overview::read::turns::{FIRST, put_first};
+    let first = Ticket { first: true, ..ticket("m", "merging", 4) };
+    let line = [Ticket { started: Some(1), ..ticket("a", "a", 1) }, ticket("b", "b", 2), Ticket { timing: true, ..ticket("c", "c", 3) }, first, ticket("e", "e", 6)];
+    let ids = |put: &[&str]| {
+        let all: Vec<Ticket> = line.iter().map(|t| Ticket { put: put.iter().position(|p| *p == t.id), ..t.clone() }).collect();
+        queue(&all, 9, Mode::Normal).into_iter().map(|t| t.id).collect::<String>()
+    };
+    assert_eq!([ids(&[]), ids(&["e"]), ids(&["e", "b"]), ids(&["c"]), ids(&["e", "c"])], ["mbec", "embc", "ebmc", "cmbe", "ecmb"]);
+
+    let dir = std::env::temp_dir().join(format!("put-first-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("made");
+    let kept = || std::fs::read_to_string(dir.join(FIRST)).expect("kept");
+    for id in ["b", "e"] {
+        std::fs::write(dir.join(format!("{id}.ticket")), "{}").expect("written");
+        put_first(&dir, id, true).expect("put");
+    }
+    assert_eq!(kept(), r#"{"ids":["e","b"]}"#, "the last one put goes before");
+    std::fs::remove_file(dir.join("b.ticket")).expect("gone");
+    put_first(&dir, "e", false).expect("back");
+    assert_eq!(kept(), r#"{"ids":[]}"#);
+    std::fs::remove_dir_all(&dir).ok();
+
+    let mut seen = All::made();
+    seen.turns = Turns { running: vec![line[0].clone()], next: vec![line[1].clone(), Ticket { put: Some(0), ..line[4].clone() }, line[2].clone()], ..Turns::default() };
+    let puts = |all: &All| all.view(NOW).next.into_iter().map(|r| r.put.map(|p| p.1)).collect::<Vec<_>>();
+    assert_eq!(puts(&seen), [None, Some(true), Some(false)], "the next one has nobody to pass");
+    seen.turns.mode = Mode::Slower;
+    assert_eq!(puts(&seen), [None, Some(true), None]);
+}
+
+/// The kinds of sessions the owner favours: theirs go before the others, as scripts/turn.mjs has it, which knows them by the names written for it here.
+#[test]
+fn a_kind_of_session_is_favoured_in_line() {
+    use overview::read::turns::{FAIR_MS, FAVOUR, Favour, favour};
+    let line = [Ticket { started: Some(1), ..ticket("a", "a", 1) }, ticket("b", "b", 2), Ticket { fav: true, ..ticket("c", "hud", 3) }, Ticket { first: true, ..ticket("m", "merging", 4) }];
+    let ids = |now| queue(&line, now, Mode::Normal).into_iter().map(|t| t.id).collect::<String>();
+    assert_eq!([ids(9), ids(2 + FAIR_MS)], ["mcb", "mbc"], "one that has waited long is passed no more");
+
+    let mut seen = All::made();
+    seen.sessions[0].title = "UI - Sea waves".into();
+    seen.sessions[1].title = "Debug - Plants".into();
+    seen.turns.next = vec![ticket("b", "sea-waves", 2), ticket("c", "plants", 3)];
+    let v = seen.view(NOW);
+    assert_eq!((v.kinds, v.favour), (vec![("UI", false), ("Debug", false)], Favour::default()), "those there are, none favoured");
+    seen.turns.favour.tags = vec!["UI".into()];
+    let v = seen.view(NOW);
+    assert_eq!((v.kinds, v.favour.whos), (vec![("UI", true), ("Debug", false)], vec!["sea-waves".to_string()]));
+
+    let dir = std::env::temp_dir().join(format!("favour-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("made");
+    favour(&dir, &Favour { tags: vec!["UI".into()], whos: vec!["hud".into()] }).expect("written");
+    std::fs::write(dir.join("c.ticket"), r#"{"id":"c","who":"hud","asked":1}"#).expect("written");
+    let read = Reading::default().read(&dir, overview::clock::now());
+    assert!(read.next[0].fav && read.favour.tags == ["UI"], "{read:?}");
+    favour(&dir, &Favour::default()).expect("let go");
+    assert!(!dir.join(FAVOUR).exists());
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// Clicked where they stand: each card's arrow is its own, and a kind's button lights it beside those lit.
+#[test]
+fn the_line_s_buttons_are_clicked() {
+    use pages::Asked;
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut all = All::made();
+    all.sessions[0].title = "UI - Sea waves".into();
+    all.sessions[1].title = "Debug - Plants".into();
+    all.turns.next = vec![Ticket { put: Some(0), ..ticket("b", "b", 2) }, ticket("c", "c", 3), ticket("d", "d", 4)];
+    let mut time = 0.0;
+    let mut asked = |all: &All, places: &mut dyn Iterator<Item = Pos2>| {
+        let v = all.view(NOW);
+        let mut shown = Shown { page: Page::Turns, ..Shown::default() };
+        for at in places {
+            click(&ctx, &v, &mut shown, true, at, &mut time);
+        }
+        let mut out: Vec<(String, bool)> = shown.asked.iter().filter_map(|a| match a {
+            Asked::First(id, on) => Some((id.clone(), *on)),
+            Asked::Favour(tags) => Some((tags.join("+"), true)),
+            _ => None,
+        }).collect();
+        out.dedup();
+        out
+    };
+    let of = |all: &[(&str, bool)]| all.iter().map(|(id, on)| (id.to_string(), *on)).collect::<Vec<_>>();
+    // (Down the arrows' column, then along the heading's line, wherever it stands.)
+    let arrows = asked(&all, &mut (0..60).map(|k| Pos2::new(856.0, 400.0 + 10.0 * k as f32)));
+    assert_eq!(arrows, of(&[("b", false), ("c", true), ("d", true)]));
+    all.turns.favour.tags = vec!["UI".into()];
+    let mut along = |y: f32| asked(&all, &mut (0..45).map(|k| Pos2::new(500.0 + 13.0 * k as f32, y)));
+    // (Auto lets all go; so does UI, the one lit; Debug is lit beside it.)
+    let kinds = (0..12).map(|k| along(400.0 + 20.0 * k as f32)).find(|f| !f.is_empty());
+    assert_eq!(kinds, Some(of(&[("", true), ("UI+Debug", true)])));
 }
