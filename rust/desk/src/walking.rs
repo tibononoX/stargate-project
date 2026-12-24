@@ -297,8 +297,9 @@ impl Walking {
         let own = self.walker.map(|m| [m.x, m.y, m.z])?;
         Some(self.aboard.and_then(|w| w.held()).map_or(own, |h| h.at(own)))
     }
-    /// What his body did in this beat, kept to be heard: two may go by in a picture.
+    /// A beat of him over: his joints told where he is reckoned, and what his body did in it kept to be heard, for two beats may go by in a picture.
     fn tells(&mut self) {
+        self.keeps();
         let Some(p) = &self.person else { return };
         if self.did.len() > DID {
             self.did.drain(..DID / 2);
@@ -462,7 +463,6 @@ impl Walking {
             let stood = |x: f64, z: f64| ground.surface_at(x, z, m.y + sim::foot::STEP + 0.02);
             p.walk(&m, &Ground { earth: &stood, solids: ground.solids, blocks: ground.blocks }, s);
         }
-        self.tells();
         self.walker = Some(m);
         // (The map's view is over the sea, not over its floor.)
         let top = |x: f64, z: f64| if aboard.is_some() { land(x, z) } else { land(x, z).max(floored(&under, chart.way([x, z], r), squares)) };
@@ -496,7 +496,7 @@ impl Walking {
         self.drawn = Some(told(&seen_from.map_or(e, |h| h.eye(e)), &chart, r));
         let [ex, ey, ez] = held.map_or([m.x, eyes, m.z], |h| h.at([m.x, eyes, m.z]));
         self.aside = if aboard.is_some() { [0.0; 2] } else { [ex - m.x, ez - m.z] };
-        self.keeps();
+        self.tells();
         At { up: chart.way([ex, ez], r), y: ey, yaw, pitch, ..*at }
     }
 }
