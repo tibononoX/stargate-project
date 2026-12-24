@@ -25,7 +25,7 @@ fn here() -> Here {
         world: "World 3000".into(),
         hour: Some(14.5),
         on: Some([31.2, 12.4, 1204.0]),
-        hints: vec![("Y".into(), "Hold to leave the seat")],
+        hints: vec![(ui::help::Verb::Hold, "Y".into(), "Leave the seat")],
         map: Some(map),
         dev: Some(dev()),
         pace: Some(sim::clock::Pace::Live),

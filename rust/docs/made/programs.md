@@ -119,9 +119,13 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | sky | 1281 | bound, fromHigh, gullies, hash, made/air, made/airFar, made/blocks, made/globe, made/inputs, made/pass_sky, made/pass_sky_corners, made/sky, pass/sky, pass/sky_corners, relief, world |
 | smooth | 373 | bound, made/blocks, pass/smooth, pass/window, piece, swift, tables |
 | keep | 9 | pass/keep, pass/window |
-| hud | 164 | hud, pass/hud, pass/hud_corners |
+| hud | 296 | bound, hud, pass/hud, pass/hud_corners |
 | holoflat | 52 | holo, pass/holo_flat, pass/holo_flat_corners |
 | holocards | 155 | afar, bound, holo, made/blocks, pass/holo_cards, pass/holo_cards_corners |
+| solid | 103 | pass/solid, pass/solid_corners, solids |
+| solidEdges | 103 | pass/solid, pass/solid_corners, solids |
+| solidLand | 143 | pass/solid_land, pass/solid_land_corners, solids |
+| solidWorld | 358 | bound, made/blocks, pass/solid_world, pass/solid_world_corners, solids |
 | show | 13 | pass/show, pass/window |
 | sort | 525 | bound, farPages, kit, made/blocks, made/pieces, pass/sort, tables, world |
 | heights.living | 2744 | bound, craters, fromHigh, glaciers, gullies, hash, kit, lattice, ledges, made/blocks, made/cover, made/crowns, made/fire, made/foot, made/globe, made/inputs, made/look, made/pass_maker, made/pieces, made/relief, made/riverBends, made/rivers, made/sky, made/turf, meres, pass/make, relief, shallows, sums_card, tables, world |

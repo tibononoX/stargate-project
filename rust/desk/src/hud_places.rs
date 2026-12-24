@@ -11,7 +11,7 @@ use world::map::volcanoes::{Kind, State};
 use world::moment::Under;
 use world::worlds::{Placed, Which};
 
-use crate::hud_dock::{Glass, dock};
+use crate::hud_dock::{Glass, Marked, dock};
 use crate::hud_painter::{Align, CYAN, GOLD, Ink, PALE, Painter, Pen, WHITE, Words};
 use crate::hud_space::{From, time};
 
@@ -130,7 +130,7 @@ impl Places {
                 continue;
             }
             let t = lens.turned(e);
-            let Some(w) = lens.on_window(t).filter(|w| h.glass.through(*w)) else { continue };
+            let Some(w) = lens.on_window(t).filter(|w| h.glass.through(*w) && !h.glass.on_tabs([w[0], w[1], w[0], w[1]], 6.0 * u)) else { continue };
             let off = (t[0].hypot(t[1]) / t[2].max(1e-9)).atan();
             if self.seen.len() < MOST {
                 self.seen.push((off, k, w));
@@ -167,8 +167,7 @@ fn mark(p: &mut Painter, w: [f64; 2], said: Option<(&str, &str)>) {
 
 /// Whether a destination (its place from the planet's middle) is out of sight through the glass, to be docked.
 fn is_docked(h: &Here<'_>, at: [f64; 3]) -> bool {
-    let lens = h.glass.lens;
-    lens.on_window(lens.turned(h.from.way(at))).filter(|w| h.glass.through(*w)).is_none()
+    !on_glass(h, at)
 }
 
 /// A destination (its place from the planet's middle; its name and radius, m): bracketed where it is seen through the glass, its name, how far to it
@@ -187,28 +186,28 @@ pub(crate) fn destination(p: &mut Painter, h: &Here<'_>, at: [f64; 3], (name, ra
         }
     }
     let t = lens.turned(e);
-    match lens.on_window(t).filter(|w| h.glass.through(*w)) {
-        Some(w) => {
+    match h.glass.marked_clear(t) {
+        Some(Marked::Seen(w)) => {
             // (As wide as it is seen, at least so wide.)
             let seen = if t[2] > 0.0 { lens.focal * radius / length(e).max(1.0) } else { 0.0 };
             let r = (seen / u + 6.0).max(13.0);
-            h.glass.take([w[0] + 40.0 * u, w[1]]);
             brackets(p, w, r);
-            let x = w[0] + (r + 9.0) * u;
-            p.word([x, w[1] - 4.0 * u], name, &Ink { size: 2, colour: GOLD, alpha: 1.0, spacing: 0.0 }, Align::Start);
-            p.word([x, w[1] + 14.0 * u], said.as_str(), &Ink { size: 3, colour: PALE, alpha: 1.0, spacing: 0.0 }, Align::Start);
+            let (first, second) = (Ink { size: 2, colour: GOLD, alpha: 1.0, spacing: 0.0 }, Ink { size: 3, colour: PALE, alpha: 1.0, spacing: 0.0 });
+            let off = (r + 9.0) * u;
+            let (x, wide) = (w[0] + off, p.wide(name, &first).max(p.wide(said.as_str(), &second)));
+            let y = w[1] - h.glass.raised([x, w[1] - 16.0 * u, x + wide, w[1] + 18.0 * u]);
+            h.glass.take([w[0] + 40.0 * u, w[1]]);
+            p.word([x, y - 4.0 * u], name, &first, Align::Start);
+            p.word([x, y + 14.0 * u], said.as_str(), &second, Align::Start);
         }
-        None => {
-            if let Some(d) = h.glass.docked(t, u) {
-                dock(p, d, GOLD, (name, Some(said.as_str())));
-            }
-        }
+        Some(Marked::Docked(at, dir)) => dock(p, h.glass, (at, dir), GOLD, (name, Some(said.as_str()))),
+        None => {}
     }
 }
 /// Whether a place (from the planet's middle) is seen through the glass.
 fn on_glass(h: &Here<'_>, at: [f64; 3]) -> bool {
     let lens = h.glass.lens;
-    lens.on_window(lens.turned(h.from.way(at))).is_some_and(|w| h.glass.through(w))
+    lens.on_window(lens.turned(h.from.way(at))).is_some_and(|w| h.glass.clear_at(w))
 }
 /// Four corners about a place, so far (points), gold.
 fn brackets(p: &mut Painter, w: [f64; 2], r: f64) {
@@ -265,6 +264,10 @@ fn found(place: &Placed, under: &Under, list: &mut Vec<Place>) {
         let wide = if v.crater > 0.0 { v.crater } else { v.wide } * km;
         // (Only the great ones: a volcano so high, or burning; a crater or a caldera so wide.)
         if if crater || v.kind == Kind::Caldera { wide < BIG_CRATER } else { v.high < BIG_VOLCANO && v.state != State::Active } {
+            continue;
+        }
+        // (One whose top is under the sea is no place one goes to.)
+        if under.sea().is_some_and(|sea| under.coarse(place.globe.from_map(v.at)) < sea) {
             continue;
         }
         let mut fact = Words::default();
