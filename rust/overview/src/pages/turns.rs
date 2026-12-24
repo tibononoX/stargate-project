@@ -1,9 +1,9 @@
 //! The turns at the computer, who has one, who waits, what just finished; beside them the computer itself, live; under them, the turns looked back on.
 use egui::epaint::{PathShape, PathStroke};
-use egui::{Align2, Color32, Painter, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
+use egui::{Align2, Color32, Painter, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, Vec2, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::{Asked, Shown, issues::at_right, jobs, past};
+use super::{Asked, Shown, issues::at_right, jobs, openers, past};
 use crate::live::{Live, Point, SHOWN};
 use crate::clock::{near, nearly, now, since};
 use crate::paint::FADES;
@@ -94,14 +94,38 @@ pub(super) fn modes(ui: &mut Ui, v: &View, shown: &mut Shown) {
     ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
     for mode in Mode::ALL.into_iter().rev() {
         let on = mode == v.mode;
-        let seen = look::button(ui, mode.name(), true, on).on_hover_ui(|ui| tip(ui, takes(mode)));
-        if !on {
-            let edge = PathShape::closed_line(look::cut_two(seen.rect.shrink(0.5), 0.4 * UNIT), PathStroke::new(1.0, look::faded(look::LINE, 0.6)));
-            ui.painter().add(edge);
-        }
-        if seen.clicked() && !on {
+        if choice(ui, mode.name(), on, takes(mode)) && !on {
             shown.asked.push(Asked::Mode(mode));
         }
+    }
+}
+
+/// One of a row of choices, its edge drawn while it is not the one; whether it was clicked.
+fn choice(ui: &mut Ui, name: &str, on: bool, about: &str) -> bool {
+    let seen = look::button(ui, name, true, on).on_hover_ui(|ui| tip(ui, about));
+    if !on {
+        let edge = PathShape::closed_line(look::cut_two(seen.rect.shrink(0.5), 0.4 * UNIT), PathStroke::new(1.0, look::faded(look::LINE, 0.6)));
+        ui.painter().add(edge);
+    }
+    seen.clicked()
+}
+/// The kinds of sessions, those lit going sooner (the owner, 2026-12-24: "buttons next to "next in line" label to give more priority to specific categories
+/// like "Auto, UI, Tool, Debug, World""): as many as they like, or Auto, laid from the right.
+fn kinds(ui: &mut Ui, v: &View, shown: &mut Shown) {
+    ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
+    let lit = |but: &str| v.kinds.iter().filter(|k| k.1 && k.0 != but).map(|k| k.0.to_string()).collect::<Vec<_>>();
+    for (kind, on) in v.kinds.iter().rev() {
+        if choice(ui, kind, *on, &format!("The {kind} sessions' jobs go before the others in line. One that has waited 20 minutes is passed no more, and the overview's own merge still goes first.")) {
+            let mut tags = lit(kind);
+            if !on {
+                tags.push((*kind).into());
+            }
+            shown.asked.push(Asked::Favour(tags));
+        }
+    }
+    let auto = v.kinds.iter().all(|k| !k.1);
+    if choice(ui, "Auto", auto, "No kind of session goes before another.") && !auto {
+        shown.asked.push(Asked::Favour(Vec::new()));
     }
 }
 
@@ -117,15 +141,15 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
         modes(ui, v, shown);
     });
     let mut rest = lower(heading(ui, r, if v.paused { "Turns at the computer: paused" } else { "Turns at the computer" }), 1.0);
-    for s in v.slots.iter().map(Some).chain(std::iter::repeat_n(None, v.free)) {
+    for (k, s) in v.slots.iter().map(Some).chain(std::iter::repeat_n(None, v.free)).enumerate() {
         let (one, below) = under(rest, match s {
-            // (A timing takes the place of both.)
-            Some(s) if s.timing => 2.0 * 5.2 + 0.8,
+            // (A timing takes the place of all three.)
+            Some(s) if s.timing => 2.0 * (5.2 + 0.8) + 2.8,
             Some(s) if s.kept => 5.2 + 1.5,
             Some(_) => 5.2,
             None => 2.8,
         });
-        slot(ui, one, s, v);
+        slot(ui, one, k, s, v);
         rest = lower(below, 0.8);
     }
     if let Some(told) = v.third.told(&shown.live, now()) {
@@ -134,13 +158,23 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
         rest = lower(below, 0.8);
     }
     let from = |y: f32| Rect::from_min_max(pos2(r.left(), y), pos2(r.right(), y + 1000.0 * UNIT));
-    let place = lower(heading(ui, from(rest.top() + 0.8 * UNIT), "Next in line"), 0.3);
+    let line = from(rest.top() + 0.8 * UNIT);
+    at_right(ui, Rect::from_min_max(pos2(r.left() + 11.0 * UNIT, line.top() - 0.25 * UNIT), pos2(r.right(), line.top() + 1.55 * UNIT)), |ui| kinds(ui, v, shown));
+    let place = lower(heading(ui, line, "Next in line"), 0.3);
     let ((), end) = column(ui, place, |ui| {
         if v.next.is_empty() {
             none(ui, "Nobody waits.");
         }
         for n in &v.next {
-            row(ui, n, Shape { when: 1.8, end: 9.0, rows: 1, pad: PAD }, false);
+            let r = row(ui, n, Shape { when: 1.8, end: END, rows: 1, pad: PAD }, false).rect;
+            if let Some((id, on)) = &n.put {
+                let at = Rect::from_center_size(pos2(r.right() - (END + PAD - 1.0) * UNIT, r.center().y), Vec2::splat(openers::SIDE * UNIT));
+                // (Its own place, or every row's would be one and the same button.)
+                let mut own = ui.new_child(UiBuilder::new().max_rect(at).id_salt(id));
+                if openers::clicked(&mut own, at, if *on { "Back to its place" } else { "Go first" }, *on, |p, pen| openers::to_top(p, at.center(), 0.36 * openers::SIDE * UNIT, pen)) {
+                    shown.asked.push(Asked::First(id.clone(), !on));
+                }
+            }
         }
         if let Some(words) = &v.gather {
             ui.add_space(0.4 * UNIT);
@@ -156,6 +190,9 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
         finished(ui, &v.done, r.bottom() - FADES * UNIT)
     })
 }
+
+/// The room at the right of one in line, units: its times, and the button that puts it first.
+const END: f32 = 9.6;
 
 /// The place of a third turn: its padlock, shut or open, and by what.
 pub(super) fn third(ui: &Ui, r: Rect, t: &Told) {
@@ -175,10 +212,11 @@ fn place(p: &Painter, r: Rect, open: bool, name: &str, why: &str) {
     say(p, pos2(left + wide + 0.5 * UNIT, r.center().y - more.size().y / 2.0), more);
 }
 
-pub(super) fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>, v: &View) {
+/// The turn `k` of those there are: what runs in it, or that it is free, or its padlock.
+pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
     let p = ui.painter();
     if s.is_none() && v.shut {
-        let (name, why) = v.idle.split_once(": ").map_or((v.idle.to_string(), ""), |(a, b)| (format!("{a}:"), b));
+        let (name, why) = v.idle.split_once(": ").map_or((v.idle.to_string(), ""), |(a, b)| (if a == "Locked" { format!("{} turn locked:", if k == 0 { "First" } else { "Second" }) } else { format!("{a}:") }, b));
         return place(p, r, false, &name, why);
     }
     let (fill, edge) = if s.is_some() { (look::DEEP, Stroke::new(2.0, look::AMBER)) } else { (Color32::TRANSPARENT, Stroke::new(1.0, look::faded(look::LINE, 0.4))) };

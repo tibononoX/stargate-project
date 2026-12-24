@@ -6,7 +6,7 @@ use crate::read::turns::{AT_ONCE, Done, FREE_GB, LATELY_MS, REST, Ticket, Turns,
 /// What keeps it shut, or what the computer has to have for it, which changes every second: `told`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum Third {
-    /// Three run: there is no such place.
+    /// Three run, or a timing that takes all of them (the owner, 2026-12-24: "make the timing card take the 3 slots"): there is no such place.
     #[default]
     Taken,
     Shut(&'static str),
@@ -44,16 +44,14 @@ pub fn third(turns: &Turns) -> Third {
     let game = |t: &&Ticket| plays(t) && !t.play;
     let full = running.iter().filter(game).count() >= turns.mode.games();
     let may = next.iter().find(|t| !t.timing && !(full && plays(t)));
-    if running.len() >= WITH_ROOM {
+    if running.len() >= WITH_ROOM || running.iter().any(|t| t.timing) {
         Third::Taken
-    } else if running.iter().chain(next).any(|t| t.play) {
+    } else if next.iter().any(|t| t.play) {
         Third::Shut("your own game goes alone")
     } else if turns.paused.is_some() {
         Third::Shut("paused")
     } else if turns.mode.third() == 0 {
         Third::Shut("two at most in Slower")
-    } else if running.iter().any(|t| t.timing) {
-        Third::Shut("a timing runs alone")
     } else if timing_next(turns) {
         Third::Shut("a timing is next, alone")
     } else if running.len() < AT_ONCE {

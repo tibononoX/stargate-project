@@ -76,8 +76,10 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
     } else {
         Leads::Spare
     };
+    // (While the records are still being read, a day of them may lack: nothing is foreseen by it.)
+    let part = r.tokens.part.is_some();
     let says = match leads {
-        _ if r.tokens.part.is_some() => "Where it leads is known once all the records are read".to_string(),
+        _ if part => "Where it leads is known once all the records are read".to_string(),
         Leads::Out => {
             let out = now + ((100.0 - used) / day * DAY as f64) as i64;
             format!("Used up {} at {}, {} before it starts again", clock.day(out), clock.hour(out), span(resets - out))
@@ -90,10 +92,10 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
     Some(Week {
         used,
         even: goal as f64 * (now - begun) as f64 / WEEK as f64,
-        ends,
+        ends: if part { used } else { ends },
         goal,
         leads,
-        warned: r.tokens.part.is_none()
+        warned: !part
             && match leads {
                 Leads::Out => (100.0 - used) / day * (DAY as f64) < (resets - now - 2 * HOUR) as f64,
                 Leads::Right => false,
@@ -101,7 +103,7 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
             },
         resets: format!("{} at {}", clock.day(resets), clock.hour(resets)),
         says,
-        days: format!("{day:.0} % in the last 24 hours, {today:.0} % today. To reach the goal: {may:.0} % a day for {}", span(resets - now)),
+        days: format!("{}To reach the goal: {may:.0} % a day for {left:.1} days", if part { String::new() } else { format!("{day:.0} % in the last 24 hours, {today:.0} % today. ") }),
         others: [others, vec![format!("told {}", ago(now - last.at))]].concat().join(", "),
     })
 }

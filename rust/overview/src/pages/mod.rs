@@ -81,6 +81,10 @@ pub enum Asked {
     Settle(String),
     /// The one plan the first page shows; none, the one followed now.
     Pin(Option<String>),
+    /// The kinds of sessions whose jobs go sooner; none, all alike.
+    Favour(Vec<String>),
+    /// The turn of that number is put before all that wait, or back in its place.
+    First(String, bool),
     /// How much of the plan is to be used by its end, percent.
     Goal(i64),
     /// The turns at the computer paused, or started again.

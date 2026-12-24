@@ -453,6 +453,14 @@ impl Program {
             Asked::Show(file) => opens::show(&file),
             Asked::Files => self.beside(|| handed::chosen().map(|f| Come::Files(vec![f]))),
             Asked::Write(w) => self.write(w),
+            Asked::Favour(tags) => {
+                turns::favour(&self.place.turns, &turns::Favour { tags, whos: Vec::new() }).ok();
+                self.look();
+            }
+            Asked::First(id, on) => {
+                turns::put_first(&self.place.turns, &id, on).ok();
+                self.look();
+            }
             Asked::Goal(goal) => {
                 told::aim(&self.place.told, goal).ok();
                 self.look();

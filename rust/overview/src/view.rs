@@ -159,6 +159,8 @@ pub struct Row {
     pub play: bool,
     pub good: bool,
     pub whole: String,
+    /// A turn in line that the owner may put first, or has: its number, and whether they have.
+    pub put: Option<(String, bool)>,
 }
 /// A name, its figure, and a line more under it.
 #[derive(Clone, Debug, PartialEq)]
@@ -188,6 +190,10 @@ pub struct View {
     /// Nothing can start in a turn that is free: it has its padlock, as the third has (the owner, 2026-12-24).
     pub shut: bool,
     pub next: Vec<Row>,
+    /// The kinds of sessions there are, and whether each is favoured in line.
+    pub kinds: Vec<(&'static str, bool)>,
+    /// The same with the names of those sessions as they are now, for the turns' script.
+    pub favour: turns::Favour,
     /// What a timing that waits means for the others.
     pub gather: Option<String>,
     pub done: Vec<Row>,
@@ -288,12 +294,27 @@ fn called(r: &Read, name: &str) -> String {
     r.names.0.borrow_mut().insert(name.into(), found.clone());
     found
 }
+/// What a session's title begins with (docs/WORKFLOW.md), in the order they are shown.
+const TAGS: [&str; 6] = ["World", "Game", "UI", "Tool", "Debug", "Doc"];
+
 /// Whose a turn is: never a session's that calls itself otherwise there, though its folder or its title has that name (one before it had them).
 fn turned(r: &Read, who: &str) -> String {
     if who == turns::OWNER {
         return "You".into();
     }
     if named(r, who).is_some_and(|s| !s.called.is_empty() && s.called != who) { first_large(&bare(who).replace('-', " ")) } else { called(r, who) }
+}
+/// The kinds of sessions there are, whether each is favoured, and those sessions' names as they are now.
+fn favoured(r: &Read) -> (Vec<(&'static str, bool)>, turns::Favour) {
+    let is = |title: &str, tag: &str| title.strip_prefix(tag).is_some_and(|t| t.starts_with(" - "));
+    let liked = |tag: &str| r.turns.favour.tags.iter().any(|t| t == tag);
+    let kinds = TAGS.into_iter().filter(|tag| liked(tag) || r.sessions.iter().any(|s| is(&s.title, tag))).map(|tag| (tag, liked(tag))).collect();
+    let mut whos: Vec<String> = r.turns.names.iter().chain(r.turns.next.iter().map(|t| &t.who)).filter(|who| r.turns.favour.tags.iter().any(|tag| is(&turned(r, who), tag))).cloned().collect();
+    whos.sort();
+    whos.dedup();
+    // (Before the sessions are read nobody has a kind: it is left as it was.)
+    let favour = if r.sessions.is_empty() { r.turns.favour.clone() } else { turns::Favour { tags: r.turns.favour.tags.clone(), whos } };
+    (kinds, favour)
 }
 /// A branch's name, or its folder's, without what the app adds at its ends.
 fn bare(name: &str) -> &str {
@@ -570,11 +591,14 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         timing: t.timing,
         play: t.play,
         since: Some(t.asked),
+        // (The one that goes next has nobody to pass; a timing in Slower starts for nobody.)
+        put: ((k > 0 || t.put.is_some()) && !t.play && (!t.timing || r.turns.mode.timings())).then(|| (t.id.clone(), t.put.is_some())),
         starts: start.filter(|_| r.turns.paused.is_none()),
         good: true,
         whole: about(t),
         ..Row::default()
     }).collect();
+    let (kinds, favour) = favoured(r);
     let plans = plans::all(&plans::Of { told: &r.told.plans, read: &r.trunk.plans, categories: &r.trunk.categories, hands: &r.trunk.hands }, r.told.pinned.as_deref(), |who| titled(r, who, now));
     let stems: Vec<&Stem> = tree.stems.iter().chain([&tree.trunk]).collect();
     let sessions = sessions::all(r, &next, &stems, &plans, clock, now);
@@ -605,6 +629,8 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         mode: r.turns.mode,
         free: if alone { 0 } else { AT_ONCE.saturating_sub(r.turns.running.len()) },
         next,
+        kinds,
+        favour,
         paused: r.turns.paused.is_some(),
         idle: if r.turns.next.first().is_some_and(|t| t.play) { "Kept for your game" } else if r.turns.paused.is_some() { "Paused: nothing starts here" } else if third::timing_next(r.turns) { "Locked: a timing is next, alone" } else { "Free: the next heavy job starts at once" },
         shut: r.turns.next.first().is_some_and(|t| t.play) || r.turns.paused.is_some() || third::timing_next(r.turns),

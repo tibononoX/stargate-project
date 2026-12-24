@@ -35,6 +35,10 @@ const KINDS: [(&str, fn(&Cost) -> f64, Tokens, Color32); 3] = [
     ("Read again", |c| c.again, |s| s.again, Color32::from_rgb(0x14, 0x62, 0x80)),
 ];
 
+/// The same in the least room: "17.59 B".
+fn short(n: i64) -> String {
+    count(n).replace(" billion", " B")
+}
 fn each(p: &Part) -> String {
     money(p.cost.all() / p.spent.answers.max(1) as f64)
 }
@@ -148,8 +152,8 @@ fn table(ui: &mut Ui, r: Rect, name: &str, all: &[Part], ends: &[Column]) {
     let last = ends.len() - 1;
     // (As wide as the longest there is: "18.09 billion" ran into the number before it.)
     let widest = |of: &dyn Fn(&Part) -> String, size: f32| all.iter().map(|one| laid(p, &of(one), look::read(size), look::TEXT, f32::INFINITY, 1).size().x).fold(0.0, f32::max);
-    let sums = widest(&|one| money(one.cost.all()), 1.0).max(widest(&|one| count(one.spent.all()), 0.9));
-    let counts = KINDS.map(|(_, _, tokens, _)| 0.7 * UNIT + widest(&|one| count(tokens(&one.spent)), 0.9));
+    let sums = widest(&|one| money(one.cost.all()), 1.0).max(widest(&|one| short(one.spent.all()), 0.9));
+    let counts = KINDS.map(|(_, _, tokens, _)| 0.7 * UNIT + widest(&|one| short(tokens(&one.spent)), 0.9));
     scrolled(ui, under(place, 1.7).1, name, |ui| {
         if all.is_empty() {
             none(ui, "None in that time.");
@@ -176,7 +180,7 @@ fn table(ui: &mut Ui, r: Rect, name: &str, all: &[Part], ends: &[Column]) {
                 x += wide;
                 if gap >= 0.5 * UNIT {
                     p.rect_filled(Rect::from_center_size(pos2(left + 0.2 * UNIT, below), vec2(0.4, 0.4) * UNIT), 0.0, *colour);
-                    p.text(pos2(left + 0.7 * UNIT, below), Align2::LEFT_CENTER, count(tokens(&one.spent)), look::read(0.9), look::SECOND);
+                    p.text(pos2(left + 0.7 * UNIT, below), Align2::LEFT_CENTER, short(tokens(&one.spent)), look::read(0.9), look::SECOND);
                     left += counts[k] + gap;
                 }
             }
@@ -184,7 +188,7 @@ fn table(ui: &mut Ui, r: Rect, name: &str, all: &[Part], ends: &[Column]) {
                 let x = r.right() - far * UNIT;
                 if k == last {
                     p.text(pos2(x, over), Align2::RIGHT_CENTER, says(one), look::read(1.0), look::WHITE);
-                    p.text(pos2(x, below), Align2::RIGHT_CENTER, count(one.spent.all()), look::read(0.9), look::SECOND);
+                    p.text(pos2(x, below), Align2::RIGHT_CENTER, short(one.spent.all()), look::read(0.9), look::SECOND);
                 } else {
                     p.text(pos2(x, y), Align2::RIGHT_CENTER, says(one), look::read(1.0), look::TEXT);
                 }
