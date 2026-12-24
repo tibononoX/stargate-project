@@ -11,6 +11,7 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/src/textures/kinds.rs`
 - `ascended/src/textures/look.rs`
 - `ascended/src/textures/cut.rs`
+- `ascended/src/textures/faced.rs`
 - `ascended/src/textures/laid.rs`
 - `ascended/src/textures/fallen.rs`
 - `ascended/src/textures/proposed.rs`
@@ -43,12 +44,20 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/textures/crust/*`
 - `ascended/textures/mud/*`
 - `ascended/textures/on/*`
+- `ascended/shaders/crystals.wgsl`
+- `ascended/shaders/faced.wgsl`
+- `ascended/textures/stones/granite/*`
+- `ascended/textures/stones/basalt/*`
+- `ascended/textures/stones/sandstone/*`
+- `ascended/textures/stones/limestone/*`
+- `ascended/textures/stones/slate/*`
+- `ascended/textures/stones/quartz/*`
 - `ascended/tests/textures.rs`
 - `draw/src/alone.rs`
 
 **Door**: in the editor, Windows › Tools › Texture Viewer: its tab, and "Textures" over the View; by orders, `ground` and `grounds` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_textures`, `Views::ground`, `Views::grounds`; `ascended::textures::Textures`, `textures::look::Look`, `textures::kinds::KINDS`; `draw::alone` (`Alone`, `Painter`, `layout`, `bind`, `SHARED`) and `Scene::lent`, a way to draw by a scene's own numbers with a program no frame has.
 
-Door sum: `8c11d165`
+Door sum: `3f5d6350`
 
 ## In and out
 
@@ -70,6 +79,8 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 
 **Fallen leaves** (`fallen.rs`, `fallen.wgsl`, their shapes `leaf.wgsl`; [the design](../../../docs/rust-plan/20-the-ground/12-fallen-leaves.md)): a second sheet, laid over the ground and over the stones, how many and how fresh by the season and by how much of a wood is over them; their colour the wood's leaves' of that season, going to the floor's brown. Litter is painted with the same leaves.
 
+**A rock's propositions** (`faced.rs`), on the Nature Viewer's stones ("Its paints" under "shown"): the same stone by the game's paint, then by each of `ascended/textures/stones/<rock>/a|b|c.wgsl`, two pictures each (freshly broken, worn), painted after the ground's layers in a copy of them (`Scene::ground_lent`). The stones' own program is asked for again with `ascended/shaders/faced.wgsl` in it, which lays them: a broken stone's face by face, a worn one's from three sides; a layered rock's beds it draws itself, straight planes through the stone. Files looked at four times a second; none asked for, the view has its own program and layers again.
+
 **Drawn** (`laid.rs`) once for each part of the view, only when something of it is another: at rest it costs nothing.
 
 **Its figures** (`figures.rs`), while their part of the tab is open: a kind's two faces and 60 m of it from above read back once, turned into waves on the pool: how even, along one way or not, how many sizes of shapes, how like itself once moved.
@@ -80,6 +91,7 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 - **A proposition**: its file, its folder's line above if it is new; that each is a program: `every_proposition_is_a_program`.
 - **A thing to lay on a kind**: its line in `THINGS` (`kinds.rs`), its sheet in `ascended/textures/on/`; how each kind of ground takes it: the `ON_` lists of `laid_on.wgsl`.
 - **A stone**: its line in `STONES` (`kinds.rs`) and its case in `itsStone_` (`stone.wgsl`). **What falls**: its line in `FALLEN` and its year in `LIE` (`fallen.rs`).
+- **A rock's paints**: its folder under `ascended/textures/stones/`, its line in `ROCKS` (faced.rs), and which stones wear it: `Stones::faced` (families/stones.rs).
 - **A light, a distance, a shape**: its line in `kinds.rs` (a shape: its rule in `told.wgsl` too).
 - **A sheet's view**: its line in `asked.rs` `SHEET`.
 

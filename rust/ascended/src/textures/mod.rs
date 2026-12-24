@@ -14,6 +14,7 @@ use world::worlds::Which;
 
 pub mod asked;
 pub mod cut;
+pub mod faced;
 pub mod fallen;
 pub mod figures;
 pub mod kinds;
