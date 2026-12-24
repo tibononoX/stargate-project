@@ -72,6 +72,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut best: BTreeMap<(String, usize), Vec<(f64, String)>> = BTreeMap::new();
     let mut ground = Ground::new(96);
     let n = (side / step) as i32;
+    let shores = or(3, 0.0) > 0.5;
     for middle in places {
         let radius = worlds.get(id).and_then(|w| w.placed()).map_or(6.0e6, |p| f64::from(p.numbers.R_));
         // (Its own two ways along the ground, whichever: a place on the globe, then so many metres off.)
@@ -85,8 +86,31 @@ fn main() -> Result<(), Box<dyn Error>> {
             let w: V3 = std::array::from_fn(|k| middle[k] + (x * east[k] + z * north[k]) / radius);
             w.map(|v| v / long(w))
         };
-        for k in 0..n * n {
-            let (x, z) = (f64::from(k % n) * step - 0.5 * side, f64::from(k / n) * step - 0.5 * side);
+        // (By the sea: where each row meets its water, to a metre, then so far up from it: a beach is some metres wide, and no step of a hundred falls on one.)
+        let mut seen: Vec<(f64, f64)> = (0..n * n).map(|k| (f64::from(k % n) * step - 0.5 * side, f64::from(k / n) * step - 0.5 * side)).collect();
+        if shores {
+            let mut sea = |x: f64, z: f64| -> Result<bool, String> {
+                let d = worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?.globe.from_map(way(x, z));
+                held(&mut worlds, &mut ground, id, d, &pool)?;
+                let p = worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?;
+                Ok(ground.here(p, d).sea)
+            };
+            let mut met = Vec::new();
+            for pair in seen.windows(2).filter(|w| w[0].1 == w[1].1) {
+                let (mut a, mut b, z) = (pair[0].0, pair[1].0, pair[0].1);
+                let first = sea(a, z)?;
+                if first == sea(b, z)? {
+                    continue;
+                }
+                while b - a > 1.0 {
+                    let half = 0.5 * (a + b);
+                    if sea(half, z)? == first { a = half } else { b = half }
+                }
+                met.extend([4.0, 9.0, 18.0, 35.0].map(|up| (if first { b + up } else { a - up }, z)));
+            }
+            seen = met;
+        }
+        for (x, z) in seen {
             let map = way(x, z);
             let mut high = |dx: f64, dz: f64| -> Result<f64, String> {
                 let d = worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?.globe.from_map(way(x + dx, z + dz));
