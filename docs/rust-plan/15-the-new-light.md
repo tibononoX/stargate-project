@@ -1,7 +1,7 @@
 # 15. The new light: everything lit the same way, the colours set once at the end
 
 Part of [RUST_PLAN](../RUST_PLAN.md); a phase of ["Finishing the game"](14-finishing-the-game.md). Researched and planned on 2026-12-23 by the session
-Doc - High Intensity, from the code read (nothing run) and from the sources opened; its choices settled by the owner the same day. **L1 is begun** (2026-12-24, World - New light: the owner, "Start a session for new light plan then, yes", the first step only); nothing else is. Where each step stands is said
+Doc - High Intensity, from the code read (nothing run) and from the sources opened; its choices settled by the owner the same day. **L1 is done** (2026-12-24, World - New light: the owner, "Start a session for new light plan then, yes", the first step only); L2a waits for the owner's word. Where each step stands is said
 in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 
 ## The owner's words
@@ -52,7 +52,7 @@ In full, with what done means: [part 03](15-the-new-light/03-the-steps.md). 108 
 
 | Step | In a line | Hours |
 |---|---|---|
-| L1. A tested point to go back to. **Begun**, 2026-12-24 | 16 views kept with their figures, costs and stillness; a tag | 6 to 10 |
+| L1. A tested point to go back to. **Done**, 2026-12-24 | 16 views kept with their figures, costs and stillness; a tag | 6 to 10 |
 | L2. Light in true amounts, the colours set once at the end | a. the scene in floats, the switch, the pass that tones; b. what is mixed, mixed in light; c. what glows gets a true amount; d. the smoothing in light; e. the bloom | 43 to 70 |
 | L3. The same light on land, trees, ships and people | a. one function for the light that comes in, the materials' answers moved; b. the gaps closed one by one; c. lamps by squares | 32 to 50 |
 | L4. Shade in the air between peaks | a. the far air asks the land's shadow; b. rays between peaks, decided once a. is measured | 18 to 30 |
@@ -78,7 +78,7 @@ DLSS is not chosen here: it waits on NVIDIA's terms (the owner: "It'll wait"); t
 
 ## What is still unsure
 
-- Every cost: nothing was run. The float picture's and the smoothing's decide two of the choices above.
+- Every cost of what is to be built: today's alone is measured ([L1's figures](15-the-new-light/03-the-steps.md#l1s-figures)). The float picture's and the smoothing's decide two of the choices above.
 - **When the old way is taken out** (L5): the suns, which come after, count on this switch to keep today's look until their own yes. They need a number of their own by then (`fr.u_light.y` is
   left free for it), or the taking out waits for them. To be settled between the two sessions before L5.
 - **Between L3a and L5 the plants' answer to the light changes on the switch's new side** ([22](22-how-plants-look/07-on-the-light-and-the-ground.md)): from then on a step's "before" is the step before it, not L3a's pictures.

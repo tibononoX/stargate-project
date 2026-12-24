@@ -2,7 +2,7 @@
 
 A part of [15, the new light](../15-the-new-light.md). The design they build: [part 02](02-the-design.md). Its steps are L1 to L5 (p7-01 to p7-03, p5-05 and p7-04 in
 older pages); the letters cut them into pieces that each leave the game whole. **One at a time, each begun with the owner's OK**
-(CLAUDE.md). L1 is begun; this page says how each step stands.
+(CLAUDE.md). L1 is done; this page says how each step stands.
 
 **Hours** are Claude's own, guessed now, the time between sessions not in them. The Rust plan's first phases took 28 % of their guessed hours
 ([part 06](../06-the-phases.md)): at that pace these **108 to 174 h** would take some 30 to 50. **Each step is judged by numbers and by a few aimed
@@ -25,7 +25,7 @@ pictures of Claude's own**; the owner's eyes are asked once, at L5, and whenever
 
 | Step | What it brings | Done when | Hours |
 |---|---|---|---|
-| **L1. A tested point to go back to**. **Begun**, 2026-12-24 | The commit named here and tagged by the session that merges; the 16 views below, their pictures and figures; each pass's time in each; the stillness of each; `compare.mjs` telling all of the above in one run | The table of views is filled in this plan, and a second run of the same commit gives the same figures (worst 0 or 1) | 6 to 10 |
+| **L1. A tested point to go back to**. **Done**, 2026-12-24, at `b0fd4c57` ([its figures](#l1s-figures)) | The commit named here and tagged by the session that merges; the 16 views below, their pictures and figures; each pass's time in each; the stillness of each; `compare.mjs` telling all of the above in one run | The table of views is filled in this plan, and a second run of the same commit gives the same figures (worst 0 or 1) | 6 to 10 |
 | **L2a. The scene in floats, the switch, the pass that tones** | What it needs, by file and function: **[part 04](04-what-l2a-needs.md)**. `Colour` in 16-bit floats; `--new-light` and its number; the list's second end (`smooth` in light by weight, `tone`); `asSeen` cut in curve and encoding; every program that only lights (the land, things, stones, the person, grass, trees, the ship with its glass and glows, the sky from the ground) ending in light with the switch on; the others by a true `lightOf` | Off: within 1 of 255 in all views. On, by day, on foot, `--edges=off`, no gate in view (views `02-snow`, `07-wood`, `07-jungle`): within 2; with the edges, only edges moved. (The wood at noon as it is, and the land from high up, cannot be: a wood is edges, and the limb goes through a screen.) Measured: the float picture, the curve gone from the programs, `tone` alone (16.4's items 1 to 3) | 10 to 16 |
 | **L2b. What is mixed, mixed in light** | The planet's air over the sky and the limb from 500 m up (`globeOver`, `throughAir`: the largest of them, seen in views 9 and 10); the sun's glare and rays, and the aurora seen from above it, added; the worlds beside, each at this eye's exposure and not its own; the far trees' dots; the gate's lines. (The land's fade between two airs and the jumper's glass come with L2a.) | Each before and after in this plan with its figures; the glare weaker by what 15.3 says and nothing else; no "screen" left in a shader's text | 8 to 12 |
 | **L2c. What glows gets a true amount** | Chevrons and keys; the horizon, its foam, the kawoosh. (The jumper's lamps are true amounts already: what they cast held to the same numbers) | The gate by day, at dusk and at night shown; what is drawn and what is cast from one number (a test); nothing added after the curve; the horizon by day glows and reflects, as the owner settled | 12 to 20 |
@@ -62,6 +62,42 @@ World 3000 unless said; its hours as the gate's page uses them.
 | 14 | Far trees at dusk | The dots |
 | 15 | The DHD close, its keys lit | The glow on stone |
 | 16 | One frame of the trip | That it has not moved |
+
+## L1's figures
+
+Taken at `b0fd4c57`, on the owner's card, 2560 × 1440. A second run of the same commit, its views in the other order, gave the same pictures: worst 1 of 255, and the same stillness. The pictures are out of git (`F:/devWeb/stargate-build/new-light/l1`); the views' lines are in
+[`rust/tools/today/light.views`](../../../rust/tools/today/light.views), the words after a view's hour told in [the tools' page](../../../rust/docs/systems/benches-and-pictures.md).
+
+| View | Its place, hour, height, turn, and what else | The card, ms | Its slowest passes | Still: mean, worst |
+|---|---|---|---|---|
+| 01-gate | `gate:0,14 10 1.7,0,-6 on=foot` | 9.73 | colour 2.04, trees 1.94, afar 1.63, early 1.13 | 0.263, 84 |
+| 02-snow | `25.596,-23.860 20.8 1.7,180,4 on=foot` | 5.78 | colour 3.25, pack 1.30, sort 0.32, smooth 0.25 | 0.039, 30 |
+| 03-dusk | `gate:0,14 17.6 1.7,45,-6 on=foot` | 10.43 | colour 2.39, trees 1.94, afar 1.77, early 1.23 | 0.278, 111 |
+| 04-night | `66,-41.254 9.0 1.7,0,-25 on=foot` | 2.85 | colour 0.97, sky 0.63, pack 0.61, smooth 0.24 | 0.004, 3 |
+| 05-kawoosh | `gate:4,13 23.5 1.7,15,-5 on=foot dialled=12800` | 11.23 | trees 2.40, colour 2.33, afar 1.90, early 1.26 | 0.441, 119 |
+| 06-horizon | `gate:0,10 12 1.7,0,-8 on=foot dialled=20000` | 11.86 | colour 2.74, trees 2.48, afar 1.90, early 1.40 | 0.261, 112 |
+| 07-wood | `43.782,-52.106 22.7 1.7,0,-12 on=foot` | 7.32 | trees 1.63, colour 1.44, pack 1.23, early 0.88 | 0.301, 100 |
+| 07-jungle | `-3.157,-34.897 21.5 1.7,0,-24 on=foot` | 9.22 | afar 2.79, trees 2.35, early 1.86, pack 0.68 | 0.265, 88 |
+| 08-mountains | `25.596,-23.860 2.1 700,0,6` | 8.67 | colour 4.57, sky 1.84, pack 1.28, sort 0.31 | 0.045, 32 |
+| 09-high | `gate 10 400000,0,12` | 5.51 | pack 2.23, colour 1.59, sky 1.13, sort 0.25 | 0.007, 2 |
+| 09-limb | `gate 19.4 400000,35,13` | 5.18 | pack 1.94, colour 1.47, sky 1.21, sort 0.26 | 0.002, 1 |
+| 09-beside | `-1.4565,156.5825 12 243416899,41.692,77.727 worlds=beside` | 1.65 | sky 1.07, smooth 0.20, colour 0.12, sort 0.08 | 0.001, 12 |
+| 10-space | `gate 19.2 800000,90,12 jumper=31` | 4.33 | pack 1.63, sky 1.18, colour 0.99, smooth 0.20 | 0.007, 115 |
+| 10-veil | `gate 19 400000,37,13` | 5.22 | pack 1.92, colour 1.45, sky 1.22, sort 0.26 | 0.006, 5 |
+| 11-cabin-day | `gate 10 120,0,5 jumper=inside` | 7.49 | things 2.71, dots 1.26, pack 1.12, afar 0.67 | 0.077, 42 |
+| 11-cabin-night | `gate 23 120,0,5 jumper=inside` | 7.36 | things 2.70, dots 1.26, pack 1.13, afar 0.67 | 0.020, 19 |
+| 12-sea | `6.437,15.991 18.1 -3,0,10` | 11.46 | colour 9.23, pack 1.06, sky 0.28, smooth 0.27 | 0.015, 3 |
+| 13-lava | `11.0990,5.5720 5.8 300,180,20` | 11.56 | colour 8.32, pack 1.61, dots 0.40, sort 0.38 | 0.437, 55 |
+| 14-far-trees | `43.782,-52.106 4.2 250,0,8` | 8.16 | colour 4.38, pack 1.40, dots 1.01, sky 0.32 | 0.074, 46 |
+| 15-dhd | `gate:-4.6,6.0 22 1.7,-15,28 on=foot dialled=5000` | 14.02 | colour 8.24, things 1.60, pack 1.31, afar 0.86 | 0.116, 71 |
+| 16-trip | `gate 12 1.7,0,0 dialled=20000 trip=2.5` |  |  | 0.000, 0 |
+
+- **One view again** (a merge moved it; from `rust/`, in a turn, the game built): `node tools/today/light.mjs take <folder> 07-wood`; its passes: `time` for `take`, in a turn of `--timing`; all of them: no name.
+  Two sets held against each other: `node tools/today/compare.mjs --sets <before> <after>`. A step's switch goes at the end of the line: `--new-light`.
+- **What its times leave out**: what is drawn again only as one moves or as the clock goes on, the worlds beside and the jumper in its own picture ("Cost", above).
+- **What its pictures leave out**: a moon or a planet too far off for its own land is a plain ball in them (a window alone gives it its ground). Where a land is short of room (the snow, the wood, the jungle, the
+  mountains, the far trees), its mesh is a little coarser than play's, so that it has room for all it wants: what play keeps there goes by what was looked at before. The times are play's own.
+- **The names kept for [the suns](../19-the-suns.md)**: `falls` (L3a), `--new-light` and `fr.u_light.x`, its `.y` free for theirs (L2a). None is there yet.
 
 ## Risks, and what answers each
 
