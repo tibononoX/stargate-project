@@ -488,7 +488,7 @@ test.runIf(process.platform === 'win32')('for real: what a turn runs is held to 
     await pause(2500);
     expect(goes()).toEqual(['BelowNormal', Math.round((all * MODES.normal.cap) / 100)]);
     // The turn over, what outlives it is let go of.
-    execFileSync('taskkill', ['/PID', String(c.pid), '/T', '/F'], { stdio: 'ignore' });
+    process.kill(c.pid);
     await pause(2500);
     expect(goes()).toEqual(['Normal', all]);
   } finally {

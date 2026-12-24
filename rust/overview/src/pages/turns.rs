@@ -87,7 +87,7 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
     }
     let names = Mode::ALL.map(|m| m.name().to_string());
     let mut mode = v.mode as usize;
-    dropdown(ui, Rect::from_min_size(button.min - vec2(9.4, 0.1) * UNIT, vec2(8.6, 2.0) * UNIT), "mode", &names, &mut mode);
+    dropdown(ui, Rect::from_min_size(button.min + vec2(-6.4, 0.15) * UNIT, vec2(8.6, 2.0) * UNIT), "mode", &names, &mut mode);
     if mode != v.mode as usize {
         shown.asked.push(Asked::Mode(Mode::ALL[mode]));
     }

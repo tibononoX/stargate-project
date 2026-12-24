@@ -108,7 +108,7 @@ fn no_category_has_a_chevron_of_its_own() {
     }
     assert_eq!(nine(&|p| (p.hand, p.sum) = (p.n < 3, Some(Sum { done: 4.0, all: 10.0, none: 0 }))), 3, "none done, two fifths of each");
     // (A plan pinned, of three phases and of nine: by the hours guessed, or each phase the same.)
-    let done = |k: i64| vec![Step { at: if k == 1 { At::Done } else { At::Ahead }, ..Step::default() }];
+    let done = |k: i64| vec![Step { id: String::new(), name: String::new(), at: if k == 1 { At::Done } else { At::Ahead }, note: String::new(), since: None }];
     let pinned = |of: i64, hours: &dyn Fn(i64) -> Option<(i64, i64)>| Plan { phases: (1..=of).map(|n| Phase { n, steps: done(n), hours: hours(n), ..Phase::default() }).collect(), ..Plan::default() }.locked();
     assert_eq!((pinned(3, &|_| None), pinned(9, &|_| None)), (3, 1));
     assert_eq!(pinned(9, &|n| Some(if n == 1 { (8, 8) } else { (1, 1) })), 4, "half of its hours");

@@ -333,10 +333,11 @@ function room(dir) {
 /** Has this program, and all that it starts, the open copies `kept` too, held to the mode's share of the processor (scripts/turnCap.ps1). Without it the turn goes on, not held. */
 async function holds(dir, timing, kept = []) {
   if (process.platform !== 'win32') return;
-  const child = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(process.pid), '-Dir', dir, '-Slow', String(MODES.slow.cap), '-Normal', String(timing ? 0 : MODES.normal.cap), '-Full', String(MODES.full.cap), ...(kept.length ? ['-Also', kept.join(',')] : [])], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  // (By `start`, on its own: it outlives the turn by a moment, to let go of what does too, where Node ends what it started itself.)
+  const child = spawn('cmd', ['/d', '/c', 'start', '/b', 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(process.pid), '-Dir', dir, '-Slow', String(MODES.slow.cap), '-Normal', String(timing ? 0 : MODES.normal.cap), '-Full', String(MODES.full.cap), ...(kept.length ? ['-Also', kept.join(',')] : [])], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
   const held = await new Promise((done) => {
     child.on('error', () => done(false));
-    child.on('exit', () => done(false));
+    child.stdout.once('end', () => done(false));
     child.stdout.once('data', () => done(true));
     setTimeout(() => done(false), 10_000).unref(); // Not an animation: a script's own wait.
   });
