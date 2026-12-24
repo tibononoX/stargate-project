@@ -8,13 +8,13 @@ use rules::color::{Hex, Rgb, rgb};
 use rules::environment::Biome;
 use rules::face::{HoleDisc, SPOTS_MOST, color_of, face_of};
 use rules::giant::{GiantKind, giant_colors, ring_colors};
-use rules::light::star_light::{SUN_SURFACE, glow_color, surface};
-use rules::light::{V3, written};
+use rules::light::star_light::{SUN_SURFACE, eye_share, glow_color, surface};
+use rules::light::written;
 use rules::moons::MoonSurface;
 use rules::sky::BodyAir;
 use rules::stars::{Star, StellarKind};
 
-use super::painted::{C3, Random};
+use super::painted::{C3, Random, on_screen};
 
 fn c3(c: Rgb) -> C3 {
     [c.r / 255.0, c.g / 255.0, c.b / 255.0]
@@ -62,16 +62,18 @@ const SPOTTED: f64 = 0.9;
 /// The most cells across a face that are seen on it, and the faintest; how much stronger than their own they are drawn; how much cooler and darker
 /// the star is between them, where its gas sinks: redder, never grey.
 const CELLS: (f64, f64) = (20.0, 0.3);
-const BETWEEN: (f64, f64, f64) = (1.4, 0.4, 0.3);
+const BETWEEN: (f64, f64, f64) = (1.4, 0.4, 0.2);
 
-/// A light's colour as a screen has it, its strongest full.
-fn on_screen(light: V3) -> C3 {
-    let top = light.into_iter().fold(1e-9, f64::max);
-    light.map(|v| written(v / top))
-}
 /// The colour of a star's own light, as a screen has it: of its marks, its name, what it lights.
 pub fn light_of(star: &Star) -> C3 {
     on_screen(color_of(star))
+}
+/// The colour of all a system's stars' light together, as it is seen from too far to tell them apart: each by how bright it is to an eye.
+pub fn light_of_all(stars: &[Star]) -> C3 {
+    on_screen(stars.iter().fold([1e-12; 3], |all, s| {
+        let (c, k) = (color_of(s), s.luminosity * eye_share(s.temperature));
+        [all[0] + c[0] * k, all[1] + c[1] * k, all[2] + c[2] * k]
+    }))
 }
 fn ember(surface: f64) -> f64 {
     (1.0 + DIMS.0 * (surface * SUN_SURFACE / DAZZLES).max(1e-30).log10()).clamp(DIMS.1, 1.0)

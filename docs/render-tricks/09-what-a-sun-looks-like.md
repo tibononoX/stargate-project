@@ -133,10 +133,22 @@ look too deep; through a screen's curve the hottest star is a pale blue, about #
   lobe is a teardrop pointing at its mate, and pours through the point (Wikipedia, "Contact binary", "Roche lobe" [R]). The game's rule (`detached`)
   keeps every seeded pair apart: none pours.
 
+## 17.7 The galaxy's own colour
+
+- **From outside, the Milky Way is white, a little warm**: as fresh spring snow an hour after dawn, a light of 4,840 K (Newman and Licquia, Pittsburgh, 2012,
+  from galaxies like it in the Sloan survey [S]; its g-r is 0.682, among the reddest of spirals, Licquia, Newman and Brinchmann 2015 [S]). No blue arms on an orange heart.
+- **Its middle is redder than its arms, by little**: a bulge and the inner disc round it are almost of one colour (Peletier and Balcells 1996 [S]); from there out, B-R falls by
+  some 0.6 (de Jong 1996 [S]), by the stars' age more than by dust. Our own sum: some 4,300 K in the middle, 5,000 to 6,000 between the outer arms, 7,000 along
+  them; painted so, all its light together is some 5,100 K.
+- **Nothing in it is bluer than its hottest stars** (0.55, 0.68, 1 as a screen has it, the Sun's white). Dust takes some 1.3 times as much of blue as of green, and 0.8 of red [M]: brown lanes.
+- **Clouds of gas round young stars are pink**, not salmon: hydrogen's red line with its blue ones, some of nitrogen's red and oxygen's green. By the eye's curves, with lines of
+  4, 1, 0.4, 1.6 and 0.5 [M]: 1, 0.15, 0.75 as light; more oxygen, and one is white or green. The stars within add their blue-white.
+
 ## Sources
 
 Harre and Heller 2021, Astron. Nachr. 342, arXiv 2101.06254 · Howard et al. 2018, arXiv 1804.02001 · James, von Tunzelmann, Franklin and Thorne
 2015, arXiv 1502.03808 · Monnier et al. 2007, Science 317, arXiv 0706.0867 · Herbst et al. 2020, arXiv 2011.03761 · Berdyugina 2005, Living
 Rev. Sol. Phys. 2, 8 (not opened: its site asks to sign in) · Paladini et al. 2018, Nature 553 [S] · Cranmer 2021, RNAAS 5, 201 [S] · Claret
-2019 (through Harre and Heller) · Wikipedia: Limb darkening, Solar corona, Stellar corona, Wolf-Rayet star, RX J1856.5−3754, Contact binary, Roche
+2019 (through Harre and Heller) · Newman and Licquia 2012 (Universe Today, the University of Pittsburgh's own pages) and Licquia, Newman and Brinchmann 2015, arXiv 1508.04446 [S] · de Jong 1996, arXiv
+astro-ph/9604010 [S] · Peletier and Balcells 1996 [S] · Wikipedia: Limb darkening, Solar corona, Stellar corona, Wolf-Rayet star, RX J1856.5−3754, Contact binary, Roche
 lobe, Betelgeuse (read 2026-12-23). The sums: `colour.mjs`, kept out of the repository with the research's notes.
