@@ -82,6 +82,10 @@ impl Scene {
                 queue.write_buffer(b, if name == "fr" { at } else { 0 }, data);
             }
         }
+        if let Some(b) = self.data.buffers.get("fr") {
+            let grain = core::mem::offset_of!(made::Frame, u_light) as u64 + 4;
+            queue.write_buffer(b, grain, bytemuck::bytes_of(&self.aside.smooth.grain()));
+        }
         if let (Some(w), Some(mut sky)) = (&self.whole, s.sky) {
             packet::eye::shifted(&mut see, &mut sky, by);
             queue.write_buffer(&w.sky, at, bytemuck::bytes_of(&sky));

@@ -111,6 +111,14 @@ impl Smooth {
         let p = place(self.frame.wrapping_add(1));
         [2.0 * p[0] / size[0].max(1) as f32, 2.0 * p[1] / size[1].max(1) as f32]
     }
+    /// By how much the noise by which one level of detail gives way to the next is moved this frame, 0 to 1 (`u_light.y`, made/flora.wgsl `shownNow`): never twice
+    /// near the same in the frames that count, so that their mean is the two levels mixed. 0 where there is no past to lay it over.
+    pub fn grain(&self) -> f32 {
+        if self.edges != Edges::Frames {
+            return 0.0;
+        }
+        ((self.frame % 64) as f32 * 0.618_034).fract()
+    }
     /// Its next frame seen as far aside as another's next, smoothed as that one is: what it draws is laid into that one's (another world's land).
     pub fn as_with(&mut self, other: &Smooth) {
         (self.frame, self.edges) = (other.frame, other.edges);
@@ -199,6 +207,27 @@ mod tests {
         across.sort_unstable();
         across.dedup();
         assert_eq!(across.len(), PLACES as usize);
+    }
+
+    /// Two levels half way from one to the other: over the frames kept, by their weight, each pixel shows near half of each, wherever its own noise begins.
+    #[test]
+    fn the_frames_together_mix_two_levels() {
+        let mut s = Smooth::default();
+        let (mut worst, starts) = (0.0f32, 32);
+        let mut seen = vec![0.5f32; starts];
+        for k in 0..200 {
+            let _ = s.step(Some(STILL), [200, 100]);
+            for (i, m) in seen.iter_mut().enumerate() {
+                let shown = (i as f32 / starts as f32 + s.grain()).fract() < 0.5;
+                *m = 0.9 * *m + 0.1 * f32::from(u8::from(shown));
+                if k > 50 {
+                    worst = worst.max((*m - 0.5).abs());
+                }
+            }
+        }
+        assert!(worst < 0.1, "{worst}");
+        s.edges = Edges::Simple;
+        assert_eq!(s.grain(), 0.0, "no past to mix it with: the same pixels each frame");
     }
 
     /// The jumper flown on and turned between two frames, the eye in it: nothing of its cabin has gone anywhere, seen from there (ticket 135: each

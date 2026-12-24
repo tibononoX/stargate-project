@@ -36,8 +36,17 @@ fn spin(v: vec3f, a: f32) -> vec3f {
   return vec3f(v.x * c - v.z * s, v.y, v.x * s + v.z * c);
 }
 
+// Whether a pixel is one of a level's share: always the same ones. For what is drawn once and kept (the sun's maps, a tree's pictures), and for what is a few
+// pixels wide: gone from one frame to the next, it would flicker, with nothing of it left round it for the smoothing to hold on to.
 fn shownBy(shown: vec2f) -> bool {
   let n: f32 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2f(0.06711056, 0.00583715))));
+  return n >= shown.x && n < shown.y;
+}
+
+// The same, other pixels each frame (`u_light.y`, draw/src/smooth.rs `grain`; 0 where edges are not smoothed over frames): laid over the frames before, two
+// levels are mixed where they were riddled with one another's dots. What gives way and what comes in its place ask it alike.
+fn shownNow(shown: vec2f) -> bool {
+  let n: f32 = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2f(0.06711056, 0.00583715))) + fr.u_light.y);
   return n >= shown.x && n < shown.y;
 }
 
