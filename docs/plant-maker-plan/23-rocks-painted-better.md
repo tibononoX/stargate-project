@@ -1,6 +1,6 @@
 # The plant maker, 23: the rocks' textures, made better
 
-Part of [the plant maker's plan](../PLANT_MAKER_PLAN.md). **Asked for on 2026-12-24, planned the same day; T1 to T3 done that day: all nine rocks painted, every look, their edges, their lichens and their moss kept by the owner. T4, in the game: built, before the owner's eyes.** The owner: "The rock's textures will need to be improved as well, like the ground was".
+Part of [the plant maker's plan](../PLANT_MAKER_PLAN.md). **Asked for on 2026-12-24, planned the same day; T1 to T3 done that day: all nine rocks painted, every look, their edges, their lichens and their moss kept by the owner. T4 to T6, in the game: the owner, on the pictures: "Put them in once the checks pass".** The owner: "The rock's textures will need to be improved as well, like the ground was".
 Read here as: the rocks and stones that stand and lie as things, in the ground's own way of working ([its part 9](../rust-plan/20-the-ground/09-making-the-textures.md)): pictures of propositions first, the owner
 chooses, and only then the game. Marks: [C] read in the code, [P] seen in pictures of the game that day (worlds 3000 and 374, on foot, afternoon), ~ a guess.
 
@@ -44,9 +44,9 @@ In a frame, one to three reads of a picture in place of today's eight or so of t
 | T1, **done 2026-12-24** | **Granite**: today's beside two or three propositions, a block and a round stone, at one pace, at 5 m and at 30 m, by a high sun and a low one, in the Ascended Editor | the owner has chosen one, or asked again |
 | T2, **done 2026-12-24** (the owner: "Start with basalt") | The other five, basalt first (all three of its looks kept), then sandstone, limestone, slate and quartz (both looks of each kept). **Scoria, gneiss, conglomerate painted the same day** (the owner: "Paint the last three"; then "Keep all seven") | each chosen |
 | T3, **done 2026-12-24** (the owner: "Edges and lichens"; then, of its pictures, "Keep them") | Edges and what lies on them, its moss begun again; with them the small flaws, mended but for a trace of fine lines where a lichen or a chip lies right on an edge (sandstone, limestone): before T4 | chosen in pictures |
-| T4, **begun 2026-12-24** (the owner: "Put them in") | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
-| T5, **built 2026-12-24**, its pictures shown, timed (the owner, on a picture of T4 in the game: "You'll need to find a way to make those stones fit better on their ground visually, right now they look out of place"; then "way more rocks needs to be a bit burried, right now they look like they're floating, not fully part of the ground or like it's not been there for a long time") | The stones seated in their ground, near and far; the last of the dots | with T4's pictures, one yes for both; timed too |
-| T6, **built 2026-12-24** (the owner, on T5's pictures: "improve how the texture applied on rocks/objects takes the ground etc") | The ground on a stone's own skin, and on all else that stands: [G14 of the ground's plan](../rust-plan/20-the-ground/06-the-steps.md), one rule for a stone, a trunk, dead wood, the gate and its DHD (`rust/draw/shaders/foot.wgsl`): its ground fills the low places of its own texture first, thinning up it by its grain | with T4 and T5 for the stones; the gate, a trunk and dead wood before and after; under 0.05 ms ~ |
+| T4, **done 2026-12-24** (the owner: "Put them in"; then, of T4 to T6 on their pictures, "Put them in once the checks pass") | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
+| T5, **done 2026-12-24** with T4 (the owner, on a picture of T4 in the game: "You'll need to find a way to make those stones fit better on their ground visually, right now they look out of place"; then "way more rocks needs to be a bit burried, right now they look like they're floating, not fully part of the ground or like it's not been there for a long time") | The stones seated in their ground, near and far; the last of the dots | with T4's pictures, one yes for both; timed too |
+| T6, **done 2026-12-24** with T4 (the owner, on T5's pictures: "improve how the texture applied on rocks/objects takes the ground etc") | The ground on a stone's own skin, and on all else that stands: [G14 of the ground's plan](../rust-plan/20-the-ground/06-the-steps.md), one rule for a stone, a trunk, dead wood, the gate and its DHD (`rust/draw/shaders/foot.wgsl`): its ground fills the low places of its own texture first, thinning up it by its grain | with T4 and T5 for the stones; the gate, a trunk and dead wood before and after; under 0.05 ms ~ |
 
 **T1 as built** (2026-12-24, in the editor alone: Nature Viewer, Stones, Granite, "Shown", "Its paints"): three propositions, each a broken and a worn picture (`rust/draw/shaders/stones/looks/granite/` since T4): **A** flat faces
 that meet at every angle, **B** its grains first, few faces, **C** sheets come off, what they lay on darker and rougher. Seen [P]:
@@ -170,7 +170,7 @@ How each is mended:
 5. The far pictures' edges drawn as sharp as a pixel is.
 6. Many sunk far deeper, each form of a kind to its own depth: most as if they had lain there for ages, some hardly showing, a few loose where stones still fall or roll.
 
-**T5 as built** (2026-12-24; not in the game before the owner has seen it):
+**T5 as built** (2026-12-24):
 
 - **What does most is the depth** (`Stone::of`'s table, `rust/forms/src/rocks/kinds.rs`; `laid_out`, `one` and `heap`, `ways.rs`). Share of its height in the ground, before and now: soil 14 to 42 %, 26 to 70; fallen 6 to 20, 20 to 55; wind 8 to 22,
   20 to 60; ice 12 to 30, 24 to 66; shore 12 to 32, 24 to 62; river 32 to 46, 32 to 62; an old crater's 12 to 40, 35 to 72. The first form of a kind lies the deepest, the last the shallowest, so that every world has some of each. A thin plate lies
@@ -182,7 +182,7 @@ How each is mended:
   (a lip's number in eight bits), and a full one keeps the four that show most there, not the four highest: a lip was cut along a straight line.
 - **Far ones** (`made/pass_specks.wgsl`, `stones/far.wgsl`): the same line at their foot, seen from the side alone (a flat picture does not know its near side from its foot), the same dust, and an edge a pixel wide: no more fringe of dots.
 - Tested: `stones_lie_well_down_in_their_ground_each_its_own_way` and `no_end_of_a_broken_stone_stands_clear_of_its_ground` (`rust/forms/tests/rocks.rs`), `a_full_cell_keeps_the_lips_that_show_there` (`lips.rs`).
-**T6 as built, the ground on whatever stands in it** (2026-12-24; [G14 of the ground's plan](../rust-plan/20-the-ground/06-the-steps.md); not in the game before the owner has seen it):
+**T6 as built, the ground on whatever stands in it** (2026-12-24; [G14 of the ground's plan](../rust-plan/20-the-ground/06-the-steps.md)):
 
 - **One rule** (`rust/draw/shaders/foot.wgsl`, `footed_`) for a stone near and far, a trunk, dead wood, an earth mound, a stem, the gate and its DHD, in place of three. The ground fills the low places of the thing's own skin first (a stone's by
   its picture's height, a bark's by its dark, the gate's by how shut in it is) and thins out up it by that skin's grain. What stands out takes a wash of its hue; the rain throws a few specks higher; its dust lies on what faces up.
@@ -192,4 +192,6 @@ How each is mended:
 - **Tried and left**: patches by broad lobes and thick dust in the hollows (a stone looked camouflaged); a mound's height told by its round (soil to its top: twice its middle's height now).
 - **The ground's cost, found by timing T5**: 2.1 ms more a frame in a stony desert, 90 frames a second for 114, nothing lost in a jungle. All the ground near a stone was painted afresh in place of read from its kept picture. Now that is done only
   where a lip stands over 1.5 mm or the ripples die down (`lipMet`, `rust/draw/shaders/rings.wgsl`; `lipReach_`, `made/bulges.wgsl`; `reach` and `shown`, `rust/desk/src/lips.rs`, one test holding the two alike), and the list's cells are 0.75 m wide, 10 m round the eye, fading out before that (by T5's 13.5 m and 1 m above). With the ground's relief set to none, no lip and no shade at a stone's foot.
+- **Timed** (alone, each twice, 2560 x 1440 or as `go72` has it, the game before all of T4 to T6 and after): a stony desert 116 frames a second, 178 after; a jungle 88, 101 after. Trunks' ground costs 0.12 ms of the jungle's.
+- **Not done**: dead wood and mounds lose their soil where they turn to flat pictures; a trunk that lies has soil at its root's end alone; a foot in snow not seen yet, only read in the code (the kept ring has the snow).
 - **A small stone's ripples were cut along a straight line** beside a great one: a full cell kept the four highest lips, and the ripples went with them. It now counts both.

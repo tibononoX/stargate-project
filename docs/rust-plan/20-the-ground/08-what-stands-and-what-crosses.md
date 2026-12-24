@@ -17,7 +17,7 @@ Read in the shaders (`draw/shaders/made/flora.wgsl`, `strewn.wgsl`, `bulges.wgsl
 | **Trees, bushes, plants** | **No** | What climbs them, in their models | No | None |
 | **The jumper, the walker** | No | | No | None |
 
-Since 2026-12-24 one rule does the gate, the DHD, rocks, trunks and what grows, each its patch's own colour (`rust/draw/shaders/foot.wgsl`, G14, on its way in); the table is before it.
+Since 2026-12-24 one rule does the gate, the DHD, rocks, trunks and what grows, each its patch's own colour (`rust/draw/shaders/foot.wgsl`, G14); the table is before it.
 
 So the look rule "what stands on the ground takes its ground at its foot" holds for three kinds of thing by three pieces of code, and for nothing else.
 Nothing has a side (the wind's, the shaded one), nothing changes with the weather, and the foot is one colour whatever patch of ground it stands in.
