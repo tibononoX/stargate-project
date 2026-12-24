@@ -26,6 +26,7 @@ costs and trying to keep it low".
 | [13-small-stones.md](20-the-ground/13-small-stones.md) | **Asked for on 2026-12-24, settled with World - Plant generator, the owner's yes, begun**: solid stones from 5 cm out of the ground (0.3 m wide, slate wider), painted ones under that, and one spread for all sizes: gathered in groups, bare ground between |
 | [14-what-layers-change.md](20-the-ground/14-what-layers-change.md) | What the ground in layers (part 10) changes in the plan's other parts, step by step |
 | [15-ice.md](20-the-ground/15-ice.md) | **Asked for and begun on 2026-12-24**: a glacier bare and blue-grey in summer, its bands of stones, its crevasses; ice with a ground of its own, three propositions, one seen into; then, by the owner's pictures, ice standing, ice cliffs, open cracks |
+| [16-into-the-game.md](20-the-ground/16-into-the-game.md) | **Agreed and begun on 2026-12-24** ("Yes, all of them"): every new ground, the stones laid on it and the fallen leaves into the game, in five pieces, held to what the owner asked of each |
 | [render tricks 21](../render-tricks/13-where-things-meet-the-ground.md) | The techniques for it, each with its cost and whether it holds from near to far |
 
 ## In short

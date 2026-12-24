@@ -1,0 +1,46 @@
+# The ground, 16: every kind into the game
+
+Part of [the ground](../20-the-ground.md): how T4 ([part 9](09-making-the-textures.md#the-steps)) and M4 ([part 10](10-in-layers.md#the-steps)) are done, by Game - Rust conversion.
+**Agreed on 2026-12-24.** Asked whether all the other new grounds go in the game after the ice, the owner: "Yes, all of them". Ice goes first, by itself ([part 15](15-ice.md)).
+
+## What it is held to
+
+What the owner has asked of these grounds, each looked for in the pictures of each piece before it is handed over:
+
+| The owner's words | So, in the game |
+|---|---|
+| "we'll need all those anyway, for variety"; of the grass, "keep both for variety too" | **None left out**: every look of a kind lies somewhere, chosen by the place, more than one of them within a walk |
+| "stone type should be taken into account properly too" | Rock, scree, gravel and the stones laid are painted by the world's own stone, never by one for all |
+| "Some faint grid-like pattern is still visible" | 60 m from above with no rows and no repeat, before each piece is handed over |
+| Of the grass: "it lacks the brown soil under it", "looks like beans" | Brown soil in its gaps, long flat blades, seen at a boot and standing |
+| "make sure it can be colored by the seed like the actual grass does" | Its green, its straw and its soil are the world's own: looked at on a world of another colour |
+| "depending on biomes and seasons, for ex: autumn in a forest should have leaves on the ground" | Leaves by the wood over them and the time of year; none where nothing grows |
+| Stones that "can mix with snow/dirt/sand etc"; small ones settled with World - Plant generator | Laid by the rule the solid ones go by, so that a block and its broken pieces lie together |
+| The look rules | No wavy bands, no flat ovals, quiet places; a lifeless world has nothing of life |
+
+## How
+
+- **A look is a kind of its own**, as the three ices are: two layers each, its share of its kind by the place. The two strongest at a place meet by their heights, as today's kinds do, so no look ends at a line, and
+  the same rule says it in the rings, where they are worked out anew and from afar. Eleven kinds and three ices become 28: 56 layers, some 78 MB where there are 39 with the ice [worked out]; painted one a beat, a second in
+  all. If that is too much, a world is given room only for those it has.
+- **Which look lies where**, by what the land already tells there, its borders ragged over some 5 to 30 m: earth crumbly under trees and in the damp, packed on open flats, stony on slopes and thin soils; sand rippled in the open, smooth in the
+  lee and by the water, pebbly where the wind has carried the fine away; rock broken where it is young and steep, worn where old and low, in layers where the stone has beds. The others: patches, the drier look on rises.
+- **Its colours by the scale**, about its mean, so that near is as far ([ice](15-ice.md) is so already).
+- **One text for both**: what paints and colours a kind moves from the editor to `rust/draw/shaders/ground/`, and its propositions call it there. The viewer goes on showing them.
+- Today's paint of a kind leaves with the piece that replaces it. Once the last is in, what each of today's kinds has of its own in the laying (which size shows its depth, which face lies at which size) leaves too.
+
+## The pieces
+
+Each is built once, looked at in the game in the same places before and after, timed, read by a fresh helper, then handed over by itself.
+
+| Piece | What goes in | Looked at where |
+|---|---|---|
+| **1. Earth, sand, rock** (begun, 2026-12-24) | Three looks each; the world's stone told to the paint | A meadow's bare patches, a desert, a beach, a cliff; two stones |
+| **2. Scree, gravel, crust, mud, snow** | Two looks each | A mountain's foot, a river's bar, a cold desert, a bog, a snow field |
+| **3. Grass, litter, humus** | Two looks each; the grass's straw from the kind that stands there | A meadow, a wood, a heath; a world whose grass is not green |
+| **4. The stones laid** (M4), with World - Plant generator | The painted stones in the place of today's small ones, by `stonesUnder_` and the groups; their mean past where they are seen; their tails of sand made lighter first; the flat flecks strewn today leave | Stony soil, a desert, scree's foot, snow |
+| **5. The leaves fallen** (M3's, in the game) | Broad leaves and needles, by the wood and the season | One wood in four seasons, a taiga, a jungle, a desert (none) |
+
+Then [M5 with G5](10-in-layers.md#the-steps), what lies where by the land's shape. **Small sticks painted in the ground** stay out until the owner has seen them in pictures (part 10, "For the owner").
+
+**Timed for each piece**: what a layer costs to paint; a tile of the rings; a frame standing, and on steep ground worked out anew; the browser version with the last of them.
