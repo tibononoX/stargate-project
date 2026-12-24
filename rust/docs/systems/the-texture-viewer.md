@@ -76,4 +76,4 @@ Nothing in the game or in a player's build. In the editor: nothing until it is o
 
 ## State
 
-AT1 is all there (2026-12-23): what is left of it is the owner's look at the eleven. No propositions yet (T2 and T3 of [the ground's textures](../../../docs/rust-plan/20-the-ground/09-making-the-textures.md)); wet, frozen and dusty ground, ice and clinker come with the ground's steps that make them.
+AT1 is all there (2026-12-23): what is left of it is the owner's look at the eleven. Nine propositions since 2026-12-24, three each for earth, sand and rock, the owner's to choose from; the other kinds' are to be made (T2 and T3 of [the ground's textures](../../../docs/rust-plan/20-the-ground/09-making-the-textures.md)); wet, frozen and dusty ground, ice and clinker come with the ground's steps that make them.
