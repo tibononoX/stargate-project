@@ -1,4 +1,4 @@
-//! uses: bound, clusters, made/groundPaint
+//! uses: bound, clusters, ground/drift, made/groundPaint
 
 // Things laid on a ground one by one (rust-plan/20, part 10): each a piece of a sheet of sixteen, painted alone, at a place, a turn, a size and a depth of its
 // own; it shows where it stands higher than the ground there, whatever ground that is. Its reader gives `onRead(uv, layer, dx, dy)` and `onAt(uv, layer, lod)`:
@@ -41,19 +41,7 @@ fn onLies_(kind: i32) -> Lies_ {
   }
 }
 
-// A soft noise of a place, 0 to 1, its cells 1 m.
-fn onDrift_(p: vec2f, k: u32) -> f32 {
-  let i: vec2f = floor(p);
-  let t: vec2f = p - i;
-  let u: vec2f = t * t * (3.0 - 2.0 * t);
-  let c: vec2u = vec2u(vec2i(i) + 1048576);
-  let q: vec4f = vec4f(
-    f32(gMixed(vec3u(c, k)) & 0xffffu), f32(gMixed(vec3u(c + vec2u(1u, 0u), k)) & 0xffffu),
-    f32(gMixed(vec3u(c + vec2u(0u, 1u), k)) & 0xffffu), f32(gMixed(vec3u(c + vec2u(1u, 1u), k)) & 0xffffu)) / 65535.0;
-  return mix(mix(q.x, q.y, u.x), mix(q.z, q.w, u.x), u.y);
-}
 fn onTwo_(h: u32) -> vec2f { return vec2f(f32(h & 0xffffu), f32(h >> 16u)) / 65536.0; }
-fn onSpun_(a: f32) -> mat2x2f { return mat2x2f(cos(a), sin(a), -sin(a), cos(a)); }
 
 // How much they gather where so many of the cells are full: whole on a soil, little where the ground is full and groups cannot fit (rust-plan/20, part 13).
 fn onGathers_(some: f32) -> f32 { return min(1.0, 0.12 / max(some, 1e-3)); }

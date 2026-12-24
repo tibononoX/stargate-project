@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Cinder: more holes than rock, of every size, thin rough walls between them. Worn: the walls rubbed down, the holes shallower.
 fn painted(uv: vec2f) -> vec2f {
   let worn: f32 = f32(fr.u_paint_variant);

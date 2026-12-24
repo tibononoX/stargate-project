@@ -25,10 +25,11 @@ const ROW: u64 = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as u64;
 pub struct Proposed {
     /// `A`, as its file is named.
     pub name: String,
+    /// The game's kind whose two layers it is painted in.
     kind: usize,
     file: PathBuf,
     seen: Option<SystemTime>,
-    reading: Option<Asked<Result<([String; 2], bool), String>>>,
+    reading: Option<Asked<Result<([String; 2], u8), String>>>,
     asked: Option<Alone>,
     program: Option<wgpu::RenderPipeline>,
     painted: Option<Painted>,
@@ -36,15 +37,16 @@ pub struct Proposed {
     of: Option<(usize, bool)>,
     /// It is no kind but a sheet of what is laid on one.
     things: bool,
-    /// Its colours are read by a scale of its tone (`ascended/shaders/scale.wgsl`), as its file asks by a line of `SCALED`.
-    scaled: bool,
+    /// By which of `SCALES` its colours are read of its tone, from 1 (`ascended/shaders/scale.wgsl`), as its file asks by its line; 0: as the game has them.
+    scaled: u8,
     /// What is wrong with its file as it was last saved: it is shown as it last was.
     pub wrong: Option<String>,
     /// How often it was painted: what shows it is drawn again.
     pub times: u32,
 }
 /// What a file says for its colours to be read by a scale of its tone: hollows darker and warmer, tops paler, its stones the colour of the world's stone.
-const SCALED: &str = "// Its colours by the scale.";
+/// The others are an ice's alone (`frozen_`): one seen into; one with dust on it; a frozen lake's, seen into too.
+const SCALES: [&str; 4] = ["// Its colours by the scale.", "// Its colours by the scale, seen into.", "// Its colours by the scale, dusty.", "// Its colours by the scale, in plates."];
 /// Its layers, the others the game's; their means, its own two read back once they are there.
 struct Painted {
     texture: wgpu::Texture,
@@ -63,25 +65,26 @@ pub fn of(root: &Path, kind: usize) -> Vec<Proposed> {
     let folder = root.join("ascended/textures").join(KINDS[kind].folder);
     let mut files: Vec<PathBuf> = std::fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "wgsl")).collect();
     files.sort();
-    files.into_iter().map(|f| Proposed::at(kind, f)).collect()
+    files.into_iter().map(|f| Proposed::at(KINDS[kind].paints, f)).collect()
 }
 /// What is laid on a kind (`kinds::THINGS`, `fallen::FALLEN`: its file): painted as one is, in the place of the first kind's two layers, where it is read.
 pub fn thing(root: &Path, file: &str) -> Proposed {
     Proposed { things: true, ..Proposed::at(0, root.join("ascended/textures/on").join(file).with_extension("wgsl")) }
 }
 
-fn read(root: &Path, file: &Path, things: bool) -> Result<([String; 2], bool), String> {
+fn read(root: &Path, file: &Path, things: bool) -> Result<([String; 2], u8), String> {
     let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let files = Files::read(root)?;
     let [corners, pixels, _] = if things { files.paint_things(&text)? } else { files.paint(Some(&text))? };
     checked("a proposition", &pixels)?;
-    Ok(([corners.text, pixels.text], text.lines().any(|l| l.trim() == SCALED)))
+    let scale = SCALES.iter().zip(1..).find(|(s, _)| text.lines().any(|l| l.trim() == **s)).map_or(0, |(_, k)| k);
+    Ok(([corners.text, pixels.text], scale))
 }
 
 impl Proposed {
     pub fn at(kind: usize, file: PathBuf) -> Proposed {
         let name = file.file_stem().map(|n| n.to_string_lossy().to_uppercase()).unwrap_or_default();
-        Proposed { name, kind, file, seen: None, reading: None, asked: None, program: None, painted: None, of: None, things: false, scaled: false, wrong: None, times: 0 }
+        Proposed { name, kind, file, seen: None, reading: None, asked: None, program: None, painted: None, of: None, things: false, scaled: 0, wrong: None, times: 0 }
     }
     pub fn file(&self) -> &Path {
         &self.file

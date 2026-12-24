@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 // Its colours by the scale.
 
 // Settled snow: soft swells, a thin crust the wind has scoured here and there, its edges a grain high; its second face, broad: drifts with a low sharp lip down

@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Bubbled, as a flow is near its top: holes of every size, drawn a little one way, in companies that thin out into the bare stone. Worn: the same holes, shallower,
 // their rims gone round.
 fn painted(uv: vec2f) -> vec2f {

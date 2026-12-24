@@ -59,6 +59,11 @@ fn ringShape(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec4f {
   return textureSampleGrad(u_ringShape, paint, ringUv(k, p), k, dx * s, dy * s);
 }
 fn ringMore(k: i32, p: vec2f) -> vec2f { return textureSampleLevel(u_ringMore, turned, ringUv(k, p), k, 0.0).xy; }
+// The same as a pixel sees it: clear ice's frost is as fine as its colour's.
+fn ringMoreSeen(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec2f {
+  let s = 1.0 / (RING_SIDE_ * rings.points[k].x);
+  return textureSampleGrad(u_ringMore, paint, ringUv(k, p), k, dx * s, dy * s).xy;
+}
 // Its bumps' height alone, at a place: what its depth is stepped through.
 fn ringHigh(k: i32, p: vec2f) -> f32 { return textureSampleLevel(u_ringShape, turned, ringUv(k, p), k, 0.0).z; }
 // How much of the sky the ground at a place sees between its own bumps (rust-plan/13, N4: "in the crevices the rings' heights' own shade from the sky"), 0 to 1:

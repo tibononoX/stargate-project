@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Hackly: an even dark stone with no grain to be seen, broken in sharp chips of three sizes, a few pale needles in it. Worn: smooth and even, dented here and
 // there, a crack or two.
 fn painted(uv: vec2f) -> vec2f {

@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Splintered: long narrow faces, all near one way, hairlines through them. Worn: smooth, a few old cracks, stained.
 fn painted(uv: vec2f) -> vec2f {
   let sugar: f32 = grain_(uv, 995);

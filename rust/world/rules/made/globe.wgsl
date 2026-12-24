@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, fires, grassSeen, hash, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, sea, world, fromHigh, seaDepth, openSea, overBeds
+//! uses: bound, fires, grassSeen, hash, ice, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, sea, world, fromHigh, seaDepth, openSea, overBeds
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -613,7 +613,9 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   ice = mix(ice, smoothstep(-1.0, 1.0, (world_.kit_.z - summer) / 1.5), isDry());
   ice = glacierTongues(ice, summer, w.y, m.w * fr.u_land.y, sea, rain, px);
   ice = iceTongues(ice, summer, w.y, m.w * fr.u_land.y, sea);
-  c = mix(c, fr.u_snow, ice);
+  if (ice > 0.0) {
+    c = mix(c, iceFar_(q, glacierBare_, rain, px, stone), ice);
+  }
   if (burns()) {
     c = fireFar(c, burnt);
   }

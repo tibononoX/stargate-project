@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/stone
+//! uses: bound, made/blocks, ground/painting, textures/stone
 // Its colours by the scale.
 
 // Fine scree: shards a few fingers wide, close together, a larger stone here and there, dust washed between them in patches; its second face, broad.

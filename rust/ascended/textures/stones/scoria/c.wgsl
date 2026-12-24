@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // A bomb's crust, as a loaf's: its skin set hard in the air while its inside went on swelling, and split; holes to be seen down the cracks. Worn: its edges gone
 // round, the cracks half filled.
 fn painted(uv: vec2f) -> vec2f {

@@ -16,7 +16,7 @@ const fn at(module: &'static str, words: &'static str, put: &'static str) -> Pla
     Place { module, words, until: None, put }
 }
 const NEAR: &str = "made/near_kept";
-const PLACES: [Place; 21] = [
+const PLACES: [Place; 23] = [
     at(NEAR, "//! uses: ", "//! uses: textures/told, "),
     // Where its ground is: the piece's, not what was laid of a world's land.
     at(NEAR, "  fromG();\n", "  fromTold(gl_FragCoord.xy);\n"),
@@ -32,14 +32,18 @@ const PLACES: [Place; 21] = [
     at(NEAR, "    let gSteep: f32 = smoothstep(0.25, 0.45, 1.0 - mesh.y);\n", "    let gSteep: f32 = steepTold(smoothstep(0.25, 0.45, 1.0 - mesh.y));\n"),
     at(NEAR, "    let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);\n", "    soilsTold(&gHum, &gGrav, &gCrust);\n    let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);\n"),
     at(NEAR, "    littered(gBareE * gGrav,", "    gMud = mudTold(gMud);\n    littered(gBareE * gGrav,"),
+    // (A proposition is seen by itself, no ice of the game's own among it, however dry its place.)
+    at(NEAR, "    // (The two strongest, in groundPaint.ts", "    iceTold();\n    // (The two strongest, in groundPaint.ts"),
     // What is laid on it, in the place of the game's small stones; its colours by its tone.
     at(NEAR, "    let gMoss: f32 = mossed(", "    topTold();\n    let gMoss: f32 = mossed("),
     at(NEAR, "        var h: f32 = litterOver(gaS * hA + gbS * hB, gSole, o);\n", "        var h: f32 = overTold(gaS * hA + gbS * hB, gSole, o, select(gB, gA, gaS >= 0.5), px);\n"),
     at(
         NEAR,
-        "    c *= gT.x * (1.0 - 0.15 * gHollow * gDeep);\n",
+        "    c = iceToned_(c, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);\n",
         "    c = scaledTold(c, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);\n    laidTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);\n",
     ),
+    // (How clear ice shines, as wet ground does.)
+    at(NEAR, "  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)", "  c += shineTold(look_, from_, landAmbient_ * sky, landDirect_ * open_);\n  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)"),
     at("made/ground", "//! uses: ", "//! uses: textures/told, "),
     at("made/ground", "  *wood = turf.y;\n", "  turf = turfTold(turf);\n  *wood = turf.y;\n"),
     // (The flat flecks strewn over bare ground: none on a proposition.)
@@ -54,7 +58,7 @@ const PLACES: [Place; 21] = [
     at("made/groundPaint", "  var sum: vec3f = vec3f(0.0);\n", "  edgeTold(sharp);\n  var sum: vec3f = vec3f(0.0);\n"),
     // A proposition laid its own way: which of its two faces at which size, which its depth is read of, how deep it is.
     at("made/groundPaint", "  let uv: vec2f = r * p * k;\n", "  let layer: i32 = layerTold(own_, m, s);\n  let uv: vec2f = r * p * k;\n"),
-    at("made/groundPaint", "  let s: i32 = select(1, 0, m == 6);\n", "  let s: i32 = deepAtTold(select(1, 0, m == 6));\n"),
+    at("made/groundPaint", "  let s: i32 = select(1, 0, m == 6 || m > 10);\n", "  let s: i32 = deepAtTold(select(1, 0, m == 6 || m > 10));\n"),
     at("made/groundPaint", "  let lod: f32 = max(0.0, log2(", "  let layer: i32 = layerTold(own_, m, s);\n  let lod: f32 = max(0.0, log2("),
     at(NEAR, "gaS * G_DEPTH[gA] + gbS * G_DEPTH[gB];", "gaS * depthTold(G_DEPTH[gA], gA) + gbS * depthTold(G_DEPTH[gB], gB);"),
 ];
@@ -266,7 +270,7 @@ mod tests {
     #[test]
     fn every_rocks_paint_is_a_program() {
         for (worn, beds) in [(0, 0), (1, 1), (0, 2), (1, 3), (0, 4)] {
-            let told = [("FACED_FIRST_", 3), ("FACED_MANY_", 3), ("FACED_WORN_", worn), ("FACED_LAYER_", 22), ("FACED_RIND_", 3), ("FACED_BEDS_", beds), ("FACED_LUMPS_", i32::from(beds == 0)), ("FACED_MAT_", 0x20_60_40), ("FACED_TUFTS_", 0x20_60_50)];
+            let told = [("FACED_FIRST_", 3), ("FACED_MANY_", 3), ("FACED_WORN_", worn), ("FACED_LAYER_", world::moment::LAYERS as i32), ("FACED_RIND_", 3), ("FACED_BEDS_", beds), ("FACED_LUMPS_", i32::from(beds == 0)), ("FACED_MAT_", 0x20_60_40), ("FACED_TUFTS_", 0x20_60_50)];
             for j in Files::read(root()).and_then(|f| f.stones(&told)).unwrap_or_else(|e| panic!("{e}")) {
                 checked("the stones as proposed", &j).unwrap_or_else(|e| panic!("{e}"));
             }
