@@ -17,7 +17,7 @@ winit = "0.30"
 
 [target.'cfg(windows)'.dependencies]
 nvml-wrapper = "0.13"
-sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+sysinfo = { version = "0.40", default-features = false, features = ["disk", "system"] }
 winsafe = { version = "0.0.29", features = ["advapi", "kernel", "shell", "user"] }
 
 [lints]

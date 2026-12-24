@@ -91,7 +91,7 @@ The mockup is what the game is held to: its places, its sizes, its words, its co
 | 1 | Quick, and never waited for | **Built**, 2026-12-23 |
 | 2 | A place each | **Built**, 2026-12-23 |
 | 3 | The jumper's own display | **Built**, 2026-12-23 (its solids in light, which 4 and 7 use too) |
-| 4 | One list | **Built**, 2026-12-23; one's own marks kept in `rust/marks.txt`, by world, 32 each, the oldest making room; the key that picks one, held on it 0.7 s, takes it off |
+| 4 | One list | **Built**, 2026-12-23; one's own marks kept in `rust/marks.txt`, by world, 32 each, the oldest making room; a world's fact ran under its distance (the owner, 2026-12-24, by a picture): it is cut by its parts to the room there is, and stands alone under the name where no time is told; the key that picks one, held on it 0.7 s, takes it off |
 | 5 | Keys alone | **Built**, 2026-12-23, with their bindings on the Controls page |
 | 6 | The ring | **Built**, 2026-12-23 |
 | 7 | What is under it | **Built**, 2026-12-23: in flight, hovering and in space |

@@ -46,7 +46,7 @@ fn brought(from: V3, to: &To, bodies: &[space::Body], set: f64, ground: &dyn Fn(
     let sky = Sky { bodies, axes: [[1.0, 0.0, 0.0], UP, [0.0, 0.0, 1.0]], grounds: &[] };
     let chart = Chart { at: unit(to.at), radius: EARTH.radius };
     let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
-    let land = Land { ground, radio: ground, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+    let land = Land { ground, radio: ground, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
     let [x, z] = chart.flat_at(unit(from));
     let mut f = Flying::new(Body::parked([x, length(from) - EARTH.radius, z], 0.0).running(true).flight_mode(true));
     let mut hand = Bring::new(set);
