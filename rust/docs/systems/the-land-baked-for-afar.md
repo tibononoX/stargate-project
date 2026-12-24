@@ -17,7 +17,7 @@ the pixel's size (9b y; the owner, 2026-12-22, of the land from 2,800 km against
 Its reader is the far land's: `farPages.wgsl` `bakedGround`, `farShare` (how much of the near land's pixel is drawn over: its sea, its page as far as one holds it), `farGround` (`litGround`
 asks for it in the place of `groundAt`), all laid by `tools/today/lean.mjs`; and `open_sea.wgsl`, which draws by them alone the tiles they hold whole, no near land worked out under them ([the land](land.md)).
 
-**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `hurried`: more baked in a beat, nobody seeing it, `BAKES` pages at most; `off`: none shown nor baked, nothing asked, its pixel told as none (the reference drawing, `desk/src/reference.rs`); `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `pieces::afar::there` (the finest page there that holds a place, for whoever shows them); `draw::afar::Afar` (`new`, `beat`, `took`), `tell`, `Took`, `By`, `KEPT`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_took`, `Scene::afar_read` (its pages read back, for the Planet Viewer); `Worlds::afar`; `Seen::pixel`.
+**Door**: `pieces::afar::Afar` (`beat`, `anew`, `waits`, `pages`; `able`, told by the scene; `hurried`: more baked in a beat, nobody seeing it, `BAKES` pages at most; `off`: none shown nor baked, nothing asked, its pixel told as none (the reference drawing, `desk/src/reference.rs`); `bakes`, `laid`, `asks`, `table`, `rows`, `told`, `coming_in`, `all`, `most`), `fades`, `Leaf`, `Bake`, `Laid`, `SIDE`, `PAGES`, `ACROSS`, `READS`, `TABLE`, `ASKS`; `pieces::afar::there` (the finest page there that holds a place, for whoever shows them); `draw::afar::Afar` (`made`, `beat`, `took`), `tell`, `Took`, `By`, `KEPT`; `Scene::afar`, `Scene::afar_able`, `Scene::afar_there`, `Scene::afar_given`, `Scene::afar_took`, `Scene::afar_read` (its pages read back, for the Planet Viewer); `Worlds::afar`; `Seen::pixel`.
 
 Door sum: `03a5b1d2`
 
@@ -64,6 +64,10 @@ table the shaders read the pages by (each place's page, how far each page has co
   place till then (`stand_ins`, put where the land's pages are, `Pages::new`, `Ground::new`).
 - Its table told by its rows that changed; how far pages have come in, each beat while any is coming.
 - Baked again as the season turns, each shown as it was meanwhile.
+- A world drawn beside one's own (`desk/src/beside.rs`) has its own too (the owner, 2026-12-24, shown a planet from its moon with and without: "Yes, give it"), so it looks as from its own orbit: its
+  pages made on a job's thread as soon as one is wanted (`Ahead::far_land`, `draw::afar::Afar::made`, `Scene::afar_given`), its squares asked for with its own (`Made::beat`), one world baking a beat, one's own first.
+  As one flies over to it they stay with its scene; the world left takes its own with it to the scene that draws it from then on (`Scene::pieces_from`), its table told whole (`Afar::all`), none baked again.
+- What the bakes read of a scene (`Bound`) is bound again whenever the scene's own groups are (`Scene::regroup`): bound once, it kept what the scene had let go of.
 - With `--old-look`, or on a world held to today's game, none is baked or read: its far land is today's.
 
 ## What is modular
@@ -74,6 +78,7 @@ more in `draw/src/programs.rs` (`BAKED`, which the bake's pages take), its name 
 
 ## What must hold
 
+- A world drawn beside holds its own, and the world left at a switch keeps them all: `a_world_beside_is_the_same_in_its_part_of_the_window`, `a_small_moon_s_land_is_drawn_beside_and_taken_over_unchanged`.
 - They come in by pixels, not by the tiles the land's window is sorted in: `the_pages_come_in_by_pixels_not_by_tiles` (ticket 87).
 - Each place has a row of its own; a page is a piece of the land's; the squares it asks for hold every place its map is read in; the shader reads the table where it is:
   `each_place_has_its_own_row`, `a_page_is_a_piece`, `a_page_s_squares_hold_all_its_map_is_read_in`, `the_far_land_reads_the_table_as_it_is`.
@@ -86,7 +91,7 @@ shrunk matched the 754 km view. Drawing finely and averaging is what holds, and 
 
 ## Cost
 
-Some 134 MB of the card's once a page is baked (512 pages, twelve bytes a point, with their half sizes; six bytes and 67 MB before step 2). On the owner's card (RTX 4060 Ti,
+Some 134 MB of the card's once a page is baked (512 pages, twelve bytes a point, with their half sizes; six bytes and 67 MB before step 2), and 54 for the squares they are baked from; the same for each world drawn beside. On the owner's card (RTX 4060 Ti,
 2026-12-22) a beat's bakes take some 1 to 2.5 ms while pages come in, 4.7 to 5.3 at most on world 3000 (717 ms over 386 beats on the pop flight at 1280 by 720,
 195 pages wanted at most), 10.9 at most on world 66 with other work on the card; nothing once they are baked. Reading 8 by 8 places a point took three times longer
 than as many readings of other pages: too few points at once. Timed on the card a beat at a time (`Took`: a mark before the land's own work of the beat, one before the bakes, one after), told at the end of

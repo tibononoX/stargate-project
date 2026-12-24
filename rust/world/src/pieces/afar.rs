@@ -182,6 +182,8 @@ pub struct Afar {
     pub rows: Vec<usize>,
     pub told: bool,
     pub coming_in: bool,
+    /// All of it to be told the next beat: what this one's told was not taken, or another scene is to draw it (its pages with it).
+    pub all: bool,
     /// Whether the card can bake a page in the beat it is told to (its program is there): none is baked till then, nor shown.
     pub able: bool,
     /// More baked in a beat, which nobody sees (`Land::hurried`).
@@ -211,6 +213,7 @@ impl Default for Afar {
             able: false,
             hurried: false,
             off: false,
+            all: false,
             coming: 0,
             most: 0,
         }
@@ -240,11 +243,14 @@ impl Afar {
     /// nearest first; those it lacks baked as far as a beat may, once the map's squares they read are held, or those asked for; its table told. None
     /// of it with today's look or land.
     pub fn beat(&mut self, p: &Placed, squares: &Squares, (sides, pixel): (&[[f64; 4]], f64), eye: V3, now: f64) {
+        let all = std::mem::take(&mut self.all);
+        // (Bakes the card never took: baked again.)
+        self.season += u32::from(all && !self.bakes.is_empty());
         self.bakes.clear();
         self.laid.clear();
         self.asks.clear();
         self.rows.clear();
-        self.told = self.beat == 0;
+        self.told = all || self.beat == 0;
         self.beat += 1;
         if !(p.mapped.facts.ranges && p.globe.from_high.load(Ordering::Relaxed)) {
             if self.held.iter().any(Option::is_some) {

@@ -203,9 +203,9 @@ impl Scene {
     }
     /// Its pieces' lists as another scene's of the same world hold them (`from`): the world left at a switch, its scene opened anew (desk's
     /// `Making::keep`) while its land still tells its pieces made there; its room grown to that one's first. What it draws from its first frame is
-    /// what that one drew, none of it made again.
-    pub fn pieces_from(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &Scene) -> Result<(), String> {
-        let (Some(was), Some(g)) = (from.ground.as_ref(), self.ground.as_mut()) else { return Ok(()) };
+    /// what that one drew, none of it made again. Its land baked for afar goes over whole, that one left without (its table told anew: `Afar::all`).
+    pub fn pieces_from(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &mut Scene) -> Result<(), String> {
+        let (Some(was), Some(g)) = (from.ground.as_mut(), self.ground.as_mut()) else { return Ok(()) };
         let mut encoder = device.create_command_encoder(&Default::default());
         let grew = g.room < was.room;
         if grew {
@@ -215,7 +215,11 @@ impl Scene {
             encoder.copy_buffer_to_buffer(there, 0, here, 0, there.size().min(here.size()));
         }
         queue.submit([encoder.finish()]);
-        if grew { self.regroup(device) } else { Ok(()) }
+        match was.afar.take() {
+            Some(pages) => self.afar_given(device, pages),
+            None if grew => self.regroup(device),
+            None => Ok(()),
+        }
     }
     /// Whether a program its land is made with is not there yet (`Land::lacks`).
     pub fn lacks_land(&self) -> bool {

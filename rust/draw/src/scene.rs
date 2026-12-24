@@ -209,6 +209,9 @@ impl Scene {
 
     pub(crate) fn regroup(&mut self, device: &wgpu::Device) -> Result<(), String> {
         self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
+        if let Some(a) = self.ground.as_mut().and_then(|g| g.afar.as_mut()) {
+            a.bind(device, &self.programs, &self.data, (&self.pictures, &self.draws))?;
+        }
         // (The sky's own numbers' group with them, as on a new size: else its pass reads the land's from then on.)
         self.sky_group(device)
     }

@@ -216,6 +216,8 @@ struct Watch {
     /// and the beat it was in, ms.
     beats: Vec<f64>,
     whole: Option<(f64, f64)>,
+    /// The pages of its land baked for afar the world left had before the switch, and has beside after it.
+    far: Option<(usize, usize)>,
 }
 
 /// Two pictures apart over the pixels lit in either (a colour over 16 of 255 on the mean): the mean, and the most.
@@ -337,6 +339,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
         if k % 8 == 0 {
             // (A beat as the window has it: the sky told the grounds kept, the world's beat, then the grounds the sky asks for made.)
             let (gone, timed) = (f.others.gone, std::time::Instant::now());
+            let (left, far) = (f.over.light.sky.system.me as u32, f.over.land.afar.pages());
             let mut encoder = card.device.create_command_encoder(&Default::default());
             sky.tell(&mut f);
             let there = f.beat(card, pool, &mut scene, &mut encoder, 8.0 / 120.0).expect("a beat");
@@ -351,6 +354,9 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
             seen.beats.push(took);
             if let Some(p) = f.parts.iter().find(|p| *p.0 == desk::ahead::WHOLE) {
                 seen.whole = Some((p.2.as_secs_f64() * 1000.0, took));
+            }
+            if gone < f.others.gone {
+                seen.far = f.far_beside(left).map(|(kept, _)| (far, kept));
             }
             seen.drawn(&f, card, &scene, gone, down);
         }
@@ -410,11 +416,15 @@ fn it_flies_to_a_moon_and_lands_on_it() {
 #[test]
 fn a_small_moon_s_land_is_drawn_beside_and_taken_over_unchanged() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
-    let Flight { f, seen: Watch { beside, steps, switch, shown, after, to_ball, .. }, .. } = to_a_moon(&card, &pool, 107, true, false);
+    let Flight { f, seen: Watch { beside, steps, switch, shown, after, to_ball, far, .. }, .. } = to_a_moon(&card, &pool, 107, true, false);
     assert_eq!(f.others.gone, 1, "its moon's frame took it once");
     // (The planet left, with its air, drawn beside the moon's by the scene that drew it till then: from the first frame after.)
     assert!(after.0 > 4 && after.1 == after.0, "the world left drawn beside in {} frames of {}", after.1, after.0);
     assert!(to_ball.is_some(), "its ball stood for it once out of the view");
+    // (Its land baked for afar goes over with it: the planet left looks as it did, none of it baked again.)
+    let (had, kept) = far.expect("the world left beside");
+    println!("the world left had {had} pages baked for afar, {kept} beside after");
+    assert!(had > 0 && kept >= had, "{had} pages, {kept} after the switch");
     assert!(beside > 8, "its land was drawn beside: {beside} beats");
     // (Some 40 pixels across at the switch, 1,250 lit: without its land laid in, a few stars.)
     assert!(shown > 400, "the moon seen before the switch: {shown} pixels lit");
@@ -525,13 +535,17 @@ fn a_world_beside_is_the_same_in_its_part_of_the_window() {
         }
         (laid, draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read"))
     };
-    // (Its relief is seen from there in a window so large: its land, no longer its ball.)
+    // (Its relief is seen from there in a window so large: its land, no longer its ball; its far land baked, as from its own orbit.)
+    let far = |f: &Flown| f.laid_beside().filter_map(|id| f.far_beside(id)).find(|far| far.0 > 0);
     for _ in 0..200 {
-        if seen(&mut f, 32, [0.02, 0.02]).0 == 32 {
+        if seen(&mut f, 32, [0.02, 0.02]).0 == 32 && far(&f).is_some_and(|(_, more)| !more) {
             break;
         }
     }
     seen(&mut f, 240, [0.02, 0.02]);
+    let (pages, more) = far(&f).expect("its land baked for afar");
+    println!("its land baked for afar in {pages} pages");
+    assert!(pages > 20 && !more, "{pages} pages, more to come: {more}");
     for way in [[0.02, 0.02], [0.4, 0.0], [-0.4, 0.0], [0.0, 0.4], [0.0, -0.4], [0.6, 0.4]] {
         f.others.whole_window = true;
         let (_, whole) = seen(&mut f, 24, way);
@@ -563,6 +577,7 @@ fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (home, targ
     let target = target.or_else(|| bodies.min_by(|a, b| length(a.at).total_cmp(&length(b.at))).and_then(|o| o.id)).expect("one with air");
     let bytes = || card.device.generate_allocator_report().map_or(0, |r| r.total_allocated_bytes as i64);
     let (mut sky, mut laid, mut passes, mut memory) = (desk::skyward::Skyward::default(), 0, Vec::<(&'static str, f64)>::new(), [0i64; 2]);
+    let mut was = bytes();
     for k in 0..40_000usize {
         f.step(&Asked::default());
         let s = f.ship.as_ref().unwrap();
@@ -573,7 +588,7 @@ fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (home, targ
         if k % 8 != 0 {
             continue;
         }
-        let (held, was) = (f.scenes_beside().collect::<Vec<_>>(), bytes());
+        let held = f.scenes_beside().collect::<Vec<_>>();
         let mut encoder = card.device.create_command_encoder(&Default::default());
         sky.tell(&mut f);
         let there = f.beat(card, pool, &mut scene, &mut encoder, 8.0 / 120.0).expect("a beat");
@@ -585,13 +600,18 @@ fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (home, targ
         f.sent(&mut scene);
         card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
         let (now, opened) = (f.scenes_beside().collect::<Vec<_>>(), bytes() - was);
-        // (Its own opening, and what came since while it alone was held as it was.)
+        was += opened;
+        // (Its own opening, and what came since while it alone was held as it was: what a job's thread made between two beats too.)
         if !held.contains(&target) && now.contains(&target) {
             memory[0] += opened;
         } else if now.contains(&target) && now == held && laid <= 240 {
             memory[1] += opened;
         }
         laid += usize::from(f.laid_beside().any(|l| l == target));
+        // (Timed once its land is baked for afar, not while it comes.)
+        if laid == 120 && k < 30_000 && f.far_beside(target).is_some_and(|(_, more)| more) {
+            laid = 119;
+        }
         if (120..240).contains(&laid) && let Some(p) = f.beside_passes(target) {
             for (name, ms) in p {
                 match passes.iter_mut().find(|q| q.0 == *name) {
@@ -604,6 +624,7 @@ fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (home, targ
             break;
         }
     }
+    println!("{:?} pages of its land baked for afar", f.far_beside(target));
     println!("{size:?}, the world {target} from {:.0} km: laid in {laid} beats; on the card {:.3} ms ({}); its memory {:.1} MB opened, {:.1} MB since", over / 1e3, passes.iter().map(|p| p.1).sum::<f64>(), passes.iter().map(|(n, ms)| format!("{n} {ms:.3}")).collect::<Vec<_>>().join(", "), memory[0] as f64 / 1e6, memory[1] as f64 / 1e6);
     (passes, memory)
 }

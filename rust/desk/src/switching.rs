@@ -113,6 +113,9 @@ impl Flown {
                 self.parts.push((&crate::ahead::WHOLE, began, took));
             }
         }
+        for a in o.ahead.all_mut() {
+            a.far_land(card, pool)?;
+        }
         // Its frame takes the jumper: only one that is ready, and only in space.
         let Some((ahead, to)) = o.near.iter().find(|n| n.takes && aloft).and_then(|n| Some((o.ahead.take(n.id)?, n.b))) else { return Ok(()) };
         self.over_to(card, pool, scene, ahead, Some(&to))
@@ -160,13 +163,15 @@ impl Flown {
     }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
-        let Ahead { id, world, mut over, scene: mut next, forest, .. } = ahead;
+        let Ahead { id, world, mut over, scene: mut next, forest, season, .. } = ahead;
         // (Drawn beside till now, its colour and its depth alone: whole from now on, smoothed on from what was seen.)
         next.take_over(&card.device, &card.queue, scene)?;
         over.land.whole_room();
         over.land.hold_pages(true);
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let old = std::mem::replace(&mut self.over, over);
+        // (Each with the season its ground was painted by: another's, and all its far land was baked again.)
+        let season = std::mem::replace(&mut self.kept_season, season);
         // (The look from high up as it was told, today's kept with --old-look.)
         let mut was_drawn = std::mem::replace(scene, next);
         // (A ride's tunnel goes on over the new one from this very frame.)
@@ -191,7 +196,10 @@ impl Flown {
             self.others.held.push(Held { id: was, world: left });
             self.others.lands.clear();
             // (Its land drawn beside the new one's from the first frame, from its sky and its land as they were: no pop where its ball would be.)
-            self.others.ahead.keep(card, pool, (was, left, old), ((scene.size(), self.screen), &self.trust), &was_drawn)?;
+            self.others.ahead.keep(card, pool, (was, left, old), ((scene.size(), self.screen), &self.trust), &mut was_drawn)?;
+            if let Some(a) = self.others.ahead.get_mut(was) {
+                a.season = season;
+            }
             crate::beside::stays(&mut self.others.stays, was);
         } else {
             // (Through a gate: another system, none of this one's worlds near it; its own stars asked for, the old ones shown till they come.)

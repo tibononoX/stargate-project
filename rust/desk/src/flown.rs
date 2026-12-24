@@ -38,7 +38,7 @@ fn chart_laid(kept: &mut Option<Chart>, chart: Chart) -> bool {
 }
 /// As the season turns (`kept`, the season last kept), the near ground kept painted again (the owner, 2026-12-21, "Phase 4 leftover (repainted as
 /// seasons), needs to be done"). Whether it turned: what else is made again with it.
-fn season(kept: &mut Option<f64>, season: f64, scene: &mut Scene) -> bool {
+pub(crate) fn season(kept: &mut Option<f64>, season: f64, scene: &mut Scene) -> bool {
     let turned = season_turned(*kept, season);
     if turned {
         scene.ground_anew();
@@ -121,7 +121,7 @@ pub struct Flown {
     /// How fine the land is drawn, as the player's graphics set it.
     detail: Detail,
     /// Where its year stood when the near ground kept was last painted whole again.
-    kept_season: Option<f64>,
+    pub(crate) kept_season: Option<f64>,
     kept_on: Option<Chart>,
     /// Its map's levels asked for from so many times as high as they are (1; more, to compare with a finer drawing: `pops::finer`).
     pub(crate) finer: f64,
@@ -461,7 +461,7 @@ impl Flown {
         // (Other worlds' squares round the same eye with its own, if their lands are drawn beside: `beside.rs`.)
         self.beside_at();
         let ahead = &self.others.ahead;
-        let its = self.others.beside.iter().filter_map(|b| Some((b.world, b.on, &ahead.get(b.id)?.over.land.wanted[..])));
+        let its = self.others.beside.iter().filter_map(|b| ahead.get(b.id).map(|a| (b.world, b.on, [&a.over.land.wanted[..], &a.over.land.afar.asks[..]])));
         self.made.beat(on, (&self.over.land.wanted, &self.over.land.afar.asks), its, pool);
         self.parts.push((part.0, part.1, part.1.elapsed()));
         let squares = self.made.squares().ok_or("no world")?;
@@ -473,6 +473,8 @@ impl Flown {
         let part = (&"the land told the card", Instant::now());
         scene.afar_before(encoder);
         if !scene.land(&card.queue, encoder, &place, squares, &self.over.land) {
+            // (What its land baked for afar told this beat, not taken: all of it the next.)
+            self.over.land.afar.all = true;
             return Ok(false);
         }
         self.parts.push((part.0, part.1, part.1.elapsed()));

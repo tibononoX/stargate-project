@@ -55,14 +55,15 @@ impl Made {
         &mut self,
         on: Eye,
         (waited, afar): (&[world::tiles::TileKey], &[world::tiles::TileKey]),
-        beside: impl Iterator<Item = (Id<World>, Eye, &'a [world::tiles::TileKey])>,
+        beside: impl Iterator<Item = (Id<World>, Eye, [&'a [world::tiles::TileKey]; 2])>,
         pool: &Pool,
     ) {
         self.worlds.also(self.id, waited);
         self.worlds.afar(self.id, afar);
         let (mut eyes, mut n) = ([(self.id, on); 1 + SCENES], 1);
-        for (id, there, its) in beside.take(SCENES) {
-            self.worlds.also(id, its);
+        for (id, there, [waited, afar]) in beside.take(SCENES) {
+            self.worlds.also(id, waited);
+            self.worlds.afar(id, afar);
             (eyes[n], n) = ((id, there), n + 1);
         }
         self.worlds.beat(&eyes[..n], pool);

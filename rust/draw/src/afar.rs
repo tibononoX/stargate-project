@@ -89,18 +89,25 @@ pub struct Afar {
     /// A page as it is baked, before it is put in its place: the pictures the land is read from are bound while it is, its pages with them.
     baking: [wgpu::Texture; KEPT],
     /// The frames the beat's pages are baked by, each its own piece's (`Leaf::node`), its lattices with it.
-    frames: Vec<(wgpu::Buffer, wgpu::Buffer, wgpu::BindGroup)>,
+    frames: Vec<(wgpu::Buffer, wgpu::Buffer)>,
     lattices: Lattices,
-    /// The map's squares its pages are baked from (`Squares::baked`), in the place of the land's own; the land's pictures and lists with them.
+    /// The map's squares its pages are baked from (`Squares::baked`), in the place of the land's own.
     squares: OnCard,
-    land: wgpu::BindGroup,
     /// Where each page baked this beat is (`dr.u_see`).
     places: wgpu::Buffer,
-    own: (wgpu::BindGroup, bool),
+    bound: Option<Bound>,
     halve: wgpu::RenderPipeline,
     /// By size, from the second: the size before it, of all its pages.
     halving: Vec<wgpu::BindGroup>,
     timer: Option<RefCell<Timer>>,
+}
+
+/// What its bakes read of the scene that draws its land: the beat's frames, its land's pictures and lists (its pages' own squares with them), the bake's
+/// own. Made again whenever the scene's are (`Scene::regroup`), or what it had let go of would be kept by them.
+struct Bound {
+    frames: Vec<wgpu::BindGroup>,
+    land: wgpu::BindGroup,
+    own: (wgpu::BindGroup, bool),
 }
 
 /// What a page is baked with.
@@ -112,8 +119,9 @@ pub struct By<'a> {
 }
 
 impl Afar {
-    /// Its pages (some 134 MB), put where the shaders read them.
-    pub fn new((device, queue): (&wgpu::Device, &wgpu::Queue), programs: &Programs, data: &mut Data, (pictures, draws): (&Pictures, &wgpu::Buffer)) -> Result<Afar, String> {
+    /// Its pages (some 134 MB) and the squares they are baked from (some 54), of no scene yet: made on any thread (22 ms and more in a frame), then put
+    /// in a scene's place (`Scene::afar_given`).
+    pub fn made(device: &wgpu::Device, queue: &wgpu::Queue) -> Afar {
         use wgpu::TextureUsages as U;
         let made = |label: &str, layers: usize, sizes: u32, format, usage| {
             device.create_texture(&wgpu::TextureDescriptor {
@@ -130,10 +138,6 @@ impl Afar {
         };
         let kept = std::array::from_fn(|k| made(NAMES[k], PAGES, SIZES, BAKED[k], U::TEXTURE_BINDING | U::RENDER_ATTACHMENT | U::COPY_SRC | U::COPY_DST));
         let baking = std::array::from_fn(|k| made("a page baked", 1, 1, BAKED[k], U::RENDER_ATTACHMENT | U::COPY_SRC));
-        let all = wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() };
-        for (name, t) in NAMES.iter().zip(&kept) {
-            data.pictures.insert((*name).into(), t.create_view(&all));
-        }
         let buffer =
             |label, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let places = buffer("where pages are baked", MOST as u64 * BLOCK, wgpu::BufferUsages::UNIFORM);
@@ -141,28 +145,10 @@ impl Afar {
             .map(|_| {
                 let f = buffer("a page's frame", size_of::<Frame>() as u64, wgpu::BufferUsages::UNIFORM);
                 let l = buffer("a page's lattices", size_of::<Lattices>() as u64, wgpu::BufferUsages::UNIFORM);
-                let group = Source { data, pictures: Some(pictures), draws: Some(draws), own: Some([&f, &l]), numbers: &[], but: &[] }.group(
-                    device,
-                    "a page's frame",
-                    &programs.shared[0],
-                    made::SHARED[0],
-                )?;
-                Ok((f, l, group))
+                (f, l)
             })
-            .collect::<Result<_, String>>()?;
+            .collect();
         let squares = OnCard::new(device);
-        let tiles = squares.view();
-        let land = Source { data, pictures: Some(pictures), draws: Some(draws), own: None, numbers: &[("u_where", &squares.places_there)], but: &[("u_tiles", &tiles)] }.group(
-            device,
-            "a page's land",
-            &programs.shared[1],
-            made::SHARED[1],
-        )?;
-        let (layout, binds) = (programs.own.get("baked").ok_or("no baked")?, programs.binds.get("baked").ok_or("no baked")?);
-        let own = (
-            Source { data, pictures: Some(pictures), draws: Some(&places), own: None, numbers: &[], but: &[] }.group(device, "a page baked", layout, binds)?,
-            binds.iter().any(|b| b.what == crate::bound::What::Draw),
-        );
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("a page halved"), source: wgpu::ShaderSource::Wgsl(HALVE.into()) });
         let halve = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("a page halved"),
@@ -206,7 +192,32 @@ impl Afar {
                 armed: false,
             })
         });
-        Ok(Afar { kept, baking, frames, lattices: Lattices::zeroed(), squares, land, places, own, halve, halving, timer })
+        Afar { kept, baking, frames, lattices: Lattices::zeroed(), squares, places, bound: None, halve, halving, timer }
+    }
+    /// Its pages put where a scene's shaders read them.
+    fn put(&self, data: &mut Data) {
+        let all = wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() };
+        for (name, t) in NAMES.iter().zip(&self.kept) {
+            data.pictures.insert((*name).into(), t.create_view(&all));
+        }
+    }
+    /// What its bakes read, of this scene from now on.
+    pub(crate) fn bind(&mut self, device: &wgpu::Device, programs: &Programs, data: &Data, (pictures, draws): (&Pictures, &wgpu::Buffer)) -> Result<(), String> {
+        let of = Source { data, pictures: Some(pictures), draws: Some(draws), own: None, numbers: &[], but: &[] };
+        let frame = |(f, l): &(wgpu::Buffer, wgpu::Buffer)| Source { own: Some([f, l]), ..of }.group(device, "a page's frame", &programs.shared[0], made::SHARED[0]);
+        let tiles = self.squares.view();
+        let (layout, binds) = (programs.own.get("baked").ok_or("no baked")?, programs.binds.get("baked").ok_or("no baked")?);
+        self.bound = Some(Bound {
+            frames: self.frames.iter().map(frame).collect::<Result<_, _>>()?,
+            land: Source { numbers: &[("u_where", &self.squares.places_there)], but: &[("u_tiles", &tiles)], ..of }.group(
+                device,
+                "a page's land",
+                &programs.shared[1],
+                made::SHARED[1],
+            )?,
+            own: (Source { draws: Some(&self.places), ..of }.group(device, "a page baked", layout, binds)?, binds.iter().any(|b| b.what == crate::bound::What::Draw)),
+        });
+        Ok(())
     }
 
     /// How long its bakes took on the card, if it tells.
@@ -280,7 +291,7 @@ impl Afar {
         if told.bakes.is_empty() {
             return true;
         }
-        let Some(Made::Draws(baked)) = by.programs.get("baked", None) else { return false };
+        let (Some(Made::Draws(baked)), Some(bound)) = (by.programs.get("baked", None), &self.bound) else { return false };
         let timed = self.timing() && self.timer.as_ref().is_some_and(|t| t.borrow().armed);
         if timed {
             self.mark(encoder, 0);
@@ -288,7 +299,7 @@ impl Afar {
         // (Each one's frame the moment's, but where its land is read from: its own piece's middle, its noises' and its look's lattices there; the map read as
         // its own level has it and those coarser, none finer: the whole of their squares there, each come in, however far the eye is (`mapAt` reads them
         // within some 0.55 of their reach of it, in radii).)
-        for ((frame_there, lattices_there, _), b) in self.frames.iter().zip(&told.bakes) {
+        for ((frame_there, lattices_there), b) in self.frames.iter().zip(&told.bakes) {
             let mut f = *frame;
             give(place, b.leaf.node(), &mut f, &mut self.lattices);
             let middle: [f64; 3] = [f.u_middle.x, f.u_middle.y, f.u_middle.z].map(f64::from);
@@ -317,11 +328,11 @@ impl Afar {
                 p.set_pipeline(baked);
                 // (Its rows this beat alone.)
                 p.set_scissor_rect(0, b.rows[0], SIDE, b.rows[1] - b.rows[0]);
-                p.set_bind_group(0, &self.frames[k].2, &[]);
-                p.set_bind_group(1, &self.land, &[]);
+                p.set_bind_group(0, &bound.frames[k], &[]);
+                p.set_bind_group(1, &bound.land, &[]);
                 p.set_bind_group(2, &by.groups.shared[2], &[]);
                 let at = [k as u32 * BLOCK as u32];
-                p.set_bind_group(3, &self.own.0, if self.own.1 { &at[..] } else { &[] });
+                p.set_bind_group(3, &bound.own.0, if bound.own.1 { &at[..] } else { &[] });
                 p.draw(0..3, 0..1);
             }
             for t in 0..KEPT {
@@ -417,8 +428,20 @@ impl crate::scene::Scene {
     pub fn afar_able(&self) -> bool {
         self.whole.is_some() && self.ground.is_some() && matches!(self.programs.get("baked", None), Some(Made::Draws(_)))
     }
+    /// Whether its pages are there to be baked into.
+    pub fn afar_there(&self) -> bool {
+        self.ground.as_ref().is_some_and(|g| g.afar.is_some())
+    }
+    /// Its pages (`Afar::made`, or another scene's of this very world), in their place.
+    pub fn afar_given(&mut self, device: &wgpu::Device, pages: Afar) -> Result<(), String> {
+        let Some(g) = &mut self.ground else { return Ok(()) };
+        pages.put(&mut self.data);
+        g.afar = Some(pages);
+        self.regroup(device)
+    }
     /// The land baked for afar as its world tells it (`world::pieces::afar`), the moment's frame told (`told`): its pages made the first time one is
-    /// baked (some 134 MB of the card's, kept with its land's `Ground`), this beat's baked and the finer laid into the coarser, its table told.
+    /// baked (some 188 MB of the card's with the squares they are baked from, kept with its land's `Ground`), unless they were given (`afar_given`); this
+    /// beat's baked and the finer laid into the coarser, its table told.
     pub fn afar(
         &mut self,
         device: &wgpu::Device,
@@ -427,13 +450,11 @@ impl crate::scene::Scene {
         frame: &Frame,
         (told, place, squares): (&Told, &Placed, &Squares),
     ) -> Result<(), String> {
-        let Some(ground) = self.ground.as_ref().filter(|_| self.whole.is_some()) else { return Ok(()) };
-        if ground.afar.is_none() && !told.bakes.is_empty() {
-            let a = Afar::new((device, queue), &self.programs, &mut self.data, (&self.pictures, &self.draws))?;
-            if let Some(g) = &mut self.ground {
-                g.afar = Some(a);
-            }
-            self.regroup(device)?;
+        if self.ground.is_none() || self.whole.is_none() {
+            return Ok(());
+        }
+        if !self.afar_there() && !told.bakes.is_empty() {
+            self.afar_given(device, Afar::made(device, queue))?;
         }
         let by = By { queue, programs: &self.programs, groups: &self.groups, data: &self.data };
         match self.ground.as_mut().and_then(|g| g.afar.as_mut()) {
