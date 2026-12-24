@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from './turnLoad.mjs';
-import { asked, ended, what } from './turnTold.mjs';
+import { asked, ended, long, timeTold, what } from './turnTold.mjs';
 
 /** One more, while the processor has room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
 export const WITH_ROOM = 3;
@@ -53,12 +53,21 @@ const LOOK_MS = 3000;
 const waiting = (t) => !t.started;
 const byAsked = (a, b) => a.asked - b.asked || (a.id < b.id ? -1 : 1);
 
+/** How far before the others a turn goes: those the owner put first by hand (`put`, `picked`), in their order; then `--first`; then all the others. */
+const LAST = 1e9;
+const rank = (t) => t.put ?? (t.first ? LAST - 1 : LAST);
+/** What waited this long is passed no more by the sessions the owner favours (`fav`, `favoured`): they go sooner, the others still go. */
+export const FAIR_MS = 20 * 60_000;
+/** Where a turn stands by that, among `all` that wait: 0 before 1. */
+const fair = (t, all, now) => (t.fav || now - t.asked >= FAIR_MS || !all.some((o) => o.fav) ? 0 : 1);
+
 /** Whether the waiting timings hold back the heavy jobs that have not started. One that waits for open copies (`copies`, whose they are) holds back
  *  nothing but the opening of one more: `opening`. Beside a timing that runs nothing starts, so the next one follows it at once. */
 export function doorClosed(tickets, now, opening = false) {
   const timings = tickets.filter((t) => t.timing && waiting(t) && (opening || !t.copies?.length));
   if (!timings.length) return false;
-  return timings.length >= 2 || !tickets.some((t) => t.started && !t.timing) || now - Math.min(...timings.map((t) => t.asked)) >= GATHER_MS;
+  // (One the owner put first waits for no other to join it.)
+  return timings.length >= 2 || timings.some((t) => t.put !== undefined) || !tickets.some((t) => t.started && !t.timing) || now - Math.min(...timings.map((t) => t.asked)) >= GATHER_MS;
 }
 
 /** Whether the turn `me`, which runs the game, waits for another that does to end: `games` of them run, its session has a copy open or being opened already,
@@ -92,7 +101,7 @@ export function kindOf(purpose, command) {
   return undefined;
 }
 
-/** Those that wait in the order they go, each chosen beside those before it: the overview's merge; then a run of pictures lets the others by while
+/** Those that wait in the order they go, each chosen beside those before it: those the owner put first; the overview's merge; the sessions they favour; then a run of pictures lets the others by while
  *  another runs; then a session with a job lets those with none go. */
 export function line(waits, running, now) {
   const left = [...waits];
@@ -101,7 +110,7 @@ export function line(waits, running, now) {
   while (left.length) {
     const late = (t) => (plays(t) && now - t.asked < PASSED_MS && beside.some(plays) ? 1 : 0);
     const has = (t) => (beside.some((r) => r.who === t.who) ? 1 : 0);
-    left.sort((a, b) => (b.first ? 1 : 0) - (a.first ? 1 : 0) || late(a) - late(b) || has(a) - has(b) || byAsked(a, b));
+    left.sort((a, b) => rank(a) - rank(b) || fair(a, waits, now) - fair(b, waits, now) || late(a) - late(b) || has(a) - has(b) || byAsked(a, b));
     beside.push(left[0]);
     out.push(left.shift());
   }
@@ -111,6 +120,21 @@ export function line(waits, running, now) {
 /** The owner's pause (2026-12-23: "it'd wait for turns to end but not fill newly emptied slots until Started again"): a file, so it holds whatever ends or
  *  fails, which their overview alone writes and takes away (rust/overview, the page Turns): never a session. */
 export const paused = (dir) => existsSync(path.join(dir, 'paused.json'));
+
+/** The turns the owner put before all others by hand, the first of them first (2026-12-24: "a button for me to do that manually when needed"): a file that
+ *  their overview alone writes (rust/overview, the page Turns, "Next in line"): never a session. */
+export const picked = (dir) => told1(dir, 'first.json', 'ids');
+/** The sessions of the kinds the owner favours, by their short names (the same day: "give more priority to specific categories"): the overview's file too,
+ *  which knows a session's kind by its title. */
+export const favoured = (dir) => told1(dir, 'favour.json', 'whos');
+function told1(dir, file, key) {
+  try {
+    const list = JSON.parse(readFileSync(path.join(dir, file), 'utf8'))[key];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
 
 /** How much of the computer the sessions may take (scripts/turnLoad.mjs, `MODES`): a file as well, theirs alone too; none, as usual. */
 export function mode(dir) {
@@ -136,10 +160,13 @@ export function mayStart(all, id, now, { stopped = false, how = 'normal', most =
   if (me.play) return running.every((t) => t.play);
   if (stopped) return false;
   if (tickets.some((t) => t.play)) return false;
-  // (One that goes first is not held back by timings that wait, only by one that runs.)
-  const first = tickets.some((t) => t.first && waiting(t));
-  if (me.timing) return !running.length && !first && !me.copies?.length && tickets.filter((t) => t.timing && waiting(t) && !t.copies?.length).sort(byAsked)[0].id === id;
-  if (running.some((t) => t.timing) || (!me.first && doorClosed(tickets, now, me.kind === 'open'))) return false;
+  // (One that goes first is not held back by timings that wait, but by one that runs and by one put before it.)
+  const timed = tickets.filter((t) => t.timing && waiting(t) && !t.copies?.length);
+  timed.sort((a, b) => rank(a) - rank(b) || fair(a, timed, now) - fair(b, timed, now) || byAsked(a, b));
+  const first = tickets.some((t) => !t.timing && waiting(t) && rank(t) < rank(me));
+  if (me.timing) return !running.length && !first && !me.copies?.length && timed[0].id === id;
+  const ahead = rank(me) < Math.min(LAST, ...timed.map(rank));
+  if (running.some((t) => t.timing) || (!ahead && doorClosed(tickets, now, me.kind === 'open'))) return false;
   if (plays(me) && gameHeld(tickets, me, games)) return false;
   const goes = (t) => !t.timing && waiting(t) && !(plays(t) && gameHeld(tickets, t, games)) && !(t.kind === 'open' && doorClosed(tickets, now, true));
   // (Those before it that run the game too may take the last place there is for one.)
@@ -236,6 +263,7 @@ function alive(t, now) {
 /** The turns asked for and held; those of a dead process are taken away, unless one only looks. */
 export function read(dir, now, sweep = true) {
   const out = [];
+  const [put, favours] = [picked(dir), favoured(dir)];
   for (const f of readdirSync(dir).filter((f) => f.endsWith('.ticket'))) {
     const file = path.join(dir, f);
     let t;
@@ -244,6 +272,8 @@ export function read(dir, now, sweep = true) {
     } catch {
       continue;
     }
+    if (favours.includes(t.who)) t.fav = true;
+    if (put.includes(t.id)) t.put = put.indexOf(t.id);
     if (alive(t, now)) out.push(t);
     else if (sweep) rmSync(file, { force: true });
   }
@@ -346,11 +376,29 @@ function room(dir) {
   };
 }
 
+/** What a turn runs is stopped, and its session told, where nothing of it used the processor for so long: a timing hung thirteen minutes on 2026-12-24, with all
+ *  the others waiting (the owner: "Prevent sessions from having hanging stuff like this"). */
+const STILL_MS = Number(process.env.STARGATE_STILL ?? 3 * 60_000);
+/** And where it goes on past four times what its session told, but fifteen minutes at least, thirty where nothing was told: of the 996 turns until then, none did. */
+export const longest = (purpose) => {
+  const told = timeTold(purpose);
+  return told ? Math.max(4 * told, 15 * 60_000) : 30 * 60_000;
+};
+/** Why the helper stopped what this turn ran, in words for its session; undefined, it did not. */
+function stopped(dir, purpose) {
+  const file = path.join(dir, `${process.pid}.stopped`);
+  if (!existsSync(file)) return undefined;
+  const why = readFileSync(file, 'utf8');
+  rmSync(file, { force: true });
+  const what = why === 'still' ? `it hung: nothing of it used the processor for ${long(STILL_MS)}` : `it still ran after ${long(longest(purpose))}, far past the time told`;
+  return `[turn] STOPPED: ${what}, with the others waiting. Find out why before you ask again, never the same command as it is: give the part that waits a time limit of its own, or tell a truer time.`;
+}
+
 /** Has this program, and all that it starts, the open copies `kept` too, held to the mode's share of the processor (scripts/turnCap.ps1). Without it the turn goes on, not held. */
-async function holds(dir, timing, kept = []) {
+async function holds(dir, timing, kept = [], purpose = undefined) {
   if (process.platform !== 'win32') return;
   // (By `start`, on its own: it outlives the turn by a moment, to let go of what does too, where Node ends what it started itself.)
-  const child = spawn('cmd', ['/d', '/c', 'start', '/b', 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(process.pid), '-Dir', dir, '-Slow', String(MODES.slow.cap), '-Normal', String(timing ? 0 : MODES.normal.cap), '-Full', String(MODES.full.cap), ...(kept.length ? ['-Also', kept.join(',')] : [])], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  const child = spawn('cmd', ['/d', '/c', 'start', '/b', 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(process.pid), '-Dir', dir, '-Slow', String(MODES.slow.cap), '-Normal', String(timing ? 0 : MODES.normal.cap), '-Full', String(MODES.full.cap), ...(kept.length ? ['-Also', kept.join(',')] : ['-Still', String(Math.ceil(STILL_MS / 1000)), '-Long', String(Math.ceil(longest(purpose) / 1000))])], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
   const held = await new Promise((done) => {
     child.on('error', () => done(false));
     child.stdout.once('end', () => done(false));
@@ -561,11 +609,11 @@ async function main() {
   const env = { ...process.env, STARGATE_TURN: t.who, STARGATE_TICKET: me.id, STARGATE_FOR: t.play ? '' : what(me.purpose), CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? String(THREADS), RUST_TEST_THREADS: process.env.RUST_TEST_THREADS ?? String(THREADS), VITEST_MAX_WORKERS: process.env.VITEST_MAX_WORKERS ?? String(THREADS) };
   // (A timing keeps the threads the game has for the owner.)
   if (t.timing) for (const k of ['CARGO_BUILD_JOBS', 'RUST_TEST_THREADS', 'VITEST_MAX_WORKERS']) if (process.env[k] === undefined) delete env[k];
-  await holds(dir, t.timing);
+  await holds(dir, t.timing, [], me.purpose);
   const beat = setInterval(write, 30_000);
   const slows = setInterval(() => (me.slow ||= mode(dir) === 'slow' || undefined), BEAT_MS); // Not an animation: a script's own look.
   const seen = watch(() => ready(dir), me.id, t.timing);
-  const code = await new Promise((done) => {
+  let code = await new Promise((done) => {
     const [cmd, ...rest] = t.command;
     // (npm and the like are .cmd files, which Windows starts through its shell only.)
     const child = /^(npm|npx)$/.test(cmd) ? spawn(`${cmd}.cmd`, rest, { stdio: 'inherit', env, shell: true }) : spawn(cmd, rest, { stdio: 'inherit', env });
@@ -577,6 +625,11 @@ async function main() {
   });
   clearInterval(beat);
   clearInterval(slows);
+  const hung = stopped(dir, me.purpose);
+  if (hung) {
+    code = 124;
+    console.error(hung);
+  }
   if (t.timing && me.slow) console.log('[turn] the owner put the turns in the mode Slower during this timing: its figures do not count. Ask for it again; it waits until that is over.');
   const load = seen();
   const kept = left(dir, me);

@@ -146,7 +146,7 @@ fn page(ui: &mut Ui, r: Rect, v: &View, s: &One, shown: &mut Shown) {
         shown.asked.push(Asked::Session(s.id.clone()));
     }
     let (place, rest) = under(rest, BAND);
-    band(ui, place, s);
+    band(ui, place, s, v);
     let (_, rest) = under(rest, 1.3);
     let (place, rest) = under(rest, DAY);
     today(ui, place, &s.day);
@@ -196,9 +196,9 @@ fn window(p: &Painter, c: egui::Pos2, size: f32, pen: Stroke) {
 }
 
 /// What it is at, or asks: always in the same place and room.
-fn band(ui: &mut Ui, r: Rect, s: &One) {
+fn band(ui: &mut Ui, r: Rect, s: &One, v: &View) {
     if let Some(t) = s.turn.as_ref().filter(|_| s.how == How::Turn) {
-        return turns::slot(ui, r, Some(t), "");
+        return turns::slot(ui, r, 0, Some(t), v);
     }
     let p = ui.painter();
     let asks = s.how == How::Asks;

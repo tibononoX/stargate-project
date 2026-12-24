@@ -1,14 +1,15 @@
 //! The tokens the sessions use, over a time picked, by what they cost at list prices: written, new to the model, read again; by the hour, by session, by model.
-use egui::{Align2, Color32, Rect, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, Rect, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::Shown;
+use super::{Asked, Shown};
 use super::past::{Curve, curve};
 use crate::parts::{columns, dropdown, heading, laid, none, plaque, say, scrolled, tip, under};
 use crate::read::prices::Cost;
 use crate::read::tokens::Spent;
 use crate::view::past::OVER;
 use crate::view::tokens::{Part, Stretch, Used, count, money};
+use crate::view::week::{GOALS, Leads, Week};
 use crate::view::{Tile, View};
 
 /// A row, units: its cost and its bar, and under them the tokens these are of (the owner, 2026-12-24: "see the tokens counts alongside the costs").
@@ -24,9 +25,8 @@ const SESSIONS: [Column; 6] = [
     ("Cost, tokens", 40.6, |p| money(p.cost.all())),
 ];
 const MODELS: [Column; 3] = [("An answer", 0.4, each), ("Answers", 6.8, |p| p.spent.answers.to_string()), ("Cost, tokens", 12.2, |p| money(p.cost.all()))];
-/// The room of the names, and of the widest cost, units.
+/// The room of the names, units.
 const NAME: f32 = 14.4;
-const COST: f32 = 4.4;
 /// What a cost went to, in the order it is always told, and the tone of each in the bars.
 type Tokens = fn(&Spent) -> i64;
 const KINDS: [(&str, fn(&Cost) -> f64, Tokens, Color32); 3] = [
@@ -34,9 +34,11 @@ const KINDS: [(&str, fn(&Cost) -> f64, Tokens, Color32); 3] = [
     ("New to the model", |c| c.new, |s| s.fresh(), look::LINE),
     ("Read again", |c| c.again, |s| s.again, Color32::from_rgb(0x14, 0x62, 0x80)),
 ];
-/// The least room, units, for the three counts under a bar.
-const COUNTS: f32 = 13.0;
 
+/// The same in the least room: "17.59 B".
+fn short(n: i64) -> String {
+    count(n).replace(" billion", " B")
+}
 fn each(p: &Part) -> String {
     money(p.cost.all() / p.spent.answers.max(1) as f64)
 }
@@ -51,6 +53,14 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let names = OVER.map(|o| o.1.to_string());
     dropdown(ui, Rect::from_min_size(pos2(r.right() - 18.0 * UNIT, r.top() - 0.3 * UNIT), vec2(18.0, 2.0) * UNIT), "tokens over", &names, &mut shown.used);
     let rest = under(rest, 0.9).1;
+    let rest = match &v.week {
+        Some(w) => {
+            let (place, rest) = under(rest, 7.4);
+            plan(ui, place, w, shown);
+            under(rest, 1.2).1
+        }
+        None => rest,
+    };
     let Some(u) = &v.spent else { return };
     let (place, rest) = under(rest, 7.0);
     for (t, r) in tiles(u).iter().zip(columns(place, [1.0; 4], 1.2)) {
@@ -75,6 +85,42 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         let words = ui.painter().text(pos2(x, left.top() + 0.1 * UNIT), Align2::RIGHT_TOP, name, look::read(0.95), look::SECOND);
         ui.painter().rect_filled(Rect::from_min_size(pos2(words.left() - 1.1 * UNIT, words.center().y - 0.3 * UNIT), vec2(0.6, 0.6) * UNIT), 0.0, *colour);
         x = words.left() - 2.1 * UNIT;
+    }
+}
+
+/// The week of the Claude plan: how much is used, where it leads, the goal; its bar, with where an even pace would stand.
+fn plan(ui: &mut Ui, r: Rect, w: &Week, shown: &mut Shown) {
+    let colour = match w.leads {
+        Leads::Out => look::AMBER,
+        Leads::Right => look::GREEN,
+        Leads::Spare => look::LIME,
+    };
+    let p = ui.painter();
+    p.rect_filled(r, 0.0, look::faded(look::DEEP, 0.6));
+    p.rect_stroke(r, 0.0, Stroke::new(1.0, if w.leads == Leads::Out { look::AMBER } else { look::faded(look::LINE, 0.5) }), StrokeKind::Inside);
+    let inside = r.shrink2(vec2(1.4, 0.9) * UNIT);
+    let line = inside.top() + 0.85 * UNIT;
+    let used = p.text(pos2(inside.left(), line), Align2::LEFT_CENTER, format!("{:.1} %", w.used), look::strong(1.75), look::WHITE);
+    let name = p.text(pos2(used.right() + 0.8 * UNIT, line), Align2::LEFT_CENTER, format!("of your plan used; it starts again {}", w.resets), look::read(1.0), look::SECOND);
+    p.text(pos2(name.right() + 2.4 * UNIT, line), Align2::LEFT_CENTER, &w.says, look::strong(1.1), colour);
+    let bar = Rect::from_min_size(pos2(inside.left(), line + 1.7 * UNIT), vec2(inside.width(), 0.9 * UNIT));
+    let to = |percent: f64| bar.left() + bar.width() * (percent / 100.0).clamp(0.0, 1.0) as f32;
+    let part = |from: f64, upto: f64| Rect::from_min_max(pos2(to(from), bar.top()), pos2(to(upto), bar.bottom()));
+    p.rect_filled(bar, 0.0, look::DEEP);
+    p.rect_filled(part(w.used, w.ends.max(w.used)), 0.0, look::faded(colour, 0.3));
+    p.rect_filled(part(0.0, w.used), 0.0, look::CYAN);
+    for (at, colour) in [(w.even, look::WHITE), (w.goal as f64, look::GREEN)] {
+        p.rect_filled(Rect::from_center_size(pos2(to(at), bar.center().y), vec2(0.16, 1.5) * UNIT), 0.0, colour);
+    }
+    let low = bar.bottom() + 1.25 * UNIT;
+    p.text(pos2(inside.left(), low), Align2::LEFT_CENTER, &w.days, look::read(1.0), look::TEXT);
+    p.text(pos2(inside.right(), low), Align2::RIGHT_CENTER, &w.others, look::read(0.95), look::SECOND);
+    let names = GOALS.map(|g| format!("Goal: {g} %"));
+    let was = GOALS.iter().position(|g| *g == w.goal).unwrap_or(0);
+    let mut k = was;
+    dropdown(ui, Rect::from_min_size(pos2(inside.right() - 9.5 * UNIT, inside.top() - 0.15 * UNIT), vec2(10.0, 2.0) * UNIT), "goal", &names, &mut k);
+    if k != was {
+        shown.asked.push(Asked::Goal(GOALS[k]));
     }
 }
 
@@ -104,6 +150,10 @@ fn table(ui: &mut Ui, r: Rect, name: &str, all: &[Part], ends: &[Column]) {
     }
     let most = all.first().map_or(1.0, |s| s.cost.all().max(1e-9));
     let last = ends.len() - 1;
+    // (As wide as the longest there is: "18.09 billion" ran into the number before it.)
+    let widest = |of: &dyn Fn(&Part) -> String, size: f32| all.iter().map(|one| laid(p, &of(one), look::read(size), look::TEXT, f32::INFINITY, 1).size().x).fold(0.0, f32::max);
+    let sums = widest(&|one| money(one.cost.all()), 1.0).max(widest(&|one| short(one.spent.all()), 0.9));
+    let counts = KINDS.map(|(_, _, tokens, _)| 0.7 * UNIT + widest(&|one| short(tokens(&one.spent)), 0.9));
     scrolled(ui, under(place, 1.7).1, name, |ui| {
         if all.is_empty() {
             none(ui, "None in that time.");
@@ -118,25 +168,27 @@ fn table(ui: &mut Ui, r: Rect, name: &str, all: &[Part], ends: &[Column]) {
             let named = NAME.min(r.width() / UNIT * 0.4);
             let name = laid(p, &one.name, look::strong(1.0), look::TEXT, (named - 0.8) * UNIT, 1);
             say(p, pos2(r.left(), y - name.size().y / 2.0), name);
-            let bars = [r.left() + named * UNIT, r.right() - (ends[last].1 + COST) * UNIT];
+            let bars = [r.left() + named * UNIT, r.right() - ends[last].1 * UNIT - sums - UNIT];
             let mut x = bars[0];
             let (over, below) = (y - 0.65 * UNIT, y + 0.7 * UNIT);
             let room = (bars[1] - bars[0]).max(0.0);
+            let gap = (room - counts.iter().sum::<f32>()) / 3.0;
+            let mut left = bars[0];
             for (k, (_, of, tokens, colour)) in KINDS.iter().enumerate() {
                 let wide = room * (of(&one.cost) / most) as f32;
                 p.rect_filled(Rect::from_min_size(pos2(x, over - 0.3 * UNIT), vec2(wide.max(0.0), 0.6 * UNIT)), 0.0, *colour);
                 x += wide;
-                if room >= COUNTS * UNIT {
-                    let left = bars[0] + room * k as f32 / 3.0;
+                if gap >= 0.5 * UNIT {
                     p.rect_filled(Rect::from_center_size(pos2(left + 0.2 * UNIT, below), vec2(0.4, 0.4) * UNIT), 0.0, *colour);
-                    p.text(pos2(left + 0.7 * UNIT, below), Align2::LEFT_CENTER, count(tokens(&one.spent)), look::read(0.9), look::SECOND);
+                    p.text(pos2(left + 0.7 * UNIT, below), Align2::LEFT_CENTER, short(tokens(&one.spent)), look::read(0.9), look::SECOND);
+                    left += counts[k] + gap;
                 }
             }
             for (k, (_, far, says)) in ends.iter().enumerate() {
                 let x = r.right() - far * UNIT;
                 if k == last {
                     p.text(pos2(x, over), Align2::RIGHT_CENTER, says(one), look::read(1.0), look::WHITE);
-                    p.text(pos2(x, below), Align2::RIGHT_CENTER, count(one.spent.all()), look::read(0.9), look::SECOND);
+                    p.text(pos2(x, below), Align2::RIGHT_CENTER, short(one.spent.all()), look::read(0.9), look::SECOND);
                 } else {
                     p.text(pos2(x, y), Align2::RIGHT_CENTER, says(one), look::read(1.0), look::TEXT);
                 }
