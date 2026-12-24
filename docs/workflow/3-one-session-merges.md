@@ -7,6 +7,9 @@ Part of [sessions side by side](../WORKFLOW.md).
   worktree is `.claude/worktrees/rust-conversion`, where nobody edits. What is there is finished and builds, so it is the one the owner plays.
 - A finished piece: commit it, then a note to `merging` with its commit, what it changes for the player, and what you ran. Small pieces, often. Don't wait for
   the merge: go on.
+- **Docs alone** (all of it under `docs/` and `rust/docs/`) its own session merges, with no note to anyone: `node F:/devWeb/stargate-react/scripts/mergeDocs.mjs --say="<what it changes>"`, from its
+  folder (since 2026-12-24, agreed by the owner: they were 50 of a day's 135 merges). It merges only a finished piece that merges by itself and makes nothing wrong in the docs; else it changes
+  nothing, says why, and the piece goes to `merging` as code does. `CLAUDE.md` is not docs: it is the owner's rules.
 - The merging session merges it the same hour, the overview's first (section 1), settles the conflicts with the two sessions' notes, and builds the game there. No tests again on a merge, unless both sides
   changed the same rule. What it breaks goes back to its session. It asks before it merges a commit no note called finished, and never merges one that says WIP.
 - **Never under the owner's feet**: a game or an editor started from that worktree is built and opened again at each merge. While one is open, the pieces wait, and are merged together once
