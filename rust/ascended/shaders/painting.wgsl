@@ -204,7 +204,8 @@ fn plates_(uv: vec2f, n: i32, salt: i32) -> Plate_ {
     let c: vec3f = corner_(at + vec2i(k % 5 - 2, k / 5 - 2), n, salt);
     let way: vec2f = c.xy - own.xy;
     let l: f32 = length(way);
-    if (l > 1e-4) {
+    // (Two corners close together are one plate: a crack between them ran beside the next, like a ladder's sides.)
+    if (l > 0.42) {
       edge = min(edge, dot(0.5 * (c.xy + own.xy) - p, way) / l);
     }
   }
