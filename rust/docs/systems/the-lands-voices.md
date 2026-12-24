@@ -30,7 +30,7 @@ What the land itself sounds of, thing by thing, **in the game since 2026-12-24**
 
 **Door**: `voiced`: `Voiced` (`ALL`, `name`, `nature`, `each`), `numbers`, `with`, `of`, `whole`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature` (`numbers`, `with`), `VOICES`, `Touch`, `Sough`, `nature`, `at`, `most`, `by_sides`, `speaks`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near` (`only`), `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; `nights`: `Voice` (`of`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); `songs`: `Song` (`is`, `new`, `notes`, `length`, `fill`), `Note`; desk's `between`: `things`.
 
-Door sum: `8bf98ebe`
+Door sum: `5ffb70b9`
 
 ## In and out
 
@@ -65,6 +65,7 @@ A bank is found on the ring the land was asked on, by what each `Patch` tells of
 
 ## What must hold
 
+- What the wind stirs swells and sinks, never held and let go (sand's hiss was, and sounded switched on and off): `sand_and_needles_swell_and_are_never_cut`.
 - One bird's songs lie nearer to each other than to another bird's of its kind, never two alike: `a_bird_is_known_by_its_song_and_never_sings_it_twice_alike`; in a bird's band, from silence to silence, as loud as before: the rest of `sound/tests/songs.rs`.
 - The bare table has no voice and the game has them all: `the_bare_table_has_no_voice_and_the_game_has_them_all`; they go as they came: `what_is_proposed_goes_away_as_it_came`.
 - Each side speaks with its own, and keeps to it at an edge: `each_side_speaks_with_its_own_and_keeps_to_it_at_an_edge`; a wood is walked into with no break: `a_wood_is_walked_into_with_no_break`, only what changes begun again: `only_what_changes_begins_again`; a gust is one in the mean, and goes by with the wind: `a_gust_comes_and_goes_and_is_one_in_the_mean`, `a_gust_goes_by_with_the_wind`.
