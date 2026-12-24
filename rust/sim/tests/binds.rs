@@ -51,11 +51,11 @@ fn the_controls_are_read_as_today() {
         let lever_axes = [0.0, 0.0, lever];
         let mut pads = Vec::new();
         if beat > 300 {
-            pads.push(Pad { id: "Pad", standard: true, axes: &axes, buttons: &buttons });
+            pads.push(Pad { id: "Pad", standard: true, axes: &axes, seen: &[], buttons: &buttons });
         }
-        pads.push(Pad { id: "Lever", standard: false, axes: &lever_axes, buttons: &[] });
+        pads.push(Pad { id: "Lever", standard: false, axes: &lever_axes, seen: &[], buttons: &[] });
         if beat < 2000 {
-            pads.push(Pad { id: "Stick", standard: false, axes: &stick, buttons: &[] });
+            pads.push(Pad { id: "Stick", standard: false, axes: &stick, seen: &[], buttons: &[] });
         }
         let now = Now { keys: &keys, mouse, pads: &pads };
         let asks = flight_of(&b, &now, &mut ramps, dt, beat > 1200);
@@ -117,7 +117,7 @@ fn looking_round_is_asked_as_today() {
     assert_eq!(stick_ask(0.15, 2.0, 0.2), 0.0);
     assert_eq!(stick_ask(1.0, 1.8, 0.2), -1.0);
     let axes = [0.0, 0.0, -0.6, 0.98];
-    let pads = [Pad { id: "Pad", standard: true, axes: &axes, buttons: &[] }, Pad { id: "Stick", standard: false, axes: &[0.0, 0.0, 1.0, 1.0], buttons: &[] }];
+    let pads = [Pad { id: "Pad", standard: true, axes: &axes, seen: &[], buttons: &[] }, Pad { id: "Stick", standard: false, axes: &[0.0, 0.0, 1.0, 1.0], seen: &[], buttons: &[] }];
     let now = Now { keys: &[], mouse: [0.0; 2], pads: &pads };
     let [turn, way] = look_of(&now, &l);
     assert!((turn - (0.4f64 / 0.75).powi(2)).abs() < 1e-12 && way == -1.0, "{turn} {way}");
@@ -126,4 +126,31 @@ fn looking_round_is_asked_as_today() {
     let half = walk_curved([0.0, -0.5], 1.4);
     assert!((half[1] + 0.5f64.powf(1.4)).abs() < 1e-12 && half[0] == 0.0);
     assert_eq!(walk_curved([0.6, -0.8], 1.4), [0.6, -0.8]);
+}
+
+/// (The owner, 2026-12-24: "if I don't touch my virpil and get into the jumper, it'll have its throttle set at 50% until I move it a little (then it jumps to
+/// real value), we need to prevent that".) A lever not heard from yet asks nothing, in flight or in hover; heard, it is where it stands, at once.
+#[test]
+fn a_lever_not_heard_from_asks_nothing() {
+    let mut b = Binds::default();
+    let lever = |full: bool| AxisBind::Axis(Source::Axis(Some(Arc::from("Lever")), 2), Tuning { dead: DEAD[0], full, ..TUNING });
+    for full in [true, false] {
+        b.axes[0] = vec![lever(full)];
+        let mut throttle = Throttle::default();
+        let mut beat = |axes: &[f64], seen: &[bool]| {
+            let pads = [Pad { id: "Lever", standard: false, axes, seen, buttons: &[] }];
+            let now = Now { keys: &[], mouse: [0.0; 2], pads: &pads };
+            throttle.on(&b, &now, 1.0 / 60.0);
+            (throttle.set, flight_of(&b, &now, &mut [0.0; 6], 1.0 / 60.0, false)[0])
+        };
+        for _ in 0..120 {
+            assert_eq!(beat(&[0.0; 3], &[true, true, false]), (0.0, 0.0), "not heard from: the throttle stays as it was");
+        }
+        // (Unplugged, or its axes not known at all: the same.)
+        assert_eq!(beat(&[], &[]), (0.0, 0.0));
+        let (set, asked) = beat(&[0.0, 0.0, 0.5], &[true, true, true]);
+        assert!((set - 0.75).abs() < 0.02, "heard: where it stands, {set}");
+        assert!((asked - if full { 0.75 } else { 0.5 }).abs() < 0.02, "{asked}");
+        assert_eq!(beat(&[0.0; 3], &[true, true, false]).0, set, "let go of, it stays where it was left");
+    }
 }

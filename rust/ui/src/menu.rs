@@ -105,11 +105,14 @@ pub fn options(ui: &mut Ui, screen: Rect, (open, words, slide): (f32, f32, f32),
             asked.changed |= changed;
         });
     });
-    beside(ui, screen, r, (open, words), o);
+    beside(ui, screen, r, (open, words), o, asked);
 }
 
+/// What picking a device does, in a page.
+const ADDS: &str = "Pick your stick or throttle once, in the list the browser opens. From then on the game has it as soon as the page opens, with all of its buttons and hats: left to itself, a browser shows it only once one of its buttons is pressed, and 32 of them at most. What you bound to it stays.";
+
 /// The boxes at the right of the options, under where one is: what the setting pointed at does; on the Controls page, under it the devices.
-fn beside(ui: &mut Ui, screen: Rect, panel: Rect, (open, words): (f32, f32), o: &mut Options) {
+fn beside(ui: &mut Ui, screen: Rect, panel: Rect, (open, words): (f32, f32), o: &mut Options, asked: &mut Asked) {
     let (left, right) = (panel.right() + 3.0 * UNIT, screen.right() - 2.5 * UNIT);
     if right - left < 14.0 * UNIT {
         return;
@@ -138,11 +141,19 @@ fn beside(ui: &mut Ui, screen: Rect, panel: Rect, (open, words): (f32, f32), o: 
     }
     look::frame(ui, devices, open);
     inside(ui, devices.shrink2(vec2(1.6 * UNIT, 1.4 * UNIT)), words, |ui| {
-        ui.label(egui::RichText::new("DEVICES").font(look::titled(0.9)).color(look::HEADING));
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new("DEVICES").font(look::titled(0.9)).color(look::HEADING));
+            if o.pick.may_ask {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    look::help(ui, ADDS);
+                    asked.device |= look::button(ui, "Add a device\u{2026}", true, false).clicked();
+                });
+            }
+        });
         ui.add_space(0.6 * UNIT);
         egui::ScrollArea::vertical().id_salt("devices").auto_shrink([false, false]).show(ui, |ui| {
             let pick = &mut *o.pick;
-            crate::tune::devices(ui, &pick.pads, &mut pick.devices);
+            crate::tune::devices(ui, (&pick.pads, pick.may_ask), &mut pick.devices);
         });
     });
 }
