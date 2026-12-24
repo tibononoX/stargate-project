@@ -20,6 +20,8 @@ happens, not at the end of the day:
   needs ([its page](../rust-plan/14-finishing-the-game.md), which holds the steps of the work that has no plan of its own). A phase another plan took says **Moved**, one given up **Dropped**.
 - **You take a plan, or a phase of one, or leave it**: your title, as the Claude app has it, in the column "Whose": "Who works on them" in [RUST_PLANS](../RUST_PLANS.md).
   The overview shows it beside the plan, with whether you are at work.
+- **Your piece gives the player something new, or takes it away**: its line in [IN_THE_GAME](../IN_THE_GAME.md), in the same commit (the owner, 2026-12-24: "a quick overview of the features present
+in the rust-conversion branch"). The overview's page Game is read from it, and marks what is new since the owner last played. Something made better changes nothing there.
 - **Before you end a turn that changed any of it**, look at the plan once more: whoever opens the overview then must read what is true. `merging` looks for it in each piece, and asks for it where it lacks.
 
 **Tickets** (the owner, 2026-12-23: "Tickets can be reviewed and closed as fixed by me and you"): its page Issues. A note tells you of one meant for you; `list` shows those open. A bug you see and

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use super::told::Plan;
-use super::{mark, plans};
+use super::{features, mark, plans};
 
 /// The branch the others start from and are merged into.
 pub const TRUNK: &str = "rust-conversion";
@@ -33,6 +33,16 @@ pub struct Commit {
     pub text: String,
     /// The commits it brought with it, the newest first; merges left out.
     pub brought: Vec<Commit>,
+    /// Of the trunk's: what it changed.
+    pub kind: Kind,
+}
+/// What a commit of the trunk's changed, by its files and its words: something of the game, a tool alone, or the docs alone.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Kind {
+    Game,
+    Tool,
+    #[default]
+    Docs,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Branch {
@@ -64,6 +74,8 @@ pub struct Trunk {
     pub bugs: String,
     pub budgets: String,
     pub later: Vec<String>,
+    /// What is in the game, by its nine areas.
+    pub features: Vec<features::Area>,
     /// The Rust game's plans, by their own pages.
     pub plans: Vec<Plan>,
     pub categories: Vec<plans::Category>,
@@ -136,9 +148,45 @@ pub fn commits(told: &str) -> Vec<Commit> {
         let p: Vec<&str> = l.splitn(4, '\u{1f}').collect();
         let [id, at, parents, text] = p[..] else { return None };
         let merged = parents.contains(' ').then(|| merge_of(text).to_string());
-        Some(Commit { id: id.into(), at: at.parse::<i64>().ok()? * 1000, parents: parents.split(' ').map(String::from).collect(), merged, text: text.into(), brought: Vec::new() })
+        Some(Commit { id: id.into(), at: at.parse::<i64>().ok()? * 1000, parents: parents.split(' ').map(String::from).collect(), merged, text: text.into(), ..Commit::default() })
     };
     told.lines().filter_map(one).collect()
+}
+/// `git log -m --name-only --format=@%h`: the files of each commit, by its name; and what each is then.
+pub fn kinds(trunk: &mut [Commit], told: &str) {
+    const TOOLS: [&str; 5] = ["rust/overview/", "rust/ascended/", "rust/tools/", "rust/logs/", "rust/frames/"];
+    const SAID: [&str; 5] = ["nothing changes for", "nothing for the player", "none of them in the game", "nothing sounds different", "the game plays what it did"];
+    let mut by: BTreeMap<&str, Kind> = BTreeMap::new();
+    let mut at = "";
+    for l in told.lines().filter(|l| !l.is_empty()) {
+        if let Some(id) = l.strip_prefix('@') {
+            at = id;
+            continue;
+        }
+        let doc = l.starts_with("docs/") || l.starts_with("rust/docs/") || l.ends_with(".md");
+        // (What a tool brings with it: the crates it names, a test.)
+        let beside = l.ends_with("Cargo.lock") || l.ends_with("Cargo.toml") || l.contains("/tests/");
+        let kind = if doc {
+            Kind::Docs
+        } else if beside || !l.starts_with("rust/") || TOOLS.iter().any(|t| l.starts_with(t)) {
+            Kind::Tool
+        } else {
+            Kind::Game
+        };
+        let one = by.entry(at).or_default();
+        *one = match (*one, kind) {
+            (Kind::Game, _) | (_, Kind::Game) => Kind::Game,
+            (Kind::Tool, _) | (_, Kind::Tool) => Kind::Tool,
+            _ => Kind::Docs,
+        };
+    }
+    for c in trunk {
+        c.kind = by.get(c.id.as_str()).copied().unwrap_or_default();
+        let low = c.text.to_lowercase();
+        if c.kind == Kind::Game && SAID.iter().any(|s| low.contains(s)) {
+            c.kind = Kind::Tool;
+        }
+    }
 }
 /// `git for-each-ref --format=%(refname:short)%1f%(committerdate:unix)%1f%(objectname:short)%1f%(contents:subject)`, those of the Rust game.
 pub fn branches(told: &str) -> Vec<Branch> {
@@ -247,6 +295,7 @@ impl Reading {
         let mut trunk = log(&["--first-parent", COMMITS, TRUNK]);
         let all = trunk.last().map_or(Vec::new(), |c| log(&[&format!("{}..{TRUNK}", c.id)]));
         let with = brought(&mut trunk, &all);
+        kinds(&mut trunk, &git(repo, &["log", "--first-parent", COMMITS, "-m", "--name-only", "--format=@%h", TRUNK, "--"]).unwrap_or_default());
         let merges = log(&["--first-parent", "--merges", "--since=62.days", TRUNK]).into_iter().filter_map(|c| Some((c.at, c.merged?))).collect();
         let trees = trees(&git(repo, &["worktree", "list", "--porcelain"]).unwrap_or_default());
         let tree = trees.get(TRUNK).cloned().unwrap_or_default();
@@ -292,16 +341,18 @@ impl Reading {
             b.merging = merged.lines().any(|m| m.starts_with(&b.id) || b.own.iter().any(|c| m.starts_with(&c.id)));
         }
         let parts = git(repo, &["ls-tree", "--name-only", TRUNK, "docs/backlog/"]).unwrap_or_default();
-        let asks: Vec<String> = ["docs/BUGS.md", "docs/rust-plan/05-fast-and-sound.md", plans::INDEX].into_iter().chain(parts.lines()).map(String::from).collect();
+        let asks: Vec<String> = ["docs/BUGS.md", "docs/rust-plan/05-fast-and-sound.md", plans::INDEX, features::PAGE].into_iter().chain(parts.lines()).map(String::from).collect();
         let mut pages = files(repo, TRUNK, &asks).into_iter();
         let mut next = || pages.next().unwrap_or_default();
-        let (bugs, budgets, index) = (next(), next(), next());
+        let (bugs, budgets, index, game) = (next(), next(), next(), next());
+        let lines = git(repo, &["log", "--first-parent", "-m", "-p", "--unified=0", "--format=@%ct", TRUNK, "--", features::PAGE]).unwrap_or_default();
+        let features = features::areas(&game, &lines);
         let read = |f: &[String]| files(repo, TRUNK, f);
         let mut stand = plans::Stand { categories: plans::categories(&index), plans: plans::plans(&index, read), hands: plans::hands(&index, read) };
         for (was, is) in ahead.iter().filter_map(|key| early.get(key)?.as_ref()) {
             stand.early(was, is);
         }
         let plans::Stand { categories, plans, hands } = stand;
-        Trunk { tree, merges, commits: trunk, branches: both, bugs, budgets, plans, categories, hands, later: pages.collect() }
+        Trunk { tree, merges, commits: trunk, branches: both, bugs, budgets, plans, categories, hands, features, later: pages.collect() }
     }
 }

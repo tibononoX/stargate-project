@@ -1,5 +1,5 @@
 //! The pages, and what is round them: the heading that moves the window, the pages' names, the keys.
-pub mod branches;
+pub mod game;
 mod figures;
 mod home;
 pub mod issues;
@@ -39,7 +39,7 @@ pub enum Page {
     Sessions,
     Turns,
     Plans,
-    Branches,
+    Game,
     Issues,
     Telemetry,
     Tokens,
@@ -59,7 +59,7 @@ pub const PAGES: [(Page, &str, Key); 8] = [
     (Page::Sessions, "Sessions", Key::Num2),
     (Page::Turns, "Turns", Key::Num3),
     (Page::Plans, "Plans", Key::Num4),
-    (Page::Branches, "Branches", Key::Num5),
+    (Page::Game, "Game", Key::Num5),
     (Page::Issues, "Issues", Key::Num6),
     (Page::Telemetry, "Telemetry", Key::Num7),
     (Page::Tokens, "Tokens", Key::Num8),
@@ -168,6 +168,8 @@ pub struct Shown {
     pub span: Span,
     /// The time the turns are looked back on over, by its menu's line; how far down their page is, units, and how far it is to be taken.
     pub over: usize,
+    /// What came into the game: all of it, the tools' and the docs' too.
+    pub every: bool,
     /// The same of the tokens.
     pub used: usize,
     pub at: f32,
@@ -184,7 +186,7 @@ impl Shown {
     pub fn want(&self, folders: usize) -> Want {
         let on = |page: Page| self.page == page;
         Want {
-            folders: if on(Page::Branches) { folders } else { 0 },
+            folders: if on(Page::Game) { folders } else { 0 },
             runs: if on(Page::Home) { Some(Span::Today) } else { on(Page::Telemetry).then_some(self.span) },
             turns: on(Page::Turns).then(|| OVER[self.over.min(OVER.len() - 1)].0),
             tokens: on(Page::Tokens).then(|| OVER[self.used.min(OVER.len() - 1)].0),
@@ -229,9 +231,11 @@ The computer is read every second."
             "Finishing the game is the sum of every plan left, in nine categories: green once all its plans are done, amber while one is in hand. Part done: some of it is, nobody is on it now. A new plan joins its \
 category by itself. Bars and shares go by hours; a step nobody guessed counts as the mean of its plan's.\n\nThe gate: a chevron locks at each ninth of the whole that is done, not one a category.\n\nIn a bar, a piece a phase: green once done, amber in hand. Moved, dropped: it counts no more. The pin puts a plan on the first page.\n\nThe names are the sessions each is given to, by the docs: blue at work now, grey not.\n\nAll is read from the plans' own pages, seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet."
         }
-        Page::Branches => {
-            "The bright line is the game's own, the newest at the top. Each other line is a branch with work not merged, from where it last met the game's up to where it stands; in its \
-ring, how many commits. A green foot is a branch that came in.\n\nHanded over: its session left a note naming its last commit to the one that merges. A click opens one, another closes it."
+        Page::Game => {
+            "The game you play, the branch rust-conversion.\n\n\
+On top, the way of a session's work into it, left to right. The number at a name: its commits not merged yet. Waits to be merged: its session has handed it over to the one that merges.\n\n\
+What is in it: from its own page of the docs, changed by whoever adds or takes away a feature. In lime: new since you last played. Being built: the plans in hand for that area; the mouse on it tells their steps.\n\n\
+What came in: a click opens it whole. The game: what changes it, by its files and by what was said of it; All: the tools and the docs too."
         }
         Page::Issues => {
             "The tickets you and the sessions open. A new one is told to the session you choose, or to the one that looks after them; so is what you say of it. Either of you can close it, and open it again.\n\n\
@@ -283,7 +287,7 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         Page::Sessions => sessions::draw(ui, body, v, shown),
         Page::Turns => turns::draw(ui, body, v, shown),
         Page::Plans => plans::draw(ui, body, v, shown),
-        Page::Branches => branches::draw(ui, body, v, shown),
+        Page::Game => game::draw(ui, body, v, shown),
         Page::Issues => issues::draw(ui, body, v, shown),
         Page::Telemetry => telemetry::draw(ui, body, v, shown),
         Page::Tokens => tokens::draw(ui, body, v, shown),

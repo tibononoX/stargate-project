@@ -15,7 +15,7 @@ pub mod tickets;
 pub mod tokens;
 pub mod trend;
 pub mod week;
-pub use branches::{Knot, Stand, Stem, Tree};
+pub use branches::{Area, Feature, Knot, Stand, Stem, Tree};
 
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};
 use crate::read::docs::{Budget, Bug, Later, Mend};
