@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: fires, grassSeen, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, sums, world
+//! uses: fires, grassSeen, ice, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, sums, world
 
 // Which of its volcanoes lie on its piece (fire.ts), a bit each.
 var<private> v_fires: i32;
@@ -296,7 +296,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * snowField_;
   fieldC_ = snowField_;
   // (None on a world without water but a Mars's frost, where it is as cold then as its caps are all summer: kit.ts, worldGlsl.ts kit_.)
-  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_, 0.3);
+  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_ - iceWarms_(), 0.3);
   // (None lies on a hot springs' warm ground, nor on a flow still hot: docs/biomes-plan/04.)
   if (burns()) {
     snowNow_ *= (1.0 - smoothstep(-28.0, -6.0, fireField_)) * select(1.0, 1.0 - clamp(fireEdge_, 0.0, 1.0), fireYears_ < 4.0);
@@ -459,10 +459,14 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, lines: vec2f, wood: ptr<f
     let snow: vec3f = fr.u_snow * (1.0 + 0.06 * (grain - 0.5)) * (1.0 - select(0.0, 0.06, fr.u_globe.w < 1.5) * b.x * step(0.6, b.y));
     // (In the far land's order: its cover's rock, its cover's snow, its snow lying now (less of it under the trees), its lines.)
     c = mix(c, rock, cw1_);
-    c = mix(c, snow, cw0_);
+    var ice: vec3f = snow;
+    if (max(cw0_, lines.y) > 0.0) {
+      ice = iceSeen_(q, p, v_out.xz / max(v_out.y, 0.1), px, stone, snowNow_) * (1.0 + 0.06 * (grain - 0.5));
+    }
+    c = mix(c, ice, cw0_);
     c = mix(c, snow * 0.97, snowNow_ * mix(1.0, 0.55, (*wood)));
     c = mix(c, rock, lines.x);
-    c = mix(c, snow, lines.y);
+    c = mix(c, ice, lines.y);
   }
   return c;
 }

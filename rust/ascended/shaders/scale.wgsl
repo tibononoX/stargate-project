@@ -51,6 +51,19 @@ fn sward_(c: vec3f, soil: vec3f, straw: vec3f, t: f32, p: vec2f, px: f32) -> vec
   let lit: f32 = mix(mix(0.8 + 1.05 * g, 0.48 + 0.5 * clamp((t - 0.66) / 0.2, 0.0, 1.0), inSoil), 1.5 + 0.4 * clamp((t - 1.75) / 0.25, 0.0, 1.0), inStraw);
   return to * dot(c, LIGHT_) * wash * mix(t, lit, near);
 }
+// Ice's colour by its tone `t`, 1 its mean, in the place of stained_ and scaled_ (rust-plan/20, part 15): what melted in or lies deep, then clear ice, blue the
+// deeper one sees into it, its mean, its crust, white where it is full of air. `c`: its snow's colour, as its world lights it. Over it, patches bluer or paler.
+fn frozen_(c: vec3f, tone: f32, p: vec2f, px: f32) -> vec3f {
+  let t: f32 = tone + 0.1 * patches_(p, 1.9, 0.9, 81u, px) + 0.16 * patches_(p, 5.3, 2.2, 82u, px);
+  var to: vec3f = mix(vec3f(0.25, 0.25, 0.24), vec3f(0.15, 0.28, 0.35), smoothstep(0.18, 0.45, t));
+  to = mix(to, vec3f(0.28, 0.45, 0.55), smoothstep(0.45, 0.8, t));
+  to = mix(to, vec3f(0.53, 0.67, 0.74), smoothstep(0.8, 1.0, t));
+  to = mix(to, vec3f(0.70, 0.80, 0.85), smoothstep(1.0, 1.16, t));
+  to = mix(to, vec3f(0.90, 0.94, 0.96), smoothstep(1.16, 1.5, t));
+  // (Shown in grey: as light, no hue.)
+  let hued: f32 = step(1e-3, max(abs(c.x - c.y), abs(c.y - c.z)));
+  return c / 0.95 * mix(vec3f(dot(to, LIGHT_)), to, hued);
+}
 // A colour, its light made 1.
 fn asLight_(c: vec3f) -> vec3f { return c / max(dot(c, LIGHT_), 1e-4); }
 // How deep a proposed ground is seen, m, by its kind: its relief is that of its first face, laid 1.7 m wide, where its stones, its clods and its columns are

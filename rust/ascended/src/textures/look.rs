@@ -4,7 +4,7 @@ use base::num::{V2, V3, V4};
 use world::given::Frame;
 
 use super::fallen::{SEASONS, lie};
-use super::kinds::{BY_HAND, KINDS, LIGHTS, STONES, WORLDS};
+use super::kinds::{BY_HAND, ICE, KINDS, LIGHTS, STONES, WORLDS};
 
 /// How wide the eye sees from its middle up, as a tangent.
 pub(super) const WIDE: f64 = 0.4663;
@@ -131,6 +131,7 @@ impl Look {
         let v = |a: [f64; 3], by: f64, w: f32| [(a[0] * by) as f32, (a[1] * by) as f32, (a[2] * by) as f32, w];
         let whole = |a: [i32; 4]| a.map(|n| f32::from_bits(n as u32));
         let (kind, meets) = (self.kind.min(KINDS.len() - 1), self.meets.unwrap_or(self.kind).min(KINDS.len() - 1));
+        let paints = |k: usize| KINDS[k].paints as i32;
         let cover = |k: usize| self.land.map_or(KINDS[k].cover, |c| c as i32);
         let lit = LIGHTS.get(self.light);
         let [small, large] = self.much.map(|m| if self.on.is_some() { m as f32 } else { 0.0 });
@@ -143,13 +144,13 @@ impl Look {
             v(over, WIDE, 0.0),
             v(back, -1.0, 0.0),
             part,
-            whole([if self.climate.is_some() { -1 } else { kind as i32 }, meets as i32, self.shape as i32, self.shown as i32]),
+            whole([if self.climate.is_some() { -1 } else { paints(kind) }, paints(meets), self.shape as i32, self.shown as i32]),
             whole([cover(kind), cover(meets), self.size as i32 - 1, i32::from(self.edges)]),
             [self.border as f32, lit.map_or(0.0, |l| l.clouds), lit.map_or(1.0, |l| l.open), if self.light == WORLDS { 0.0 } else { LIGHT }],
             [self.reach() as f32, warm, swing, rain],
             BACKDROP,
             [small, large, f32::from(u8::from(scaled)), self.deep_in as f32],
-            [shed, fresh, f32::from(u8::from(self.fell == Some(1))), 0.0],
+            [shed, fresh, f32::from(u8::from(self.fell == Some(1))), f32::from(u8::from(kind == ICE || (meets == ICE && paints(kind) != paints(ICE))))],
         ]
     }
 

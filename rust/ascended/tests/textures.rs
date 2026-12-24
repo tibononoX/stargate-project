@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use ascended::orbit::Aim;
 use ascended::textures::cut::Files;
-use ascended::textures::kinds::{FROM, KINDS, WORLDS};
+use ascended::textures::kinds::{FROM, ICE, KINDS, WORLDS};
 use ascended::textures::laid::{Ground, Layers, begins, groups, own_of};
 use ascended::textures::look::{Eye, Look};
 use ascended::textures::proposed::{Proposed, thing};
@@ -247,7 +247,8 @@ fn it_is_the_games_own_ground() {
         println!("{}: it varies by {:.1}", kind.name, varied(&p));
         keep(kind.folder, &p);
         assert!(varied(&p) > 0.8, "{}: nothing to be seen of it", kind.name);
-        assert!(seen.iter().all(|s| apart(s, &p).1 > 10_000), "{} is another's", kind.name);
+        // (Ice is the game's snow yet.)
+        assert!(k == ICE || seen.iter().all(|s| apart(s, &p).1 > 10_000), "{} is another's", kind.name);
         seen.push(p);
     }
     propositions(&mut b, &seen);
@@ -420,7 +421,7 @@ fn what_a_layer_costs_to_paint() {
     let (into, nothing) = (into.create_view(&Default::default()), layout(d, "nothing", &[]));
     let none = d.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &nothing, entries: &[] });
     println!("a layer of {side} by {side} points");
-    for (k, kind) in KINDS.iter().enumerate() {
+    for kind in &KINDS {
         let mut files: Vec<PathBuf> = std::fs::read_dir(b.root.join("ascended/textures").join(kind.folder)).into_iter().flatten().flatten().map(|e| e.path()).collect();
         files.sort();
         let rules: Vec<Option<PathBuf>> = if files.is_empty() { vec![] } else { [None].into_iter().chain(files.into_iter().map(Some)).collect() };
@@ -432,7 +433,7 @@ fn what_a_layer_costs_to_paint() {
             let made = from.elapsed().as_secs_f64();
             let least = [0, 1].map(|v| {
                 let mut frame = Look::default().frame(&b.view.flown.moment.frame, None);
-                (frame.u_paint_seed, frame.u_paint_material, frame.u_paint_variant) = (b.view.flown.over.light.sky.seed, k as i32, v);
+                (frame.u_paint_seed, frame.u_paint_material, frame.u_paint_variant) = (b.view.flown.over.light.sky.seed, kind.paints as i32, v);
                 let told = b.block(bytemuck::bytes_of(&*frame));
                 let shared: Vec<wgpu::BindGroup> =
                     scene.programs.shared.iter().zip(draw::alone::SHARED).map(|(l, binds)| scene.lent(d, ("a layer's", l, binds), &[("fr", &told)], &[]).unwrap()).collect();

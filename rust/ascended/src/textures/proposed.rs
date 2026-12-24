@@ -25,6 +25,7 @@ const ROW: u64 = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as u64;
 pub struct Proposed {
     /// `A`, as its file is named.
     pub name: String,
+    /// The game's kind whose two layers it is painted in.
     kind: usize,
     file: PathBuf,
     seen: Option<SystemTime>,
@@ -63,7 +64,7 @@ pub fn of(root: &Path, kind: usize) -> Vec<Proposed> {
     let folder = root.join("ascended/textures").join(KINDS[kind].folder);
     let mut files: Vec<PathBuf> = std::fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "wgsl")).collect();
     files.sort();
-    files.into_iter().map(|f| Proposed::at(kind, f)).collect()
+    files.into_iter().map(|f| Proposed::at(KINDS[kind].paints, f)).collect()
 }
 /// What is laid on a kind (`kinds::THINGS`, `fallen::FALLEN`: its file): painted as one is, in the place of the first kind's two layers, where it is read.
 pub fn thing(root: &Path, file: &str) -> Proposed {

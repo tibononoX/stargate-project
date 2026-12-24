@@ -40,6 +40,7 @@ fn glacierTongues(ice: f32, summer: f32, river: f32, mountains: f32, sea: f32, r
     return ice;
   }
   let along: f32 = glacierAlong(summer, rain, mountains);
+  glacierBare_ = select(0.0, 1.0 - along, along > 0.0);
   let share: f32 = 25.0 * river + step(0.001, river) * 600.0 * sqrt(along) / max(px, 460.0);
   return max(ice, clamp(share, 0.0, 1.0) * smoothstep(0.0, 0.15, along) * (1.0 - sea));
 }
@@ -48,6 +49,9 @@ fn glacierTongues(ice: f32, summer: f32, river: f32, mountains: f32, sea: f32, r
 // much colder than the land there its ice keeps it, °C.
 var<private> glacierTop_: f32 = -30000.0;
 var<private> glacierCold_: f32 = 0.0;
+// How bare its ice is there in summer (0 at its snow line, 1 at its snout), how far across its tongue (-1 to 1): what its look goes by (ice.wgsl).
+var<private> glacierBare_: f32 = 0.0;
+var<private> glacierAcross_: f32 = 0.0;
 
 // How far inside a glacier's edge it is, in cells of what draws it: 1 inside by a cell or more, 0 on the edge, -1 outside by as much. across: how far
 // inside its side, m; under_: how much colder than its snout's end, °C (its floor taken as falling 1 in 5); thick: its ice along its middle, m.
@@ -80,6 +84,7 @@ const TROUGH_: f32 = 80.0;
 fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, from_: f32) -> f32 {
   glacierTop_ = -30000.0;
   glacierCold_ = 0.0;
+  glacierBare_ = 0.0;
   if (world_.glaciers_ <= 0.0) {
     return h;
   }
@@ -109,7 +114,11 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     worn = max(worn, held * worn0 * (1.0 - smoothstep(0.35, 1.0, x)));
     let thick: f32 = min(glacierThick(W, along), 20.0 + 0.65 * max(0.0, glacierDeep_ + 0.4 * mean_ + 20.0)) * held;
     let iced: f32 = glacierWide(W, along);
-    inside = max(inside, glacierIn(iced - abs(r.x), reach - 1.0 - summer, thick, px));
+    let within: f32 = glacierIn(iced - abs(r.x), reach - 1.0 - summer, thick, px);
+    if (within > inside) {
+      glacierAcross_ = clamp(r.x / iced, -1.0, 1.0);
+    }
+    inside = max(inside, within);
     // (Flat across, falling to its edges; over its ground as worn, below.)
     let ice: f32 = abs(r.x) / iced;
     glacierTop_ = max(glacierTop_, thick * max(0.0, 1.0 - ice * ice * ice * ice));
@@ -121,7 +130,14 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     glacierTop_ = -30000.0;
   }
   glacierCold_ = glacierKeeps(summer, inside);
+  glacierBare_ = select(0.0, 1.0 - along, inside > 0.0);
   return out;
+}
+
+// How bare its ice is and how far across, told with a point of the land in the place of the water that is not there: how deep, 60 m under it (none, as anywhere dry) to 64; its salt (made/pieces
+// waterPacked keeps both; ice.wgsl iceRead reads them). A place that has none of it is told as it was.
+fn iceTold_(bare: f32, across: f32, salt: f32) -> vec4f {
+  return vec4f(-60.0 - 4.0 * bare, 0.0, select(salt, across, bare > 0.0), 0.0);
 }
 
 // Its ground once its rivers' beds are cut in (h), its glacier's ice over it where that stands higher: its water and its rivers under the ice, none
@@ -131,7 +147,7 @@ fn glacierOn(h: f32) -> f32 {
   if (glacierTop_ <= h) {
     return h;
   }
-  lastWater = vec4f(-60.0, 0.0, lastWater.z, 0.0);
+  lastWater = iceTold_(glacierBare_, glacierAcross_, lastWater.z);
   lastRivers = vec3u(0u);
   return glacierTop_;
 }

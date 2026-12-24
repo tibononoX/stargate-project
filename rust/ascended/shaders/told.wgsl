@@ -22,7 +22,8 @@ struct Told_ {
   // What is laid on it: how many of the small, of the large, 0 to 1; whether its colours are read by a scale of its tone (a proposition's that asks for it); how
   // much deeper it lies over them, m.
   on: vec4f,
-  // What fell on it: how much of it they were shed over, 0 to 1 (none: nothing fell); how many of them are fresh; needles, not leaves.
+  // What fell on it: how much of it they were shed over, 0 to 1 (none: nothing fell); how many of them are fresh; needles, not leaves. Last: what is laid as
+  // snow is ice.
   fell: vec4f,
 }
 @group(3) @binding(120) var<uniform> pieceTold_: Told_;
@@ -201,6 +202,7 @@ fn strawTold_(cover: i32) -> vec3f {
 }
 fn scaledOne_(c: vec3f, t: f32, k: i32, p: vec2f, px: f32) -> vec3f {
   if (k == 0) { return sward_(c, soilC_, strawTold_(select(pieceTold_.covers.y, pieceTold_.covers.x, pieceTold_.kinds.x == 0)), t, p, px); }
+  if (k == 5 && pieceTold_.fell.w > 0.5) { return frozen_(c, t, p, px); }
   return scaled_(stained_(c, stone_, p, px, k), stone_, t, k);
 }
 // What lies on it, over its colour and its slopes there.
