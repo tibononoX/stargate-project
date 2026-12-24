@@ -45,8 +45,39 @@ fn a_world_s_stones_are_its_grounds_and_its_block_tells_them() {
     }
 }
 
+/// How much what lies at these places gathers: how far its number differs from one square to the next, by its mean, in as many squares each way of their
+/// middle, so many cells of 5.6 m wide; 1 by chance alone.
+fn gathered(at: &[[f64; 2]], (wide, half): (f64, i32)) -> f64 {
+    let n = at.len().max(1) as f64;
+    let middle = [0, 1].map(|k| at.iter().map(|a| a[k]).sum::<f64>() / n);
+    let side = (2 * half) as usize;
+    let mut squares = vec![0f64; side * side];
+    for a in at {
+        let [i, j] = [0, 1].map(|k| ((a[k] - middle[k]) / wide).floor() as i32 + half);
+        if (0..2 * half).contains(&i) && (0..2 * half).contains(&j) {
+            squares[i as usize * side + j as usize] += 1.0;
+        }
+    }
+    let mean = squares.iter().sum::<f64>() / squares.len() as f64;
+    squares.iter().map(|s| (s - mean).powi(2)).sum::<f64>() / squares.len() as f64 / mean.max(1e-9)
+}
+
+/// How far places keep the step of cells so many to a unit, 0 (anywhere in them) to 1 (each at the same place in its own).
+fn in_rows(at: &[[f64; 2]], step: f64) -> f64 {
+    let along = |k: usize| {
+        let (s, c) = at.iter().fold((0.0, 0.0), |(s, c), a| (s + (std::f64::consts::TAU * step * a[k]).sin(), c + (std::f64::consts::TAU * step * a[k]).cos()));
+        f64::hypot(s, c) / at.len() as f64
+    };
+    along(0).max(along(1))
+}
+/// How many pairs of these, each at a place (m) and so large, lie in one another.
+fn met_in(all: &[([f64; 3], f64)]) -> usize {
+    let near = |a: &([f64; 3], f64), b: &([f64; 3], f64)| (0..3).map(|k| (a.0[k] - b.0[k]).powi(2)).sum::<f64>().sqrt() < 0.39 * (a.1 + b.1);
+    all.iter().enumerate().map(|(i, a)| all[..i].iter().filter(|b| near(a, b)).count()).sum()
+}
+
 /// Counted as the game lists them, round two places in every cover of each of two worlds: each kind on ground its way has;
-/// none under the least size, none past its cell; as many as its law and no more than the caps.
+/// none under the least size, none in rows as its cells are, none in another; as many as its law and no more than the caps.
 #[test]
 fn stones_lie_as_many_and_as_big_as_their_laws_have_them() {
     let pool = Pool::for_this_computer();
@@ -70,13 +101,14 @@ fn stones_lie_as_many_and_as_big_as_their_laws_have_them() {
             let mut strewn = Strewn::new(n, what);
             for (cover, cells) in &by_cover {
                 let (mut count, mut most, mut others, mut by) = (Vec::new(), 0f64, 0, vec![0usize; kinds.len()]);
+                let (mut gather, mut rows, mut met) = (Vec::new(), 0f64, 0);
                 let began = std::time::Instant::now();
                 for i in 0..2.min(cells.len()) {
                     let c = cells[(2 * i + 1) * cells.len() / 4];
                     let middle = |v: usize| (v as f64 + 0.5) / n as f64;
                     let up = p.globe.from_map(world::map::ways::face_way(c / (n * n), middle(c % n), middle(c / n % n)));
                     assert!(strewn.hold(&p, up, reach, 99));
-                    let mut there = 0;
+                    let (mut there, mut at, mut lies) = (0, Vec::new(), Vec::new());
                     for t in strewn.lying() {
                         let way = t.way(&p);
                         if (0..3).map(|k| (way[k] - up[k]).powi(2)).sum::<f64>().sqrt() * p.globe.radius > reach {
@@ -88,19 +120,23 @@ fn stones_lie_as_many_and_as_big_as_their_laws_have_them() {
                         };
                         there += 1;
                         by[k] += 1;
+                        at.push(t.cell);
                         most = most.max(t.size);
                         assert!(t.size >= FLOOR * 0.999 && t.size <= kinds[k].sized[1] * 1.001, "{seed}: {} {} m", kinds[k].name(), t.size);
-                        if what == What::Small {
-                            // (Wholly in its cell, but for a face's skew.)
-                            let off = t.cell.map(|v| (v * 4.0).rem_euclid(1.0) - 0.5);
-                            assert!(off.iter().all(|o| o.abs() * 1.4 + t.size / 2.0 < 0.7 + 0.12), "{seed}: {} m, {off:?} off", t.size);
-                        }
+                        lies.push((way.map(|v| v * p.globe.radius), t.size));
                     }
                     count.push((f64::from(there) / hectares).round());
+                    // (None in rows as their cells are: how far their places keep the cells' own step, 1 all in rows; by chance some 1 over the root of how many.)
+                    let step = if what == What::Small { 4.0 } else { 1.0 };
+                    rows = rows.max(if at.len() < 100 { 0.0 } else { in_rows(&at, step) - 3.0 / (at.len() as f64).sqrt() });
+                    // (Of the small, none in another but by a tile's edge.)
+                    met += if what == What::Small { met_in(&lies) } else { 0 };
+                    gather.push((10.0 * gathered(&at, if what == What::Small { (1.0, 6) } else { (4.0, 5) })).round() / 10.0);
                 }
                 let named: Vec<String> = by.iter().zip(&kinds).filter(|(n, _)| **n > 0).map(|(n, k)| format!("{n} {}", k.name())).collect();
-                println!("  {what:?} {:?}: {count:?} a hectare, {most:.1} m the biggest, {others} others, {:.0} ms a place; {}", COVERS[*cover], began.elapsed().as_secs_f64() * 500.0, named.join(", "));
+                println!("  {what:?} {:?}: {count:?} a hectare, {most:.1} m the biggest, {others} others, gathering {gather:?}, {:.0} ms a place; {}", COVERS[*cover], began.elapsed().as_secs_f64() * 500.0, named.join(", "));
                 assert!(count.iter().all(|n| *n <= cap * 1.15), "{seed}: past the cap");
+                assert!(rows < 0.05 && 100 * met <= by.iter().sum::<usize>() + 100, "{seed}: {rows:.2} in rows, {met} in one another");
             }
         }
     }
