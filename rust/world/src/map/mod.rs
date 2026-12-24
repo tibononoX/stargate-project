@@ -8,6 +8,7 @@ pub mod crew;
 mod currents;
 mod edges;
 pub mod fire;
+pub mod grain;
 pub mod kit;
 mod land;
 pub mod lattices;
@@ -109,6 +110,9 @@ pub struct MapPlan {
     pub water: Water,
     pub valleys: Valleys,
     pub shapes: Shapes,
+    /// Which way its mountains lie, a cell.
+    #[serde(skip)]
+    pub grain: Vec<grain::Across>,
     /// Each cell's ground once its rivers' rock settled, m over the sea, and 1 where it was raised.
     pub settled: Vec<f32>,
     pub raised: Vec<f32>,

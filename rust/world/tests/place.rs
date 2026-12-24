@@ -1,6 +1,6 @@
 //! Where the gate stands on its planet against today's TypeScript: its place as the answers have it, read again at the way they tell (its finest level's
-//! tiles drew it); and places drawn from the map alone, or with a finest level made up, the same in both (`given/map/draws.jsonl`: web/src/tuner/camera/
-//! place.ts `drawPlace`, at 32 cells a face, without fires): but where a cell on a hair of the limit is judged otherwise.
+//! tiles drew it); and places drawn from the map alone, or with a finest level made up (`given/map/draws.jsonl`: web/src/tuner/camera/place.ts `drawPlace`,
+//! at 32 cells a face, without fires; the Rust's own since its maps left today's: `given/ours/map/draws.jsonl`).
 #![allow(clippy::unwrap_used)]
 
 use std::collections::{HashMap, HashSet};
@@ -16,8 +16,8 @@ use world::patch::trees::tile_at;
 use world::tiles::{Lists, TileKey, TileNumbers};
 use world::worlds::{Facts, Ground, Mapped, Stand, Which};
 
-fn world(seed: u32, size: usize, pool: &Pool) -> Mapped {
-    Mapped::sized(Arc::new(Facts::new(Which::gate(seed)).unwrap().with_today_s_orbits()), size, Crew(Some(pool)))
+fn world(seed: u32, size: usize, pool: &Pool) -> Arc<Mapped> {
+    Arc::new(Mapped::sized(Arc::new(Facts::new(Which::gate(seed)).unwrap().with_today_s_orbits()), size, Crew(Some(pool))))
 }
 /// The same, its land today's: none of its ranges, its spurs nor its gullies.
 fn today_s(seed: u32, size: usize, pool: &Pool) -> Mapped {
@@ -48,7 +48,7 @@ fn told(today: &Value, ours: &Placed) -> Vec<String> {
 #[test]
 fn a_gate_s_ground_is_judged_as_today_s() {
     if today::folder().is_none() {
-        return println!("the answers are not written out here: see `a_place_is_drawn_as_today_s`");
+        return println!("the answers are not written out here: see `a_place_is_drawn_as_it_was`");
     }
     let pool = Pool::for_this_computer();
     let mut held = 0;
@@ -130,24 +130,32 @@ impl Finest for MadeUp {
     }
 }
 
+/// Places drawn from the map alone, and with squares made up: the Rust's own answers (`given/ours/map/draws.jsonl`), as the maps left today's on purpose.
 #[test]
-fn a_place_is_drawn_as_today_s() {
-    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/given/map/draws.jsonl")).unwrap();
-    let lines: Vec<Value> = text.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
-    let (pool, mut elsewhere) = (Pool::for_this_computer(), 0);
-    for draws in lines.chunk_by(|a, b| a["world"] == b["world"]) {
+fn a_place_is_drawn_as_it_was() {
+    let given = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/given");
+    let all = today::Kept::read(&given, "map/draws.jsonl");
+    let (pool, mut elsewhere) = (Pool::for_this_computer(), Vec::new());
+    for draws in all.lines().chunk_by(|a, b| a["world"] == b["world"]) {
         let w = today_s(draws[0]["world"].as_u64().unwrap() as u32, 32, &pool);
         let places = w.places(Crew(Some(&pool)));
         for d in draws {
             let mut finest = MadeUp::default();
             let fine = d["fine"].as_bool().unwrap();
-            let ours = places.draw(d["draw"].as_u64().unwrap() as u32, |_| true, if fine { Some(&mut finest) } else { None });
+            let mut ours = places.draw(d["draw"].as_u64().unwrap() as u32, |_| true, if fine { Some(&mut finest) } else { None });
             let wrong = told(&d["placed"], &ours);
-            elsewhere += usize::from(!wrong.is_empty() || d["made"] != finest.made());
+            if !wrong.is_empty() || d["made"] != finest.made() {
+                ours.cells.clear();
+                all.found(&d["placed"], &serde_json::to_value(&ours).unwrap());
+                all.found(&d["made"], &finest.made().into());
+                elsewhere.push(format!("{} {}: {wrong:?}", d["world"], d["draw"]));
+            }
         }
     }
-    println!("{elsewhere} draws of {} elsewhere than today's", lines.len());
-    assert!(elsewhere * 8 <= lines.len(), "{elsewhere} places of {} are drawn elsewhere than today's", lines.len());
+    if all.keep() {
+        return;
+    }
+    assert!(elsewhere.is_empty(), "{} places of {} are drawn elsewhere:\n{}", elsewhere.len(), all.lines().len(), elsewhere.join("\n"));
 }
 
 /// What 6,000 places drawn anyhow are, on worlds with all, without plants, without water (`given/map/biomes.json`: web/src/tuner/camera/biomes.ts, place.ts).
@@ -198,8 +206,8 @@ impl Round<'_> {
         self.ground.bed(p, d)
     }
 }
-/// How steep the ground may be drawn within 20 m of a gate, degrees: what it is judged by (`own::FLAT`), and what its judging leaves out (its finest bumps).
-const DRAWN: f64 = 1.5;
+/// How steep the ground may be drawn within 20 m of a gate, degrees: what it is judged by (`own::FLAT`), a hair with it (its sea is told once it is placed).
+const DRAWN: f64 = 1.02;
 
 /// A gate stands on level ground as it is drawn, the parked jumper's place with it, whose ramp hung 2 m over a slope of 11° at world 3000's (ticket 115): the
 /// rule that places it was told neither its planet's size, so that every world was a small moon to it, without a hill, nor of its ranges, spurs and gullies.

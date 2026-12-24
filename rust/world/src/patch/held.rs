@@ -4,10 +4,8 @@ use base::num::V4;
 
 use crate::given::Map_;
 use crate::map::ways::{V3, way_face};
-use crate::tiles::{CELLS, LEVELS, RIVERS_KEPT, SIDE, TileKey, TileNumbers, level_size};
+use crate::tiles::{CELLS, KINDS, LEVELS, SIDE, TileKey, TileNumbers, level_size};
 
-/// The numbers of a square: its land, its water, three rivers beside, four a cell each.
-const KINDS: usize = 2 + RIVERS_KEPT;
 const NUMBERS: usize = KINDS * CELLS;
 const TILE: usize = crate::tiles::TILE as usize;
 /// Squares along a face's side at the finest level.
@@ -77,8 +75,7 @@ impl Reader {
                 all = false;
                 continue;
             };
-            let kinds = from.land.chunks_exact(4 * CELLS).chain(from.water.chunks_exact(4 * CELLS));
-            for (kind, from) in kinds.take(KINDS).enumerate() {
+            for (kind, from) in from.kinds().enumerate() {
                 bytemuck::cast_slice_mut(&mut self.tiles[(kind * SLOTS + slot) * CELLS..][..CELLS]).copy_from_slice(from);
             }
             self.held[slot] = Some(*key);

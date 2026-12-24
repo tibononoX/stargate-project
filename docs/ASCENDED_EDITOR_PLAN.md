@@ -79,7 +79,7 @@ Built: the program, its view and its tabs (A1 to A4), the families' pages (A5 to
 - a world opened from the address book; a tab taken out by a drag, or from one window onto another (A3);
 - the owner seeing a thing Saved in its world (A5 to A12);
 - the gate's iris, the woman and the keyboard, when the game has them (AM1);
-- the owner's look at the eleven kinds in the Texture Viewer (AT1), before the propositions (T2, T3), which nobody has yet;
+- the owner's look at the eleven kinds in the Texture Viewer (AT1), with nine propositions beside earth, sand and rock (T2, `rust-game`, 2026-12-24); snow's and the others' (T3) nobody has yet;
 - the owner's ear on today's sound in [the Audio Tuner](ascended-editor-plan/10-the-audio-tuner.md) (AS1), then on the wind's eleven voices beside it, swapped with X at one loudness (AS2);
 - DG4 (fly), the owner's to say (where the jumper's ramp hangs too high on steep ground, the game is to mend it, ticket 99); a planet edited (AP), when the owner asks.
 
@@ -122,7 +122,7 @@ window like the others, and a "?" shown while hovered. **Saved** writes one thin
 | DG1 to DG4 | Driven by goals (part 08): DG1 to DG3 **done** 2026-12-23; DG4, flying by one order, the owner's to say | a jumper boarded, a world dialled and gone through, each by one command |
 | AT1 | The Texture Viewer (part 09), **begun** 2026-12-23, all of it there | the owner has looked at the eleven kinds |
 | AS1 | The Audio Tuner (part 10): today's sound anywhere, a layer alone, its map; **begun** 2026-12-23, all of it there | the owner has heard today's sound of every cover at four hours, and each layer alone |
-| AS2 | The Audio Tuner: propositions at matched loudness, the walk, its measures, Saved, a minute to a file; **begun** 2026-12-24 | a proposition's file saved is heard within a second or two |
+| AS2 | The Audio Tuner: propositions at matched loudness, the walk, its measures, Saved, a minute to a file; **begun** 2026-12-24, all of it there: left, the owner's choice | a proposition's file saved is heard within a second or two |
 | AP | A planet edited (W2, later): a plan of its own | |
 
 Each shown to the owner and agreed before the next, then merged into `rust-conversion`; each checked in AE itself by the dev runner

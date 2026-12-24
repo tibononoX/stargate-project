@@ -49,14 +49,14 @@ fn grounds(at: [f64; 2], pool: &Pool) -> Vec<(Here, Here)> {
     all
 }
 
-/// On world 3000's wet range by the equator (-7.96, 47.69: its rain some 1.9 m a year), its valleys hold glaciers (8 of these 289 points, up to
-/// 184 m thick, a tongue some 2.5 km long at 47.629 east coming down to its lake):
+/// On world 3000's wet range by the equator (-6.97, 47.32: its rain some 1.9 m a year), its valleys hold glaciers (55 of these 289 points, up to
+/// 124 m thick):
 /// where the ground stands over the same world's without them, it is ice, no water on it, and no thicker than its ice may be over its trough's floor;
 /// elsewhere it is as it was or worn lower into a trough, by 80 m at most.
 #[test]
 fn the_ground_on_a_glacier_is_its_ice() {
     let pool = Pool::for_this_computer();
-    let all = grounds([-7.96, 47.69], &pool);
+    let all = grounds([-6.9653, 47.3204], &pool);
     let (mut iced, mut worn, mut thickest, mut deepest) = (0, 0, 0f64, 0f64);
     for (a, b) in &all {
         let over = a.bed - b.bed;
