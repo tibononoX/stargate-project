@@ -70,4 +70,6 @@ One step, V1 ([part 6](06-steps-risks-choices.md)), in the way the ground's G1 w
 4. Bark with its noises taken out.
 5. The rings' paint with fifty more things laid a tile: what the shade on the ground would add as one walks.
 
+V1 also reads, in the Nature Viewer and with nothing timed, what each family's leaves give back of the light beside their ground: by the formulas that, and not the light rule, is the likely cause of plants much brighter than their ground ([part 1](01-the-causes.md)). It costs nothing a frame whichever way it falls.
+
 Until then this page is a list of guesses, in order.

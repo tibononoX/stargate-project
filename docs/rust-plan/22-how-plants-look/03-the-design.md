@@ -22,15 +22,15 @@ rule 7 already says "if it looks busy at 10 m, take away".
 
 | Today, on plants only | Proposed | Why |
 |---|---|---|
-| `richer`: every colour a tenth stronger at the end | Gone, or the ground has it too: shown both ways | The ground has none; it is the plainest cause of "stronger than the land" |
+| `richer`: every colour a tenth stronger at the end | Gone, or the ground has it too: shown both ways | The ground has none; it is the plainest cause of colours stronger than the land's. It changes no brightness |
 | The yellow-green glow on every leaf the sun reaches, from the front too | Only where the sun is behind the leaf, with the light that comes through | A leaf lit from the front gives back its own colour ([part 2](02-real-plants.md), 2) |
 | Light through a leaf: 0.45 of the sun's, when one looks toward the sun | Kept; no brighter than the lit side; none through a thick or waxy leaf, a pad, a needle | The same |
 | A soft wrap of the sun's light round a leaf | Kept: it is what lights a crown as one mass | The owner's look |
 | Blades in two flat steps of tone | The ground's own answer there: its bands, then the blade's own turn over them, as their pixel rule already half does | One meadow, ground and blades |
 | A plant's own lightness, 0.82 to 1.16 | Kept, with a hue of its own (piece 3) | |
-| What a leaf gives back at the most: as painted, 0.66 for a grey, 0.44 for a pure colour | **Measured first** beside its ground and a real leaf's tenth; lowered only if the figure says so | Not known today ([part 1](01-the-causes.md), "easy to get wrong") |
+| What a leaf gives back at the most: as painted, 0.66 for a grey, 0.44 for a pure colour | **Measured first** beside its ground and a real leaf's tenth; then shown lowered by what the figure says, **a proposition of its own** beside the two above | The likely cause of "much brighter" at midday, by the formulas; not known until measured ([part 1](01-the-causes.md), "easy to get wrong") |
 
-Each plant keeps its own colour under its star, and the ground still takes its colour from its grass. No plant is tinted by its ground.
+**What the first rows mend is how strong the colours are and their lean from blue; by the formulas they take 7 % off a sunlit leaf's brightness, no more.** Only the last row can answer "much brighter than its ground". Lowering what every leaf gives back is no tint by the ground: each plant keeps its own colour under its star, and the ground still takes its colour from its grass. But it moves colours the owner agreed to, and where the grass is lowered its ground follows [M]: so it is shown apart, by a measured figure.
 
 ## 2. Shade inside a plant, and where it stands
 
@@ -109,7 +109,7 @@ each species' spray that holds the distance to the nearest edge, which leaf, and
 ## What the new light does of this, and what waits for it
 
 - **By itself, nothing one sees.** Its step L3a moves each material's answer to one place and is held to change no pixel by more than 1 of 255 ([the new light](../15-the-new-light.md)).
-- **It makes piece 1 one change in place of seven**: the leaves' answer has seven copies today (`crowns.wgsl`, and in `made/flora.wgsl` twice, `afar`, `dots`, `specked`, `strewn`), written by a translator. Piece 1 can be
+- **It makes piece 1 one change in place of seven**: the leaves' answer is one rule and six copies of it today (`crowns.wgsl`; the copies in `made/flora.wgsl` twice, `afar`, `dots`, `specked`, `strewn`), written by a translator. Piece 1 can be
   shown now in the Nature Viewer and go in the game through that translator's own tool, or wait for L3a. Recommended: shown now; in the game with L3a if L3a is near, before it if not.
 - **Gloss waits** for the new light and for the ground's own gloss (G6): a sheen is bright light, which the scene keeps only once it is in true amounts, and the two should be one rule.
 - **The curve at the end** keeps a bright green strong. It stays, by the owner's choice of 2026-12-23; piece 1 takes away what was added before it.

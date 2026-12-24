@@ -66,7 +66,7 @@ slopes far off: Ghost of Tsushima turns the shine's normal to the clump's with d
 
 ## 22.7 What we take, in order
 
-1. One scale of light for plants and ground: nothing added, terms taken away.
+1. One scale of light for plants and ground: nothing added, terms taken away; the leaves painted less light if a measure says they are too light beside their ground.
 2. Shade kept at each corner when a plant is grown, and its ground painted darker in the kept rings.
 3. A second tone and a hue of its own for each plant, by numbers.
 4. Sheets of the ground's own kind for what is inside a leaf and for bark, read once a pixel, fading with size.

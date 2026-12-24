@@ -20,9 +20,9 @@ opened; **[M]** from memory, a guess. Every hour and every cost not timed is a g
 ## In short
 
 **The plants are flat shapes lit by another rule than the ground, and nothing joins the two.** The new ground has grain and a small shade at every pixel, in quiet colours; a leaf, a blade or a frond is one
-tone inside a clean outline, made brighter, yellower and stronger by terms the ground never gets, and stands on its ground with no shade under it. Mending that needs no new pass and no picture per species:
+tone inside a clean outline, made stronger in colour by terms the ground never gets, perhaps painted lighter than leaves are, and stands on its ground with no shade of its own under it. Mending that needs no new pass and no picture per species:
 
-1. **One scale of light.** Take from the plants what only they have: every colour a tenth stronger at the end, and a yellow-green glow on every sunlit leaf. Costs nothing, less than nothing.
+1. **One scale of light.** Take from the plants what only they have: every colour a tenth stronger at the end, and a yellow-green glow on every sunlit leaf. That mends how strong the colours are, not how bright (1.07 times, by the formulas): if the first step finds the leaves themselves too light beside their ground, what they give back is lowered, as a proposition of its own. Costs nothing in a frame.
 2. **Shade worked out once.** How deep a leaf sits in its plant is known when the plant is grown: a number a corner. Where a plant stands, its ground is painted darker in the rings the ground keeps. Costs
    nothing in a frame.
 3. **Each plant a little its own.** Sun leaves and shade leaves, a hue for each plant, some leaves worn or dead: numbers.
@@ -36,7 +36,7 @@ tone inside a clean outline, made brighter, yellower and stronger by terms the g
 | | Cause | In the code | Its mend |
 |---|---|---|---|
 | 1 | **Nothing inside an outline**: a blade, a leaf, a frond is one tone, with at most a pale line for a rib; no leaf has a relief | `grass/blade_corners.wgsl`; `shrubs.wgsl` `sprayTone_`; `made/flora.wgsl` `paintedFlora` | Sheets (4), a blade's crease by sums |
-| 2 | **Lit by another rule**: a soft wrap, a yellow-green glow, colours a tenth stronger, none of which the ground has | `world/rules/made/crowns.wgsl` `litLight`, `richer`, and six copies | One scale (1) |
+| 2 | **Lit by another rule, and perhaps painted too light**: a soft wrap, a yellow-green glow, colours a tenth stronger, none of which the ground has. By the formulas that makes plants stronger in colour (a mid green from 0.70 to 0.82) and hardly brighter (1.07 times); where a bush is much brighter than its ground at midday it is likely its own colours, which the first step measures | `world/rules/made/crowns.wgsl` `litLight`, `richer`, one rule and six copies of it; `forms/src/pigment.rs` `MOST` | One scale (1); the leaves less light if measured so |
 | 3 | **No shade where a plant stands, little inside it**: the ground darkens against the gate alone; a bush's heart keeps 0.71 of the sky's light; grass throws no shadow | `made/pass_near.wgsl` `contactAt`; `made/flora.wgsl` `crownShade` | Shade kept and painted (2) |
 
 The six others (the grass's turn to cards at 32 m, one colour a plant, bark drawn with lines, edges in steps, no gloss, no mark on the ground) are in [part 1](22-how-plants-look/01-the-causes.md).
@@ -63,16 +63,18 @@ and V7 wait for the ground's first choices in the Texture Viewer.
 ## The owner's choices
 
 1. **How far plants go toward the ground's finish.** Recommended: quiet detail, a rib, a fold, a worn edge seen near, the crown still lit as one mass; never as fine as the ground.
-2. **The glow and the stronger colours** that plants have and the ground has not. Recommended: seen three ways first; my pick is neither, but for the glow where the sun is behind a leaf.
+2. **The glow, the stronger colours, and how light a leaf is painted.** The first two only plants have. The third is the likely cause of "much brighter"; it is no tint by the ground, but it moves colours already agreed to. Recommended: each seen as a proposition of its own first; my pick is no `richer`, the glow only where the sun is behind a leaf, and leaves less light only by what V1 measures.
 3. **A low sward painted under the blades**, where grass grows. Recommended: yes, as moss under 2 cm was allowed.
 4. **Bark by sheets**, in place of the drawn net and outlined patches. Recommended: yes, on pictures.
 5. **When.** Recommended: V1 now, since it only measures; the rest once the first grounds are chosen.
 
 ## What is unsure
 
-What our plants give back of the light beside real ones (not measured: V1); every cost; leaf figures from their own papers (behind a wall; what is here is from summaries); what dead grass and bark give
+What our plants give back of the light beside real ones and beside their ground, and so whether "much brighter" is their own colours (likely, by the formulas; not measured: V1); every cost; leaf figures from their own papers (behind a wall; what is here is from summaries); what dead grass and bark give
 back (not found); whether the plants' programs can read the ground's layers (not read). In full: [part 6](22-how-plants-look/06-steps-risks-choices.md#what-was-not-found-or-is-unsure).
 
 ## Where it stands
 
 - 2026-12-24: researched and written by Doc - High Intensity, for Doc - Research and plans to read first. Not sent to merging. No row in [RUST_PLANS](../RUST_PLANS.md): the owner has not agreed to it.
+- 2026-12-24, later: read against the code by Doc - Research and plans. One claim put right: the light rule makes plants stronger in colour, hardly brighter (worked out from the formulas, not measured), so
+  "much brighter than the ground" is likely the leaves' own colours, for V1 to measure. Broad shade under woods is there already; what lacks is shade at one plant's scale.

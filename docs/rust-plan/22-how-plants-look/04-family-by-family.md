@@ -21,7 +21,7 @@ until the first step's measure ([part 5](05-what-it-costs.md)). Each family is f
 
 ## What every family gets, and none pays for a frame
 
-- **One scale of light** (1): seven copies of one rule today; one change.
+- **One scale of light** (1): one rule and six copies of it today; one change.
 - **A hue and a wear of its own** (3): numbers a plant and a corner.
 - **Its ground darker under it** (2): the kept rings' paint.
 
