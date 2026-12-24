@@ -161,7 +161,7 @@ mod tests {
         // (Another world beside drawn only in view: its scene runs every pass of a frame.)
         assert!(include_str!("beside.rs").contains("let shown = in_view(&self.at, (&chart, r), (n.b.at, r_there + RELIEF.max(a.over.light.sky.air.top)), wide);"));
         // (And only in the part of the window it takes.)
-        assert!(include_str!("beside.rs").contains("a.scene.only(part_of("));
+        assert!(include_str!("beside.rs").contains("else { part_of(&b.at, (r + b.at.y, reach), half, size) });"));
         // (The trees' and the world's own plants' depth alone first, then lit where theirs is the nearest.)
         let (early, lit) = (frame.find("drawn(\"early\", &[\"trees_early\", \"sown_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\", \"sown\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
         assert!(early.zip(lit).is_some_and(|(e, l)| e < l), "the trees' depth first, then their light");
