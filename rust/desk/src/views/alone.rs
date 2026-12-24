@@ -5,6 +5,7 @@ use std::time::Duration;
 use base::jobs::Pool;
 use draw::scene::Scene;
 use sim::beat::Asked;
+use world::moment::Over;
 use world::worlds::Which;
 
 use crate::card::Card;
@@ -27,6 +28,9 @@ const LAST: usize = 120;
 /// The share of its detail a land grows from again (`Land::share_from`), where every one has room; how many times it is waited for at the most.
 const SHARE: f64 = 0.5;
 const GROWS: usize = 12;
+/// The shares of its detail a picture's land may have: the first at which it has room for all it wants, in sight and in its shadow. Where room is short, play keeps what
+/// it can, which goes by the order things came in: four views of the new light were another picture after another view, by up to 64 of 255 (2026-12-24).
+const SHARES: [f64; 10] = [1.0, 0.85, 0.72, 0.61, 0.52, 0.44, 0.37, 0.31, 0.26, 0.22];
 /// A world, and those beside it, waited for so long each at the most.
 const LONG: Duration = Duration::from_secs(60);
 
@@ -110,16 +114,41 @@ fn beside(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) -> Result<
     }
     Ok(())
 }
+/// The world one is over, and those beside it.
+fn overs(f: &mut Flown) -> impl Iterator<Item = &mut Over> {
+    std::iter::once(&mut f.over).chain(f.others.ahead.all_mut().map(|a| &mut a.over))
+}
 /// To what share of their detail the lands are drawn, its own and those beside, added up.
 fn shares(f: &mut Flown) -> f64 {
-    f.over.land.share() + f.others.ahead.all_mut().map(|a| a.over.land.share()).sum::<f64>()
+    overs(f).map(|o| o.land.share()).sum()
 }
-/// All of it there: its land's detail grown to what it has room for from one share, its last frames, as many each time, and what its beats before counted put
-/// at one number. `timed`: its last frames not drawn, its timing drawing its own (other sessions wait meanwhile).
+/// The lands made again from nothing for this eye, at the first of `SHARES` with room for all of it: the same, whatever was seen before.
+fn from_nothing(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) -> Result<(), String> {
+    let own = overs(f).map(|o| o.land.share()).fold(1.0, f64::min);
+    for share in SHARES.into_iter().filter(|s| *s <= own) {
+        for o in overs(f) {
+            o.land.hold_share(Some(share));
+            o.afresh();
+        }
+        f.settled(card, pool, scene)?;
+        // (Those beside first in sight, then in their shadows.)
+        beside(card, pool, f, scene)?;
+        f.settled(card, pool, scene)?;
+        if overs(f).all(|o| o.land.all_there()) {
+            return Ok(());
+        }
+    }
+    Err("at no share of its detail has its land room for all it wants: its picture would be another each time".into())
+}
+/// All of it there: its land's detail grown to what it has room for from one share, then, for a picture, made from nothing (`from_nothing`); its last frames, as
+/// many each time, and what its beats before counted put at one number. `timed`: as play has its land, its last frames not drawn, its timing drawing its own (other
+/// sessions wait meanwhile).
 pub(super) fn held(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, timed: bool) -> Result<(), String> {
     beside(card, pool, f, scene)?;
-    f.over.land.share_from(SHARE);
-    f.others.ahead.all_mut().for_each(|a| a.over.land.share_from(SHARE));
+    for o in overs(f) {
+        o.land.hold_share(None);
+        o.land.share_from(SHARE);
+    }
     let mut was = shares(f);
     for k in 0.. {
         f.settled(card, pool, scene)?;
@@ -133,11 +162,13 @@ pub(super) fn held(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, t
         }
         was = is;
     }
-    f.over.told_so_far(OWN_CLOCK);
+    if !timed {
+        from_nothing(card, pool, f, scene)?;
+    }
     let lights = f.over.light.still;
-    for a in f.others.ahead.all_mut() {
-        a.over.told_so_far(OWN_CLOCK);
-        a.over.light.still = lights;
+    for o in overs(f) {
+        o.told_so_far(OWN_CLOCK);
+        o.light.still = lights;
     }
     f.forest.in_order();
     if let Some(g) = &mut f.gated {

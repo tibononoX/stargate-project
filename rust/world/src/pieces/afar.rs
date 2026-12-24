@@ -221,6 +221,10 @@ impl Afar {
     pub fn anew(&mut self) {
         self.season += 1;
     }
+    /// None of its pages held, all of its table told again: as if new, for the card as it is.
+    pub(super) fn afresh(&mut self) {
+        *self = Afar { season: self.season, able: self.able, off: self.off, hurried: self.hurried, ..Afar::default() };
+    }
     /// How many pages it holds.
     pub fn pages(&self) -> usize {
         self.held.iter().flatten().count()

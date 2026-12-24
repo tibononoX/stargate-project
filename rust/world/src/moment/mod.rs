@@ -121,6 +121,12 @@ impl Over {
         self.shade = Shade::default();
         self.suns.again();
     }
+    /// Its land and its shadows made again for the eye there is now, nothing left of what was seen before (a picture's: `Land::afresh`).
+    pub fn afresh(&mut self) {
+        self.land.afresh();
+        self.shade = Shade::default();
+        self.suns.again();
+    }
     /// The eye carried to the chart that is its own there (`Chart::follow`); the sun's maps of what stands moved onto it, not
     /// drawn again (the woods' shadows were gone for two beats each time, 2026-12-21).
     pub fn follow(&mut self, at: &mut At) {
