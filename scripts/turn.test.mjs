@@ -150,7 +150,8 @@ const run = (...args) =>
 
 test('for real: four at once are never more than two, exit codes pass through, no turn is left', async () => {
   const log = path.join(dir, 'log').replaceAll('\\', '/');
-  const job = `const f=require('fs');f.appendFileSync('${log}','+');setTimeout(()=>{f.appendFileSync('${log}','-');process.exit(3)},700)`;
+  // (Long enough for two to meet where the computer is busy: 700 ms was not, 2026-12-24.)
+  const job = `const f=require('fs');f.appendFileSync('${log}','+');setTimeout(()=>{f.appendFileSync('${log}','-');process.exit(3)},2500)`;
   await run('--who=optimization', '--to=main', '--say=hello');
   const all = await Promise.all(['main', 'plants', 'editor', 'load'].map((w) => run(`--who=${w}`, '--', process.execPath, '-e', job)));
   expect(all.map((r) => r.code)).toEqual([3, 3, 3, 3]);
