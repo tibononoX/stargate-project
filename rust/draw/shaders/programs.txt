@@ -102,6 +102,8 @@ draw others pass/sky_corners pass/others
 draw sky pass/sky_corners pass/sky
 draw smooth pass/window pass/smooth
 draw keep pass/window pass/keep
+# What is seen of the jumper's speed: the grains it goes by in space: draw/src/sped.rs.
+draw sped pass/sped_corners pass/sped
 # The jumper's HUD on its glass, over the view once all else is drawn: draw/src/hud.rs.
 draw hud pass/hud_corners pass/hud
 # Its hologram in hover, into a picture of its own the HUD lays on the glass: its flat faces, then the trees by their pictures: draw/src/holo.rs.

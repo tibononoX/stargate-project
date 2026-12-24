@@ -28,7 +28,7 @@ impl Beats {
 /// What is asked in a beat, whoever asks (keys, a pad, a file). Of a free eye: to the right, up and ahead, each from -1 to 1; faster; how fast
 /// it flies, a share of its height a second. Which way the eye looks, radians. On foot: a way to go as he faces (to his right, back), his
 /// pace (0 walking, 1 running, 2 sprinting), a jump, a crouch. Sat in the jumper: each way of its flight (`binds::AXES`), its throttle's
-/// setting in flight mode, how one's head is turned from ahead; and what is done this beat (`POWER` ... `TORCH`).
+/// setting in flight mode, how one's head is turned from ahead; and what is done this beat (`ENGINE` ... `TORCH`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Asked {
     pub go: [f64; 3],
@@ -50,7 +50,7 @@ pub struct Asked {
     pub map: bool,
 }
 /// Done in a beat: the jumper's power, its mode, its lights, its ramp toggled; what one stands by used; a seat left.
-pub const POWER: u8 = 1;
+pub const ENGINE: u8 = 1;
 pub const MODE: u8 = 2;
 pub const LIGHTS: u8 = 4;
 pub const RAMP: u8 = 8;
@@ -100,7 +100,7 @@ mod tests {
     }
     #[test]
     fn asks_are_read_as_they_were_written() {
-        let one = Asked { go: [0.3, -1.0, 1.0], fast: true, walks: true, yaw: 2.5, pitch: -0.1, speed: 0.5, foot: [0.6, -0.8], pace: 2, jump: true, crouch: false, fly: [1.0, -0.5, 0.25, 0.1, -0.2, 0.3], throttle: 0.7, head: [0.4, -0.3], does: POWER | USE, map: true };
+        let one = Asked { go: [0.3, -1.0, 1.0], fast: true, walks: true, yaw: 2.5, pitch: -0.1, speed: 0.5, foot: [0.6, -0.8], pace: 2, jump: true, crouch: false, fly: [1.0, -0.5, 0.25, 0.1, -0.2, 0.3], throttle: 0.7, head: [0.4, -0.3], does: ENGINE | USE, map: true };
         let asks = [one, Asked::default()];
         assert_eq!(read(&written(&asks)), asks);
         assert_eq!(read(&written(&asks)[..BYTES + 9]).len(), 1);

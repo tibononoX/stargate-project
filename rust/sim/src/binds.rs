@@ -84,7 +84,7 @@ pub const AXES: [&str; 6] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll
 /// bindings for the new functions"): their key (tapped, or held for their ring), the ways in the one in hand, what is done there; each one by itself.
 pub const BUTTONS: [&str; 16] =
     ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it"];
-pub const POWER: usize = 0;
+pub const ENGINE: usize = 0;
 pub const MODE: usize = 1;
 pub const REVERSE: usize = 2;
 pub const LIGHTS: usize = 3;

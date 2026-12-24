@@ -180,7 +180,7 @@ impl Sounds {
         let of = (self.look.cover, *world);
         if self.of.replace(of) != Some(of) {
             self.gate.stop(h);
-            self.jumper.set(h, &JumperNow { running: false, aboard: false, at: l.at, throttle: 0.0, speed: 0.0 }, 0);
+            self.jumper.set(h, &JumperNow { running: false, aboard: false, at: l.at, strain: 0.0, press: 0.0 }, 0);
             h.world(world);
             h.unplayed = 0;
             (self.since, self.levels) = (0.0, [UNHEARD; LAYERS.len()]);
@@ -193,7 +193,7 @@ impl Sounds {
         let by = |[east, north]: [f64; 2], up: f64| [l.at[0] + east, high + up, l.at[2] - north];
         let gate = gate.unwrap_or(by(GATE, 2.9));
         self.gate.set(h, &GateNow { at: gate, wormhole: self.look.gate, iris: false, alarm: None, ring: None });
-        self.jumper.set(h, &JumperNow { running: self.look.jumper, aboard: false, at: by(JUMPER, 1.2), throttle: 0.3, speed: 0.0 }, 77);
+        self.jumper.set(h, &JumperNow { running: self.look.jumper, aboard: false, at: by(JUMPER, 1.2), strain: 0.3, press: 0.0 }, 77);
         self.walked.0 += dt;
         if self.look.steps && self.walked.0 > STEP {
             self.walked = (0.0, self.walked.1.wrapping_add(1));

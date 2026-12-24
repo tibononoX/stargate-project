@@ -1,26 +1,28 @@
 //! The key hints at the bottom right (rust/docs/systems/window-and-devices.md): what they are made for, and what they say, each key as the player has it.
-use sim::binds::{DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, LEAVE, POWER, Press};
+use sim::binds::{DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, LEAVE, ENGINE, Press};
 use ui::help::Verb;
 
+use crate::displays::ship::engine_does;
 use crate::displays::{Free, HINTS, Hints, With};
 use crate::flown::Flown;
 
-/// What they are made for: seated; at the controls; what the keys of the HUD's displays do now, and what the cursor would be freed for; on foot, what the use key would do to what one looks at.
+/// What they are made for: seated; at the controls; its engine on; what the keys of the HUD's displays do now, and what the cursor would be freed for; on foot, what the use key would do to what one looks at.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Hinted {
     seated: bool,
     pilots: bool,
+    engine: bool,
     hud: Option<(Hints, Free)>,
     uses: Option<&'static str>,
 }
 impl Hinted {
     pub fn of(f: &Flown) -> Hinted {
-        Hinted { seated: f.seated, pilots: f.pilots(), hud: f.hud_keys(), uses: f.use_says() }
+        Hinted { seated: f.seated, pilots: f.pilots(), engine: f.ship.as_ref().is_some_and(|s| s.flying.ship.on), hud: f.hud_keys(), uses: f.use_says() }
     }
-    /// On foot, the use key where it does something to what one looks at; seated, leaving; at the controls alone, where they do something, the power and the view (ticket 95); there
+    /// On foot, the use key where it does something to what one looks at; seated, leaving; at the controls alone, where they do something, the engine and the view (ticket 95); there
     /// with the HUD up, what its displays' keys do and what the use key held frees the cursor for; a display out, those alone.
     pub fn said(self, c: &ui::controls::Controls) -> Vec<(Verb, String, &'static str)> {
-        let Hinted { seated, pilots, hud, uses } = self;
+        let Hinted { seated, pilots, engine, hud, uses } = self;
         // (A key before a controller's button: with the keys moved about, the button would come first, its X taken for the key X.)
         let key = |p: &[Press]| p.iter().find(|p| matches!(p, Press::Key(_))).or(p.first()).map(name);
         let b = &c.binds.buttons;
@@ -49,7 +51,7 @@ impl Hinted {
             let cursor = hud.and_then(|h| h.1.does()).map(|does| (Verb::Hold, own(0), does));
             // (A display out, or their ring, its own hints alone.)
             let out = hud.is_some_and(|h| h.1 == Free::Shown || h.0.iter().flatten().any(|(with, _)| matches!(with, With::Push)));
-            let flies = [(Verb::Press, key(&b[POWER]), "Power"), (Verb::Press, own(1), "Change the view")];
+            let flies = [(Verb::Press, key(&b[ENGINE]), engine_does(engine)), (Verb::Press, own(1), "Change the view")];
             [(Verb::Hold, key(&b[LEAVE]), "Leave the seat")]
                 .into_iter()
                 .chain(flies.into_iter().filter(|_| pilots))
@@ -80,7 +82,7 @@ mod tests {
     use crate::displays::Displays;
 
     fn of(d: &Displays) -> Hinted {
-        Hinted { seated: true, pilots: true, hud: Some((d.hints(), d.free())), uses: None }
+        Hinted { seated: true, pilots: true, engine: false, hud: Some((d.hints(), d.free())), uses: None }
     }
     /// The hints name the keys as they are bound, changed ones too; one with no key is not told; a display out, its own are told alone.
     #[test]
@@ -99,7 +101,7 @@ mod tests {
         c.binds.buttons[DISPLAY_DO] = vec![Press::Key(sim::binds::Key::of("KeyG"))];
         c.binds.buttons[DISPLAY_LEFT] = Vec::new();
         let said = of(&d).said(&c);
-        assert!(said.iter().any(|h| h.1 == "G" && h.2 == "Power") && said.iter().all(|h| h.2 != "Turn it about"), "{said:?}");
+        assert!(said.iter().any(|h| h.1 == "G" && h.2 == "Engine on") && said.iter().all(|h| h.2 != "Turn it about"), "{said:?}");
         c.binds.buttons[DISPLAY_UP] = vec![Press::Key(sim::binds::Key::of("KeyR"))];
         assert!(of(&d).said(&c).iter().any(|h| h.1 == "R / ↓"));
         // (Moved from H to J, the key is told, not the controller's button that is now the first of them.)

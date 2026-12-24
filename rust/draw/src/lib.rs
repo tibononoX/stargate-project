@@ -33,6 +33,7 @@ pub mod sway;
 pub mod pictures;
 pub mod programs;
 pub mod specks;
+pub mod sped;
 pub mod squares;
 pub mod rings;
 pub mod scene;

@@ -63,7 +63,7 @@ pub struct Told<'a> {
     pub air: Option<f64>,
     pub day: bool,
     pub wrong: Wrong,
-    /// The keys of its power, its lights and its ramp, as the player has them.
+    /// The keys of its engine, its lights and its ramp, as the player has them.
     pub keys: &'a [Words; 3],
     /// How long the displays have run, s; how far one's head is aside of where it rests (so much across, so much up).
     pub now: f64,
@@ -73,6 +73,8 @@ pub struct Told<'a> {
 pub struct Flown<'a> {
     pub mode: Mode,
     pub body: &'a Body,
+    /// How high it is over the ground, m; none, far from any, or its engine off: nothing to set down.
+    pub high: Option<f64>,
     pub throttle: f64,
     pub parts: ship::Parts,
     pub air: Option<f64>,
@@ -94,7 +96,7 @@ impl<'a> Flown<'a> {
     ) -> Flown<'a> {
         let body = &p.flying.ship;
         let air = p.air().map(|a| sim::air::pressure_at(Some(a), body.at[1] - sea.unwrap_or(0.0))).filter(|a| *a > NO_AIR);
-        Flown { mode, body, throttle, parts: ship::Parts { power: body.on, lights, ramp }, air, day, meets, dial }
+        Flown { mode, body, high: p.high.filter(|_| body.on), throttle, parts: ship::Parts { engine: body.on, lights, ramp }, air, day, meets, dial }
     }
 }
 /// Under so much pressure there is no air to speak of, hPa.
@@ -212,8 +214,8 @@ impl Displays {
     }
     /// The keys the jumper's display names, as the player has them now.
     pub fn named(&mut self, binds: &sim::binds::Binds) {
-        use sim::binds::{LIGHTS, POWER, RAMP};
-        for (w, which) in self.keys.iter_mut().zip([POWER, LIGHTS, RAMP]) {
+        use sim::binds::{LIGHTS, ENGINE, RAMP};
+        for (w, which) in self.keys.iter_mut().zip([ENGINE, LIGHTS, RAMP]) {
             w.clear();
             if let Some(p) = binds.buttons[which].first() {
                 let _ = core::fmt::Write::write_str(w, &ui::controls::bound_name(&ui::controls::Bound::Press(p.clone())));
@@ -261,6 +263,10 @@ impl Displays {
         }
     }
     fn act(&mut self, a: Act) {
+        // (Their key and a way pressed together, as one does in a hurry: the ring's, not a tap of the key.)
+        if matches!(a, Act::Up | Act::Down | Act::Left | Act::Right) {
+            self.called.hurried();
+        }
         if self.called.ringing() {
             match a {
                 Act::Key(down) => self.called.key(down),
@@ -318,7 +324,7 @@ impl Displays {
         match self.called.hand {
             Icon::Ship => {
                 self.presses |= match self.ship.hand {
-                    ship::POWER => sim::beat::POWER,
+                    ship::ENGINE => sim::beat::ENGINE,
                     ship::LIGHTS => sim::beat::LIGHTS,
                     _ => sim::beat::RAMP,
                 }
@@ -412,7 +418,7 @@ impl Displays {
         if self.called.came(Icon::Under) {
             self.under.called();
         }
-        self.under.step(dt, f.mode);
+        self.under.step(dt, (f.mode, f.high));
         self.ship.step(dt, &f.parts, f.body);
     }
     /// What is darkened behind them, before all else is laid.
@@ -427,7 +433,7 @@ impl Displays {
         }
         let under = self.called.out[Icon::Under as usize].v;
         if under > 0.01 {
-            under::behind(h, &self.under, under, self.mode.unwrap_or(Mode::Flight));
+            under::behind(h, &self.under, under, self.under.mode());
         }
         ring::behind(h, &self.called, &self.wrong);
     }
@@ -456,7 +462,7 @@ impl Displays {
         let Some(rests) = self.rests else { return };
         let sheet = Sheet::of(&rests[usize::from(g.rail.side < 0.0)], g.lens, g.rim);
         // (The world's own marks nearly gone where a display is out over them; hovering, not under its middle one, where the land under it is drawn at all times.)
-        let covers: [f64; 3] = core::array::from_fn(|k| if k == Icon::Under as usize && f.mode == Mode::Hover { 0.0 } else { self.called.out[k].v });
+        let covers: [f64; 3] = core::array::from_fn(|k| if k == Icon::Under as usize && self.under.mode() == Mode::Hover { 0.0 } else { self.called.out[k].v });
         if covers.iter().any(|v| *v > 0.0) {
             painter.dimmed_by(world, &|w| {
                 let v = sheet.point(w).map_or(0.0, |p| DISPLAYS.iter().filter(|k| covering(**k, p)).map(|k| covers[*k as usize]).fold(0.0, f64::max));
@@ -464,8 +470,7 @@ impl Displays {
             });
         }
         self.go.marked(painter, n);
-        let unit = painter.unit;
-        self.small.begin(unit);
+        self.small.begin(if painter.own > 0.0 { painter.own } else { painter.unit });
         let h = &mut Hand::new(painter, &sheet);
         let told =
             Told { mode: f.mode, body: f.body, throttle: f.throttle, parts: f.parts, air: f.air, day: f.day, wrong: self.wrong, keys: &self.keys, now: self.now, head: self.head };
@@ -633,7 +638,7 @@ mod tests {
         d.act(Act::One(1));
         assert!(d.called.is_out(Icon::Ship) && d.takes() == [true, false]);
         d.act(Act::Do);
-        assert_eq!(core::mem::take(&mut d.presses), sim::beat::POWER);
+        assert_eq!(core::mem::take(&mut d.presses), sim::beat::ENGINE);
         d.act(Act::Down);
         d.act(Act::Do);
         assert_eq!(core::mem::take(&mut d.presses), sim::beat::LIGHTS);
@@ -663,6 +668,12 @@ mod tests {
         d.act(Act::Down);
         d.act(Act::Key(false));
         assert!(d.called.is_out(Icon::Under) && !d.called.is_out(Icon::Ship) && !d.called.ringing());
+        // (Both at once, the key let go before the ring had come by itself.)
+        d.act(Act::Key(true));
+        d.act(Act::Right);
+        d.act(Act::Key(false));
+        assert!(d.called.is_out(Icon::Under) && d.called.is_out(Icon::Ship));
+        d.act(Act::One(1));
         // (By the stick, as it stands; by the mouse, as it moves.)
         d.act(Act::Key(true));
         for _ in 0..20 {
@@ -698,8 +709,9 @@ mod tests {
             wrong(&Flown {
                 mode,
                 body: &body,
+                high: None,
                 throttle: 0.0,
-                parts: ship::Parts { power: true, lights: false, ramp: [ramp, ramp] },
+                parts: ship::Parts { engine: true, lights: false, ramp: [ramp, ramp] },
                 air: None,
                 day: true,
                 meets,
