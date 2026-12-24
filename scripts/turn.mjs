@@ -3,7 +3,7 @@
 // slot. Each call also prints the notes left for its session: a message sent to one is read only once its turn ends, hours later at times.
 //   node F:/devWeb/stargate-react/scripts/turn.mjs --who=<name> -- cargo test -p world      waits for a turn, runs it, gives the turn back
 //   ... --who=<name> --timing -- <command>       alone          ... list       who runs, who waits
-//   ... --for="<what it is, in plain words>"       told in the owner's overview (rust/docs/systems/the-overview.md)
+//   ... --for="<what it is, in plain words>"       told in the owner's overview (rust/docs/systems/the-overview.md), last how long it should take
 //   ... --who=<name>                              its notes      ... --who=<name> --to=<name|all> --say="<a note>"
 //   ... --who=<name> --wait                       waits for a note to that name, shows it and ends (in the background: it wakes an idle session)
 //   ... --play --until=<a program's number>       the owner's own game, for what starts it alone (rust/tools/launcher.ps1, rust/overview/src/opens.rs)
@@ -14,6 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from './turnLoad.mjs';
+import { asked, ended } from './turnTold.mjs';
 
 /** One more, while the processor has room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
 export const WITH_ROOM = 3;
@@ -311,6 +312,12 @@ export function left(dir, me, open = runs) {
   return out;
 }
 
+/** The turns done, the last thousand. */
+function doneOf(dir) {
+  const file = path.join(dir, 'done.jsonl');
+  return existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).slice(-1000).map((l) => JSON.parse(l)) : [];
+}
+
 /** What gives the ways a waiting turn may start (`mayStart`): the owner's pause and mode, and how many may run, by the processor of late and what such a job takes. */
 function room(dir) {
   const busy = lately();
@@ -318,7 +325,7 @@ function room(dir) {
   const done = () => {
     const file = path.join(dir, 'done.jsonl');
     const size = existsSync(file) ? statSync(file).size : 0;
-    if (size !== past.size) past = { size, done: size ? readFileSync(file, 'utf8').split('\n').filter(Boolean).slice(-1000).map((l) => JSON.parse(l)) : [] };
+    if (size !== past.size) past = { size, done: doneOf(dir) };
     return past.done;
   };
   return (me, all, now) => {
@@ -494,6 +501,8 @@ async function main() {
   const me = { id: `${Date.now()}-${process.pid}`, who: t.who, timing: t.timing, play: t.play || undefined, kept: t.play ? [t.until] : undefined, first: t.first || undefined, kind: t.timing ? undefined : opens(t.command) ? 'open' : (t.kind ?? kindOf(t.purpose, t.command.join(' '))), pid: process.pid, what: t.command.join(' ').slice(0, 300), purpose: t.purpose, root: t.play ? undefined : root(), asked: Date.now() };
   const file = path.join(dir, `${me.id}.ticket`);
   const write = () => writeFileSync(file, JSON.stringify(me));
+  const off = asked(doneOf(dir), me);
+  if (off) console.log(off);
   // (The owner's game: its place goes with its window, not with this program.)
   let over = !t.play;
   process.on('exit', () => over && rmSync(file, { force: true }));
@@ -569,6 +578,8 @@ async function main() {
     writeFileSync(file, JSON.stringify({ ...me, kind: 'open', timing: false, kept, load, code }));
     over = !(await handed(dir, file, me));
   }
+  // (How long one that failed took says nothing of the next.)
+  if (!kept.length && !t.play && code === 0) console.log(ended(me, Date.now()));
   if (over) await ends(dir, me, code, load);
   else console.log('[turn] its copy stays open and keeps this turn until it is closed: close it as soon as you have done with it');
   await locked(dir, () => notes(dir, t.who));
