@@ -49,37 +49,42 @@ The solid ones' own laws carried down to 2 cm, as the share of the ground they c
 - **A place is stony or not over some 26 m, and nothing varies under that**, but for frost's rings [C]: nothing gathers at the scale one walks at.
 - **Large and small are drawn apart** [C]: a large one stands alone on bare soil.
 
-## One spread for all sizes
+## One spread for all sizes: groups
 
-**One crowd field, some 4 m wide, read on the globe so that solid and painted ones find the same value at the same place**: the big ones, the small ones and the painted gather in the same spots, with bare ground between.
-Its mean is 1, so the laws' counts hold: only where they lie moves.
+**One rule, read by the solid and the painted ones alike, at a place on the globe**: groups some 2 to 6 m wide, each with a middle; the big ones, the small ones and the painted gather round the same middles, bare ground
+between. A large solid stone is moved toward its group's middle within its cell, and the painted pieces gather round that same middle: **a block and its broken pieces meet, at any distance, with neither told of the
+other**. (Not from the block of the rocks' lips, as first thought: it holds the nearest 96 within 16 m, and pieces would come up before a walker.)
 
-| How they came | How they gather |
-|---|---|
-| A field's, an old crater's | Round ragged groups of every size, most small, a few large |
-| Broken in place | The same, drawn out along the bed |
-| Fallen | Tongues down the slope, the largest at the foot, the small above [S] |
-| A river's, a shore's | Bars and lines along the water |
-| The wind's pavement, frost ground near its cap | **Not at all**: close and even is what a pavement is [S], and four cells in five are full |
-| Ice's | Not at all: alone, anywhere [S] |
-| Frost's rings | As now; whether the paint can read them is to be looked at (they are made on the solid ones' cells) |
+| How they came | How they gather | When |
+|---|---|---|
+| A field's, an old crater's | Round ragged groups, most small, a few large | **First** |
+| Broken in place | Drawn out along the bed | Once the way it is drawn out can be told, one way for a whole group |
+| Fallen | Tongues down the slope, the largest at the foot, the small above [S] | The same |
+| A river's, a shore's | Bars and lines along the water | The same: a river's way is in `tileRivers.wgsl`, handed out to nobody yet |
+| The wind's pavement, frost ground near its cap | **Not at all**: close and even is what a pavement is [S] | |
+| Ice's | Not at all: alone, anywhere [S] | |
+| Frost's rings | As now | |
 
-The field alone comes first; drawn out along a bed, a slope or the water after, each once the first is seen.
-
-**Broken pieces in a ring at the foot of a block: later, if missed.** Only the paint could draw them (two solid ones never touch), and it knows where a block stands only near one, from what changes as one walks: what is kept
-painted cannot hang on it. The crowd gives most of it.
+- **As many stones as now**: the rule's mean is 1. But a cell holds one stone, so where the ground is full groups cannot fit: with no mend 10 to 14 % of a desert's small ones would be lost and 40 to 50 % of the most frozen
+  ground's [W]. So **the groups weaken as the cells fill**: whole on soil (2 to 8 % of cells full), 0.86 at 14 %, half at 25 %, a fifth at 49 %, never more than 5 % lost.
+- **The stony patches some 26 m wide stay under them, weaker**, or every stretch of a plain looks alike from far.
+- **Read by the way on the globe, never by the chart** (`lookAt_` does it): the chart is laid anew each 1,500 m [C: `world/src/moment/place.rs` `follow`], and whatever goes by it changes place there, today's painted small
+  stones too. Part 10's pieces go by it in the viewer: to be put right with M4.
 
 **Sketched on 2026-12-24**, 40 m of flat ground from above, a dot a stone, today's rule beside groups for a field, broken rock, a fall and a river: as now, one sees a stony half and a bare half, and even dots in the
-stony one; gathered, groups with their blocks in them and bare ground between. Groups of one size look like stamps: most are small, a few large.
+stony one; gathered, groups with their blocks in them and bare ground between. Groups of one size look like stamps: most are small, a few large. In a full group the middle-sized stand in rows, the cells' own: they are to
+be shaken more, or the solid ones begun wider (0.45 m), which empties three cells in four.
 
 ## Who does what
 
 | | Who |
 |---|---|
-| `stonePlaces.wgsl`, `laws.rs`: each kind's floor by its height, the crowd field, sizes sorted on a scree, the rivers' and shores' second middle, the row a cover and the rule that reads it, their tests | World - Plant generator, **first**, merged before the rest |
-| The painted ones: their sheets, their stone, their colour, laid by that rule; today's `littered.wgsl` leaving | Game - Rust conversion, with [part 10's M4](10-in-layers.md#the-steps) |
+| The groups' rule, a file of its own (`world/rules/clusters.wgsl`): for a way of coming and a place, how many (mean 1), how large there (0 to 1), the group's middle; the most it can be there, cheaply, so that cells are let go early; its peak, a number; a test that each way's mean is 1 | Game - Rust conversion |
+| All that calls it for the solid ones, `stonePlaces.wgsl` and `laws.rs`: the caps, the weakening as cells fill, each kind's floor by its height, sizes, the rivers' and shores' second middle, the row a cover and `stonesUnder_`, their tests | World - Plant generator |
+| The painted ones: their sheets, their stone, their colour, laid by both rules; today's `littered.wgsl` leaving | Game - Rust conversion, with [part 10's M4](10-in-layers.md#the-steps) |
 | Pictures of the same places before and after, for the owner, before either is merged into the game | Both |
 
 ## The order
 
-1. The owner's word on the spread. 2. The floors timed. 3. The solid ones gathered. 4. The painted ones by the same field. 5. Pictures for the owner.
+1. The owner's word on the spread. 2. The floors timed: 0.3 m or 0.45. 3. The groups' rule, round ones. 4. The solid ones by it. 5. The painted ones by it. 6. Pictures for the owner. 7. The groups drawn out along a bed, a
+slope, the water.
