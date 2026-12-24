@@ -6,7 +6,7 @@ use sound::layers::Layers;
 use ui::help::{Key, Page, Part, Verb};
 use ui::look;
 
-use crate::families::rows::{buttons, fact, fact_helped, number, pick, ticks, words};
+use crate::families::rows::{buttons, fact, fact_helped, lasting, number, pick, ticks, words};
 use crate::sounds::Sounds as Heard;
 use crate::sounds::asked::OPENED;
 use crate::sounds::look::{GUST, HELD, LAYERS, Look, RANGES, WARM, recorded};
@@ -181,7 +181,7 @@ fn all<T, const N: usize>(of: &[(&str, T); N]) -> Vec<String> {
 }
 /// A figure by its bar, between two; gives it moved.
 fn between(ui: &mut Ui, name: &str, (said, own): (&str, &str), (now, [low, high]): (f64, [f64; 2])) -> Option<f64> {
-    number(ui, name, (said, own, look::TEXT), (now - low) / (high - low)).map(|to| low + to * (high - low))
+    lasting(ui, name, |ui| number(ui, name, (said, own, look::TEXT), (now - low) / (high - low))).map(|to| low + to * (high - low))
 }
 
 /// The cover, its hour, its wind and its air; `looks`: where the world's view looks.

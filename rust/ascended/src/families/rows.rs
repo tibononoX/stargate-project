@@ -149,6 +149,13 @@ pub fn number(ui: &mut Ui, name: &str, (figure, own, colour): (&str, &str, egui:
     to
 }
 
+/// What is in it stays the same thing whatever rows come and go over it: a bar held is still held as its first move brings another row. Its name once in a
+/// tab at most.
+pub fn lasting<R>(ui: &mut Ui, name: &str, inside: impl FnOnce(&mut Ui) -> R) -> R {
+    let id = ui.scope_id().with(name);
+    ui.scope_builder(egui::UiBuilder::new().scope_id(id), inside).inner
+}
+
 /// Boxes to tick in a row: each its words and whether it is ticked; with none, what it stands for is not made yet (shown faint, never
 /// ticked). Gives whether one was ticked or unticked.
 pub fn ticks(ui: &mut Ui, name: &str, boxes: &mut [(&str, Option<&mut bool>)], help: &str) -> bool {
