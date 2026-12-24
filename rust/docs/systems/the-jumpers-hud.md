@@ -18,8 +18,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 - `desk/src/hud_relief.rs`, `desk/src/hud_stands.rs`, `desk/src/hud_holo.rs`, `desk/src/hud_pictured.rs`, `desk/src/hud_solids.rs`, `desk/src/hud_words.rs`
 - `ui/src/letters.rs`, `desk/tests/hud.rs`
 
-**Door**: `draw::hud`: `Block`, `Mark` (a line, a letter, a triangle or the hologram's picture), `Hud`, `BLOCK`, `MARKS`, `GLASS`, `LETTERS`, `MOST`,
-`CORNERS`; `Scene::hud_put`, `hud_has`, `hud_told`. `draw::holo`: `Holo`, `Block`, `Flat`, `BLOCK`, `PICTURE`, `FORMAT`, `DEEP`, `FLATS`, `depth`;
+**Door**: `draw::hud`: `Block`, `Mark` (a line, a letter, a triangle or the hologram's picture), `Hud`, `BLOCK`, `MARKS`, `GLASS`, `LETTERS`, `MOST`, `CORNERS`; `Scene::hud_put`, `hud_has`, `hud_told`. `draw::holo`: `Holo`, `Block`, `Flat`, `BLOCK`, `PICTURE`, `FORMAT`, `DEEP`, `FLATS`, `depth`;
 `Scene::holo_sized`, `holo_size`, `holo_told`. `draw::solids` (the displays' solids in their picture): `Solid`, `Part`, `Corner`, `Spot`, `Form`, `Mesh`, `Drawn`, `Solids`, `SAMPLES`, `MOST`, `PARTS_MOST`, `HIGHS_MOST`;
 `Scene::solids_put`, `solids_has`, `solids_sized`, `solids_size`, `solids_high`, `solids_told`. `desk::hud_lens`: `Lens` (`of`, `turned`, `on_window`, `way`), `Pane` (`at`), by `desk::hud` too; `desk::hud`: `Hud`, `POINTS`, `SIZES`;
 `Flown::hud_marks`, `hud_took`, `hud_relief`, `hud_landing`, `hud_picture`, `hud_path`, `hud_places`, [the displays'](the-jumpers-hud-displays.md); `hud::seated`, `seated_at`, the seats for tests. `desk::hud_edge`: `Rail` (`of`, `at_across`, `at_up`), `Mode`, `Flight`,
@@ -28,8 +27,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 `desk::hud_relief`: `Relief` (`radius_for`, `beat`, `held`, `height`, `ground`, `wet`, `slope`, `share`, `stood`, `kept`, `stands_near`, `stands_round`,
 `landing`), `Landing`, `KEPT`, `RADII`, `CELLS`, `READS`, `STEEP`. `desk::hud_holo`: `Shown`, `Kept` (`zoomed`; `wide`, `word`, `nearest`, `view`, `through`: as [the display under it](the-jumpers-hud-displays.md) asks), `View` (`of`, `own`, `chart`, `lift`, `at`, `eye`, `camera`, `unit`,
 `projected`, `window`, `seen`), `Sink` (`new`, `face`, `line`), `holo`, `SIDE`, `EASE`, `P3`, `add`, `sub`, `scale`, `dot`. `desk::hud_pictured`: `Pictured`
-(`begin`, `tree`, `told`, `mark`), `see`. `desk::hud_solids`: `stands`, `gate`, `jumper`, `THING`, `IN_ROOM`. `desk::hud_stands`: `Stands`, `Tree`,
-`Form` (`top`, `reach`, `reaches`), `Near` (`of`), `Room` (`holds`, `points`), `around`, `SHARES`, `LOW`, `LONG`, `WIDE`, `TALL`, `ROOM`, `HEADROOM`.
+(`begin`, `tree`, `told`, `mark`), `see`. `desk::hud_solids`: `stands`, `gate`, `jumper`, `THING`, `IN_ROOM`. `desk::hud_stands`: `Stands`, `Tree`, `Form` (`top`, `reach`, `reaches`), `Near` (`of`), `Room` (`holds`, `points`), `around`, `SHARES`, `LOW`, `LONG`, `WIDE`, `TALL`, `ROOM`, `HEADROOM`.
 `desk::hud_painter`: `Painter` (`begin`, `line`, `path`, `path_faded`, `path_by`, `triangle`, `picture`, `ring`, `diamond`, `word`, `cap`, `wide`; the displays': `solid`, `fade`, `round`, `grown`, `pane_piece`, `pane_quad`, `thrown`, `dimmed`, `dimmed_by`), `Pen`
 (`of`, `glowing`, `faded`), `Ink`, `Align` (`turned`), `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `GREEN`, `WHITE`). `desk::hud_words` (the words on the glass read back from its marks, for a copy driven, `here all`, and the tests): `words` (`Said`), `told`, `over_each_other`; `Flown::hud_said`, `hud_crossed`. `ui::letters`:
 `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
@@ -119,5 +117,4 @@ frames: 0.20 ms in flight, 0.28 with two displays out, 0.37 in space, 0.43 with 
 
 The rail runs straight along the rim since 2026-12-23 (the owner: "Make the lines frollow the windshield rim straight tho, avoid weird jumps like these"). Phases 1 to 7 written on 2026-12-22 (the owner: "Alright start building it!", then "Finish the HUD plan"), and the polish begun: [each of the owner's notes](../../../docs/rust-plan/12-the-jumpers-hud/07-the-polish.md)
 on its pictures by `desk/tests/hud.rs` (`out/hud-*.rgba`, 1584 by 861; world 3000 in hover, low and 31 m up, flight and space). It ends on the owner's OK from the pilot's seat, not given yet.
-Not yet: a slope's limit from the jumper's own rule; a lake's water on the relief, which shows its bed; the relief's outer edge missing a moment as its radius changes, its ground read
-again; what stands high flattened by the easing; letters upright, not slant on the glass; a mark may shimmer by a pixel at the dash's edge.
+Not yet: a slope's limit from the jumper's own rule; a lake's water on the relief; its outer edge missing a moment as its radius changes; letters upright, not slant on the glass.

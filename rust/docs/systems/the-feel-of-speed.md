@@ -52,13 +52,16 @@ Anything else that goes by speed reads `Feeling`: never the speed itself. The ou
 - The seat of the web game is kept to the last figure, `its_views_follow_as_today`: ours is beside it.
 - Nothing is drawn where there is nothing to see, `nothing_is_drawn_where_there_is_nothing_to_see`; none in the middle of the view, and 1 c told from 50 c, `a_cruise_at_1_c_and_at_50_c_are_told_apart`; the grains turn as it turns, `they_turn_as_it_turns`.
 - Pushing is told from coasting and air from space by ear, `the_jumper_s_speed_is_told_by_ear`.
-- A frame of it asks for no memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`.
-- No glow of heat on it, no hot air over its glass. (read)
-- Never a strong blur, never a tunnel of stars (the gate's). (read)
+- A frame of it asks for no memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`: the grains' list is made once, `a_cruise_at_1_c_and_at_50_c_are_told_apart`.
 
 ## Why so
 
 One set of numbers, so that all that is felt agrees: the view, the seat, the light and the sound begin and end together. A logarithm, since the jumper goes from 1 m/s to thousands of times light: by the speed itself nothing would be felt till the end.
+No glow of heat on it and no hot air over its glass: the owner's word (2026-12-24), a jumper comes down under its own drive. Never a strong blur, which makes one feel slower; never a tunnel of stars, which is the gate's.
+
+## Cost
+
+COST
 
 ## State
 

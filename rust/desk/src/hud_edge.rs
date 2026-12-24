@@ -386,8 +386,10 @@ fn tab_words(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Opt
     let (start, end) = tab_line(p, l, tab)?;
     let u = p.unit;
     if !f.engine.on {
-        let beats = if f.engine.falls { 0.86 + 0.14 * (core::f64::consts::TAU * 1.2 * f.engine.since).cos() } else { 1.0 };
-        p.word([start[0] + 14.0 * u, start[1]], "ENGINE OFF", &Ink { size: SAID, colour: AMBER, alpha: beats as f32, spacing: 2.6 }, Align::Start);
+        // (It beats by growing paler, never fainter: read at any moment of it over land that comes up.)
+        let beats = if f.engine.falls { 0.5 - 0.5 * (core::f64::consts::TAU * 1.2 * f.engine.since).cos() } else { 0.0 } as f32;
+        let colour = [0, 1, 2].map(|k| AMBER[k] + 0.6 * beats * (WHITE[k] - AMBER[k]));
+        p.word([start[0] + 14.0 * u, start[1]], "ENGINE OFF", &Ink { size: SAID, colour, alpha: 1.0, spacing: 2.6 }, Align::Start);
         return Some([start[0], start[1] - 22.0 * u, end[0], start[1] + 6.0 * u]);
     }
     let mode = match f.mode {
@@ -461,6 +463,7 @@ fn lerp(a: [f64; 2], b: [f64; 2], t: f64) -> [f64; 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hud_painter::C;
 
     /// A letter's core on the window (its room for the light round it left out): left, top, right, bottom.
     fn letter(m: &draw::hud::Mark) -> [f64; 4] {
@@ -493,6 +496,9 @@ mod tests {
             (Mode::Space, 1.0, 3_870.0, (None, 888_800.0), Some(("AP", 888_800.0))),
             (Mode::Space, 1.0, 888_000.0, (None, 8.888e7), Some(("AP", 8.888e7))),
             (Mode::Space, 1.0, 8.8e7, (None, 2.88e8), Some(("AP", f64::INFINITY))),
+            (Mode::Space, 1.0, 88.888 * C, (None, 1_288.0 * C), Some(("AP", f64::INFINITY))),
+            (Mode::Space, 1.0, 888.8 * C, (None, 8_888.0 * C), Some(("AP", f64::INFINITY))),
+            (Mode::Space, 1.0, 8_888.0 * C, (None, 8_888.0 * C), Some(("AP", f64::INFINITY))),
         ];
         let mut faults = Vec::new();
         for (side, wider) in [(1.0, 1.0), (-1.0, 1.0), (1.0, 1.1), (-1.0, 1.1)] {

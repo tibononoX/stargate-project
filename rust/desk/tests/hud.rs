@@ -19,11 +19,11 @@ use world::worlds::Which;
 const SIZE: [u32; 2] = [1584, 861];
 
 /// A few frames drawn as the window would, the last read and written there; the longest the HUD took to lay in them and the middle one, told; the
-/// hologram's pass on the card, where it is drawn and the card tells the time.
+/// hologram's pass on the card and its speed's, where they are drawn and the card tells the time.
 fn pictured(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), name: &str) -> usize {
     let mut took = [std::time::Duration::ZERO; 12];
     let mut times = draw::times::Times::new(&card.device, &card.queue);
-    let mut holo = Vec::new();
+    let mut passes = [("hologram", Vec::new()), ("sped", Vec::new())];
     // (From high up some of its land may still be waited for: drawn as it is.)
     if let Err(e) = f.settled(card, pool, s) {
         println!("{name}: {e}");
@@ -40,12 +40,16 @@ fn pictured(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), name: &s
         if let Some(times) = times.as_mut() {
             let read = times.read;
             times.sent();
-            holo.extend(times.last.iter().filter(|(n, _)| times.read > read && *n == "hologram").map(|t| t.1));
+            for (pass, took) in &mut passes {
+                took.extend(times.last.iter().filter(|(n, _)| times.read > read && n == pass).map(|t| t.1));
+            }
         }
     }
-    holo.sort_by(f64::total_cmp);
-    if let Some(ms) = holo.get(holo.len() / 2) {
-        println!("{name}: its hologram's pass {ms:.3} ms on the card in the middle of {} frames", holo.len());
+    for (pass, mut took) in passes {
+        took.sort_by(f64::total_cmp);
+        if let Some(ms) = took.get(took.len() / 2) {
+            println!("{name}: its pass \"{pass}\" {ms:.3} ms on the card in the middle of {} frames", took.len());
+        }
     }
     let each = took.map(|t| t.as_micros());
     took.sort();
@@ -221,6 +225,12 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     println!("in space, where to go: {:?}, laid in {:?}", f.hud_list(), f.hud_took());
     f.hud_act(Act::One(0));
     println!("marks laid: hover {hover}, flight {flight}, space {space} (space mode after {k} beats)");
+    // (Away at full throttle, its nose where it is but well over the level: a cruise, its grains gone by.)
+    for _ in 0..6000 {
+        let nose = sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q)[2][1];
+        f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, (-4.0 * (nose - 0.6)).clamp(-1.0, 1.0), 0.0], throttle: 1.0, ..sat });
+    }
+    pictured(&card, &pool, (&mut f, &mut s), "cruise");
     assert!(hover > 100 && flight > 100 && space > 100, "laid: {hover} {flight} {space}");
     f.step(&Asked { does: ENGINE, ..sat });
     for _ in 0..600 {
