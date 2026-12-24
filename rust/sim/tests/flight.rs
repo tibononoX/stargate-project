@@ -45,7 +45,7 @@ fn flight() -> Flown {
         };
         let sky = Sky { bodies: &bodies, axes, grounds: if on_moon { &[] } else { &grounds } };
         let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
-        let land = Land { ground: &flat, radio: &flat, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+        let land = Land { ground: &flat, radio: &flat, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
         // The hand.
         let high = f.aloft.map_or(f.ship.at[1], |a| length(a.p) - here.radius);
         let mut ask = Ask::default();
@@ -96,7 +96,7 @@ fn flight() -> Flown {
                 (on_moon, here) = (true, luna);
                 chart = Chart { at: unit(jumper.p), radius: luna.radius };
                 let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
-                f.gone_over(jumper, &here, &axes, &Land { ground: &flat, radio: &flat, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at });
+                f.gone_over(jumper, &here, &axes, &Land { ground: &flat, radio: &flat, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at });
                 out.said.push(format!("{t:6.0} s: taken by the moon, {:.3e} m from its middle", length(jumper.p)));
             }
         }

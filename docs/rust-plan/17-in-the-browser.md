@@ -47,11 +47,11 @@ Taking Play in 3D's place no longer waits for "Finishing the game" ([14](14-fini
 ## Firefox, tried on 2026-12-24 (the owner asked)
 
 The page still refuses it (`firefox` in rust/site/page/page.js); the refusal was put aside in a test server alone. In a Floorp 162 window (Firefox's engine), on the
-owner's computer, the game of `24d1f713` starts, loads world 3000 whole and draws it as Chromium does, no fault of the card's. Firefox 161 gives the page the same card and began to load; that try was cut short.
+owner's computer, the game of `24d1f713` starts, loads world 3000 whole and draws it as Chromium does, no fault of the card's. Firefox 162.0.2 does the same (180 s, some 20 frames a second): the slowness is Firefox's engine, not Floorp.
 
 - **What the card must do is there**: 128 bytes a pixel, 64 textures a shader, `float32-filterable`, `depth32float-stencil8`.
 - **Slow**: the world in after 182 s (Chromium the same day: some 57 s), the page answering nothing for up to 70 s at a stretch; then some 20 frames a second, standing still. Seen
-  once, on a busy machine: not a timing. Why is not known: its making of the shaders on the page's own thread is the first thing to look at.
+  once in each, on a busy machine: not a timing. Why is not known: its making of the shaders on the page's own thread is the first thing to look at.
 - **No WebHID**: a stick or throttle comes through the Gamepad API alone, after a button is pressed.
 - **Where it has WebGPU** (the group's own table, 2026-10-02): Windows since 141, Apple's own chips since 145 to 147; Linux and Intel Macs in Nightly only, Android behind a flag.
 - Not tried: moving, flying, dialling, sound, controllers. Without a window (`--headless`) Firefox has no WebGPU at all: a try needs a real one.
