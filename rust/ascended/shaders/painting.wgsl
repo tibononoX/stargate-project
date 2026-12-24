@@ -315,7 +315,7 @@ fn splits_(uv: vec2f, n: i32, salt: i32, share: f32, long_: f32, wide: f32) -> f
 }
 
 // Joints: the edges of a pavement of blocks, some open (so many of them: `share`), the rest shut and unseen; each its own width, thinner and wider as it
-// goes, its lips chipped. How deep in one, 0 to 1; how near one is, 1 at its lip; the block's own number.
+// goes, stopping on its way here and there, its lips chipped, the thin ones shallow. How deep in one, 0 to 1; how near one is, 1 at its lip; the block's own number.
 fn joints_(uv: vec2f, n: i32, salt: i32, share: f32, wide: f32) -> vec3f {
   let p: vec2f = uv * f32(n);
   let at: vec2i = vec2i(floor(p));
@@ -330,6 +330,7 @@ fn joints_(uv: vec2f, n: i32, salt: i32, share: f32, wide: f32) -> vec3f {
     }
   }
   let chip: f32 = 0.5 + 1.1 * swell_(uv, 60, salt + 3) + 0.9 * swell_(uv, 17, salt + 4);
+  let alive: f32 = smoothstep(-0.22, 0.14, swell_(uv, 11, salt + 5));
   var deep: f32 = 0.0;
   var lip: f32 = 0.0;
   for (var k: i32 = 0; k < 25; k++) {
@@ -341,9 +342,10 @@ fn joints_(uv: vec2f, n: i32, salt: i32, share: f32, wide: f32) -> vec3f {
       continue;
     }
     let off: f32 = dot(0.5 * (c.xy + own.xy) - p, way) / l;
-    let w: f32 = wide * (0.35 + 1.3 * fract(pair * 91.3)) * clamp(chip, 0.12, 1.4);
-    deep = max(deep, 1.0 - smoothstep(0.25 * w, w + 0.5 * RIM_ * f32(n), off));
-    lip = max(lip, 1.0 - smoothstep(w, 3.5 * w + RIM_ * f32(n), off));
+    let w: f32 = wide * (0.35 + 1.3 * fract(pair * 91.3)) * clamp(chip, 0.12, 1.4) * alive;
+    let much: f32 = clamp(1.6 * w / wide, 0.0, 1.0);
+    deep = max(deep, much * (1.0 - smoothstep(0.25 * w, w + 0.5 * RIM_ * f32(n), off)));
+    lip = max(lip, much * (1.0 - smoothstep(w, 3.5 * w + RIM_ * f32(n), off)));
   }
   return vec3f(deep, lip, own.z);
 }
@@ -380,7 +382,7 @@ fn beds_(uv: vec2f, n: i32, salt: i32, many: f32, foot: f32) -> vec4f {
     }
     let off: f32 = dot(0.5 * (c.xy + own.xy) - p, way) / l;
     // (A bed is asked only of a block near enough to matter.)
-    if (off < max(foot, RIM_ * f32(n))) {
+    if (off < foot) {
       let its: f32 = bedOf_(c, n, salt, many);
       if (its > mine && off < under) {
         under = off;
@@ -392,8 +394,8 @@ fn beds_(uv: vec2f, n: i32, salt: i32, many: f32, foot: f32) -> vec4f {
       }
     }
   }
-  // (Half its step on either side of the edge.)
-  let rim: f32 = 0.5 * RIM_ * f32(n);
+  // (Half its step on either side of the edge: sharp where it broke of late, worn to a slope elsewhere.)
+  let rim: f32 = min(foot, RIM_ * f32(n) * mix(0.5, 3.4, smoothstep(-0.12, 0.3, swell_(uv, 9, salt + 8))));
   let h: f32 = mine + 0.5 * (up - mine) * (1.0 - smoothstep(0.0, rim, under)) - 0.5 * (mine - down) * (1.0 - smoothstep(0.0, rim, over));
   return vec4f(h, own.z, 1.0 - smoothstep(0.0, foot, under), 1.0 - smoothstep(0.0, foot, over));
 }

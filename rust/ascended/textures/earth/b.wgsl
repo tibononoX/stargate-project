@@ -20,9 +20,9 @@ fn painted(uv: vec2f) -> vec2f {
   if (hs.x >= on) { l = s; }
   let foot: f32 = max(s.foot, 0.6 * g.foot) * (1.0 - is);
   let dry: f32 = smoothstep(-0.05, 0.3, swell_(uv, 4, 28)) * f32(v) * (1.0 - is);
-  let c: vec3f = joints_(bent_(bent_(uv, 0.005, 12, 29), 0.002, 50, 26), 24, 30, 0.85, 0.028);
-  let pit: f32 = pits_(uv, 63, 31 + 40 * v, 0.27) * (1.0 - is);
+  let c: vec3f = joints_(bent_(bent_(bent_(uv, 0.007, 12, 29), 0.0026, 50, 26), 0.0012, 120, 32), 24, 30, 0.85, 0.036);
+  let pit: f32 = pits_(uv, 63, 31 + 40 * v, 0.2) * (1.0 - is);
   let worn: f32 = smoothstep(-0.1, 0.35, low + 0.4 * mid);
-  return vec2f(0.44 + 0.09 * low + 0.07 * mid + 0.07 * grain + 0.05 * worn - 0.13 * foot - 0.24 * dry * c.x - 0.03 * dry * c.y - 0.1 * pit + is * (0.12 + 0.06 * rounded_(l) + 0.16 * (l.id - 0.5) + 0.05 * grain),
-    clamp(0.36 + 0.22 * low + 0.12 * mid + 0.05 * grain * (1.0 - is) + on - dry * (0.075 * c.x + 0.02 * c.y) - 0.08 * pit, 0.0, 1.0));
+  return vec2f(0.44 + 0.09 * low + 0.08 * mid + 0.1 * grain + 0.05 * worn - 0.13 * foot - 0.24 * dry * c.x - 0.03 * dry * c.y - 0.1 * pit + is * (0.12 + 0.06 * rounded_(l) + 0.16 * (l.id - 0.5) + 0.05 * grain),
+    clamp(0.38 + 0.28 * low + 0.14 * mid + 0.07 * grain * (1.0 - is) + on - dry * (0.075 * c.x + 0.02 * c.y) - 0.08 * pit, 0.0, 1.0));
 }

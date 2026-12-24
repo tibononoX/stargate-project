@@ -19,6 +19,6 @@ fn painted(uv: vec2f) -> vec2f {
   let on: f32 = step(p.id, 0.7 * foot * foot + 0.03) * rests_(p, n, 0.2);
   let is: f32 = smoothstep(0.0, 0.05, on);
   let step_: f32 = (0.84 - 0.2 * f32(v)) / (many + 0.6);
-  return vec2f(0.48 + 0.17 * (bed - 0.5) + 0.06 * (a.y - 0.5) + 0.03 * (b.y - 0.5) + 0.16 * rough + 0.05 * low - 0.15 * foot * (1.0 - is) + 0.04 * max(a.w, 0.2 * b.w) + is * (0.02 + 0.08 * rounded_(p) + 0.14 * (fract(p.id * 9.0) - 0.4)),
-    clamp(0.06 + step_ * (a.x + 0.22 * b.x) + 0.08 * rough + 0.05 * low + on, 0.0, 1.0));
+  return vec2f(0.48 + 0.17 * (bed - 0.5) + 0.06 * (a.y - 0.5) + 0.03 * (b.y - 0.5) + 0.16 * rough + 0.05 * low - 0.15 * foot * (1.0 - is) + 0.02 * max(a.w, 0.2 * b.w) + is * (0.02 + 0.08 * rounded_(p) + 0.14 * (fract(p.id * 9.0) - 0.4)),
+    clamp(0.06 + step_ * (a.x + 0.22 * b.x) + 0.1 * rough + 0.09 * low + on, 0.0, 1.0));
 }

@@ -27,5 +27,5 @@ fn painted(uv: vec2f) -> vec2f {
   if (a.h > 0.0 && hs.x >= on) { l = a; }
   // (Dark where it is deep between them; each block its own tone, a bed of paler ones here and there.)
   let deep: f32 = 1.0 - smoothstep(0.02, 0.26, on);
-  return vec2f(0.5 + 0.22 * (l.id - 0.5) + 0.05 * rounded_(l) + 0.13 * rough + 0.09 * low - 0.2 * deep, clamp(0.06 + on + 0.05 * rough + 0.05 * low, 0.0, 1.0));
+  return vec2f(0.5 + 0.22 * (l.id - 0.5) + 0.05 * rounded_(l) + 0.15 * rough + 0.1 * low - 0.24 * deep, clamp(0.06 + on + 0.07 * rough + 0.08 * low, 0.0, 1.0));
 }

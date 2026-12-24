@@ -154,20 +154,23 @@ fn mudTold(mud: f32) -> f32 { return select(mud, shareTold_(10) / bareTold_(), l
 
 // What is laid on it (textures/laid_on): in the place of the small stones the game lays there, whose rules its relief and its colours go through.
 fn onTold_() -> bool { return pieceTold_.on.x + pieceTold_.on.y > 0.0; }
+// (A proposition is seen by itself: neither those nor the flat flecks the game strews over its bare ground, in its world's stone's colour.)
+fn aloneTold_() -> bool { return pieceTold_.on.z > 0.5; }
 fn topTold() {
-  if (!onTold_()) { return; }
+  if (!onTold_() && !aloneTold_()) { return; }
   litter_ = 0.0;
-  litterTop_ = ON_TOP_;
+  litterTop_ = select(0.0, ON_TOP_, onTold_());
 }
+fn strewnTold() -> f32 { return select(1.0, 0.0, laidTold_() && (onTold_() || aloneTold_())); }
 // Its relief there, 0 to 1 of `sole` m and of as much more as what lies on it stands: `h` the ground's own, of a kind.
 fn overTold(h: f32, sole: f32, p: vec2f, kind: i32, px: f32) -> f32 {
   if (!onTold_()) { return litterOver(h, sole, p); }
   return clamp((onGround(p, kind, h, sole, pieceTold_.on.xy, pieceTold_.on.w, px) + 0.5 * sole) / (sole + litterTop_), 0.0, 1.0);
 }
-// The ground's colour by its tone, as the game has it or by the scale; its two kinds, so much of the first.
-fn scaledTold(c: vec3f, t: f32, a: i32, b: i32, by: f32) -> vec3f {
-  if (pieceTold_.on.z < 0.5) { return c * t; }
-  return mix(scaled_(c, stone_, t, b), scaled_(c, stone_, t, a), by);
+// The ground's colour by its tone, as the game has it or by the scale, its patches with it; its two kinds, so much of the first.
+fn scaledTold(c: vec3f, t: f32, a: i32, b: i32, by: f32, p: vec2f, px: f32) -> vec3f {
+  if (!aloneTold_()) { return c * t; }
+  return mix(scaled_(stained_(c, stone_, p, px, b), stone_, t, b), scaled_(stained_(c, stone_, p, px, a), stone_, t, a), by);
 }
 // What lies on it, over its colour and its slopes there.
 fn laidTold(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: vec2f, dy: vec2f, a: i32, b: i32, by: f32, px: f32) {

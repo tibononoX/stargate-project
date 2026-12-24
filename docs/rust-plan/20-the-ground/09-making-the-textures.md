@@ -84,6 +84,18 @@ looks, laid by the place**, and the other ten kinds' propositions (T3) are made 
 
 **All nine painted again, 2026-12-24**, and a first calm snow (of T3's), for the stones to lie on. In the Texture Viewer alone; seen so far only in a small painter of the session's own, not yet in the viewer.
 
+### A third time
+
+The owner, 2026-12-24, of those: "They're much, much better! But there is still room for improvements". **Begun the same day.** Held against the owner's 15 pictures, what mine still lack is not more detail:
+
+| What one sees | Its mend |
+|---|---|
+| **One hue a ground**, paler or darker | Soft patches some 1 to 3 m wide where its own hue is stronger, or greyer and near its world's stone, and damp darker ones. Only the world's own hue, more or less of it: a grey airless world stays grey. As light as before on the whole, and gone where a patch is too small to see |
+| **Flat under its detail** | Broader swells under the clods, the stones and the sand |
+| **Cracks and steps like drawn lines**, one width all along | A crack narrows, fades and stops on its way, the thin ones paler; a step of rock is sharp here, worn to a slope there |
+| **Stones like buttons** in stony earth and pebbly sand; the look rules have "no flat ovals on the ground" | Fewer, with corners and broken faces, sunk to their own depth |
+| **Teeth along the ripples' shade** by a low sun | The grains stay in the colour, hardly in the height |
+
 **Where each would lie** (T4 lays them, with G4): earth crumbly under trees and in the damp, packed on open flats, stony on slopes and thin soils; sand rippled in the wind, smooth in the lee and by the water,
 pebbly where the wind has carried the fine away; rock broken on young steep ranges, worn on old and low ones, in layers by the region. A look costs 2.8 MB and its painting once, nothing in a frame; a world paints only those it has.
 
@@ -97,7 +109,7 @@ Research and plans, that same day: a base, and things laid on it one by one from
 covered, their colour showing faintly through where the sand over them is thin; the ground's own dust on what lies in it; straw, leaves and sticks of colours of their own over a calm soil; patches of fine pits beside smooth ones.
 
 **What it asks of this part**: a ground is painted good by itself, with no loose thing on it, and stones, sticks and leaves come over it. Earth C (stony) and sand C (pebbly) stay as painted until the owner has seen a calm ground with
-stones laid on it and finds it as good. The ten other kinds (T3) wait for M1's pictures, which settle what a base leaves out.
+stones laid on it and finds it as good. The ten other kinds (T3) no longer wait: the owner, the same day, "don't limit to those I listed, all ground types will need to be done, including grass etc".
 
 ## Checked by numbers, then by eye
 
@@ -138,8 +150,8 @@ above, in the same afternoon light, then one with the sun low. What each would t
 | Step | What it brings | What the owner sees | Done when | Hours |
 |---|---|---|---|---|
 | **T1. The Texture Viewer** | [Its page](../../ascended-editor-plan/09-the-texture-viewer.md). **Moved**: it counts there, as AT1 | Today's eleven kinds, turned under a good light | Each kind in it is the game's own, to a step of 255; the owner has used it | 7 to 11 |
-| **T2. The tools, and the first three** (**begun, 2026-12-24**: nine propositions made and shown, [how they are painted](../../../rust/docs/systems/the-texture-viewer.md); the owner keeps **all nine**, for variety, and wanted them better: [painted again](#all-nine-made-better) that day, to be seen in the viewer, timed, and shown; [what each costs to paint](#what-a-layer-costs-to-paint) is timed; the turned hexagons are not done) | The laying of things, the better noise, the scale of colours, the turned hexagons, the numbers above; earth, sand and rock, three propositions each, both faces | **Pictures of nine propositions beside today's three** | The owner is happy with the nine; the colours' mean holds at every distance | 8 to 13 |
-| **T3. The others** (after [part 10](10-in-layers.md#the-steps)'s M1, which takes 4 to 7 hours of it) | Ten kinds, two propositions each, in three batches: what is dry, what grows and rots, what is cold or burnt; without the stones, twigs and leaves that will be laid on them | Pictures, a batch at a time | Every kind chosen | 8 to 13 |
+| **T2. The tools, and the first three** (**begun, 2026-12-24**: nine propositions made and shown, [how they are painted](../../../rust/docs/systems/the-texture-viewer.md); the owner keeps **all nine**, for variety, and wanted them better: [painted again](#all-nine-made-better) that day, "much, much better", and [a third time](#a-third-time), **in hand**; [what each costs to paint](#what-a-layer-costs-to-paint) is timed; the turned hexagons are not done) | The laying of things, the better noise, the scale of colours, the turned hexagons, the numbers above; earth, sand and rock, three propositions each, both faces | **Pictures of nine propositions beside today's three** | The owner is happy with the nine; the colours' mean holds at every distance | 8 to 13 |
+| **T3. The others** (**begun, 2026-12-24**, on the owner's word: "all ground types will need to be done, including grass etc"; each [by its world's stone](11-by-its-stone.md) where it is stone) | Ten kinds, two propositions each, in three batches: what is dry, what grows and rots, what is cold or burnt; without the stones, twigs and leaves that will be laid on them | Pictures, a batch at a time | Every kind chosen | 8 to 13 |
 | **T4. Into the game** | The chosen rules in the game's paint, the stars laid by the place, the broad size; before and after | The game's ground, before and after | The test of numbers; what it costs to paint when a world is made, timed; nothing more in a frame | 4 to 7 |
 
 **27 to 44 hours**, of which some 6 to 8 were already counted: G4 no longer has its second faces to make over (3 to 5 hours left of 5 to 8), nor G7 its two pictures (2 to 3 left of 6 to 8).

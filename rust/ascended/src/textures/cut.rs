@@ -16,7 +16,7 @@ const fn at(module: &'static str, words: &'static str, put: &'static str) -> Pla
     Place { module, words, until: None, put }
 }
 const NEAR: &str = "made/near_kept";
-const PLACES: [Place; 16] = [
+const PLACES: [Place; 17] = [
     at(NEAR, "//! uses: ", "//! uses: textures/told, "),
     // Where its ground is: the piece's, not what was laid of a world's land.
     at(NEAR, "  fromG();\n", "  fromTold(gl_FragCoord.xy);\n"),
@@ -38,10 +38,12 @@ const PLACES: [Place; 16] = [
     at(
         NEAR,
         "    c *= gT.x * (1.0 - 0.15 * gHollow * gDeep);\n",
-        "    c = scaledTold(c, gT.x, gA, gB, gBy) * (1.0 - 0.15 * gHollow * gDeep);\n    laidTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);\n",
+        "    c = scaledTold(c, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);\n    laidTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);\n",
     ),
     at("made/ground", "//! uses: ", "//! uses: textures/told, "),
     at("made/ground", "  *wood = turf.y;\n", "  turf = turfTold(turf);\n  *wood = turf.y;\n"),
+    // (The flat flecks strewn over bare ground: none on a proposition.)
+    at("made/ground", "  return vec3f(smoothstep(-e, e, w - abs(q.y)) *", "  return vec3f(strewnTold() * smoothstep(-e, e, w - abs(q.y)) *"),
     // What is looked at under it: one of its sizes alone, its hexagons.
     at("made/groundPaint", "//! uses: ", "//! uses: textures/told, "),
     at(
@@ -96,24 +98,34 @@ impl Files {
         Ok(())
     }
 
+    /// The game's shaders read their tables of numbers from one block, each at its place: one more, of the viewer's own, would have moved those after it, and
+    /// the game's ground be drawn from another's numbers with nothing said (2026-12-24: its colours were wrong and its stones in shreds).
+    fn whole(self) -> Result<Library, String> {
+        let own = |n: &str| n.starts_with("textures/");
+        if let Some((n, line)) = self.0.iter().filter(|(n, _)| own(n)).find_map(|(n, t)| t.lines().find(|l| l.starts_with("const ") && l.contains("array<")).map(|l| (n, l))) {
+            return Err(format!("{n}.wgsl: \"{}\" is a table: choose by a switch, the game's own tables would be moved by it", line.split(" = ").next().unwrap_or(line)));
+        }
+        Library::of(self.0)
+    }
+
     /// What the viewer is held against (`tests/textures.rs`): the game's near pass as the game has it, where no fire is, nothing far and no air
     /// between (as over a world without any); and the piece of ground written as the game's `pack` writes its land, for that pass to draw.
     pub fn games(self) -> Result<Joined, String> {
-        let l = Library::of(self.0)?;
+        let l = self.whole()?;
         l.joined_with("pass/colour", &["pixels"], true, &swaps_of(&SWAPS[..8]))
     }
     pub fn written(mut self) -> Result<Joined, String> {
         for p in &PLACES {
             self.cut(p)?;
         }
-        Library::of(self.0)?.joined_with("textures/written", &["pixels"], true, &swaps_of(&SWAPS))
+        self.whole()?.joined_with("textures/written", &["pixels"], true, &swaps_of(&SWAPS))
     }
     /// What draws the piece of ground: its corners, its pixels.
     pub fn ground(mut self) -> Result<[Joined; 2], String> {
         for p in &PLACES {
             self.cut(p)?;
         }
-        let l = Library::of(self.0)?;
+        let l = self.whole()?;
         Ok([l.joined("pass/window", &["corners"], true)?, l.joined_with("textures/viewed", &["pixels"], true, &swaps_of(&SWAPS))?])
     }
     /// What paints a layer: its corners; its pixels, by the game's rules, or for a kind by a proposition's (its text); what makes its half sizes.
@@ -135,7 +147,7 @@ impl Files {
             let uses = if text.contains("//! uses:") { "" } else { "\n//! uses: bound, made/blocks, made/groundPaint, made/inputs\n" };
             self.0.push((PROPOSED.into(), format!("{}{uses}", text.replace("\r\n", "\n"))));
         }
-        let l = Library::of(self.0)?;
+        let l = self.whole()?;
         let sums = [("sums".to_string(), "sums_card".to_string())];
         Ok([l.joined("pass/window", &["corners"], true)?, l.joined_with("pass/paint", &["pixels"], true, &sums)?, l.joined_with("pass/halve", &["pixels"], true, &sums)?])
     }
@@ -192,6 +204,8 @@ mod tests {
         let [_, paint, _] = Files::read(root()).and_then(|f| f.paint(Some(bad))).unwrap_or_else(|e| panic!("{e}"));
         let said = checked("the paint", &paint).err().unwrap_or_default();
         assert_eq!(at_its_line(said), "line 3: no definition in scope for identifier: `nothing`");
+        let table = "const MUCH_: array<f32, 2> = array<f32, 2>(0.1, 0.2);\n".to_string() + good;
+        assert!(Files::read(root()).and_then(|f| f.paint(Some(&table))).is_err_and(|e| e.contains("MUCH_") && e.contains("a table")), "the game's tables would be moved");
     }
 
     /// Every proposition kept is a program: a tool it paints with changed, said here and not on its page.
