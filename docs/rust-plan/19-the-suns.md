@@ -14,6 +14,7 @@ light in space, and how it lights the ground; there realism may give way a littl
 | [02-the-design.md](19-the-suns/02-the-design.md) | The design, on the new light's: one description of a sun, from a planet, in space, from close, each kind, two suns; every liberty named |
 | [03-the-lore.md](19-the-suns/03-the-lore.md) | Every episode and film found where a sun matters, as a table; where the show and the science differ, and which we take |
 | [04-the-steps.md](19-the-suns/04-the-steps.md) | The steps with what done means, hours as guesses, what to measure first, the risks, what is left out |
+| [05-flares-and-ovals.md](19-the-suns/05-flares-and-ovals.md) | The two rules the owner said yes to on 2026-12-24, ready to build: red dwarfs' daily flares, hot stars' oval; what a player will meet of each; a great flare's figure to put right |
 
 ## In short
 
@@ -60,10 +61,11 @@ light in space, and how it lights the ground; there realism may give way a littl
    site that shows them could be read, and none of the owner's pictures was asked for. **Recommended: a dozen pictures tagged by the owner
    before step 4**, so the show's worlds are drawn with them at hand. Asked for on 2026-12-23 by seven tags in the frame tiles (amber until a picture has them).
 
-Smaller, put to the owner on 2026-12-24 and not answered yet: whether hot stars that spin fast may be drawn oval with brighter poles (true; it adds one seeded number and
-moves no world; wanted by step 4), and whether red dwarfs have small flares by the day, the great ones being too rare to meet (recommended: yes; wanted by step 2).
+Two smaller, both **yes** (the owner, 2026-12-24: "yes to the daily flares and the oval hot stars"): **red dwarfs have small flares by the day**, the great ones being too rare
+to meet (step 2), and **hot stars that spin fast are oval, their poles brighter** (step 4; one seeded number more, no world moves).
+Both rules are ready to build from: [part 05](19-the-suns/05-flares-and-ovals.md). The oval is for the star map and for space: from the ground no such sun is wide enough to show it.
 
-**Settled on 2026-12-24**: nothing of step 2 or after is built before the new light, not even what could be ("Wait for the light").
+**Settled the same day**: nothing of step 2 or after is built before the new light, not even what could be ("Wait for the light").
 
 ## The steps, in short
 

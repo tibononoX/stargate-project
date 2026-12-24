@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use base::jobs::{Asked, Need, Pool, State};
 use desk::flown::Flown;
 use sound::clips::Clips;
-use sound::layers::{Layer, Layers};
+use sound::layers::Layers;
 use sound::meter::{Meter, SILENT};
 use sound::own::{Figures, Own};
 
@@ -16,9 +16,8 @@ use super::look::{Look, Whose};
 use super::proposed::{self, Proposed, Read};
 use super::there::{By, Kept};
 
-/// s each is heard to be measured: what lasts, and what calls now and then.
-const LASTS: f32 = 16.0;
-const CALLS: f32 = 60.0;
+/// s of a place heard with no device to measure how loud it is: several of the wind's gusts, several calls of what calls now and then.
+pub const MEASURED: f32 = 60.0;
 /// m one goes before it is measured again.
 const STEP: f32 = 5.0;
 /// How long what is asked has to stay so before it is measured (a bar being dragged); how often its files are listed again.
@@ -61,8 +60,7 @@ pub struct Ways {
 
 /// Each way's layers alone, heard with no device and measured.
 pub fn matched(kept: &Kept, layers: Layers, ways: &[(Own, Arc<Clips>); 2], by: By) -> Matched {
-    let lasts = [Layer::Wind, Layer::Leaves, Layer::Water].into_iter().any(|l| layers.has(l));
-    let all = kept.heard(ways, By { layers, one_ear: true, ..by }, if lasts { LASTS } else { CALLS });
+    let all = kept.heard(ways, By { layers, one_ear: true, ..by }, MEASURED);
     let loud = |k: usize| {
         let mut m = Meter::new(by.ears, sound::RATE);
         m.hear(&all[k]);
@@ -178,6 +176,7 @@ fn placed(l: &Look) -> Look {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sound::layers::Layer;
 
     #[test]
     fn the_softer_is_brought_up_to_the_louder_and_nothing_to_silence() {
