@@ -98,6 +98,16 @@ test('a copy is told by who opened it, and forgotten once closed; its own checko
     expect(copies(at, 'elsewhere', () => new Map([[7, 'desk.exe'], [8, 'desk.exe']]))).toEqual(['editor']);
     expect(copies(at, own, () => new Map([[7, 'desk.exe']]))).toEqual([]);
     expect(readdirSync(at)).toEqual(['7.copy']);
+    // By whatever name it runs, and not another program that has its number since.
+    copyOpened(9, at, 'F:/x/covers.exe');
+    expect(copies(at, 'elsewhere', () => new Map([[9, 'Covers.exe']]))).toEqual(['editor']);
+    expect(readdirSync(at)).toEqual(['9.copy']);
+    expect(copies(at, 'elsewhere', () => new Map([[9, 'svchost.exe']]))).toEqual([]);
+    expect(readdirSync(at)).toEqual([]);
+    // As Windows tells it, and where it does not answer.
+    copyOpened(process.pid, at, process.execPath);
+    expect(copies(at, 'elsewhere')).toEqual(['editor']);
+    expect(copies(at, 'elsewhere', () => new Map())).toEqual(['editor']);
   } finally {
     if (before === undefined) delete process.env.STARGATE_TURN;
     else process.env.STARGATE_TURN = before;
@@ -598,7 +608,7 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
   const script = new URL('./turn.mjs', import.meta.url).pathname.replace(/^\/(?=\w:)/, '');
   const runs = (who, code) =>
     new Promise((done) => {
-      const child = spawn(process.execPath, [script, `--who=${who}`, '--for=a trial, one minute', '--', process.execPath, '-e', code], { env: { ...process.env, STARGATE_TURNS: at, STARGATE_STILL: '4000' } });
+      const child = spawn(process.execPath, [script, `--who=${who}`, '--for=a trial, one minute', '--', process.execPath, '-e', code], { env: { ...process.env, STARGATE_TURNS: at, STARGATE_STILL: '8000' } });
       let said = '';
       for (const out of [child.stdout, child.stderr]) out.on('data', (d) => (said += d));
       child.on('exit', (c) => done([c, said]));
@@ -606,9 +616,9 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
   try {
     // (The one that hangs is the child of a child, as a test's program is.)
     const still = `require('node:child_process').spawnSync(process.execPath,['-e','console.log("inner "+process.pid);setInterval(()=>{},1e6)'],{stdio:'inherit'})`;
-    const works = `const t=Date.now();const f=()=>{const a=Date.now();while(Date.now()-a<400);if(Date.now()-t<9000)setTimeout(f,100)};f()`;
+    const works = `const t=Date.now();const f=()=>{const a=Date.now();while(Date.now()-a<400);if(Date.now()-t<13000)setTimeout(f,100)};f()`;
     // (Started by one that is over at once, as Git Bash starts most of what it runs: what waits for it does nothing itself. On 2026-12-24 four such turns were stopped as they worked.)
-    const lost = (code) => `require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(`require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(code)}],{detached:true,stdio:'inherit'}).unref()`)}],{stdio:'inherit'});setTimeout(()=>{},9500)`;
+    const lost = (code) => `require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(`require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(code)}],{detached:true,stdio:'inherit'}).unref()`)}],{stdio:'inherit'});setTimeout(()=>{},13500)`;
     const [hung, worked, away, gone] = await Promise.all([runs('sea', still), runs('land', works), runs('far', lost(works)), runs('gone', lost('console.log("inner "+process.pid);setInterval(()=>{},1e6)'))]);
     expect([away[0], away[1].includes('STOPPED')]).toEqual([0, false]);
     expect([gone[0], gone[1].includes('STOPPED: it hung')]).toEqual([124, true]);
