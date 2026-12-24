@@ -416,6 +416,8 @@ fn what_comes_into_the_game_is_told_by_its_features() {
     use overview::view::branches::brief;
     let read = commits("a\u{1f}1\u{1f}p\u{1f}The ice\u{1f}Clear ice, Glacier streaks\nb\u{1f}1\u{1f}p\u{1f}The sea\u{1f}\n");
     assert_eq!((read[0].features.clone(), read[1].features.len(), read[1].text.as_str()), (vec!["Clear ice".to_string(), "Glacier streaks".into()], 0, "The sea"));
+    let listed = commits("a\u{1f}1\u{1f}p\u{1f}The ground\u{1f}Scree, gravel, mud and snow up close,Clear ice\n");
+    assert_eq!(listed[0].features, ["Scree, gravel, mud and snow up close", "Clear ice"], "a list inside one of them is not several");
     for (text, says) in [
         ("Clear ice lighter: cracks out of sight let go first, cheaper (not timed yet)", "Clear ice lighter"),
         ("WIP: a far planet's air in 8 steps", "A far planet's air in 8 steps"),
