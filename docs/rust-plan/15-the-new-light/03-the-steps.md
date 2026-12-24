@@ -2,7 +2,7 @@
 
 A part of [15, the new light](../15-the-new-light.md). The design they build: [part 02](02-the-design.md). Its steps are L1 to L5 (p7-01 to p7-03, p5-05 and p7-04 in
 older pages); the letters cut them into pieces that each leave the game whole. **One at a time**; the owner's OK for all
-that are left was given on 2026-12-24 ([the index](../15-the-new-light.md)). L1 is done, L2a and L2b built; this page says how each step stands, [part 05](05-what-each-step-came-to.md) what each came to.
+that are left was given on 2026-12-24 ([the index](../15-the-new-light.md)). L1 and all of L2 are built; this page says how each step stands, [part 05](05-what-each-step-came-to.md) what each came to.
 
 **Hours** are Claude's own, guessed now, the time between sessions not in them. The Rust plan's first phases took 28 % of their guessed hours
 ([part 06](../06-the-phases.md)): at that pace these **108 to 174 h** would take some 30 to 50. **Each step is judged by numbers and by a few aimed

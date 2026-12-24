@@ -18,7 +18,7 @@ From the light the scene's programs work out to the screen's numbers: the eye's 
 - `draw/shaders/pass/glowUp.wgsl`
 - `draw/shaders/glows.wgsl`
 
-**Door**: `Scene::new_light`, `Scene::light_turned`, `Scene::lacks_with`, `Scene::glow_as`, `Scene::glows`; in the shaders, `made/globe.wgsl`: `inLight`, `asSeen`, `dithered`, `shown`, `painted`, `paintedOver`; `glows.wgsl`: `glows_`, `lampSeenAs_`
+**Door**: `Scene::new_light`, `Scene::light_turned`, `Scene::lacks_with`, `Scene::glow_as`, `Scene::glows`; in the shaders, `made/globe.wgsl`: `inLight`, `asSeen`, `dithered`, `shown`, `painted`, `paintedOn`, `paintedOver`; `glows.wgsl`: `glows_`, `lampSeenAs_`
 
 ## In and out
 
@@ -30,10 +30,11 @@ In: light, in the eye's own units (1: what an eye so open sees near white), from
 - **On**: `asSeen` gives the light back, `dithered` holds it between 0 and 60,000 (16-bit floats end at 65,504); `smoothLight` smooths the edges, `raysLight` spreads the sun's light, `tone` gives it all to the screen: the sea it is seen through, the curve, the encoding, the sun in the eye, the noise.
 - **The night's blue-grey (`rodded`) is each program's in both**: it is a light for a light, and a program alone knows how much more light a lamp-lit pixel truly holds (`lampSeen_`).
 - **What is mixed is mixed in light** (since L2b): the planet's air over the sky (`globeOver`, `throughAir`), the aurora from above (`overLight`, added), the sun's glare and rays (`tone`, added), the worlds beside (each turned to this eye's opening: `Besides`), the far trees' dots, the gate's lines. `lightOver` and `letThrough` are the two ways in one text: added and its true colours in light, a screen and mostly grey as today.
+- **What glows is laid past the eye's night sight**: added after `asSeen`, with its colours, for it is seen as it is painted.
 - **What glows is drawn as bright as it lights** (since L2c, `glows.wgsl`): the event horizon, the kawoosh, the chevrons, the DHD's keys and dome in cd/m², the numbers their light on the land comes from (`sim/src/gate_light.rs` `SHOWN`), and lit by the day as anything else. By night each is seen as it is painted (the eye that looks at it has settled to it), by day as it truly is.
 - **The glow** (since L2e, `glow.rs`, timed as `glow`, just before `tone`): what the screen cannot give of a light is scattered round it as the eye scatters it, by the sun's glare's own law; the suns left out, whose glare is `sunInEye_`.
 - **The picture kept from frame to frame** follows the eye as it opens (since L2d, `Smooth::open`): what was kept is told by how much.
-- **What is still painted** (the rays' colour) is mixed in the screen's numbers, then `painted`: the light that is shown so, the curve and the encoding undone (0.01 of 255 on the mean, 1.8 at worst; white comes back as 9.2). What is laid over the rest by its cover: `paintedOver`.
+- **What is still painted** (the rays' colour) is mixed in the screen's numbers, then `painted`: the light that is shown so, the curve and the encoding undone (0.01 of 255 on the mean, 1.8 at worst; white comes back as 9.2). What is laid over the rest by its cover: `paintedOver`; what is added to it: `paintedOn`, none where it is painted black (the encoding shows all light under 0.0008 as black: that much was added over a whole view).
 - Both ends' programs are made as the game opens; F1 waits for those it turns to.
 
 ## What is modular
