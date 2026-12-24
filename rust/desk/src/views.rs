@@ -86,7 +86,8 @@ const WALKS_IN: usize = 600;
 /// As if nothing had been seen yet: out of the jumper, none there; no trip; its gate as a start told `dialled` has it; no frame before.
 fn anew(f: &mut Flown, scene: &mut Scene, with: &With) {
     f.unboard();
-    (f.ship, f.seated, f.chased) = (None, false, None);
+    (f.ship, f.shipped, f.seated, f.chased) = (None, None, false, None);
+    scene.ship_begun();
     if f.walks {
         f.walk();
     }
@@ -160,10 +161,11 @@ pub fn seen(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, views: &
         }
         let place = f.over.place().clone();
         let up = v.on.map_or([0.0, 1.0, 0.0], |[latitude, longitude]| place.globe.from_map(way_on_planet(place.mapped.facts.seed, latitude, longitude)));
-        if v.by_gate != [0.0; 2] {
-            f.put_by_gate(v.by_gate, v.turned[0].to_radians());
-            (f.at.y, f.at.pitch) = (v.high, v.turned[1].to_radians());
-        } else {
+        // (From the gate each time: a chart is laid by the one before it, and with it which way a turn is counted from.)
+        f.put_by_gate(v.by_gate, 0.0);
+        f.over.follow(&mut f.at);
+        (f.at.y, f.at.yaw, f.at.pitch) = (v.high, v.turned[0].to_radians(), v.turned[1].to_radians());
+        if v.by_gate == [0.0; 2] {
             f.at = At { up, y: v.high, yaw: v.turned[0].to_radians(), pitch: v.turned[1].to_radians(), roll: 0.0 };
         }
         f.over.follow(&mut f.at);
