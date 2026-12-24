@@ -1,7 +1,9 @@
 // Made from the game's shaders by tools/today/modules.mjs.
 //! uses: bound, made/blocks, made/ground, made/inputs, sums
 
-struct Four_ { u: array<vec4f, 2>, W: array<vec4f, 2>, t: array<vec4f, 2>, id: array<vec4u, 2>, runs: array<vec4u, 2>, lies: vec2f, at: vec2f }
+// Four points' two rivers each as their slots are kept (slotPacked), told apart where one is read: unpacked all at once they were a hundred numbers held
+// for each pixel of the land, near a river or not.
+struct Four_ { a: vec4u, b: vec4u, rest: vec4u, at: vec2f }
 
 struct River_ { r: vec4f, t: f32, known: f32 }
 
@@ -73,40 +75,47 @@ fn between_(v: vec4f, at: vec2f) -> f32 {
 }
 
 fn fourAt(slot: i32, g_in: vec2f) -> Four_ {
-  var g = g_in;
-  var q: Four_;
-  g = clamp(g, vec2f(0.0), vec2f(32.0));
+  let g: vec2f = clamp(g_in, vec2f(0.0), vec2f(32.0));
   let i: vec2i = min(vec2i(g), vec2i(31));
-  q.at = g - vec2f(i);
   let p0: vec3u = riversAt(slot, i);
   let p1: vec3u = riversAt(slot, i + vec2i(1, 0));
   let p2: vec3u = riversAt(slot, i + vec2i(0, 1));
   let p3: vec3u = riversAt(slot, i + 1);
-  let a: vec4u = vec4u(p0.x, p1.x, p2.x, p3.x);
-  let b: vec4u = vec4u(p0.y, p1.y, p2.y, p3.y);
-  let rest: vec4u = vec4u(p0.z, p1.z, p2.z, p3.z) >> vec4u(u32(14));
-  for (var k: i32 = 0; k < 2; k++) {
-    let v: vec4u = select(b, a, k == 0);
-    q.W[k] = 0.25 * exp(vec4f((v >> vec4u(u32(11))) & vec4u(63u)) * 0.13808753568587606);
-    q.u[k] = sinh((vec4f(v & vec4u(2047u)) - 1024.0) * 0.008785138647396846) * q.W[k];
-    q.t[k] = (vec4f((v >> vec4u(u32(20))) & vec4u(7u)) - 3.0) / 3.0;
-    q.id[k] = ((v >> vec4u(u32(17))) & vec4u(7u)) | ((select(rest >> vec4u(u32(2)), rest, k == 0) & vec4u(3u)) << vec4u(u32(3)));
-    q.runs[k] = v >> vec4u(u32(30));
-  }
-  q.lies = vec2f(between_(vec4f((a >> vec4u(u32(23))) & vec4u(127u)), q.at), between_(vec4f((b >> vec4u(u32(23))) & vec4u(127u)), q.at)) / 63.0 - 1.0;
-  return q;
+  return Four_(vec4u(p0.x, p1.x, p2.x, p3.x), vec4u(p0.y, p1.y, p2.y, p3.y), vec4u(p0.z, p1.z, p2.z, p3.z) >> vec4u(14u), g - vec2f(i));
+}
+
+// Whose they are: a point's first, its second.
+fn idsOf(v: vec4u, rest: vec4u) -> vec4u {
+  return ((v >> vec4u(17u)) & vec4u(7u)) | ((rest & vec4u(3u)) << vec4u(3u));
+}
+
+fn wideOf(v: vec4u) -> vec4f {
+  return 0.25 * exp(vec4f((v >> vec4u(11u)) & vec4u(63u)) * 0.13808753568587606);
+}
+
+fn offsOf(v: vec4u, W: vec4f) -> vec4f {
+  return sinh((vec4f(v & vec4u(2047u)) - 1024.0) * 0.008785138647396846) * W;
+}
+
+fn liesOf(q: Four_) -> vec2f {
+  return vec2f(between_(vec4f((q.a >> vec4u(23u)) & vec4u(127u)), q.at), between_(vec4f((q.b >> vec4u(23u)) & vec4u(127u)), q.at)) / 63.0 - 1.0;
 }
 
 fn riverIn(q: Four_, id: u32, off: f32, j: i32, apart: f32) -> River_ {
-  let a: vec4f = vec4f((q.id[0] == vec4u(id)));
-  let b: vec4f = vec4f((q.id[1] == vec4u(id))) * (1.0 - a);
-  var u: vec4f = a * q.u[0] + b * q.u[1];
-  var W: vec4f = a * q.W[0] + b * q.W[1];
-  var t: vec4f = a * q.t[0] + b * q.t[1];
+  if (id == 0u) {
+    return River_(vec4f(1e7, 0.0, 0.0, 0.0), 0.0, 0.0);
+  }
+  let first: vec4<bool> = idsOf(q.a, q.rest) == vec4u(id);
+  let has: vec4f = vec4f(first | (idsOf(q.b, q.rest >> vec4u(2u)) == vec4u(id)));
+  let v: vec4u = select(q.b, q.a, first);
+  let W0: vec4f = wideOf(v);
+  var u: vec4f = has * offsOf(v, W0);
+  var W: vec4f = has * W0;
+  var t: vec4f = has * ((vec4f((v >> vec4u(20u)) & vec4u(7u)) - 3.0) / 3.0);
   let from_: vec4f = apart * select(select(select(select(vec4f(1.4143, 1.0, 1.0, 0.0), vec4f(1.0, 1.4143, 0.0, 1.0), j == 2), vec4f(1.0, 0.0, 1.4143, 1.0), j == 1), vec4f(0.0, 1.0, 1.0, 1.4143), j == 0), vec4f(1.4143), j < 0);
-  let k: vec4f = (a + b) * step(abs(u - off), 1.1 * from_ + min(0.5 * from_, vec4f(250.0)) + 0.03 * abs(off) + 0.1 * W + 0.1);
+  let k: vec4f = has * step(abs(u - off), 1.1 * from_ + min(0.5 * from_, vec4f(250.0)) + 0.03 * abs(off) + 0.1 * W + 0.1);
   let n: f32 = dot(k, vec4f(1.0));
-  if (id == 0u || n < 0.5) {
+  if (n < 0.5) {
     return River_(vec4f(1e7, 0.0, 0.0, 0.0), 0.0, 0.0);
   }
   // (A point that does not keep it, by the three that do; by fewer, farther off it than they are: two others are nearer there.)
@@ -180,14 +189,16 @@ fn riverLook(off: f32, w: f32, W: f32, threads: f32, lies: vec2f, bank: f32, kee
 fn riversOver(slot: i32, ab: vec2f, parent: i32, abp: vec2f, k: f32, dx: vec2f, dy: vec2f, apart: f32) {
   let q: Four_ = fourAt(slot, ab);
   let j: i32 = select(0, 1, q.at.x > 0.5) + select(0, 2, q.at.y > 0.5);
-  let id0: u32 = q.id[0][j];
-  let id1: u32 = q.id[1][j];
+  let mine: vec2u = vec2u(q.a[j], q.b[j]);
+  let id0: u32 = idsOf(q.a, q.rest)[j];
+  let id1: u32 = idsOf(q.b, q.rest >> vec4u(2u))[j];
   if (id0 + id1 == 0u) {
     return;
   }
-  var one: River_ = riverIn(q, id0, q.u[0][j], j, apart);
-  var two: River_ = riverIn(q, select(id1, 0u, id1 == id0), q.u[1][j], j, apart);
-  var lies: vec2f = q.lies;
+  let offs: vec4f = offsOf(mine.xyxy, wideOf(mine.xyxy));
+  var one: River_ = riverIn(q, id0, offs.x, j, apart);
+  var two: River_ = riverIn(q, select(id1, 0u, id1 == id0), offs.y, j, apart);
+  var lies: vec2f = liesOf(q);
   if (parent >= 0 && k > 0.0) {
     let p: Four_ = fourAt(parent, abp);
     let a: River_ = riverIn(p, id0, one.r.x, -1, 2.0 * apart);
@@ -195,7 +206,7 @@ fn riversOver(slot: i32, ab: vec2f, parent: i32, abp: vec2f, k: f32, dx: vec2f, 
     // (As far as its parent knows of it.)
     one = River_(vec4f(mix(one.r.x, a.r.x, k * a.known), one.r.yz, mix(one.r.w, a.r.w, k * a.known)), mix(one.t, a.t, k * a.known), one.known * mix(1.0, a.known, k));
     two = River_(vec4f(mix(two.r.x, b.r.x, k * b.known), two.r.yz, mix(two.r.w, b.r.w, k * b.known)), mix(two.t, b.t, k * b.known), two.known * mix(1.0, b.known, k));
-    lies = mix(lies, p.lies, k);
+    lies = mix(lies, liesOf(p), k);
   }
   let off: vec2f = vec2f(one.r.x, two.r.x);
   let foot: vec2f = vec2f(length(vec2f(dot(one.r.yz, dx), dot(one.r.yz, dy))), length(vec2f(dot(two.r.yz, dx), dot(two.r.yz, dy)))) + 1e-4;
@@ -211,7 +222,7 @@ fn riversOver(slot: i32, ab: vec2f, parent: i32, abp: vec2f, k: f32, dx: vec2f, 
       continue;
     }
     let t: f32 = select(two.t, one.t, i == 0);
-    let runs: u32 = q.runs[i][j];
+    let runs: u32 = select(mine.y, mine.x, i == 0) >> 30u;
     var bank: f32 = bankOf(W);
     var keep: f32 = 1.0;
     let other: f32 = select(one.known, two.known, i == 0);
