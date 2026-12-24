@@ -47,6 +47,8 @@ public static class Turns {
     // What came of them since the last look; those over are forgotten once nothing there is made by them.
     static void Follow() {
         List<Entry> all = All();
+        // (The server that compiles a library met for the first time, for every worktree: no turn started it, their builds are what it works for.)
+        foreach (Entry e in all) if (e.Name == "sccache.exe" && !ours.ContainsKey(e.Id)) Add(e.Id);
         for (bool more = true; more;) {
             more = false;
             foreach (Entry e in all) {

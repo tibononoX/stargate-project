@@ -24,7 +24,8 @@ fn a_game_too_many_waits_for_one_to_be_closed() {
     assert_eq!(starts(&[open("a", 1, Some(10))], &[open("b", 2, None)], &done, 20, Mode::Slow), [Some(110)], "though a turn is free");
     assert_eq!(starts(&[open("a", 1, Some(10))], &[open("b", 2, None), open("c", 3, None)], &done, 20, Mode::Normal)[0], Some(20));
     assert_eq!(starts(&[], &[timing], &done, 20, Mode::Slow), [None], "until another mode is picked");
-    assert_eq!(starts(&[open("new", 1, Some(10))], &[open("b", 2, None), tests], &done, 20, Mode::Slow), [None, Some(20)]);
+    assert_eq!(starts(&[open("new", 1, Some(10))], &[tests.clone(), open("b", 2, None)], &done, 20, Mode::Slow), [Some(20), Some(110)], "one of a session never seen: as the others'");
+    assert_eq!(starts(&[shot("new", 1, Some(10))], &[tests, open("b", 2, None)], &done, 20, Mode::Slow), [Some(20), None], "nothing known of pictures");
 }
 
 /// Kept beside the turns for the script and its helper to read; as usual where nothing is told, or something unknown.
@@ -66,33 +67,30 @@ fn a_mode_tells_what_starts_and_what_waits() {
     assert!(!told(Mode::Normal, vec![Ticket { started: on, ..timing }], vec![]).1, "it is alone");
 }
 
-/// Three buttons beside the pause, Slow first, clicked where they stand; the one picked already asks nothing.
+/// Three buttons, Slow first, on the page Turns and on the first page, clicked where they stand; the one picked already asks nothing.
 #[test]
-fn a_mode_is_picked_beside_the_pause() {
-    let size = [2000, 1100];
+fn a_mode_is_picked_on_both_pages() {
     let ctx = egui::Context::default();
     ui::look::set(&ctx);
     let mut painter = Painter::default();
-    let all = All::made();
-    let v = all.view(NOW);
-    let mut shown = Shown { page: Page::Turns, ..Shown::default() };
+    let v = All::made().view(NOW);
     let press = |at: Pos2, pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
-    let mut click = |at: Pos2, shown: &mut Shown| {
-        for events in [vec![], vec![egui::Event::PointerMoved(at)], vec![press(at, true)], vec![press(at, false)], Vec::new()] {
-            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32))), events, ..RawInput::default() };
-            painter.take(&ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, true)).textures_delta);
+    let mut click = |page: Page, at: Pos2| {
+        let mut shown = Shown { page, ..Shown::default() };
+        for events in [vec![egui::Event::PointerMoved(at)], vec![press(at, true)], vec![press(at, false)]] {
+            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(2000.0, 1100.0))), events, ..RawInput::default() };
+            painter.take(&ctx.run_ui(raw, |ui| pages::draw(ui, &v, &mut shown, true)).textures_delta);
         }
         shown.asked.iter().find_map(|a| if let pages::Asked::Mode(m) = a { Some(*m) } else { None })
     };
-    let mut across = |y: f32| {
-        let mut picked = Vec::new();
-        for k in 0..80 {
-            picked.extend(click(Pos2::new(300.0 + 8.0 * k as f32, y), &mut shown));
-            shown.asked.clear();
-        }
-        picked.dedup();
-        picked
-    };
-    let picked = [80.0, 90.0, 100.0, 110.0].into_iter().map(&mut across).find(|p| !p.is_empty());
-    assert_eq!((v.mode, picked), (Mode::Normal, Some(vec![Mode::Slow, Mode::Full])), "from the left");
+    assert_eq!(v.mode, Mode::Normal);
+    for page in [Page::Turns, Page::Home] {
+        let mut across = |y: f32| {
+            let mut picked: Vec<Mode> = (0..115).filter_map(|k| click(page, Pos2::new(300.0 + 14.0 * k as f32, y))).collect();
+            picked.dedup();
+            picked
+        };
+        let picked = [90.0, 80.0, 100.0, 110.0].into_iter().map(&mut across).find(|p| !p.is_empty());
+        assert_eq!(picked, Some(vec![Mode::Slow, Mode::Full]), "{page:?}, from the left");
+    }
 }

@@ -27,6 +27,8 @@ A build, a test run, a run of pictures, a full check:
   (`mode.json`, beside the turns: never write it). Windows holds all that the turns run, what runs already too, to that share of the processor's threads (`scripts/turnCap.ps1`), the
   others left free for the owner, never their own game. **Slow**: 50 %, two jobs, one of them running the game, no timing until it is over (one that was running says that its figures don't count). **Normal**: 75 %, a
   third job under 70. **Full**: no limit, a third under 95. A timing is not held in the last two. The figures: `MODES` in `scripts/turnLoad.mjs`.
+- **Say last in `--for` how long it should take** ("..., two minutes"): the owner's overview tells by it when it ends and when the next ones start, put right by how your last ones
+  turned out. Two in three are then within twice of it; with nothing told, one in two.
 - Run it in the background, and write the next piece or its test meanwhile.
 - One command a turn: what you type between two commands is not a turn. Several in one: `-- bash -c "a && b"`.
 - Without a turn: reading, git, formatting, one quick test already built, the orders to a copy that is open.
