@@ -3,20 +3,24 @@ use egui::Ui;
 use ui::look;
 
 use super::help;
-use crate::families::rows::{buttons, fact, pick, ticks, words};
+use crate::families::rows::{buttons, fact, pick, ticks};
 use crate::sounds::Sounds as Heard;
 use crate::sounds::file::brought;
-use crate::sounds::look::LAYERS;
-use crate::sounds::proposed::folder;
+use crate::sounds::asked::APART;
+use crate::sounds::look::Whose;
+use crate::sounds::scenes;
 
 /// `note`: what the last saved said.
 pub(super) fn beside(ui: &mut Ui, s: &mut Heard, root: &std::path::Path, note: &mut Option<(bool, String)>) {
     look::heading(ui, "Today's against another");
-    let layers: Vec<String> = LAYERS.iter().map(|o| words(&format!("{o:?}"))).collect();
-    let at = LAYERS.iter().position(|o| *o == s.look.family).unwrap_or(0);
-    if let Some(k) = pick(ui, ("sounds family", "Whose"), &layers, at, help("Whose")) {
-        (s.look.family, s.look.proposed, *note) = (LAYERS[k], None, None);
+    let all: Vec<Whose> = Whose::all().collect();
+    let there = |k: usize| s.ways.letters.get(k).filter(|l| !l.is_empty()).map_or(String::new(), |l| format!(": {l}"));
+    let whose: Vec<String> = all.iter().enumerate().map(|(k, w)| w.name() + &there(k)).collect();
+    let at = all.iter().position(|o| *o == s.look.family).unwrap_or(0);
+    if let Some(k) = pick(ui, ("sounds family", "Whose"), &whose, at, help("Whose")) {
+        (s.look.family, s.look.proposed, *note) = (all[k], None, None);
     }
+    hear(ui, s);
     let letters: Vec<char> = s.ways.proposed.iter().map(|p| p.letter).collect();
     let mut names = vec![if letters.is_empty() { "None yet".to_string() } else { "None".into() }];
     names.extend(s.ways.proposed.iter().map(|p| match &p.read {
@@ -42,7 +46,9 @@ pub(super) fn beside(ui: &mut Ui, s: &mut Heard, root: &std::path::Path, note: &
     });
     let Some(c) = s.look.proposed else { return };
     ticks(ui, "Loudness", &mut [("Brought to one", Some(&mut s.look.matched))], help("Loudness"));
-    if s.look.matched {
+    if s.look.matched && s.ways.picked(&s.look).is_some() && s.ways.brings(&s.look).is_none() {
+        fact(ui, "Measured", APART, look::SECOND);
+    } else if s.look.matched {
         let (said, ink) = match s.ways.matched(&s.look) {
             Some(m) => (brought(&c.to_string(), m), look::TEXT),
             None => ("being measured".into(), look::SECOND),
@@ -64,13 +70,32 @@ pub(super) fn beside(ui: &mut Ui, s: &mut Heard, root: &std::path::Path, note: &
         r.over(&mut own, &sound::clips::Clips::default(), "");
         let went: Result<Vec<_>, String> = r.laid.iter().map(|(family, thing, _)| crate::saved::write_heard(root, &own, family, thing)).collect();
         *note = Some(match went {
-            Ok(all) => (true, format!("{c} of the {}, {} files; heard in the game once it is built again", folder(s.look.family), all.len())),
+            Ok(all) => (true, format!("{c} of {}, {} files; heard in the game once it is built again", s.look.family.said(), all.len())),
             Err(e) => (false, e),
         });
         s.ways.saved(root);
     }
     if let Some((well, said)) = note {
         fact(ui, if *well { "Saved" } else { "Not saved" }, said, if *well { look::GREEN } else { look::AMBER });
+    }
+}
+
+/// The places where what is proposed for a family is let out, one after another.
+fn hear(ui: &mut Ui, s: &mut Heard) {
+    let all: Vec<_> = scenes::of(s.look.family).collect();
+    if all.is_empty() {
+        return;
+    }
+    let mut names: Vec<String> = all.iter().map(|o| o.name.to_string()).collect();
+    let at = all.iter().position(|o| scenes::is(&s.look, o)).unwrap_or(names.len());
+    if at == names.len() {
+        names.push("Another place".into());
+    }
+    if let Some(o) = pick(ui, ("sounds scene", "Where to hear it"), &names, at, help("Where to hear it")).and_then(|k| all.get(k)) {
+        s.walk(false);
+        s.look = o.look().listened(&s.look);
+        let walks = s.look.walks;
+        s.walk(walks);
     }
 }
 

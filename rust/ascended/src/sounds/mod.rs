@@ -10,9 +10,10 @@ use base::jobs::{Asked, Need, Pool, State};
 use desk::aloud::{Aloud, recordings};
 use desk::flown::Flown;
 use desk::round::There;
+use rules::environment::Biome;
 use sound::clips::Clips;
 use sound::ears::HEADS;
-use sound::layers::{Layer, Place};
+use sound::layers::Place;
 use sound::loudness::sum;
 use sound::place::UNHEARD;
 use sound::score::{Hearing, World};
@@ -27,13 +28,15 @@ pub mod measured;
 pub mod pictured;
 pub mod places;
 pub mod proposed;
+pub mod scenes;
+pub mod stands;
 pub mod strip;
 pub mod there;
 pub mod ways;
 
-use look::{Figures, LAYERS, LINGERS, Look, Mark, RANGES};
+use look::{Figures, LAYERS, LINGERS, Look, Mark, RANGES, Whose};
 use measured::Measured;
-use places::{SEASONS, STRAYS, Small};
+use places::{STRAYS, Small};
 use there::{By, Doing, TAKEN, Told};
 use ways::Ways;
 
@@ -52,7 +55,7 @@ pub struct Sounds {
     reading: Option<Asked<Clips>>,
     clips: Option<Arc<Clips>>,
     /// Whose own recordings are among those heard now: a layer's proposition, as it was last read.
-    records: Option<(Layer, char, u32)>,
+    records: Option<(Whose, char, u32)>,
     pub ways: Ways,
     /// What one does there, to each way.
     doing: [Doing; 2],
@@ -60,8 +63,9 @@ pub struct Sounds {
     now: f64,
     walked: f64,
     beaten: Option<Instant>,
-    /// What is heard now, and since when.
-    of: Option<(Option<usize>, World)>,
+    /// What is heard now, by what, and since when; which cover the ear is over, where its land says.
+    of: Option<(Option<usize>, Option<Biome>, World)>,
+    over: Option<usize>,
     /// (The land's own, by which the ear is used to it at once.)
     land: Option<Small>,
     since: f64,
@@ -202,7 +206,7 @@ impl Sounds {
         }
         if self.look.walks && self.look.cover.is_some() {
             self.walked += dt;
-            self.look.stands = [places::along(self.walked), 0.0];
+            self.look.stands = [places::along(self.walked, places::walk(&self.look)), 0.0];
         }
         let wind = a.hearing.wind.speed;
         match (self.look.cover, world) {
@@ -212,14 +216,16 @@ impl Sounds {
                 self.told((t.sun, rises));
             }
             (Some(_), _) => {
-                let s = places::of(&self.look, seed(world));
-                let still = Small { from: [0.0; 2], ..s.land };
+                let l = self.look;
+                let still = Small { from: [0.0; 2], ..places::of(&l, seed(world)).land };
                 if self.land.replace(still) != Some(still) {
                     self.since = 0.0;
                 }
-                let moment = s.moment(SEASONS[self.look.season].1, wind);
-                self.heard(dt, &Told { world: s.world, listener: s.listener, spot: s.spot, moment, land: &s.land, around: &s.land, high: 0.0, gate: None });
-                self.told(s.sun);
+                let sun = there::placed(&l, seed(world), wind, |p, sun| {
+                    self.heard(dt, p);
+                    sun
+                });
+                self.told(sun);
             }
             // (The world opened not there yet.)
             _ => {}
@@ -237,7 +243,8 @@ impl Sounds {
     /// Both ways told of the place, and of what one does in it.
     fn heard(&mut self, dt: f64, p: &Told<'_>) {
         let Some(a) = &mut self.aloud else { return };
-        let of = (self.look.cover, p.world);
+        let of = (self.look.cover, p.biome, p.world);
+        self.over = there::cover_at(p);
         let new = self.of.replace(of) != Some(of);
         if new {
             (self.since, self.levels) = (0.0, [UNHEARD; LAYERS.len()]);
@@ -283,9 +290,9 @@ impl Sounds {
         }
     }
     fn told(&mut self, sun: (f64, bool)) {
-        let (Some(h), Some((_, world))) = (self.hearing(), self.of) else { return };
+        let (Some(h), Some((_, biome, _))) = (self.hearing(), self.of) else { return };
         let from = f64::from(h.wind.from.x).atan2(f64::from(h.wind.from.z)).to_degrees().rem_euclid(360.0);
-        self.figures = Some(Figures { biome: world.biome, lasting: h.lasting, used: h.ear.used, wind: h.wind.speed, from, sun, unplayed: h.unplayed });
+        self.figures = Some(Figures { biome, lasting: h.lasting, used: h.ear.used, wind: h.wind.speed, from, sun, unplayed: h.unplayed });
     }
     /// The game's own hearing, as it is told the place, by the way let out.
     pub fn hearing(&self) -> Option<&Hearing> {
@@ -299,10 +306,10 @@ impl Sounds {
         let l = self.look;
         if let Some(c) = l.proposed.filter(|_| self.ways.picked(&l).is_none()) {
             let wrong = self.ways.proposed.iter().find(|p| p.letter == c).and_then(|p| p.wrong.clone());
-            return Err(format!("{c} of the {}: {}", proposed::folder(l.family), wrong.unwrap_or("not there".into())));
+            return Err(format!("{c} of {}: {}", l.family.said(), wrong.unwrap_or("not there".into())));
         }
         let kept = there::Kept::of(&l, world, seed(world)).ok_or("the world opened is not in yet")?;
-        let matched = self.ways.matched(&l).filter(|_| l.matched);
+        let matched = self.ways.matched(&l);
         let by = By { ears: a.hearing.ears, range: RANGES[l.range].1, layers: l.heard(), one_ear: matched.is_some_and(|m| m.by().is_some()) };
         let [own, other] = self.ways.owns(&l, a.recorded()).map(|o| (o, a.recorded().clone()));
         let mut ways = vec![("today's".to_string(), own)];
@@ -318,9 +325,9 @@ impl Sounds {
     pub fn air(&self) -> sound::place::Air {
         places::of(&self.look, 1).listener.air
     }
-    /// What it is heard as, once it is: its biome's life, by which the curves are drawn.
-    pub fn world(&self) -> Option<World> {
-        self.of.map(|o| o.1)
+    /// Whose life is heard, once it is, by which the curves are drawn: its world's, on the cover the ear is over (none: its biome's, as all of it is heard).
+    pub fn lives(&self) -> Option<(World, Option<usize>)> {
+        self.of.map(|o| (o.2, self.over))
     }
 }
 /// The voices' seed: the world opened's.

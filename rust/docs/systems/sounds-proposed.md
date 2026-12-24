@@ -79,4 +79,4 @@ Timed alone, 2026-12-24, headphones, per cent of one core a point (`sound/exampl
 
 ## State
 
-Works, by its tests. **Nobody has heard any of it yet**: the files wait on the owner's page, and the choice is theirs. No rapids nor falls: the land does not tell how steep a river runs. What hides was heard by tests in made places, not in a world: desk tells its things near, compiled and not tried.
+Works, by its tests. **Nobody has heard any of it yet**: the files wait on the owner's page; [the Audio Tuner](the-audio-tuner.md) has each family beside today's, in places that let it out; and the choice is theirs. No rapids nor falls: the land does not tell how steep a river runs. What hides was heard by tests in made places, not in a world: desk tells its things near, compiled and not tried.

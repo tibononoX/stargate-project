@@ -4,11 +4,12 @@
 use base::glam::Vec3;
 use desk::cold::Frost;
 use desk::lay::told;
-use desk::round::{air_of, cover, met, spot_in, spot_over};
+use desk::round::{air_of, boots, cover, met, spot_in, spot_over};
 use rules::environment::{BIOMES, Biome, Season};
 use rules::system::Life;
 use sound::beds::{BARE, Land, Of, Patch, Water, ring};
 use sound::covers::COVERS as HEARD;
+use sound::foley::Ground;
 use sound::life::Moment;
 use sound::place::{Around, Met, Stuff};
 use sound::score::{Listener, World};
@@ -17,6 +18,7 @@ use world::map::covers::{QuickBiome as Q, game_biome};
 use world::numbers::covers::{COVERS, Cover, beside};
 
 use super::look::Look;
+use super::stands::PAST;
 
 /// m from the ground to the ear.
 pub const EAR: f64 = 1.7;
@@ -27,6 +29,8 @@ pub const POND: ([f32; 2], f32) = ([-21.0, -21.0], 12.0);
 /// Half its brook's width, m; how much a river so wide carries on the land, to the ear (`desk::lay::carried`).
 pub const HALF: f32 = 2.0;
 pub const CARRIES: f32 = 0.13;
+/// How much its ground rises from its still waters, m a metre.
+const SLOPE: f32 = 0.05;
 /// How far west its edge with another cover lies, m, north to south; the walk across it, from so far east to so far, and how fast, m/s.
 pub const EDGE: f32 = -30.0;
 pub const WALK: [f32; 2] = [45.0, -90.0];
@@ -153,6 +157,16 @@ pub struct Small {
 pub const OPEN: Small =
     Small { trees: 0.0, grass: 0.0, of: Of::Biome, beyond: None, shore: false, brook: false, pond: false, frost: Frost { snow: false, fresh: false, salt: false }, from: [0.0; 2] };
 impl Small {
+    /// What its waters' banks are found by (`sound::banks`), at a place so far east and north of the ear: how far its brook's edge is; how high the ground stands
+    /// over its pond and its sea, a gentle slope all the way.
+    fn banks(&self, east: f32, north: f32) -> (f32, f32) {
+        let ([x, y], wide) = POND;
+        let (east, north) = (east + self.from[0], north + self.from[1]);
+        let away = if self.brook && !self.frost.fresh { Small::away(north) } else { f32::INFINITY };
+        let sea = if self.shore { SHORE - east } else { f32::INFINITY };
+        let pond = if self.pond { (east - x).hypot(north - y) - wide } else { f32::INFINITY };
+        (away, SLOPE * sea.min(pond))
+    }
     /// How far its brook's edge is from a place so far north of its middle, m, as the land tells a river's (`River::away`).
     fn away(north: f32) -> f32 {
         ((north - BROOK).abs() - HALF).max(0.0)
@@ -193,10 +207,13 @@ impl Land for Small {
     /// nearest, or it would not be heard at all.)
     fn at(&self, east: f32, north: f32) -> Patch {
         let far = east.hypot(north);
-        if self.brook && self.pond && Small::away(north + self.from[1]) > 0.4 * far {
-            return Small { brook: false, ..*self }.within(east, north, 0.2 * far);
-        }
-        self.within(east, north, if self.brook { 0.4 } else { 0.2 } * far)
+        let p = if self.brook && self.pond && Small::away(north + self.from[1]) > 0.4 * far {
+            Small { brook: false, ..*self }.within(east, north, 0.2 * far)
+        } else {
+            self.within(east, north, if self.brook { 0.4 } else { 0.2 } * far)
+        };
+        let (away, over) = self.banks(east, north);
+        Patch { away, over, ..p }
     }
 }
 impl Around for Small {
@@ -208,11 +225,15 @@ impl Around for Small {
     }
 }
 
-/// Where the ear is after so long a walk across the edge, to and fro, m east of the middle; how far it has gone.
-pub fn along(seconds: f64) -> f32 {
-    let long = f64::from(WALK[0] - WALK[1]);
+/// Where the ear is after so long a walk to and fro, from so far east of the middle to so far, m.
+pub fn along(seconds: f64, [from, to]: [f32; 2]) -> f32 {
+    let long = f64::from(from - to);
     let gone = (seconds * f64::from(PACE)).rem_euclid(2.0 * long);
-    WALK[0] - gone.min(2.0 * long - gone) as f32
+    from - gone.min(2.0 * long - gone) as f32
+}
+/// The walk there is to take: past what stands before the ear, or across the edge.
+pub fn walk(l: &Look) -> [f32; 2] {
+    if l.between.is_some() { [PAST, -PAST] } else { WALK }
 }
 /// All a place tells the game's sound.
 pub struct Set {
@@ -260,6 +281,10 @@ pub fn of(l: &Look, own: u32) -> Set {
     Set { land, spot, listener: Listener { at, ..s.listener }, sun: sun(l.hour, SEASONS[l.season].1), ..s }
 }
 impl Set {
+    /// What the boots meet there: its cover's own ground, or its snow.
+    pub fn underfoot(&self) -> Ground {
+        boots(self.land.of, self.land.frost.snow, self.world.biome)
+    }
     pub fn moment(&self, season: Option<Season>, wind: f32) -> Moment {
         Moment { sun: self.sun.0 as f32, rising: Some(self.sun.1), season, celsius: self.listener.air.celsius, wind }
     }
@@ -345,8 +370,9 @@ mod tests {
         let from = |east: f32| of(&Look { stands: [east, 0.0], ..l }, 1).land;
         let at = |s: Small, east: f32| s.at(east, 0.0).of;
         assert_eq!([at(from(0.0), 0.0), at(from(0.0), -100.0), at(from(-60.0), 0.0), at(from(-60.0), 100.0)], [4, 5, 5, 4].map(Of::Cover));
-        assert_eq!([along(0.0), along(f64::from((WALK[0] - WALK[1]) / PACE))], WALK);
-        assert!((along(10.0) - (WALK[0] - 10.0 * PACE)).abs() < 1e-3 && WALK[0] < SHORE && WALK[1] < EDGE);
+        assert_eq!([along(0.0, WALK), along(f64::from((WALK[0] - WALK[1]) / PACE), WALK)], WALK);
+        assert_eq!((walk(&l), walk(&Look { between: Some(2), ..l })), (WALK, [PAST, -PAST]));
+        assert!((along(10.0, WALK) - (WALK[0] - 10.0 * PACE)).abs() < 1e-3 && WALK[0] < SHORE && WALK[1] < EDGE);
         let heard = of(&Look { stands: [-60.0, 0.0], ..l }, 1);
         assert_eq!((heard.listener.at, heard.world.biome), ([-60.0, EAR, 0.0], Biome::Forest));
         assert!(heard.spot.rough < of(&l, 1).spot.rough, "a meadow's wind is freer than a wood's");

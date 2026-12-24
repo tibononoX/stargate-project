@@ -37,7 +37,7 @@ fn every_cover_is_heard_at_each_hour_as_the_game_would() {
             heard(&mut s, 4.0);
             assert!(s.settled(), "{name}, {hour}");
             let f = s.figures.unwrap_or_else(|| panic!("{name}: nothing"));
-            assert_eq!(f.biome, biome_of(COVERS[k]), "{name}");
+            assert_eq!(f.biome, by, "{name}");
             assert!(f.lasting.is_finite() && f.lasting > 0.0 && f.wind > 0.0, "{name}, {hour}: {f:?}");
             let level = |l: Layer| s.levels[LAYERS.iter().position(|o| *o == l).unwrap_or(0)];
             // (The leaves by the cover's own trees and grass, none of it under snow, or by a biome's; the water by its sea: here where the cover lies by it.)
@@ -94,7 +94,7 @@ fn a_cover_and_the_biome_it_was_heard_as_are_told_apart() {
 fn its_ground_and_its_brook_are_the_lands() {
     let on = |by, celsius| {
         let s = set(by, (false, false, false), (1.0, celsius), (None, 1), (0.0, 6.0));
-        desk::round::boots(s.land.of, s.land.frost.snow, s.world.biome)
+        s.underfoot()
     };
     let sands = names().iter().position(|n| n == "Sand sea").unwrap_or_else(|| panic!("no sand sea"));
     assert_eq!((on(By::Cover(sands), 20.0), on(By::Cover(sands), -5.0)), (Ground::Sand, Ground::Snow));

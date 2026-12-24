@@ -3,7 +3,8 @@
 use base::glam::Vec3;
 use egui::{Align2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
 use rules::environment::Season;
-use sound::life::{Life, Moment, activity, life_of};
+use sound::covers::{Lot, lot_of};
+use sound::life::{Moment, activity, by_covers, life_of};
 use sound::own::Figures;
 use sound::place::{Air, Nothing, UNHEARD, way};
 use sound::score::World;
@@ -72,10 +73,14 @@ pub struct Caller {
     chorus: bool,
     rate: Box<dyn Fn(&Moment) -> f32>,
 }
-pub fn callers(w: &World) -> Vec<Caller> {
-    let Life { singers, choruses, .. } = life_of(w.biome, w.variant, w.lives, w.habitability, w.seed);
-    let sings = singers.into_iter().map(|s| Caller { name: format!("{}, {:.0} Hz", words(&format!("{:?}", s.kind)), s.pitch), chorus: false, rate: Box::new(move |m| s.rate * activity(s.class, s.active, m)) });
-    let hums = choruses.into_iter().map(|c| Caller { name: words(&format!("{:?}", c.kind)), chorus: true, rate: Box::new(move |m| activity(c.class, c.active, m)) });
+/// On a cover, those it has; else those of its biome.
+pub fn callers(w: &World, cover: Option<usize>) -> Vec<Caller> {
+    let lot = match cover.filter(|_| by_covers(w.biome)) {
+        Some(k) => lot_of(k, w),
+        None => Lot::whole(&life_of(w.biome, w.variant, w.lives, w.habitability, w.seed)),
+    };
+    let sings = lot.singers.into_iter().map(|s| Caller { name: format!("{}, {:.0} Hz", words(&format!("{:?}", s.kind)), s.pitch), chorus: false, rate: Box::new(move |m| s.rate * activity(s.class, s.active, m)) });
+    let hums = lot.crowds.into_iter().flatten().map(|(c, _)| Caller { name: words(&format!("{:?}", c.kind)), chorus: true, rate: Box::new(move |m| activity(c.class, c.active, m)) });
     sings.chain(hums).collect()
 }
 const YEAR: [(&str, Season); 4] = [("Spring", Season::Spring), ("Summer", Season::Summer), ("Autumn", Season::Autumn), ("Winter", Season::Winter)];
@@ -137,7 +142,7 @@ mod tests {
 
     #[test]
     fn a_woods_birds_sing_most_at_dawn_in_spring() {
-        let all = callers(&World { biome: Biome::Forest, variant: None, lives: Lives::Complex, habitability: 0.8, seed: 3 });
+        let all = callers(&World { biome: Biome::Forest, variant: None, lives: Lives::Complex, habitability: 0.8, seed: 3 }, Some(4));
         let bird = all.iter().find(|c| !c.chorus).unwrap_or_else(|| panic!("no bird"));
         let at = |h, s| bird.at(h, s, (16.0, 2.0));
         assert!(at(6.0, Season::Spring) > 2.0 * at(12.0, Season::Spring), "{}", bird.name);
