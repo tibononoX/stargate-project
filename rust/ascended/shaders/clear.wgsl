@@ -39,15 +39,15 @@ fn brokenIn_(x: f32, k: u32) -> f32 {
 // themselves needs to look like cracks, not just curved lines").
 fn strays_(u: f32, long_: f32, k: u32, px: f32) -> f32 {
   var sum: f32 = 0.0;
-  var size: f32 = 0.7 * long_;
-  var by: f32 = 0.2 * long_;
+  var size: f32 = 0.55 * long_;
+  var by: f32 = 0.17 * long_;
   for (var i: u32 = 0u; i < 4u; i++) {
     if (size < max(2.0 * px, 0.02)) {
       break;
     }
     sum += by * brokenIn_(u / size, k + i);
-    size *= 0.31;
-    by *= 0.27;
+    size *= 0.33;
+    by *= 0.4;
   }
   return sum;
 }
@@ -186,14 +186,14 @@ fn cracksIn_(p: vec2f, h: vec2f, slant: f32, all_: Cracks_, to: vec2f, px: f32, 
     for (var f: u32 = 0u; f < all_.forks; f++) {
       let e3: u32 = gMixed(vec3u(e2, f, all_.k + 13u));
       let from_: f32 = half_ * (1.5 * highOf_(e3, 1u) - 0.75);
-      let long_: f32 = half_ * (0.16 + 0.34 * highOf_(e3, 22483u));
+      let long_: f32 = half_ * (0.14 + 0.42 * pow(highOf_(e3, 22483u), 1.5));
       let its: vec2f = at - vec2f(from_, strays_(from_, half_, k, px));
-      let deep_: f32 = 0.4 * deep * highOf_(e3, 7919u);
+      let deep_: f32 = 0.5 * deep * highOf_(e3, 7919u);
       if (length(its) > 1.1 * long_ + deep_ * slant + 0.05) {
         continue;
       }
       let fork: mat2x2f = onSpun_(select(1.0, -1.0, highOf_(e3, 40503u) < 0.5) * (0.35 + 0.55 * highOf_(e3, 30011u)));
-      crackIn_(its * fork, runs * fork, slant, Crack_(0.0, long_, deep_, 0.55 * thick, 0.8 * all_.much, lit + 0.1, e3 % 65521u), px, o);
+      crackIn_(its * fork, runs * fork, slant, Crack_(0.0, long_, deep_, 0.8 * thick, 0.8 * all_.much, lit + 0.1, e3 % 65521u), px, o);
     }
   }
 }
@@ -273,7 +273,7 @@ fn clearIce_(p: vec2f, rel: vec3f, to: vec2f, px: f32) -> vec3f {
     c = mix(c, vec3f(0.20, 0.60, 0.70), 0.35 * near * under_.line);
     c = mix(c, vec3f(0.55, 0.82, 0.88), near * bubblesIn_(p, h * slant, px));
     var o: Into_ = Into_(0.0, vec3f(0.0), 0.0, 1.0);
-    cracksIn_(p, h, slant, Cracks_(2.0, 2, 3.0, 2.4, true, 0.8, 3u, 831u), to, px, &o);
+    cracksIn_(p, h, slant, Cracks_(2.0, 2, 3.0, 2.4, true, 0.8, 4u, 831u), to, px, &o);
     if (px < 0.04) {
       cracksIn_(p, h, slant, Cracks_(0.8, 1, 0.7, 0.45, false, 0.4 * (1.0 - smoothstep(0.02, 0.04, px)), 2u, 841u), to, px, &o);
     }
