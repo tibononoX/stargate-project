@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: dhd, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, made/light, things, foot
+//! uses: dhd, glows, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, made/light, things, foot
 
 var<private> v_at: vec3f;
 
@@ -189,6 +189,10 @@ fn main_() {
   let hollow_: f32 = select(select(select(0.0, 0.35, v_part_dhd == 9), 0.45, v_part_dhd == 0), 0.75, v_part_dhd == 4);
   c = standsIn_(c, v_world, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.25, hollow_, 0.7 * length(fwidth(v_world)), dh.u_foot, dh.u_aged, dh.u_moss);
   tone *= openAt(v_world, mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n) * v_shine_dhd.w;
+  // (Lit, a key, its symbol, the dome are of their lamp's colours by the day's light too; what glows is added below.)
+  if (inLight()) {
+    c = min(c + glow, vec3f(1.0));
+  }
   // (What it reflects: docs/real-sky-plan/05 phase 2.)
   c = reflects(c);
   var seen: vec3f = c * mix(dh.u_shade, dh.u_light, tone);
@@ -201,12 +205,19 @@ fn main_() {
   // The lit dome's light on what is round it, less and less.
   if (v_part_dhd != 6) {
     let way: vec3f = LAMP + vec3f(0.0, 0.05, 0.0) - v_at;
-    seen += (c + 0.012) * vec3f(1.0, 0.41, 0.09) * (0.12 * dh.u_dome.x + dh.u_dome.y) * exp(-max(0.0, length(way) - 0.1) * 8.0) * max(0.0, 0.35 + dot(n, normalize(way)));
+    // (As strong as it is told; in light, as the dome is bright.)
+    let strong_: f32 = select(1.0, lampSeenAs_(LAMP_PAINTED_, LAMP_CD_), inLight());
+    seen += (c + 0.012) * vec3f(1.0, 0.41, 0.09) * strong_ * (0.12 * dh.u_dome.x + dh.u_dome.y) * exp(-max(0.0, length(way) - 0.1) * 8.0) * max(0.0, 0.35 + dot(n, normalize(way)));
   }
   // (Its lights come through the air better than it does.)
   o = vec4f(min(mix(seen, dh.u_veil.xyz, dh.u_veil.w) + glow * (1.0 - 0.5 * dh.u_veil.w), vec3f(1.0)), 1.0);
   seen += c * lampsOn_2_dhd(v_world, v_world - fr.u_eyeAt, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.0);
-  o = vec4f(painted(min(shown(seen * v_shine_dhd.xyz + v_air_dhd.xyz) + glow * (1.0 - 0.5 * v_air_dhd.w), vec3f(1.0))), 1.0);
+  let seen_: vec3f = asSeen(seen * v_shine_dhd.xyz + v_air_dhd.xyz);
+  if (inLight()) {
+    o = vec4f(dithered(seen_ + glows_(glow, LAMP_PAINTED_, LAMP_CD_) * v_shine_dhd.xyz), 1.0);
+    return;
+  }
+  o = vec4f(min(seen_ + glow * (1.0 - 0.5 * v_air_dhd.w), vec3f(1.0)), 1.0);
 }
 
 var<private> o: vec4f;

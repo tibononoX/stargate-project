@@ -8,5 +8,5 @@ fn pixels(in: SheetSeen) -> @location(0) vec4f {
   v_air_sheet = in.v_air;
   v_shine_sheet = in.v_shine;
   main_();
-  return paintedOver(o);
+  return o;
 }

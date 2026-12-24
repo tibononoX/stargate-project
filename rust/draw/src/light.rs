@@ -58,10 +58,10 @@ mod tests {
     }
 
     /// Light is given to the screen in one place. The few programs that mix what is painted in the screen's numbers are named, and give light back by `painted`
-    /// (the gate and its DHD till the plan's step L2c; the sky for a card with no picture of its light, which this game has always); no other lays the eye's curve by itself.
+    /// (the sky for a card with no picture of its light, which this game has always); no other lays the eye's curve by itself.
     #[test]
     fn one_pass_gives_the_light_to_the_screen() {
-        const MIX: [&str; 3] = ["sky", "gate", "dhd"];
+        const MIX: [&str; 1] = ["sky"];
         for (base, text) in texts() {
             let own = ["shown", "curved", "encoded"].iter().map(|f| calls(text, f, &["shown", "asSeen"])).sum::<usize>();
             assert!(own == 0 || base == "tone" || MIX.contains(&base), "{base} lays the eye's curve by itself, {own} times: it ends in dithered(asSeen(light))");
