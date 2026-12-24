@@ -330,3 +330,21 @@ fn the_sessions_are_told_by_the_plan_s_pace() {
     assert_eq!(std::fs::read_to_string(dir.join("pace.json")).expect("kept"), r#"{"at":9,"day":13,"ends":81,"goal":99,"level":"more","may":19,"since":5,"used":46}"#);
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// The game's own page of features, and when each name came in; what a commit changed, by its files and what was said of it.
+#[test]
+fn what_is_in_the_game_is_read_with_when_it_came() {
+    use overview::read::features::areas;
+    use overview::read::git::{Commit, Kind, kinds};
+    let page = "# What\n\n- **A rule**: not a feature\n\n## 1. The land\n\n- **Seas**: waves\n- **Caves**: dark: very\n\n## 2. Plants\n";
+    let log = "@300\n\n-- **Caves**: old words\n+- **Caves**: dark: very\n@200\n+- **Caves**: old words\n@100\n+++ b/docs\n+- **Seas**: waves\n";
+    let all = areas(page, log);
+    assert_eq!(all.iter().map(|a| (a.n, a.name.as_str(), a.features.len())).collect::<Vec<_>>(), [(1, "The land", 2), (2, "Plants", 0)]);
+    let told: Vec<_> = all[0].features.iter().map(|f| (f.name.as_str(), f.words.as_str(), f.since)).collect();
+    assert_eq!(told, [("Seas", "waves", None), ("Caves", "dark: very", Some(200_000))], "new words are no new feature");
+
+    let commit = |id: &str, text: &str| Commit { id: id.into(), text: text.into(), ..Commit::default() };
+    let mut trunk = [commit("a", "the sea"), commit("b", "the tuner. Nothing changes for a player."), commit("c", "the overview"), commit("d", "a plan"), commit("e", "a tool's crate")];
+    kinds(&mut trunk, "@a\n\ndocs/x.md\nrust/draw/src/sea.rs\n@b\n\nrust/sound/src/a.rs\n@c\nrust/overview/src/view.rs\nrust/docs/y.md\n@d\ndocs/x.md\n@e\nrust/Cargo.lock\nrust/ascended/src/a.rs\n");
+    assert_eq!(trunk.map(|c| c.kind), [Kind::Game, Kind::Tool, Kind::Tool, Kind::Docs, Kind::Tool]);
+}

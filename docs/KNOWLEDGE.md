@@ -40,6 +40,7 @@ A new doc or part gets its row in the part of this page that fits it (the table 
 | Science of sky, sound, weather, motion | the plan of that part, its source named beside it |
 | A technique seen in a game or a paper | [RENDER_TRICKS](RENDER_TRICKS.md), or the plan it serves |
 | A fact of the show | the lore docs and their data, saying what is the show's and what is ours |
+| Something new a player meets in the Rust game, or taken away | [IN_THE_GAME](IN_THE_GAME.md), a line a feature, in the same commit |
 | A bug seen, or mended | [BUGS](BUGS.md), one line, its box; its cause in the backlog |
 | Work to do later | [BACKLOG](BACKLOG.md), in its part |
 | What the owner chose | the plan it concerns, dated; a rule on how things look, [LOOK_RULES](LOOK_RULES.md); a rule every session needs, CLAUDE.md |

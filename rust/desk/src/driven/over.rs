@@ -19,9 +19,11 @@ const NO_GROUND: (f64, u32) = (60_000.0, 90);
 pub struct Over {
     here: ui::Here,
     galaxy: Option<(Which, Option<String>)>,
-    watch: crate::whereabouts::Watch,
+    watch: crate::watched::Watch,
     /// Frames an order of the world's own has waited.
     frames: u32,
+    /// The eye is at the spot asked, its world open.
+    placed: bool,
 }
 impl Over {
     /// Where one is, as the last frame had it; the DHD's keys as they are on the view, `size` px, laid into the screen from `at` on.
@@ -39,20 +41,30 @@ impl Over {
             Order::World(which) if first && !f.open(*which, None, pool) => wrong("no such world, or no room for it now"),
             Order::World(_) if f.loading().is_some() => Poll::Pending,
             Order::World(_) => done(),
-            Order::Go(..) if f.seated => wrong("out of the jumper first: its own flight takes it"),
+            Order::Go(..) | Order::Spot(_) if f.seated => wrong("out of the jumper first: its own flight takes it"),
             Order::Go(on, high) => {
                 if first {
                     put(f, *on, *high);
                 }
-                match f.landing {
-                    None => done(),
-                    Some(_) if *high >= NO_GROUND.0 && self.frames > NO_GROUND.1 => {
-                        f.landing = None;
-                        Poll::Ready(Ok("so high over the sea: no ground is read from there".into()))
-                    }
-                    Some(_) if self.frames > LANDS => wrong("its ground there was never read"),
-                    Some(_) => Poll::Pending,
+                self.lands(f, *high)
+            }
+            Order::Spot(s) => {
+                self.placed &= !first;
+                if first && f.over.place().mapped.facts.which != s.which && !f.open(s.which, None, pool) {
+                    return Some(wrong("no such world, or no room for it now"));
                 }
+                if f.loading().is_some() {
+                    return Some(Poll::Pending);
+                }
+                if !self.placed {
+                    (self.placed, self.frames) = (true, 0);
+                    s.put(f);
+                }
+                let landed = self.lands(f, s.high);
+                if landed.is_ready() {
+                    s.stands(f);
+                }
+                landed
             }
             Order::Be(what) => super::be::be(f, what, self.frames),
             Order::Hour(h) => match self.here.hour {
@@ -64,6 +76,19 @@ impl Over {
             },
             _ => return None,
         })
+    }
+
+    /// The eye put somewhere, so high, m: whether its ground is read there and it stands so high over it.
+    fn lands(&self, f: &mut Flown, high: f64) -> Poll<Result<String, String>> {
+        match f.landing {
+            None => Poll::Ready(Ok(String::new())),
+            Some(_) if high >= NO_GROUND.0 && self.frames > NO_GROUND.1 => {
+                f.landing = None;
+                Poll::Ready(Ok("so high over the sea: no ground is read from there".into()))
+            }
+            Some(_) if self.frames > LANDS => Poll::Ready(Err("its ground there was never read".into())),
+            Some(_) => Poll::Pending,
+        }
     }
 
     /// Where one is, what one does there, what stands round one (`round.rs`); `all`: the developer's panel's own lines after them. `caught`: the mouse
@@ -78,7 +103,8 @@ impl Over {
         out += &super::round::told(f, caught);
         for line in here.dev.iter().flatten().filter(|_| all) {
             match line {
-                Row(name, _) if matches!(*name, "World" | "Where" | "The gate" | "Ground") => {}
+                Row(name, _) if matches!(*name, "The gate" | "Height" | "Key") => {}
+                Row("", value) => out += &format!(" {value}"),
                 Row(name, value) => out += &format!("\n{name}: {value}"),
                 Head(_) | ui::DevLine::Graph(..) => {}
             }
