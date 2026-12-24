@@ -35,8 +35,8 @@ fn scaled_(c: vec3f, stone: vec3f, tone: f32, how: i32) -> vec3f {
   // (As light as its tone says, whatever it is tinted by.)
   var warm: f32 = 1.45;
   var pale: vec3f = richer_(c, 0.55);
-  if (how == 0 || how == 2) {
-    // (What grows, and what it sheds, pales to straw, never to grey.)
+  if (how == 2) {
+    // (What was shed pales to straw, never to grey.)
     pale = richer_(c, 0.85) * vec3f(1.1, 1.0, 0.78);
   }
   if (how == 1 || how == 7 || how == 10) {

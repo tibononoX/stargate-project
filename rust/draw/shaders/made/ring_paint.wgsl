@@ -189,9 +189,9 @@ fn main_() {
     gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));
     littered(gBareE * gGrav, gRock, gSnow + gMud + gGround * gBare * gSand + saltK_ + waterK_, px);
     let gMoss: f32 = mossed(v_at.xz, own_.y, gBareE * gHum, gGround * gLitter, stony_ * gOpen, px) * (1.0 - gSnow);
-    // (Its bare ground, its rock and its snow in two or three looks each, by the place: ground/looks.wgsl.)
-    if (gGround * gBare + gRock + gSnow > 0.01) {
-      looksBy_(q_, px, PlaceOf_(clamp(standsC_ * crownsC_, 0.0, 1.0), clamp(0.6 * gRainy + gMarsh + gSeep, 0.0, 1.0), gRainy, stony_, saltK_, cw0_ * (1.0 - snowNow_), 1.0 - mesh.y));
+    // (Each kind of its ground in two or three looks, by the place: ground/looks.wgsl.)
+    if (gGround + gRock + gSnow > 0.01) {
+      looksBy_(q_, px, PlaceOf_(clamp(standsC_ * crownsC_, 0.0, 1.0), clamp(0.6 * gRainy + gMarsh + gSeep, 0.0, 1.0), gRainy, stony_, saltK_, cw0_ * (1.0 - snowNow_), 1.0 - mesh.y, summerOwn(v_at.y)));
     }
     // (The two strongest, in groundPaint.ts MATERIALS' order; each chosen, not indexed: no array a GPU would keep out of its registers.)
     var gA: i32 = 0;
@@ -370,6 +370,9 @@ fn main_() {
     var gT: vec4f = groundOf(vec2i(gA, gB), vec2f(gBy, select(0.0, 1.0 - gBy, gWb > 0.01)) * (gWa + max(gWb, 0.0)), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
     gT = mix(gT, vec4f(0.5 + 0.5 * gT.x, gLie.z, 0.0, gLie.w), gLie.x);
     // (Each size faded into its mean by GROUND_GLSL before GROUND_PX: nothing ends at a line.)
+    if (gKa == 0 || gKb == 0) {
+      swardHere_(soilC_, summerOwn(v_at.y));
+    }
     c = groundToned_(c, stone_, gT.x, gA, gB, gBy, gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);
     // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)
     c *= 1.0 - 0.55 * contactAt(gAt.xz - fr.u_gateAt);

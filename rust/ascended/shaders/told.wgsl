@@ -170,6 +170,7 @@ fn looksTold() {
   rockLooks_ = vec3f(1.0, 0.0, 0.0);
   seconds_ = vec4f(0.0);
   snowOld2_ = 0.0;
+  grown2_ = vec3f(0.0);
 }
 fn topTold() {
   if (!onTold_() && !aloneTold_()) { return; }
@@ -182,38 +183,15 @@ fn overTold(h: f32, sole: f32, p: vec2f, kind: i32, px: f32) -> f32 {
   if (!onTold_()) { return litterOver(h, sole, p); }
   return clamp((onGround(p, kind, h, sole, pieceTold_.on.xy, pieceTold_.on.w, px) + 0.5 * sole) / (sole + litterTop_), 0.0, 1.0);
 }
-// How a proposition is laid, in the place of the game's own way: its first face 1.7 m wide, its second 7.3 and 31 m; seen in depth by its first.
-fn layerTold(own: i32, m: i32, s: i32) -> i32 { return select(own, 2 * m + min(s, 1), aloneTold_()); }
-fn deepAtTold(own: i32) -> i32 { return select(own, 0, aloneTold_()); }
-fn depthTold(own: f32, m: i32) -> f32 { return select(own, closeDepth_(m), aloneTold_()); }
 // The ground's colour by its tone, as the game has it or by the scale, its patches with it; its two kinds, so much of the first.
 fn scaledTold(c: vec3f, t: f32, a: i32, b: i32, by: f32, at: vec3f, planes: vec3f, px: f32) -> vec3f {
   if (!aloneTold_()) { return groundToned_(c, stone_, t, a, b, by, at, planes, px); }
   let p = at.xz;
   return mix(scaledOne_(c, t, b, p, px), scaledOne_(c, t, a, p, px), by);
 }
-// The straw of a cover's grass: its kinds' own (`grassKinds_`, row 3: what their dead blades are standing), by their shares at this summer, as their tufts are
-// picked (draw/shaders/grass/grasses.wgsl `grassKindOf`); past every kind's summers, that of the largest share.
-fn strawTold_(cover: i32) -> vec3f {
-  var straw = vec3f(0.0);
-  var all = 0.0;
-  var most = 0.0;
-  var best = STRAW_;
-  for (var s = 0; s < 4; s++) {
-    let slot = world_.grassSlots_[max(cover, 0) * 4 + s];
-    if (slot.x < 0.5) { break; }
-    let own = world_.grassKinds_[(i32(slot.x + 0.5) - 1) * 8 + 3].xyz;
-    if (slot.y > most) { most = slot.y; best = own; }
-    let w = slot.y * smoothstep(slot.z - 1.5, slot.z + 1.5, fr.u_here.x) * (1.0 - smoothstep(slot.w - 1.5, slot.w + 1.5, fr.u_here.x));
-    straw += w * own;
-    all += w;
-  }
-  return select(best, straw / max(all, 1e-6), all > 1e-3);
-}
 fn scaledOne_(c: vec3f, t: f32, k: i32, p: vec2f, px: f32) -> vec3f {
-  if (k == 0) { return sward_(c, soilC_, strawTold_(select(pieceTold_.covers.y, pieceTold_.covers.x, pieceTold_.kinds.x == 0)), t, p, px); }
   if (k == 5 && pieceTold_.fell.w > 0.5) { return frozen_(c, t, p, px, i32(pieceTold_.fell.w + 0.5)); }
-  return scaled_(stained_(c, stone_, p, px, k), stone_, t, k);
+  return tonedAs_(c, stone_, t, k, 1.0, p, px);
 }
 fn shineTold(look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f) -> vec3f {
   if (iceShine_ <= 0.0) { return vec3f(0.0); }
@@ -236,7 +214,7 @@ fn laidTold(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: v
 fn lyingTold_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: vec2f, dy: vec2f, a: i32, b: i32, by: f32, px: f32) {
   let kind = select(b, a, by >= 0.5);
   let own = mix(groundHeight(b, p, px), groundHeight(a, p, px), by);
-  let o = onSeen(p, dx, dy, kind, own, mix(depthTold(G_DEPTH[b], b), depthTold(G_DEPTH[a], a), by), pieceTold_.on.xy, pieceTold_.on.w, px);
+  let o = onSeen(p, dx, dy, kind, own, mix(G_DEPTH[b], G_DEPTH[a], by), pieceTold_.on.xy, pieceTold_.on.w, px);
   let bare = *c;
   let dust = 1.04 * bare / mix(1.0, max((*tilt).x, 0.3), 0.5);
   let its = onOwn(stone_, bare, kind);

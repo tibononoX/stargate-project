@@ -21,10 +21,3 @@ fn main_() {
 }
 
 var<private> o: vec4f;
-
-fn vnoise(p: vec2f, period: i32, k: i32) -> f32 {
-  let i: vec2i = vec2i(floor(p));
-  let t: vec2f = fract(p);
-  let u: vec2f = t * t * (3.0 - 2.0 * t);
-  return mix(mix(rnd(i, period, k), rnd(i + vec2i(1, 0), period, k), u.x), mix(rnd(i + vec2i(0, 1), period, k), rnd(i + vec2i(1, 1), period, k), u.x), u.y);
-}

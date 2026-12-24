@@ -1,16 +1,16 @@
-//! uses: ground/ice_tones, ground/looks, ground/scale
+//! uses: ground/ice_tones, ground/looks, ground/scale, ground/sward_tones
 
-// The ground's colour by its tone (rust-plan/20, part 16): an ice's by its own scale, the others' by the grounds' (ground/scale.wgsl), its world's
-// `stone` in it; times it for the kinds that have no looks of their own yet. All about its mean: near is as far.
+// The ground's colour by its tone (rust-plan/20, part 16): an ice's and a grass's by scales of their own, the others' by the grounds' (ground/scale.wgsl),
+// its world's `stone` in it. All about its mean: near is as far.
 fn tonedAs_(c: vec3f, stone: vec3f, t: f32, look: i32, share: f32, p: vec2f, px: f32) -> vec3f {
   let k: i32 = kindOfLook_(look);
   if (k > 10) {
     return iceToned_(c, t, k, share, p, px);
   }
-  if (k != 0 && k != 2 && k != 7) {
-    return scaled_(stained_(c, stone, p, px, k), stone, t, k);
+  if (k == 0) {
+    return sward_(c, swardSoil_, swardStraw_, t, p, px);
   }
-  return c * t;
+  return scaled_(stained_(c, stone, p, px, k), stone, t, k);
 }
 // Where its patches of colour are read at a place `at`, by how much of it each of its three planes has (groundPlanes): on the one that has the most, and as from so far
 // off (z, m) that there are none where two share it, or they would be cut there. (All on its ground's plane, they ran down a cliff in streaks.)

@@ -41,7 +41,7 @@ Each is built once, looked at in the game in the same places before and after, t
 |---|---|---|
 | **1. Earth, sand, rock** (written, 2026-12-24; to be built once the ice is handed over) | Three looks each; the world's stone told to the paint | A meadow's bare patches, a desert, a beach, a cliff; two stones |
 | **2. Scree, gravel, crust, mud, snow** (written, 2026-12-24; to be built after the first) | Two looks each | A mountain's foot, a river's bar, a cold desert, a bog, a snow field |
-| **3. Grass, litter, humus** | Two looks each; the grass's straw from the kind that stands there | A meadow, a wood, a heath; a world whose grass is not green |
+| **3. Grass, litter, humus** (written, 2026-12-24; to be built after the second) | Two looks each; the grass's straw from the kind that stands there | A meadow, a wood, a heath; a world whose grass is not green |
 | **4. The stones laid** (M4), with World - Plant generator | The painted stones in the place of today's small ones, by `stonesUnder_` and the groups; their mean past where they are seen; their tails of sand made lighter first; the flat flecks strewn today leave | Stony soil, a desert, scree's foot, snow |
 | **5. The leaves fallen** (M3's, in the game) | Broad leaves and needles, by the wood and the season | One wood in four seasons, a taiga, a jungle, a desert (none) |
 

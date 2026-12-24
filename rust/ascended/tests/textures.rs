@@ -376,7 +376,7 @@ fn propositions(b: &mut Bench, today: &[Vec<u8>]) {
         }
         println!("a proposition saved, read, made and painted: {:.2} s", from.elapsed().as_secs_f64());
     };
-    painted(b, &mut p, "fn painted(uv: vec2f) -> vec2f { return paintedToday(uv); }\n");
+    painted(b, &mut p, "fn painted(uv: vec2f) -> vec2f { return groundFace_(fr.u_paint_material, uv); }\n");
     assert_eq!(p.wrong, None);
     let look = |kind| Look { kind, ..Look::default() };
     let (n, off, most) = apart(&today[sand], &b.viewed(&look(sand), p.layers()));

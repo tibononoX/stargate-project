@@ -60,7 +60,7 @@ pub struct Back {
     pub sun_seen: Option<f64>,
 }
 /// The looks of the ground's kinds (`draw/shaders/ground/looks.wgsl` `LOOKS_`), two ways each.
-pub const LAYERS: usize = 50;
+pub const LAYERS: usize = 56;
 /// All a frame is given. `sky`: the sky's own pass's, which on foot is not the land's.
 pub struct Moment {
     pub frame: Box<Frame>,

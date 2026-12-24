@@ -1,7 +1,7 @@
 //! uses: bound, made/blocks, ground/painting
 
 // Grass lying down (rust-plan/20, part 9, "The grass again"): flat blades over one another, layer by layer, each in the shade of those over it, and what is seen
-// between them, soil and dead needles. Its tone says two things (textures/scale `sward_` reads them): which of three a place is, by the band it is in, and how
+// between them, soil and dead needles. Its tone says two things (ground/sward_tones `sward_` reads them): which of three a place is, by the band it is in, and how
 // light, by where in its band. Soil's is 0.27 to 0.34; the grass's 0.16 wide from its sheet's own `g`; straw's 0.72 to 0.80; the sheet's mean near 0.42, or
 // they are read one for another: a thinner sward has its grass's band higher.
 

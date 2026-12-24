@@ -5,17 +5,17 @@ const G_REPEAT: array<f32, 3> = array<f32, 3>(1.7, 7.3, 31.0);
 
 const G_TURN: array<f32, 3> = array<f32, 3>(0.0, 2.17, 4.41);
 
-const G_TONE: array<f32, 75> = array<f32, 75>(0.35, 0.55, 0.6, 0.6, 0.55, 0.45, 0.6, 0.45, 0.35, 0.55, 0.7, 0.6, 0.7, 0.5, 0.4, 0.25, 0.35, 0.4, 0.4, 0.3, 0.25, 0.55, 0.5, 0.4, 0.65, 0.5, 0.35, 0.5, 0.5, 0.4, 0.5, 0.5, 0.45, 0.25, 0.35, 0.4, 0.25, 0.35, 0.4, 0.25, 0.35, 0.4, 0.6, 0.55, 0.45, 0.6, 0.55, 0.45, 0.4, 0.3, 0.25, 0.4, 0.3, 0.25, 0.55, 0.7, 0.6, 0.55, 0.7, 0.6, 0.7, 0.5, 0.4, 0.65, 0.5, 0.35, 0.5, 0.5, 0.4, 0.5, 0.5, 0.45, 0.25, 0.35, 0.4);
+const G_TONE: array<f32, 84> = array<f32, 84>(0.35, 0.55, 0.6, 0.6, 0.55, 0.45, 0.6, 0.45, 0.35, 0.55, 0.7, 0.6, 0.7, 0.5, 0.4, 0.25, 0.35, 0.4, 0.4, 0.3, 0.25, 0.55, 0.5, 0.4, 0.65, 0.5, 0.35, 0.5, 0.5, 0.4, 0.5, 0.5, 0.45, 0.25, 0.35, 0.4, 0.25, 0.35, 0.4, 0.25, 0.35, 0.4, 0.6, 0.55, 0.45, 0.6, 0.55, 0.45, 0.4, 0.3, 0.25, 0.4, 0.3, 0.25, 0.55, 0.7, 0.6, 0.55, 0.7, 0.6, 0.7, 0.5, 0.4, 0.65, 0.5, 0.35, 0.5, 0.5, 0.4, 0.5, 0.5, 0.45, 0.25, 0.35, 0.4, 0.35, 0.55, 0.6, 0.6, 0.45, 0.35, 0.55, 0.5, 0.4);
 
-const G_BUMP: array<f32, 75> = array<f32, 75>(0.35, 0.3, 0.2, 0.6, 0.5, 0.3, 0.4, 0.3, 0.15, 1.0, 0.8, 0.45, 0.8, 0.6, 0.3, 0.5, 0.3, 0.2, 0.7, 0.3, 0.2, 0.6, 0.45, 0.25, 0.85, 0.6, 0.3, 0.7, 0.55, 0.3, 0.4, 0.3, 0.2, 0.5, 0.3, 0.2, 0.5, 0.3, 0.2, 0.5, 0.3, 0.2, 0.6, 0.5, 0.3, 0.6, 0.5, 0.3, 0.7, 0.3, 0.2, 0.7, 0.3, 0.2, 1.0, 0.8, 0.45, 1.0, 0.8, 0.45, 0.8, 0.6, 0.3, 0.85, 0.6, 0.3, 0.7, 0.55, 0.3, 0.4, 0.3, 0.2, 0.5, 0.3, 0.2);
+const G_BUMP: array<f32, 84> = array<f32, 84>(0.35, 0.3, 0.2, 0.6, 0.5, 0.3, 0.4, 0.3, 0.15, 1.0, 0.8, 0.45, 0.8, 0.6, 0.3, 0.5, 0.3, 0.2, 0.7, 0.3, 0.2, 0.6, 0.45, 0.25, 0.85, 0.6, 0.3, 0.7, 0.55, 0.3, 0.4, 0.3, 0.2, 0.5, 0.3, 0.2, 0.5, 0.3, 0.2, 0.5, 0.3, 0.2, 0.6, 0.5, 0.3, 0.6, 0.5, 0.3, 0.7, 0.3, 0.2, 0.7, 0.3, 0.2, 1.0, 0.8, 0.45, 1.0, 0.8, 0.45, 0.8, 0.6, 0.3, 0.85, 0.6, 0.3, 0.7, 0.55, 0.3, 0.4, 0.3, 0.2, 0.5, 0.3, 0.2, 0.35, 0.3, 0.2, 0.4, 0.3, 0.15, 0.6, 0.45, 0.25);
 
 // (How many hexagons' rows to a repeat: 2√3, some two hexagons across it.)
 const G_HEX: f32 = 3.4641016151377544;
 
-// Material m's height there (0 to 1), as groundRead lays it (its hexagons, the higher over the lower), at the size its shapes are a hand to a stride across
-// (DEPTH_SIZE: the middle one, its stones some 30 cm; sand's ripples at the smallest), a pixel px m wide: what its relief is seen in depth by (glTrial.ts
+// Material m's height there (0 to 1), as groundRead lays it (its hexagons, the higher over the lower), at its smallest size, where its first face lies (its
+// blades, its stones, its ripples), a pixel px m wide: what its relief is seen in depth by (glTrial.ts
 // GROUND_LAY's parallax).
-const G_DEPTH: array<f32, 25> = array<f32, 25>(0.02, 0.035, 0.03, 0.06, 0.06, 0.03, 0.015, 0.04, 0.04, 0.02, 0.03, 0.03, 0.03, 0.03, 0.035, 0.035, 0.015, 0.015, 0.06, 0.06, 0.06, 0.04, 0.02, 0.03, 0.03);
+const G_DEPTH: array<f32, 28> = array<f32, 28>(0.02, 0.035, 0.03, 0.06, 0.06, 0.03, 0.015, 0.03, 0.04, 0.02, 0.03, 0.03, 0.03, 0.03, 0.035, 0.035, 0.015, 0.015, 0.06, 0.06, 0.06, 0.04, 0.02, 0.03, 0.03, 0.02, 0.03, 0.03);
 
 fn gMixed(v_in: vec3u) -> u32 {
   var v = v_in;
@@ -48,7 +48,7 @@ fn groundRead(m: i32, s: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
   let sn: f32 = sin(G_TURN[s]);
   let r: mat2x2f = mat2x2f(c, sn, -sn, c);
   let k: f32 = 1.0 / G_REPEAT[s];
-  let layer: i32 = m * 2 + select(min(s, 1), s & 1, m == 0 || m == 2 || m == 7);
+  let layer: i32 = m * 2 + min(s, 1);
   let uv: vec2f = r * p * k;
   let gx: vec2f = r * dx * k;
   let gy: vec2f = r * dy * k;
@@ -95,11 +95,9 @@ fn groundRead(m: i32, s: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
 }
 
 fn groundHeight(m: i32, p: vec2f, px: f32) -> f32 {
-  let s: i32 = select(0, 1, m == 0 || m == 2 || m == 7);
-  let c: f32 = cos(G_TURN[s]);
-  let sn: f32 = sin(G_TURN[s]);
-  let uv: vec2f = mat2x2f(c, sn, -sn, c) * p / G_REPEAT[s];
-  let layer: i32 = m * 2 + select(min(s, 1), s & 1, m == 0 || m == 2 || m == 7);
+  let s: i32 = 0;
+  let uv: vec2f = p / G_REPEAT[s];
+  let layer: i32 = m * 2;
   let lod: f32 = max(0.0, log2(px * 512.0 / G_REPEAT[s]));
   let sk: vec2f = G_HEX * vec2f(uv.x - 0.57735027 * uv.y, 1.15470054 * uv.y);
   let base: vec2i = vec2i(floor(sk));
@@ -182,63 +180,3 @@ fn groundPlanes(n: vec3f) -> vec3f {
 }
 
 const SIDE: f32 = 512.0;
-
-// A cell's own random, k its use: the lattice wrapped at period cells.
-fn rnd(c_in: vec2i, period: i32, k: i32) -> f32 {
-  var c = c_in;
-  c = ((c % period) + period) % period;
-  return f32(mixed(vec3u(vec2u(c), fr.u_paint_seed ^ u32(k * 7919 + fr.u_paint_variant * 104729 + fr.u_paint_material * 1299709))) & 0xffffffu) / 16777215.0;
-}
-
-// Noise over the layer, its coarsest period cells a side, four octaves.
-fn fbm(uv: vec2f, period: i32, k: i32) -> f32 {
-  var s: f32 = 0.0;
-  var a: f32 = 0.5;
-  var n: f32 = 0.0;
-  for (var i: i32 = 0; i < 4; i++) {
-    let pe: i32 = period << u32(i);
-    s += a * vnoise(uv * f32(pe), pe, k + 11 * i);
-    n += a;
-    a *= 0.5;
-  }
-  return s / n;
-}
-
-fn cells(uv: vec2f, period: i32, k: i32, rel: ptr<function, vec2f>) -> vec3f {
-  let p: vec2f = uv * f32(period);
-  let i: vec2i = vec2i(floor(p));
-  let t: vec2f = fract(p);
-  var d1: f32 = 9.0;
-  var d2: f32 = 9.0;
-  var id: f32 = 0.0;
-  *rel = vec2f(0.0);
-  for (var y: i32 = -1; y <= 1; y++) {
-    for (var x: i32 = -1; x <= 1; x++) {
-      let c: vec2i = i + vec2i(x, y);
-      let pt: vec2f = vec2f(f32(x), f32(y)) + 0.15 + 0.7 * vec2f(rnd(c, period, k), rnd(c, period, k + 1));
-      let d: f32 = length(pt - t);
-      if (d < d1) {
-        d2 = d1;
-        d1 = d;
-        id = rnd(c, period, k + 2);
-        *rel = t - pt;
-      } else if (d < d2) {
-        d2 = d;
-      }
-    }
-  }
-  return vec3f(d1, d2, id);
-}
-
-// A dome over a cell's point (rel, in cells), so wide: 1 at its middle, 0 at its edge.
-fn dome(rel: vec2f, wide: f32) -> f32 {
-  return sqrt(max(0.0, 1.0 - dot(rel, rel) / (wide * wide)));
-}
-
-// A stick lying in a cell, turned by its own random (id), half so long and so thick (in cells): how high it stands, rounded.
-fn stick(rel: vec2f, id: f32, half_: f32, thick: f32) -> f32 {
-  let a: f32 = 6.283 * id;
-  let r: vec2f = vec2f(rel.x * cos_(a) + rel.y * sin_(a), rel.y * cos_(a) - rel.x * sin_(a));
-  let d: f32 = length(vec2f(max(abs(r.x) - half_, 0.0), r.y));
-  return sqrt(max(0.0, 1.0 - (d * d) / (thick * thick)));
-}
