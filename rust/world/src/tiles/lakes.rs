@@ -33,6 +33,10 @@ const STEEP: f64 = 0.07;
 const APART: f64 = 0.12;
 /// The rise its land is held to, the fall of the bank round a hollow it fills.
 const SLOPE: f64 = 0.12;
+/// Its land rises no more than this for so many cells past its shore, about as its floor falls: its shore lies between the cells, where the two meet. Held to
+/// `SLOPE` from its shore on, the land beside stood so much higher than its water was deep that the shore kept to the cells' edges, in square corners; filled to
+/// hardly over its water where it was a hollow, it kept to those farther out.
+const BANK: (f64, f64) = (0.03, 1.2);
 /// Its water is told so far over its shore at least, m: what the land's own bumps round it are kept over.
 const OVER: f64 = 0.5;
 /// How far under the sea its water is told where it holds its land no more, m: from there on its land stands over the sea alone.
@@ -215,7 +219,7 @@ impl Lake {
         if shore >= holds {
             return;
         }
-        let high = if shore < 0.0 { self.floor(edge, &noise) } else { held(shore, holds, self.level, own) };
+        let high = if shore < 0.0 { self.floor(edge, &noise) } else { held(shore, (holds, self.cell), self.level, own) };
         last[k] = high as f32;
         let Some(c) = c else { return };
         if shore < 0.0 {
@@ -240,9 +244,9 @@ impl Lake {
     }
 }
 /// The land so far past its shore (m), its water's height and its own told: its hollows filled, its rises held; its own again where it holds it no more.
-fn held(shore: f64, holds: f64, level: f64, own: f64) -> f64 {
-    let low = level + (0.03 * shore).min(OVER + 0.1) - SLOPE * (shore - 0.6 * holds).max(0.0);
-    let kept = own.max(low).min(level + 0.6 + SLOPE * shore);
+fn held(shore: f64, (holds, cell): (f64, f64), level: f64, own: f64) -> f64 {
+    let low = level + BANK.0 * shore.min(BANK.1 * cell) - SLOPE * (shore - 0.6 * holds).max(0.0);
+    let kept = own.max(low).min(level + BANK.0 * shore + SLOPE * (shore - BANK.1 * cell).max(0.0));
     kept + (own - kept) * smooth(0.6 * holds, holds, shore)
 }
 
@@ -255,9 +259,9 @@ mod tests {
     fn its_land_goes_over_into_its_own() {
         for own in [-80.0, -5.0, 0.0, 3.0, 60.0, 200.0] {
             let (holds, level) = (960.0, 100.0);
-            let mut was = held(0.0, holds, level, level + own);
+            let mut was = held(0.0, (holds, 460.0), level, level + own);
             for m in 1..=960 {
-                let now = held(f64::from(m), holds, level, level + own);
+                let now = held(f64::from(m), (holds, 460.0), level, level + own);
                 assert!((now - was).abs() < 0.8, "{own}: {was} to {now} at {m} m");
                 assert!(f64::from(m) > 0.5 * holds || now > level, "{own}: under its water at {m} m");
                 was = now;
