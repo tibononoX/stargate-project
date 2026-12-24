@@ -165,12 +165,24 @@ pub struct Sheet<'a> {
     bend: Bend,
     /// How far under where the mockup has it the sill's middle is: what leaves the rail there goes with it.
     pub sill: f64,
+    /// On the window itself, the jumper seen from outside.
+    pub flat: bool,
 }
 impl<'a> Sheet<'a> {
+    /// On the window itself, a point so many of its pixels: over the middle of its foot.
+    pub fn flat(lens: &'a Lens, unit: f64) -> Sheet<'a> {
+        let k = unit * POINTS / lens.focal;
+        let off = [0.0, 0.5 * (lens.size[1] / unit - PICTURE[1])];
+        Sheet { lens, to: [[k, 0.0, 0.0], [0.0, k, 0.0], [0.0, 0.0, 1.0]], off, side: 1.0, bend: [0.0; 19], sill: 0.0, flat: true }
+    }
+    /// How far a display is moved there, points.
+    pub fn moves(&self, k: super::hand::Icon) -> [f64; 2] {
+        if self.flat { crate::hud_outside::moved(k) } else { [0.0; 2] }
+    }
     pub fn of(rest: &Rest, lens: &'a Lens, rim: &Pane) -> Sheet<'a> {
         let now = [rim.origin, rim.across, rim.up];
         let to = [0, 1, 2].map(|c| [0, 1, 2].map(|r| (0..3).map(|k| now[k][r] * rest.back[c][k]).sum()));
-        Sheet { lens, to, off: rest.off, side: rest.side, bend: rest.bend, sill: rest.sill }
+        Sheet { lens, to, off: rest.off, side: rest.side, bend: rest.bend, sill: rest.sill, flat: false }
     }
     /// The window, px.
     pub fn size(&self) -> [f64; 2] {

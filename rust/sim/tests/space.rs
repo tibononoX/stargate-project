@@ -8,9 +8,11 @@ use rules::environment::{Atmosphere, Gases};
 use sim::air::{air_limit, air_of, air_over, density_at, pressure_at, space_from};
 use sim::aloft::Aloft;
 use sim::drive as j;
-use sim::ship::{FLIGHT, Q, V3};
+use sim::ship::{Flight, Q, V3};
 use sim::space::{self as s, Body, Which};
 
+/// The jumper's numbers as today's game has them: straight at a body 7 s, ours quicker since 2026-12-24 (`space::WELL_TIME`).
+const FLIGHT: Flight = Flight { nears: 7.0, ..sim::ship::FLIGHT.stiff() };
 struct Chance(Stream);
 impl Chance {
     fn r(&mut self) -> f64 {
@@ -72,12 +74,12 @@ fn case(c: &mut Chance, k: usize) -> [Vec<f64>; 6] {
     let off = if c.r() < 0.5 { c.v(near.radius * 8.0) } else { c.v(9e11) };
     let (at, ahead) = (plus(near.at, off, 1.0), c.u());
     let one = bodies[(c.r() * 7.0).floor() as usize];
-    let (most, by) = s::most_at(&bodies, at, ahead);
+    let (most, by) = s::most_at(&bodies, at, ahead, FLIGHT.nears);
     let speed = c.r() * 1e6;
     let mut rules = vec![s::moon_sphere(&bodies[4], &bodies), s::moon_sphere(&bodies[6], &bodies), index(s::frame_of(&bodies, at)), flag(s::is_far(at, 6e6, false)), flag(s::is_far(off, near.radius, true)), s::reach_of(&bodies)];
     rules.extend(s::within_reach(&bodies, at));
     rules.extend(s::within_reach(&bodies, at.map(|v| v * 9.0)));
-    rules.extend([s::edge_of(&one), index(s::within_edge(&bodies, at)), s::held_for(&one), s::allowed_by(&one, at, ahead), most, index(by), s::cruised(speed, c.r() * 1e6, dt), s::cruised(speed, speed * 2.0, dt)]);
+    rules.extend([s::edge_of(&one), index(s::within_edge(&bodies, at)), s::held_for(&one), s::allowed_by(&one, at, ahead, FLIGHT.nears), most, index(by), s::cruised(speed, c.r() * 1e6, dt), s::cruised(speed, speed * 2.0, dt)]);
 
     let up = c.u();
     let axes = j::level_frame(c.u());
@@ -90,7 +92,7 @@ fn case(c: &mut Chance, k: usize) -> [Vec<f64>; 6] {
     let height = c.r() * 4e5;
     let own = j::own_most(top, &FLIGHT);
     let hands = j::hands_at(top, own, &FLIGHT);
-    let meets = |b: &Body| if b.key == Which::Home { j::Meets { top: 1e5, ground: 100.0, own: j::own_most(1e5, &FLIGHT) } } else { j::Meets { top: 2e4, ground: 0.0, own: j::own_most(0.0, &FLIGHT) } };
+    let meets = |b: &Body| if b.key == Which::Home { j::Meets { top: 1e5, ground: 100.0, own: j::own_most(1e5, &FLIGHT), held: s::held_for(b) } } else { j::Meets { top: 2e4, ground: 0.0, own: j::own_most(0.0, &FLIGHT), held: s::held_for(b) } };
     let (reach, reach_by) = j::space_most(&bodies, at, ahead, &meets, &FLIGHT);
     let (drive, to, share) = (c.r() * 1e5, c.r() * 1e5, c.r());
     let pull = j::pull_of(&one, 9.81, 6e6);

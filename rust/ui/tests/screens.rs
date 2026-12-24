@@ -209,13 +209,23 @@ fn the_developer_s_panel_stands_beside_the_menu() {
     s.show(Some(Shown::Paused));
     let lines = (0..45).map(|_| ui::DevLine::Row("Frames", "60 a second".into())).collect();
     let here = Here { dev: Some(lines), ..Here::default() };
-    let mut quits = false;
-    for (k, down) in [(0, None), (30, None), (31, None), (32, Some(true)), (33, Some(false)), (34, None)] {
-        let clicks = down.map(|d| (0, d)).into_iter().collect();
-        // (Its Quit: the menu's fourth button, `menu::paused`.)
-        let mut i = Input { size: [1920, 1080], time: f64::from(k) / 30.0, pointer: Some([200.0, 670.0]), clicks, ..Input::default() };
-        quits |= s.frame(&mut i, &here).1.quit;
+    let mut t = 0.0;
+    let mut at = |s: &mut Screens, y: f32, clicks: Vec<(usize, bool)>| {
+        t += 0.05;
+        // (In its buttons' left half, where the panel lay.)
+        let mut i = Input { size: [1920, 1080], time: t, pointer: Some([200.0, y]), clicks, ..Input::default() };
+        s.frame(&mut i, &here).1.quit
+    };
+    for _ in 0..20 {
+        at(&mut s, 0.0, Vec::new());
     }
+    // (Quit is under the view's middle, the last of them: clicked every 6 px up from the bottom, till it is met.)
+    let quits = (90..180).rev().any(|k| {
+        let y = k as f32 * 6.0;
+        at(&mut s, y, Vec::new());
+        at(&mut s, y, vec![(0, true)]);
+        at(&mut s, y, vec![(0, false)])
+    });
     assert!(quits, "the menu's Quit is clicked");
 }
 

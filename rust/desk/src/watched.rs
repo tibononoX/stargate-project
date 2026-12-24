@@ -272,13 +272,15 @@ impl Watch {
 /// At the jumper's controls, or in another of its seats.
 fn jumper(f: &Flown, p: &crate::piloting::Piloting, out: &mut Vec<ui::DevLine>) {
     let b = &p.flying.ship;
-    let fast = (b.v[0] * b.v[0] + b.v[1] * b.v[1] + b.v[2] * b.v[2]).sqrt();
+    let r = f.over.radius();
+    let fast = p.speed(r);
     out.push(Head(if p.flying.aloft.is_some() { "THE JUMPER, IN SPACE" } else { "THE JUMPER" }));
     out.extend(seat(f).map(|s| Row("Sat in", s)));
     out.push(Row("Power", if f.power.on { "on" } else { "off" }.into()));
-    out.push(Row("Engine", format!("{}, {}", if b.on { "on" } else { "off" }, if b.flies { "flight" } else { "hover" })));
+    out.push(Row("Engine", format!("{}, {}, wound up {:.0} %", if b.on { "on" } else { "off" }, if b.flies { "flight" } else { "hover" }, b.drive * 100.0)));
     out.push(Row("Speed", format!("{fast:.1} m/s, {:.0} km/h", fast * 3.6)));
-    out.push(Row("Throttle", format!("{:.0} %", b.drive * 100.0)));
+    out.push(Row("Throttle", format!("{:.0} %", f.controls.throttle() * 100.0)));
+    out.extend(f.hud.modes.arriving.told(p, r).map(|t| Row("Goes to", t)));
     out.push(Row("Radar", p.high.map_or("none".into(), |h| metres(h.max(0.0)))));
     let g = f.moment.frame.u_groundLight;
     out.push(Row("Land's light", format!("{:.2}, a display's pane {:.1} times as dark over it", g.y, crate::hud::over_land([g.x, g.y, g.z]))));

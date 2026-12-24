@@ -37,8 +37,11 @@ struct HudSeen {
   @location(3) @interpolate(flat) darker: f32,
 }
 
-// Whether a place of the glass's reckoning is inside its outline (the even-odd rule, as today's nav mark).
+// Whether a place of the glass's reckoning is inside its outline (the even-odd rule, as today's nav mark); anywhere, where it has none (from outside).
 fn onGlass_(p: vec2f) -> bool {
+  if (hud.outline == 0u) {
+    return true;
+  }
   var inside = false;
   var j = hud.outline - 1u;
   for (var i = 0u; i < hud.outline; i++) {

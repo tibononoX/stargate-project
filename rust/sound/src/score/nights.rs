@@ -81,7 +81,7 @@ impl Hearing {
             if comes && far < callers.hushes {
                 one.hushed = self.now + SILENT.0 + SILENT.1 * self.nears.share();
             }
-            self.drive(one.ticket, Drive { a: life::pace(c.warmth, m.celsius), b: f32::from(u8::from(self.now < one.hushed)) });
+            self.drive(one.ticket, Drive { a: life::pace(c.warmth, m.celsius), b: f32::from(u8::from(self.now < one.hushed)), ..Drive::default() });
             self.nights.kept[k] = Some(one);
         }
         for (i, kind) in kinds.iter().enumerate() {

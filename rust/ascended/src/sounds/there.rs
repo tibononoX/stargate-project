@@ -67,7 +67,7 @@ impl Doing {
     pub fn ends(&mut self, h: &mut Hearing) {
         self.gate.stop(h);
         self.put.ends(h);
-        self.jumper.set(h, &JumperNow { running: false, aboard: false, at: [0.0; 3], strain: 0.0, press: 0.0 }, 0);
+        self.jumper.set(h, &JumperNow { up: 0.0, aboard: false, at: [0.0; 3], strain: 0.0, press: 0.0 }, 0);
         *self = Doing::default();
     }
     pub fn overhead(&mut self) {
@@ -89,8 +89,8 @@ impl Doing {
         self.gate.set(h, &GateNow { at: gate, wormhole: l.gate, iris: false, alarm: None, ring: None });
         self.over = self.over.map(|t| t + dt).filter(|t| *t < OVER.2);
         let jumper = match self.over {
-            Some(t) => JumperNow { running: true, aboard: false, at: by([12.0, OVER.1 * (0.5 * OVER.2 - t)], OVER.0), strain: 0.3, press: (OVER.1 / FASTEST).powi(2) as f32 },
-            None => JumperNow { running: l.jumper, aboard: false, at: by(JUMPER, 1.2), strain: 0.3, press: 0.0 },
+            Some(t) => JumperNow { up: 1.0, aboard: false, at: by([12.0, OVER.1 * (0.5 * OVER.2 - t)], OVER.0), strain: 0.3, press: (OVER.1 / FASTEST).powi(2) as f32 },
+            None => JumperNow { up: if l.jumper { 1.0 } else { 0.0 }, aboard: false, at: by(JUMPER, 1.2), strain: 0.3, press: 0.0 },
         };
         self.jumper.set(h, &jumper, 77);
         self.put.beat(h, dt, &by, l);

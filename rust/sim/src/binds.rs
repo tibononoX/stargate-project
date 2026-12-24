@@ -82,8 +82,8 @@ pub struct FootKeys {
 pub const AXES: [&str; 6] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll"];
 /// The jumper's buttons, in this order; then, from `DISPLAYS` on, its displays' at the controls (the owner, 2026-12-23: "Dont forget to add proper
 /// bindings for the new functions"): their key (tapped, or held for their ring), the ways in the one in hand, what is done there; each one by itself.
-pub const BUTTONS: [&str; 16] =
-    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it"];
+pub const BUTTONS: [&str; 17] =
+    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside"];
 pub const ENGINE: usize = 0;
 pub const MODE: usize = 1;
 pub const REVERSE: usize = 2;
@@ -99,6 +99,9 @@ pub const DISPLAY_RIGHT: usize = 11;
 pub const DISPLAY_DO: usize = 12;
 /// Where to go, the jumper, what is under it: each called or put away by itself.
 pub const DISPLAY_ONE: usize = 13;
+pub const DISPLAY_LAST: usize = 15;
+/// Its HUD on or off as one sees it from outside.
+pub const HUD_OUTSIDE: usize = 16;
 /// The binds: `ramp`, how long a key held takes to give all of its axis, s; `mouse`, how far the mouse as a stick goes, px, from the middle to all
 /// of its way; `recenter`, how soon it comes back to the middle by itself as it rests, s (0: never).
 #[derive(Clone, Debug, PartialEq)]
@@ -112,7 +115,7 @@ pub struct Binds {
 }
 impl Default for Binds {
     /// As they are until the player changes them: the owner's (W/S, A/D, Space/C, Q/E to roll, the mouse to yaw and pitch, U the power, X the
-    /// mode, T the lights, K the ramp, Y to leave a seat, Left Alt to look round; H the displays, the arrows and Enter in them); an Xbox controller's
+    /// mode, T the lights, K the ramp, Y to leave a seat, Left Alt to look round; H the displays, the arrows and Enter in them, O the HUD from outside); an Xbox controller's
     /// left stick to go, its right stick to turn, its bumpers to roll, its triggers down and up, Y to power, X the displays, its cross and A in them.
     fn default() -> Binds {
         let key = |code: &str| Press::Key(Key::of(code));
@@ -147,6 +150,7 @@ impl Default for Binds {
                 vec![],
                 vec![],
                 vec![],
+                vec![key("KeyO")],
             ],
             ramp: 0.3,
             mouse: 250.0,
@@ -283,14 +287,24 @@ pub fn recentred(at: [f64; 2], dt: f64, time: f64) -> [f64; 2] {
 /// spring back, move it while held, all of its way in `THROTTLE_SLIDES` s; a device's own lever sets it where the lever stands, as soon as it
 /// moves (`levers`: where each stood as it last set it).
 pub const THROTTLE_SLIDES: f64 = 3.0;
+/// Its keys stop at the notch, three quarters of its way, until pressed again: as calm there on the way in to a planet as the web game's at full
+/// throttle. A device's lever passes it.
+pub const NOTCH: f64 = 0.75;
 /// A lever sets the throttle once so far from where it last did: its rest trembles.
 pub const LEVER_MOVES: f64 = 0.004;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Throttle {
     pub set: f64,
+    /// Where its keys stop on their way, if anywhere; which way they push while stopped there.
+    notch: Option<f64>,
+    rests: Option<bool>,
     levers: Vec<(Device, usize, f64)>,
 }
 impl Throttle {
+    /// At nothing, with its notch (none by default, as today's).
+    pub fn notched() -> Throttle {
+        Throttle { notch: Some(NOTCH), ..Throttle::default() }
+    }
     /// A beat on.
     pub fn on(&mut self, b: &Binds, now: &Now, dt: f64) {
         let (mut pushed, mut set) = (0.0f64, self.set);
@@ -322,7 +336,13 @@ impl Throttle {
                 pushed = v;
             }
         }
-        set += (pushed.min(1.0).max(-1.0) * dt) / THROTTLE_SLIDES;
+        let to = set + (pushed.min(1.0).max(-1.0) * dt) / THROTTLE_SLIDES;
+        self.rests = self.rests.filter(|more| pushed != 0.0 && *more == (pushed > 0.0));
+        if let Some(n) = self.notch.filter(|n| self.rests.is_none() && set != *n && (set - n) * (to - n) <= 0.0) {
+            (set, self.rests) = (n, Some(pushed > 0.0));
+        } else if self.rests.is_none() {
+            set = to;
+        }
         self.set = set.max(0.0).min(1.0);
     }
 }
