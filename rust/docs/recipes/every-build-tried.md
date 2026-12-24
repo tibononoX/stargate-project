@@ -81,6 +81,8 @@ The rules are in `tools/caches.ps1`, and all looked at again right before a dele
 - **Only those folders**, by full path. A link or a junction inside one is taken away itself, what it leads to never touched; none is followed on the way to it. Nothing git tracks, no git checkout.
 - **Never one in use**: a program run from it or told of it (a game, a tool, a test, rustc), a lock cargo holds in it, its dev runner open. A game copy run from elsewhere may read any
   worktree's shaders: while one is open, none can go. Not seen: a dev runner started by its short path with no game open; its next build is then in full, no more.
+- **The newest game's build** (`rust/target` of the worktree on `rust-conversion`) is left out of Delete all, since 2026-12-24 (ticket 127): gone, that game does not start until it is built
+  again in full. Its own button still deletes it, saying so. Every other build goes, used of late or not (the owner: "Only the newest game").
 - **What is not plainly cargo's or the shaders'** (pictures, copies of the game, a site built there) is told as "holds other files", left out of Delete all, and named in the question when
   it is deleted alone.
 - **The shared libraries** are emptied file by file, their folders kept, at any time: a build under way compiles what it no longer finds. Tried on a throwaway cache, 2026-12-23: with the
