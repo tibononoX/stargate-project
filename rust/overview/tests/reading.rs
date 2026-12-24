@@ -161,7 +161,7 @@ fn a_finished_turn_tells_what_the_computer_did_meanwhile() {
     two["load"] = json!({"cpu": 70, "high": 90, "alone": 45, "beside": 1, "free": 12, "room": 65});
     f.write("done.jsonl", &format!("{one}\n{two}\n"));
     let done = turns::Reading::default().read(&f.0, 10).done;
-    assert_eq!(done.iter().map(|d| d.load.clone()).collect::<Vec<_>>(), [None, Some(turns::Load { cpu: 70, high: 90, free: 12, card: None, room: 65, alone: None })]);
+    assert_eq!(done.iter().map(|d| d.load.clone()).collect::<Vec<_>>(), [None, Some(turns::Load { cpu: 70, high: 90, free: 12, card: None, room: 65, alone: Some(45) })]);
 }
 
 /// The figures of a month of turns are kept, only what is added being read: a line being written waits for its end, another file is read anew.

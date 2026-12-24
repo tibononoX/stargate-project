@@ -602,7 +602,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         hour: clock.hour(now),
         waits: waits(r, now),
         slots: r.turns.running.iter().map(|t| slot(r, t, now)).collect(),
-        third: third::third(&r.turns),
+        third: third::third(r.turns),
         mode: r.turns.mode,
         free: if alone { 0 } else { AT_ONCE.saturating_sub(r.turns.running.len()) },
         next: next.collect(),

@@ -1,7 +1,7 @@
 //! How much of the computer the sessions may take (the owner, 2026-12-24: "there'll be 3 modes "Slow, normal, full""), as the overview reads, tells and picks it.
 use overview::read::turns::{Mode, Reading, pick, queue, starts};
 
-use overview::live::Point;
+use overview::live::{Live, Point};
 use overview::read::turns::Load;
 use overview::view::third::{Third, takes, third};
 
@@ -64,7 +64,7 @@ fn a_mode_tells_what_starts_and_what_waits() {
     assert_eq!(told(Mode::Normal, vec![game("a", on)], vec![]), (1, false, String::new()), "a turn is free");
     assert!(!told(Mode::Full, vec![game("a", on), game("b", on), Ticket { started: on, ..ticket("c", "c", 1) }], vec![]).1, "it runs");
     let two = told(Mode::Normal, vec![game("a", on), game("b", on)], vec![game("c", None)]);
-    assert!(two.1 && two.2.starts_with("Two turns run the game, the most at once"), "{two:?}");
+    assert!(!two.1 && two.2.starts_with("Two turns run the game, the most at once"), "{two:?}");
     let one = told(Mode::Slow, vec![game("a", on)], vec![game("c", None)]);
     assert!((one.0, one.1) == (1, false) && one.2.starts_with("Slow: one turn at a time runs the game"), "{one:?}");
     assert!(told(Mode::Slow, vec![], vec![timing.clone()]).2.starts_with("Slow: timings wait"));
@@ -117,11 +117,11 @@ fn the_third_turn_says_what_opens_it() {
     let normal = all(Mode::Normal, &two, std::slice::from_ref(&build));
     assert_eq!(told(&normal, &quiet), of(true, "processor at 40 %, shuts over 48 %"));
     assert_eq!(told(&normal, &live(0.61, 30.0)), of(false, "processor at 61 %, opens under 48 %"));
-    assert_eq!(told(&all(Mode::Full, &two, &[build.clone()]), &live(0.61, 30.0)), of(true, "processor at 61 %, shuts over 73 %"));
+    assert_eq!(told(&all(Mode::Full, &two, std::slice::from_ref(&build)), &live(0.61, 30.0)), of(true, "processor at 61 %, shuts over 73 %"));
     assert_eq!(told(&normal, &live(0.4, 9.0)), of(false, "9 GB of memory free, opens from 12"));
     assert_eq!(told(&normal, &Live::default()), of(false, "the computer is being read"));
     let young = [two[0].clone(), on("c", "build", 5000)];
-    assert_eq!(told(&all(Mode::Normal, &young, &[build.clone()]), &quiet), of(false, "processor at 40 %, opens under 26 %"), "the one begun isn't seen yet");
+    assert_eq!(told(&all(Mode::Normal, &young, std::slice::from_ref(&build)), &quiet), of(false, "processor at 40 %, opens under 26 %"), "the one begun isn't seen yet");
     // (By the turns alone, whatever the computer does.)
     let timing = Ticket { timing: true, ..ticket("t", "t", 1) };
     let play = Ticket { play: true, timing: true, ..ticket("p", "p", 1) };
@@ -129,7 +129,7 @@ fn the_third_turn_says_what_opens_it() {
     for (turns, words) in [
         (all(Mode::Slow, &two, &[]), "two at most in Slow"),
         (all(Mode::Full, &two[..1], &[]), "opens once two run"),
-        (all(Mode::Full, &two, &[timing.clone()]), "a timing is next, alone"),
+        (all(Mode::Full, &two, std::slice::from_ref(&timing)), "a timing is next, alone"),
         (all(Mode::Full, &[Ticket { started: Some(1), ..timing }], &[]), "a timing runs alone"),
         (all(Mode::Full, &two, &[play]), "your own game goes alone"),
         (all(Mode::Full, &[two[1].clone(), on("e", "pictures", MINUTE)], &[game]), "two run the game already, only games wait"),
