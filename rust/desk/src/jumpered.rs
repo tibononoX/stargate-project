@@ -46,8 +46,19 @@ impl crate::flown::Flown {
         // (Its lamps on their way up: the eye closes with them, not after, as today's.)
         Some((c, soon.0[1] > now.0[1] || soon.0[0] > now.0[0]))
     }
+    /// Where the jumper is, as the eye this frame is drawn from is told (`Moment::stood`): what the smoothing over frames looks for its hull and its
+    /// cabin by (ticket 135: they shivered as it flew, looked for where the land had been). From the eye as it is drawn, on its chart.
+    pub(crate) fn ridden(&self) -> Option<([f64; 3], [[f64; 3]; 3])> {
+        let p = crate::boarding::parked_of(&self.ship.as_ref()?.flying.ship);
+        let (chart, stood) = (&self.over.under.chart, &self.moment.stood);
+        let ([ex, ez], frame) = (chart.flat(self.at.up, self.over.radius()), chart.frame(self.at.up));
+        let told = |v: [f64; 3]| [0, 1, 2].map(|k| frame[0][k] * v[0] + frame[1][k] * v[1] + frame[2][k] * v[2]);
+        let off = told([p.at[0] - ex, p.at[1] - self.at.y, p.at[2] - ez]);
+        Some(([0, 1, 2].map(|k| stood.at[k] + off[k]), [0, 3, 6].map(|c| told([p.turn[c], p.turn[c + 1], p.turn[c + 2]]))))
+    }
     /// The jumper this frame, where there is one on this world's chart.
     pub(crate) fn jumper_beat(&self, shipped: &mut crate::shipped::Shipped, (card, pool): (&Card, &base::jobs::Pool), scene: &mut Scene, _: &world::pieces::Seen, focal: f64) -> Result<(), String> {
+        scene.smoothing().ridden = self.ridden();
         let Some(p) = &self.ship else { return Ok(()) };
         let b = &p.flying.ship;
         let parked = Parked { at: sim::views::foot_of(b), turn: matrix_of(b.q) };

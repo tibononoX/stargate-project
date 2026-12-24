@@ -59,7 +59,7 @@ impl Others {
     }
 }
 impl Flown {
-    /// A beat of the worlds beside its own: those the jumper nears made ahead, the one that takes it gone over to, sat in it in space. On the
+    /// A beat of the worlds beside its own: those the jumper nears made ahead, the one that takes it gone over to, aboard it in space. On the
     /// chart and on foot, those near the eye, still drawn beside as long as their relief is seen, none taking it (the owner, 2026-12-22: "Remove
     /// that limit completely").
     pub(crate) fn others(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
@@ -122,7 +122,7 @@ impl Flown {
             self.others.near.clear();
             return None;
         };
-        let (aloft, bodies) = (s.flying.aloft.filter(|_| self.seated), s.bodies());
+        let (aloft, bodies) = (s.flying.aloft.filter(|_| self.seated || self.walking.is_aboard()), s.bodies());
         let (at, ahead) = aloft.map_or_else(
             || (self.at.up.map(|c| c * (self.over.radius() + self.at.y)), crate::beside::ahead_of(&self.at, &self.over.under.chart)),
             |a| (a.p, nose_of(a.q)),
@@ -213,7 +213,12 @@ impl Flown {
             scene.stars(&card.device, &card.queue, g)?;
             self.over.light.galaxy = Some(g.clone());
         }
-        self.walking.anew();
+        // (Aboard the jumper that is taken, one stands or sits in it as one did.)
+        let aboard = to.is_some() && self.walking.is_aboard();
+        let looked = self.at;
+        if !aboard {
+            self.walking.anew();
+        }
         // (Its hour told as it is now, for where its sky's bodies are; then the jumper where it is from its middle.)
         let size = scene.size();
         let view = View { walks: false, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
@@ -229,6 +234,9 @@ impl Flown {
             // the switch.)
             ship.told_again(&self.over);
             self.near_now(size);
+            if aboard {
+                self.kept_aboard(&looked);
+            }
         }
         self.others.gone += 1;
         println!("over to {:?}", self.over.place().mapped.facts.which.body);

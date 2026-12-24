@@ -432,8 +432,9 @@ fn looks(p: &mut impl Drives, held: &mut Held, (thing, k): (Thing, &mut usize), 
     let all: Vec<[f64; 3]> = Acts::of(f, thing).aims(eye).collect();
     // (None from just here, as he comes to rest: where it is, till one is.)
     let Some(at) = all.get(*k % all.len().max(1)) else { return Ok(false) };
-    let d = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]];
-    let to = [super::by_gate::aside([eye[0], eye[2]], f.at.yaw, [at[0], at[2]]).1, d[1].atan2(d[0].hypot(d[2])).to_degrees() - facing.way[1]];
+    // (As he is reckoned, aboard: the mouse turns him in it.)
+    let d = f.walking.own_way([at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]]);
+    let to = [super::by_gate::aside([0.0; 2], f.at.yaw, [d[0], d[2]]).1, d[1].atan2(d[0].hypot(d[2])).to_degrees() - facing.way[1]];
     if to[0].hypot(to[1]) < ON_IT {
         let acts = acts_now(f, thing);
         // (Looked at meanwhile, pressed once the symbol before it is taken: the gate hears none till then.)
