@@ -3,7 +3,7 @@
 Part of [the ground](../20-the-ground.md). The owner, 2026-12-24, with fifteen pictures of a game's ground textures: "These are exemples of how textures can be improved, to look more
 natural etc, you can see some actuall draws small stones with parallax etc, so maybe you can build a system to ahve to textures be procedurally generated too, and modular so you can
 have like "stones texture" that can mix with snow/dirt/sand etc". Asked for by Game - Rust conversion, whose first idea it starts from. **Proposed, 2026-12-24; M1 and most of M2
-written the same day for stones, in the editor's viewer alone ([what they showed](#what-the-first-stones-showed)): not timed, nor seen in the viewer itself yet.** Marks: **[C]** read in our code that day; [R] a page read that day; [S] a search's summary of a page, the page itself not opened; [M] from memory,
+written the same day for stones, in the editor's viewer alone ([what they showed](#what-the-first-stones-showed)), seen and tested there.** Marks: **[C]** read in our code that day; [R] a page read that day; [S] a search's summary of a page, the page itself not opened; [M] from memory,
 a guess. Hours and costs are guesses.
 
 ## In short
@@ -165,7 +165,7 @@ takes its place under the same names.
 | Step | What it brings | What the owner sees | Done when | Hours |
 |---|---|---|---|---|
 | **M1. The laying** (**begun, 2026-12-24**) | A sheet of broken stones; the rule that lays it, in the editor's viewer alone; an amount, and a depth for the base | **Stones on earth, sand and snow, from few to many**: one sheet, three grounds | The owner has seen the pictures; no piece cut; a tile's paint timed with and without | 5 to 8 |
-| **M2. How it sits** (**begun, 2026-12-24**, with M1: wash, foot, sand's tail, snow's thaw, snow deepening; left, crust, mud and ice) | The wash, the foot, sand's tail, snow's ring, stones on ice and rock | The same three grounds, before and after; snow deepening over stones in five pictures | The owner is happy with one stone on each base, seen at a boot | 4 to 6 |
+| **M2. How it sits** (**begun, 2026-12-24**, with M1: wash, foot, sand's tail, snow's thaw, snow deepening; left: crust, mud, ice) | The wash, the foot, sand's tail, snow's ring, stones on ice and rock | The same three grounds, before and after; snow deepening over stones in five pictures | The owner is happy with one stone on each base, seen at a boot | 4 to 6 |
 | **M3. The other things** (**begun, 2026-12-24**, [fallen leaves](12-fallen-leaves.md) first: the owner's word) | Rounded stones, sticks, leaves, needles, straw, with their pairs | A wood's floor, a steppe, a beach | Each chosen, as in T3 | 6 to 9 |
 | **M4. Into the game** | In the place of today's small stones, both where the rings are painted and where the ground is worked out anew; the mean past them. **With T4** | Before and after, at a boot, 10 m and 100 m | The test of means; timed walking, on steep scree and in the browser | 6 to 9 |
 | **M5. What lies where** | The table above, by cover, slope, hollow and wood. **With G5** | The land from 10 to 50 m | Each cover pictured; no things of life on a dead world | 3 to 5 |
@@ -178,7 +178,8 @@ M1 comes before T3, since it settles what a base must leave out.
 2026-12-24, by Game - Rust conversion ([how it is made](../../../rust/docs/systems/the-texture-viewer.md)). A sheet of sixteen broken stones and one of sixteen worn ones for the small.
 
 - **One sheet does for earth, sand, snow and rock**: every stone whole, no two beside each other alike. Ground 1 to 2 cm deeper over them hides the small ones first, with no rule for it.
-- **Three grids, not two**: cells of 36, 17 and 7 cm. With two there is a hole in the sizes, and one sees it.
+- **Three grids, not two**: cells of 36, 17 and 7 cm. With two there is a hole in the sizes, and one sees it. A stone's middle is anywhere in its cell: kept wholly inside, they stood in rows
+  ([part 13](13-small-stones.md)). They gather by that part's rule, less where so many are asked for that groups cannot fit. Their shape is their world's stone's.
 - **The foot is told from where a stone leaves the ground**, not from its outline as the design had it: a stone half sunk has its outline far under the ground. And a low stone has little of it: the soil washed
   over it left a dark ring drawn round nothing.
 - **Only snow lets what is under it through**: a stone just under sand made a stain.
