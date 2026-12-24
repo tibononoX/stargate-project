@@ -154,25 +154,37 @@ fn chord(r: &mut Stream, base: f32, n: usize) -> [f32; 5] {
     }
     out
 }
-/// A world's life as heard: none where it has no complex life.
+/// A kind of singer drawn: its own voice, its pace, how many of it.
+pub(crate) fn singer_of(r: &mut Stream, kind: SongKind, class: Class, active: Active, many: Option<u32>, richness: f32) -> Singer {
+    let (pitch, rate, far, _) = song(kind);
+    let many = many.unwrap_or_else(|| 1 + (r.share() * 3.0) as u32);
+    Singer { kind, class, active, seed: r.whole(), pitch: between(r, pitch).round(), rate: between(r, rate) * (0.6 + 0.4 * richness), many: if far { 1 } else { many + 1 }, far: if far { (700.0, 3000.0) } else { (12.0, 120.0) } }
+}
+pub(crate) fn chorus_of(r: &mut Stream, kind: ChorusKind, richness: f32) -> ChorusOf {
+    let (class, active, level, many, warmth) = chorus_figures(kind);
+    let seed = r.whole();
+    let call = call_of(kind, &mut Stream::new(seed, 7));
+    ChorusOf { kind, class, active, seed, call, many: (between(r, many) * (0.5 + 0.5 * richness)).round() as u32, level, warmth }
+}
+/// How rich a world's life is, 0 to 1, by how habitable it is (the Earth's 1).
+pub fn richness_of(habitability: f32) -> f32 {
+    (0.3 + 0.7 * habitability / 0.8).clamp(0.0, 1.0)
+}
+/// Whether a biome's life is that of the land's covers; not so: a made one of its own, whatever covers its land has (nothing of an Earth's kind).
+pub fn by_covers(b: Biome) -> bool {
+    use Biome::*;
+    !matches!(b, Undersea | Cavern | Icecave | Fungal | Frond | Lantern | Floaters | Spires)
+}
+/// A world's life as heard, by its biome alone: none where it has no complex life. (Where its land tells its covers: `covers::lot_of`.)
 pub fn life_of(biome: Biome, variant: Option<Variant>, lives: Lives, habitability: f32, seed: u32) -> Life {
     if lives != Lives::Complex {
         return Life::default();
     }
-    let richness = (0.3 + 0.7 * habitability / 0.8).clamp(0.0, 1.0);
+    let richness = richness_of(habitability);
     let r = &mut Stream::new(seed, 401);
     let mut life = Life { richness, ..Life::default() };
-    let singer = |r: &mut Stream, kind: SongKind, class: Class, active: Active, many: Option<u32>| {
-        let (pitch, rate, far, _) = song(kind);
-        let many = many.unwrap_or_else(|| 1 + (r.share() * 3.0) as u32);
-        Singer { kind, class, active, seed: r.whole(), pitch: between(r, pitch).round(), rate: between(r, rate) * (0.6 + 0.4 * richness), many: if far { 1 } else { many + 1 }, far: if far { (700.0, 3000.0) } else { (12.0, 120.0) } }
-    };
-    let chorus = |r: &mut Stream, kind: ChorusKind| {
-        let (class, active, level, many, warmth) = chorus_figures(kind);
-        let seed = r.whole();
-        let call = call_of(kind, &mut Stream::new(seed, 7));
-        ChorusOf { kind, class, active, seed, call, many: (between(r, many) * (0.5 + 0.5 * richness)).round() as u32, level, warmth }
-    };
+    let singer = |r: &mut Stream, kind: SongKind, class: Class, active: Active, many: Option<u32>| singer_of(r, kind, class, active, many, richness);
+    let chorus = |r: &mut Stream, kind: ChorusKind| chorus_of(r, kind, richness);
     let many = |r: &mut Stream, a: u32, n: u32| Some(a + (r.share() * f64::from(n)) as u32);
     match biome {
         Biome::Undersea => {

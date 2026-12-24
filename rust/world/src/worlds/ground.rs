@@ -48,6 +48,30 @@ pub struct Here {
     /// Whether a hard layer's cliff stands there, and what fell from one lies there, 0 to 1 (`world/rules/ledges.wgsl`).
     pub cliff: f32,
     pub scree: f32,
+    /// The river nearest it, where its map's finest squares know of one (some 2 km off at least); none on a world without water.
+    pub river: Option<River>,
+}
+/// A river as a place knows it: how far off the middle of its water is, and half as wide as it runs, m.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct River {
+    pub off: f32,
+    pub half: f32,
+}
+impl River {
+    /// One of a place's two as its rules keep them (`world/rules/made/rivers.wgsl` `slotPacked`); none where there is none.
+    fn kept(slot: u32) -> Option<River> {
+        let off = slot & 2047;
+        let half = 0.25 * (((slot >> 11) & 63) as f32 * 0.138_087_54).exp();
+        (off != 0).then(|| River { off: (((off as f32 - 1024.0) * 0.008_785_139).sinh() * half).abs(), half })
+    }
+    /// How far off its water's edge is, m: 0 in it.
+    pub fn away(&self) -> f32 {
+        (self.off - self.half).max(0.0)
+    }
+    /// What it carries, m³/s, by how wide it runs (`map::valleys::width_of`).
+    pub fn flow(&self) -> f32 {
+        (2.0 * self.half / 7.2).powi(2)
+    }
 }
 /// A place's covers, as the grass on it reads them: each one's share; the only one where there is but one (-1: none); how far north it is (1 the
 /// north's seasons, 0 the south's); how many of its woods' trees are left.
@@ -142,6 +166,7 @@ impl Ground {
         let mut s = self.state(p);
         s.groundHere(e);
         let g = s.ground_;
+        let rivers = [s.lastRivers.x, s.lastRivers.y].map(River::kept);
         Here {
             bed: f64::from(g.bed.x) + level,
             water: f64::from(g.bed.y),
@@ -158,6 +183,7 @@ impl Ground {
             stony: s.stony_,
             cliff: s.cliff_,
             scree: s.scree_,
+            river: rivers.into_iter().flatten().min_by(|a, b| a.away().total_cmp(&b.away())),
         }
     }
 }

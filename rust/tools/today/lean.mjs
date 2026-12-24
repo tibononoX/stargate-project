@@ -466,6 +466,60 @@ const HIGH = [
   ['    let runs: u32 = q.runs[i][j];\n',
    '    let runs: u32 = select(mine.y, mine.x, i == 0) >> 30u;\n', 'struct Four_ {'],
 ];
+// The crowns of a place's covers seen from afar, one cover after another of those there are: today's writes each of the eleven out, and the card held its places
+// for all of them (0.2 ms from 12 km up, 0.15 over wooded slopes). The same sums.
+const CROWNS = `// How much there is of a cover that has crowns, by their order in their tables; past them, of those that have the broad woods' (cover.ts).
+fn crownShare(k: i32) -> f32 {
+  switch (k) {
+    case 0: { return cw3_; }
+    case 1: { return cw4_; }
+    case 2: { return cw7_; }
+    case 3: { return cw8_; }
+    case 4: { return cw20_; }
+    case 5: { return cw21_; }
+    case 6: { return cw22_; }
+    case 7: { return cw23_; }
+    case 8: { return cw25_; }
+    case 9: { return cw29_; }
+    default: { return cw16_ + cw24_ + cw26_ + cw27_ + cw31_; }
+  }
+}
+fn crownsHere(firs: f32, groves: f32, fine: f32) -> vec3f {
+  var tree: vec3f = vec3f(0.0);
+  var bloom: vec3f = vec3f(0.0);
+  var all_: f32 = 0.0;
+  var fir: f32 = 0.0;
+  var blooms: f32 = 0.0;
+  // (One cover after another of those there are, a bit each: one or two at nearly every place.)
+  var left: u32 = select(0u, 1u, cw3_ > 0.0) | select(0u, 2u, cw4_ > 0.0) | select(0u, 4u, cw7_ > 0.0) | select(0u, 8u, cw8_ > 0.0) | select(0u, 16u, cw20_ > 0.0)
+    | select(0u, 32u, cw21_ > 0.0) | select(0u, 64u, cw22_ > 0.0) | select(0u, 128u, cw23_ > 0.0) | select(0u, 256u, cw25_ > 0.0) | select(0u, 512u, cw29_ > 0.0)
+    | select(0u, 1024u, cw16_ + cw24_ + cw26_ + cw27_ + cw31_ > 0.0);
+  while (left != 0u) {
+    let k: i32 = i32(firstTrailingBit(left));
+    left &= left - 1u;
+    let w: f32 = crownShare(k);
+    let cover: i32 = select(k, 1, k == 10);
+    let s: f32 = select(firsBy(select(clamp(firs, 0.04, 0.96), 0.9, cover == 0), groves, fine), fr.u_coverFirs[cover].x, cover > 1);
+    let b_: vec3f = coverCrown(cover, 0);
+    let c_: vec3f = coverCrown(cover, 1);
+    tree += w * ((1.0 - s) * b_ * b_ + s * c_ * c_);
+    fir += w * s;
+    all_ += w;
+    if (k < 10) {
+      let b: vec4f = coverBloom(cover);
+      bloom += w * b.w * b.xyz * b.xyz;
+      blooms += w * b.w;
+    }
+  }
+  crownedBy_ = all_;
+  all_ = max(all_, 1e-4);
+  firs_ = fir / all_;
+  // (Their light's mean, as among's: summed as their squares.)
+  crown_ = tree / all_;
+  crown_ = sqrt(mix(crown_, bloom / max(blooms, 1e-4), blooms / all_));
+  return crown_;
+}
+`;
 export const leant = (text) =>
   HIGH.reduce((t, [was, now, only]) => (t.includes(now) || (only && !t.includes(only)) ? t : t.replace(was, now)), text)
     // (The ball a way down ends on lies 100 m under the gate's ground: an eye lower than that met it nowhere, its ways went on through the planet, and
@@ -474,6 +528,7 @@ export const leant = (text) =>
     .replaceAll('select(-1.7, 1.7, fr.u_globe.y < fr.u_airs.z)', leanOf('fr.u_globe.y'))
     .replaceAll('select(-1.7, 1.7, length(o) - 1.0 < fr.u_airs.z)', leanOf('(length(o) - 1.0)'))
     .replaceAll('select(-1.7, 1.7, inside)', leanOf('(length(o) - 1.0)'))
+    .replace(/fn crownsHere\([^]*?\n\}\n/, (was) => (was.includes('let some: f32') ? CROWNS : was))
     // (How far each pixel of the land is, a layer of its own, and what found its edges by it: read by nobody since those are smoothed over the frames
     // (2026-12-20), and 0.6 to 0.9 ms of each frame to write at 2560x1440.)
     .replace('  gw = bitcast<u32>(gl_FragCoord.w);\n', '')

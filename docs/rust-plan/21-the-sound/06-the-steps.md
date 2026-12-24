@@ -1,7 +1,7 @@
 # 21, part 6: the steps
 
-Part of [the sound, held against today's games](../21-the-sound.md). **S1 is done (2026-12-23), S2 begun.** Each step is a whole, heard by itself; the hours
-and the costs of the steps after S1 are guesses, by what [S1 measured](#what-s1-measured). Where the plan comes among the game's other work is the owner's.
+Part of [the sound, held against today's games](../21-the-sound.md). **S1 is done (2026-12-23), S2 too, in the game since the owner's yes (2026-12-24); S3's voices, S4's water, S6's night and S9's what hides are proposed, not in the game, for the owner's ear.** Each step is a whole, heard by itself; the hours
+and the costs of the steps after S1 are guesses, by what [S1 measured](09-what-was-built.md#what-s1-measured). Where the plan comes among the game's other work is the owner's.
 
 ## The order: the tuner first, and nothing new in the game before it is heard
 
@@ -33,14 +33,14 @@ The tuner's two phases are AS1 and AS2, 14 to 21 hours, on [its page](../../asce
 | Step | What it brings | What the owner hears | Done when | Cost (a guess) | Hours |
 |---|---|---|---|---|---|
 | S1, **done** 2026-12-23 | **The measure.** The mixer's cost timed alone, a point's and a bed's apart; the game's loudness measured as others measure it (LUFS over a half hour of play, the true peak), in its three ranges | Nothing new | The figures are in the systems page; the cost test passes or its aim is set anew by the owner | None | 3 to 4 |
-| S2, **begun** 2026-12-23 | **The sound reads the land.** A patch's cover, its water with its flow, the ground under the boots, each from the map at that place; the 32 covers given today's voices by [their lines](04-the-covers.md), the eleven lists of life redealt, nothing new made | Walking from a wood onto a meadow and down to a river, each is heard where it is; rock sounds as rock. The same sounds as today, in the right places | The tuner's walk across three edges; a test: a river on the left is heard on the left, a dry world has no water sound | Under 0.1 % of a core | 6 to 9 |
-| S3 | **The wind's voice, cover by cover**: needles, broad leaves, bare twigs, reeds, stiff grass, sand, rock edges, gullies; near trees as points | A pine wood sighs and a marsh rattles; one tree can be walked up to | Chosen in the tuner, each voice beside today's hiss | 4 to 6 points | 5 to 8 |
-| S4 | **Water**: brooks and rivers along their line, lapping at still shores, the wash on sand and on shingle | A stream followed by ear with the eyes shut | Chosen in the tuner; a test: the sound moves along the bank as one walks it | 2 to 4 points | 3 to 5 |
+| S2, **done** 2026-12-24 ([what it does](09-what-was-built.md#what-s2-does)) | **The sound reads the land.** A patch's cover, its water with its flow, the ground under the boots, each from the map at that place; the 32 covers given today's voices by [their lines](04-the-covers.md), the eleven lists of life redealt, nothing new made | Walking from a wood onto a meadow and down to a river, each is heard where it is; rock sounds as rock. The same sounds as today, in the right places | The tuner's walk across three edges; a test: a river on the left is heard on the left, a dry world has no water sound | Under 0.1 % of a core | 6 to 9 |
+| S3, **begun** 2026-12-23 ([what is proposed](09-what-was-built.md#what-s3-proposes)) | **The wind's voice, cover by cover**: needles, broad leaves, bare twigs, reeds, stiff grass, sand, rock edges, gullies; near trees as points | A pine wood sighs and a marsh rattles; one tree can be walked up to | Chosen in the tuner, each voice beside today's hiss | 4 to 6 points | 5 to 8 |
+| S4, **proposed** 2026-12-24 ([what is proposed](09-what-was-built.md#what-s4-proposes)) | **Water**: brooks and rivers along their line, lapping at still shores, the wash on sand and on shingle | A stream followed by ear with the eyes shut | Chosen in the tuner; a test: the sound moves along the bank as one walks it | 2 to 4 points | 3 to 5 |
 | S5 | **The day's voices**: song birds three ways (made, made fuller, real notes in a made order), calls of one or two notes, far beasts; each world's dealt from its seed | A dawn in the woods, three ways, side by side | The owner chose a way, family by family; two worlds' woods do not share a voice | None over today's | 8 to 12 |
-| S6 | **The night's voices**: crickets and their like as single callers by the warmth, frogs at the water's edge, the night's birds | A warm night by a pond: where each caller is can be pointed at | Chosen in the tuner; a test: no cricket under 5 °C, no frog on dry ground | 5 to 9 points on a warm wet night | 4 to 6 |
+| S6, **proposed** 2026-12-24, by made ways only ([what is proposed](09-what-was-built.md#what-s6-proposes)) | **The night's voices**: crickets and their like as single callers by the warmth, frogs at the water's edge, the night's birds | A warm night by a pond: where each caller is can be pointed at | Chosen in the tuner; a test: no cricket under 5 °C, no frog on dry ground | 5 to 9 points on a warm wet night | 4 to 6 |
 | S7 | **Steps by the ground**: each kind by small real pieces put together by rule, three kinds first (grass, gravel, rock); then the rest, then wet and frozen as the ground's plan gives its states | One's own walk, today's beside the new, on each ground | Chosen kind by kind; never the same step twice running | None | 7 to 10 |
 | S8 | **Voices in their places**: perches kept, a singer to its stretch of land, neighbours answering, the hush as one comes near and after a loud sound | A bird that is in that tree, falls silent as one walks under it, and is answered from across the clearing | A test: a perch is always a tree that stands there; the kawoosh silences the wood, which comes back within minutes | A draw a voice | 6 to 9 |
-| S9 | **What hides**: woods that dull, the gate, the DHD, the jumper and boulders as plain shapes, the fine land near | Behind the gate the far side is dulled; a voice deep in a wood is soft | A test each; heard in the game round the gate | Under 0.1 % of a core | 3 to 5 |
+| S9, **proposed** 2026-12-24 ([what is proposed](09-what-was-built.md#what-s9-proposes)) | **What hides**: woods that dull, the gate, the DHD, the jumper and boulders as plain shapes, the fine land near | Behind the gate the far side is dulled; a voice deep in a wood is soft | A test each; heard in the game round the gate | Under 0.1 % of a core | 3 to 5 |
 | S10 | **Rare events and silence**: by cover (ice, stone, sand, a branch, a rockfall, a far call), minutes apart; one's own small sounds in a still place | In a dead still desert, after a minute, one stone ticks | The owner's ear on three covers; a test: never two within the least gap, none on a beat | One voice | 4 to 6 |
 | S11 | **The mix**: the level set to what the owner chooses, a true limiter in place of the soft guard, what must be heard kept above the rest | A half hour of play at one setting of the volume, the kawoosh loud but never painful, the DHD's voice never lost | The half hour measures at the chosen figure, give or take 2; no peak over -1 dB | Under 0.1 % of a core | 3 to 5 |
 
@@ -49,18 +49,6 @@ in S5 and S7 and is the least sure: it asks the owner's yes for what is fetched,
 
 **What may be dropped** without harm to the rest: S10's body sounds; S9's fine land; real notes in S5 if a fuller made bird wins; S7's wet and frozen until
 the ground has its states. **What may not**: S1, S2, and the tuner.
-
-## What S1 measured
-
-2026-12-23; the figures and how they were taken are in the game's own page, [the sound mixer](../../../rust/docs/systems/the-sound-mixer.md#cost). In short:
-
-- **Cost, timed alone.** A point 0.1 to 0.4 % of a core, 0.2 as a rule; a wide sound 0.2 (leaves, wind, sea) to 1.3 (crickets, frogs, bees); the test's full
-  scene 4.8 % through headphones, 3.4 on two speakers: under its aim of 5 %, with little to spare. **Proposed: the aim stays at 5 %, and the points at 24.**
-  A step that wants more points takes them from the wide insects and frogs, each of which costs as much as five to eight points.
-- **Loudness, over a made half hour of play.** Normal −31.5 LUFS, its highest peak −7.9 dBTP; Night −35.4 and −10.7; Cinema −25.3 and −3.7. The −23 the owner
-  chose is 8.5 dB over Normal: turned up as it is, its peaks would pass the −1 dB agreed by 1.6 dB. So S11 needs its limiter, or a lower figure.
-- **For the owner's ear in S11**: the same gate opens 12 dB softer on a windy plain than in a still wood, because the ear is used to the wind there.
-- **Not measured**: how loud it is on real land with its covers and rivers (after S2: the same command), nor how loud players in fact set it.
 
 ## The line with the weather's sound
 

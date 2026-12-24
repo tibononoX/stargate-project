@@ -3,14 +3,14 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use rules::environment::Biome;
 use sim::felt::Mode;
 use sound::clips::Clips;
 use sound::events::{self, Body, GateLoops, GateNow, Jumper, JumperNow};
+use sound::foley::Ground;
 
 use crate::aloud::{Aloud, recordings};
 use crate::flown::Flown;
-use crate::round::{There, ground_of};
+use crate::round::There;
 
 /// m walked between two steps.
 const STRIDE: f64 = 0.75;
@@ -76,10 +76,10 @@ impl Heard {
         }
         let moment = there.moment(self.rises, self.aloud.hearing.wind.speed);
         self.aloud.hearing.beat(s, &there.listener, &there.land, &there.land, &moment, &there.spot);
-        let (ear, ground, biome) = (there.land.ear, there.ground, there.world.biome);
+        let (ear, ground, underfoot) = (there.land.ear, there.ground, there.underfoot);
         self.gate_heard(f, f.when.played);
         self.ship_heard(f);
-        self.steps(f, ear, ground, biome);
+        self.steps(f, ear, ground, underfoot);
     }
     fn gate_heard(&mut self, f: &Flown, now: f64) {
         let Some(g) = &f.gated else { return };
@@ -120,7 +120,7 @@ impl Heard {
         }
     }
     /// One's own steps, a stride apart, while one walks on the ground.
-    fn steps(&mut self, f: &Flown, ear: [f64; 3], ground: f64, biome: Biome) {
+    fn steps(&mut self, f: &Flown, ear: [f64; 3], ground: f64, underfoot: Ground) {
         let on_foot = f.walks && !f.seated && ear[1] - ground < sim::foot::TALL + 0.5;
         let Some(was) = self.was.replace(ear).filter(|_| on_foot) else { return };
         let d = ((ear[0] - was[0]).powi(2) + (ear[2] - was[2]).powi(2)).sqrt();
@@ -131,7 +131,7 @@ impl Heard {
         if self.walked >= STRIDE {
             self.walked -= STRIDE;
             let force = (0.35 + 0.1 * d * 60.0).min(0.9) as f32;
-            events::body(&mut self.aloud.hearing, Body::Step, ground_of(biome), force, 0.0, None, self.beats);
+            events::body(&mut self.aloud.hearing, Body::Step, underfoot, force, 0.0, None, self.beats);
         }
     }
 }

@@ -66,7 +66,8 @@ fn two_ways_stay_in_step_and_part_only_where_they_were_told_to() {
     let mut h = Heard::new();
     h.hearings[1].heard_by(&Own::voiced());
     let mut sung = 0;
-    for _ in 0..40 {
+    // (Forty seconds: a pine wood has few birds, one to three kinds.)
+    for _ in 0..80 {
         h.on(0.5);
         let [a, b] = h.calls();
         assert_eq!(a, b);
