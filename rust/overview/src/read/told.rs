@@ -113,9 +113,16 @@ impl Plan {
     /// The chevrons of its gate that are locked, one for each ninth of it that is done, by that same share, never the rounded one (the owner, 2026-12-24:
     /// "chevrons should light up base on percentage of total completion divided by 9"); the ninth once all of it is.
     pub fn locked(&self) -> usize {
-        // (What so many hours added up are off by is a hundredth of this: a ninth reached counts as reached.)
-        (9.0 * self.part() + 1e-4) as usize
+        ninths(self.part())
     }
+}
+fn ninths(part: f32) -> usize {
+    // (What so many hours added up are off by is a hundredth of this: a ninth reached counts as reached.)
+    (9.0 * part + 1e-4) as usize
+}
+/// A part of a whole as it is written, percent: never 100 while something is left, as the gate's ninth chevron is dark until then.
+pub fn percent(part: f32) -> u32 {
+    if ninths(part) >= 9 { 100 } else { ((100.0 * part).round() as u32).min(99) }
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Line {

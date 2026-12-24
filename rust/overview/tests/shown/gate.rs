@@ -28,7 +28,7 @@ fn the_same_chevrons_are_lit_on_both_pages_whatever_is_opened() {
     let mut v = All::made().view(NOW);
     v.plans.truncate(1);
     let of = |done: f32| (1..=9).map(|n| Phase { n, name: format!("Part {n}"), hand: n % 2 == 0, sum: Some(Sum { done, all: 100.0, none: 0 }), ..Phase::default() }).collect();
-    for (done, share, order) in [(10.0, "10%", &[][..]), (48.0, "48%", &[1, 2, 3, 6]), (80.0, "80%", &[1, 2, 3, 6, 7, 8, 4]), (100.0, "100%", &[1, 2, 3, 6, 7, 8, 4, 5, 0])] {
+    for (done, share, order) in [(10.0, "10%", &[][..]), (48.0, "48%", &[1, 2, 3, 6]), (80.0, "80%", &[1, 2, 3, 6, 7, 8, 4]), (99.8, "99%", &[1, 2, 3, 6, 7, 8, 4, 5]), (100.0, "100%", &[1, 2, 3, 6, 7, 8, 4, 5, 0])] {
         v.plans[0].plan.phases = of(done);
         for (page, phase) in [(Page::Home, None), (Page::Plans, None), (Page::Plans, Some(0)), (Page::Plans, Some(3)), (Page::Plans, Some(8))] {
             let mut shown = Shown { page, phase, ..Shown::default() };

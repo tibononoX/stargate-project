@@ -9,7 +9,7 @@ use super::{Asked, Page, Shown, issues};
 use crate::clock::Clock;
 use crate::parts::{Shape, bar, clicked, columns, heading, laid, lit, none, row, say, scrolled, square, step, tone};
 use crate::read::record::At;
-use crate::read::told::{Gone, Phase, Plan, Under};
+use crate::read::told::{Gone, Phase, Plan, Under, percent};
 use crate::view::View;
 use crate::view::plans::{Hand, Planned, guessed, standing};
 
@@ -193,7 +193,7 @@ fn whole(ui: &Ui, r: Rect, one: &Planned, shown: &mut Shown) -> Rect {
     put(&one.plan.line, look::read(1.1), look::TEXT, 3, 0.5);
     put(&one.plan.said, look::read(0.95), look::SECOND, 3, 0.5);
     y += 0.4 * UNIT;
-    let words = if one.told { format!("{:.0} %, {}", 100.0 * one.plan.part(), one.count) } else { one.count.clone() };
+    let words = if one.told { format!("{} %, {}", percent(one.plan.part()), one.count) } else { one.count.clone() };
     p.text(pos2(r.left(), y), Align2::LEFT_TOP, words, look::strong(1.15), tone(one.at));
     let left = if one.left.is_empty() { String::new() } else { format!("Left: {}", one.left) };
     p.text(pos2(r.right(), y), Align2::RIGHT_TOP, left, look::read(1.0), look::SECOND);
@@ -318,7 +318,7 @@ fn dialled(ui: &Ui, r: Rect, one: &Phase, plan: &Plan, clock: Clock) -> Rect {
         _ => {}
     }
     if let Some(sum) = one.sum {
-        fact("Of its work, done", format!("{:.0} %", 100.0 * one.part()));
+        fact("Of its work, done", format!("{} %", percent(one.part())));
         if sum.none > 0 {
             fact("Steps with no guess", sum.none.to_string());
         }

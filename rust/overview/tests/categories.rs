@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use overview::read::plans::{INDEX, categories, plans};
 use overview::read::record::At;
-use overview::read::told::{Gone, Phase, Plan, Step, Sum, Under, WHOLE};
+use overview::read::told::{Gone, Phase, Plan, Step, Sum, Under, WHOLE, percent};
 use overview::view::Doing;
 use overview::view::plans::{Of, Planned, all, first, standing};
 
@@ -89,6 +89,7 @@ fn a_chevron_locks_at_each_ninth_of_the_whole_and_not_before() {
         assert_eq!((locked(ninth - 0.9, 900.0), locked(ninth, 900.0)), (n - 1, n), "{n} ninths, just under and on it");
     }
     assert_eq!([0.0, 11.1, 11.2, 48.0, 99.9, 100.0].map(|p| locked(p, 100.0)), [0, 0, 1, 4, 8, 9], "11.1 % is written of 11.08 too: by the exact share");
+    assert_eq!([0.0, 0.004, 0.484, 0.989, 0.994, 0.996, 0.9999, 1.0].map(percent), [0, 0, 48, 99, 99, 99, 99, 100], "never 100 % with the ninth dark");
     // (Hours that add up to a ninth in many small steps, none of them a round number.)
     let many = |done: usize| Plan { phases: (0..900).map(|k| part(k, if (k as usize) < done { 0.7 } else { 0.0 }, 0.7)).collect(), ..Plan::default() }.locked();
     assert_eq!([99, 100, 499, 500, 899, 900].map(many), [0, 1, 4, 5, 8, 9]);

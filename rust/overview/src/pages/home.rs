@@ -14,7 +14,7 @@ use crate::live::Point;
 use crate::parts::{clicked, columns, heading, laid, none, say, scrolled, steps, tip, under};
 use crate::read::issues::State;
 use crate::read::record::At;
-use crate::read::told::Plan;
+use crate::read::told::{Plan, percent};
 use crate::read::turns::Mode;
 use crate::view::runs::Span;
 use crate::view::tokens::count;
@@ -389,7 +389,7 @@ fn telemetry(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 /// The gate of a plan: as many chevrons locked as ninths of it are done, its share in the middle, in letters of this `size`.
 pub fn dial(p: &Painter, middle: Pos2, radius: f32, plan: &Plan, size: f32) {
     gate::draw(p, middle, radius, plan.locked());
-    p.text(middle, Align2::CENTER_CENTER, format!("{:.0}%", 100.0 * plan.part()), look::titled(size), look::WHITE);
+    p.text(middle, Align2::CENTER_CENTER, format!("{}%", percent(plan.part())), look::titled(size), look::WHITE);
 }
 
 /// The plan followed now, or the one pinned: as the gate, its figures beside it, what is in hand of it under.
