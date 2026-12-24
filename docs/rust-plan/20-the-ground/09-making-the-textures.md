@@ -123,6 +123,11 @@ among them; and within two steps the ground going from nearly all green to nearl
 shade of those over it; five deep of dead needles on the soil. And the tone in **three bands** (soil, grass, straw), a place's light being where in its band it is: before, a blade in the shade was read as soil and soil in the light as
 grass. So the grass's second face changes its heights alone, and what is lighter, yellower or dead is said by the world's place, which never repeats.
 
+**Not beans, and its seed's colour** (the owner, the same day: "The grass kinda looks like beans, which is a problem, but it got much better with these last iterations. Also, make sure it can be colored by the seed like the actual
+grass does"). What made beans of them: short for their width (7 to 1), one width to a blunt end, an outline and a relief that rounded them, each lying its own way. Now some 25 to 1, drawn out to a point, flat (a layer a hair over the
+last one), three out of one root and spreading, neighbours more or less one way. And **no colour of its own**: its green is its cover's plants' tone (`u_tones`, what the standing grass takes), its straw its world's kinds' (`grassKinds_`
+row 3, by their shares at this summer: `strawTold_`), its soil the cover's, browned by what rots of that straw (a meadow's soil may be olive: the gaps were seen as green); it is made drier only towards that straw. In the game (T4) a place's straw and tint are those of the kind that stands there (`grassKindOf`).
+
 ## Checked by numbers, then by eye
 
 The viewer works these out for a kind, and a test holds the game's to them once it is chosen. The limits are first guesses, to be set on the first three kinds.
@@ -146,7 +151,7 @@ above, in the same afternoon light, then one with the sun low. What each would t
 | **Earth** (first) | Crumbly: clods of every size, broken | Packed and smooth, stones set in it | Stony: many sizes of pebbles | Dry, cracked |
 | **Sand** (first) | Ripples that fork and die out | Nearly smooth, faint wind marks | Coarse grains and small pebbles left on top | Smooth, sheltered |
 | **Rock** (first) | Broken faces, few and large | Worn smooth, long cracks | In flat layers, stepped | Lichened |
-| Grass's ground ([begun again](#the-grass-again)) | Flat blades over one another, soil and dead needles between | Tufts splayed on bare soil and thatch | | Thin, drier |
+| Grass's ground ([begun again](#the-grass-again)) | Long flat blades over one another, soil and dead needles between | Thin turf: small tufts on as much soil and dead needles | | Thin, drier |
 | Litter | Broad leaves lying over one another | Small leaves, twigs | | Needles |
 | Scree | Sharp blocks, many sizes, heaped | Flat plates | | Smaller stones |
 | Snow | Soft, nearly plain | Wind-cut, low ridges | | Packed by wind |

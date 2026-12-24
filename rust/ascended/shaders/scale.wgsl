@@ -29,27 +29,30 @@ fn stained_(c: vec3f, stone: vec3f, p: vec2f, px: f32, how: i32) -> vec3f {
 // Straw, wherever it grew: what is left of a blade once its own colour is gone (world/src/sky/seasons.rs STRAW).
 const STRAW_: vec3f = vec3f(0.79, 0.70, 0.42);
 // A grass's ground (textures/sward), in the place of stained_ and scaled_: its tone `t` (1 its mean) says which of three a place is, `soil` in the gaps, the
-// grass's own `c` on the blades, straw, and how light it is among its like; mended to be, over a sheet, as light as `c` (0.93 to 1.08 of it at every half size,
-// measured). Over it, patches of a step or two and of a hand: dead, brown with some straw, the palest blades first, so that a patch has no edge; younger or
-// yellower; lighter or darker. Far off, where no blade is seen, the grass's own colour in those patches.
-fn sward_(c: vec3f, soil: vec3f, t: f32, p: vec2f, px: f32) -> vec3f {
-  let near: f32 = 1.0 - smoothstep(0.004, 0.03, px);
-  let inSoil: f32 = near * (1.0 - smoothstep(0.78, 0.86, t));
-  let inStraw: f32 = near * smoothstep(1.48, 1.58, t);
-  let g: f32 = clamp((t - 0.93) / 0.5, 0.0, 1.1);
+// grass's own `c` on the blades, its `straw`, and how light it is among its like; mended to be, over a sheet, nearly as light as `c` at every half size. Every
+// colour here is the world's own, its seed's, as its standing grass has it: a violet world's is violet to its last blade, and nothing is made greener or
+// yellower but towards its own straw. Over it, patches of a step or two and of a hand: dead, brown with some straw, the palest blades first, so that a patch
+// has no edge; younger or drier; lighter or darker. Far off, where no blade is seen, the grass's own colour in those patches.
+fn sward_(c: vec3f, soil: vec3f, straw: vec3f, t: f32, p: vec2f, px: f32) -> vec3f {
+  let near: f32 = 1.0 - smoothstep(0.003, 0.02, px);
+  let inSoil: f32 = near * (1.0 - smoothstep(0.9, 1.0, t));
+  let inStraw: f32 = near * smoothstep(1.56, 1.7, t);
+  let g: f32 = clamp((t - 1.0) / 0.45, 0.0, 1.1);
   let old: f32 = patches_(p, 2.6, 0.4, 71u, px) + 0.8 * patches_(p, 0.7, 1.7, 72u, px) + 0.6 * patches_(p, 0.2, 2.9, 73u, px);
   let rich: f32 = patches_(p, 1.5, 1.1, 74u, px) + 0.6 * patches_(p, 0.4, 2.3, 75u, px);
-  let wash: f32 = 1.0 + 0.5 * patches_(p, 1.9, 0.7, 76u, px) + 0.35 * patches_(p, 0.33, 2.0, 77u, px);
-  let dead: f32 = smoothstep(0.02, 0.55, old + 0.35 * (g - 0.6));
-  let green: vec3f = mix(c, mix(c * vec3f(0.78, 1.02, 1.0), c * vec3f(1.7, 1.16, 0.7), clamp(0.05 + 0.75 * g + 0.8 * rich, 0.0, 1.0)), near);
-  let rust: vec3f = richer_(soil, 1.25);
-  let brown: vec3f = mix(rust / max(dot(rust, LIGHT_), 1e-4), STRAW_ / dot(STRAW_, LIGHT_), 0.15 + 0.7 * g);
-  let blade: vec3f = mix(green / max(dot(green, LIGHT_), 1e-4), brown, 0.88 * dead);
-  let low: vec3f = mix(soil, rust, 0.45);
-  let to: vec3f = mix(mix(blade, low / max(dot(low, LIGHT_), 1e-4), inSoil), STRAW_ / dot(STRAW_, LIGHT_), inStraw);
-  let lit: f32 = mix(mix(0.6 + 1.4 * g, 0.22 + clamp((t - 0.64) / 0.17, 0.0, 1.0), inSoil), 1.35 + 0.65 * clamp((t - 1.6) / 0.2, 0.0, 1.0), inStraw);
-  return to * dot(c, LIGHT_) * wash * mix(t, lit, near) * (1.0 - 0.12 * dead) / max(dot(to, LIGHT_), 1e-4);
+  let wash: f32 = 1.0 + 0.36 * patches_(p, 1.9, 0.7, 76u, px) + 0.3 * patches_(p, 0.33, 2.0, 77u, px);
+  let dead: f32 = mix(0.4, 1.0, near) * smoothstep(0.08, 0.6, old + 0.35 * (g - 0.6));
+  let dry: vec3f = asLight_(straw);
+  // (What rots between the blades: the soil's and the straw's, brown on an olive soil too.)
+  let rot: vec3f = asLight_(richer_(mix(soil, straw, 0.45), 1.35));
+  let green: vec3f = mix(asLight_(richer_(c, 1.3)), mix(asLight_(richer_(c, 1.15)), dry, 0.34), clamp(0.05 + 0.75 * g + 0.8 * rich, 0.0, 1.0));
+  let blade: vec3f = mix(mix(asLight_(c), green, near), mix(rot, dry, 0.35 + 0.6 * g), 0.88 * dead);
+  let to: vec3f = asLight_(mix(mix(blade, mix(asLight_(soil), rot, 0.6), inSoil), dry, inStraw));
+  let lit: f32 = mix(mix(0.8 + 1.05 * g, 0.48 + 0.5 * clamp((t - 0.66) / 0.2, 0.0, 1.0), inSoil), 1.5 + 0.4 * clamp((t - 1.75) / 0.25, 0.0, 1.0), inStraw);
+  return to * dot(c, LIGHT_) * wash * mix(t, lit, near);
 }
+// A colour, its light made 1.
+fn asLight_(c: vec3f) -> vec3f { return c / max(dot(c, LIGHT_), 1e-4); }
 // How deep a proposed ground is seen, m, by its kind: its relief is that of its first face, laid 1.7 m wide, where its stones, its clods and its columns are
 // (today's, all but sand's, is that of its second, 7.3 m wide); some twice and a half as deep as it is shaded, a boot's height over it.
 fn closeDepth_(kind: i32) -> f32 {

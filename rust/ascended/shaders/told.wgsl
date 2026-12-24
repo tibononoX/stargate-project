@@ -181,8 +181,26 @@ fn scaledTold(c: vec3f, t: f32, a: i32, b: i32, by: f32, p: vec2f, px: f32) -> v
   if (!aloneTold_()) { return c * t; }
   return mix(scaledOne_(c, t, b, p, px), scaledOne_(c, t, a, p, px), by);
 }
+// The straw of a cover's grass: its kinds' own (`grassKinds_`, row 3: what their dead blades are standing), by their shares at this summer, as their tufts are
+// picked (draw/shaders/grass/grasses.wgsl `grassKindOf`); past every kind's summers, that of the largest share.
+fn strawTold_(cover: i32) -> vec3f {
+  var straw = vec3f(0.0);
+  var all = 0.0;
+  var most = 0.0;
+  var best = STRAW_;
+  for (var s = 0; s < 4; s++) {
+    let slot = world_.grassSlots_[max(cover, 0) * 4 + s];
+    if (slot.x < 0.5) { break; }
+    let own = world_.grassKinds_[(i32(slot.x + 0.5) - 1) * 8 + 3].xyz;
+    if (slot.y > most) { most = slot.y; best = own; }
+    let w = slot.y * smoothstep(slot.z - 1.5, slot.z + 1.5, fr.u_here.x) * (1.0 - smoothstep(slot.w - 1.5, slot.w + 1.5, fr.u_here.x));
+    straw += w * own;
+    all += w;
+  }
+  return select(best, straw / max(all, 1e-6), all > 1e-3);
+}
 fn scaledOne_(c: vec3f, t: f32, k: i32, p: vec2f, px: f32) -> vec3f {
-  if (k == 0) { return sward_(c, soilC_, t, p, px); }
+  if (k == 0) { return sward_(c, soilC_, strawTold_(select(pieceTold_.covers.y, pieceTold_.covers.x, pieceTold_.kinds.x == 0)), t, p, px); }
   return scaled_(stained_(c, stone_, p, px, k), stone_, t, k);
 }
 // What lies on it, over its colour and its slopes there.

@@ -1,19 +1,21 @@
 //! uses: bound, made/blocks, textures/painting, textures/sward
 // Its colours by the scale.
 
-// Thin turf: short blades every way, as much soil and dead needles seen as grass.
+// Thin turf: small tufts of three to five blades, bent every way, as much soil and dead needles seen as grass.
 fn painted(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
     return swardBroad_(uv, 831);
   }
   let low: f32 = swells_(uv, 4, 841, 3);
-  var n: array<i32, 6> = array<i32, 6>(22, 26, 20, 28, 24, 21);
-  var wide: array<f32, 6> = array<f32, 6>(0.0042, 0.0032, 0.0048, 0.0028, 0.0036, 0.004);
-  var on: vec2f = thatch_(uv, 1500, low);
+  var n: array<i32, 6> = array<i32, 6>(15, 17, 14, 16, 18, 15);
+  var many: array<f32, 6> = array<f32, 6>(1.0, 2.0, 0.0, 1.0, 1.0, 0.0);
+  var gap: array<f32, 6> = array<f32, 6>(0.013, 0.0105, 0.01, 0.0155, 0.012, 0.01);
+  var wide: array<f32, 6> = array<f32, 6>(0.0037, 0.003, 0.0035, 0.0036, 0.0031, 0.0032);
+  var on: vec2f = thatch_(uv, 1500, low, 0.43);
   for (var k: i32 = 0; k < 6; k++) {
-    let share: f32 = select(select(1.0, 0.9, k == 2 || k == 4), 0.7, k == 5);
-    let b: Blade_ = blades_(uv, n[k], 1610 + 10 * k, Lying_(share, 1.85, wide[k] * f32(n[k]), 0.5, 0.4, 0.25, 2.1, 0.0042));
-    on = laidDown_(on, b, bladed_(b, 0.3 + f32(k) / 8.0, 0.455), 0.24 + 0.12 * low + 0.05 * f32(k) + 0.1 * b.h, 0.7, 0.455);
+    let alone: bool = many[k] < 0.5;
+    let b: Blade_ = blades_(uv, n[k], 1610 + 10 * k, Lying_(select(0.62, 0.55, alone), many[k], gap[k], select(1.8, 1.9, alone), wide[k], 0.55, 0.4, 1699, 0.003));
+    on = laidDown_(on, b, bladed_(b, 0.25 + f32(k) / 8.0, 0.43), 0.26 + 0.13 * low + 0.014 * f32(k), select(0.5, 0.3, alone), 0.43);
   }
   return on;
 }
