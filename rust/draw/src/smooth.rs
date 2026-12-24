@@ -26,7 +26,13 @@ pub struct Block {
     up: [f32; 3],
     /// How long since the last frame, s, by the world's own clock: what sways in the wind has gone so far since (`sway`).
     later: f32,
+    /// From this frame's eye to the last one's for what goes with the jumper, and whether it is known (1).
+    rides_turn: [[f32; 4]; 3],
+    rides_went: [f32; 3],
+    ridden: f32,
 }
+/// Where the jumper is as a frame is drawn: its place, m, and its own three ways, in the frame the eye is told in (`Stood`).
+pub type Ridden = ([f64; 3], [[f64; 3]; 3]);
 
 /// So many places within a pixel, one a frame, round and round.
 const PLACES: u32 = 16;
@@ -47,6 +53,24 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
+/// What goes with the jumper carried to where the last eye saw it: from this eye into the jumper, from it as it was into that one.
+fn rides(b: &mut Block, (was, rode): (&Stood, &Ridden), (now, ridden): (&Stood, &Ridden)) {
+    // (Each eye's ways and place in the jumper's own frame then: a place aboard stays where it is in it.)
+    let into = |s: &Stood, r: &Ridden| {
+        let off: [f64; 3] = core::array::from_fn(|k| s.at[k] - r.0[k]);
+        (s.axes.map(|a| r.1.map(|w| dot(w, a))), r.1.map(|w| dot(w, off)))
+    };
+    let ((was_axes, was_at), (axes, at)) = (into(was, rode), into(now, ridden));
+    let gone: [f64; 3] = core::array::from_fn(|k| at[k] - was_at[k]);
+    for c in 0..3 {
+        for r in 0..3 {
+            b.rides_turn[c][r] = dot(was_axes[r], axes[c]) as f32;
+        }
+        b.rides_went[c] = dot(was_axes[c], gone) as f32;
+    }
+    b.ridden = 1.0;
+}
+
 #[derive(Default)]
 pub struct Smooth {
     pub edges: Edges,
@@ -56,6 +80,9 @@ pub struct Smooth {
     /// The wind's clock now, s (`u_wind`'s last), and at the last frame.
     pub(crate) clock: f32,
     was: f32,
+    /// Where the jumper is this frame, told before it; and where it was at the last one drawn.
+    pub ridden: Option<Ridden>,
+    rode: Option<Ridden>,
 }
 impl Smooth {
     /// The next way of smoothing, as a key goes through them; its name.
@@ -96,6 +123,7 @@ impl Smooth {
             let high = dot(s.at, s.at).sqrt().max(1e-9);
             (b.wide, b.up) = (s.wide, s.axes.map(|a| (dot(a, s.at) / high) as f32));
         }
+        let (ridden, rode) = (self.ridden, core::mem::replace(&mut self.rode, self.ridden));
         let Some(now) = now.filter(|_| self.edges == Edges::Frames) else {
             self.last = None;
             b.mode = if self.edges == Edges::Simple { 1.0 } else { 0.0 };
@@ -111,6 +139,9 @@ impl Smooth {
                 b.went[c] = dot(was.axes[c], gone) as f32;
             }
             (b.mode, b.was) = (2.0, was.wide);
+            if let (Some(r), Some(w)) = (ridden, rode) {
+                rides(&mut b, (&was, &w), (&now, &r));
+            }
         }
         self.last = Some((now, size, self.edges));
         self.frame = self.frame.wrapping_add(1);
@@ -137,6 +168,37 @@ mod tests {
         across.sort_unstable();
         across.dedup();
         assert_eq!(across.len(), PLACES as usize);
+    }
+
+    /// The jumper flown on and turned between two frames, the eye in it: nothing of its cabin has gone anywhere, seen from there (ticket 135: each
+    /// point of it was looked for as far off as it had flown); seen from beside, it was where it was, not where it is.
+    #[test]
+    fn what_goes_with_the_jumper_is_looked_for_in_it() {
+        let one = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+        let turned = |a: f64| [[a.cos(), 0.0, -a.sin()], [0.0, 1.0, 0.0], [a.sin(), 0.0, a.cos()]];
+        let seated = |r: &Ridden| {
+            let own = [0.5, 1.6, 1.5];
+            Stood { at: core::array::from_fn(|k| r.0[k] + (0..3).map(|j| r.1[j][k] * own[j]).sum::<f64>()), axes: r.1, wide: [1.0, 0.5] }
+        };
+        let (was, now) = (([6.0e6, 0.0, 0.0], one), ([6.0e6, 1.0, -1.7], turned(0.02)));
+        let mut s = Smooth { ridden: Some(was), ..Smooth::default() };
+        assert_eq!(s.step(Some(seated(&was)), [200, 100]).1.ridden, 0.0, "no frame before");
+        s.ridden = Some(now);
+        let b = s.step(Some(seated(&now)), [200, 100]).1;
+        assert_eq!(b.ridden, 1.0);
+        for c in 0..3 {
+            assert!(b.rides_went[c].abs() < 1e-6, "{:?}", b.rides_went);
+            for r in 0..3 {
+                assert!((b.rides_turn[c][r] - f32::from(u8::from(c == r))).abs() < 1e-6, "{:?}", b.rides_turn);
+            }
+        }
+        assert!(b.went[2].abs() > 1.0, "the land went by");
+        // (From an eye that stays, the jumper 2 m on: its places were 2 m back.)
+        let mut s = Smooth { ridden: Some((STILL.at, one)), ..Smooth::default() };
+        let _ = s.step(Some(STILL), [200, 100]);
+        s.ridden = Some(([2.0, 10.0, 0.0], one));
+        let b = s.step(Some(STILL), [200, 100]).1;
+        assert!((b.rides_went[0] + 2.0).abs() < 1e-6 && b.went == [0.0; 3], "{:?}", b.rides_went);
     }
 
     #[test]
