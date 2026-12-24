@@ -341,3 +341,34 @@ fn over_the_tunnel_only_esc_s_menu_shows() {
     assert_eq!(at(&mut s, Some("Escape")), (true, true, Some(Shown::Paused)), "back to it");
     assert_eq!(at(&mut s, Some("Escape")), (false, true, None), "and shut, the tunnel alone again");
 }
+
+/// In a page, a browser shows 32 of a device's buttons at most: one is picked to be read whole on the Controls page (the owner, 2026-12-24: "you'll need to
+/// let the browser use other peripherals like my virpil"); on a computer each is read whole, and nothing is asked.
+#[test]
+fn a_device_is_picked_to_be_read_whole_in_a_page_alone() {
+    const SIZE: [u32; 2] = [1920, 1080];
+
+    let mut s = Screens::new(Settings::default(), false);
+    s.tells();
+    s.show(Some(Shown::Options(Page::Controls)));
+    let mut t = 0.0;
+    let mut beat = |s: &mut Screens, may_ask: bool, pointer: [f32; 2], clicks: Vec<(usize, bool)>| {
+        t += 0.05;
+        let mut i = Input { size: SIZE, time: t, pointer: Some(pointer), clicks, may_ask, ..Input::default() };
+        s.frame(&mut i, &Here::default()).1.device
+    };
+    let there = |s: &Screens| s.told.as_ref().expect("told").controls.iter().find(|c| c.name.starts_with("Read one whole")).and_then(|c| c.at);
+    for _ in 0..20 {
+        assert!(!beat(&mut s, false, [0.0, 0.0], Vec::new()));
+    }
+    assert_eq!(there(&s), None, "nothing to pick on a computer");
+    for _ in 0..3 {
+        beat(&mut s, true, [0.0, 0.0], Vec::new());
+    }
+    let [x, y, w, h] = there(&s).expect("the button, in a page");
+    let at = [x + w / 2.0, y + h / 2.0];
+    beat(&mut s, true, at, Vec::new());
+    beat(&mut s, true, at, vec![(0, true)]);
+    assert!(beat(&mut s, true, at, vec![(0, false)]), "a click asks for the browser's list");
+    assert!(!beat(&mut s, true, at, Vec::new()), "once");
+}

@@ -105,11 +105,14 @@ pub fn options(ui: &mut Ui, screen: Rect, (open, words, slide): (f32, f32, f32),
             asked.changed |= changed;
         });
     });
-    beside(ui, screen, r, (open, words), o);
+    beside(ui, screen, r, (open, words), o, asked);
 }
 
+/// What picking a device does, in a page.
+const WHOLE: &str = "A browser shows the game 32 of a device's buttons at most. Pick a stick or a throttle here, once, in the list the browser opens: all of its buttons and hats are read from then on, and what you bound to it stays.";
+
 /// The boxes at the right of the options, under where one is: what the setting pointed at does; on the Controls page, under it the devices.
-fn beside(ui: &mut Ui, screen: Rect, panel: Rect, (open, words): (f32, f32), o: &mut Options) {
+fn beside(ui: &mut Ui, screen: Rect, panel: Rect, (open, words): (f32, f32), o: &mut Options, asked: &mut Asked) {
     let (left, right) = (panel.right() + 3.0 * UNIT, screen.right() - 2.5 * UNIT);
     if right - left < 14.0 * UNIT {
         return;
@@ -138,7 +141,15 @@ fn beside(ui: &mut Ui, screen: Rect, panel: Rect, (open, words): (f32, f32), o: 
     }
     look::frame(ui, devices, open);
     inside(ui, devices.shrink2(vec2(1.6 * UNIT, 1.4 * UNIT)), words, |ui| {
-        ui.label(egui::RichText::new("DEVICES").font(look::titled(0.9)).color(look::HEADING));
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new("DEVICES").font(look::titled(0.9)).color(look::HEADING));
+            if o.pick.may_ask {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    look::help(ui, WHOLE);
+                    asked.device |= look::button(ui, "Read one whole\u{2026}", true, false).clicked();
+                });
+            }
+        });
         ui.add_space(0.6 * UNIT);
         egui::ScrollArea::vertical().id_salt("devices").auto_shrink([false, false]).show(ui, |ui| {
             let pick = &mut *o.pick;

@@ -78,7 +78,9 @@ const SHORT: [&str; 17] = ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "
 /// and those pressed named.
 pub fn devices(ui: &mut Ui, pads: &[PadShown], open: &mut Vec<String>) {
     if pads.is_empty() {
-        ui.label(egui::RichText::new("None yet: plug one in.").font(look::read(0.9)).color(SECOND));
+        // (A browser tells of a device once something of it is pressed.)
+        let none = if cfg!(target_arch = "wasm32") { "None yet: plug one in, then press one of its buttons." } else { "None yet: plug one in." };
+        ui.label(egui::RichText::new(none).font(look::read(0.9)).color(SECOND));
     }
     for p in pads {
         let shut = !open.contains(&p.name);

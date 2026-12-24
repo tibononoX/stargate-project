@@ -384,6 +384,7 @@ impl Running {
         if o.told.drive.is_none() {
             self.pads.read(&mut self.screened.input.pad);
             self.pads.shown(&mut self.screened.input.pads);
+            self.screened.input.may_ask = self.pads.may_ask();
         }
         drop(pads);
         if self.holding {
@@ -440,6 +441,9 @@ impl Running {
             #[cfg(target_arch = "wasm32")]
             crate::web::left();
             events.exit();
+        }
+        if a.device {
+            self.pads.ask();
         }
         if a.respawn {
             self.flown.iter_mut().for_each(Flown::respawn);
