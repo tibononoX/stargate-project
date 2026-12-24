@@ -101,7 +101,7 @@ fn a_small_form_tried_is_the_game_s_with_it() {
     assert!(b.own == forms::flora::fungi::mushrooms_in(3000, &r.grounds, &r.world, &s.fungi) && b.kinds[0].cap > a.kinds[0].cap, "the mushrooms");
     let (r, s, a, b) = tried::<SmallPlants>(&m, "tall", vec![3.0, 3.0]);
     assert!(b.own == forms::flora::herbs::herbs_in(3000, &r.grounds, &r.world, &s.herbs) && b.kinds[0].tall > a.kinds[0].tall, "the small plants");
-    let (r, s, a, b) = tried::<Stones>(&m, "bands", vec![1.0]);
+    let (r, s, a, b) = tried::<Stones>(&m, "sheen", vec![1.0]);
     assert!(b.own == forms::rocks::kinds::stones_in(3000, &r.grounds, &s.rocks) && b.kinds[0] != a.kinds[0], "the stones");
     let (r, s, a, b) = tried::<Bushes>(&m, "tall", vec![7.0, 8.0]);
     assert!(b.own == forms::flora::shrubs::shrubs_in(3000, &r.grounds, &r.world, &s.shrubs) && b.kinds[0].tall > a.kinds[0].tall, "the bushes");

@@ -1,15 +1,13 @@
 //! uses: made/blocks
 
-// A world's own stones on the card (the plant maker's slice 5, docs/plant-maker-plan/06-stones.md): each kind's numbers by its thing's number, ten rows
+// A world's own stones on the card (the plant maker's slice 5, docs/plant-maker-plan/06-stones.md): each kind's numbers by its thing's number, eight rows
 // a kind, as draw/src/stones.rs `Kinds` tells them (none: its ball 0, drawn nowhere). Its ball for a stone 1 m across (its middle over its foot, how far
-// round); its colour, and whether that is times its world's rock's; its grain (how flecked, how pitted, how uneven its broad patches, how much it
-// rusts); its beds (how far apart, how unlike, how dark the line between two) and its bands; how it is turned and how far aslant it comes to rest, its
-// sheen, its polish; its varnish, the salt at its foot, its streaks, its flutes; its scratches, how pale its breaks, its lichens, its moss; its lichens'
+// round); its colour, and whether that is times its world's rock's; how it is turned and how far aslant it comes to rest, its sheen, its polish; its varnish, the salt at its foot, its streaks, its flutes; its scratches, how pale its breaks, its lichens, its moss; its lichens'
 // two colours, each with one of its world's two mosses' (stones/grown `unpacked_`); which pictures it wears (stones/faced `faceOf_`, `rockOf_`).
-struct StoneKinds { rows: array<vec4f, 640> }
+struct StoneKinds { rows: array<vec4f, 512> }
 @group(3) @binding(117) var<uniform> stoneKinds: StoneKinds;
 
-fn stoneTold_(kind: i32, k: i32) -> vec4f { return stoneKinds.rows[10 * clamp(kind, 0, 63) + k]; }
+fn stoneTold_(kind: i32, k: i32) -> vec4f { return stoneKinds.rows[8 * clamp(kind, 0, 63) + k]; }
 
 // How much of an edge a corner of its model is, and its side's own way out (none: a worn stone's), of the one number that tells both
 // (forms/src/rocks/whole.rs `edged`): whole as it is, a half added to one so large would round it up.
@@ -37,7 +35,7 @@ fn stoneGone_(px: f32) -> f32 { return clamp((24.0 - px) / 2.0, 0.0, 1.0); }
 // alike, half as steep as its ground; a river's down its slope, dipping up it; a fallen one's length down its slope, either end first. A CHANGE TO
 // THIS IS A CHANGE TO sim/src/met.rs `laid`: whoever walks meets it where it is drawn.
 fn stoneLaid_(kind: i32, turn_in: f32, g_in: vec3f) -> mat3x3f {
-  let how: vec4f = stoneTold_(kind, 4);
+  let how: vec4f = stoneTold_(kind, 2);
   let turned: i32 = i32(how.x + 0.5);
   var turn: f32 = turn_in;
   var g: vec3f = g_in;
@@ -58,4 +56,10 @@ fn stoneLaid_(kind: i32, turn_in: f32, g_in: vec3f) -> mat3x3f {
   let s: f32 = sin(turn);
   let x: vec3f = normalize(vec3f(g.y, -g.x, 0.0));
   return mat3x3f(x, g, cross(x, g)) * mat3x3f(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c);
+}
+
+// Its own colour before anything is laid on it: its rock's as written, or its world's rock's, made its own; on a flow and its ash the flow's (as `tintOf`).
+fn stoneColour_(kind: i32) -> vec3f {
+  let c: vec4f = stoneTold_(kind, 1);
+  return c.xyz * select(vec3f(1.0), fr.u_rock, c.w > 0.5);
 }

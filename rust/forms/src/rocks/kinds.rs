@@ -116,16 +116,13 @@ pub enum Turned {
     UpSlope = 2,
     DownSlope = 3,
 }
-/// What is painted on it: its colour as written, its own or how its world's rock is tinted (`of_world`); its rock's grain, beds, bands and sheen; then
+/// What is painted on it: its colour as written, its own or how its world's rock is tinted (`of_world`); its rock's sheen; then
 /// its skin: how much varnish it has to the sky, salt at its foot, streaks down its sides, flutes on its tops, scratches along its length, how polished;
 /// how much paler its fresh breaks are; its lichens' two colours and how much of its cover's it bears of them, of moss.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Paint {
     pub colour: V3,
     pub of_world: bool,
-    pub grain: [f64; 4],
-    pub beds: [f64; 3],
-    pub bands: f64,
     pub sheen: f64,
     pub varnish: f64,
     pub salt: f64,
@@ -342,8 +339,10 @@ fn paint_of(seed: u32, (family, way): (Family, Way), place: &Place, (its_own, ox
     let mut r = Stream::new(seed, PAINT);
     let mut near = |v: f64, by: f64| v * (1.0 + by * (2.0 * r.share() - 1.0));
     let (all, tone) = (near(1.0, 0.07), [near(1.0, 0.025), near(1.0, 0.015), near(1.0, 0.03)]);
-    let grain = g.grain.map(|v| near(v, 0.2));
-    let beds = g.beds.map(|[a, b]| near((a + b) / 2.0, (b - a) / (a + b).max(1e-6)));
+    // (Seven of its numbers belonged to a paint no longer there: passed over, so that every stone keeps the look the owner kept.)
+    for _ in 0..7 {
+        near(0.0, 0.0);
+    }
     let able: Vec<V3> = g.colours.iter().filter(|c| oxygen || !c.1).map(|c| c.0).collect();
     let colour = if its_own { [1.0; 3] } else { able.get((near(0.5, 1.0) * able.len() as f64) as usize).copied().unwrap_or([0.5; 3]) };
     let (varnished, big, wet) = (place.varnished(), matches!(way, Way::InPlace | Way::Ice), smooth(0.8, 1.8, place.wets));
@@ -352,10 +351,6 @@ fn paint_of(seed: u32, (family, way): (Family, Way), place: &Place, (its_own, ox
     Paint {
         colour: core::array::from_fn(|k| colour[k] * all * tone[k]),
         of_world: its_own,
-        // (Rust needs an air with oxygen.)
-        grain: [grain[0], grain[1] * if rolled { 0.5 } else { 1.0 }, grain[2], if oxygen { grain[3] } else { 0.0 }],
-        beds: [beds[0].max(0.015), beds[1], beds[2] * if rolled { 0.4 } else { 1.0 }],
-        bands: g.bands,
         sheen: g.sheen,
         varnish: match way {
             Way::Wind => near(0.85, 0.15) * varnished.max(0.25),

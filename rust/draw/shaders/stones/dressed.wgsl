@@ -6,8 +6,8 @@
 // on it, m; `up` how much it faces up, `shade` how much away from its star; `foot` how high over its ground.
 fn stoneDressed_(kind: i32, layer: i32, o: On_, n: ptr<function, vec3f>, stone: vec3f, grows: vec2f, edge_: f32, light: f32, own: f32, px: f32, up: f32, shade: f32, foot: f32) -> vec3f {
   rockPx_ = px;
-  let skin: vec4f = stoneTold_(kind, 5);
-  let worn: vec4f = stoneTold_(kind, 6);
+  let skin: vec4f = stoneTold_(kind, 3);
+  let worn: vec4f = stoneTold_(kind, 4);
   // (Each stone elsewhere in the blocks; they lie aslant: on a flat side their cells would stand in rows.)
   let aslant: mat3x3f = mat3x3f(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64);
   let else_: vec3f = 23.0 * vec3f(own, fract(own * 7.31), fract(own * 23.17));

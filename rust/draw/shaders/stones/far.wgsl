@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, specks, stones/grown, stones/kinds, stones/paint, stones/seated
+//! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, specks, stones/grown, stones/kinds, stones/seated
 
 // A world's own stone lying far, seen by its kind's pictures (their layer its kind), as today's rocks were (made/pass_specks_corners): its ball, how it
 // lies, its colour, its lichens and its dark skin on the whole, its kind's.
@@ -71,13 +71,13 @@ fn main_() {
   // (Its radius; how soft its light's edges are, the smaller the softer; how much of a pixel it fills where it is less than one; how thick its wood is there.)
   v_ball = vec4f(r, mix(0.34, 0.03, clamp((px - 4.0) / 20.0, 0.0, 1.0)), min(1.0, px * px), a_more.y);
   let grows: vec3f = growsOn(cover);
-  let skin: vec4f = stoneTold_(kind, 5);
-  let worn: vec4f = stoneTold_(kind, 6);
+  let skin: vec4f = stoneTold_(kind, 3);
+  let worn: vec4f = stoneTold_(kind, 4);
   let stone: vec3f = stoneColour_(kind) * a_how.y;
   // (Its lichens on the whole, as its model has them one by one; how much moss and dark skin it has.)
-  v_tintA = mix(stone, mix(stoneTold_(kind, 7).xyz, stoneTold_(kind, 8).xyz, 0.15) * (0.45 + 0.6 * dot(stone, vec3f(0.34))), 0.12 * grows.y * worn.z);
-  // (Its moss its world's own, as near, once it wears its rock's pictures.)
-  v_tintB = select(tintOf(4, cover, south, foot.xz), mossFar_(kind), stoneTold_(kind, 9).x >= 0.0) * a_how.y;
+  v_tintA = mix(stone, mix(stoneTold_(kind, 5).xyz, stoneTold_(kind, 6).xyz, 0.15) * (0.45 + 0.6 * dot(stone, vec3f(0.34))), 0.12 * grows.y * worn.z);
+  // (Its moss its world's own, as near.)
+  v_tintB = mossFar_(kind) * a_how.y;
   v_much = vec2f(grows.x * worn.w, skin.x);
   // (Its ground over its foot, as near: its colour; how far its foot is under its ball's middle, of its radius, out from that ground, and what that ground is made of.)
   let soil_: vec4f = groundAt_(cover, south, snowOn(cover, warmNow(a_own.z, a_own.w, south), where_ >> 6u), foot.xz);
