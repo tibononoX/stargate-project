@@ -83,3 +83,6 @@ not part: they begin at 32 m.
   `rust/world/src/numbers/grass/mod.rs`), near and far alike; a gold one is as it was. It is laid on **after** a world's kinds are chosen: they are picked
   the most unlike one another, their heads' colours too, and changed in the table (tried first) world 27 grew another grass, half as tall.
 - **A plume was painted far off nearly a metre long**: half its stem. A third of it now, a quarter slimmer (`HEAD_FROM`, `forms/src/grass/stems.rs`).
+- **Timed** (alone, by turns, each twice, that wood at 2560 x 1440): 134 frames a second before, 133 after; the grass and things 0.12 ms more.
+- **For whoever goes on**: near, an ear covers about half of what its picture does where one takes over from the other (as the old triangle did); wider
+  near, it was a club. A head near is a flat strip that keeps its turn: seen edge-on it is thin.
