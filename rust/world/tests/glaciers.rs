@@ -85,7 +85,9 @@ fn where_the_ice_is_bare() {
     // (Its ice's water is told 60 m under it at its snow line, 64 at its snout; how far across it, from side to side, as its salt: world/rules/glaciers.wgsl.)
     all.retain(|(a, ..)| a.cover == COVERS[0] && a.water < -60.1);
     all.sort_by(|a, b| a.0.salt.abs().total_cmp(&b.0.salt.abs()));
-    for (a, _, at) in all.iter().take(24) {
+    // (And six of its edges, to look along them.)
+    let edge = all.iter().rev().filter(|(a, ..)| a.salt.abs() < 0.97).take(6);
+    for (a, _, at) in all.iter().take(16).chain(edge) {
         println!("{:.4},{:.4}: bare {:.2}, across {:.2}, slope {:.2}", at[0], at[1], 0.25 * (-60.0 - a.water), a.salt, a.slope);
     }
     assert!(!all.is_empty(), "no bare ice round there");
