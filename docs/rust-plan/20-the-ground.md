@@ -81,19 +81,18 @@ against "no grass painted on bare ground" (recommended: yes, as the ground's ski
 
 ## The steps, in short
 
-**First, since 2026-12-23 (the owner: "I should get pictures of propositions for each textures before going further in the ground work"): T1 the Texture Viewer, T2 the tools and the
-propositions for earth, sand and rock, T3 the other kinds', T4 the chosen ones into the game** ([part 9](20-the-ground/09-making-the-textures.md)). All below waits for them but G1 and G2,
-which change nothing one can see.
+**First, since 2026-12-23 (the owner: "I should get pictures of propositions for each textures before going further in the ground work"), all four **done on 2026-12-24**: T1 the Texture Viewer, T2 the tools and the
+propositions for earth, sand and rock, T3 the other kinds', T4 the chosen ones into the game** ([part 9](20-the-ground/09-making-the-textures.md)). What is below waits for them no more.
 
 1. **G1. What each part costs**: done, 2026-12-23 ([the table](20-the-ground/01-what-there-is.md#part-by-part-g1-2026-12-23)).
 2. **G2. Kept, not worked out again**: left out, by what G1 found: 0.35 ms to win at the most, on a flat desert, nothing elsewhere.
 3. **G3. A kind's card**: the numbers, in the rules.
-4. **G4. Two faces by place**: 22 looks of 11 kinds.
+4. **G4. Two faces by place**: built with T4, 2026-12-24, 28 looks with the ice's.
 5. **G5. Where each kind lies**: by the land's shape; the soil's colour by drainage.
 6. **G6. Gloss and the wet answer**, after the new light.
-7. **G7. Ice, then clinker.** Ice begun, 2026-12-24 ([part 15](20-the-ground/15-ice.md)).
+7. **G7. Ice, then clinker.** Ice in the game, 2026-12-24 ([part 15](20-the-ground/15-ice.md)).
 8. **G8 and G9, with the weather**: the five amounts taken; cold and drought.
-9. **G14 to G17, what stands on it and what crosses it**: one rule for every thing, sides and causes, its dirt with the weather, puffs and muddy boots.
+9. **G14 to G17, what stands on it and what crosses it**: one rule for every thing (G14, done 2026-12-24), sides and causes, its dirt with the weather, puffs and muddy boots.
 
 ## What it changes for other plans
 

@@ -1,7 +1,7 @@
 # The ground, 16: every kind into the game
 
 Part of [the ground](../20-the-ground.md): how T4 ([part 9](09-making-the-textures.md#the-steps)) and M4 ([part 10](10-in-layers.md#the-steps)) are done, by Game - Rust conversion.
-**Agreed on 2026-12-24.** Asked whether all the other new grounds go in the game after the ice, the owner: "Yes, all of them". Ice goes first, by itself ([part 15](15-ice.md)).
+**Agreed on 2026-12-24, and done that day**: its five pieces are in `rust-conversion` since `c93c5771`, with [part 17](17-seen-from-above.md). Left: the browser version timed with them. Asked whether all the other new grounds go in the game after the ice, the owner: "Yes, all of them". Ice goes first, by itself ([part 15](15-ice.md)).
 
 ## What it is held to
 
