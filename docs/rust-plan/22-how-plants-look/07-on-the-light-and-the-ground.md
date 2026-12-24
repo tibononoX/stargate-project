@@ -34,6 +34,8 @@ with its parts 10 to 14, begun on the branch `claude/rust-game-15e4e2` and not m
 
 ## The order
 
+**Since 2026-12-24 PL1 waits for the new light to be merged** (the owner's word, part 6): what row 1 gives the plants moves after L5, with PL7, which goes by what PL1 finds, and so do the propositions of PL2 that lean on its figures.
+
 | When | The light | The ground | The plants |
 |---|---|---|---|
 | **1. Now** | | Textures shown and chosen (T2, T3, M1 to M3) | **PL1**, the measure, with "Speed". **PL7**, if it says so, before the light's work opens the plants' programs (L2a, L3a) or after it, never during |

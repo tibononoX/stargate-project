@@ -97,11 +97,11 @@ fn main_() {
   own *= 1.0 + 0.16 * select(1.0, min(1.0, 1.5 / wider), tf.u_far > 0.5) * (fract(chance * 5.7) - 0.5);
   // (The gust crossing it: where its front is, in its own phase.)
   let gust: f32 = dot(p + fr.u_unrolled, fr.u_wind.xy) * 0.045 + 0.35 * lookAt_(22, LOOK22_, q_, 36);
-  // (As dense to the eye the farther, their blades wider; a card's scale, its own.)
+  // (As dense to the eye the farther, their blades wider; a card's scale, its own. 64 more to its kind: one of those near the feet alone, no seed stems.)
   t_root = vec4f(p.x, y, p.y, wider / there);
   t_form = vec4f((0.09 + 0.25 * turf.z) * k0.x / 0.32 * shown, turn, chance, gust);
   t_tone = vec4f(own, shown);
-  t_lie = vec4f(n.xz, fade, f32(max(kind, 0)));
+  t_lie = vec4f(n.xz, fade, f32(max(kind, 0) + select(0, 64, order > 0.25)));
 }
 
 // What its ground leaves shown of a tuft so shown, there (q_, y m high), its ground's normal n: none on bare rock nor snow, nor under the season's

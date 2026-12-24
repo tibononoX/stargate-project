@@ -14,6 +14,6 @@ fn corners(b: Blade) -> Bladed {
   if (!all(gl_Position == vec4f(2.0, 2.0, 2.0, 1.0))) {
     gl_Position = dr.u_see * vec4f(v_at - fr.u_eyeAt, 1.0);
   }
-  return Bladed(placed(gl_Position), v_at, v_out, vec4f(v_color, v_thin_blades), vec4f(v_ground_blades, v_fade), v_air_blades, v_shine_blades, v_blue, v_orange);
+  return Bladed(placed(gl_Position), v_at, v_out, vec4f(v_color, v_thin_blades), vec4f(v_ground_blades, v_fade), v_air_blades, v_shine_blades, v_blue, v_orange, v_head.xy, v_head.zw);
 }
 var<private> gl_Position: vec4f;

@@ -12,7 +12,7 @@ use rules::environment::{Environment, seeded_planet};
 use rules::system::{StarSystem, star_system};
 use world::map::{FACE, GlobeMap, gate_orbit, globe_plan};
 use world::numbers::covers::{COVERS, Cover, covers_of};
-use world::numbers::grass::{GRASSY, Group, TWINS, WorldGrass, grass_of, unlike, where_grows, wooded};
+use world::numbers::grass::{GRASSY, Group, TWINS, WorldGrass, grass_of, head_light, head_most, unlike, where_grows, wooded};
 use world::numbers::{Whose, of};
 
 /// So many worlds, of maps so big.
@@ -107,6 +107,7 @@ fn a_world_s_kinds_are_plausible_by_place() {
                 (!salt || (k.habit == Habit::Sod && k.clumps <= 0.1 && k.lean <= 0.6), "a salt marsh not of one level"),
                 (k.shade == n.shade, "the shade's kind in the open, or the open's in the shade"),
                 (!k.shade || (k.thick <= 0.5 && k.heads == 0.0 && k.head == Head::None), "the shade's thick or headed"),
+                (head_light(k.head_tone) < head_most(k.head_tone) + 0.01, "heads near as white as snow"),
             ];
             for (_, why) in rules.iter().filter(|(holds, _)| !holds) {
                 wrong.push(format!("world {seed}, {why}: {:?} {n:?}\n  {k:?}", COVERS[n.cover]));

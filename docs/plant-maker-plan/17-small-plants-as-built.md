@@ -45,5 +45,6 @@ Counted as the game lists them, on the mean of three places a cover (before the 
   came out neon. Off now, near and far, the bushes' too.
 - **Reed beds drawn by nothing** between 36 and 28 pixels across (BUGS.md): model and picture now meet at one number a kind.
 - **Seed heads near the eye** were single flat triangles as wide as a whole panicle: slender near, their whole outline by 16 m, where their pictures
-  take over (`blade_corners.wgsl` `headNear_`; a commit of its own).
+  take over (`blade_corners.wgsl` `headNear_`; a commit of its own). Since 2026-12-24 each is cut out of its triangle by its form instead
+  ([part 15](15-tall-grass.md), "Heads near the eye").
 - A leaf that widens along its card bends its rib at each step: a paddle is two halves along the rib.

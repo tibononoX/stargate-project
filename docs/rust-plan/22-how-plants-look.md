@@ -59,7 +59,7 @@ The six others (the grass's turn to cards at 32 m, one colour a plant, bark draw
 
 PL1 the measure (4 to 6 hours), PL2 one scale of light, PL3 bushes whole, PL4 grass whole, PL5 trees whole, PL6 the small families, PL7 the outline kept if it pays, PL8 gloss after the new light: **67 to 101
 hours**, guesses, in [part 6](22-how-plants-look/06-steps-risks-choices.md). Every look is shown first in the Nature Viewer, today's beside the proposition, on the ground the owner has chosen.
-**In the game they come on top of the new light and the ground**: PL2 after the light's L3a, the families after its L5 and the ground's G14, PL8 after the ground's gloss ([part 7](22-how-plants-look/07-on-the-light-and-the-ground.md)). PL1 waits for nothing.
+**In the game they come on top of the new light and the ground**: PL2 after the light's L3a, the families after its L5 and the ground's G14, PL8 after the ground's gloss ([part 7](22-how-plants-look/07-on-the-light-and-the-ground.md)). PL1, the measure, comes once the new light is merged (the owner, 2026-12-24).
 
 ## The owner's choices
 
@@ -69,7 +69,7 @@ hours**, guesses, in [part 6](22-how-plants-look/06-steps-risks-choices.md). Eve
 2. **The glow, the stronger colours, and how light a leaf is painted.** The first two only plants have. The third is the likely cause of "much brighter"; it is no tint by the ground, but it moves colours already agreed to. Recommended: each seen as a proposition of its own first; my pick is no `richer`, the glow only where the sun is behind a leaf, and leaves less light only by what PL1 measures.
 3. **A low sward painted under the blades**, where grass grows. Recommended: yes, as moss under 2 cm was allowed.
 4. **Bark by sheets**, in place of the drawn net and outlined patches. Recommended: yes, on pictures.
-5. **When.** Recommended: PL1 now, since it only measures; the rest once the first grounds are chosen.
+5. **When.** Recommended: PL1 now, since it only measures (after the new light since, by the owner's word); the rest once the first grounds are chosen.
 
 ## What is unsure
 
