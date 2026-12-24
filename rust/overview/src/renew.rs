@@ -67,6 +67,7 @@ pub fn args(s: &Shown, at: Stands) -> Vec<String> {
     more("plan", s.plan.clone());
     more("phase", s.phase.map(|p| p.to_string()));
     more("branch", s.branch.clone());
+    more("session", s.session.clone());
     more("opened", s.run.clone());
     more("span", SPANS.iter().position(|(of, _)| *of == s.span).map(|k| k.to_string()));
     more("over", (s.over > 0).then(|| s.over.to_string()));
@@ -94,6 +95,7 @@ pub fn shown(args: &[String]) -> Shown {
         which: told("menu").and_then(|m| m.parse().ok()).unwrap_or(0),
         issue: told("ticket").and_then(|n| n.parse().ok()).map(Picked::Ticket),
         branch: told("branch"),
+        session: told("session"),
         run: told("opened"),
         span: told("span").and_then(|k| SPANS.get(k.parse::<usize>().ok()?)).map(|s| s.0).unwrap_or_default(),
         over: told("over").and_then(|k| k.parse().ok()).filter(|k| *k < OVER.len()).unwrap_or(0),

@@ -84,7 +84,7 @@ fn block(ui: &mut Ui, r: Rect, name: &str, words: &str, page: Page, shown: &mut 
     under(rest, 0.4).1
 }
 /// Figures side by side, a word under each.
-fn figures<const N: usize>(p: &Painter, r: Rect, all: [(String, &str, Color32); N]) {
+pub(super) fn figures<const N: usize>(p: &Painter, r: Rect, all: [(String, &str, Color32); N]) {
     for ((figure, word, colour), r) in all.into_iter().zip(columns(r, [1.0; N], 0.8)) {
         p.text(r.min, Align2::LEFT_TOP, figure, look::strong(1.6), colour);
         p.text(r.min + vec2(0.0, 1.95 * UNIT), Align2::LEFT_TOP, word, look::read(0.95), look::SECOND);
@@ -218,7 +218,7 @@ fn working(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         }
         for c in &busy {
             if line(ui, c).clicked() {
-                shown.page = Page::Sessions;
+                (shown.page, shown.session) = (Page::Sessions, Some(c.id.clone()));
             }
         }
     });

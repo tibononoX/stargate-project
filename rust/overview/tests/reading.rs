@@ -216,13 +216,24 @@ fn call(name: &str, input: &Value) -> String {
     json!({"type": "assistant", "timestamp": "2026-12-23T05:00:00Z", "message": {"content": [{"type": "tool_use", "name": name, "input": input}]}}).to_string()
 }
 const OWNER: &str = r#"{"type":"user","timestamp":"2026-12-23T05:01:00Z","origin":{"kind":"human"},"message":{"content":"yes"}}"#;
+fn closes(text: &str) -> String {
+    json!({"type": "assistant", "timestamp": "2026-12-23T05:02:00Z", "message": {"stop_reason": "end_turn", "content": [{"type": "text", "text": text}]}}).to_string()
+}
 const PEER: &str = r#"{"type":"user","timestamp":"2026-12-23T05:01:00Z","origin":{"kind":"peer"},"message":{"content":"yes"}}"#;
 const END: &str = r#"{"type":"system","subtype":"stop_hook_summary"}"#;
 
 #[test]
 fn only_a_sessions_own_calls_count_not_the_same_words_elsewhere() {
     assert!(matches!(said(&call("mcp__ccd_turn__update_plan", &json!({"advance": true}))), Some((_, Said::List(_)))));
-    assert!(matches!(said(OWNER), Some((_, Said::Owner))));
+    assert!(matches!(said(OWNER), Some((_, Said::Owner(t))) if t == "yes"));
+    // (The app's own words before the owner's; one sent while it worked, another's sent so.)
+    let noted = json!({"type": "user", "timestamp": "2026-12-23T05:01:00Z", "origin": {"kind": "human"}, "message": {"content": [{"type": "text", "text": "<system-reminder>\nnow</system-reminder>\n\nGo on"}, {"type": "image"}]}});
+    assert!(matches!(said(&noted.to_string()), Some((_, Said::Owner(t))) if t == "Go on"));
+    let sent = |kind: &str| json!({"type": "attachment", "timestamp": "2026-12-23T05:01:00Z", "attachment": {"type": "queued_command", "prompt": "And that", "origin": {"kind": kind}}}).to_string();
+    assert!(matches!(said(&sent("human")), Some((_, Said::Owner(t))) if t == "And that"));
+    assert_eq!(said(&sent("task-notification")), None);
+    assert!(matches!(said(&closes("It is **done**.")), Some((_, Said::Closes(t))) if t == "It is **done**."));
+    assert_eq!((said(&closes("No response requested.")), said(&closes(""))), (None, None));
     assert_eq!(said(PEER), None);
     assert_eq!(said(&call("Bash", &json!({"command": "echo __update_plan"}))), None);
     assert_eq!(said(r#"{"type":"user","text":"__update_plan\""}"#), None);
@@ -255,9 +266,10 @@ fn a_record_is_followed_as_it_grows_and_a_question_stands_till_the_owner_speaks(
     add(&format!("{PEER}\n"));
     f.follow(&file);
     assert!(f.ask.is_some() && !f.stopped, "another session's words set it to work, and answer nothing");
-    add(&format!("{OWNER}\n"));
+    add(&format!("{OWNER}\n{}\n", closes("All of it.")));
     f.follow(&file);
     assert_eq!(f.ask, None);
+    assert_eq!((f.owner.as_ref().map(|w| w.1.as_str()), f.closing.as_ref().map(|w| w.1.as_str())), (Some("yes"), Some("All of it.")));
     // The same, read whole for the first time.
     let mut whole = Followed::default();
     whole.follow(&file);

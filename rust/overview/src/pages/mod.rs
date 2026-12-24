@@ -8,7 +8,7 @@ pub mod large;
 pub mod openers;
 mod past;
 mod plans;
-mod sessions;
+pub mod sessions;
 pub mod telemetry;
 mod together;
 mod tokens;
@@ -72,6 +72,8 @@ pub enum Asked {
     Close,
     /// The Claude app, at its sessions that wait.
     Claude,
+    /// The same, at one session, by its name there.
+    Session(String),
     Open(What),
     /// One of those that wait, gone from here for good.
     Settle(String),
@@ -157,8 +159,8 @@ pub struct Shown {
     pub used: usize,
     pub at: f32,
     pub down: Option<f32>,
-    /// Where the sessions' cards are, while their page is shown.
-    pub laid: sessions::Laid,
+    /// The session picked, by its name in the Claude app.
+    pub session: Option<String>,
     /// The computer's last two minutes.
     pub live: Live,
     pub asked: Vec<Asked>,
@@ -194,8 +196,12 @@ Waits for you: questions left open, tickets to review, things to try, sessions s
 The gate: the sum of every plan left, or the plan you pinned on the page Plans. A chevron locks at each ninth of it that is done, by its hours, in the order of the show; the ninth once all of it is.\n\n\
 Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the front."
         }
-        Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps. In a card's bar, a piece a step.\n\nA card stays in its place while this page is shown; they are \
-sorted again, those at work first, each time it is opened.",
+        Page::Sessions => {
+            "Every session of the Rust game, by the Claude app's own list, always in the same place, by name.\n\n\
+In amber: it asks you something, has a turn at the computer, or waits for one. A lamp: at work. Two bars: stopped with steps left. A tick: nothing left.\n\n\
+Today: over the line, the tokens it wrote each hour, the highest its busiest; under it, amber when it had the computer, faint while it waited, white where that failed.\n\n\
+Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
+        }
         Page::Turns => {
             "Two jobs run at once, a third while the processor has room for it (its padlock tells), a timing alone. Two run the game at most; an open copy holds its turn until it is closed.\n\n\
 Slow: 50 % of the processor at most, one game at a time, no timing. Normal: 75 %. Full: all of it. It holds what runs already too.\n\n\
@@ -240,9 +246,6 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     keys(ui, shown);
     header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);
     let body = Rect::from_min_max(screen.min + vec2(2.8, 5.4) * UNIT, screen.max - vec2(2.8, 3.0) * UNIT);
-    if shown.page != Page::Sessions {
-        shown.laid = sessions::Laid::default();
-    }
     // (Opened, it is at its top.)
     if shown.page != Page::Turns {
         (shown.at, shown.down) = (0.0, Some(0.0));
@@ -259,7 +262,7 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     shown.pictures.none_large();
     match shown.page {
         Page::Home => home::draw(ui, body, v, shown),
-        Page::Sessions => sessions::draw(ui, body, v, &mut shown.laid),
+        Page::Sessions => sessions::draw(ui, body, v, shown),
         Page::Turns => turns::draw(ui, body, v, shown),
         Page::Plans => plans::draw(ui, body, v, shown),
         Page::Branches => branches::draw(ui, body, v, shown),
@@ -270,6 +273,9 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
     let left = look::hint(ui.painter(), foot, "Esc", "put it away", 0.85);
     let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "1 to 8", "the pages", 0.85);
+    if shown.page == Page::Sessions {
+        look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the sessions", 0.85);
+    }
     if shown.page == Page::Issues {
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Ctrl V", "paste a picture or files, or drop them here", 0.85);
     }
