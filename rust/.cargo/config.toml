@@ -1,6 +1,9 @@
 # Eight numbers at a time wherever a loop runs over points (docs/rust-plan/05): AVX2, which the program checks for as it starts.
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-Ctarget-cpu=x86-64-v3"]
+# (A test is started under a name without its hash, so that the graphics driver keeps its shaders once, not once a build: tools/steady.cjs. By node's -e, as
+# cargo finds a runner's program by this file's place, but not a script told to it.)
+runner = ["node", "-e", "require(require('node:path').join(process.env.CARGO_MANIFEST_DIR, '../tools/steady.cjs')).run(process.argv.slice(1))"]
 [target.x86_64-unknown-linux-gnu]
 rustflags = ["-Ctarget-cpu=x86-64-v3"]
 [target.wasm32-unknown-unknown]
