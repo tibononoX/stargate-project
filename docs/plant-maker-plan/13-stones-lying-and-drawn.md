@@ -19,9 +19,10 @@ Figures of the k law worked out from [F188] for this part. ~: unsure.
 - **k at a place**: its kind's (field stones 0.003 to 0.03 ~; a pavement, frost ground or a crater's blocks 0.05 to 0.4 [F188]; scree by its
   power law) times its cover's stoniness, today's `rockyOf` read as it is (`world/rules/made/inputs.wgsl` l.570: a cover's, not a kind's, at
   most 1.8), and the stony pattern and a fresh crater's blocks as today's `mayBe` reads them (`treePlacesGlsl.wgsl` l.49-55).
-- **A small stone lies wholly in its cell**: its place moved from the cell's middle by at most (1.4 m − its width)/2, so two never meet. The big
-  ones are kept from the trees and one another within two cells (`pass_lies.wgsl` l.14-31): some 15 m across ~ is the most a thing can be,
-  larger is the land's relief (tors over 5 m, inselbergs, Okotoks' 41 m [F194]).
+- **A small stone lies anywhere in its cell**, over its edges too (since 2026-12-24; kept wholly inside, they stood in rows: the owner, "Some faint
+  grid-like pattern is still visible"); of two that would lie in one another the smaller is left out. The big ones are kept from the trees and one
+  another within two cells (`pass_lies.wgsl` l.14-31): some 15 m across ~ is the most a thing can be, larger is the land's relief (tors over 5 m,
+  inselbergs, Okotoks' 41 m [F194]).
 - **Frost's rings and stripes** [F196]: a field of cells some 3.6 m apart, stones on their borders (1 m wide, 0.3 to 0.5 m high), none on the
   soil middles (2.4 m); drawn out into stripes down slopes ~.
 
@@ -171,5 +172,12 @@ the snow's; cliffs, inselbergs and tors over 5 m, the land's relief.
 - **Whole to 130 pixels**, the middle level to 22, pictures from there.
 - **Counted**, two to four places a cover: small 100 to 400 a hectare in woods, meadows and steppe, 700 to 1,760 in deserts, up to 2,490 on frozen
   ground; big 8 to 30 on soil, up to 136 under slopes, 250 in the stoniest deserts; the biggest 7.0 m.
-- **Not done**: the ground's own small stones in the colour and shape of its kinds, and the lip round each (the main Rust session's); stripes down
+- **Under the floor** (begun 2026-12-24, with Game - Rust conversion; docs/rust-plan/20-the-ground, small stones): the ground's paint takes the sizes under
+  0.3 m by the same laws. **Done**: a kind that lies too flat to stand 5 cm out begins wider, 0.36 m at the most; the share of the ground under a kind's
+  painted ones, told a kind; a river's and a shore's pebbles (sizes and shares ours ~). **Next**: all sizes gathered in the same groups (the owner's yes,
+  2026-12-24), the solid ones **done** by Game - Rust conversion's rule (clusters.wgsl); pictures before and after for the owner before it goes in the game.
+- **The small ones timed** (2026-12-24, RTX 4060 Ti, 2560x1440, the stoniest places found of worlds 374 and 3000): those of 0.3 to 0.45 m cost 0.16 and
+  0.21 ms of a frame of 7.0 and 7.7 as things, and up to 0.6 ms by the soil raised round them; from 0.45 m on instead, 135 frames a second stay 135 and
+  123 become 137. They stay things from 0.3 m.
+- **Not done**: the lip round each (the main Rust session's); stripes down
   slopes; wet stones by the water. Timed: no more than the old ones ([part 22](22-what-it-costs.md)). A river's, a shore's and a volcano's seen apart only, not where they lie.

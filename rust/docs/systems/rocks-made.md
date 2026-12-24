@@ -22,7 +22,7 @@ A world's own rocks and stones: which kinds its grounds call for, each a rock co
 
 **Door**: `rocks::kinds`: `stones` (a world's: from its seed and its `Grounds`: its bedrock, what its crust makes, its ways with each one's `Place`; `stones_in`: from a table of ranges told), `Stone` (`of`: one of any rock and any way, askable by name; `of_in`, its rock's ranges told, as the Ascended Editor saved them; `name`, `size_at`), `WAYS`, `Way`, `Turned`, `Paint`, `whose`, `ROOM`, `MOST` (16 kinds), `FORMS_MOST`, `ALL_FORMS` (40); `rocks::families`: `FAMILIES`, `Family`, `Ranges`, `Breaks`, `RANGES` and its type `Rocks`; `rocks::laws`: `Law`, `lots`, `Lot`, `KNOTS`, `FLOOR` (0.3 m), `BIG` (0.6 m), `CAPS`; `rocks::whole`: `form_of` (a kind's form: `Form`, its `full`, `middle` and `rough` `Mesh`, its `shape` for whoever walks), `CORNER`, `ACROSS`, `FULL_MOST`, `MIDDLE_MOST`; `rocks::shape`: `Shape`, `shape_of`, `SIDE`; `rocks::grain`: `grain_blocks` (the two blocks every rock is painted with), `smaller`, `SIDE`.
 
-Door sum: `816ae44d`
+Door sum: `fb4fd4b4`
 
 ## In and out
 
@@ -31,7 +31,7 @@ In: a world's seed and its grounds. Out: its kinds (`Stone`: numbers alone), and
 ## How it is built
 
 1. **Its kinds** (`kinds.rs`, `stones`; docs/plant-maker-plan/06-stones.md): a world's rocks (its bedrock; one more its crust makes, brought by its ice and its rivers; scoria where it has volcanoes) by the ways it has, one a way or two, 16 at the most. Each kind's numbers from its rock's ranges (`families.rs`: nine rocks, granite to quartzite, each how it breaks, how fast it wears, what it is painted with), bounded by its way (a shore's flat, a river's blades and discs) and worn by its place's climate: split above the trees, round where it is warm and wet.
-2. **How many of each size** (`laws.rs`): stony ground by Golombek's law (the share of ground under stones over D is k e^(-qD)), what fell or was thrown by a power of its size, a river's and a shore's round a middle size. Nothing under 0.3 m (the ground's own: LOOK_RULES, "no pebbles as things"); from 0.6 m on, the big things' cells. `lots` gives each lattice how many a hectare, and four knots of their sizes.
+2. **How many of each size** (`laws.rs`): stony ground by Golombek's law (the share of ground under stones over D is k e^(-qD)), what fell or was thrown by a power of its size, a river's and a shore's round a middle size. Nothing under 0.3 m (the ground's own: LOOK_RULES, "no pebbles as things"), nor under 5 cm out of its ground: a flat rock's begin a little wider, 0.36 m at the most, where the ground's widest painted stone ends (`floor_of`). Under that floor the same law tells how much of the ground its painted ones cover, large, middle and small, and how round (`Stone::under`, `round`; docs/rust-plan/20, small stones); a river's and a shore's have pebbles of a size of their own there. From 0.6 m on, the big things' cells. `lots` gives each lattice how many a hectare, and four knots of their sizes.
 3. **How it lies** (`ways.rs`): a stone turned, dipped and settled into its ground; every third of the fallen, a volcano's and a crater's a heap of three to five; the bedrock itself as it stands (granite in tiers, basalt in columns, sandstone in ledges, limestone in blocks with gaps, slate on its edge, quartzite in spires).
 4. **How it breaks** (`breaks.rs`): blocks cut by three pairs of flat sides nearly square, corners and edges off (`block`); beds (`bedded`), columns of three to eight sides (`column`), splinters (`splinter`); lumps, some 26 sides round it (`lump`), for what rolled, bubbled or has no crack to follow; facets where wind or ice ground it.
 5. **Its faces** (`solid.rs`): what is inside all of a piece's sides, cut out of a great cube side by side; corners closer than a splinter joined.
@@ -48,7 +48,8 @@ A rock: one more of `Family` with its row of `Ranges`. A way: one more of `Way`,
 - Every rock come every way is whole, in its ball, within 3,300 triangles, 800 at its middle level and 240 rough, its middle level as high as itself within 5 cm: `every_stone_is_whole_and_in_its_ball`.
 - A river's and a shore's are rounder than what fell or frost split, whatever the rock: `a_stone_is_as_worn_as_the_way_it_came`.
 - A world's kinds are its grounds', 16 at the most, 40 forms, the same seed the same: `a_world_s_kinds_are_as_its_grounds_call_for`; made in time: `a_world_s_stones_are_made_in_time`.
-- A law's stones as many as the plan's table has them: `a_law_lies_as_the_plan_has_it`.
+- A law's stones as many as the plan's table has them: `a_law_lies_as_the_plan_has_it`; what they cover, each one's disc summed: `a_law_covers_what_its_stones_do`.
+- Where a kind's things begin its ground's paint ends, none between: `under_a_kind_s_floor_its_ground_is_painted_with_it`, `a_flat_one_begins_wider`.
 - The grain's two blocks are today's to the byte: `the_rocks_grain_is_today_s`.
 
 ## Why so

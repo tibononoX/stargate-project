@@ -179,6 +179,8 @@ test('the rules are given as a session starts', () => {
   expect(rules).toContain('--who=moss');
   expect(rules).toContain('A ticket you mended is closed by you');
   expect(rules).toContain('A plan you work on is always up to date');
+  expect(rules).toContain('scripts/mergeDocs.mjs --say=');
+  expect(rules).toContain('ask for all you need at once');
   expect(rules).toContain('an open copy of your build that you drive by orders');
   expect(rules).toContain('"Who works on them", docs/RUST_PLANS.md');
   expect(run({ hook_event_name: 'SessionStart', source: 'startup' }, os.tmpdir())).toBe('');
