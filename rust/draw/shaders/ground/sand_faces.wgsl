@@ -3,7 +3,7 @@
 // Sand as it is painted: rippled, smooth, pebbly (rust-plan/20, parts 9 and 16; the owner, 2026-12-24: "Yes, all of them"), once for a world: three looks of one kind of
 // ground, each of two faces, one 1.7 m wide and a broad one. Their colours are by the scale (ground/scale.wgsl).
 // The wind's ripples, some 9 cm apart: they climb with the wind to a sharp crest and fall away behind it, fork, and die out in smooth places; the coarse pale
-// grains on the crests, the fine dark ones between. Its second face, broad and sheltered: soft hollows alone.
+// grains on the crests, the fine dark ones between. Its second face, broad: the wind's long waves.
 fn sandRippled_(uv: vec2f) -> vec2f {
   let low: f32 = swells_(uv, 3, 58, 3);
   let grain: f32 = grain_(uv, 61);

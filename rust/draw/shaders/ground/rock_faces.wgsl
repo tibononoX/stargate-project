@@ -4,7 +4,7 @@
 // ground, each of two faces, one 1.7 m wide and a broad one. Their colours are by the scale (ground/scale.wgsl).
 // Broken: blocks of every size locked against one another, flat faces that meet at edges and lean every way, dark and deep between them, each stone's in the
 // shape it breaks in: a granite's heavy and rounded, a basalt's even and square, a sandstone's and a slate's in slabs, a quartz's in splinters. Its second face,
-// broad: stained, lichen in patches where things grow.
+// broad: its blocks, some of the gaps between them open.
 fn rockBroken_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
     return broadRock_(uv, 591, 0, fr.u_paint_life);
@@ -63,7 +63,7 @@ fn worn_(uv: vec2f) -> vec2f {
   }
 }
 // Worn smooth: long swells, a few long cracks that thin out to nothing, shallow pans with grit in them, lichen in pale rounds; its second face, broad:
-// stained where water runs, lichen in patches.
+// its long cracks, stained where water runs, its lichen in small rounds, crowded.
 fn rockWorn_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
     return broadRock_(uv, 621, 1, fr.u_paint_life);

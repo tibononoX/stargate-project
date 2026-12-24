@@ -41,11 +41,21 @@ larger. A few quiet, large forms, straight where nature's are; its own colour be
 - `broadPlates_`: plates each a tone of its own, some of the cracks between open, or a pale raised rim for salt: packed earth, crust, dry mud.
 - `broadRock_`: blocks that lean each its own way; worn rock with its long cracks, its lichen in small crowded rounds; beds, slab on slab.
 - `broadWet_`: low places flat and darker, with a clear border: wet mud, humus, peat with its hummocks.
-- `broadWind_`: long low waves in trains that begin and end, flat between: sand and snow, all of them one way (`gWindy_`, `made/groundPaint.wgsl`).
+- `broadWind_`: long low waves in trains that begin and end, flat between: sand, all of them one way (`gWindy_`, `made/groundPaint.wgsl`). Never snow, whose soft drifts stay: such waves had shown on it from afar as a faint
+  weave (2026-12-12).
 - `broadTufts_`: grass from above, tufts of two sizes, hardly a tone of their own.
 
-The two coarse sizes come in as the eye goes off (`comes`, `groundRead`): at one's feet they are blurs under the fine ones. A comparison of versions (`--tries`) paints the ground's textures and rings again for each: before,
+The two coarse sizes come in as the eye goes off (`comes`, `groundOf`), and the patches of colour go (`stainAt_`, `ground/drift.wgsl`), by as much at each doubling of the pixel: the rings the near ground is kept in are each
+painted at a pixel of their own, twice the last one's, and a quicker change was a square's edge round whoever walks. A comparison of versions (`--tries`) paints the ground's textures and rings again for each: before,
 128 m round the eye stayed the first version's, whatever the change.
+
+## What a fresh reader found [mended, 2026-12-24; not built yet]
+
+- **The grass had lost its straw and its soil its dark** on the way into the game: its bands are read off its tone, and the game read that at 0.35 of its strength (`G_TONE`). Whole now, as in the pictures the owner approved: 37 % soil,
+  3 % straw, as light near as far (0.95 to 1).
+- The two gravels had each other's second face. Stones and long cracks were cut at a tile's edge: the dice of a stone's outline were not its own on the other side.
+- The sand's long waves were slanted for nine a tile, smooth sand's being seven.
+- Stones on ice lay in mud's bank.
 
 ## The steps
 

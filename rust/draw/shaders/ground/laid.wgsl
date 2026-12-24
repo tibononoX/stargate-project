@@ -40,6 +40,7 @@ fn onLies_(kind: i32) -> Lies_ {
     case 7: { return Lies_(0.004, 0.45, 0.012, 0.2, 0.0); }
     case 8: { return Lies_(0.002, 0.45, 0.006, 0.1, 0.0); }
     case 9: { return Lies_(0.002, 0.4, 0.01, 0.25, 0.0); }
+    case 11, 12, 13: { return Lies_(0.0, 0.35, 0.0, 0.05, 0.0); }
     default: { return Lies_(0.003, 0.5, 0.016, 0.2, 0.0); }
   }
 }

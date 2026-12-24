@@ -36,7 +36,7 @@ fn screeFine_(uv: vec2f) -> vec2f {
 // Water's pebbles: smooth and rounded, of many sizes, bedded close, each its own shade, sand between the smallest; its second face, broad.
 fn gravelWashed_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broadLying_(uv, 981, vec3f(0.1, 0.6, 0.95), vec3f(0.35, -0.15, 0.1), 0.2, 0.9, 0.2);
+    return broadLying_(uv, 981, vec3f(0.1, 0.6, 0.95), vec3f(0.35, -0.15, 0.1), 1.0, 0.0, 0.2);
   }
   let o: Things_ = Things_(0.0, 0.0, 0.0, 1.8, 1.7, 9, 0.95, 0.62, 0.12, 0.15, 2.3, 0.12, vec3f(1.0, 0.0, 1.0), 4, 0.0);
   let h: Heap_ = heaped_(bent_(uv, 0.003, 24, 991), vec3i(13, 27, 52), 993, vec3f(0.5, 0.85, 1.0), vec3f(0.55, 0.6, 0.75), vec3f(1.15, 1.2, 1.3), o);
@@ -50,7 +50,7 @@ fn gravelWashed_(uv: vec2f) -> vec2f {
 // second face, broad.
 fn gravelBroken_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
-    return broadLying_(uv, 1011, vec3f(0.12, 0.6, 0.9), vec3f(0.2, -0.12, 0.12), 1.0, 0.0, 0.2);
+    return broadLying_(uv, 1011, vec3f(0.12, 0.6, 0.9), vec3f(0.2, -0.12, 0.12), 0.2, 0.9, 0.2);
   }
   let s: Stone_ = lain_(itsStone_());
   let at: vec2f = bent_(uv, 0.003, 26, 1021);

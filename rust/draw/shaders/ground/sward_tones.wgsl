@@ -15,9 +15,9 @@ fn sward_(c: vec3f, soil: vec3f, straw: vec3f, t: f32, p: vec2f, px: f32) -> vec
   let inSoil: f32 = near * (1.0 - smoothstep(0.9, 1.0, t));
   let inStraw: f32 = near * smoothstep(1.56, 1.7, t);
   let g: f32 = clamp((t - 1.0) / 0.45, 0.0, 1.1);
-  let old: f32 = patches_(p, 2.6, 0.4, 71u, px) + 0.8 * patches_(p, 0.7, 1.7, 72u, px) + 0.6 * patches_(p, 0.2, 2.9, 73u, px);
-  let rich: f32 = patches_(p, 1.5, 1.1, 74u, px) + 0.6 * patches_(p, 0.4, 2.3, 75u, px);
-  let wash: f32 = 1.0 + 0.36 * patches_(p, 1.9, 0.7, 76u, px) + 0.3 * patches_(p, 0.33, 2.0, 77u, px);
+  let old: f32 = stainAt_(p, 2.6, 0.4, 71u, px) + 0.8 * stainAt_(p, 0.7, 1.7, 72u, px) + 0.6 * stainAt_(p, 0.2, 2.9, 73u, px);
+  let rich: f32 = stainAt_(p, 1.5, 1.1, 74u, px) + 0.6 * stainAt_(p, 0.4, 2.3, 75u, px);
+  let wash: f32 = 1.0 + 0.36 * stainAt_(p, 1.9, 0.7, 76u, px) + 0.3 * stainAt_(p, 0.33, 2.0, 77u, px);
   let dead: f32 = mix(0.4, 1.0, near) * smoothstep(0.08, 0.6, old + 0.35 * (g - 0.6));
   let dry: vec3f = asLight_(straw);
   // (What rots between the blades: the soil's and the straw's, brown on an olive soil too.)

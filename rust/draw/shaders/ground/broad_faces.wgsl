@@ -83,7 +83,8 @@ fn broadWet_(uv: vec2f, salt: i32, level: f32, hump: f32, dark: f32) -> vec2f {
   return vec2f(0.52 + 0.05 * low + 0.06 * mid + 0.06 * fine * (1.0 - wet) - dark * wet + 0.04 * bank - 0.08 * h.foot * (1.0 - is) * (1.0 - wet) + is * (0.07 + 0.08 * (h.id - 0.5)),
     clamp(max(own, level) - 0.08 + up, 0.0, 1.0));
 }
-// What the wind lays: long low waves, `n` a square, steep to one side, in trains that begin and end, flat sand or snow between; so strong.
+// What the wind lays: long low waves, `n` a square, steep to one side, in trains that begin and end, flat sand between; so strong. (Never snow: laid
+// metres apart they showed on it from afar as a faint weave, 2026-12-12.)
 fn broadWind_(uv: vec2f, salt: i32, n: f32, strong: f32) -> vec2f {
   let low: f32 = swells_(uv, 3, salt, 3);
   let fine: f32 = swells_(uv, 60, salt + 3, 2);

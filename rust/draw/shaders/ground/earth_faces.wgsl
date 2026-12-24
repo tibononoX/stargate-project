@@ -31,7 +31,7 @@ fn earthCrumbly_(uv: vec2f) -> vec2f {
     clamp(0.2 + 0.24 * low + 0.12 * crumb + on - 0.1 * pit - 0.16 * dry * p.x, 0.0, 1.0));
 }
 // Packed and smooth, trodden or washed: shallow swells, fine grit, stones worn level with it, cracked into plates a hand wide where it dried; its second face,
-// broad: damp in patches.
+// broad: its plates, some of the cracks between them open.
 fn earthPacked_(uv: vec2f) -> vec2f {
   if (fr.u_paint_variant == 1) {
     return broadPlates_(uv, 531, 7, 0.45, 0.03, 0.0);

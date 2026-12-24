@@ -90,7 +90,8 @@ fn snowSettled_(uv: vec2f) -> vec2f {
   let fine: f32 = swells_(uv, 34, 202 + 40 * v, 3);
   let grain: f32 = grain_(uv, 203);
   if (v == 1) {
-    return broadWind_(uv, 241, 8.0, 0.7);
+    let up: f32 = swells_(bent_(uv, 0.03, 5, 204), 9, 205, 3);
+    return vec2f(0.5 + 0.05 * low + 0.03 * up + 0.03 * fine, clamp(0.46 + 0.36 * low + 0.16 * up + 0.05 * fine, 0.0, 1.0));
   }
   // (Scoured: a low ragged step round where the crust is gone.)
   let gone: f32 = smoothstep(0.1, 0.19, swells_(bent_(uv, 0.012, 14, 207), 5, 208, 4));
@@ -101,7 +102,8 @@ fn snowOld_(uv: vec2f) -> vec2f {
   let grain: f32 = grain_(uv, 1251);
   let fine: f32 = swells_(uv, 44, 1253, 3);
   if (fr.u_paint_variant == 1) {
-    return broadWind_(uv, 1255, 6.0, 0.8);
+    let broad: f32 = swells_(uv, 4, 1255, 4);
+    return vec2f(0.5 + 0.05 * broad + 0.03 * fine, 0.48 + 0.44 * broad + 0.05 * fine);
   }
   let low: f32 = swells_(uv, 3, 1257, 3);
   let at: vec2f = bent_(uv, 0.014, 8, 1259);

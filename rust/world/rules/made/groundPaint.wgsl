@@ -5,7 +5,7 @@ const G_REPEAT: array<f32, 3> = array<f32, 3>(1.7, 7.3, 31.0);
 
 const G_TURN: array<f32, 3> = array<f32, 3>(0.0, 2.17, 4.41);
 
-const G_TONE: array<f32, 84> = array<f32, 84>(0.35, 0.55, 0.6, 0.6, 0.55, 0.45, 0.6, 0.45, 0.35, 0.55, 0.7, 0.6, 0.7, 0.5, 0.4, 0.25, 0.35, 0.4, 0.4, 0.3, 0.25, 0.55, 0.5, 0.4, 0.65, 0.5, 0.35, 0.5, 0.5, 0.4, 0.5, 0.5, 0.45, 0.25, 0.35, 0.4, 0.25, 0.35, 0.4, 0.25, 0.35, 0.4, 0.6, 0.55, 0.45, 0.6, 0.55, 0.45, 0.4, 0.3, 0.25, 0.4, 0.3, 0.25, 0.55, 0.7, 0.6, 0.55, 0.7, 0.6, 0.7, 0.5, 0.4, 0.65, 0.5, 0.35, 0.5, 0.5, 0.4, 0.5, 0.5, 0.45, 0.25, 0.35, 0.4, 0.35, 0.55, 0.6, 0.6, 0.45, 0.35, 0.55, 0.5, 0.4);
+const G_TONE: array<f32, 84> = array<f32, 84>(1.0, 0.55, 0.6, 0.6, 0.55, 0.45, 0.6, 0.45, 0.35, 0.55, 0.7, 0.6, 0.7, 0.5, 0.4, 0.25, 0.35, 0.4, 0.4, 0.3, 0.25, 0.55, 0.5, 0.4, 0.65, 0.5, 0.35, 0.5, 0.5, 0.4, 0.5, 0.5, 0.45, 0.25, 0.35, 0.4, 0.25, 0.35, 0.4, 0.25, 0.35, 0.4, 0.6, 0.55, 0.45, 0.6, 0.55, 0.45, 0.4, 0.3, 0.25, 0.4, 0.3, 0.25, 0.55, 0.7, 0.6, 0.55, 0.7, 0.6, 0.7, 0.5, 0.4, 0.65, 0.5, 0.35, 0.5, 0.5, 0.4, 0.5, 0.5, 0.45, 0.25, 0.35, 0.4, 1.0, 0.55, 0.6, 0.6, 0.45, 0.35, 0.55, 0.5, 0.4);
 
 const G_BUMP: array<f32, 84> = array<f32, 84>(0.35, 0.3, 0.2, 0.6, 0.5, 0.3, 0.4, 0.3, 0.15, 1.0, 0.8, 0.45, 0.8, 0.6, 0.3, 0.5, 0.3, 0.2, 0.7, 0.3, 0.2, 0.6, 0.45, 0.25, 0.85, 0.6, 0.3, 0.7, 0.55, 0.3, 0.4, 0.3, 0.2, 0.5, 0.3, 0.2, 0.5, 0.3, 0.2, 0.5, 0.3, 0.2, 0.6, 0.5, 0.3, 0.6, 0.5, 0.3, 0.7, 0.3, 0.2, 0.7, 0.3, 0.2, 1.0, 0.8, 0.45, 1.0, 0.8, 0.45, 0.8, 0.6, 0.3, 0.85, 0.6, 0.3, 0.7, 0.55, 0.3, 0.4, 0.3, 0.2, 0.5, 0.3, 0.2, 0.35, 0.3, 0.2, 0.4, 0.3, 0.15, 0.6, 0.45, 0.25);
 
@@ -30,28 +30,28 @@ fn gMixed(v_in: vec3u) -> u32 {
   return (v.x ^ v.y) ^ v.z;
 }
 
-// What the wind lays, sand and snow, at each size that shows its waves: all of them go one way.
-fn gWindy_(m: i32, s: i32) -> bool { return m == 6 || m == 16 || (s > 0 && (m == 5 || m == 24)); }
+// What the wind lays, sand's ripples and its long waves: all of them go one way.
+fn gWindy_(m: i32) -> bool { return m == 6 || m == 16; }
 // Where in the texture the hexagon round corner shows from (repeats), for material m at size s.
 fn gPart(corner: vec2i, s: i32, m: i32) -> vec2f {
   let h: u32 = gMixed(vec3u(vec2u(corner), u32(s * 11 + m)));
   let r: vec2f = vec2f(f32(h & 0xffffu), f32(h >> 16u)) / 65536.0;
-  // (What the wind laid along its crests alone, so many a layer, slanted so much.)
-  if (gWindy_(m, s)) {
-    return r.x * vec2f(1.0, -2.0 / 18.0);
+  // (Along its crests alone: nine for one a layer across, but smooth sand's long waves, seven. ground/sand_faces.wgsl.)
+  if (gWindy_(m)) {
+    return r.x * vec2f(1.0, select(-1.0 / 9.0, -1.0 / 7.0, m == 16 && s > 0));
   }
   return r;
 }
 
-// One plane's reading of material m at size s, p its place on that plane (m), dx and dy its steps a pixel: its brightness's step from its mean
-// (vec3.x) and its slope along the plane's two axes (vec3.yz).
 // How much one part of a ground counts where it meets another: the higher over the lower, or stones and leaves of both were seen through one another.
 fn onTop_(h: f32) -> f32 {
   let k: f32 = (0.25 + h) * (0.25 + h);
   return k * k;
 }
+// One plane's reading of material m at size s, p its place on that plane (m), dx and dy its steps a pixel: its brightness's step from its mean
+// (vec3.x) and its slope along the plane's two axes (vec3.yz).
 fn groundRead(m: i32, s: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec3f {
-  let turn: f32 = select(G_TURN[s], 0.0, gWindy_(m, s));
+  let turn: f32 = select(G_TURN[s], 0.0, gWindy_(m));
   let c: f32 = cos(turn);
   let sn: f32 = sin(turn);
   let r: mat2x2f = mat2x2f(c, sn, -sn, c);
@@ -147,10 +147,12 @@ fn groundOf(mats: vec2i, shares: vec2f, untextured: f32, at: vec3f, dx: vec3f, d
   var tone: vec2f = vec2f(1.0);
   var tiltA: vec3f = vec3f(0.0);
   var tiltB: vec3f = vec3f(0.0);
+  // (Its wide sizes come in as the eye goes off: at one's feet their stones and cracks, a point 14 mm and 6 cm wide, are blurs under the fine ones. By as much at
+  // each doubling of the pixel from 4 mm, a ring's of the near ground kept: quicker, a ring's edge was seen.)
+  let off: f32 = log2(max(px, 0.004) / 0.004);
   for (var s: i32 = 0; s < 3 + fr.u_zero; s++) {
     // (Its shapes gone under the pixel: left unread, their mean.)
-    // (Its wide sizes come in as the eye goes off: at one's feet their stones and cracks, a point 14 mm and 6 cm wide, are blurs under the fine ones.)
-    let comes: f32 = select(select(mix(0.15, 1.0, smoothstep(0.006, 0.09, px)), mix(0.35, 1.0, smoothstep(0.002, 0.025, px)), s == 1), 1.0, s == 0);
+    let comes: f32 = select(select(min(1.0, 0.3 + 0.14 * off), min(1.0, 0.5 + 0.17 * off), s == 1), 1.0, s == 0);
     let keep: f32 = comes * (1.0 - smoothstep(G_REPEAT[s] / 24.0, G_REPEAT[s] / 12.0, px));
     if (keep <= 0.0) {
       continue;

@@ -148,13 +148,13 @@ fn things_(uv: vec2f, n: i32, salt: i32, o: Things_) -> Laid_ {
         continue;
       }
       let there: f32 = o.crowd.x + (1.0 - o.crowd.x) * smoothstep(o.crowd.y, o.crowd.z, swell_((vec2f(cell) + a.xy) / f32(n), o.crowdN, salt + 9));
-      if (a.z > o.share * there) {
+      if (a.z >= o.share * there) {
         continue;
       }
       let c: f32 = cos(TAU_ * b.y);
       let s: f32 = sin(TAU_ * b.y);
       let r: vec2f = vec2f((c * away.x + s * away.y) / long_, c * away.y - s * away.x) / half_;
-      let s_: vec2f = shaped_(r, cell, salt, b, o);
+      let s_: vec2f = shaped_(r, ((cell % n) + n) % n, salt, b, o);
       let out: f32 = s_.x;
       if (out >= 1.0) {
         best.foot = max(best.foot, 1.0 - clamp((out - 1.0) * half_ / o.foot, 0.0, 1.0));
@@ -307,8 +307,9 @@ fn splitsFrom_(uv: vec2f, n: i32, salt: i32, share: f32, long_: f32, wide: f32, 
         continue;
       }
       let k: i32 = i32(floor(5.0 * s));
-      let from_: f32 = dice_(cell + vec2i(7 * k, 0), 4096, salt + 2).x;
-      let to: f32 = dice_(cell + vec2i(7 * k + 7, 0), 4096, salt + 2).x;
+      let on: vec2i = ((cell % n) + n) % n;
+      let from_: f32 = dice_(on + vec2i(7 * k, 0), 4096, salt + 2).x;
+      let to: f32 = dice_(on + vec2i(7 * k + 7, 0), 4096, salt + 2).x;
       let off: f32 = abs(cos(way) * r.y - sin(way) * r.x - 0.09 * l * (mix(from_, to, 5.0 * s - f32(k)) - 0.5));
       let own: f32 = wide * (1.0 - pow(abs(2.0 * s - 1.0), 3.0));
       let w: f32 = max(own, least);
