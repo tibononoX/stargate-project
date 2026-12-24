@@ -111,6 +111,14 @@ covered, their colour showing faintly through where the sand over them is thin; 
 **What it asks of this part**: a ground is painted good by itself, with no loose thing on it, and stones, sticks and leaves come over it. Earth C (stony) and sand C (pebbly) stay as painted until the owner has seen a calm ground with
 stones laid on it and finds it as good. The ten other kinds (T3) no longer wait: the owner, the same day, "don't limit to those I listed, all ground types will need to be done, including grass etc".
 
+## The grass again
+
+The owner, 2026-12-24, of its first two (threads of one green; mossy cushions): "I don't like the grass, it lacks the brown soil under it kinda, not varied enough and the grass looks odd", with a picture of a game's wood floor.
+**What it has that ours had not** (looked at, never copied): blades as wide as a finger's nail lying flat, straight or hardly bent, over one another, each with its own green and a crease; brown soil and dead needles wherever they leave a gap; straw
+among them; and within two steps the ground going from nearly all green to nearly all brown.
+
+**So**: the grass's ground has three colours, not one: its soil's in the gaps, its grass's, its straw's; a paint's tone says which. Patches a step or two wide, and others a hand wide, say how much of it is alive.
+
 ## Checked by numbers, then by eye
 
 The viewer works these out for a kind, and a test holds the game's to them once it is chosen. The limits are first guesses, to be set on the first three kinds.
@@ -134,7 +142,7 @@ above, in the same afternoon light, then one with the sun low. What each would t
 | **Earth** (first) | Crumbly: clods of every size, broken | Packed and smooth, stones set in it | Stony: many sizes of pebbles | Dry, cracked |
 | **Sand** (first) | Ripples that fork and die out | Nearly smooth, faint wind marks | Coarse grains and small pebbles left on top | Smooth, sheltered |
 | **Rock** (first) | Broken faces, few and large | Worn smooth, long cracks | In flat layers, stepped | Lichened |
-| Grass's ground | Tufts with earth between | Close and even, soft | | Thin, drier |
+| Grass's ground ([begun again](#the-grass-again)) | Flat blades over one another, soil and dead needles between | Tufts splayed on bare soil and thatch | | Thin, drier |
 | Litter | Broad leaves lying over one another | Small leaves, twigs | | Needles |
 | Scree | Sharp blocks, many sizes, heaped | Flat plates | | Smaller stones |
 | Snow | Soft, nearly plain | Wind-cut, low ridges | | Packed by wind |
