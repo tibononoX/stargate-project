@@ -325,14 +325,14 @@ fn propositions(b: &mut Bench, today: &[Vec<u8>]) {
     std::fs::remove_dir_all(file.parent().unwrap()).ok();
 }
 
-/// What stones laid on it take of a frame, the ground worked out anew at every point of a view of 1920 by 1080: a view drawn 20 times over, the least of six such
+/// What stones laid on it, and an autumn's leaves, take of a frame, the ground worked out anew at every point of a view of 1920 by 1080: a view drawn 20 times over, the least of six such
 /// runs. The game's rings, painted once, would not pay it again each frame. A timing: by hand, alone on the machine.
 #[test]
 #[ignore = "a timing"]
 fn what_stones_on_a_ground_cost() {
     const TIMES: u32 = 20;
     let Some(b) = Bench::new() else { return };
-    let (stones, size) = (b.sheet("stones"), [1920, 1080]);
+    let (stones, leaves, size) = (b.sheet("stones"), b.sheet("leaves"), [1920, 1080]);
     let t = b.card.device.create_texture(&wgpu::TextureDescriptor {
         label: None,
         size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 },
@@ -346,12 +346,14 @@ fn what_stones_on_a_ground_cost() {
     });
     let into = t.create_view(&Default::default());
     for (from, far, down) in &FROM[..3] {
-        for (name, kind, on, much) in [("earth", 1, None, 0.0), ("earth, stones", 1, Some(0), 0.5), ("sand", 6, None, 0.0), ("sand, stones and their tails", 6, Some(0), 0.5)] {
-            let look = Look { kind, on, much: [much; 2], eye: Eye::from(*far, *down), ..Look::default() };
+        let all = [("earth", 1, None, None), ("earth, stones", 1, Some(0), None), ("earth, leaves", 1, None, Some(0)), ("earth, both", 1, Some(0), Some(0)), ("sand", 6, None, None), ("sand, stones and their tails", 6, Some(0), None)];
+        for (name, kind, on, fell) in all {
+            let much = [if on.is_some() { 0.5 } else { 0.0 }; 2];
+            let look = Look { kind, on, much, fell, season: Some(1), under: 1.0, eye: Eye::from(*far, *down), ..Look::default() };
             let run = || {
                 let mut encoder = b.card.device.create_command_encoder(&Default::default());
                 for _ in 0..TIMES {
-                    b.ground.draw(&b.card, &mut encoder, (&b.view.scene, &b.view.flown.moment.frame), (&look, [stones.layers().map(|l| l.0), None]), (&into, size), &[None]).unwrap();
+                    b.ground.draw(&b.card, &mut encoder, (&b.view.scene, &b.view.flown.moment.frame), (&look, [stones.layers().map(|l| l.0), leaves.layers().map(|l| l.0)]), (&into, size), &[None]).unwrap();
                 }
                 let sent = encoder.finish();
                 let from = std::time::Instant::now();
