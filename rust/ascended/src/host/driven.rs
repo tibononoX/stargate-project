@@ -233,7 +233,8 @@ impl Drives for Playing<'_> {
         }
         let v = views.seen();
         let plants = || v.stood.waits().map(|_| "its plants to be stood".to_string());
-        views.loading().map(|l| over::loads(&l)).or_else(|| over::waits(&v.flown)).or_else(plants)
+        let paints = || v.faced.waits().then(|| "its rock's paints".to_string());
+        views.loading().map(|l| over::loads(&l)).or_else(|| over::waits(&v.flown)).or_else(plants).or_else(paints)
     }
     fn here(&mut self, all: bool) -> String {
         let p = &mut *self.program;

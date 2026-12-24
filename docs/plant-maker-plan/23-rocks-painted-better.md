@@ -42,7 +42,7 @@ In a frame, one to three reads of a picture in place of today's eight or so of t
 | Step | What | Done when |
 |---|---|---|
 | T1, **done 2026-12-24** | **Granite**: today's beside two or three propositions, a block and a round stone, at one pace, at 5 m and at 30 m, by a high sun and a low one, in the Ascended Editor | the owner has chosen one, or asked again |
-| T2, begun 2026-12-24 (the owner: "Start with basalt") | The other five, basalt first (all three of its looks kept), then sandstone, limestone, slate and quartz (both looks of each kept). **Left: scoria, gneiss, conglomerate**, on the owner's word | each chosen |
+| T2, begun 2026-12-24 (the owner: "Start with basalt") | The other five, basalt first (all three of its looks kept), then sandstone, limestone, slate and quartz (both looks of each kept). **Scoria, gneiss, conglomerate painted the same day** (the owner: "Paint the last three"), shown to the owner, not chosen yet | each chosen |
 | T3 | Edges and what lies on them | chosen in pictures |
 | T4 | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
 
@@ -83,6 +83,15 @@ stands in place; what is worn, smooth or bubbled, by the world's seed, as its fl
 - **Shared out ~** (with T4): sandstone B and limestone B on what stood long in the open (in place, the wind's; a shore's too for sandstone, by its salt), A on the rest; slate's veins on some stones, by each one's own number;
   quartz A on what fell or a crater threw, B on what frost split.
 - **To mend before the game**: the dark square on sandstone A, the strip's trace on limestone B, the beaded vein on worn slate.
+
+**Scoria, gneiss, conglomerate, as built** (2026-12-24, in the editor alone; the owner has still to choose): scoria **A** cinder, more holes than rock, **B** tuff, ash with bits of up to 6 cm, **C** a bomb's crust, split as a loaf's
+[F241]; gneiss **A** banded, **B** thin bands with pale eyes of 2 to 6 cm along them [F242]; conglomerate **A** round pebbles in sand, **B** sharp bits, a breccia [F243]. Learned with them:
+
+- **A stone that breaks in lumps has no flat face**: laid by its way out, which turns all along it, the picture folded in on itself (a pebble like a flower). Both are laid from three sides, broken too (`lumps` in `ROCKS`).
+- **Where two sides meet the one that stands higher shows** (`FACED_LUMPS_`): blended, two pebbles showed through each other.
+- **Gneiss's bands and eyes** are laid through the stone, as beds are (`layers_`, `eyes_`); its broken faces nearly flat, or they looked like shattered glass across the bands.
+- How thick the bands are and how wide a bomb's cracks is ours ~: no source found.
+- **Shared out ~** (with T4): scoria C on its spindle bombs, B on what stands in place or came out of the soil, A on the rest; gneiss by its world's seed, one body of rock; conglomerate B near where it broke (fallen, frost's), A on the rest.
 
 **Their shapes** (the owner asked, 2026-12-24, if they are generated or always the same) [C]: generated, by the world's seed: 2 to 4 a kind (`Stone::forms`), sixteen kinds and forty shapes a world at the most (`ALL_FORMS`),
 each stone laid down with its own size, turn, lean and shade. So a shape comes back within a world, never by the same number in another. All the pictures above show one block and one round stone on purpose, to compare paints.

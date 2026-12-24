@@ -52,6 +52,9 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/textures/stones/limestone/*`
 - `ascended/textures/stones/slate/*`
 - `ascended/textures/stones/quartz/*`
+- `ascended/textures/stones/scoria/*`
+- `ascended/textures/stones/gneiss/*`
+- `ascended/textures/stones/conglomerate/*`
 - `ascended/tests/textures.rs`
 - `draw/src/alone.rs`
 

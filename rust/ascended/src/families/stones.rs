@@ -99,7 +99,9 @@ impl Family for Stones {
             Rock::Carbonate => "limestone",
             Rock::Foliated => "slate",
             Rock::Quartzite => "quartz",
-            Rock::Pyroclastic | Rock::Conglomerate | Rock::Gneiss => return None,
+            Rock::Pyroclastic => "scoria",
+            Rock::Gneiss => "gneiss",
+            Rock::Conglomerate => "conglomerate",
         };
         ROCKS.iter().position(|r| r.folder == folder).map(|rock| (rock, k.wear > 0))
     }
