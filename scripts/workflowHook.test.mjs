@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { behind, commands, heavy, named, ours, shortName, unfinished, untold } from './workflowHook.mjs';
+import { behind, commands, heavy, named, ours, planAsked, shortName, unfinished, untold } from './workflowHook.mjs';
 
 // (Each of these starts programs, and beside two builds a start takes seconds: the usual 5 s and 10 s are too short there.)
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -274,4 +274,20 @@ test('the docs are checked once each time the trunk has moved, and what is wrong
 
 test('what it cannot read never stops a session', () => {
   expect(run('not json')).toBe('');
+});
+
+test('the plan\'s figures are asked of one session an hour, where there is an overview to tell', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'plan-'));
+  const turns = path.join(at, 'turns');
+  mkdirSync(turns);
+  try {
+    expect(planAsked('F:/r', turns, 'sea', 1e12)).toBeUndefined();
+    mkdirSync(path.join(at, 'overview'));
+    writeFileSync(path.join(at, 'overview', 'told.jsonl'), '');
+    expect(planAsked('F:/r', turns, 'sea', 1e12)).toContain('node F:/r/scripts/tell.mjs --who=sea --plan=');
+    expect(planAsked('F:/r', turns, 'land', 1e12 + 59 * 60_000)).toBeUndefined();
+    expect(planAsked('F:/r', turns, 'land', 1e12 + 60 * 60_000)).toContain('--who=land');
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
 });

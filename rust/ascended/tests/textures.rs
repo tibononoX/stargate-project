@@ -1,14 +1,15 @@
 //! The Texture Viewer (docs/ascended-editor-plan/09-the-texture-viewer.md): its piece of ground is the game's own ground, the same place by the same light;
-//! each of the eleven kinds is drawn; a proposition takes its kind's place, and nothing else's. A world opened once, for all of it.
+//! each of the eleven kinds is drawn; a proposition takes its kind's place, and nothing else's; stones laid on a ground lie in it. A world opened once, for all
+//! of it.
 #![allow(clippy::unwrap_used)]
 use std::path::PathBuf;
 
 use ascended::orbit::Aim;
 use ascended::textures::cut::Files;
-use ascended::textures::kinds::{KINDS, WORLDS};
+use ascended::textures::kinds::{FROM, KINDS, WORLDS};
 use ascended::textures::laid::{Ground, Layers, begins, groups, own_of};
 use ascended::textures::look::{Eye, Look};
-use ascended::textures::proposed::Proposed;
+use ascended::textures::proposed::{Proposed, thing};
 use ascended::view::View;
 use base::bytemuck;
 use base::jobs::Pool;
@@ -79,10 +80,14 @@ impl Bench {
         })
     }
     fn viewed(&self, look: &Look, layers: Layers<'_>) -> Vec<u8> {
+        self.viewed_with(look, layers, [None, None])
+    }
+    /// With a sheet of things laid on it, of leaves fallen on it.
+    fn viewed_with(&self, look: &Look, layers: Layers<'_>, laid: [Option<&wgpu::TextureView>; 2]) -> Vec<u8> {
         let t = self.target(F::Rgba8Unorm, 1);
         let mut encoder = self.card.device.create_command_encoder(&Default::default());
         let into = (&t.create_view(&Default::default()), SIZE);
-        self.ground.draw(&self.card, &mut encoder, (&self.view.scene, &self.view.flown.moment.frame), look, into, &[layers]).unwrap();
+        self.ground.draw(&self.card, &mut encoder, (&self.view.scene, &self.view.flown.moment.frame), (look, laid), into, &[layers]).unwrap();
         self.card.queue.submit([encoder.finish()]);
         self.shot(&t)
     }
@@ -93,6 +98,22 @@ impl Bench {
         let b = self.card.device.create_buffer(&wgpu::BufferDescriptor { label: None, size: bytes.len() as u64, usage: B::UNIFORM | B::STORAGE | B::COPY_DST, mapped_at_creation: false });
         self.card.queue.write_buffer(&b, 0, bytes);
         b
+    }
+    /// A sheet of what is laid on a ground, painted.
+    fn sheet(&self, file: &str) -> Proposed {
+        let mut p = thing(&self.root, file);
+        let from = std::time::Instant::now();
+        while p.layers().is_none() {
+            let mut encoder = self.card.device.create_command_encoder(&Default::default());
+            let world = (&self.view.scene, &*self.view.flown.moment.frame, self.view.flown.over.light.sky.seed, (0, true));
+            p.beat((&self.card, &self.pool, &self.root), &mut encoder, world, false).unwrap();
+            self.card.queue.submit([encoder.finish()]);
+            self.card.device.poll(wgpu::PollType::Poll).ok();
+            assert!(p.wrong.is_none(), "{:?}", p.wrong);
+            assert!(from.elapsed().as_secs() < 60, "{file} are painted");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        p
     }
     /// A program of the test's own, a picture over a window into so many targets.
     fn program(&self, text: &str, l: &wgpu::BindGroupLayout, targets: &[F]) -> wgpu::RenderPipeline {
@@ -134,7 +155,7 @@ impl Games {
         let (d, scene) = (&b.card.device, &b.view.scene);
         let (land, once, t) = (b.target(F::Rgba32Uint, 4), b.target(F::R32Uint, 1), b.target(F::Rgba8Unorm, 1));
         let frame = b.block(bytemuck::bytes_of(&*look.frame(&b.view.flown.moment.frame, None)));
-        let told = b.block(bytemuck::cast_slice(&look.told([0.0, 0.0, SIZE[0] as f32, SIZE[1] as f32])));
+        let told = b.block(bytemuck::cast_slice(&look.told([0.0, 0.0, SIZE[0] as f32, SIZE[1] as f32], false)));
         // (No ring holds it, no rock lies on it, no fire burns in its tiles; its slopes once more, `once`, all zero: none.)
         let none = b.block(&[0; 65536]);
         let numbers = [("fr", &frame), ("pieceTold_", &told), ("rings", &none), ("mounds_", &none), ("burning", &none)];
@@ -230,6 +251,61 @@ fn it_is_the_games_own_ground() {
         seen.push(p);
     }
     propositions(&mut b, &seen);
+    laid_on(&b, &seen);
+    fallen_on(&b, &seen);
+    lichens(&b);
+}
+
+/// A worn rock has its lichens where things grow, none on a lifeless world.
+fn lichens(b: &Bench) {
+    let mut p = Proposed::at(3, b.root.join("ascended/textures/rock/b.wgsl"));
+    let [living, lifeless] = [true, false].map(|grows| {
+        let from = std::time::Instant::now();
+        loop {
+            let mut encoder = b.card.device.create_command_encoder(&Default::default());
+            let world = (&b.view.scene, &*b.view.flown.moment.frame, b.view.flown.over.light.sky.seed, (0, grows));
+            p.beat((&b.card, &b.pool, &b.root), &mut encoder, world, false).unwrap();
+            b.card.queue.submit([encoder.finish()]);
+            b.card.device.poll(wgpu::PollType::Poll).ok();
+            assert!(p.wrong.is_none() && from.elapsed().as_secs() < 60, "{:?}", p.wrong);
+            if p.layers().is_some() && !p.waits() {
+                break b.viewed(&Look { kind: 3, ..Look::default() }, p.layers());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    });
+    let (n, off, _) = apart(&living, &lifeless);
+    println!("a worn rock on a lifeless world: {off} of {n} points another");
+    assert!(20 * off > n, "its lichens are still there");
+}
+
+/// None laid on it, a ground is the game's; laid on it they are seen, on any kind; the deeper it lies over them the fewer, at last none.
+fn laid_on(b: &Bench, today: &[Vec<u8>]) {
+    let stones = b.sheet("stones");
+    let on = |kind: usize, much: [f64; 2], deep_in: f64| b.viewed_with(&Look { kind, on: Some(0), much, deep_in, ..Look::default() }, None, [stones.layers().map(|l| l.0), None]);
+    for kind in [1, 3, 5, 6] {
+        assert_eq!(apart(&today[kind], &on(kind, [0.0; 2], 0.0)).1, 0, "{}: none laid", KINDS[kind].name);
+        let under = on(kind, [0.6; 2], 0.3);
+        let seen = [0.0, 0.01, 0.03].map(|deep| apart(&under, &on(kind, [0.6; 2], deep)).1);
+        println!("{}: points the stones change, the ground 0, 1 and 3 cm deeper over them: {seen:?}", KINDS[kind].name);
+        assert!(seen[0] > 2000 && seen[1] < seen[0] && 4 * seen[2] < seen[0], "{}: {seen:?}", KINDS[kind].name);
+    }
+}
+
+/// Under no wood none lie; under one autumn's are many, spring's fewer, of another colour than winter's; needles are not leaves.
+fn fallen_on(b: &Bench, today: &[Vec<u8>]) {
+    let sheets = [b.sheet("leaves"), b.sheet("needles")];
+    let on = |fell: usize, season: usize, under: f64| {
+        let look = Look { kind: 1, fell: Some(fell), season: Some(season), under, ..Look::default() };
+        b.viewed_with(&look, None, [None, sheets[fell].layers().map(|l| l.0)])
+    };
+    assert_eq!(apart(&today[1], &on(0, 1, 0.0)).1, 0, "under no wood");
+    let [summer, autumn, winter, spring] = [0, 1, 2, 3].map(|s| on(0, s, 1.0));
+    let many = [&summer, &autumn, &winter, &spring].map(|p| apart(&today[1], p).1);
+    println!("points fallen leaves change, summer to spring: {many:?}");
+    assert!(many[1] > 3 * many[0] && many[1] > many[3] && many[3] > many[0], "{many:?}");
+    assert!(apart(&autumn, &winter).1 > 20_000, "winter's are brown");
+    assert!(apart(&autumn, &on(1, 1, 1.0)).1 > 20_000, "needles are not leaves");
 }
 
 /// One that paints what the game paints is the game's; another is not, its kind alone changed; one that is wrong says its line, what was painted kept.
@@ -243,7 +319,7 @@ fn propositions(b: &mut Bench, today: &[Vec<u8>]) {
         let from = std::time::Instant::now();
         for k in 0.. {
             let mut encoder = b.card.device.create_command_encoder(&Default::default());
-            let world = (&b.view.scene, &*b.view.flown.moment.frame, b.view.flown.over.light.sky.seed);
+            let world = (&b.view.scene, &*b.view.flown.moment.frame, b.view.flown.over.light.sky.seed, (0, true));
             p.beat((&b.card, &b.pool, &b.root), &mut encoder, world, k == 0).unwrap();
             b.card.queue.submit([encoder.finish()]);
             b.card.device.poll(wgpu::PollType::Poll).ok();
@@ -271,6 +347,54 @@ fn propositions(b: &mut Bench, today: &[Vec<u8>]) {
     assert_eq!(wrong, "line 2: no definition in scope for identifier: `uvv`");
     assert!(p.layers().is_some(), "as it last was");
     std::fs::remove_dir_all(file.parent().unwrap()).ok();
+}
+
+/// Waits until the card has done what it was sent. A batch it works at for two seconds is taken for a hang by Windows, which starts the card again: what waits for it without end then
+/// never comes back (2026-12-24: twelve minutes, every other session's turns held).
+fn answered(d: &wgpu::Device) {
+    let limit = std::time::Duration::from_secs(20);
+    d.poll(wgpu::PollType::Wait { submission_index: None, timeout: Some(limit) }).expect("the card answers: send it less at once");
+}
+
+/// What stones laid on it, and an autumn's leaves, take of a frame, the ground worked out anew at every point of a view of 1920 by 1080: a view drawn some 0.3 s long, the least of six such
+/// runs. The game's rings, painted once, would not pay it again each frame. A timing: by hand, alone on the machine.
+#[test]
+#[ignore = "a timing"]
+fn what_stones_on_a_ground_cost() {
+    let Some(b) = Bench::new() else { return };
+    let (stones, leaves, size) = (b.sheet("stones"), b.sheet("leaves"), [1920, 1080]);
+    let t = b.card.device.create_texture(&wgpu::TextureDescriptor {
+        label: None,
+        size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: F::Rgba8Unorm,
+        usage: U::RENDER_ATTACHMENT,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    let into = t.create_view(&Default::default());
+    for (from, far, down) in &FROM[..3] {
+        let all = [("earth", 1, None, None), ("earth, stones", 1, Some(0), None), ("earth, leaves", 1, None, Some(0)), ("earth, both", 1, Some(0), Some(0)), ("sand", 6, None, None), ("sand, stones and their tails", 6, Some(0), None)];
+        for (name, kind, on, fell) in all {
+            let much = [if on.is_some() { 0.5 } else { 0.0 }; 2];
+            let look = Look { kind, on, much, fell, season: Some(1), under: 1.0, eye: Eye::from(*far, *down), ..Look::default() };
+            let run = |times: u32| {
+                let mut encoder = b.card.device.create_command_encoder(&Default::default());
+                for _ in 0..times {
+                    b.ground.draw(&b.card, &mut encoder, (&b.view.scene, &b.view.flown.moment.frame), (&look, [stones.layers().map(|l| l.0), leaves.layers().map(|l| l.0)]), (&into, size), &[None]).unwrap();
+                }
+                let sent = encoder.finish();
+                let from = std::time::Instant::now();
+                b.card.queue.submit([sent]);
+                answered(&b.card.device);
+                from.elapsed().as_secs_f64() * 1000.0 / f64::from(times)
+            };
+            let times = (300.0 / run(1)).clamp(1.0, 20.0) as u32;
+            println!("{from}, {name}: {:.3} ms", (0..6).map(|_| run(times)).fold(f64::MAX, f64::min));
+        }
+    }
 }
 
 /// What each proposition takes the card to paint, beside the game's own rule for its kind: a layer painted 40 times over, the least of six such runs; and
@@ -325,7 +449,7 @@ fn what_a_layer_costs_to_paint() {
                     let sent = encoder.finish();
                     let from = std::time::Instant::now();
                     b.card.queue.submit([sent]);
-                    d.poll(wgpu::PollType::wait_indefinitely()).unwrap();
+                    answered(d);
                     from.elapsed().as_secs_f64() * 1000.0 / f64::from(TIMES)
                 };
                 (0..6).map(|_| run()).fold(f64::MAX, f64::min)

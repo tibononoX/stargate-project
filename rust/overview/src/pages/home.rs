@@ -249,7 +249,7 @@ fn line(ui: &mut Ui, c: &Card) -> Response {
 
 fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let (u, all) = (&v.tokens, &v.tokens.all);
-    let words = u.part.map_or_else(|| format!("today at list prices, {} answers", all.answers), |p| format!("records read so far, {p} %"));
+    let words = u.part.map_or_else(|| v.week.as_ref().map_or_else(|| format!("today at list prices, {} answers", all.answers), |w| format!("plan {:.0} % used: {}", w.used, w.says.to_lowercase())), |p| format!("records read so far, {p} %"));
     let place = block(ui, r, "Tokens", &words, Page::Tokens, shown);
     let (top, rest) = under(place, 3.9);
     let words = [("All", all.all()), ("Written", all.written), ("New", all.fresh()), ("Again", all.again)].map(|(w, n)| format!("{w}, {}", count(n)));
@@ -286,20 +286,20 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     // (One room for all of it, whatever runs: what the turns leave is the line's.)
     let foot = place.top() + TURNS * UNIT;
     let mut rest = Rect::from_min_max(place.min, pos2(place.right(), foot));
-    let mut put = |ui: &mut Ui, high: f32, s: Option<&Slot>, idle: &str| {
+    let mut put = |ui: &mut Ui, high: f32, k: usize, s: Option<&Slot>| {
         let (one, below) = under(rest, high);
-        turns::slot(ui, one, s, idle);
+        turns::slot(ui, one, k, s, v);
         rest = under(below, 0.6).1;
     };
-    if let Some(s) = v.slots.iter().find(|s| s.timing) {
-        // (It takes the place of both.)
-        put(ui, 2.0 * SLOT + 0.6, Some(s), v.idle);
-    } else {
-        for k in 0..v.slots.len().max(2) {
-            // (One room for every turn: that a copy is left open goes with its name.)
-            let s = v.slots.get(k).map(|s| Slot { who: if s.kept { format!("{}, its copy is open", s.who) } else { s.who.clone() }, kept: false, ..s.clone() });
-            put(ui, SLOT, s.as_ref(), v.idle);
-        }
+    // (A timing takes the place of all three.)
+    let timed = v.slots.iter().find(|s| s.timing);
+    if timed.is_some() {
+        put(ui, 2.0 * (SLOT + 0.6) + THIRD, 0, timed);
+    }
+    for k in 0..if timed.is_some() { 0 } else { v.slots.len().max(2) } {
+        // (One room for every turn: that a copy is left open goes with its name.)
+        let s = v.slots.get(k).map(|s| Slot { who: if s.kept { format!("{}, its copy is open", s.who) } else { s.who.clone() }, kept: false, ..s.clone() });
+        put(ui, SLOT, k, s.as_ref());
     }
     if let Some(told) = v.third.told(&shown.live, now()) {
         let (one, below) = under(rest, THIRD);

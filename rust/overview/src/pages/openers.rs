@@ -55,6 +55,14 @@ pub fn pin(p: &Painter, c: Pos2, size: f32, pen: Stroke, full: bool) {
     p.line_segment([at(0.0, 0.2), at(0.0, 1.05)], pen);
 }
 
+/// An arrow up to a line: before all the others.
+pub fn to_top(p: &Painter, c: Pos2, size: f32, pen: Stroke) {
+    let at = |x: f32, y: f32| c + size * vec2(x, y);
+    p.line_segment([at(-0.8, -1.0), at(0.8, -1.0)], pen);
+    p.line_segment([at(0.0, 1.0), at(0.0, -0.5)], pen);
+    p.add(Shape::line(vec![at(-0.62, 0.1), at(0.0, -0.55), at(0.62, 0.1)], pen));
+}
+
 /// The name under the icon, over all else: at once, with no wait and no fading.
 fn said(ui: &Ui, r: Rect, name: &str) {
     let p = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, ui.scope_id().with("said")));
