@@ -356,12 +356,11 @@ fn answered(d: &wgpu::Device) {
     d.poll(wgpu::PollType::Wait { submission_index: None, timeout: Some(limit) }).expect("the card answers: send it less at once");
 }
 
-/// What stones laid on it, and an autumn's leaves, take of a frame, the ground worked out anew at every point of a view of 1920 by 1080: a view drawn 4 times over, the least of six such
+/// What stones laid on it, and an autumn's leaves, take of a frame, the ground worked out anew at every point of a view of 1920 by 1080: a view drawn some 0.3 s long, the least of six such
 /// runs. The game's rings, painted once, would not pay it again each frame. A timing: by hand, alone on the machine.
 #[test]
 #[ignore = "a timing"]
 fn what_stones_on_a_ground_cost() {
-    const TIMES: u32 = 4;
     let Some(b) = Bench::new() else { return };
     let (stones, leaves, size) = (b.sheet("stones"), b.sheet("leaves"), [1920, 1080]);
     let t = b.card.device.create_texture(&wgpu::TextureDescriptor {
@@ -381,18 +380,19 @@ fn what_stones_on_a_ground_cost() {
         for (name, kind, on, fell) in all {
             let much = [if on.is_some() { 0.5 } else { 0.0 }; 2];
             let look = Look { kind, on, much, fell, season: Some(1), under: 1.0, eye: Eye::from(*far, *down), ..Look::default() };
-            let run = || {
+            let run = |times: u32| {
                 let mut encoder = b.card.device.create_command_encoder(&Default::default());
-                for _ in 0..TIMES {
+                for _ in 0..times {
                     b.ground.draw(&b.card, &mut encoder, (&b.view.scene, &b.view.flown.moment.frame), (&look, [stones.layers().map(|l| l.0), leaves.layers().map(|l| l.0)]), (&into, size), &[None]).unwrap();
                 }
                 let sent = encoder.finish();
                 let from = std::time::Instant::now();
                 b.card.queue.submit([sent]);
                 answered(&b.card.device);
-                from.elapsed().as_secs_f64() * 1000.0 / f64::from(TIMES)
+                from.elapsed().as_secs_f64() * 1000.0 / f64::from(times)
             };
-            println!("{from}, {name}: {:.3} ms", (0..6).map(|_| run()).fold(f64::MAX, f64::min));
+            let times = (300.0 / run(1)).clamp(1.0, 20.0) as u32;
+            println!("{from}, {name}: {:.3} ms", (0..6).map(|_| run(times)).fold(f64::MAX, f64::min));
         }
     }
 }
