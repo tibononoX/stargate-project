@@ -1,4 +1,5 @@
 //! He walks in the jumper as it lies on a slope and as it flies (tickets 131 to 133): in a world opened, on the card.
+#![allow(clippy::unwrap_used)]
 mod common;
 
 use std::path::PathBuf;
