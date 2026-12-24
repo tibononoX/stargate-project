@@ -107,6 +107,13 @@ is not named stays as it is today ([a sound proposed](../../../rust/docs/recipes
 fitted to it on the branch of Game - Sound: **done, 2026-12-24**. **Next, Tool - Ascended Editor's**: the three families shown in the tuner, S2's covers in its
 words. The listening page goes once the tuner has all of its families.
 
+## What S5 does
+
+2026-12-24, by made ways only (the recordings still wait for the owner's yes). How: [the land's voices](../../../rust/docs/systems/the-lands-voices.md).
+
+- **Each bird has its own songs**, its species' for good, sung a little otherwise each time; each world's and each cover's birds have others. Eight kinds: whistlers, trillers, warblers, sparrows' chirps, doves, crows, gulls' cries, shore birds' pipes.
+- **To judge**: whether a wood at dawn sounds of birds or of a machine; whether one's song comes back too often; the crow, the least sure of them.
+
 ## What S6 proposes
 
 2026-12-24, **by made ways only** (no recording: that list still waits for the owner's answer), **in the game since that day**, over the night's wide choruses. How it works: [sounds proposed](../../../rust/docs/systems/the-lands-voices.md).
