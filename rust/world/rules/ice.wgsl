@@ -87,7 +87,12 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
   // (Where its wind scours it, long soft patches: grit and grey ice through the packed snow, a little darker.)
   let swept: f32 = iceDry_ * smoothstep(-0.05, 0.2, 0.7 * wide + 0.6 * mid + 0.2 * small) * (1.0 - snowed);
   c *= 1.0 - 0.1 * swept;
-  let open_: f32 = smoothstep(0.04, 0.2, bareIce_ + 0.35 * wide + 0.25 * mid + 0.18 * small) * step(0.004, bareIce_) * (1.0 - snowed);
+  // (Its edges and its streaks' are broken by crumbs of 3 m: by the noises of 13 and 25 m, whose cells are square, they were in squares and lozenges.)
+  var crumbs: f32 = 0.0;
+  if (bareIce_ >= 0.004) {
+    crumbs = iceNoise_(3, q, 4708, px);
+  }
+  let open_: f32 = smoothstep(0.04, 0.2, bareIce_ + 0.35 * wide + 0.25 * mid + 0.1 * small + 0.08 * crumbs) * step(0.004, bareIce_) * (1.0 - snowed);
   iceGrounds_ = vec3f(0.0, 0.0, swept * (1.0 - open_));
   if (open_ > 0.0) {
     let fine: f32 = iceNoise_(2, q, 4704, px);
@@ -103,7 +108,7 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
       flows = 1.5 * mix(0.6 * same(vec2f(9.0 * x, slow), 4743) + 0.4 * same(vec2f(26.0 * x, 1.7 * slow), 4744) - 0.5, 0.0, lost(px, 9.0));
       dust = mix(0.6 * same(vec2f(13.0 * x, 0.8 * slow), 4745) + 0.4 * same(vec2f(41.0 * x, 2.1 * slow), 4746), 0.5, lost(px, 9.0));
     }
-    let streaked: f32 = flows + 0.12 * mid + 0.22 * small + 0.3 * fine;
+    let streaked: f32 = flows + 0.12 * mid + 0.14 * small + 0.1 * fine + 0.12 * crumbs;
     var ice: vec3f = mix(vec3f(0.42, 0.61, 0.70), vec3f(0.85, 0.90, 0.92), smoothstep(-0.36, 0.26, streaked));
     // (Its dust is its land's own stone, ground small; the more the lower.)
     let ground: vec3f = mix(vec3f(0.42, 0.43, 0.43), stone * 0.8, 0.6);
@@ -124,7 +129,7 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
       stones = max(stones, smoothstep(0.74, 0.94, abs(acrossIce_) + 2.0 * ragged)) * smoothstep(0.03, 0.3, bareIce_);
       // (Its snout under what it carried; all of it in heaps, ice between them.)
       stones = max(stones, 0.85 * smoothstep(0.72, 0.98, bareIce_ + 0.5 * mid + 0.3 * small));
-      stones *= mix(smoothstep(-0.34, 0.1, fine + 0.6 * iceNoise_(3, q, 4708, px)), 0.75, lost(px, 6.0));
+      stones *= mix(smoothstep(-0.34, 0.1, fine + 0.6 * crumbs), 0.75, lost(px, 6.0));
     }
     ice = mix(ice, ground * (0.92 + 0.35 * fine), 0.85 * stones);
     let gritty: f32 = max(smoothstep(0.1, 0.5, dusted), stones);
