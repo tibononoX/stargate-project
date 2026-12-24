@@ -400,3 +400,31 @@ fn a_device_is_picked_to_be_read_whole_in_a_page_alone() {
     assert!(beat(&mut s, true, at, vec![(0, false)]), "a click asks for the browser's list");
     assert!(!beat(&mut s, true, at, Vec::new()), "once");
 }
+
+/// Over a system on the star map the pointer is a hand, as it asks; over nothing, as it is (ticket 53: asked of egui, never told to the window).
+#[test]
+fn the_pointer_is_a_hand_over_a_system_of_the_star_map() {
+    use ui::book::{Book, Entry};
+    let entry = |id: u32| Entry { id, name: format!("World {id}"), address: rules::address::seeded_address(id, |_| false).map(|a| a.0).unwrap_or_default(), poo: 'a', ..Entry::default() };
+    let book = Book { here: entry(3000), others: (1..=60).map(entry).collect(), lit: None };
+    let here = Here { map: Some(ui::Map { world: "World 3000".into(), seed: 3000, book: Some(book), ..Default::default() }), ..Here::default() };
+    let mut s = Screens::new(Settings::default(), false);
+    s.show(Some(Shown::Map(ui::MapLevel::Galaxy)));
+    let mut t = 0.0;
+    let mut looks = |s: &mut Screens, p: [f32; 2]| {
+        t += 0.05;
+        s.frame(&mut Input { size: [1920, 1080], time: t, pointer: Some(p), ..Input::default() }, &here);
+        s.pointer
+    };
+    for _ in 0..60 {
+        looks(&mut s, [0.0, 0.0]);
+    }
+    let all: Vec<ui::CursorIcon> = (0..27 * 48).map(|k| looks(&mut s, [(k % 48 * 40 + 10) as f32, (k / 48 * 40 + 10) as f32])).collect();
+    let hands = all.iter().filter(|c| **c == ui::CursorIcon::PointingHand).count();
+    assert!(hands > 0 && hands < all.len() / 2, "a hand at {hands} of {} places", all.len());
+    s.show(None);
+    for _ in 0..20 {
+        looks(&mut s, [960.0, 540.0]);
+    }
+    assert_eq!(looks(&mut s, [960.0, 540.0]), ui::CursorIcon::Default, "the map shut");
+}

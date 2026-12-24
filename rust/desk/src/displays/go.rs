@@ -528,7 +528,7 @@ fn known(b: &SystemBody, name: &str) -> Known {
     let airs = |a: BodyAir| match a {
         BodyAir::None => "no air",
         BodyAir::Thin => "thin air",
-        BodyAir::Earthlike => "air like the Earth's",
+        BodyAir::Earthlike => "Earth-like air",
         BodyAir::Thick => "thick air",
         BodyAir::Hazy => "a haze",
         BodyAir::Giant | BodyAir::IceGiant => "no ground",
@@ -545,8 +545,7 @@ fn known(b: &SystemBody, name: &str) -> Known {
             let of = if kind == PlanetKind::IceGiant { "ice giant" } else { "gas" };
             write!(fact, "{of} · {moons} moon{}", if moons == 1 { "" } else { "s" })
         }
-        (None, Some(w)) if moon => write!(fact, "{} · {:.2} g", airs(w.air), w.gravity),
-        (None, Some(w)) => write!(fact, "{:.2} g · {}", w.gravity, airs(w.air)),
+        (None, Some(w)) => write!(fact, "{} · {:.2} g", airs(w.air), w.gravity),
         (None, None) => Ok(()),
     };
     Known { kind: if moon { Kind::Moon } else { Kind::Planet }, ball, name: words(name), fact }

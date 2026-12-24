@@ -11,8 +11,8 @@ use crate::drive::level_frame;
 use crate::flying::Flying;
 use crate::ship::{Q, V3, into, matrix_of, times};
 use crate::space::{CRUISE_LEAST, CRUISE_TOP, GROW};
-use crate::trail::Trail;
-use crate::views::sprung;
+use crate::trail::{Trail, way_of_turn};
+use crate::views::{sprung, turn_of_way};
 
 /// How fast it feels, by the logarithm of its speed: half of it from rest to `NEAR` m/s, half from there to the most space mode goes; its speed counted
 /// from `SLOW` m/s up, so that a hover is hardly felt.
@@ -110,7 +110,8 @@ impl Feeling {
         let going = Going { grows, ..*going };
         let to = felt(&going, air);
         let pushed = eased(self.now.pushed, to.pushed, dt, SWELLS);
-        let wide = WIDENS[0] * to.fast + WIDENS[1] * pushed.max(0.0);
+        // (In space mode no push moves the view.)
+        let wide = WIDENS[0] * to.fast + if mode == Mode::Space { 0.0 } else { WIDENS[1] * pushed.max(0.0) };
         // (Counted from its first beat; not where it goes back and forth over the edge of space.)
         let edge = self.since < FLIPS && mode != Mode::Hover && self.mode != Mode::Hover;
         let changed = mode != self.mode && self.time > 0.0 && !edge;
@@ -141,28 +142,59 @@ const TURNS_AFTER: V3 = [0.25, 0.25, 0.15];
 const GIVES: V3 = [0.000_12, 0.000_16, 0.0006];
 const GIVES_MOST: V3 = [0.012, 0.014, 0.045];
 const GIVES_IN: f64 = 0.6;
-/// A seat of it, one in it: how one's view is turned from the jumper, and pushed, m, in its own frame.
+/// In space mode nothing that turns or pushes the jumper moves the view (the owner, 2026-12-24: "the interior camera shouldn't move anymore, or just subtly
+/// following the INPUT not the Gs, just to give feedback"): it leans the way one steers, so far at the most (its nose's rise, its yaw, its roll, radians), and
+/// one's head goes the way one pushes (port, up, nose), m. Its turning after the jumper is let go, and taken up again, in so long, s.
+const LEANS: V3 = [0.014, 0.018, 0.014];
+const NODS: V3 = [0.004, 0.004, 0.008];
+const LETS_GO: f64 = 1.0;
+/// A seat of it, one in it: how one's view is turned from the jumper, and pushed, m, in its own frame; how much of its turning after it is had, 0 (space
+/// mode) to 1; how far it leans by one's hand, radians.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Seat {
     trail: Trail,
     push: V3,
     push_v: V3,
+    after: f64,
+    lean: V3,
+    lean_v: V3,
+}
+/// What moves its seat, a beat: how the jumper turns, radians a second, and is pushed, m/s² (its own frame, the pull met left out), what is felt ahead with
+/// that (`seat_push`); in space mode one's hand alone: how one steers (its nose's rise, its yaw, its roll) and pushes (port, up, nose), each -1 to 1.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Moves {
+    pub turns: V3,
+    pub felt: V3,
+    pub ahead: f64,
+    pub hand: Option<[V3; 2]>,
 }
 impl Seat {
     /// Turning with it already, not pushed.
     pub fn with(w: V3) -> Seat {
-        Seat { trail: Trail::with(w), push: [0.0; 3], push_v: [0.0; 3] }
+        Seat { trail: Trail::with(w), push: [0.0; 3], push_v: [0.0; 3], after: 1.0, lean: [0.0; 3], lean_v: [0.0; 3] }
     }
-    /// `dt` s on, the jumper turning so, radians a second, and pushed so, m/s² (its own frame, the pull met left out), `ahead` felt with it (`seat_push`).
-    pub fn step(&mut self, w: V3, felt: V3, ahead: f64, comfort: f64, dt: f64) {
+    /// `dt` s on, so moved.
+    pub fn step(&mut self, m: &Moves, comfort: f64, dt: f64) {
         let c = comfort.max(0.0).min(1.0);
-        self.trail.step(w, TURNS_AFTER.map(|b| b * c), dt);
-        let felt = [felt[0], felt[1], felt[2] + ahead];
-        let to = [0, 1, 2].map(|k| -c * GIVES_MOST[k] * tanh(felt[k] * GIVES[k] / GIVES_MOST[k]));
-        (self.push, self.push_v) = if c > 0.0 { sprung(self.push, self.push_v, to, 2.0 / GIVES_IN, dt) } else { ([0.0; 3], [0.0; 3]) };
+        self.trail.step(m.turns, TURNS_AFTER.map(|b| b * c), dt);
+        let on = dt / LETS_GO;
+        self.after = (self.after + if m.hand.is_some() { -on } else { on }).max(0.0).min(1.0);
+        if c <= 0.0 {
+            (self.push, self.push_v, self.lean, self.lean_v) = ([0.0; 3], [0.0; 3], [0.0; 3], [0.0; 3]);
+            return;
+        }
+        let felt = [m.felt[0], m.felt[1], m.felt[2] + m.ahead];
+        let (push, lean) = match m.hand {
+            Some([steers, pushes]) => ([0, 1, 2].map(|k| c * NODS[k] * pushes[k]), [0, 1, 2].map(|k| c * LEANS[k] * steers[k])),
+            None => ([0, 1, 2].map(|k| -c * GIVES_MOST[k] * tanh(felt[k] * GIVES[k] / GIVES_MOST[k])), [0.0; 3]),
+        };
+        (self.push, self.push_v) = sprung(self.push, self.push_v, push, 2.0 / GIVES_IN, dt);
+        (self.lean, self.lean_v) = sprung(self.lean, self.lean_v, lean, 2.0 / GIVES_IN, dt);
     }
     pub fn turned(&self) -> Q {
-        self.trail.lag()
+        let after = smooth(0.0, 1.0, self.after);
+        let lag = if after < 1.0 { turn_of_way(way_of_turn(self.trail.lag()).map(|v| v * after)) } else { self.trail.lag() };
+        if self.lean == [0.0; 3] { lag } else { times(lag, turn_of_way(self.lean)) }
     }
     pub fn pushed(&self) -> V3 {
         self.push
@@ -344,7 +376,7 @@ mod tests {
             for k in 0..600 {
                 let next: f64 = if k < holds { (w + hard / 0.8 * dt).min(hard) } else { (w - hard / 0.8 * dt).max(0.0) };
                 // (208 m/s round a turn: 180 m/s² aside in the hardest.)
-                s.step([0.0, next, 0.0], [208.0 * next, 0.0, 0.0], 0.0, 1.0, dt);
+                s.step(&Moves { turns: [0.0, next, 0.0], felt: [208.0 * next, 0.0, 0.0], ..Moves::default() }, 1.0, dt);
                 let behind = -crate::trail::way_of_turn(s.turned())[1];
                 let now = next - (behind - was) / dt;
                 assert!(behind > -2e-3 && now > -1e-6 && now < hard + 1e-6, "{turns}, {k}: behind {behind}, turning {now}");
@@ -354,9 +386,44 @@ mod tests {
             }
             println!("{turns} deg/s: as abrupt as {:.2} of the jumper's; the cabin {far:.1} deg aside, one's head {:.1} mm", view / its, head * 1000.0);
             assert!(view < softer * its && far < aside && head < 0.0121 && was.abs() < 2e-3, "{turns}: {} of its, {far} aside, {head}, {was}", view / its);
-            s.step([0.0, hard, 0.0], [200.0; 3], 50.0, 0.0, dt);
+            s.step(&Moves { turns: [0.0, hard, 0.0], felt: [200.0; 3], ahead: 50.0, hand: None }, 0.0, dt);
             assert_eq!((s.turned(), s.pushed()), ([1.0, 0.0, 0.0, 0.0], [0.0; 3]));
         }
+    }
+    /// Into space mode in a hard turn, hard pushed: its turning after the jumper is let go with no jerk, and then no turn nor push moves the view; one's hand
+    /// leans it a little its own way, softly, and lets it back; out of space it turns after the jumper again, as softly.
+    #[test]
+    fn in_space_one_s_hand_alone_moves_the_view() {
+        let dt = 1.0 / 120.0;
+        let turned = |s: &Seat| way_of_turn(s.turned()).map(f64::to_degrees);
+        let hard = Moves { turns: [0.0, 0.9, 0.0], felt: [180.0, 20.0, 90.0], ahead: 90.0, hand: None };
+        let mut s = Seat::with([0.0; 3]);
+        let (mut was, mut went) = ([0.0; 3], [0.0; 3]);
+        // (So long of it: the view's hardest change, degrees a second, a second.)
+        let mut run = |s: &mut Seat, m: Moves, beats: usize| {
+            let mut jerk = 0f64;
+            for _ in 0..beats {
+                s.step(&m, 1.0, dt);
+                let now = turned(s);
+                let goes = [0, 1, 2].map(|k| (now[k] - was[k]) / dt);
+                jerk = (0..3).fold(jerk, |j, k| j.max((goes[k] - went[k]).abs() / dt));
+                (was, went) = (now, goes);
+            }
+            jerk
+        };
+        run(&mut s, hard, 360);
+        assert!(turned(&s)[1].abs() > 10.0, "{:?}", turned(&s));
+        let into = run(&mut s, Moves { hand: Some([[0.0; 3]; 2]), ..hard }, 480);
+        let still = (turned(&s), s.pushed());
+        assert!(still.0.iter().all(|v| v.abs() < 1e-3) && still.1.iter().all(|v| v.abs() < 1e-5), "{still:?}");
+        let leant = run(&mut s, Moves { hand: Some([[-1.0, 1.0, -1.0], [1.0, -1.0, 1.0]]), ..hard }, 480);
+        let (leans, nods) = (turned(&s), s.pushed());
+        println!("one's hand hard over leans the view {leans:.2?} deg and moves one's head {:.1?} mm", nods.map(|v| v * 1e3));
+        assert!(leans[0] < -0.7 && leans[1] > 0.9 && leans[2] < -0.7 && leans.iter().all(|v| v.abs() < 1.2));
+        assert!(nods[0] > 0.0 && nods[1] < 0.0 && nods[2] > 0.0 && nods.iter().all(|v| v.abs() < 0.009));
+        let out = run(&mut s, hard, 480);
+        println!("into space the view's hardest change is {into:.0} deg/s², by one's hand {leant:.0}, out of space {out:.0}");
+        assert!(turned(&s)[1].abs() > 10.0 && into.max(leant).max(out) < 120.0);
     }
     /// A change of mode: one soft push that comes and goes within a second, and nothing before or long after.
     #[test]

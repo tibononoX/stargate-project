@@ -14,10 +14,10 @@ read by the flight); its figures and the edge itself ([the HUD](the-jumpers-hud.
 - `draw/src/sped.rs`
 - `draw/shaders/sped.wgsl`, `draw/shaders/pass/sped_corners.wgsl`, `draw/shaders/pass/sped.wgsl`
 
-**Door**: `sim::felt`: `Going`, `Felt`, `felt`, `fast_of`, `Mode`, `Feeling` (`step`, one beat; `half_wider`, how much it widens the view), `WIDEST`, `Seat` (`with`, `step`, `turned`, `pushed`), `seat_push`, `trembles`, `own_ways`. `desk::sped`: `Sped` (`lay`), `Told`, `cruises`;
+**Door**: `sim::felt`: `Going`, `Felt`, `felt`, `fast_of`, `Mode`, `Feeling` (`step`, one beat; `half_wider`, how much it widens the view), `WIDEST`, `Seat` (`with`, `step`, `turned`, `pushed`), `Moves`, `seat_push`, `trembles`, `own_ways`. `desk::sped`: `Sped` (`lay`), `Told`, `cruises`;
 `Flown::sped_laid`. `draw::sped`: `Block`, `Mark`, `MOST`, `BLOCK`, `MARKS`; `Scene::sped_put`, `sped_has`, `sped_told`.
 
-Door sum: `0d6ba011`
+Door sum: `c5cb353c`
 
 ## In and out
 
@@ -36,6 +36,9 @@ are made at, go by the player's own width (`Flown::own_wide`). **From the seat**
 behind (its roll 0.15), the cabin some 13° aside in the hardest turn: no jolt of its turning comes through. It gives by up to 4.5 cm as it is pushed ahead, 1.4 aside and up, softly (any turn at speed is a hard push that way), a soft push at a change of mode; it **trembles** by how hard the air presses: three slow
 waves laid together, 0.08° and 2 mm at the most. All of it times the player's comfort: none at 0 %.
 
+**In space mode the view from the seat is still** (the owner, 2026-12-24: "the interior camera shouldn't move anymore, or just subtly following the INPUT not the Gs, just to give feedback"): no turning after the jumper, let go in 1 s as the mode
+changes, no push, none of the widening by push. One's hand alone moves it (`Moves::hand`): it leans the way one steers, by 1° at the most, and one's head goes the way one pushes, by 8 mm, both in 0.6 s.
+
 **On the card** (pass `sped`, after `shafts`, before the HUD's marks): the grains, 130 to 380 of them, in a tube round the jumper's way that comes along with it: they go by faster and are longer the
 faster it cruises, and are put ahead again once past. Each a line in the eye's frame, laid on the window by its two ends, its light added, hidden by what is nearer. None within 3° of the middle of the view, nor at its sides.
 
@@ -51,6 +54,7 @@ Anything else that goes by speed reads `Feeling`: never the speed itself. The ou
 
 - Three speeds a clear step apart, nothing at rest, `three_speeds_are_told_apart_and_rest_is_nothing`; the air presses by its limit and not in space, `the_air_presses_by_its_limit_and_not_in_space`.
 - From the seat its turns come through smooth, one's head hardly thrown: `from_the_seat_its_turns_come_through_smooth`; a frame between two beats looks between them, straight up too: `a_loop_is_drawn_with_no_frame_aside`.
+- In space mode one's hand alone moves the view: `in_space_one_s_hand_alone_moves_the_view`.
 - The seat of the web game is kept to the last figure, `its_views_follow_as_today`: ours is beside it.
 - Nothing is drawn where there is nothing to see, `nothing_is_drawn_where_there_is_nothing_to_see`; none in the middle of the view, and 1 c told from 50 c, `a_cruise_at_1_c_and_at_50_c_are_told_apart`; the grains turn as it turns, `they_turn_as_it_turns`.
 - Pushing is told from coasting and air from space by ear, `the_jumper_s_speed_is_told_by_ear`.
@@ -68,5 +72,5 @@ grains' list is made once. The three numbers are worked out once a beat of the s
 
 ## State
 
-Built and flown in an open copy on 2026-12-24 (world 3000, from the ground to 242 c, down from 82 to 9.6 km at 2.5 km/s): the view 92° to 96° wide at 100 % comfort, still at 0 %; the grains faint streaks at 14 to 242 c. Its seat made anew the same afternoon, the same hand flown before and after at 208 m/s: one's head thrown 0.6 cm aside where it was 3. **Not
+Built and flown in an open copy on 2026-12-24 (world 3000, from the ground to 242 c, down from 82 to 9.6 km at 2.5 km/s): the view 92° to 96° wide at 100 % comfort, still at 0 %; the grains faint streaks at 14 to 242 c. Its seat made anew the same afternoon, the same hand flown before and after at 208 m/s: one's head thrown 0.6 cm aside where it was 3. In space mode the same day (world 3000, 100 km up): turning at 12° a second the view leans by 0.2° where in the air it trails by 2.7°, and pushed by 118 m/s² one's head stays within 8 mm. **Not
 heard by an ear**: its sounds go by their levels, measured. Near 1 c the grains are held by their test alone. The outside camera has none of it yet (plan 16, phase 1).
