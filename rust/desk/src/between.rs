@@ -10,9 +10,10 @@ use crate::flown::Flown;
 const NEAR: f64 = 30.0;
 const GREAT: f64 = 0.7;
 /// The DHD's half sizes, m, across, up and deep.
-const DHD: Vec3 = Vec3::new(0.6, 0.55, 0.5);
-/// How high the jumper stands over its ground, m.
+pub const DHD: Vec3 = Vec3::new(0.6, 0.55, 0.5);
+/// How high the jumper stands over its ground, m; its half sizes across, up and along.
 const TALL: f64 = 2.75;
+pub const HULL: Vec3 = Vec3::new(0.5 * sim::ship::WIDE as f32, 0.5 * TALL as f32, 0.5 * sim::ship::LONG as f32);
 
 /// Each of them near an ear at a place of the chart, m east, up and north of it.
 pub fn things(f: &Flown, ear: [f64; 3], each: &mut dyn FnMut(Thing)) {
@@ -37,8 +38,7 @@ pub fn things(f: &Flown, ear: [f64; 3], each: &mut dyn FnMut(Thing)) {
         let b = &p.flying.ship;
         let r = sim::ship::matrix_of(b.q);
         if near(b.at) {
-            let half = Vec3::new(0.5 * sim::ship::WIDE as f32, 0.5 * TALL as f32, 0.5 * sim::ship::LONG as f32);
-            each(Thing::Box(from(b.at), [way(r[0], r[1], r[2]), way(r[3], r[4], r[5]), way(r[6], r[7], r[8])], half));
+            each(Thing::Box(from(b.at), [way(r[0], r[1], r[2]), way(r[3], r[4], r[5]), way(r[6], r[7], r[8])], HULL));
         }
     }
     let lying = f.forest.things();

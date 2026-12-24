@@ -26,7 +26,7 @@ Sounds made beside today's for the owner to judge: **none of them is in the game
 
 **Door**: `voiced`: `Voiced` (`ALL`, `name`, `nature`, `each`), `numbers`, `with`, `of`, `whole`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature` (`numbers`, `with`), `VOICES`, `Touch`, `Sough`, `nature`, `at`, `most`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near` (`only`), `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; `nights`: `Voice` (`of`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); desk's `between`: `things`.
 
-Door sum: `6dd06e47`
+Door sum: `280571f9`
 
 ## In and out
 
@@ -79,4 +79,4 @@ Timed alone, 2026-12-24, headphones, per cent of one core a point (`sound/exampl
 
 ## State
 
-Works, by its tests. **Nobody has heard any of it yet**: the files wait on the owner's page, and the choice is theirs. No rapids nor falls: the land does not tell how steep a river runs. What hides was heard by tests in made places, not in a world: desk tells its things near, compiled and not tried.
+Works, by its tests. **Nobody has heard any of it yet**: the files wait on the owner's page; [the Audio Tuner](the-audio-tuner.md) has each family beside today's, in places that let it out; and the choice is theirs. No rapids nor falls: the land does not tell how steep a river runs. What hides was heard by tests in made places, not in a world: desk tells its things near, compiled and not tried.
