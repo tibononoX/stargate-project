@@ -3,7 +3,7 @@
 use egui::{Align2, Color32, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::issues::Picked;
+use super::issues::{Picked, at_right};
 use super::openers::pin;
 use super::plans::pieces;
 use super::telemetry::rates;
@@ -15,7 +15,6 @@ use crate::parts::{clicked, columns, heading, laid, none, say, scrolled, steps, 
 use crate::read::issues::State;
 use crate::read::record::At;
 use crate::read::told::{Plan, percent};
-use crate::read::turns::Mode;
 use crate::view::runs::Span;
 use crate::view::tokens::count;
 use crate::view::trend::changes;
@@ -27,8 +26,11 @@ const WAIT: f32 = 3.4;
 const WAIT_ALL: f32 = 4.7;
 const LINE: f32 = 3.3;
 const ROW: f32 = 2.25;
-/// How many of those in line are told, and of the sessions that use the most.
-const NEXT: usize = 3;
+/// How high a turn is, and the place of a third; what they and those in line have together: two turns, that place and three lines.
+const SLOT: f32 = 5.2;
+const THIRD: f32 = 1.8;
+const TURNS: f32 = 2.0 * (SLOT + 0.6) + THIRD + 0.6 + 3.0 * ROW;
+/// How many of the sessions that use the most are told.
 const MOST: usize = 3;
 /// The room between two blocks.
 const APART: f32 = 1.5;
@@ -46,7 +48,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     working(ui, place, v, shown);
     tokens(ui, under(rest, APART).1, v, shown);
 
-    let (place, rest) = under(second, 15.6 + ROW * NEXT as f32);
+    let (place, rest) = under(second, TURNS + 4.0);
     at_computer(ui, place, v, shown);
     let (place, rest) = under(under(rest, APART).1, 10.6);
     computer(ui, place, v, shown);
@@ -272,25 +274,39 @@ fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 
 fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let line = if v.next.is_empty() { "nobody in line".into() } else { format!("{} in line", v.next.len()) };
-    let line = if v.mode == Mode::Normal { line } else { format!("{}, {line}", v.mode.name().to_lowercase()) };
     let line = if v.paused { format!("paused, {line}") } else { line };
-    let mut place = block(ui, r, "Turns", &line, Page::Turns, shown);
-    let one = 5.2;
-    // (A third turn takes the room of two of those in line.)
-    let stand = if v.slots.len() > 2 { 3 } else { 2 };
+    // (The three modes at its right, as on the page Turns; its words before them.)
+    let place = block(ui, r, "Turns", "", Page::Turns, shown);
+    let right = at_right(ui, Rect::from_min_size(pos2(r.right() - 16.0 * UNIT, r.top() - 0.25 * UNIT), vec2(16.0, 1.8) * UNIT), |ui| {
+        turns::modes(ui, v, shown);
+        ui.min_rect().left()
+    });
+    let words = laid(ui.painter(), &line, look::read(1.0), look::TEXT, r.width() - 24.0 * UNIT, 1);
+    say(ui.painter(), pos2(right - 1.0 * UNIT - words.size().x, r.top() + 0.1 * UNIT), words);
+    // (One room for all of it, whatever runs: what the turns leave is the line's.)
+    let foot = place.top() + TURNS * UNIT;
+    let mut rest = Rect::from_min_max(place.min, pos2(place.right(), foot));
+    let mut put = |ui: &mut Ui, high: f32, s: Option<&Slot>, idle: &str| {
+        let (one, below) = under(rest, high);
+        turns::slot(ui, one, s, idle);
+        rest = under(below, 0.6).1;
+    };
     if let Some(s) = v.slots.iter().find(|s| s.timing) {
         // (It takes the place of both.)
-        turns::slot(ui, under(place, 2.0 * one + 0.6).0, Some(s), v.idle);
+        put(ui, 2.0 * SLOT + 0.6, Some(s), v.idle);
     } else {
-        for k in 0..stand {
+        for k in 0..v.slots.len().max(2) {
             // (One room for every turn: that a copy is left open goes with its name.)
             let s = v.slots.get(k).map(|s| Slot { who: if s.kept { format!("{}, its copy is open", s.who) } else { s.who.clone() }, kept: false, ..s.clone() });
-            turns::slot(ui, under(under(place, k as f32 * (one + 0.6)).1, one).0, s.as_ref(), v.idle);
+            put(ui, SLOT, s.as_ref(), v.idle);
+        }
+        if v.third {
+            put(ui, THIRD, None, if v.paused { v.idle } else { turns::THIRD });
         }
     }
-    place = under(place, stand as f32 * (one + 0.6) - 0.1).1;
-    rows(ui, place, |ui| {
-        for n in v.next.iter().take(NEXT - 2 * (stand - 2)) {
+    let lines = (rest.height() / (ROW * UNIT) + 0.01) as usize;
+    rows(ui, rest, |ui| {
+        for n in v.next.iter().take(lines) {
             // (Its icon after its place in line, in the room of a time.)
             let (r, seen) = row(ui, &format!("{:<3}", n.when), &n.who, &n.text, 7.6);
             if let Some(job) = n.job {
@@ -304,10 +320,10 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
             }
         }
     });
-    let more = if v.next.len() > NEXT { format!("{} more in line. ", v.next.len() - NEXT) } else { String::new() };
+    let more = if v.next.len() > lines { format!("{} more in line. ", v.next.len() - lines) } else { String::new() };
     let p = ui.painter();
     let words = laid(p, &format!("{more}{}", v.today), look::read(0.95), look::SECOND, r.width(), 1);
-    say(p, pos2(r.left(), place.top() + (NEXT as f32 * ROW + 0.45) * UNIT), words);
+    say(p, pos2(r.left(), foot + 0.45 * UNIT), words);
 }
 
 fn computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {

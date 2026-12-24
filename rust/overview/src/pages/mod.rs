@@ -201,7 +201,7 @@ sorted again, those at work first, each time it is opened.",
 Slow: half of the processor at most, 50 %, the rest yours; one game at a time, no timing. Normal: 75 %. Full: all of it. It holds what runs already too.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
 A timing lets others start for 15 minutes at most, or until a second one waits.\n\n\
-Estimated: by how long such a job of that session took before. Often off by a third.\n\n\
+Estimated: by the time the session itself told, put right by how its last ones turned out. Two in three are within twice.\n\n\
 Finished: the mouse on one tells what the computer did meanwhile. To spare: somebody waited, the processor under 60 %.\n\n\
 Statistics, further down: a timing counts for two; several in one: a turn of more than one kind of work.\n\n\
 The computer is read every second while seen."
