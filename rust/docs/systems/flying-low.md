@@ -17,7 +17,8 @@ Door sum: `9263d419`
 ## In and out
 
 In, a beat: where the ship is and how it goes, the land's height at any place (the sea's top over it), its height over the ground under it, the top of what stands along any line (`World::stands`; none told, the land alone). Out: how high the floor is there, how fast it climbs and is about to. `ship::flown` keeps the ship
-over it by the height flight keeps (`Flight::high`, 7 m), climbs back over it from under, and closes on it from above as on anything that moves.
+over it by the height flight keeps (`Flight::high`, 7 m), climbs back over it from under, and closes on it from above as on anything that moves. How high it is over that is `Body::over_floor`: near it, the glass warns of no ground ahead
+([its displays](the-jumpers-hud-displays.md)).
 
 ## How it is built
 

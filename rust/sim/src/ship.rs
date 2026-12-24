@@ -276,6 +276,10 @@ impl Body {
         let flies = flies && self.on;
         Body { flies, asleep: self.asleep && !flies, ..*self }
     }
+    /// How high its belly is over the height it keeps over the land ahead, its floor's, m; none where it keeps none: hovering, its engine off, high up.
+    pub fn over_floor(&self) -> Option<f64> {
+        self.floor.filter(|_| self.on).map(|l| self.at[1] - STANDS - FLIGHT.high[0] - l.high)
+    }
     /// How high its belly is over the ground under it, m (0 resting).
     pub fn height_over(&self, ground: &dyn Fn(f64, f64) -> f64) -> f64 {
         let r = matrix_of(self.q);

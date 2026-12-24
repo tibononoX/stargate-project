@@ -24,7 +24,7 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 `go::State` (`aim`: where the place kept is, for [the arrival](the-arrival.md)), `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `ship::engine_does`, `under::State` (`holo`: how much of the hover's hologram there is, none over 200 m), `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
 `point::Point`. `desk::hud_land`: `cover_name`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`; `forms::gate::lit`: `lit` (the gate as they draw it), `FRAME`, `RING`, `STONES`, `LAMPS`, `PARTS`.
 
-Door sum: `765d498c`
+Door sum: `219d2a2c`
 
 ## In and out
 
@@ -54,7 +54,7 @@ Of marks seen one over another the nearest is named. A mark or a place picked is
 **The jumper** (`ship.rs`): its engine, its lights, its ramp, worked from there; the model as it flies, its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
 
 **What is under it** (`under.rs`; the pane behind its words is as wide as they are): in flight the land ahead, 5, 20 or 60 km of it (`ahead.rs`: 256 by 256 heights round it, read on the jobs' threads, a square that goes round as it moves), the way across it,
-what it clears or when it meets the ground; looked ahead along it with left and right, that place marked with Enter. It is read with the display away too, so that the ground within 60 s is warned of (where it is met found between two places read, not by the hundred metres). In space the
+what it clears or when it meets the ground; looked ahead along it with left and right, that place marked with Enter. It is read with the display away too, so that the ground within 60 s is warned of (where it is met found between two places read, not by the hundred metres), but not what it goes over by itself, [flying low](flying-low.md): within 80 m of the height it keeps over the land, till it is 120 over it, nor is the land near its way red then (`State::kept`). In space the
 world as a ball, its own land and seas, the path over it to scale (`globe.rs`). Hovering, the hologram of the ground is the HUD's own, wider or nearer, with the clear places within 20 m on it, what stands seen through while it is out (`hud_holo::THROUGH`) (`clear.rs`:
 40 of 361 tried a frame, by the landing's own rule), one taken and guided to. Hovering over 200 m, or its engine off, it shows the land ahead as in flight (`State::mode`), warning of nothing.
 
@@ -72,7 +72,7 @@ Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/lai
   one in hand, `what_is_asked_reaches_the_one_in_hand`.
 - The mockup's points lie where it has them, from either seat, `the_mockup_s_points_lie_where_it_has_them_on_the_glass`.
 - The list holds still and shows the row in hand, no kind of place fills it, `the_row_in_hand_is_always_shown`, `a_kind_of_place_does_not_fill_the_list`, `the_wheel_moves_the_list_under_the_cursor`; a mark is taken off by the key held, not by it pressed, `a_mark_is_taken_off_by_the_key_held`; what is picked is let go once come to, not beside it, `what_is_come_to_is_let_go`; no mark's name lies on another's, `names_of_marks_do_not_lie_on_one_another`; one's own marks are read as they were written, another copy's kept, `marks_written_are_read_the_same`.
-- The ground ahead is met where the way goes, `the_ground_ahead_is_met_where_the_way_goes`; the land pointed at, where the cursor's way meets it, `the_land_is_met_where_the_way_goes`.
+- The ground ahead is met where the way goes, `the_ground_ahead_is_met_where_the_way_goes`, but where the jumper goes over it by itself, `what_it_goes_over_by_itself_is_not_met`; the land pointed at, where the cursor's way meets it, `the_land_is_met_where_the_way_goes`.
 - The clear places are where it may set down, `the_clear_places_are_the_nearest_and_apart`; one is guided to until let go, `one_is_guided_to_until_let_go`.
 - Once down where it was led to, the landing is over, `once_down_the_landing_is_over`.
 - The small jumper lies on none of its rows, however steep, `it_never_lies_on_its_rows`; its ramp is shut when it is, `its_ramp_is_shut_when_it_is`; what marks the world is dimmed where a display is out over it, `what_lies_there_alone_is_dimmed`.
