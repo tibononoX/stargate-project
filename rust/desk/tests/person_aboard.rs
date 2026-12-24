@@ -1,0 +1,242 @@
+//! He walks in the jumper as it lies on a slope and as it flies (tickets 131 to 133): in a world opened, on the card.
+mod common;
+
+use std::path::PathBuf;
+
+use base::jobs::Pool;
+use desk::boarding::parked_of;
+use desk::flown::Flown;
+use forms::jumper::told::{into_ship, out_of_ship};
+use sim::beat::Asked;
+use sim::ship::{STANDS, matrix_of, round_up, times};
+
+/// What the world is seen by: its pictures (each by its name, where PERSON_SHOTS says), and all of it waited for.
+type Shot<'a> = &'a mut dyn FnMut(&mut Flown, &str);
+fn long(v: [f64; 3]) -> f64 {
+    (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()
+}
+fn land(f: &mut Flown, x: f64, z: f64) -> f64 {
+    f.land_at([x, z]).unwrap_or(f64::NAN)
+}
+/// Where his feet are in the jumper's own frame.
+fn own(f: &Flown) -> Option<[f64; 3]> {
+    f.walking.feet().map(|p| into_ship(&parked_of(&f.ship.as_ref().unwrap().flying.ship), p, false))
+}
+/// Turned to a place of the jumper's own frame, a step that way; how far off it, level.
+fn goes(f: &mut Flown, to: [f64; 2], walks: bool, does: u8, throttle: f64) -> f64 {
+    let p = parked_of(&f.ship.as_ref().unwrap().flying.ship);
+    let feet = f.walking.feet().unwrap();
+    let at = out_of_ship(&p, [to[0], into_ship(&p, feet, false)[1], to[1]]);
+    let d = f.walking.own_way([at[0] - feet[0], at[1] - feet[1], at[2] - feet[2]]);
+    f.step(&Asked { walks: true, foot: [0.0, if walks { -1.0 } else { 0.0 }], yaw: (-d[0]).atan2(-d[2]), pitch: 0.15, does, pace: 0, throttle, ..Asked::default() });
+    d[0].hypot(d[2])
+}
+/// A beat sat in it.
+fn sits(f: &mut Flown, throttle: f64, fly: [f64; 6]) {
+    f.step(&Asked { walks: true, fly, throttle, ..Asked::default() });
+}
+/// The jumper lying on hillsides of some 5 and 15 degrees, its nose across the slope: up its ramp, along its cabin to its cockpit and out again, his
+/// feet on its floor all along, no wall of it let through (ticket 131: it had neither floor nor walls there). Then flown at 100 m/s and turning, got up
+/// from its seat, to its back and to the seat again: he goes with it, only his own steps move him in it (ticket 133: it slid away under him); and sat
+/// in it banked and pitched 45 degrees he is as he sits in it level (ticket 132). Pictures for whoever asks: PERSON_SHOTS.
+#[test]
+fn he_walks_in_it_on_a_slope_and_as_it_flies() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = desk::start::From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [11.0, 12.0, 1.7, 0.0, 0.0], ..Default::default() };
+    let trust = desk::open::trust(&card, Default::default(), &PathBuf::from("../cache"));
+    let (mut f, mut scene) = Flown::new(&card, &pool, world::worlds::Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
+    // (A picture by its name; with none, all of it waited for.)
+    let mut shot = |f: &mut Flown, name: &str| {
+        if name.is_empty() {
+            return f.settled(&card, &pool, &mut scene).expect("settled");
+        }
+        let Ok(to) = std::env::var("PERSON_SHOTS") else { return };
+        for _ in 0..4 {
+            f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+        }
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        scene.draw(&card.queue, &mut encoder, None, None);
+        card.queue.submit([encoder.finish()]);
+        std::fs::write(format!("{to}/{name}.rgba"), draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read")).expect("written");
+    };
+    shot(&mut f, "");
+    f.step(&Asked { walks: true, ..Asked::default() });
+    for wanted in [5.0, 15.0] {
+        laid_on(&mut f, wanted, &mut shot);
+        through_it(&mut f, wanted, &mut shot);
+    }
+    walked_in_flight(&mut f, &mut shot);
+    sat_in_flight(&mut f, &mut shot);
+}
+/// How far off the slope asked a place's is, uneven ground counted against it, and its slope each way.
+fn slope(f: &mut Flown, wanted: f64, x: f64, z: f64) -> (f64, f64, f64) {
+    let h = [[7.0, 0.0], [-7.0, 0.0], [0.0, 7.0], [0.0, -7.0], [0.0, 0.0], [4.0, 4.0], [-4.0, -4.0]].map(|d: [f64; 2]| land(f, x + d[0], z + d[1]));
+    let (gx, gz) = ((h[0] - h[1]) / 14.0, (h[2] - h[3]) / 14.0);
+    let uneven = (h[0] + h[1] - 2.0 * h[4]).abs() + (h[2] + h[3] - 2.0 * h[4]).abs() + (h[5] - h[4] - 4.0 * (gx + gz)).abs() + (h[6] - h[4] + 4.0 * (gx + gz)).abs();
+    ((gx.hypot(gz).atan().to_degrees() - wanted).abs() + 3.0 * uneven, gx, gz)
+}
+/// The jumper laid, asleep, on a hillside so steep and even under all of it, the nearest to the gate.
+fn laid_on(f: &mut Flown, wanted: f64, shot: Shot) {
+    let (r, chart) = (f.over.radius(), f.over.under.chart);
+    let mut best = (f64::INFINITY, [0.0; 2]);
+    for k in 0..3000 {
+        let (far, a) = (30.0 + 0.09 * f64::from(k), f64::from(k) * 2.399);
+        let (x, z) = (far * a.cos(), far * a.sin());
+        let off = slope(f, wanted, x, z).0;
+        if off < best.0 {
+            best = (off, [x, z]);
+        }
+    }
+    // (Its land there made as finely as one stands on it, then measured again.)
+    let [x, z] = best.1;
+    (f.at.up, f.at.y) = (chart.way([x, z], r), land(f, x, z) + 1.7);
+    f.walking.stood();
+    shot(f, "");
+    let (_, gx, gz) = slope(f, wanted, x, z);
+    let steep = gx.hypot(gz).atan();
+    // (Its nose halfway between up the slope and along it, so that it is pitched and rolled; laid on it, asleep, its belly just clear.)
+    let yaw = gx.atan2(gz) + 0.8;
+    let l = gx.hypot(gz).max(1e-9);
+    let s = (steep / 2.0).sin();
+    let q = times([(steep / 2.0).cos(), -gz / l * s, 0.0, gx / l * s], round_up(yaw));
+    let m = matrix_of(q);
+    let up = [m[3], m[4], m[5]];
+    let ground = land(f, x, z) + 0.12;
+    let b = &mut f.ship.as_mut().unwrap().flying.ship;
+    *b = sim::ship::Body::parked([x, ground, z], 0.0);
+    (b.at, b.q) = ([x + up[0] * STANDS, ground + up[1] * STANDS, z + up[2] * STANDS], q);
+    println!("{wanted} degrees asked: {:.1} at {x:.0}, {z:.0}, its up {up:?} against the land's {:?}", steep.to_degrees(), [-gx, 1.0, -gz]);
+    assert!(((-gx * up[0] - gz * up[2] + up[1]) / (1.0 + gx * gx + gz * gz).sqrt()) > 0.999, "laid as the land lies");
+}
+/// Its ramp down, up it, along its cabin to its cockpit, about in it, and out again.
+fn through_it(f: &mut Flown, wanted: f64, shot: Shot) {
+    let (r, chart) = (f.over.radius(), f.over.under.chart);
+    // (He, behind it, looking at it.)
+    let p = parked_of(&f.ship.as_ref().unwrap().flying.ship);
+    let [hx, _, hz] = out_of_ship(&p, [0.0, 0.0, -sim::ship::LONG / 2.0 - 5.0]);
+    let there = land(f, hx, hz);
+    (f.at.up, f.at.y, f.at.roll) = (chart.way([hx, hz], r), there + 1.7, 0.0);
+    f.walking.stood();
+    f.step(&Asked { walks: true, ..Asked::default() });
+    // (Its ramp down, anew where it was: it rests on the ground it is let down on.)
+    for _ in 0..if wanted == 5.0 { 1 } else { 2 } {
+        f.boarding.as_mut().unwrap().ramp();
+        for _ in 0..450 {
+            goes(f, [0.0, 0.0], false, 0, 0.0);
+        }
+    }
+    // (In to the cockpit, back out.)
+    let (mut off, mut aside, mut inside, mut most, mut leapt) = (0.0_f64, 0.0_f64, 0, f64::NEG_INFINITY, 0.0_f64);
+    let mut last = own(f).unwrap();
+    for (to, beats) in [([0.0, 1.0], 1400), ([0.9, -1.0], 300), ([-1.4, -1.4], 300), ([0.0, -2.4], 300), ([0.0, -9.5], 1400)] {
+        for _ in 0..beats {
+            if goes(f, to, true, 0, 0.0) < 0.1 {
+                break;
+            }
+            let at = own(f).unwrap();
+            let by = long([at[0] - last[0], at[1] - last[1], at[2] - last[2]]);
+            if by > leapt.max(0.05) {
+                println!("  {by:.3} m in a beat, from {last:?} to {at:?}");
+            }
+            leapt = leapt.max(by);
+            (last, most) = (at, most.max(at[2]));
+            if (-2.6..1.0).contains(&at[2]) && f.walking.is_aboard() {
+                inside += 1;
+                off = off.max((at[1] - STANDS - forms::jumper::cabin::floor()).abs());
+                aside = aside.max(at[0].abs());
+            }
+        }
+        if to == [0.0, 1.0] {
+            shot(f, &format!("slope_{wanted}_cockpit"));
+        }
+    }
+    let feet = f.walking.feet().unwrap();
+    let over = feet[1] - land(f, feet[0], feet[2]);
+    println!("  in it {inside} beats, as far as {most:.2} m along it, his feet {off:.3} m off its floor at most, {aside:.2} m from its middle at most, {leapt:.3} m in a beat at most; out again {over:.3} m over the land, aboard {}", f.walking.is_aboard());
+    assert!(inside > 300 && most > 0.8, "all along its cabin: {inside} beats, to {most:.2} m");
+    assert!(off < 0.05, "his feet on its floor: {off:.3} m off it");
+    assert!(aside < 1.2, "its walls hold him: {aside:.2} m from its middle");
+    assert!(leapt < 0.35, "nothing of him jumps: {leapt:.3} m in a beat");
+    assert!(!f.walking.is_aboard() && over.abs() < 0.3, "out on the land again: {over:.3} m over it, {last:?}");
+}
+/// Got up from its seat as it flies fast, turned and rolled meanwhile: walked to its back and to its front.
+fn walked_in_flight(f: &mut Flown, shot: Shot) {
+    // (Sat in it high up, at 100 m/s.)
+    let b = &mut f.ship.as_mut().unwrap().flying.ship;
+    let yaw = 0.4_f64;
+    *b = sim::ship::Body { on: true, flies: true, drive: 1.0, asleep: false, touching: false, v: [100.0 * yaw.sin(), 0.0, 100.0 * yaw.cos()], ..sim::ship::Body::parked([0.0, b.at[1] + 700.0, 0.0], yaw) };
+    f.sit();
+    for _ in 0..240 {
+        sits(f, 0.35, [0.0; 6]);
+    }
+    f.step(&Asked { walks: true, throttle: 0.35, does: sim::beat::LEAVE, ..Asked::default() });
+    let speed = |f: &Flown| long(f.ship.as_ref().unwrap().flying.ship.v);
+    let mut last = own(f).unwrap();
+    println!("up from its seat at {:.0} m/s, {last:?} in it", speed(f));
+    let (mut leapt, mut off, mut turned) = (0.0_f64, 0.0_f64, 0.0_f64);
+    for (to, beats) in [([0.0, -2.0], 700), ([0.0, 1.0], 700)] {
+        for _ in 0..beats {
+            // (Turned and rolled meanwhile, by whatever hand.)
+            f.ship.as_mut().unwrap().flying.ship.w = [0.1, 0.35, 0.25];
+            let left = goes(f, to, true, 0, 0.35);
+            let at = own(f).unwrap();
+            leapt = leapt.max(long([at[0] - last[0], at[1] - last[1], at[2] - last[2]]));
+            off = off.max((at[1] - STANDS - forms::jumper::cabin::floor()).abs());
+            last = at;
+            turned = turned.max(1.0 - matrix_of(f.ship.as_ref().unwrap().flying.ship.q)[4]);
+            if left < 0.1 {
+                break;
+            }
+        }
+        shot(f, if to[1] < 0.0 { "flown_back" } else { "flown_front" });
+        println!("  at {:.0} m/s, {last:?} in it", speed(f));
+        assert!((last[2] - to[1]).abs() < 0.3 && last[0].abs() < 0.6, "walked there in it: {last:?}");
+    }
+    println!("flown: {leapt:.4} m in it in a beat at most, {off:.3} m off its floor, its up's own up down to {:.2}", 1.0 - turned);
+    assert!(leapt < 0.05 && off < 0.05 && turned > 0.3, "only his steps move him in it");
+}
+/// Sat in it again as it flies; then banked, pitched and both: as he sits in it level.
+fn sat_in_flight(f: &mut Flown, shot: Shot) {
+    let (r, mut sat) = (f.over.radius(), false);
+    // (The use key on the pilot's seat, till he is set down into it.)
+    let spot = sim::seated::places()[sim::seated::pilot()].spot;
+    let seat: [f64; 3] = core::array::from_fn(|k| 0.5 * (spot.lo[k] + spot.hi[k]));
+    let head_in = |f: &Flown| {
+        let b = f.ship.as_ref().unwrap().flying.ship;
+        into_ship(&parked_of(&b), f.walking.person.as_ref().unwrap().head(sim::bob::EYES).unwrap(), false)
+    };
+    for k in 0..600 {
+        if sat {
+            break;
+        }
+        let p = parked_of(&f.ship.as_ref().unwrap().flying.ship);
+        let [x, z] = f.over.under.chart.flat(f.at.up, r);
+        let at = out_of_ship(&p, seat);
+        let d = f.walking.own_way([at[0] - x, at[1] - f.at.y, at[2] - z]);
+        let far = d[0].hypot(d[2]);
+        f.step(&Asked { walks: true, foot: [0.0, if far > 1.0 { -1.0 } else { 0.0 }], yaw: (-d[0]).atan2(-d[2]), pitch: (-d[1]).atan2(far), does: if k % 20 == 10 { sim::beat::USE } else { 0 }, pace: 0, throttle: 0.35, ..Asked::default() });
+        sat = f.boarding.as_ref().unwrap().sitting.is_some();
+    }
+    assert!(sat, "sits down in it as it flies");
+    for _ in 0..120 {
+        sits(f, 0.35, [0.0; 6]);
+    }
+    assert!(f.seated);
+    // (Level, then banked, pitched: where his head is in it.)
+    let mut heads = Vec::new();
+    for (name, turn) in [("level", [0.0, 0.0]), ("banked", [0.0, 45f64]), ("pitched", [-45.0, 0.0]), ("both", [30.0, -45.0])] {
+        let [a, c] = turn.map(|d| d.to_radians() / 2.0);
+        for _ in 0..3 {
+            let b = &mut f.ship.as_mut().unwrap().flying.ship;
+            (b.q, b.w) = (times(times(round_up(0.4), [a.cos(), a.sin(), 0.0, 0.0]), [c.cos(), 0.0, 0.0, c.sin()]), [0.0; 3]);
+            sits(f, 0.35, [0.0; 6]);
+        }
+        let eye = f.walking.person.as_ref().unwrap().head(sim::bob::EYES).unwrap();
+        let [x, z] = f.over.under.chart.flat(f.at.up, r);
+        heads.push(head_in(f));
+        println!("{name}: his eyes {:?} in it, the view {:.3} m from them", heads.last().unwrap(), long([x - eye[0], f.at.y - eye[1], z - eye[2]]));
+        assert!(long([x - eye[0], f.at.y - eye[1], z - eye[2]]) < 0.05, "{name}: the view from his eyes");
+        shot(f, &format!("sat_{name}"));
+    }
+    assert!(heads.iter().all(|h| long([h[0] - heads[0][0], h[1] - heads[0][1], h[2] - heads[0][2]]) < 1e-3), "sat as he sits level: {heads:?}");
+}

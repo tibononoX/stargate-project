@@ -88,16 +88,16 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | dhd.living | 1599 | bound, dhd, fromHigh, lattice, made/air, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, made/lamps, made/light, made/pass_dhd, made/pass_dhd_corners, made/sky, pass/dhd, pass/dhd_corners, piece, things, world |
 | dhd.airless | 1190 | bound, dhd, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, made/lamps, made/light, made/pass_dhd, made/pass_dhd_corners, made/sky, no_air, pass/dhd, pass/dhd_corners, piece, things |
 | dhdshade | 38 | bound, dhd, made/blocks, pass/dhdshade_corners, pass/rockshade, shades |
-| ship.living | 1482 | bound, made/air, made/blocks, made/flora, made/globe, made/lamps, made/light, made/pass_ship, made/pass_ship_corners, made/sky, pass/ship, pass/ship_corners, piece, ship, tables, world |
-| ship.airless | 1482 | bound, made/air, made/blocks, made/flora, made/globe, made/lamps, made/light, made/pass_ship, made/pass_ship_corners, made/sky, pass/ship, pass/ship_corners, piece, ship, tables, world |
-| shipGlass.living | 1482 | bound, made/air, made/blocks, made/flora, made/globe, made/lamps, made/light, made/pass_ship, made/pass_ship_corners, made/sky, pass/ship, pass/ship_corners, piece, ship, tables, world |
-| shipGlass.airless | 1482 | bound, made/air, made/blocks, made/flora, made/globe, made/lamps, made/light, made/pass_ship, made/pass_ship_corners, made/sky, pass/ship, pass/ship_corners, piece, ship, tables, world |
-| shipGlow.living | 1482 | bound, made/air, made/blocks, made/flora, made/globe, made/lamps, made/light, made/pass_ship, made/pass_ship_corners, made/sky, pass/ship, pass/ship_corners, piece, ship, tables, world |
-| shipGlow.airless | 1482 | bound, made/air, made/blocks, made/flora, made/globe, made/lamps, made/light, made/pass_ship, made/pass_ship_corners, made/sky, pass/ship, pass/ship_corners, piece, ship, tables, world |
+| ship.living | 1484 | bound, made/air, made/blocks, made/flora, made/globe, made/lamps, made/light, made/pass_ship, made/pass_ship_corners, made/sky, pass/ship, pass/ship_corners, piece, ship, swift, tables, world |
+| ship.airless | 1484 | bound, made/air, made/blocks, made/flora, made/globe, made/lamps, made/light, made/pass_ship, made/pass_ship_corners, made/sky, pass/ship, pass/ship_corners, piece, ship, swift, tables, world |
+| shipGlass.living | 1484 | bound, made/air, made/blocks, made/flora, made/globe, made/lamps, made/light, made/pass_ship, made/pass_ship_corners, made/sky, pass/ship, pass/ship_corners, piece, ship, swift, tables, world |
+| shipGlass.airless | 1484 | bound, made/air, made/blocks, made/flora, made/globe, made/lamps, made/light, made/pass_ship, made/pass_ship_corners, made/sky, pass/ship, pass/ship_corners, piece, ship, swift, tables, world |
+| shipGlow.living | 1484 | bound, made/air, made/blocks, made/flora, made/globe, made/lamps, made/light, made/pass_ship, made/pass_ship_corners, made/sky, pass/ship, pass/ship_corners, piece, ship, swift, tables, world |
+| shipGlow.airless | 1484 | bound, made/air, made/blocks, made/flora, made/globe, made/lamps, made/light, made/pass_ship, made/pass_ship_corners, made/sky, pass/ship, pass/ship_corners, piece, ship, swift, tables, world |
 | shipSun | 510 | bound, made/air, made/blocks, made/flora, made/light, made/pass_ship_corners, made/sky, pass/rockshade, pass/shipSun_corners, ship, tables, world |
 | shipShade | 511 | bound, made/air, made/blocks, made/flora, made/light, made/pass_ship_corners, made/sky, pass/rockshade, pass/shipShade_corners, shades, ship, tables, world |
-| person.living | 1141 | bound, fromHigh, lattice, made/air, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/lamps, made/light, made/pass_person, made/pass_person_corners, made/sky, pass/person, pass/person_corners, person, piece, world |
-| person.airless | 936 | bound, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/lamps, made/light, made/pass_person, made/pass_person_corners, made/sky, no_air, pass/person, pass/person_corners, person, piece |
+| person.living | 1143 | bound, fromHigh, lattice, made/air, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/lamps, made/light, made/pass_person, made/pass_person_corners, made/sky, pass/person, pass/person_corners, person, piece, swift, world |
+| person.airless | 938 | bound, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/lamps, made/light, made/pass_person, made/pass_person_corners, made/sky, no_air, pass/person, pass/person_corners, person, piece, swift |
 | personshade | 45 | bound, made/blocks, made/flora, pass/personShade_corners, pass/rockshade, person, shades |
 | tufts.living | 935 | bound, fromHigh, grass/grasses, grass/tuft, hash, lattice, made/blocks, made/cover, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/turf, pass/tufts, soils, tables, tufts, world |
 | tufts.airless | 935 | bound, fromHigh, grass/grasses, grass/tuft, hash, lattice, made/blocks, made/cover, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/turf, pass/tufts, soils, tables, tufts, world |
@@ -117,7 +117,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | mean2 | 25 | means, pass/mean2, pass/window |
 | others | 693 | bound, fromHigh, made/air, made/airFar, made/blocks, made/globe, made/pass_sky_corners, made/sky, pass/others, pass/sky_corners, world |
 | sky | 1289 | bound, fromHigh, gullies, hash, made/air, made/airFar, made/blocks, made/globe, made/inputs, made/pass_sky, made/pass_sky_corners, made/sky, pass/sky, pass/sky_corners, relief, world |
-| smooth | 377 | bound, made/blocks, pass/smooth, pass/window, piece, swift, tables |
+| smooth | 385 | bound, made/blocks, pass/smooth, pass/window, piece, swift, tables |
 | keep | 9 | pass/keep, pass/window |
 | sped | 78 | pass/sped, pass/sped_corners, sped |
 | hud | 296 | bound, hud, pass/hud, pass/hud_corners |
