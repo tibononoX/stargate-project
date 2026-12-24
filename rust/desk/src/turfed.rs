@@ -9,7 +9,7 @@ use base::stream::Stream;
 use draw::grass::{MANY, TUFTS, WHOLE};
 use draw::scene::Scene;
 use world::moment::Chart;
-use world::turf::{NUMBERS, PATCH, Turf};
+use world::turf::{NUMBERS, PATCH, Turf, grows};
 use world::worlds::{Placed, Squares};
 
 use crate::card::Card;
@@ -129,9 +129,9 @@ impl Turfed {
         !self.wanted.is_empty() && self.wanted.iter().any(|w| !self.patches.contains_key(&(w.1, w.2)))
     }
 }
-/// A patch in view, into its band's list: by how far its middle is. Its middle, and its corner as the card is told it, moved onto the chart now by `by`.
+/// A patch in view on which grass grows, into its band's list: by how far its middle is. Its middle, and its corner as the card is told it, moved onto the chart now by `by`.
 fn show(lists: &mut [Vec<f32>; MANY], patch: &[f32; NUMBERS], (middle, by): ([f64; 2], [f64; 2]), off: f64, sight: &Sight) {
-    if !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {
+    if !grows(patch) || !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {
         return;
     }
     if let Some(band) = (0..MANY).find(|b| off - 0.7 * PATCH <= BANDS[*b]) {
