@@ -66,7 +66,7 @@ Door sum: `5f405549`
 ## What is modular
 
 A table more: a row in `ALL` (`tables.rs`), its picture's name in `bound.wgsl`, its row in `programs.txt`.
-A texture of the ground more: its case in `groundFace_` (`draw/shaders/ground/faces.wgsl`; grass's, litter's and humus's is `painted` in `world/rules/made/inputs.wgsl`), as a look of a kind its number in `kindOfLook_` and its share in `looksBy_` (`looks.wgsl`), its three rows in `G_TONE` and `G_BUMP` and its one in `G_DEPTH` (`made/groundPaint.wgsl`), and two more in `LAYERS` (`world/src/moment/mod.rs`), which sets how deep `u_ground` is and how many means `u_groundMeans` holds (`draw/src/paint.rs`); the cracks' two stay the last (`CRACKED_`). Both files are today's, moved as they are: [today's shaders](todays-shaders.md).
+A texture of the ground more: its case in `groundFace_` (`draw/shaders/ground/faces.wgsl`), as a look of a kind its number in `kindOfLook_` and its share in `looksBy_` (`looks.wgsl`), its three rows in `G_TONE` and `G_BUMP` and its one in `G_DEPTH` (`made/groundPaint.wgsl`), and two more in `LAYERS` (`world/src/moment/mod.rs`), which sets how deep `u_ground` is and how many means `u_groundMeans` holds (`draw/src/paint.rs`); the cracks' two stay the last (`CRACKED_`). Both files are today's, moved as they are: [today's shaders](todays-shaders.md).
 
 ## What must hold
 

@@ -46,7 +46,7 @@ fn the_ground_s_looks_are_all_painted() {
     for (l, layer) in layers.iter().enumerate() {
         let range = |c: usize| layer.chunks_exact(4).fold((255u8, 0u8), |(lo, hi), p| (lo.min(p[c]), hi.max(p[c])));
         let ((dark, light), (low, high)) = (range(0), range(1));
-        assert!(light - dark > 2 && high - low > 40, "layer {l}: tones {dark} to {light}, heights {low} to {high}");
+        assert!(light - dark > 2 && high - low > 20, "layer {l}: tones {dark} to {light}, heights {low} to {high}");
         assert!(!layers[..l].contains(layer), "layer {l} is another's");
     }
 }

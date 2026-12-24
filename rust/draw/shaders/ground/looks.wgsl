@@ -54,8 +54,8 @@ fn needlesHere_(summer: f32) -> f32 {
   let woods: vec2f = vec2f(0.9 * (cw3_ + cw23_) + clamp((17.0 - summer) / 12.0, 0.04, 0.96) * cw4_ + 0.4 * cw21_ + 0.3 * cw22_, cw3_ + cw4_ + cw8_ + cw20_ + cw21_ + cw22_ + cw23_);
   return woods.x / max(woods.y, 1e-3);
 }
-// How much of its humus is peat's: a bog's, a moor's, some of a marsh's, of a swamp's and of a tundra's.
-fn peatHere_() -> f32 { return clamp(cw26_ + 0.9 * cw19_ + 0.8 * cw22_ + 0.6 * (cw24_ + cw25_) + 0.5 * cw2_, 0.0, 1.0); }
+// How much of its humus is peat's: a bog's, a moor's, half of a tundra's (a marsh's and a swamp's ground is mud, no humus).
+fn peatHere_() -> f32 { return clamp(cw26_ + 0.9 * cw19_ + 0.8 * cw22_ + 0.5 * cw2_, 0.0, 1.0); }
 
 // How strong the two strongest are, the third being so strong: it is taken off both, their sum kept, so that the second has gone by where another takes its place.
 // (Swapped at its full strength, a look ended at a line wherever a third kind was by.)
