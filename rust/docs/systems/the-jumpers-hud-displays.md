@@ -17,13 +17,13 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 - `desk/src/displays/clear.rs`, `desk/src/displays/point.rs`, `desk/src/hud_land.rs`
 - `forms/src/jumper/lit.rs`
 
-**Door**: `desk::displays`: `Displays` (`asked`, `begun`, `lay`, `hints`, `free`, `takes`, `named`, `point`, `click`, `wheel`, `boxes`, `let_go`, `lost`; `presses`, `hurry`), `Flown` (`of`), `Told`,
+**Door**: `displays::point::met_along`, `Ray`, `FAR` (where a way looked along meets the ground, what is there: [the developer's panel](screens.md) asks it too); `desk::displays`: `Displays` (`asked`, `begun`, `lay`, `hints`, `free`, `takes`, `named`, `point`, `click`, `wheel`, `boxes`, `let_go`, `lost`; `presses`, `hurry`), `Flown` (`of`), `Told`,
 `Glass`, `Hints`, `With`, `Free`, `SOON`; on the game (`asked.rs`): `Flown::hud_act`, `hud_takes`, `hud_keys`, `hud_cursor`, `hud_pointer`, `hud_click`, `hud_wheel`, `hud_keeps`, and for the tests
 `hud_hurry`, `hud_list`, `hud_out`. `called::Called` (which are out, the ring), `hand::Hand` (what they are drawn with on the sheet), `hand::rooted` (a strength as the glass's light takes it, which goes by its square), `sheet::Sheet`, `sheet::Rest`, `small::Small` (their solids),
 `go::State`, `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `ship::engine_does`, `under::State` (`holo`: how much of the hover's hologram there is, none over 200 m), `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
 `point::Point`. `desk::hud_land`: `cover_name`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`.
 
-Door sum: `8b5a79ed`
+Door sum: `101b367c`
 
 ## In and out
 

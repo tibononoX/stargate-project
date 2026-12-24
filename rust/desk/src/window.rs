@@ -29,6 +29,7 @@ use crate::told::Told;
 #[cfg(feature = "driven")]
 mod driven;
 mod pressed;
+mod telling;
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
@@ -39,8 +40,6 @@ F5: the jumper's HUD hidden, or not; F11; Escape.";
 /// What F4's colours tell (farPages.wgsl `levelsTinted`).
 const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
 baked, the page that gives most: from the coarsest violet, blue, cyan, white, pink, dark green";
-/// How often the title is told anew.
-const TELL: Duration = Duration::from_millis(500);
 /// A frame so long is late, ns: what ran in it is told.
 const LATE: u64 = 100_000_000;
 /// A card lost twice within it is not asked for a third time.
@@ -331,7 +330,7 @@ impl Running {
         // (The last frame's times on the processor, for the developer's panel while it is open.)
         if self.began > 0 && self.screened.ui.dev.0 {
             self.screened.watch.cpu_add(&self.profiler.since(self.began), began - self.began);
-            self.flown.iter().for_each(|f| self.screened.watch.looks(f, &o.pool));
+            self.flown.iter().for_each(|f| self.screened.watch.looks.beat(f, &o.pool));
         }
         self.began = began;
         // (Told to lose it: once, some seconds in.)
@@ -513,78 +512,6 @@ impl Running {
             let key = crate::screened::key_of(d);
             self.pressed(key);
         }
-    }
-
-    fn tell(&mut self, o: &Opened) {
-        let view = &o.told.view;
-        let since = self.told.elapsed();
-        if std::mem::take(&mut self.marks) {
-            self.logged(o, true);
-        }
-        if since < TELL {
-            return;
-        }
-        let land: f64 = self.screen.times.iter().flat_map(|t| &t.last).filter(|(n, _)| *n != "sky").map(|(_, ms)| ms).sum();
-        let high = self.flown.as_ref().map_or_else(|| f64::from(self.scene.as_ref().map_or(0.0, Scene::height) + self.fly.eye.at[1]), Flown::high);
-        let goes = if self.flown.is_some() { "of its height a second" } else { "m/s" };
-        // (An eye put far off by `--at` is not yet over its own ground till that is read: no height said, so that whoever waits for it to stand
-        // there is not told the height asked.)
-        let height = if self.flown.as_ref().is_some_and(|f| f.landing.is_some()) {
-            "its ground not read yet, so far".into()
-        } else if high < 1000.0 {
-            format!("{high:.1} m")
-        } else {
-            format!("{:.1} km", high / 1000.0)
-        };
-        let (c, frames) = (&self.screen.config, f64::from(self.frames) / since.as_secs_f64());
-        let beside = self.flown.as_ref().and_then(Flown::beside_took).map_or_else(String::new, |ms| format!(", the world beside {ms:.1} ms"));
-        let figures = format!(
-            "{view}: {frames:.0} frames a second, the land {land:.1} ms{beside}, {} x {}, {}, {height} up, {:.2} {goes}",
-            c.width,
-            c.height,
-            self.screen.card.name,
-            self.fly.speed
-        );
-        self.title = o.told.titled("Stargate Galaxy", &figures);
-        o.reports
-            .black
-            .say(format_args!("{frames:.0} frames a second, the land {land:.1} ms, {height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
-        self.window.set_title(&self.title);
-        #[cfg(target_arch = "wasm32")]
-        crate::web::titled(&self.title);
-        let flown = self.flown.as_ref();
-        self.telemetry.told(self.screen.times.as_ref().map(|t| &t.last[..]), &self.profiler, || crate::telemetry::Place {
-            world: flown.map_or_else(|| view.clone(), |f| f.over.place().mapped.facts.seed.to_string()),
-            high,
-            foot: flown.is_some_and(|f| f.walks),
-        });
-        if self.screened.ui.dev.0 {
-            let s = &self.screen;
-            self.screened.watch.frames_told((&s.card.name, [s.config.width, s.config.height]), s.times.as_ref().map(|t| &t.last[..]), (frames, self.longest.0));
-        }
-        self.longest.0 = Duration::ZERO;
-        self.kept(o, false);
-        self.logged(o, false);
-        self.told = Instant::now();
-        self.frames = 0;
-    }
-
-    /// `--resume`: where it is written, if it is time (`now`: it closes).
-    fn kept(&mut self, o: &Opened, now: bool) {
-        if let (Some(k), Some(f)) = (&mut self.keeper, &self.flown) {
-            k.beat(f, &mut self.screened, &o.told, now);
-        }
-    }
-
-    /// Where it is kept in the run's log too, in a development build: `--from-run` starts there. With a mark of the player's (`mark`), told in the panel.
-    fn logged(&mut self, o: &Opened, mark: bool) {
-        let Some(f) = self.flown.as_ref().filter(|f| self.screened.ui.dev.1 && f.loading().is_none()) else { return };
-        let here = crate::resume::Resume::logged(f, &self.screened, &o.told);
-        let mark = mark.then(|| (self.screened.watch.marked(), crate::spot::Spot::of(f).told().join(" ")));
-        if let Some((n, spot)) = &mark {
-            println!("mark {n}: {spot}");
-        }
-        self.telemetry.here(&here, mark);
     }
 
     fn pressed(&mut self, key: KeyCode) {

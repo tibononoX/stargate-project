@@ -10,9 +10,9 @@ What took time, where and when: always kept, told when a frame is late or on a k
 - `base/src/profile.rs`
 - `desk/src/telemetry.rs`
 
-**Door**: `base::profile`: `Profiler` (`span`, `note`, `told`, `since`, `turn`), `Lane`, `Span`; `desk::telemetry`: `Telemetry` (`open`, `frame`, `late`, `said`, `told`), `Place`, `works`, `waits`.
+**Door**: `base::profile`: `Profiler` (`span`, `note`, `told`, `since`, `turn`), `Lane`, `Span`; `desk::telemetry`: `Telemetry` (`open`, `frame`, `late`, `said`, `told`, `here`: where one is, as `--resume` keeps it, with a mark of the player's; `run`: its log's name and when it began), `Place`, `works`, `waits`.
 
-Door sum: `07e719f7`
+Door sum: `e1ba6e81`
 
 ## In and out
 

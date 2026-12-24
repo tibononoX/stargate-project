@@ -2,19 +2,14 @@
 //! a recorded run later (the owner, 2026-12-24: "more contextual stuff for debugging purposes, when I'll record runs myself"). From the bottom up: where the
 //! eye is, in a spot that is typed back (`spot`), the run's log and its second, the build; the frames; the world and its light; what one does; and at its
 //! top, over the rest so that nothing under it moves, what has just happened.
-use std::sync::Arc;
-
-use base::jobs::{At, Hand, Need, Pool, Wanted};
 use sim::clock::{day_ms, day_words};
 use ui::DevLine::{Head, Row};
 use world::other_world::Body;
-use world::worlds::Placed;
-use world::worlds::Here;
 
-use crate::displays::heights::Reads;
-use crate::displays::point::{Ray, met_along};
 use crate::flown::Flown;
-use crate::hud_land::cover_name;
+
+mod ground;
+use ground::{Looks, metres};
 
 /// What the developer's panel is told apart from where one is: the frames' figures (the window's, every half second), how fast one goes.
 #[derive(Default)]
@@ -23,7 +18,7 @@ pub struct Watch {
     /// What came up of late, told till it is old (`Happened`), and the player's marks in the run's log.
     happened: Happened,
     /// What is told of the ground under the feet and where one looks, asked off the frame's thread.
-    looks: Looks,
+    pub looks: Looks,
     /// The program's build, and the run's log, as the panel names them.
     pub build: crate::built::Built,
     pub run: Option<(String, web_time::Instant)>,
@@ -137,41 +132,6 @@ struct Happened {
     waits: Option<web_time::Instant>,
 }
 
-/// The ground under one, and what is met where one looks.
-#[derive(Clone, Copy, Default)]
-struct Met {
-    under: Option<Here>,
-    /// How far, m; what is there; its latitude and longitude, degrees.
-    looks: Option<(f64, Here, [f64; 2])>,
-}
-#[derive(Default)]
-struct Room {
-    reads: Reads,
-    ask: Option<(Arc<Placed>, Ray)>,
-    met: Met,
-}
-/// Both, read by a job four times a second while the panel is open.
-struct Looks {
-    job: Hand<Room>,
-    asked: bool,
-    when: Option<web_time::Instant>,
-    met: Met,
-}
-impl Default for Looks {
-    fn default() -> Looks {
-        Looks { job: Hand::new(Room::default(), read), asked: false, when: None, met: Met::default() }
-    }
-}
-fn read(r: &mut Room, wanted: &Wanted<'_>) {
-    let Some((place, (eye, way))) = r.ask.take() else { return };
-    let length = eye.iter().map(|v| v * v).sum::<f64>().sqrt();
-    r.met.under = r.reads.here(&place, eye.map(|v| v / length));
-    r.met.looks = met_along(&mut r.reads, &place, (eye, way), wanted).map(|(far, d, here)| {
-        let on = world::other_world::lat_lon_on_planet(place.mapped.facts.seed, place.globe.to_map(d)).map(f64::to_degrees);
-        (far, here, on)
-    });
-}
-
 /// A frame's longest stretch that holds no other known one: what is told of a late frame.
 fn longest(spans: &[base::profile::Span]) -> &'static str {
     let frame = || spans.iter().filter(|s| s.lane == base::profile::Lane::Frame && s.name != "drawn");
@@ -180,17 +140,6 @@ fn longest(spans: &[base::profile::Span]) -> &'static str {
 fn secs(since: web_time::Instant) -> f64 {
     since.elapsed().as_secs_f64()
 }
-fn metres(v: f64) -> String {
-    if v.abs() < 10_000.0 { format!("{v:.1} m") } else { format!("{:.2} km", v / 1000.0) }
-}
-/// The ground there in few words: its cover, how steep, whether under water.
-fn ground_said(g: &Here) -> String {
-    let what = if g.sea { "sea" } else { cover_name(g.cover) };
-    let wet = if g.water > 0.0 { format!(", {:.1} m of water", g.water) } else { String::new() };
-    let more = [(g.cliff, "cliff"), (g.scree, "scree")].into_iter().find(|m| m.0 > 0.5).map_or(String::new(), |m| format!(", {}", m.1));
-    format!("{what}, {:.0}\u{b0} steep{wet}{more}", f64::from(g.slope).atan().to_degrees())
-}
-
 impl Watch {
     /// The run's second now; 0 with no log.
     fn second(&self) -> f64 {
@@ -211,32 +160,6 @@ impl Watch {
         self.happened.mark = Some((self.second(), self.happened.marks));
         self.happened.marks
     }
-    /// A frame, the panel open: the ground under one and where one looks, taken once read, asked again.
-    pub fn looks(&mut self, f: &Flown, pool: &Pool) {
-        let l = &mut self.looks;
-        if l.asked {
-            match l.job.take(|room| room.met) {
-                At::Working => return,
-                At::Done(met) => l.met = met,
-                At::Free | At::Failed => l.met = Met::default(),
-            }
-            l.asked = false;
-        }
-        // (Not from so high that no ground is read, nor in the tunnel.)
-        if f.trip.covers() || f.loading().is_some() || f.high() > crate::displays::point::FAR {
-            l.met = Met::default();
-        } else if l.when.is_none_or(|w| secs(w) >= 0.25) {
-            let r = f.over.radius();
-            let frame = world::sky::frame_at(f.at.up);
-            let l3 = [-f.at.yaw.sin() * f.at.pitch.cos(), -f.at.pitch.sin(), -f.at.yaw.cos() * f.at.pitch.cos()];
-            let way = core::array::from_fn(|i| (0..3).map(|k| frame[k][i] * l3[k]).sum());
-            let ray = (f.at.up.map(|v| v * (r + f.at.y)), way);
-            let place = f.over.place().clone();
-            l.when = Some(web_time::Instant::now());
-            l.asked = l.job.ask(pool, Need::Ahead, move |room| (room.ask, room.met) = (Some((place, ray)), Met::default()));
-        }
-    }
-
     /// All its lines (the clock's own and the buttons come under them).
     pub fn lines(&mut self, f: &Flown, (here, gate): ([f64; 2], [f64; 2])) -> Vec<ui::DevLine> {
         self.goes(f);
@@ -317,8 +240,7 @@ impl Watch {
                     out.push(Row("Seen from", format!("{:?}", f.walking.view).to_lowercase()));
                     out.extend(use_key(f).map(|(key, does)| Row("Key", format!("{key}: {does}"))));
                 }
-                out.extend(self.looks.met.under.map(|g| Row(if walks { "Stands on" } else { "Under it" }, ground_said(&g))));
-                out.extend(self.looks.met.looks.map(|(far, g, [lat, lon])| Row("Looks at", format!("{}, {}, at {lat:.5} {lon:.5}", metres(far), ground_said(&g)))));
+                self.looks.told(walks, out);
             }
         }
     }
