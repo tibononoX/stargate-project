@@ -1,5 +1,6 @@
 //! What is heard, on the game's side: each sound's way to the ear worked out, the loudest at the ear keeping their voices (the rest counted, not
 //! played), the wide sounds placed from the land, the living things calling as their hour and warmth say; all sent to the mixer as orders.
+mod calm;
 mod near;
 mod nights;
 mod sent;
@@ -167,6 +168,8 @@ pub struct Hearing {
     banks: near::Waters,
     stands: near::Stands,
     nights: nights::Near,
+    /// When who lives there was last startled.
+    fright: calm::Fright,
     pub ear: Ear,
     pub ears: Ears,
     clips: Arc<Clips>,
@@ -224,6 +227,7 @@ impl Hearing {
             banks: near::Waters::default(),
             stands: near::Stands::default(),
             nights: nights::Near::default(),
+            fright: calm::Fright::default(),
             ear: Ear::new(range),
             ears,
             clips,
@@ -304,6 +308,7 @@ impl Hearing {
     /// A new world: its life, its wide sounds begun again.
     pub fn world(&mut self, w: &World) {
         self.living.world(w);
+        self.fright = calm::Fright::default();
         for b in 0..BEDS {
             if self.beds_on[b] {
                 self.send(Order::BedStop(b));
@@ -487,7 +492,7 @@ impl Hearing {
         if now - self.ring_at >= RING_EVERY || self.ring.is_none() {
             self.ring_at = now;
             let ring = beds::ring(land);
-            self.living.round(&ring, self.here, &mut self.stream);
+            self.living.round(&ring, (self.here, now), around, &mut self.stream);
             self.ring = Some(ring);
             self.along_banks(around, spot);
             self.look_round(around);
@@ -637,7 +642,7 @@ impl Hearing {
                 continue;
             };
             // (Nobody falls silent at once, all together, as a season turns or a line is flown over.)
-            let to = life::activity(c.class, c.active, m) * rich;
+            let to = self.lives(c.class, c.active, m) * rich;
             let on = self.lively[i].map_or(to, |was| was + (to - was) * (dt / 1.2).min(1.0));
             self.lively[i] = Some(on);
             let (hush, over) = if c.class == life::Class::Frog { (120.0, 0.0) } else { (150.0, 0.4) };
@@ -653,7 +658,7 @@ impl Hearing {
                 continue;
             };
             let (kind, (hush, over), on) = match d {
-                life::DroneOf::Bees(hz) => (DroneKind::Bees(hz), (30.0, 0.5), life::activity(life::Class::Insect, Active::Day, m)),
+                life::DroneOf::Bees(hz) => (DroneKind::Bees(hz), (30.0, 0.5), self.lives(life::Class::Insect, Active::Day, m)),
                 life::DroneOf::Bladders(p) => (DroneKind::Bladders(p), (150.0, 0.5), 1.0),
                 life::DroneOf::Pipes(p, q) => (DroneKind::Pipes(p, q), (250.0, 0.0), 1.0),
             };
@@ -704,7 +709,10 @@ impl Hearing {
     fn life_calls(&mut self, m: &Moment, dt: f32) {
         let rich = 0.5 + 0.5 * self.living.richness;
         self.due.clear();
-        self.living.calls(dt, &mut self.stream, |s| s.rate / 60.0 * life::activity(s.class, s.active, m) * rich, &mut self.due);
+        self.startles();
+        let (mut living, mut stream, mut due) = (std::mem::take(&mut self.living), std::mem::take(&mut self.stream), std::mem::take(&mut self.due));
+        living.calls(dt, &mut stream, |s| s.rate / 60.0 * self.lives(s.class, s.active, m) * rich, &mut due);
+        (self.living, self.stream, self.due) = (living, stream, due);
         for i in 0..self.due.len() {
             let (s, at) = self.due[i];
             let level = life::song(s.kind).3;

@@ -56,6 +56,16 @@ pub trait Around {
     }
     /// The plain things that stand near and may hide a sound (`hides`: a proposition, asked by a tool alone), each from the ear.
     fn things(&self, _each: &mut dyn FnMut(Thing)) {}
+    /// The tree that stands nearest to a place (m east and north of the ear), if one does within so many metres of it; none at all: its trees are not known.
+    fn tree(&self, _at: [f32; 2], _within: f32) -> Option<Option<Tree>> {
+        None
+    }
+}
+/// A tree, for a bird: where its foot is from the ear, how high it stands, m.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tree {
+    pub foot: Vec3,
+    pub high: f32,
 }
 /// Nothing at all round.
 pub struct Nothing;

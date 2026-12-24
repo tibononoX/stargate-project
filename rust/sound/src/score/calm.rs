@@ -1,0 +1,55 @@
+//! What a loud sound does to those who live there: they fall silent, and come back by and by, the insects first, the birds after a minute or more. And what each
+//! of a kind has of its hour, its season and its weather (`life::activity`), times that.
+use super::Hearing;
+use crate::layers::Layer;
+use crate::life::{self, Active, Class, Moment};
+use crate::table::Family;
+
+/// dB SPL at the ear from which a sound startles, and at which it does so whole.
+const LOUD: (f32, f32) = (82.0, 100.0);
+/// s each is silent after the loudest, then s until all of them are back.
+fn takes(class: Class) -> Option<(f64, f64)> {
+    match class {
+        Class::Insect => Some((8.0, 30.0)),
+        Class::Frog => Some((15.0, 45.0)),
+        Class::Bird | Class::Alien => Some((25.0, 90.0)),
+        Class::Beast => Some((60.0, 120.0)),
+        // (A sigh of the ground's, no life.)
+        Class::Still => None,
+    }
+}
+/// When they were last startled, s, and how much, 0 to 1.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Fright(Option<(f64, f32)>);
+impl Fright {
+    /// How much of a class is heard `now`, 0 to 1.
+    fn calm(self, class: Class, now: f64) -> f32 {
+        let Some(((from, much), (silent, back))) = self.0.zip(takes(class)) else { return 1.0 };
+        let much = f64::from(much);
+        (((now - from - silent * much) / (back * (0.3 + 0.7 * much))).clamp(0.0, 1.0)) as f32
+    }
+}
+impl Hearing {
+    /// How much of a kind calls now: by its hour, its season, its weather, and what startled it.
+    pub(super) fn lives(&self, class: Class, active: Active, m: &Moment) -> f32 {
+        life::activity(class, active, m) * self.fright.calm(class, self.now)
+    }
+    /// Heard once a beat: the loudest that is neither theirs nor one's own steps; those who were singing stop.
+    pub(super) fn startles(&mut self) {
+        let theirs = |l: Layer| matches!(l, Layer::Birds | Layer::Insects | Layer::Frogs | Layer::Beasts | Layer::Strange);
+        let strange = self.slots.iter().filter(|s| s.playing.is_some() && !s.how.screen && s.how.with.is_none() && !theirs(s.how.layer) && !matches!(self.own.row(s.k).family, Family::Steps | Family::Screens));
+        let loud = strange.map(|s| s.heard).fold(f32::MIN, f32::max);
+        let much = ((loud - LOUD.0) / (LOUD.1 - LOUD.0)).clamp(0.0, 1.0);
+        let before = self.fright.calm(Class::Bird, self.now);
+        let next = Fright(Some((self.now, much)));
+        // (A lesser one leaves those silent who were.)
+        if much <= 0.0 || self.fright.0.is_some_and(|(from, was)| from + 25.0 * f64::from(was) > self.now + 25.0 * f64::from(much)) {
+            return;
+        }
+        self.fright = next;
+        if before > 0.0 {
+            let singing: Vec<_> = self.slots.iter().filter(|s| s.how.layer == Layer::Birds && !s.how.looped).map(|s| super::Ticket(s.ticket)).collect();
+            singing.into_iter().for_each(|t| self.stop(t));
+        }
+    }
+}

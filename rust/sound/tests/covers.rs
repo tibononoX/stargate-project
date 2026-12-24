@@ -117,7 +117,7 @@ fn from_a_wood_onto_a_meadow_each_is_heard_where_it_is() {
         let [woods, meadow] = [WOODS, MEADOWS].map(|c| lot_of(usize::from(c), &w).singers.iter().map(|s| s.kind).collect::<Vec<_>>());
         let (mut living, mut stream, mut due) = (Living::default(), Stream::new(seed, 3), Vec::new());
         living.world(&w);
-        living.round(&ring(&Lies(land, [0.0; 2])), Vec3::ZERO, &mut stream);
+        living.round(&ring(&Lies(land, [0.0; 2])), (Vec3::ZERO, 0.0), &Nothing, &mut stream);
         for _ in 0..3000 {
             living.calls(0.1, &mut stream, |_| 0.2, &mut due);
         }
