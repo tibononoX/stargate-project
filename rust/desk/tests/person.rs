@@ -294,6 +294,7 @@ fn he_walks_in_it_on_a_slope_and_as_it_flies() {
         let there = land(&mut f, hx, hz);
         f.at = world::moment::At { up: chart.way([hx, hz], r), y: there + desk::walking::EYES, yaw: 0.0, pitch: 0.0, roll: 0.0 };
         f.walking.stood();
+        f.step(&Asked { walks: true, ..Asked::default() });
         // (Its ramp down, anew where it was: it rests on the ground it is let down on.)
         for _ in 0..if wanted == 5.0 { 1 } else { 2 } {
             f.boarding.as_mut().unwrap().ramp();
