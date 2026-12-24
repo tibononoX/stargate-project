@@ -6,6 +6,7 @@ use crate::clips::Clips;
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth, turn};
 use crate::flowing::Flowing;
 use crate::nights::{Bird, Caller};
+use crate::rare::Rare;
 use crate::songs::Song;
 pub use crate::craft::Engine;
 use crate::foley::Hit;
@@ -43,6 +44,8 @@ pub enum Gen {
     /// What is made under the gate's and the DHD's recordings (`gates.rs`).
     Great(Great),
     Pool(Pool),
+    /// One of the land's rare sounds (`rare.rs`).
+    Rare(Rare),
 }
 /// What drives one as it plays: a wind's speed, how hard an engine strains, the air presses on it, how far up it is wound, its pods out, how it moves about, its ramp down; each maker reads its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -59,7 +62,7 @@ impl Gen {
     pub fn lasts(&self) -> bool {
         match self {
             Gen::Clip(c) => c.looped,
-            Gen::Silent | Gen::Hit(_) | Gen::Take(_) | Gen::Breath(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Song(_) | Gen::Great(_) => false,
+            Gen::Silent | Gen::Hit(_) | Gen::Take(_) | Gen::Breath(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Song(_) | Gen::Great(_) | Gen::Rare(_) => false,
             _ => true,
         }
     }
@@ -90,6 +93,7 @@ impl Gen {
             Gen::Song(g) => g.fill(out, rate),
             Gen::Great(g) => g.fill(out, rate),
             Gen::Pool(g) => g.fill(out, rate),
+            Gen::Rare(g) => g.fill(out, rate),
         }
     }
     pub fn drive(&mut self, d: Drive) {

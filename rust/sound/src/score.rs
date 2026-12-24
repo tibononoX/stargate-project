@@ -3,6 +3,7 @@
 mod calm;
 mod near;
 mod nights;
+mod rare;
 mod sent;
 
 use std::collections::VecDeque;
@@ -170,6 +171,7 @@ pub struct Hearing {
     nights: nights::Near,
     /// When who lives there was last startled.
     fright: calm::Fright,
+    seldom: rare::Seldom,
     pub ear: Ear,
     pub ears: Ears,
     clips: Arc<Clips>,
@@ -228,6 +230,7 @@ impl Hearing {
             stands: near::Stands::default(),
             nights: nights::Near::default(),
             fright: calm::Fright::default(),
+            seldom: rare::Seldom::default(),
             ear: Ear::new(range),
             ears,
             clips,
@@ -309,6 +312,7 @@ impl Hearing {
     pub fn world(&mut self, w: &World) {
         self.living.world(w);
         self.fright = calm::Fright::default();
+        self.seldom.world(w.seed);
         for b in 0..BEDS {
             if self.beds_on[b] {
                 self.send(Order::BedStop(b));
@@ -367,6 +371,7 @@ impl Hearing {
             Gen::Bird(b) => f64::from(b.length()),
             Gen::Song(s) => f64::from(s.length()),
             Gen::Great(g) => f64::from(g.length()),
+            Gen::Rare(r) => f64::from(r.length()),
             Gen::Hit(_) => 2.0,
             Gen::Take(t) => f64::from(t.length()),
             Gen::Breath(b) => f64::from(b.length()),
@@ -496,6 +501,7 @@ impl Hearing {
             if !flown.is_empty() {
                 self.birds_stop(|at| at.is_some_and(|at| flown.contains(&at)));
             }
+            self.happens(&ring, around, moment);
             self.ring = Some(ring);
             self.along_banks(around, spot);
             self.look_round(around);
