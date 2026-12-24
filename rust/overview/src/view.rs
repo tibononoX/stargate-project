@@ -185,6 +185,8 @@ pub struct View {
     /// The owner has them paused; what a free one is told to be.
     pub paused: bool,
     pub idle: &'static str,
+    /// Nothing can start in a turn that is free: it has its padlock, as the third has (the owner, 2026-12-24).
+    pub shut: bool,
     pub next: Vec<Row>,
     /// What a timing that waits means for the others.
     pub gather: Option<String>,
@@ -604,7 +606,8 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         free: if alone { 0 } else { AT_ONCE.saturating_sub(r.turns.running.len()) },
         next,
         paused: r.turns.paused.is_some(),
-        idle: if r.turns.next.first().is_some_and(|t| t.play) { "Kept for your game" } else if r.turns.paused.is_some() { "Paused: nothing starts here" } else { "Free: the next heavy job starts at once" },
+        idle: if r.turns.next.first().is_some_and(|t| t.play) { "Kept for your game" } else if r.turns.paused.is_some() { "Paused: nothing starts here" } else if third::timing_next(r.turns) { "Locked: a timing is next, alone" } else { "Free: the next heavy job starts at once" },
+        shut: r.turns.next.first().is_some_and(|t| t.play) || r.turns.paused.is_some() || third::timing_next(r.turns),
         gather: match r.turns.gather {
             _ if r.turns.next.first().is_some_and(|t| t.play) => Some("Your game opens once what runs is done; nothing else starts before it. To open it at once: Enter, in the window it is started from.".into()),
             _ if r.turns.paused.is_some() => Some(if r.turns.running.is_empty() { "Paused: nothing starts until you press Start." } else { "Paused: what runs ends, then nothing starts until you press Start." }.into()),

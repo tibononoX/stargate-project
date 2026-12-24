@@ -25,9 +25,8 @@ const SESSIONS: [Column; 6] = [
     ("Cost, tokens", 40.6, |p| money(p.cost.all())),
 ];
 const MODELS: [Column; 3] = [("An answer", 0.4, each), ("Answers", 6.8, |p| p.spent.answers.to_string()), ("Cost, tokens", 12.2, |p| money(p.cost.all()))];
-/// The room of the names, and of the widest cost, units.
+/// The room of the names, units.
 const NAME: f32 = 14.4;
-const COST: f32 = 4.4;
 /// What a cost went to, in the order it is always told, and the tone of each in the bars.
 type Tokens = fn(&Spent) -> i64;
 const KINDS: [(&str, fn(&Cost) -> f64, Tokens, Color32); 3] = [
@@ -35,8 +34,6 @@ const KINDS: [(&str, fn(&Cost) -> f64, Tokens, Color32); 3] = [
     ("New to the model", |c| c.new, |s| s.fresh(), look::LINE),
     ("Read again", |c| c.again, |s| s.again, Color32::from_rgb(0x14, 0x62, 0x80)),
 ];
-/// The least room, units, for the three counts under a bar.
-const COUNTS: f32 = 13.0;
 
 fn each(p: &Part) -> String {
     money(p.cost.all() / p.spent.answers.max(1) as f64)
@@ -149,6 +146,10 @@ fn table(ui: &mut Ui, r: Rect, name: &str, all: &[Part], ends: &[Column]) {
     }
     let most = all.first().map_or(1.0, |s| s.cost.all().max(1e-9));
     let last = ends.len() - 1;
+    // (As wide as the longest there is: "18.09 billion" ran into the number before it.)
+    let widest = |of: &dyn Fn(&Part) -> String, size: f32| all.iter().map(|one| laid(p, &of(one), look::read(size), look::TEXT, f32::INFINITY, 1).size().x).fold(0.0, f32::max);
+    let sums = widest(&|one| money(one.cost.all()), 1.0).max(widest(&|one| count(one.spent.all()), 0.9));
+    let counts = KINDS.map(|(_, _, tokens, _)| 0.7 * UNIT + widest(&|one| count(tokens(&one.spent)), 0.9));
     scrolled(ui, under(place, 1.7).1, name, |ui| {
         if all.is_empty() {
             none(ui, "None in that time.");
@@ -163,18 +164,20 @@ fn table(ui: &mut Ui, r: Rect, name: &str, all: &[Part], ends: &[Column]) {
             let named = NAME.min(r.width() / UNIT * 0.4);
             let name = laid(p, &one.name, look::strong(1.0), look::TEXT, (named - 0.8) * UNIT, 1);
             say(p, pos2(r.left(), y - name.size().y / 2.0), name);
-            let bars = [r.left() + named * UNIT, r.right() - (ends[last].1 + COST) * UNIT];
+            let bars = [r.left() + named * UNIT, r.right() - ends[last].1 * UNIT - sums - UNIT];
             let mut x = bars[0];
             let (over, below) = (y - 0.65 * UNIT, y + 0.7 * UNIT);
             let room = (bars[1] - bars[0]).max(0.0);
+            let gap = (room - counts.iter().sum::<f32>()) / 3.0;
+            let mut left = bars[0];
             for (k, (_, of, tokens, colour)) in KINDS.iter().enumerate() {
                 let wide = room * (of(&one.cost) / most) as f32;
                 p.rect_filled(Rect::from_min_size(pos2(x, over - 0.3 * UNIT), vec2(wide.max(0.0), 0.6 * UNIT)), 0.0, *colour);
                 x += wide;
-                if room >= COUNTS * UNIT {
-                    let left = bars[0] + room * k as f32 / 3.0;
+                if gap >= 0.5 * UNIT {
                     p.rect_filled(Rect::from_center_size(pos2(left + 0.2 * UNIT, below), vec2(0.4, 0.4) * UNIT), 0.0, *colour);
                     p.text(pos2(left + 0.7 * UNIT, below), Align2::LEFT_CENTER, count(tokens(&one.spent)), look::read(0.9), look::SECOND);
+                    left += counts[k] + gap;
                 }
             }
             for (k, (_, far, says)) in ends.iter().enumerate() {

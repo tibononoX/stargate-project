@@ -126,6 +126,7 @@ fn the_third_turn_says_what_opens_it() {
     assert_eq!(told(&all(Mode::Slow, &young, std::slice::from_ref(&build)), &quiet), of(false, "processor at 40 %, opens under 26 %"), "the one begun isn't seen yet");
     // (By the turns alone, whatever the computer does.)
     let timing = Ticket { timing: true, ..ticket("t", "t", 1) };
+    let timing_waits = timing.clone();
     let play = Ticket { play: true, timing: true, ..ticket("p", "p", 1) };
     let game = Ticket { kind: "open".into(), ..ticket("g", "g", 1) };
     for (turns, words) in [
@@ -139,5 +140,18 @@ fn the_third_turn_says_what_opens_it() {
     ] {
         assert_eq!(told(&turns, &quiet), of(false, words));
     }
+    // (A turn that is free is shut by it too, once others are waited for no more; in Slower no timing starts, so it holds nobody back.)
+    let mut seen = All::made();
+    let mut idle = |turns: Turns| {
+        seen.turns = turns;
+        let v = seen.view(NOW);
+        (v.shut, v.idle)
+    };
+    let one = |mode| all(mode, &two[..1], std::slice::from_ref(&timing_waits));
+    assert_eq!(idle(one(Mode::Normal)), (true, "Locked: a timing is next, alone"));
+    for free in [Turns { gather: Some(NOW + MINUTE), ..one(Mode::Normal) }, one(Mode::Slower), all(Mode::Normal, &two[..1], &[])] {
+        assert_eq!(idle(free), (false, "Free: the next heavy job starts at once"));
+    }
+    assert_eq!(idle(Turns { paused: Some(1), ..one(Mode::Normal) }), (true, "Paused: nothing starts here"));
     assert_eq!(told(&all(Mode::Normal, &[two.clone(), young.to_vec()].concat(), &[]), &quiet), None, "three run");
 }

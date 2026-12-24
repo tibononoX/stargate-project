@@ -125,7 +125,7 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
             Some(_) => 5.2,
             None => 2.8,
         });
-        slot(ui, one, s, v.idle);
+        slot(ui, one, s, v);
         rest = lower(below, 0.8);
     }
     if let Some(told) = v.third.told(&shown.live, now()) {
@@ -159,27 +159,34 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
 
 /// The place of a third turn: its padlock, shut or open, and by what.
 pub(super) fn third(ui: &Ui, r: Rect, t: &Told) {
-    let p = ui.painter();
-    let (tone, words) = if t.open { (look::GREEN, look::TEXT) } else { (look::SECOND, look::SECOND) };
-    p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(if t.open { look::GREEN } else { look::LINE }, if t.open { 0.7 } else { 0.4 })), StrokeKind::Inside);
+    place(ui.painter(), r, t.open, if t.open { "Third turn open:" } else { "Third turn locked:" }, &t.words);
+}
+/// A turn's empty place with its padlock: its state, then by what.
+fn place(p: &Painter, r: Rect, open: bool, name: &str, why: &str) {
+    let (tone, words) = if open { (look::GREEN, look::TEXT) } else { (look::SECOND, look::SECOND) };
+    p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(if open { look::GREEN } else { look::LINE }, if open { 0.7 } else { 0.4 })), StrokeKind::Inside);
     let at = pos2(r.left() + (1.1 + jobs::SIZE) * UNIT, r.center().y);
-    jobs::padlock(p, at, 0.62 * UNIT, t.open, tone);
+    jobs::padlock(p, at, 0.62 * UNIT, open, tone);
     let left = r.left() + (1.1 + jobs::ROOM) * UNIT;
-    let name = laid(p, if t.open { "Third turn open:" } else { "Third turn locked:" }, look::strong(1.0), tone, r.width(), 1);
+    let name = laid(p, name, look::strong(1.0), tone, r.width(), 1);
     let (wide, high) = (name.size().x, name.size().y);
     say(p, pos2(left, r.center().y - high / 2.0), name);
-    let more = laid(p, &t.words, look::read(1.0), words, r.right() - left - wide - 1.6 * UNIT, 1);
+    let more = laid(p, why, look::read(1.0), words, r.right() - left - wide - 1.6 * UNIT, 1);
     say(p, pos2(left + wide + 0.5 * UNIT, r.center().y - more.size().y / 2.0), more);
 }
 
-pub(super) fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>, idle: &str) {
+pub(super) fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>, v: &View) {
     let p = ui.painter();
+    if s.is_none() && v.shut {
+        let (name, why) = v.idle.split_once(": ").map_or((v.idle.to_string(), ""), |(a, b)| (format!("{a}:"), b));
+        return place(p, r, false, &name, why);
+    }
     let (fill, edge) = if s.is_some() { (look::DEEP, Stroke::new(2.0, look::AMBER)) } else { (Color32::TRANSPARENT, Stroke::new(1.0, look::faded(look::LINE, 0.4))) };
     p.rect_filled(r, 0.0, look::faded(fill, 0.8));
     p.rect_stroke(r, 0.0, edge, StrokeKind::Inside);
     let inside = r.shrink2(vec2(1.1, 0.75) * UNIT);
     let Some(s) = s else {
-        p.text(inside.left_center(), Align2::LEFT_CENTER, idle, look::read(1.0), look::SECOND);
+        p.text(inside.left_center(), Align2::LEFT_CENTER, v.idle, look::read(1.0), look::SECOND);
         return;
     };
     let ran = now() - s.since;

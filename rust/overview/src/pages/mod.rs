@@ -243,12 +243,10 @@ runs against its earlier ones, like for like, yours apart. Under 3 % is steady; 
 can hold those under it. All is read from the game's logs on this computer, and stays here."
         }
         Page::Tokens => {
-            "What every session of this project used, its helpers' too, by the records Claude Code keeps on this computer. Each answer is counted once.\n\n\
-At list prices: what it would cost by Anthropic's prices for programs. Your plan is not billed by them; they tell what weighs the most. The number of tokens stands beside each cost, or under it.\n\n\
-Written: what the model wrote, its thinking with it. New to the model: what it was sent for the first time. Read again: what was kept from before, sent with each new answer.\n\n\
-Conversation: how many tokens it held at an answer, the mean. A merged piece: what a session cost between two merges of its branch, three at least; to be held against its own earlier ones, under the mouse, not \
-another session's.\n\nYour plan: a session asks the Claude app once an hour; between two, it is reckoned by what the sessions cost. Bright, used; dim, where the last 24 hours lead; white mark, an even pace; green, your goal. Amber: used up too soon, \
-and a mark by the page's name. Read for the first time, the records take some ten minutes."
+            "Your plan's week: a session asks the Claude app about once an hour; between two, it is reckoned by what the sessions cost. Bright: used. Dim: where the last 24 hours lead. White mark: an even pace. Green: your goal. Amber: it runs out too soon.\n\n\
+The rest: what this project's sessions used, by Claude Code's records on this computer, at Anthropic's list prices for programs. You are not billed by them; they tell what weighs the most.\n\n\
+Written: what the model wrote, its thinking too. New to the model: sent for the first time. Read again: kept from before, sent with each new answer.\n\n\
+Conversation: the tokens it held at an answer, the mean. A merged piece: what a session cost between two merges, to be held against its own earlier ones.\n\nRead for the first time, the records take some ten minutes."
         }
     }
 }
