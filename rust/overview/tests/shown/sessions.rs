@@ -18,9 +18,9 @@ fn every_session_keeps_its_place_and_says_how_it_is() {
     assert_eq!(
         said(&all),
         [
-            is("All done", How::Quiet, "3 h ago", "All done said so."),
+            is("All done", How::Quiet, "3 h 00 ago", "All done said so."),
             is("Load time", How::Asks, "Asks you", "Which?"),
-            is("Old moons", How::Stopped, "Stopped 3 h ago", "Next: step 1"),
+            is("Old moons", How::Stopped, "Stopped 3 h 00 ago", "Next: step 1"),
             is("Plants", How::Asks, "Asks you", "Which?"),
             is("Sea waves", How::Turn, "Has a turn", "Tests of the land"),
         ]
@@ -38,7 +38,7 @@ fn every_session_keeps_its_place_and_says_how_it_is() {
         ("All done", How::Work, "At work"),
         ("Load time", How::Asks, "Asks you"),
         ("Old moons", How::Stopped, "On hold"),
-        ("Plants", How::Quiet, "1 h ago"),
+        ("Plants", How::Quiet, "1 h 00 ago"),
         ("Sea waves", How::Line, "Waits for a turn"),
     ]);
     assert_eq!(then[0].3, "step 1");
@@ -65,7 +65,7 @@ fn a_session_s_day_and_its_work_are_its_own() {
     assert_eq!(s.day.turns.iter().map(|t| (t.good, NOW - t.from)).collect::<Vec<_>>(), [(false, 50 * MINUTE), (true, 3 * MINUTE)]);
     assert!(s.day.turns[0].tip.starts_with("Tests\n\n") && s.day.turns[0].tip.contains(", failed\nIt waited 10min"), "{}", s.day.turns[0].tip);
     assert_eq!(s.day.figures.iter().map(|f| f.1.as_str()).collect::<Vec<_>>(), ["Turns, 1 failed", "At the computer", "Waited in line", "Tokens written"]);
-    assert_eq!((s.day.figures[0].0.as_str(), s.day.figures[1].0.as_str(), s.day.figures[2].0.as_str()), ("2", "12 min", "12 min"));
+    assert_eq!((s.day.figures[0].0.as_str(), s.day.figures[1].0.as_str(), s.day.figures[2].0.as_str()), ("2", "13 min", "12 min"));
     let words = |all: &[(Row, To)]| all.iter().map(|(r, to)| (r.text.clone(), r.end.clone(), to.clone())).collect::<Vec<_>>();
     assert_eq!(words(&s.lately), [("The reef is in".into(), "Wrote".into(), To::Nothing), ("Commit abf".into(), "Merged".into(), To::Branch("abc".into()))]);
     let work = words(&s.work);

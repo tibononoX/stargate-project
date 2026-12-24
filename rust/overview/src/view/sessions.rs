@@ -5,12 +5,12 @@ use super::plans::Planned;
 use super::runs::Span;
 use super::tokens::count;
 use super::{Doing, Job, Read, Row, Slot, called, doing, held, jobbed, left, named, slot, turned};
-use crate::clock::{Clock, HOUR, MINUTE, ago, counted, span};
+use crate::clock::{Clock, HOUR, MINUTE, ago, counted, took};
 use crate::read::git::{Branch, TRUNK};
 use crate::read::issues::State as Ticketed;
 use crate::read::record::{Ask, At, Step};
 use crate::read::sessions::Session;
-use crate::read::turns::{Ticket, plain};
+use crate::read::turns::{Past, Ticket, plain};
 
 /// How a session is, by what the owner most wants to know of it first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,18 +78,16 @@ pub struct One {
     pub lately: Vec<(Row, To)>,
 }
 
-fn stays(r: &Read, s: &Session, from: i64, now: i64, clock: Clock) -> Vec<Stay> {
+fn stays(r: &Read, s: &Session, over: &[(&Past, String)], now: i64, clock: Clock) -> Vec<Stay> {
     let words = |what: &str, good: bool, asked: i64, a: i64, b: Option<i64>| {
         let till = b.map_or("until now".to_string(), |b| format!("to {}, {}", clock.hour(b), counted(b - a)));
         let wait = if a - asked < 1000 { String::new() } else { format!("\nIt waited {} in line", counted(a - asked)) };
         format!("{what}\n\n{} {till}{}{wait}", clock.hour(a), if good { "" } else { ", failed" })
     };
-    let mut out: Vec<Stay> = r
-        .turns
-        .past
+    let mut out: Vec<Stay> = over
         .iter()
-        .filter(|p| p.ended >= from && turned(r, &p.who) == s.title)
-        .map(|p| {
+        .filter(|(_, who)| *who == s.title)
+        .map(|(p, _)| {
             let known = r.turns.done.iter().rev().find(|d| d.ended == p.ended && d.ticket.who == p.who).map(|d| plain(&d.ticket));
             let what = known.unwrap_or_else(|| jobbed(&p.kind, p.timing, p.play).name().into());
             Stay { asked: p.asked, from: p.started, to: p.ended, good: p.good, tip: words(&what, p.good, p.asked, p.started, Some(p.ended)) }
@@ -103,9 +101,9 @@ fn stays(r: &Read, s: &Session, from: i64, now: i64, clock: Clock) -> Vec<Stay> 
     out
 }
 
-fn day(r: &Read, s: &Session, clock: Clock, now: i64) -> Day {
+fn day(r: &Read, s: &Session, over: &[(&Past, String)], clock: Clock, now: i64) -> Day {
     let (from, now) = (clock.midnight(now), now - now.rem_euclid(MINUTE));
-    let turns = stays(r, s, from, now, clock);
+    let turns = stays(r, s, over, now, clock);
     let mut hours: Vec<(i64, i64)> = Vec::new();
     let first = Span::Today.from(clock, now);
     for (o, spent) in r.tokens.by.iter().filter(|(o, _)| o.hour > first - HOUR && r.tokens.names.get(&o.who) == Some(&s.title)) {
@@ -119,8 +117,8 @@ fn day(r: &Read, s: &Session, clock: Clock, now: i64) -> Day {
     let (ran, waited) = turns.iter().fold((0, 0), |a, t| (a.0 + t.to - t.from.max(from), a.1 + (t.from - t.asked).max(0)));
     let figures = [
         (turns.len().to_string(), if failed > 0 { format!("Turns, {failed} failed") } else { "Turns".into() }),
-        (span(ran), "At the computer".into()),
-        (span(waited), "Waited in line".into()),
+        (took(ran), "At the computer".into()),
+        (took(waited), "Waited in line".into()),
         (count(hours.iter().map(|h| h.1).sum()), "Tokens written".into()),
     ];
     Day { from, now, turns, hours, figures }
@@ -130,7 +128,7 @@ fn work(r: &Read, s: &Session, stems: &[&Stem], plans: &[Planned]) -> Vec<(Row, 
     let row = |who: &str, text: String, end: String, good| Row { who: who.into(), text, end, good, ..Row::default() };
     let mut out: Vec<(Row, To)> = Vec::new();
     for x in stems.iter().filter(|x| x.title == s.title) {
-        out.push((Row { whole: format!("{}\n\n{}", x.name, x.under), ..row("Branch", x.tag.clone(), String::new(), true) }, To::Branch(x.name.clone())));
+        out.push((Row { whole: format!("{}\n\n{}", x.name, x.under), ..row(&format!("Branch {}", x.name.trim_start_matches("claude/")), x.tag.clone(), String::new(), true) }, To::Branch(x.name.clone())));
     }
     for i in r.issues {
         let word = match i.state {
@@ -142,7 +140,10 @@ fn work(r: &Read, s: &Session, stems: &[&Stem], plans: &[Planned]) -> Vec<(Row, 
     }
     for p in plans.iter().filter(|p| !p.sums() && p.at != At::Done) {
         for h in p.hands.iter().filter(|h| h.who == s.title) {
-            let what = if h.phases.is_empty() { p.plan.name.clone() } else { format!("{}: {}", p.plan.name, h.phases.join(", ")) };
+            // (In their order, the tenth after the second.)
+            let mut phases = h.phases.clone();
+            phases.sort_by(|a, b| a.len().cmp(&b.len()).then_with(|| a.cmp(b)));
+            let what = if phases.is_empty() { p.plan.name.clone() } else { format!("{}: {}", p.plan.name, phases.join(", ")) };
             out.push((row("Plan", what, if p.at == At::Now { "In hand".into() } else { String::new() }, p.at != At::Now), To::Plan(p.plan.name.clone())));
         }
     }
@@ -178,12 +179,15 @@ fn lately(r: &Read, s: &Session, clock: Clock, now: i64) -> Vec<(Row, To)> {
 
 /// All of them by name: one's place never changes, whatever it does.
 pub fn all(r: &Read, next: &[Row], stems: &[&Stem], plans: &[Planned], clock: Clock, now: i64) -> Vec<One> {
-    let mut out: Vec<One> = r.sessions.iter().map(|s| one(r, s, (next, stems, plans), clock, now)).collect();
+    // (Whose each turn of today was, found once for all of them.)
+    let today = clock.midnight(now);
+    let over: Vec<(&Past, String)> = r.turns.past.iter().filter(|p| p.ended >= today).map(|p| (p, turned(r, &p.who))).collect();
+    let mut out: Vec<One> = r.sessions.iter().map(|s| one(r, s, &over, (next, stems, plans), clock, now)).collect();
     out.sort_by(|a, b| a.title.cmp(&b.title).then_with(|| a.id.cmp(&b.id)));
     out
 }
 
-fn one(r: &Read, s: &Session, (next, stems, plans): (&[Row], &[&Stem], &[Planned]), clock: Clock, now: i64) -> One {
+fn one(r: &Read, s: &Session, over: &[(&Past, String)], (next, stems, plans): (&[Row], &[&Stem], &[Planned]), clock: Clock, now: i64) -> One {
     let rec = &s.record;
     let its = |t: &Ticket| named(r, &t.who).is_some_and(|o| o.id == s.id);
     let runs = r.turns.running.iter().find(|t| its(t));
@@ -229,7 +233,7 @@ fn one(r: &Read, s: &Session, (next, stems, plans): (&[Row], &[&Stem], &[Planned
         ask: ask.cloned(),
         told: rec.owner.clone(),
         said,
-        day: day(r, s, clock, now),
+        day: day(r, s, over, clock, now),
         work: work(r, s, stems, plans),
         lately: lately(r, s, clock, now),
     }

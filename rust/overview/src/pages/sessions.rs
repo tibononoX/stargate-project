@@ -94,7 +94,8 @@ fn icon(p: &Painter, s: &One, c: egui::Pos2, size: f32) {
         }
         How::Stopped => {
             for x in [-0.5, 0.18] {
-                p.rect_filled(Rect::from_min_max(at(x, -0.65), at(x + 0.32, 0.65)), 0.0, colour);
+                // (On whole pixels, both as wide.)
+                p.rect_filled(Rect::from_min_size(at(x, -0.65), size * vec2(0.32, 1.3)).round_to_pixels(p.pixels_per_point()), 0.0, colour);
             }
         }
         How::Quiet => {
@@ -122,7 +123,12 @@ fn line(ui: &mut Ui, s: &One, on: bool) -> Response {
     say(p, pos2(from, r.top()), laid(p, &s.tag, look::read(0.95), tone(s.how), 9.4 * UNIT, 1));
     if !s.list.is_empty() {
         p.text(r.right_top(), Align2::RIGHT_TOP, format!("{} of {}", s.done, s.list.len()), look::strong(0.95), look::WHITE);
-        steps(p, Rect::from_min_size(pos2(from, low + 0.42 * UNIT), vec2(far, 0.45 * UNIT)), s.done, s.list.len());
+        let bar = Rect::from_min_size(pos2(from, low + 0.42 * UNIT), vec2(far, 0.45 * UNIT));
+        if on {
+            // (The pieces ahead are of the colour the picked line is lit with.)
+            p.rect_filled(bar.expand(0.12 * UNIT), 0.0, look::BACK);
+        }
+        steps(p, bar, s.done, s.list.len());
     }
     seen
 }
