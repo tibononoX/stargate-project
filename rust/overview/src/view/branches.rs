@@ -279,10 +279,23 @@ fn trunk(r: &Read, now: i64) -> Stem {
     Stem { name: own.name, title: "The game".into(), stand: Stand::Merging, tag: merging.unwrap_or_default(), under: under.join(", "), turn, files, facts, ..Stem::default() }
 }
 
+/// A session's feature told once, where it is the nearest to the game: of branches made one on another, each has the work of those before it.
+fn once(stems: &mut [Stem]) {
+    let near = |s: Stand| [Stand::Merging, Stand::Waits, Stand::Committed, Stand::Left, Stand::Written].iter().position(|x| *x == s);
+    let mut order: Vec<usize> = (0..stems.len()).collect();
+    order.sort_by_key(|k| near(stems[*k].stand));
+    let mut told = std::collections::BTreeSet::new();
+    for k in order {
+        let who = stems[k].title.clone();
+        stems[k].features.retain(|f| told.insert((who.clone(), f.to_lowercase())));
+    }
+}
+
 pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
     let mut stems: Vec<(i64, Stem)> = r.trunk.branches.iter().filter_map(|b| stem(r, b, clock, now).map(|s| (b.at, s))).collect();
     stems.sort_by_key(|(at, s)| (s.stand, -at));
-    let stems: Vec<Stem> = stems.into_iter().map(|s| s.1).collect();
+    let mut stems: Vec<Stem> = stems.into_iter().map(|s| s.1).collect();
+    once(&mut stems);
     let played = super::runs::played(r);
     let fresh = |at: i64| played.is_some_and(|p| at > p);
     let whose: BTreeMap<&str, &Branch> = r.trunk.branches.iter().map(|b| (b.name.as_str(), b)).collect();
