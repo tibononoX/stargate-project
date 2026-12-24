@@ -83,10 +83,12 @@ fn a_planet_s_ball_is_lit_as_its_own_scene() {
     }
     // (Its ground baked once by the program that bakes, itself still being made at first: long looked at as a ball.)
     f.others.balls_only = true;
-    for _ in 0..400 {
+    let since = std::time::Instant::now();
+    while !f.over.light.hour.planets.iter().any(|p| p.near.is_some()) && since.elapsed().as_secs() < 60 {
         seen(&mut f, 4, 2.4, 60.0);
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
+    println!("its ground there after {:.1} s", since.elapsed().as_secs_f64());
     for phase in [30.0, 90.0, 130.0, 155.0] {
         f.others.balls_only = false;
         let (laid, own) = seen(&mut f, 60, 2.4, phase);

@@ -5,7 +5,7 @@ use core::f64::consts::PI;
 
 use base::sums::{asin, atan2, cos, exp, length, power, sin, tanh};
 
-use crate::ship::{Body, Q, STANDS, V3, add, dot, into, matrix_of, out_of, round_up, times};
+use crate::ship::{Body, Q, STANDS, V3, add, dot, into, matrix_of, out_of, round_up, times, unit};
 
 /// How a view follows, along the jumper's own axes (its pitch, its yaw, its roll; its sides, its up, its nose): so many s behind its turning,
 /// never more than `most` degrees; eased in some `time` s; its shove, m per m/s², at most `reach` m.
@@ -41,7 +41,7 @@ pub(crate) fn turn_of_way(v: V3) -> Q {
     [cos(a / 2.0), v[0] * s, v[1] * s, v[2] * s]
 }
 /// `x` eased towards `to` on a spring damped just enough, `wn` its pace, its speed `v`, `h` s on.
-fn sprung(x: V3, v: V3, to: V3, wn: f64, h: f64) -> (V3, V3) {
+pub(crate) fn sprung(x: V3, v: V3, to: V3, wn: f64, h: f64) -> (V3, V3) {
     let nv = [0, 1, 2].map(|i| v[i] + (wn * wn * (to[i] - x[i]) - 2.0 * wn * v[i]) * h);
     ([0, 1, 2].map(|i| x[i] + nv[i] * h), nv)
 }
@@ -96,6 +96,18 @@ pub fn eye_turn(ahead: V3, right: V3) -> V3 {
     let (sa, ca, s, c) = (sin(yaw), cos(yaw), sin(pitch), cos(pitch));
     let (right0, up0) = ([ca, 0.0, -sa], [-sa * s, c, -ca * s]);
     [yaw, pitch, atan2(-dot(right, up0), dot(right, right0))]
+}
+/// Such a turn (`eye_turn`) between two, so far on from the first, 0 to 1, the short way: as whole turns, not by their three figures, which go half round at
+/// once as the view passes straight up or down.
+pub fn eye_between(a: V3, b: V3, k: f64) -> V3 {
+    if a == b {
+        return b;
+    }
+    let turn = |[yaw, pitch, roll]: V3| times(round_and_down(yaw + PI, pitch), [cos(roll / 2.0), 0.0, 0.0, sin(roll / 2.0)]);
+    let (p, q) = (turn(a), turn(b));
+    let same = if (0..4).map(|i| p[i] * q[i]).sum::<f64>() < 0.0 { -1.0 } else { 1.0 };
+    let [port, _, nose] = ways_in(unit([0, 1, 2, 3].map(|i| same * p[i] * (1.0 - k) + q[i] * k)));
+    eye_turn(nose, port.map(|c| -c))
 }
 /// Where the jumper stands, as it is met and seen from: its frame's foot so far under its middle along its own up; its turn's ways.
 pub fn foot_of(b: &Body) -> V3 {
