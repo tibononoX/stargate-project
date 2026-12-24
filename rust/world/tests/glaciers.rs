@@ -43,7 +43,7 @@ fn grounds(at: [f64; 2], apart: f64, pool: &Pool) -> Vec<(Here, Here, [f64; 2])>
             let world = worlds.get(id).unwrap();
             let now = ground.here(world.placed().unwrap(), d);
             assert!(ground.hold(&none, d, |k| world.squares.get(k)));
-            all.push((now, ground.here(&none, d), none.globe.to_map(d)));
+            all.push((now, ground.here(&none, d), world::other_world::lat_lon_on_planet(3000, none.globe.to_map(d)).map(f64::to_degrees)));
         }
     }
     all
