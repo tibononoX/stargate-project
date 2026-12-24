@@ -360,6 +360,7 @@ impl Hearing {
             Gen::Clip(c) => f64::from(self.clips.seconds(c.clip) / c.pitch.max(0.1)),
             Gen::Phrase(p) => f64::from(p.length()),
             Gen::Bird(b) => f64::from(b.length()),
+            Gen::Song(s) => f64::from(s.length()),
             Gen::Great(g) => f64::from(g.length()),
             Gen::Hit(_) => 2.0,
             Gen::Take(t) => f64::from(t.length()),

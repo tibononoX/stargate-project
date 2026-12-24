@@ -1,16 +1,4 @@
 {
-  "about": "Each cover's own voice of the wind, eleven of them, in place of the one hiss there is for all",
-  "wind-voices": {
-    "needles": {"from m/s": 0.6, "touch Hz": [2600, 8000], "touch ms": [0.3, 1], "scrapes": 0.8, "touches a second": 450, "trembles Hz": [0.6, 1.5], "whirls off mm": [0.9, 1.4], "whirls narrow": 0.9, "whirls": 3, "level": 0.2},
-    "broad leaves": {"from m/s": 0.8, "touch Hz": [1300, 6500], "touch ms": [0.4, 1.5], "scrapes": 0.35, "touches a second": 1300, "trembles Hz": [3, 6], "whirls off mm": [5, 9], "whirls narrow": 0.7, "whirls": 0.45, "level": 1.1},
-    "bare twigs": {"from m/s": 3, "touch Hz": [900, 5000], "touch ms": [0.4, 1], "scrapes": 0.1, "touches a second": 45, "trembles Hz": [1, 3], "whirls off mm": [2.5, 6], "whirls narrow": 2.2, "whirls": 4, "level": 0.31},
-    "hard leaves": {"from m/s": 1.5, "touch Hz": [750, 5500], "touch ms": [0.5, 1.8], "scrapes": 0.2, "touches a second": 850, "trembles Hz": [2, 4.5], "whirls off mm": [5, 10], "whirls narrow": 0.7, "whirls": 0.4, "level": 1.34},
-    "reeds": {"from m/s": 1.2, "touch Hz": [1000, 7500], "touch ms": [0.4, 1.4], "scrapes": 0.6, "touches a second": 500, "trembles Hz": [1, 2.5], "whirls off mm": [2, 4], "whirls narrow": 1, "whirls": 0.6, "level": 0.96},
-    "stiff grass": {"from m/s": 1, "touch Hz": [2600, 12000], "touch ms": [0.2, 0.7], "scrapes": 0.5, "touches a second": 1000, "trembles Hz": [3, 8], "whirls off mm": [0.8, 1.6], "whirls narrow": 0.7, "whirls": 0.6, "level": 0.68},
-    "soft grass": {"from m/s": 1.2, "touch Hz": [2500, 9000], "touch ms": [0.4, 1.2], "scrapes": 0.75, "touches a second": 700, "trembles Hz": [1.5, 4], "whirls off mm": [1.2, 2.2], "whirls narrow": 0.6, "whirls": 0.5, "level": 0.83},
-    "heather": {"from m/s": 2, "touch Hz": [3000, 9000], "touch ms": [0.2, 0.8], "scrapes": 0.5, "touches a second": 600, "trembles Hz": [4, 9], "whirls off mm": [0.6, 1.2], "whirls narrow": 1, "whirls": 1.5, "level": 0.36},
-    "blown sand": {"from m/s": 5.5, "touch Hz": [4500, 14000], "touch ms": [0.08, 0.3], "scrapes": 0.9, "touches a second": 14000, "trembles Hz": [0.3, 1.2], "level": 0.76},
-    "rock edges": {"from m/s": 3, "whirls off mm": [3, 7], "whirls narrow": 9, "whirls": 1, "level": 1.65},
-    "a gully": {"from m/s": 2, "whirls off mm": [8, 14], "whirls narrow": 5, "whirls": 1, "level": 2.2}
-  }
+  "about": "As before: one hiss of leaves for every cover",
+  "without": ["wind-voices"]
 }

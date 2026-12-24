@@ -6,7 +6,7 @@ use egui::{Color32, RichText, Sense, vec2};
 use ui::help::{Key as HelpKey, Page, Part, Verb};
 use ui::look;
 
-use crate::families::rows::{buttons, fact, number, pick, stepped, ticks, words};
+use crate::families::rows::{buttons, fact, number, offered, pick, stepped, ticks, words};
 use crate::planet::lit::{HEIGHTS, STAR};
 use crate::planet::tried::{AGE, DAY, ECCENTRICITY, RADIUS, REGIMES, Tried};
 use crate::planet::underfoot::{ACROSS, Seen};
@@ -232,14 +232,14 @@ impl Planet {
         }
         let making = planet.making();
         buttons(ui, |ui| {
-            if look::button(ui, "Make its map", making.is_none() && Some(t) != planet.tried, false).clicked() {
+            if offered(ui, "Make its map", making.is_none() && Some(t) != planet.tried).clicked() {
                 planet.try_numbers(pool, t);
             }
-            if look::button(ui, "Another seed", making.is_none(), false).clicked() {
+            if offered(ui, "Another seed", making.is_none()).clicked() {
                 t.seed = crate::editor::seed::rolled(u64::from(t.seed), 1);
                 planet.try_numbers(pool, t);
             }
-            if look::button(ui, "The world's own", planet.tried.is_some() || making.is_some(), false).clicked() {
+            if offered(ui, "The world's own", planet.tried.is_some() || making.is_some()).clicked() {
                 (t, self.hand) = (world, None);
                 planet.own_map();
             }

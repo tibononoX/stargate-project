@@ -29,11 +29,11 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "that'll bring the audio t
 - `ascended/examples/two_ways.rs`: how loud each cover is, by its cover and as it was heard before, layer by layer
 - `ascended/tests/sounds_compared.rs`
 
-And the propositions, `ascended/sounds/<layer>/<letter>.json`, with `hides` and `night` beside the layers: A of the leaves, the wind's eleven voices; A of the water, its five; A of what hides; A of the night's callers.
+And the propositions, `ascended/sounds/<layer>/<letter>.json`, with `hides` and `night` beside the layers: A of the leaves, the water, what hides and the night's callers, each the game as it was before that family's voices went in.
 
 **Door**: in the editor, Windows › Tools › Audio Tuner: its tab, and "Sound" over the View; by orders, `sound` and `sounds` ([a copy driven](a-copy-driven.md)); with no window, `ascended --hear=<file>`. In the crates: `Views::want_sounds`, `Views::place`; `ascended::sounds::Sounds` (`frame`, `frames`, `beat`, `ui`, `ask`, `said`, `settled`, `kept`, `walk`, `moved`, `unplayed`), `sounds::look` (`Look`, `Mark`, `Figures`, `LAYERS`), `sounds::places` (`By`, `Small`, `Set`, `set`, `of`, `biome_of`, `sun`, `hour_of`, its lists), `sounds::map` (`Seen`, `in_head`, `lean`, `side`), `sounds::there` (`Told`, `Doing`, `Kept`, `By`), `sounds::ways` (`Ways`, `matched`, `Matched`), `sounds::proposed` (`read`, `of`), `sounds::measured` (`Measured`, `Checks`), `sounds::file` (`Asked`, `alone`).
 
-Door sum: `0ebe1968`
+Door sum: `0f58bf99`
 
 ## In and out
 
@@ -49,9 +49,9 @@ In: what is asked (`Look`: by its tab, by orders, by the mouse and the keys over
 
 **Two ways in step** (`ways.rs`): `Aloud::both` has two hearings told the same place each beat, each with its mixer, both mixed always; which is let out is one flag the sound thread reads, crossed over in 30 ms. The first is heard by what the game has (`sound::own`, `rust/saved/` laid over), the second by that, a proposition, and the figures tried. Their calls and steps are dealt by the same streams, so one is swapped for the other at the same moment of the same wind (a recipe's own flutter apart: today's hiss has one). `there.rs` is what each is told, the same for both and for a place heard with no device.
 
-**A proposition** (`proposed.rs`): `ascended/sounds/<layer>/<letter>.json`, looked at each frame and read again, off the frame, once it is saved; a wrong one stays as it last was. Whose it is (`Whose`): a layer's; what hides a sound, which takes from every layer; the night's callers, three layers at once.
+**A proposition** (`proposed.rs`): `ascended/sounds/<layer>/<letter>.json`, looked at each frame and read again, off the frame, once it is saved; a wrong one stays as it last was. Numbers laid over the game's, a recording, or a family's voices left out (`without`: `Own::without`), heard then as before the game had them. Whose it is (`Whose`): a layer's; what hides a sound, which takes from every layer; the night's callers, three layers at once.
 
-**One loudness** (`matched`): the place kept whole (`Kept`: a cover by what is asked of it, the world opened by its ring), heard by both ways with no device, their layers alone, 16 s of what lasts or 60 of what calls, each measured in LUFS; the softer is brought up to the louder on its layer alone (`Own::brought`), by one ear, used to what the louder is (`one_ear`), as it is while they are heard: all else comes out the same by both. Again when what is asked changes, once it has been still 0.3 s; beside the frame, some 50 times faster than it plays. **Never of what hides** (`Ways::brings`): how much it takes is what is judged, and matched it would undo itself.
+**One loudness** (`matched`): the place kept whole (`Kept`: a cover by what is asked of it, the world opened by its ring), heard by both ways with no device, their layers alone, a minute of it (the wind comes in gusts of a quarter of a minute: over 16 s, till 2026-12-24, one could fall in a lull and the two stand 6 dB apart after), each measured in LUFS; the softer is brought up to the louder on its layer alone (`Own::brought`), by one ear, used to what the louder is (`one_ear`), as it is while they are heard: all else comes out the same by both. Again when what is asked changes, once it has been still 0.3 s; beside the frame, some 50 times faster than it plays. **Never of what hides** (`Ways::brings`): how much it takes is what is judged, and matched it would undo itself.
 
 **Measured** (`measured.rs`): what comes out is handed back by the sound thread, and put through the meter, a spectrum 20 times a second, and each two seconds the checks, off the frame. `strip.rs` draws them under the map; `pictured.rs` the same as a file; `file.rs` writes a minute of the place kept: each way's sound, one picture, the figures.
 
@@ -76,8 +76,9 @@ In: what is asked (`Look`: by its tab, by orders, by the mouse and the keys over
 - The two ways come out at one loudness: `the_two_ways_come_out_at_one_loudness`; what is tried is the other way's alone, today's as the game has it: `what_is_tried_is_the_other_ways_alone`.
 - A file saved is heard within two seconds, a wrong one stays as it was: `a_file_saved_is_heard_within_two_seconds_and_a_wrong_one_stays_as_it_was`; those in the repository can be heard: `the_propositions_there_are_can_be_heard`.
 - A known tone is told as it is, a gap and a click are found: `a_known_tone_is_told_as_it_is`, `a_gap_and_a_click_are_found`; a tone is a line at its pitch in the picture: `a_tone_is_a_line_at_its_pitch`.
-- Water behind a thing is softer in what is proposed, as loud once one is past it: `what_stands_between_takes_some_of_the_water_behind_it`; that is never matched away: `what_hides_is_heard_at_its_own_loudness`; what stood near in a world is kept with it: `what_stood_near_is_kept`.
-- Every place lets out what it is for: `every_place_lets_out_what_it_is_for`, `every_scene_is_words_the_tuner_has_and_is_known_again`, `each_voice_of_the_winds_has_its_place`, `a_night_s_place_has_the_caller_it_is_for`; a brook proposed is on its bank, where the map draws it: `the_brook_is_heard_from_its_bank`; the night's callers stand somewhere: `the_nights_callers_have_places_of_their_own`.
+- A of each family is the game without its voices and nothing else, and is never written for the game: `the_propositions_there_are_can_be_heard`, `a_family_left_out_is_heard_as_before_it_was_there`.
+- Water behind a thing is softer than with nothing hiding it, as loud once one is past it: `what_stands_between_takes_some_of_the_water_behind_it`; that is never matched away: `what_hides_is_heard_at_its_own_loudness`; what stood near in a world is kept with it: `what_stood_near_is_kept`.
+- Every place lets out what it is for: `every_place_lets_out_what_it_is_for`, `every_scene_is_words_the_tuner_has_and_is_known_again`, `each_voice_of_the_winds_has_its_place`, `a_night_s_place_has_the_caller_it_is_for`; the brook is on its bank, where the map draws it: `the_brook_is_heard_from_its_bank`; the night's callers stand somewhere: `the_nights_callers_have_places_of_their_own`.
 - An edge is crossed by walking: `an_edge_is_crossed_by_walking`; a cover is written with no window: `a_cover_is_written_with_no_window`.
 - Every choice of its tab can be asked for by its words: `every_choice_has_its_words`; it is heard again as it was kept: `it_is_heard_again_as_it_was_kept`.
 
@@ -91,4 +92,4 @@ Nothing in the game or in a player's build. In the editor: nothing until it is o
 
 ## State
 
-AS1 (2026-12-23) and AS2 (2026-12-24) are all there, and since that day a cover is heard by its own line ([the sound that follows the land](../../../docs/rust-plan/21-the-sound/09-what-was-built.md#what-s2-does)), and water, what hides and the night's callers are propositions beside the wind's voices. What is left is the owner's ear on the four of them: none is in the game. One cover's own line cannot be saved yet. Still one wind, and no season but the one asked.
+AS1 (2026-12-23) and AS2 (2026-12-24) are all there, and since that day a cover is heard by its own line ([the sound that follows the land](../../../docs/rust-plan/21-the-sound/09-what-was-built.md#what-s2-does)), and the wind's voices, water, what hides and the night's callers, first shown here as propositions, are in the game: A of each is the game without them, as it was before (the owner, that day: "Yes, as before"). What is left is the owner's ear on the four of them. One cover's own line cannot be saved yet. Still one wind; the opened world's own season, none on a cover's own place but the one asked.

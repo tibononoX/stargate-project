@@ -1,5 +1,5 @@
 //! Propositions (docs/ascended-editor-plan/10-the-audio-tuner.md; rust/docs/recipes/a-sound-proposed.md): a layer's sounds by other numbers than the game's, or by
-//! a recording in the place of a wide sound; what hides a sound; the night's callers: from a file of the editor's own, `ascended/sounds/<layer>/<letter>.json`
+//! a recording in the place of a wide sound, or as it was before a family's voices; what hides a sound; the night's callers: from a file of the editor's own, `ascended/sounds/<layer>/<letter>.json`
 //! (`hides` and `night` beside the layers). Heard again as it is saved; nothing of it
 //! is in the game nor in a player's build.
 use std::path::{Path, PathBuf};
@@ -10,7 +10,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use desk::saved::numbers_in;
 use serde_json::Value;
 use sound::clips::{Clips, decode};
-use sound::own::{FAMILIES, HIDES, Own, WIDE};
+use sound::own::{FAMILIES, HIDES, Own, SOUNDS, WIDE};
 
 use super::look::Whose;
 
@@ -20,6 +20,8 @@ type Numbers = Vec<(String, Vec<f64>)>;
 pub struct Read {
     /// What it is after, in a line.
     pub about: String,
+    /// The families whose voices are left out: heard as before they had any.
+    pub without: Vec<&'static str>,
     /// Each thing's numbers: its family, its name, they.
     pub laid: Vec<(&'static str, String, Numbers)>,
     /// A recording in the place of a wide sound (of `WIDE`), its one channel and its rate.
@@ -28,10 +30,15 @@ pub struct Read {
 impl Read {
     /// Whether it says what hides a sound.
     pub fn hides(&self) -> bool {
-        self.laid.iter().any(|l| l.0 == HIDES)
+        self.without.contains(&HIDES) || self.laid.iter().any(|l| l.0 == HIDES)
+    }
+    /// Whether all of it can be written for the game to be built with: numbers alone can.
+    pub fn for_the_game(&self) -> bool {
+        self.recorded.is_empty() && self.without.is_empty() && !self.laid.is_empty()
     }
     /// Laid over what a hearing is heard by; `clips`: the hearing's, its own recordings among them (`with`).
     pub fn over(&self, own: &mut Own, clips: &Clips, name: &str) {
+        *own = self.without.iter().fold(*own, |o, family| o.without(family));
         for (family, thing, numbers) in &self.laid {
             let _ = own.lay(family, thing, numbers);
         }
@@ -89,6 +96,14 @@ pub fn read(file: &Path) -> Result<Read, String> {
             out.about = v.as_str().ok_or("about: not a text")?.into();
             continue;
         }
+        if key == "without" {
+            let voiced = || FAMILIES.into_iter().filter(|f| *f != SOUNDS);
+            for v in v.as_array().ok_or("without: not a list of families")? {
+                let family = voiced().find(|f| v == f).ok_or(format!("without: {v} is none of {}", voiced().collect::<Vec<_>>().join(", ")))?;
+                out.without.push(family);
+            }
+            continue;
+        }
         let things = v.as_object().ok_or(format!("{key}: not an object, a thing's name to what it is given"))?;
         if key == "recorded" {
             for (row, name) in things {
@@ -99,7 +114,7 @@ pub fn read(file: &Path) -> Result<Read, String> {
             }
             continue;
         }
-        let family = FAMILIES.into_iter().find(|f| f == key).ok_or(format!("{key}: none of about, {}, recorded", FAMILIES.join(", ")))?;
+        let family = FAMILIES.into_iter().find(|f| f == key).ok_or(format!("{key}: none of about, without, {}, recorded", FAMILIES.join(", ")))?;
         for (thing, v) in things {
             let numbers = numbers_in(v).map_err(|e| format!("{family}, {thing}: {e}"))?;
             if let Some(refused) = tried.lay(family, thing, &numbers).into_iter().next() {
@@ -171,6 +186,8 @@ mod tests {
             (r#"{"sound": {}}"#, "none of about"),
             (r#"{"sounds": {"wind": {"loud": 3}}}"#, "loud"),
             (r#"{"wind-voices": {"bamboo": {}}}"#, "bamboo"),
+            (r#"{"without": "wind-voices"}"#, "not a list"),
+            (r#"{"without": ["sounds"]}"#, "none of wind-voices"),
             (r#"{"recorded": {"step": "a.mp3"}}"#, "none of wind"),
             (r#"{"recorded": {"river": "none.mp3"}}"#, "none.mp3"),
         ] {
@@ -178,7 +195,19 @@ mod tests {
         }
     }
 
-    /// The propositions there are in the repository are read whole; the first of each family is its voices as Game - Sound made them.
+    /// One that leaves a family out may still name a voice of it: that one alone is heard. It is not to be written for the game.
+    #[test]
+    fn a_family_left_out_is_heard_as_before_it_was_there() {
+        let r = of_text("without", r#"{"about": "Needles alone", "wind-voices": {"needles": {}}, "without": ["wind-voices"]}"#).unwrap_or_else(|e| panic!("{e}"));
+        let mut own = Own::game();
+        r.over(&mut own, &Clips::default(), "A");
+        assert_eq!((own.voices.iter().flatten().count(), own.voice(Through::Needles)), (1, Own::game().voice(Through::Needles)));
+        assert_eq!(own.without(VOICED), Own::game().without(VOICED), "all else is the game's");
+        assert!(!r.for_the_game() && !Read::default().for_the_game());
+        assert!(of_text("numbers", r#"{"about": "Louder", "wind-voices": {"needles": {"level": 2}}}"#).is_ok_and(|r| r.for_the_game()));
+    }
+
+    /// The propositions there are in the repository are read whole; the first of each family is the game as it was before that family's voices.
     #[test]
     fn the_propositions_there_are_can_be_heard() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
@@ -192,13 +221,9 @@ mod tests {
             let a = of(&root, whose).into_iter().find(|f| letter(f) == Some('A')).unwrap_or_else(|| panic!("{family} is there"));
             let r = read(&a).unwrap_or_else(|e| panic!("{e}"));
             assert_eq!(r.hides(), family == HIDES);
-            let mut own = Own::default();
+            let mut own = Own::game();
             r.over(&mut own, &Clips::default(), "A");
-            for thing in sound::own::things(family) {
-                let [its, code] = [&own, &Own::whole(family)].map(|o| o.numbers_of(family, thing).unwrap_or_else(|| panic!("{thing} has no voice")));
-                let near = |a: &[f64], b: &[f64]| a.iter().zip(b).all(|(x, y)| (x - y).abs() <= 1e-5 * y.abs());
-                assert!(its.len() == code.len() && its.iter().zip(&code).all(|(a, b)| a.0 == b.0 && near(&a.1, &b.1)), "{thing}: {its:?}");
-            }
+            assert!(own == Own::game().without(family) && own != Own::game(), "{family}");
         }
     }
 }

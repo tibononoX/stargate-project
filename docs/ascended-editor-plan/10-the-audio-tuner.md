@@ -41,7 +41,7 @@ the gate's own tuning stays with the gate.
 | Phase | What | Done when | Hours |
 |---|---|---|---|
 | AS1, **begun** 2026-12-23: left, the owner's ear | **Hear and see.** The view and the tab; the 32 covers as places with today's sound; the hour, the season, the wind, the world; each layer alone; the map of where each sound comes from; play, stop, the output | The owner has heard today's sound of every cover at four hours, and each layer alone; what is drawn on the map is what is heard, and from where (a test: a sound to the left is drawn to the left) | 8 to 12 |
-| AS2, **begun** 2026-12-24: all there; left, the owner's choice between today's and A | **Compare, measure, keep.** Propositions from files, swapped at matched loudness; the walk; levels and curves; loudness in LUFS, the spectrum and its picture in time, the checks; Saved; a minute to a file by an order | A proposition's file saved is heard within a second or two; the meter reads a known test tone right (a test); a session reads a cover's figures and picture with no window | 6 to 9 |
+| AS2, **begun** 2026-12-24: all there; left, the owner's ear on the game's new voices beside A, as before | **Compare, measure, keep.** Propositions from files, swapped at matched loudness; the walk; levels and curves; loudness in LUFS, the spectrum and its picture in time, the checks; Saved; a minute to a file by an order | A proposition's file saved is heard within a second or two; the meter reads a known test tone right (a test); a session reads a cover's figures and picture with no window | 6 to 9 |
 
 Guesses. AS1 is what the sound's steps wait for; AS2 is needed before the first family of propositions (S3).
 
@@ -63,7 +63,7 @@ Its page in the systems: [the Audio Tuner](../../rust/docs/systems/the-audio-tun
 - **A proposition is a file**, `rust/ascended/sounds/<layer>/a.json` ([how to write one](../../rust/docs/recipes/a-sound-proposed.md)): a sound's figures, the wind's voices, a recording in the
   place of a sound of all round. Heard again as it is saved; a wrong one stays as it last was, what is wrong with it said in the tab.
 - **At one loudness**: each way's layer is heard by itself with no device and measured in LUFS, and the softer brought up to the louder; the tab says by how much, a box gives each its own again.
-- **The first proposition is there**: the wind's eleven voices, made by the sound's session, A of the leaves. Each cover has its own: a wood broad leaves, or bare
+- **The first proposition was** the wind's eleven voices, made by the sound's session (in the game since 2026-12-24: [as before](#as-before-beside-the-game-2026-12-24)). Each cover has its own: a wood broad leaves, or bare
   twigs in winter; meadows soft grass; taiga needles; the desert blown sand.
 - **The walk**: another cover past an edge 30 m to the west; "Walk across" goes over it and back at 1.4 m/s; W A S D and the right mouse button move the ear by hand.
 - **Levels and curves**: any sound of the table, its figures by bars that change the other way alone, a player's five volumes; its level against distance; a voice's calls by half hour and season.
@@ -91,7 +91,7 @@ The owner, that day: "Make sure you're working with Game - Sound to coordinate y
 
 ### Water, what hides and the night in the tuner (2026-12-24)
 
-- **Whose**: beside the layers, "What hides a sound" and "The night's callers"; the dropdown says which have a proposition. A of each is Game - Sound's voices as it made them.
+- **Whose**: beside the layers, "What hides a sound" and "The night's callers"; the dropdown says which have a proposition. A of each was Game - Sound's voices as it made them, till they went in the game.
 - **Where to hear it**: 29 places by name, for each family those that let it out: a voice of the wind each; a brook, a lake's edge, a beach of sand, of shingle, of rock; past each thing;
   a meadow's crickets, warm then cool, a pond's frogs, a jungle's bush crickets, an owl, a nightjar. By order too: `sound "Past a jumper" A`.
 - **What stands before one**: a gate open or at rest, a jumper, two boulders, the DHD, a brook's sound 10 m behind it; "Walk past it" goes 10 m to each side and back. A bird 90 m off among trees.
@@ -99,6 +99,18 @@ The owner, that day: "Make sure you're working with Game - Sound to coordinate y
 - **The lake** is 400 m across and heard in a light breeze: the pond's 24 m raised no waves, and in a fresher wind the wind itself covers the lapping (26 dB against 24 now).
 - **Seen in an open copy**, 2026-12-24: each family in places of its own, both ways by X, the map, the dropdowns. What they sound like nobody has judged: the owner's ear.
 - **By its own cover**: the ground under one's steps, the brook as wide as it is, ice in the cold; "as before" is the biome the game took until then.
+
+### As before, beside the game (2026-12-24)
+
+The owner had the four families put in the game unheard ("just improve the sounds and put them in"), so that A and today's became the same sound. Asked what A should be then, the owner: "Yes, as before".
+
+- **A of the leaves, the water, what hides and the night's callers is the game without that family's voices**: as it sounded before they went in, the rest as it is now. X swaps the two, in the same 29 places.
+- **A proposition may leave a family out**: `"without": ["wind-voices"]` in its file. Such a one is there to compare with and cannot be chosen "for the game".
+- **"Brought to one" listens for a minute**, not 16 s: since the wind comes in gusts, the wind's two ways were left 5 to 6 dB apart.
+- **One's steps are whole again**: the game makes a step of a heel and a ball since that day, and the tuner played the heel alone.
+- **The season**: the game tells its life one now; "Its own" is the opened world's, and none on a cover's own place, which has no year.
+- **Seen in an open copy**, the same day: the four families as before and as they are; over a minute the two within 0.2 dB of each other in five places; what cannot be pressed is dimmed
+  (these buttons, and the Planet Viewer's, could be). What they sound like is for the owner's ear.
 
 ## What it needs of the game
 
