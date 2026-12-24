@@ -7,7 +7,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - Only what is in the game as one plays it: nothing proposed, planned, in a tool alone or behind a switch.
 - A line: in bold what one can do or see, clear by itself to one who never read the rest (the owner, 2026-12-24, of "Aboard", "Its glass", "Wind": "those aren't clear"), 40 letters at most; then more of it, shown under
   the mouse. Five lines an area or so, seven at most: put with a line what belongs to it. The nine areas are the plans' own, in the same words; never a tenth.
-- **"To come"**, one line an area: what is missing, in the player's words, 40 letters at most each, then its plan in brackets as [the plans](RUST_PLANS.md) name it. The overview says by the plan whether it is
+- **"To come"**, one line an area: what is missing, in the player's words, few words each: all of an area's fit in a line of some 48 letters; then its plan in brackets as [the plans](RUST_PLANS.md) name it. The overview says by the plan whether it is
   being built now or comes later, and leaves out what a finished plan brought. Taken off as it comes in, by the piece that brings it.
 - A name kept is a feature kept: the overview marks as new those whose name came in since the owner last played (not where many change at once: the page is then only written again).
 
@@ -19,7 +19,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Rivers, lakes and seas to walk into**: the rain finds its way down and carves its valleys; waves, reefs and tidal flats; one walks down into the water, onto its bed
 - **Climates, seasons and glaciers**: warmth and rain worked out all over the planet, 32 kinds of cover that follow, glaciers in the mountains, floes on cold seas
 - **Soil, stones and moss underfoot**: stony slopes, wet banks, moss under damp woods; each world's own rocks, fallen or carried by a river, by ice, by wind
-- To come: more kinds of ground, puddles, frost (The ground); mountain ranges laid as on Earth (Where mountains stand)
+- To come: more kinds of ground, puddles, frost (The ground)
 
 ## 2. Plants and wildlife
 
@@ -29,7 +29,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Bushes, reeds, cacti and mushrooms**: forty forms of bush, small plants, climbers, bamboo, each where the climate has it
 - **Leaves that change with the seasons**: spring, summer, autumn and winter by the world's own year
 - **Stumps, fallen trees and driftwood**: and uprooted trees and termite mounds: what lies on the ground
-- To come: richer light on plants (How plants look); trees that glow at night (Trees from a seed); animals
+- To come: richer light (How plants look); glowing trees (Trees from a seed); animals
 
 ## 3. Light, suns and space
 
@@ -39,7 +39,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Every planet and moon can be landed on**: whole star systems, each a world one can fly to
 - **Stars, Milky Way and northern lights**: as seen from where the world lies in the galaxy; northern lights on the worlds that have them
 - **Shadows from trees, hills and mountains**: cast on the land, from the ground up to orbit
-- To come: lamps and glows that light the night (The new light); suns with flares and a corona (The suns)
+- To come: lamps that light the night (The new light); sun flares (The suns)
 
 ## 4. The weather
 
@@ -52,7 +52,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Step through the wormhole**: it bursts out, settles and closes in time with its sounds; the tunnel lasts as long as the world ahead takes to be ready
 - **Walk, run and jump, in both views**: through one's own eyes or from behind; one tires and breathes, feet on the ground as it is
 - **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy
-- To come: a better wormhole, and its sound (Through the gate); other players (Playing together)
+- To come: a better wormhole (Through the gate); other players (Playing together)
 
 ## 6. The jumper
 
@@ -81,6 +81,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Look at each model (Model Viewer)**: the gate, the DHD, the jumper, the man, rocks and plants, one at a time
 - **Compare grounds (Texture Viewer)**: each kind alone in a good light, beside propositions
 - **Compare sounds (Audio Tuner)**: any kind of land heard at any hour, one layer alone, beside propositions
+- To come: more of the game's numbers to set (The Ascended Editor)
 
 ## 9. Ready to play
 
@@ -88,4 +89,4 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Keyboard, controller, stick or throttle**: each bound as one likes
 - **Options for picture, sound and controls**: game and interface too; edges smoothed over several frames, in each alone, or none
 - **Crash reports kept on the computer**: written when the game stops
-- To come: more frames a second (Speed); play in a web page (In the browser); an installer (The finishing touches); DLSS (Smooth edges, DLSS, crash reports)
+- To come: more frames a second (Speed); a web version (In the browser); an installer (The finishing touches); DLSS (Smooth edges, DLSS, crash reports)

@@ -9,7 +9,7 @@ use crate::read::git::Kind;
 use crate::view::{Area, Knot, Row, Stand, Stem, Tree, View, first_large};
 
 /// How high the way in is, units; how far apart its places are.
-const WAY: f32 = 18.5;
+const WAY: f32 = 16.9;
 const APART: f32 = 2.8;
 
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
@@ -136,10 +136,9 @@ fn areas(ui: &mut Ui, r: Rect, all: &[Area]) {
         scrolled(ui, place, "areas", |ui| none(ui, "Its page, docs/IN_THE_GAME.md, is not on the game's branch yet."));
         return;
     }
-    const GAP: f32 = 1.4;
-    // (A row of them as high as its fullest needs, in lines: its name's, its features', what is being built and what comes, by some 48 letters a line.)
-    let said = |all: &[String]| if all.is_empty() { 0 } else { (all.join(", ").chars().count() + 13).div_ceil(48).min(2) };
-    let lines = |a: &Area| 2.4 + (a.features.len() + said(&a.now) + said(&a.later)) as f32;
+    const GAP: f32 = 0.9;
+    // (A row of them as high as its fullest needs, in lines: its name's, its features', what is being built, what comes.)
+    let lines = |a: &Area| 1.9 + (a.features.len() + usize::from(!a.now.is_empty()) + usize::from(!a.later.is_empty())) as f32;
     let needs: Vec<f32> = all.chunks(3).map(|row| row.iter().map(lines).fold(0.0, f32::max)).collect();
     let room = r.height() - (needs.len() as f32 - 1.0) * GAP * UNIT;
     let wide = columns(r, [1.0; 3], GAP);
@@ -154,13 +153,13 @@ fn areas(ui: &mut Ui, r: Rect, all: &[Area]) {
 }
 /// What one can do or see there, a line each; under it what is being built, then what comes later.
 fn area(ui: &mut Ui, r: Rect, a: &Area) {
-    const LINE: f32 = 1.42;
+    const LINE: f32 = 1.3;
     let p = ui.painter();
     p.rect_filled(r, 0.0, look::faded(look::DEEP, 0.6));
     p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(look::LINE, 0.5)), StrokeKind::Inside);
-    let inside = Rect::from_min_max(r.min + vec2(1.2, 0.7) * UNIT, r.max - vec2(0.6, 0.3) * UNIT);
+    let inside = Rect::from_min_max(r.min + vec2(1.2, 0.5) * UNIT, r.max - vec2(0.6, 0.15) * UNIT);
     let name = say(p, inside.min, laid(p, &a.name, look::strong(1.15), look::HEADING, inside.width() - UNIT, 1));
-    scrolled(ui, Rect::from_min_max(pos2(inside.left(), inside.top() + name + 0.25 * UNIT), inside.max), &a.name, |ui| {
+    scrolled(ui, Rect::from_min_max(pos2(inside.left(), inside.top() + name + 0.1 * UNIT), inside.max), &a.name, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
         let wide = ui.available_width() - 0.6 * UNIT;
         for f in &a.features {
@@ -177,8 +176,8 @@ fn area(ui: &mut Ui, r: Rect, a: &Area) {
             if all.is_empty() {
                 continue;
             }
-            let words = laid(ui.painter(), &format!("{head}: {}", all.join(", ")), look::read(0.95), tone, wide, 2);
-            let (r, seen) = ui.allocate_exact_size(vec2(wide, words.size().y + 0.15 * UNIT), Sense::hover());
+            let words = laid(ui.painter(), &format!("{head}: {}", all.join(", ")), look::read(0.95), tone, wide, 1);
+            let (r, seen) = ui.allocate_exact_size(vec2(wide, 1.25 * UNIT), Sense::hover());
             say(ui.painter(), r.min, words);
             let whole = format!("{head}: {}{}{more}", all.join(", "), if more.is_empty() { "" } else { "\n" });
             seen.on_hover_ui(|ui| tip(ui, &whole));
