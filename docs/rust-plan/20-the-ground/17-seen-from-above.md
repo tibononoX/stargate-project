@@ -49,15 +49,15 @@ The two coarse sizes come in as the eye goes off (`comes`, `groundOf`), and the 
 painted at a pixel of their own, twice the last one's, and a quicker change was a square's edge round whoever walks. A comparison of versions (`--tries`) paints the ground's textures and rings again for each: before,
 128 m round the eye stayed the first version's, whatever the change.
 
-## What made sand camouflage [found and mended, 2026-12-24; drawn by the rule, not yet seen in the game]
+## What made sand camouflage [found, mended and seen in the game, 2026-12-24]
 
 Two views of sand from 60 and 14 m, each suspect switched off in turn (`--tries`). Two of eight made it, both older than these grounds, and neither went as the eye climbs:
 
 - **A soft noise in every ground's light**, some 4 m wide, a tenth up or down (`grain`, `nearGround`, `made/ground.wgsl`): the lumps.
 - **Patches turned warmer or cooler**, 29 m wide, and lighter or darker, 2.6 and 11 m (in the four near files): the orange beside the green.
 
-Both now go by the rule the stains go by (`rust/world/rules/stains.wgsl`: whole while seven stand across a picture, none at fifty), and the warmth is a third of what it was on sand, snow and crust, which have little of their own to hide
-it. A cold desert, whose patches have clear edges, was right already. With both off, sand was plain: its own long waves, there all along, were too faint to see, and are twice as strong and more.
+Both now go by the rule the stains go by (`rust/world/rules/stains.wgsl`: whole while seven stand across a picture, none at fifty), the first twice as soon, and the warmth is a third of what it was on sand, snow and crust, which have little of their own to hide
+it, two thirds elsewhere. A cold desert, whose patches have clear edges, was right already. With both off, sand was plain: its own long waves, there all along, were too faint to see, and are twice as strong and more.
 
 ## What a fresh reader found [mended, 2026-12-24]
 
@@ -67,9 +67,13 @@ it. A cold desert, whose patches have clear edges, was right already. With both 
 - The sand's long waves were slanted for nine a tile, smooth sand's being seven.
 - Stones on ice lay in mud's bank.
 
-## A first start [cut, 2026-12-24; to be timed]
+Seen in the game then, twenty-five places standing and from 14, 60 and 200 m: scree's finest size ended along a ring's straight edge, gone within one ring. Each size goes over three doublings of the pixel now, and the small stones laid
+over two.
 
-All these rules were one program, which took 31 s to make, more than any other: a first start waited for it. It is nine now, a family of grounds each (`rust/draw/shaders/ground/parts/`; `PARTS`, `rust/draw/src/paint.rs`), made side by
+## A first start [half as long, 2026-12-24]
+
+All these rules were one program, more to make than any other: a first start of World 3000 waited 52 s for it. It is nine now, 26 s for the whole start (the longest of the nine 14 s, rock's; what is waited for now is the near land's,
+`colour.living.7`; about, the turns' mode having changed between the two), a family of grounds each (`rust/draw/shaders/ground/parts/`; `PARTS`, `rust/draw/src/paint.rs`), made side by
 side, each layer painted once its own is there. A look more goes in its family's too.
 
 ## The steps

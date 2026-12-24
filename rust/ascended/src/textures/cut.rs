@@ -51,8 +51,8 @@ const PLACES: &[Place] = &[
     at("made/groundPaint", "//! uses: ", "//! uses: textures/told, "),
     at(
         "made/groundPaint",
-        "    let keep: f32 = comes * (1.0 - smoothstep(G_REPEAT[s] / 24.0, G_REPEAT[s] / 12.0, px));\n",
-        "    let keep: f32 = sizeTold(s) * comes * (1.0 - smoothstep(G_REPEAT[s] / 24.0, G_REPEAT[s] / 12.0, px));\n",
+        "    let keep: f32 = comes * (1.0 - clamp(log2(max(px, 1e-5) * 96.0 / G_REPEAT[s]) / 3.0, 0.0, 1.0));\n",
+        "    let keep: f32 = sizeTold(s) * comes * (1.0 - clamp(log2(max(px, 1e-5) * 96.0 / G_REPEAT[s]) / 3.0, 0.0, 1.0));\n",
     ),
     at("made/groundPaint", "  var sum: vec3f = vec3f(0.0);\n", "  edgeTold(sharp);\n  var sum: vec3f = vec3f(0.0);\n"),
 ];

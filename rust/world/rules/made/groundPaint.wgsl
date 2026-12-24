@@ -151,9 +151,9 @@ fn groundOf(mats: vec2i, shares: vec2f, untextured: f32, at: vec3f, dx: vec3f, d
   // each doubling of the pixel from 4 mm, a ring's of the near ground kept: quicker, a ring's edge was seen.)
   let off: f32 = log2(max(px, 0.004) / 0.004);
   for (var s: i32 = 0; s < 3 + fr.u_zero; s++) {
-    // (Its shapes gone under the pixel: left unread, their mean.)
+    // (Its shapes gone under the pixel: left unread, their mean. Over three doublings, from 18 mm for the first size: in one, scree's stones ended along a ring's straight edge, seen from 60 m, 2026-12-24.)
     let comes: f32 = select(select(min(1.0, 0.3 + 0.14 * off), min(1.0, 0.5 + 0.17 * off), s == 1), 1.0, s == 0);
-    let keep: f32 = comes * (1.0 - smoothstep(G_REPEAT[s] / 24.0, G_REPEAT[s] / 12.0, px));
+    let keep: f32 = comes * (1.0 - clamp(log2(max(px, 1e-5) * 96.0 / G_REPEAT[s]) / 3.0, 0.0, 1.0));
     if (keep <= 0.0) {
       continue;
     }

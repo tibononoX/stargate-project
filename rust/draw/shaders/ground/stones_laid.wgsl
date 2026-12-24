@@ -36,7 +36,7 @@ fn stonesTold_(q: vec3f, p: vec2f, way: vec3f, up: f32, clear: f32, snow: f32, g
   laidP_ = p;
   let steep: f32 = sqrt(max(0.0, 1.0 - up * up)) / max(up, 0.05);
   // (None where they would roll off; fewer towards its cover's border, never cut along it; none once the largest is a point or two, by the widest ring.)
-  let keep: f32 = clamp(clear, 0.0, 1.0) * (1.0 - smoothstep(0.58, 0.84, steep)) * smoothstep(0.5, 0.75, topShare_) * (1.0 - smoothstep(0.045, 0.085, px));
+  let keep: f32 = clamp(clear, 0.0, 1.0) * (1.0 - smoothstep(0.58, 0.84, steep)) * smoothstep(0.5, 0.75, topShare_) * (1.0 - clamp(0.5 * log2(max(px, 1e-5) * 45.0), 0.0, 1.0));
   if (fr.u_globe.w < 1.5 || keep < 0.004 || world_.stoneMany_ < 0.5) {
     return;
   }
