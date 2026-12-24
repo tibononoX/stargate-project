@@ -16,7 +16,7 @@ const fn at(module: &'static str, words: &'static str, put: &'static str) -> Pla
     Place { module, words, until: None, put }
 }
 const NEAR: &str = "made/near_kept";
-const PLACES: [Place; 18] = [
+const PLACES: &[Place] = &[
     at(NEAR, "//! uses: ", "//! uses: textures/told, "),
     // Where its ground is: the piece's, not what was laid of a world's land.
     at(NEAR, "  fromG();\n", "  fromTold(gl_FragCoord.xy);\n"),
@@ -117,14 +117,14 @@ impl Files {
         l.joined_with("pass/colour", &["pixels"], true, &swaps_of(&SWAPS[..8]))
     }
     pub fn written(mut self) -> Result<Joined, String> {
-        for p in &PLACES {
+        for p in PLACES {
             self.cut(p)?;
         }
         self.whole()?.joined_with("textures/written", &["pixels"], true, &swaps_of(&SWAPS))
     }
     /// What draws the piece of ground: its corners, its pixels.
     pub fn ground(mut self) -> Result<[Joined; 2], String> {
-        for p in &PLACES {
+        for p in PLACES {
             self.cut(p)?;
         }
         let l = self.whole()?;

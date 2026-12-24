@@ -1,4 +1,4 @@
-//! uses: bound, fromHigh, ground/ice_tones, ground/looks, ground/laid, ground/stones_laid, ground/tones, ice, made/blocks, made/cover, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/turf, sea, soils, sums, ground/clear, textures/fallen, textures/scale, world
+//! uses: bound, fromHigh, ground/ice_tones, ground/looks, ground/laid, ground/laid_by, ground/stones_laid, ground/tones, ice, made/blocks, made/cover, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/turf, sea, soils, sums, ground/clear, textures/fallen, textures/scale, world
 
 // The Texture Viewer's piece of ground (docs/ascended-editor-plan/09-the-texture-viewer.md): what the game's own near pass (made/near_kept) is told there in the
 // place of a world's land. It is that pass cut at a few places (ascended/src/textures/cut.rs), each going on to a rule of this file.
@@ -170,10 +170,13 @@ fn looksTold() {
 }
 fn topTold() {
   if (!onTold_() && !aloneTold_()) { return; }
-  let some = vec3f(pieceTold_.on.y, 0.5 * (pieceTold_.on.x + pieceTold_.on.y), pieceTold_.on.x);
+  laidOwn_ = true;
+  // (Half as many, now that they sit on the ground and twice as much of each is seen.)
+  let some = 0.45 * vec3f(pieceTold_.on.y, 0.5 * (pieceTold_.on.x + pieceTold_.on.y), pieceTold_.on.x);
   // (They gather whole on a soil, little where the ground is full and groups cannot fit: rust-plan/20, part 13.)
   let gathers = min(vec3f(1.0), 0.12 / max(some, vec3f(1e-3)));
-  laidMuch_ = Much_(some * (1.0 - gathers), some * gathers, -1.0, 0.0);
+  laidMuch_ = Much_(some * (1.0 - gathers), some * gathers, -1.0, onRise_(), 0.0);
+  laidSeen_ = laidCovers_() * laidShows_(pieceTold_.on.w);
   laidMean_ = vec3f(0.0);
   laidTop_ = select(0.0, ON_TOP_, onTold_());
   laidDeep_ = pieceTold_.on.w;

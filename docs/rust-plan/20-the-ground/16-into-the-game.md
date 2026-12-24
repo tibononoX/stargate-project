@@ -34,7 +34,9 @@ What the owner has asked of these grounds, each looked for in the pictures of ea
 - **Its colours by the scale**, about its mean, so that near is as far ([ice](15-ice.md) is so already).
 - **The small stones** (2026-12-24, written, not seen yet): `rust/draw/shaders/ground/stones_laid.wgsl`. Two layers more, 60 in all. Asked for once a pixel, laid in the rings with their height; where the ground is worked out anew, in its
   colour alone. The soil between them is its cover's colour less theirs, so nothing is laid past the rings and near is as far. Their tails of sand ask four cells of a grid where they asked nine, and the hollow scooped before
-  a stone left with it. **Left for later**: frost's rings, whose painted stones lie at their mean, not on the rings the solid ones lie on (G5, what lies where by the land's shape).
+  a stone left with it. **Read by a fresh helper, mended and measured by the rule's own text, no card** (the same day): most stones lay under the soil, a tenth or less of their outlines seen where four fifths were told; they sit
+  on it now, a quarter to two thirds seen by their size and their stone, and as many are laid as show what the law has. Near is as light as far within 1 % on earth, 3 % on sand; on scree over dark humus near is 4 to 5 % darker, and
+  a mid distance (pixels of 4 cm) 12 % lighter: to be looked at. **Left for later**: frost's rings, whose painted stones lie at their mean, not on the rings the solid ones lie on (G5, what lies where by the land's shape).
 - **One text for both**: what paints and colours a kind moves from the editor to `rust/draw/shaders/ground/`, and its propositions call it there. The viewer goes on showing them.
 - Today's paint of a kind leaves with the piece that replaces it. Once the last is in, what each of today's kinds has of its own in the laying (which size shows its depth, which face lies at which size) leaves too.
 

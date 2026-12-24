@@ -32,7 +32,7 @@ from a place of its own, so that no repeat lines up; on three planes, so that st
 the higher of the two showing where they meet. A size whose shapes are under a pixel is not read.
 
 **What it adds near**: its relief seen in depth by parallax, with its own shade from the sun; crevices that see less of the sky; small stones of 1 to 12 cm and
-cushions of moss told a pixel at a time (`littered.wgsl`); its tone and warmth changing softly over 2.6, 11 and 29 m; a berm round the gate and lips round rocks.
+cushions of moss told a pixel at a time (`littered.wgsl`, until the stones laid of [part 16](16-into-the-game.md)); its tone and warmth changing softly over 2.6, 11 and 29 m; a berm round the gate and lips round rocks.
 
 ## Where each lies
 

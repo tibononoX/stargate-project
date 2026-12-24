@@ -1,12 +1,16 @@
-//! uses: bound, clusters, ground/laid, ground/laid_by, ground/looks, ground/scale, made/ground, made/groundPaint, made/inputs, made/relief, stonesUnder, world
+//! uses: bound, clusters, ground/laid, ground/laid_by, ground/looks, ground/scale, ground/stone, made/ground, made/groundPaint, made/inputs, made/relief, stonesUnder, world
 
 // The stones too small to be things, laid on the ground one by one (rust-plan/20, part 16, its fourth piece): as many as the law of its world's stones has there
 // (stonesUnder.wgsl), in the groups its solid ones lie in, of its own stone. Told once a pixel (`stonesTold_`), then laid on its colour (`stonesLaid_`): in the
 // rings as they are painted, and where the ground is worked out anew; there they lie on its relief, no part of it, which is asked up to twenty times a pixel.
 
-// How much of its cell one covers, on the mean; how much of that shows from afar, its foot in the soil. (Worked out from their sizes and the sheets' outlines.)
-const LAID_COVERS_: f32 = 0.137;
-const LAID_SHOWS_: f32 = 0.8;
+// How much of its cell one covers, on the mean, by how its world's stone breaks (measured on the six's sheets, 2026-12-24: 0.103 to 0.125).
+fn laidCovers_() -> f32 { return 0.095 + 0.028 * itsStone_().cut; }
+// How much of that is seen of each size, its foot in the soil, `deep` m more of it over them (measured by the rule itself on soils of 1.5 to 4 cm and on snow, the
+// same day: a large one is seen by its top alone).
+fn laidShows_(deep: f32) -> vec3f { return vec3f(0.32, 0.46, 0.47) * (1.0 - smoothstep(vec3f(0.0), vec3f(0.028, 0.024, 0.012), vec3f(deep))); }
+// How much of the ground is seen as stone for each of a cell's, by its size.
+var<private> laidSeen_: vec3f = vec3f(0.0);
 var<private> laidMuch_: Much_;
 // The share of the ground under each size, the mean of the land round: its cover's colour is that of both, so the soil between them is what is left of it, and
 // near is as far.
@@ -21,8 +25,9 @@ var<private> laidBank_: f32 = 0.0;
 // `p` its place on the chart, `q` and `way` its way on the globe; `up`: how its big forms face the sky; `clear`: how much of the ground nothing hides them on;
 // `snow`: how much of it the season's lies on; `gravel`: a river's or a shore's; how high over the sea, m.
 fn stonesTold_(q: vec3f, p: vec2f, way: vec3f, up: f32, clear: f32, snow: f32, gravel: f32, seaOver: f32, px: f32) {
-  laidMuch_ = Much_(vec3f(0.0), vec3f(0.0), 0.0, 0.25);
+  laidMuch_ = Much_(vec3f(0.0), vec3f(0.0), 0.0, 1.0, 0.25);
   laidMean_ = vec3f(0.0);
+  laidSeen_ = vec3f(0.0);
   laidTop_ = 0.0;
   laidDeep_ = 0.03 * snow;
   laidHigh_ = -1.0;
@@ -36,7 +41,7 @@ fn stonesTold_(q: vec3f, p: vec2f, way: vec3f, up: f32, clear: f32, snow: f32, g
     return;
   }
   var by: vec2f = vec2f(stonyPatch_(q), 0.0);
-  if (world_.craterRule_.x > 0.0) {
+  if (world_.craterRule_.x > 0.0 && stonesThrown_(topCover_)) {
     by.y = craterBlocks(q, way);
   }
   // (Its law with none of those that gather, then with their mean, off the gravel and on it: one call in a loop.)
@@ -51,14 +56,19 @@ fn stonesTold_(q: vec3f, p: vec2f, way: vec3f, up: f32, clear: f32, snow: f32, g
       mean += select(vec4f(0.0), some, (i & 1) == 1);
     }
   }
-  let even: vec3f = keep * none.xyz / LAID_COVERS_;
-  let all: vec3f = keep * mean.xyz / LAID_COVERS_;
+  // (As many as show as much stone as the law has.)
+  let each: vec3f = laidCovers_() * laidShows_(0.0);
+  let even: vec3f = min(keep * none.xyz / each, vec3f(1.0));
+  let all: vec3f = clamp(keep * mean.xyz / each, even, vec3f(1.0));
   let most: f32 = max(all.x, max(all.y, all.z));
   if (most < 0.0005) {
     return;
   }
-  laidMuch_ = Much_(even, max(all - even, vec3f(0.0)), mean.w, 0.25);
-  laidMean_ = LAID_SHOWS_ * LAID_COVERS_ * min(all, vec3f(1.0));
+  // (No more in a group than there are places for; what does not fit lies anywhere, none lost.)
+  let gathers: vec3f = min(all - even, (1.0 - all) / (vec3f(0.5 * (GROUP_PEAK_.x + GROUP_PEAK_.y), GROUP_PEAK_.x, GROUP_PEAK_.x) - 1.0));
+  laidMuch_ = Much_(all - gathers, gathers, mean.w, onRise_(), 0.25);
+  laidSeen_ = laidCovers_() * laidShows_(laidDeep_);
+  laidMean_ = laidSeen_ * all;
   laidTop_ = ON_TOP_ * smoothstep(0.0, 0.04, most);
 }
 
@@ -81,13 +91,15 @@ fn stonesLaid_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx
   laidBank_ = o.bank;
   let its: vec3f = onOwn(stone_, *c, kind);
   let share: f32 = min(laidMean_.x + laidMean_.y + laidMean_.z, 0.4);
-  let bare: vec3f = max((*c - share * its) / (1.0 - share), 0.6 * *c);
-  // (Those too small to be seen: their share there, in their groups.)
   let lost_: vec3f = onLost_(px);
+  // (Lighter by as much as the ground is darker at their feet, or near was 4 % darker than far; in sand fewer are seen than told, which makes up for it.)
+  let feet: f32 = select(0.8, 0.0, kind == 6) * share * (1.0 - lost_.y);
+  let bare: vec3f = max((*c - share * its) / (1.0 - share), 0.6 * *c) * (1.0 + feet);
+  // (Those too small to be seen: their share there, in their groups.)
   var far: f32 = 0.0;
-  if (lost_.z > 0.0 && laidDeep_ < 0.5 * ON_TOP_) {
+  if (lost_.z > 0.0 && laidSeen_.x > 0.0) {
     let many: vec2f = gathered_(onWhere_(p)).many;
-    far = LAID_SHOWS_ * LAID_COVERS_ * dot(lost_, min(laidMuch_.even + laidMuch_.gathers * vec3f(0.5 * (many.x + many.y), many.x, many.x), vec3f(1.0)));
+    far = dot(lost_ * laidSeen_, min(laidMuch_.even + laidMuch_.gathers * vec3f(0.5 * (many.x + many.y), many.x, many.x), vec3f(1.0)));
   }
   let dust: vec3f = 1.04 * bare / mix(1.0, max((*tilt).x, 0.3), 0.5);
   let thing: vec3f = scaled_(its, its, o.tone, 3) * o.tint;
