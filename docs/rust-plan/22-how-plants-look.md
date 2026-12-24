@@ -1,0 +1,78 @@
+# 22. How plants look: at home on the new ground, at no more a frame
+
+Part of [RUST_PLAN](../RUST_PLAN.md). **Researched and proposed on 2026-12-24; not agreed by the owner, nothing begun, no row among the plans yet.** The owner, that day: "Have a high intensity research
+on how we can improve our current vegetation's look, to make it more inline with [the Rust game's] new ground details, all while staying cheap enough to be playable". Docs only: nothing was built, run or
+timed for it. It builds on [the ground](20-the-ground.md) (its parts 8, 9 and 10), [the plant maker](../PLANT_MAKER_PLAN.md) and [the new light](15-the-new-light.md).
+
+| Part | What it holds |
+|---|---|
+| [01-the-causes.md](22-how-plants-look/01-the-causes.md) | What thirteen pictures show; the nine causes, ranked by what the eye gains, each with its place in the code; what is right and stays; three things easy to get wrong |
+| [02-real-plants.md](22-how-plants-look/02-real-plants.md) | Real leaves, blades and bark in numbers where they exist: what they give back of the light beside soil and sand, light through a leaf, shade inside a plant, how leaves stand, gloss, colours within and between plants, bark; what one sees at a boot, 2 m, 10 m and 100 m |
+| [03-the-design.md](22-how-plants-look/03-the-design.md) | How far to go (the first choice); one scale of light; shade inside and at the foot; each plant its own; leaf and bark sheets by the Texture Viewer's way, with their memory; grass and its turn to cards; the outline kept; what the new light does of it and what waits |
+| [04-family-by-family.md](22-how-plants-look/04-family-by-family.md) | Grass near, grass cards, bushes, small plants, trees' leaves, bark, far crowns and foot, climbers, cacti, mushrooms, dead wood: what changes, what it replaces, what it costs; which family first |
+| [05-what-it-costs.md](22-how-plants-look/05-what-it-costs.md) | What the plants cost today, as timed by others; each piece's cost as a guess; five ways to pay; where "no more than today" may not hold; the five timings to take first |
+| [06-steps-risks-choices.md](22-how-plants-look/06-steps-risks-choices.md) | The steps V1 to V8 with what the owner sees, done when and hours; the risks; what it changes for other plans; the owner's five choices; what was not found or is unsure |
+| [Render tricks, 22](../render-tricks/14-plants-lit-and-detailed.md) | What Crysis, Unreal, SpeedTree and others do for leaves at a low cost, with their formulas; cut-outs and thin things far off; what fails; what was looked for and not found |
+
+How each fact is marked, in every part: **[C]** read in the code that day; **[P]** seen in the pictures; **[R]** a page read, named in the part's sources; **[S]** a search's summary, the page not
+opened; **[M]** from memory, a guess. Every hour and every cost not timed is a guess.
+
+## In short
+
+**The plants are flat shapes lit by another rule than the ground, and nothing joins the two.** The new ground has grain and a small shade at every pixel, in quiet colours; a leaf, a blade or a frond is one
+tone inside a clean outline, made brighter, yellower and stronger by terms the ground never gets, and stands on its ground with no shade under it. Mending that needs no new pass and no picture per species:
+
+1. **One scale of light.** Take from the plants what only they have: every colour a tenth stronger at the end, and a yellow-green glow on every sunlit leaf. Costs nothing, less than nothing.
+2. **Shade worked out once.** How deep a leaf sits in its plant is known when the plant is grown: a number a corner. Where a plant stands, its ground is painted darker in the rings the ground keeps. Costs
+   nothing in a frame.
+3. **Each plant a little its own.** Sun leaves and shade leaves, a hue for each plant, some leaves worn or dead: numbers.
+4. **A little inside each leaf, near.** Ten sheets by the Texture Viewer's way (five of leaves, five of barks: 14 MB), their colour given by the plant, shared by every kind and with the ground's own fallen
+   leaves. One read a pixel, within some 10 m. **The one piece that costs**: 0.2 to 0.5 ms where plants fill the view, as a guess.
+5. **What may pay for it**: a leaf's outline is worked out by a loop at every pixel today, in three passes; kept as a picture it is one read. Whether that saves a millisecond or nothing is not known: it
+   is the first thing to measure.
+
+## The three causes that matter most
+
+| | Cause | In the code | Its mend |
+|---|---|---|---|
+| 1 | **Nothing inside an outline**: a blade, a leaf, a frond is one tone, with at most a pale line for a rib; no leaf has a relief | `grass/blade_corners.wgsl`; `shrubs.wgsl` `sprayTone_`; `made/flora.wgsl` `paintedFlora` | Sheets (4), a blade's crease by sums |
+| 2 | **Lit by another rule**: a soft wrap, a yellow-green glow, colours a tenth stronger, none of which the ground has | `world/rules/made/crowns.wgsl` `litLight`, `richer`, and six copies | One scale (1) |
+| 3 | **No shade where a plant stands, little inside it**: the ground darkens against the gate alone; a bush's heart keeps 0.71 of the sky's light; grass throws no shadow | `made/pass_near.wgsl` `contactAt`; `made/flora.wgsl` `crownShade` | Shade kept and painted (2) |
+
+The six others (the grass's turn to cards at 32 m, one colour a plant, bark drawn with lines, edges in steps, no gloss, no mark on the ground) are in [part 1](22-how-plants-look/01-the-causes.md).
+
+## What it would cost a frame
+
+| | Today, timed by others | With this plan, a guess |
+|---|---|---|
+| Bushes on a heath | 3.6 ms | 3.7 to 3.9; less than today if the outline read pays |
+| Leaves in a wet forest | 3.4 ms | 3.5 to 3.6; the same |
+| Chest-high grass | 4.1 ms | 4.1 |
+| Short grass, a meadow, a desert | 0.3 to 1.1 ms | The same |
+| Memory on the card | | 14 MB of sheets, 3 more if the outlines are kept |
+
+**"No more than today" cannot be promised before the first step's five timings.** If the outline read does not pay, the plan keeps sheets nearer (6 m) or to bushes and small plants alone
+([part 5](22-how-plants-look/05-what-it-costs.md)).
+
+## The steps
+
+V1 the measure (4 to 6 hours), V2 one scale of light, V3 bushes whole, V4 grass whole, V5 trees whole, V6 the small families, V7 the outline kept if it pays, V8 gloss after the new light: **67 to 101
+hours**, guesses, in [part 6](22-how-plants-look/06-steps-risks-choices.md). Every look is shown first in the Nature Viewer, today's beside the proposition, on the ground the owner has chosen; so all but V1
+and V7 wait for the ground's first choices in the Texture Viewer.
+
+## The owner's choices
+
+1. **How far plants go toward the ground's finish.** Recommended: quiet detail, a rib, a fold, a worn edge seen near, the crown still lit as one mass; never as fine as the ground.
+2. **The glow and the stronger colours** that plants have and the ground has not. Recommended: seen three ways first; my pick is neither, but for the glow where the sun is behind a leaf.
+3. **A low sward painted under the blades**, where grass grows. Recommended: yes, as moss under 2 cm was allowed.
+4. **Bark by sheets**, in place of the drawn net and outlined patches. Recommended: yes, on pictures.
+5. **When.** Recommended: V1 now, since it only measures; the rest once the first grounds are chosen.
+
+## What is unsure
+
+What our plants give back of the light beside real ones (not measured: V1); every cost; leaf figures from their own papers (behind a wall; what is here is from summaries); what dead grass and bark give
+back (not found); whether the plants' programs can read the ground's layers (not read). In full: [part 6](22-how-plants-look/06-steps-risks-choices.md#what-was-not-found-or-is-unsure).
+
+## Where it stands
+
+- 2026-12-24: researched and written by Doc - High Intensity, for Doc - Research and plans to read first. Not sent to merging. No row in [RUST_PLANS](../RUST_PLANS.md): the owner has not agreed to it.

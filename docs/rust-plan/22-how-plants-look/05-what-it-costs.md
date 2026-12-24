@@ -1,0 +1,73 @@
+# 22, part 5: what it costs, and what pays for it
+
+Part of [how plants look](../22-how-plants-look.md). **Nothing was run for this plan.** What is known was timed by others and is cited; every figure of what this plan would cost or save is a guess, and
+says so. The aim asked for: a whole that costs no more a frame than today.
+
+## What the plants cost today
+
+Timed on the owner's machine (a GeForce RTX 4060 Ti) at 2560 × 1440, on the card, ms a frame.
+
+| Place | The plants' share | Of which | Timed |
+|---|---|---|---|
+| Bushes on a heath (world 3000) | 3.6 more than before the new bushes | 2.7 their depth, 1.6 their light, less 0.8 the old ones took | 2026-12-23, [the plants' costs](../../plant-maker-plan/22-what-it-costs.md) |
+| A wet forest | 3.4 | 2.3 depth, 1.1 light; "what is left is the leaves themselves, 1.9 ms" | 2026-12-24, `rust/docs/systems/trees-drawn.md` |
+| Savanna grass chest high (world 27) | 4.1 for the things' pass (3.3 when it was 0.4 m high) | | 2026-12-22, `rust/docs/systems/grass.md` |
+| Short grass by a gate | 0.27 for the blades, 0.09 more for the cards | | The same page |
+| A meadow's small plants | 1.1 more than before them | | 2026-12-23 |
+
+The whole frame that day: a heath 17.3, a jungle 19.8, a wood 18.4, most of it the land's paint; the land has been made faster since, and no newer whole was found written down.
+
+**Two things stand out.** The depth pass costs twice the light: the plants' price is in **finding which pixels are leaf**, not in lighting them. And that finding is worked out, not read: at each pixel of each
+spray card a loop tries up to four pairs of leaves, each with a turn of its own (a sine, a cosine, two chances), in the depth pass, again in the lit pass, and in the sun's maps
+(`draw/shaders/made/flora.wgsl`, `sprayOf`). Bark likewise works out a net of cells in three dimensions and some ten noises a pixel (`grownBark`).
+
+## What each piece would cost (guesses)
+
+| Piece | In a frame | When a world is made | Memory on the card |
+|---|---|---|---|
+| 1. One scale of light | A little less: terms taken out | None | None |
+| 2. Shade kept at the corners | None: a number rides where a corner already has spare room, or one more a corner [M: the corner's numbers were not counted] | A sum a corner as a plant is grown: some ms a kind | None, or a byte a corner |
+| 2. The ground darker under plants | None where the ground is read from its kept rings. **In the rings' paint as one moves: not known**, the same open question as the ground's things | None | None |
+| 3. A hue and a wear of its own | None | None | None |
+| 4. Leaf sheets, read near | One read a lit leaf pixel while the leaf is over some ten points: **0.1 to 0.3 ms** where plants fill the view | 1 to 4 ms a layer to paint, as the ground's propositions took (one of them 20) | 5 layers, 7 MB |
+| 4. Bark sheets | Likely **less** than today's noises; few pixels | The same | 5 layers, 7 MB |
+| 5. Grass: the blade's crease, the cards' cover | Under 0.05 ms | The cards' pictures as today (9 ms a kind on one thread) | None |
+| 6. The outline kept | **A saving, if any**: see below | A spray's picture a species: some ms | 2 layers, 3 MB |
+| Gloss, later | A few sums a lit pixel near: under 0.1 ms [M] | | None |
+
+**Without piece 6: some 0.2 to 0.5 ms more** in a wood or on a heath, nothing more in a meadow or a desert. **With it, if it pays: less than today.** 17 MB in all, beside the 80 MB of the sun's two maps.
+
+## What can be made cheaper
+
+| | What | What it might give | What it risks |
+|---|---|---|---|
+| a | **The outline read, not worked out** (the design's piece 6): the depth pass, the lit pass and the sun's maps each read one point in place of the loop | The loop is in the 2.3 and 2.7 ms depth passes. If it is half of them, over 1 ms; if the card's time goes in filling pixels whatever they work out, nearly nothing. **Not known** | Leaf tips a little rounder. One more picture to bind in the depth pass |
+| b | **Card corners cut to their leaves**: a spray's card is a rectangle, its leaves fill a part of it | Fewer pixels tried at all, in every pass. Engines report a fifth to a third fewer [M: no page read] | More corners a card; the grower's meshes change, their tests with them |
+| c | **Bark by sheets** | Small: trunks fill few pixels | None seen |
+| d | **Fewer, larger sprays on the middle level of bushes**, which a heath draws most | The middle level has 300 to 980 triangles a bush today; a third fewer cards is a third fewer pixels tried | A look: thinner bushes at 20 m. Only with the owner's eye |
+| e | **Tall grass: fewer blades from 11 m**, once the sward under them fills the ground | Part of the 4.1 ms of chest-high grass | The meadow thins if the sward is refused |
+
+What was tried already and gave little, on 2026-12-24: fewer numbers a corner in the depth pass (nothing), a tree's bare twigs dropped (0.1 ms), trees drawn in three rings of distance (0.1 ms). The
+ground under plants is already not worked out twice: plants are drawn before it.
+
+## Where "no more than today" may not hold
+
+- **If the outline read does not pay** (a), the detail is a plain addition: 0.2 to 0.5 ms where plants fill the view. The plan then keeps sheets to the nearest plants (some 6 m in place of 10), or to bushes
+  and small plants alone.
+- **The rings' paint as one moves** takes the plants' shade on the ground on top of the ground's own things. It is spread over frames, not in each, but a fast walk through a heath paints most. To be timed
+  with the ground's M-steps, not apart.
+- **The browser version** paints the same sheets by the same programs; how long its card's program takes to make them was not timed for the ground either (its T4). Its look is the same; its loading may
+  grow by the sheets' paint.
+- **Chest-high grass** is the dearest plant view known (4.1 ms) and gets only sums here: it is not made dearer, nor cheaper unless (e).
+
+## What must be measured first
+
+One step, V1 ([part 6](06-steps-risks-choices.md)), in the way the ground's G1 was: one start of the game, parts taken out in turn (`desk --tries`), on a heath, in a wet forest and in tall grass.
+
+1. The depth pass with the cut answered by a constant (every pixel in): what the loop costs.
+2. The same with cards drawn at half their size: what filling pixels costs.
+3. The lit pass with one more read of a 512-point layer: what a sheet's read costs.
+4. Bark with its noises taken out.
+5. The rings' paint with fifty more things laid a tile: what the shade on the ground would add as one walks.
+
+Until then this page is a list of guesses, in order.
