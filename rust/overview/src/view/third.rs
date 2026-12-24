@@ -46,7 +46,7 @@ pub fn third(turns: &Turns) -> Third {
     } else if turns.paused.is_some() {
         Third::Shut("paused")
     } else if turns.mode.third() == 0 {
-        Third::Shut("two at most in Slow")
+        Third::Shut("two at most in Slower")
     } else if running.iter().any(|t| t.timing) {
         Third::Shut("a timing runs alone")
     } else if turns.gather.is_none() && next.first().is_some_and(|t| t.timing && t.copies.is_empty()) {

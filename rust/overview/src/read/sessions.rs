@@ -45,8 +45,12 @@ pub fn slug(title: &str) -> String {
 /// A report's first words, without its marks: what stands between its links' brackets kept, its stars and quotes gone.
 pub fn bare(report: &str) -> String {
     let first = report.split('\u{23ce}').map(str::trim).find(|s| !s.is_empty()).unwrap_or("");
+    unlinked(first).replace("**", "").replace('`', "")
+}
+/// Words with their links' own words alone.
+pub fn unlinked(text: &str) -> String {
     let mut out = String::new();
-    let mut rest = first;
+    let mut rest = text;
     while let Some(open) = rest.find('[') {
         let Some(mid) = rest[open..].find("](").map(|n| open + n) else { break };
         let Some(end) = rest[mid..].find(')').map(|n| mid + n) else { break };
@@ -55,7 +59,7 @@ pub fn bare(report: &str) -> String {
         rest = &rest[end + 1..];
     }
     out.push_str(rest);
-    out.replace("**", "").replace('`', "")
+    out
 }
 
 struct Known {
