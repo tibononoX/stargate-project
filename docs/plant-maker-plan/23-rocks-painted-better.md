@@ -91,6 +91,8 @@ stands in place; what is worn, smooth or bubbled, by the world's seed, as its fl
 - **Where two sides meet the one that stands higher shows** (`FACED_LUMPS_`): blended, two pebbles showed through each other.
 - **Gneiss's bands and eyes** are laid through the stone, as beds are (`layers_`, `eyes_`); its broken faces nearly flat, or they looked like shattered glass across the bands.
 - How thick the bands are and how wide a bomb's cracks is ours ~: no source found.
+- Seen [P] near (world 3000, hour 10) and from some 5 m by a low sun (hour 8.2): all seven hold. `wait settled` now waits for a rock's paints: a picture had been taken with the last rock's still on.
+- Slate's row is too wide for the view: the nearest stone goes out at its right edge (seen by the session that merges, 1600 x 900).
 - **Shared out ~** (with T4): scoria C on its spindle bombs, B on what stands in place or came out of the soil, A on the rest; gneiss by its world's seed, one body of rock; conglomerate B near where it broke (fallen, frost's), A on the rest.
 
 **Their shapes** (the owner asked, 2026-12-24, if they are generated or always the same) [C]: generated, by the world's seed: 2 to 4 a kind (`Stone::forms`), sixteen kinds and forty shapes a world at the most (`ALL_FORMS`),
