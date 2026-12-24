@@ -271,6 +271,7 @@ impl Scene {
             let mut encoder = device.create_command_encoder(&Default::default());
             encoder.copy_texture_to_texture(kept.texture().as_image_copy(), into.texture().as_image_copy(), kept.texture().size());
             queue.submit([encoder.finish()]);
+            self.aside.smooth.kept_of(&from.aside.smooth);
         }
         Ok(())
     }
@@ -393,7 +394,7 @@ impl Scene {
         let tall = size[1] as f32 / size[0] as f32;
         let moved = moved(&self.arena, &self.given, &p.eye, tall, climbed, &mut frame);
         let stood = Stood { at: p.eye.at.map(f64::from), axes: eye::axes(&p.eye).map(|a| a.map(f64::from)), wide: [p.eye.wide, p.eye.wide * tall] };
-        self.aside.standing = Some(Standing { see: moved.see, way: bytemuck::cast(frame.u_way), sky: None, stood: Some(stood), clock: frame.u_wind.w });
+        self.aside.standing = Some(Standing { see: moved.see, way: bytemuck::cast(frame.u_way), sky: None, stood: Some(stood), clock: frame.u_wind.w, open: frame.u_adapted.y });
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&moved.see));
         if let Some(b) = self.data.buffers.get("fr") {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&frame));

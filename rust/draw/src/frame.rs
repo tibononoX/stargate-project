@@ -41,6 +41,8 @@ pub(crate) struct Standing {
     pub stood: Option<Stood>,
     /// The wind's clock, s.
     pub clock: f32,
+    /// How much light one of the eye's units is, cd/m² (`u_adapted`).
+    pub open: f32,
 }
 /// How its edges are smoothed, and from where its last frame was drawn.
 #[derive(Default)]
@@ -67,6 +69,7 @@ impl Scene {
     fn aside(&mut self, queue: &wgpu::Queue) {
         let Some(s) = self.aside.standing else { return };
         self.aside.smooth.clock = s.clock;
+        self.aside.smooth.open = if self.new_light { s.open } else { 0.0 };
         let (by, block) = self.aside.smooth.step(s.stood, self.pictures.size);
         let (mut see, mut way) = (s.see, s.way);
         packet::eye::shifted(&mut see, &mut way, by);

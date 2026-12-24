@@ -142,7 +142,7 @@ impl Scene {
         }
         self.sun_laid = laid;
         crate::light::told(queue, self.new_light, [self.data.buffers.get("fr"), Some(&w.sky)]);
-        self.aside.standing = Some(Standing { see: m.see, way: bytemuck::cast(m.frame.u_way), sky: Some(bytemuck::cast(m.sky.u_way)), stood: Some(m.stood), clock: m.frame.u_wind.w });
+        self.aside.standing = Some(Standing { see: m.see, way: bytemuck::cast(m.frame.u_way), sky: Some(bytemuck::cast(m.sky.u_way)), stood: Some(m.stood), clock: m.frame.u_wind.w, open: m.frame.u_adapted.y });
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));
         self.climbed |= m.frame.u_farAir.w > 0.5;

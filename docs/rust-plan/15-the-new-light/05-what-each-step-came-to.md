@@ -20,3 +20,23 @@ Built on 2026-12-24.
 - **A world beside is seen by this eye**: its scene drew it for its own opening, so what it drew is turned by the ratio of the two before this world's air is laid over it.
 - **The aurora from above** has a program of its own (`overLight`) for its blend is added; today's is a screen.
 - **The far trees' dots** carry their light at their corners by its 1 / x (their packed number holds 0 to 4).
+
+## L2c. What glows, in true amounts
+
+Built on 2026-12-24.
+
+- **One table of numbers**: the event horizon (206.9 cd/m² calm), the kawoosh (600), a lamp's glass (38.5) are drawn by what they cast on the land (`draw/shaders/glows.wgsl`; a test in `sim/tests/gate_light.rs`
+  holds the two together). The painting still tells the colours and which part is brighter.
+- **Lit by the day too**: the horizon as the water it is, its colours by the light that falls on it and some of the sky mirrored, more of it aslant; the foam of the kawoosh; the glass of a lit chevron, a key, the
+  dome. So at noon the glow is nothing beside the day and the pool is lit; by night it glows.
+- **What is looked at is settled to, nine tenths in its log** (`SETTLES_`), where part 02 had seven, the share by which the eye takes a lamp into account for the rest of the view: at seven the horizon came out
+  white by night, its waves gone. At nine: the horizon some 2.5 times today's by night, the chevrons 1.4, the kawoosh as today. To be looked at with the rest at L5.
+
+## L2d. The smoothing in light
+
+Built on 2026-12-24.
+
+- **The sum kept is the root** of x / (1 + x), not the one that gives today's edges to the step (1 − e^−x, then the root), whatever the second costs: a half float holds 1 − e^−x up to some 7.6 of the eye's units, and all that
+  is brighter would come out as bright as that; the glow of L2e is made of just that. Over all pairs of lights from 0.001 to 60, at a quarter, a half and three quarters across an edge: 5 of 255 from today's on
+  the mean for greys, 9 to 10 for two colours, 36 at most (a lamp's edge a little fatter); averaged as plain light it would be 42 to 55, and 190 at most.
+- **The picture kept is told how much more open the eye is** (`Smooth::open`, `exposed`): coming out of a cave, or into another world, what was kept of the last frame is brought to this one's units. A test holds it.
