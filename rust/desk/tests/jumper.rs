@@ -486,16 +486,81 @@ fn two_worlds_are_drawn_beside_at_once() {
     assert!(two > 8, "both laid in at once: {two} beats");
 }
 
+/// A world beside is drawn only in its part of the window (`beside::part_of`): the same picture as over all of it, wherever in the window it is.
+/// World 3000, with air, from 9,000 km over it on its moon's side, in the middle, then to each side, partly out of the window.
+#[test]
+fn a_world_beside_is_the_same_in_its_part_of_the_window() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let from = From { now: Some(27.15e6), ..From::default() };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let moon = Which::named(3000, "planet-3000-3-moon-3").expect("its moon");
+    let (mut f, mut scene) = Flown::new(&card, &pool, moon, &from, ([1280, 720], common::PLAIN), trust).expect("a world");
+    f.bare = true;
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    f.step(&Asked { walks: true, ..Asked::default() });
+    let mut sky = desk::skyward::Skyward::default();
+    // (So many beats, looking so far aside of its middle, across and up: how many had its land laid in, and the last one's picture.)
+    let mut seen = |f: &mut Flown, beats: usize, [across, up]: [f64; 2]| {
+        let mut laid = 0;
+        for _ in 0..beats {
+            f.step(&Asked::default());
+            let airy = |id: u32| f.over.light.hour.planets.iter().any(|p| p.reach > 1.0 && p.body == Some(id as usize));
+            let bodies = f.ship.as_ref().unwrap().bodies().iter().filter(|o| o.id.is_some_and(airy));
+            let m = *bodies.min_by(|a, b| length(a.at).total_cmp(&length(b.at))).expect("one with air");
+            let out = m.at.map(|c| c / length(m.at));
+            let one = [out[2], 0.0, -out[0]].map(|c| c / out[0].hypot(out[2]));
+            let two = [out[1] * one[2], out[2] * one[0] - out[0] * one[2], -out[1] * one[0]];
+            look_from(f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 9.0e6)), [0, 1, 2].map(|i| out[i] + across * one[i] + up * two[i]));
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            sky.tell(f);
+            let there = f.beat(&card, &pool, &mut scene, &mut encoder, 8.0 / 120.0).expect("a beat");
+            sky.beat((&card.device, &card.queue, &mut encoder), &pool, &mut scene, f, 1280).expect("the grounds");
+            if there {
+                scene.draw(&card.queue, &mut encoder, None, None);
+            }
+            card.queue.submit([encoder.finish()]);
+            f.sent(&mut scene);
+            card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+            laid += usize::from(f.laid_beside().next().is_some());
+        }
+        (laid, draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read"))
+    };
+    // (Its relief is seen from there in a window so large: its land, no longer its ball.)
+    for _ in 0..200 {
+        if seen(&mut f, 32, [0.02, 0.02]).0 == 32 {
+            break;
+        }
+    }
+    seen(&mut f, 240, [0.02, 0.02]);
+    for way in [[0.02, 0.02], [0.4, 0.0], [-0.4, 0.0], [0.0, 0.4], [0.0, -0.4], [0.6, 0.4]] {
+        f.others.whole_window = true;
+        let (_, whole) = seen(&mut f, 24, way);
+        f.others.whole_window = false;
+        let (laid, part) = seen(&mut f, 24, way);
+        let lit = whole.chunks(4).filter(|p| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 16).count();
+        let (mean, most) = lit_off(&whole, &part);
+        println!("aside by {way:?}: {lit} pixels lit, {mean:.2} of 255 apart on the mean, {most} at most");
+        assert!(laid == 24 && lit > 20_000, "{way:?}: its land laid in for {laid} beats, {lit} pixels lit");
+        assert!(mean < 1.0, "{way:?}: {mean:.2} apart");
+    }
+}
+
 /// What a scene beside takes, a world's (its place on the system's map) seen from so far over its ground, the eye within it looking outward,
 /// in a window so large: on the card, ms, pass by pass, its frames 120 to 240 after it is first laid in, by its own clock; and the card's memory
 /// it was given, bytes, when it was opened and since (the allocator's own count, the beats another scene was opened left out).
-fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (target, over): (u32, f64)) -> (Vec<(&'static str, f64)>, [i64; 2]) {
+fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (home, target, over): (Which, Option<u32>, f64)) -> (Vec<(&'static str, f64)>, [i64; 2]) {
     let from = From { now: Some(27.15e6), ..From::default() };
     let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
-    let (mut f, mut scene) = Flown::new(card, pool, Which::gate(107), &from, (size, common::PLAIN), trust).expect("a world");
+    let (mut f, mut scene) = Flown::new(card, pool, home, &from, (size, common::PLAIN), trust).expect("a world");
     f.bare = true;
+    // (Over all of the window, to compare: `WHOLE=1`.)
+    f.others.whole_window = std::env::var_os("WHOLE").is_some();
     f.settled(card, pool, &mut scene).expect("settled");
     f.step(&Asked { walks: true, ..Asked::default() });
+    // (None named: the nearest with air.)
+    let airy = |id: u32| f.over.light.hour.planets.iter().any(|p| p.reach > 1.0 && p.body == Some(id as usize));
+    let bodies = f.ship.as_ref().unwrap().bodies().iter().filter(|o| o.id.is_some_and(airy));
+    let target = target.or_else(|| bodies.min_by(|a, b| length(a.at).total_cmp(&length(b.at))).and_then(|o| o.id)).expect("one with air");
     let bytes = || card.device.generate_allocator_report().map_or(0, |r| r.total_allocated_bytes as i64);
     let (mut sky, mut laid, mut passes, mut memory) = (desk::skyward::Skyward::default(), 0, Vec::<(&'static str, f64)>::new(), [0i64; 2]);
     for k in 0..40_000usize {
@@ -503,7 +568,8 @@ fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (target, ov
         let s = f.ship.as_ref().unwrap();
         let m = s.bodies().iter().find(|o| o.id == Some(target)).copied().unwrap();
         let out = m.at.map(|c| c / length(m.at));
-        look_from(&mut f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + over)), out);
+        // (A hair aside of its middle: straight up, no way is its right.)
+        look_from(&mut f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + over)), [out[0], out[1] + 0.02, out[2]]);
         if k % 8 != 0 {
             continue;
         }
@@ -542,13 +608,14 @@ fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (target, ov
     (passes, memory)
 }
 
-/// What a scene beside takes, seed 107's small moon from 1,500 km and its middle moon from 3,000 km, at 1600 x 900 and 2560 x 1440 (phase 9a a,
-/// the owner, 2026-12-22: "make it cheap"): told, not held to a figure; only that its clock and the allocator were read.
+/// What a scene beside takes, seed 107's small moon from 1,500 km, its middle moon from 3,000 km and world 3000, with air, from 9,000 km over it in its
+/// moon's sky, at 1600 x 900 and 2560 x 1440 (phase 9a a, the owner, 2026-12-22: "make it cheap"): told, not held to a figure; only that its clock and the allocator were read.
 #[test]
 fn what_a_scene_beside_takes() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     for size in [[1600, 900], [2560, 1440]] {
-        for world in [(12, 1.5e6), (13, 3.0e6)] {
+        let moon = Which::named(3000, "planet-3000-3-moon-3").expect("its moon");
+        for world in [(Which::gate(107), Some(12), 1.5e6), (Which::gate(107), Some(13), 3.0e6), (moon, None, 9.0e6)] {
             let (passes, memory) = beside_cost(&card, &pool, size, world);
             assert!(!passes.is_empty() && memory[0] > 0, "{size:?}: its clock and the allocator read");
         }

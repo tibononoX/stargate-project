@@ -10,6 +10,8 @@ use crate::given::{Format, Given, Picture};
 pub struct Data {
     pub buffers: HashMap<String, wgpu::Buffer>,
     pub pictures: HashMap<String, wgpu::TextureView>,
+    /// The air's picture's two layers, as its pass draws into them.
+    pub(crate) airs: [wgpu::TextureView; 2],
     pub samplers: HashMap<&'static str, wgpu::Sampler>,
     pub pieces: wgpu::Buffer,
     pub grid: wgpu::Buffer,
@@ -31,6 +33,8 @@ pub(crate) fn grass_list(device: &wgpu::Device, name: &str, bytes: usize, usage:
 
 /// What another pass draws into besides being read: the air's picture, as the eye climbs.
 const DRAWN: &str = "u_farAirs";
+/// Its size: so many ways round; so many heights of so many distances; its light and what it lets through (`pass/air.wgsl`).
+pub(crate) const AIR: [u32; 3] = [96, 1280, 2];
 
 impl Data {
     /// Its grass's lists, near and far, if it has none: not in a scene drawn only beside another's (`Scene::new_beside`), whose eye is never near
@@ -99,7 +103,10 @@ impl Data {
         let index = buffer("the grid's triangles", &g.index, wgpu::BufferUsages::INDEX);
         let mut pictures = HashMap::new();
         let mut depths = None;
-        for p in &g.pictures {
+        // (Always of its own size: a pass draws it, whatever a view recorded holds of today's.)
+        let (whole, airs) = air(device);
+        pictures.insert(DRAWN.to_string(), whole);
+        for p in g.pictures.iter().filter(|p| p.name != DRAWN) {
             let (view, size) = match p.format {
                 Format::Depth => depths.get_or_insert_with(|| Depths::new(device)).made(device, queue, p)?,
                 Format::Colour(format, each) => picture(device, queue, p, format, each)?,
@@ -142,7 +149,7 @@ impl Data {
             });
             pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
         }
-        Ok(Data { buffers, pictures, samplers: samplers(device), pieces, grid, index, bytes })
+        Ok(Data { buffers, pictures, airs, samplers: samplers(device), pieces, grid, index, bytes })
     }
 }
 
@@ -160,13 +167,32 @@ fn is_depth(name: &str) -> bool {
     made::SHARED.iter().copied().flatten().chain(made::PROGRAMS.iter().flat_map(|p| p.own)).any(of)
 }
 
+/// The air's picture: as it is read, and each layer as it is drawn into.
+fn air(device: &wgpu::Device) -> (wgpu::TextureView, [wgpu::TextureView; 2]) {
+    let [width, height, depth_or_array_layers] = AIR;
+    let texture = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(DRAWN),
+        size: wgpu::Extent3d { width, height, depth_or_array_layers },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba16Float,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::RENDER_ATTACHMENT,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    let layer = |base_array_layer| {
+        texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer, array_layer_count: Some(1), ..Default::default() })
+    };
+    (texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }), [layer(0), layer(1)])
+}
+
 fn picture(device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture, format: wgpu::TextureFormat, each: u32) -> Result<(wgpu::TextureView, u64), String> {
     let dimension = shape_of(&p.name);
     let [width, height, layers] = if dimension == wgpu::TextureViewDimension::Cube { [p.size[0], p.size[1], 6] } else { p.size };
     let missing = p.levels.is_empty();
     let format = if missing && is_depth(&p.name) { wgpu::TextureFormat::Depth32Float } else { format };
     let size = wgpu::Extent3d { width, height, depth_or_array_layers: layers };
-    let drawn = if p.name == DRAWN { wgpu::TextureUsages::RENDER_ATTACHMENT } else { wgpu::TextureUsages::empty() };
     let texture = device.create_texture(&wgpu::TextureDescriptor {
         label: Some(&p.name),
         size,
@@ -174,7 +200,7 @@ fn picture(device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture, format: wgpu
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         format,
-        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | drawn,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
         texture_binding_view_dimension: None,
     });
