@@ -44,7 +44,7 @@ estimates from the figures above, and overlap.
 
 | | What | Brings | State |
 |---|---|---|---|
-| T1 | **`medium` effort where the work allows, higher by itself where it is needed** (how: below). A trial first, a day: Tool - Overview app, Debug - Tickets and Game - Browser version, each against its own day before: cost a merged piece, and what comes back to be mended | up to 8 % | **Asked** of the owner; not begun |
+| T1 | **`medium` effort where the work allows, higher by itself where it is needed** (how: below). A trial first, a day: Tool - Overview app, Debug - Tickets and Game - Browser version, each against its own day before: cost a merged piece, and what comes back to be mended | up to 8 % | **Begun** on 2026-12-24, about 08:35: the trial, below |
 | T2 | **Off for this project: what its sessions do not use** (how: below) | some 1 to 3 %, not the 5 first said | Agreed; to be put in the main folder |
 | T3 | **Look at all one needs in one go**: the commands and the files none of which waits for another's result go in one answer | some 4 % | Agreed; in the short rules (7) |
 | T4 | **Look narrowly**: `grep -n` first, then the lines round it; `cut -c1-200` where lines are long; a long result to a file and searched there. In code, read the whole of what one is about to change | some 3 % | Agreed; in the short rules |
@@ -59,6 +59,20 @@ estimates from the figures above, and overlap.
 - The word `ultrathink` in the owner's own message: that turn alone.
 
 A change of effort costs nothing by itself: in the records 17 of them, none made the conversation be taken in anew (true of Opus 5.5 and later, by the docs too).
+
+**The trial** (T1; the owner, 2026-12-24: "Yes, start it"). A day, to 2026-12-25 about 08:35, on three sessions, at `medium`; every other stays as it was. Their day before, 08:20 to 08:20:
+
+| | Effort then | Cost | Answers | Written an answer | Merges | A merge | Lines changed |
+|---|---|---|---|---|---|---|---|
+| Tool - Overview app | `high` | $104 | 771 | 1,650 | 23 | $4.50 | 10,800 |
+| Debug - Tickets | `high` | $73 | 600 | 1,130 | 7 | $10.40 | 1,200 |
+| Game - Browser version | `xhigh` | $91 | 799 | 1,250 | 11 | $8.30 | 4,900 |
+| Left as it is: Tool - Ascended Editor | `xhigh` | $138 | 994 | 1,520 | 10 | $13.80 | 17,000 |
+| Left as it is: Debug - Optimization | `xhigh` | $125 | 984 | 1,260 | 11 | $11.40 | 1,900 |
+
+At its end: the same figures; how often `think-hard` was called and for what; and what was given back: pieces refused at the merge, tickets opened again, mends of a mend. A day is one day's work,
+so a merge's cost alone settles nothing: it is kept if the three cost clearly less while the two left alone do not, and nothing more came back. Any of the three may ask for its effort back
+at once.
 
 **What is switched off, and where** (T2). The app reads a worktree session's settings and skills from the main folder's `.claude/` alone, which git does not keep; tried in a worktree's own, the
 skill was not seen (2026-12-24). There: `disableClaudeAiConnectors`, and `skillOverrides` for the skills never called here (in all the records, eight were: dataviz, built-in-browser,

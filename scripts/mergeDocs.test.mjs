@@ -55,6 +55,8 @@ test('code, or the owner\'s rules, go to the merging session, and nothing moves'
   expect(mergeDocs(mine, { say: 'x' }).says).toBe('not docs alone: rust/a.rs');
   commit(mine, 'The code back, the rules changed', { 'rust/a.rs': '//\n', 'CLAUDE.md': '[k](docs/KNOWLEDGE.md) x\n' });
   expect(mergeDocs(mine, { say: 'x' }).says).toBe('not docs alone: CLAUDE.md');
+  commit(mine, 'The rules back, a page of the Rust game', { 'CLAUDE.md': '[k](docs/KNOWLEDGE.md)\n', 'rust/docs/MAP.md': '# Map\n' });
+  expect(mergeDocs(mine, { say: 'x' }).says).toBe('not docs alone: rust/docs/MAP.md');
   expect(tip()).toBe(was);
 });
 
