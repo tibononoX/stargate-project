@@ -1,6 +1,6 @@
 //! The essentials of every page on one (the owner, 2026-12-23: "see it as a summup of the essentials of all tabs"): a block a page, its heading opens
 //! it, a line opens what it tells of. Each has its own fixed place and room: nothing moves while one reads.
-use egui::{Align2, Color32, Painter, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use super::issues::Picked;
@@ -14,6 +14,8 @@ use crate::live::Point;
 use crate::parts::{clicked, columns, heading, laid, none, say, scrolled, steps, tip, under};
 use crate::read::issues::State;
 use crate::read::record::At;
+use crate::read::told::{Plan, percent};
+use crate::read::turns::Mode;
 use crate::view::runs::Span;
 use crate::view::tokens::count;
 use crate::view::trend::changes;
@@ -270,22 +272,25 @@ fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 
 fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let line = if v.next.is_empty() { "nobody in line".into() } else { format!("{} in line", v.next.len()) };
+    let line = if v.mode == Mode::Normal { line } else { format!("{}, {line}", v.mode.name().to_lowercase()) };
     let line = if v.paused { format!("paused, {line}") } else { line };
     let mut place = block(ui, r, "Turns", &line, Page::Turns, shown);
     let one = 5.2;
+    // (A third turn takes the room of two of those in line.)
+    let stand = if v.slots.len() > 2 { 3 } else { 2 };
     if let Some(s) = v.slots.iter().find(|s| s.timing) {
         // (It takes the place of both.)
         turns::slot(ui, under(place, 2.0 * one + 0.6).0, Some(s), v.idle);
     } else {
-        for k in 0..2 {
+        for k in 0..stand {
             // (One room for every turn: that a copy is left open goes with its name.)
             let s = v.slots.get(k).map(|s| Slot { who: if s.kept { format!("{}, its copy is open", s.who) } else { s.who.clone() }, kept: false, ..s.clone() });
             turns::slot(ui, under(under(place, k as f32 * (one + 0.6)).1, one).0, s.as_ref(), v.idle);
         }
     }
-    place = under(place, 2.0 * one + 1.1).1;
+    place = under(place, stand as f32 * (one + 0.6) - 0.1).1;
     rows(ui, place, |ui| {
-        for n in v.next.iter().take(NEXT) {
+        for n in v.next.iter().take(NEXT - 2 * (stand - 2)) {
             // (Its icon after its place in line, in the room of a time.)
             let (r, seen) = row(ui, &format!("{:<3}", n.when), &n.who, &n.text, 7.6);
             if let Some(job) = n.job {
@@ -381,6 +386,12 @@ fn telemetry(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     });
 }
 
+/// The gate of a plan: as many chevrons locked as ninths of it are done, its share in the middle, in letters of this `size`.
+pub fn dial(p: &Painter, middle: Pos2, radius: f32, plan: &Plan, size: f32) {
+    gate::draw(p, middle, radius, plan.locked());
+    p.text(middle, Align2::CENTER_CENTER, format!("{}%", percent(plan.part())), look::titled(size), look::WHITE);
+}
+
 /// The plan followed now, or the one pinned: as the gate, its figures beside it, what is in hand of it under.
 fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let Some(d) = plans::first(&v.plans) else {
@@ -400,9 +411,8 @@ fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     if seen.clicked() {
         (shown.page, shown.plan, shown.phase) = (Page::Plans, Some(d.plan.name.clone()), None);
     }
-    gate::draw(ui.painter(), round.center(), round.width() / 2.0, &d.chevrons(), None);
+    dial(ui.painter(), round.center(), round.width() / 2.0, &d.plan, 1.7);
     let p = ui.painter();
-    p.text(round.center(), Align2::CENTER_CENTER, format!("{:.0}%", 100.0 * d.plan.part()), look::titled(1.7), look::WHITE);
     let x = round.right() + 1.6 * UNIT;
     let mut y = top.top() + 2.2 * UNIT;
     let name = laid(p, &d.plan.name, look::titled(1.15), look::WHITE, r.right() - x - 1.8 * UNIT, 3);

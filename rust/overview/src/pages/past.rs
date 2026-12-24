@@ -33,7 +33,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> f32 {
     let hundredth = ["100 %".to_string(), "50 %".into()];
     let says = |s: &Stretch| [s.when.clone(), s.tip.clone()];
     let curves = [
-        Curve { name: "Taken of the two turns", marks: hundredth.clone(), of: &|s: &Stretch| Some(s.taken), hot: 2.0, says },
+        Curve { name: "Turns at once", marks: ["3".into(), "1.5".into()], of: &|s: &Stretch| Some(s.taken / 1.5), hot: 2.0, says },
         Curve { name: "Waited in line, all sessions together", marks: [took(most), took(most / 2)], of: &|s| Some(s.waited as f32 / most as f32), hot: 2.0, says },
         Curve { name: "The processor while turns ran", marks: hundredth, of: &|s| s.processor, hot: 0.9, says },
     ];
