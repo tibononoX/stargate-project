@@ -58,7 +58,7 @@ So **the first piece of work is in no network**: one state for all that plays. I
 | A player's line, up | 2 kB a second |
 | Out of the server, four together | 13 kB a second: some 3 GB a month at two hours a day |
 | Out of the server, sixteen in one world | 168 kB a second |
-| The server's work | Passing bytes on and the gates it already runs; no land, no physics |
+| The server's work | Passing bytes on and the gates it already runs; no land, no physics. Measured on a desktop's processor, with no secure line: some 1 % of one core for eight in a world, 10 % for 200 in 25 worlds; a quarter to be added ([part 5](23-playing-together/05-the-limits.md), 5) |
 | A month | Nothing new, unless the server is given a machine of its own: from some $2 |
 | A frame | Not known: what another person or jumper costs to draw is in no doc. The first step measures it |
 | The delay | Others seen 150 to 250 ms late, of which up to 50 ms, 25 on average, waiting at the server to be gathered; hidden for walkers by nature and for ships by carrying them forward |
@@ -107,3 +107,4 @@ On 2026-12-24, in their words; in full, with what the plan does with each: [part
 - 2026-12-24, after Doc - Research and plans checked it against the code: a leak in the orbits' sums said, the server gathers moves, no speed is checked, who can play and whose the hours are said.
 - 2026-12-24, the owner chose, and agreed to it. The plan brought in step: no groups, admins signed in (a new step, the program signed in); each player his own jumper, riding in another's a step of
   its own, a jumper through the gate after the game alone has it ([the backlog](../backlog/03-the-3d-game.md)); 27 steps for 24. Its row is in [RUST_PLANS](../RUST_PLANS.md). Nothing is in the game.
+- 2026-12-24, later: the relay's work measured by Doc - Research and plans, in place of a guess ([part 5](23-playing-together/05-the-limits.md), 5).
