@@ -2,6 +2,7 @@
 // (Sums over channels and samples read best by their index; a source is kept whole, no heap, to go to the sound thread as it is.)
 #![allow(clippy::needless_range_loop, clippy::large_enum_variant)]
 pub mod banks;
+pub mod beasts;
 pub mod beds;
 pub mod blown;
 pub mod calls;

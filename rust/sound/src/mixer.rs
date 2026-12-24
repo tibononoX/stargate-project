@@ -286,15 +286,17 @@ impl Mixer {
             }
             Order::BedOf(i, s, g) => {
                 if let Some(b) = self.beds.get_mut(i).filter(|_| s < STREAMS) {
-                    (b.gens[s], b.was[s]) = (g, (Gen::Silent, 0.0));
+                    // (Still heard: it dies away under the new one.)
+                    let old = std::mem::replace(&mut b.gens[s], g);
+                    b.was[s] = if b.live && b.gain > 0.0 { (old, 1.0) } else { (Gen::Silent, 0.0) };
                 }
             }
             Order::Bed(i, sides) => {
                 if let Some(b) = self.beds.get_mut(i) {
-                    b.live = true;
                     b.to = sides;
-                    b.now = sides.sides;
-                    b.gain = 0.0;
+                    if !b.live || b.gain <= 0.0 {
+                        (b.live, b.now, b.gain) = (true, sides.sides, 0.0);
+                    }
                 }
             }
             Order::BedSides(i, s) => {

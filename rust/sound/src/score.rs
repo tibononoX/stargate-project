@@ -300,12 +300,12 @@ impl Hearing {
     /// Heard by other figures, voices or recordings from the next beat on: a wide sound made otherwise begins again.
     pub fn heard_by(&mut self, own: &Own) {
         let was = std::mem::replace(&mut self.own, *own);
-        let shore = |o: &Own| o.flows(crate::flowing::Voice::Sand).is_some();
         for b in 0..BEDS {
             let other = match b {
                 LEAVES => was.voices != own.voices,
-                SURF | SEA => shore(&was) != shore(own),
-                CHORUSES..DRONES => was.night != own.night,
+                SURF | SEA => was.beaches() != own.beaches(),
+                // (Its kind has callers of its own now, or no more: its numbers changed are not the crowd's.)
+                CHORUSES..DRONES => self.living.crowd(b - CHORUSES).is_some_and(|c| was.crowds(c.kind) != own.crowds(c.kind)),
                 _ => false,
             } || b < WIDE.len() && was.recorded[b] != own.recorded[b];
             if other && self.beds_on[b] {
@@ -378,6 +378,7 @@ impl Hearing {
             Gen::Song(s) => f64::from(s.length()),
             Gen::Great(g) => f64::from(g.length()),
             Gen::Rare(r) => f64::from(r.length()),
+            Gen::Beast(b) => f64::from(b.length()),
             Gen::Hit(_) => 2.0,
             Gen::Take(t) => f64::from(t.length()),
             Gen::Breath(b) => f64::from(b.length()),
@@ -701,6 +702,11 @@ impl Hearing {
                 self.send(Order::BedStop(b));
             }
         }
+    }
+    /// Each kind that sings or calls round the ear: how many are there, how often one of them does now, a minute.
+    pub fn singers(&self, m: &Moment) -> Vec<(Singer, usize, f32)> {
+        let (rich, all) = (0.5 + 0.5 * self.living.richness, |s: &Singer| s.many.clamp(1, 4) as f32);
+        self.living.round_one().map(|(s, there)| (*s, there, s.rate * self.fright.lives(s.class, s.active, m) * rich * there as f32 / all(s))).collect()
     }
     /// Each singer's phrases, as often as it sings now; one of its own, from one of them.
     fn life_calls(&mut self, m: &Moment, dt: f32) {

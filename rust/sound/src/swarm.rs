@@ -52,6 +52,8 @@ pub struct Swarm {
     was: f32,
     noise: Noise,
     bands: [Biquad; 2],
+    /// How much higher than at its mildest they sing, as warm as it was when the bands were set.
+    warm: f32,
 }
 impl Swarm {
     pub fn new(kind: ChorusKind, call: Call, seed: u32, rate: f32) -> Swarm {
@@ -72,6 +74,7 @@ impl Swarm {
             was: how.floor,
             noise,
             bands,
+            warm: 1.0,
         }
     }
     /// How loud one's call is, s after it began.
@@ -88,6 +91,12 @@ impl Swarm {
     pub fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
         let long = out.len() as f32;
         let step = long / rate;
+        // (The warmer, the higher, as each of those near does.)
+        let warm = self.pace.powf(0.15);
+        if (warm - self.warm).abs() > 1e-3 {
+            self.warm = warm;
+            self.bands.iter_mut().zip(self.how.apart).for_each(|(b, a)| b.set(Kind::Band, (warm * self.call.hz * a).min(0.4 * rate), self.how.q, rate));
+        }
         let mut now = [0.0; FEW];
         for (k, now) in now.iter_mut().enumerate() {
             let mut one = self.few[k];
@@ -118,7 +127,7 @@ impl Swarm {
             *o = if self.tones { self.bands[1].run(first) } else { first + self.bands[1].run(x) } * level;
         }
         for (one, now) in self.few.iter_mut().zip(now).filter(|(one, now)| self.tones && (one.was > 0.0 || *now > 0.0)) {
-            let (s, c) = (std::f32::consts::TAU * self.call.hz * self.pace.powf(0.15) * one.shade / rate).sin_cos();
+            let (s, c) = (std::f32::consts::TAU * self.call.hz * warm * one.shade / rate).sin_cos();
             let (mut x, mut y) = (one.tone[0], one.tone[1]);
             for (k, o) in out.iter_mut().enumerate() {
                 (x, y) = (x * c - y * s, x * s + y * c);

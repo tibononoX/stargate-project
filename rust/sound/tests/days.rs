@@ -14,7 +14,7 @@ use sound::ears::{Ears, Layout};
 use sound::layers::{Place, Voice as Named};
 use sound::life::{Moment, Warmth, pace};
 use sound::loudness::Range;
-use sound::made::Gen;
+use sound::made::{Drive, Gen};
 use sound::mixer::Order;
 use sound::nights::{Caller, Voice, nature};
 use sound::own::{NIGHT, Own};
@@ -176,7 +176,7 @@ fn cicadas_sing_from_trees_that_stand_there_and_grasshoppers_in_the_grass_by_day
 }
 
 #[test]
-fn a_cicada_sings_for_long_and_a_grasshopper_in_short_strokes_and_no_two_kinds_alike() {
+fn a_cicada_sings_for_long_and_a_grasshopper_in_short_strokes() {
     for (v, kind) in [(Voice::Cicada, ChorusKind::Cicadas), (Voice::Grasshopper, ChorusKind::Grasshoppers)] {
         let mut shares = Vec::new();
         for seed in 1..9 {
@@ -188,5 +188,53 @@ fn a_cicada_sings_for_long_and_a_grasshopper_in_short_strokes_and_no_two_kinds_a
         println!("{v:?}: heard {shares:.2?} of the time, by kind");
         let mean = shares.iter().sum::<f32>() / 8.0;
         assert!(if v == Voice::Cicada { mean > 0.4 } else { mean < 0.5 && mean > 0.05 }, "{v:?}: {mean}");
+    }
+}
+
+/// Frightened in the middle of its song a cicada stops, and sings again as before: what it had not sung is not sung all at once.
+#[test]
+fn one_frightened_in_mid_song_comes_back_no_louder_and_one_just_come_is_heard_soon() {
+    let clips = Clips::default();
+    let (mut worst, mut soon) = (0.0f32, 0);
+    for (v, kind) in [(Voice::Cicada, ChorusKind::Cicadas), (Voice::Grasshopper, ChorusKind::Grasshoppers)] {
+        for seed in 1..13 {
+            let mut g = Gen::Caller(Caller::new((v, nature(v)), call_of(kind, &mut Stream::new(seed, 1)), (seed, 0), 0.0, 1.0));
+            let mut out = [0.0; 128];
+            let (mut usual, mut after) = (0.0f32, 0.0f32);
+            for k in 0..(120.0 * RATE / 128.0) as usize {
+                let t = k as f32 * 128.0 / RATE;
+                // (Hushed from the 60th second for half of every six.)
+                let hushed = t > 60.0 && t % 6.0 < 3.0;
+                g.drive(Drive { a: 1.0, b: f32::from(u8::from(hushed)), ..Drive::default() });
+                g.fill(&mut out, &clips, RATE);
+                let peak = out.iter().fold(0.0f32, |a, b| a.max(b.abs()));
+                if t < 60.0 {
+                    usual = usual.max(peak)
+                } else {
+                    after = after.max(peak)
+                }
+                soon += usize::from(k == (4.0 * RATE / 128.0) as usize && usual > 0.05);
+            }
+            worst = worst.max(after / usual);
+        }
+    }
+    println!("after a fright, at the most {worst:.2} times as loud as ever before; {soon} of 24 heard within 4 s");
+    assert!(worst < 1.2 && soon >= 12, "{worst} {soon}");
+}
+/// The warmer the higher, those near and their crowd alike.
+#[test]
+fn a_crowd_sings_at_the_pitch_of_those_near() {
+    let call = call_of(ChorusKind::Crickets, &mut Stream::new(3, 1));
+    let high = |mut g: Gen, warmth: f32| {
+        g.drive(Drive { a: warmth, ..Drive::default() });
+        let x = played(g, 20.0);
+        // (Its middle, by how often it crosses nought.)
+        x.windows(2).filter(|w| (w[0] < 0.0) != (w[1] < 0.0)).count() as f32 / 40.0
+    };
+    for warmth in [0.5, 1.0, 1.6] {
+        let of = call.hz * f32::powf(warmth, 0.15);
+        let crowd = high(Gen::Swarm(Swarm::new(ChorusKind::Crickets, call, 5, RATE)), warmth);
+        println!("at a pace of {warmth}: a cricket near sings at {of:.0} Hz, the crowd at {crowd:.0}");
+        assert!((crowd / of - 1.0).abs() < 0.03, "{crowd} for {of}");
     }
 }

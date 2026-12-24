@@ -124,7 +124,7 @@ words. The listening page goes once the tuner has all of its families.
   order published for loud kinds, not measured here.
 - **What it costs**: 0.13 % of a core a cricket, 0.09 a frog, nine at the most, over the choruses, which go on. The full scene of the test is still 4.8 %, against
   the 5 the owner chose: little is left for more.
-- **Not done**: owls and nightjars by recordings, which the list has; the day's cicadas; not tried in a world yet.
+- **Not done**: owls and nightjars by recordings, which the list has; the day's cicadas (made since: [the day's insects](10-what-was-built-since.md#the-days-insects)).
 
 ## What S9 proposes
 

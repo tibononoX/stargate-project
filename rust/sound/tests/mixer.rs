@@ -232,3 +232,25 @@ fn a_voice_taken_from_a_sound_lets_it_die_away() {
     assert!(goes < 1.2 * hums, "a click");
     assert!(level(&one[r + r / 4..r + r / 2]) < level(&one[r / 2..r]) - 60.0);
 }
+
+/// A wide sound begun again while the one before is still heard (another voice tried, a wood left and come back to): the old one dies away under it, no hole.
+#[test]
+fn a_wide_sound_begun_again_leaves_no_hole() {
+    let sides = |gain: f32| Sides { sides: [Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z].map(|d| (d, 0.5)), spread: 0.6, gain, cut: 20_000.0, send: 0.0, lfe: 0.0 };
+    let mut m = mixer(Ears::Speakers(Layout::Stereo));
+    bed(0, std::array::from_fn(|k| wind(k as u32 + 1)), sides(1.0)).for_each(|o| m.order(o));
+    let mut again = false;
+    let pcm = render(&mut m, 6.0, |m, t| {
+        if t > 3.0 && !again {
+            again = true;
+            m.order(Order::BedStop(0));
+            bed(0, std::array::from_fn(|k| wind(k as u32 + 11)), sides(1.0)).for_each(|o| m.order(o));
+        }
+    });
+    let x = channel(&pcm, 2, 0);
+    let of = |from: f32, to: f32| level(&x[(from * RATE) as usize..(to * RATE) as usize]);
+    let usual = of(1.0, 3.0);
+    let least = (0..40).map(|k| of(2.9 + 0.05 * k as f32, 2.95 + 0.05 * k as f32)).fold(f32::MAX, f32::min);
+    println!("{usual:.1} dB, at the least {least:.1} as it is begun again; worst step {:.0} dB", worst_click(&x));
+    assert!(least > usual - 9.0 && worst_click(&x) < 30.0, "{least} of {usual}");
+}

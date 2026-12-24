@@ -7,7 +7,6 @@ use crate::life::{self, Active, Class, Moment};
 use crate::living::HUMS;
 use crate::made::{Drive, Drone, DroneKind, Gen};
 use crate::mixer::STREAMS;
-use crate::nights::Voice;
 use crate::swarm::Swarm;
 
 impl Hearing {
@@ -27,8 +26,8 @@ impl Hearing {
             let h = beds::over_area(r, |p| self.living.crowded(i, p), hush, over);
             let db = base + self.spl("chorus") + 20.0 * (c.level / 0.07).log10() + 10.0 * on.max(1e-6).log10() - self.beside(i, dt);
             let pace = life::pace(c.warmth, m.celsius);
-            // (Insects that have a caller of their own have a crowd afar as well; a frog's calls are told from one another however far.)
-            let own = c.class == Class::Insect && Voice::of(c.kind).is_some_and(|v| self.own.calls(v).is_some());
+            // (Insects that have a caller of their own have a crowd afar as well.)
+            let own = self.own.crowds(c.kind);
             let made = |_, seed| {
                 let seed = seed ^ c.seed;
                 if own {

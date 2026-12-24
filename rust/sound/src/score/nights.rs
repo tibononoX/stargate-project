@@ -4,6 +4,7 @@ use base::glam::Vec3;
 
 use super::{Hearing, How, Ticket, named};
 use crate::banks;
+use crate::beasts::Beast;
 use crate::beds::Ring;
 use crate::calls::{Phrase, SongKind};
 use crate::covers::CROWDS;
@@ -48,6 +49,8 @@ impl Near {
 const HIGH: f32 = 25.0;
 /// Whoever moves faster than so many m/s is heard coming; how long one stays silent, s: at least, and by chance.
 const COMES: f32 = 0.3;
+/// m: one who passes higher over it, or lower, does not frighten it.
+const OVER: f32 = 25.0;
 const SILENT: (f64, f64) = (8.0, 9.0);
 
 impl Hearing {
@@ -79,7 +82,9 @@ impl Hearing {
                 self.stop(one.ticket);
                 continue;
             };
-            if comes && far < callers.hushes {
+            // (By how near its foot one comes, however high it sits.)
+            let near = one.at - self.here;
+            if comes && near.with_y(0.0).length() < callers.hushes && near.y.abs() < OVER {
                 one.hushed = self.now + SILENT.0 + SILENT.1 * self.nears.share();
             }
             self.drive(one.ticket, Drive { a: life::pace(c.warmth, m.celsius), b: f32::from(u8::from(self.now < one.hushed)), ..Drive::default() });
@@ -169,6 +174,10 @@ impl Hearing {
         if let Some(of) = Voice::bird(kind).and_then(|v| Some((v, self.own.calls(v)?))) {
             return Gen::Bird(Bird::new(of, pitch, (bird, take)));
         }
-        if self.own.songs && Song::is(kind) { Gen::Song(Song::new(kind, pitch, (bird, take))) } else { Gen::Phrase(Phrase::new(kind, pitch, take)) }
+        match kind {
+            _ if self.own.songs && Song::is(kind) => Gen::Song(Song::new(kind, pitch, (bird, take))),
+            _ if self.own.songs && Beast::is(kind) => Gen::Beast(Beast::new(kind, pitch, (bird, take))),
+            _ => Gen::Phrase(Phrase::new(kind, pitch, take)),
+        }
     }
 }

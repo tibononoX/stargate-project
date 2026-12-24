@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use base::stream::Stream;
 use sound::RATE;
+use sound::beasts::Beast;
 use sound::calls::{Chorus, ChorusKind, Phrase, SongKind, call_of};
 use sound::clips::Clips;
 use sound::flowing::{Flowing, Voice, nature};
@@ -35,6 +36,8 @@ pub fn points(clips: &Arc<Clips>) -> Vec<(&'static str, Make)> {
         ("a caw (rough)", Box::new(|_| phrase(SongKind::Caw))),
         ("a bird's own song", Box::new(|k| Gen::Song(Song::new(SongKind::Whistle, 2700.0, (k, 7))))),
         ("a crow's own", Box::new(|k| Gen::Song(Song::new(SongKind::Caw, 700.0, (k, 7))))),
+        ("a pack howling", Box::new(|k| Gen::Beast(Beast::new(SongKind::Howl, 420.0, (k, 7))))),
+        ("a beast that roars", Box::new(|k| Gen::Beast(Beast::new(SongKind::Roar, 160.0, (k, 7))))),
         ("a rockfall", Box::new(|k| Gen::Rare(Rare::new(Event::Rockfall, k)))),
         ("a dune that booms", Box::new(|k| Gen::Rare(Rare::new(Event::Dune, k)))),
         ("the wind on a thing", Box::new(|k| Gen::Wind(Wind::new(k, 6.0)))),

@@ -112,10 +112,10 @@ impl Hearing {
         let surf = beds::heard(r, Spread::Line(if self.own.flows(Voice::Lap).is_some() { beds::shore } else { beds::breaks }));
         let db = base + less[1] + self.spl("surf") + 6.0 * (rough - 0.5);
         // (Where a beach has a voice of its own, the shore beyond it and the open water have theirs, of the same swell.)
-        let own = self.own.flows(Voice::Sand).is_some();
+        let own = self.own.beaches();
         let now = self.now;
         let made = |_, seed| if own { Gen::Shore(Shore::new((seed, SWELLS), rough, SWELL, now, crate::RATE)) } else { Gen::Surf(Surf::new(seed, SWELL, rough)) };
-        self.bed(SURF, surf, db, made, [Drive { a: rough, ..Drive::default() }; STREAMS]);
+        self.bed(SURF, surf, db, made, [Drive { a: rough, b: now.floor() as f32 + 1.0, ..Drive::default() }; STREAMS]);
         let sea = beds::heard(r, Spread::Area(beds::shore, 300.0, 1.0));
         let made = |_, seed| if own { Gen::Open(Open::new(seed, v, SWELL, crate::RATE)) } else { Gen::Sea(Sea::new(seed, SWELL, crate::RATE)) };
         // (Open water is nearly silent until the wind breaks its crests: its row's level is a gale's, and on a beach it is the waves that break one hears.)

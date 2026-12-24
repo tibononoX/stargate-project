@@ -60,7 +60,7 @@ put them in"), by [step](06-the-steps.md#the-steps). **None of it judged by the 
 
 - **It was** a hiss that began as if switched on, fell to nothing between two waves, all sides of the shore alike; and the open water one regular swell, louder on a beach than the waves at one's feet.
 - **It is**: a roar that gathers, a crash that runs along the beach, foam that comes last and stays longest, the next wave there before it is over; great waves in sets, the same ones near and far. Open water by
-  the wind: nearly silent in a breeze, its crests breaking from some 3 m/s on. The near beach's waves topple in a third of a second in place of a twentieth.
+  the wind: nearly silent in a breeze, its crests breaking from some 3 m/s on. The near beach's waves topple in a third of a second in place of a twentieth (truly since the 25th: see [the far beasts](#the-far-beasts)).
 - **Heard in an open copy**, world 500's shore 770 m from its gate, a breeze: at the water's edge the waves 69 dB, the shore beyond 64, the open water 60 (74 before); from 300 m the shore 61, under the savanna's insects by day (74).
 - **It costs what it did.** To judge: how long the far shore's hiss lasts, how great the great waves are (`wave_of`).
 - **Seen there**: the day's insects were the loudest thing in a summer savanna and still the plain choruses, swelling together, on a beat: done next, below.
@@ -78,6 +78,21 @@ put them in"), by [step](06-the-steps.md#the-steps). **None of it judged by the 
   the evening three crickets 7 to 16 m off, their crowd 59, a branch falling 71 m away. World 3000's jungle at two: two cicadas 11 m off, 66 dB each, their crowd as loud.
 - **To judge**: how loud a cicada near is (90 dB a metre off, `Voice::over`), how many (`nature` in `nights.rs`), how much the crowds swell (`how` in `swarm.rs`).
 - **Left**: frogs afar and the alien woods' choruses are still the plain ones; flies whining over a tundra or a bog.
+
+## The far beasts
+
+2026-12-25, what was left of S5, by made ways. How: [the animals' voices](../../../rust/docs/systems/the-animals-voices.md), "The far beasts".
+
+- **Before**: two or three plain tones for a howl, a roar, a whoop, a bugle, a bellow, the same for all of a kind.
+- **Now each has a throat**: a pack howls together, up to four, each at a pitch of its own; a roar comes after moans and dies away in grunts; whoops are thrown up an octave and more; a bugle climbs by steps to a whistle and
+  ends in short grunts; bellows from deep in a great chest. A world's beasts are known by their call, and no call is made twice.
+- **Answered** by another of their kind, smaller, from elsewhere, some seconds after, four times in ten. As loud and about as often as before.
+- **Heard in an open copy**: @@HEARD@@
+- **To judge**: whether they sound of beasts, the roar first; whether they call too often (`life::song`).
+
+**A fresh reader went through the sea, the rare sounds and the insects** before the insects were handed over, and found fourteen faults, mended with the beasts: the near beach's waves still began as if switched on (each part of them
+silent until it was at its fullest); a cicada frightened in mid-song came back with all it had missed at once; crests on the open water stopped growing at a breeze; wings beat on worlds with no bird; stones rolled on lakes; a cicada
+in a tall tree never fell silent; a wide sound tried again in the editor began with a hole.
 
 ## What S11 does
 

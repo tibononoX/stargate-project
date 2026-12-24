@@ -123,7 +123,7 @@ fn main() {
         let long = LONG * RATE / BLOCK as f32;
         // (A phrase ends: each is begun again every second.)
         let start = |m: &mut Mixer| (0..POINTS).for_each(|i| m.order(Order::Start(i, make(i as u32 + 1), about(i))));
-        let ends = matches!(make(1), Gen::Phrase(_) | Gen::Song(_) | Gen::Rare(_));
+        let ends = matches!(make(1), Gen::Phrase(_) | Gen::Song(_) | Gen::Rare(_) | Gen::Beast(_));
         line(&format!("a point: {name}"), &|e| {
             (percent((c, e), &start, &|m, b| {
                 if ends && b % (long / LONG) as usize == 0 {

@@ -233,6 +233,12 @@ impl Caller {
         (c.n, c.t) = (beats as u32, beats.fract() as f32 * c.period());
         // (Begun between two calls: its first is the next.)
         c.next = u32::MAX;
+        if matches!(voice, Voice::Cicada | Voice::Grasshopper) {
+            // (The day's songs are long, and so are the rests between: met in the middle of one, or of the other.)
+            c.calls = c.sings();
+            c.begins = c.callers().uneven * c.period() * own(c.seed, 100 + c.n);
+            c.next = ((c.t - c.begins).max(0.0) * c.call.rate * c.quick()).ceil() as u32;
+        }
         c
     }
     fn quick(&self) -> f32 {
@@ -267,12 +273,14 @@ impl Caller {
         if self.bout >= self.every {
             self.bout -= self.every;
         }
+        // (Frightened in the middle of a call, it drops it: what it had not sung yet is not sung all at once after.)
+        self.calls &= !self.hushed;
         let (mut done, period) = (0.0, self.period());
         loop {
             // (A drum's beats are never quite even: even ones would hum a tone of their own.)
-            let strays = if self.voice == Voice::Cicada { 0.35 * own(self.seed, 7000 + self.next) } else { 0.0 };
+            let strays = if self.voice == Voice::Cicada { 0.35 * own(self.seed, 7000u32.wrapping_add(self.next)) } else { 0.0 };
             let pulse = self.begins + (self.next as f32 + strays) / (self.call.rate * self.quick());
-            let waits = self.calls && !self.hushed && self.next < self.call.pulses;
+            let waits = self.calls && self.next < self.call.pulses;
             // (Its next pulse, or its next beat, whichever comes first within the block.)
             let to = if waits { pulse.min(period) } else { period } - self.t;
             if to >= block - done {
