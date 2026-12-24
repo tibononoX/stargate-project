@@ -16,8 +16,8 @@ use world::patch::trees::tile_at;
 use world::tiles::{Lists, TileKey, TileNumbers};
 use world::worlds::{Facts, Ground, Mapped, Stand, Which};
 
-fn world(seed: u32, size: usize, pool: &Pool) -> Mapped {
-    Mapped::sized(Arc::new(Facts::new(Which::gate(seed)).unwrap().with_today_s_orbits()), size, Crew(Some(pool)))
+fn world(seed: u32, size: usize, pool: &Pool) -> Arc<Mapped> {
+    Arc::new(Mapped::sized(Arc::new(Facts::new(Which::gate(seed)).unwrap().with_today_s_orbits()), size, Crew(Some(pool))))
 }
 /// The same, its land today's: none of its ranges, its spurs nor its gullies.
 fn today_s(seed: u32, size: usize, pool: &Pool) -> Mapped {
@@ -206,8 +206,8 @@ impl Round<'_> {
         self.ground.bed(p, d)
     }
 }
-/// How steep the ground may be drawn within 20 m of a gate, degrees: what it is judged by (`own::FLAT`), and what its judging leaves out (its finest bumps).
-const DRAWN: f64 = 1.5;
+/// How steep the ground may be drawn within 20 m of a gate, degrees: what it is judged by (`own::FLAT`), a hair with it (its sea is told once it is placed).
+const DRAWN: f64 = 1.02;
 
 /// A gate stands on level ground as it is drawn, the parked jumper's place with it, whose ramp hung 2 m over a slope of 11° at world 3000's (ticket 115): the
 /// rule that places it was told neither its planet's size, so that every world was a small moon to it, without a hill, nor of its ranges, spurs and gullies.

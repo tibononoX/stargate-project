@@ -3,7 +3,7 @@ use core::f64::consts::PI;
 use base::sums;
 
 use super::{CELLS, LEVELS, Lists, Planes, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, level_size, make};
-use crate::map::own::{Carved, Own};
+use crate::map::own::{self, Carved, Own};
 use crate::map::place::Finest;
 use crate::map::ways::{V3, aside, cross, long, way_face};
 use crate::map::{GlobeMap, MapPlan};
@@ -11,7 +11,7 @@ use crate::map::{GlobeMap, MapPlan};
 /// So high over a lake by it at least, m.
 const OVER_WATER: f64 = 3.0;
 /// How far round the gate its own ground is judged, m.
-const OWN: [f64; 3] = [5.0, 10.0, 20.0];
+const OWN: [f64; 3] = own::OWN;
 /// How much the slope its squares tell there counts, that of some 800 m round it: its spurs, its gullies and its crests run down it (`overBeds.wgsl`), however
 /// level the few steps it stands on are.
 const TOLD: f64 = 0.5;
@@ -48,6 +48,18 @@ impl<'a> Underfoot<'a> {
     /// The tiles made meanwhile.
     pub fn into_tiles(self) -> Vec<(TileKey, TileNumbers)> {
         self.kept
+    }
+    /// A tile, made if it is not: where it is kept.
+    pub fn tile(&mut self, key: TileKey) -> usize {
+        self.kept.iter().position(|k| k.0 == key).unwrap_or_else(|| {
+            let mut made = TileNumbers::default();
+            make(self.plan, self.map, self.planes, key, &mut self.lists, &mut made, self.held);
+            self.kept.push((key, made));
+            self.kept.len() - 1
+        })
+    }
+    pub fn kept(&self, key: TileKey) -> Option<&TileNumbers> {
+        self.kept.iter().find(|k| k.0 == key).map(|k| &k.1)
     }
     fn at(&self, d: V3) -> Where {
         let (face, s, t) = way_face(aside(d, self.map.radius_km));
@@ -110,12 +122,7 @@ impl Finest for Underfoot<'_> {
     }
     fn tilt_at(&mut self, d: V3) -> Option<f64> {
         let w = self.at(d);
-        let k = self.kept.iter().position(|k| k.0 == w.tile).unwrap_or_else(|| {
-            let mut made = TileNumbers::default();
-            make(self.plan, self.map, self.planes, w.tile, &mut self.lists, &mut made, self.held);
-            self.kept.push((w.tile, made));
-            self.kept.len() - 1
-        });
+        let k = self.tile(w.tile);
         let made = &self.kept[k].1;
         let middle = self.ground(&w, made, d).filter(|_| self.off_rivers(&w, made))?;
         let norm = |v: V3| v.map(|c| c / long(v));

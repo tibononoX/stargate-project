@@ -3,9 +3,10 @@ use core::hash::{BuildHasherDefault, Hasher};
 use core::ops::Range;
 use std::collections::HashMap;
 
-use base::sums;
+use base::sums::{self, smooth};
 
 use super::chords::*;
+use crate::map::grain::Across;
 use crate::map::valleys::{bed_under, relief_of, ridge_over, river_number, side_of, sides_for, summit_over, wall_of, width_of};
 use crate::map::ways::{V3, cross, dot, face_way, long, unit, way_face};
 
@@ -20,6 +21,10 @@ pub const HEAD: f64 = 3500.0;
 const OVER: [f64; 2] = [0.15, 1.5];
 /// How much a stream keeps to the steepest way; how far a hash moves it towards another.
 const ASIDE: f64 = 0.6;
+/// How much longer a length across a world's own mountains is to its streams, and shorter one along them, where they lie all one way.
+const GRAIN: f64 = 0.8;
+/// How far a finer stream of a world's own land wanders from its cell's middle, of its cell: by less its valleys lay along the cells' rows.
+const WANDERS: f64 = 0.42;
 const YEAR: f64 = 365.25 * 86_400.0;
 
 /// Keys that are whole numbers already: their bits stirred, no more.
@@ -138,17 +143,21 @@ impl Children {
     }
 }
 
+/// A length as streams take it where there are so many mountains: more across them than along them.
+fn far(grain: Option<&Across>, mount: f64, v: V3) -> V3 {
+    grain.map_or(v, |g| g.stretched(v, GRAIN * smooth(0.05, 0.25, mount)))
+}
 fn hashed(a: u32) -> f64 {
     f64::from(a.wrapping_mul(0x27d4_eb2f)) / 4_294_967_296.0
 }
 /// A finer cell's middle, wandered off it by its hash.
-fn spot_way(size: usize, p: Spot) -> V3 {
+fn spot_way(size: usize, p: Spot, wander: f64) -> V3 {
     let g = f64::from(Spot::side(size, p.level));
     let w = face_way(p.face as usize, (f64::from(p.i) + 0.5) / g, (f64::from(p.j) + 0.5) / g);
     let id = p.key(size);
     let e1 = unit(cross(if w[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }, w));
     let e2 = cross(w, e1);
-    let (r, a, b) = ((2.0 * WANDER * PI) / 2.0 / g, wandering(id, 1), wandering(id, 2));
+    let (r, a, b) = ((2.0 * wander * PI) / 2.0 / g, wandering(id, 1), wandering(id, 2));
     unit(core::array::from_fn(|k| w[k] + r * (a * e1[k] + b * e2[k])))
 }
 
@@ -282,6 +291,8 @@ impl Twigs {
         let size = cut.map.size;
         let cell_m = ((PI / 2.0) * cut.radius_m) / f64::from(Spot::side(size, parent.level + 1));
         let none = (Chord::default(), None);
+        // (In a world's own mountains its streams go along them, wherever that is down too.)
+        let grain = cut.ours.then(|| cut.plan.grain.get(parent.cell(size))).flatten();
         let mut c = Children {
             ways: [[0.0; 3]; N],
             pot: [0.0; N],
@@ -297,24 +308,26 @@ impl Twigs {
         };
         for k in 0..N {
             let p = Spot { level: parent.level + 1, face: parent.face, i: parent.i * SUB + k as u32 % SUB, j: parent.j * SUB + k as u32 / SUB };
-            let w = spot_way(size, p);
+            let w = spot_way(size, p, if cut.ours { WANDERS } else { WANDER });
             let (mut best, mut at) = (f64::INFINITY, w);
             let round = if cut.ours { greater.clone() } else { 0..0 };
+            (c.ground[k], c.mount[k]) = coarse(cut.map, w);
+            let mount = c.mount[k];
+            let far = |v: V3| far(grain, mount, v);
             for (r, own) in self.told[rivers.clone()].iter().map(|r| (r, true)).chain(self.told[round].iter().map(|r| (r, false))) {
-                let (ab, off) = (sub(r.0.b, r.0.a), sub(w, r.0.a));
+                let (ab, off) = (far(sub(r.0.b, r.0.a)), far(sub(w, r.0.a)));
                 let len2 = dot(ab, ab);
                 let t = if len2 > 0.0 { (dot(off, ab) / len2).max(0.0).min(1.0) } else { 0.0 };
-                let q: V3 = core::array::from_fn(|i| r.0.a[i] + t * ab[i]);
-                let off = long(sub(w, q));
+                let q: V3 = core::array::from_fn(|i| r.0.a[i] + t * (r.0.b[i] - r.0.a[i]));
+                let off = long(core::array::from_fn::<f64, 3, _>(|i| off[i] - t * ab[i]));
                 if off < best - if own { 0.0 } else { OVER[0] * cell_m / cut.radius_m } && (own || off * cut.radius_m < OVER[1] * cell_m) {
                     (best, at, c.join_bed[k], c.joined[k]) = (off, unit(q), r.0.bed_a + (r.0.bed_b - r.0.bed_a) * t, *r);
                 }
             }
             c.pot[k] = best * cut.radius_m + 0.6 * cell_m * (hashed(p.key(size) % 0x7fff_ffff) - 0.5);
             (c.ways[k], c.join[k]) = (w, at);
-            (c.ground[k], c.mount[k]) = coarse(cut.map, w);
         }
-        c.fall(parent.key(size), cell_m);
+        c.fall(parent.key(size), cell_m, grain);
         c
     }
 
@@ -440,7 +453,7 @@ impl Twigs {
 
 impl Children {
     /// Where each child's water goes: to the neighbour that pulls it most nearer its parent's rivers, or straight to them.
-    fn fall(&mut self, parent: u32, cell_m: f64) {
+    fn fall(&mut self, parent: u32, cell_m: f64, grain: Option<&Across>) {
         const ROUND: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
         let (n, pot) = (SUB as i32, self.pot);
         for k in 0..N {
@@ -455,7 +468,13 @@ impl Children {
                     continue;
                 }
                 let hash = (k as u32 + 1).wrapping_mul(0x85eb_ca6b) ^ (m as u32 + 1).wrapping_mul(0xc2b2_ae35) ^ parent;
-                let pull = ((pot[k] - pot[m]) / long([f64::from(da), f64::from(db)])) * (ASIDE + hashed(hash));
+                // (How far off it is, in cells: as its mountains lie, where they do.)
+                let away = long([f64::from(da), f64::from(db)]);
+                let away = grain.map_or(away, |_| {
+                    let to = sub(self.ways[m], self.ways[k]);
+                    away * long(far(grain, self.mount[k], to)) / long(to)
+                });
+                let pull = ((pot[k] - pot[m]) / away) * (ASIDE + hashed(hash));
                 if pull > most {
                     (most, self.down[k]) = (pull, m as i8);
                 }

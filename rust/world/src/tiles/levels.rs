@@ -57,9 +57,11 @@ const SHARES: [[f32; 3]; 4] =
     [[9.0 / 32.0, 26.0 / 32.0, -3.0 / 32.0], [-1.0 / 32.0, 38.0 / 32.0, -5.0 / 32.0], [-5.0 / 32.0, 38.0 / 32.0, -1.0 / 32.0], [-3.0 / 32.0, 26.0 / 32.0, 9.0 / 32.0]];
 /// So much of what a cell is off those beside it may it be moved.
 const TAKES: f32 = 0.25;
-/// So far may a parent be off its cells' mean there, m: this much from a third of mountains on, nothing under a hundredth.
+/// So far may a parent be off its cells' mean there, m: nothing under a hundredth of mountains, this much at a sixth, as far as it is from a third on.
+/// (Held to 350 m there too, the few cells a gorge left free took what was over it, and stood in blocks along it.)
 pub fn near(mount: f32) -> f32 {
-    350.0 * (3.0 * mount - 0.03).clamp(0.0, 1.0)
+    let much = (3.0 * mount - 0.03).clamp(0.0, 1.0);
+    350.0 * much / (1.0 - much).max(1e-3)
 }
 /// Where less than so much of a parent's cells is free to take what is left (the rest a lake or beds), they take their share and no more.
 const FREE: f32 = 0.2;
@@ -360,7 +362,8 @@ fn hold(room: &mut Room, finest: bool) {
         // (In mountains, whose valleys its parents do not know, a parent is no more than near their mean: a valley's floor falls some metres a km, and
         // moved by a hundred to fit it held hollows all along it. Seen from where the coarser is drawn, that is no third of a pixel.)
         let mount = (0..4).map(|b| room.high[first(p) + b * WIDE..][..4].iter().sum::<f32>()).sum::<f32>() / 16.0;
-        let let_be = 16.0 * near(mount) * ease(100.0, 1000.0, room.above[p]);
+        // (Down to a coast, never: its shore is one at every level.)
+        let let_be = 16.0 * near(mount).min((room.above[p] - 100.0).max(0.0));
         *left -= left.clamp(-let_be, let_be);
     }
     room.takes.clear();

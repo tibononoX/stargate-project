@@ -81,8 +81,8 @@ fn what_a_body_is_is_today_s() {
     assert!(many > 10 && wrong.is_empty(), "{} names:\n{}", wrong.len(), wrong[..wrong.len().min(30)].join("\n"));
 }
 
-fn mapped(which: Which, size: usize, pool: &Pool) -> Mapped {
-    Mapped::sized(Arc::new(Facts::new(which).unwrap().with_today_s_orbits()), size, Crew(Some(pool)))
+fn mapped(which: Which, size: usize, pool: &Pool) -> Arc<Mapped> {
+    Arc::new(Mapped::sized(Arc::new(Facts::new(which).unwrap().with_today_s_orbits()), size, Crew(Some(pool))))
 }
 /// A list as a file holds it, by the end of its name; as it is told here.
 fn numbers(file: &Path) -> Vec<f64> {

@@ -2,10 +2,10 @@ use core::f64::consts::PI;
 
 use base::jobs::Pool;
 use base::sums::{self, smooth};
+use rules::bodies::system_bodies;
 use rules::calendar::tidal_heat;
 use rules::environment::{Environment, Made};
 use rules::geology::{EARTH_HEAT, GlobeLand, globe_land, inner_heat};
-use rules::bodies::system_bodies;
 use rules::history::{IceAges, TideRaiser, raisers_in, tides_of};
 use rules::system::{PlanetBody, star_system};
 
@@ -13,6 +13,7 @@ use super::climate::{Winds, real_orbit, today_s_round, tropics_of};
 use super::craters::{CraterFacts, crater_world};
 use super::crew::Crew;
 use super::fire::{LiveFire, live_fire, may_live};
+use super::grain::grain_of;
 use super::kit::{Kit, kit_numbers, kit_of};
 use super::land::{Crust, Raw, crater_facts};
 use super::marks::{MarkFacts, Marks, marks_of};
@@ -375,6 +376,7 @@ impl Told<'_> {
             water: top.water,
             valleys: top.valleys,
             shapes: top.shapes,
+            grain: grain_of(&grid, &channel(&top.cells, 0), &channel(&top.cells, 3), w.crew),
             marks: top.marks,
         };
         let craters = crater_world(&CraterFacts { high: kit.high, ..craters });

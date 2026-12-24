@@ -45,7 +45,7 @@ One at a time, each measured by the same script before and after, and shown from
 | 3 | **Old belts as edges that were** | Low worn ranges that cross a continent in a long arc, in place of loops; high ranges far inland with basins between | 8 to 14 h |
 | 4 | **Low land** | Wide plains along the quiet coasts and inside the continents, the mountains standing over them | 5 to 9 h |
 | 5 | **Ridges from the streams** (**done, 2026-12-24**) | Valleys one can follow down to a river, ridges that branch and meet at passes, no pits, no crest that curls into a ring | 14 to 24 h |
-| 6 | **A grain** | Ridges that run with their range and bend with it, long valleys along it, rivers through gaps across it | 10 to 18 h |
+| 6 | **A grain** (**done, 2026-12-24**) | Ridges that run with their range and bend with it, long valleys along it, rivers through gaps across it | 10 to 18 h |
 | 7 | **Shown, for the owner's yes** | The same views before and after, seventeen worlds' figures beside the Earth's, the costs measured | 4 to 6 h |
 
 Every step moves every world's land, which is free while the game is in development; the stored copies are made again each time.
@@ -71,6 +71,6 @@ the repository since step 1 ([how to run them](18-where-mountains-stand/03-what-
 ## What is unsure
 
 - The figures at a range's scale are from few windows of ground: six of the Earth's, six of ours, 600 km each at 2 km a point; nothing of the Earth's finer than that.
-- Hours are guesses. Step 6 is the one most likely to cost more: where three plates meet, a range's own two lengths jump.
+- Hours are guesses. Step 6 was the one most likely to cost more (where three plates meet, a range's own two lengths jump): read off the map in place of the plates' edges, it did not.
 - What B and C would cost a world's making is guessed from one paper's figures in another language on another machine (2.17).
 - The papers on plates moved through time and on rivers cut over a whole grid could not all be opened (2.17 says which were read, and how).

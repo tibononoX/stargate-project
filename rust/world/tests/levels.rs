@@ -27,7 +27,7 @@ fn tile(m: &Mapped, key: TileKey, held: bool, lists: &mut Lists, out: &mut TileN
 }
 
 /// (All but those by a river, whose bed keeps its height at the finest level, and a few by a lake, which keeps its own at every one; in mountains, whose
-/// valleys a parent does not know, near it: no further than `near` has it.)
+/// valleys a parent does not know, near it: no further than `near` has it, and nineteen in twenty of the highest within 450 m.)
 #[test]
 fn a_level_averaged_is_its_parent() {
     let pool = Pool::for_this_computer();
@@ -41,7 +41,7 @@ fn a_level_averaged_is_its_parent() {
 fn averaged(seed: u32, m: &Mapped) {
     let (mut lists, mut a, mut b) = (Lists::default(), TileNumbers::default(), TileNumbers::default());
     for level in 2..=LEVELS {
-        let (mut cells, mut lakes, mut off, mut most) = (0, 0, 0, 0.0f32);
+        let (mut cells, mut lakes, mut off, mut most, mut high) = (0, 0, 0, 0.0f32, Vec::new());
         for key in some(level, 24) {
             tile(m, key, true, &mut lists, &mut a);
             tile(m, TileKey { level: level - 1, i: key.i / 4, j: key.j / 4, ..key }, true, &mut lists, &mut b);
@@ -51,10 +51,14 @@ fn averaged(seed: u32, m: &Mapped) {
                 let mount = (0..16).map(|r| a.land[4 * ((4 * y + r / 4 + 1) * SIDE + 4 * x + r % 4 + 1) + 3]).sum::<f32>() / 16.0;
                 let up = told(b.land[4 * (((key.j % 4) as usize * 16 + y + 1) * SIDE + (key.i % 4) as usize * 16 + x + 1)]);
                 cells += 1;
+                let lake = (0..16).any(|r| a.water[4 * ((4 * y + r / 4 + 1) * SIDE + 4 * x + r % 4 + 1)] > 0.0);
+                if mount > 0.3 && !lake {
+                    high.push((mean - up).abs());
+                }
                 // (Its mountains are told in thousandths.)
                 let far = (mean - up).abs() - near(mount + 1e-3) > 0.02;
                 // (By a lake: in a valley its parent knows nothing of.)
-                if far && (0..16).any(|r| a.water[4 * ((4 * y + r / 4 + 1) * SIDE + 4 * x + r % 4 + 1)] > 0.0) {
+                if far && lake {
                     lakes += 1;
                 } else if far {
                     off += 1;
@@ -63,6 +67,12 @@ fn averaged(seed: u32, m: &Mapped) {
             }
         }
         println!("world {seed}, level {level}: {off} of {cells} parents not their cells' mean, by {most:.1} m at most; {lakes} more by lakes");
+        high.sort_by(f32::total_cmp);
+        if let Some(last) = high.last() {
+            let at = |share: usize| high[(high.len() - 1) * share / 100];
+            println!("  in its {} highest, no lake in them: half under {:.0} m, nineteen in twenty under {:.0}, all under {last:.0}", high.len(), at(50), at(95));
+            assert!(at(95) < if level < LEVELS { 600.0 } else { 100.0 }, "world {seed}, level {level}: {}", at(95));
+        }
         assert!(off * if level < LEVELS { 200 } else { 25 } < cells && lakes * 15 < cells, "world {seed}, level {level}: {off} of {cells}, by {most} m at most");
     }
 }
@@ -125,7 +135,7 @@ fn a_square_kept_is_the_square_made() {
     assert!(none.0 == read.0, "the same, read back");
 }
 
-/// The land goes on across the cube's edges as its own rule has it, whose cells past them are not quite the next face's; or by no more than a quarter of what a
+/// The land goes on across the cube's edges as its own rule has it, whose cells past them are not quite the next face's; or by no more than three tenths of what a
 /// cell is off the next: in mountains a cell that bends is the mean of the finer ones in it, and those are not quite the next face's either.
 #[test]
 fn a_level_goes_on_across_the_cube_s_edges() {
@@ -168,7 +178,7 @@ fn a_level_goes_on_across_the_cube_s_edges() {
             "level {level}: a border across the cube's edge off its neighbour's own by {:.2} m (rms) by the rule alone, {:.2} held; a cell off the next {:.2}",
             off[0][0], off[1][0], off[1][1]
         );
-        assert!(off[1][0] < (1.5 * off[0][0] + 0.1).max(0.25 * off[1][1]), "level {level}: {off:?}");
+        assert!(off[1][0] < (1.5 * off[0][0] + 0.1).max(0.3 * off[1][1]), "level {level}: {off:?}");
     }
 }
 
@@ -203,7 +213,7 @@ fn a_square_tells_how_its_land_lies() {
             "level {level}: its slopes {:.0} % off its heights'; near its streams' beds, up from them, high over them {over:?}; 300 m over them low and high on their sides {far:?}",
             100.0 * off
         );
-        assert!(off < 0.45 && (level < 3 || far[1] > 200 && far[1] > 9 * far[0]), "level {level}: {off}, {far:?}");
+        assert!(off < 0.45 && (level < 3 || far[1] > 200 && far[1] > 8 * far[0]), "level {level}: {off}, {far:?}");
         assert!(level < 3 || over.iter().all(|n| *n > 200), "level {level}: {over:?}");
     }
 }

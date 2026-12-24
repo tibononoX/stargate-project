@@ -37,7 +37,7 @@ impl Carved {
 }
 /// The steepest the gate's own ground may be, degrees; how far round it that is judged, m; and its region.
 pub const FLAT: f64 = 1.0;
-const OWN: [f64; 3] = [5.0, 10.0, 20.0];
+pub const OWN: [f64; 3] = [5.0, 10.0, 20.0];
 const REGION: [f64; 2] = [100.0, 300.0];
 /// The lattices' sizes, m, and the turn the first takes.
 pub const SIZES: [f64; 16] = [130.0, 47.0, 13.0, 3.0, 1900.0, 620.0, 210.0, 3900.0, 9000.0, 3700.0, 5200.0, 2100.0, 860.0, 340.0, 18.0, 32.0];

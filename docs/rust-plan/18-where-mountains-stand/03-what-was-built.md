@@ -143,3 +143,33 @@ On 200 m cells, 84 km of world 3000 and of world 114: 5 % and 1 % of the land in
 **Its cost.** Before and after turn about, alone on the machine (2026-12-23): a world is made in 146 to 153 ms as before (1 to 2 % more); a square of 400 m cells takes 4 % longer on world 3000 and 10 % on world 114, one of 1.6 km cells 20 % and 30 %, where a fifth at most was aimed at.
 
 **What moved**: the land of every world with mountains, its gates' places, its rivers, climate and woods; by the map read less far aside, every world's coasts.
+
+## Valleys along their range
+
+**A6, done on 2026-12-24.**
+
+**What it is.** Each cell of a world's map knows which way its mountains lie: the way its heights change the most over some 300 km round it (`rust/world/src/map/grain.rs`), whatever raised
+them. The streams between the map's rivers, which shape the ridges since A5, take a length across a range for more than it is and one along it for less, where they look for their way down and
+for the river they join. So long valleys and the ridges between them lie with their range and bend with it. The map's own rivers do not: they cross it, through gaps.
+
+**Not by the plates' edges, as [part 02](02-the-steps.md) had it.** A place's two lengths along and across its edge jump where three plates meet, and an old belt has no edge any more. The
+map's heights have neither fault: where belts meet they change every way, and the streams go as they did.
+
+| Windows of 600 km, 2 km a cell | World 3000, A5 | A6 | World 114, A5 | A6 | Six real ranges |
+|---|---|---|---|---|---|
+| Slopes one way, in 25 km | 0.33 | 0.33 | 0.27 | 0.35 | 0.31 to 0.59 |
+| Each cell the mean of nine points | 0.36 | 0.37 | 0.30 | 0.39 | the same |
+| Land in hollows with no way out, so | 9.3 % | 9.3 % | 8.7 % | 9.2 % | 4 to 16 % |
+
+**On the finer grid** (28 km a cell, windows of 550 km, where the land is rugged) world 3000's slopes go one way by **0.52**: 0.28 before step 1, 0.60 on the Earth, 0.45 to 0.7 aimed at. The middle
+of seventeen worlds at 111 km: 0.71, 0.87 before, 0.61 on the Earth.
+
+**What the tries taught.**
+- **Valleys lay along the cells' rows** as much as down their slopes: a stream stood 0.3 of a cell at most off its cell's middle. It is 0.42 now.
+- **Blocks along gorges.** In the highest mountains a square was held within 350 m of its parent's height, and what was over was taken by the few cells a gorge left free: they stood in steps of
+  407 m along both its sides. Such a square is its own now; on world 3000's highest range, the worst of four worlds
+  measured, one cell in twenty of the third level is over 500 m off its parent, one 1,464 m; on the others half are under 113 m, nineteen in twenty under 320; at the finest level under 60 m everywhere.
+- **Three gates of twelve stood on slopes of 2 to 4°**: their places were judged by half of what their squares said of the slope. A place that passes is now judged as it is drawn
+  ([the gate's place](../../../rust/docs/systems/the-gates-place.md)): 1° at most on all twelve.
+
+**What moved**: the mountains of every world, their gates' places, the woods on them; no coast.
