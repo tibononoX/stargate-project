@@ -124,9 +124,10 @@ each stone laid down with its own size, turn, lean and shade. So a shape comes b
 
 **T4, how it is made** (2026-12-24, its design; nothing of it in the game yet):
 
-1. **The lines on the edges first**: tried in the editor, each corner carrying its side's own way out, or `rimOf_` told what a cut edge's ends are; the lighter of the two that clears them.
+1. **The lines on the edges first**: each triangle has a corner that is of its side alone; put first, it tells its pixels that side's own way out, packed with how much of an edge it is in the number that is there already
+   (`forms/src/rocks/whole.rs` `edged`): nothing added to a corner, nothing reckoned from one of the screen's points to the next.
 2. **Which look a stone wears** is its kind's (`forms/src/rocks`, a page of its own): by its rock, how it came there and its world's seed, as shared out above; where a kind may wear two (slate's veins), by each stone's own number.
-   Its test: all twenty looks are worn somewhere, each where the table says.
+   Its test: all twenty-one looks are worn somewhere, each where the table says.
 3. **What the card is told**: one more row a kind in the stones' block (`ROWS`, 9 to 10; `draw/shaders/stones/kinds.wgsl`): its picture, the other one it may wear and how often, and in one number whether it is worn, in lumps, in a rind, how it is
    bedded; its world's two mosses in the free numbers of rows 7 and 8. The `FACED_` constants go: a world's own number is never in a shader's text.
 4. **The pictures**: an array of their own beside the ground's, 512 points a side, some 1.4 MB each with their half sizes, only those the world's kinds wear, and the lichens' and the mosses' where there is life; painted as the ground's are, one a
