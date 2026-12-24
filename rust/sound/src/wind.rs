@@ -26,12 +26,16 @@ pub struct Wind {
     /// The way it comes from (a unit, or none in a calm).
     pub from: Vec3,
 }
+/// How high the crowns stand over ground so rough, m; none where no wood stands.
+pub fn crown(rough: f32) -> f32 {
+    if rough > 0.1 { 10.0 * rough } else { 0.0 }
+}
 /// The wind at a spot at an hour (s of the world's clock).
 pub fn wind(at: &Spot, _hour: f64) -> Wind {
     let z0 = at.rough.max(0.0002);
     let h = at.high.max(1.5);
     // (Under a wood's canopy, some ten times its roughness high, the wind falls away as it goes down: Cionco's, 2.5 a canopy.)
-    let canopy = if z0 > 0.1 { 10.0 * z0 } else { 0.0 };
+    let canopy = crown(z0);
     let top = h.max(canopy);
     let profile = ((top + z0) / z0).ln() / ((BREEZE_AT.max(canopy) + z0) / z0).ln() * if h < canopy { (-2.5 * (1.0 - h / canopy)).exp() } else { 1.0 };
     let exposed = 1.0 + 0.3 * (at.rise / 40.0).clamp(-1.0, 1.0) * (1.0 - (at.high.max(0.0) / 150.0).min(1.0));

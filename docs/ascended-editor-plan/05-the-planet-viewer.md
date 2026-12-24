@@ -57,4 +57,4 @@ AV1 shown to the owner and agreed before AV2. Nothing it does is saved, nor chan
 - `ascended/src/tools/planet.rs`: the tab; `ascended/src/planet/`: its pictures (painted on the pool, a step at a time, 1024 by 512 over its longitudes and
   latitudes, kept while the world is the same) and its globe (a sphere of some 2,000 corners carrying the picture, turned and drawn by egui, its far side left out).
 - What is under the pointer: the way there, its cell (`ways::cell_of`), its numbers read from the lists, as the step's key names them.
-- The View tab draws it when "Planet" is chosen; its hints in the bottom right corner (the mouse held turns, the wheel nearer).
+- The View tab draws it when "Planet" is chosen; its hints behind the "?" of the bottom right corner (the mouse held turns, the wheel nearer).

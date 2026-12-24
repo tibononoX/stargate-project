@@ -22,6 +22,8 @@ const fn rgb(r: u8, g: u8, b: u8) -> [f32; 3] {
 }
 /// How strong the light round every mark is, its own colour (the owner, 2026-12-22: no dark edge, the colours luminescent, as Elite Dangerous's).
 const HALO: f32 = 1.0;
+/// A place that may be set down on, or is reached.
+pub const GREEN: [f32; 3] = rgb(0x4d, 0xf0, 0xa0);
 /// A display's pane: a deep blue near black, darkening what is behind it.
 const PANE: [f32; 3] = rgb(0x03, 0x0a, 0x16);
 
@@ -52,6 +54,24 @@ pub enum Align {
     Middle,
     End,
 }
+impl Align {
+    /// How much of the word is before the place it is laid at.
+    fn share(self) -> f64 {
+        match self {
+            Align::Start => 0.0,
+            Align::Middle => 0.5,
+            Align::End => 1.0,
+        }
+    }
+    /// The same seen the other way round: from the co-pilot's seat.
+    pub fn turned(self) -> Align {
+        match self {
+            Align::Start => Align::End,
+            Align::Middle => Align::Middle,
+            Align::End => Align::Start,
+        }
+    }
+}
 /// A word's look: its size (its place among the letters' sizes), colour, how much of it there is, room between its letters (points).
 #[derive(Clone, Copy, Debug)]
 pub struct Ink {
@@ -68,8 +88,14 @@ pub struct Painter {
     pub marks: Vec<Mark>,
     pub letters: Option<Letters>,
     pub unit: f64,
+    /// The same at the width of the view the player set (0: not told, the same): what is made once and kept, letters and small pictures, is made for it.
+    pub own: f64,
 }
 impl Painter {
+    /// How many times as wide as the player set it the view is now: its speed widens it, and its letters stay as large.
+    pub fn wider(&self) -> f64 {
+        if self.own > 0.0 { self.own / self.unit.max(1e-9) } else { 1.0 }
+    }
     /// A frame begun: its marks emptied, their room kept.
     pub fn begin(&mut self, unit: f64) {
         if self.marks.capacity() < MOST {
@@ -153,11 +179,65 @@ impl Painter {
         }
         self.path(&points, pen, true);
     }
+    /// A corner of the displays' solids' picture laid on the window (`draw::solids`): its top left, its top right and its bottom left (px), its near
+    /// corner in that picture and its far one (0 to 1 across and down), so much of it.
+    pub fn solid(&mut self, [a, b, c]: [[f64; 2]; 3], (near, far): ([f32; 2], [f32; 2]), alpha: f32) {
+        let f = |v: f64| v as f32;
+        self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), far[0], far[1]], [alpha.clamp(0.0, 1.0); 4], [6.0, 0.0, near[0], near[1]]]);
+    }
+    /// A piece filled that fades across: its first corner, the one across from it, those under them (px), of a colour, so strong at its first side and at
+    /// the other.
+    pub fn fade(&mut self, [a, b, c, d]: [[f64; 2]; 4], colour: [f32; 3], [from, to]: [f32; 2]) {
+        let f = |v: f64| v as f32;
+        self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), f(d[0]), f(d[1])], Self::colour(colour, 1.0), [7.0, from.clamp(0.0, 1.0), to.clamp(0.0, 1.0), 0.0]]);
+    }
+    /// A ring of one piece about a place (px), so wide (points), so filled (0 to 1), from one angle to another (round from the right, down first; radians).
+    pub fn round(&mut self, at: [f64; 2], r: f64, pen: &Pen, fill: f32, [from, to]: [f64; 2]) {
+        let (f, u) = (|v: f64| v as f32, self.unit);
+        let how = [f(pen.edge * u), f(pen.glow * u), f(from), f(to)];
+        self.push([[f(at[0]), f(at[1]), f(r * u), f(0.5 * pen.width * u)], how, Self::colour(pen.colour, pen.alpha), [8.0, HALO, fill, 0.0]]);
+    }
     /// A diamond about a place, so far to each corner (points), filled.
     pub fn diamond(&mut self, at: [f64; 2], r: f64, pen: &Pen) {
         let s = r * self.unit * core::f64::consts::FRAC_1_SQRT_2;
         let width = 2.0 * s / self.unit;
         self.line([at[0] - s * 0.5, at[1] - s * 0.5], [at[0] + s * 0.5, at[1] + s * 0.5], &Pen { width, ..*pen });
+    }
+    /// A word laid so large (points) though no letters are made at that size: those of the next size up drawn smaller, between their pixels; how wide it
+    /// is, px. For what grows: at the size it grows to, `word`'s own letters.
+    pub fn grown(&mut self, at: [f64; 2], word: &str, points: f64, ink: &Ink, align: Align) -> f64 {
+        let sizes = &crate::hud::SIZES;
+        let Some((k, made)) = sizes.iter().enumerate().filter(|s| *s.1 >= points - 0.01).min_by(|a, b| a.1.total_cmp(b.1)) else { return 0.0 };
+        if *made - points < 0.01 {
+            return self.word(at, word, &Ink { size: k, ..*ink }, align);
+        }
+        let Some(l) = self.letters.as_ref() else { return 0.0 };
+        let (by, spacing) = (points / made, ink.spacing * self.unit);
+        let wide = by * f64::from(l.wide(k, word)) + spacing * word.chars().count().saturating_sub(1) as f64;
+        let mut x = at[0] - align.share() * wide;
+        let colour = Self::colour(ink.colour, ink.alpha);
+        let mut laid = [[[0f32; 4]; 4]; 48];
+        let mut n = 0;
+        for c in word.chars() {
+            let advance = by * f64::from(l.advance(k, c));
+            if let Some(g) = l.of(k, c).filter(|g| g.size[0] > 2 * 3 && n < laid.len()) {
+                let inside = 0.5 * (advance - by * f64::from(g.advance));
+                let corner = [x + inside + by * f64::from(g.from[0]), at[1] + by * f64::from(g.from[1])];
+                let size = g.size.map(|s| (by * f64::from(s)) as f32);
+                laid[n] = [
+                    [corner[0] as f32, corner[1] as f32, size[0], size[1]],
+                    [f32::from(g.at[0]), f32::from(g.at[1]), f32::from(g.size[0]), f32::from(g.size[1])],
+                    colour,
+                    [9.0, HALO, 0.0, 0.0],
+                ];
+                n += 1;
+            }
+            x += advance + spacing;
+        }
+        for m in &laid[..n] {
+            self.push(*m);
+        }
+        wide
     }
     /// A word laid with its line at `at` (px); how wide it is, px.
     pub fn word(&mut self, at: [f64; 2], word: &str, ink: &Ink, align: Align) -> f64 {
@@ -165,12 +245,7 @@ impl Painter {
         let spacing = ink.spacing * self.unit;
         let count = word.chars().count();
         let wide = f64::from(l.wide(ink.size, word)) + spacing * count.saturating_sub(1) as f64;
-        let mut x = at[0]
-            - match align {
-                Align::Start => 0.0,
-                Align::Middle => 0.5 * wide,
-                Align::End => wide,
-            };
+        let mut x = at[0] - align.share() * wide;
         let colour = Self::colour(ink.colour, ink.alpha);
         let mut laid = [[[0f32; 4]; 4]; 48];
         let mut n = 0;
@@ -197,19 +272,66 @@ impl Painter {
     }
     /// A see-through dark pane laid under the marks laid since the mark `from`: its top left, its top right and its bottom left (px; the fourth across
     /// from its first), fading to nothing over so far inside its every edge (points); so dark at its middle. A piece of a taller pane (its pieces one
-    /// under the other, so that it bends): how far below that pane's top its own top is and how far below it that pane's bottom is (px).
-    pub fn pane_piece(&mut self, from: usize, [a, b, c]: [[f64; 2]; 3], soft: f64, alpha: f32, (above, below): (f64, f64)) {
+    /// under the other, so that it bends): how far below that pane's top its own top is and how far below it that pane's bottom is (px). One given the
+    /// whole pane's sides (left, right; px) is darker as more of what is behind that pane is land, not sky (`hud_corners.wgsl`).
+    pub fn pane_piece(&mut self, from: usize, [a, b, c]: [[f64; 2]; 3], soft: f64, alpha: f32, (above, below, sides): (f64, f64, Option<[f64; 2]>)) {
         if self.marks.len() >= MOST {
             return;
         }
         let f = |v: f64| v as f32;
-        let (wide, high) = ((b[0] - a[0]).hypot(b[1] - a[1]), (c[0] - a[0]).hypot(c[1] - a[1]));
-        let m = [[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), f(wide), f(high)], Self::colour(PANE, alpha), [4.0, f(soft * self.unit), f(above), f(below)]];
+        let [left, right] = sides.unwrap_or_default();
+        let kind = if sides.is_some() { 5.0 } else { 4.0 };
+        let m = [[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), f(left), f(right)], Self::colour(PANE, alpha), [kind, f(soft * self.unit), f(above), f(below)]];
         self.marks.insert(from.min(self.marks.len()), m);
+    }
+    /// A piece of a pane of four corners (its top left, its top right, those under them; px), its sides as they lean: pieces one under the other, so that
+    /// it follows a curve. The rest as a `pane_piece`'s, laid here, over what is laid already: a display's panes are laid before all its marks.
+    pub fn pane_quad(&mut self, [a, b, c, d]: [[f64; 2]; 4], soft: f64, alpha: f32, (above, below, [left, right]): (f64, f64, [f64; 2])) {
+        let f = |v: f64| v as f32;
+        self.push([
+            [f(a[0]), f(a[1]), f(b[0]), f(b[1])],
+            [f(c[0]), f(c[1]), f(d[0]), f(d[1])],
+            [f(left), f(right), alpha.clamp(0.0, 1.0), 0.0],
+            [10.0, f(soft * self.unit), f(above), f(below)],
+        ]);
+    }
+    /// The light a display throws on what is by it in the cabin, never on the view: about a place (px), so far across and up (px), of a colour, so strong.
+    pub fn thrown(&mut self, at: [f64; 2], [across, up]: [f64; 2], colour: [f32; 3], strong: f32) {
+        let f = |v: f64| v as f32;
+        self.push([[f(at[0]), f(at[1]), f(across), f(up)], [0.0; 4], Self::colour(colour, strong), [11.0, 0.0, 0.0, 0.0]]);
+    }
+    /// What was laid since the mark `from`, so much of it.
+    pub fn dimmed(&mut self, from: usize, by: f32) {
+        for m in self.marks.iter_mut().skip(from) {
+            // (A pane's piece of four corners has its darkness third in its colour's place.)
+            if m[3][0] == 10.0 {
+                m[2][2] *= by;
+            } else {
+                let by = if squared(m) { by.sqrt() } else { by };
+                m[2] = m[2].map(|v| v * by);
+            }
+        }
+    }
+    /// What was laid since the mark `from`, each as much of it as is said of where its middle is on the window (px).
+    pub fn dimmed_by(&mut self, from: usize, by: &dyn Fn([f64; 2]) -> f64) {
+        for k in from..self.marks.len() {
+            let [x0, y0, x1, y1] = self.marks[k][0].map(f64::from);
+            // (A ring is held by its middle, a letter by its corner and how large it is.)
+            let at = match self.marks[k][3][0] as u32 {
+                8 => [x0, y0],
+                1 | 9 => [x0 + 0.5 * x1, y0 + 0.5 * y1],
+                _ => [0.5 * (x0 + x1), 0.5 * (y0 + y1)],
+            };
+            let by = by(at) as f32;
+            if by < 1.0 {
+                let by = if squared(&self.marks[k]) { by.sqrt() } else { by };
+                self.marks[k][2] = self.marks[k][2].map(|v| v * by);
+            }
+        }
     }
     /// A pane of one piece.
     pub fn pane_under(&mut self, from: usize, [a, b, c]: [[f64; 2]; 3], soft: f64, alpha: f32) {
-        self.pane_piece(from, [a, b, c], soft, alpha, (0.0, (c[0] - a[0]).hypot(c[1] - a[1])));
+        self.pane_piece(from, [a, b, c], soft, alpha, (0.0, (c[0] - a[0]).hypot(c[1] - a[1]), None));
     }
     /// How high a capital of that size stands over its line, px.
     pub fn cap(&self, size: usize) -> f64 {
@@ -225,6 +347,11 @@ impl Painter {
 fn normal(a: [f64; 2], b: [f64; 2]) -> f64 {
     (b[0] - a[0]).atan2(-(b[1] - a[1]))
 }
+/// Whether a mark's light goes as the square of how much of it there is (`hud.wgsl`'s last lines: the edge's lines are made to that): a line, a letter, a triangle, a ring.
+fn squared(m: &Mark) -> bool {
+    matches!(m[3][0] as u32, 0..=2 | 8 | 9)
+}
+
 /// The way between two ways square to two lines that meet (their corner's mitre).
 fn joined(a: f64, b: f64) -> f64 {
     let (x, y) = (a.cos() + b.cos(), a.sin() + b.sin());
@@ -232,7 +359,7 @@ fn joined(a: f64, b: f64) -> f64 {
 }
 
 /// A figure written where nothing asks for memory: so many letters at the most.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Words {
     bytes: [u8; 56],
     len: usize,
@@ -240,6 +367,11 @@ pub struct Words {
 impl Default for Words {
     fn default() -> Words {
         Words { bytes: [0; 56], len: 0 }
+    }
+}
+impl core::fmt::Debug for Words {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        self.as_str().fmt(f)
     }
 }
 impl Write for Words {
@@ -306,7 +438,16 @@ pub fn speed(v: f64, w: &mut Words) -> &'static str {
         "km/s"
     } else {
         let c = v / C;
-        let _ = if c < 0.1 { write!(w, "{c:.4}") } else { write!(w, "{c:.3}") };
+        // (No wider than the height's place leaves it, whatever it is.)
+        let _ = match c {
+            ..0.1 => write!(w, "{c:.4}"),
+            ..99.9995 => write!(w, "{c:.3}"),
+            ..999.95 => write!(w, "{c:.1}"),
+            _ => {
+                w.grouped(c);
+                Ok(())
+            }
+        };
         "c"
     }
 }
@@ -373,6 +514,9 @@ mod tests {
         assert_eq!(said(&speed, 999_000.0), "999 km/s");
         assert_eq!(said(&speed, 1_500_000.0), "0.0050 c");
         assert_eq!(said(&speed, 0.5 * C), "0.500 c");
+        assert_eq!(said(&speed, 75.7094 * C), "75.709 c");
+        assert_eq!(said(&speed, 242.879 * C), "242.9 c");
+        assert_eq!(said(&speed, 4_321.0 * C), "4,321 c");
         assert_eq!(said(&height, 4.5e8), "1.5 ls");
         assert_eq!(said(&height, 3.0 * C * 3600.0), "10,800 ls");
         assert_eq!(said(&height, 2.0 * LIGHT_YEAR), "2.00 ly");
@@ -386,6 +530,19 @@ mod tests {
         assert_eq!(w.as_str(), "1,234,567");
     }
 
+    /// What is under a display is dimmed where it lies, a letter as a line: by its own place, not by its size.
+    #[test]
+    fn what_lies_there_alone_is_dimmed() {
+        let mut p = Painter { unit: 1.0, ..Painter::default() };
+        p.begin(1.0);
+        p.marks.push([[600.0, 100.0, 8.0, 10.0], [0.0; 4], [1.0; 4], [1.0, HALO, 0.0, 0.0]]);
+        p.line([600.0, 100.0], [610.0, 100.0], &Pen::of(BLUE, 1.0, 2.0));
+        p.line([100.0, 100.0], [110.0, 100.0], &Pen::of(BLUE, 1.0, 2.0));
+        p.dimmed_by(0, &|w| if w[0] > 500.0 { 0.25 } else { 1.0 });
+        assert_eq!([0, 1, 2].map(|k| p.marks[k][2][3]), [0.5, 0.5, 1.0]);
+        p.dimmed(2, 0.25);
+        assert_eq!(p.marks[2][2][3], 0.5);
+    }
     #[test]
     fn a_line_s_corners_are_mitred_so_its_pieces_meet() {
         let mut p = Painter { unit: 1.0, ..Painter::default() };

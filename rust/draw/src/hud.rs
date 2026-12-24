@@ -14,7 +14,7 @@ pub const MOST: usize = 8192;
 pub const CORNERS: usize = 128;
 
 /// What its pass is told each frame (`hud.wgsl`): the window, px; a pixel's way from the eye a pixel off the middle (one over the focal length); how
-/// bright it all is; how many marks, how many corners the glass's outline has; the pane's plane in the eye's frame (right, up, ahead; m): where its
+/// bright it all is; how many marks, how many corners the glass's outline has; how many times as dark a display's pane is over land; the pane's plane in the eye's frame (right, up, ahead; m): where its
 /// reckoning begins, its way across and up it.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
@@ -25,7 +25,8 @@ pub struct Block {
     pub bright: f32,
     pub marks: u32,
     pub outline: u32,
-    pub pad: [f32; 2],
+    pub over_land: f32,
+    pub pad: f32,
     pub origin: [f32; 4],
     pub across: [f32; 4],
     pub up: [f32; 4],
@@ -34,8 +35,17 @@ pub struct Block {
 /// A mark, four times four numbers (`hud.wgsl`). A line: its ends (px from the window's top left), then its half width, its dark edge's width, its glow's,
 /// and whether its ends are soft (1) or meet the next line's (0); a letter: its box (corner and size, px), then its corner in the letters' picture; a
 /// triangle: two corners, then the third; the hologram's picture: its top left and top right, then its bottom left and how far into the picture its far
-/// corner is (0 to 1 across and down). Then its colour, premultiplied; then its kind (0 a line, 1 a letter, 2 a triangle, 3 the hologram's picture), how
-/// dark its edge is, and a line's way square to it at each end (radians: its corners' mitre, where it meets the next).
+/// corner is (0 to 1 across and down); a pane's piece: its top left and top right, then its bottom left and the whole pane's left and right. Then its
+/// colour, premultiplied; then its kind (0 a line, 1 a letter, 2 a triangle, 3 the hologram's picture, 4 a pane, 5 a pane darker over land), how dark its
+/// edge is, and a line's way square to it at each end (radians: its corners' mitre, where it meets the next); a pane's soft edge (px), how far under the
+/// pane's top it begins and how far under that the pane ends (px). A corner of the solids' picture (kind 6: `solids.rs`): its top left and top right on
+/// the window, its bottom left and how far into the picture its far corner is, its colour's fourth number, how strong; its near corner in that picture
+/// in its kind's last two numbers.
+/// A piece that fades across (kind 7): its first corner and the one across from it, those under them, its colour, how strong at its first side and at the
+/// other. A ring (kind 8): its middle, its radius and half its line's width (px), its soft edge and its glow, from which angle to which it goes (round
+/// from the right, down first), its colour, how strong its light is and how filled it is. A letter made at another size (kind 9): its box on the window,
+/// its box in the letters' picture. A leaning pane's piece (kind 10): its four corners, the whole pane's left and right and how dark it is, then as a
+/// pane's. The light a display throws on the cabin (kind 11), never on the view: its middle, how far across and up (px), its colour.
 pub type Mark = [[f32; 4]; 4];
 
 #[derive(Default)]
@@ -92,6 +102,8 @@ impl crate::scene::Scene {
         // (Its hologram's picture, small till it is first drawn: its pass reads one.)
         let size = self.holo_size();
         self.holo_made(device, if size == [0, 0] { [64, 64] } else { size });
+        let size = self.solids_size();
+        self.solids_made(device, if size == [0, 0] { [64, 64] } else { size });
         self.regroup(device)
     }
     /// Whether its lists and its letters are, on this card and in this view.

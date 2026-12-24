@@ -175,4 +175,19 @@ mod tests {
         let said = checked("the paint", &paint).err().unwrap_or_default();
         assert_eq!(at_its_line(said), "line 3: no definition in scope for identifier: `nothing`");
     }
+
+    /// Every proposition kept is a program: a tool it paints with changed, said here and not on its page.
+    #[test]
+    fn every_proposition_is_a_program() {
+        let mut all = 0;
+        for kind in std::fs::read_dir("textures").expect("their folder").flatten() {
+            for file in std::fs::read_dir(kind.path()).expect("a kind's").flatten() {
+                let (name, text) = (file.path(), std::fs::read_to_string(file.path()).expect("its text"));
+                let [_, paint, _] = Files::read(root()).and_then(|f| f.paint(Some(&text))).unwrap_or_else(|e| panic!("{name:?}: {e}"));
+                checked("the paint", &paint).unwrap_or_else(|e| panic!("{name:?}: {}", at_its_line(e)));
+                all += 1;
+            }
+        }
+        assert!(all >= 9, "{all}");
+    }
 }

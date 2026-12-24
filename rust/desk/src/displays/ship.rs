@@ -1,0 +1,339 @@
+//! THE JUMPER: the display on its glass's right that shows it as it is (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md,
+//! step 3; the mockup's `shipOut`): itself in light, lying as it lies against the land, its ramp, its pods and its lights as they are; under it what can be turned on or off,
+//! each with its key and why it stands as it does; the one in hand pointed at on it. Nothing here asks the computer for memory.
+use core::f64::consts::{PI, TAU};
+use core::fmt::Write;
+
+use sim::ship::Body;
+use sim::views::ways_in;
+
+use super::called::{eased, gone};
+use super::hand::{Hand, Icon, Look, P2, Say, mix, soft};
+use super::sheet::ship_spine;
+use super::small::{Room, Ship, Small, V3, View, light, times, turns};
+use super::{Told, come, said};
+use crate::hud_edge::Mode;
+use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, LIGHT, PALE, WHITE, Words};
+
+const WIDE: f64 = 196.0;
+/// Where its picture is laid; where its rows are, each so far under the last.
+const AT: P2 = [1150.0, 322.0];
+const TITLE: f64 = 336.0;
+const ROWS: [f64; 2] = [510.0, 34.0];
+/// The way its eye stands about it at first, radians from right behind it; as far as one press turns it.
+const BEHIND: f64 = 0.686;
+const TURN: f64 = PI / 4.0;
+/// Its hull's colour.
+const HULL: V3 = [0.07, 0.62, 0.82];
+pub const ENGINE: usize = 0;
+pub const LIGHTS: usize = 1;
+pub const RAMP: usize = 2;
+pub const NAMES: [&str; 3] = ["Engine", "Lights", "Ramp"];
+
+fn row(i: usize) -> f64 {
+    ROWS[0] + ROWS[1] * i as f64
+}
+
+/// What of it is on, open or wrong.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Parts {
+    pub engine: bool,
+    pub lights: bool,
+    /// How far down its ramp is, and where it goes (0 shut, 1 open).
+    pub ramp: [f64; 2],
+}
+impl Parts {
+    fn is(&self, k: usize) -> bool {
+        match k {
+            ENGINE => self.engine,
+            LIGHTS => self.lights,
+            _ => self.ramp[1] > 0.0,
+        }
+    }
+}
+
+/// What the display keeps: the row in hand, how far the hand's band has come to it, how far it is turned about and to where; its engine and its lights as they come up; the
+/// way its picture is headed.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct State {
+    pub hand: usize,
+    lit: f64,
+    turn: P2,
+    parts: P2,
+    heading: f64,
+    /// Where its ramp goes, 0 or 1; whether its engine runs.
+    ramp: f64,
+    engine: bool,
+}
+impl State {
+    /// What Enter does to the part in hand, as the hints say it.
+    pub fn does(&self) -> &'static str {
+        match (self.hand, self.ramp > 0.0) {
+            (ENGINE, _) => engine_does(self.engine),
+            (LIGHTS, _) => "Lights",
+            (_, false) => "Open the ramp",
+            (_, true) => "Shut the ramp",
+        }
+    }
+    pub fn on(&mut self, by: isize) {
+        self.hand = self.hand.saturating_add_signed(by).min(NAMES.len() - 1);
+    }
+    pub fn turned(&mut self, by: f64) {
+        self.turn[1] += by * TURN;
+    }
+    pub fn step(&mut self, dt: f64, parts: &Parts, b: &Body) {
+        self.lit = eased(self.lit, self.hand as f64, dt, 0.045);
+        (self.ramp, self.engine) = (parts.ramp[1], parts.engine);
+        self.turn[0] = eased(self.turn[0], self.turn[1], dt, 0.12);
+        if self.turn[1].abs() > PI {
+            let whole = self.turn[1].signum() * TAU;
+            self.turn = self.turn.map(|t| t - whole);
+        }
+        let on = |v: bool| f64::from(u8::from(v));
+        self.parts = [eased(self.parts[0], on(parts.engine), dt, 0.15), eased(self.parts[1], on(parts.lights), dt, 0.06)];
+        // (It is seen from behind itself: turned with its nose's way over the land, which goes about as its nose goes over the top: no faster than a turn's.)
+        let nose = ways_in(b.q)[2];
+        if nose[0].hypot(nose[2]) > 1e-3 {
+            let to = nose[0].atan2(nose[2]);
+            let off = (to - self.heading + PI).rem_euclid(TAU) - PI;
+            self.heading += gone(0.0, off, dt, 1.0 / 6.0);
+        }
+    }
+}
+/// What its key does to the engine, as the hints say it.
+pub fn engine_does(on: bool) -> &'static str {
+    if on { "Engine off" } else { "Engine on" }
+}
+/// The row a place of the sheet is on.
+pub fn row_at([x, y]: P2) -> Option<usize> {
+    (0..NAMES.len()).find(|i| {
+        let v = row(*i);
+        (y - v).abs() < 15.0 && x > ship_spine(v) - WIDE - 10.0 && x < ship_spine(v) + 14.0
+    })
+}
+
+/// Behind it.
+pub fn behind(h: &mut Hand<'_>, v: f64) {
+    let left = |y: f64| {
+        if y < 420.0 {
+            mix(1210.0, 1180.0, ((y - 356.0) / 64.0).clamp(0.0, 1.0))
+        } else if y < 480.0 {
+            mix(1180.0, ship_spine(480.0) - WIDE, (y - 420.0) / 60.0)
+        } else {
+            ship_spine(y.min(590.0)) - WIDE
+        }
+    };
+    h.pane([356.0, 590.0], &|y| [left(y), ship_spine(y.clamp(356.0, 590.0)) - 12.0], said(v), 17.0);
+}
+
+/// Why each stands as it does.
+fn why(k: usize, t: &Told<'_>) -> Words {
+    let mut w = Words::default();
+    let _ = match (k, t.mode) {
+        (ENGINE, _) if !t.parts.engine => write!(w, "pods folded"),
+        (ENGINE, Mode::Hover) => write!(w, "pods folded · hovering"),
+        (ENGINE, _) => write!(w, "pods out · {:.0} %", t.throttle * 100.0),
+        (LIGHTS, Mode::Space) => write!(w, "nothing near to light"),
+        (LIGHTS, _) => write!(w, "{} outside", if t.day { "day" } else { "night" }),
+        _ => match t.air {
+            Some(a) => write!(w, "air outside · {a:.0} hPa"),
+            None => write!(w, "no air outside"),
+        },
+    };
+    w
+}
+
+/// It, so far out and so formed, in hand or not.
+pub fn ship(h: &mut Hand<'_>, small: &mut Small, s: &State, (out, form, hand): (f64, f64, bool), t: &Told<'_>) {
+    let (v, all) = (soft(out), said(out));
+    if v <= 0.01 {
+        return;
+    }
+    let wrong = t.wrong.said[Icon::Ship as usize].is_some();
+    h.moved([0.0, (1.0 - v) * 14.0], |h| {
+        h.alpha(v, |h| {
+            h.title([ship_spine(TITLE) + 8.0, TITLE], "THE JUMPER", -1.0);
+            const N: usize = 54;
+            let foot = mix(660.0, 342.0, v);
+            let y = |k: usize| mix(660.0, foot, k as f64 / (N - 1) as f64);
+            let points: [P2; N] = core::array::from_fn(|k| [ship_spine(y(k)), y(k)]);
+            h.line_by(&points, &Look::of(BLUE, 1.8).op(if hand { 1.0 } else { 0.6 }), &|k| mix(0.45, 1.0, ((614.0 - y(k)) / 50.0).clamp(0.0, 1.0)));
+        });
+        let fly = t.mode != Mode::Hover;
+        let model = model(s, t, fly);
+        let a = BEHIND + s.turn[0] + t.head[0] * 0.25;
+        let view = seen([21.4 * a.sin(), 7.6 - t.head[1] * 2.0, -21.4 * a.cos()], &model, t.parts.ramp[0]);
+        picture(small, &view, &model, s, (form, hand, wrong, fly), t);
+        h.alpha(all, |h| {
+            small.lay(h, Room::Ship, AT);
+            lights(h, &view, &model, s, (form, fly), t);
+            for i in 0..NAMES.len() {
+                h.alpha(come(out, i as f64, 3), |h| one(h, i, s, (hand, wrong), t));
+            }
+            if hand && form > 0.7 {
+                h.alpha(soft((form - 0.7) / 0.3), |h| pointed(h, &view, &model, s, wrong, t));
+            }
+        });
+    });
+}
+
+/// How wide an angle it is seen in, at what height of it; the room its picture has over its rows, points down its corner.
+const SEEN: P2 = [0.385, 1.1];
+const FITS: P2 = [16.0, 170.0];
+/// From its eye: over its rows however steep it lies, its ramp down or not: seen from farther where it is taller than its room, and that much higher.
+fn seen(eye: V3, model: &super::small::M4, ramp: f64) -> View {
+    let of = |wide: f64, at: f64| View::of(Room::Ship, eye, [0.0, at, 0.1], wide, 0.0);
+    // (Its hull's corners, its pods', its ramp's end.)
+    let corners = [[1.9, 2.75, -4.1], [1.6, 2.75, 1.0], [1.6, 0.0, 4.5], [1.9, 0.0, -2.6], [3.1, 0.1, -2.9], [3.1, 0.1, 1.5], [1.1, mix(2.4, -0.4, ramp), mix(-4.1, -5.9, ramp)]];
+    let reaches = |v: &View| {
+        corners.iter().flat_map(|c| [*c, [-c[0], c[1], c[2]]]).fold([f64::INFINITY, f64::NEG_INFINITY], |r, c| {
+            let y = v.point(turns::put(model, c))[1];
+            [r[0].min(y), r[1].max(y)]
+        })
+    };
+    let [top, foot] = reaches(&of(SEEN[0], SEEN[1]));
+    let wide = SEEN[0] * ((foot - top) / (FITS[1] - FITS[0])).max(1.0);
+    // (How far a metre of it is there, points.)
+    let away = (eye[0] * eye[0] + eye[2] * eye[2]).sqrt().hypot(eye[1] - SEEN[1]);
+    let metre = 0.5 * Room::Ship.at()[3] / (away * (0.5 * wide).tan());
+    let past = (reaches(&of(wide, SEEN[1]))[1] - FITS[1]).max(0.0);
+    of(wide, SEEN[1] - past / metre)
+}
+/// How it lies: as it does against the land, its heading taken off, a slow sway of its own with it.
+fn model(s: &State, t: &Told<'_>, fly: bool) -> super::small::M4 {
+    let idle = if fly { 0.012 } else { 0.02 };
+    let [port, up, ahead] = ways_in(t.body.q);
+    let back = turns::y(-s.heading);
+    let lies = turns::mul(&back, &turns::of([port, up, ahead], [0.0; 3]));
+    turns::all([turns::z(idle * (t.now * 0.7).sin()), turns::x(-idle * (t.now * 0.53 + 1.0).sin()), lies])
+}
+fn on_sheet(h: &Hand<'_>, view: &View, model: &super::small::M4, p: V3) -> P2 {
+    Small::over(h, Room::Ship, AT, view.point(turns::put(model, p)))
+}
+
+fn picture(small: &mut Small, view: &View, model: &super::small::M4, s: &State, (form, hand, wrong, fly): (f64, bool, bool, bool), t: &Told<'_>) {
+    let [power, _] = s.parts;
+    let more = 1.0 + 0.35 * (t.now * 5.0).sin();
+    let held = |k: usize| hand && s.hand == k;
+    let hull = times(HULL, mix(0.22, 1.0, power));
+    let ramp = if wrong {
+        times(light(AMBER), 0.8 + 0.3 * more)
+    } else if t.parts.ramp[0] > 0.04 {
+        light(GOLD)
+    } else {
+        times(hull, if held(RAMP) { 1.7 } else { 1.0 })
+    };
+    let (out, push) = (t.body.pods.at * power, if fly { 0.6 + 0.8 * t.throttle } else { 0.5 });
+    let gold = times(light(GOLD), out * push);
+    let pods = times([0, 1, 2].map(|k| gold[k] + hull[k] * (1.0 - out)), if held(ENGINE) { 0.9 + 0.3 * more } else { 1.0 });
+    let glass = times([0.35, 0.95, 1.1], mix(0.3, 1.0, power));
+    small.ship(view, model, &Ship { ramp: t.parts.ramp[0], pods: t.body.pods.at, colours: [hull, glass, ramp, pods], lines: 1.0, formed: form });
+}
+
+/// The light of its lamps, and what its pods throw behind them.
+fn lights(h: &mut Hand<'_>, view: &View, model: &super::small::M4, s: &State, (form, fly): (f64, bool), t: &Told<'_>) {
+    if form <= 0.6 {
+        return;
+    }
+    let [power, lamps] = s.parts;
+    let beam = |h: &mut Hand<'_>, a: V3, [x, y, z]: V3, half: f64, colour: [f32; 3], strong: f64| {
+        let [from, l, r] = [a, [x - half, y, z], [x + half, y, z]].map(|p| on_sheet(h, view, model, p));
+        h.beam(from, [l, r], colour, strong);
+    };
+    if lamps > 0.02 {
+        h.alpha(lamps, |h| {
+            for x in [-1.05, 1.05] {
+                beam(h, [x, 0.45, 4.2], [x, -0.1, 9.4], 1.1, GOLD, 0.75);
+                let at = on_sheet(h, view, model, [x, 0.45, 4.2]);
+                h.ring(at, 1.6, &Look::of(WHITE, 0.0).glow(8.0), 1.0);
+            }
+        });
+    }
+    if fly && t.body.pods.at * power > 0.5 && t.throttle > 0.02 {
+        for x in [-2.75, 2.75] {
+            // (Past half its throttle it grows little: it would cross the spine and what is beyond.)
+            let push = t.throttle.min(0.5) + 0.12 * (t.throttle - 0.5).max(0.0);
+            let far = -2.9 - 6.5 * push * (1.0 + 0.05 * (t.now * 31.0 + x).sin());
+            beam(h, [x, 1.0, -2.7], [x, 1.0, far], 0.24, CYAN, 0.85);
+        }
+    }
+}
+
+/// A row of it.
+fn one(h: &mut Hand<'_>, i: usize, s: &State, (hand, wrong): (bool, bool), t: &Told<'_>) {
+    let (y, is) = (row(i), t.parts.is(i));
+    let x = ship_spine(y);
+    let by = if hand { (1.0 - (i as f64 - s.lit).abs()).clamp(0.0, 1.0) } else { 0.0 };
+    let bad = i == RAMP && wrong;
+    let colour = |off: [f32; 3]| {
+        if bad {
+            AMBER
+        } else if is {
+            GOLD
+        } else {
+            off
+        }
+    };
+    if by > 0.01 {
+        let far = x - WIDE - 8.0;
+        h.band([[ship_spine(y - 17.0) - 2.0, y - 17.0], [ship_spine(y + 17.0) - 2.0, y + 17.0]], [[far, y - 17.0], [far, y + 17.0]], by);
+    }
+    h.ring([x, y], mix(4.6, 5.8, by), &Look::of(colour(LIGHT), 1.6).glow(if is { 9.0 } else { 3.0 }), if is { 1.0 } else { 0.12 });
+    h.word([x - WIDE, y + 5.0 - 5.5 * by], NAMES[i], &Say::of(mix(12.5, 16.0, by), WHITE).op(mix(0.88, 1.0, by)));
+    let says = match (i, is) {
+        (RAMP, true) => "open",
+        (RAMP, false) => "shut",
+        (_, true) => "on",
+        (_, false) => "off",
+    };
+    h.word([x - 20.0, y + 5.0], says, &Say::of(mix(12.0, 14.0, by), colour(PALE)).to(Align::End));
+    if by > 0.01 {
+        h.alpha(by, |h| {
+            let wide = h.wide(NAMES[i], &Say::of(16.0, WHITE));
+            h.word([x - WIDE + wide + 12.0, y - 0.5], t.keys[i].as_str(), &Say::of(11.0, LIGHT));
+            let none = i == RAMP && t.air.is_none();
+            h.word([x - WIDE + 1.0, y + 13.0], why(i, t).as_str(), &Say::of(11.0, if none { AMBER } else { PALE }));
+        });
+    }
+}
+
+/// The part in hand pointed at on it: a ring on it, a line from there to its row.
+fn pointed(h: &mut Hand<'_>, view: &View, model: &super::small::M4, s: &State, wrong: bool, t: &Told<'_>) {
+    let i = s.hand;
+    let part = match i {
+        RAMP => [0.0, mix(1.35, -0.15, t.parts.ramp[0]), mix(-3.35, -4.3, t.parts.ramp[0])],
+        LIGHTS => [1.05, 0.45, 4.2],
+        _ => [1.9, 1.3, -1.4],
+    };
+    let p = on_sheet(h, view, model, part);
+    let y = row(i);
+    let x = ship_spine(y) - WIDE - 16.0;
+    let colour = if i == RAMP && wrong { AMBER } else { WHITE };
+    h.ring(p, 4.0, &Look::of(colour, 1.4), 0.0);
+    let bend = if i > 0 { (p[1] + 14.0).min(484.0) } else { (y - 20.0).min(p[1] - 0.14 * (x - p[0])) };
+    h.line(&[[p[0] - 4.0, p[1] + 1.0], [x, bend], [x, y], [x + 10.0, y]], &Look::of(colour, 1.0).op(0.75).glow(2.0));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// However it lies and from wherever it is seen, its picture stays over its rows and under its title.
+    #[test]
+    fn it_never_lies_on_its_rows() {
+        for k in 0..36 {
+            for a in [0.0, BEHIND, 1.6, 3.0, -2.0] {
+                for ramp in [0.0, 1.0] {
+                    let model = turns::x(f64::from(k) * TAU / 36.0);
+                    let v = seen([21.4 * a.sin(), 7.6, -21.4 * a.cos()], &model, ramp);
+                    for c in [[1.9, 2.75, -4.1], [1.6, 0.0, 4.5], [3.1, 0.1, -2.9], [1.1, mix(2.4, -0.4, ramp), mix(-4.1, -5.9, ramp)]] {
+                        for x in [c[0], -c[0]] {
+                            let y = v.point(turns::put(&model, [x, c[1], c[2]]))[1];
+                            assert!(y < FITS[1] + 4.0 && y > FITS[0] - 14.0, "{k} {a} {ramp}: {y}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

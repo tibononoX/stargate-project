@@ -7,7 +7,7 @@ Part of [16. Flying better](../16-flying-better.md), its phase 5, the last, afte
 ## What there is to build on
 
 - **Whether it may set down, and why not**: `rust/desk/src/hud_relief.rs` (`Relief::landing`: what stands in its room, water, a slope over 15°), and cell by cell for the hologram (`hud_holo.rs`, `held`). Read from the ground's own heights, near the jumper, while hovering.
-- **Marks laid on the land**: `hud_track.rs` lays its lines on the planet's ball as the frame draws it (`seen_from`), hidden past the planet's edge and behind hills and woods (`rust/desk/src/sight.rs`).
+- **Marks laid on the land**: the HUD's lines on the ground, taken off on 2026-12-23 (the owner), were laid on the planet's ball as the frame draws it (`hud_track.rs`, `seen_from`, in git before then), hidden past the planet's edge and behind hills and woods (`rust/desk/src/sight.rs`).
 - **The HUD's pass reads the frame's depth** (the cockpit hides it): the same can hide what lies behind land, to the pixel.
 - **Places**: `hud_places.rs` finds them on the planet's map (lakes, volcanoes, craters, mountains, great rivers' mouths), each a point, 24 at most.
 - **How well the eye sees**: how wide it has opened to the sky's light (`opened`, `rust/draw/src/tables.rs`), and the hour; fog and cloud are not in it, the haze is asked beside it.

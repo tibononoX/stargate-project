@@ -12,6 +12,7 @@ use world::pieces::nodes::Detail;
 
 use crate::card::Card;
 use crate::flown::Flown;
+use crate::hinted::Hinted;
 
 /// The settings' file, beside the program's own files (out of git).
 pub const FILE: &str = "settings.json";
@@ -30,17 +31,8 @@ pub fn key_of(d: ui::Do) -> winit::keyboard::KeyCode {
         ui::Do::Times => KeyCode::F8,
         ui::Do::Lose => KeyCode::F9,
         ui::Do::Levels => KeyCode::F4,
+        ui::Do::Hud => KeyCode::F5,
     }
-}
-
-/// What the key hints are made for: seated; at the controls; what the HUD's display key brings next, and whether one is out; on foot, what the
-/// use key would do to what one looks at.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct Hinted {
-    seated: bool,
-    pilots: bool,
-    hud: Option<(&'static str, bool)>,
-    uses: Option<&'static str>,
 }
 
 pub struct Screened {
@@ -131,12 +123,15 @@ impl Screened {
         }
         g.hand.shut_book();
     }
-    /// A key pressed in play: the address book's, the player's, opens or shuts it; at the jumper's controls with its HUD up, it calls the HUD's
-    /// displays instead (the second round's H).
+    /// A key pressed in play: the address book's, the player's, opens or shuts it; at the jumper's controls with its HUD up, a key that is also its
+    /// displays' is theirs.
     pub fn book_key(&self, key: KeyCode, flown: Option<&mut Flown>) {
-        if crate::controls::named(key) == Some(self.ui.settings.controls.controls().own[3])
+        let Some(name) = crate::controls::named(key) else { return };
+        let c = self.ui.settings.controls.controls();
+        let shows = |f: &Flown| f.hud_takes()[0] && c.binds.buttons[sim::binds::DISPLAYS..].iter().flatten().any(|p| *p == sim::binds::Press::Key(name));
+        if name == c.own[3]
             && let Some(f) = flown
-            && !f.hud_call()
+            && !shows(f)
             && let Some(g) = f.gated.as_mut()
         {
             g.hand.book_key();
@@ -166,9 +161,9 @@ impl Screened {
         self.input.time = self.began.elapsed().as_secs_f64();
         let full = self.ui.shown.is_some() || self.ui.dev.0;
         if let Some(f) = flown {
-            let now = Hinted { seated: f.seated, pilots: f.pilots(), hud: f.hud_keys(), uses: f.use_says() };
+            let now = Hinted::of(f);
             if self.hinted != Some(now) {
-                self.hints(now);
+                (self.here.hints, self.hinted) = (now.said(&self.ui.settings.controls.controls()), Some(now));
             }
             self.here.fits = Some(crate::whereabouts::fits(f));
             if full {
@@ -205,35 +200,20 @@ impl Screened {
             painter.draw(&card.device, &card.queue, encoder, into, size, shapes);
         }
         if asked.changed {
+            // (Its keys may be others now: the hints said anew.)
+            self.hinted = None;
             self.write();
         }
         asked
     }
 
-    /// The key hints: on foot, the use key where it does something to what one looks at; seated, leaving; at the controls alone, where they do
-    /// something, the power and the view (ticket 95); there with the HUD up, the display key, and while one is out the use key held for the cursor.
-    fn hints(&mut self, now: Hinted) {
-        let Hinted { seated, pilots, hud, uses } = now;
-        let c = self.ui.settings.controls.controls();
-        let key = |p: &[sim::binds::Press]| p.first().map(|p| ui::controls::bound_name(&ui::controls::Bound::Press(p.clone())));
-        let b = &c.binds.buttons;
-        let own = |k: usize| Some(ui::controls::key_name(&c.own[k]));
-        self.here.hints = if seated {
-            let (call, cursor) = (hud.map(|h| (own(3), h.0)), hud.filter(|h| h.1).map(|_| (own(0), "Hold for the cursor")));
-            let flies = [(key(&b[sim::binds::POWER]), "Power"), (own(1), "Change the view")];
-            [(key(&b[sim::binds::LEAVE]), "Hold to leave the seat")]
-                .into_iter()
-                .chain(flies.into_iter().filter(|_| pilots))
-                .chain(call)
-                .chain(cursor)
-                .filter_map(|(k, d)| Some((k?, d)))
-                .collect()
-        } else {
-            uses.and_then(|does| Some((own(0)?, does))).into_iter().collect()
-        };
-        self.hinted = Some(now);
+    /// The keys' hints drawn by who lends the view, none over the game: what they say then (`keys`).
+    pub fn keys_apart(&mut self) {
+        self.here.hints_apart = true;
     }
-
+    pub fn keys(&self) -> &[(ui::help::Verb, String, &'static str)] {
+        &self.here.hints
+    }
     /// Whether a world is being opened, its loading screen over all: nothing is then taken from the player.
     pub fn loads(&self) -> bool {
         self.here.loading.is_some()
@@ -272,6 +252,7 @@ impl Screened {
             f.motion = f64::from(s.game.motion);
             let c = s.controls.controls();
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
+            f.hud.displays.named(&f.controls.binds);
             f.detailed(g.land.of([
                 Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0 },
                 Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5 },

@@ -15,6 +15,7 @@ at the foot.
 
 The owner, 2026-12-23: a Texture Viewer in the Ascended Editor and pictures of propositions for each texture, "before going further in the ground work". Steps **T1 to T4**, 31 to 51 hours, are in
 [part 9](09-making-the-textures.md#the-steps). **G3 to G9 and G14 to G17 wait for the owner's choices there**; G1 and G2 change nothing one can see and do not.
+**Proposed on 2026-12-24, not agreed**: steps M1 to M5, 24 to 37 hours, a base and the things that lie on it ([part 10](10-in-layers.md#the-steps)); M1 comes before T3, M4 with T4, M5 with G5.
 
 ## The ground
 

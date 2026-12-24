@@ -76,9 +76,11 @@ const SHORT: [&str; 17] = ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "
 /// The controllers plugged in (today's `Devices`), each a heading that opens (`open`, their names; shut at first): its name, what it has,
 /// a dot lit while anything of it is pressed; opened, its axes by name, each where it is, then its buttons, a grid lit as they are pressed,
 /// and those pressed named.
-pub fn devices(ui: &mut Ui, pads: &[PadShown], open: &mut Vec<String>) {
+/// `may_ask`: in a page, where one is picked first, or shows once it is pressed (`Input::may_ask`).
+pub fn devices(ui: &mut Ui, (pads, may_ask): (&[PadShown], bool), open: &mut Vec<String>) {
     if pads.is_empty() {
-        ui.label(egui::RichText::new("None yet: plug one in.").font(look::read(0.9)).color(SECOND));
+        let none = if may_ask { "None yet: add yours, once." } else { "None yet: plug one in." };
+        ui.label(egui::RichText::new(none).font(look::read(0.9)).color(SECOND));
     }
     for p in pads {
         let shut = !open.contains(&p.name);

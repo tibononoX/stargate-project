@@ -169,7 +169,7 @@ impl Player {
         self.at[0] += speed * 0.1;
         self.turned = std::f64::consts::FRAC_PI_2;
         let running = t > 3.0 && t < all - 3.0;
-        self.jumper.set(h, &JumperNow { running, aboard: true, at: [self.at[0], self.high, self.at[1]], throttle: (0.15 + 0.6 * up) as f32, speed: speed as f32 }, 77);
+        self.jumper.set(h, &JumperNow { running, aboard: true, at: [self.at[0], self.high, self.at[1]], strain: (0.15 + 0.6 * up) as f32, press: (speed / 510.0).powi(2).min(1.0) as f32 }, 77);
     }
 }
 /// The half hour in one range: the meter, where each part ends in it, the samples the guard held.

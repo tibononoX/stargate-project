@@ -41,7 +41,7 @@ table the shaders read the pages by (each place's page, how far each page has co
 - A page is wanted where some of it is seen at from 1 to 2 times its points' size (the finest's from 0.5, the coarsest's past 0.7), the pixel as the reader
   has it, within the eye's sides and its horizon, the coarsest first, then the nearest; 512 pages held, the one wanted
   longest ago given to another. So a place has one level's page, but where a page reaches past the next level's.
-- Baked once the squares its map is read in are held (read aside by up to some 114 km on world 3000, `asideOf`: found by following it at 5 by 5 places of the page,
+- Baked once the squares its map is read in are held (read aside by up to some 38 km on world 3000, `asideOf`: found by following it at 5 by 5 places of the page,
   `Leaf::from`; 24 squares at the most), in a room of their own (`Squares::baked`, 128 of them, `draw::squares::OnCard`), so that the land's own squares are never
   pushed out by them; a band of its rows at a time, as much a beat as one page of the three finest levels' (`A_BEAT`, `Leaf::reads`), shown and come in once
   whole. Each point the mean of 2 by 2 places on the three finest levels', 4 by 4 on the others'.

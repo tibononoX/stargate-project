@@ -9,6 +9,7 @@ pub mod branches;
 pub mod plans;
 pub mod past;
 pub mod runs;
+pub mod third;
 pub mod tokens;
 pub mod trend;
 pub use branches::{Knot, Stand, Stem, Tree};
@@ -16,6 +17,7 @@ pub use branches::{Knot, Stand, Stem, Tree};
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};
 use crate::read::docs::{Budget, Bug, Later, Mend};
 use crate::read::git::Trunk;
+use crate::read::guess::usual;
 use crate::read::issues::{Issue, OWNER, State};
 use crate::read::logs::Log;
 use crate::read::machine::Machine;
@@ -25,7 +27,7 @@ use crate::read::runs::Run;
 use crate::read::sessions::Session;
 use crate::read::told::{Figure, Told};
 use crate::read::tokens::Tokens;
-use crate::read::turns::{self, AT_ONCE, Done, Turns, plain, usual};
+use crate::read::turns::{self, AT_ONCE, Done, Turns, plain};
 
 /// A bar's segments: a part of the whole is told by them.
 pub const SEGMENTS: usize = 40;
@@ -158,7 +160,7 @@ pub struct Row {
     pub since: Option<i64>,
     /// Under it, for one in line: when it should start, how long is left counted as it is drawn.
     pub starts: Option<i64>,
-    /// A timing: it takes both turns, and stands out.
+    /// A timing: it takes all turns, and stands out.
     pub timing: bool,
     /// The owner's own game: the same.
     pub play: bool,
@@ -183,6 +185,10 @@ pub struct View {
     pub waits: Vec<Wait>,
     pub slots: Vec<Slot>,
     pub free: usize,
+    /// The place of a third beside two.
+    pub third: third::Third,
+    /// How much of the computer they may take.
+    pub mode: turns::Mode,
     /// The owner has them paused; what a free one is told to be.
     pub paused: bool,
     pub idle: &'static str,
@@ -488,7 +494,7 @@ fn many(n: usize, one: &str) -> String {
 fn about(t: &turns::Ticket) -> String {
     let does = match job(t) {
         Job::Yours => "Your own game: it goes before all, then nothing of the sessions' runs until you close it.",
-        Job::Timing => "A timing: it takes both turns, or its figures would be wrong.",
+        Job::Timing => "A timing: it takes all turns, or its figures would be wrong.",
         Job::Pictures => "It runs the game to take pictures.",
         Job::Tests => "It runs tests or checks.",
         Job::Build => "It builds a program.",
@@ -559,7 +565,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     let alone = r.turns.running.iter().any(|t| t.timing);
     let line = |l: &crate::read::told::Line| Row { when: when(l.at), who: called(r, &l.who), text: l.text.clone(), whole: l.text.clone(), good: true, ..Row::default() };
     // (By the minute: the view stays as it is while nothing happens.)
-    let starts = turns::starts(&r.turns.running, &r.turns.next, &r.turns.done, now - now.rem_euclid(MINUTE));
+    let starts = turns::starts(&r.turns.running, &r.turns.next, &r.turns.done, now - now.rem_euclid(MINUTE), r.turns.mode);
     let next = r.turns.next.iter().zip(starts).enumerate().map(|(k, (t, start))| Row {
         when: (k + 1).to_string(),
         job: Some(job(t)),
@@ -585,8 +591,9 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         whole: format!("{}{}{}", about(&d.ticket), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
         ..Row::default()
     });
-    let opening = |t: &turns::Ticket| t.kind == turns::OPENS && !t.play;
-    let held_copy = r.turns.running.iter().any(opening) && r.turns.next.iter().any(opening);
+    let game = |t: &&turns::Ticket| turns::plays(t) && !t.play;
+    let held_game = r.turns.running.iter().filter(game).count() >= r.turns.mode.games() && r.turns.next.iter().any(|t| game(&t));
+    let late = !r.turns.mode.timings() && r.turns.next.iter().any(|t| t.timing && !t.play);
     // (Those that wait for no copy stand before those that do.)
     let held: Vec<String> = r.turns.next.iter().find(|t| t.timing).map_or(Vec::new(), |t| t.copies.iter().map(|who| called(r, who)).collect());
     View {
@@ -595,6 +602,8 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         hour: clock.hour(now),
         waits: waits(r, now),
         slots: r.turns.running.iter().map(|t| slot(r, t, now)).collect(),
+        third: third::third(r.turns),
+        mode: r.turns.mode,
         free: if alone { 0 } else { AT_ONCE.saturating_sub(r.turns.running.len()) },
         next: next.collect(),
         paused: r.turns.paused.is_some(),
@@ -604,8 +613,9 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
             _ if r.turns.paused.is_some() => Some(if r.turns.running.is_empty() { "Paused: nothing starts until you press Start." } else { "Paused: what runs ends, then nothing starts until you press Start." }.into()),
             _ if !held.is_empty() => Some(format!("The timing waits for an open copy to be closed: {}. Others go on.", held.join(", "))),
             Some(t) => Some(format!("Others go on starting as a turn frees, until {} at the latest. Then the timing, alone.", clock.hour(t))),
-            None if !alone && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: nothing else starts until it is done.".into()),
-            None if !alone && held_copy => Some("A session's copy of the game waits for the one open to be closed: one at a time. Others go on.".into()),
+            None if !alone && !late && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: nothing else starts until it is done.".into()),
+            None if late => Some("Slow: timings wait until you pick another mode. Others go on.".into()),
+            None if !alone && held_game => Some(if r.turns.mode.games() == 1 { "Slow: one turn at a time runs the game, the next waits for it. Others go on." } else { "Two turns run the game, the most at once: the next waits for one of them. Others go on." }.into()),
             None => None,
         },
         done: done.collect(),

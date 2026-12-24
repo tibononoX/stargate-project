@@ -14,6 +14,9 @@ tile 6 planet=no_planet made/pass_colour=made/near_kept
 tile 7 made/pass_colour=made/near_kept
 # Open sea and nothing else, near or far: none of the land's.
 tile 8 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet made/pass_colour=open_sea
+# 4 and 5 once more, where all of a tile is past the near ground: none of that one's rings, colours and depth.
+tile 9 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet feet=no_feet made/pass_colour=made/near_kept
+tile 10 fires=no_fire made/fire=no_fire made/firePaint=no_fire feet=no_feet made/pass_colour=made/near_kept
 # program: its vertices, its pixels, by which kinds
 draw air pass/window pass/air
 draw pack pass/pack_corners pass/pack
@@ -99,11 +102,19 @@ draw others pass/sky_corners pass/others
 draw sky pass/sky_corners pass/sky
 draw smooth pass/window pass/smooth
 draw keep pass/window pass/keep
+# What is seen of the jumper's speed: the grains it goes by in space: draw/src/sped.rs.
+draw sped pass/sped_corners pass/sped
 # The jumper's HUD on its glass, over the view once all else is drawn: draw/src/hud.rs.
 draw hud pass/hud_corners pass/hud
 # Its hologram in hover, into a picture of its own the HUD lays on the glass: its flat faces, then the trees by their pictures: draw/src/holo.rs.
 draw holoflat pass/holo_flat_corners pass/holo_flat
 draw holocards pass/holo_cards_corners pass/holo_cards
+# The solids of its displays, in light, into a picture of their own the HUD lays on the glass: the jumper, the gate (their faces, their edges), a piece of
+# land, a world: draw/src/solids.rs.
+draw solid pass/solid_corners pass/solid
+draw solidEdges pass/solid_corners pass/solid
+draw solidLand pass/solid_land_corners pass/solid_land
+draw solidWorld pass/solid_world_corners pass/solid_world
 draw show pass/window pass/show
 run sort pass/sort.tiles_
 run heights pass/make.heights world

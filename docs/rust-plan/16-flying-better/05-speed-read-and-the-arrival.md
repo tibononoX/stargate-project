@@ -1,6 +1,6 @@
 # 16, part 5: speed that is read, and the arrival, step by step
 
-Part of [16. Flying better](../16-flying-better.md), its phase 3, after [the feel of speed](04-the-feel-of-speed.md). Not begun. The ideas: [part 2](02-the-ideas.md#speeds-and-the-arrival). Every figure is a first guess.
+Part of [16. Flying better](../16-flying-better.md), its phase 3, right after [the feel of speed](04-the-feel-of-speed.md) and before the outside camera (2026-12-24). Not begun. The ideas: [part 2](02-the-ideas.md#speeds-and-the-arrival). Every figure is a first guess.
 
 ## What there is to build on
 

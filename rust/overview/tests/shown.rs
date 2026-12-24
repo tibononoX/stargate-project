@@ -24,6 +24,10 @@ use serde_json::json;
 
 #[path = "shown/figures.rs"]
 mod figures;
+#[path = "shown/gate.rs"]
+mod gate;
+#[path = "shown/modes.rs"]
+mod modes;
 
 const NOW: i64 = 1_800_000_000_000 + 30_000;
 
@@ -199,8 +203,7 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     assert_eq!(v.next[0].starts, None, "how long the one that runs takes is not known");
     let ran = Ticket { started: Some(NOW - 5 * MINUTE), ..all.turns.running[0].clone() };
     all.turns.done = vec![Done { ticket: ran, ended: NOW - MINUTE, good: true, load: None }];
-    let ends = all.turns.running[0].started.map(|s| s + 4 * MINUTE);
-    assert_eq!(all.view(NOW).next[0].starts, ends.map(|e| e.max(NOW - NOW.rem_euclid(MINUTE))), "as that one should end");
+    assert_eq!(all.view(NOW).next[0].starts, Some(NOW - NOW.rem_euclid(MINUTE) + 2 * 4 * MINUTE / 3), "as that one should end: over half of its four minutes gone, two thirds of them left");
     all.turns.done.clear();
     all.turns.gather = Some(NOW + 14 * MINUTE);
     assert!(said(&all).starts_with("Others go on starting as a turn frees, until "), "{}", said(&all));
@@ -217,7 +220,7 @@ fn a_timing_that_waits_says_whether_others_still_start() {
 fn a_finished_turn_says_what_the_computer_did_meanwhile() {
     let mut all = All::made();
     let ticket = Ticket { what: "cargo test".into(), asked: NOW - 5 * MINUTE, started: Some(NOW - 5 * MINUTE), ..Ticket::default() };
-    let load = Load { cpu: 52, high: 80, free: 21, card: Some(9), room: 125 };
+    let load = Load { cpu: 52, high: 80, free: 21, card: Some(9), room: 125, alone: None };
     all.turns.done = vec![Done { ticket: ticket.clone(), ended: NOW - 1000, good: true, load: Some(load) }, Done { ticket, ended: NOW, good: true, load: None }];
     all.turns.past = Arc::new(all.turns.done.iter().map(Done::past).collect());
     let v = all.view(NOW);
@@ -288,7 +291,7 @@ fn the_turns_looked_back_on_add_up() {
     assert_eq!(figures[0], ("2", "1 failed"));
     assert_eq!(figures[1], ("10 min", "10 min longest, 10 min in all"));
     // (A third of the hour by one of the two, a third by both.)
-    assert_eq!(figures[3], ("50 %", "over 1 h 00"));
+    assert_eq!(figures[3], ("1.0", "a timing for two, over 1 h 00"));
     assert_eq!(figures[4], ("60 %", "read for 1 of them"));
     assert_eq!(figures[5].0, "2 min");
     let taken: Vec<i64> = b.stretches.iter().map(|s| (s.taken * 100.0).round() as i64).collect();
@@ -714,8 +717,7 @@ fn the_first_page_shows_the_plan_pinned_else_the_one_followed() {
     assert_eq!(name(&all).as_deref(), Some("Reefs"));
     let v = all.view(NOW);
     assert_eq!(v.plans.iter().filter(|p| p.pinned).count(), 1);
-    let at = first(&v.plans).expect("one").chevrons();
-    assert_eq!((at.len(), at.iter().filter(|a| **a == At::Done).count(), at[3]), (9, 3, At::Now), "a third of its phases, a third of the chevrons");
+    assert_eq!(first(&v.plans).expect("one").plan.locked(), 3, "a third of it, a third of the chevrons");
     all.told.pinned = Some("Gone".into());
     assert_eq!(name(&all).as_deref(), Some("Now"), "one that is no more leaves its place");
 }

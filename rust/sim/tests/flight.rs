@@ -112,12 +112,12 @@ fn flight() -> Flown {
         let high = f.aloft.map_or(f.ship.at[1], |a| length(a.p) - here.radius);
         let mut ask = Ask::default();
         if k == 60 {
-            f.ship = f.ship.powered(true);
+            f.ship = f.ship.running(true);
         }
         if !on_moon {
             if !f.ship.flies {
                 ask.lift = 1.0;
-                f.ship = f.ship.flight_mode(true, &flat, &FLIGHT);
+                f.ship = f.ship.flight_mode(true);
             } else {
                 let from = f.aloft.map_or_else(|| chart.way_to([f.ship.at[0], f.ship.at[2]]).map(|c| c * (here.radius + high)), |a| a.p);
                 ask = steered(&f, &chart, unit([moon[0] - from[0], moon[1] - from[1], moon[2] - from[2]]), false);
@@ -129,12 +129,12 @@ fn flight() -> Flown {
             let ahead = unit(cross(p, cross([0.3, 0.1, 0.9], p)));
             (ask, throttle) = if high > 3000.0 { (steered(&f, &chart, p.map(|c| -c), false), 1.0) } else { (steered(&f, &chart, [0, 1, 2].map(|i| ahead[i] - 0.15 * p[i]), true), 0.0) };
         } else {
-            f.ship = f.ship.flight_mode(false, &flat, &FLIGHT);
+            f.ship = f.ship.flight_mode(false);
             let p = chart.way_to([f.ship.at[0], f.ship.at[2]]);
             ask = Ask { lift: -1.0, ..steered(&f, &chart, unit(cross(p, cross([0.3, 0.1, 0.9], p))), true) };
             throttle = 0.0;
             if f.ship.touching && f.ship.on {
-                f.ship = f.ship.powered(false);
+                f.ship = f.ship.running(false);
             }
         }
         if f.ship.flies {

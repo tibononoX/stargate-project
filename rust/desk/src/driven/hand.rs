@@ -162,9 +162,9 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         Order::Screen(..) => vec![Act::Tell(true)],
         Order::Here(_) => vec![Act::Tell(false)],
         // (The view first, for those that look at what they use.)
-        Order::Goal(Goal::Power(_) | Goal::Leave) => vec![Act::Goal],
+        Order::Goal(Goal::Engine(_) | Goal::Leave) => vec![Act::Goal],
         Order::Goal(_) => vec![Act::Catch(true), Act::Goal],
-        Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Go(..) | Order::Be(_) | Order::Hour(_) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) => vec![Act::Own],
+        Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Go(..) | Order::Be(_) | Order::Hour(_) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) | Order::Sounds(..) => vec![Act::Own],
         Order::Close => Vec::new(),
     }
 }
@@ -430,6 +430,8 @@ impl Hand {
     /// A bar pressed and moved: so far along it, or till its figure is the one asked, by halves, its button held.
     fn bar(&mut self, which: &Place, to: To, p: &mut impl Drives, held: &mut Held, gone: f64) -> Poll<Result<(), String>> {
         const TRIES: u32 = 14;
+        // (px: past what a click may move by, whatever the letters' size.)
+        const ASIDE: f64 = 40.0;
         let n = &mut self.now;
         if n.quiet.is_none() {
             let at = match self.found(which, p, gone) {
@@ -462,6 +464,11 @@ impl Hand {
         if self.now.tries == 1 && held.buttons.is_empty() {
             if self.now.frames >= moved + FRAMES {
                 held.hears(p, Input::Button(Button::Left, true));
+                // (Pressed and still, it is a click to come, and egui moves no bar for it: a little way off and back, it is held. Its figure read before
+                // would be the one it had.)
+                let on = put(share);
+                held.hears(p, Input::Pointer([on[0], on[1] + ASIDE]));
+                held.hears(p, Input::Pointer(on));
                 self.now.quiet = Some((self.now.frames, gone));
             }
             return Poll::Pending;

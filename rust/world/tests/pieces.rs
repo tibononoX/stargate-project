@@ -99,6 +99,12 @@ fn a_land_that_nobody_sees_comes_whole_at_once() {
     let drawn = comes_whole(500.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40);
     assert!(drawn > 0, "none of it drawn");
 }
+/// From high up its pieces are finer, and more are seen: there are pages for all of them, the ground under the eye too (a page a quarter, it had none from
+/// 12 km up until 2026-12-24).
+#[test]
+fn the_ground_seen_from_high_up_has_all_its_pages() {
+    assert!(comes_whole(12_000.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40) > 0, "none of it drawn");
+}
 /// With no land in sight there is nothing to wait for: an eye turned to the sky, from space and from over the mountains, waited for its shadow for ever (2026-12-23:
 /// a game opened so stayed two minutes behind its loading screen).
 #[test]
@@ -138,12 +144,16 @@ fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
         assert!(!land.lacks || (asked == 0 && !shade.draws), "asked for before it can be made");
         worlds.also(id, &land.wanted);
         beats += 1;
-        if land.waiting() == 0 && !shade.owes {
+        if land.waiting() == 0 && !(shade.owes && land.shade_comes()) {
             break;
         }
         assert!(from.elapsed() < Duration::from_secs(most), "from {high} m: {} pieces wait, its shadow {}; {:?}", land.waiting(), shade.owes, land.paged());
         std::thread::sleep(Duration::from_millis(1));
     }
+    // (Every piece down to a depth reads its own page, told over its own mesh: none a coarser one's, none without.)
+    let of = |has: bool| land.quarters[..land.fine].iter().zip(&land.pages_of).filter(move |(_, [own, _])| (own & 0x8000 != 0) == has).map(|(q, _)| q[3] as u32 & 63);
+    let (deepest, first) = (of(true).max(), of(false).min());
+    assert!(deepest.zip(first).is_none_or(|(with, without)| with < without), "from {high} m: pages down to depth {deepest:?}, none at {first:?}; {:?}", land.paged());
     assert!(land.come().0 <= asked, "{} held as made, {asked} asked for", land.come().0);
     println!("{beats} beats, {} quarters, {} in its shadow, {:?}, {:.1} s", land.quarters.len(), shade.quarters.len(), land.paged(), from.elapsed().as_secs_f64());
     land.quarters.len()

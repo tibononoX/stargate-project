@@ -315,6 +315,8 @@ impl Program {
         if let Some(d) = &mut self.driven {
             d.laid(&self.ctx, &full);
         }
+        // (Its tabs' ends faded once they are told, or their words would be told once a band.)
+        ui::look::fade(&self.ctx, &mut full.shapes);
         let prims = self.ctx.tessellate(std::mem::take(&mut full.shapes), full.pixels_per_point);
         self.out.clear();
         ui::shapes::fill(&mut self.out, &prims, &full.textures_delta, full.pixels_per_point);
@@ -379,6 +381,7 @@ impl Program {
         let mut pass = Pass { views: self.views.as_mut(), coming: self.coming.as_ref(), o: &self.o, toast: &mut self.toast, ctx: &self.ctx };
         let mut asked = None;
         let mut out = self.ctx.run_ui(raw, |ui| asked = pass.laid(ui, &mut self.layout, Some(which), full));
+        ui::look::fade(&self.ctx, &mut out.shapes);
         let prims = self.ctx.tessellate(std::mem::take(&mut out.shapes), out.pixels_per_point);
         self.out.clear();
         ui::shapes::fill(&mut self.out, &prims, &out.textures_delta, out.pixels_per_point);

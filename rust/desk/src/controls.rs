@@ -1,8 +1,8 @@
 //! What the window holds (keys, the mouse) made into what a beat is asked, through the player's binds (`sim::binds`): on foot, in the
-//! jumper's pilot's seat (the mouse its stick while it is powered, one's head while the look key is held or tapped), or flying a free eye. The
+//! jumper's pilot's seat (the mouse its stick while its engine is on, one's head while the look key is held or tapped), or flying a free eye. The
 //! state of the hands (ramps, the stick, the throttle's setting, what was down) lives here; what it gives is all that play is told.
-use sim::beat::{Asked, LEAVE, LIGHTS, MODE, POWER, RAMP, TORCH, USE, VIEW};
-use sim::binds::{self, Binds, Feet, Key, Looks, Now, Pad, Press, Throttle, flight_of, held_of, look_of, recentred, stick_moved, walk_curved};
+use sim::beat::{Asked, LEAVE, LIGHTS, MODE, ENGINE, RAMP, TORCH, USE, VIEW};
+use sim::binds::{self, Binds, Feet, Key, Looks, Now, Pad, Press, Throttle, flight_of, held_of, held_past, look_of, recentred, stick_moved, walk_curved};
 use sim::foot::{Pace, STILL};
 use sim::views::{LOOK_AHEAD, Look, zoom_by, zoom_step};
 use world::moment::{At, LOOKS};
@@ -27,7 +27,7 @@ pub struct Held {
     /// The map open (its key, M by default): on foot, the camera up to its map view, as today's.
     pub map: bool,
 }
-/// What play is in as the hands are read: on foot; sat in the jumper; its power on; in flight mode.
+/// What play is in as the hands are read: on foot; sat in the jumper; its engine on; in flight mode.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Seen {
     pub walks: bool,
@@ -36,6 +36,83 @@ pub struct Seen {
     pub pilots: bool,
     pub on: bool,
     pub flies: bool,
+    /// The HUD up; a display out, which takes its keys; its ring out, which takes the mouse and the stick.
+    pub shows: [bool; 3],
+}
+
+/// What is asked of the jumper's displays by their bindings (`sim::binds::DISPLAYS` on).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Act {
+    /// Their key, down or let go.
+    Key(bool),
+    Up,
+    Down,
+    Left,
+    Right,
+    /// What is in hand done: its key down, then let go.
+    Do,
+    Done,
+    /// One by itself: where to go, the jumper, what is under it.
+    One(usize),
+}
+/// A way held goes on by itself after so long, then so often, s.
+const AGAIN: [f64; 2] = [0.4, 0.07];
+/// So many asked between two frames at the most.
+const ACTS: usize = 16;
+/// The displays' keys as they were a beat ago, how long each way has been held, and what was asked since a frame last took it: the acts in their order,
+/// how far the mouse pushed the ring (px), where the stick that turns the jumper has it (each way -1 to 1; none: at rest).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Shown {
+    was: [bool; binds::BUTTONS.len() - binds::DISPLAYS],
+    held: [f64; 4],
+    acts: [Option<Act>; ACTS],
+    pub pushed: [f64; 2],
+    pub stick: Option<[f64; 2]>,
+}
+impl Shown {
+    /// What was asked since it was last taken.
+    pub fn take(&mut self) -> Shown {
+        let told = *self;
+        (self.acts, self.pushed) = ([None; ACTS], [0.0; 2]);
+        told
+    }
+    pub fn acts(&self) -> impl Iterator<Item = Act> {
+        self.acts.into_iter().flatten()
+    }
+    pub fn act(&mut self, a: Act) {
+        if let Some(free) = self.acts.iter_mut().find(|x| x.is_none()) {
+            *free = Some(a);
+        }
+    }
+    /// A beat of its keys: the HUD up (none is heard else, but their key let go), a display out or its ring.
+    fn read(&mut self, b: &Binds, now: &Now, [up, takes, rings]: [bool; 3], dt: f64) {
+        let ways = [Act::Up, Act::Down, Act::Left, Act::Right];
+        // (Their key held, the ring still to come: a way brings it at once.)
+        let mut rung = false;
+        for k in 0..self.was.len() {
+            // (What flies it stays the flight's.)
+            let presses = &b.buttons[binds::DISPLAYS + k];
+            let held = presses.iter().any(|p| binds::press_of(Some(p), now) > 0.5 && !binds::flies(b, p));
+            let was = core::mem::replace(&mut self.was[k], held);
+            rung |= k == 0 && held && up;
+            match binds::DISPLAYS + k {
+                binds::DISPLAYS if held != was && (up || was) => self.act(Act::Key(held)),
+                binds::DISPLAY_DO if held && !was && takes => self.act(Act::Do),
+                binds::DISPLAY_DO if was && !held => self.act(Act::Done),
+                n @ binds::DISPLAY_ONE.. if held && !was && up => self.act(Act::One(n - binds::DISPLAY_ONE)),
+                n @ binds::DISPLAY_UP..=binds::DISPLAY_RIGHT => {
+                    let (way, t) = (ways[n - binds::DISPLAY_UP], &mut self.held[n - binds::DISPLAY_UP]);
+                    let before = *t;
+                    *t = if held { before + dt } else { 0.0 };
+                    let again = |t: f64| ((t - AGAIN[0]) / AGAIN[1]).floor().max(-1.0);
+                    if held && (takes || rings || rung) && (!was || !rings && again(*t) > again(before)) {
+                        self.act(way);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
 }
 pub struct Controls {
     pub binds: Binds,
@@ -59,10 +136,13 @@ pub struct Controls {
     /// Whether the view key was down a beat ago; the flashlight's.
     viewed: bool,
     torched: bool,
+    /// What the jumper's displays were asked; the jumper's own buttons one of them pressed (`sim::beat`'s bits), for the next beat.
+    pub displays: Shown,
+    pub presses: u8,
 }
 impl Default for Controls {
     fn default() -> Controls {
-        Controls { binds: Binds::default(), own: OWN, speed: 1.0, looks: Looks::default(), ramps: [0.0; 6], throttle: Throttle::default(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false, viewed: false, torched: false }
+        Controls { binds: Binds::default(), own: OWN, speed: 1.0, looks: Looks::default(), ramps: [0.0; 6], throttle: Throttle::default(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false, viewed: false, torched: false, displays: Shown::default(), presses: 0 }
     }
 }
 impl Controls {
@@ -73,31 +153,34 @@ impl Controls {
     /// A beat's asks: `mouse`, how far it moved for this beat, px; `at`, the eye, whose way the mouse turns out of the seat; a free eye's
     /// hands and speed.
     pub fn read(&mut self, held: &Held, mouse: [f64; 2], seen: Seen, at: &At, (h, speed): (&Hands, f64), dt: f64) -> Asked {
-        let pads: [Pad; crate::pads::MOST] = std::array::from_fn(|i| held.pads.get(i).map_or(Pad { id: "", standard: false, axes: &[], buttons: &[] }, |h| Pad { id: &h.id, standard: h.standard, axes: &h.axes, buttons: &h.buttons })); let now = Now { keys: &held.keys, mouse: self.stick, pads: &pads[..held.pads.len().min(crate::pads::MOST)] };
+        let pads: [Pad; crate::pads::MOST] = std::array::from_fn(|i| held.pads.get(i).map_or(Pad { id: "", standard: false, axes: &[], seen: &[], buttons: &[] }, |h| Pad { id: &h.id, standard: h.standard, axes: &h.axes, seen: &h.seen, buttons: &h.buttons })); let now = Now { keys: &held.keys, mouse: self.stick, pads: &pads[..held.pads.len().min(crate::pads::MOST)] };
         let (pilots, piloting) = (seen.pilots, seen.pilots && seen.on);
         // (What is pressed this beat, not held since before.)
         let b = &self.binds.buttons;
-        let down = [binds::POWER, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(pilots && held_of(&b[*which], &now)) << k);
+        // (While a display is out, a key that is also one of its own is the display's.)
+        let taken = if seen.shows[1] || seen.shows[2] { &b[binds::DISPLAYS..binds::DISPLAY_ONE] } else { &[] };
+        let down = [binds::ENGINE, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(pilots && held_past(&b[*which], taken, &now)) << k);
+        self.displays.read(&self.binds, &now, seen.shows.map(|s| s && pilots), dt);
         let uses = held.keys.contains(&self.own[0]);
         let views = held.keys.contains(&self.own[1]);
-        let mut does = down & !self.was.0 | if uses && !self.was.1 { USE } else { 0 } | if views && !self.viewed { VIEW } else { 0 };
+        let mut does = down & !self.was.0 | if pilots { core::mem::take(&mut self.presses) } else { 0 } | if uses && !self.was.1 { USE } else { 0 } | if views && !self.viewed { VIEW } else { 0 };
         self.viewed = views;
         // (His flashlight anywhere; at the jumper's controls, its key the headlight's where they share it, not his flashlight's too, as today's.)
         let torch = held.keys.contains(&self.own[2]) && !(pilots && b[binds::LIGHTS].contains(&Press::Key(self.own[2])));
         does |= if torch && !self.torched { TORCH } else { 0 };
         self.torched = torch;
-        debug_assert_eq!([POWER, MODE, LIGHTS, RAMP], [1, 2, 4, 8]);
+        debug_assert_eq!([ENGINE, MODE, LIGHTS, RAMP], [1, 2, 4, 8]);
         let reverses = pilots && held_of(&b[binds::REVERSE], &now);
         self.reversed ^= reverses && !self.reversed_was;
         self.reversed_was = reverses;
-        let leaves = seen.seated && held_of(&b[binds::LEAVE], &now);
+        let leaves = seen.seated && held_past(&b[binds::LEAVE], taken, &now);
         let before = self.leave;
         self.leave = if leaves { self.leave + dt } else { 0.0 };
         if leaves && self.leave >= binds::LEAVE_HOLD && before < binds::LEAVE_HOLD {
             does |= LEAVE;
         }
         self.was = (down, uses);
-        // (The mouse: the jumper's stick while it is powered; one's head in free view; out of the seat, the eye's way while its button is held.)
+        // (The mouse: the jumper's stick while its engine is on; one's head in free view; out of the seat, the eye's way while its button is held.)
         // (In a seat it is not flown from, free view always, its key not needed: one's head eases ahead from how one sat down till the mouse
         // first moves, then stays where it is turned. The owner, 2026-12-22: "seating on seats that can't fly the jumper ... should let you free
         // look at all time and by default (not having to hold Lalt for it)". Its key is the pilot's and the co-pilot's alone, as today's.)
@@ -115,7 +198,10 @@ impl Controls {
         let each = 2.0 * held.wide.1 / f64::from(held.wide.0.max(1)) * self.speed;
         let up = if self.looks.invert { -1.0 } else { 1.0 };
         let (mut yaw, mut pitch) = (at.yaw, at.pitch);
-        if piloting && !looking {
+        if seen.shows[2] {
+            // (Their ring's: the jumper's stick comes back to the middle meanwhile.)
+            self.displays.pushed = [self.displays.pushed[0] + mouse[0], self.displays.pushed[1] + mouse[1]];
+        } else if piloting && !looking {
             self.stick = stick_moved(self.stick, mouse, self.binds.mouse);
         } else if looking {
             self.look = self.look.moved([mouse[0], mouse[1] * up], HEAD * self.speed / zoom_by(self.zoom));
@@ -129,7 +215,14 @@ impl Controls {
             }
         }
         let now = Now { mouse: self.stick, ..now };
-        let fly = flight_of(&self.binds, &now, &mut self.ramps, dt, self.reversed);
+        let mut fly = flight_of(&self.binds, &now, &mut self.ramps, dt, self.reversed);
+        // (While their ring is out, what turns its nose pushes it: a stick's as it stands, the mouse's by how far it moved.)
+        self.displays.stick = None;
+        if seen.shows[2] {
+            let turns = flight_of(&self.binds, &Now { mouse: [0.0; 2], ..now }, &mut self.ramps.clone(), 0.0, self.reversed);
+            self.displays.stick = (turns[3].hypot(turns[4]) > 0.1).then_some([turns[3], -turns[4]]);
+            (fly[3], fly[4]) = (0.0, 0.0);
+        }
         // (In its middle in free view; back to the middle by itself as the mouse rests, flying.)
         self.stick = if !piloting || looking { [0.0; 2] } else { recentred(self.stick, dt, self.binds.recenter) };
         if !seen.flies {
@@ -149,7 +242,7 @@ impl Controls {
     }
     /// The window lost the keys: all let go.
     pub fn let_go(&mut self) {
-        (self.ramps, self.stick, self.was, self.leave) = ([0.0; 6], [0.0; 2], (0, false), 0.0);
+        (self.ramps, self.stick, self.was, self.leave, self.displays) = ([0.0; 6], [0.0; 2], (0, false), 0.0, Shown::default());
         self.look = self.look.step(false, 0.0, true);
     }
 }
@@ -225,13 +318,13 @@ mod tests {
     }
     /// In a seat the jumper is not flown from, the mouse turns one's head always, no key held (the owner, 2026-12-22: "should let you free look
     /// at all time and by default (not having to hold Lalt for it)"): sat down, one's head eases ahead till the mouse moves, then stays where it
-    /// is turned. In the pilot's seat, powered, the mouse is its stick, one's head ahead; its look key turns it.
+    /// is turned. In the pilot's seat, its engine on, the mouse is its stick, one's head ahead; its look key turns it.
     #[test]
     fn a_seat_it_is_not_flown_from_looks_round_freely() {
         let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let hands = Hands { go: [0.0; 3], fast: 1.0 };
         let held = Held { wide: (1000, 1.0), ..Held::default() };
-        let aside = Seen { walks: true, seated: true, pilots: false, on: true, flies: false };
+        let aside = Seen { walks: true, seated: true, pilots: false, on: true, flies: false, shows: [false; 3] };
         // (Sat down looking aside: eased ahead.)
         let mut c = Controls { look: Look::from([0.5, 0.0, 0.75f64.sqrt()]), ..Controls::default() };
         let turned = c.look.yaw.abs();
@@ -250,7 +343,7 @@ mod tests {
         let pilot = Seen { pilots: true, ..aside };
         c.read(&held, [0.0; 2], Seen { walks: true, ..Seen::default() }, &at, (&hands, 1.0), 0.1);
         assert_eq!(c.read(&held, [0.0; 2], pilot, &at, (&hands, 1.0), 0.1).head, [0.0; 2], "ahead at the controls after another seat");
-        // (In the pilot's seat, powered: the mouse its stick, one's head ahead.)
+        // (In the pilot's seat, its engine on: the mouse its stick, one's head ahead.)
         let mut c = Controls::default();
         let a = c.read(&held, [100.0, -40.0], pilot, &at, (&hands, 1.0), 0.1);
         assert_eq!(a.head, [0.0; 2], "the pilot's head ahead without its key");
@@ -267,11 +360,85 @@ mod tests {
         let walks = Seen { walks: true, ..Seen::default() };
         let mut c = Controls::default();
         assert_eq!([does(&mut c, &t, walks), does(&mut c, &t, walks), does(&mut c, &none, walks), does(&mut c, &t, walks)], [TORCH, 0, 0, TORCH], "once a press");
-        let pilot = Seen { walks: true, seated: true, pilots: true, on: true, flies: false };
+        let pilot = Seen { walks: true, seated: true, pilots: true, on: true, flies: false, shows: [false; 3] };
         assert_eq!(does(&mut Controls::default(), &t, pilot), LIGHTS, "at the controls, the headlight's");
         let mut c = Controls::default();
         c.binds.buttons[binds::LIGHTS] = vec![Press::Key(Key::of("KeyL"))];
         assert_eq!(does(&mut c, &t, pilot), TORCH, "the headlight on another key");
         assert_eq!(does(&mut Controls::default(), &t, Seen { pilots: false, ..pilot }), TORCH, "in another seat");
+    }
+
+    /// At the pilot's controls, its engine on, these keys and this pad's buttons held for a beat: what the displays were asked.
+    fn asked(c: &mut Controls, keys: &[&str], buttons: &[usize], shows: [bool; 3], dt: f64) -> Vec<Act> {
+        let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+        let mut pressed = vec![(false, 0.0); crate::pads::BUTTONS];
+        buttons.iter().for_each(|b| pressed[*b] = (true, 1.0));
+        let pad = crate::pads::Held { id: "Pad".into(), standard: true, axes: vec![0.0; 4], buttons: pressed, ..Default::default() };
+        let held = Held { keys: keys.iter().map(|k| Key::of(k)).collect(), pads: vec![pad], wide: (1000, 1.0), ..Held::default() };
+        c.read(&held, [0.0; 2], Seen { walks: false, seated: true, pilots: true, on: true, flies: true, shows }, &at, (&Hands::default(), 1.0), dt);
+        c.displays.take().acts().collect()
+    }
+    const UP: [bool; 3] = [true, false, false];
+    const OUT: [bool; 3] = [true, true, false];
+    const RINGS: [bool; 3] = [true, false, true];
+
+    /// The displays' own bindings (the owner, 2026-12-23: "Dont forget to add proper bindings for the new functions"): their key told down and let go; the ways and
+    /// what does heard only while a display is out; the same from a pad; changed on the Controls page, the new one is heard, the old one no more.
+    #[test]
+    fn the_displays_are_asked_by_their_bindings() {
+        let mut c = Controls::default();
+        assert_eq!(asked(&mut c, &["KeyH"], &[], UP, 0.01), [Act::Key(true)]);
+        assert_eq!(asked(&mut c, &["KeyH"], &[], UP, 0.01), [], "held: told once");
+        assert_eq!(asked(&mut c, &[], &[], UP, 0.01), [Act::Key(false)]);
+        assert_eq!(asked(&mut c, &["ArrowDown", "Enter"], &[], UP, 0.01), [], "none out: nothing to move in");
+        asked(&mut c, &[], &[], UP, 0.01);
+        assert_eq!(asked(&mut c, &["KeyH", "ArrowLeft"], &[], UP, 0.01), [Act::Key(true), Act::Left], "both at once: the ring's");
+        asked(&mut c, &[], &[], UP, 0.01);
+        assert_eq!(asked(&mut c, &["ArrowDown", "Enter"], &[], OUT, 0.01), [Act::Down, Act::Do]);
+        asked(&mut c, &[], &[], OUT, 0.01);
+        assert_eq!(asked(&mut c, &[], &[13, 0], OUT, 0.01), [Act::Down, Act::Do], "the pad's cross and A");
+        asked(&mut c, &[], &[], OUT, 0.01);
+        // (The pad's cross up is the lights' too: with a display out it is the display's alone.)
+        assert_eq!((asked(&mut c, &[], &[12], OUT, 0.01), c.was.0 & LIGHTS), (vec![Act::Up], 0));
+        asked(&mut c, &[], &[], UP, 0.01);
+        asked(&mut c, &[], &[12], UP, 0.01);
+        assert_eq!(c.was.0 & LIGHTS, LIGHTS);
+        asked(&mut c, &[], &[], UP, 0.01);
+        c.binds.buttons[binds::DISPLAYS] = vec![Press::Key(Key::of("KeyJ"))];
+        c.binds.buttons[binds::DISPLAY_ONE + 2] = vec![Press::Key(Key::of("KeyB"))];
+        assert_eq!(asked(&mut c, &["KeyH"], &[], UP, 0.01), []);
+        assert_eq!(asked(&mut c, &["KeyJ", "KeyB"], &[], UP, 0.01), [Act::Key(true), Act::One(2)]);
+        // (The HUD gone while it is held: told let go, so that nothing stays held.)
+        assert_eq!(asked(&mut c, &["KeyJ", "KeyB"], &[], [false; 3], 0.01), []);
+        assert_eq!(asked(&mut c, &[], &[], [false; 3], 0.01), [Act::Key(false)]);
+        assert_eq!(asked(&mut c, &["KeyJ"], &[], [false; 3], 0.01), []);
+    }
+    /// A way held goes on by itself after a while; in the ring it does not.
+    #[test]
+    fn a_way_held_goes_on_by_itself() {
+        let count = |shows: [bool; 3]| {
+            let mut c = Controls::default();
+            (0..100).map(|_| asked(&mut c, &["ArrowDown"], &[], shows, 0.01).len()).sum::<usize>()
+        };
+        let n = count(OUT);
+        assert!((8..=11).contains(&n), "one, then one each 0.07 s from 0.4 s on: {n}");
+        assert_eq!(count(RINGS), 1);
+    }
+    /// While the ring is out, what turns the jumper pushes it: the mouse and the stick, right and down +; the jumper's nose is left as it is.
+    #[test]
+    fn the_ring_is_pushed_by_what_turns_it() {
+        let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+        let mut c = Controls::default();
+        let seen = Seen { walks: false, seated: true, pilots: true, on: true, flies: true, shows: RINGS };
+        let pad = |axes: Vec<f64>| crate::pads::Held { id: "Pad".into(), standard: true, axes, buttons: vec![(false, 0.0); crate::pads::BUTTONS], ..Default::default() };
+        let held = Held { pads: vec![pad(vec![0.0, 0.0, 0.9, 0.0])], wide: (1000, 1.0), ..Held::default() };
+        let a = c.read(&held, [12.0, 5.0], seen, &at, (&Hands::default(), 1.0), 0.01);
+        assert_eq!([a.fly[3], a.fly[4]], [0.0; 2]);
+        let told = c.displays.take();
+        assert_eq!(told.pushed, [12.0, 5.0]);
+        assert!(told.stick.is_some_and(|s| s[0] > 0.5 && s[1].abs() < 1e-9), "{:?}", told.stick);
+        let held = Held { pads: vec![pad(vec![0.0, 0.0, 0.0, 0.9])], ..held };
+        c.read(&held, [0.0; 2], seen, &at, (&Hands::default(), 1.0), 0.01);
+        assert!(c.displays.take().stick.is_some_and(|s| s[1] > 0.5), "pulled down, down");
     }
 }

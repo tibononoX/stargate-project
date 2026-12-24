@@ -80,6 +80,19 @@ pub fn fact(ui: &mut Ui, name: &str, value: &str, colour: egui::Color32) {
     });
 }
 
+/// The same, short, its "?" at the row's end.
+pub fn fact_helped(ui: &mut Ui, name: &str, (value, colour): (&str, egui::Color32), help: &str) {
+    row(ui, name, true, |ui| {
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            look::help(ui, help);
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                ui.add_space(0.2 * look::UNIT);
+                ui.add(egui::Label::new(RichText::new(value).font(look::strong(0.95)).color(colour)).truncate());
+            });
+        });
+    });
+}
+
 /// One of many, by a dropdown, in a row: its name, the dropdown, its "?". Gives the one picked if it is another.
 pub fn pick(ui: &mut Ui, (id, name): (&str, &str), options: &[String], chosen: usize, help: &str) -> Option<usize> {
     let mut to = None;
@@ -89,7 +102,7 @@ pub fn pick(ui: &mut Ui, (id, name): (&str, &str), options: &[String], chosen: u
             look::help(ui, help);
             let shown = options.get(chosen).map_or("–", String::as_str);
             let combo = egui::ComboBox::from_id_salt(id).selected_text(shown).truncate().width(ui.available_width()).height(24.0 * look::UNIT);
-            combo.show_ui(ui, |ui| {
+            look::dropped(ui, combo, |ui| {
                 for (k, o) in options.iter().enumerate() {
                     if ui.selectable_label(k == chosen, o).clicked() && k != chosen {
                         to = Some(k);
@@ -134,6 +147,13 @@ pub fn number(ui: &mut Ui, name: &str, (figure, own, colour): (&str, &str, egui:
         });
     });
     to
+}
+
+/// What is in it stays the same thing whatever rows come and go over it: a bar held is still held as its first move brings another row. Its name once in a
+/// tab at most.
+pub fn lasting<R>(ui: &mut Ui, name: &str, inside: impl FnOnce(&mut Ui) -> R) -> R {
+    let id = ui.scope_id().with(name);
+    ui.scope_builder(egui::UiBuilder::new().scope_id(id), inside).inner
 }
 
 /// Boxes to tick in a row: each its words and whether it is ticked; with none, what it stands for is not made yet (shown faint, never

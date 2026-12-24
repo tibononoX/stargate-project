@@ -1,4 +1,4 @@
-//! The finer relief of the land kept once worked out: a page a quarter of a piece, each with its half sizes, drawn as that quarter comes to be seen.
+//! The finer relief of the land kept once worked out: a page a quarter of a piece, or from high up a piece, each with its half sizes, drawn as it comes to be seen.
 use base::bytemuck;
 use world::pieces::round::PAGING_HURRIED;
 use world::pieces::{PAGES, Paging};
@@ -9,6 +9,8 @@ use crate::programs::{Made, Programs};
 
 /// Its half sizes with itself: slopes told by 16 bits each way, how fresh its craters are by 8, how much higher it stands than its mesh by 16.
 const SIZES: u32 = 6;
+/// Its points a side.
+const SIDE: u32 = 256;
 const SLOPES: wgpu::TextureFormat = wgpu::TextureFormat::Rg16Float;
 const FRESH: wgpu::TextureFormat = wgpu::TextureFormat::R8Unorm;
 const RISE: wgpu::TextureFormat = wgpu::TextureFormat::R16Float;
@@ -28,7 +30,7 @@ pub struct Pages {
     quarters: wgpu::Buffer,
 }
 impl Pages {
-    /// `layers`: as many as are to be held; `fresh`: whether its world has craters to be kept (one without air): its pages are finer, 256 points a side, not 128.
+    /// `layers`: as many as are to be held; `fresh`: whether its world has craters to be kept (one without air).
     /// With them, where there is no table of them yet, a point each in the place of its land's pages baked for afar (`Scene::afar`; made anew
     /// with each world's land, `Ground::new`). By the table: a view given empty has a point for every picture bound, those pages' too (`Given::empty`).
     pub fn new(device: &wgpu::Device, data: &mut Data, layers: usize, fresh: bool) -> Pages {
@@ -41,12 +43,11 @@ impl Pages {
     }
     /// The same, made on any thread (the card's device is shared): its pictures for the shaders apart, put in their places by `put`.
     pub(crate) fn made(device: &wgpu::Device, layers: usize, fresh: bool) -> (Pages, [wgpu::TextureView; KINDS]) {
-        let side = 256;
         let own = [layers as u32, if fresh { layers as u32 } else { 1 }, layers as u32];
         let kinds: [wgpu::Texture; KINDS] = core::array::from_fn(|k| {
             device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(NAMES[k]),
-                size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: own[k] },
+                size: wgpu::Extent3d { width: SIDE, height: SIDE, depth_or_array_layers: own[k] },
                 mip_level_count: SIZES,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
@@ -70,7 +71,7 @@ impl Pages {
         };
         let each = |k: u32| core::array::from_fn(|t| one(&kinds[t], (k / SIZES).min(own[t] - 1), k % SIZES));
         let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST;
-        let quarters = device.create_buffer(&wgpu::BufferDescriptor { label: Some("pages made"), size: 64 * PAGING_HURRIED as u64, usage, mapped_at_creation: false });
+        let quarters = device.create_buffer(&wgpu::BufferDescriptor { label: Some("pages made"), size: 4 * 64 * PAGING_HURRIED as u64, usage, mapped_at_creation: false });
         (Pages { into: (0..SIZES * layers as u32).map(each).collect(), quarters }, views)
     }
     /// Its pictures put where the shaders read them, by their names.
@@ -88,7 +89,7 @@ impl Pages {
         let (programs, groups, data) = by;
         let (Some(Made::Draws(program)), Some((own, draw))) = (programs.get("pages", None), groups.own.get("pages")) else { return false };
         for (k, p) in these.iter().enumerate() {
-            queue.write_buffer(&self.quarters, 64 * k as u64, bytemuck::bytes_of(&p.quarter));
+            queue.write_buffer(&self.quarters, 4 * 64 * k as u64, bytemuck::cast_slice(&p.quarters));
         }
         let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
         for (k, p) in these.iter().enumerate() {
@@ -104,7 +105,15 @@ impl Pages {
                 pass.set_vertex_buffer(0, data.grid.slice(..));
                 pass.set_vertex_buffer(1, self.quarters.slice(..));
                 pass.set_index_buffer(data.index.slice(..), wgpu::IndexFormat::Uint16);
-                pass.draw_indexed(0..index, 0, k as u32..k as u32 + 1);
+                // (A piece's four quarters, a fourth of the page each, across and up as they lie in it.)
+                let half = (SIDE >> size) as f32 / 2.0;
+                for part in 0..p.parts {
+                    if p.parts > 1 {
+                        pass.set_viewport((part & 1) as f32 * half, (part >> 1) as f32 * half, half, half, 0.0, 1.0);
+                    }
+                    let which = 4 * k as u32 + part;
+                    pass.draw_indexed(0..index, 0, which..which + 1);
+                }
             }
         }
         true

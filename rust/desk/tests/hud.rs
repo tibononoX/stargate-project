@@ -1,5 +1,5 @@
-//! The jumper's HUD in the program (rust/docs/systems/the-jumpers-hud.md): sat in, powered, it shows on the glass in each of its modes; none with its
-//! power off. Each mode's picture written for the eye (`out/hud-*.rgba`, its rows from the top, four bytes a pixel, 1584 by 861 as the second round's).
+//! The jumper's HUD in the program (rust/docs/systems/the-jumpers-hud.md): sat in, powered, it shows on the glass in each of its modes; its engine off,
+//! it says so; none away from its seat. Each mode's picture written for the eye (`out/hud-*.rgba`, its rows from the top, four bytes a pixel, 1584 by 861 as the second round's).
 #![allow(clippy::unwrap_used)]
 mod common;
 
@@ -7,22 +7,23 @@ use std::path::PathBuf;
 
 use base::jobs::Pool;
 use desk::card::Card;
+use desk::controls::Act;
 use desk::flown::Flown;
 use desk::open;
 use desk::start::From;
 use desk::told::By;
 use draw::scene::Scene;
-use sim::beat::{Asked, MODE, POWER};
+use sim::beat::{Asked, MODE, ENGINE};
 use world::worlds::Which;
 
 const SIZE: [u32; 2] = [1584, 861];
 
 /// A few frames drawn as the window would, the last read and written there; the longest the HUD took to lay in them and the middle one, told; the
-/// hologram's pass on the card, where it is drawn and the card tells the time.
+/// hologram's pass on the card and its own (the grains of a cruise in it), where they are drawn and the card tells the time.
 fn pictured(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), name: &str) -> usize {
     let mut took = [std::time::Duration::ZERO; 12];
     let mut times = draw::times::Times::new(&card.device, &card.queue);
-    let mut holo = Vec::new();
+    let mut passes = [("hologram", Vec::new()), ("hud", Vec::new())];
     // (From high up some of its land may still be waited for: drawn as it is.)
     if let Err(e) = f.settled(card, pool, s) {
         println!("{name}: {e}");
@@ -35,19 +36,24 @@ fn pictured(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), name: &s
         card.queue.submit([encoder.finish()]);
         s.sent(&mut f.over.back);
         card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
-        *t = f.hud_track().2;
+        *t = f.hud_took();
         if let Some(times) = times.as_mut() {
             let read = times.read;
             times.sent();
-            holo.extend(times.last.iter().filter(|(n, _)| times.read > read && *n == "hologram").map(|t| t.1));
+            for (pass, took) in &mut passes {
+                took.extend(times.last.iter().filter(|(n, _)| times.read > read && n == pass).map(|t| t.1));
+            }
         }
     }
-    holo.sort_by(f64::total_cmp);
-    if let Some(ms) = holo.get(holo.len() / 2) {
-        println!("{name}: its hologram's pass {ms:.3} ms on the card in the middle of {} frames", holo.len());
+    for (pass, mut took) in passes {
+        took.sort_by(f64::total_cmp);
+        if let Some(ms) = took.get(took.len() / 2) {
+            println!("{name}: its pass \"{pass}\" {ms:.3} ms on the card in the middle of {} frames", took.len());
+        }
     }
+    let each = took.map(|t| t.as_micros());
     took.sort();
-    println!("{name}: the HUD laid in {:?} at the longest of its frames, {:?} in the middle", took[11], took[6]);
+    println!("{name}: the HUD laid in {:?} at the longest of its frames, {:?} in the middle; each, µs: {each:?}", took[11], took[6]);
     if let Some((trees, flat)) = f.hud_picture() {
         println!("{name}: its hologram's picture: {trees} trees by their pictures, {flat} corners of flat faces");
     }
@@ -57,6 +63,9 @@ fn pictured(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), name: &s
     let shown: Vec<u8> = picture.chunks_exact(row).rev().flatten().copied().collect();
     std::fs::create_dir_all("../out").ok();
     std::fs::write(format!("../out/hud-{name}.rgba"), &shown).expect("written");
+    // (Whatever is out, no words of the HUD's run over others.)
+    let crossed = f.hud_crossed(0.3);
+    assert!(crossed.is_empty(), "{name}: {crossed:?}");
     f.hud_marks()
 }
 
@@ -68,7 +77,7 @@ fn hovering(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &As
         f.step(&Asked { fly: [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], ..sat });
     }
     let hover = pictured(card, pool, (f, s), "hover");
-    let (hovered, relief, (kept, landing)) = (f.hud_track().2, f.hud_relief(), f.hud_landing());
+    let (hovered, relief, (kept, landing)) = (f.hud_took(), f.hud_relief(), f.hud_landing());
     let b = f.ship.as_ref().unwrap().flying.ship;
     println!("hovering {:.1} m up, its relief read at {relief} points, {kept} standing on it; landing {landing:?}", f.ship.as_ref().unwrap().high.unwrap_or(f64::NAN));
     assert!(!b.flies && relief > 200, "in hover, its relief read: {relief} points");
@@ -90,7 +99,7 @@ fn hovering(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &As
         "hovering {:.1} m up after {k} beats, its relief read at {} points, {kept} standing on it, landing {landing:?}; the HUD laid in {:?}",
         f.ship.as_ref().unwrap().high.unwrap_or(f64::NAN),
         f.hud_relief(),
-        f.hud_track().2
+        f.hud_took()
     );
     assert!(kept > 0, "what stands round shown from high");
     // (Down again where it was, for the flight as before.)
@@ -105,25 +114,39 @@ fn hovering(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &As
     (hover, hovered)
 }
 
-/// The display key at the controls: the land's display out of the pillar, its rows (`out/hud-flight-land.rgba`); then the system's, then put away.
+/// The displays' own keys at the controls: where to go out of the pillar, its rows (`out/hud-flight-go.rgba`), a row picked, which puts it away; the jumper's own with it
+/// (`-ship`); all of them put away by the one key, and back.
 fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
-    assert!(f.hud_call(), "the HUD's key at the controls");
+    let out = |f: &Flown| f.hud_out().map(|v| v > 0.99);
+    f.hud_act(Act::One(0));
     f.hud_hurry(1.0);
-    // (The cursor out in a corner, over no row: the display used, kept out however long the land takes to load.)
-    f.hud_pointer(Some([1.0, 1.0]));
-    pictured(card, pool, (f, s), "flight-land");
-    let land = f.hud_display();
-    println!("in flight, its display out: {land:?}");
-    assert!(land.is_some_and(|(t, rows)| t == "THE LAND" && rows > 0), "the land's display, its rows");
-    f.hud_pointer(None);
-    f.hud_call();
-    assert_eq!(f.hud_display().map(|d| d.0), Some("SYSTEM"));
-    f.hud_call();
-    assert_eq!(f.hud_display(), None, "put away");
+    pictured(card, pool, (f, s), "flight-go");
+    let (rows, first, _) = f.hud_list();
+    println!("in flight, where to go: {rows} rows, {first:?} in hand; laid in {:?}", f.hud_took());
+    assert!(rows > 8 && first == Some("Stargate") && out(f) == [true, false, false], "the list, the gate first");
+    f.hud_act(Act::Down);
+    f.hud_act(Act::One(1));
+    f.hud_hurry(1.0);
+    pictured(card, pool, (f, s), "flight-ship");
+    println!("both displays out: {:?}, laid in {:?}", f.hud_out(), f.hud_took());
+    assert_eq!(out(f), [true, true, false], "two out");
+    for there in [[false; 3], [true, true, false]] {
+        // (Tapped: let go before the ring comes.)
+        f.hud_act(Act::Key(true));
+        f.hud_act(Act::Key(false));
+        f.hud_hurry(1.0);
+        pictured(card, pool, (f, s), "flight-ship");
+        assert_eq!(out(f), there, "its key tapped");
+    }
+    f.hud_act(Act::One(1));
+    f.hud_act(Act::Do);
+    f.hud_hurry(1.0);
+    pictured(card, pool, (f, s), "flight");
+    assert_eq!(out(f), [false; 3], "a place picked, the list gone by itself");
 }
 
-/// Sat in its pilot's seat: powered and lifted, in hover; in flight mode, climbing ahead, then level, fast, slow and turning gently (its horizon and its track
-/// on the land laid: `out/hud-flight.rgba`, `-slow`, `-turn`); nose up into space: the HUD is laid in each, more than its rail alone; its power off, none.
+/// Sat in its pilot's seat: powered and lifted, in hover; in flight mode, climbing ahead, then level, fast, slow and turning gently (its horizon
+/// laid: `out/hud-flight.rgba`, `-slow`, `-turn`); nose up into space: the HUD is laid in each, more than its rail alone; its engine off, there still; up from the seat, none.
 /// How long the HUD takes to lay in flight is told.
 #[test]
 fn it_shows_from_the_pilot_s_seat_in_each_mode() {
@@ -135,7 +158,7 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     let sat = Asked { walks: true, ..Asked::default() };
     f.step(&sat);
     f.sit();
-    f.step(&Asked { does: POWER, ..sat });
+    f.step(&Asked { does: ENGINE, ..sat });
     let (hover, hovered) = hovering(&card, &pool, (&mut f, &mut s), &sat);
     for k in 0..600 {
         f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 300 { MODE } else { 0 }, throttle: 0.5, ..sat });
@@ -149,7 +172,7 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     let b = f.ship.as_ref().unwrap().flying.ship;
     assert!(b.flies, "in flight mode");
     let flight = pictured(&card, &pool, (&mut f, &mut s), "flight");
-    let fast = f.hud_track();
+    let fast = f.hud_took();
     called(&card, &pool, (&mut f, &mut s));
     let level = |f: &Flown| (-4.0 * sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q)[2][1]).clamp(-1.0, 1.0);
     for _ in 0..1800 {
@@ -158,31 +181,24 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     }
     let slow_speed = f.ship.as_ref().unwrap().flying.ship.v;
     pictured(&card, &pool, (&mut f, &mut s), "slow");
-    let slow = f.hud_track();
-    // (A gentle turn to its right, banked, its track bent over the two minutes ahead; then its wings levelled and on ahead.)
+    let slow = f.hud_took();
+    // (A gentle turn to its right, banked; then its wings levelled and on ahead.)
     for k in 0..240 {
         let pitch = level(&f);
         f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.012, pitch, if k < 40 { -0.5 } else { 0.0 }], throttle: 0.5, ..sat });
     }
     let rate = sim::ship::out_of(&sim::ship::matrix_of(f.ship.as_ref().unwrap().flying.ship.q), f.ship.as_ref().unwrap().flying.ship.w)[1].to_degrees();
     let turn = pictured(&card, &pool, (&mut f, &mut s), "turn");
-    let turning = f.hud_track();
+    let turning = f.hud_took();
     for k in 0..900 {
         let (pitch, b) = (level(&f), f.ship.as_ref().unwrap().flying.ship);
         let wing = sim::views::ways_in(b.q)[0][1];
         f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, pitch, if k < 600 { (-4.0 * wing).clamp(-1.0, 1.0) } else { 0.0 }], throttle: 0.5, ..sat });
     }
     println!(
-        "the HUD laid in {hovered:?} hovering; in flight, its track's marks found fast {} ({:?} to lay the HUD), slow {} at {:.1} m/s ({:?}), turning {rate:.2}°/s {} ({:?}); {turn} marks laid turning",
-        fast.0,
-        fast.2,
-        slow.0,
-        slow_speed[0].hypot(slow_speed[2]),
-        slow.2,
-        turning.0,
-        turning.2
+        "the HUD laid in {hovered:?} hovering; in flight, fast {fast:?}, at {:.1} m/s {slow:?}, turning {rate:.2}°/s {turning:?}; {turn} marks laid turning",
+        slow_speed[0].hypot(slow_speed[2])
     );
-    assert!(fast.0 > 0 && slow.0 > 0 && turning.0 > 0, "its track on the land, fast, slow and turning");
     // (Up into space: its nose held some 37° up, its wings level, whatever it was doing.)
     let mut k = 0;
     while k < 30_000 && f.ship.as_ref().unwrap().flying.space.is_none() {
@@ -195,29 +211,35 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
         f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, -0.6, 0.0], throttle: 0.2, ..sat });
     }
     assert!(f.ship.as_ref().unwrap().flying.space.is_some(), "in space mode after {k} beats");
-    // (The cursor out in a corner, over no row, from here on: a display that comes out used, however long the land takes to load.)
-    f.hud_pointer(Some([1.0, 1.0]));
     let space = pictured(&card, &pool, (&mut f, &mut s), "space");
-    // (Climbing out on a path that falls back: where it meets the ground marked, ahead of it, while it is still high.)
+    // (Climbing out on a path that falls back: where it meets the ground known, ahead of it, while it is still high.)
     let (meets, apses) = f.hud_path().expect("its path in space");
     let high = f.ship.as_ref().unwrap().flying.ship.at[1];
     println!("in space at {high:.0} m: its path meets the ground in {meets:?} s, its highest and lowest {apses:?} m");
     assert!(meets.is_some_and(|t| t > 0.0) && apses[1] < 0.0 && high > 0.0, "a path into the ground marked before it gets there");
-    // (Its path meeting the ground within 3 min, the orbit's display comes out by itself once the rail has warned.)
-    f.hud_hurry(2.0);
-    pictured(&card, &pool, (&mut f, &mut s), "space-orbit");
+    // (Its path coming down is warned of; no display comes out by itself: its key brings it. The list has the sky's bodies.)
+    assert_eq!(f.hud_out(), [0.0; 3], "none by itself");
+    f.hud_act(Act::One(0));
     f.hud_hurry(1.0);
-    pictured(&card, &pool, (&mut f, &mut s), "space-orbit");
-    f.hud_pointer(None);
-    let orbit = f.hud_display();
-    println!("in space, its display out by itself: {orbit:?}");
-    assert!(orbit.is_some_and(|(t, rows)| t == "ORBIT" && rows >= 4), "the orbit's display, by itself");
+    pictured(&card, &pool, (&mut f, &mut s), "space-go");
+    println!("in space, where to go: {:?}, laid in {:?}", f.hud_list(), f.hud_took());
+    f.hud_act(Act::One(0));
     println!("marks laid: hover {hover}, flight {flight}, space {space} (space mode after {k} beats)");
+    // (Away at full throttle, its nose where it is but well over the level: a cruise, its grains gone by.)
+    for _ in 0..6000 {
+        let nose = sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q)[2][1];
+        f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, (-4.0 * (nose - 0.6)).clamp(-1.0, 1.0), 0.0], throttle: 1.0, ..sat });
+    }
+    pictured(&card, &pool, (&mut f, &mut s), "cruise");
     assert!(hover > 100 && flight > 100 && space > 100, "laid: {hover} {flight} {space}");
-    f.step(&Asked { does: POWER, ..sat });
+    f.step(&Asked { does: ENGINE, ..sat });
     for _ in 0..600 {
         f.step(&sat);
     }
+    // (Its engine off, one still at its controls: its power stays up, and its HUD, which says so; up from the seat, nothing of it.)
     let off = pictured(&card, &pool, (&mut f, &mut s), "off");
-    assert_eq!(off, 0, "its power off, nothing of it");
+    assert!(off > 60 && f.power.on && !f.ship.as_ref().unwrap().flying.ship.on, "its engine off, the HUD up: {off} marks");
+    f.seated = false;
+    let gone = pictured(&card, &pool, (&mut f, &mut s), "up");
+    assert_eq!(gone, 0, "up from its seat, nothing of it");
 }

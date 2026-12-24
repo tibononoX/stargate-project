@@ -3,7 +3,7 @@ use core::f64::consts::PI;
 use base::sums;
 
 use super::{CELLS, LEVELS, Lists, Planes, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, level_size, make};
-use crate::map::own::{Carved, Own};
+use crate::map::own::{self, Carved, Own};
 use crate::map::place::Finest;
 use crate::map::ways::{V3, aside, cross, long, way_face};
 use crate::map::{GlobeMap, MapPlan};
@@ -11,7 +11,10 @@ use crate::map::{GlobeMap, MapPlan};
 /// So high over a lake by it at least, m.
 const OVER_WATER: f64 = 3.0;
 /// How far round the gate its own ground is judged, m.
-const OWN: [f64; 3] = [5.0, 10.0, 20.0];
+const OWN: [f64; 3] = own::OWN;
+/// How much the slope its squares tell there counts, that of some 800 m round it: its spurs, its gullies and its crests run down it (`overBeds.wgsl`), however
+/// level the few steps it stands on are.
+const TOLD: f64 = 0.5;
 /// How its rivers are read aside: lattices of its relief, and how far each takes one, of its size; their noises' salt; none at a face's edge, all so many cells in.
 const BENDS: [(usize, f64); 6] = [(11, 0.1), (12, 0.2), (13, 0.22), (0, 0.14), (1, 0.1), (2, 0.06)];
 const BENDS_SALT: i32 = 2130;
@@ -45,6 +48,18 @@ impl<'a> Underfoot<'a> {
     /// The tiles made meanwhile.
     pub fn into_tiles(self) -> Vec<(TileKey, TileNumbers)> {
         self.kept
+    }
+    /// A tile, made if it is not: where it is kept.
+    pub fn tile(&mut self, key: TileKey) -> usize {
+        self.kept.iter().position(|k| k.0 == key).unwrap_or_else(|| {
+            let mut made = TileNumbers::default();
+            make(self.plan, self.map, self.planes, key, &mut self.lists, &mut made, self.held);
+            self.kept.push((key, made));
+            self.kept.len() - 1
+        })
+    }
+    pub fn kept(&self, key: TileKey) -> Option<&TileNumbers> {
+        self.kept.iter().find(|k| k.0 == key).map(|k| &k.1)
     }
     fn at(&self, d: V3) -> Where {
         let (face, s, t) = way_face(aside(d, self.map.radius_km));
@@ -107,19 +122,18 @@ impl Finest for Underfoot<'_> {
     }
     fn tilt_at(&mut self, d: V3) -> Option<f64> {
         let w = self.at(d);
-        let k = self.kept.iter().position(|k| k.0 == w.tile).unwrap_or_else(|| {
-            let mut made = TileNumbers::default();
-            make(self.plan, self.map, self.planes, w.tile, &mut self.lists, &mut made, self.held);
-            self.kept.push((w.tile, made));
-            self.kept.len() - 1
-        });
+        let k = self.tile(w.tile);
         let made = &self.kept[k].1;
         let middle = self.ground(&w, made, d).filter(|_| self.off_rivers(&w, made))?;
         let norm = |v: V3| v.map(|c| c / long(v));
         let e = norm(cross(d, if d[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
         let n = norm(cross(d, e));
         let radius = self.map.radius_km * 1000.0;
-        let mut most = 0.0f64;
+        let lies: V3 = core::array::from_fn(|k| self.read(&w, w.x, w.y, &made.lies, k));
+        let up = aside(d, self.map.radius_km);
+        let out: f64 = (0..3).map(|k| lies[k] * up[k]).sum();
+        let slope: V3 = core::array::from_fn(|k| lies[k] - out * up[k]);
+        let mut most = TOLD * long(slope);
         for (r, k) in OWN.iter().flat_map(|r| (0..8).map(move |k| (*r, f64::from(k)))) {
             let (s, c) = sums::sin_cos((k / 8.0) * 2.0 * PI);
             let (c, s) = ((c * r) / radius, (s * r) / radius);

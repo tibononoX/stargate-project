@@ -42,8 +42,9 @@ use hand::{Hand, Held};
 pub use goals::{Goal, to_walk};
 pub use orders::{Button, HELP, Order};
 pub use over::Over;
-pub use pictured::Shooting;
+pub use pictured::{Picture, Shooting, written};
 pub use round::State;
+pub use sheet::lettered;
 
 /// With no order in hand, a frame each so long.
 const IDLE: Duration = Duration::from_millis(100);

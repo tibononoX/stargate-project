@@ -31,6 +31,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --resume          from where the last run told so was (resume.txt, kept every 2 s and as it closes); none there: as told (--resume=new: as told, and kept)
   --drive=<folder>  given orders by files written there, while open: rust/docs/recipes/driving-an-open-copy.md (a development build's alone); its
                     window behind the others, silent, --size its size; the player's settings read, never written
+  --pads            with --drive: the game controllers read too, as in the game played (without it a driven copy hears none)
   --logs=<folder>   where reports of faults are written; without it logs/
   --who=<name>      whose copy it is, in the window's title (a session trying things names its own; <name>, timing if it times)
   --fault=main      a fault made on purpose once its world is drawn, to try its report: main, pool (a job's), card (lost for good)
@@ -100,6 +101,8 @@ pub struct Told {
     pub logs: Option<String>,
     /// Given orders by files written there, while open (`driven`).
     pub drive: Option<std::path::PathBuf>,
+    /// Its controllers read all the same (`--pads`): to try what they do.
+    pub pads: bool,
     /// Whose copy it is, in its window's title (`--who`): a session that opens one to try things names it, so the owner sees whose it is.
     pub who: Option<String>,
     /// A fault made on purpose, once its world is drawn: `main`, `pool`, `card`.
@@ -241,6 +244,7 @@ impl Told {
                 "--levels" => t.levels = true,
                 "--bare" => t.bare = true,
                 "--torch" => t.torch = true,
+                "--pads" => t.pads = true,
                 "--old-look" => (t.old_look, t.from.today_s_land) = (true, true),
                 "--dialled" => t.from.dialled = Some(value.parse().map_err(|_| wrong())?),
                 "--hour" => t.from.hour = Some(value.parse().map_err(|_| wrong())?),

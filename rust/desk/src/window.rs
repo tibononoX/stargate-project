@@ -10,7 +10,7 @@ use draw::scene::Scene;
 use draw::times::Times;
 use packet::Packet;
 use winit::application::ApplicationHandler;
-use winit::event::{DeviceEvent, ElementState, MouseScrollDelta, WindowEvent};
+use winit::event::{DeviceEvent, ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Fullscreen, Window, WindowId};
@@ -28,12 +28,14 @@ use crate::told::Told;
 
 #[cfg(feature = "driven")]
 mod driven;
+mod pressed;
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
-U its power, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode from 7 m up (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
+U its engine, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
-F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; F11; Escape.";
+F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
+F5: the jumper's HUD hidden, or not; F11; Escape.";
 /// What F4's colours tell (farPages.wgsl `levelsTinted`).
 const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
 baked, the page that gives most: from the coarsest violet, blue, cyan, white, pink, dark green";
@@ -241,6 +243,7 @@ impl Running {
         }
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
+        flown.iter_mut().for_each(|f| f.hud_keeps(&o.told, &o.root));
         screened.apply(flown.as_mut(), Some(&mut scene), &window);
         match (&o.told.resumed, &mut flown) {
             (Some(r), Some(f)) => r.put(f, &mut screened),
@@ -379,9 +382,10 @@ impl Running {
         let mut encoder = s.card.device.create_command_encoder(&Default::default());
         // (The pads: their presses to the screens; to play, unless a screen holds them.)
         let pads = self.profiler.span(Lane::Frame, &"the pads");
-        if o.told.drive.is_none() {
+        if o.told.drive.is_none() || o.told.pads {
             self.pads.read(&mut self.screened.input.pad);
             self.pads.shown(&mut self.screened.input.pads);
+            self.screened.input.may_ask = self.pads.may_ask();
         }
         drop(pads);
         if self.holding {
@@ -438,6 +442,9 @@ impl Running {
             #[cfg(target_arch = "wasm32")]
             crate::web::left();
             events.exit();
+        }
+        if a.device {
+            self.pads.ask();
         }
         if a.respawn {
             self.flown.iter_mut().for_each(Flown::respawn);
@@ -572,6 +579,7 @@ impl Running {
                     println!("the far land coloured by its levels {}: {LEVELS_TOLD}", if on { "on" } else { "off" });
                 }
             }
+            KeyCode::F5 => self.flown.iter_mut().for_each(|f| f.hud.hid = !f.hud.hid),
             KeyCode::F7 => {
                 if let Some(scene) = &mut self.scene {
                     println!("edges smoothed {}", scene.smoothing().turned());
@@ -674,16 +682,8 @@ impl App {
             }
             WindowEvent::CursorMoved { position, .. } => r.caught.moved(position.x, position.y, [r.screen.config.width, r.screen.config.height]),
             WindowEvent::MouseInput { state, button: winit::event::MouseButton::Right, .. } => r.held.right = state == ElementState::Pressed && r.caught.on,
-            // (A click in the view: the DHD's, while it has the mouse; else the mouse caught.)
-            WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed && !r.screened.ui.holds() => {
-                match r.flown.as_mut().and_then(|f| f.gated.as_mut()).map(|g| &mut g.hand).filter(|h| !r.screened.tunnel() && h.frees_mouse()) {
-                    Some(h) => h.pointer.clicks += 1,
-                    None => r.caught.wanted = true,
-                }
-            }
-            WindowEvent::MouseWheel { .. } if r.screened.ui.holds() || r.screened.tunnel() => {}
-            WindowEvent::MouseWheel { delta: MouseScrollDelta::LineDelta(_, y), .. } => r.fly.faster(y),
-            WindowEvent::MouseWheel { delta: MouseScrollDelta::PixelDelta(p), .. } => r.fly.faster(p.y as f32 / 100.0),
+            WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed => r.clicked(),
+            WindowEvent::MouseWheel { delta, .. } => r.wheeled(delta),
             WindowEvent::RedrawRequested => {
                 match r.beat(&self.o) {
                     Ok(a) => r.answered(events, a),

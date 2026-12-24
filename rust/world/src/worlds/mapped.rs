@@ -4,15 +4,14 @@ use std::sync::Arc;
 use rules::environment::Environment;
 
 use super::facts::Facts;
+use super::trodden::Trodden;
 use crate::given::World_;
 use crate::map::crew::Crew;
-use crate::map::lava::off_fires;
 use crate::map::own::Carved;
 use crate::map::place::{Placed, Places, placed_environment};
 use crate::map::{FACE, GlobeMap, MapPlan, globe_plan};
 use crate::numbers::{self, Whose};
 use crate::other_world::way_on_planet;
-use crate::tiles::finest::Underfoot;
 use crate::tiles::{Lists, Planes, TileKey, TileNumbers, make};
 
 /// Its planet's map, what it was made from, and what all its finer squares read.
@@ -43,17 +42,9 @@ impl Mapped {
         Places::new(&self.map, &f.env, f.body.gravity, &f.dangers(), self.carved(), crew)
     }
     /// Its gate's place drawn among them, its finest squares made meanwhile with it.
-    pub fn stand(&self, places: &Places<'_>, at: Stand) -> (Gate, Vec<(TileKey, TileNumbers)>) {
-        match at {
-            Stand::Drawn => self.gate(places),
-            Stand::Landing(at) => (self.landing(places, at), Vec::new()),
-            Stand::At(up, facing) => (self.stated(places, up, facing), Vec::new()),
-        }
-    }
-    pub fn gate(&self, places: &Places<'_>) -> (Gate, Vec<(TileKey, TileNumbers)>) {
-        let mut under = Underfoot::new(&self.plan, &self.map, &self.planes, self.facts.ranges);
-        let place = places.draw(self.facts.seed, |d| off_fires(&self.map.fires, d, self.map.radius_km * 1000.0), Some(&mut under));
-        (Gate { env: placed_environment(&self.facts.env, &place), place }, under.into_tiles())
+    pub fn gate(self: &Arc<Self>, places: &Places<'_>) -> (Gate, Vec<(TileKey, TileNumbers)>) {
+        let drawn = Trodden::drawn(self, places);
+        (drawn.gate, drawn.first)
     }
     /// Its gate where it is said to stand (the way to it, how it faces, radians), whatever its ground.
     pub fn stated(&self, places: &Places<'_>, up: [f64; 3], facing: f64) -> Gate {

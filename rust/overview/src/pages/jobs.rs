@@ -16,6 +16,17 @@ pub fn before(p: &Painter, job: Job, at: Pos2, high: f32, over: bool) {
     icon(p, job, at + vec2(SIZE * UNIT, high / 2.0), SIZE * UNIT, over);
 }
 
+/// A padlock, its bow lifted off one side where it is open.
+pub fn padlock(p: &Painter, c: Pos2, size: f32, open: bool, colour: egui::Color32) {
+    let at = |x: f32, y: f32| c + size * vec2(x, y);
+    p.rect_filled(Rect::from_min_max(at(-0.78, -0.05), at(0.78, 1.0)), 0.0, colour);
+    let lift = if open { -0.3 } else { 0.0 };
+    let foot = |y: f32| if open { y - 0.1 } else { y };
+    let round = (0..=8).map(|k| std::f32::consts::PI * (1.0 + k as f32 / 8.0)).map(|a| at(0.5 * a.cos(), -0.5 + lift + 0.5 * a.sin()));
+    let bow: Vec<Pos2> = std::iter::once(at(-0.5, -0.05)).chain(round).chain([at(0.5, foot(-0.05 + lift))]).collect();
+    p.add(Shape::line(bow, Stroke::new(0.26 * size, colour)));
+}
+
 /// One icon, `size` from its middle to its edge.
 pub fn icon(p: &Painter, job: Job, c: Pos2, size: f32, over: bool) {
     let faint = |colour| if over { look::faded(colour, 0.6) } else { colour };

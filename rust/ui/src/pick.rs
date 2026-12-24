@@ -27,14 +27,16 @@ pub struct Pick {
     pub slot: Option<Slot>,
     /// What is opened, to tune it.
     pub open: Option<Open>,
-    /// The Controls page's parts opened (on foot, the camera, the sticks, flight): shut at first.
-    pub parts: [bool; 4],
+    /// The Controls page's parts opened (on foot, the camera, the sticks, flight, the displays): shut at first.
+    pub parts: [bool; 5],
     /// What is searched for by name; the next key, button or stick pressed is searched for (`find`), and what was (`found`).
     pub search: String,
     pub find: bool,
     pub found: Option<Bound>,
     /// The controllers as they are held this frame.
     pub pads: Vec<crate::PadShown>,
+    /// Whether one more may be picked, to be read whole (`Input::may_ask`).
+    pub may_ask: bool,
     /// The devices opened on the devices' card, by their names: shut at first.
     pub devices: Vec<String>,
     /// The mouse's moves summed while a slot waits.

@@ -461,6 +461,10 @@ impl Program {
                 turns::pause(&self.place.turns, on, now()).ok();
                 self.look();
             }
+            Asked::Mode(mode) => {
+                turns::pick(&self.place.turns, mode, now()).ok();
+                self.look();
+            }
             Asked::Settle(id) => {
                 told::put_away(&self.place.told, &id).ok();
                 self.look();

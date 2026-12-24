@@ -7,7 +7,7 @@ use super::told::{Gone, Phase, Plan, Under};
 /// The page that names them.
 pub const INDEX: &str = "docs/RUST_PLANS.md";
 
-/// One of those "Finishing the game" is cut in, a chevron each: a heading there, "## 1. The land", and the line under it.
+/// One of those "Finishing the game" is cut in: a heading there, "## 1. The land", and the line under it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Category {
     pub n: i64,

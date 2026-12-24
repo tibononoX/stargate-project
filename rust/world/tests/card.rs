@@ -22,7 +22,7 @@ const APART: [(&str, f32, f32); 10] = [
 ];
 
 const ENTRY: &str = "
-struct Point { q: vec3f, over: f32, up: vec3f, px: f32, land: vec2f, climate: array<f32, 3>, pad: array<f32, 3> }
+struct Point { q: vec3f, over: f32, up: vec3f, px: f32, land: vec2f, climate: array<f32, 3>, pad: array<f32, 3>, lies: vec4f }
 @group(1) @binding(0) var<storage, read> points: array<Point>;
 @group(1) @binding(1) var<storage, read_write> answers: array<array<f32, 10>>;
 @compute @workgroup_size(64)
@@ -31,12 +31,34 @@ fn asked(@builtin(global_invocation_id) id: vec3u) {
   if (n >= arrayLength(&points)) { return; }
   let p = points[n];
   let climate = vec3f(p.climate[0], p.climate[1], p.climate[2]);
-  let h = reliefHere(p.q, p.land, p.over, climate, p.px, 3.0 * p.px, p.up);
-  let v = slopesHere(p.q, p.land, p.over, climate, p.px, 150.0, p.up);
+  let h = reliefHere(p.q, p.land, p.over, climate, p.px, 3.0 * p.px, p.up, p.lies);
+  let v = slopesHere(p.q, p.land, p.over, climate, p.px, 150.0, p.up, p.lies);
   let c = cratersHere(p.q, p.up, p.over, p.px, 7);
   let f = freshHere(p.q, p.up, p.over, p.px);
   let t = sumsHere(climate.x, climate.y);
   answers[n] = array<f32, 10>(h, v.x, v.y, v.z, c, f, t.x, t.y, t.z, t.w);
+}
+";
+
+const SEA: &str = "
+struct Point { q: vec3f, over: f32, up: vec3f, px: f32, land: vec2f, climate: array<f32, 3>, pad: array<f32, 3>, lies: vec4f }
+@group(1) @binding(0) var<storage, read> points: array<Point>;
+@group(1) @binding(1) var<storage, read_write> answers: array<array<f32, 10>>;
+@compute @workgroup_size(64)
+fn asked(@builtin(global_invocation_id) id: vec3u) {
+  let n = id.x + id.y * 4096u;
+  if (n >= arrayLength(&points)) { return; }
+  let p = points[n];
+  gullyUp_ = p.up;
+  uphill_ = p.lies.xyz;
+  overBed_ = p.lies.w;
+  bedUnder_ = 2000.0 * p.lies.w;
+  mapHigh_ = p.over;
+  byShore_ = hilled(p.over);
+  let whole = reliefAt(p.q, p.land, p.px);
+  let is = shored(p.over, midAt(p.up, p.px, p.over), whole_, mean_);
+  let told = floorStands(p.up, p.q, p.px, p.over, p.land.x);
+  answers[n] = array<f32, 10>(told.x, is, told.y, whole, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
 }
 ";
 
@@ -51,7 +73,8 @@ fn device(backends: wgpu::Backends) -> Option<(wgpu::Device, wgpu::Queue)> {
     pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()
 }
 
-fn asked(device: &wgpu::Device, queue: &wgpu::Queue, text: &str, tables: &[u8], world: &[u8], lattices: &[u8], points: &[Point]) -> Vec<Answers> {
+/// What `asked` answers of each point, by the blocks its text reads: each its place in the first group and what it holds.
+fn asked(device: &wgpu::Device, queue: &wgpu::Queue, text: &str, blocks: &[(u32, &[u8])], points: &[Point]) -> Vec<Answers> {
     let buffer = |data: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: data, usage });
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("the rules"), source: wgpu::ShaderSource::Wgsl(text.into()) });
     let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
@@ -63,7 +86,7 @@ fn asked(device: &wgpu::Device, queue: &wgpu::Queue, text: &str, tables: &[u8], 
         cache: None,
     });
     let uniform = wgpu::BufferUsages::UNIFORM;
-    let given = [(1, buffer(world, uniform)), (5, buffer(lattices, uniform)), (10, buffer(tables, uniform))];
+    let given: Vec<_> = blocks.iter().map(|(at, data)| (*at, buffer(data, uniform))).collect();
     let size = (points.len() * size_of::<Answers>()) as u64;
     let out = device.create_buffer(&wgpu::BufferDescriptor { label: None, size, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
     let back = device.create_buffer(&wgpu::BufferDescriptor { label: None, size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
@@ -110,7 +133,7 @@ fn the_card_answers_as_the_processor() {
             }
             let mut all = points(&world, POINTS);
             all.iter_mut().for_each(|p| p.px = PX);
-            let card = asked(&device, &queue, text, &library.tables.bytes, bytemuck::bytes_of(&world), bytemuck::bytes_of(&lattices), &all);
+            let card = asked(&device, &queue, text, &[(1, bytemuck::bytes_of(&world)), (5, bytemuck::bytes_of(&lattices)), (10, &library.tables.bytes)], &all);
             let (mut most, mut sum, mut over) = ([0f32; 10], [0f64; 10], [0usize; 10]);
             // (The card's own sums are held to ten times less, its angles to a hundred; what the rules make of them, to the same.)
             // (Its gullies' and its ledges' slopes, some of them cliffs that begin within a metre of height, to five times as far.)
@@ -140,5 +163,40 @@ fn the_card_answers_as_the_processor() {
     }
     if cards == 0 {
         println!("no card here: nothing compared");
+    }
+}
+
+/// The sea's floor lies within what is told of it before its relief is worked out (world/rules/openSea.wgsl `floorStands`): by that, deep water has none worked
+/// out, nor any far from its ice's edges. In seas of 20 m to 5 km, their floors from flat to all mountains, seen from one's feet to 10 km a pixel.
+#[test]
+fn the_sea_s_floor_lies_within_what_is_told_of_it_first() {
+    let library = Library::read(&["rules", "../draw/shaders"].map(std::path::Path::new)).expect("the rules");
+    let swaps = [("sums".into(), "sums_card".into())];
+    let text = library.joined_with("openSea", &["floorStands", "reliefAt", "shored", "midAt", "hilled", "gullyUp_", "whole_", "mean_", "uphill_", "overBed_", "bedUnder_", "mapHigh_"], true, &swaps).expect("joined").text + SEA;
+    let Some((device, queue)) = device(wgpu::Backends::DX12) else { return println!("no card here: nothing asked") };
+    // (The frame's own block, of which the floor reads nothing but noughts.)
+    let frame = vec![0u8; 65536];
+    // (Its mountains by their own noise, and by their streams, as a world of the game's has them.)
+    for ranges in [0.0, world::numbers::RANGES as f32] {
+        let (mut world, lattices) = given("living");
+        (world.ranges_, world.gullies_, world.spurs_) = (ranges, 1.0, world::numbers::SPURS as f32);
+        for px in [0.5f32, 50.0, 1000.0, 10_000.0] {
+            let mut all = points(&world, POINTS);
+            for (k, p) in all.iter_mut().enumerate() {
+                p.px = px;
+                p.over = -20.0 - 4980.0 * (k as f32 / POINTS as f32);
+            }
+            let blocks: [(u32, &[u8]); 4] = [(0, &frame), (1, bytemuck::bytes_of(&world)), (5, bytemuck::bytes_of(&lattices)), (10, &library.tables.bytes)];
+            let floors = asked(&device, &queue, &text, &blocks, &all);
+            let (mut out, mut most, mut wide) = (0, f32::MIN, 0.0f64);
+            for (f, p) in floors.iter().zip(&all) {
+                assert!(f[0].is_finite() && f[1].is_finite() && f[2].is_finite());
+                let past = (f[0] - f[1]).max(f[1] - f[2]);
+                (out, wide) = (out + usize::from(past > 0.0), wide + f64::from(f[2] - f[0]));
+                most = if p.over < -1000.0 { most.max(past) } else { most };
+            }
+            println!("ranges of {ranges} m, a pixel of {px} m: {out} of {POINTS} outside, the nearest of its limits {:.1} m off under 1 km; {:.0} m told apart on average", -most, wide / POINTS as f64);
+            assert_eq!(out, 0, "a pixel of {px} m");
+        }
     }
 }

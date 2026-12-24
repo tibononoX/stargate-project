@@ -21,7 +21,8 @@ pub struct Stored {
     /// (As many as were kept: a key added since is the game's own.)
     pub own: Vec<String>,
     pub axes: [Vec<StoredAxis>; 6],
-    pub buttons: [Vec<String>; 7],
+    /// (As many as were kept: one added since is bound as the game has it.)
+    pub buttons: Vec<Vec<String>>,
     pub ramp: f64,
     pub mouse: f64,
     pub recenter: f64,
@@ -95,7 +96,7 @@ impl From<&Controls> for Stored {
                     })
                     .collect()
             }),
-            buttons: c.binds.buttons.clone().map(|list| list.iter().map(press_word).collect()),
+            buttons: c.binds.buttons.iter().map(|list| list.iter().map(press_word).collect()).collect(),
             ramp: c.binds.ramp,
             mouse: c.binds.mouse,
             recenter: c.binds.recenter,
@@ -134,7 +135,7 @@ impl Stored {
                 })
                 .collect()
         });
-        let buttons = std::array::from_fn(|b| self.buttons[b].iter().filter_map(|w| press_of(w)).collect());
+        let buttons = std::array::from_fn(|b| self.buttons.get(b).map_or_else(|| d.binds.buttons[b].clone(), |list| list.iter().filter_map(|w| press_of(w)).collect()));
         let binds = Binds {
             foot: FootKeys { forward, back, left, right, sprint, walk, jump, crouch },
             axes,
@@ -173,5 +174,21 @@ mod tests {
         assert_eq!(kept.controls().own[4], Key::of("KeyT"));
         kept.own = ["KeyF", "KeyV", "KeyM", "KeyH", "KeyL"].map(String::from).into();
         assert_eq!(kept.controls().own[4], Key::of("KeyL"));
+    }
+
+    /// Controls kept before the jumper's displays had bindings of their own (seven buttons): what the player bound is kept, the displays' are the game's.
+    #[test]
+    fn the_displays_have_the_game_s_bindings_till_the_player_changes_them() {
+        use sim::binds::{BUTTONS, DISPLAY_DO, DISPLAYS, ENGINE};
+        let mut kept = Stored::default();
+        assert_eq!(kept.buttons.len(), BUTTONS.len());
+        kept.buttons.truncate(DISPLAYS);
+        kept.buttons[ENGINE] = vec!["KeyP".into()];
+        let c = kept.controls();
+        assert_eq!(c.binds.buttons[ENGINE], [Press::Key(Key::of("KeyP"))]);
+        assert_eq!(c.binds.buttons[DISPLAYS..], Controls::default().binds.buttons[DISPLAYS..]);
+        kept = Stored::from(&c);
+        kept.buttons[DISPLAY_DO] = vec!["pad 8".into()];
+        assert_eq!(kept.controls().binds.buttons[DISPLAY_DO], [Press::Button(None, 8)]);
     }
 }

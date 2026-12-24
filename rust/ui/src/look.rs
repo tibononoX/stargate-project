@@ -132,7 +132,19 @@ pub fn list(ui: &mut Ui, area: egui::ScrollArea, inside: impl FnOnce(&mut Ui)) {
         ui.clip_rect()
     });
     let down = out.state.clamped_offset().y;
-    let fade = Fade { clip: out.inner, past: [down, out.content_size.y - out.inner_rect.height() - down].map(|p| p.max(0.0)) };
+    goes_on(ui, out.inner, [down, out.content_size.y - out.inner_rect.height() - down]);
+}
+/// A dropdown whose list fades as `list` does: egui scrolls it by itself, once it is longer than the dropdown's `height`.
+pub fn dropped(ui: &mut Ui, of: egui::ComboBox, inside: impl FnOnce(&mut Ui)) {
+    of.show_ui(ui, |ui| {
+        inside(ui);
+        let (clip, all) = (ui.clip_rect(), ui.min_rect());
+        goes_on(ui, clip, [clip.top() - all.top(), all.bottom() - clip.bottom()]);
+    });
+}
+/// A list told to `fade`, if there is more of it past its top or its bottom, points.
+fn goes_on(ui: &Ui, clip: Rect, past: [f32; 2]) {
+    let fade = Fade { clip, past: past.map(|p| p.max(0.0)) };
     if fade.past != [0.0; 2] {
         ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<Fade>>(fading()).push(fade));
     }
@@ -459,12 +471,16 @@ pub fn hinted(p: &egui::Painter, right: Pos2, verb: &str, key: &str, does: &str,
     x
 }
 
+/// The "?" itself, lit while it is pointed at.
+pub fn asked(p: &egui::Painter, at: Pos2, lit: bool) {
+    let c = if lit { CYAN } else { SECOND };
+    p.circle_stroke(at, 0.5 * UNIT, Stroke::new(1.0, c));
+    p.text(at, Align2::CENTER_CENTER, "?", read(0.8), c);
+}
 /// A "?" whose words show as it is pointed at.
 pub fn help(ui: &mut Ui, text: &str) {
     let (r, response) = ui.allocate_exact_size(Vec2::splat(1.2 * UNIT), egui::Sense::hover());
-    let c = if response.hovered() { CYAN } else { SECOND };
-    ui.painter().circle_stroke(r.center(), 0.5 * UNIT, Stroke::new(1.0, c));
-    ui.painter().text(r.center(), Align2::CENTER_CENTER, "?", read(0.8), c);
+    asked(ui.painter(), r.center(), response.hovered());
     response.on_hover_ui(|ui| {
         ui.set_max_width(22.0 * UNIT);
         ui.label(egui::RichText::new(text).font(read(0.95)).color(TEXT));

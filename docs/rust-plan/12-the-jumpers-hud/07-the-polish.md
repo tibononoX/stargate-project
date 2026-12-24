@@ -71,7 +71,9 @@ The phase stays open till the owner closes it.
 **Tried in the open game, 2026-12-23**, by its own session, driven by orders, on the owner's go (world 3000, from 14:00 to dusk): walked aboard, sat, power (U), hover from 0 to 20 m with its
 hologram, flight (X) to 500 m/s, up to space, the displays in turn (H) and gone by themselves after 10 s, a target picked with F held and let go, the outside view (V). All answer as
 planned. Not tried: landing, the co-pilot's seat, the orbit's display out by itself, a place picked on the ground, a pad.
-**What it showed**, nothing changed yet, the owner to say which:
+**What it showed**, to be put right (the owner, the same day: "Fix all nine"), 2 and 9 shown to the owner before they are handed over; **begun**: all nine were
+written on this branch. Their trial in the game waited for the driving tool's update (the owner, the same day: "Wait for the Driver
+update"), in since 15:03. The docks' test passes, the tabs' holds from the pilot's seat (it measured the co-pilot's wrongly: put right); the build with the path taken off is in line, to be flown in one open copy:
 1. At 100 %, "FLIGHT" runs into "THR" in the first tab.
 2. The second tab's line cuts the unit after the height; the small second height hangs outside the tab. To make: a tab long enough for both.
 3. A docked mark's words crossed by the rail's line, on the pillar and on the sill. To make: the words farther in.
@@ -82,4 +84,25 @@ planned. Not tried: landing, the co-pilot's seat, the orbit's display out by its
 7. The path's line runs past the glass, down over the window's frame. To make: ended at the glass's edge.
 8. Leaving for good, the lowest point is still said in red, "under the ground", though it lies behind. To make: the red for a path that meets the ground alone.
 9. Over sunlit leaves the display's figures are hard to read; over sky they hold. To make: its pane darker there.
+
+**"You can get rid of the orbital path display as is, same as the calculated ground direction/until line"** (the owner, 2026-12-23): written the same day. In space the path is no more on
+the glass (its gold line, its chevrons, its highest and lowest, its X); in flight the lines on the ground every 15 s are gone ("1 min · 1.8 km"). `hud_track.rs` is no more. Kept: where it goes, the horizon
+and its heading, the rail's warning before it meets the ground, ORBIT's figures until the new displays take them ([16, part 6](../16-flying-better/06-the-displays.md)). Points 6 and 7 go with the line: seven are left to try.
+**"Make the lines frollow the windshield rim straight tho, avoid weird jumps like these"** (the owner, 2026-12-23, of the rail's small rise between the two tabs): written the same day. The rail runs straight along the
+rim: its rise before the eye and its notches are gone; it only goes over the two tabs that hold its words.
+
+Asked by the owner on 2026-12-24, while the feel of speed was being flown:
+
+- **"Have the hover mode's ground hologram turn off when above 200meters in hover mode"**: **done**, flown the same day. It fades out in a third of a second over 200 m, is neither read nor drawn there, and comes back under 195 m.
+  With "What is under it" out up there, that display shows the land ahead, as in flight.
+- **"Yeah you can remove the minimum height limitation too to enter flight mode"**: **done**, flown the same day. X enters flight at any height, set down too: nearer the land than the 7 m flight keeps, the jumper climbs there by itself.
+- **"when you seat on the jumper's pilot/copilot seat, the HUD turns on with power off (will need some UI change to visually show the player its engines are off)"**, then **"rename "power on/off" to "engine on/off",
+  keep a power on/off state for the jumper tho but it's automatically controlled by the jumper itself (we'll add deeper control by player in ship's submenus later on)"**: **done**, steps 1 to 4 flown the same day; the fifth is for later:
+  1. The key (U), the hints, the Controls page and the jumper's own display say "Engine", on or off; what an open copy is ordered says it too.
+  2. The jumper's power is a state of its own that it holds by itself: up while anyone sits in one of its two front seats or its engine is on, down a few seconds after neither. The HUD, the headlight and the dashboard go by it.
+  3. With the engine off the HUD says so at a glance: its mode's tab reads ENGINE OFF in amber, its rail is dim, no throttle, no hologram of the ground; its speed and its height stay (it may be falling), and so do
+     where to go and the displays.
+  4. As the engine comes on, light runs along the rail from that tab, as at a change of mode, and the rail comes up to its full strength behind it.
+  5. Later, not now: the player's own say over the power, in the menus of the jumper's display.
+
 Not the HUD's, tickets: the pilot's view left turned after looking round from another seat; the cabin pitch black in space at night.
