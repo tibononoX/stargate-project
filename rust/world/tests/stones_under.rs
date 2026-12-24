@@ -58,7 +58,7 @@ fn a_ground_loses_no_stone_by_gathering_them() {
     let all: Vec<[f32; 2]> = (0..90_000).map(|i| groups.gathersAt(V3::new(1.93 * (i % 300) as f32, 0.0, 1.93 * (i / 300) as f32), up)).map(|g| [g.x, g.y]).collect();
     let mut rule = State::new(&block);
     // (The small ones' most, the large ones': GROUP_PEAK_.)
-    for (k, peak) in [7.234f32, 18.48].into_iter().enumerate() {
+    for (k, peak) in [6.136f32, 13.414].into_iter().enumerate() {
         let mut before = f64::MAX;
         for many in [0.02f32, 0.08, 0.14, 0.25, 0.49, 0.78, 1.3] {
             for even in [0.0f32, 0.2] {

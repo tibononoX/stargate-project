@@ -142,13 +142,3 @@ fn stoneWide_(nth: i32, share: f32) -> f32 {
   let r: vec4f = stoneRow_(nth, 0);
   return r.x * pow_(r.y, share);
 }
-
-// A small stone wholly in its cell: how far its place goes toward the cell's middle, so that two never meet, of a cell; none for what else lies there.
-fn stoneHeld_(kind: i32, in_: vec2u, share: f32) -> vec2i {
-  let nth: i32 = stoneNth_(kind);
-  if (nth < 0 || fr.u_what != 2) {
-    return vec2i(0);
-  }
-  let slack: f32 = max(0.0, 1.0 - stoneWide_(nth, share) / sqrt(fr.u_area));
-  return vec2i(floor((vec2f(in_) - 127.5) * (slack - 1.0) + 0.5));
-}

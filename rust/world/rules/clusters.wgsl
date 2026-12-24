@@ -6,16 +6,17 @@
 
 // A group: a ball in the look's lattice 10, whose cells are 5.1 m, one to a cell, its middle within the cell's middle 0.6, so far across at the most (of a cell):
 // the eight cells nearest a place have all that reach it. The ground cuts them as it lies: many pieces of them are small. Each is drawn out along a way of its
-// own; the place read is bent by the lattice 8 (3.7 m) and their edges eaten into by the lattice 4 (1.9 m), or they would be round.
+// own; the place read is bent by the lattice 8 (3.7 m) and their edges eaten into by the lattice 4 (1.9 m), or they would be round. (The edges alone: eaten through,
+// a middle had nothing in it, and a stone moved to it left its group.)
 const GROUP_REACH_: f32 = 0.7;
 // The squared width of a cell of lattice 10, m²: from the lattice back to metres.
 const GROUP_CELL2_: f32 = 26.01;
 // How thick the groups lie on the mean, 0 to 1, for small stones and for large ones: what they are divided by for the mean to be 1 (held by
 // world/tests/clusters.rs). How many lie between the groups, of the mean.
-const GROUP_MEAN_: vec2f = vec2f(0.12, 0.05);
+const GROUP_MEAN_: vec2f = vec2f(0.142, 0.069);
 const GROUP_REST_: vec2f = vec2f(0.15, 0.08);
-// The most of each there can be anywhere, of its mean, in a group's middle: 7.2 and 18.5.
-const GROUP_PEAK_: vec2f = vec2f(7.234, 18.48);
+// The most of each there can be anywhere, of its mean, in a group's middle.
+const GROUP_PEAK_: vec2f = vec2f(6.136, 13.414);
 
 fn groupMixed_(h: u32) -> u32 {
   let g: u32 = (h ^ (h >> 15u)) * 2246822519u;
@@ -49,8 +50,8 @@ struct Gathered_ {
   mid: vec3f,
 }
 fn gathered_(q: vec3f) -> Gathered_ {
-  let p: vec3f = fr.u_lookIn[10] + LOOK10_ * q + 0.7 * (groupSoft_(8, LOOK8_, q, 6054u) - 0.5);
-  let eaten: f32 = 1.0 + 0.9 * smoothstep(0.3, 0.8, groupSoft_(4, LOOK4_, q, 6055u).x);
+  let p: vec3f = fr.u_lookIn[10] + LOOK10_ * q + 0.5 * (groupSoft_(8, LOOK8_, q, 6054u) - 0.5);
+  let eaten: f32 = 1.2 * smoothstep(0.3, 0.8, groupSoft_(4, LOOK4_, q, 6055u).x);
   let from_: vec3f = floor(p - 0.5);
   let first: vec3i = fr.u_lookCell[10] + vec3i(from_);
   var none: vec2f = vec2f(1.0);
@@ -67,7 +68,8 @@ fn gathered_(q: vec3f) -> Gathered_ {
     let along: f32 = dot(r, long_);
     // (As far along its own way as it is wide, nearer across it.)
     let own: f32 = along * along / dot(long_, long_);
-    let d: f32 = eaten * sqrt(own + 0.9 * max(0.0, dot(r, r) - own)) / wide;
+    let whole: f32 = sqrt(own + 0.9 * max(0.0, dot(r, r) - own)) / wide;
+    let d: f32 = whole * (1.0 + eaten * smoothstep(0.3, 0.8, whole));
     if (d < 1.0) {
       none *= smoothstep(vec2f(0.2, 0.05), vec2f(1.0, 0.8), vec2f(d));
       if (1.0 - d > near) {
