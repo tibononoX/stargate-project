@@ -25,7 +25,7 @@ It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a gues
   smaller than a pixel, so near and far agree, and what the globe is painted by from space is that mean.
 - **Crevasses run across the way the ice falls**, by its slope, their pieces held to the ground and never drawn as one long curve. **They are blue, flush, soft-edged**: a dark hole painted flat would be seen for what it is under one's feet.
 - **A tongue bares in summer**: its snow is asked of the warmth its place would have without it. In winter it is white again.
-- **A ground of its own in the Texture Viewer**, "Ice", three propositions, all to be kept: **A**, weathered, a white crust and blue holes; **B**, clear; **C**, dusty and windswept. In the game (T4) it is a kind of its
+- **A ground of its own in the Texture Viewer**, "Ice", four propositions, all to be kept: **A**, weathered, a white crust and blue holes; **B**, clear, a glacier's; **C**, dusty and windswept; **D**, a frozen lake's, in plates. In the game (T4) it is a kind of its
   own, two layers more (1.4 MB each) for each kept.
 - **Clear ice is seen into** (`ascended/shaders/clear.wgsl`): its sheet has only what lies on its top (frost, bubbles, scratches). Under it, two depths of cloud and the faces of its cracks, found by the way one looks:
   they hang like curtains and move under the ice as one walks. The owner, on the first draft, 2026-12-24: "the cracks parts I highligted are going down in the ground and should have some kind or parallax effect to them":
@@ -34,12 +34,13 @@ It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a gues
 
 ## The owner's pictures, 2026-12-24
 
-"Inspiration for some ice variations": three pictures of another game's ice, never to be copied. What each says, and where it goes:
+"Inspiration for some ice variations": three pictures of another game's ice, then a fourth, a frozen lake; never to be copied. What each says, and where it goes:
 
 | Picture | What is in it | Goes to |
 |---|---|---|
 | Clear ice under a rover | Deep turquoise, plates parted by cracks, white curtains hanging from them into the ice, a lamp's light on it | B |
 | A plain under a cliff | White packed ice with grey-brown grit in its hollows, small broken bits; **spires and leaning blades** some 5 to 40 m high; **an ice cliff** at a plateau's end; **an open crack** across the ground | C; I5, I6, I7 |
+| A frozen lake, a man on it | A slab of **plates that all touch**; every seam white with frost and going down as a **cloudy wall, all to one depth**; under them clear turquoise water, what stands in it; the shore mirrored on it, the sun's sparkle | D; I8 |
 | A bay of broken ice | Turquoise blocks lit from inside, rubble and rock dust in streaks over blue ice | A tongue's look (I2); I5 |
 
 ## What could carry the standing ice [C, read on 2026-12-24]
@@ -54,12 +55,13 @@ It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a gues
 
 | Step | What it brings | State |
 |---|---|---|
-| **I1. Its ground** | "Ice" in the Texture Viewer: A, B seen into, C | Begun, 2026-12-24 |
+| **I1. Its ground** | "Ice" in the Texture Viewer: A, C, and B and D seen into | Begun, 2026-12-24 |
 | **I2. From the air** | A tongue bare in summer, its bands, its crevasses, its dust; an ice sheet's snow with soft drifts | Begun, 2026-12-24 |
-| **I3. Pictures** | A glacier from 9 km, 3 km, 300 m and on foot, before and after; the three grounds at a boot and standing | The owner's word before anything goes in the game |
+| **I3. Pictures** | A glacier from 9 km, 3 km, 300 m and on foot, before and after; the four grounds at a boot and standing | The owner's word before anything goes in the game |
 | **I4. In the game** | Its ground with T4, grit on it as stones laid on ice (part 10) | Waits for I3 |
 | **I5. Ice standing** | Spires, leaning blades, broken blocks and their rubble: solid, walked against, on ice sheets, tongues' snouts and icy moons; made in the Nature Viewer with World - Plant generator | Proposed, 2026-12-24: the owner's word |
 | **I6. Ice cliffs** | A glacier's snout and an ice sheet's end as a wall of blue ice, 10 to 60 m, its rubble at its foot | Proposed: the owner's word |
 | **I7. Open cracks** | Crevasses one can fall into, 5 m and wider, on tongues, ice sheets and icy moons; long ridges and cracks on the moons | Proposed: the owner's word |
+| **I8. Frozen lakes** | D on the lakes that freeze, over the lake's own bed as its water shows it, the shore mirrored as in its water; pale blue and flat today (`made/nearWaterPaint`) | Proposed: the owner's word |
 
-**Not in it**: the sea's ice and a frozen lake's (B is what a frozen lake could have), melt pools (the weather's).
+**Not in it**: the sea's ice, melt pools (the weather's).

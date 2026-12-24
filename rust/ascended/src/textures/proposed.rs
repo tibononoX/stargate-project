@@ -45,8 +45,8 @@ pub struct Proposed {
     pub times: u32,
 }
 /// What a file says for its colours to be read by a scale of its tone: hollows darker and warmer, tops paler, its stones the colour of the world's stone.
-/// The two others are an ice's alone (`frozen_`): one seen into; one with dust on it.
-const SCALES: [&str; 3] = ["// Its colours by the scale.", "// Its colours by the scale, seen into.", "// Its colours by the scale, dusty."];
+/// The others are an ice's alone (`frozen_`): one seen into; one with dust on it; a frozen lake's, seen into too.
+const SCALES: [&str; 4] = ["// Its colours by the scale.", "// Its colours by the scale, seen into.", "// Its colours by the scale, dusty.", "// Its colours by the scale, in plates."];
 /// Its layers, the others the game's; their means, its own two read back once they are there.
 struct Painted {
     texture: wgpu::Texture,

@@ -1,4 +1,4 @@
-//! uses: bound, made/inputs, textures/clear, textures/laid_on
+//! uses: bound, made/inputs, textures/clear, textures/laid_on, textures/plates
 
 // The scale of colours of a proposed ground (rust-plan/20, part 9, rule 6): what its tone `t` (1 its mean) makes of its colour `c`, in the place of one times the
 // other: its hollows darker and warmer, its worn tops paler and drier, what is a stone the colour of its world's own stone. At 1 it is the colour itself: far off,
@@ -56,16 +56,21 @@ var<private> iceShine_: f32 = 0.0;
 // A colour on the way from one to the next, by a tone from `a` to `b`.
 fn towards_(c: vec3f, to: vec3f, a: f32, b: f32, t: f32) -> vec3f { return mix(c, to, smoothstep(a, b, t)); }
 // Ice's colour by its tone `t`, 1 its mean, in the place of stained_ and scaled_ (rust-plan/20, part 15). `how`: 1, weathered: what melted in, blue where it is
-// smooth, white where it is full of air; 2, clear: what is seen into it, frost over that; 3, dusty: grit, grey ice, packed white. `c`: its snow's colour, as
+// smooth, white where it is full of air; 2, clear: what is seen into it, frost over that; 3, dusty: grit, grey ice, packed white; 4, a frozen lake's: as clear. `c`: its snow's colour, as
 // its world lights it. Over it, patches bluer or paler.
 fn frozen_(c: vec3f, tone: f32, p: vec2f, px: f32, how: i32) -> vec3f {
   let wide: f32 = patches_(p, 5.3, 2.2, 82u, px);
   let less: f32 = patches_(p, 1.9, 0.9, 81u, px);
   let t: f32 = tone + 0.1 * less + 0.14 * wide;
   var to: vec3f;
-  if (how == 2) {
+  if (how == 2 || how == 4) {
     let frost: f32 = clamp(0.85 * smoothstep(1.12, 1.75, tone + 0.3 * wide + 0.2 * less), 0.0, 1.0);
-    to = clearIce_(p, v_rel, px) * mix(0.8, 1.0, smoothstep(0.7, 1.0, tone));
+    if (how == 2) {
+      to = clearIce_(p, v_rel, px);
+    } else {
+      to = platedIce_(p, v_rel, px);
+    }
+    to *= mix(0.8, 1.0, smoothstep(0.7, 1.0, tone));
     to = mix(to, vec3f(0.80, 0.90, 0.93), frost);
     iceShine_ = 0.85 * (1.0 - frost);
   } else if (how == 3) {
