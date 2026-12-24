@@ -70,6 +70,8 @@ pub struct Walking {
     lean: Lean,
     /// The eye the view is drawn from and his own, where they are reckoned: as he is set down into a seat nothing else tells them.
     own_eye: Option<(Eye, [f64; 3])>,
+    /// How far his eyes are aside of his feet on the chart, m, off the jumper and still leaning from its upright: his feet are found from them.
+    aside: [f64; 2],
 }
 impl Walking {
     /// The map open by the beat's asks (today's M, at any of its levels): the view up, at the height last asked, if the ground's view has not set one.
@@ -91,7 +93,7 @@ impl Walking {
         *self = Walking::with(person);
     }
     fn with(person: Option<crate::personed::Personed>) -> Walking {
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person, rig: None, view: View::Eyes, drawn: None, bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None }
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person, rig: None, view: View::Eyes, drawn: None, bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
     }
 }
 impl Walking {
@@ -101,7 +103,7 @@ impl Walking {
         if let Some(p) = &mut self.person {
             p.stood();
         }
-        (self.rig, self.bob) = (None, None);
+        (self.rig, self.bob, self.aside) = (None, None, [0.0; 2]);
     }
     /// Where he stands, how he is seen, the map's height, what he is aboard: what is kept of him as his world is made again under him (`remade.rs`).
     pub(crate) fn stands(&self) -> Stands {
@@ -180,13 +182,16 @@ impl Walking {
             if sim::aboard::aboard_at(floors, &w.own, [m.x, m.y, m.z]) {
                 return;
             }
-            let ((turned, tilt), at) = (w.turned(), w.held().map_or([m.x, m.y, m.z], |h| h.at([m.x, m.y, m.z])));
+            let ((turned, tilt), feet) = (w.turned(), w.held().map_or([m.x, m.y, m.z], |h| h.at([m.x, m.y, m.z])));
             self.aboard = None;
             self.lean.ashore(tilt);
-            (tilt, [at[0] - m.x, at[1] - m.y, at[2] - m.z], turned)
+            // (The eye told is where it was in the jumper, tilted: his feet are not under it. He was shoved so far down the slope as he left the ramp.)
+            let [ex, ez] = chart.flat(at.up, r);
+            self.aside = [ex - feet[0], ez - feet[2]];
+            (tilt, [feet[0] - m.x, feet[1] - m.y, feet[2] - m.z], turned)
         } else {
             // (Where the eye is on the chart, which may have been laid anew since: `step`.)
-            let ([x, z], y) = (chart.flat(at.up, r), self.walker.map_or(at.y - EYES, |m| m.y));
+            let ([x, z], y) = (self.under_eye(chart.flat(at.up, r)), self.walker.map_or(at.y - EYES, |m| m.y));
             if !sim::aboard::aboard_at(floors, now, [x, y, z]) {
                 return;
             }
@@ -229,6 +234,10 @@ impl Walking {
         let Some(w) = self.aboard else { return (*now, [x, z]) };
         let [x, _, z] = self.walker.map_or_else(|| w.held().map_or([x, 0.0, z], |h| h.back([x, y, z])), |m| [m.x, m.y, m.z]);
         (w.own, [x, z])
+    }
+    /// Where his feet are under his eye there.
+    fn under_eye(&self, [x, z]: [f64; 2]) -> [f64; 2] {
+        [x - self.aside[0], z - self.aside[1]]
     }
     /// Whether he is seen from behind him, not through his eyes.
     pub fn behind(&self) -> bool {
@@ -324,7 +333,7 @@ impl Walking {
         let (r, chart) = (place.globe.radius, under.chart);
         let (ship, held) = (ship.as_ref(), self.aboard.and_then(|w| w.held()));
         let aboard = self.aboard;
-        let [x, z] = chart.flat(at.up, r);
+        let [x, z] = self.under_eye(chart.flat(at.up, r));
         let [x, y, z] = match (aboard, self.walker) {
             (Some(_), Some(m)) => [m.x, m.y, m.z],
             _ => held.map_or([x, at.y - EYES, z], |h| h.back([x, at.y - EYES, z])),
@@ -443,6 +452,7 @@ impl Walking {
         self.own_eye = Some((e, [m.x, eyes, m.z]));
         self.drawn = Some(told(&seen_from.map_or(e, |h| h.eye(e)), &chart, r));
         let [ex, ey, ez] = held.map_or([m.x, eyes, m.z], |h| h.at([m.x, eyes, m.z]));
+        self.aside = if aboard.is_some() { [0.0; 2] } else { [ex - m.x, ez - m.z] };
         self.keeps();
         At { up: chart.way([ex, ez], r), y: ey, yaw, pitch, ..*at }
     }
