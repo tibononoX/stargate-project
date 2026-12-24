@@ -74,12 +74,6 @@ impl Placed {
         self.globe = Globe::new(&self.mapped.map, to_map(&gate.place), 0.0, self.mapped.carved());
         self.gate = gate;
     }
-    /// What its ground is painted of: its stone (rules' `Rock`, in its order: `u_paint_rock`); whether things grow on it, 1 or 0 (`u_paint_life`).
-    pub fn stuff(&self) -> (i32, f32) {
-        let facts = &self.mapped.facts;
-        let grows = self.mapped.map.kit.no_plants < 0.5;
-        (rules::environment::rock_of(&facts.env, facts.seed) as i32, f32::from(u8::from(grows)))
-    }
     /// What lays its ground on its ball in the star map (today's groundFrame.ts): its prime meridian (the gate's), its east and its north
     /// (`gate_basis`) on its map's frame, by columns.
     pub fn ground_frame(&self) -> [f64; 9] {

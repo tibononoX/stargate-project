@@ -7,6 +7,9 @@ Part of [sessions side by side](../WORKFLOW.md).
   worktree is `.claude/worktrees/rust-conversion`, where nobody edits. What is there is finished and builds, so it is the one the owner plays.
 - A finished piece: commit it, then a note to `merging` with its commit, what it changes for the player, and what you ran. Small pieces, often. Don't wait for
   the merge: go on.
+- **Name what it brings**, in the commit, in a line just above `Co-Authored-By`: `Feature: Clear ice` (two to five words, as the owner would say it: what is seen, heard or done in the game or the tool;
+  several, with commas; the same words in each commit of one feature; none for docs or a test). The overview's page Game shows those words as it comes in (the owner, 2026-12-24: "This should really
+  show what features are getting in"), else the first words of the commit's title.
 - **Docs alone** (all of it under `docs/`) its own session merges, with no note to anyone: `node F:/devWeb/stargate-react/scripts/mergeDocs.mjs --say="<what it changes>"`, from its
   folder (since 2026-12-24, agreed by the owner: they were 50 of a day's 135 merges). It merges only a finished piece that merges by itself and makes nothing wrong in the docs; else it changes
   nothing, says why, and the piece goes to `merging` as code does. `CLAUDE.md` is not docs: it is the owner's rules;

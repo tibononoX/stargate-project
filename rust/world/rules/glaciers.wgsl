@@ -39,6 +39,9 @@ fn glacierTongues(ice: f32, summer: f32, river: f32, mountains: f32, sea: f32, r
   if (fr.u_globe.w < 1.5 || world_.glaciers_ <= 0.0) {
     return ice;
   }
+  if (glacierRead_ >= 0.0) {
+    return max(ice, glacierRead_ * (1.0 - sea));
+  }
   let along: f32 = glacierAlong(summer, rain, mountains);
   glacierBare_ = select(0.0, 1.0 - along, along > 0.0);
   let share: f32 = 25.0 * river + step(0.001, river) * 600.0 * sqrt(along) / max(px, 460.0);
@@ -52,6 +55,10 @@ var<private> glacierCold_: f32 = 0.0;
 // How bare its ice is there in summer (0 at its snow line, 1 at its snout), how far across its tongue (-1 to 1): what its look goes by (ice.wgsl).
 var<private> glacierBare_: f32 = 0.0;
 var<private> glacierAcross_: f32 = 0.0;
+// How far inside its edge it is (glacierIn), under -1 where there is none; and for the far land's pages, which read the land itself (pass/baked.wgsl), how much of a
+// place is its ice, in the place of the far land's rule: under 0, the rule's own. (By the rule, whose river lies under that ice, none was painted there.)
+var<private> glacierInside_: f32 = -2.0;
+var<private> glacierRead_: f32 = -1.0;
 
 // How far inside a glacier's edge it is, in cells of what draws it: 1 inside by a cell or more, 0 on the edge, -1 outside by as much. across: how far
 // inside its side, m; under_: how much colder than its snout's end, °C (its floor taken as falling 1 in 5); thick: its ice along its middle, m.
@@ -85,6 +92,7 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
   glacierTop_ = -30000.0;
   glacierCold_ = 0.0;
   glacierBare_ = 0.0;
+  glacierInside_ = -2.0;
   if (world_.glaciers_ <= 0.0) {
     return h;
   }
@@ -130,15 +138,24 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     glacierTop_ = -30000.0;
   }
   glacierCold_ = glacierKeeps(summer, inside);
+  glacierInside_ = inside;
   // (Told as far as a cell outside too: worked out between the points of what draws it, the ice had a white rim there.)
   glacierBare_ = select(0.0, 1.0 - along, inside > -1.0);
   return out;
 }
 
+// A place of the land read for the far land's pages (its water `w`): how much of it is its ice, kept for glacierTongues; its salt: none on that ice, which tells how
+// far across it is there (half of each was painted a salt lake's white).
+fn glacierSalt_(w: vec4f) -> f32 {
+  glacierRead_ = clamp(0.5 + glacierInside_, 0.0, 1.0);
+  return select(w.z, 0.0, w.x < -60.0);
+}
+
 // How bare its ice is and how far across, told with a point of the land in the place of the water that is not there: how deep, 60 m under it (none, as anywhere dry) to 64; its salt (made/pieces
 // waterPacked keeps both; ice.wgsl iceRead reads them). A place that has none of it is told as it was.
 fn iceTold_(bare: f32, across: f32, salt: f32) -> vec4f {
-  return vec4f(-60.0 - 4.0 * bare, 0.0, select(salt, across, bare > 0.0), 0.0);
+  // (Never so little bare that it would be kept as dry land: how far across it was read as its salt there.)
+  return vec4f(-60.0 - 4.0 * select(0.0, max(bare, 0.02), bare > 0.0), 0.0, select(salt, across, bare > 0.0), 0.0);
 }
 
 // Its ground once its rivers' beds are cut in (h), its glacier's ice over it where that stands higher: its water and its rivers under the ice, none

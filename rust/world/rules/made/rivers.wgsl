@@ -187,6 +187,10 @@ fn riverLook(off: f32, w: f32, W: f32, threads: f32, lies: vec2f, bank: f32, kee
 // What its rivers make of a piece's water at a pixel (pieceWater_, as its points have it before). slot, ab: its piece and where on it (its points); parent, abp, k: its parent, the same there, how far it has turned into it;
 // dx, dy: how far ab moves in a pixel; apart: how far apart its points are, m.
 fn riversOver(slot: i32, ab: vec2f, parent: i32, abp: vec2f, k: f32, dx: vec2f, dy: vec2f, apart: f32) {
+  // (Under a glacier's ice, none seen.)
+  if (pieceWater_.x < -60.02) {
+    return;
+  }
   let q: Four_ = fourAt(slot, ab);
   let j: i32 = select(0, 1, q.at.x > 0.5) + select(0, 2, q.at.y > 0.5);
   let mine: vec2u = vec2u(q.a[j], q.b[j]);

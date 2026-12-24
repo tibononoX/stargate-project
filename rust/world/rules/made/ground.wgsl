@@ -110,7 +110,7 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   // (How wet it is there, by its own water, its sea's apart: wetGround.ts, land.ts sharesAt.)
   let above_: f32 = overSea(high - fr.u_land.x, sealess_);
   wetLow_ = select(-pieceWater_.x, 1000.0, !waterKept() || pieceWater_.x < -59.0 || pieceWater_.z > 0.05 || gravelOf(pieceWater_.w) > 0.45 || (pieceWater_.y < 0.0118 && seasOwn(-pieceWater_.x, high - fr.u_land.x)));
-  wetSoft_ = 0.6 * fwidth(pieceWater_.x);
+  wetSoft_ = 0.6 * waterStep_();
   wetRun_ = step(0.0118, pieceWater_.y);
   // (n as the chart's origin has it, its up y: sunnyOf.)
   let up_: f32 = clamp(n.y, 1e-3, 1.0);

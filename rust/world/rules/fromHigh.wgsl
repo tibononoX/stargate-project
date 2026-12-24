@@ -150,6 +150,10 @@ fn airWhole(at: vec3f, way: vec3f, off: f32, weather: vec2f, low: f32, behind: v
 // 200,000 km lit patches; from 3,000 km none, from 6,800 km hardly. From as high as the planet's radius each pixel sums its own way as the picture
 // does (its steps, its lean, the haze by place), all of them from twice that, where the planet is small enough for that to cost little: 0.35 ms
 // more from 40,000 km at 2560 x 1440, where it would be 7 ms more with the land filling the window (from 120 or 400 km).
+// In 8 steps, not the picture's 16 (2026-12-24): from up there no way to the land runs far through the thick of the air but at the very rim, and the
+// planet comes out the same, by day, by night and across the day's edge, from 9,000, 14,000 and 40,000 km (1.1, 0.7 and 0.1 ms less).
+const SEEN_STEPS_: i32 = 8;
+
 fn airToSeen(way: vec3f, off: f32, high: f32, through: ptr<function, vec3f>, light: ptr<function, vec3f>) {
   airTo(way, off, high, through, light);
   let k: f32 = step(1.5, fr.u_globe.w) * smoothstep(1.0, 2.0, fr.u_globe.y);
@@ -162,7 +166,7 @@ fn airToSeen(way: vec3f, off: f32, high: f32, through: ptr<function, vec3f>, lig
   var l: vec3f;
   let was: bool = airPlaced_;
   airPlaced_ = true;
-  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(), tableLean(high - fr.u_globe.y * world_.R_), &t, &l);
+  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, SEEN_STEPS_, tableLean(high - fr.u_globe.y * world_.R_), &t, &l);
   airPlaced_ = was;
   *through = mix(*through, t, k);
   *light = mix(*light, l, k);

@@ -87,7 +87,8 @@ fn lineOf_(at: vec2f, off: f32, steep: f32, left: f32, q: Crack_, px: f32) -> f3
   if (apart > 0.002) {
     c = max(c, max(0.8 * hairOf_(abs(off - apart) / steep, 0.5 * half_, px), select(0.0, 0.07, off * (off - apart) < 0.0)));
   }
-  let chip: f32 = smoothstep(0.62, 0.74, onDrift_(at / 0.022, q.k + 26u)) * (1.0 - smoothstep(0.0, 5.0 * half_ + 0.006, abs(off) / steep));
+  // (Turned from its line, or their sides ran along it as small squares'; no farther from it than crackIn_ draws it.)
+  let chip: f32 = smoothstep(0.62, 0.74, onDrift_(onSpun_(0.6) * at / 0.022, q.k + 26u)) * (1.0 - smoothstep(0.0, min(5.0 * half_ + 0.006, 0.08 / steep), abs(off) / steep));
   return max(c, 0.75 * chip * (1.0 - smoothstep(0.004, 0.012, px))) * (0.6 + 0.4 * run);
 }
 // How far from a place one's sight passes: `to`, the place from where it begins; `run`, how far it runs, and which way.
@@ -160,8 +161,8 @@ fn crackIn_(at: vec2f, way: vec2f, slant: f32, q: Crack_, px: f32, o: ptr<functi
   (*o).sum += met;
   (*o).left *= 1.0 - met;
 }
-// Cracks of one size: how many m wide a cell is, each having one; within how many cells of the middle of what is seen through there they are looked for, which
-// holds every one that is met; half as long as `long_` at most, down to `deep` m; whether they run two ways, as a glacier's do, not any way; how much their
+// Cracks of one size: how many m wide a cell is, each having one; within how many cells of the middle of what is seen through there they are looked for, those
+// whose own middle lies farther fading out (cut with the cells, their thin ends stopped dead, and moved as one walked); half as long as `long_` at most, down to `deep` m; whether they run two ways, as a glacier's do, not any way; how much their
 // walls show; how many forks each has.
 struct Cracks_ {
   wide: f32,
@@ -182,6 +183,10 @@ fn cracksIn_(p: vec2f, h: vec2f, slant: f32, all_: Cracks_, to: vec2f, px: f32, 
     let c: vec2i = by + vec2i(i % side - all_.reach, i / side - all_.reach);
     let e: u32 = iceMixed_(c, all_.k);
     let middle: vec2f = (vec2f(c) + vec2f(highOf_(e, 1u), highOf_(e, 40503u))) * all_.wide;
+    let apart: f32 = length(middle - p - 0.5 * far * h) / (f32(all_.reach) * all_.wide);
+    if (apart >= 1.0) {
+      continue;
+    }
     let half_: f32 = all_.long_ * (0.35 + 0.65 * highOf_(e, 30011u));
     // (No nearer one's sight than it reaches with its forks and its lean: let go at once, by the least work first. As far along it, then as far beside it, as
     // a fork can: from 0.75 of it, 0.56 of it long, 0.9 off its way at the most.)
@@ -208,9 +213,11 @@ fn cracksIn_(p: vec2f, h: vec2f, slant: f32, all_: Cracks_, to: vec2f, px: f32, 
     let runs: vec2f = along - vec2f(0.0, 0.3 * (highOf_(e2, 1u) - 0.5) / slant);
     let deep: f32 = all_.deep * (0.35 + 0.65 * highOf_(e2, 60013u)) * smoothstep(0.2, 1.2, half_ / all_.long_ + 0.4);
     let thin_: f32 = highOf_(e2, 35353u);
-    let thick: f32 = 0.0018 + 0.0065 * thin_ * thin_ * thin_;
+    let there: f32 = 1.0 - smoothstep(0.8, 1.0, apart);
+    let thick: f32 = there * (0.0018 + 0.0065 * thin_ * thin_ * thin_);
+    let much: f32 = there * all_.much;
     let lit: f32 = 0.35 + 0.5 * abs(turn[0].x * to.y - turn[0].y * to.x);
-    crackIn_(at, runs, slant, Crack_(-half_, half_, deep, thick, all_.much, lit, k), px, o);
+    crackIn_(at, runs, slant, Crack_(-half_, half_, deep, thick, much, lit, k), px, o);
     // Its forks leave it to one side or the other, shorter and shallower.
     for (var f: u32 = 0u; f < all_.forks; f++) {
       let e3: u32 = iceAgain_(e2, 7919u * (f + 1u) + all_.k);
@@ -223,7 +230,7 @@ fn cracksIn_(p: vec2f, h: vec2f, slant: f32, all_: Cracks_, to: vec2f, px: f32, 
       }
       let its: vec2f = at - vec2f(from_, strays_(from_, half_, k, px, 4u));
       let fork: mat2x2f = onSpun_(select(1.0, -1.0, highOf_(e3, 40503u) < 0.5) * (0.35 + 0.55 * highOf_(e3, 30011u)));
-      crackIn_(its * fork, runs * fork, slant, Crack_(0.0, long_, deep_, 0.8 * thick, 0.8 * all_.much, lit + 0.1, e3 % 65521u), px, o);
+      crackIn_(its * fork, runs * fork, slant, Crack_(0.0, long_, deep_, 0.8 * thick, 0.8 * much, lit + 0.1, e3 % 65521u), px, o);
     }
   }
 }

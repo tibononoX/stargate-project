@@ -84,6 +84,8 @@ impl Third {
             shut(format!("{free:.0} GB of memory free, opens from {FREE_GB:.0}"))
         } else if under <= 0 {
             shut("the last job has just begun".into())
+        } else if under >= 100 {
+            Some(Told { open: true, words: format!("processor at {busy} %, room for one more") })
         } else if busy > under {
             shut(format!("processor at {busy} %, opens under {under} %"))
         } else {

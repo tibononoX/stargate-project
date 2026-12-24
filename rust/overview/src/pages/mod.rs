@@ -224,11 +224,12 @@ Today: over the line, the tokens it wrote each hour, the highest its busiest; un
 Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
         }
         Page::Turns => {
-            "Two jobs run at once, a third while the processor has room for it (its padlock tells), a timing alone. Two run the game at most; an open copy holds its turn until it is closed.\n\n\
+            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most; an open copy holds its turn until it is closed.\n\n\
 Slower: 50 % of the processor at most, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already too.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
+Jobs of a minute go before longer ones, until those have waited 15.\n\n\
 A timing lets others start for 15 minutes at most, or until a second one waits.\n\n\
-Estimated: by the time its session told, put right by how its last ones went. Two in three are within twice; past it, reckoned anew.\n\n\
+Estimated: by what its session told, put right by how its last ones went.\n\n\
 Finished: the mouse on one tells what the computer did meanwhile. To spare: somebody waited, the processor under 60 %.\n\n\
 Statistics, further down: a timing counts for two; several in one: a turn of more than one kind of work.\n\n\
 The computer is read every second."

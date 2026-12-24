@@ -3,7 +3,7 @@
 
 const ONES = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const WORDS = { a: 1, an: 1, few: 3, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, ...Object.fromEntries(ONES.map((w, k) => [w, k + 1])) };
-const UNITS = { seconds: 1e3, minute: 6e4, minutes: 6e4, min: 6e4, hour: 36e5, hours: 36e5 };
+const UNITS = { s: 1e3, seconds: 1e3, minute: 6e4, minutes: 6e4, min: 6e4, hour: 36e5, hours: 36e5 };
 const number = (w) => WORDS[w] ?? (/^\d+(\.\d+)?$/.test(w ?? '') ? Number(w) : undefined);
 
 /** The time told in some words, ms, the last one told; undefined, none. */
@@ -12,7 +12,8 @@ export function timeTold(words) {
   let out;
   of.forEach((w, k) => {
     const unit = Object.hasOwn(UNITS, w) && UNITS[w];
-    if (!unit) return;
+    // ("45 s", "1 min 55 s", as the turn says it; not what an apostrophe leaves.)
+    if (!unit || (w === 's' && !/^\d/.test(of[k - 1] ?? ''))) return;
     const back = (n) => of[k - n];
     let much;
     if (back(2) === 'half' && /^an?$/.test(back(1))) much = 0.5;
@@ -24,7 +25,7 @@ export function timeTold(words) {
     }
     const more = of[k + 1] === 'and' && of[k + 2] === 'a' ? ({ half: 0.5, quarter: 0.25 }[of[k + 3]] ?? 0) : 0;
     const ms = Math.trunc((much + more) * unit);
-    if (ms > 0) out = ms;
+    if (ms > 0) out = w === 's' && /^min(utes?)?$/.test(back(2) ?? '') ? (out ?? 0) + ms : ms;
   });
   return out;
 }
@@ -66,4 +67,13 @@ export function ended(me, now) {
   const told = timeTold(me.purpose);
   const took = `[turn] it took ${long(now - me.started)}`;
   return told ? `${took}, you had told ${long(told)}` : `${took}: tell that, last in --for, for the next one like it`;
+}
+
+const BRIEF_MS = 60_000;
+/** Whether it is a short job, by what it tells put right by how its session's last ones turned out: those told a minute that take four are none. */
+export function brief(done, me) {
+  const told = timeTold(me.purpose);
+  if (!told || me.timing || me.play) return undefined;
+  const out = me.kind === 'open' ? undefined : turnedOut(done, me);
+  return told * Math.max(out?.times ?? 1, 1) <= BRIEF_MS || undefined;
 }
