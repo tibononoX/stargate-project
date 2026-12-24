@@ -212,15 +212,16 @@ mod tests {
     fn every_rocks_paint_is_a_program() {
         for worn in [0, 1] {
             let told = [("FACED_FIRST_", 3), ("FACED_MANY_", 3), ("FACED_WORN_", worn), ("FACED_LAYER_", 22)];
-            for j in Files::read(root()).and_then(|f| f.stones(&told)).unwrap() {
-                checked("the stones as proposed", &j).unwrap();
+            for j in Files::read(root()).and_then(|f| f.stones(&told)).unwrap_or_else(|e| panic!("{e}")) {
+                checked("the stones as proposed", &j).unwrap_or_else(|e| panic!("{e}"));
             }
         }
-        let rocks: Vec<_> = std::fs::read_dir(root().join("ascended/textures/stones")).unwrap().map(|r| r.unwrap().path()).collect();
-        for letter in crate::textures::faced::LETTERS.iter().flat_map(|l| rocks.iter().map(move |r| r.join(l).with_extension("wgsl"))) {
-            let text = std::fs::read_to_string(&letter).unwrap();
-            for j in Files::read(root()).and_then(|f| f.paint(Some(&text))).unwrap() {
-                checked(&letter.display().to_string(), &j).unwrap();
+        for rock in std::fs::read_dir(root().join("ascended/textures/stones")).expect("their folder").flatten() {
+            for letter in crate::textures::faced::LETTERS {
+                let name = rock.path().join(letter).with_extension("wgsl");
+                let text = std::fs::read_to_string(&name).expect("its text");
+                let [_, paint, _] = Files::read(root()).and_then(|f| f.paint(Some(&text))).unwrap_or_else(|e| panic!("{name:?}: {e}"));
+                checked("the paint", &paint).unwrap_or_else(|e| panic!("{name:?}: {}", at_its_line(e)));
             }
         }
     }

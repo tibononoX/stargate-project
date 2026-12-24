@@ -36,7 +36,7 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 
 **Door**: in the editor, Windows › Tools › Texture Viewer: its tab, and "Textures" over the View; by orders, `ground` and `grounds` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_textures`, `Views::ground`, `Views::grounds`; `ascended::textures::Textures`, `textures::look::Look`, `textures::kinds::KINDS`; `draw::alone` (`Alone`, `Painter`, `layout`, `bind`, `SHARED`) and `Scene::lent`, a way to draw by a scene's own numbers with a program no frame has.
 
-Door sum: `94d63844`
+Door sum: `fe09544c`
 
 ## In and out
 
