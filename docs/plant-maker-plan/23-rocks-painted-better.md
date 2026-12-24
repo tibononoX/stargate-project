@@ -77,8 +77,8 @@ stands in place; what is worn, smooth or bubbled, by the world's seed, as its fl
 
 - **Beds are not in the pictures**: `layers_` (`rust/ascended/shaders/faced.wgsl`) lays them as straight planes through the stone, from how deep in its beds each point is, so that they run on round its corners.
 - **A hard line ran along a block's rims**: the paint was turned by each triangle's lean; it is turned by the way out there, which passes softly from one side to the next.
-- Seen [P] near, by a morning sun (world 3000, hour 10): worn, a rock's two looks differ less than broken. Left: a vein on worn slate is beaded where it runs over the edge; a trace of the strip on limestone B. By a low sun and
-  from some 5 m: to be looked at.
+- Seen [P] near, by a morning sun (world 3000, hour 10): worn, a rock's two looks differ less than broken. Left: a vein on worn slate is beaded where it runs over the edge; a trace of the strip on limestone B. By a low
+  sun and from some 5 m (hour 8.2) all eight hold; one small face of sandstone A stands out as a dark square.
 - Hollows that wind or rain made have no corners (`hollows_`), scoops struck out differ in size (`scoops_`): even cells side by side looked like a football or the moon.
 
 **Hangs on** the ground's rock being agreed by the owner, for its worn picture alone. T1 begins with what does not: how a flat picture is laid on a stone, and the freshly broken one.
