@@ -35,6 +35,8 @@ pub struct Pick {
     pub found: Option<Bound>,
     /// The controllers as they are held this frame.
     pub pads: Vec<crate::PadShown>,
+    /// Whether one more may be picked, to be read whole (`Input::may_ask`).
+    pub may_ask: bool,
     /// The devices opened on the devices' card, by their names: shut at first.
     pub devices: Vec<String>,
     /// The mouse's moves summed while a slot waits.

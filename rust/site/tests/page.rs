@@ -81,3 +81,16 @@ fn nothing_a_page_lacks_is_asked_for_by_what_it_runs() {
     }
     assert!(wrong.is_empty(), "a page has none of this (web_time's clock, Pool::rest; or its file told in APART):\n{}", wrong.join("\n"));
 }
+
+/// (The owner, 2026-12-24: "you'll need to let the browser use other peripherals like my virpil".)
+#[test]
+fn a_page_s_controllers_are_read_by_its_own_script() {
+    let desk = Path::new(env!("CARGO_MANIFEST_DIR")).join("../desk");
+    let read = |f: &str| std::fs::read_to_string(desk.join(f)).expect("the page's reading of them");
+    let js = read("src/pads/sticks.js");
+    assert!(js.contains("navigator.getGamepads()") && js.contains("g.mapping === 'standard'"), "a stick is not taken for a standard pad");
+    assert!(js.contains("requestDevice({ filters: KINDS })") && js.contains("hid.getDevices()"), "one picked, and those picked before, read whole");
+    // (gilrs takes every device of a browser for a standard pad: it is not in the page.)
+    let manifest = read("Cargo.toml").replace("\r\n", "\n");
+    assert!(manifest.contains("[target.'cfg(not(target_arch = \"wasm32\"))'.dependencies]\ngilrs"));
+}

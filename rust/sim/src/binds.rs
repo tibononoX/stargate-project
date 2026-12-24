@@ -184,6 +184,8 @@ pub struct Pad<'a> {
     pub id: &'a str,
     pub standard: bool,
     pub axes: &'a [f64],
+    /// Whether each axis has told where it is yet (a lever may only once it moves): one that has not asks nothing. None told of: all have.
+    pub seen: &'a [bool],
     pub buttons: &'a [(bool, f64)],
 }
 /// What is held this beat: the keys down, the mouse as a stick (each way -1 to 1), the devices.
@@ -215,6 +217,14 @@ pub fn raw_of(s: &Source, now: &Now) -> f64 {
         }),
     }
 }
+/// Whether an axis has told where it is: not one of a device unplugged, nor a lever's that has not been heard from, which would stand half way along (the
+/// owner, 2026-12-24: "it'll have its throttle set at 50% until I move it a little (then it jumps to real value), we need to prevent that").
+pub fn heard(s: &Source, now: &Now) -> bool {
+    match s {
+        Source::MouseX | Source::MouseY => true,
+        Source::Axis(device, index) => pads_of(now, device).any(|p| *index < p.axes.len() && p.seen.get(*index).copied().unwrap_or(true)),
+    }
+}
 /// Whether a button action is held: any of its keys or buttons, more than half pressed.
 pub fn held_of(presses: &[Press], now: &Now) -> bool {
     presses.iter().any(|p| press_of(Some(p), now) > 0.5)
@@ -240,12 +250,13 @@ pub fn flight_of(b: &Binds, now: &Now, ramps: &mut [f64; 6], dt: f64, reversed: 
         for bind in &b.axes[a] {
             match bind {
                 AxisBind::Keys(minus, plus) => pressed += press_of(plus.as_ref(), now) - press_of(minus.as_ref(), now),
-                AxisBind::Axis(from, tune) => {
+                AxisBind::Axis(from, tune) if heard(from, now) => {
                     let v = tuned(raw_of(from, now), tune) * if tune.full && reversed { -1.0 } else { 1.0 };
                     if v.abs() > strongest.abs() {
                         strongest = v;
                     }
                 }
+                AxisBind::Axis(..) => {}
             }
         }
         ramps[a] = ramped(ramps[a], pressed.min(1.0).max(-1.0), dt, b.ramp);
@@ -289,12 +300,12 @@ impl Throttle {
                     pushed += press_of(plus.as_ref(), now) - press_of(minus.as_ref(), now);
                     continue;
                 }
-                AxisBind::Axis(from, tune) => (from, tune),
+                AxisBind::Axis(from, tune) if heard(from, now) => (from, tune),
+                AxisBind::Axis(..) => continue,
             };
             let v = tuned(raw_of(from, now), tune);
             // (Its whole way one way, or a device's own lever: where it stands sets it.)
             if let Source::Axis(device, index) = from
-                && pads_of(now, device).next().is_some()
                 && (tune.full || (device.is_some() && pads_of(now, device).any(|p| !p.standard)))
             {
                 let was = self.levers.iter_mut().find(|l| l.0 == *device && l.1 == *index);
