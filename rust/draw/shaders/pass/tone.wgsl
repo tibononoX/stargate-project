@@ -16,6 +16,6 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   var x = unevened(textureLoad(u_smoothed, p, 0).rgb);
   if (fr.u_seaWaves.w > 0.0) { x = throughWater(x, deep(p, vec2i(size) - 1), 2.0 * at.xy / size - 1.0); }
   x += sunInEye_(at.xy / size);
-  if (shafts.glows > 0.0) { x += shafts.glows * textureSampleLevel(u_glow, held, at.xy / size, 0.0).rgb; }
+  if (shafts.glows > 0.0) { x += shafts.glows * textureSampleLevel(u_glow, held, 0.25 * at.xy / vec2f(textureDimensions(u_glow)), 0.0).rgb; }
   return vec4f(noised(encoded(curved(x))), 1.0);
 }

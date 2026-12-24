@@ -93,9 +93,10 @@ impl Program {
         [("corners", &self.corners), ("pixels", &self.pixels), ("run", &self.run)].into_iter().filter_map(|(n, j)| Some((n, j.as_ref()?)))
     }
 
-    /// Each of its texts read and checked: that it is right, and that no table is left in it.
+    /// Each of its texts read and checked: that it is right, that no table is left in it, and that its corners give its pixels all they ask for.
     pub fn checked(&self) -> Result<Vec<Parsed>, String> {
-        self.texts()
+        let all = self
+            .texts()
             .map(|(stage, j)| {
                 let p = parsed(&self.name, &j.text).map_err(|e| format!("{} {stage}: {}", self.name, placed(&e, j)))?;
                 match tables::left(&p)[..] {
@@ -103,8 +104,38 @@ impl Program {
                     ref all => Err(format!("{} {stage}: a table read by an index in {}", self.name, all.join(", "))),
                 }
             })
-            .collect()
+            .collect::<Result<Vec<_>, String>>()?;
+        // (Each text is right by itself where the two do not meet: the card alone would say so, at an opening.)
+        if let (Some(_), Some(_), [corners, pixels]) = (&self.corners, &self.pixels, &all[..]) {
+            let given = passed(corners, false);
+            match passed(pixels, true).iter().find(|a| !given.contains(a)) {
+                Some((at, kind)) => return Err(format!("{}: its pixels ask for @location({at}), {kind}, which its corners do not give", self.name)),
+                None => return Ok(all),
+            }
+        }
+        Ok(all)
     }
+}
+
+/// What a stage takes (`asked`) or gives, at which location: its kind.
+fn passed(p: &Parsed, asked: bool) -> Vec<(u32, String)> {
+    use naga::{Binding, TypeInner};
+    let mut out = Vec::new();
+    let Some(entry) = p.module.entry_points.first() else { return out };
+    let ends: Vec<(Option<&Binding>, naga::Handle<naga::Type>)> =
+        if asked { entry.function.arguments.iter().map(|a| (a.binding.as_ref(), a.ty)).collect() } else { entry.function.result.iter().map(|r| (r.binding.as_ref(), r.ty)).collect() };
+    let mut told = |binding: Option<&Binding>, ty: naga::Handle<naga::Type>| {
+        if let Some(Binding::Location { location, .. }) = binding {
+            out.push((*location, format!("{:?}", p.module.types[ty].inner)));
+        }
+    };
+    for (binding, ty) in ends {
+        match &p.module.types[ty].inner {
+            TypeInner::Struct { members, .. } => members.iter().for_each(|m| told(m.binding.as_ref(), m.ty)),
+            _ => told(binding, ty),
+        }
+    }
+    out
 }
 
 /// What a compiler says of a joined text, with where each line it names is from.
@@ -153,5 +184,17 @@ mod tests {
         let j = p.library.joined("sort", &["tiles"], false).expect("joined");
         let left = Program { name: "sort".into(), run: Some(j), corners: None, pixels: None, entry: "tiles".into() };
         assert!(left.checked().map(drop).expect_err("refused").contains("a table read by an index"));
+    }
+
+    #[test]
+    fn pixels_that_ask_for_what_no_corner_gives_are_refused() {
+        let files = [
+            ("corners", "struct Seen { @builtin(position) at: vec4f, @location(1) c: vec3f }\n@vertex fn corners() -> Seen { return Seen(vec4f(0.0), vec3f(0.0)); }"),
+            ("right", "@fragment fn pixels(@location(1) c: vec3f) -> @location(0) vec4f { return vec4f(c, 1.0); }"),
+            ("wrong", "@fragment fn pixels(@location(0) c: vec3f) -> @location(0) vec4f { return vec4f(c, 1.0); }"),
+        ];
+        let p = Programs::of("draw right corners right\ndraw wrong corners wrong\n", Library::of(files.map(|(a, b)| (a.to_string(), b.to_string()))).expect("read")).expect("joined");
+        assert!(p.get("right").expect("there").checked().is_ok());
+        assert!(p.get("wrong").expect("there").checked().map(drop).expect_err("refused").contains("@location(0)"));
     }
 }

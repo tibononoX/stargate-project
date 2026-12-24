@@ -4,7 +4,6 @@
 @fragment
 fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let size = vec2f(textureDimensions(u_glowFrom));
-  // (Twice as wide, or a point more: the blur hides which.)
   let mid = 0.5 * at.xy / size;
   var sum = vec3f(0.0);
   for (var k = 0; k < 9; k++) {

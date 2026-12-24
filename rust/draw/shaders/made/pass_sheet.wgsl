@@ -36,9 +36,11 @@ fn main_() {
       falls_ += fr.u_direct * sun_ * openAt(at_, n_) * v_shine_sheet.w;
     }
     let mirrors_: f32 = 0.02 + 0.98 * pow(1.0 - clamp(abs(to_.z) / max(length(to_), 1e-3), 0.0, 1.0), 5.0);
-    let light_: vec3f = mix(reflects(its_) * falls_, fr.u_ambient, mirrors_) + glows_(its_, HORIZON_PAINTED_, HORIZON_CD_);
+    let light_: vec3f = mix(reflects(its_) * falls_, fr.u_ambient, mirrors_);
     let much_: f32 = clamp(c.w * sht.u_gain * sht.u_solid, 0.0, 1.0);
-    o = vec4f(dithered(asSeen(light_ * v_shine_sheet.xyz + v_air_sheet.xyz)) * much_, much_);
+    // (What it glows, past the rods: it is far brighter than they see by, whatever the night's own light.)
+    let glows: vec3f = glows_(its_, HORIZON_PAINTED_, HORIZON_CD_) * v_shine_sheet.xyz;
+    o = vec4f(dithered(asSeen(light_ * v_shine_sheet.xyz + v_air_sheet.xyz) + glows) * much_, much_);
     return;
   }
   o = clamp(vec4f(mix(c.xyz, airSeen(v_air_sheet, v_shine_sheet.xyz) * c.w, 0.5 * v_air_sheet.w), c.w) * sht.u_gain * sht.u_solid, vec4f(0.0), vec4f(1.0));

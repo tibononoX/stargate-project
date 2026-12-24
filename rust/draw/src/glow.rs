@@ -52,11 +52,12 @@ pub struct Glow {
 impl Glow {
     /// Its pictures for a window so large, the first given to the last pass.
     pub fn new(device: &wgpu::Device, programs: &Programs, data: &mut Data, much: f64, window: [u32; 2]) -> Result<Glow, String> {
-        let [width, height] = window.map(|v| v.div_ceil(FIRST).max(1));
+        // (No smaller than what halves so many times.)
+        let [width, height] = window.map(|v| v.div_ceil(FIRST).max(1 << (SIZES - 1)));
         let t = device.create_texture(&wgpu::TextureDescriptor {
             label: Some(NAME),
             size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
-            mip_level_count: (SIZES as u32).min(width.max(height).ilog2() + 1),
+            mip_level_count: SIZES as u32,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: FORMAT,
@@ -64,11 +65,7 @@ impl Glow {
             view_formats: &[],
             texture_binding_view_dimension: None,
         });
-        // (A window too small for them all: its smallest again.)
-        let views = core::array::from_fn(|k| {
-            let size = (k as u32).min(t.mip_level_count() - 1);
-            t.create_view(&wgpu::TextureViewDescriptor { base_mip_level: size, mip_level_count: Some(1), ..Default::default() })
-        });
+        let views = core::array::from_fn(|k| t.create_view(&wgpu::TextureViewDescriptor { base_mip_level: k as u32, mip_level_count: Some(1), ..Default::default() }));
         data.pictures.insert(NAME.into(), views[0].clone());
         let read = |name: &'static str| {
             let own = made::PROGRAMS.iter().find(|p| p.name == name).ok_or("no glow")?.own;
