@@ -16,7 +16,7 @@ use crate::read::issues::State;
 use crate::read::record::At;
 use crate::read::told::{Plan, percent};
 use crate::view::runs::Span;
-use crate::view::tokens::money;
+use crate::view::tokens::{count, money};
 use crate::view::trend::changes;
 use crate::view::{Card, Doing, Kind, Slot, View, Wait, plans};
 
@@ -249,13 +249,14 @@ fn line(ui: &mut Ui, c: &Card) -> Response {
 
 fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let (u, all) = (&v.tokens, &v.tokens.all);
-    let words = u.part.map_or_else(|| format!("today, {} answers", all.answers), |p| format!("records read so far, {p} %"));
+    let words = u.part.map_or_else(|| format!("today at list prices, {} answers", all.answers), |p| format!("records read so far, {p} %"));
     let place = block(ui, r, "Tokens", &words, Page::Tokens, shown);
     let (top, rest) = under(place, 3.9);
+    let words = [("All", all.all()), ("Written", all.written), ("New", all.fresh()), ("Again", all.again)].map(|(w, n)| format!("{w}, {}", count(n)));
     figures(
         ui.painter(),
         top,
-        [(money(u.cost.all()), "At list prices", look::WHITE), (money(u.cost.written), "Written", look::WHITE), (money(u.cost.new), "New", look::WHITE), (money(u.cost.again), "Read again", look::WHITE)],
+        [(money(u.cost.all()), &words[0], look::WHITE), (money(u.cost.written), &words[1], look::WHITE), (money(u.cost.new), &words[2], look::WHITE), (money(u.cost.again), &words[3], look::WHITE)],
     );
     rows(ui, rest, |ui| {
         if u.sessions.is_empty() {
@@ -263,7 +264,7 @@ fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         }
         for s in u.sessions.iter().take(MOST.min(room(rest))) {
             let (r, seen) = row(ui, "", "", &s.name, 9.0);
-            ui.painter().text(r.right_top(), Align2::RIGHT_TOP, money(s.cost.all()), look::read(0.95), look::SECOND);
+            ui.painter().text(r.right_top(), Align2::RIGHT_TOP, format!("{}, {}", money(s.cost.all()), count(s.spent.all())), look::read(0.95), look::SECOND);
             if seen.clicked() {
                 shown.page = Page::Tokens;
             }

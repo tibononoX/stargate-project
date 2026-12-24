@@ -6,11 +6,13 @@ use super::Shown;
 use super::past::{Curve, curve};
 use crate::parts::{columns, dropdown, heading, laid, none, plaque, say, scrolled, tip, under};
 use crate::read::prices::Cost;
+use crate::read::tokens::Spent;
 use crate::view::past::OVER;
 use crate::view::tokens::{Part, Stretch, Used, count, money};
 use crate::view::{Tile, View};
 
-const ROW: f32 = 2.5;
+/// A row, units: its cost and its bar, and under them the tokens these are of (the owner, 2026-12-24: "see the tokens counts alongside the costs").
+const ROW: f32 = 3.6;
 /// The columns of a table, from its right edge: what each is called, how far its end is, what it says.
 type Column = (&'static str, f32, fn(&Part) -> String);
 const SESSIONS: [Column; 6] = [
@@ -19,15 +21,21 @@ const SESSIONS: [Column; 6] = [
     ("Conversation", 21.6, |p| count(p.spent.held())),
     ("An answer", 28.8, each),
     ("Answers", 35.0, |p| p.spent.answers.to_string()),
-    ("Cost", 40.6, |p| money(p.cost.all())),
+    ("Cost, tokens", 40.6, |p| money(p.cost.all())),
 ];
-const MODELS: [Column; 3] = [("An answer", 0.4, each), ("Answers", 6.8, |p| p.spent.answers.to_string()), ("Cost", 12.2, |p| money(p.cost.all()))];
+const MODELS: [Column; 3] = [("An answer", 0.4, each), ("Answers", 6.8, |p| p.spent.answers.to_string()), ("Cost, tokens", 12.2, |p| money(p.cost.all()))];
 /// The room of the names, and of the widest cost, units.
 const NAME: f32 = 14.4;
 const COST: f32 = 4.4;
 /// What a cost went to, in the order it is always told, and the tone of each in the bars.
-const KINDS: [(&str, fn(&Cost) -> f64, Color32); 3] =
-    [("Written", |c| c.written, look::CYAN), ("New to the model", |c| c.new, look::LINE), ("Read again", |c| c.again, Color32::from_rgb(0x14, 0x62, 0x80))];
+type Tokens = fn(&Spent) -> i64;
+const KINDS: [(&str, fn(&Cost) -> f64, Tokens, Color32); 3] = [
+    ("Written", |c| c.written, |s| s.written, look::CYAN),
+    ("New to the model", |c| c.new, |s| s.fresh(), look::LINE),
+    ("Read again", |c| c.again, |s| s.again, Color32::from_rgb(0x14, 0x62, 0x80)),
+];
+/// The least room, units, for the three counts under a bar.
+const COUNTS: f32 = 13.0;
 
 fn each(p: &Part) -> String {
     money(p.cost.all() / p.spent.answers.max(1) as f64)
@@ -38,7 +46,8 @@ fn share(part: f64, of: f64) -> String {
 }
 
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
-    let rest = heading(ui, r, "Tokens, every session of the project, at list prices");
+    let read = v.spent.as_ref().and_then(|u| u.part).map_or(String::new(), |p| format!("; the records read so far, {p} %"));
+    let rest = heading(ui, r, &format!("Tokens, every session of the project, at list prices{read}"));
     let names = OVER.map(|o| o.1.to_string());
     dropdown(ui, Rect::from_min_size(pos2(r.right() - 18.0 * UNIT, r.top() - 0.3 * UNIT), vec2(18.0, 2.0) * UNIT), "tokens over", &names, &mut shown.used);
     let rest = under(rest, 0.9).1;
@@ -62,7 +71,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     table(ui, right, "By model", &u.models, &MODELS);
     // The bars' tones, over the first of them.
     let mut x = left.right() - 0.6 * UNIT;
-    for (name, _, colour) in KINDS.iter().rev() {
+    for (name, _, _, colour) in KINDS.iter().rev() {
         let words = ui.painter().text(pos2(x, left.top() + 0.1 * UNIT), Align2::RIGHT_TOP, name, look::read(0.95), look::SECOND);
         ui.painter().rect_filled(Rect::from_min_size(pos2(words.left() - 1.1 * UNIT, words.center().y - 0.3 * UNIT), vec2(0.6, 0.6) * UNIT), 0.0, *colour);
         x = words.left() - 2.1 * UNIT;
@@ -71,12 +80,11 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 
 fn tiles(u: &Used) -> [Tile; 4] {
     let all = u.cost.all();
-    let read = u.part.map(|p| format!("the records read so far, {p} %"));
-    let tile = |name, cost: f64, under: String| Tile { name, figure: money(cost), under: read.clone().unwrap_or(under), marked: false };
+    let tile = |name, cost: f64, under: String| Tile { name, figure: money(cost), under, marked: false };
     let left = if u.unpriced > 0 { format!("; {} with no price known", u.unpriced) } else { String::new() };
     let of = |cost: f64, n: i64| format!("{}, {} tokens", share(cost, all), count(n));
     [
-        tile("All of it", all, format!("{} answers, {} each{left}", u.all.answers, money(all / (u.all.answers - u.unpriced).max(1) as f64))),
+        tile("All of it", all, format!("{} tokens, {} answers, {} each{left}", count(u.all.all()), u.all.answers, money(all / (u.all.answers - u.unpriced).max(1) as f64))),
         tile("Written", u.cost.written, of(u.cost.written, u.all.written)),
         tile("New to the model", u.cost.new, of(u.cost.new, u.all.fresh())),
         tile("Read again", u.cost.again, of(u.cost.again, u.all.again)),
@@ -112,13 +120,26 @@ fn table(ui: &mut Ui, r: Rect, name: &str, all: &[Part], ends: &[Column]) {
             say(p, pos2(r.left(), y - name.size().y / 2.0), name);
             let bars = [r.left() + named * UNIT, r.right() - (ends[last].1 + COST) * UNIT];
             let mut x = bars[0];
-            for (_, of, colour) in KINDS {
-                let wide = (bars[1] - bars[0]).max(0.0) * (of(&one.cost) / most) as f32;
-                p.rect_filled(Rect::from_min_size(pos2(x, y - 0.3 * UNIT), vec2(wide.max(0.0), 0.6 * UNIT)), 0.0, colour);
+            let (over, below) = (y - 0.65 * UNIT, y + 0.7 * UNIT);
+            let room = (bars[1] - bars[0]).max(0.0);
+            for (k, (_, of, tokens, colour)) in KINDS.iter().enumerate() {
+                let wide = room * (of(&one.cost) / most) as f32;
+                p.rect_filled(Rect::from_min_size(pos2(x, over - 0.3 * UNIT), vec2(wide.max(0.0), 0.6 * UNIT)), 0.0, *colour);
                 x += wide;
+                if room >= COUNTS * UNIT {
+                    let left = bars[0] + room * k as f32 / 3.0;
+                    p.rect_filled(Rect::from_center_size(pos2(left + 0.2 * UNIT, below), vec2(0.4, 0.4) * UNIT), 0.0, *colour);
+                    p.text(pos2(left + 0.7 * UNIT, below), Align2::LEFT_CENTER, count(tokens(&one.spent)), look::read(0.9), look::SECOND);
+                }
             }
             for (k, (_, far, says)) in ends.iter().enumerate() {
-                p.text(pos2(r.right() - far * UNIT, y), Align2::RIGHT_CENTER, says(one), look::read(1.0), if k == last { look::WHITE } else { look::TEXT });
+                let x = r.right() - far * UNIT;
+                if k == last {
+                    p.text(pos2(x, over), Align2::RIGHT_CENTER, says(one), look::read(1.0), look::WHITE);
+                    p.text(pos2(x, below), Align2::RIGHT_CENTER, count(one.spent.all()), look::read(0.9), look::SECOND);
+                } else {
+                    p.text(pos2(x, y), Align2::RIGHT_CENTER, says(one), look::read(1.0), look::TEXT);
+                }
             }
             seen.on_hover_ui_at_pointer(|ui| tip(ui, &one.tip));
         }

@@ -242,7 +242,7 @@ can hold those under it. All is read from the game's logs on this computer, and 
         }
         Page::Tokens => {
             "What every session of this project used, its helpers' too, by the records Claude Code keeps on this computer. Each answer is counted once.\n\n\
-At list prices: what it would cost by Anthropic's prices for programs. Your plan is not billed by them; they tell what weighs the most.\n\n\
+At list prices: what it would cost by Anthropic's prices for programs. Your plan is not billed by them; they tell what weighs the most. The number of tokens stands beside each cost, or under it.\n\n\
 Written: what the model wrote, its thinking with it. New to the model: what it was sent for the first time. Read again: what was kept from before, sent with each new answer.\n\n\
 Conversation: how many tokens it held at an answer, the mean. A merged piece: what a session cost between two merges of its branch, three at least; to be held against its own earlier ones, under the mouse, not \
 another session's.\n\nThe limits of your plan are not here: the Claude app alone knows them. Read for the first time, the records take some ten minutes."

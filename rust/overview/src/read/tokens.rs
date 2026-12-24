@@ -44,6 +44,9 @@ impl Spent {
     pub fn fresh(&self) -> i64 {
         self.hour + self.five + self.plain
     }
+    pub fn all(&self) -> i64 {
+        self.fresh() + self.again + self.written
+    }
     /// How much a conversation held at an answer, the mean of them.
     pub fn held(&self) -> i64 {
         (self.fresh() + self.again) / self.answers.max(1)
