@@ -474,3 +474,22 @@ fn an_area_says_what_is_being_built_and_what_comes() {
         }
     }
 }
+
+/// What the owner found odd, going over each page (2026-12-24): work told by a folder's name, two pages that counted otherwise, a limit told as a measure.
+#[test]
+fn what_is_on_its_way_is_told_by_its_session_and_counted_alike() {
+    let mut all = All::made();
+    let title = |all: &All| all.view(NOW).tree.stems.iter().find(|s| s.name == all.trunk.branches[0].name).map(|s| s.title.clone()).expect("on its way");
+    (all.trunk.branches[0].name, all.trunk.branches[0].tree) = ("claude/speed-pass".into(), "x:/repo/.claude/worktrees/fast".into());
+    assert_eq!(title(&all), "Speed pass", "nobody's yet: by its own name");
+    all.sessions[1].called = "swift".into();
+    let ticket = Ticket { id: "9".into(), who: "swift".into(), root: "x:/repo/.claude/worktrees/fast".into(), started: Some(NOW - HOUR), ..Ticket::default() };
+    all.turns.done = vec![Done { ticket, ended: NOW - MINUTE, good: true, load: None }];
+    assert_eq!(title(&all), "Plants", "by who asks its turns from its folder");
+    (all.trunk.branches[0].name, all.trunk.branches[0].tree, all.turns.done) = ("claude/swift-two-15e4e2".into(), PathBuf::new(), Vec::new());
+    assert_eq!(title(&all), "Plants", "by the name it begins with");
+    all.trunk.branches[0].own[0].features = vec!["Clear ice".into(), "Scree".into()];
+    let v = all.view(NOW);
+    assert_eq!((v.tree.stems.iter().filter(|s| s.stand == Stand::Committed).map(|s| s.features.len()).sum::<usize>(), v.tree.counts[2].0), (2, 2));
+    assert_eq!([140.0, 2000.0, 18_123.0].map(overview::pages::telemetry::longest), ["140 ms", "over 2 s", "18123 ms"]);
+}

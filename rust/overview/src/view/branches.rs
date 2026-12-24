@@ -96,9 +96,9 @@ pub struct Tree {
     pub counts: Vec<(usize, &'static str)>,
 }
 
-/// Whose work a folder holds: the session that has it open, else that known by its branch's name.
+/// Whose work a folder holds: the session that has it open, else that known by its branch's name, else by the folder's own.
 pub(super) fn session<'a>(r: &Read<'a>, b: &Branch) -> Option<&'a Session> {
-    rooted(r, &b.tree.to_string_lossy()).or_else(|| named(r, &b.name))
+    rooted(r, &b.tree.to_string_lossy()).or_else(|| named(r, &b.name)).or_else(|| named(r, &b.tree.file_name()?.to_string_lossy()))
 }
 fn title(r: &Read, b: &Branch) -> String {
     let bare = |n: &str| first_large(&n.rsplit('/').next().unwrap_or(n).replace('-', " "));
@@ -300,9 +300,10 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
         },
         brought: c.brought.iter().map(|c| line(c, clock, now)).collect(),
     });
-    let of = |s: Stand| stems.iter().filter(|x| x.stand == s).count();
+    // (What each brings, as the page Game counts them, not the branches they are in: the first page said 6 where that one said 16.)
+    let of = |s: Stand| stems.iter().filter(|x| x.stand == s).map(|x| x.features.len()).sum::<usize>();
     let knots: Vec<Knot> = knots.collect();
-    let new = knots.iter().filter(|k| k.fresh && k.kind == Kind::Game).count();
+    let new = knots.iter().filter(|k| k.fresh && k.kind == Kind::Game).flat_map(|k| &k.features).collect::<std::collections::BTreeSet<_>>().len();
     let counts = vec![
         (of(Stand::Merging), "being merged"),
         (of(Stand::Waits), "waiting to be merged"),

@@ -9,7 +9,7 @@ use super::{Shown, figures, jobs, together, trends};
 use crate::parts::{Shape, bar, clicked, columns, dropdown, heading, laid, lit, none, row, say, scrolled, tip, under};
 use crate::read::kept::MARKS;
 use crate::read::paces::STEPS;
-use crate::read::runs::{Point, Run};
+use crate::read::runs::{MOST, Point, Run};
 use crate::view::runs::{Ran, SPANS, by, named};
 use crate::view::{Job, View};
 
@@ -234,7 +234,7 @@ pub fn curves(p: &Painter, rest: Rect, run: &Run, more: String) -> Rect {
     let held = |of: fn(&Point) -> f32| Figure::Is(format!("{:.1} GB", run.most(of)), look::WHITE);
     let all = [
         Curve { name: "Average / 1% low / 0.1% low", figure: Figure::Rates(run.rates()), more, of: |p| p.rate, aim: Some(60.0), most: false },
-        Curve { name: "The longest frame", figure: took(run.longest), more: late(run), of: |p| p.longest, aim: Some(FRAME), most: true },
+        Curve { name: "The longest frame", figure: Figure::Is(longest(run.longest), if run.longest > 0.0 { toned(run.longest) } else { look::SECOND }), more: late(run), of: |p| p.longest, aim: Some(FRAME), most: true },
         Curve {
             name: if run.old { "The graphics card, for the land" } else { "The graphics card, a frame" },
             figure: took(run.mean(|p| p.card)),
@@ -301,6 +301,10 @@ fn said(ui: &mut Ui, name: &str, is: &str) {
     let (r, _) = ui.allocate_exact_size(vec2(width, words.size().y + 0.7 * UNIT), Sense::hover());
     ui.painter().text(r.min + vec2(0.0, 0.3 * UNIT), Align2::LEFT_TOP, name, look::read(0.98), look::SECOND);
     say(ui.painter(), r.min + vec2(5.6, 0.3) * UNIT, words);
+}
+/// The longest frame. (The game tells all those over two seconds as two: "2000 ms" was read as a measure.)
+pub fn longest(ms: f32) -> String {
+    if (ms - MOST).abs() < 0.5 { "over 2 s".into() } else { self::ms(ms) }
 }
 fn ms(v: f32) -> String {
     if v >= 100.0 { format!("{v:.0} ms") } else { format!("{v:.1} ms") }

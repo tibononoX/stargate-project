@@ -10,8 +10,8 @@ use super::{features, mark, plans};
 
 /// The branch the others start from and are merged into.
 pub const TRUNK: &str = "rust-conversion";
-/// Not of the Rust game: the web's branches, and the web version's (put off).
-const LEFT_OUT: [&str; 5] = ["main", "dev", "rebuild", "rust-web", "rust-pages"];
+/// Not on their way into the Rust game: the web's branches, the web version's (put off), and the one by which it is brought to the test site.
+const LEFT_OUT: [&str; 6] = ["main", "dev", "rebuild", "rust-web", "rust-pages", "rust-into-rebuild"];
 /// A branch nobody has worked on for this long says nothing of the plans any more.
 const LEFT: i64 = 7 * crate::clock::DAY;
 /// How far back the trunk is read, commits; and how many of a branch's own.
