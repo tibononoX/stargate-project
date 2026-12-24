@@ -47,6 +47,24 @@ fn grounds(at: [f64; 2], side: i32, step: f64, pool: &Pool) -> Vec<(Here, Here)>
     all
 }
 
+/// Over 23 km of world 3000's lake district, points 60 m apart: hardly more of it is steep than of the same land without its smallest lakes. A cliff stood
+/// between two of them, their land let go within 50 m half way: 37 steps over 60 % for 5 without them, till 2026-12-24.
+#[test]
+fn no_cliff_stands_between_its_smallest_lakes() {
+    const SIDE: usize = 380;
+    let pool = Pool::for_this_computer();
+    let all = grounds([53.0, -38.0], SIDE as i32, 60.0, &pool);
+    let steep = |of: &dyn Fn(&(Here, Here)) -> f64, over: f64| {
+        let pairs = (0..SIDE * (SIDE - 1)).filter(|k| k % SIDE + 1 < SIDE).flat_map(|k| [(k, k + 1), (k, k + SIDE)]);
+        pairs.filter(|(a, b)| (of(&all[*a]) - of(&all[*b])).abs() / 60.0 > over).count()
+    };
+    let [with, without] = [steep(&|p| p.0.bed, 0.6), steep(&|p| p.1.bed, 0.6)];
+    let wet = all.iter().filter(|(a, b)| a.water > 0.05 && b.water <= 0.0).count();
+    println!("steps over 60 %: {with} with its smallest lakes, {without} without; {wet} points of {} in them", all.len());
+    assert!(with <= without + 5, "a cliff by them: {with} steps over 60 %, {without} without them");
+    assert!(wet > 2000, "its smallest lakes: {wet} points in them");
+}
+
 /// In world 3000's lake district at 52.8 N, 37.7 W (the ice's, its share of lake 0.12: its smallest lakes 150 to 300 m from their middle to their shore, which
 /// no level of its map draws), points 50 m apart over 3 km: some lie in water where the same world without them has none, as much of them as its share
 /// gives on the mean, and each lake's water is flat: its points that touch one another have its surface within a few centimetres.

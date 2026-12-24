@@ -150,13 +150,13 @@ fn mereSteps(st: vec2f) -> vec2f {
   return world_.R_ * 2.0 * sqrt(1.0 + vec2f(ab.y * ab.y, ab.x * ab.x)) / (1.0 + dot(ab, ab));
 }
 
-// Whether a mere (mereOf's, in cell i, j) gives way to one of higher rank so near that their water would meet or their shores come within 100 m:
+// Whether a mere (mereOf's, in cell i, j) gives way to one of higher rank so near that their water would meet or their shores come within 300 m:
 // none then, so that each lake has one level.
 fn mereGivesWay(face: i32, i: i32, j: i32, n: i32, own: vec4f) -> bool {
   let js: vec2f = mereSteps(own.xy);
   for (var k: i32 = 0; k < 25; k++) {
     let o: vec4f = mereOf(face, i + k % 5 - 2, j + k / 5 - 2, n);
-    if (k != 12 && o.z > 0.0 && o.w < own.w && length((o.xy - own.xy) * js) < 1.3 * (own.z + o.z) + 100.0) {
+    if (k != 12 && o.z > 0.0 && o.w < own.w && length((o.xy - own.xy) * js) < 1.3 * (own.z + o.z) + 300.0) {
       return true;
     }
   }
@@ -205,7 +205,8 @@ fn mereNearest(dm: vec3f) -> i32 {
     mereAtSt_ = m.xy;
     mereHeld_ = 1.0;
   }
-  mereBorder_ = smoothstep(0.0, 100.0, next - nearest);
+  // (Slowly from its shore to half way to the other's, whose land ends in its turn: within 50 m, a cliff stood between two of them, ticket 148.)
+  mereBorder_ = select(mix(smoothstep(0.0, 1.0, (next - nearest) / max(next + nearest, 1.0)), 1.0, smoothstep(240.0, 480.0, next)), 1.0, nearest <= 0.0);
   return face;
 }
 
@@ -348,7 +349,7 @@ fn mereHills(hills: vec2f) -> vec2f {
 
 // Its ground h (less from_, its relief laid, its finest bumps not yet) in its mere and round it, as the map's lakes have theirs (tileShapes.wgsl
 // lakeGround): its floor under its level, its island's knob over it; round it, its rises held to a slope of 12 % from its shore and its hollows
-// filled, from half as far as it holds its land falling at 12 %; its own ground again from three quarters of its hills' reach to all of it.
+// filled, from half as far as it holds its land falling at 12 %; its own ground again from three tenths of its hills' reach to all of it.
 fn mereGround(h: f32) -> f32 {
   if (mereHeld_ <= 0.0) {
     return h;
@@ -358,7 +359,7 @@ fn mereGround(h: f32) -> f32 {
   var g: f32 = select(level - max(0.2, mereDeep_), level + mereKnob_, mereKnob_ > 0.0);
   if (off >= 0.0) {
     let low: f32 = level + min(0.6, 0.03 * off) - 0.12 * max(0.0, off - 0.5 * mereHolds_);
-    g = mix(min(level + 0.6 + 0.12 * off, max(low, h)), h, smoothstep(0.75 * mereReach_, mereReach_, off));
+    g = mix(min(level + 0.6 + 0.12 * off, max(low, h)), h, smoothstep(0.3 * mereReach_, mereReach_, off));
   }
   return mix(h, g, mereHeld_);
 }
