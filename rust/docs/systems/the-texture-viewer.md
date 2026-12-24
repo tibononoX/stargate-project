@@ -28,6 +28,7 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/shaders/scale.wgsl`
 - `ascended/shaders/laid_on.wgsl`
 - `ascended/shaders/stone.wgsl`
+- `ascended/shaders/sward.wgsl`
 - `ascended/shaders/leaf.wgsl`
 - `ascended/shaders/fallen.wgsl`
 - `ascended/textures/earth/*`

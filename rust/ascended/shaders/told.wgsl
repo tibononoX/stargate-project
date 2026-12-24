@@ -179,7 +179,11 @@ fn depthTold(own: f32, m: i32) -> f32 { return select(own, closeDepth_(m), alone
 // The ground's colour by its tone, as the game has it or by the scale, its patches with it; its two kinds, so much of the first.
 fn scaledTold(c: vec3f, t: f32, a: i32, b: i32, by: f32, p: vec2f, px: f32) -> vec3f {
   if (!aloneTold_()) { return c * t; }
-  return mix(scaled_(stained_(c, stone_, p, px, b), stone_, t, b), scaled_(stained_(c, stone_, p, px, a), stone_, t, a), by);
+  return mix(scaledOne_(c, t, b, p, px), scaledOne_(c, t, a, p, px), by);
+}
+fn scaledOne_(c: vec3f, t: f32, k: i32, p: vec2f, px: f32) -> vec3f {
+  if (k == 0) { return sward_(c, soilC_, t, p, px); }
+  return scaled_(stained_(c, stone_, p, px, k), stone_, t, k);
 }
 // What lies on it, over its colour and its slopes there.
 fn laidTold(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: vec2f, dy: vec2f, a: i32, b: i32, by: f32, px: f32) {
