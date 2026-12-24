@@ -45,8 +45,10 @@ const SUMMIT: f64 = 0.65;
 /// ...higher and lower by so much, a country of some 26 km and one of 9 at a time...
 const COUNTRIES: [(f64, f64, i32); 2] = [(26.0, 0.35, 2091), (9.0, 0.15, 2092)];
 /// ...and a stream of each level, from its map's rivers on, begins at least so much of it under them, and runs at most so much.
-const BEGINS: [f64; 3] = [0.5, 0.4, 0.25];
-const DEEPEST: [f64; 3] = [1.0, 0.7, 0.6];
+const BEGINS: [f64; 3] = [0.6, 0.5, 0.42];
+const DEEPEST: [f64; 3] = [1.0, 0.8, 0.72];
+/// However deep it begins, it falls to the one it runs into by so much of what its water would have it fall: level with it, it lay in basins one after another.
+const FALLS: f64 = 0.35;
 /// Its finest streams' ridges stand so much of its relief under its summits: its side valleys, which its relief draws, take that of them.
 const BARED: f64 = 0.06;
 /// How far its summits stand over its land's mean the way d there, m (`rules/tile.wgsl` `summitOver`, the same).
@@ -59,7 +61,8 @@ pub fn summit_over(mountains: f64, mean: f64, d: V3, radius_km: f64) -> f64 {
 pub fn bed_under(summit: f64, mountains: f64, level: usize, (base, long, steady): (f64, f64, f64)) -> f64 {
     let relief = relief_of(mountains);
     let up = steady.min(0.7 * side_of(mountains, false)) * long;
-    base.max((summit - BEGINS[level] * relief).min((base + up).max(summit - DEEPEST[level] * relief)))
+    let least = base.max((base + FALLS * up).min(summit - BARED * relief));
+    least.max((summit - BEGINS[level] * relief).min((base + up).max(summit - DEEPEST[level] * relief)))
 }
 /// Its valley's sides where its finer streams are not shown: their land's mean, up to its summits less what those valleys take.
 pub fn wall_of(summit: f64, mountains: f64, bed: f64, spacing: f64) -> f64 {

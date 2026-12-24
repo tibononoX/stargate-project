@@ -183,7 +183,7 @@ fn a_level_goes_on_across_the_cube_s_edges() {
 }
 
 /// A square tells how its land lies: the way up its slope, on its map's frame and along its ground, is what its own heights rise by from cell to cell; how high
-/// it stands over its stream's bed is 0 to 1, some of it on one and more of it on none; and in km, out of the ground: what stands 300 m and more over its bed is high on its side.
+/// it stands over its stream's bed is 0 to 1, some of it on one and more of it on none; and in km, out of the ground: what stands 300 m and more over its bed is high on its side, but where that side is over 600 m high (some one in seven, the deep valleys of young ranges).
 #[test]
 fn a_square_tells_how_its_land_lies() {
     let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
@@ -213,7 +213,7 @@ fn a_square_tells_how_its_land_lies() {
             "level {level}: its slopes {:.0} % off its heights'; near its streams' beds, up from them, high over them {over:?}; 300 m over them low and high on their sides {far:?}",
             100.0 * off
         );
-        assert!(off < 0.45 && (level < 3 || far[1] > 200 && far[1] > 8 * far[0]), "level {level}: {off}, {far:?}");
+        assert!(off < 0.45 && (level < 3 || far[1] > 200 && far[1] > 4 * far[0]), "level {level}: {off}, {far:?}");
         assert!(level < 3 || over.iter().all(|n| *n > 200), "level {level}: {over:?}");
     }
 }

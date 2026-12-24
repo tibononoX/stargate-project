@@ -2,7 +2,7 @@
 
 Part of [RUST_PLAN](../RUST_PLAN.md). **Option A was agreed by the owner on 2026-12-23 ("Option A is good"), the planet's layout
 first (steps 1 to 4), then a range's inside (5 and 6). It is Game - Rust conversion's. Steps 1 to 4 are done and in the game
-since that day. The owner, the same day, of the rest: "Yes finish mountain plan then start the ground right after": step 5 is done, 6 and 7 follow. What
+since that day. The owner, the same day, of the rest: "Yes finish mountain plan then start the ground right after": steps 5 and 6 are done, 7 waits for the owner's word. What
 each step changed, measured: [part 03](18-where-mountains-stand/03-what-was-built.md).** The owner,
 2026-12-23: "start a high intensity research about how to improve our mountain generation patterns, because I think those look too repetitive
 and clearly noisy (altho i could be wrong)"; then: "It's about the way mountains are distributed on the planets actually, so the planet
@@ -15,6 +15,7 @@ generator itself could need an upgrade".
 | [terrain 2.17](../terrain/2.17-how-others-lay-mountains.md) | Five ways others do it, each with what it gives, lacks and costs; what suits us |
 | [02-the-steps.md](18-where-mountains-stand/02-the-steps.md) | The option recommended, step by step, with what done means and what the player sees; the two dearer options; costs; risks |
 | [03-what-was-built.md](18-where-mountains-stand/03-what-was-built.md) | Each step done: what it is in the code, its figures before and after by the same script, what is left |
+| [04-shown.md](18-where-mountains-stand/04-shown.md) | Step 7: four worlds' highest ranges before and after, a fault the pictures showed and its mend, the light on their snow, what it all costs |
 
 ## In short
 
@@ -46,7 +47,7 @@ One at a time, each measured by the same script before and after, and shown from
 | 4 | **Low land** | Wide plains along the quiet coasts and inside the continents, the mountains standing over them | 5 to 9 h |
 | 5 | **Ridges from the streams** (**done, 2026-12-24**) | Valleys one can follow down to a river, ridges that branch and meet at passes, no pits, no crest that curls into a ring | 14 to 24 h |
 | 6 | **A grain** (**done, 2026-12-24**) | Ridges that run with their range and bend with it, long valleys along it, rivers through gaps across it | 10 to 18 h |
-| 7 | **Shown, for the owner's yes** | The same views before and after, seventeen worlds' figures beside the Earth's, the costs measured | 4 to 6 h |
+| 7 | **Shown, for the owner's yes** (**in hand, 2026-12-24**: the pictures are made, the owner's word is waited for) | The same views before and after, seventeen worlds' figures beside the Earth's, the costs measured | 4 to 6 h |
 
 Every step moves every world's land, which is free while the game is in development; the stored copies are made again each time.
 

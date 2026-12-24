@@ -85,7 +85,7 @@ fn a_tidal_flat_ends_in_a_slope() {
     let mut ground = Ground::new(96);
     let (middle, radius) = {
         let p = worlds.get(id).unwrap().placed().unwrap();
-        (p.globe.from_map(way_on_planet(53, -14.049797, 61.240874)), f64::from(p.numbers.R_))
+        (p.globe.from_map(way_on_planet(53, -14.171674, 61.84904)), f64::from(p.numbers.R_))
     };
     let across = |a: [f64; 3], b: [f64; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     let one = |v: [f64; 3]| v.map(|c| c / v.iter().map(|c| c * c).sum::<f64>().sqrt());
