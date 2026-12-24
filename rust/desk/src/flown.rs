@@ -336,6 +336,11 @@ impl Flown {
     pub fn squares(&self) -> Option<&world::worlds::Squares> {
         self.made.squares()
     }
+    /// How high the land is at a place of the chart, over the gate's ground, m, as one walks on it; none: not there yet.
+    pub fn land_at(&mut self, at: [f64; 2]) -> Option<f64> {
+        let way = self.over.under.chart.way(at, self.over.radius());
+        self.over.under.bottom(way, self.made.squares()?)
+    }
     /// Its forest: its trees standing near and their models (the Ascended Editor measures a patch's woods by them), read only.
     pub fn forest(&self) -> &crate::forest::Forest {
         &self.forest
@@ -493,7 +498,7 @@ impl Flown {
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
         let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
         // (Where one walks through the grass, and went these last seconds, its feet's: pushed aside there, by and by standing again.)
-        self.trail.step((self.walks && !self.seated && !self.trip.going()).then(|| self.walking.feet()).flatten(), s);
+        self.trail.step((self.walks && !self.seated && !self.trip.going() && !self.walking.is_aboard()).then(|| self.walking.feet()).flatten(), s);
         scene.grass_trodden(&card.queue, &self.trail.told());
         if !self.bare {
             // (What the eye sees: its view, and what the ground and the thick woods hide, put in before anything is listed to be drawn.)
@@ -520,11 +525,11 @@ impl Flown {
             self.shipped = shipped;
             drawn?;
             let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
-            let (here, behind) = ((self.walks || sits || posed) && !self.trip.going(), posed || self.walking.behind() || self.chased.is_some());
-            // (Seen from behind, and where the eye sees him: his body's ball, 1.3 m round his middle.)
+            let (here, aboard, behind) = ((self.walks || sits || posed) && !self.trip.going(), self.walking.is_aboard(), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
+            // (Seen from behind, never from a seat, and where the eye sees him: his body's ball, 1.3 m round his middle.)
             let seen_him = behind && self.walking.feet().filter(|_| !posed).is_none_or(|f| self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
             if let Some(p) = &mut self.walking.person {
-                p.beat(card, scene, here, seen_him)?;
+                p.beat(card, scene, (here, aboard), seen_him)?;
             }
             self.uses = false;
             let part = (&"the woods", Instant::now());

@@ -286,6 +286,8 @@ impl Lying {
                     strewn.away();
                 }
             }
+            // (Those a played beat before asked of the jobs waited for no more: `Forest::beat`.)
+            self.strewers.iter_mut().for_each(|s| s.1 = None);
         } else {
             self.strew(pool, p, (at.up, chart), reach);
         }

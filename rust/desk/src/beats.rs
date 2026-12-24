@@ -79,6 +79,8 @@ impl Flown {
             let from = web_time::Instant::now();
             ship.beat(&mut self.over, squares, (if pilots { ask } else { alone }, a.throttle), held, BEAT);
             self.parts.push((&"play: the jumper's flight", from, from.elapsed()));
+            // (Whoever is aboard it with it.)
+            self.walking.goes_with(&crate::boarding::parked_of(&ship.flying.ship), BEAT);
             if self.seated {
                 // (The view key: from one's eyes or from outside it, as today's seated; pressed on the way, back.)
                 if a.does & VIEW != 0 {
@@ -103,6 +105,8 @@ impl Flown {
         (self.at.yaw, self.at.pitch) = (a.yaw, a.pitch);
         if self.walks {
             if !moves {
+                // (Set down into its seat, one goes on with it as it flies.)
+                self.at = self.walking.carried(&self.at, (&self.over.under.chart, self.over.radius())).unwrap_or(self.at);
                 return;
             }
             return self.timed(&"play: on foot", |f| f.afoot(a));
@@ -184,8 +188,13 @@ impl Flown {
         let out = self.by_gate().is_some_and(|at| self.trip.steps_out(at[1], BEAT, a.foot != [0.0; 2]));
         let a = if out { &Asked { foot: [0.0, -1.0], pace: 0, ..*a } } else { a };
         let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
-        let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
-        let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| b.ground(&s.flying.ship, [x, z]));
+        let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| {
+            let (now, chart, r) = (crate::boarding::parked_of(&s.flying.ship), self.over.under.chart, self.over.radius());
+            self.walking.boards(b.floors(), &now, &mut self.at, (&chart, r));
+            let [x, z] = chart.flat(self.at.up, r);
+            let (stands, by) = self.walking.meets(&now, [x, self.at.y - crate::walking::EYES, z]);
+            b.ground(stands, by)
+        });
         self.walking.motion = self.motion;
         self.walking.map_open(a.map);
         self.walking.soft = self.controls.looks.soft;

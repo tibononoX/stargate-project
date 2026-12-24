@@ -4,6 +4,7 @@
 use draw::bound::made;
 use draw::scene::Scene;
 use forms::person::model::{Model, Triangles, read_model};
+use sim::aboard::within::Held;
 use sim::foot::{Ground, Mover};
 use sim::person::body::{Walker, Who, driven, walked, walker_again, walker_at};
 use sim::person::motion::{Motion, motion_of};
@@ -22,6 +23,9 @@ pub struct Personed {
     /// His body before he stood elsewhere: the next one is made in it.
     was: Option<Walker>,
     told: Box<made::Person>,
+    /// From where he is reckoned to the chart (`sim::aboard::within`: he is aboard); none: he is on it. His joints there, in the room they had.
+    pub(crate) held: Option<Held>,
+    skin: Vec<f32>,
 }
 impl Personed {
     /// How many triangles his model is.
@@ -34,11 +38,11 @@ impl Personed {
     pub fn new() -> Result<Personed, String> {
         let model = read_model(MODEL)?;
         let motion = forms::person::pack::unpacked(MOTION).and_then(|m| motion_of(&m));
-        Ok(Personed { model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()) })
+        Ok(Personed { model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), held: None, skin: Vec::new() })
     }
     /// The same man, standing nowhere yet.
     pub fn anew(mut self) -> Personed {
-        (self.walker, self.was) = (None, None);
+        (self.walker, self.was, self.held) = (None, None, None);
         self
     }
     /// The rules' mover with what his legs do (today's `driven`).
@@ -57,13 +61,23 @@ impl Personed {
         };
         self.walker = Some(w);
     }
-    /// A point of his head where it is now (in the average man standing straight: `sim::bob::EYES`).
+    /// A point of his head where it is now (in the average man standing straight: `sim::bob::EYES`); the same where he is reckoned.
     pub fn head(&self, p: [f64; 3]) -> Option<[f64; 3]> {
+        self.own_head(p).map(|p| self.held.map_or(p, |h| h.at(p)))
+    }
+    pub fn own_head(&self, p: [f64; 3]) -> Option<[f64; 3]> {
         self.walker.as_ref().map(|w| sim::person::body::point_of(w, &self.model, forms::person::skeleton::bone::HEAD, p))
+    }
+    /// Reckoned from another place, so much further on: nothing of him moves.
+    pub(crate) fn shifted(&mut self, by: [f64; 3]) {
+        if let Some(w) = &mut self.walker {
+            sim::person::body::shifted(w, by);
+        }
     }
     /// A point of his upper chest where it is now (in the average man standing straight: his flashlight's, `sim::torch::ON_BODY`).
     pub fn chest(&self, p: [f64; 3]) -> Option<[f64; 3]> {
-        self.walker.as_ref().map(|w| sim::person::body::point_of(w, &self.model, forms::person::skeleton::bone::UPPER_CHEST, p))
+        let at = self.walker.as_ref().map(|w| sim::person::body::point_of(w, &self.model, forms::person::skeleton::bone::UPPER_CHEST, p))?;
+        Some(self.held.map_or(at, |h| h.at(at)))
     }
     /// How high the ground is that each of his feet was put on, his left first.
     pub fn footing(&self) -> Option<[f64; 2]> {
@@ -85,8 +99,9 @@ impl Personed {
             self.was = Some(w);
         }
     }
-    /// This frame: his bones' places told to the scene (none: he is not here); `seen`: whether the view sees him.
-    pub fn beat(&mut self, card: &Card, scene: &mut Scene, here: bool, seen: bool) -> Result<(), String> {
+    /// This frame: his bones' places told to the scene (none: he is not here); `aboard`: he goes with the jumper (told, the smoothing over
+    /// frames looks for him where that was); `seen`: whether the view sees him.
+    pub fn beat(&mut self, card: &Card, scene: &mut Scene, (here, aboard): (bool, bool), seen: bool) -> Result<(), String> {
         let Some(w) = self.walker.as_ref().filter(|_| here) else {
             scene.person_told(&card.queue, None, false);
             return Ok(());
@@ -98,9 +113,13 @@ impl Personed {
             };
             scene.person_put(&card.device, &self.model.corners, &triangles)?;
         }
-        draw::person::put(&mut self.told, "u_bones", &w.skin);
+        let skin = self.held.map_or(&w.skin, |h| {
+            h.skin(&w.skin, &mut self.skin);
+            &self.skin
+        });
+        draw::person::put(&mut self.told, "u_bones", skin);
         draw::person::put(&mut self.told, "u_from", &[0.0, 0.0]);
-        draw::person::put(&mut self.told, "u_there", &[1.0]);
+        draw::person::put(&mut self.told, "u_there", &[if aboard { 2.0 } else { 1.0 }]);
         scene.person_told(&card.queue, Some(&self.told), seen);
         Ok(())
     }

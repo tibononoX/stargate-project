@@ -80,7 +80,7 @@ impl Walk {
         let f = p.world()?;
         let keys = [code(&f.controls.binds.foot.forward)?, code(&f.controls.binds.foot.sprint)?, code(&f.controls.binds.foot.jump)?];
         let feet = f.walking.feet().ok_or("not on foot")?;
-        let (at, yaw) = ([feet[0], feet[2]], f.at.yaw);
+        let (at, yaw) = ([feet[0], feet[2]], f.yaw());
         // (He goes on so far once the key is let go of.)
         let goes_on = f.walking.goes().map_or(0.0, |v| v * LATE + v * v / SLOWS);
         let off = |s: &Stop| (s.at[0] - at[0]).hypot(s.at[1] - at[1]);

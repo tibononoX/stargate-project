@@ -252,6 +252,40 @@ fn made_at(at: &Mover, ground: &Ground, model: &Model, (manner, seed): (Manner, 
     }
 }
 pub use steps::walked;
+/// Him as he is and as he goes, so much further on the chart, m (a model of the average man's size): where he stands told from another place, as he
+/// comes aboard a ship that lies on a slope (`aboard::within`).
+pub fn shifted(w: &mut Walker, by: V3) {
+    let on = |x: &mut f64, y: &mut f64, z: &mut f64| (*x, *y, *z) = (*x + by[0], *y + by[1], *z + by[2]);
+    for f in &mut w.feet {
+        on(&mut f.at.x, &mut f.at.y, &mut f.at.z);
+        for s in [&mut f.on, &mut f.aim] {
+            on(&mut s.x, &mut s.y, &mut s.z);
+        }
+        if let Some(l) = &mut f.from {
+            on(&mut l.x, &mut l.y, &mut l.z);
+            on(&mut l.ground.x, &mut l.ground.y, &mut l.ground.z);
+        }
+    }
+    on(&mut w.last.x, &mut w.last.y, &mut w.last.z);
+    w.last.carried += by[1];
+    for f in w.footings.iter_mut().flatten() {
+        (f.x, f.z) = (f.x + by[0], f.z + by[2]);
+    }
+    if let Some(r) = &mut w.recorded {
+        (r.x, r.level, r.z) = (r.x + by[0], r.level + by[1], r.z + by[2]);
+    }
+    for e in &mut w.swings.ends {
+        (e.at, e.root) = (add(e.at, by), add(e.root, by));
+    }
+    for at in &mut w.pose.at {
+        *at = add(*at, by);
+    }
+    for row in w.skin.chunks_exact_mut(12) {
+        for k in 0..3 {
+            row[k * 4 + 3] += by[k] as f32;
+        }
+    }
+}
 
 /// A point of the average man standing straight, where someone's bone takes it, m in the world (today's `pointOf`).
 pub fn point_of(w: &Walker, model: &Model, bone: usize, p: V3) -> V3 {

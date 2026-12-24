@@ -1,7 +1,7 @@
 //! What sways in the wind on the card (docs/plant-maker-plan/21-the-wind.md): how supple each tree of the pool and each kind of the things is, by its
 //! place in the trees' list (`trees::LIST`, the things' from `trees::PLANTS_AT` on), read by the corners of what stands (draw/shaders/sway.wgsl).
-//! Nothing told: it stays still. What sways says how fast it goes in the picture's fourth channel (draw/shaders/swift.wgsl), which its two programs
-//! and the land's alone may write (`frame::kept_swift`); the smoothing over frames reads it there.
+//! Nothing told: it stays still. What sways says how fast it goes in the picture's fourth channel (draw/shaders/swift.wgsl), which its two programs,
+//! the land's and what goes with the jumper may write (`frame::kept_swift`); the smoothing over frames reads it there.
 use base::bytemuck;
 
 /// The list, as the shaders name it; its bytes.
@@ -31,14 +31,14 @@ mod tests {
         let reads = |base: &str| crate::bound::made::PROGRAMS.iter().filter(|p| p.name.split('.').next() == Some(base)).any(|p| p.own.iter().any(|b| b.name == LIST));
         assert!(["trees", "trees_early", "sown", "sown_early", "afar", "sownFar"].iter().all(|b| reads(b)));
         assert!(!["shady", "shadow", "sownShade", "stones", "dots", "blades"].iter().any(|b| reads(b)));
-        // (Of the picture's programs, the swaying ones and the land's alone write it.)
+        // (Of the picture's programs, the swaying ones, the land's, the jumper's and who is in it write it.)
         let writes = |base: &str, r: Res| crate::frame::kept_swift(base, &[(r, true)], vec![Some(wgpu::TextureFormat::Rgba8Unorm.into())])[0].as_ref().map(|t| t.write_mask);
-        assert!(["colour", "trees", "sown"].iter().all(|b| writes(b, Res::Colour) == Some(wgpu::ColorWrites::ALL)));
+        assert!(["colour", "trees", "sown", "ship", "person"].iter().all(|b| writes(b, Res::Colour) == Some(wgpu::ColorWrites::ALL)));
         assert!(["sky", "afar", "stones"].iter().all(|b| writes(b, Res::Colour) == Some(wgpu::ColorWrites::COLOR)));
         assert!(writes("sky", Res::Screen) == Some(wgpu::ColorWrites::ALL), "nothing but the picture");
         // (As swift.wgsl tells and reads it, eight bits: 0 and 255 still; within a fiftieth of the fastest, finer when slow.)
         let told = |v: f32| if v.abs() < 1e-4 { 255.0 } else { (127.0 + 126.0 * v.signum() * (v.abs() / 1.5).min(1.0).sqrt()).round() };
-        let of = |k: f32| if (0.5..=254.5).contains(&k) { (k - 127.0) / 126.0 * ((k - 127.0) / 126.0).abs() * 1.5 } else { 0.0 };
+        let of = |k: f32| if (0.5..=253.5).contains(&k) { (k - 127.0) / 126.0 * ((k - 127.0) / 126.0).abs() * 1.5 } else { 0.0 };
         assert!(of(0.0) == 0.0 && of(255.0) == 0.0 && of(told(0.0)) == 0.0);
         for v in [-1.5f32, -0.4, -0.05, -0.002, 0.003, 0.02, 0.1, 0.7, 1.5] {
             assert!((1.0..=253.0).contains(&told(v)) && (of(told(v)) - v).abs() < 0.002 + 0.02 * v.abs(), "{v}: {}", of(told(v)));
