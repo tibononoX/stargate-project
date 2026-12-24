@@ -216,7 +216,7 @@ fn one_walks_on_the_ground() {
     // (A minute at a sprint, 6.2 m/s on the level, less what stops him on the way.)
     assert!((300.0..375.0).contains(&gone) && most < 0.15, "{gone} m, {most} m");
     // (The star map raised on foot, and shut: it stopped the game, 2026-12-24, the ground asked for twice at once.)
-    f.walking.map = Some(ui::ground::FIRST_HIGH);
+    f.walking.map = Some(900.0);
     for _ in 0..120 {
         f.go(&Hands::default(), 0.0, 1.0 / 60.0);
     }
