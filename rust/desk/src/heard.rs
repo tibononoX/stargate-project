@@ -19,8 +19,7 @@ mod ship;
 const TOLD_AHEAD: f64 = 10.0;
 /// Low growth so thick (`Lay::grown`) begins to brush one's legs, and stands to the knees.
 const KNEES: (f32, f32) = (0.35, 0.95);
-/// m over the land's own ground: on something that stands on it; so near the gate it is the gate's stone.
-const RAISED: f64 = 0.4;
+/// m from the gate's middle: what stands on the land there is the gate's stone.
 const BY_GATE: f64 = 9.0;
 
 pub struct Heard {
@@ -41,7 +40,6 @@ pub struct Heard {
     sun: f64,
     rises: bool,
     beats: u32,
-    began: web_time::Instant,
     /// No device plays it: mixed and kept here, to be written (a copy given orders); when it was last mixed, s.
     taped: Option<(Taped, f64)>,
 }
@@ -72,7 +70,6 @@ impl Heard {
         Heard {
             taped,
             aloud,
-            began: web_time::Instant::now(),
             gate: GateLoops::default(),
             jumper: Jumper::default(),
             changes: 0,
@@ -102,10 +99,9 @@ impl Heard {
         self.aloud.hearing.silence(on);
     }
 
-    /// A frame. (By a clock of its own, never set back: it was given the one the frames' figures are told by, begun again every half second, so nothing heard was
-    /// ever over: some twenty steps on, nothing else had a voice; nor was the land round the ear asked again.)
-    pub fn beat(&mut self, f: &Flown) {
-        let s = self.began.elapsed().as_secs_f64();
+    /// A frame, at `s` seconds by a clock that only ever goes on. (It was given the one the frames' figures are told by, begun again every half second, so nothing
+    /// heard was ever over: some twenty steps on, nothing else had a voice; nor was the land round the ear asked again.)
+    pub fn beat(&mut self, f: &Flown, s: f64) {
         if self.aloud.keep(s) {
             (self.gate, self.jumper, self.ride) = (GateLoops::default(), Jumper::default(), None);
         }
@@ -127,11 +123,11 @@ impl Heard {
         }
         let moment = there.moment(self.rises, self.aloud.hearing.wind.speed);
         self.aloud.hearing.beat(s, &there.listener, &there.land, &there.land, &moment, &there.spot);
-        let (ground, underfoot, stands) = (there.ground, there.underfoot, there.gate);
+        let (underfoot, stands, drowned) = (there.underfoot, there.gate, there.drowned);
         self.gate_heard(f, f.when.played);
         self.ride_heard(f);
         self.ship_heard(f, s);
-        self.body_heard(f, (ground, underfoot, stands));
+        self.body_heard(f, (underfoot, stands), drowned);
         if let Some((t, was)) = &mut self.taped {
             t.goes((s - was.min(s)).min(0.5));
             *was = s;
@@ -186,7 +182,7 @@ impl Heard {
         self.ride = Some(told);
     }
     /// What one's own body does, each thing where it does it, on what is under that foot: the jumper's floor, a boulder, the gate's stone, or the land.
-    fn body_heard(&mut self, f: &Flown, there: (f64, Ground, Option<[f64; 3]>)) {
+    fn body_heard(&mut self, f: &Flown, there: (Ground, Option<[f64; 3]>), drowned: bool) {
         use sim::person::body::{Cue, Part};
         // (What it did before one listened is not heard.)
         let (did, done) = f.walking.did(self.did.min(f.walking.did(0).1));
@@ -195,7 +191,11 @@ impl Heard {
             return;
         }
         let aboard = f.walking.is_aboard();
-        for (k, d) in did.iter().enumerate() {
+        for (k, (d, raised)) in did.iter().enumerate() {
+            // (No breath is heard under the sea.)
+            if drowned && matches!(d.kind, Cue::Inhale | Cue::Exhale | Cue::Effort) {
+                continue;
+            }
             let at = f.walking.placed(d.at);
             let kind = match d.kind {
                 Cue::Step if d.part == Some(Part::Ball) => Body::Ball,
@@ -211,19 +211,19 @@ impl Heard {
                 Cue::Exhale => Body::Exhale,
                 Cue::Effort => Body::Effort,
             };
-            let on = if aboard { Ground::Metal } else { stood_on(at, there) };
+            let on = if aboard { Ground::Metal } else { stood_on(at, *raised, there) };
             let (h, seed, force) = (&mut self.aloud.hearing, self.beats.wrapping_mul(16).wrapping_add(k as u32), d.force as f32);
             events::body(h, kind, on, force, d.seconds.unwrap_or(0.0) as f32, Some(at), seed);
-            if d.kind == Cue::Push && !aboard {
+            if d.kind == Cue::Push && !aboard && !raised {
                 events::brushed(h, sound::dsp::smooth(KNEES.0, KNEES.1, f.lay.grown()), force, Some(at), seed ^ 3);
             }
         }
     }
 
 }
-/// What is under a foot there: the land's own, or, higher than it (its height under the ear), a boulder, or the gate's stone by the gate.
-fn stood_on(at: [f64; 3], (ground, land, gate): (f64, Ground, Option<[f64; 3]>)) -> Ground {
-    if at[1] - ground < RAISED {
+/// What is under a foot there: the land's own, or, on what stands on it (`raised`), a boulder, or the gate's stone by the gate.
+fn stood_on(at: [f64; 3], raised: bool, (land, gate): (Ground, Option<[f64; 3]>)) -> Ground {
+    if !raised {
         return land;
     }
     if gate.is_some_and(|g| (at[0] - g[0]).hypot(at[2] - g[2]) < BY_GATE) { Ground::Stone } else { Ground::Rock }
@@ -235,10 +235,9 @@ mod tests {
 
     #[test]
     fn a_foot_is_heard_on_what_it_stands_on() {
-        let (gate, land) = (Some([0.0, 13.0, 0.0]), |at| stood_on(at, (10.0, Ground::Grass, Some([0.0, 13.0, 0.0]))));
-        assert_eq!(land([30.0, 10.1, 5.0]), Ground::Grass);
-        assert_eq!(land([30.0, 11.0, 5.0]), Ground::Rock);
-        assert_eq!(land([3.0, 11.0, 2.0]), Ground::Stone);
-        assert_eq!(stood_on([3.0, 9.8, 2.0], (10.0, Ground::Sand, gate)), Ground::Sand);
+        let on = |at, raised| stood_on(at, raised, (Ground::Grass, Some([0.0, 13.0, 0.0])));
+        assert_eq!(on([30.0, 90.1, 5.0], false), Ground::Grass);
+        assert_eq!(on([30.0, 11.0, 5.0], true), Ground::Rock);
+        assert_eq!((on([3.0, 11.0, 2.0], true), on([3.0, 9.8, 2.0], false)), (Ground::Stone, Ground::Grass));
     }
 }

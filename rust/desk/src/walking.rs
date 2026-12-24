@@ -54,6 +54,27 @@ fn told(e: &Eye, chart: &Chart, r: f64) -> At {
 /// Him, and what he meets near him, gathered where he last was (on the chart): the rocks as they lie, and all he bumps into.
 /// So many of what his body did are kept to be heard.
 const DID: usize = 32;
+#[derive(Default)]
+struct Done {
+    last: Vec<(Did, bool)>,
+    all: u64,
+}
+/// m over the land that is no longer its own ground.
+const RAISED: f64 = 0.12;
+impl Done {
+    /// A beat's. (Two may go by in a picture: what he did in the first is still to be heard.)
+    fn keeps(&mut self, did: &[Did], raised: impl Fn([f64; 3]) -> bool) {
+        if self.last.len() > DID {
+            self.last.drain(..DID / 2);
+        }
+        self.last.extend(did.iter().map(|d| (*d, raised(d.at))));
+        self.all += did.len() as u64;
+    }
+    fn since(&self, had: u64) -> (&[(Did, bool)], u64) {
+        let new = (self.all.saturating_sub(had) as usize).min(self.last.len());
+        (&self.last[self.last.len() - new..], self.all)
+    }
+}
 pub struct Walking {
     walker: Option<Mover>,
     gathered: [f64; 2],
@@ -65,9 +86,8 @@ pub struct Walking {
     rig: Option<Rig>,
     pub view: View,
     pub drawn: Option<At>,
-    /// What his body did, the last of it, and how many things it has done.
-    did: Vec<Did>,
-    done: u64,
+    /// What his body did.
+    done: Done,
     /// His head through his eyes (today's `bob.ts`).
     bob: Option<Bob>,
     /// How much his head moves the view, the player's comfort: 1 as the game has it, 0 still.
@@ -111,7 +131,7 @@ impl Walking {
         *self = Walking::with(person);
     }
     fn with(person: Option<crate::personed::Personed>) -> Walking {
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person, rig: None, view: View::Eyes, drawn: None, did: Vec::with_capacity(2 * DID), done: 0, bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person, rig: None, view: View::Eyes, drawn: None, done: Done::default(), bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
     }
 }
 impl Walking {
@@ -297,20 +317,10 @@ impl Walking {
         let own = self.walker.map(|m| [m.x, m.y, m.z])?;
         Some(self.aboard.and_then(|w| w.held()).map_or(own, |h| h.at(own)))
     }
-    /// A beat of him over: his joints told where he is reckoned, and what his body did in it kept to be heard, for two beats may go by in a picture.
-    fn tells(&mut self) {
-        self.keeps();
-        let Some(p) = &self.person else { return };
-        if self.did.len() > DID {
-            self.did.drain(..DID / 2);
-        }
-        self.did.extend_from_slice(p.did());
-        self.done += p.did().len() as u64;
-    }
-    /// What his body did (a foot set down, a breath: `sim::person::body`) since it had done so many things, the last few of it; how many it has done.
-    pub fn did(&self, since: u64) -> (&[Did], u64) {
-        let new = (self.done.saturating_sub(since) as usize).min(self.did.len());
-        (&self.did[self.did.len() - new..], self.done)
+    /// What his body did (a foot set down, a breath: `sim::person::body`) since it had done so many things, the last few of it, and whether each was
+    /// on what stands on the land (a boulder, the gate's steps), not on it; how many it has done.
+    pub fn did(&self, since: u64) -> (&[(Did, bool)], u64) {
+        self.done.since(since)
     }
     /// Where a place of him is on the chart, from where he is reckoned.
     pub fn placed(&self, p: [f64; 3]) -> [f64; 3] {
@@ -462,6 +472,7 @@ impl Walking {
             // land under its floor: the owner's play-through, 2026-12-21, "floor in slippery, player clipping through".)
             let stood = |x: f64, z: f64| ground.surface_at(x, z, m.y + sim::foot::STEP + 0.02);
             p.walk(&m, &Ground { earth: &stood, solids: ground.solids, blocks: ground.blocks }, s);
+            self.done.keeps(p.did(), |at| at[1] - land(at[0], at[2]) > RAISED);
         }
         self.walker = Some(m);
         // (The map's view is over the sea, not over its floor.)
@@ -496,7 +507,7 @@ impl Walking {
         self.drawn = Some(told(&seen_from.map_or(e, |h| h.eye(e)), &chart, r));
         let [ex, ey, ez] = held.map_or([m.x, eyes, m.z], |h| h.at([m.x, eyes, m.z]));
         self.aside = if aboard.is_some() { [0.0; 2] } else { [ex - m.x, ez - m.z] };
-        self.tells();
+        self.keeps();
         At { up: chart.way([ex, ez], r), y: ey, yaw, pitch, ..*at }
     }
 }
@@ -509,11 +520,13 @@ mod tests {
     fn what_he_did_in_two_beats_of_one_picture_is_all_told_and_once() {
         use sim::person::body::Cue;
         let one = |force: f64| Did { kind: Cue::Step, at: [0.0; 3], force, side: 0, part: None, seconds: None };
-        let mut w = Walking::with(None);
-        (w.did, w.done) = ([0.1, 0.2, 0.3].map(one).into(), 9);
-        let told = |since: u64| w.did(since).0.iter().map(|d| d.force).collect::<Vec<_>>();
-        assert_eq!(told(7), [0.2, 0.3]);
-        assert_eq!((told(9), told(0)), (vec![], vec![0.1, 0.2, 0.3]));
+        let mut d = Done::default();
+        for k in 0..3 {
+            d.keeps(&[one(0.1 * f64::from(k))], |_| k == 2);
+        }
+        let told = |since: u64| d.since(since).0.iter().map(|d| (d.0.force, d.1)).collect::<Vec<_>>();
+        assert_eq!(told(1), [(0.1, false), (0.2, true)]);
+        assert_eq!((told(3).len(), told(0).len(), d.all), (0, 3, 3));
     }
 
     /// Flying free with the map's ground open, the view is over the camera as high over the ground as asked, at the map's tilt, its heading kept;

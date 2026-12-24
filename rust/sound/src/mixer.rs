@@ -14,6 +14,8 @@ use crate::ride::{Ride, Told};
 
 /// So many points played at once: those that count most at the ear (`score`).
 pub const POINTS: usize = 24;
+/// Points over those, where what was taken a voice from dies away.
+const SPARE: usize = 3;
 /// So many wide sounds, each of up to `STREAMS` sides.
 pub const BEDS: usize = 16;
 pub const STREAMS: usize = 4;
@@ -32,7 +34,7 @@ pub const LATEST: f32 = 1.0;
 const COMES: f32 = 0.04;
 /// A wide sound's sides follow the land in so long, s; one becomes another sound over so long.
 const SIDES_EASE: f32 = 0.35;
-const OTHER_OVER: f32 = 1.6;
+pub(crate) const OTHER_OVER: f32 = 1.6;
 
 /// How a point reaches the ear now: from where (the world's frame, from the ear), its gain through the air and through the body, the highs the
 /// way keeps (Hz), how late (s), how wide it looks from there (the half of its angle, radians; 0: a point), its sends to the echoes, to the air round
@@ -77,7 +79,10 @@ pub enum Order {
     Place(usize, Placing),
     Drive(usize, Drive),
     Stop(usize),
-    Bed(usize, [Gen; STREAMS], Sides),
+    /// What a side of it is to be made of, told before it (a side at a time: an order is no bigger than its biggest).
+    BedOf(usize, usize, Gen),
+    /// Begun, by its sides.
+    Bed(usize, Sides),
     BedSides(usize, Sides),
     /// Each side's.
     BedDrive(usize, [Drive; STREAMS]),
@@ -147,8 +152,12 @@ pub struct Mixer {
     body_lp: OnePole,
     /// How much of it all comes out: now, and where it goes.
     whole: (f32, f32),
-    /// Samples that had to be held under the top.
-    pub held: u64,
+    /// Held under -1 dB.
+    pub top: crate::top::Top,
+}
+/// A wide sound begun, all told.
+pub fn bed(i: usize, gens: [Gen; STREAMS], sides: Sides) -> impl Iterator<Item = Order> {
+    gens.into_iter().enumerate().map(move |(s, g)| Order::BedOf(i, s, g)).chain([Order::Bed(i, sides)])
 }
 impl Mixer {
     pub fn new(ears: Ears, rate: f32, clips: Arc<Clips>) -> Mixer {
@@ -184,7 +193,7 @@ impl Mixer {
             ears,
             head: Quat::IDENTITY,
             clips,
-            points: (0..POINTS).map(|_| point()).collect(),
+            points: (0..POINTS + SPARE).map(|_| point()).collect(),
             beds: (0..BEDS).map(|_| bed()).collect(),
             echoes: Echoes::new(rate),
             bloom: Bloom::new(rate),
@@ -212,7 +221,7 @@ impl Mixer {
             lfe_lp: [Biquad::new(Kind::Low, 100.0, 0.707, rate); 2],
             body_lp: OnePole::new(900.0, rate),
             whole: (1.0, 1.0),
-            held: 0,
+            top: crate::top::Top::new(rate),
         }
     }
     pub fn ears(&self) -> Ears {
@@ -237,6 +246,12 @@ impl Mixer {
             Order::Head(q) => self.head = q,
             Order::Room(r) => self.echoes.room(&r),
             Order::Start(i, source, at) => {
+                // (A voice taken from what still plays: that dies away in a spare one, not cut.)
+                if i < POINTS && self.points[i].live {
+                    let spare = (POINTS..POINTS + SPARE).find(|s| !self.points[*s].live).unwrap_or(POINTS);
+                    self.points.swap(i, spare);
+                    self.points[spare].ending = true;
+                }
                 if let Some(p) = self.points.get_mut(i) {
                     p.source = source;
                     p.live = true;
@@ -265,10 +280,13 @@ impl Mixer {
                     p.ending = true;
                 }
             }
-            Order::Bed(i, gens, sides) => {
+            Order::BedOf(i, s, g) => {
+                if let Some(b) = self.beds.get_mut(i).filter(|_| s < STREAMS) {
+                    (b.gens[s], b.was[s]) = (g, (Gen::Silent, 0.0));
+                }
+            }
+            Order::Bed(i, sides) => {
                 if let Some(b) = self.beds.get_mut(i) {
-                    b.gens = gens;
-                    b.was.iter_mut().for_each(|w| *w = (Gen::Silent, 0.0));
                     b.live = true;
                     b.to = sides;
                     b.now = sides.sides;
@@ -554,15 +572,11 @@ impl Mixer {
             if let Some(c) = lfe {
                 self.out[c][k] += low;
             }
-            for c in 0..ch {
-                let x = self.out[c][k] * whole;
-                out[k * ch + c] = if x.abs() <= 0.9 {
-                    x
-                } else {
-                    self.held += 1;
-                    x.signum() * (0.9 + 0.1 * ((x.abs() - 0.9) / 0.1).tanh())
-                };
-            }
+            self.out[..ch].iter_mut().for_each(|o| o[k] *= whole);
+        }
+        self.top.hold(&mut self.out, ch);
+        for (k, frame) in out.chunks_exact_mut(ch).enumerate() {
+            frame.iter_mut().zip(&self.out).for_each(|(x, o)| *x = o[k]);
         }
     }
 }

@@ -9,11 +9,12 @@ use sound::clips::Clips;
 use sound::ears::{Ears, HEADS, Layout};
 use sound::loudness::Range;
 use sound::mixer::{Mixer, Order};
+use sound::rates::Rates;
 use sound::score::{Hearing, Levels};
 use sound::two::{Ends, Two};
 
 /// Orders the ring to the device holds.
-const ORDERS: usize = 4096;
+const ORDERS: usize = 2048;
 /// s before a lost device is looked for again.
 const AGAIN: f64 = 2.0;
 /// The head headphones are heard by, of `HEADS`, until another is chosen.
@@ -65,8 +66,8 @@ pub fn ears_for(ch: usize, headphones: Option<usize>) -> Ears {
         (None, e) => e,
     }
 }
-/// The default device playing what is `made` for its ears and rate: blocks of `BLOCK` samples. With it, what was made beside, its ears and its channels.
-fn device<B: FnMut(&mut [f32]) + Send + 'static, T>(lost: &Arc<AtomicBool>, headphones: Option<usize>, make: impl FnOnce(Ears, f32) -> (B, T)) -> Option<(cpal::Stream, T, Ears, usize)> {
+/// The default device playing what is `made` for its ears: blocks of `BLOCK` samples at `RATE`, brought to its own rate. With it, what was made beside, its ears and its channels.
+fn device<B: FnMut(&mut [f32]) + Send + 'static, T>(lost: &Arc<AtomicBool>, headphones: Option<usize>, make: impl FnOnce(Ears) -> (B, T)) -> Option<(cpal::Stream, T, Ears, usize)> {
     let host = cpal::default_host();
     let dev = host.default_output_device()?;
     let config = dev.default_output_config().ok()?;
@@ -79,7 +80,8 @@ fn device<B: FnMut(&mut [f32]) + Send + 'static, T>(lost: &Arc<AtomicBool>, head
     // (The player's setting: headphones, or the device's own speakers; `Aloud::set` changes it.)
     let ears = ears_for(ch, headphones);
     let made = ears.channels();
-    let (mut next, with) = make(ears, config.sample_rate as f32);
+    let (mut next, with) = make(ears);
+    let mut rates = Rates::to(config.sample_rate as f32);
     let mut block = vec![0.0f32; sound::BLOCK * made];
     let mut left = 0;
     let gone = lost.clone();
@@ -87,16 +89,22 @@ fn device<B: FnMut(&mut [f32]) + Send + 'static, T>(lost: &Arc<AtomicBool>, head
         .build_output_stream(
             config,
             move |data: &mut [f32], _: &cpal::OutputCallbackInfo| {
-                for frame in data.chunks_mut(ch) {
+                let mut one = |frame: &mut [f32]| {
                     if left == 0 {
                         next(&mut block);
                         left = sound::BLOCK;
                     }
                     let at = (sound::BLOCK - left) * made;
-                    for (c, o) in frame.iter_mut().enumerate() {
-                        *o = if c < made { block[at + c] } else { 0.0 };
-                    }
+                    frame.copy_from_slice(&block[at..at + frame.len()]);
                     left -= 1;
+                };
+                for frame in data.chunks_mut(ch) {
+                    let (heard, none) = frame.split_at_mut(made.min(ch));
+                    none.fill(0.0);
+                    match &mut rates {
+                        Some(r) => r.next(heard, &mut one),
+                        None => one(heard),
+                    }
                 }
             },
             move |e| {
@@ -110,11 +118,11 @@ fn device<B: FnMut(&mut [f32]) + Send + 'static, T>(lost: &Arc<AtomicBool>, head
     Some((stream, with, ears, ch))
 }
 /// One hearing's mixer on the device: its orders taken before each block.
-fn alone(clips: &Arc<Clips>) -> impl FnOnce(Ears, f32) -> (Box<dyn FnMut(&mut [f32]) + Send>, rtrb::Producer<Order>) + use<> {
+fn alone(clips: &Arc<Clips>) -> impl FnOnce(Ears) -> (Box<dyn FnMut(&mut [f32]) + Send>, rtrb::Producer<Order>) + use<> {
     let clips = clips.clone();
-    move |ears, rate| {
+    move |ears| {
         let (tx, mut rx) = rtrb::RingBuffer::<Order>::new(ORDERS);
-        let mut mixer = Mixer::new(ears, rate, clips);
+        let mut mixer = Mixer::new(ears, sound::RATE, clips);
         let next = move |block: &mut [f32]| {
             while let Ok(o) = rx.pop() {
                 mixer.order(o);
@@ -125,11 +133,11 @@ fn alone(clips: &Arc<Clips>) -> impl FnOnce(Ears, f32) -> (Box<dyn FnMut(&mut [f
     }
 }
 /// Two of them in step.
-fn paired(clips: &Arc<Clips>) -> impl FnOnce(Ears, f32) -> (Box<dyn FnMut(&mut [f32]) + Send>, (Ends, f32)) + use<> {
+fn paired(clips: &Arc<Clips>) -> impl FnOnce(Ears) -> (Box<dyn FnMut(&mut [f32]) + Send>, Ends) + use<> {
     let clips = clips.clone();
-    move |ears, rate| {
-        let (mut two, ends) = Two::new(ears, rate, &clips);
-        (Box::new(move |block: &mut [f32]| two.block(block)), (ends, rate))
+    move |ears| {
+        let (mut two, ends) = Two::new(ears, sound::RATE, &clips);
+        (Box::new(move |block: &mut [f32]| two.block(block)), ends)
     }
 }
 /// Today's recordings (`web/src/assets/sounds`), read; one that cannot be is said and left out.
@@ -169,17 +177,17 @@ impl Aloud {
     pub fn both(clips: Arc<Clips>, mute: bool) -> Aloud {
         let lost = Arc::new(AtomicBool::new(false));
         let headphones = Some(HEAD);
-        let (out, (ends, rate), here, ears, ch) = match (!mute).then(|| device(&lost, headphones, paired(&clips))).flatten() {
+        let (out, ends, here, ears, ch) = match (!mute).then(|| device(&lost, headphones, paired(&clips))).flatten() {
             Some((s, with, ears, ch)) => (Some(s), with, None, ears, ch),
             None => {
                 let ears = ears_for(2, headphones);
                 let (two, ends) = Two::new(ears, sound::RATE, &clips);
-                (None, (ends, sound::RATE), Some(two), ears, 2)
+                (None, ends, Some(two), ears, 2)
             }
         };
         let Ends { orders: [first, then], second, came } = ends;
         let [hearing, other] = [first, then].map(|tx| Hearing::new(tx, ears, Range::Normal, clips.clone()));
-        let beside = Some(Beside { hearing: other, second, came, rate, here, owed: 0.0 });
+        let beside = Some(Beside { hearing: other, second, came, rate: sound::RATE, here, owed: 0.0 });
         Aloud { hearing, beside, clips, out, mute, lost, tried: 0.0, headphones, ch }
     }
     /// So many seconds gone by where no device plays the two: mixed here, to be measured.
@@ -215,10 +223,10 @@ impl Aloud {
                 None => return false,
             },
             Some(b) => {
-                let Some((stream, (ends, rate), ears, ch)) = device(&self.lost, self.headphones, paired(&self.clips)) else { return false };
+                let Some((stream, ends, ears, ch)) = device(&self.lost, self.headphones, paired(&self.clips)) else { return false };
                 let Ends { orders: [first, then], second, came } = ends;
                 second.store(b.second.load(Ordering::Relaxed), Ordering::Relaxed);
-                (b.second, b.came, b.rate, b.here) = (second, came, rate, None);
+                (b.second, b.came, b.here) = (second, came, None);
                 b.hearing.anew(then, ears);
                 (stream, first, ears, ch)
             }

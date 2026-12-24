@@ -250,7 +250,7 @@ fn the_bare_table_has_no_voice_and_the_game_has_them_all() {
             while let Ok(o) = rx.pop() {
                 match o {
                     Order::Start(_, g, _) => all.push(g),
-                    Order::Bed(_, gens, _) => all.extend(gens),
+                    Order::BedOf(_, _, g) => all.push(g),
                     _ => {}
                 }
             }

@@ -12,9 +12,9 @@ pub const SILENT: f32 = -70.0;
 const GATE: f32 = -10.0;
 const RANGE_GATE: f32 = -20.0;
 /// Samples looked at on each side of where one looks between two, and how many looks from one to the next.
-const REACH: usize = 6;
-const TAPS: usize = 2 * REACH;
-const LOOKS: usize = 4;
+pub(crate) const REACH: usize = 6;
+pub(crate) const TAPS: usize = 2 * REACH;
+pub(crate) const LOOKS: usize = 4;
 
 /// Two poles, two zeros, by doubles: its lowest corner is too low for singles to hold it.
 #[derive(Clone, Copy, Debug, Default)]
@@ -91,7 +91,7 @@ fn mean(x: &[f64]) -> f64 {
     x.iter().sum::<f64>() / x.len().max(1) as f64
 }
 /// Where between two samples the k-th look is: a sine over its angle, under a window.
-fn looks() -> [[f32; TAPS]; LOOKS - 1] {
+pub(crate) fn looks() -> [[f32; TAPS]; LOOKS - 1] {
     std::array::from_fn(|k| {
         let off = (k + 1) as f64 / LOOKS as f64;
         let h: [f64; TAPS] = std::array::from_fn(|i| {

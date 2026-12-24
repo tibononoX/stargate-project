@@ -111,12 +111,14 @@ pub struct Lay {
     ground: Option<foley::Ground>,
     /// How warm it is there now, °C.
     warmth: Option<f32>,
+    /// How far its year goes from its mean, °C.
+    swing: f32,
     /// The season all of it was asked in.
     season: f64,
 }
 impl Default for Lay {
     fn default() -> Lay {
-        Lay { reader: None, of: None, places: [NEVER; PLACES], ground: None, warmth: None, season: 0.0 }
+        Lay { reader: None, of: None, places: [NEVER; PLACES], ground: None, warmth: None, swing: 0.0, season: 0.0 }
     }
 }
 /// How far a place is from the ear, and east and north of it, m.
@@ -133,7 +135,7 @@ impl Lay {
     pub fn beat(&mut self, p: &Placed, squares: &Squares, chart: &Chart, (way, high): (V3, f64), season: f64) {
         let which = p.mapped.facts.which;
         if self.of.replace(which) != Some(which) {
-            (self.places, self.ground, self.warmth) = ([NEVER; PLACES], None, None);
+            (self.places, self.ground, self.warmth, self.swing) = ([NEVER; PLACES], None, None, 0.0);
         }
         if (season - self.season).abs() > TURNED {
             self.season = season;
@@ -153,7 +155,7 @@ impl Lay {
             }
             let here = reader.here(p, at);
             if i == 0 {
-                (self.ground, self.warmth) = (Some(underfoot(&here, year)), Some(warmth(&here, year) as f32));
+                (self.ground, self.warmth, self.swing) = (Some(underfoot(&here, year)), Some(warmth(&here, year) as f32), here.half as f32);
             }
             self.places[i] = Place { patch: patch(&here, (REACH * far).max(UNDERFOOT), year), from: Some(way), waits: 0 };
         }
@@ -191,6 +193,10 @@ impl Lay {
     /// How warm it is where the ear is, now, °C; none: not known yet.
     pub fn warmth(&self) -> Option<f32> {
         self.warmth
+    }
+    /// How far the year goes there from its mean, °C; none until the land is asked.
+    pub fn swing(&self) -> f32 {
+        self.swing
     }
     /// In words: what is walked on and grows there, the waters round it (how far, which way from north by east), how many of its places are not known yet.
     pub fn said(&self) -> String {

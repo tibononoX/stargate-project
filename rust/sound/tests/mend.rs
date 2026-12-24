@@ -1,7 +1,7 @@
 //! The recordings made good: tops that were cut drawn again, nothing off the middle, no end cut short, no seam where one goes round; what was never wrong let be.
 use std::path::Path;
 
-use sound::clips::{Clips, decode};
+use sound::clips::{Clips, channels};
 use sound::dsp::{Biquad, Kind, Noise, db};
 use sound::mend::{Heard, flat, heard, mended, tops};
 
@@ -46,7 +46,7 @@ fn every_recording_of_the_game_is_made_good() {
     let mut long = 0.0;
     // (Those we make are among them: nothing of them to make good.)
     for name in names.names.iter().filter(|n| !n.starts_with("jumper/")) {
-        let (channels, rate) = decode(&std::fs::read(dir.join(format!("{name}.mp3"))).unwrap_or_default()).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let (channels, rate) = channels(&std::fs::read(dir.join(format!("{name}.mp3"))).unwrap_or_default()).unwrap_or_else(|e| panic!("{name}: {e}"));
         let began = std::time::Instant::now();
         let (x, f) = mended(channels, rate, heard(name));
         long += began.elapsed().as_secs_f32();

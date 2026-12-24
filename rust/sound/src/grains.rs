@@ -265,7 +265,7 @@ impl Take {
             }
             for k in 0..self.showered {
                 while let Some(mut f) = self.showers[k].filter(|f| f.next <= self.at) {
-                    self.one(&f.of, f.next / rate, f.u.min(1.0).powf(f.of.early));
+                    self.one(&f.of, f.next / self.rate, f.u.min(1.0).powf(f.of.early));
                     f.left -= 1;
                     self.showers[k] = if f.left > 0 {
                         self.follows(&mut f);

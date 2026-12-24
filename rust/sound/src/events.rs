@@ -437,6 +437,8 @@ const CLOTH: f32 = -15.0;
 const GEAR: f32 = -14.0;
 const BRUSH: f32 = -6.0;
 const BREATH: f32 = -4.6;
+/// Voices kept for what matters more than one's clothes.
+const FEW: usize = 7;
 /// Nothing sharp in a step quieter than a walk's: the highs it keeps, Hz.
 fn softened(force: f32) -> f32 {
     if force >= 0.25 { 20_000.0 } else { 16_000.0 * (force.max(0.03) / 0.25).powf(1.2) }
@@ -454,6 +456,10 @@ pub fn body(h: &mut Hearing, did: Body, ground: Ground, force: f32, seconds: f32
     let on = |act: Act| act.loud() + treads::loud(ground) + harder(f, 0.9) + by;
     let worn = |h: &mut Hearing, t: Take, db: f32, later: f32| h.play("step", at, db + by, Gen::Take(t.heard(1.0, 20_000.0, later)), false);
     let breath = |h: &mut Hearing, out: bool, hard: bool, long: f32, k: f32| h.play("step", None, crate::dsp::db(k) + BREATH, Gen::Breath(Breath::new((out, hard), long, seed)), false);
+    // (What is worn is left out where voices are few: a step's is worth more.)
+    if matches!(did, Body::Cloth | Body::Gear) && h.free() < FEW {
+        return Ticket(0);
+    }
     match did {
         Body::Step => h.play("step", at, on(Act::Heel), Gen::Take(boot(Act::Heel)), false),
         Body::Ball => {
@@ -485,7 +491,7 @@ pub fn body(h: &mut Hearing, did: Body, ground: Ground, force: f32, seconds: f32
 }
 /// A leg swinging through what grows there, 0 to 1 (1: to the knees).
 pub fn brushed(h: &mut Hearing, much: f32, force: f32, at: Option<[f64; 3]>, seed: u32) {
-    if much > 0.02 {
+    if much > 0.02 && h.free() >= FEW {
         h.play("step", at, BRUSH + crate::dsp::db(much) + harder(force.clamp(0.02, 1.0), 0.8), Gen::Take(worn::brush(seed, crate::RATE).heard(1.0, 20_000.0, 0.02)), false);
     }
 }

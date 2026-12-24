@@ -109,13 +109,15 @@ const SCREEN_HEARD: f32 = 200.0;
 const WITHIN: f32 = 1.5;
 /// What lasts in one's own ship is got used to as if it were so much quieter, dB: got used to whole, it sank to the level of a still room, and the owner wants it
 /// heard all the time it flies. The same of one beside one, by less.
-const ONE_S_SHIP: f32 = 26.0;
+const ONE_S_SHIP: f32 = 18.0;
 const A_SHIP: f32 = 16.0;
 /// Shut in a cabin, what is outside is so much quieter, dB, and keeps its highs to so many Hz.
 const SHUT_OUT: f32 = 20.0;
 const THROUGH: f32 = 700.0;
 /// So many sounds counted at once (those without a voice wait for one).
 const COUNTED: usize = 64;
+/// Orders kept for a mixer that took none yet.
+const OWED: usize = 1024;
 
 /// The player's volumes: all of it, then each kind (the gate, the planet's own, the jumper, steps, the screens), 0 to 1 each.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -146,6 +148,9 @@ pub struct Hearing {
     tx: rtrb::Producer<Order>,
     /// Said once, and not taken yet by a mixer that is behind.
     owed: VecDeque<Order>,
+    /// Whether a mixer ever took any; how much room its ring had as the last was told.
+    mixed: bool,
+    room: usize,
     /// The player's volumes, applied at each sound's next placing.
     pub levels: Levels,
     /// The layers heard: all of them, but in a tool. One silenced is worked out as ever, and the ear used to it.
@@ -154,6 +159,8 @@ pub struct Hearing {
     own: Own,
     /// The voice of the wind that plays now on each side, where there are such; the wind it plays by: the crowns' own, where trees shelter the ear.
     through: [Option<Through>; STREAMS],
+    /// When each was last changed.
+    turned: [f64; STREAMS],
     crowns: f32,
     /// The waters' banks near, the things that stand there, the night's callers: where they have voices of their own (`near`, `nights`).
     banks: near::Waters,
@@ -181,6 +188,8 @@ pub struct Hearing {
     /// Those who call this beat.
     due: Vec<(Singer, Vec3)>,
     ring: Option<Ring>,
+    /// How many beats it had.
+    beats: usize,
     pub wind: Wind,
     now: f64,
     room_at: f64,
@@ -202,10 +211,13 @@ impl Hearing {
         Hearing {
             tx,
             owed: VecDeque::new(),
+            mixed: false,
+            room: usize::MAX,
             levels: Levels::default(),
             layers: Layers::ALL,
             own: Own::default(),
             through: [None; STREAMS],
+            turned: [f64::NEG_INFINITY; STREAMS],
             crowns: 0.0,
             banks: near::Waters::default(),
             stands: near::Stands::default(),
@@ -227,6 +239,7 @@ impl Hearing {
             shut: 0.0,
             due: Vec::new(),
             ring: None,
+            beats: 0,
             wind: Wind { speed: 0.0, from: Vec3::ZERO },
             now: 0.0,
             room_at: -1.0,
@@ -243,6 +256,12 @@ impl Hearing {
         if self.tx.is_abandoned() {
             return;
         }
+        // (More room than there was: something takes them.)
+        self.mixed |= self.tx.slots() > self.room;
+        self.told_to(o);
+        self.room = self.tx.slots();
+    }
+    fn told_to(&mut self, o: Order) {
         let again = matches!(o, Order::Place(..) | Order::Drive(..) | Order::BedSides(..) | Order::BedDrive(..) | Order::Head(_) | Order::Room(_) | Order::Ride(ride::Told::Goes(_)));
         if again {
             if !self.behind() {
@@ -250,7 +269,9 @@ impl Hearing {
             }
             return;
         }
-        self.owed.push_back(o);
+        if self.mixed || self.owed.len() < OWED {
+            self.owed.push_back(o);
+        }
         self.pay();
     }
     /// What was said once and did not reach the mixer yet, in its order.
@@ -262,9 +283,9 @@ impl Hearing {
             }
         }
     }
-    /// The mixer takes nothing just now (its device stands still a while).
+    /// The mixer takes nothing just now (its device stands still a while). (One that never took any is none: a tool's, that asks only what would be heard.)
     fn behind(&self) -> bool {
-        !self.tx.is_abandoned() && (!self.owed.is_empty() || self.tx.slots() < self.tx.buffer().capacity() / 4)
+        !self.tx.is_abandoned() && self.mixed && (!self.owed.is_empty() || self.tx.slots() < self.tx.buffer().capacity() / 4)
     }
     pub fn clips(&self) -> &Clips {
         &self.clips
@@ -280,6 +301,7 @@ impl Hearing {
     pub fn anew(&mut self, tx: rtrb::Producer<Order>, ears: Ears) {
         self.tx = tx;
         self.owed.clear();
+        (self.mixed, self.room) = (false, usize::MAX);
         self.ears = ears;
         self.slots.clear();
         self.voices = [None; POINTS];
@@ -323,6 +345,7 @@ impl Hearing {
             }
         }
         self.off_banks();
+        self.none_near();
         (self.stream, self.wides, self.nears) = (Stream::new(w.seed, 9), Stream::new(w.seed, 10), Stream::new(w.seed, 11));
         self.ring = None;
     }
@@ -376,6 +399,8 @@ impl Hearing {
             Gen::Breath(b) => f64::from(b.length()),
             _ => f64::INFINITY,
         };
+        // (Its voice is free a little after it is over, by how late it may have been begun: a recording's end is told less nearly.)
+        let long = long + if matches!(source, Gen::Take(_) | Gen::Breath(_)) { 0.05 } else { 0.25 };
         // (Nor what is heard once, where the mixer takes nothing: it would be heard long after.)
         if self.slots.len() >= COUNTED || (!how.looped && self.behind()) {
             self.unplayed += 1;
@@ -396,6 +421,10 @@ impl Hearing {
         self.slots.push(s);
         self.send(Order::Start(v, source, at));
         Ticket(ticket)
+    }
+    /// How many voices nothing has.
+    pub fn free(&self) -> usize {
+        self.voices.iter().filter(|v| v.is_none()).count()
     }
     /// A voice for a sound heard at `heard`: a free one, or the quietest's if it is quieter: of those heard once, as what lasts would not come back (one that lasts
     /// itself may take it from one of its kind).
@@ -500,7 +529,8 @@ impl Hearing {
         self.ended();
         // (A tenth of the sounds a beat asks what hides them.)
         let n = self.slots.len();
-        let first = (now * 60.0) as usize % 6;
+        self.beats = self.beats.wrapping_add(1);
+        let first = self.beats % 6;
         for i in 0..n {
             let mut s = self.slots[i];
             if i % 6 == first {
@@ -530,7 +560,7 @@ impl Hearing {
         let mut i = 0;
         while i < self.slots.len() {
             let s = self.slots[i];
-            if !s.how.looped && now > s.ends + 0.25 + f64::from(s.way.late) {
+            if !s.how.looped && now > s.ends + f64::from(s.way.late) {
                 if let Some(v) = s.playing {
                     self.voices[v] = None;
                 }
@@ -590,18 +620,19 @@ impl Hearing {
             return Placing { dir: Vec3::Z, gain: crate::dsp::gain(SCREEN_DBFS - NOMINAL), own: true, ..crate::mixer::HERE };
         }
         let f = self.own.row(s.k);
+        let ear = if s.row.family == Family::Gate && !s.how.looped { self.ear.minding() } else { self.ear };
         if s.how.with.is_some() {
-            let gain = self.ear.gain(s.way.spl);
-            let body = if f.body > 0.0 { self.ear.gain(s.way.spl - 12.0) * f.body } else { 0.0 };
+            let gain = ear.gain(s.way.spl);
+            let body = if f.body > 0.0 { ear.gain(s.way.spl - 12.0) * f.body } else { 0.0 };
             let wide = (0.5 * f.width / WITHIN).atan();
             return Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late: 0.0, wide, send: 0.0, bloom: gain * f.bloom, lfe: gain * f.low, own: true };
         }
-        let gain = if f.air > 0.0 { self.ear.gain(s.way.spl) * f.air } else { 0.0 };
-        let body = if f.body > 0.0 { self.ear.gain(f.spl + s.db - 12.0) * f.body } else { 0.0 };
-        let echo = if f.air > 0.0 && self.air.carries() { self.ear.gain(s.way.spl + 6.0 * s.way.hidden) * f.echo * 0.5 } else { 0.0 };
+        let gain = if f.air > 0.0 { ear.gain(s.way.spl) * f.air } else { 0.0 };
+        let body = if f.body > 0.0 { ear.gain(f.spl + s.db - 12.0) * f.body } else { 0.0 };
+        let echo = if f.air > 0.0 && self.air.carries() { ear.gain(s.way.spl + 6.0 * s.way.hidden) * f.echo * 0.5 } else { 0.0 };
         // (How wide it looks from here, by where it is: at one's hand a thing of a metre is as wide as a gate from ten.)
         let wide = if f.width > 0.0 { (0.5 * f.width / (s.way.late * self.air.speed()).max(0.3)).atan().min(1.2) } else { 0.0 };
-        let bloom = if f.bloom > 0.0 && f.air > 0.0 && self.air.carries() { self.ear.gain(s.way.spl) * f.bloom } else { 0.0 };
+        let bloom = if f.bloom > 0.0 && f.air > 0.0 && self.air.carries() { ear.gain(s.way.spl) * f.bloom } else { 0.0 };
         Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late: s.way.late.min(LATEST), wide, send: echo, bloom, lfe: gain * f.low, own: f.air <= 0.0 }
     }
     /// What a sound of a layer is multiplied by: whether it is heard at all, and how it is brought to another way's loudness.
@@ -688,7 +719,7 @@ impl Hearing {
                 None => make(k, seed.wrapping_add(k as u32 * 7919)),
             });
             self.beds_on[b] = true;
-            self.send(Order::Bed(b, gens, sides));
+            crate::mixer::bed(b, gens, sides).for_each(|o| self.send(o));
         } else if self.beds_on[b] {
             self.send(Order::BedSides(b, sides));
             self.send(Order::BedDrive(b, drives));

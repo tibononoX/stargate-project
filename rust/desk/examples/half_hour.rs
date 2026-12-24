@@ -225,7 +225,7 @@ fn heard(ears: Ears, range: Range, clips: &Arc<Clips>, most: f32) -> (Meter, Vec
         }
         ends.push(meter.steps());
     }
-    let held = b.mixer.held;
+    let held = b.mixer.top.held;
     (meter, ends, held)
 }
 
@@ -240,7 +240,7 @@ fn main() {
         std::thread::scope(|s| ranges.map(|r| s.spawn({ let clips = &clips; move || heard(ears, r, clips, most) })).into_iter().map(|t| t.join().unwrap_or_else(|_| panic!("a range failed"))).collect());
     let line = |l: &Loud| format!("{:>7.1}{:>7.1}{:>8.1}{:>8.1}{:>7.1}", l.whole, l.range, l.moment, l.short, l.peak);
     for (range, (m, ends, held)) in ranges.iter().zip(&all) {
-        println!("\n{range:?}, {:.1} minutes: LUFS, LU, loudest 0.4 s, loudest 3 s, dBTP; {held} samples held by the guard", m.steps() as f32 / 600.0);
+        println!("\n{range:?}, {:.1} minutes: LUFS, LU, loudest 0.4 s, loudest 3 s, dBTP; {held} samples held down", m.steps() as f32 / 600.0);
         println!("{:<30}{}", "all of it", line(&m.all()));
         for (k, p) in PARTS.iter().enumerate() {
             println!("{:<30}{}", p.name, line(&m.over(if k == 0 { 0 } else { ends[k - 1] }, ends[k])));

@@ -79,6 +79,9 @@ impl Hearing {
         let voiced = |t: Through| self.own.voice(t).is_some();
         let sums = blown::by_sides(r, season);
         let through: [Option<Through>; STREAMS] = std::array::from_fn(|s| blown::speaks(&sums[s], self.through[s]).filter(|t| voiced(*t)));
+        // (One changed is let come whole before it is changed again.)
+        let through: [Option<Through>; STREAMS] =
+            std::array::from_fn(|s| if self.beds_on[LEAVES] && self.now - self.turned[s] < f64::from(crate::mixer::OTHER_OVER) { self.through[s] } else { through[s] });
         // (Where some of them have a voice, it is by the crowns' wind.)
         let own = through.iter().any(Option::is_some);
         let v = if own { self.crowns } else { self.wind.speed };
@@ -89,7 +92,8 @@ impl Hearing {
         let lift = 1.5 * r.here.trees / (r.here.trees + 0.3 * r.here.grass + 0.02) - 0.5;
         let from = beds::from_under(r, much, (60.0, 1.0), lift);
         for s in 0..STREAMS {
-            if self.beds_on[LEAVES] && through[s] != self.through[s] {
+            if self.beds_on[LEAVES] && through[s] != self.through[s] && self.own.recorded[LEAVES].is_none() {
+                self.turned[s] = self.now;
                 let seed = ((1000.0 * self.now) as u32).wrapping_add(7919 * s as u32);
                 self.send(crate::mixer::Order::BedSide(LEAVES, s, make(s, seed)));
             }

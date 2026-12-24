@@ -2,7 +2,7 @@
 //! the ground underfoot), what a ray meets of its ground, its air, where the wind is asked. A world heard by its biome alone, as the game was until its
 //! land was asked: `cover`, `ground_of`, `spot_over` (the Ascended Editor's Audio Tuner has it beside the land's own).
 use base::glam::Vec3;
-use rules::environment::Biome;
+use rules::environment::{Biome, Season};
 use sound::beds::{BARE, Land, Of, Patch, Ring, Water};
 use sound::covers::COVERS;
 use sound::foley::Ground;
@@ -150,6 +150,8 @@ pub struct There<'a> {
     pub world: World,
     /// The ground's height under the ear, m, as the ear's own.
     pub ground: f64,
+    /// The ear is under its sea.
+    pub drowned: bool,
     /// What the boots meet there.
     pub underfoot: Ground,
     /// Its gate's middle, where one stands.
@@ -159,6 +161,15 @@ pub struct There<'a> {
     turns: bool,
     /// How warm it is there now, °C, by its season; its gate's year's mean until the land is asked.
     celsius: f32,
+    /// What time of its year it is there: none where a year is no warmer nor colder.
+    season: Option<Season>,
+}
+/// °C from a place's year's mean to its height, from which it has seasons to the ear.
+const SWINGS: f32 = 3.0;
+/// The time of year `years` from the middle of its summer, where the year swings so many °C each way.
+pub fn season_of(years: f64, swing: f32) -> Option<Season> {
+    const OF: [Season; 4] = [Season::Summer, Season::Autumn, Season::Winter, Season::Spring];
+    (swing >= SWINGS).then(|| OF[(years.rem_euclid(1.0) * 4.0 + 0.5) as usize % 4])
 }
 impl There<'_> {
     pub fn of(f: &Flown) -> There<'_> {
@@ -171,22 +182,38 @@ impl There<'_> {
         let celsius = f.lay.warmth().unwrap_or(place.gate.place.warmth as f32);
         let land = Round { stands: Some(f), ..Round::new(under, &f.lay, ear) };
         let ground = land.high(0.0, 0.0);
-        let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure, celsius, land.sea.is_some_and(|w| ear[1] < w));
+        let drowned = land.sea.is_some_and(|w| ear[1] < w);
+        let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure, celsius, drowned);
         There {
             listener: Listener { at: ear, ahead: [look[0], look[1], -look[2]], top: f.at.overhead(), up: [0.0, 1.0, 0.0], air },
             spot: land.spot((ear[1] - ground).max(0.0) as f32, facts.seed),
             world: World { biome: env.biome, variant: env.variant, lives: facts.body.life, habitability: facts.body.habitability as f32, seed: facts.seed },
             ground,
+            drowned,
             underfoot: f.lay.underfoot().unwrap_or_else(|| ground_of(env.biome)),
             gate: f.gated.as_ref().map(|g| [0.0, g.horizon.centre(), 0.0]),
             sun: f.over.light.hour.sun.at[1].clamp(-1.0, 1.0).asin().to_degrees(),
             turns: place.gate.place.locked.is_none(),
             celsius,
+            season: season_of(f.over.light.hour.season + if f.at.up[1] < 0.0 { f.over.light.sky.tones.later() } else { 0.0 }, f.lay.swing()),
             land,
         }
     }
     /// The moment, to life: its sun, going up or not; the wind at the ear, m/s.
     pub fn moment(&self, rises: bool, wind: f32) -> Moment {
-        Moment { sun: self.sun as f32, rising: self.turns.then_some(rises), season: None, celsius: self.celsius, wind }
+        Moment { sun: self.sun as f32, rising: self.turns.then_some(rises), season: self.season, celsius: self.celsius, wind }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_place_has_its_own_season_and_none_where_its_year_is_even() {
+        // (Years from the middle of its summer: a quarter of autumn, a half of winter; the south's half a year later.)
+        assert_eq!([0.0, 0.25, 0.5, 0.75, 0.95, 1.1].map(|y| season_of(y, 9.0)), [Season::Summer, Season::Autumn, Season::Winter, Season::Spring, Season::Summer, Season::Summer].map(Some));
+        assert_eq!(season_of(-0.5, 9.0), Some(Season::Winter));
+        assert_eq!(season_of(0.5, 1.0), None);
     }
 }

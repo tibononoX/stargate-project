@@ -168,7 +168,7 @@ fn sent(layers: sound::layers::Layers) -> (std::collections::BTreeMap<(bool, usi
         while let Ok(o) = rx.pop() {
             let (what, gain) = match o {
                 Order::Start(v, _, p) | Order::Place(v, p) => ((false, v), p.gain.max(p.send).max(p.body)),
-                Order::Bed(b, _, s) | Order::BedSides(b, s) => ((true, b), s.gain.max(s.send).max(s.lfe)),
+                Order::Bed(b, s) | Order::BedSides(b, s) => ((true, b), s.gain.max(s.send).max(s.lfe)),
                 _ => continue,
             };
             let g = gains.entry(what).or_insert(0.0f32);

@@ -137,7 +137,7 @@ impl Hearing {
         let how = How { layer: Layer::Birds, voice: Named::Song(kind), ..How::of(named("song"), false) };
         self.start(named("song"), at, db, source, how)
     }
-    fn none_near(&mut self) {
+    pub(super) fn none_near(&mut self) {
         for k in 0..MOST {
             if let Some(one) = self.nights.kept[k].take() {
                 self.stop(one.ticket);
