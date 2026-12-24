@@ -19,8 +19,8 @@ const COMMITS: &str = "-240";
 const OWN: &str = "-40";
 /// No window of the console's for each (CREATE_NO_WINDOW), and after everything else that runs (IDLE_PRIORITY_CLASS).
 const QUIETLY: u32 = 0x0800_0000 | 0x40;
-/// A commit's line: its own short name, its date, its parents, its first words.
-const LINE: &str = "--format=%h%x1f%ct%x1f%p%x1f%s";
+/// A commit's line: its own short name, its date, its parents, its first words, the features it names ("Feature: Clear ice", docs/workflow/3).
+const LINE: &str = "--format=%h%x1f%ct%x1f%p%x1f%s%x1f%(trailers:key=Feature,valueonly,unfold,separator=%x2C)";
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Commit {
@@ -33,8 +33,10 @@ pub struct Commit {
     pub text: String,
     /// The commits it brought with it, the newest first; merges left out.
     pub brought: Vec<Commit>,
-    /// Of the trunk's: what it changed.
+    /// What it changed.
     pub kind: Kind,
+    /// What it says it brings, a few words each; most say nothing.
+    pub features: Vec<String>,
 }
 /// What a commit of the trunk's changed, by its files and its words: something of the game, a tool alone, or the docs alone.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -145,17 +147,18 @@ fn merge_of(text: &str) -> &str {
 /// `git log` with `LINE`, a line a commit.
 pub fn commits(told: &str) -> Vec<Commit> {
     let one = |l: &str| {
-        let p: Vec<&str> = l.splitn(4, '\u{1f}').collect();
-        let [id, at, parents, text] = p[..] else { return None };
+        let p: Vec<&str> = l.splitn(5, '\u{1f}').collect();
+        let [id, at, parents, text, ref named @ ..] = p[..] else { return None };
+        let features = named.first().into_iter().flat_map(|n| n.split(',')).map(str::trim).filter(|n| !n.is_empty()).map(String::from).collect();
         let merged = parents.contains(' ').then(|| merge_of(text).to_string());
-        Some(Commit { id: id.into(), at: at.parse::<i64>().ok()? * 1000, parents: parents.split(' ').map(String::from).collect(), merged, text: text.into(), ..Commit::default() })
+        Some(Commit { id: id.into(), at: at.parse::<i64>().ok()? * 1000, parents: parents.split(' ').map(String::from).collect(), merged, text: text.into(), features, ..Commit::default() })
     };
     told.lines().filter_map(one).collect()
 }
 /// `git log -m --name-only --format=@%h`: the files of each commit, by its name; and what each is then.
 pub fn kinds(trunk: &mut [Commit], told: &str) {
     const TOOLS: [&str; 5] = ["rust/overview/", "rust/ascended/", "rust/tools/", "rust/logs/", "rust/frames/"];
-    const SAID: [&str; 6] = ["in the ascended editor alone", "nothing changes for", "nothing for the player", "none of them in the game", "nothing sounds different", "the game plays what it did"];
+    const SAID: [&str; 7] = ["tests alone", "in the ascended editor alone", "nothing changes for", "nothing for the player", "none of them in the game", "nothing sounds different", "the game plays what it did"];
     let mut by: BTreeMap<&str, Kind> = BTreeMap::new();
     let mut at = "";
     for l in told.lines().filter(|l| !l.is_empty()) {
@@ -323,7 +326,9 @@ impl Reading {
             // (Asked of the two commits, not of the names: one that moves meanwhile would be kept under another's.)
             let ids = (first.clone(), b.id.clone());
             let ask = || {
-                let own = log(&["--no-merges", OWN, &format!("{first}..{}", b.id)]);
+                let range = format!("{first}..{}", b.id);
+                let mut own = log(&["--no-merges", OWN, &range]);
+                kinds(&mut own, &git(repo, &["log", "--no-merges", OWN, "--name-only", "--format=@%h", &range, "--"]).unwrap_or_default());
                 let behind = git(repo, &["rev-list", "--count", "--no-merges", &format!("{}..{first}", b.id)]).and_then(|n| n.trim().parse().ok()).unwrap_or(0);
                 (own, behind, git(repo, &["merge-base", &first, &b.id]).unwrap_or_default())
             };
