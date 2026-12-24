@@ -391,7 +391,7 @@ fn go(ui: &mut Ui, row: &Row, to: &To, v: &View, shown: &mut Shown) {
     match to {
         To::Nothing => {}
         To::Plan(name) => (shown.page, shown.plan, shown.phase) = (Page::Plans, Some(name.clone()), None),
-        To::Branch(name) => (shown.page, shown.branch) = (Page::Branches, Some(name.clone())),
+        To::Branch(name) => (shown.page, shown.branch) = (Page::Game, Some(name.clone())),
         To::Ticket(n) => issues::show(shown, v, *n),
     }
 }

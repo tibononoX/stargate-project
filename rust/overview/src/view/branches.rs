@@ -1,13 +1,15 @@
-//! The branches as they are shown: the trunk with what came into it, each branch with where it stands on its way there, those merged whole.
+//! The game's own branch as it is shown: what is in it, what came into it and what of that is new since the owner last played, each branch with where it
+//! stands on its way there.
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use super::{FRESH, Read, Row, called, first_large, many, named, plain, rooted, words};
 use crate::clock::{Clock, DAY, ago};
-use crate::read::git::{Branch, Commit, TRUNK};
+use crate::read::git::{Branch, Commit, Kind, TRUNK};
 use crate::read::place::key;
 use crate::read::record::At;
 use crate::read::sessions::Session;
+use crate::read::told::Under;
 use crate::read::turns::{Note, Ticket};
 
 /// One nobody has touched for this long is left; its files are looked at no more.
@@ -55,7 +57,24 @@ pub struct Knot {
     pub id: String,
     pub row: Row,
     pub merge: bool,
+    pub kind: Kind,
+    /// Come in since the owner last began to play.
+    pub fresh: bool,
     pub brought: Vec<Row>,
+}
+/// One of the nine areas of the game: what is in it, what is being built for it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Area {
+    pub name: String,
+    pub features: Vec<Feature>,
+    /// The phases in hand of its plans: the plan, the phase.
+    pub building: Vec<(String, String)>,
+}
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Feature {
+    pub name: String,
+    pub words: String,
+    pub fresh: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Tree {
@@ -63,9 +82,9 @@ pub struct Tree {
     pub trunk: Stem,
     pub stems: Vec<Stem>,
     pub knots: Vec<Knot>,
-    /// Those merged whole, and since when; and how many more before them.
-    pub merged: Vec<Row>,
-    pub older: usize,
+    pub areas: Vec<Area>,
+    /// When the owner last began to play, in words; none known, empty.
+    pub played: String,
     /// How many stand how.
     pub counts: Vec<(usize, &'static str)>,
 }
@@ -195,14 +214,17 @@ fn trunk(r: &Read, now: i64) -> Stem {
 }
 
 pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
-    const MERGED: usize = 14;
     let mut stems: Vec<(i64, Stem)> = r.trunk.branches.iter().filter_map(|b| stem(r, b, clock, now).map(|s| (b.at, s))).collect();
     stems.sort_by_key(|(at, s)| (s.stand, -at));
     let stems: Vec<Stem> = stems.into_iter().map(|s| s.1).collect();
+    let played = super::runs::played(r);
+    let fresh = |at: i64| played.is_some_and(|p| at > p);
     let whose: BTreeMap<&str, &Branch> = r.trunk.branches.iter().map(|b| (b.name.as_str(), b)).collect();
     let knots = r.trunk.commits.iter().map(|c| Knot {
         id: c.id.clone(),
         merge: c.merged.is_some(),
+        kind: c.kind,
+        fresh: fresh(c.at),
         row: Row {
             day: clock.day(c.at),
             when: clock.hour(c.at),
@@ -215,28 +237,23 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
         },
         brought: c.brought.iter().map(|c| line(c, clock, now)).collect(),
     });
-    // (Those of helpers, named by nobody, say nothing once merged.)
-    let whole: Vec<&Branch> = r.trunk.branches.iter().filter(|b| b.own.is_empty() && !b.name.starts_with("worktree-agent-") && stems.iter().all(|s| s.name != b.name)).collect();
-    let mut merged: Vec<(i64, Row)> = whole
-        .iter()
-        .filter_map(|b| {
-            let c = r.trunk.commits.get(b.met?)?;
-            Some((c.at, Row { who: title(r, b), end: ago(now - c.at), whole: format!("{}: {}", b.name, words(&b.text)), good: true, ..Row::default() }))
-        })
-        .collect();
-    merged.sort_by_key(|m| -m.0);
-    merged.truncate(MERGED);
     let of = |s: Stand| stems.iter().filter(|x| x.stand == s).count();
-    let today = r.trunk.commits.iter().filter(|c| c.at >= clock.midnight(now)).count();
+    let knots: Vec<Knot> = knots.collect();
+    let new = knots.iter().filter(|k| k.fresh && k.kind == Kind::Game).count();
     let counts = vec![
         (of(Stand::Merging), "being merged"),
         (of(Stand::Waits), "waiting to be merged"),
         (of(Stand::Committed), "committed, not handed over"),
         (of(Stand::Written), "at work, not committed yet"),
         (of(Stand::Left), "left with work not merged"),
-        (today, "commits in the game today"),
+        (new, "new in the game since it was last played"),
     ];
-    Tree { trunk: trunk(r, now), older: whole.len() - merged.len(), merged: merged.into_iter().map(|m| m.1).collect(), knots: knots.collect(), stems, counts }
+    let areas = r.trunk.features.iter().map(|a| Area {
+        name: a.name.clone(),
+        features: a.features.iter().map(|f| Feature { name: f.name.clone(), words: f.words.clone(), fresh: f.since.is_some_and(fresh) }).collect(),
+        building: r.trunk.plans.iter().filter(|p| p.under == Under::Category(a.n)).flat_map(|p| p.phases.iter().filter(|x| x.at() == At::Now).map(|x| (p.name.clone(), x.name.clone()))).collect(),
+    });
+    Tree { trunk: trunk(r, now), areas: areas.collect(), played: played.map_or(String::new(), |p| clock.when(p, now)), knots, stems, counts }
 }
 
 /// The folders whose files being written are looked at: the trunk's, and those of the branches moved, or worked on, today.

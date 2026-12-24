@@ -47,4 +47,5 @@ Part of [KNOWLEDGE](../KNOWLEDGE.md), the way in to all we gathered: find your r
 | Firefox and Floorp on the graphics card (Play in 3D dropped them, 2026-12-14: Chromium only, [GROUND_PLAN](../GROUND_PLAN.md) "What must hold") | [GPU_TERRAIN_PLAN](../GPU_TERRAIN_PLAN.md) |
 | The old database: what its data looks like (counts only) | [rebuild-plan/01](../rebuild-plan/01-1-target-architecture.md) (section 2) |
 | The old app | [LEGACY](../LEGACY.md); how the live one looks: `git show origin/dev:frontend/...` |
+| **What is in the Rust game**, a line a feature | [IN_THE_GAME](../IN_THE_GAME.md) |
 | **What was done each day** | [JOURNAL](../JOURNAL.md), then `git log` |
