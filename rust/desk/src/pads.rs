@@ -67,7 +67,7 @@ pub struct Pads {
     named: Vec<(GamepadId, String)>,
     /// When Windows was last asked where the levers it had not heard from stand.
     #[cfg(windows)]
-    asked: Option<std::time::Instant>,
+    asked: Option<web_time::Instant>,
     #[cfg(target_arch = "wasm32")]
     known: Vec<paged::Known>,
 }
@@ -186,7 +186,7 @@ impl Pads {
         let asks = self.asked.is_none_or(|t| t.elapsed().as_millis() > 250);
         #[cfg(windows)]
         if asks {
-            self.asked = Some(std::time::Instant::now());
+            self.asked = Some(web_time::Instant::now());
         }
         let mut n = 0;
         for (id, pad) in g.gamepads().take(MOST) {
