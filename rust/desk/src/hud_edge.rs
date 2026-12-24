@@ -2,8 +2,10 @@
 //! docs/jumper-plan/14-hud/edge.html): a lit line in the frame along the pillar and the stepped sill, doubled, straight along the glass's rim, its node at
 //! their corner; the mode in a raised tab of the sill with the throttle; speed and height in another past the nose's; where it goes, at infinity. In the second round's
 //! points (`Painter::unit` of them a pixel), laid each frame from where the glass's edge falls on the window.
+pub use sim::felt::Mode;
+
 use crate::hud::{Lens, Pane};
-use crate::hud_painter::{Align, BLUE, CYAN, GOLD, Ink, LIGHT, PALE, Painter, Pen, Words, height, speed};
+use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, Ink, LIGHT, PALE, Painter, Pen, WHITE, Words, height, speed};
 
 /// The letters' sizes, by their place in `hud::SIZES`.
 const FIGURE: usize = 0;
@@ -79,13 +81,6 @@ impl Rail {
     }
 }
 
-/// The jumper's mode, as its tab says it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mode {
-    Hover,
-    Flight,
-    Space,
-}
 /// What the edge shows of the flight: its mode, its throttle (0 to 1), its nose's way and where it goes (on the chart; none, too slow to say), its speed
 /// (m/s), its height (m) said with what (R: over what is under it), and the figure under that with what it is.
 #[derive(Clone, Copy, Debug)]
@@ -97,6 +92,22 @@ pub struct Flight {
     pub speed: f64,
     pub height: (Option<&'static str>, f64),
     pub under: Option<(&'static str, f64)>,
+    pub engine: Engine,
+}
+/// Its engine as the edge shows it (the owner, 2026-12-24: the HUD up with it off, and "some UI change to visually show the player its engines are off"):
+/// on or off, for how long, s; off, whether it falls.
+#[derive(Clone, Copy, Debug)]
+pub struct Engine {
+    pub on: bool,
+    pub since: f64,
+    pub falls: bool,
+}
+impl Engine {
+    /// Long on.
+    pub const RUNS: Engine = Engine { on: true, since: 1e9, falls: false };
+    pub fn of(p: &sim::aboard::power::Power, in_the_air: bool) -> Engine {
+        Engine { on: p.engine, since: p.since, falls: in_the_air && !p.engine }
+    }
 }
 
 /// What the edge is laid on this frame: the eye; the plane of the frame's face round the glass as it sees it, where the view through the glass ends
@@ -236,7 +247,8 @@ fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, tabs): (f64, f64, &
         let tab = tabs.iter().position(|t| (t.foot[0]..=t.foot[1]).contains(&s));
         if let Some(i) = tab {
             if over != tab {
-                for c in tabs[i].corners(l, (sign, into, u)) {
+                let t = &tabs[i];
+                for (c, s) in t.corners(l, (sign, into, u)).into_iter().zip([t.foot[0], t.span[0], t.span[1], t.foot[1]]) {
                     match c {
                         Some(c) => {
                             l.line.push(c);
@@ -261,6 +273,54 @@ fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, tabs): (f64, f64, &
     flush(p, l.line, l.fades);
 }
 
+/// The sill's two tabs: the mode's, the figures' past the nose. Each as long on the window however wide its speed makes the view: its words are as large,
+/// and the glass smaller there.
+fn tabs_of(p: &Painter, l: &Laid<'_>) -> [Tab; 2] {
+    let (r, k) = (l.rail, p.wider());
+    let (x, axis, end) = (|v: f64| r.side * v, r.at_across(l.across), *r.along.last().unwrap_or(&0.0));
+    [Tab::of(r, [r.at_across(x(0.64 + 0.29 * k)), r.at_across(x(0.64))]), Tab::of(r, [axis + 0.05, (axis + 0.05 + 0.53 * k).min(end - 0.1)])]
+}
+/// A light runs along the edge in so long, s, as the mode changes, and dies in so long after.
+const RUNS: f64 = 0.4;
+const DIES: f64 = 0.25;
+/// The rail, its engine off: so much of it; how long it takes to fade to that, s.
+const FAINT: f64 = 0.4;
+const FADES: f64 = 0.3;
+/// From where on the rail its light runs, and to where, either way (m along it): out of the mode's tab.
+struct Run {
+    top: f64,
+    from: f64,
+    end: f64,
+}
+impl Run {
+    fn of(r: &Rail, tab: &Tab) -> Run {
+        Run { top: r.at_up(3.3), from: 0.5 * (tab.span[0] + tab.span[1]), end: *r.along.last().unwrap_or(&0.0) }
+    }
+    /// How much of the rail there is so far along it: all of it, its engine on, from as the light has gone by; faint, off.
+    fn strong(&self, s: f64, e: &Engine) -> f32 {
+        let at = if s < self.from { (self.from - s) / (self.from - self.top) } else { (s - self.from) / (self.end - self.from) };
+        let lit = if e.on { (e.since / RUNS - at.min(1.0)) / 0.12 } else { 1.0 - e.since / FADES };
+        (FAINT + (1.0 - FAINT) * lit.clamp(0.0, 1.0)) as f32
+    }
+}
+/// The mode changed, or its engine came on, `since` s ago: from its tab up the pillar and along the sill at once, to their ends (the edge laid already this frame).
+pub fn runs(p: &mut Painter, l: &mut Laid<'_>, (sign, since): (f64, f64)) {
+    if !(0.0..RUNS + DIES).contains(&since) || l.on.is_empty() {
+        return;
+    }
+    let tabs = tabs_of(p, l);
+    let Run { top, from, end } = Run::of(l.rail, &tabs[0]);
+    let left = 1.0 - ((since - RUNS) / DIES).clamp(0.0, 1.0);
+    let lit = move |s: f64| {
+        let (gone, all) = if s < from { (from - s, from - top) } else { (s - from, end - from) };
+        // (Its head sharp, its tail long.)
+        let behind = all * since / RUNS - gone;
+        let v = if behind < 0.0 { 1.0 + behind / 0.06 } else { (-behind / (0.18 * all.max(0.1))).exp() };
+        (left * v.max(0.0)) as f32
+    };
+    rail_line(p, l, (sign, 5.0, &tabs), (top, end), &Pen::of(WHITE, 1.0, 2.6).glowing(8.0), &lit);
+}
+
 /// The rail: its outer line, lit, straight along the glass's edge (the owner, 2026-12-23: "Make the lines follow the windshield rim straight tho, avoid
 /// weird jumps like these": it had a notch before the eye and two up the pillar), raised over its tabs alone; its inner line, thin, broken round
 /// the tabs; its root, a node at the corner and a short third line up the pillar; the mode in the first tab, the throttle at its
@@ -274,32 +334,34 @@ fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> Edged {
         (Some(c), Some(n)) if n[0] * (middle[0] - c[0]) + n[1] * (middle[1] - c[1]) < 0.0 => -1.0,
         _ => 1.0,
     };
-    let x = |v: f64| r.side * v;
-    let axis = r.at_across(l.across);
-    let tabs = [Tab::of(r, [r.at_across(x(0.93)), r.at_across(x(0.64))]), Tab::of(r, [axis + 0.05, (axis + 0.58).min(end - 0.1)])];
+    let tabs = tabs_of(p, l);
     // (The outer line fades in up the pillar, from nothing at its top to whole a metre above the corner.)
-    let top = r.at_up(3.3);
-    let fade_in = move |s: f64| (((s - top) / (corner - 0.3 - top).max(0.1)).clamp(0.0, 1.0)) as f32;
+    // (Its engine off, all of it faint; as it comes on, whole behind the light that runs along it.)
+    let (run, engine) = (Run::of(r, &tabs[0]), f.engine);
+    let top = run.top;
+    let strong = |s: f64| run.strong(s, &engine);
+    let fade_in = |s: f64| strong(s) * (((s - top) / (corner - 0.3 - top).max(0.1)).clamp(0.0, 1.0)) as f32;
     let outer = Pen::of(BLUE, 0.8, 1.8).glowing(2.4);
     rail_line(p, l, (sign, 5.0, &tabs), (top, end), &outer, &fade_in);
     let inner = Pen::of(LIGHT, 0.6, 1.0);
-    let inner_in = move |s: f64| 0.6 * (((s - r.at_up(3.0)) / 0.5).clamp(0.0, 1.0)) as f32 + 0.4;
+    let inner_in = |s: f64| strong(s) * (0.6 * (((s - r.at_up(3.0)) / 0.5).clamp(0.0, 1.0)) as f32 + 0.4);
     rail_line(p, l, (sign, 12.0, &[]), (r.at_up(3.0), corner + 0.002), &inner, &inner_in);
-    let whole = |_: f64| 1.0;
     for (a, b) in [(corner + 0.002, tabs[0].foot[0]), (tabs[0].foot[1], tabs[1].foot[0]), (tabs[1].foot[1], end)] {
-        rail_line(p, l, (sign, 12.0, &[]), (a, b), &inner, &whole);
+        rail_line(p, l, (sign, 12.0, &[]), (a, b), &inner, &strong);
     }
-    rail_line(p, l, (sign, 19.0, &[]), (corner - 0.09, corner - 0.005), &Pen::of(LIGHT, 0.45, 1.0), &whole);
+    rail_line(p, l, (sign, 19.0, &[]), (corner - 0.09, corner - 0.005), &Pen::of(LIGHT, 0.45, 1.0), &strong);
     if let (Some(c), Some(n)) = (l.on[r.corner], inward(l.on, r.corner, sign)) {
         let d = 5.0 * p.unit;
-        p.diamond([c[0] + n[0] * d, c[1] + n[1] * d], 6.0, &Pen::of(LIGHT, 1.0, 1.0).glowing(3.0));
+        p.diamond([c[0] + n[0] * d, c[1] + n[1] * d], 6.0, &Pen::of(LIGHT, strong(corner), 1.0).glowing(3.0));
     }
     let from = p.marks.len();
     let mode = tab_words(p, l, (&tabs[0], sign), f);
     let figures = figures(p, l, (&tabs[1], sign), f);
     // (A faint pane under each tab's words, as a display has, so that they hold over a bright sky.)
-    for [x0, y0, x1, y1] in [mode, figures].into_iter().flatten() {
-        p.pane_under(from, [[x0, y0], [x1, y0], [x0, y1 + 4.0 * p.unit]], 12.0, TAB_PANE);
+    // (Its engine off, said over land that may be coming up at it: twice as dark.)
+    let off = if engine.on { TAB_PANE } else { 2.0 * TAB_PANE };
+    for ([x0, y0, x1, y1], dark) in [mode.map(|b| (b, off)), figures.map(|b| (b, TAB_PANE))].into_iter().flatten() {
+        p.pane_under(from, [[x0, y0], [x1, y0], [x0, y1 + 4.0 * p.unit]], 12.0, dark);
     }
     let (tabs, between) = match (mode, figures) {
         (Some(a), Some(b)) => (
@@ -319,10 +381,17 @@ fn tab_line(p: &Painter, l: &Laid<'_>, (tab, sign): (&Tab, f64)) -> Option<([f64
     Some(if start[0] <= end[0] { (start, end) } else { (end, start) })
 }
 
-/// The mode in the tab, level, and the throttle at its end; the box the tab takes.
+/// The mode in the tab, level, and the throttle at its end; its engine off, that alone, in amber, beating as it falls; the box the tab takes.
 fn tab_words(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Option<[f64; 4]> {
     let (start, end) = tab_line(p, l, tab)?;
     let u = p.unit;
+    if !f.engine.on {
+        // (It beats by growing paler, never fainter: read at any moment of it over land that comes up.)
+        let beats = if f.engine.falls { 0.5 - 0.5 * (core::f64::consts::TAU * 1.2 * f.engine.since).cos() } else { 0.0 } as f32;
+        let colour = [0, 1, 2].map(|k| AMBER[k] + 0.6 * beats * (WHITE[k] - AMBER[k]));
+        p.word([start[0] + 14.0 * u, start[1]], "ENGINE OFF", &Ink { size: SAID, colour, alpha: 1.0, spacing: 2.6 }, Align::Start);
+        return Some([start[0], start[1] - 22.0 * u, end[0], start[1] + 6.0 * u]);
+    }
     let mode = match f.mode {
         Mode::Hover => "HOVER",
         Mode::Flight => "FLIGHT",
@@ -394,6 +463,7 @@ fn lerp(a: [f64; 2], b: [f64; 2], t: f64) -> [f64; 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hud_painter::C;
 
     /// A letter's core on the window (its room for the light round it left out): left, top, right, bottom.
     fn letter(m: &draw::hud::Mark) -> [f64; 4] {
@@ -412,7 +482,8 @@ mod tests {
     }
 
     /// From either pilot's seat, at the widest each figure is said: no line of the rail goes through a word of the sill's tabs, though the sill steps
-    /// under them; no two words touch, the mode and the throttle at 100 % the least far apart; the last word ends inside its tab.
+    /// under them; no two words touch, the mode and the throttle at 100 % the least far apart; the last word ends inside its tab. The view widened by its
+    /// speed as well, the letters as large as before.
     #[test]
     fn the_tabs_hold_their_words() {
         let glass = forms::jumper::windshield::glass();
@@ -425,15 +496,20 @@ mod tests {
             (Mode::Space, 1.0, 3_870.0, (None, 888_800.0), Some(("AP", 888_800.0))),
             (Mode::Space, 1.0, 888_000.0, (None, 8.888e7), Some(("AP", 8.888e7))),
             (Mode::Space, 1.0, 8.8e7, (None, 2.88e8), Some(("AP", f64::INFINITY))),
+            (Mode::Space, 1.0, 88.888 * C, (None, 1_288.0 * C), Some(("AP", f64::INFINITY))),
+            (Mode::Space, 1.0, 888.8 * C, (None, 8_888.0 * C), Some(("AP", f64::INFINITY))),
+            (Mode::Space, 1.0, 8_888.0 * C, (None, 8_888.0 * C), Some(("AP", f64::INFINITY))),
         ];
         let mut faults = Vec::new();
-        for side in [1.0, -1.0] {
-            let (lens, rim) = crate::hud::seated_at(side);
+        for (side, wider) in [(1.0, 1.0), (-1.0, 1.0), (1.0, 1.1), (-1.0, 1.1)] {
+            let (lens, rim) = crate::hud::seated_wider(side, wider);
             let rail = Rail::of(&glass, side);
-            for (mode, throttle, speed, height, under) in said {
-                let what = format!("seat {side}, {mode:?}, {speed} m/s, {height:?}");
-                let flight = Flight { mode, throttle, nose: [0.0, 0.0, -1.0], going: None, speed, height, under };
-                p.begin(1.0);
+            // (Its engine on, and off: that said in the mode's place, with no throttle.)
+            for ((mode, throttle, speed, height, under), runs) in said.into_iter().flat_map(|s| [(s, true), (s, false)]) {
+                let what = format!("seat {side}, {wider} times as wide, {mode:?}, its engine on: {runs}, {speed} m/s, {height:?}");
+                let flight = Flight { mode, throttle, nose: [0.0, 0.0, -1.0], going: None, speed, height, under, engine: Engine { on: runs, ..Engine::RUNS } };
+                p.begin(1.0 / wider);
+                p.own = 1.0;
                 let (mut on, mut line, mut fades) = (Vec::new(), Vec::new(), Vec::new());
                 let edged = edge(&mut p, &mut Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail: &rail, on: &mut on, line: &mut line, fades: &mut fades }, &flight);
                 let letters: Vec<[f64; 4]> = p.marks.iter().filter(|m| m[3][0] == 1.0).map(letter).collect();
@@ -450,6 +526,7 @@ mod tests {
                 // (The mode's letters are laid first, the throttle's after them in the same tab; the figures' tab is past the nose, on the other side of it
                 // from the co-pilot's seat.)
                 let mode_of = match mode {
+                    _ if !runs => "ENGINEOFF".len(),
                     Mode::Flight => 6,
                     _ => 5,
                 };

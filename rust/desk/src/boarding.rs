@@ -113,7 +113,7 @@ impl Boarding {
     pub fn beat(&mut self, b: &Body, feet: [f64; 3], seated: bool, dt: f64) {
         self.ramp.0 = way_on(self.ramp.0, self.ramp.1, dt, [SECONDS, EASE]);
         self.door.0 = way_on(self.door.0, self.door.1, dt, forms::jumper::bulkhead::DOORS);
-        // (Its power on, all lit wherever one's feet are, its dashboard with its pilot, as today's: they went out a moment after it took off, one's feet
+        // (Its engine on, all lit wherever one's feet are, its dashboard with its pilot, as today's: they went out a moment after it took off, one's feet
         // still where one had stood, ticket 97.)
         self.kept = if b.on { LampsKept { lamps: Lamps { dash: seated, ..LAMPS_ALL }, away: 0.0 } } else { lamps_kept(self.kept, lamps_asked(self.kept.lamps, &parked_of(b), feet, seated), dt) };
         self.lamps = lamps_on(self.lamps, self.kept.lamps, dt);

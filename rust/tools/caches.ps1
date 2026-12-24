@@ -415,6 +415,24 @@ function Get-CacheTrees([string]$repo) {
     return @($all | Where-Object { $_ -like 'worktree *' } | ForEach-Object { $_.Substring(9) -replace '/', '\' })
 }
 
+# The worktree the newest game is played from: the one on that branch, or, while git has it on none (a merge being looked at), the one so named; else ''.
+function Get-CacheTrunk([string]$repo, [string]$branch) {
+    $ErrorActionPreference = 'Continue'
+    $all = @(git -C $repo --no-optional-locks worktree list --porcelain 2>$null)
+    if ($LASTEXITCODE -ne 0) { throw 'git does not tell the worktrees' }
+    $dir = ''; $named = ''
+    foreach ($line in $all) {
+        if ($line -like 'worktree *') { $dir = $line.Substring(9) -replace '/', '\'; if ((Split-Path -Leaf $dir) -eq $branch) { $named = $dir } }
+        elseif ($line -eq "branch refs/heads/$branch") { return $dir }
+    }
+    return $named
+}
+# Whether it goes with all the others, or by its own button only: the driver's is every game's, the libraries every session's, what holds other files is
+# no cache alone, and without the newest game's build that game does not start until it is built again in full (ticket 127; the owner, 2026-12-24: "Only the
+# newest game": every other build goes, used of late or not). One of it left half deleted starts nothing: it goes.
+function Test-NewestGame($r, [string]$trunk) { return [bool]($trunk -and $r.Kind -eq 'builds' -and -not $r.Left -and $r.Worktree -eq $trunk) }
+function Test-WithAll($r, [string]$trunk) { return -not @($r.Other).Count -and $r.Kind -notin 'driver', 'libraries' -and -not (Test-NewestGame $r $trunk) }
+
 # The caches looked at apart from the window that shows them: all listed first, then measured one by one on one core, then what uses them again every
 # ten seconds, until $Shared.Stop. $Shared.Rows is the list; a row's Bytes is -1 until it is measured.
 function Watch-Caches($Shared, [string]$repo, [string]$buildRoot, [string]$local = (Get-LocalData)) {

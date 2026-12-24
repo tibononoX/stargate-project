@@ -10,7 +10,7 @@ use desk::flown::Flown;
 use desk::open;
 use desk::start::From;
 use desk::told::By;
-use sim::beat::{Asked, MODE, POWER};
+use sim::beat::{Asked, MODE, ENGINE};
 use world::worlds::Which;
 
 fn begun(card: &desk::card::Card, pool: &Pool) -> Flown {
@@ -36,7 +36,7 @@ fn the_jumper_is_sat_in_flown_and_left() {
     f.sit();
     f.keep();
     let sat = Asked { walks: true, ..Asked::default() };
-    f.step(&Asked { does: POWER, ..sat });
+    f.step(&Asked { does: ENGINE, ..sat });
     // (The view from its seat as high as his eyes are when his body is set down there, 1.33 m over its floor: it was 0.83, the owner's
     // play-through, 2026-12-21: "Sitting on pilot seat puts your view way too low".)
     let b = f.ship.as_ref().unwrap().flying.ship;
@@ -74,7 +74,7 @@ fn it_flies_up_into_space() {
     let sat = Asked { walks: true, ..Asked::default() };
     f.step(&sat);
     f.sit();
-    f.step(&Asked { does: POWER, ..sat });
+    f.step(&Asked { does: ENGINE, ..sat });
     for k in 0..900 {
         f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { MODE } else { 0 }, ..sat });
     }
@@ -116,7 +116,7 @@ fn its_cabin_and_its_hull_show_in_space() {
     let sat = Asked { walks: true, ..Asked::default() };
     f.step(&sat);
     f.sit();
-    f.step(&Asked { does: POWER, ..sat });
+    f.step(&Asked { does: ENGINE, ..sat });
     // (How many pixels of a hundred are lit, over 24 of 255; how bright its lit panel is in the view's lower right corner, of 255; and written to look at,
     // where asked.)
     let mut shown = |f: &mut Flown, name: &str| {
@@ -375,7 +375,7 @@ fn seated(f: &mut Flown) -> Asked {
     let sat = Asked { walks: true, ..Asked::default() };
     f.step(&sat);
     f.sit();
-    f.step(&Asked { does: POWER, ..sat });
+    f.step(&Asked { does: ENGINE, ..sat });
     sat
 }
 
