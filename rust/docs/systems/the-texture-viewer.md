@@ -23,6 +23,10 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "so I can check each types
 - `ascended/shaders/no_rings.wgsl`
 - `ascended/shaders/no_shade.wgsl`
 - `ascended/shaders/no_lamps.wgsl`
+- `ascended/shaders/painting.wgsl`
+- `ascended/textures/earth/*`
+- `ascended/textures/rock/*`
+- `ascended/textures/sand/*`
 - `ascended/tests/textures.rs`
 - `draw/src/alone.rs`
 
@@ -42,7 +46,7 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 
 **A kind alone** is what its cover would lay, all of it: the covers' shares are set, then the bare ground's kinds (humus, gravel, crust, mud), the turf's (grass, litter), the steep's (rock, scree). Two that meet mix by their heights, as in the game. A kind is painted in light and dark alone: its colours are the land's it lies in (`Look::land`, any of the game's covers; to begin with the kind's own, `Kind::cover`), of the world opened.
 
-**A proposition** (`proposed.rs`): a file `ascended/textures/<kind>/<letter>.wgsl` with its own `painted`, put in the place of the game's for that kind's two layers. The game's layers are copied, those two painted over, halved by the game's own program, their means read back. Its file is looked at five times a second.
+**A proposition** (`proposed.rs`): a file `ascended/textures/<kind>/<letter>.wgsl` with its own `painted`, put in the place of the game's for that kind's two layers. The game's layers are copied, those two painted over, halved by the game's own program, their means read back. Its file is looked at five times a second. What they are painted with, `ascended/shaders/painting.wgsl`: swells, cracked plates, stones laid by size, the wind's ripples, slabs, each of which meets itself at the square's edges.
 
 **Drawn** (`laid.rs`) once for each part of the view, only when something of it is another: at rest it costs nothing.
 
@@ -51,6 +55,7 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 ## What is modular
 
 - **A kind**: its line in `KINDS` (its cover, for its colours; its folder).
+- **A proposition**: its file, its folder's line above if it is new; that each is a program: `every_proposition_is_a_program`.
 - **A light, a distance, a shape**: its line in `kinds.rs` (a shape: its rule in `told.wgsl` too).
 - **A sheet's view**: its line in `asked.rs` `SHEET`.
 
