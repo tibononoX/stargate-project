@@ -200,6 +200,10 @@ impl Scene {
         if let Some(sky) = self.groups.sky.as_ref().filter(|_| pass.name == "sky") {
             p.set_bind_group(0, sky, &[]);
         }
+        // (One drawn beside another's: only where it shows. The air's picture is no part of the window.)
+        if let Some([left, top, wide, tall]) = self.part.filter(|_| self.beside_only && pass.when != When::Climbing) {
+            p.set_scissor_rect(left, top, wide, tall);
+        }
         // (A layer hidden draws nothing: its pass is begun and ended all the same.)
         for base in pass.programs.iter().filter(|b| !self.hidden.hides(b)) {
             self.drawn(&mut p, base);

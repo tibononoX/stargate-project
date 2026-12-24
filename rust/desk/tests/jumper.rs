@@ -489,13 +489,15 @@ fn two_worlds_are_drawn_beside_at_once() {
 /// What a scene beside takes, a world's (its place on the system's map) seen from so far over its ground, the eye within it looking outward,
 /// in a window so large: on the card, ms, pass by pass, its frames 120 to 240 after it is first laid in, by its own clock; and the card's memory
 /// it was given, bytes, when it was opened and since (the allocator's own count, the beats another scene was opened left out).
-fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (target, over): (u32, f64)) -> (Vec<(&'static str, f64)>, [i64; 2]) {
+fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (target, over): (Option<u32>, f64)) -> (Vec<(&'static str, f64)>, [i64; 2]) {
     let from = From { now: Some(27.15e6), ..From::default() };
     let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
     let (mut f, mut scene) = Flown::new(card, pool, Which::gate(107), &from, (size, common::PLAIN), trust).expect("a world");
     f.bare = true;
     f.settled(card, pool, &mut scene).expect("settled");
     f.step(&Asked { walks: true, ..Asked::default() });
+    // (None named: the first of its system with air.)
+    let target = target.unwrap_or_else(|| f.over.light.hour.planets.iter().filter(|p| p.reach > 1.0).find_map(|p| p.body).expect("one with air") as u32);
     let bytes = || card.device.generate_allocator_report().map_or(0, |r| r.total_allocated_bytes as i64);
     let (mut sky, mut laid, mut passes, mut memory) = (desk::skyward::Skyward::default(), 0, Vec::<(&'static str, f64)>::new(), [0i64; 2]);
     for k in 0..40_000usize {
@@ -542,13 +544,13 @@ fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (target, ov
     (passes, memory)
 }
 
-/// What a scene beside takes, seed 107's small moon from 1,500 km and its middle moon from 3,000 km, at 1600 x 900 and 2560 x 1440 (phase 9a a,
+/// What a scene beside takes, seed 107's small moon from 1,500 km, its middle moon from 3,000 km and a planet with air from 9,000, at 1600 x 900 and 2560 x 1440 (phase 9a a,
 /// the owner, 2026-12-22: "make it cheap"): told, not held to a figure; only that its clock and the allocator were read.
 #[test]
 fn what_a_scene_beside_takes() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     for size in [[1600, 900], [2560, 1440]] {
-        for world in [(12, 1.5e6), (13, 3.0e6)] {
+        for world in [(Some(12), 1.5e6), (Some(13), 3.0e6), (None, 9.0e6)] {
             let (passes, memory) = beside_cost(&card, &pool, size, world);
             assert!(!passes.is_empty() && memory[0] > 0, "{size:?}: its clock and the allocator read");
         }
