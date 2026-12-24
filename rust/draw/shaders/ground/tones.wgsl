@@ -2,13 +2,14 @@
 
 // The ground's colour by its tone (rust-plan/20, part 16): an ice's by its own scale, earth's, sand's and rock's by the grounds' (ground/scale.wgsl), its world's
 // `stone` in it; times it for the kinds that have no looks of their own yet. All about its mean: near is as far.
-fn tonedAs_(c: vec3f, stone: vec3f, t: f32, look: i32, share: f32, p: vec2f, px: f32) -> vec3f {
-  let k: i32 = kindOfLook_(look);
+// `dyed`: `c` with its patches, for those the scale is for.
+fn scales_(k: i32) -> bool { return k == 1 || k == 3 || k == 6; }
+fn tonedAs_(c: vec3f, dyed: vec3f, stone: vec3f, t: f32, k: i32, share: f32, p: vec2f, px: f32) -> vec3f {
   if (k > 10) {
     return iceToned_(c, t, k, share, p, px);
   }
-  if (k == 1 || k == 3 || k == 6) {
-    return scaled_(stained_(c, stone, p, px, k), stone, t, k);
+  if (scales_(k)) {
+    return scaled_(dyed, stone, t, k);
   }
   return c * t;
 }
@@ -19,21 +20,24 @@ fn stainsAt_(at: vec3f, planes: vec3f) -> vec3f {
   let p: vec2f = select(select(at.xy, at.zy, planes.y >= most), at.xz, planes.x >= most);
   return vec3f(p, 4.0 * (1.0 - smoothstep(0.52, 0.8, most)));
 }
-// Where two of them meet, `a` (so much of it, `share`) and `b`.
-fn groundToned_(c: vec3f, stone: vec3f, t: f32, a: i32, b: i32, share: f32, at: vec3f, planes: vec3f, px_: f32) -> vec3f {
+// Where two of them meet, `a` (so much of it, `share`) and `b`. `own`: how much of the colour is the ground's, the rest being the crowns that hide it: no patch of
+// soil shows on a wood seen from far off.
+fn groundToned_(c: vec3f, stone: vec3f, t: f32, a: i32, b: i32, share: f32, own: f32, at: vec3f, planes: vec3f, px: f32) -> vec3f {
   let ka: i32 = kindOfLook_(a);
-  let ice: bool = ka > 10 || kindOfLook_(b) > 10;
-  let on: vec3f = stainsAt_(at, planes);
-  let p: vec2f = select(on.xy, at.xz, ice);
-  let px: f32 = select(max(px_, on.z), px_, ice);
-  // (Two looks of one kind are of one colour.)
-  let by: f32 = select(share, 1.0, ka == kindOfLook_(b) && !ice);
+  let kb: i32 = kindOfLook_(b);
+  // (Two looks of one kind are of one colour; one that is hardly there is not asked for.)
+  let by: f32 = select(select(share, 0.0, share < 0.005), 1.0, (ka == kb && ka < 11) || share > 0.995);
+  var dyed: vec3f = c;
+  if ((by > 0.0 && scales_(ka)) || (by < 1.0 && scales_(kb))) {
+    let on: vec3f = stainsAt_(at, planes);
+    dyed = stained_(c, stone, on.xy, max(px, on.z), 1);
+  }
   var o: vec3f = vec3f(0.0);
   if (by > 0.0) {
-    o += by * tonedAs_(c, stone, t, a, by, p, px);
+    o += by * tonedAs_(c, dyed, stone, t, ka, by, at.xz, px);
   }
   if (by < 1.0) {
-    o += (1.0 - by) * tonedAs_(c, stone, t, b, 1.0 - by, p, px);
+    o += (1.0 - by) * tonedAs_(c, dyed, stone, t, kb, 1.0 - by, at.xz, px);
   }
-  return o;
+  return mix(c * t, o, own);
 }

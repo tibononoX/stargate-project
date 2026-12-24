@@ -39,8 +39,8 @@ const PLACES: [Place; 23] = [
     at(NEAR, "        var h: f32 = litterOver(gaS * hA + gbS * hB, gSole, o);\n", "        var h: f32 = overTold(gaS * hA + gbS * hB, gSole, o, select(gKb, gKa, gaS >= 0.5), px);\n"),
     at(
         NEAR,
-        "    c = groundToned_(c, stone_, gT.x, gA, gB, gBy, gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);\n",
-        "    c = scaledTold(c, gT.x, gA, gB, gBy, gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);\n    laidTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gKa, gKb, gBy, px);\n",
+        "    c = groundToned_(c, stone_, gT.x, gA, gB, gBy, (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);\n",
+        "    c = scaledTold(c, gT.x, gA, gB, gBy, gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);\n    laidTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);\n",
     ),
     // (How clear ice shines, as wet ground does.)
     at(NEAR, "  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)", "  c += shineTold(look_, from_, landAmbient_ * sky, landDirect_ * open_);\n  if (wetGround_ > 0.0) {\n    c += (1.0 - planet)"),

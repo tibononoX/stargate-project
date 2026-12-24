@@ -27,6 +27,8 @@ What the owner has asked of these grounds, each looked for in the pictures of ea
   lee and by the water, pebbly where the wind has carried the fine away; rock broken where it is young and steep, worn where old and low, in layers where the stone has beds. The others: patches, the drier look on rises.
   Written for the first three (`rust/draw/shaders/ground/looks.wgsl`), 2026-12-24, by the globe's own noises: the chart's is laid anew every 1,500 m. By chance over 6,000 places, how much of each a land would show [worked out, not seen]: a dry open plain 26 % crumbly, 70 packed, 4 stony; a wood
   94, 1, 4; a slope 8, 22, 70; a desert's sand 72 % rippled, 21 smooth, 6 pebbly; a beach's 4, 89, 7; gentle granite 22 % broken, 78 worn; a slate cliff 14 broken, 85 in beds.
+- **The kinds first, then their looks** (a fresh helper's read, 2026-12-24): two paints are read at a place, no more. All 28 ranked together, a kind split between two of its looks was overtaken by the next kind: a ribbon of pure grass, or
+  of none, round every patch of the earth in it. The two strongest kinds are chosen first, each at its full share; a kind by itself blends its two looks, beside another they change over along a ragged edge a hand to a stride deep.
 - **Its colours by the scale**, about its mean, so that near is as far ([ice](15-ice.md) is so already).
 - **One text for both**: what paints and colours a kind moves from the editor to `rust/draw/shaders/ground/`, and its propositions call it there. The viewer goes on showing them.
 - Today's paint of a kind leaves with the piece that replaces it. Once the last is in, what each of today's kinds has of its own in the laying (which size shows its depth, which face lies at which size) leaves too.

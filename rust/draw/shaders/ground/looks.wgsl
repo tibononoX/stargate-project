@@ -1,9 +1,11 @@
-//! uses: bound, ice, lattice, made/blocks
+//! uses: bound, ground/drift, ice, lattice, made/blocks
 
 // The looks of a kind of ground (rust-plan/20, part 16; the owner, 2026-12-24: "we'll need all those anyway, for variety"): each a ground of its own, painted in two
 // layers of its own, so much of its kind being laid in it by the place. The first look of a kind keeps its kind's number; the others come after the ices.
 // 14, 15: earth packed, earth stony; 16, 17: sand smooth, sand pebbly; 18, 19: rock worn, rock in its own beds.
 const LOOKS_: i32 = 20;
+// How many kinds: the game's eleven, then the three ices.
+const KINDS_: i32 = 14;
 
 // The kind a look is of: what its colours, its wetness and its share of the ground go by.
 fn kindOfLook_(k: i32) -> i32 {
@@ -54,18 +56,52 @@ fn looksBy_(q: vec3f, px: f32, l: PlaceOf_) {
   let own: bool = fr.u_paint_rock >= 1 && fr.u_paint_rock <= 4;
   rockLooks_ = sharesOf_(0.16 - 0.55 * smoothstep(0.28, 0.6, l.steep) + 0.25 * l.damp + a, select(-1.0, 0.02 + 0.2 * smoothstep(0.28, 0.6, l.steep) + b, own));
 }
-// How much of its kind is laid in the look `k`: all of it, where it has but one.
-fn lookShare_(k: i32) -> f32 {
+// How much of a kind is laid in each of its looks: all of it in the first, where it has but one; and which those are.
+fn sharesOfKind_(k: i32) -> vec3f {
   switch (k) {
-    case 1: { return earthLooks_.x; }
-    case 14: { return earthLooks_.y; }
-    case 15: { return earthLooks_.z; }
-    case 6: { return sandLooks_.x; }
-    case 16: { return sandLooks_.y; }
-    case 17: { return sandLooks_.z; }
-    case 3: { return rockLooks_.x; }
-    case 18: { return rockLooks_.y; }
-    case 19: { return rockLooks_.z; }
-    default: { return 1.0; }
+    case 1: { return earthLooks_; }
+    case 6: { return sandLooks_; }
+    case 3: { return rockLooks_; }
+    default: { return vec3f(1.0, 0.0, 0.0); }
   }
+}
+fn lookOf_(k: i32, n: i32) -> i32 {
+  if (n == 0) {
+    return k;
+  }
+  switch (k) {
+    case 1: { return 13 + n; }
+    case 6: { return 15 + n; }
+    case 3: { return 17 + n; }
+    default: { return k; }
+  }
+}
+fn mostOf_(c: vec3f) -> i32 { return select(select(2, 1, c.y >= c.z), 0, c.x >= max(c.y, c.z)); }
+// The two looks laid at a place, and how strong each: `ka` and `kb`, its two strongest kinds, `by` how strong; `p`: the place, for what crumbles their edges.
+// Two paints are read at a place, no more. A kind by itself is laid in two of its looks where they meet. Beside another kind, its second look gives way to that one,
+// and its looks change over along a ragged edge, a hand to a stride deep. (All looks ranked together, a kind split between two of its own was overtaken by the
+// next: a ribbon of pure grass, or of none, ran along the edge of every patch of the earth in it.)
+struct Pair_ {
+  a: i32,
+  b: i32,
+  by: vec2f,
+}
+fn pairOf_(ka: i32, kb: i32, by: vec2f, p: vec2f, px: f32) -> Pair_ {
+  let s: vec3f = sharesOfKind_(ka);
+  let t: vec3f = sharesOfKind_(kb);
+  let all_: f32 = by.x + by.y;
+  let alone: f32 = 1.0 - smoothstep(0.02, 0.12, by.y / max(all_, 1e-6));
+  var crumbs: vec3f = vec3f(1.0);
+  if (min(max(s.x, max(s.y, s.z)), max(t.x, max(t.y, t.z))) < 0.999) {
+    let n: f32 = 0.9 * patches_(p, 0.42, 0.9, 91u, px) + 0.5 * patches_(p, 0.11, 2.1, 92u, px);
+    crumbs = vec3f(1.0 + n, 1.0 - n, 1.0);
+  }
+  let i: i32 = mostOf_(s * mix(crumbs, vec3f(1.0), alone));
+  let its: vec3<bool> = vec3i(0, 1, 2) == vec3i(i);
+  let rest: vec3f = select(s, vec3f(0.0), its);
+  let next: f32 = max(rest.x, max(rest.y, rest.z));
+  let two: vec2f = twoOf_(dot(select(vec3f(0.0), s, its), vec3f(1.0)), next, rest.x + rest.y + rest.z - next);
+  let own: f32 = by.x * alone * clamp(two.y / max(two.x + two.y, 1e-6), 0.0, 1.0);
+  let second: f32 = abs(own - by.y);
+  return Pair_(lookOf_(ka, i), select(lookOf_(kb, mostOf_(t * crumbs)), lookOf_(ka, mostOf_(rest)), own > by.y), vec2f(all_ - second, second));
 }
