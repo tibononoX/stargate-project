@@ -353,7 +353,7 @@ impl Sys {
         let grounds = self.grounds(shown, t);
         let (b, gate) = (self.b.clone(), self.gate());
         let looked = self.looked.get_or_insert_with(|| Looked {
-            looks: b.bodies.iter().map(|x| x.star.as_ref().map_or_else(|| looks::world_look(&b, x, t.now).map_or(Look::Bare, Look::World), |s| Look::Star(looks::star_look(s, b.seed)))).collect(),
+            looks: b.bodies.iter().map(|x| x.star.as_ref().map_or_else(|| looks::world_look(&b, x, t.now).map_or(Look::Bare, Look::World), |s| Look::Star(looks::star_look(s, b.seed, t.now)))).collect(),
             colours: b.bodies.iter().map(|x| looks::mark_colour(&b, x)).collect(),
             lights: looks::lights(&b),
         });
