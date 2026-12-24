@@ -1,5 +1,5 @@
 //! Sounds proposed beside today's, for the owner to judge in the Audio Tuner: **none of it is in the game**, whose `Hearing::proposed` is always the default, today's
-//! sounds (docs/rust-plan/21-the-sound/06-the-steps.md). A family at a time: what the wind blows through (`blown`), water (`flowing`, along its `banks`), what hides a sound (`hides`). A
+//! sounds (docs/rust-plan/21-the-sound/06-the-steps.md). A family at a time: what the wind blows through (`blown`), water (`flowing`, along its `banks`), what hides a sound (`hides`), the night's callers (`nights`). A
 //! proposition is a few lines of text, so that one is made or changed with nothing built again: its family and its voice, then only the numbers that part from the
 //! code's own. What reads the files, and shows them, is the tuner's.
 //!
@@ -13,6 +13,7 @@
 use crate::blown::{self, Through};
 use crate::flowing::{self, Voice};
 use crate::hides::{self, Veil};
+use crate::nights;
 
 /// What is proposed now, a family each; none: as the game has it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -20,6 +21,7 @@ pub struct Proposed {
     pub wind: Option<Set<Through>>,
     pub water: Option<Set<Voice>>,
     pub hides: Option<Set<Veil>>,
+    pub night: Option<Set<nights::Voice>>,
 }
 /// One family's proposition.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -27,16 +29,18 @@ pub enum Proposition {
     Wind(Set<Through>),
     Water(Set<Voice>),
     Hides(Set<Veil>),
+    Night(Set<nights::Voice>),
 }
 impl Proposed {
     /// All of what the code proposes.
-    pub const ALL: Proposed = Proposed { wind: Some(Set::OWN), water: Some(Set::OWN), hides: Some(Set::OWN) };
+    pub const ALL: Proposed = Proposed { wind: Some(Set::OWN), water: Some(Set::OWN), hides: Some(Set::OWN), night: Some(Set::OWN) };
     /// The same with one family's in it.
     pub fn with(self, p: Proposition) -> Proposed {
         match p {
             Proposition::Wind(s) => Proposed { wind: Some(s), ..self },
             Proposition::Water(s) => Proposed { water: Some(s), ..self },
             Proposition::Hides(s) => Proposed { hides: Some(s), ..self },
+            Proposition::Night(s) => Proposed { night: Some(s), ..self },
         }
     }
 }
@@ -75,7 +79,8 @@ pub fn read(text: &str) -> Result<Proposition, String> {
         "wind" => set(*n, &voice, rest).map(Proposition::Wind),
         "water" => set(*n, &voice, rest).map(Proposition::Water),
         "hides" => set(*n, &voice, rest).map(Proposition::Hides),
-        other => Err(format!("line {n}: no family \"{other}\": wind, water or hides")),
+        "night" => set(*n, &voice, rest).map(Proposition::Night),
+        other => Err(format!("line {n}: no family \"{other}\": wind, water, hides or night")),
     }
 }
 fn set<V: Voiced>(n: usize, voice: &str, lines: &[(usize, Vec<String>)]) -> Result<Set<V>, String> {
@@ -114,6 +119,7 @@ pub fn written(p: &Proposition) -> String {
         Proposition::Wind(s) => text("wind", s),
         Proposition::Water(s) => text("water", s),
         Proposition::Hides(s) => text("hides", s),
+        Proposition::Night(s) => text("night", s),
     }
 }
 fn text<V: Voiced>(family: &str, s: &Set<V>) -> String {
@@ -213,5 +219,35 @@ impl Voiced for Veil {
         each("loss", one(&mut n.loss));
         each("highs", one(&mut n.highs));
         each("most", one(&mut n.most));
+    }
+}
+impl Voiced for nights::Voice {
+    type Nature = nights::Nature;
+    const ALL: &'static [nights::Voice] = &nights::ALL;
+    fn name(self) -> &'static str {
+        match self {
+            nights::Voice::Cricket => "cricket",
+            nights::Voice::BushCricket => "bush cricket",
+            nights::Voice::Frog => "frog",
+            nights::Voice::Owl => "owl",
+            nights::Voice::Nightjar => "nightjar",
+        }
+    }
+    fn nature(self) -> nights::Nature {
+        nights::nature(self)
+    }
+    fn numbers(n: &mut nights::Nature, each: &mut dyn FnMut(&'static str, &mut [f32])) {
+        let one = core::slice::from_mut::<f32>;
+        if let Some(c) = &mut n.callers {
+            each("many", one(&mut c.many));
+            each("near", &mut c.near);
+            each("rests", one(&mut c.rests));
+            each("uneven", one(&mut c.uneven));
+            each("hushes", one(&mut c.hushes));
+            each("far", one(&mut c.far));
+        }
+        each("pitch", one(&mut n.pitch));
+        each("body", one(&mut n.body));
+        each("level", one(&mut n.k));
     }
 }

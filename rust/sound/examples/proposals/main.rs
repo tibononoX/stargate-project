@@ -1,8 +1,9 @@
 //! What is proposed for the sound (`sound/src/proposed.rs`), beside today's, to listen to: the same small place, hour and walk heard twice, first as the game plays
 //! it, then as proposed, its own family alone; the second brought to the first's loudness so that neither wins by being louder, but for what hides, which is heard by
 //! how much it takes; a file each, and how far apart the two were. No window, no world, no device.
-//! `cargo run --profile live -p sound --example proposals -- <folder> [water|hides]`: a family, or all of them.
+//! `cargo run --profile live -p sound --example proposals -- <folder> [water|hides|night]`: a family, or all of them.
 mod hides;
+mod nights;
 mod water;
 
 use std::path::Path;
@@ -65,6 +66,7 @@ impl Scene {
             proposed: match family {
                 "water" => Proposed { water: Some(Set::OWN), ..Proposed::default() },
                 "hides" => Proposed { hides: Some(Set::OWN), ..Proposed::default() },
+                "night" => Proposed { night: Some(Set::OWN), ..Proposed::default() },
                 _ => Proposed::ALL,
             },
             also: |_, _| {},
@@ -103,7 +105,7 @@ fn main() -> std::io::Result<()> {
     let folder = std::env::args().nth(1).unwrap_or_else(|| ".".into());
     let family = std::env::args().nth(2);
     std::fs::create_dir_all(&folder)?;
-    for s in water::scenes().into_iter().chain(hides::scenes()).filter(|s| family.as_ref().is_none_or(|f| f == s.family)) {
+    for s in water::scenes().into_iter().chain(hides::scenes()).chain(nights::scenes()).filter(|s| family.as_ref().is_none_or(|f| f == s.family)) {
         let loud = |x: &[f32]| {
             let mut m = Meter::new(EARS, RATE);
             m.hear(x);

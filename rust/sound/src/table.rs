@@ -96,6 +96,9 @@ pub const TABLE: &[Row] = &[
     made("wash", Water, 86.0, 8.0, AIR, 0.3, 0.4),
     made("song", Life, 88.0, 0.0, AIR, 0.0, 1.0),
     made("call", Life, 112.0, 0.0, AIR, 0.2, 1.0),
+    // (One of the night's callers, near: proposed, `nights`; of the loud kinds, a metre off.)
+    made("an insect", Life, 80.0, 0.05, AIR, 0.0, 0.6),
+    made("a frog", Life, 88.0, 0.1, AIR, 0.0, 1.0),
     made("chorus", Life, 74.0, 1e9, AIR, 0.0, 0.3),
     made("drone", Life, 66.0, 1e9, AIR, 0.2, 0.3),
 ];

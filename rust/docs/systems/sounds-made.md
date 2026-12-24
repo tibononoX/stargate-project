@@ -16,7 +16,7 @@ The sounds themselves: today's clips read, and those made by code (wind, leaves,
 
 **Door**: `Gen` (`fill`, `drive`), `Drive`, `ClipPlay`, the makers (`Wind`, `Leaves`, `Sea`, `Surf`, `River`, `Drone`, `DroneKind`); `Ground`, `GROUNDS`, `HitKind`, `Hit`, `Engine`; `ChorusKind`, `SongKind`, `Call`, `call_of`, `Chorus`, `Phrase`; `Clips` (`read`, `add`, `find`, `seconds`), `decode`, `loudest`; `TABLE`, `Row`, `Family`, `Src`, `Ways`, `row`, `takes`.
 
-Door sum: `1ec761b9`
+Door sum: `ea3d4afb`
 
 ## In and out
 

@@ -1,6 +1,7 @@
 //! What is heard, on the game's side: each sound's way to the ear worked out, the loudest at the ear keeping their voices (the rest counted, not
 //! played), the wide sounds placed from the land, the living things calling as their hour and warmth say; all sent to the mixer as orders.
 mod near;
+mod nights;
 
 use std::sync::Arc;
 
@@ -10,7 +11,7 @@ use rules::environment::{Biome, Variant};
 
 use crate::beds::{self, Heard, Land, Ring, Spread};
 use crate::blown::{self, Through};
-use crate::calls::{Chorus, Phrase};
+use crate::calls::Chorus;
 use crate::clips::Clips;
 use crate::echoes::Room;
 use crate::covers::CROWDS;
@@ -137,6 +138,7 @@ pub struct Hearing {
     crowns: f32,
     banks: near::Waters,
     stands: near::Stands,
+    nights: nights::Near,
     pub ear: Ear,
     pub ears: Ears,
     clips: Arc<Clips>,
@@ -180,6 +182,7 @@ impl Hearing {
             crowns: 0.0,
             banks: near::Waters::default(),
             stands: near::Stands::default(),
+            nights: nights::Near::default(),
             ear: Ear::new(range),
             ears,
             clips,
@@ -271,6 +274,7 @@ impl Hearing {
         let long = match &source {
             Gen::Clip(c) => f64::from(self.clips.seconds(c.clip) / c.pitch.max(0.1)),
             Gen::Phrase(p) => f64::from(p.length()),
+            Gen::Bird(b) => f64::from(b.length()),
             Gen::Hit(_) => 2.0,
             _ => f64::INFINITY,
         };
@@ -359,6 +363,7 @@ impl Hearing {
                     b.to = new.local(old.planet(b.to));
                 }
                 self.stands = near::Stands::default();
+                self.nights.moved(|p| new.local(old.planet(p)));
             }
             self.frame = Some(new);
         }
@@ -379,6 +384,7 @@ impl Hearing {
             self.ring = Some(ring);
             self.along_banks(around, spot);
             self.look_round(around);
+            self.call_near(around, moment, spot.high);
         }
         self.follow_banks(dt);
         self.ended();
@@ -398,7 +404,7 @@ impl Hearing {
                 self.send(Order::Place(v, at));
             }
         }
-        self.wide(moment, spot.high);
+        self.wide(moment, spot.high, dt);
         self.life_calls(moment, dt);
         // (The ear gets used to what lasts, its loops and the wide sounds: not to a bang, nor to the interface.)
         let lasting = self.slots.iter().filter(|s| s.how.looped && !s.how.screen).map(|s| s.heard);
@@ -462,7 +468,7 @@ impl Hearing {
         Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late: s.way.late.min(LATEST), spread: (s.row.width / (s.way.late * self.air.speed()).max(1.0)).min(1.0), send: echo, lfe: gain * s.row.low }
     }
     /// The wide sounds from the land round the ear, their levels and sides.
-    fn wide(&mut self, m: &Moment, high: f32) {
+    fn wide(&mut self, m: &Moment, high: f32, dt: f32) {
         let Some(r) = self.ring else { return };
         let aloft = 1.0 / (1.0 + (high.max(0.0) / 30.0).powf(1.3));
         let ground = 20.0 * aloft.max(1e-6).log10();
@@ -477,9 +483,9 @@ impl Hearing {
         self.bed(WIND, wind_h, air, 0.0, |seed| Gen::Wind(WindGen::new(seed, v)), Drive { a: v, b: 0.0 });
         self.leaves(&r, air + ground, m.season);
         self.waters(&r, air + ground, v);
-        self.choruses(&r, m, air + ground);
+        self.choruses(&r, m, air + ground, dt);
     }
-    fn choruses(&mut self, r: &Ring, m: &Moment, base: f32) {
+    fn choruses(&mut self, r: &Ring, m: &Moment, base: f32, dt: f32) {
         let rich = 0.5 + 0.5 * self.living.richness;
         for i in 0..CROWDS {
             let Some(c) = self.living.crowd(i) else {
@@ -489,7 +495,7 @@ impl Hearing {
             let on = life::activity(c.class, c.active, m) * rich;
             let (hush, over) = if c.class == life::Class::Frog { (120.0, 0.0) } else { (150.0, 0.4) };
             let h = beds::over_area(r, |p| self.living.crowded(i, p), hush, over);
-            let db = base + named("chorus").spl + 20.0 * (c.level / 0.07).log10() + 10.0 * on.max(1e-6).log10();
+            let db = base + named("chorus").spl + 20.0 * (c.level / 0.07).log10() + 10.0 * on.max(1e-6).log10() - self.beside(i, dt);
             let pace = life::pace(c.warmth, m.celsius);
             let (call, many) = (c.call, c.many as usize);
             self.bed(CHORUSES + i, if on > 0.01 { h } else { beds::NONE }, db, 0.0, |seed| Gen::Chorus(Chorus::new(call, many.div_ceil(STREAMS).max(1), seed ^ c.seed, crate::RATE)), Drive { a: pace, b: 0.0 });
@@ -553,7 +559,8 @@ impl Hearing {
             let pitch = s.pitch * (0.97 + 0.06 * self.stream.share() as f32);
             let seed = s.seed ^ self.stream.whole();
             let how = How { layer: Layer::sung(s.class), voice: Voice::Song(s.kind), ..How::of(named(name), false) };
-            self.start(named(name), Some(at), db, Gen::Phrase(Phrase::new(s.kind, pitch, seed)), how);
+            let source = self.sung(&s, pitch, seed);
+            self.start(named(name), Some(at), db, source, how);
         }
     }
 

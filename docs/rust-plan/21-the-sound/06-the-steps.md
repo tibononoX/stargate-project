@@ -1,6 +1,6 @@
 # 21, part 6: the steps
 
-Part of [the sound, held against today's games](../21-the-sound.md). **S1 is done (2026-12-23); S2 is built and waits for the owner's ear, not in the game; S3's voices, S4's water and S9's what hides are proposed, for the same ear.** Each step is a whole, heard by itself; the hours
+Part of [the sound, held against today's games](../21-the-sound.md). **S1 is done (2026-12-23); S2 is built and waits for the owner's ear, not in the game; S3's voices, S4's water, S6's night and S9's what hides are proposed, for the same ear.** Each step is a whole, heard by itself; the hours
 and the costs of the steps after S1 are guesses, by what [S1 measured](#what-s1-measured). Where the plan comes among the game's other work is the owner's.
 
 ## The order: the tuner first, and nothing new in the game before it is heard
@@ -37,7 +37,7 @@ The tuner's two phases are AS1 and AS2, 14 to 21 hours, on [its page](../../asce
 | S3, **begun** 2026-12-23 ([what is proposed](#what-s3-proposes)) | **The wind's voice, cover by cover**: needles, broad leaves, bare twigs, reeds, stiff grass, sand, rock edges, gullies; near trees as points | A pine wood sighs and a marsh rattles; one tree can be walked up to | Chosen in the tuner, each voice beside today's hiss | 4 to 6 points | 5 to 8 |
 | S4, **proposed** 2026-12-24 ([what is proposed](#what-s4-proposes)) | **Water**: brooks and rivers along their line, lapping at still shores, the wash on sand and on shingle | A stream followed by ear with the eyes shut | Chosen in the tuner; a test: the sound moves along the bank as one walks it | 2 to 4 points | 3 to 5 |
 | S5 | **The day's voices**: song birds three ways (made, made fuller, real notes in a made order), calls of one or two notes, far beasts; each world's dealt from its seed | A dawn in the woods, three ways, side by side | The owner chose a way, family by family; two worlds' woods do not share a voice | None over today's | 8 to 12 |
-| S6 | **The night's voices**: crickets and their like as single callers by the warmth, frogs at the water's edge, the night's birds | A warm night by a pond: where each caller is can be pointed at | Chosen in the tuner; a test: no cricket under 5 °C, no frog on dry ground | 5 to 9 points on a warm wet night | 4 to 6 |
+| S6, **proposed** 2026-12-24, by made ways only ([what is proposed](#what-s6-proposes)) | **The night's voices**: crickets and their like as single callers by the warmth, frogs at the water's edge, the night's birds | A warm night by a pond: where each caller is can be pointed at | Chosen in the tuner; a test: no cricket under 5 °C, no frog on dry ground | 5 to 9 points on a warm wet night | 4 to 6 |
 | S7 | **Steps by the ground**: each kind by small real pieces put together by rule, three kinds first (grass, gravel, rock); then the rest, then wet and frozen as the ground's plan gives its states | One's own walk, today's beside the new, on each ground | Chosen kind by kind; never the same step twice running | None | 7 to 10 |
 | S8 | **Voices in their places**: perches kept, a singer to its stretch of land, neighbours answering, the hush as one comes near and after a loud sound | A bird that is in that tree, falls silent as one walks under it, and is answered from across the clearing | A test: a perch is always a tree that stands there; the kawoosh silences the wood, which comes back within minutes | A draw a voice | 6 to 9 |
 | S9, **proposed** 2026-12-24 ([what is proposed](#what-s9-proposes)) | **What hides**: woods that dull, the gate, the DHD, the jumper and boulders as plain shapes, the fine land near | Behind the gate the far side is dulled; a voice deep in a wood is soft | A test each; heard in the game round the gate | Under 0.1 % of a core | 3 to 5 |
@@ -138,6 +138,22 @@ Built on 2026-12-23 on the branch of Game - Sound, **not merged: the owner hears
 - **How sure**: a bubble's pitch and how it dies are measured science (Minnaert; van den Doel 2005); how many, how grouped, how loud against the rush, and the
   whole of the shingle and the rocks, are reasoned from the web game's recipes, the least sure.
 - **Not there**: rapids and falls, the land does not tell how steep a river runs; a rock in a brook as a thing of its own; ice that creaks (S10).
+
+## What S6 proposes
+
+2026-12-24, on the branch of Game - Sound, **by made ways only** (no recording: that list still waits for the owner's answer): **a proposition only; in the game the night
+is its wide choruses and today's birds.** How it works: [sounds proposed](../../../rust/docs/systems/sounds-proposed.md).
+
+- **Crickets, bush crickets and frogs near are heard one by one**, up to nine, each in its own place and staying there as one walks: by a pond,
+  three crickets together 63 dB at the ear over the 56 left of their wide chorus, four frogs 71 over 54 (today the choruses alone: 74 and 68).
+- **By the warmth**: a cricket's chirps, 47 a minute at 12 °C and 121 at 24; none under 5.
+- **Frogs along the water's edge**, none on dry ground; two of one water answer each other. **They fall silent as one walks up**, and begin again some ten seconds
+  after.
+- **An owl** of two kinds and **a nightjar** in place of today's two notes and churr.
+- **To judge**: seven places in `sound/examples/proposals`: a meadow warm, cool, and walked through; a pond; a jungle; an owl; a nightjar.
+- **How sure**: how each is made follows how the animal makes it, by the web game's numbers; the levels (80 dB a metre off for an insect, 88 for a frog) are of the
+  order published for loud kinds, not measured here.
+- **Not done**: owls and nightjars by recordings, which the list has; the day's cicadas and birds (S5, S8); not tried in a world yet.
 
 ## What S9 proposes
 

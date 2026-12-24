@@ -65,9 +65,9 @@ struct Ringing {
     from: u32,
 }
 #[derive(Clone, Copy, Debug, Default)]
-struct Rings([Ringing; RINGING]);
+pub(crate) struct Rings([Ringing; RINGING]);
 impl Rings {
-    fn ring(&mut self, from: usize, gain: f32, (hz, dies): (f32, f32), rise: f32) {
+    pub(crate) fn ring(&mut self, from: usize, gain: f32, (hz, dies): (f32, f32), rise: f32) {
         if hz < 16_000.0
             && let Some(r) = self.0.iter_mut().find(|r| r.x == 0.0 && r.y == 0.0)
         {
@@ -75,7 +75,7 @@ impl Rings {
         }
     }
     /// All that ring, added to `out`.
-    fn add(&mut self, out: &mut [f32], rate: f32) {
+    pub(crate) fn add(&mut self, out: &mut [f32], rate: f32) {
         for r in self.0.iter_mut().filter(|r| r.x != 0.0 || r.y != 0.0) {
             let (s, c) = (std::f32::consts::TAU * r.hz / rate).sin_cos();
             let fades = (-r.dies / rate).exp();
@@ -86,7 +86,7 @@ impl Rings {
             }
             r.from = 0;
             r.hz = (r.hz + r.climbs * out.len() as f32 / rate).min(0.4 * rate);
-            if r.x * r.x + r.y * r.y < 1e-9 {
+            if r.x * r.x + r.y * r.y < 1e-7 {
                 (r.x, r.y) = (0.0, 0.0);
             }
         }

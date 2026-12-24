@@ -2,7 +2,7 @@
 
 ## Job
 
-Sounds made beside today's for the owner to judge: **none of them is in the game** (the owner's choice, 2026-12-23: nothing new before it was heard). A family at a time: what the wind blows through, voice by voice; water, from places along its banks; what hides a sound besides the hills: woods, the gate, the DHD, the jumper, boulders. What a proposition is, as a few lines of text that a tool reads; the files to listen to, today's then the proposed.
+Sounds made beside today's for the owner to judge: **none of them is in the game** (the owner's choice, 2026-12-23: nothing new before it was heard). A family at a time: what the wind blows through, voice by voice; water, from places along its banks; what hides a sound besides the hills: woods, the gate, the DHD, the jumper, boulders; the night's callers, one by one. What a proposition is, as a few lines of text that a tool reads; the files to listen to, today's then the proposed.
 **Not its job**: what the game plays ([what is heard](what-is-heard.md), [sounds made](sounds-made.md)); reading the files of propositions and showing them ([the Audio Tuner](the-audio-tuner.md), its second phase).
 
 ## Owns
@@ -12,17 +12,20 @@ Sounds made beside today's for the owner to judge: **none of them is in the game
 - `sound/src/flowing.rs`: water's
 - `sound/src/banks.rs`: where the waters near meet their land
 - `sound/src/hides.rs`: what hides a sound
+- `sound/src/nights.rs`: the night's callers
 - `sound/src/score/near.rs`: what the game's side plays of them
+- `sound/src/score/nights.rs`: where the night's stand, and when they fall silent
 - `sound/tests/blown.rs`
 - `sound/tests/flowing.rs`
 - `sound/tests/hides.rs`
+- `sound/tests/nights.rs`
 - `sound/examples/wind_voices.rs`: the wind's beside today's, a file each
 - `sound/examples/proposals/*`: the other families', each heard twice in a small place of its own
 - `desk/src/between.rs`: the gate, its DHD, the jumper and the boulders near, as plain shapes
 
-**Door**: `proposed`: `Proposed` (`ALL`, `with`; its fields `wind`, `water`, `hides`; its default: the game), `Proposition`, `Set` (`OWN`, `of`, `among`), `Voiced`, `read`, `written`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature`, `Touch`, `Sough`, `nature`, `at`, `much`, `most`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near`, `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; desk's `between`: `things`.
+**Door**: `proposed`: `Proposed` (`ALL`, `with`; its fields `wind`, `water`, `hides`, `night`; its default: the game), `Proposition`, `Set` (`OWN`, `of`, `among`), `Voiced`, `read`, `written`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature`, `Touch`, `Sough`, `nature`, `at`, `much`, `most`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near`, `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; `nights`: `Voice` (`of`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); desk's `between`: `things`.
 
-Door sum: `efec6bfe`
+Door sum: `637086d8`
 
 ## In and out
 
@@ -40,11 +43,14 @@ A bank is found on the ring the land was asked on, by what each `Patch` tells of
 
 **What hides** (`hides.rs`, S9, 2026-12-24): the woods between, by how many metres of them the ring has on the way, take some of a sound and most of its highs (by ISO 9613-2's figures for thick leaves, the highs harder, as woods with their trunks measure). A thing near is a ball, a box or a hoop: a sound comes over it and past both its sides, and through a gate's ring while nothing fills it; each way loses by how much longer it is, in half waves (Maekawa's rule, as for a ridge), so that a small thing hides only the highs; the ways add up; clear of an edge it comes back little by little. They are asked twice a second (`Around::things`), a dozen of the nearest, within 30 m in desk. No thing hides who stands against it.
 
+**The night's** (`nights.rs`, `score/nights.rs`, S6, 2026-12-24): each caller near is one animal in its own place, its call its world's own (`calls::call_of`), the wide chorus of its kind held down beside them. A cricket's wing rings a tone, each pulse of a chirp louder than the last; a bush cricket's teeth are drawn one by one; a frog's sac is rung by each beat of its throat. They sing in bouts, quicker in the warmth; the frogs of one water keep one beat, each in the silence of the one before. Insects stand in what grows, frogs along the nearest fresh water's edge or on wet ground; one who walks near silences them for eight seconds or more. An owl's phrase is its own kind's (a wood owl's three calls, a great owl's fixed rhythm) with its breath in it, a nightjar's a long churr of knocks in two gears. Nine callers at the most.
+
 ## What is modular
 
 - **A thing the wind blows through**: its `Through`, its line in `nature`, its name in `proposed.rs`, the covers that have it in `OF_COVERS`; its level by what `tests/blown.rs` prints.
 - **A water's voice**: its `Voice`, its line in `nature`, its name; its level by what `tests/flowing.rs` prints; where it is heard, in `banks::near`.
 - **A thing that hides**: its line in desk's `between::things`; another shape, in `hides::Thing` (its middle, how far it reaches along a way).
+- **A caller of the night**: its `Voice`, its line in `nature`, its name; which chorus or bird it is, in `Voice::of` and `Voice::bird`; its level by what `tests/nights.rs` prints.
 - **A family**: its field in `Proposed`, its `Proposition`, its word in `read` and `written`, a `Voiced` for its voices; its scenes in `examples/proposals`, today's first.
 - **A family chosen by the owner**: its row and its maker go to [sounds made](sounds-made.md), what plays it to [what is heard](what-is-heard.md), and its field here goes.
 
@@ -57,6 +63,8 @@ A bank is found on the ring the land was asked on, by what each `Patch` tells of
 - A brook is followed by ear along its bank: `a_brook_is_followed_by_ear_along_its_bank`; standing in it, it is on both sides: `standing_in_a_stream_it_runs_past_on_both_sides`; a great river is nearly silent: `a_great_river_is_nearly_silent_and_a_stream_louder_than_a_brook`.
 - A lake laps by the wind, a marsh's pools do not: `a_lake_laps_as_the_wind_blows_and_a_marsh_s_pools_do_not`; a beach is heard by what it is of, its waves run along it: `a_beach_is_heard_by_what_it_is_of_and_its_waves_run_along_it`; shingle rattles as the wave draws back: `shingle_rattles_as_the_wave_draws_back_and_sand_does_not`.
 - Behind an open gate the far side is dulled, through its empty ring it is not: `behind_the_gate_the_far_side_is_dulled`; a small thing hides little: `a_small_thing_hides_little_and_a_great_one_much`; walking past one makes no jump: `past_a_jumper_or_a_boulder_it_goes_and_comes_back_with_no_jump`; a voice deep in a wood is soft: `a_voice_deep_in_a_wood_is_soft_and_dull`; the game asks nothing of it: `the_game_does_not_ask_what_stands_near_and_a_tool_hears_it`; it is said in words too: `what_hides_is_proposed_in_words_too`.
+- Each of the night's is near its level, a bird near today's phrase, with no click: `each_calls_near_its_level_and_has_no_click`; a cricket is quicker in the warmth and a frog answers its neighbour: `a_cricket_chirps_quicker_in_the_warmth_and_a_frog_answers_its_neighbour`.
+- Frogs are at the water's edge, none on dry ground, no cricket under 5 °C, none in the game: `frogs_are_at_the_water_s_edge_crickets_in_the_grass_and_none_in_the_cold_nor_in_the_game`; each stays where it is and one come near is silent: `they_stay_where_they_are_as_one_walks_and_one_come_near_is_silent`; the night is said in words too: `the_night_is_proposed_in_words_too`.
 
 ## Why so
 
@@ -64,7 +72,7 @@ Text and not code, so that a tool, or the owner, changes one with nothing built 
 
 ## Cost
 
-Not timed yet: the points of water and of the night together, once the last of them is written. A place asks two to nine of the 24 points.
+Not timed yet (`sound/examples/cost.rs` has a line for each). A place asks two to nine of the 24 points.
 
 ## State
 
