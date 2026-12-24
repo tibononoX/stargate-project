@@ -70,6 +70,14 @@ fn footed_(c: vec3f, ground: vec3f, at: vec3f, over: f32, low: f32, up: f32, f: 
   return vec4f(mix(d, soil, lies), lies);
 }
 
+// A mound's own earth, dug or torn up from under the very ground it stands on: its colour part way to that ground's, as light as it is. Its world's alone,
+// it was a dark red heap on a brown slope (World 53, 2026-12-24).
+fn earthOf_(c: vec3f, ground: vec3f) -> vec3f {
+  let grey: vec3f = vec3f(0.3, 0.55, 0.15);
+  let light: f32 = dot(c, grey) / max(dot(ground, grey), 0.02);
+  return mix(c, ground * mix(light, 1.0, 0.35), 0.5);
+}
+
 // How low a place lies in a bark or a wood whose own colour is `mean`: its furrows are its dark.
 fn barkLow_(c: vec3f, mean: vec3f) -> f32 {
   let grey: vec3f = vec3f(0.3, 0.55, 0.15);

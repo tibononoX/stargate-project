@@ -101,7 +101,8 @@ fn main_() {
   t_root = vec4f(p.x, y, p.y, wider / there);
   t_form = vec4f((0.09 + 0.25 * turf.z) * k0.x / 0.32 * shown, turn, chance, gust);
   t_tone = vec4f(own, shown);
-  t_lie = vec4f(n.xz, fade, f32(max(kind, 0)));
+  // (64 more: a tuft of those that stand near the feet alone, past the quarter there at 20 m, which has no seed stems: blade_corners.wgsl.)
+  t_lie = vec4f(n.xz, fade, f32(max(kind, 0) + select(0, 64, order > 0.25)));
 }
 
 // What its ground leaves shown of a tuft so shown, there (q_, y m high), its ground's normal n: none on bare rock nor snow, nor under the season's

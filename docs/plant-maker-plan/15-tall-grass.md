@@ -68,3 +68,18 @@ seed stems 1.4 times its blades, the cards 1.35 times its height); a giant's own
 Others walking (other players, the person when the eye is far from him): only one's own way. The jumper parked presses grass as before (`u_shipAt`),
 not yet told in this game. The sound of grass brushed aside. What tall grass hides behind it is still drawn (culling, LOOK_RULES). The far cards do
 not part: they begin at 32 m.
+
+## Heads near the eye
+
+2026-12-24, seen by the Rust game's session on world 27: a wood's grass "plain white … like paper strips", near and far. Four causes:
+
+- **A head was one flat triangle**, half a metre long, of one colour. Now it is cut out of that triangle a pixel at a time, by its form
+  (`rust/draw/shaders/grass/heads.wgsl` `headCut_`): an ear of overlapping scales, a plume of hairs ragged at its edge, a panicle of thin branches with
+  their grains, a rush's cluster on its side. No corner more is drawn; what is cut away is dropped before it is lit. What is finer than two or three
+  pixels goes into its mean, a slender shape, never dots, and that fills out to the outline of its pictures by the time they take over (far as near).
+- **Four times too many near the feet**: the denser grass had its seed stems too, 146 plumes a square metre on that wood. The tufts that stand near the
+  feet alone have none now (`tuft.wgsl`, 64 more in `t_lie.w`): as many heads there as at 20 m.
+- **A silver head gave back 0.6 of the light**, near snow's. As shown it gives a third, as dry grass does, and is a little warmer (`dried`, `head_most`,
+  `rust/world/src/numbers/grass/mod.rs`), near and far alike; a gold one is as it was. It is laid on **after** a world's kinds are chosen: they are picked
+  the most unlike one another, their heads' colours too, and changed in the table (tried first) world 27 grew another grass, half as tall.
+- **A plume was painted far off nearly a metre long**: half its stem. A third of it now, a quarter slimmer (`HEAD_FROM`, `forms/src/grass/stems.rs`).

@@ -40,8 +40,9 @@ fn main_() {
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   let facing: f32 = dot(n, fr.u_sunTo);
   let open_: f32 = openAt(v_at, n) * v_shine_things.w;
-  // (The bank itself: its ground, a little darker for being shut in, its grain finer than its ripples.)
-  let sand_: vec3f = v_ground.xyz * (1.0 + 0.16 * (rockRelief(v_at, 9.0).x - 0.5)) * 0.9;
+  // (The bank itself: its ground, its grain finer than its ripples; as dark as the ground is where it meets the stone (made/near_kept, `stonesBy`), as its far
+  // pictures have it: lighter, it was a pale rim round the foot of a big stone.)
+  let sand_: vec3f = v_ground.xyz * (1.0 + 0.16 * (rockRelief(v_at, 9.0).x - 0.5)) * 0.74;
   let own_: vec3f = mix(c, sand_, bank_.x);
   if (fr.u_albedo > 0.5) {
     o = vec4f(min(own_, vec3f(1.0)), 1.0);

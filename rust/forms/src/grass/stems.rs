@@ -70,8 +70,9 @@ pub(super) struct Shape {
     pub(super) awns: f64,
 }
 /// Where up a seed stem its head begins, and how far it reaches out of it (of its blade's half width), by its form (`Head`'s order).
-pub(super) const HEAD_FROM: [f64; 10] = [1.0, 0.7, 0.7, 0.76, 0.8, 0.62, 0.5, 0.8, 0.7, 0.84];
-const HEAD_REACH: [f64; 10] = [0.35, 2.6, 1.5, 1.1, 2.1, 2.5, 3.2, 1.3, 2.7, 2.6];
+/// (A plume's was half of it and a third wider: nearly a metre long on a tall kind, half a metre near; a field of them white from afar, World 27.)
+pub(super) const HEAD_FROM: [f64; 10] = [1.0, 0.7, 0.7, 0.76, 0.8, 0.62, 0.65, 0.8, 0.7, 0.84];
+const HEAD_REACH: [f64; 10] = [0.35, 2.6, 1.5, 1.1, 2.1, 2.5, 2.4, 1.3, 2.7, 2.6];
 
 impl Shape {
     /// `own`: the kind's own draws (how many fingers its heads have).

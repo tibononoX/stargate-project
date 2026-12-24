@@ -30,6 +30,7 @@ The grass a world's ground grows: near, blades round the eye, patch by patch, in
 - `draw/shaders/grass/grasses.wgsl`
 - `draw/shaders/grass/tuft.wgsl`
 - `draw/shaders/grass/blade_corners.wgsl`
+- `draw/shaders/grass/heads.wgsl`
 - `draw/shaders/grass/blade_pixels.wgsl`
 - `draw/shaders/grass/card_corners.wgsl`
 - `draw/shaders/grass/card_pixels.wgsl`
