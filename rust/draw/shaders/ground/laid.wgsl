@@ -8,8 +8,10 @@
 // Three grids, askew of each other so that their pieces lie over one another: how wide their cells are, m, and how each is turned. A cell has one piece or none,
 // its middle anywhere in it (kept wholly inside, they stood in rows: the owner saw the grid, 2026-12-24), none wider than it: the four cells nearest a place
 // have all that reach it.
+// (By a choice, never read by a number: a table in a program is slow to compile, and refused.)
 const ON_CELL_: vec3f = vec3f(0.36, 0.17, 0.072);
-const ON_TURN_: vec3f = vec3f(0.35, 1.31, 2.53);
+fn onWide_(k: i32) -> f32 { return select(select(0.36, 0.17, k == 1), 0.072, k == 2); }
+fn onTurned_(k: i32) -> f32 { return select(select(0.35, 1.31, k == 1), 2.53, k == 2); }
 // The highest any stands out of the ground, m: the ground's own relief is cut down from the surface feet stand on, and goes deeper by as much.
 const ON_TOP_: f32 = 0.04;
 // What the slopes of a sheet are of: its heights, so much of its side (a ground's: 0.012).
@@ -80,7 +82,7 @@ fn pieceIn_(cell: vec2i, k: i32, much: Much_, deep: f32, by: vec2f, reach: f32) 
   if (one.x >= even + gathers * most) {
     return o;
   }
-  let size: f32 = ON_CELL_[k];
+  let size: f32 = onWide_(k);
   let two: vec2f = onTwo_(gMixed(vec3u(c, u32(321 + k))));
   // (Few large, many small.)
   o.wide = size * mix(0.38, 1.0, pow(one.y, 1.6));
@@ -91,7 +93,7 @@ fn pieceIn_(cell: vec2i, k: i32, much: Much_, deep: f32, by: vec2f, reach: f32) 
   // (In groups, by the rule the solid stones go by, bare ground between.)
   var chance: f32 = even;
   if (gathers > 0.0) {
-    let many: vec2f = gathered_(onWhere_(onSpun_(-ON_TURN_[k]) * o.mid)).many;
+    let many: vec2f = gathered_(onWhere_(onSpun_(-onTurned_(k)) * o.mid)).many;
     chance += gathers * select(many.x, 0.5 * (many.x + many.y), k == 0);
   }
   if (one.x >= chance) {
@@ -118,11 +120,11 @@ struct OnSheet_ {
   here: bool,
 }
 fn onSheet_(p: vec2f, k: i32, i: i32, much: Much_, deep: f32) -> OnSheet_ {
-  let g: vec2f = onSpun_(ON_TURN_[k]) * p;
-  let q: Piece_ = pieceIn_(vec2i(floor(g / ON_CELL_[k] - 0.5)) + vec2i(i & 1, i >> 1u), k, much, deep, g, 0.49);
+  let g: vec2f = onSpun_(onTurned_(k)) * p;
+  let q: Piece_ = pieceIn_(vec2i(floor(g / onWide_(k) - 0.5)) + vec2i(i & 1, i >> 1u), k, much, deep, g, 0.49);
   let spun: mat2x2f = onSpun_(q.turn);
   let at: vec2f = spun * (g - q.mid) / q.wide;
-  return OnSheet_(q, (vec2f(f32(q.which & 3), f32(q.which >> 2u)) + 0.5 + at) * 0.25, spun * onSpun_(ON_TURN_[k]), q.there);
+  return OnSheet_(q, (vec2f(f32(q.which & 3), f32(q.which >> 2u)) + 0.5 + at) * 0.25, spun * onSpun_(onTurned_(k)), q.there);
 }
 // How high a piece stands there over the ground's mean, m, by its sheet's height; how near the place is to it, 1 at its foot, 0 some way off.
 fn onHigh_(o: Piece_, h: f32) -> f32 { return o.stand - o.tall * (1.0 - 2.0 * max(h - 0.5, 0.0) + 4.0 * max(0.5 - h, 0.0)); }
@@ -141,9 +143,9 @@ fn onTails_(p: vec2f, kind: i32, much: Much_, deep: f32) -> f32 {
   var high: f32 = 0.0;
   for (var n: i32 = 0; n < 8; n++) {
     let k: i32 = n / 4;
-    let g: vec2f = onSpun_(ON_TURN_[k]) * p;
-    let wind: vec2f = onSpun_(ON_TURN_[k]) * ON_WIND_;
-    let cell: vec2i = vec2i(floor(g / ON_CELL_[k] - 0.42 * wind - 0.5)) + vec2i(n & 1, (n >> 1u) & 1);
+    let g: vec2f = onSpun_(onTurned_(k)) * p;
+    let wind: vec2f = onSpun_(onTurned_(k)) * ON_WIND_;
+    let cell: vec2i = vec2i(floor(g / onWide_(k) - 0.42 * wind - 0.5)) + vec2i(n & 1, (n >> 1u) & 1);
     let q: Piece_ = pieceIn_(cell, k, much, deep, g, 1.45);
     if (!q.there || q.stand <= 0.0) {
       continue;
@@ -152,7 +154,7 @@ fn onTails_(p: vec2f, kind: i32, much: Much_, deep: f32) -> f32 {
     let off: vec2f = (g - q.mid) / r;
     let along: f32 = dot(off, wind);
     let across: f32 = off.x * wind.y - off.y * wind.x;
-    let s: f32 = clamp(along * r / min(1.35 * q.wide, 0.9 * ON_CELL_[k]), 0.0, 1.0);
+    let s: f32 = clamp(along * r / min(1.35 * q.wide, 0.9 * onWide_(k)), 0.0, 1.0);
     let w: f32 = across / (1.05 - 0.7 * s);
     high = max(high, 0.6 * q.stand * (1.0 - s) * (1.0 - s * s) * exp(-1.9 * w * w) * smoothstep(-0.8, 0.4, along));
   }
