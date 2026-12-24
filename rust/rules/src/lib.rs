@@ -6,6 +6,7 @@ pub mod canon;
 pub mod color;
 pub mod environment;
 pub mod ephemeris;
+pub mod face;
 pub mod galaxy;
 pub mod gate;
 pub mod geology;

@@ -2,7 +2,7 @@
 // the rings it is kept in where there is one. Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: rings, bound, feet, craters, fires, kit, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/rivers, made/turf, planet, relief, world
+//! uses: rings, bound, feet, craters, fires, ground/ice_flat, ground/ice_tones, ice, kit, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/rivers, made/turf, planet, relief, world
 
 var<private> v_at: vec3f;
 
@@ -25,6 +25,8 @@ fn main_() {
   var w_: vec4f = vec4f(0.0);
   var t1_: f32;
   if (waterKept()) {
+    iceRead(own_.y);
+    own_.x += iceEdge_(v_q, v_at.xz, px);
     t1_ = sealess(pieceWater_.w);
   } else {
     t1_ = 0.0;
@@ -60,7 +62,7 @@ fn main_() {
   }
   // (Where a ring holds its ground, its water still asks for its season's warmth, which says whether it and its meres are frozen; and for its covers, where
   // wet ground's reach under water (cover.wgsl deep_): some 0.3 m of a river, 2 m of still water, and of any in cool rainy country, where peat stains it.)
-  let dDeep_: f32 = fwidth(pieceWater_.x);
+  let dDeep_: f32 = waterStep_();
   var asks_: bool = ring_ < 0;
   if (!asks_ && waterKept()) {
     north_ = smoothstep(-0.05, 0.05, v_north.z);
@@ -206,7 +208,11 @@ fn main_() {
     let kColour: vec4f = ringColour(ring_, gAt, kdx_, kdy_);
     let kShape: vec4f = ringShape(ring_, gAt, kdx_, kdy_);
     c = 2.0 * kColour.xyz * kColour.xyz * (1.0 - 0.15 * gHollow * gDeep);
-    let gWet: f32 = ringMore(ring_, gAt).x;
+    var gWet: f32 = ringMore(ring_, gAt).x;
+    if (iceKeeps_()) {
+      iceKept_(ringMoreSeen(ring_, gAt, kdx_, kdy_).x);
+      gWet = iceGloss_(0.0, px);
+    }
     let kLean: vec3f = 4.0 * vec3f(kShape.x - 0.5, select(kColour.w - 0.5, 0.0, kTop > 0.9), kShape.y - 0.5);
     // (Their bumps: the light as on its finer slopes, R2.)
     let gFacing: f32 = dot(normalize(n - kLean), fr.u_sunTo);
@@ -286,8 +292,9 @@ fn main_() {
     var gB: i32 = 0;
     var gWa: f32 = -1.0;
     var gWb: f32 = -1.0;
-    for (var i: i32 = 0; i < 11; i++) {
-      let w: f32 = select(select(select(select(select(select(select(select(select(select(gBareE * gMud, gBareE * gCrust, i == 9), gBareE * gGrav, i == 8), gBareE * gHum * (1.0 - gMud), i == 7), gGround * gBare * gSand, i == 6), gSnow, i == 5), gRock * (1.0 - gSteep), i == 4), gRock * gSteep, i == 3), gGround * gLitter, i == 2), gBareE * gEarth * (1.0 - gMud), i == 1), gGround * gGrass, i == 0);
+    for (var i: i32 = 0; i < 14; i++) {
+      // (Snow, and past the eleventh the three ices: ground/ice_tones.wgsl.)
+      let w: f32 = select(select(select(select(select(select(select(select(select(select(select(gBareE * gMud, gBareE * gCrust, i == 9), gBareE * gGrav, i == 8), gBareE * gHum * (1.0 - gMud), i == 7), gGround * gBare * gSand, i == 6), 0.0, i == 5), gRock * (1.0 - gSteep), i == 4), gRock * gSteep, i == 3), gGround * gLitter, i == 2), gBareE * gEarth * (1.0 - gMud), i == 1), gGround * gGrass, i == 0), iceShare_(i, gSnow), i == 5 || i > 10);
       if (w > gWa) {
         gWb = gWa;
         gB = gA;
@@ -437,8 +444,8 @@ fn main_() {
       let hb: f32 = gHb + 1.0 - gLin;
       let top: f32 = max(ha, hb) - 0.20;
       gBy = max(ha - top, 0.0) / max(max(ha - top, 0.0) + max(hb - top, 0.0), 1e-5);
-      let colA: vec3f = select(select(select(select(select(select(select(select(select(select(soilC_ * 0.62, soilC_ * 1.08, gA == 9), mix(soilC_, stone_, 0.4), gA == 8), soilC_ * 0.58, gA == 7), soilC_ * 1.05, gA == 6), fr.u_snow, gA == 5), mix(stone_, soilC_, 0.35), gA == 4), stone_, gA == 3), fr.u_floor, gA == 2), soilC_, gA == 1), meadow_, gA == 0);
-      let colB: vec3f = select(select(select(select(select(select(select(select(select(select(soilC_ * 0.62, soilC_ * 1.08, gB == 9), mix(soilC_, stone_, 0.4), gB == 8), soilC_ * 0.58, gB == 7), soilC_ * 1.05, gB == 6), fr.u_snow, gB == 5), mix(stone_, soilC_, 0.35), gB == 4), stone_, gB == 3), fr.u_floor, gB == 2), soilC_, gB == 1), meadow_, gB == 0);
+      let colA: vec3f = select(select(select(select(select(select(select(select(select(select(select(soilC_ * 0.62, soilC_ * 1.08, gA == 9), mix(soilC_, stone_, 0.4), gA == 8), soilC_ * 0.58, gA == 7), soilC_ * 1.05, gA == 6), fr.u_snow, gA == 5), mix(stone_, soilC_, 0.35), gA == 4), stone_, gA == 3), fr.u_floor, gA == 2), soilC_, gA == 1), meadow_, gA == 0), iceMean_(gA), gA > 10);
+      let colB: vec3f = select(select(select(select(select(select(select(select(select(select(select(soilC_ * 0.62, soilC_ * 1.08, gB == 9), mix(soilC_, stone_, 0.4), gB == 8), soilC_ * 0.58, gB == 7), soilC_ * 1.05, gB == 6), fr.u_snow, gB == 5), mix(stone_, soilC_, 0.35), gB == 4), stone_, gB == 3), fr.u_floor, gB == 2), soilC_, gB == 1), meadow_, gB == 0), iceMean_(gB), gB > 10);
       c *= mix(colB, colA, gBy) / max(mix(colB, colA, gLin), vec3f(0.02));
     }
     // (Its bare ground's own colour: humus darker, gravel greyer, a crust paler, mud darker.)
@@ -451,7 +458,7 @@ fn main_() {
     let gStones: vec2f = stonesBy(gAt.xz) * stonesNear(off);
     gT = mix(gT, vec4f(1.0, 0.0, 0.0, 0.0), 0.85 * gStones.y * (gBy * f32(gA == 6) + (1.0 - gBy) * f32(gB == 6)));
     // (Each size faded into its mean by GROUND_GLSL before GROUND_PX: nothing ends at a line.)
-    c *= gT.x * (1.0 - 0.15 * gHollow * gDeep);
+    c = iceToned_(c, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);
     // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)
     // (And against the stones near.)
     c *= (1.0 - 0.55 * contactAt(gAt.xz - fr.u_gateAt)) * (1.0 - 0.3 * gStones.x);
@@ -465,7 +472,7 @@ fn main_() {
     c *= mix(vec3f(1.0), mix(vec3f(0.96, f32(1), 1.04), vec3f(1.04, f32(1), 0.96), gV3), gKeep);
     // (Wetter ground darker, its hollows first, by its climate's rain and its material (WET: mud, humus and earth the most, snow none), a soft glint of
     // the sun on the wettest.)
-    let gSoaks: f32 = select(select(select(0.7, 0.4, gA == 3 || gA == 4 || gA == 6 || gA == 8), 0.0, gA == 5), 1.0, gA == 10 || gA == 7 || gA == 1);
+    let gSoaks: f32 = select(select(select(0.7, 0.4, gA == 3 || gA == 4 || gA == 6 || gA == 8), 0.0, gA == 5 || gA > 10), 1.0, gA == 10 || gA == 7 || gA == 1);
     let gLow: f32 = select(0.5, 1.0 - smoothstep(0.25, 0.6, mix(gHb, gHa, gBy)), gHa >= 0.0);
     let gWet: f32 = clamp(max(gRainy, gSeep) * gSoaks * (0.20 + (1.0 - 0.20) * gLow) + gMud * (1.0 - gBy * f32(gA != 10)), 0.0, 1.0) * gKeep;
     c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet) * (1.0 - 0.22 * gSeep * gSoaks);
@@ -474,12 +481,13 @@ fn main_() {
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
     if (fr.u_globe.w >= 1.5) {
-      wetGround_ = gWet * (1.0 - gShadow);
+      wetGround_ = iceGloss_(gWet, px) * (1.0 - gShadow);
       wetN_ = normalize(gN - gT.yzw);
     } else {
       lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
     }
   }
+  c = iceDeep_(c, v_at.xz, v_rel, px);
   // (Its water over it, level: nearWaterPaint.ts.)
   if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
     c = waterOver(c, q_, v_at.y, px);
@@ -554,8 +562,9 @@ fn main_() {
     o = vec4f(c, 1.0);
     return;
   }
+  c += (1.0 - planet) * iceGlint_(v_at.xz, look_, from_, landAmbient_ * sky, landDirect_ * open_, px);
   if (wetGround_ > 0.0) {
-    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_, wetN_, look_, from_, landAmbient_ * sky, landDirect_ * open_);
+    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_ * iceDull_(px), wetN_, look_, from_, landAmbient_ * sky, landDirect_ * open_);
   }
   // (The star in its water, as in the sea: globeGlsl.ts litGround.)
   // (And a salt flat's film of still water, as much of the sky as its slant gives back: its light all round, no air being dead calm.)
@@ -701,11 +710,15 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
     c = among(open, crownsHere(firsC_, lookAt_(13, LOOK13_, q, 43), small) * lumps, woods);
   }
   c = mix(c, stone, cw1_);
-  c = mix(c, fr.u_snow, cw0_);
+  var ice: vec3f = fr.u_snow;
+  if (max(cw0_, lines_.y) > 0.0) {
+    ice = iceSeen_(q, p, v_out.xz / max(v_out.y, 0.1), px, stone, snowNow_);
+    c = mix(c, ice, cw0_);
+  }
   // (Snow lying in its cold season, where its warmth now is under freezing: less of it seen on its woods' canopy.)
   let lies_: f32 = snowNow_ * mix(1.0, 0.55, woods);
   c = mix(c, fr.u_snow * 0.97, lies_);
   canopy_ = woods * (1.0 - cw1_) * (1.0 - cw0_) * (1.0 - lies_) * (1.0 - lines_.x) * (1.0 - lines_.y);
   c = mix(c, stone, lines_.x);
-  return mix(c, fr.u_snow, lines_.y);
+  return mix(c, ice, lines_.y);
 }

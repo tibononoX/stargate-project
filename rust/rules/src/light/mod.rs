@@ -5,6 +5,7 @@ pub mod atmosphere;
 pub mod aurora;
 pub mod planet_air;
 pub mod sky_light;
+pub mod star_light;
 
 use base::sums::pow;
 
@@ -23,4 +24,8 @@ pub fn each(f: impl FnMut(usize) -> f64) -> V3 {
 /// A colour as written (sRGB, 0 to 1) made light.
 pub fn reflects(c: f64) -> f64 {
     if c <= 0.04045 { c / 12.92 } else { pow((c + 0.055) / 1.055, 2.4) }
+}
+/// Light, 0 to 1, as a screen's color is written (sRGB, 0 to 1): `reflects` the other way.
+pub fn written(light: f64) -> f64 {
+    if light <= 0.003_130_8 { 12.92 * light } else { 1.055 * pow(light, 1.0 / 2.4) - 0.055 }
 }

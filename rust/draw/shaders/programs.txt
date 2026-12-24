@@ -17,6 +17,8 @@ tile 8 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet m
 # 4 and 5 once more, where all of a tile is past the near ground: none of that one's rings, colours and depth.
 tile 9 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet feet=no_feet made/pass_colour=made/near_kept
 tile 10 fires=no_fire made/fire=no_fire made/firePaint=no_fire feet=no_feet made/pass_colour=made/near_kept
+# 5 once more, where a glacier's clear ice is near, seen into (7 draws for it meanwhile, its ice flat).
+tile 11 fires=no_fire made/fire=no_fire made/firePaint=no_fire ground/ice_flat=ground/ice_deep made/pass_colour=made/near_kept
 # program: its vertices, its pixels, by which kinds; a module in the place of another in it alone, by `a=b`
 draw air pass/window pass/air
 draw pack pass/pack_corners pass/pack

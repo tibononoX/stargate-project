@@ -560,6 +560,19 @@ pub struct SpaceWeather {
     cycle_hours: f64,
     cycle_offset: f64,
 }
+/// One storm of a planet's field: when it is at its height, ms; how long it takes to come and to go, ms; how strong, 0 to 1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Storm {
+    pub peak: f64,
+    pub width: f64,
+    pub strength: f64,
+}
+impl Storm {
+    /// When it comes over the quiet field's least, ms: what its star sent has just come.
+    pub fn begins(&self) -> f64 {
+        self.peak - 1.4 * self.width
+    }
+}
 impl SpaceWeather {
     /// By the strongest wind there.
     pub fn of(system: &StarSystem, seed: u32) -> SpaceWeather {
@@ -568,25 +581,41 @@ impl SpaceWeather {
         let activity = if star.id == system.star.id { star.activity } else { winds[0].wind * pow(1e-4f64.max(system.orbit.distance), 2.0) };
         SpaceWeather { seed, giant: system.giant.is_some(), activity, violence: star.violence, cycle_hours: star.cycle_hours, cycle_offset: star.cycle_offset }
     }
+    fn cycle(&self, now: f64) -> f64 {
+        0.5 + 0.5 * sin((2.0 * PI * now) / (self.cycle_hours * HOUR) + 2.0 * PI * self.cycle_offset)
+    }
+    /// How likely a storm is to begin in a slot, `more` as often for a giant's own field about it, `always` some.
+    fn chance(&self, now: f64, (more, always): (f64, f64)) -> f64 {
+        clamp(0.07 * self.activity * (0.35 + 1.3 * self.cycle(now)) * more + always, 0.0, 0.7)
+    }
+    /// What a moment's storm may begin in.
+    pub fn slot(now: f64) -> i64 {
+        (now / SLOT).floor() as i64
+    }
+    /// The storm a slot draws, if its roll is under the chance `under` gives for the moment it is at its height.
+    fn storm(&self, slot: i64, under: impl FnOnce(f64) -> f64) -> Option<Storm> {
+        let mut random = Stream::new(self.seed.wrapping_mul(2_654_435_761) ^ (slot as u32).wrapping_mul(40503), 93);
+        let roll = random.share();
+        let peak = (slot as f64 + 0.2 + random.share() * 0.6) * SLOT;
+        if roll > under(peak) {
+            return None;
+        }
+        let width = SLOT * (0.25 + random.share() * 0.3);
+        let tail = clamp(4.0 / (self.activity.sqrt() * self.violence), 1.2, 10.0);
+        Some(Storm { peak, width, strength: 0.35 + 0.65 * pow(random.share(), tail) })
+    }
+    /// The storm of a slot that its star sent, none of a giant's own field: the one its flare brings (`face::Flares`). (Whether it comes is asked at its height,
+    /// where `at` asks at each moment: near a short cycle's quiet end the aurora may have the skirt of one that is not told here.)
+    pub fn from_its_star(&self, slot: i64) -> Option<Storm> {
+        self.storm(slot, |peak| self.chance(peak, (1.0, 0.0)))
+    }
     /// At `now`, ms: 0 to 1.
     pub fn at(&self, now: f64) -> f64 {
-        let cycle = 0.5 + 0.5 * sin((2.0 * PI * now) / (self.cycle_hours * HOUR) + 2.0 * PI * self.cycle_offset);
-        let (more, always) = if self.giant { (1.8, 0.08) } else { (1.0, 0.0) };
-        let chance = clamp(0.07 * self.activity * (0.35 + 1.3 * cycle) * more + always, 0.0, 0.7);
-        let tail = clamp(4.0 / (self.activity.sqrt() * self.violence), 1.2, 10.0);
-        let slot = (now / SLOT).floor() as i64;
-        let mut storm = 0f64;
-        for s in slot - 1..=slot + 1 {
-            let mut random = Stream::new(self.seed.wrapping_mul(2_654_435_761) ^ (s as u32).wrapping_mul(40503), 93);
-            if random.share() > chance {
-                continue;
-            }
-            let peak = (s as f64 + 0.2 + random.share() * 0.6) * SLOT;
-            let width = SLOT * (0.25 + random.share() * 0.3);
-            let strength = 0.35 + 0.65 * pow(random.share(), tail);
-            storm = storm.max(strength * exp(-pow((now - peak) / width, 2.0)));
-        }
-        let quiet = if self.giant { 0.32 } else { 0.18 } + 0.05 * cycle + 0.04 * sin(now / 1_700_000.0 + f64::from(self.seed));
+        let chance = self.chance(now, if self.giant { (1.8, 0.08) } else { (1.0, 0.0) });
+        let slot = Self::slot(now);
+        let storms = (slot - 1..=slot + 1).filter_map(|s| self.storm(s, |_| chance));
+        let storm = storms.fold(0f64, |most, s| most.max(s.strength * exp(-pow((now - s.peak) / s.width, 2.0))));
+        let quiet = if self.giant { 0.32 } else { 0.18 } + 0.05 * self.cycle(now) + 0.04 * sin(now / 1_700_000.0 + f64::from(self.seed));
         clamp(quiet.max(storm), 0.0, 1.0)
     }
 }

@@ -269,11 +269,23 @@ fn length(v: [f64; 3]) -> f64 {
     (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()
 }
 
+/// Its programs' texts changed, none kept by the card used (`COLD=1`): as on a player's first start after an update.
+fn cold() -> Option<u32> {
+    std::env::var_os("COLD").map(|_| std::process::id())
+}
+/// While another world is being made, a beat as long as the player's: the flight, run faster, would be there before its programs, which take what
+/// they take (ticket 34: some seconds on a first start).
+fn in_its_time(f: &Flown, began: std::time::Instant) {
+    if f.others.making() {
+        std::thread::sleep(std::time::Duration::from_secs_f64(8.0 / 120.0).saturating_sub(began.elapsed()));
+    }
+}
+
 /// From the gate's world up into space, to its biggest moon or its smallest (`smallest`); its frame takes the jumper, which comes down and lands
 /// on it (`down`; else so many beats after the switch it ends).
 fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, down: bool) -> Flight {
     let from = From { hour: Some(10.0), now: Some(0.0), ..From::default() };
-    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
+    let trust = open::trust(card, By { salt: cold(), ..By::default() }, &PathBuf::from("../cache"));
     let (mut f, mut scene) = Flown::new(card, pool, Which::gate(seed), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     // (To a small moon, the land alone, no tree and no jumper drawn: its pictures compare the land and the sky.)
     f.bare = smallest;
@@ -349,6 +361,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
             card.device.poll(wgpu::PollType::Poll).expect("drawn");
             let took = timed.elapsed().as_secs_f64() * 1000.0;
             seen.beats.push(took);
+            in_its_time(&f, timed);
             if let Some(p) = f.parts.iter().find(|p| *p.0 == desk::ahead::WHOLE) {
                 seen.whole = Some((p.2.as_secs_f64() * 1000.0, took));
             }

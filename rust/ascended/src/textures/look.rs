@@ -4,7 +4,7 @@ use base::num::{V2, V3, V4};
 use world::given::Frame;
 
 use super::fallen::{SEASONS, lie};
-use super::kinds::{BY_HAND, KINDS, LIGHTS, STONES, WORLDS};
+use super::kinds::{BY_HAND, ICE, KINDS, LIGHTS, STONES, WORLDS};
 
 /// How wide the eye sees from its middle up, as a tangent.
 pub(super) const WIDE: f64 = 0.4663;
@@ -119,8 +119,8 @@ impl Look {
     fn reach(&self) -> f64 {
         REACH.max(0.9 * self.eye.far)
     }
-    /// Seen in a part of the picture (where it begins, its size, points); its colours by a scale of its tone, or as the game has them.
-    pub fn told(&self, part: [f32; 4], scaled: bool) -> Told {
+    /// Seen in a part of the picture (where it begins, its size, points); its colours by a scale of its tone (`proposed::SCALES`, from 1), or as the game has them.
+    pub fn told(&self, part: [f32; 4], scaled: u8) -> Told {
         let e = &self.eye;
         let ((s, c), (up, along)) = (e.round.sin_cos(), e.lift.sin_cos());
         let back = [s * along, up, c * along];
@@ -131,6 +131,7 @@ impl Look {
         let v = |a: [f64; 3], by: f64, w: f32| [(a[0] * by) as f32, (a[1] * by) as f32, (a[2] * by) as f32, w];
         let whole = |a: [i32; 4]| a.map(|n| f32::from_bits(n as u32));
         let (kind, meets) = (self.kind.min(KINDS.len() - 1), self.meets.unwrap_or(self.kind).min(KINDS.len() - 1));
+        let paints = |k: usize| KINDS[k].paints as i32;
         let cover = |k: usize| self.land.map_or(KINDS[k].cover, |c| c as i32);
         let lit = LIGHTS.get(self.light);
         let [small, large] = self.much.map(|m| if self.on.is_some() { m as f32 } else { 0.0 });
@@ -143,13 +144,13 @@ impl Look {
             v(over, WIDE, 0.0),
             v(back, -1.0, 0.0),
             part,
-            whole([if self.climate.is_some() { -1 } else { kind as i32 }, meets as i32, self.shape as i32, self.shown as i32]),
+            whole([if self.climate.is_some() { -1 } else { paints(kind) }, paints(meets), self.shape as i32, self.shown as i32]),
             whole([cover(kind), cover(meets), self.size as i32 - 1, i32::from(self.edges)]),
             [self.border as f32, lit.map_or(0.0, |l| l.clouds), lit.map_or(1.0, |l| l.open), if self.light == WORLDS { 0.0 } else { LIGHT }],
             [self.reach() as f32, warm, swing, rain],
             BACKDROP,
-            [small, large, f32::from(u8::from(scaled)), self.deep_in as f32],
-            [shed, fresh, f32::from(u8::from(self.fell == Some(1))), 0.0],
+            [small, large, f32::from(scaled.min(1)), self.deep_in as f32],
+            [shed, fresh, f32::from(u8::from(self.fell == Some(1))), if kind == ICE || (meets == ICE && paints(kind) != paints(ICE)) { f32::from(scaled) } else { 0.0 }],
         ]
     }
 
@@ -219,7 +220,7 @@ mod tests {
     #[test]
     fn the_eye_looks_at_its_spot() {
         let mut l = Look { eye: Eye { round: 0.7, lift: 0.6, far: 5.0, at: [1.0, -2.0] }, ..Look::default() };
-        let t = l.told([0.0, 0.0, 800.0, 400.0], false);
+        let t = l.told([0.0, 0.0, 800.0, 400.0], 0);
         let along = t[0][1] / -t[3][1];
         assert!((t[0][0] + along * t[3][0] - 1.0).abs() < 1e-5 && (t[0][2] + along * t[3][2] + 2.0).abs() < 1e-5, "{t:?}");
         assert!((along - 5.0).abs() < 1e-5);
