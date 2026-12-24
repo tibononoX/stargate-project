@@ -79,10 +79,9 @@ The owner, that day: "Make sure you're working with Game - Sound to coordinate y
 
 - **One way to hold and to write a proposition**: `sound/src/own.rs` and the JSON files above. Game - Sound's own (`proposed.rs`, a few lines of text) goes.
 - **Who edits what**: the tuner, its tab and `desk/src/aloud.rs` here; `sound/` there, but for `own.rs`, `two.rs` and `spectrum.rs`.
-- **The order**: AS2 is merged (`366e921d`). Game - Sound now fits `sound/` to it on its own branch, with what it proposes there: water, what hides a sound, the night's callers; it mends
-  there the blown sand heard over a beach's sea, and says which commit to branch from. Then they are shown in the tuner, by this session, with S2's covers and its 4 m brook: **done**, the same
-  day, from its `3e559216` (below). The sound's S2 (each cover and river heard where it lies) goes in the game: the owner to Game - Sound, that day, "Put it in". S2 alone: the
-  propositions wait for the owner's ear.
+- **The order**: AS2 is merged (`366e921d`). Game - Sound has fitted `sound/` to it (`3e559216`), with what it proposes there: water, what hides a sound, the night's callers; the blown
+  sand heard over a beach's sea is mended. They are shown in the tuner, by this session, with S2's covers and its 4 m brook: **done**, the same day (below). The sound's S2 (each cover and
+  river heard where it lies) is in the game since `a19794da`, on the owner's "Put it in" (2026-12-24). S2 alone: the propositions wait for the owner's ear.
 - **"Brought to one" is off for what hides**: it is judged by how much it takes, and matched it would undo itself.
 - **To judge what hides, by the ear**: a brook 10 m beyond the thing, the ear 5 m on this side, walked past 10 m each way. The things: the gate, open then at rest; the jumper, its long side
   across; a boulder of 1.8 m radius and one of 0.8; the DHD at 2 m, where hardly anything should change. For the woods, a singer 90 m off among trees.

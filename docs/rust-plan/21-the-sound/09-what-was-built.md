@@ -31,7 +31,9 @@ into the game?": "Put it in"). That yes is for this step alone, not for what is 
 - **The 32 covers have their lines** of [part 4](04-the-covers.md), with today's voices only; what no voice of today's can do (a tundra's whining insects, a
   mangrove's shrimps) is left out, not replaced. A world has some three kinds of each voice and deals them to its covers.
 - **Walked with no window** (`desk/examples/land_walk`: a real world, its nearest edge of two covers, then down to its nearest river, heard twice over the
-  same steps, today's way and by the land), and in an open copy.
+  same steps, today's way and by the land), and in an open copy. On world 200, 2026-12-24, by the Audio Tuner over the world opened: on a savanna
+  grasshoppers 69 dB and bees 66, cicadas 62 from the left, where the trees stand; 200 m on, among them, cicadas 73 all round, grasshoppers 56; the river 48 dB
+  from there, 66 on its bank, each time from the side it is drawn.
 - **For the owner's ear**: by a stream, or in a savanna's insects, one's own steps sound softer than today: the ear is used to what lasts there, as it was
   made to be, and today nothing lasted there. The insects are at the level they had, some 67 dB in a savanna's morning: loud.
 - **How loud, on real land** (one to two minutes' walk on each of four worlds, Normal, no gate): −33 to −40 LUFS by the land, −28 to −42 by the biome
