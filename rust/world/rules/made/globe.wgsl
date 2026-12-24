@@ -527,9 +527,10 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
     cw29_ += green_;
   }
   let north: f32 = smoothstep(-0.05, 0.05, (fr.u_toMap * d).y);
-  let grass: vec3f = mix(tonesOf(32, 0), tonesOf(0, 0), north);
-  let leaf: vec3f = mix(tonesOf(32, 1), tonesOf(0, 1), north);
-  let soil0_: vec3f = mix(tonesOf(32, 2), tonesOf(0, 2), north);
+  tonesHere(north);
+  let grass: vec3f = tonesNow_[0];
+  let leaf: vec3f = tonesNow_[1];
+  let soil0_: vec3f = tonesNow_[2];
   stonyBy(n.y, steepOver(n.y, landHigh_), 0.0, farSteepW_);
   let soil: vec3f = soil0_ * bareTint(soil0_, fr.u_rock * 0.98, 0.0, 0.0, rain);
   // How much of it is wooded, its woods thinning towards their limit (land.ts woodedAt), its trees standing as the near land's do (turf.ts woodsAt); how

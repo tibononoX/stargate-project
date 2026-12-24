@@ -143,6 +143,10 @@ pub fn struck(was: V3, now: &Body, hard: &[Hard]) -> (Body, f64) {
     }
     if met {
         b.at = at;
+        // (Its way turned at once: what it remembers of the land ahead lies elsewhere from it.)
+        if let Some(l) = &mut b.floor {
+            l.gone(now.v, b.v, 0.0);
+        }
     }
     (b, hit)
 }

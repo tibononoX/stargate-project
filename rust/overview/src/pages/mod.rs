@@ -37,12 +37,12 @@ use crate::view::runs::Span;
 pub enum Page {
     #[default]
     Home,
-    Sessions,
     Turns,
-    Plans,
+    Sessions,
     Game,
-    Issues,
+    Plans,
     Telemetry,
+    Issues,
     Tokens,
 }
 impl Page {
@@ -55,14 +55,15 @@ impl Page {
         }
     }
 }
+/// In the owner's own order (2026-12-24).
 pub const PAGES: [(Page, &str, Key); 8] = [
     (Page::Home, "Overview", Key::Num1),
-    (Page::Sessions, "Sessions", Key::Num2),
-    (Page::Turns, "Turns", Key::Num3),
-    (Page::Plans, "Plans", Key::Num4),
-    (Page::Game, "Game", Key::Num5),
-    (Page::Issues, "Issues", Key::Num6),
-    (Page::Telemetry, "Telemetry", Key::Num7),
+    (Page::Turns, "Turns", Key::Num2),
+    (Page::Sessions, "Sessions", Key::Num3),
+    (Page::Game, "Game", Key::Num4),
+    (Page::Plans, "Plans", Key::Num5),
+    (Page::Telemetry, "Telemetry", Key::Num6),
+    (Page::Issues, "Issues", Key::Num7),
     (Page::Tokens, "Tokens", Key::Num8),
 ];
 
@@ -224,11 +225,12 @@ Today: over the line, the tokens it wrote each hour, the highest its busiest; un
 Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
         }
         Page::Turns => {
-            "Two jobs run at once, a third while the processor has room for it (its padlock tells), a timing alone. Two run the game at most; an open copy holds its turn until it is closed.\n\n\
+            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most; an open copy holds its turn until it is closed.\n\n\
 Slower: 50 % of the processor at most, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already too.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
+Jobs of a minute go before longer ones, until those have waited 15.\n\n\
 A timing lets others start for 15 minutes at most, or until a second one waits.\n\n\
-Estimated: by the time its session told, put right by how its last ones went. Two in three are within twice; past it, reckoned anew.\n\n\
+Estimated: by what its session told, put right by how its last ones went.\n\n\
 Finished: the mouse on one tells what the computer did meanwhile. To spare: somebody waited, the processor under 60 %.\n\n\
 Statistics, further down: a timing counts for two; several in one: a turn of more than one kind of work.\n\n\
 The computer is read every second."
@@ -240,7 +242,7 @@ category by itself. Bars and shares go by hours; a step nobody guessed counts as
         Page::Game => {
             "The game you play, the branch rust-conversion.\n\n\
 On top, the way of a session's work into it, left to right. The number at a name: its commits not merged yet. Waits to be merged: its session has handed it over to the one that merges.\n\n\
-What is in it: from its own page of the docs, changed by whoever adds or takes away a feature. In lime: new since you last played. Being built: the plans in hand for that area; the mouse on it tells their steps.\n\n\
+What is in it: what you can do or see today, the mouse on a line tells more. In lime: new since you last played. Being built: what the plans in hand bring; To come: what is planned after.\n\n\
 What came in: a click opens it whole. The game: what changes it, by its files and by what was said of it; All: the tools and the docs too."
         }
         Page::Issues => {

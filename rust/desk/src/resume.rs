@@ -340,6 +340,7 @@ impl Keeper {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use world::other_world::MoonId;

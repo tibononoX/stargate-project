@@ -85,7 +85,7 @@ impl Scene {
     /// Whether a pass is drawn in its next frame, onto a screen or not.
     fn passes(&self, screen: bool, k: usize) -> bool {
         let lane = if self.beside_only { 2 } else { usize::from(!screen) };
-        self.runs[lane][k] && (FRAME[k].when != When::Climbing || self.climbed) && (!self.covered || FRAME[k].when == When::Shown)
+        self.runs[lane][k] && (FRAME[k].when != When::Climbing || (self.climbed && self.given.kind != "airless")) && (!self.covered || FRAME[k].when == When::Shown)
     }
     /// Whether it lacks a program its next frame is drawn with: `draw` would draw nothing of it.
     pub fn lacks(&self, screen: bool) -> bool {
@@ -150,7 +150,6 @@ impl Scene {
     fn view<'a>(&'a self, r: Res, screen: Option<&'a wgpu::TextureView>) -> Option<&'a wgpu::TextureView> {
         match r {
             Res::Screen => screen,
-            Res::FarAir => self.data.pictures.get("u_farAirs"),
             _ => self.pictures.view(r),
         }
     }
@@ -170,8 +169,13 @@ impl Scene {
         let mut into: [Option<wgpu::RenderPassColorAttachment<'_>>; 8] = [const { None }; 8];
         let mut n = 0;
         for (r, new) in colours {
-            if *r == Res::Packed {
-                for layer in &self.pictures.layers {
+            let layers: &[wgpu::TextureView] = match r {
+                Res::Packed => &self.pictures.layers,
+                Res::FarAir => &self.data.airs,
+                _ => &[],
+            };
+            if !layers.is_empty() {
+                for layer in layers {
                     into[n] = Some(onto(layer, *new, *r));
                     n += 1;
                 }
@@ -195,6 +199,11 @@ impl Scene {
         }
         if let Some(sky) = self.groups.sky.as_ref().filter(|_| pass.name == "sky") {
             p.set_bind_group(0, sky, &[]);
+        }
+        // (One drawn beside another's: only where it shows. The view is kept upside down till it is shown, `show.wgsl`: its rows from the window's
+        // foot. The air's picture is no part of the window.)
+        if let Some([left, top, wide, tall]) = self.part.filter(|_| self.beside_only && pass.when != When::Climbing) {
+            p.set_scissor_rect(left, self.pictures.size[1] - top - tall, wide, tall);
         }
         // (A layer hidden draws nothing: its pass is begun and ended all the same.)
         for base in pass.programs.iter().filter(|b| !self.hidden.hides(b)) {
