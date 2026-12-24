@@ -16,22 +16,36 @@ use world::moment::LAYERS;
 
 use super::cut::{Files, at_its_line, checked};
 
-/// The paints proposed, by their files' names; how many pictures each has.
-pub const LETTERS: [&str; 3] = ["a", "b", "c"];
+/// A rock painted anew: its folder; its paints, by their files' names; which of them has a brown rind, counted from 1 (its tone says where; 0: none); how it lies
+/// in layers (0: in none; ascended/shaders/faced.wgsl).
+pub struct Painted {
+    pub folder: &'static str,
+    pub letters: &'static [&'static str],
+    rind: usize,
+    beds: usize,
+}
+const fn painted_as(folder: &'static str, letters: &'static [&'static str], rind: usize, beds: usize) -> Painted {
+    Painted { folder, letters, rind, beds }
+}
+pub const ROCKS: [Painted; 6] = [
+    painted_as("granite", &["a", "b", "c"], 0, 0),
+    painted_as("basalt", &["a", "b", "c"], 3, 0),
+    painted_as("sandstone", &["a", "b"], 0, 1),
+    painted_as("limestone", &["a", "b"], 0, 2),
+    painted_as("slate", &["a", "b"], 0, 3),
+    painted_as("quartz", &["a", "b"], 0, 0),
+];
+/// How many pictures each paint has: freshly broken, worn.
 const EACH: usize = 2;
 /// How often the files are looked at.
 const LOOK: Duration = Duration::from_millis(250);
 /// The program the stones near are drawn by.
 const STONES: &str = "stones";
 
-/// Which of a rock's paints has a brown rind (its tone says where), by its place in `LETTERS` from 1; 0: none.
-fn rind(rock: &str) -> usize {
-    if rock == "basalt" { 3 } else { 0 }
-}
-/// What is asked: of which rock (its folder), the first of the kinds shown (the game's own paint; the next ones each by one proposed), worn or broken.
+/// What is asked: of which rock (its place in `ROCKS`), the first of the kinds shown (the game's own paint; the next ones each by one proposed), worn or broken.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Want {
-    pub rock: &'static str,
+    pub rock: usize,
     pub first: usize,
     pub worn: bool,
 }
@@ -56,17 +70,19 @@ pub struct Faced {
 }
 
 fn read(root: &Path, w: Want) -> Result<Read, String> {
-    let told = [("FACED_FIRST_", w.first), ("FACED_MANY_", LETTERS.len()), ("FACED_WORN_", usize::from(w.worn)), ("FACED_LAYER_", LAYERS), ("FACED_RIND_", rind(w.rock))];
+    let rock = &ROCKS[w.rock];
+    let (many, worn) = (rock.letters.len(), usize::from(w.worn));
+    let told = [("FACED_FIRST_", w.first), ("FACED_MANY_", many), ("FACED_WORN_", worn), ("FACED_LAYER_", LAYERS), ("FACED_RIND_", rock.rind), ("FACED_BEDS_", rock.beds)];
     let [corners, pixels] = Files::read(root)?.stones(&told.map(|(n, v)| (n, v as i32)))?;
     checked("the stones as proposed", &pixels)?;
     let paint = |letter: &&str| {
-        let file = root.join("ascended/textures/stones").join(w.rock).join(letter).with_extension("wgsl");
+        let file = root.join("ascended/textures/stones").join(rock.folder).join(letter).with_extension("wgsl");
         let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
         let [corners, pixels, _] = Files::read(root)?.paint(Some(&text))?;
         checked("a rock's paint", &pixels).map_err(|e| format!("{}: {}", letter.to_uppercase(), at_its_line(e)))?;
         Ok([corners.text, pixels.text])
     };
-    Ok(Read { stones: [corners.text, pixels.text], paints: LETTERS.iter().map(paint).collect::<Result<_, String>>()? })
+    Ok(Read { stones: [corners.text, pixels.text], paints: rock.letters.iter().map(paint).collect::<Result<_, String>>()? })
 }
 
 impl Faced {
@@ -132,7 +148,7 @@ impl Faced {
             }
             self.asked.remove(0);
         }
-        if self.programs.len() == LETTERS.len() {
+        if self.programs.len() == ROCKS[want.rock].letters.len() {
             let to = painted(card, encoder, (scene, &ground, seed), &std::mem::take(&mut self.programs))?;
             scene.ground_lent(&card.device, Some(&to))?;
         }

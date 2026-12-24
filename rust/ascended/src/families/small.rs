@@ -19,7 +19,7 @@ use crate::families::recipes::{Recipes, things_of};
 use crate::families::rows::{fact, pick, stepped, ticks, words};
 use crate::families::standing::{CLEARING, SPOT};
 use crate::tab::Host;
-use crate::textures::faced::{LETTERS, Want};
+use crate::textures::faced::{ROCKS, Want};
 use crate::view::Grown;
 
 /// A form of a family: its place in the family's list, and in its second one (how a stone came; 0 where there is none).
@@ -59,8 +59,8 @@ pub trait Family: 'static {
     fn now(_: &Self::Kind, _phase: f64) -> Option<&'static str> {
         None
     }
-    /// Whether paints are proposed for it, and which: its rock's folder, whether it is worn (`textures::faced`).
-    fn faced(_: &Self::Kind) -> Option<(&'static str, bool)> {
+    /// Whether paints are proposed for it, and which: its rock's place in `textures::faced::ROCKS`, whether it is worn.
+    fn faced(_: &Self::Kind) -> Option<(usize, bool)> {
         None
     }
     /// The most its maker keeps the game's own under.
@@ -198,7 +198,7 @@ impl<F: Family> Small<F> {
             (self.own, self.which, self.facts, self.triangles, self.making) = (Some(m.own), Some(m.which), m.facts, m.triangles, None);
             // (Its paints side by side: the same one, as many times.)
             let paints = F::SHOWN[self.shown].1 == Show::Paints;
-            self.stand.given(if paints { vec![m.kinds[0].clone(); 1 + F::faced(&m.kinds[0]).map_or(0, |_| LETTERS.len())] } else { m.kinds });
+            self.stand.given(if paints { vec![m.kinds[0].clone(); 1 + F::faced(&m.kinds[0]).map_or(0, |(rock, _)| ROCKS[rock].letters.len())] } else { m.kinds });
             self.stand.stand((0, F::SHOWN[self.shown].1), std::mem::take(&mut self.frame));
         }
         let Some(view) = &mut host.views.trees else { return };

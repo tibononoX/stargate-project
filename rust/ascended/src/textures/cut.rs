@@ -126,7 +126,7 @@ impl Files {
 /// lies on them (lichens, moss, stains) as the game has it.
 const FACED: [Place; 4] = [
     at("stones/paint", "//! uses: ", "//! uses: textures/faced, "),
-    at("stones/paint", "  rockPx_ = px;\n", "  rockPx_ = px;\n  let facedX_: vec3f = dpdx(at);\n  let facedY_: vec3f = dpdy(at);\n"),
+    at("stones/paint", "  rockPx_ = px;\n", "  rockPx_ = px;\n  let facedX_: vec3f = dpdx(at);\n  let facedY_: vec3f = dpdy(at);\n  facedBed_ = vec3f(bed, dpdx(bed), dpdy(bed));\n"),
     at(
         "stones/paint",
         "  // Its relief: uneven, as the light shows it",
@@ -210,15 +210,15 @@ mod tests {
     /// The stones' own program with a rock's paints in it, broken and worn, and each of those paints.
     #[test]
     fn every_rocks_paint_is_a_program() {
-        for worn in [0, 1] {
-            let told = [("FACED_FIRST_", 3), ("FACED_MANY_", 3), ("FACED_WORN_", worn), ("FACED_LAYER_", 22), ("FACED_RIND_", 3)];
+        for (worn, beds) in [(0, 0), (1, 1), (0, 2), (1, 3)] {
+            let told = [("FACED_FIRST_", 3), ("FACED_MANY_", 3), ("FACED_WORN_", worn), ("FACED_LAYER_", 22), ("FACED_RIND_", 3), ("FACED_BEDS_", beds)];
             for j in Files::read(root()).and_then(|f| f.stones(&told)).unwrap_or_else(|e| panic!("{e}")) {
                 checked("the stones as proposed", &j).unwrap_or_else(|e| panic!("{e}"));
             }
         }
-        for rock in std::fs::read_dir(root().join("ascended/textures/stones")).expect("their folder").flatten() {
-            for letter in crate::textures::faced::LETTERS {
-                let name = rock.path().join(letter).with_extension("wgsl");
+        for rock in &crate::textures::faced::ROCKS {
+            for letter in rock.letters {
+                let name = root().join("ascended/textures/stones").join(rock.folder).join(letter).with_extension("wgsl");
                 let text = std::fs::read_to_string(&name).expect("its text");
                 let [_, paint, _] = Files::read(root()).and_then(|f| f.paint(Some(&text))).unwrap_or_else(|e| panic!("{name:?}: {e}"));
                 checked("the paint", &paint).unwrap_or_else(|e| panic!("{name:?}: {}", at_its_line(e)));

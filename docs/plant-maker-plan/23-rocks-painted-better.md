@@ -42,7 +42,7 @@ In a frame, one to three reads of a picture in place of today's eight or so of t
 | Step | What | Done when |
 |---|---|---|
 | T1, **done 2026-12-24** | **Granite**: today's beside two or three propositions, a block and a round stone, at one pace, at 5 m and at 30 m, by a high sun and a low one, in the Ascended Editor | the owner has chosen one, or asked again |
-| T2, begun 2026-12-24 (the owner: "Start with basalt") | The other five, basalt first, then the three with no picture | each chosen |
+| T2, begun 2026-12-24 (the owner: "Start with basalt") | The other five, basalt first (all three of its looks kept), now sandstone, limestone, slate and quartz, two looks each; then the three with no picture | each chosen |
 | T3 | Edges and what lies on them | chosen in pictures |
 | T4 | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
 

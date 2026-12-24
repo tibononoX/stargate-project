@@ -101,3 +101,30 @@ fn needles_(uv: vec2f, n: i32, salt: i32, many: f32) -> f32 {
   }
   return most;
 }
+// Shallow scoops side by side, some `n` a square across, that meet in sharp ridges, as steep as `steep` there: its height about 0, a scoop's own number.
+fn scoops_(uv: vec2f, n: i32, salt: i32, steep: f32) -> vec2f {
+  let own: Plate_ = plates_(uv, n, salt);
+  return vec2f((dot(own.in_, own.in_) - 0.16) * steep / (0.012 * f32(n)), own.id);
+}
+// Short arcs, a cell each of `n` a square across, so many of them there: how much on one, 0 to 1; every way, or all near one way (`alike`).
+fn arcs_(uv: vec2f, n: i32, salt: i32, many: f32, alike: f32) -> f32 {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  let point: f32 = f32(n) / 512.0;
+  var most: f32 = 0.0;
+  for (var k: i32 = 0; k < 9; k++) {
+    let cell: vec2i = at + vec2i(k % 3 - 1, k / 3 - 1);
+    let a: vec4f = dice_(cell, n, salt);
+    if (a.z > many) {
+      continue;
+    }
+    let b: vec4f = dice_(cell, n, salt + 1);
+    let r: vec2f = p - vec2f(cell) - a.xy;
+    let way: f32 = select(TAU_ * a.w, 0.9 * (a.w - 0.5), alike > 0.5);
+    let wide: f32 = mix(0.16, 0.36, b.x);
+    let turned: f32 = dot(r, vec2f(cos(way), sin(way))) / max(length(r), 1e-4);
+    let there: f32 = smoothstep(mix(0.75, -0.6, b.y * (1.0 - alike)), mix(0.95, -0.2, b.y * (1.0 - alike)), turned);
+    most = max(most, there * (1.0 - smoothstep(0.5 * point, 1.6 * point, abs(length(r) - wide))));
+  }
+  return most;
+}
