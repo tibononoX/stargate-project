@@ -344,9 +344,9 @@ fn what_is_in_the_game_is_read_with_when_it_came() {
     assert_eq!(told, [("Seas", "waves", None), ("Caves", "dark: very", Some(200_000))], "new words are no new feature");
 
     let commit = |id: &str, text: &str| Commit { id: id.into(), text: text.into(), ..Commit::default() };
-    let mut trunk = [commit("a", "the sea"), commit("b", "the tuner. Nothing changes for a player."), commit("c", "the overview"), commit("d", "a plan"), commit("e", "a tool's crate")];
-    kinds(&mut trunk, "@a\n\ndocs/x.md\nrust/draw/src/sea.rs\n@b\n\nrust/sound/src/a.rs\n@c\nrust/overview/src/view.rs\nrust/docs/y.md\n@d\ndocs/x.md\n@e\nrust/Cargo.lock\nrust/ascended/src/a.rs\n");
-    assert_eq!(trunk.map(|c| c.kind), [Kind::Game, Kind::Tool, Kind::Tool, Kind::Docs, Kind::Tool]);
+    let mut trunk = [commit("a", "the sea"), commit("b", "the tuner. Nothing changes for a player."), commit("c", "the overview"), commit("d", "a plan"), commit("e", "a tool's crate"), commit("f", "Tests alone, a tree's")];
+    kinds(&mut trunk, "@a\n\ndocs/x.md\nrust/draw/src/sea.rs\n@b\n\nrust/sound/src/a.rs\n@c\nrust/overview/src/view.rs\nrust/docs/y.md\n@d\ndocs/x.md\n@e\nrust/Cargo.lock\nrust/ascended/src/a.rs\n@f\nrust/world/src/a.rs\n");
+    assert_eq!(trunk.map(|c| c.kind), [Kind::Game, Kind::Tool, Kind::Tool, Kind::Docs, Kind::Tool, Kind::Tool]);
 }
 
 /// A notice is over every page until it is put away; told again it is the same one, later a new one; past its time it is said to be too late.
@@ -402,4 +402,36 @@ fn a_notice_stands_over_every_page_until_it_is_put_away() {
     for (what, may) in [("https://example.com/a?b=1", true), ("http://example.com", false), ("https://", false), ("C:/Windows", true), ("C:/Windows/notepad.exe", false), ("claude://x", false), ("Windows", false)] {
         assert_eq!(overview::opens::may(what), may, "{what}");
     }
+}
+
+/// What is on its way, and what came in, is told by the features the commits name, else by the first words that say what they are about.
+#[test]
+fn what_comes_into_the_game_is_told_by_its_features() {
+    use overview::read::git::{Commit, Kind, commits};
+    use overview::view::branches::brief;
+    let read = commits("a\u{1f}1\u{1f}p\u{1f}The ice\u{1f}Clear ice, Glacier streaks\nb\u{1f}1\u{1f}p\u{1f}The sea\u{1f}\n");
+    assert_eq!((read[0].features.clone(), read[1].features.len(), read[1].text.as_str()), (vec!["Clear ice".to_string(), "Glacier streaks".into()], 0, "The sea"));
+    for (text, says) in [
+        ("Clear ice lighter: cracks out of sight let go first, cheaper (not timed yet)", "Clear ice lighter"),
+        ("WIP: a far planet's air in 8 steps", "A far planet's air in 8 steps"),
+        ("Not looked at yet: the page Game, its features", "The page Game"),
+        ("Ice: three grounds of it, near", "Ice: three grounds of it"),
+        ("The sea.", "The sea"),
+    ] {
+        assert_eq!(brief(text), says);
+    }
+    let mut all = All::made();
+    all.trunk.plans.clone_from(&all.told.plans);
+    let one = |id: &str, kind: Kind, text: &str, named: &[&str]| Commit { id: id.into(), kind, text: text.into(), features: named.iter().map(|n| (*n).to_string()).collect(), ..Commit::default() };
+    let of = |all: &All| all.view(NOW).tree.stems.iter().map(|s| s.features.join(" + ")).collect::<Vec<_>>();
+    all.trunk.branches[0].own = vec![one("c", Kind::Docs, "The plan: more", &[]), one("d", Kind::Tool, "A viewer", &[]), one("e", Kind::Game, "Clear ice: cracks", &[])];
+    assert_eq!(of(&all), ["Clear ice", "Now: phase 2"], "the game before a tool, before the docs; nothing committed: the phase in hand of its plan");
+    all.trunk.branches[0].own[0].features = vec!["Glacier streaks".into()];
+    all.trunk.branches[0].own[2].features = vec!["Frost".into(), "glacier streaks".into()];
+    assert_eq!(of(&all)[0], "Glacier streaks + Frost", "each once");
+    let came = |all: &All| all.view(NOW).tree.knots[0].features.clone();
+    all.trunk.commits[0].brought = vec![one("f", Kind::Game, "Waves: they break on the shore", &[]), one("g", Kind::Game, "Waves break, foam", &[])];
+    assert_eq!(came(&all), ["The waves break"]);
+    all.trunk.commits[0].brought[1].features = vec!["Breaking waves".into()];
+    assert_eq!(came(&all), ["Breaking waves"]);
 }
