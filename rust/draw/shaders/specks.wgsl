@@ -25,7 +25,7 @@ struct Specked {
   @invariant @builtin(position) at: vec4f,
   @location(0) @interpolate(flat) v_centre: vec3f,
   @location(1) @interpolate(flat) v_ball: vec4f,
-  // (With each way of its frame, a colour of its ground; with its second tint, its foot and that ground's kind: `v_soil`, a stone's.)
+  // (With each way of its frame, a colour of its ground; with its second tint, its foot and that ground's kind: `v_soil`, a stone's or what is left on it.)
   @location(2) @interpolate(flat) v_to0: vec4f,
   @location(3) @interpolate(flat) v_to1: vec4f,
   @location(4) @interpolate(flat) v_to2: vec4f,

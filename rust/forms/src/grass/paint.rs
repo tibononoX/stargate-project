@@ -47,7 +47,7 @@ const HEAD_TONE: f64 = 1.0 / 1.22;
 /// A seed stem's stalk, of its blade's half width; how much of a texel a head's awns cover, a plume's hairs.
 const STALK: f64 = 0.35;
 const HAIRS: f64 = 0.3;
-const PLUME: f64 = 0.55;
+const PLUME: f64 = 0.5;
 /// How much of a fully awned spike's head is its awns over its ear.
 const EAR_AWNS: f64 = 0.45;
 /// The plant maker's salts for the grass's pictures (docs/plant-maker-plan/01): where a picture's tufts and blades stand, which its blades are;
@@ -140,7 +140,7 @@ fn head_line(row: &mut [f32], (middle, half, u): (f64, f64, f64), side: f64, sh:
         Head::TightPanicle => (0.0, (1.5 * bell.sqrt()).max(STALK * (1.0 - u)), 1.0),
         Head::Spike => (0.0, 1.1 * ((1.0 - u) * 5.0).min(1.0), 1.0),
         Head::SedgeSpike => (0.0, 1.3 * ((1.0 - u) * 4.0).min(1.0), 1.0),
-        Head::Plume => (0.0, (3.2 * bell.sqrt()).max(STALK * (1.0 - u)), PLUME),
+        Head::Plume => (0.0, (2.4 * bell.sqrt()).max(STALK * (1.0 - u)), PLUME),
         Head::Cotton => (0.0, (2.6 * bell.sqrt()).max(STALK * (1.0 - u)), 1.0),
         Head::Fingers => (0.0, 1.9 * u + 0.2, 1.0),
         Head::OneSided => (0.9 * side, 1.5, 1.0),

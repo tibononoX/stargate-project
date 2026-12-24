@@ -23,7 +23,8 @@ termites are at their foot. Those numbers are ours (~), chosen to look like the 
 
 - A kind is four of its sort, each at two levels, as the bushes' and the chollas' are; at most 2,000 triangles whole and 700 at the middle level.
 - Colours: the bark and the wood under it are the world's own trees'; the moss is its grass's green, darker; the earth goes from brown where it is
-  cool to rust red where it is hot, and grey where the air has no oxygen to rust anything.
+  cool to rust red where it is hot, and grey where the air has no oxygen to rust anything; since 2026-12-24 half way from there to the ground's own
+  where it stands ([part 23](23-rocks-painted-better.md), T6).
 - Salts 6160 to 6179.
 - An uprooted mound is a hummock, its slopes running out into the ground, and so does the ring of earth round its pit: cut off short, both stood on a
   slope as drums with flat green tops (seen by the merging session in the game, 2026-12-23).
