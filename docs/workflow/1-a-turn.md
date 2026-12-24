@@ -1,0 +1,52 @@
+# 1. A turn for anything heavy
+
+Part of [sessions side by side](../WORKFLOW.md).
+
+A build, a test run, a run of pictures, a full check:
+
+    node F:/devWeb/stargate-react/scripts/turn.mjs --who=<your session's short name> --for="The land's tests" -- cargo test --profile live -p world
+
+- It waits for a turn, runs the command, gives the turn back, and passes on the command's output and exit code. Two run at once, a third beside them while the processor has
+  room (below); a session with nothing running goes before one that has a job already. Each is told to take 4 threads (cargo, its tests, vitest), for the owner's share. Don't raise it. It does not hold everything: seen on
+  2026-12-23, one test of the sea at 64 % of the processor, the compiler at 73 %.
+- **Its kind** (the owner, 2026-12-23: "categorized tasks to spread them properly when a session waits for a turn"): `pictures`, `tests` or `build`, guessed from `--for` and the command, or said: `--kind=pictures`.
+  Whatever runs the game is `pictures`: say it when its words don't. While one runs, tests and builds go before the next one, for 5 minutes at most; with nothing else waiting it starts.
+- **The owner's overview goes first** (the owner, the same day: "it needs to be up to date fast"): `merging` merges its pieces before any other, and gives `--first` to each turn that
+  takes, which goes before all that wait, timings too.
+- **So does a feature the owner puts before the rest**, until it is merged: its session gives `--first` to its turns, and `merging` to that merge's. Now: none. (The
+  first was the worlds' clock at real time, merged the same day; the owner, 2026-12-23: "Can you move it as a priority feature?") Who may is `FIRST` in `scripts/turn.mjs`; for nothing else.
+- **What the computer did meanwhile** is written with each turn that ends (`load` in `done.jsonl`, `scripts/turnLoad.mjs`): the processor's mean and height, the same with no other
+  turn beside, the memory left, the graphics card, and how long somebody waited while the processor was under 60 %.
+- **A third job** (the owner, 2026-12-24: "make turns more dynamic to have computer loaded more often on average") starts beside two while the processor, by its last half
+  minute and what such a job takes, stays under the mode's limit. Nothing to do for it. From the day's 880 turns: 88 h waited for 35 h of work, 42 % of it for the one copy then allowed.
+- **Three modes** (the same day: "there'll be 3 modes "Slow, normal, full" to cap how much the sessions can use from the computer"), which the owner picks beside the pause, theirs alone
+  (`mode.json`, beside the turns: never write it). Windows holds all that the turns run, what runs already too, to that share of the processor's threads (`scripts/turnCap.ps1`), the
+  others left free for the owner, never their own game. **Slow**: 50 %, two jobs, one of them running the game, no timing until it is over (one that was running says that its figures don't count). **Normal**: 75 %, a
+  third job under 70. **Full**: no limit, a third under 95. A timing is not held in the last two. The figures: `MODES` in `scripts/turnLoad.mjs`.
+- **Say last in `--for` how long it should take** ("..., two minutes"): the owner's overview tells by it when it ends and when the next ones start, put right by how your last ones
+  turned out. Two in three are then within twice of it; with nothing told, one in two.
+- Run it in the background, and write the next piece or its test meanwhile.
+- One command a turn: what you type between two commands is not a turn. Several in one: `-- bash -c "a && b"`.
+- Without a turn: reading, git, formatting, one quick test already built, the orders to a copy that is open.
+- **A copy of the game or of the editor holds a turn until it is closed** (the owner, 2026-12-23: "a game run or AE run needs a slot until it's done"), since it loads again at each change of world or place:
+  `-- node tools/drive.mjs <folder> --open=...`, which comes back once its world is in, the turn kept by itself. Have all your orders ready, and close it as soon as they are done:
+  open for ten minutes with others in line, a note reminds you. **Two turns run the game at once** at most, copies and pictures together, a session having one copy open at a time (the owner's yes, 2026-12-24; one
+  alone until then), and where the graphics card has the memory: a third waits, even beside a free turn. **Build and test in one turn, open the game in the next**: a turn that opens a copy
+  counts as one from its first second, and a third of their time went before the game was open. A script that opens a copy inside says `--kind=open` (seen by itself where the turn runs that script); without it `drive.mjs` refuses to open one too many. Asked for beside your own
+  open copy, another one or a timing is not run and says so: close yours first. While a timing is about to start, none is opened.
+- **The owner's own game goes before everything** (the owner, 2026-12-23: "it should wait for current turn to end and then open the game for me, keeping both slots frozen until I close it").
+  Started from the launcher or the overview, it asks for its turn by itself (`--play`, never yours to use): nothing starts any more, what runs ends, the game opens, and nothing of the sessions'
+  runs until its window is closed, whatever fails meanwhile, a build too (after ten minutes with no game open nor built, the turns go on). Enter, in its window, opens it at once. An open copy of yours keeps the owner waiting: a note and each answer to your orders tell you, close it then and there.
+  Never stop a turn to make room, nor go round one with `NO_TURN` while the owner plays or has paused the turns. The launcher itself and the owner's Ascended Editor open at once.
+- **The owner may pause the turns** (2026-12-23: "it'd wait for turns to end but not fill newly emptied slots until Started again"), by a button of their overview: what runs ends, everything else waits in line, a merge and
+  a timing too, until they press Start. Your waiting command says so and keeps its place: leave it there, write on meanwhile. The pause is theirs alone (`paused.json`, beside the turns): never write it nor take it away.
+
+**A timing**: the same with `--timing`. It runs with nothing beside it, and waits until the other sessions' driven copies are closed; builds and
+tests go on meanwhile. Timings are gathered: they start once two wait, once nothing runs, or after 15 minutes. So prepare
+all you want to time in one command, built beforehand. It names the games still open: close your own; figures taken beside one don't count.
+
+`... turn.mjs list` says who runs and who waits.
+
+**What the owner looks at** is their overview alone (section 8): who has a turn, who waits, what each session does and has ahead. The page of the turns in a browser (`scripts/turnBoard.mjs`)
+and the two boards on claude.ai are stopped (the owner, 2026-12-23: "Yes, stop them"): start none of them, write nothing to them. The overview reads your task list as you keep it, so keep it true: the step in hand, those ahead in the order you mean to take them. Say what a turn is for in plain words,
+`--for="The bushes' tests"`, above all when the command is a script of yours.
