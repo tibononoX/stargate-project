@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, made/crowns, made/flora, made/lamps, made/sky, made/specked, made/strewn, specks, sown/kinds, stones/seated
+//! uses: bound, carries, falls/lamps, made/blocks, made/crowns, made/flora, made/sky, made/specked, made/strewn, sown/kinds, specks, stones/seated
 
 // A thing of a world's own kind lying far, seen by its pictures (their layer its kind), as today's plants are (made/pass_specks_corners):
 // its ball, how it is turned and its look now its kind's as its world made them (`sownKinds`); a plant's, or what is left on the ground, never a rock's.
@@ -90,7 +90,9 @@ fn main_() {
   // (A plant's model wears no snow, as the trees' don't; what is left on the ground does, as a stone.)
   v_snow = select(0.0, snow, sownLeft(i));
   v_shown = vec2f(0.0, shown);
-  round__specks(centre);
+  let with_: Carries_ = carries_(centre, hillOff_());
+  v_air_specks = with_.air;
+  v_shine_specks = with_.shine;
   var t3_: vec3f;
   var t4_: vec3f;
   gateOn(centre, normalize(toward + vec3f(0.0, 1.0, 0.0)), &t3_, &t4_);

@@ -1,4 +1,4 @@
-//! uses: bound, fromHigh, ground/ice_tones, ground/looks, ground/laid, ground/laid_by, ground/stones_laid, ground/tones, ice, made/blocks, made/cover, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/turf, sea, soils, sums, ground/clear, ground/fallen, textures/scale, world
+//! uses: bound, falls, fromHigh, ground/clear, ground/fallen, ground/ice_tones, ground/laid, ground/laid_by, ground/looks, ground/stones_laid, ground/tones, ice, made/blocks, made/cover, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/turf, sea, soils, sums, textures/scale, world
 
 // The Texture Viewer's piece of ground (docs/ascended-editor-plan/09-the-texture-viewer.md): what the game's own near pass (made/near_kept) is told there in the
 // place of a world's land. It is that pass cut at a few places (ascended/src/textures/cut.rs), each going on to a rule of this file.
@@ -220,15 +220,17 @@ fn fellTold(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: v
 fn litTold_(sine: f32) -> f32 {
   return 0.75 * (0.5 * smoothstep(-0.1, 0.9, sine) + 0.3 * smoothstep(-0.05, 0.05, sine - 0.18) + 0.3 * smoothstep(-0.05, 0.05, sine - 0.5));
 }
-fn lightTold(sine: f32) {
-  let level_ = landDirect_ * max(sine, 0.0);
-  landAmbient_ += pieceTold_.light.y * level_ * vec3f(0.97, 1.0, 1.04);
-  landDirect_ *= 1.0 - pieceTold_.light.y;
+fn lightTold(l: ptr<function, Falls_>) {
+  let sine = (*l).to.y;
+  let level_ = (*l).direct * max(sine, 0.0);
+  (*l).ambient += pieceTold_.light.y * level_ * vec3f(0.97, 1.0, 1.04);
+  (*l).direct *= 1.0 - pieceTold_.light.y;
   if (pieceTold_.light.w > 0.0) {
-    let k = pieceTold_.light.w / max(dot(landDirect_ * litTold_(sine) * pieceTold_.light.z + landAmbient_, vec3f(0.2126, 0.7152, 0.0722)), 1e-6);
-    landDirect_ *= k;
-    landAmbient_ *= k;
+    let k = pieceTold_.light.w / max(dot((*l).direct * litTold_(sine) * pieceTold_.light.z + (*l).ambient, vec3f(0.2126, 0.7152, 0.0722)), 1e-6);
+    (*l).direct *= k;
+    (*l).ambient *= k;
   }
+  *l = overGround_(*l);
 }
 
 fn sizeTold(s: i32) -> f32 { return select(1.0, 0.0, pieceTold_.covers.z >= 0 && s != pieceTold_.covers.z); }

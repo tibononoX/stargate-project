@@ -45,7 +45,7 @@ pub struct Opening {
     /// The world asked for, and it, being made; where on it, as `--at` (latitude, longitude, degrees: its gate's world only).
     asked: Option<(Which, WorldId)>,
     on: Option<[f64; 2]>,
-    ahead: Making,
+    pub(crate) ahead: Making,
     /// How many worlds were opened so.
     pub opened: u32,
     settling: Option<Settling>,

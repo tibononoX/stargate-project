@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, made/flora, made/ground, made/inputs, made/lamps, made/strewn, stones/kinds, stones/seated
+//! uses: bound, carries, falls/lamps, made/blocks, made/flora, made/ground, made/inputs, made/strewn, stones/kinds, stones/seated
 
 // A world's own stone by its model's corners, as today's rocks were (made/pass_things_corners): its ball, how it lies and its look its kind's; its
 // whole model near, its middle level farther, each giving way to the next where the eye no longer tells them apart, then to its pictures.
@@ -27,7 +27,9 @@ fn main_() {
   v_thin_things = f32(kind);
   v_at = at;
   v_out = n;
-  round__things(at);
+  let with_: Carries_ = carries_(at, hillOff_());
+  v_air_things = with_.air;
+  v_shine_things = with_.shine;
   var blue: vec3f;
   var orange: vec3f;
   gateOn(at, n, &blue, &orange);

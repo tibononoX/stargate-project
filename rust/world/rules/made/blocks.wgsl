@@ -27,6 +27,7 @@ struct Frame {
   u_aurora_time: vec2f,
   u_aurora_top: vec3f,
   u_auroraOn: vec2f,
+  u_light: vec2f,
   u_b: vec3f,
   u_bandCount: i32,
   u_bands: array<vec4f, 12>,
@@ -629,5 +630,5 @@ struct Torch_ {
 @group(0) @binding(3) var<uniform> torch_: Torch_;
 
 // How much brighter than the picture has it what the lamps light here truly is, cd/m²: their light is told for an eye used to it
-// (world/src/moment/light.rs `used_to`), and the night's blue-grey goes by the light itself. Set by `lampsSeen`; 0 by day.
+// (world/src/moment/light.rs `used_to`), and the night's blue-grey goes by the light itself. Set by `lampsSeen` (falls/lamps); 0 by day.
 var<private> lampSeen_: f32 = 0.0;

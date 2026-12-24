@@ -35,7 +35,7 @@ const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl t
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
 U its engine, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
-F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
+F1: the new light, or today's; F2: its glow, or none; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
 F5: the jumper's HUD hidden, or not; F11; Escape.";
 /// What F4's colours tell (farPages.wgsl `levelsTinted`).
 const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
@@ -152,6 +152,8 @@ struct Running {
     grounds: crate::skyward::Skyward,
     /// A mark asked for by the player (F12), left at the next chance.
     marks: bool,
+    /// Which way the new light is being turned (F1), till the programs of that end are made.
+    turns: Option<bool>,
     /// `--drive`: its orders.
     #[cfg(feature = "driven")]
     driven: Option<driven::Driving>,
@@ -237,6 +239,7 @@ impl Running {
         };
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
         scene.smoothing().edges = o.told.edges.unwrap_or_default();
+        scene.glow_as(o.told.glow.unwrap_or(1.0));
         o.reports.card(&screen.card);
         o.reports.watch(&mut scene);
         screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
@@ -288,6 +291,7 @@ impl Running {
             pads: Default::default(),
             paced: Instant::now(),
             marks: false,
+            turns: None,
         })
     }
 
@@ -305,7 +309,12 @@ impl Running {
         let card = &self.screen.card;
         let format = self.screen.config.format;
         self.scene = Some(match &mut self.flown {
-            Some(f) => f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &o.root.join("cache")))?,
+            Some(f) => {
+                let by = crate::told::By { light: scene.new_light(), ..o.told.by };
+                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, by, &o.root.join("cache")))?;
+                next.glow_as(scene.glows());
+                next
+            }
             None => scene.again(&card.device, &card.queue, &o.pool, format)?,
         });
         o.reports.card(&self.screen.card);
@@ -356,6 +365,7 @@ impl Running {
                 crate::web::said(&_wrong.1);
             }
         }
+        self.light(o)?;
         let asked = self.draw(o);
         // (Right after the beats this picture shows: before the next one's, a step was heard a picture late.)
         if let (Some(h), Some(f)) = (&mut self.heard, &self.flown) {
@@ -363,6 +373,32 @@ impl Running {
             h.beat(f, o.began.elapsed().as_secs_f64());
         }
         asked
+    }
+
+    /// The new light turned as asked, in the worlds made ahead too, once all their programs are there; left as it is if one cannot be made (a shader saved wrong).
+    fn light(&mut self, o: &Opened) -> Result<(), String> {
+        let (Some(on), Some(scene)) = (self.turns, &mut self.scene) else { return Ok(()) };
+        let card = &self.screen.card;
+        // (This one's first: the others have theirs from it.)
+        let ready = match scene.light_ready(&card.device, &o.pool, on, None) {
+            Ok(true) => self.flown.as_mut().map_or(Ok(true), |f| f.light_ready(card, &o.pool, scene, on)),
+            other => other,
+        };
+        if let Err(wrong) = &ready {
+            println!("the light is left as it is: {wrong}");
+            self.turns = None;
+        }
+        if ready == Ok(true) {
+            scene.light_turned((&card.device, &card.queue), on)?;
+            match &mut self.flown {
+                Some(f) => f.light_turned(card, on)?,
+                // (Those others draw for meanwhile, as a view is opened: flown over a world, asked for beat by beat.)
+                None => _ = scene.programs.more(&o.pool, usize::MAX),
+            }
+            self.turns = None;
+            println!("the {}", if on { "new light" } else { "light as today's" });
+        }
+        Ok(())
     }
 
     fn draw(&mut self, o: &Opened) -> Result<crate::screened::Asked, String> {
@@ -525,6 +561,17 @@ impl Running {
             KeyCode::F11 => self.window.set_fullscreen(if self.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
             KeyCode::F9 => s.card.lose(),
             KeyCode::F12 => self.marks = self.screened.ui.dev.1,
+            KeyCode::F1 if self.screened.ui.dev.1 => {
+                // (Turned by a frame once its programs are there: `light`.)
+                self.turns = if self.turns.is_some() { None } else { self.scene.as_ref().map(|s| !s.new_light()) };
+            }
+            KeyCode::F2 if self.screened.ui.dev.1 => {
+                if let Some(scene) = &mut self.scene {
+                    let much = if scene.glows() > 0.0 { 0.0 } else { 1.0 };
+                    scene.glow_as(much);
+                    println!("the new light's glow: {much}{}", if scene.new_light() { "" } else { " (seen with the new light alone: F1)" });
+                }
+            }
             KeyCode::F4 => {
                 if let Some(f) = &mut self.flown {
                     let on = !f.levels_tinted();

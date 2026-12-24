@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, made/globe, made/strewn, rings, foot
+//! uses: bound, falls, foot, made/blocks, made/globe, made/strewn, rings
 
 // A stone seated in its ground (docs/plant-maker-plan/23-rocks-painted-better.md, T5; the owner, 2026-12-24: "find a way to make those stones fit better on
 // their ground visually, right now they look out of place"): the ground's own colour under it; the ground banked over its foot, up to a ragged line, lit as
@@ -48,9 +48,9 @@ fn bankWay_(n: vec3f, g: vec3f, over: f32, r: f32) -> vec3f {
 
 // The ground's colour lit there as the ground beside it is (made/near_kept: its light by how it faces its star, its sky's, the sunlit ground's back).
 fn bankLit_(c: vec3f, n: vec3f, open_: f32) -> vec3f {
-  let facing: f32 = dot(n, fr.u_sunTo);
+  let falls_: Falls_ = fallsHere_();
+  let facing: f32 = dot(n, falls_.to);
   let lit: f32 = 0.75 * (0.5 * smoothstep(-0.1, 0.9, facing) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.18) + 0.3 * smoothstep(-0.05, 0.05, facing - 0.5));
   let own: vec3f = reflects(c);
-  let level: vec3f = fr.u_direct * max(fr.u_sunTo.y, 0.0) + fr.u_ambient;
-  return own * (fr.u_ambient + fr.u_direct * lit * open_ + own * level * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_));
+  return own * plainLit_(falls_, 1.0, lit, open_, own * levelLit_(falls_), n.y);
 }

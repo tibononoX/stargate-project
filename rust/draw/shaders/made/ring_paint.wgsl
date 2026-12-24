@@ -1,7 +1,7 @@
 // Made from made/pass_near and made/pass_colour by tools/today/nearPacked.mjs: the near ground painted from above, kept in rings (pass/ring.wgsl). Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: bound, craters, fires, ground/ice_flat, ground/ice_tones, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, shed, stains, world
+//! uses: bound, craters, falls, falls/lamps, fires, ground/ice_flat, ground/ice_tones, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, shed, stains, world
 
 var<private> v_at: vec3f;
 
@@ -61,15 +61,9 @@ fn main_() {
   }
   let way: vec3f = normalize(v_rel);
   // (Its light here, at its own height and its own star's height: the same as the planet's far off, globeGlsl.ts starLitAt.)
-  var from_: vec3f;
-  var t2_: vec3f;
-  var t3_: vec3f;
-  starLitAt(normalize(v_way), v_at.y, &t2_, &t3_, &from_);
-  landDirect_ = t2_;
-  landAmbient_ = t3_;
+  let from_: vec3f = fallsAt_(normalize(v_way), v_at.y).to;
   // (The way to the eye there, as its ground has its axes.)
   let look_: vec3f = carried(fr.u_eyeTurn * -way, normalize(v_way), fr.u_chart[1]) * fr.u_chart;
-  landGround_ = fr.u_around * (landDirect_ * max(from_.y, 0.0) + landAmbient_);
   let facing: f32 = dot(n, from_);
   // (Level ground lit as it faces the light, as all else: a low sun lights it little, and the eye opens for it, as for the sky. Before, it had the
   // light as it was whatever the sun's height, what was turned to a low sun more of it: docs/real-sky-plan/05 phase 2.)
@@ -414,144 +408,6 @@ fn main_() {
   ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.5);
   ring1 = vec4f(0.5, 0.5, 0.5, 0.0);
   ring2 = vec4f(0.0, ringWood_, 0.0, 0.0);
-  if (fr.u_zero == 0) {
-    return;
-  }
-  // (Its water over it, level: nearWaterPaint.ts.)
-  if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
-    c = waterOver(c, q_, v_at.y, px);
-    lit = mix(lit, dryLit_, max(waterK_, filmK_));
-  }
-  if (waterKept()) {
-    c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));
-    lit = mix(lit, dryLit_, meresK_);
-  }
-  // (Its lava, its ash, its springs: firePaint.ts.)
-  if (burns() && (fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0)) {
-    c = fireOver(c, px);
-  }
-  // What stands in the way of the light.
-  var t13_: f32;
-  if (ground_ > 0.0) {
-    t13_ = mix(1.0, openAt(v_at, n), ground_);
-  } else {
-    t13_ = 1.0;
-  }
-  var open_: f32 = t13_;
-  // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
-  open_ *= landOpen(v_rel, n);
-  // (Its woods' floor in their shade, where no map of the sun's has it.)
-  let openOver_: f32 = open_;
-  if (floor_ > 0.0) {
-    open_ *= 1.0 - shadeOnFloor(crownsC_, dot(mesh, from_)) * (1.0 - select(0.0, ground_ * mapped_, ground_ > 0.0));
-  }
-  var light: vec3f = landAmbient_ * sky + landDirect_ * lit * open_;
-  // A leaf or a blade between the eye and the light lets it through.
-  var through: f32 = max(dot(way, fr.u_sunTo), 0.0);
-  light += landDirect_ * open_ * v_thin * 0.75 * through * through * through * vec3f(1.05, 1.1, 0.6);
-  // (The sunlit ground lights what is turned to it.)
-  // (The land's by its own colour there, the ground round it as its own: a snowfield's white, a meadow's green. Before, the gate's grass's
-  // everywhere, and a peak's snow in the shade came out olive up close, docs/land-up-close-plan/10 R1.)
-  // (Its light on level ground, as much as it faces the ground: light.ts groundLight. Before, the colour as it is shown, three times what it reflects.)
-  light += reflects(c) * (landDirect_ * max(from_.y, 0.0) + landAmbient_) * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
-  // (Its woods their trees' light, what they shade of one another where no map of the sun's has it: nothing changes where they end.)
-  if (canopy_ > 0.0) {
-    crownLit_ = crownLight(-look_, from_, openOver_ * mix(crownsLit(mesh, min(1.0, crownsC_), look_, from_), 1.0, select(0.0, ground_ * mapped_, ground_ > 0.0)));
-    light = mix(light, crownLit_, canopy_);
-  }
-  let own_: vec3f = c;
-  // (What it reflects, lit by its star and the sky through its air, seen through the eye's curve as the sky is: docs/real-sky-plan/05 phase 2. The 2D's
-  // low sun's wash gone with its light.)
-  if (v_kind == 3) {
-    c = stone(v_at, fr.u_eyeAt, reflects(c), n, open_, 1.0);
-  } else if (v_kind == 2) {
-    c = person(n, -way, fr.u_ambient + fr.u_direct, open_);
-  } else {
-    c = reflects(c) * light;
-  }
-  if (fr.u_albedo > 0.5) {
-    c = own_;
-  }
-  // Elsewhere on the planet, and from high up: its own seas and climates (globeGlsl.ts), as the sky's shader has them beyond.
-  // (By where it is, never by how high the eye is: docs/PLANET_TERRAIN_PLAN.md phase 4. Its sea, wherever it is.)
-  // (The near land's country round where the chart is centred, the gate's near it: one walks in it wherever one is, docs/PLANET_TERRAIN_PLAN.md phase 6.)
-  let middle_: vec3f = fr.u_origin[1];
-  let home: f32 = 1.0 - smoothstep(210000.0, 400000.0, world_.R_ * angleOf(length(cross(normalize(v_way), middle_)), dot(normalize(v_way), middle_)));
-  // (From high up, where a pixel is some hundreds of metres, the planet's own colours, lit as the near land is: no disc of the gate's country seen from space.)
-  // (Under its sea's level: its sea, but in a hollow that does not reach.)
-  let planet: f32 = farShare(home, (1.0 - step(fr.u_land.x + 0.5, v_at.y)) * (1.0 - sealess_) * f32(!drowned()), px, normalize(v_way));
-  if (planet > 0.0) {
-    if (!mapRead) {
-      d_ = normalize(v_way);
-      m_ = mapAt(d_, &w_);
-    }
-    gullyUp_ = d_;
-    var h: f32 = reliefAt(v_q, vec2f(m_.w * fr.u_land.y, ruggedAt(d_, m_)), px);
-    // (Its coasts finer than the mesh.)
-    h += overAt(d_, v_at.xz, m_, px);
-    landHigh_ = farHigh(v_at.y, h, world_.spacing_ / exp2(v_depth));
-    // (Its light the same as the near land's (starLitAt): only which land's colours and relief are drawn changes, no disc.)
-    c = mix(c, litGround(d_, v_q, h, n, px, home, m_, w_, -way, openOver_), planet);
-  }
-  if (fr.u_albedo > 0.5) {
-    o = vec4f(c, 1.0);
-    return;
-  }
-  if (wetGround_ > 0.0) {
-    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_, wetN_, look_, from_, landAmbient_ * sky, landDirect_ * open_);
-  }
-  // (The star in its water, as in the sea: globeGlsl.ts litGround.)
-  // (And a salt flat's film of still water, as much of the sky as its slant gives back: its light all round, no air being dead calm.)
-  if (filmK_ > 0.0) {
-    c = mix(c, landAmbient_, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
-  }
-  let open0_: f32 = select(0.0, waterK_ * (1.0 - min(iceK_, 1.0)) * (1.0 - filmK_) * (1.0 - planet), fr.u_globe.w >= 1.5);
-  if (open0_ > 0.0) {
-    c = seaWaved(c, open0_, normalize(v_way), look_, from_, px, 1.0, landAmbient_, landDirect_ * open_);
-  }
-  if (filmK_ + waterK_ * step(open0_, 0.0) > 0.0 && from_.y > 0.0) {
-    let half_: vec3f = normalize(look_ + from_);
-    let shine: f32 = max(half_.y, 1e-4);
-    let reflected: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look_, half_), 0.0, 1.0), 5.0);
-    c += max(waterK_ * (1.0 - min(iceK_, 1.0)), filmK_) * (1.0 - planet) * reflected * open_ * landDirect_ * from_.y * (6.1 * pow(shine, 90.0) + 56.8 * pow(shine, 900.0));
-  }
-  // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
-  // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
-  c += reflects(min(own_, vec3f(1.0))) * lampsOn_2(v_at, v_rel, n, 0.6 * v_thin);
-  // (What is molten, as bright as it is; what it lights: firePaint.ts.)
-  c += fireGlow_ * (1.0 - planet);
-  // (The mist of its valleys is the gate country's, not the sea's.)
-  var through_: vec3f;
-  var v_air: vec4f = vec4f(0.0);
-  if (fr.u_globe.x < 1.0) {
-    v_air = airAt(v_at, way, off, home, &through_);
-  }
-  let v_shine: vec4f = vec4f(through_, 1.0);
-  let lin_: vec3f = c;
-  if (fr.u_albedo < -0.5) {
-    o = vec4f(asSeen(c), 1.0);
-    return;
-  }
-  // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
-  if (fr.u_globe.x < 1.0) {
-    c = asSeen(c * v_shine.xyz + v_air.xyz);
-  }
-  if (fr.u_globe.x > 0.0) {
-    var through: vec3f;
-    var inAir: vec3f;
-    let to: vec3f = fr.u_frame * way;
-    // (From where the way comes into the air, from above it: from orbit, all of its steps in the air.)
-    let into: f32 = max(0.0, meets(fr.u_frame[1], to, fr.u_airs.z).x);
-    airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, 8, (select(-1.0, 1.0, (1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)) >= 0.0) * mix(1.0, 1.7, abs((1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y))))), &through, &inAir);
-    // (The land as it is lit, what the air lets through of its light and what it adds, through the eye's curve at once: docs/real-sky-plan/05 phase 3.
-    // Before, its colour seen through the air greyed, the air's light laid over as a screen.)
-    // (The gate's light and the flashlight's in it, before its curve as the star's.)
-    c = mix(c, asSeen(lin_ * through + fr.u_globe.z * inAir), fr.u_globe.x);
-  }
-  if (fr.u_tintLevels > 0.0) {
-    c = mix(c, clamp(abs(fract(v_depth / 6.0 + vec3f(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, vec3f(0.0), vec3f(1.0)), 0.5);
-  }
-  o = vec4f(dithered(c), 1.0);
 }
 
 var<private> o: vec4f;
@@ -616,7 +472,6 @@ fn fromG() {
 }
 
 
-var<private> mapped_: f32 = 0.0;
 
 // The far land's colour: woods, with the tops of their trees, and meadows; higher, bare rock, then snow where it can lie: as its place's climate has them
 // so high (land.ts woodedAt, its trees).

@@ -1,4 +1,4 @@
-//! uses: made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/light, made/strewn, relief, stones/dressed, stones/faced, stones/kinds, stones/seated, foot
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, foot, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/strewn, relief, stones/dressed, stones/faced, stones/kinds, stones/seated
 
 // A world's own stone lit, a pixel: as today's rocks are (made/pass_things), in the trees' light as their wood; painted by its kind, in its rock's pictures
 // (stones/dressed), or plain where they are still to be painted; then its polish and its sheen, where its star shines off it.
@@ -38,7 +38,8 @@ fn main_() {
   let snowed_: f32 = v_snow * smoothstep(0.2, 0.65, n.y + ragged_);
   c = mix(c, fr.u_snow, snowed_);
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
-  let facing: f32 = dot(n, fr.u_sunTo);
+  let falls_: Falls_ = fallsHere_();
+  let facing: f32 = dot(n, falls_.to);
   let open_: f32 = openAt(v_at, n) * v_shine_things.w;
   // (The bank itself: its ground, its grain finer than its ripples; as dark as the ground is where it meets the stone (made/near_kept, `stonesBy`), as its far
   // pictures have it: lighter, it was a pale rim round the foot of a big stone.)
@@ -48,21 +49,20 @@ fn main_() {
     o = vec4f(min(own_, vec3f(1.0)), 1.0);
     return;
   }
-  c = litBy_things(reflects(c), facing, n.y, 0.0, left_, max(dot(way, fr.u_sunTo), 0.0), open_);
+  c = litTree(falls_, reflects(c), n, 0.0, left_, vec4f(0.0), way, open_);
   let how_: vec4f = stoneTold_(kind, 2);
   if (how_.z + how_.w > 0.01) {
-    let back_: f32 = max(0.0, dot(reflect(way, normalize(mix(normalize(v_out), n, 0.5))), fr.u_sunTo));
+    let back_: f32 = max(0.0, dot(reflect(way, normalize(mix(normalize(v_out), n, 0.5))), falls_.to));
     let shine_: f32 = 0.05 * how_.z * smoothstep(0.55, 1.0, back_) + 0.09 * how_.w * smoothstep(0.9, 0.985, back_);
-    c += fr.u_direct * open_ * shine_ * smoothstep(0.0, 0.1, facing) * (1.0 - snowed_);
+    c += falls_.direct * open_ * shine_ * smoothstep(0.0, 0.1, facing) * (1.0 - snowed_);
   }
   if (bank_.x > 0.0) {
     c = mix(c, bankLit_(sand_, bankWay_(out_, v_to[1], v_over.x, v_over.y), open_), bank_.x);
   }
-  c += reflects(min(own_, vec3f(1.0))) * lampsOn_1_things(v_at - fr.u_eyeAt, n, 0.0, gateLight_1(v_at, v_blue, v_orange));
+  c += reflects(min(own_, vec3f(1.0))) * lampsFall_(v_at - fr.u_eyeAt, n, 0.0, gateWaved_(v_at, v_blue, v_orange));
   c = asSeen(c * v_shine_things.xyz + v_air_things.xyz);
   o = vec4f(dithered(c), 1.0);
 }
 
 var<private> o: vec4f;
 
-var<private> mapped_: f32 = 0.0;

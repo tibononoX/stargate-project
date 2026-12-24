@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, made/afar, made/blocks, made/crowns, made/flora, made/globe, made/light
+//! uses: afar, bound, falls, falls/lamps, falls/leaves, falls/shade, made/afar, made/blocks, made/crowns, made/flora, made/globe
 
 fn main_() {
   // (How wide a pixel is there, m.)
@@ -41,7 +41,7 @@ fn main_() {
   var open_: f32 = openAt(at, world);
   open_ = mix(open_, 1.0, 0.2 * foliage) * v_shine_afar.w;
   // (Past the sun's maps, its neighbours' shade.)
-  open_ *= mix(smoothstep(-1.0, 1.0, at.y - v_own.w), 1.0, mapped_);
+  open_ *= mix(smoothstep(-1.0, 1.0, at.y - v_own.w), 1.0, sunMapped_);
   let leaf_: vec3f = col * mix(vec3f(1.0), v_own.xyz, foliage);
   var t2_: vec3f;
   if (is_ > 0) {
@@ -61,9 +61,8 @@ fn main_() {
     o = vec4f(min(own_, vec3f(1.0)), 1.0);
     return;
   }
-  o = vec4f(dithered(aired(litTree_afar(reflects(own_), world, foliage, ao, normalize(at - fr.u_eyeAt), open_) + reflects(own_) * ao * lampsOn_2_afar(at, at - fr.u_eyeAt, world, 0.6 * foliage), v_air_afar, v_shine_afar)), 1.0);
+  o = vec4f(dithered(aired(litTree(fallsHere_(), reflects(own_), world, foliage, ao, vec4f(0.0), normalize(at - fr.u_eyeAt), open_) + reflects(own_) * ao * lampsFall_(at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(at, world)), v_air_afar, v_shine_afar)), 1.0);
 }
 
 var<private> o: vec4f;
 
-var<private> mapped_: f32 = 0.0;

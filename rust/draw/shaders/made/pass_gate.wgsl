@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/flora, made/globe, made/inputs, made/lamps, foot
+//! uses: falls, falls/lamps, falls/shade, foot, glows, made/blocks, made/flora, made/globe, made/inputs
 
 var<private> v_at: vec3f;
 
@@ -74,6 +74,10 @@ fn main_() {
     let w: f32 = length(fwidth(q));
     c *= 1.0 + gt.u_mottle.x * (spangle(q, w) - 0.5) * (1.0 - smoothstep(0.3, 0.9, w));
   }
+  // (Lit, its glass is of its lamp's colours, by the day's light too; what glows is added to it.)
+  if (inLight()) {
+    c += glow;
+  }
   let n: vec3f = select(normalize(v_out), vec3f(0.0, 0.0, 1.0), part == 9);
   var t1_: f32;
   if (part < 7) {
@@ -90,14 +94,18 @@ fn main_() {
   // chevrons' glass, which glows.)
   var t2_: vec3f;
   if (part < 5) {
-    t2_ = gateLight_2(v_world, out_);
+    t2_ = gateFalls_(v_world, out_);
   } else {
     t2_ = vec3f(0.0);
   }
-  let lit: vec3f = stone_gate(v_world, fr.u_eyeAt, reflects(c), out_, openAt_gate(v_world, out_) * v_shine_gate.w, sky) + reflects(c) * lampsOn_1_gate(v_world - fr.u_eyeAt, out_, 0.0, t2_);
-  o = vec4f(min(asSeen(lit * v_shine_gate.xyz + v_air_gate.xyz) + glow * (1.0 - 0.5 * v_air_gate.w), vec3f(1.0)), 1.0);
+  let lit: vec3f = stone_gate(fallsHere_(), v_world, fr.u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine_gate.w, sky) + reflects(c) * lampsFall_(v_world - fr.u_eyeAt, out_, 0.0, t2_);
+  let seen_: vec3f = asSeen(lit * v_shine_gate.xyz + v_air_gate.xyz);
+  if (inLight()) {
+    o = vec4f(dithered(seen_ + select(vec3f(0.0), glows_(glow, LAMP_PAINTED_, LAMP_CD_) * v_shine_gate.xyz, part == 5 || part == 6)), 1.0);
+    return;
+  }
+  o = vec4f(min(seen_ + glow * (1.0 - 0.5 * v_air_gate.w), vec3f(1.0)), 1.0);
 }
 
 var<private> o: vec4f;
 
-var<private> mapped_: f32 = 0.0;

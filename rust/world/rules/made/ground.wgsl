@@ -18,16 +18,6 @@ const v_kind: i32 = 4;
 
 const v_thin: f32 = 0.0;
 
-const v_paint: vec4f = vec4f(0.0);
-
-// (The terrain lit pixel by pixel, by its own height and its own star's height there (globeGlsl.ts starLitAt), its woods and stones too:
-// docs/real-sky-plan/05 phase 3. All else by the eye's, u_direct and u_ambient.)
-var<private> landDirect_: vec3f;
-
-var<private> landAmbient_: vec3f;
-
-var<private> landGround_: vec3f;
-
 // Its covers here (cover.ts: one a spot, a pixel wide at their borders) and their tones now, mixed by their shares: its open ground's plants, its woods'
 // canopy, its soil, how wooded (docs/LAND_UP_CLOSE_PLAN.md phase 3); the season's warmth now over its year's (its north's or its south's).
 var<private> grassC_: vec3f;
@@ -364,31 +354,6 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
   }
   soil_ = mix(soilOf(tops_, px), 1.0, max(max(bared_, mudK_), 0.8 * stony_));
   farRoughWide(q);
-}
-
-// Whoever walks, as the game lights the characters (lib/character/glPerson.ts): four even tones, creases, the sky's edge of light, glints.
-fn person(n: vec3f, eye: vec3f, all_: vec3f, open_: f32) -> vec3f {
-  let own: vec3f = reflects(mix(v_paint.xyz, v_color, tone(v_paint.w - 0.5, 0.002)));
-  let strong: f32 = clamp(dot(fr.u_direct, vec3f(1.0)) / max(dot(all_, vec3f(1.0)), 1e-4) / 0.44, 0.0, 1.0);
-  let from_: vec3f = normalize(mix(vec3f(0.0, 1.0, 0.0) + 0.25 * vec3f(eye.x, 0.0, eye.z), fr.u_sunTo * 1.6, strong));
-  let dark: f32 = v_look.x;
-  let facing: f32 = dot(n, from_);
-  let seen_: f32 = facing - 0.7 * dark;
-  let lit: f32 = (0.5 * tone(seen_ + 0.02, 0.002) + 0.5 * tone(seen_ - 0.3, 0.002)) * mix(1.0, open_, strong);
-  let high: f32 = tone(seen_ - 0.8, 0.002) * lit;
-  let deep: f32 = tone(dark - 0.62 - 0.2 * facing, 0.002);
-  let gloss: f32 = v_look.y;
-  let low: f32 = 0.76 - 0.14 * strong;
-  // (Its shade the sky's light, as blue as the air makes it: docs/real-sky-plan/05 phase 2; the 2D's was a share of all the light, tinted by hand.)
-  // (In the shade the sky's light, and the sunlit ground's as much as he faces it: light.ts groundLight.)
-  let dim: vec3f = mix(all_ * vec3f(low, low + 0.015, low + 0.06), fr.u_ambient + fr.u_groundLight * (0.5 - 0.5 * n.y), strong);
-  let shade: vec3f = dim * select(vec3f(1.0), vec3f(1.14, 0.98, 0.9), abs(gloss - 0.15) < 0.05);
-  var light: vec3f = mix(shade * (1.0 - 0.3 * deep), all_ * (1.0 + 0.07 * high), lit * (1.0 - 0.45 * deep));
-  let rim: f32 = 1.0 - dot(n, eye);
-  light += (all_ - dim) * 0.55 * (1.0 - lit) * tone(rim - 0.62 - 0.35 * dark + min(0.0, n.y * 0.5 + 0.1), 0.002) * (1.0 - deep);
-  let glint: f32 = tone(dot(n, normalize(from_ + eye)) - mix(0.93, 0.972, gloss), 0.002) * smoothstep(0.1, 0.9, gloss) * (1.0 - dark) * step(0.0, facing + 0.15) * mix(1.0, open_, strong);
-  // (The gate's light on him as on all else: the place's lamps, after this.)
-  return own * light + (own * 0.9 + 0.12 + 0.5 * step(0.9, gloss)) * all_ * glint * 0.6;
 }
 
 // (What its textures are chosen by, docs/land-up-close-plan/10 phase 2: the ground at one's feet's grass and litter, the far land's woods; 0 where

@@ -25,7 +25,7 @@ pub struct Remade {
     otherwise: Option<Asked<bool>>,
     wanted: bool,
     world: Option<WorldId>,
-    ahead: Making,
+    pub(crate) ahead: Making,
     /// How many times a world was made again so.
     pub made: u32,
 }

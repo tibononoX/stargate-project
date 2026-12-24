@@ -1,4 +1,4 @@
-//! uses: bound, farPages, fromHigh, made/air, made/airFar, made/airNear, made/blocks, made/globe, made/inputs, made/light, made/sky, openSea, world
+//! uses: bound, falls/shade, farPages, fromHigh, made/air, made/airFar, made/airNear, made/blocks, made/globe, made/inputs, made/sky, openSea, world
 
 // In the place of the land's colour, where a tile holds nothing but open sea (pass/sort.wgsl): the sea's own rules (`openSea`), lit as the planet's ground is
 // (`litBy`), through the same air as the land's (made/pass_colour.wgsl's end, as it is there). Before, each of its pixels worked out all of its near land, then
@@ -8,7 +8,6 @@ var<private> v_at: vec3f;
 
 var<private> o: vec4f;
 
-var<private> mapped_: f32 = 0.0;
 
 fn main_() {
   let p: vec2i = vec2i(gl_FragCoord.xy);
