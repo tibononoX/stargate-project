@@ -6,6 +6,7 @@ The way in to all our information: the science, the show, how others do it, what
 1. **Look here before researching anything.** Much is already read, sourced and turned into rules.
 2. **Not here? Search the docs** for the word (`docs/`, then `docs/terrain/sources.md` for a paper), then research it.
 3. **Keep what you find**, in the same change: where it goes is in [Adding to it](#adding-to-it).
+4. **Read by sections.** `grep -n '^#' <page>` lists them; then those lines alone. A page over some 45 KB does not open in one go; the phases' record, the sources, the bugs and the layout are to be searched for a word, never read whole.
 
 When two disagree: the owner's rules (CLAUDE.md, [LOOK_RULES](LOOK_RULES.md)) first, then what the code does, then the doc changed last. A plan says what was meant; its "Done" says what was made.
 
@@ -24,13 +25,13 @@ When two disagree: the owner's rules (CLAUDE.md, [LOOK_RULES](LOOK_RULES.md)) fi
 | Part | What it holds | Lines |
 |---|---|---|
 | [01](knowledge/01-the-show-and-sources.md) | The show: its worlds, addresses, powers, stories, the owner's tagged pictures; the pages outside read again or not; what is kept out of this repository | 37 |
-| [02](knowledge/02-the-science-and-others.md) | The science of land, air, seas, climate, plants, stars, sound, weather, motion; how other games and papers do it | 80 |
+| [02](knowledge/02-the-science-and-others.md) | The science of land, air, seas, climate, plants, stars, sound, weather, motion; how other games and papers do it | 82 |
 | [03](knowledge/03-our-game.md) | How each part of our game works and why: the web game, Play in 3D, the Rust game and its tools | 50 |
-| [04](knowledge/04-plans-code-history.md) | Bugs, the backlog, the plans and the owner's decisions by subject; where a file is, how to measure, the old app, the data | 47 |
+| [04](knowledge/04-plans-code-history.md) | Bugs, the backlog, the plans and the owner's decisions by subject; where a file is, how to measure, the old app, the data | 48 |
 
 ## Adding to it
 
-A new doc or part gets its row in the part of this page that fits it (the table above), in the same change, and one renamed or removed has its row mended. One row a subject, saying what one would look for, not how the doc is built. Keep this index and each part under 200 lines; a part that grows past it is cut again, its rows moved whole.
+A new doc or part gets its row in the part of this page that fits it (the table above), in the same change, and one renamed or removed has its row mended. One row a subject, saying what one would look for, not how the doc is built, nor how far its plan is (its own page says so). Keep this index and each part under 200 lines; a part that grows past it is cut again, its rows moved whole.
 
 | You found | It goes in |
 |---|---|
