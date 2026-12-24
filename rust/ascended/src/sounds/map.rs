@@ -3,19 +3,21 @@
 use base::glam::Vec3;
 use egui::{Align2, Color32, Key, Mesh, PointerButton, Pos2, Rect, Sense, Shape, Stroke, pos2, vec2};
 use sound::beds::{Land, Patch, Water};
+use sound::hides::Thing;
 use sound::layers::{Layer, Place, Told, Voice};
 use ui::look;
 
 use super::Sounds;
 use super::look::{Figures, LAYERS, LINGERS, Look, Mark};
-use super::places::{BROOK, EDGE, PACE, SEASONS, Small, TIMES, hour_of, names};
+use super::places::{BROOK, EDGE, HALF, PACE, SEASONS, Small, TIMES, hour_of, names};
+use super::stands;
 use crate::families::rows::words;
 
 /// The land drawn, so many rings out and ways round.
 const RINGS: usize = 24;
 const WAYS: usize = 96;
 /// How far it may reach, m.
-pub const REACH: [f64; 2] = [60.0, 4000.0];
+pub const REACH: [f64; 2] = [20.0, 4000.0];
 /// Degrees the head turns for a pixel of the mouse.
 pub const TURN: f64 = -0.3;
 /// Half how wide a side of a wide sound is drawn, radians.
@@ -50,7 +52,11 @@ pub fn said(name: &str) -> String {
 /// A sound's name: what calls, or its row's.
 pub fn name(t: &Told) -> String {
     match t.voice {
-        Voice::None => said(t.row.name),
+        Voice::None => match t.row.name {
+            "bank" => "Running water".into(),
+            "wash" => "A wave".into(),
+            row => said(row),
+        },
         Voice::Song(k) => words(&format!("{k:?}")),
         Voice::Chorus(k) => words(&format!("{k:?}")),
         Voice::Blown(t) => said(t.name()),
@@ -96,7 +102,12 @@ pub fn title(l: &Look, f: &Figures) -> [String; 2] {
     let (sun, wind) = (f.sun, f.wind);
     let when = if l.cover.is_some() { format!("{}, ", hour(l.hour)) } else { String::new() };
     let sun = format!("the sun {:.0}° {}, {}", sun.0.abs(), if sun.0 < 0.0 { "under the horizon" } else { "up" }, if sun.1 { "rising" } else { "going down" });
-    [format!("{place}, heard as {}", words(&format!("{:?}", f.biome)).to_lowercase()), format!("{when}{sun}; wind {wind:.1} m/s at the ear")]
+    let by = match f.biome {
+        Some(b) => format!("as {}", words(&format!("{b:?}")).to_lowercase()),
+        None if l.cover.is_some() => "by its cover".into(),
+        None => "by its land".into(),
+    };
+    [format!("{place}, heard {by}"), format!("{when}{sun}; wind {wind:.1} m/s at the ear")]
 }
 
 /// Where the map is and how much of the land it shows: from ways of the head to places of the window.
@@ -194,6 +205,7 @@ impl Sounds {
         let pointer = held.hover_pos();
         let mut told = arcs(&p, (&seen, r), &self.marks, &mut said, pointer);
         told = points(&p, (&seen, r), &self.marks, &mut said, pointer).or(told);
+        self.standing(&p, (&seen, r), &mut said);
         ear(&p, seen.middle);
         let [place, when] = title(&self.look, &f);
         p.text(r.min + vec2(u, u), Align2::LEFT_TOP, place, look::titled(0.8), look::TEXT);
@@ -282,10 +294,10 @@ impl Sounds {
         // (The brook, narrower than between two of the land's own points.)
         let stands = self.look.stands;
         let (brook, edge) = (BROOK - stands[1], EDGE - stands[0]);
-        if self.look.cover.is_some() && self.look.brook && seen.reach > brook.abs() {
+        if let Some(small) = self.land.filter(|s| self.look.cover.is_some() && s.brook && seen.reach > brook.abs()) {
             let half = (seen.reach * seen.reach - brook * brook).sqrt() * 0.999;
             let ends = [-half, half].map(|e| seen.at(Vec3::new(e, 0.0, brook)).0);
-            p.line_segment(ends, Stroke::new((3.0 * seen.radius / seen.reach).max(1.5), land(&Patch { water: Water::Lake, ..sound::beds::BARE })));
+            p.line_segment(ends, Stroke::new((2.0 * HALF * seen.radius / seen.reach).max(1.5), land(&small.bed())));
         }
         let faint = Stroke::new(1.0, look::faded(look::LINE, 0.28));
         if let Some(k) = self.look.beyond.filter(|_| self.look.cover.is_some() && seen.reach > edge.abs()) {
@@ -303,6 +315,42 @@ impl Sounds {
         let north = seen.angle(Vec3::Z);
         p.line_segment([seen.on(north, seen.radius - 0.5 * u), seen.on(north, seen.radius)], Stroke::new(2.0, look::SECOND));
         p.text(seen.on(north, seen.radius - 1.1 * u), Align2::CENTER_CENTER, "N", look::strong(0.8), look::SECOND);
+    }
+
+    /// What was put there that stands: its outline from above, its name.
+    fn standing(&self, p: &egui::Painter, (seen, r): (&Seen, Rect), said: &mut Vec<Rect>) {
+        let u = look::UNIT;
+        let line = Stroke::new(1.5, look::SECOND);
+        let own = self.look.cover.is_some();
+        for (k, t) in stands::all(&self.look, !own).into_iter().enumerate().filter_map(|(k, t)| t.map(|t| (k, t))) {
+            let t = t.moved(-Vec3::new(self.look.stands[0], 0.0, self.look.stands[1]));
+            let (at, past) = seen.at(t.middle());
+            if past {
+                continue;
+            }
+            let px = seen.radius / seen.reach;
+            match t {
+                Thing::Ball(_, radius) => {
+                    p.circle(at, (radius * px).max(3.0), look::faded(look::SECOND, 0.25), line);
+                }
+                Thing::Box(c, w, h) => {
+                    let corner = |a: f32, b: f32| seen.at(c + w[0] * h.x * a + w[2] * h.z * b).0;
+                    p.add(Shape::convex_polygon(vec![corner(-1.0, -1.0), corner(1.0, -1.0), corner(1.0, 1.0), corner(-1.0, 1.0)], look::faded(look::SECOND, 0.25), line));
+                }
+                Thing::Hoop(c, n, radius, hole) => {
+                    let along = n.cross(Vec3::Y) * radius;
+                    // (Its ring from above is a line; thick, what fills it hides.)
+                    p.line_segment([-1.0, 1.0].map(|s| seen.at(c + along * s).0), Stroke::new(if hole > 0.0 { 1.5 } else { 4.0 }, look::SECOND));
+                }
+            }
+            let name = [self.look.between.map_or("", |k| stands::BETWEEN[k]), "The gate", "The jumper"][k];
+            let wide = match t {
+                Thing::Ball(_, radius) | Thing::Hoop(_, _, radius, _) => radius,
+                Thing::Box(.., h) => h.x.max(h.z),
+            };
+            let by = (wide * px).max(4.0) + 0.4 * u;
+            say(p, r, said, name, look::SECOND, [(vec2(by, 0.0), Align2::LEFT_CENTER), (vec2(-by, 0.0), Align2::RIGHT_CENTER), (vec2(0.0, by), Align2::CENTER_TOP)].map(|(d, a)| (at + d, a)));
+        }
     }
 
     /// Each layer that is there, its level in segments; one clicked is heard alone, and again all of them. Under them the ear.

@@ -2,24 +2,29 @@
 //! the one beside it, and for a place heard with no device (`Kept`): to bring two ways to one loudness, to write a minute of it to a file.
 use std::sync::Arc;
 
+use base::glam::Vec3;
 use desk::flown::Flown;
-use desk::round::{There, ground_of};
-use sound::beds::{Land, Patch, Ring, ring};
+use desk::round::{There, boots};
+use rules::environment::Biome;
+use sound::beds::{Land, Of, Patch, Ring, ring};
 use sound::clips::Clips;
 use sound::ears::Ears;
 use sound::events::{self, Body, GateLoops, GateNow, Jumper, JumperNow};
+use sound::foley::Ground;
+use sound::hides::Thing;
 use sound::layers::Layers;
 use sound::life::Moment;
 use sound::loudness::{QUIET, Range};
 use sound::own::Own;
-use sound::place::{Around, Nothing};
+use sound::place::{Around, Met};
 use sound::render::Between;
 use sound::score::{Hearing, Listener, World};
 use sound::table::{Row, Src};
 use sound::wind::Spot;
 
 use super::look::Look;
-use super::places::{self, GATE, JUMPER, SEASONS, along, ahead};
+use super::places::{self, GATE, JUMPER, SEASONS, Set, along, ahead, walk};
+use super::stands::{self, HIGH, Sounding, With};
 
 /// s after another place is taken: the ear used to it at once.
 pub const TAKEN: f64 = 0.6;
@@ -33,13 +38,16 @@ const OVER: (f64, f64, f64) = (45.0, 90.0, 16.0);
 /// All a hearing is told of a place for a beat.
 pub struct Told<'a> {
     pub world: World,
+    /// All of it heard as a biome, whatever its land; none: by its land, each cover its own.
+    pub biome: Option<Biome>,
     pub listener: Listener,
     pub spot: Spot,
     pub moment: Moment,
     pub land: &'a dyn Land,
     pub around: &'a dyn Around,
-    /// The ground's height; its gate's middle, where the world has one.
+    /// The ground's height, what the boots meet there; its gate's middle, where the world has one.
     pub high: f64,
+    pub underfoot: Ground,
     pub gate: Option<[f64; 3]>,
 }
 /// What one does there that sounds, for one hearing: kept going from beat to beat.
@@ -51,11 +59,14 @@ pub struct Doing {
     walked: (f64, u32),
     /// A jumper flown overhead since so long, s.
     over: Option<f64>,
+    /// What was put there.
+    put: Sounding,
 }
 impl Doing {
     /// Another place: what went on in the last one ends.
     pub fn ends(&mut self, h: &mut Hearing) {
         self.gate.stop(h);
+        self.put.ends(h);
         self.jumper.set(h, &JumperNow { up: 0.0, aboard: false, at: [0.0; 3], strain: 0.0, press: 0.0 }, 0);
         *self = Doing::default();
     }
@@ -64,7 +75,9 @@ impl Doing {
     }
     /// One beat of it at `now`, `dt` s after the last; the ear used to the place at once while it is just `taken`.
     pub fn beat(&mut self, h: &mut Hearing, (now, dt, taken): (f64, f64, bool), p: &Told<'_>, l: &Look) {
-        h.beat(now, &p.listener, p.around, p.land, &p.moment, &p.spot);
+        let [e, n] = l.stands;
+        let around = With { around: p.around, things: stands::all(l, p.gate.is_some()).map(|t| t.map(|t| t.moved(-Vec3::new(e, (p.listener.at[1] - p.high) as f32, n)))) };
+        h.beat(now, &p.listener, &around, p.land, &p.moment, &p.spot);
         if taken {
             h.ear.used = h.lasting.max(QUIET);
         }
@@ -72,7 +85,7 @@ impl Doing {
         let [x, _, z] = p.listener.at;
         let middle = [x - f64::from(l.stands[0]), z + f64::from(l.stands[1])];
         let by = |[east, north]: [f64; 2], up: f64| [middle[0] + east, p.high + up, middle[1] - north];
-        let gate = p.gate.unwrap_or(by(GATE, 2.9));
+        let gate = p.gate.unwrap_or(by(GATE, HIGH));
         self.gate.set(h, &GateNow { at: gate, wormhole: l.gate, iris: false, alarm: None, ring: None });
         self.over = self.over.map(|t| t + dt).filter(|t| *t < OVER.2);
         let jumper = match self.over {
@@ -80,17 +93,18 @@ impl Doing {
             None => JumperNow { up: if l.jumper { 1.0 } else { 0.0 }, aboard: false, at: by(JUMPER, 1.2), strain: 0.3, press: 0.0 },
         };
         self.jumper.set(h, &jumper, 77);
+        self.put.beat(h, dt, &by, l);
         self.walked.0 += dt;
         if (l.steps || l.walks) && self.walked.0 > STEP {
             self.walked = (0.0, self.walked.1.wrapping_add(1));
-            events::body(h, Body::Step, ground_of(p.world.biome), 0.6, 0.0, None, self.walked.1);
+            events::body(h, Body::Step, p.underfoot, 0.6, 0.0, None, self.walked.1);
         }
     }
     /// One of the game's recordings, once, from where it is heard in the game: the gate, the dialling device, one's own ear.
     pub fn plays(h: &mut Hearing, row: &'static Row, p: &Told<'_>, l: &Look) {
         let Src::Clip(path) = row.src else { return };
         let ([x, y, z], [a, _, c]) = (p.listener.at, p.listener.ahead);
-        let gate = p.gate.unwrap_or([x - f64::from(l.stands[0]) + GATE[0], p.high + 2.9, z + f64::from(l.stands[1]) - GATE[1]]);
+        let gate = p.gate.unwrap_or([x - f64::from(l.stands[0]) + GATE[0], p.high + HIGH, z + f64::from(l.stands[1]) - GATE[1]]);
         let at = match row.name {
             n if n.starts_with("dhd") => Some([x + 0.8 * a, y - 0.5, z + 0.8 * c]),
             n if n.ends_with("alarm") || matches!(n, "through" | "chat" | "auto dial") => None,
@@ -108,7 +122,26 @@ pub struct Near {
     spot: Spot,
     moment: Moment,
     high: f64,
+    underfoot: Ground,
     gate: Option<[f64; 3]>,
+    /// What stood near.
+    things: Vec<Thing>,
+}
+/// (Its hills hide nothing there: nothing of the world is asked any more.)
+impl Around for Near {
+    fn ray(&self, _: Vec3, _: Vec3, _: f32) -> Option<Met> {
+        None
+    }
+    fn things(&self, each: &mut dyn FnMut(Thing)) {
+        self.things.iter().for_each(|t| each(*t));
+    }
+}
+impl Near {
+    fn of(p: &Told<'_>) -> Near {
+        let mut things = Vec::new();
+        p.around.things(&mut |t| things.push(t));
+        Near { ring: ring(p.land), world: p.world, listener: p.listener, spot: p.spot, moment: p.moment, high: p.high, underfoot: p.underfoot, gate: p.gate, things }
+    }
 }
 impl Land for Near {
     fn at(&self, east: f32, north: f32) -> Patch {
@@ -134,14 +167,30 @@ pub struct By {
 pub fn opened<'a>(l: &Look, t: &'a There<'a>, rises: bool, wind: f32) -> Told<'a> {
     Told {
         world: World { seed: l.seed.unwrap_or(t.world.seed), ..t.world },
+        biome: None,
         listener: Listener { ahead: ahead(l.turned), ..t.listener },
         spot: Spot { breeze: l.wind, ..t.spot },
         moment: Moment { season: SEASONS[l.season].1, ..t.moment(rises, wind) },
         land: &t.land,
         around: &t.land,
         high: t.ground,
+        underfoot: t.underfoot,
         gate: t.gate,
     }
+}
+/// What the boots meet in a place: its cover's own ground, or its snow.
+pub fn underfoot(s: &Set) -> Ground {
+    boots(s.land.of, s.land.frost.snow, s.world.biome)
+}
+/// One of the covers' own places told, as `l` asks for it, the wind at its ear as it was last.
+pub fn placed<T>(l: &Look, seed: u32, wind: f32, then: impl FnOnce(&Told<'_>, (f64, bool)) -> T) -> T {
+    let s = places::of(l, seed);
+    let (moment, underfoot) = (s.moment(SEASONS[l.season].1, wind), underfoot(&s));
+    then(&Told { world: s.world, biome: l.biome, listener: s.listener, spot: s.spot, moment, land: &s.land, around: &s.land, high: 0.0, underfoot, gate: None }, s.sun)
+}
+/// Which cover the ear is over, by the land; none: it does not say.
+pub fn cover_at(p: &Told<'_>) -> Option<usize> {
+    if let Of::Cover(k) = p.land.at(0.0, 0.0).of { Some(k.into()) } else { None }
 }
 impl Kept {
     /// What is heard now, `seed` the world opened's; none while that one is not there yet.
@@ -152,8 +201,7 @@ impl Kept {
         }
         let (f, rises) = world?;
         let t = There::of(f);
-        let p = opened(&l, &t, rises, 0.0);
-        Some(Kept::Opened(l, Box::new(Near { ring: ring(p.land), world: p.world, listener: p.listener, spot: p.spot, moment: p.moment, high: p.high, gate: p.gate })))
+        Some(Kept::Opened(l, Box::new(Near::of(&opened(&l, &t, rises, 0.0)))))
     }
     pub fn look(&self) -> &Look {
         match self {
@@ -164,14 +212,12 @@ impl Kept {
     fn told<T>(&self, now: f64, wind: f32, then: impl FnOnce(&Told<'_>, &Look) -> T) -> T {
         match self {
             Kept::Cover(l, seed) => {
-                let l = Look { stands: if l.walks { [along(now), 0.0] } else { l.stands }, ..*l };
-                let s = places::of(&l, *seed);
-                let moment = s.moment(SEASONS[l.season].1, wind);
-                then(&Told { world: s.world, listener: s.listener, spot: s.spot, moment, land: &s.land, around: &s.land, high: 0.0, gate: None }, &l)
+                let l = Look { stands: if l.walks { [along(now, walk(l)), 0.0] } else { l.stands }, ..*l };
+                placed(&l, *seed, wind, |p, _| then(p, &l))
             }
             Kept::Opened(l, n) => {
                 let moment = Moment { wind, ..n.moment };
-                then(&Told { world: n.world, listener: n.listener, spot: n.spot, moment, land: &**n, around: &Nothing, high: n.high, gate: n.gate }, l)
+                then(&Told { world: n.world, biome: None, listener: n.listener, spot: n.spot, moment, land: &**n, around: &**n, high: n.high, underfoot: n.underfoot, gate: n.gate }, l)
             }
         }
     }
@@ -223,3 +269,19 @@ pub fn one_ear<'a>(each: impl Iterator<Item = &'a mut Hearing>) {
 const BEAT: f32 = 0.1;
 /// s: a place's first moments, as its sounds come in one after another.
 pub const QUIETS: f32 = 2.0;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A world kept to be heard again has what stood near in it, and hides by it as it did.
+    #[test]
+    fn what_stood_near_is_kept() {
+        let l = Look { between: Some(2), jumper: true, ..Look::default() };
+        let near = placed(&l, 1, 0.0, |p, _| Near::of(&Told { around: &With { around: p.around, things: stands::all(&l, false) }, ..*p }));
+        let mut told = Vec::new();
+        near.things(&mut |t| told.push(t));
+        assert_eq!(told, stands::all(&l, false).into_iter().flatten().collect::<Vec<_>>());
+        assert_eq!(told.len(), 2);
+    }
+}

@@ -28,7 +28,8 @@ The crates `net` ("the messages, their packing, the connection behind a trait") 
 - **The clock is everyone's already**: a world's moment is worked out from the real date, a day on Earth a real day (`sim/src/clock.rs`, `Pace::Live`; `desk/src/clocked.rs` `now_ms`). It reads the
   computer's own clock: two computers differ by what their clocks differ.
 - **The weather is to be a pure function** of the seed, the shared moment and the place, "nothing kept or sent" ([the weather's plan](../../RUST_WEATHER_PLAN.md)): nothing of it needs a message.
-- **A world has one jumper**, parked by its gate (`Flown::ship`: an `Option`). Who shares it is a question no code has had to answer.
+- **A world has one jumper**, parked by its gate (`Flown::ship`: an `Option`). Who shares it is a question no code has had to answer. The owner, on 2026-12-24: each player his own, and a seat or
+  a walk in another's (TG14 to TG18).
 - **A copy can be driven by orders**, and its window named (`docs/recipes/driving-an-open-copy.md`): two of them on one machine are the test bench this plan needs.
 
 ## The 2D game already plays together

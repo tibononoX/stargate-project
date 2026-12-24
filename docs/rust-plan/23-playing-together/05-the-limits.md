@@ -46,14 +46,34 @@ plan: what only a run can tell is said to be so, and is a step.
 - The 2D game draws 24 at the most.
 
 A guess: eight people and four jumpers in view cost little beside the land (17 to 20 ms a frame on a heath or in a wood on 2026-12-23), the jumpers' sun pictures the most. **The plan's first
-step measures it** for people (one, four, eight and sixteen in one view), and TG19 for a second jumper.
+step measures it** for people (one, four, eight and sixteen in one view), and TG15 for each jumper more (one, two, four and six).
+
+**The owner's "no limit"** (2026-12-24) is who may meet whom: every signed-in admin, all on one world if they wish. What a frame shows is still the nearest, up to what those figures
+allow, and the server keeps its own caps (section 5; TG6).
 
 ## 5. The server: a small machine shared with another site
 
 - **It builds nothing**: GitHub builds the image and the server only downloads it [D: CLAUDE.md]. Unchanged.
 - **Traffic**: four players together two hours every day, some 3 GB a month; eight, 10 GB; sixteen all day and night, some 440 GB ([part 4](04-what-is-shared.md)'s sums). Whether the server's
   contract counts traffic is the owner's to say; nothing of it is written here.
-- **Its work**: passing bytes on and running the gates it already runs. It holds no land and works out no physics. A guess: under a hundredth of a processor for eight players.
+- **Its work**: passing bytes on and running the gates it already runs. It holds no land and works out no physics. **Measured** on 2026-12-24 by Doc - Research and plans, TG6's relay as planned
+  (`ws` 8, each player's latest move kept, one gathered message every 50 ms, moves of 40 bytes), as a program of its own:
+
+  | Players | Worlds | Of one core | Out, kB a second |
+  |---|---|---|---|
+  | 4 | 1 | 0.4 % | 8 |
+  | 8 | 1 | 1.1 % | 37 |
+  | 16 | 1 | 3.1 % | 156 |
+  | 32 | 1 | 2.7 % | 647 |
+  | 64 | 1 | 6.2 % | 2,622 |
+  | 64 | 8 | 4.3 % | 295 |
+  | 200 | 25 | 9.7 % | 921 |
+
+  Memory: 64 MB with nobody, 75 MB with 200, node's own part in it. Nobody's line was held back. **Its limits**: a desktop's processor (a Ryzen 7 5800X3D), the players on the same machine, no
+  secure line and no front door before it. Windows' timers gave 16 rounds a second for the 20 asked: a quarter is to be added to every figure. Runs of 4 s: the small figures are rough (32 came
+  out under 16). A small server's core is slower and a secure line adds to it: neither was measured. The test is a throwaway outside the repository; I did not read it.
+- **What it says**: the work is small, and it is the traffic that grows, as the square of those in one world: 64 in one world send out nine times what 64 in eight do. So the most in one
+  world's list is what keeps the server safe, more than the count of lines (TG6: 16 a world, 64 lines, proposed).
 - **A fault in it stops the site's own program**, the 2D game and the hub with it, since it would live in the same process. It does not stop the other site, which runs apart [M: as CapRover keeps its
   apps]. A program that spins could still starve it of the processor.
 - **So that a wrong build can never harm it**: the path is off unless a setting turns it on, and turned off without a build; so many connections, so many worlds' lists and so many bytes a second for
@@ -66,7 +86,8 @@ step measures it** for people (one, four, eight and sixteen in one view), and TG
 - Through our server **no player ever sees another's address**. Between players directly, each does.
 - The server sees addresses as it does today, and would be told where each player's character is, to pass it on. It keeps none of it: gone when he leaves.
 - **/legal** says today what the 2D game's characters send (`web/src/pages/LegalPage.tsx`). The same change that opens the path adds the Rust game's: where one is in a world, sent to the server and to
-  the players in that world, kept nowhere; and the name shown.
+  the players in that world, kept nowhere; and the name shown, which is the account's. With the program's sign-in (TG7): what it keeps on the computer, its key in Windows' own store, and what the
+  server keeps, a session as for a browser.
 
 ## 7. Cheating
 
@@ -78,7 +99,8 @@ changes his program can fly, and can be seen where he is not. **Nothing is won o
 
 - **The clock**: a world's moment is every player's by the real date, but each computer's clock is off by its own seconds. The server's time, asked on joining as Kerbal's mod does [R], sets all to
   one. Another pace or a moment held, for who works on the game, cannot be shared: off while together.
-- **One jumper a world** [C]: shared, it is one thing for all, where it was left. Whether each player should have his own is the owner's ([part 7](07-steps-and-choices.md)).
+- **One jumper a world today** [C]. The owner, on 2026-12-24: each player his own, shared if they wish, and later through the gate. So ships are a list the server keeps, several stand by one
+  gate, and a ship's world is a line of its record ([part 11](11-gate-and-jumper.md), TG14, TG15).
 - **The 2D game's gates and the Rust game's** are the same rule and could be one state. They differ already (in 3D every gate has a DHD and none an iris [C: `desk/src/dialling.rs`]) and the 2D game is a
   separate game: recommended apart, each its own gates.
 - **A server restarted** forgets everything, as the 2D game's does: gates idle, jumpers back by their gates.

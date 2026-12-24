@@ -5,6 +5,7 @@ use std::sync::Arc;
 use ascended::sounds::Sounds;
 use ascended::sounds::look::{LAYERS, Look};
 use ascended::sounds::map::Seen;
+use ascended::sounds::there::underfoot;
 use ascended::sounds::places::{By, CARRIES, HALF, JUMPER, TIMES, biome_of, hour_of, names, set};
 use base::glam::Vec3;
 use rules::environment::Biome;
@@ -37,7 +38,7 @@ fn every_cover_is_heard_at_each_hour_as_the_game_would() {
             heard(&mut s, 4.0);
             assert!(s.settled(), "{name}, {hour}");
             let f = s.figures.unwrap_or_else(|| panic!("{name}: nothing"));
-            assert_eq!(f.biome, biome_of(COVERS[k]), "{name}");
+            assert_eq!(f.biome, by, "{name}");
             assert!(f.lasting.is_finite() && f.lasting > 0.0 && f.wind > 0.0, "{name}, {hour}: {f:?}");
             let level = |l: Layer| s.levels[LAYERS.iter().position(|o| *o == l).unwrap_or(0)];
             // (The leaves by the cover's own trees and grass, none of it under snow, or by a biome's; the water by its sea: here where the cover lies by it.)
@@ -93,8 +94,8 @@ fn a_cover_and_the_biome_it_was_heard_as_are_told_apart() {
 #[test]
 fn its_ground_and_its_brook_are_the_lands() {
     let on = |by, celsius| {
-        let s = set(by, (false, false, false), (1.0, celsius), (None, 1), (0.0, 6.0));
-        desk::round::boots(s.land.of, s.land.frost.snow, s.world.biome)
+        let s = set(by, [false; 4], (1.0, celsius), (None, 1), (0.0, 6.0));
+        underfoot(&s)
     };
     let sands = names().iter().position(|n| n == "Sand sea").unwrap_or_else(|| panic!("no sand sea"));
     assert_eq!((on(By::Cover(sands), 20.0), on(By::Cover(sands), -5.0)), (Ground::Sand, Ground::Snow));
@@ -125,7 +126,7 @@ fn one_layer_alone_is_the_only_one_played() {
 /// The jumper's place, the head turned so: where it is drawn on the map, how much louder it is in the left ear than in the right, dB (where a head shadows).
 fn beside(turned: f64) -> (Vec3, f32, f32) {
     let mut b = Between::new(Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()), RATE);
-    let p = set(By::Biome(Biome::Rocky), (false, false, false), (1.0, 15.0), (None, 1), (turned, 0.0));
+    let p = set(By::Biome(Biome::Rocky), [false; 4], (1.0, 15.0), (None, 1), (turned, 0.0));
     let moment = p.moment(None, 0.0);
     b.hearing.world(&p.world);
     let mut stands = false;

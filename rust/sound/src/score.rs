@@ -494,7 +494,7 @@ impl Hearing {
     }
     /// What a sound of a layer is multiplied by: whether it is heard at all, and how it is brought to another way's loudness.
     fn let_out(&self, l: Layer) -> f32 {
-        self.layers.gain(l) * self.own.brought.filter(|b| b.0 == l).map_or(1.0, |b| crate::dsp::gain(b.1))
+        self.layers.gain(l) * self.own.brought.filter(|b| b.0.has(l)).map_or(1.0, |b| crate::dsp::gain(b.1))
     }
     fn spl(&self, name: &str) -> f32 {
         self.own.named(name).spl
