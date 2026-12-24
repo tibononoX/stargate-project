@@ -186,3 +186,34 @@ impl Floor {
         self.climbs += self.push * dt;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A top stays where it stands in the world as the ship goes on, turns, and is turned at once by what it strikes.
+    #[test]
+    fn a_top_stays_where_it_is() {
+        let peak = |x: f64, z: f64| 30.0 * (1.0 - (x - 4.0).hypot(z - 150.0) / 40.0).max(0.0);
+        let (mut at, mut v) = ([0.0, 9.0, 0.0], [0.0, 0.0, 60.0]);
+        let mut floor = None;
+        let there = |f: &Floor, at: V3, v: V3| {
+            let (_, way) = way_of(v);
+            f.ahead[..f.held].iter().map(|e| (peak(at[0] + way[0] * e.at[0] - way[1] * e.at[1], at[2] + way[1] * e.at[0] + way[0] * e.at[1]) - e.high).abs()).fold(0.0, f64::max)
+        };
+        for k in 0..180 {
+            let mut f = Floor::beat(floor, at, v, (&peak, 0.0), 0.01).expect("near the land");
+            assert!(there(&f, at, v) < 0.5, "beat {k}: {}", there(&f, at, v));
+            let turn = if k == 90 { 0.8 } else { 0.004 };
+            let now = [v[0] * cos(turn) + v[2] * sin(turn), 0.0, v[2] * cos(turn) - v[0] * sin(turn)];
+            if k == 90 {
+                f.gone(v, now, 0.0);
+            } else {
+                f.gone(v, now, 0.01);
+                at = [at[0] + v[0] * 0.01, 9.0, at[2] + v[2] * 0.01];
+            }
+            assert!(there(&f, at, now) < 0.5, "gone on, beat {k}: {}", there(&f, at, now));
+            (v, floor) = (now, Some(f));
+        }
+    }
+}

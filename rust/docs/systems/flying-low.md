@@ -12,7 +12,7 @@ stop over the ground from above (`closing_at`), trees and the gate, which it doe
 
 **Door**: `sim::low`: `Floor` (`beat`, `gone`, `climbs_in`, `high`, `climbs`, `push`), `HIGH`; kept in `ship::Body::floor`.
 
-Door sum: `00000000`
+Door sum: `d59c72a5`
 
 ## In and out
 
@@ -26,7 +26,8 @@ over it by the height flight keeps (`Flight::high`, 7 m), climbs back over it fr
 1.2 s and at 0.5 s: far off the land at hand is coarser than near.
 
 **How it is laid** (`lay`). For each top: the climb that brings the floor over it in time and level there, or still climbing if a higher one stands behind. The most of these is what the floor goes for, in half a second, by a push that comes in
-0.2 s: 3 m/s² at the most over flat ground, and 1 m/s² more for each metre that the tallest stands over the floor or under it. Whatever that says, it is pushed as hard as it must to have 5 of its 7 m over any top.
+0.2 s: 3 m/s² at the most over flat ground, more by how far the tallest stands over the floor or under it and by how far its climb is from what is asked. Whatever that says, it is pushed as hard as it must to have 5 of its 7 m over any top, and it
+comes down no quicker than twice the gentlest arc that clears what is ahead. A top seen as late as 0.7 s before it is climbed to at once, with no push to come in. What it strikes turns its way at once, and what it remembers with it.
 
 **Not at all** over 3 km above the land; anew when flight mode is entered. The web game's flight (`Flight::stiff`) has the older rule: the highest of five places ahead, each beat.
 
@@ -38,6 +39,8 @@ What else must be kept over (a tree's top, a gate) is a higher land given to `be
 
 - Over bumps of 1 m, at 54, 200 and 30 to 400 m/s, straight on, round and from side to side, its up and down is under 0.8 m/s² in the mean and 3.5 but one beat in a hundred; over hills and ridges, a fifth gentler than today's at the least; the ground is
   never touched: `low_over_rough_ground_it_does_not_jolt`.
+- A rise of 20 m seen half a second ahead is cleared, and it is not thrown 40 m over it: `a_rise_seen_late_does_not_throw_it_up`. Braked hard, no rim is hidden by the one before it: `braked_hard_it_sees_each_rim`.
+- What it remembers stays where it stands in the world: `a_top_stays_where_it_is`.
 - What it flies like otherwise is as it was: `it_flies_as_today`, `hover_and_flight_change_over_with_no_jolt`.
 - No memory asked: it is kept in the ship's body.
 
@@ -48,9 +51,10 @@ the push alone goes into a hill. Coming level over each top is what a pilot does
 
 ## Cost
 
-Nine looks at the land a beat where today's has eleven, at the most eleven in a hard turn; the flight's whole beat 320 to 430 µs over world 3000's land, today's 290 to 520 (2026-12-24, other work beside it).
+Nine looks at the land a beat where today's has eleven, at the most eleven in a hard turn; the flight's whole beat 320 to 460 µs over world 3000's land, today's 290 to 520 (2026-12-24, other work beside it).
 
 ## State
 
-Built on 2026-12-24. Flown pressed down on the land, both rules in one copy over the same way: at some 290 m/s over world 3000 its up and down went from 5.6 m/s² in the mean to 2.1, from 43 one beat in a hundred to 17; over world 114, 9.5 to
-3.5 and 43 to 17; at 30 m/s, 1.5 to 0.7. At some 150 m/s over world 114 it was no gentler (3.7 for 2.4, but 10 m lower). Not judged from the seat by the owner yet.
+Built on 2026-12-24. Flown pressed down on the land over the same way as today's rule, the same morning: at some 290 m/s over world 3000 its up and down is 1.7 m/s² in the mean where today's is 5.6, 14 one beat in a hundred where it is 43; at some
+350 over world 114, 3.5 and 24 where it is 9.5 and 43 at 280; at 30 m/s, 0.8 and 1.5. At some 150 m/s over world 114 it is no gentler (4.1 for 2.4, but 10 m lower). Turned hard from side to side at 260 m/s, 5.8 in the mean, never under 7.9 m. Not
+judged from the seat by the owner yet. It knows nothing of trees: pressed down in a wood it goes among their trunks, which stop it.

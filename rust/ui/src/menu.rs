@@ -18,6 +18,8 @@ fn inside(ui: &mut Ui, r: Rect, words: f32, add: impl FnOnce(&mut Ui)) {
 
 /// How far from the left the paused menu is, and how wide, in units; how wide the options are.
 pub(crate) const PAUSED: [f32; 2] = [5.0, 27.0];
+/// Where the box saying what a setting does begins and ends, down from the top, in units.
+pub(crate) const SAID: [f32; 2] = [12.0, 26.0];
 pub(crate) fn options_wide(screen: Rect) -> f32 {
     (82.0 * UNIT).min(screen.width() * 0.66)
 }
@@ -123,7 +125,7 @@ fn beside(ui: &mut Ui, screen: Rect, panel: Rect, (open, words): (f32, f32), o: 
     if right - left < 14.0 * UNIT {
         return;
     }
-    let said = Rect::from_min_max(pos2(left, screen.top() + 12.0 * UNIT), pos2(right, screen.top() + 26.0 * UNIT));
+    let said = Rect::from_min_max(pos2(left, screen.top() + SAID[0] * UNIT), pos2(right, screen.top() + SAID[1] * UNIT));
     look::frame(ui, said, open);
     let told = look::told(ui);
     inside(ui, said.shrink2(vec2(1.6 * UNIT, 1.4 * UNIT)), words, |ui| {
