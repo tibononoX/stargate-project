@@ -10,6 +10,7 @@ pub mod machine;
 pub mod paces;
 pub mod place;
 pub mod plans;
+pub mod prices;
 pub mod record;
 pub mod runs;
 pub mod sessions;

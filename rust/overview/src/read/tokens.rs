@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 
 use super::place::Place;
+use super::prices::LARGE;
 use super::{text, whole, yes};
 use crate::clock::{HOUR, MINUTE, stamp};
 
@@ -17,29 +18,52 @@ const PIECE: u64 = 4 << 20;
 const LOOK: u64 = 96 << 20;
 const FOLDERS: i64 = 30_000;
 const KEEP: i64 = 10 * MINUTE;
+/// How the sums are kept: by one of another number, they are made anew.
+const MADE: i64 = 2;
 /// A record not touched for this long is opened only if its folder says it has grown.
 const QUIET: i64 = HOUR;
 
-/// What answers took: what was new to the model (kept for the next one or not), what it read again of what was kept, what it wrote; how many they are.
+/// What answers took: what was new to the model, kept for an hour, for five minutes or not at all; what it read again of what was kept; what it wrote; how
+/// many they are.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Spent {
-    pub new: i64,
+    pub hour: i64,
+    pub five: i64,
+    pub plain: i64,
     pub again: i64,
     pub written: i64,
     pub answers: i64,
 }
 impl std::ops::AddAssign for Spent {
     fn add_assign(&mut self, o: Spent) {
-        (self.new, self.again, self.written, self.answers) = (self.new + o.new, self.again + o.again, self.written + o.written, self.answers + o.answers);
+        (self.hour, self.five, self.plain) = (self.hour + o.hour, self.five + o.five, self.plain + o.plain);
+        (self.again, self.written, self.answers) = (self.again + o.again, self.written + o.written, self.answers + o.answers);
     }
 }
-/// Whose, when: the start of the hour; the session, by its record's name; the model; whether a helper of the session's asked.
+impl Spent {
+    pub fn fresh(&self) -> i64 {
+        self.hour + self.five + self.plain
+    }
+    pub fn all(&self) -> i64 {
+        self.fresh() + self.again + self.written
+    }
+    /// How much a conversation held at an answer, the mean of them.
+    pub fn held(&self) -> i64 {
+        (self.fresh() + self.again) / self.answers.max(1)
+    }
+}
+/// Whose, when: the start of the hour; the session, by its record's name; the model, how hard it was told to think; whether a helper of the session's asked; and
+/// what its price goes by (`prices.rs`): in fast mode, sent much at once, of the sums kept before they were (`old`: their records are gone).
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Of {
     pub hour: i64,
     pub who: String,
     pub model: String,
     pub helper: bool,
+    pub effort: String,
+    pub fast: bool,
+    pub large: bool,
+    pub old: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Tokens {
@@ -50,8 +74,8 @@ pub struct Tokens {
     pub part: Option<u8>,
 }
 
-/// An answer a line tells of: its name, when, its model, whether a helper's, what it took. None for any other line.
-pub fn answer(line: &str) -> Option<(String, i64, String, bool, Spent)> {
+/// An answer a line tells of: its name, whose and when (its hour; whose record it is in, its reader knows), what it took. None for any other line.
+pub fn answer(line: &str) -> Option<(String, Of, Spent)> {
     let v: Value = serde_json::from_str(line).ok()?;
     if text(&v, "type") != "assistant" {
         return None;
@@ -62,8 +86,21 @@ pub fn answer(line: &str) -> Option<(String, i64, String, bool, Spent)> {
         return None;
     }
     let n = |k: &str| whole(u, k).unwrap_or(0);
-    let spent = Spent { new: n("input_tokens") + n("cache_creation_input_tokens"), again: n("cache_read_input_tokens"), written: n("output_tokens"), answers: 1 };
-    Some((text(m, "id"), at, model, yes(&v, "isSidechain"), spent))
+    // (Kept for how long is said apart; by a record that does not, five minutes, as it was then.)
+    let kept = n("cache_creation_input_tokens");
+    let hour = u.get("cache_creation").and_then(|c| whole(c, "ephemeral_1h_input_tokens")).unwrap_or(0).min(kept);
+    let spent = Spent { hour, five: kept - hour, plain: n("input_tokens"), again: n("cache_read_input_tokens"), written: n("output_tokens"), answers: 1 };
+    let of = Of {
+        hour: at.div_euclid(HOUR) * HOUR,
+        who: String::new(),
+        model,
+        helper: yes(&v, "isSidechain"),
+        effort: text(&v, "effort"),
+        fast: text(u, "speed") == "fast",
+        large: spent.fresh() + spent.again > LARGE,
+        old: false,
+    };
+    Some((text(m, "id"), of, spent))
 }
 /// An answer's name as a number, the same in every build (FNV-1a): it is kept.
 fn short(id: &str) -> u64 {
@@ -114,7 +151,7 @@ impl Reading {
         let file = place.told.join("tokens.json");
         if !self.begun {
             (self.begun, self.kept) = (true, now);
-            self.back(&file);
+            self.back(&file, place);
         }
         for (id, title) in names {
             if self.told.names.get(id) != Some(title) {
@@ -183,32 +220,44 @@ impl Reading {
             }
             let from = memchr::memrchr(b'\n', &bytes[..h]).map_or(0, |n| n + 1);
             past = memchr::memchr(b'\n', &bytes[h..]).map_or(bytes.len(), |n| h + n);
-            let Some((id, at, model, helper, spent)) = std::str::from_utf8(&bytes[from..past]).ok().and_then(answer) else { continue };
+            let Some((id, of, spent)) = std::str::from_utf8(&bytes[from..past]).ok().and_then(answer) else { continue };
             // (An answer is a line for each thing it holds, the same figures on each.)
             if self.seen.insert(short(&id)) {
-                *self.told.by.entry(Of { hour: at.div_euclid(HOUR) * HOUR, who: who.into(), model, helper }).or_default() += spent;
+                *self.told.by.entry(Of { who: who.into(), ..of }).or_default() += spent;
             }
         }
     }
 
     fn keep(&self, file: &Path) {
-        let by: Vec<Value> = self.told.by.iter().map(|(o, s)| json!([o.hour, o.who, o.model, o.helper, s.new, s.again, s.written, s.answers])).collect();
+        let by: Vec<Value> = self.told.by.iter().map(|(o, s)| json!([o.hour, o.who, o.model, o.helper, o.effort, o.fast, o.large, o.old, s.hour, s.five, s.plain, s.again, s.written, s.answers])).collect();
         let seen: String = self.seen.iter().map(|h| format!("{h:016x}")).collect();
-        let page = json!({ "by": by, "names": self.told.names, "read": self.read, "seen": seen }).to_string();
+        let page = json!({ "made": MADE, "by": by, "names": self.told.names, "read": self.read, "seen": seen }).to_string();
         let new = file.with_extension("new");
         // (Failed, the old one stays, whole: how far it was read goes with its sums.)
         let _ = std::fs::write(&new, page).and_then(|()| std::fs::rename(&new, file));
     }
-    fn back(&mut self, file: &Path) {
+    fn back(&mut self, file: &Path, place: &Place) {
         let Some(v) = std::fs::read_to_string(file).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { return };
+        let map = |k: &str| v.get(k).and_then(Value::as_object).into_iter().flatten();
+        self.told.names = map("names").filter_map(|(k, t)| Some((k.clone(), t.as_str()?.to_string()))).collect();
+        let old = whole(&v, "made") != Some(MADE);
+        // (Kept by a version before: every record is read anew. Of a session that has none left, what was known stays, as it was.)
+        let there: HashSet<String> = if old { records(place).into_iter().map(|r| r.1).collect() } else { HashSet::new() };
         for one in v.get("by").and_then(Value::as_array).into_iter().flatten() {
             let n = |k: usize| one.get(k).and_then(Value::as_i64).unwrap_or(0);
             let word = |k: usize| one.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-            let of = Of { hour: n(0), who: word(1), model: word(2), helper: one.get(3).and_then(Value::as_bool).unwrap_or(false) };
-            self.told.by.insert(of, Spent { new: n(4), again: n(5), written: n(6), answers: n(7) });
+            let is = |k: usize| one.get(k).and_then(Value::as_bool).unwrap_or(false);
+            let of = Of { hour: n(0), who: word(1), model: word(2), helper: is(3), old, ..Of::default() };
+            if !old {
+                let of = Of { effort: word(4), fast: is(5), large: is(6), old: is(7), ..of };
+                self.told.by.insert(of, Spent { hour: n(8), five: n(9), plain: n(10), again: n(11), written: n(12), answers: n(13) });
+            } else if !there.contains(&of.who) {
+                self.told.by.insert(of, Spent { plain: n(4), again: n(5), written: n(6), answers: n(7), ..Spent::default() });
+            }
         }
-        let map = |k: &str| v.get(k).and_then(Value::as_object).into_iter().flatten();
-        self.told.names = map("names").filter_map(|(k, t)| Some((k.clone(), t.as_str()?.to_string()))).collect();
+        if old {
+            return self.changed = true;
+        }
         self.read = map("read").filter_map(|(k, n)| Some((k.clone(), n.as_u64()?))).collect();
         let seen = text(&v, "seen");
         self.seen = seen.as_bytes().chunks(16).filter_map(|h| u64::from_str_radix(std::str::from_utf8(h).ok()?, 16).ok()).collect();

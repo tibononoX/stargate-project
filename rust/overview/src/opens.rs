@@ -97,6 +97,17 @@ pub fn claude() {
     start("explorer.exe", &["claude://code/needs-input"], Path::new("."));
 }
 
+/// The Claude app, at one session: the link its own menu on the taskbar has for each.
+pub fn session(id: &str) {
+    if let Some(link) = link(id) {
+        start("explorer.exe", &[&link], Path::new("."));
+    }
+}
+pub fn link(id: &str) -> Option<String> {
+    let own = id.strip_prefix("local_").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-'));
+    own.then(|| format!("claude://code/continue?session={id}"))
+}
+
 /// A file, in the program Windows opens it with.
 pub fn show(file: &Path) {
     start("explorer.exe", &[&file.to_string_lossy()], Path::new("."));

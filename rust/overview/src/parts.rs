@@ -50,6 +50,14 @@ pub fn heading(ui: &mut Ui, r: Rect, text: &str) -> Rect {
     ui.scope_builder(UiBuilder::new().max_rect(top), |ui| look::heading(ui, text));
     rest
 }
+/// The amber mark of what is new to the owner, its words dark in it, its middle at `c`: the same by a page's name and on the page.
+pub fn badge(p: &Painter, c: Pos2, words: &str) -> Rect {
+    let words = laid(p, words, look::strong(0.8), look::GROUND, 8.0 * UNIT, 1);
+    let mark = Rect::from_center_size(c, vec2(words.size().x + 0.5 * UNIT, 1.05 * UNIT));
+    p.rect_filled(mark, 0.0, look::AMBER);
+    say(p, mark.center() - words.size() / 2.0, words);
+    mark
+}
 /// The rest of a place under a heading, scrolled when it holds more.
 pub fn scrolled(ui: &mut Ui, r: Rect, name: &str, inside: impl FnOnce(&mut Ui)) {
     ui.scope_builder(UiBuilder::new().max_rect(r), |ui| {
