@@ -271,6 +271,7 @@ impl Scene {
             self.pictures = Pictures::new(device, queue, from.pictures.size, (false, self.new_light)).ok_or("no pictures")?;
             self.glow_sized(device, from.glows())?;
             self.regroup(device)?;
+            self.air_shade_made(device)?;
         }
         if let (Some(kept), Some(into)) = (from.pictures.view(Res::History), self.pictures.view(Res::History))
             && from.pictures.size == self.pictures.size

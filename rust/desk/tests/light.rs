@@ -22,6 +22,9 @@ fn apart(a: &[u8], b: &[u8]) -> (f64, u8) {
     (each().map(f64::from).sum::<f64>() / a.len() as f64, each().max().unwrap_or(0))
 }
 
+/// How wide that glass sees, degrees.
+const NARROW: f32 = 7.0;
+
 /// How many of its numbers are darker than the other's by more than the noise.
 fn darker(a: &[u8], than: &[u8]) -> usize {
     a.iter().zip(than).filter(|(x, y)| x.saturating_add(3) < **y).count()
@@ -43,13 +46,12 @@ fn turned(card: &Card, pool: &Pool, scene: &mut Scene, on: bool) {
 fn the_light_is_given_to_the_screen_at_the_end() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 4.0, 1.7, 180.0, -14.0], hour: Some(16.3), now: Some(0.0), clear: true, ..From::default() };
+    let from = From { place: [0.0, 4.0, 1.7, 180.0, -14.0], hour: Some(16.3), now: Some(1_765_000_000_000.0), clear: true, ..From::default() };
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(1_700_000_203), &from, ([640, 360], common::PLAIN), trust).expect("a world");
     scene.smoothing().edges = Edges::Off;
     // (With the whole sun in the view, its glare is what differs: 2.7 of 255.)
     // (The eye's own glow round what is brighter than the screen shows is what the new light adds: by itself, below.)
     scene.glow_as(0.0);
-    let mut plain: Vec<u8> = Vec::new();
     for (name, later, lit, glare, most) in [("dusk but for the sun in the eye", 0.0, false, false, 0.25), ("dusk", 0.0, false, true, 4.0), ("night", 5.0, true, true, 0.1)] {
         f.later(later);
         scene.hide(Layers::ALL.with(Layer::SunInTheEye, !glare));
@@ -76,20 +78,6 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         let sum = |p: &[u8]| p.iter().map(|v| u64::from(*v)).sum::<u64>();
         let brighter = (sum(&new) as f64 - sum(&today) as f64) / new.len() as f64;
         assert!(brighter < 0.05, "{name}: {brighter} of 255 brighter: the sun's glare is its own light, never more than a screen's");
-        if later == 0.0 && glare {
-            // (Against the same without it, before and after: what settles meanwhile is not its doing.)
-            scene.hide(Layers::ALL.with(Layer::SunInTheEye, false));
-            f.settled(&card, &pool, &mut scene).expect("settled");
-            let after = desk::bench::picture(&card, &mut scene).expect("without the sun in the eye");
-            let least: Vec<u8> = plain.iter().zip(&after).map(|(a, b)| *a.min(b)).collect();
-            let (_, most) = apart(&new, &after);
-            println!("{name}: {most} at the most for the sun in the eye; darker than without it: {} numbers, {} before and {} after", darker(&new, &least), darker(&new, &plain), darker(&new, &after));
-            assert!(most > 20, "{name}: the sun is in the view");
-            assert_eq!(darker(&new, &least), 0, "{name}: darker for the sun in the eye");
-            scene.hide(Layers::ALL);
-            f.settled(&card, &pool, &mut scene).expect("settled");
-        }
-        plain.clone_from(&new);
         // (And back: today's to the last bit.)
         turned(&card, &pool, &mut scene, false);
         assert_eq!(apart(&today, &desk::bench::picture(&card, &mut scene).expect("today's again")), (0.0, 0), "{name}: turned back");
@@ -103,6 +91,25 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         assert!(more > 0.0 && more < 1.5 && sum(&glowing) > sum(&new), "{name}: its glow {more} of 255");
         assert_eq!(darker(&glowing, &new), 0, "{name}: darker for its glow");
         scene.glow_as(0.0);
+        if later == 0.0 && glare {
+            // (Straight at it through a narrow glass: the ring was a degree or so round it.)
+            let (at, wide) = (f.at, 2.0 * f.wide().atan().to_degrees());
+            let [x, y, z] = f.over.light.hour.sun.at;
+            f.widen(NARROW);
+            (f.at.yaw, f.at.pitch) = ((-x).atan2(z), (-y).asin());
+            f.settled(&card, &pool, &mut scene).expect("settled");
+            let new = desk::bench::picture(&card, &mut scene).expect("the sun in the eye");
+            scene.hide(Layers::ALL.with(Layer::SunInTheEye, false));
+            f.settled(&card, &pool, &mut scene).expect("settled");
+            let after = desk::bench::picture(&card, &mut scene).expect("without the sun in the eye");
+            let (_, most) = apart(&new, &after);
+            println!("{name}: {most} at the most for the sun in the eye; {} numbers darker for it", darker(&new, &after));
+            assert!(most > 20, "{name}: the sun is in the view");
+            assert_eq!(darker(&new, &after), 0, "{name}: darker for the sun in the eye");
+            scene.hide(Layers::ALL);
+            f.widen(wide);
+            f.at = at;
+        }
         turned(&card, &pool, &mut scene, false);
     }
 }

@@ -16,6 +16,7 @@ use base::sums::smooth;
 use packet::{Stood, eye};
 
 use crate::given::{Frame, Lattices};
+use crate::pieces::air_shade::AirShade;
 use crate::pieces::shade::{By, Shade};
 use crate::pieces::{Land, Seen};
 use crate::sky::eye::Read;
@@ -80,6 +81,8 @@ pub struct Moment {
     pub opened: f64,
     /// The other planets' airs, a row each.
     pub airs: [[V4<f32>; AIR_TEXELS]; PLANETS],
+    /// From the eye to the picture of the land's shadow the far air asks, and how much of it shows (`AirShade`).
+    pub air_sees: ([f32; 16], f32),
 }
 /// The woods' crowns as their trees' own pictures have them (`desk/src/crowns.rs`, read once the pool's are made); or a view of today's, where the
 /// land alone is held to it.
@@ -97,6 +100,7 @@ pub struct Over {
     pub light: Light,
     pub land: Land,
     pub shade: Shade,
+    pub air_shade: AirShade,
     pub back: Back,
     /// What its ground is painted of (`Mapped::stuff`).
     pub stuff: (i32, f32),
@@ -108,7 +112,7 @@ pub struct Over {
 impl Over {
     /// None: its system cannot say where it is. Some tenth of a second's work: aside.
     pub fn new(place: Arc<Placed>, land: Land) -> Option<Over> {
-        Some(Over { light: Light::new(&place)?, stuff: place.mapped.stuff(), under: Under::new(place), land, shade: Shade::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
+        Some(Over { light: Light::new(&place)?, stuff: place.mapped.stuff(), under: Under::new(place), land, shade: Shade::default(), air_shade: AirShade::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
     }
     pub fn place(&self) -> &Arc<Placed> {
         &self.under.place
@@ -122,12 +126,14 @@ impl Over {
         self.under.came_by(s - self.clock);
         self.clock = s;
         self.shade = Shade::default();
+        self.air_shade.anew();
         self.suns.again();
     }
     /// Its land and its shadows made again for the eye there is now, nothing left of what was seen before (a picture's: `Land::afresh`).
     pub fn afresh(&mut self) {
         self.land.afresh();
         self.shade = Shade::default();
+        self.air_shade.anew();
         self.suns.again();
     }
     /// The eye carried to the chart that is its own there (`Chart::follow`); the sun's maps of what stands moved onto it, not
@@ -189,6 +195,10 @@ impl Over {
         let axes = own.map(|a| core::array::from_fn(|i| (0..3).map(|k| f64::from(a[k]) * of_eye.axes[k][i]).sum()));
         out.stood = Stood { at: at.up.map(|c| c * (self.radius() + at.y)), axes, wide: [v.wide, v.wide * v.tall] };
         self.land.give(&self.under.place, &of_eye, f, &mut out.lattices);
+        // (The far air's own shade, by the star, while one flies; none where the hills' are left out.)
+        let [x, y, z] = self.light.hour.sun.at;
+        let flies = f.u_farAir.w > 0.5 && !self.light.no_hills && self.light.casts() && !self.light.sky.airless();
+        out.air_sees = self.air_shade.beat(&mut self.land, &self.under.place, &of_eye, ([x, y, -z], flies, self.clock));
         if let Some(l) = light {
             let [x, z] = self.under.chart.flat(at.up, self.radius());
             let pixel = eye.high * f64::from(2.0 * v.wide / v.across as f32);
@@ -233,6 +243,7 @@ impl Default for Moment {
             adapt: 1.0,
             opened: 1.0,
             airs: planet_airs(&[]),
+            air_sees: ([0.0; 16], 0.0),
         }
     }
 }

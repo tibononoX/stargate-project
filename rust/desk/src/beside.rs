@@ -223,7 +223,7 @@ impl Flown {
             return None;
         }
         a.over.at(&b.at, view, squares, &self.when, &mut a.moment);
-        if !a.scene.told(&card.queue, encoder, &a.moment, &a.over.shade) {
+        if !a.scene.told(&card.queue, encoder, &a.moment, &a.over) {
             return None;
         }
         a.scene.aside_as(scene);

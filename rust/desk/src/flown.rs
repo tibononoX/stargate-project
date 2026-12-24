@@ -243,6 +243,7 @@ impl Flown {
     /// On another card, the last one lost: its land to be made again, its light read again.
     pub fn again(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
         self.over.land = Land::new(self.over.place(), self.detail);
+        self.over.air_shade.anew();
         self.over.back = Back::default();
         self.trip.lost();
         let mut scene = scene_of(card, pool, &self.over, window, trust)?;
@@ -486,6 +487,7 @@ impl Flown {
         let part = (&"the moment, its light and air", Instant::now());
         // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
         self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });
+        self.over.air_shade.on = scene.new_light();
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
@@ -493,7 +495,7 @@ impl Flown {
         if chart_laid(&mut self.kept_on, self.over.under.chart) {
             scene.ground_anew();
         }
-        let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
+        let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
         // (The land baked for afar: this beat's pages, its table.)
         scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, (&self.over.land.afar, &place, squares))?;
         if season(&mut self.kept_season, self.over.light.hour.season, scene) {

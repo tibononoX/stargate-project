@@ -57,6 +57,7 @@ impl Scene {
             self.new_light = on;
             self.pictures = Pictures::new(device, queue, self.pictures.size, (self.beside_only, on)).ok_or("no pictures")?;
             self.regroup(device)?;
+            self.air_shade_made(device)?;
             self.smoothing().anew();
         }
         self.light_told(queue);
@@ -175,8 +176,8 @@ mod tests {
             ),
             // (The pictures themselves, by what reads them: whatever a new text sees them by.)
             (
-                &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "look_u_landDepth", "shade_u_landMap"],
-                &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "look_u_landDepth", "shade_u_landMap", "openAt", "hillOpen_", "landOpen", "seaOpen", "standsOpen_"],
+                &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "look_u_landDepth", "shade_u_landMap", "shade_u_airMap"],
+                &["shade_u_airMap", "landInAir_", "shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "look_u_landDepth", "shade_u_landMap", "openAt", "hillOpen_", "landOpen", "seaOpen", "standsOpen_"],
             ),
         ];
         let mut wrong = Vec::new();

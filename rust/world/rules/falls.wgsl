@@ -37,10 +37,10 @@ fn underCrowns_(l: Falls_, wood: f32, open_: f32) -> Falls_ {
 }
 // How closed the crowns are over the ground, by the wood its colours say there (`wood`, as much as `near` shows of them) and by what lies between the trees farther
 // off (`floor`). The colours say none within 24 m of the gate, all of it from 62 (`woodAt_1`), where its trees stand to some 10 m of it: theirs there is told
-// (`fr.u_light.y`), and half of all of it where nothing stands, before the gate.
+// (`fr.u_shut`), and half of all of it where nothing stands, before the gate.
 fn shutOver_(p: vec2f, wood: f32, near: f32, between: f32) -> f32 {
   let off: f32 = length(p - fr.u_gateAt - vec2f(0.0, 4.0));
-  let shut: f32 = wood + fr.u_light.y * (1.0 - smoothstep(24.0, 62.0, off));
+  let shut: f32 = wood + fr.u_shut * (1.0 - smoothstep(24.0, 62.0, off));
   return min(1.0, shut * near + between) * mix(0.5, 1.0, smoothstep(8.0, 20.0, off));
 }
 // On level ground, nothing in its way.

@@ -6,6 +6,8 @@ struct Frame {
   u_across: vec3f,
   u_adapted: vec2f,
   u_airglow: vec3f,
+  // (How closed the wood round the gate is, 0 to 1: `shutOver_`. In a hole between two numbers: nothing after it moves.)
+  u_shut: f32,
   u_airs: vec4f,
   u_airs2: vec4f,
   u_albedo: f32,

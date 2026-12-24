@@ -132,10 +132,27 @@ Built on 2026-12-24, all of it with the switch on alone. Before and after: eight
 | The ground and the still water under a closed wood are no longer blue | Crowns that close leave a quarter of the sky's light and let down a little through their leaves, by their colour: as bright as before, no more blue | Before world 3000's gate 1.3 to 2.4 on the mean by day, 4.3 at dusk: in the trees' shade 19, 28, 35 is 19, 29, 29 |
 
 - **Round the gate the ground was told no wood stood**: its colours have none within 24 m of the gate and all of it from 62, while its trees stand to some 10 m of it. That is where the blue was told of (its first view). How
-  closed the gate's wood is goes with the frame now (`fr.u_light.y`, read once of the cover there), and `shutOver_` puts the two together, by the place and not by how far the eye is.
+  closed the gate's wood is goes with the frame now (`fr.u_shut`, read once of the cover there), and `shutOver_` puts the two together, by the place and not by how far the eye is.
 - **What a fresh reading found**, mended before it was handed over: the jumper's programs kept asking an empty sun's picture after the edges or the size changed; the near shade on a jumper that flies came and went
   (it is eased in once it stands: a moving one has the wide picture's shade alone); who sits in a shut cabin was lit at his edges by the sun outside; leaves let the sun through in a hill's shade; ice and wet ground
   still mirrored an open sky under crowns.
 - **The pink ring's test held nothing** (found by putting the old sum back: it passed, as world 3000's sun is not red). It has its own world now, a red sun low in an open sky.
 - **Left as it is**: a parked jumper loses its near shade for some frames when the chart is laid anew under the eye (every 1,500 m).
 - **Not touched**: how many tones grass, people and the gate are lit in. That is their look, not a gap: it changes on the owner's word only.
+
+
+## L3c. The small lamps' own list
+
+Built on 2026-12-24 (`sim/src/lamps.rs`, `world/rules/falls/lamps.wgsl` `lampsNear_`; [the light that falls](../../../rust/docs/systems/the-light-that-falls.md)), with the switch on alone.
+
+- **One list for what is small and burns**: the gate's chevrons, and whatever else is by it, 128 at most, each lighting as far as its light shows (a five-thousandth of white; eased out over its last twentieth) and
+  no further. The gate's disc and its kawoosh stay a sum of their own, asked for as far as theirs shows.
+- **By boxes of the ground, not of the screen** as part 02 had it: things, trees and grass are lit at their corners, which know no pixel; and a box of the ground is the same for every eye, so nothing is sorted a
+  frame. 24 boxes a side over what the lamps reach, each with the lamps that reach it, worked out when the lamps change.
+- **Held by tests**: a place asks every lamp that reaches it, and none that does not is asked for more than its box; where a light ends none is seen to; one that shows nothing asks for nothing.
+- **Thirty fires round the gate** all light (`fires=30` in a list of views): 24,750 of 40,000 places lit, 17 lamps asked of each and not 30. Nothing in the game burns yet but the gate: the fires are for whoever makes some.
+- **Where today's lists sufficed, the same picture**: the kawoosh, the open gate and the cabin by night differ from L3b's by the ground under the crowns alone, which is L3b's.
+- **What it costs**: COST
+- **What a fresh reading found**, mended: two axes changed over where the sorting pass asked the boxes; the fires of a world went on into the next; the gate's reach could be told as "off"; with the switch off the
+  reach was told a hair otherwise.
+- **Molten rock's lamps** are not of it: the Rust game never fills them (the web game's `lavaLight.ts` was not carried over): a ticket.

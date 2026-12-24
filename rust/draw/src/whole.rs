@@ -14,7 +14,7 @@ use crate::groups::Source;
 use crate::paint::Paint;
 use crate::rings::{self, Rings};
 use crate::scene::{Scene, Standing, grouped};
-use crate::shade::Shade;
+use crate::shade::{self, Shade};
 use crate::tables::Tables;
 
 /// What else a world drawn whole has on the card: its air's tables, the other planets' airs, its sky's own numbers.
@@ -30,6 +30,8 @@ pub(crate) struct Whole {
     /// How high the eye is over its land, m, and how wide a pixel is at the least, a share of how far it is (`ground_rings`).
     over: (f64, f64),
     shade: Shade,
+    /// The far air's, wider and coarser, made with the new light alone (`Scene::air_shade_made`).
+    pub(crate) air_shade: Option<Shade>,
     aurora: Aurora,
     globed: Globed,
     /// The sky's bodies' grounds, made the first time one comes.
@@ -59,10 +61,11 @@ impl Scene {
         });
         let tables = Tables::new(device, &self.programs, &mut self.data, o.light.sky.air.top)?;
         let paint = Paint::new(device, queue, &self.programs, &mut self.data, (o.light.sky.seed, o.stuff))?;
-        let shade = Shade::new(device, &self.programs, &mut self.data)?;
+        let shade = Shade::new(device, &self.programs, &mut self.data, shade::LAND)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
         self.live_for(device, queue, o.place(), o.land.room())?;
-        self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, aurora, globed: Globed::new(device), grounds: None });
+        self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, globed: Globed::new(device), grounds: None });
+        self.air_shade_made(device)?;
         self.sky_group(device)
     }
     /// The star's light through its air told again, its table made again (`Light::look_from_high`).
@@ -121,7 +124,7 @@ impl Scene {
         Ok(())
     }
     /// What a moment tells. False: its programs are not there yet.
-    pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, shade: &world::pieces::shade::Shade) -> bool {
+    pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, o: &Over) -> bool {
         self.sun_seen.ask(queue, &m.see, m.sun);
         let Some(w) = &self.whole else { return false };
         for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices))] {
@@ -147,8 +150,16 @@ impl Scene {
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));
         let Some(w) = &mut self.whole else { return false };
         self.climbed |= m.frame.u_farAir.w > 0.5;
-        if shade.draws && !w.shade.draw(queue, encoder, &self.programs, &self.groups.shared, &self.data, shade) {
+        let (shade, airs) = (&o.shade, &o.air_shade);
+        if shade.draws && !w.shade.draw(queue, encoder, &self.programs, &self.groups.shared, &self.data, (&shade.quarters, &shade.see)) {
             return false;
+        }
+        if let (Some(a), Some(b)) = (&w.air_shade, self.data.buffers.get(shade::AIR_SEES)) {
+            let ([x, y, z, at], much) = (bytemuck::cast::<[f32; 16], [[f32; 4]; 4]>(m.air_sees.0), if self.new_light { m.air_sees.1 } else { 0.0 });
+            queue.write_buffer(b, 0, bytemuck::bytes_of::<shade::AirSees>(&[x, y, z, at, [much, 0.0, 0.0, 0.0]]));
+            if airs.draws && !a.draw(queue, encoder, &self.programs, &self.groups.shared, &self.data, (&airs.quarters, &airs.see)) {
+                return false;
+            }
         }
         let lights = m.frame.u_auroraOn;
         self.northern = lights.x > 0.0 && lights.y > 0.0;

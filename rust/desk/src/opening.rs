@@ -118,7 +118,7 @@ impl Flown {
             (!self.drawn, "its frame, not drawn", ROUND),
             (self.over.land.waiting() > 0, "its land's pieces", ROUND),
             (self.over.land.afar.waits(), "its land baked for afar", ROUND),
-            (self.over.shade.owes && self.over.land.shade_comes(), "its land's shadow", ROUND),
+            ((self.over.shade.owes || self.over.air_shade.owes) && self.over.land.shade_comes(), "its land's shadow", ROUND),
             (!self.bare && self.forest.waits(), "its trees, growing", ROUND + 1),
             (!self.bare && self.forest.waits_near(), "its near trees' and things' tiles", ROUND + 1),
             (!self.bare && self.forest.waits_afield(), "its far trees' tiles", ROUND + 1),

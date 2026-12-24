@@ -176,7 +176,7 @@ impl Under {
         self.meadow.give(&self.place, self.time, self.grass_by, f);
         let [x, z] = self.chart.flat([0.0, 1.0, 0.0], r).map(|v| v as f32);
         f.u_gateAt = V2::new(x, z);
-        f.u_light.y = self.shut.unwrap_or_default();
+        f.u_shut = self.shut.unwrap_or_default();
         let o = self.reach;
         (f.u_finer, f.u_grassReach, f.u_nearGround, f.u_parallax) = (1.0, o.grass, V2::new(o.near[0], o.near[1]), o.parallax);
         let low = high < LOW[usize::from(self.dry())];
