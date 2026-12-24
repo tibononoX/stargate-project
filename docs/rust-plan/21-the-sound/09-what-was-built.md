@@ -157,7 +157,7 @@ words. The listening page goes once the tuner has all of its families.
 
 2026-12-24. Figures and how: [the sound mixer](../../../rust/docs/systems/the-sound-mixer.md#how-loud-the-game-is).
 
-- **As loud as the owner chose**: half an hour of play at −24.9 LUFS in Normal (−23, give or take 2), where it was −34.5: some 10 dB louder, all of it.
+- **As loud as the owner chose**: half an hour of play at −24.3 LUFS in Normal (−23, give or take 2), where it was −34.5: some 10 dB louder, all of it.
 - **Nothing over −1 dB**: a true limiter sees a blow 3 ms ahead and holds it, never cut flat.
 - **The gate and its DHD are always minded**: a wind no longer takes 12 dB off a kawoosh or hides a key.
 - **To judge**: whether it is too loud all at once (`USED` in `loudness.rs`, 1 for 1 dB), the kawoosh beside the rest (`HUGE`, `CEILING`), the jumper's cabin.

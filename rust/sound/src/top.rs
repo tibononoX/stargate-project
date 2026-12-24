@@ -115,9 +115,9 @@ mod tests {
         let x: Vec<f32> = (0..n)
             .map(|k| {
                 let t = k as f32 / RATE;
-                let blow = if t > 0.1 { 5.0 * (-(t - 0.1) / 0.06).exp() * (t * 6.283 * 70.0).sin() } else { 0.0 };
+                let blow = if t > 0.1 { 5.0 * (-(t - 0.1) / 0.06).exp() * (t * std::f32::consts::TAU * 70.0).sin() } else { 0.0 };
                 let high = if t > 0.5 && t < 0.6 { 1.6 * (k as f32 * std::f32::consts::FRAC_PI_2 + 0.785).sin() } else { 0.0 };
-                blow + high + 0.1 * (t * 6.283 * 440.0).sin()
+                blow + high + 0.1 * (t * std::f32::consts::TAU * 440.0).sin()
             })
             .collect();
         let (y, t) = held(&x);

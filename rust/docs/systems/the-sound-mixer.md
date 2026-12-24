@@ -27,7 +27,7 @@ Every sound mixed into the device's channels on the sound thread: points placed 
 
 **Door**: `Mixer` (`new`, `order`, `block`, `channels`, `ears`, `free`), `Order`, `Placing`, `Sides`, `HERE`, `POINTS`, `BEDS`, `STREAMS`, `LATEST`; `Ears` (`channels`, `for_channels`), `Layout` (`speakers`), `HeadSet`, `HEADS`, `Binaural`, `pan`, `azimuth`, `Round`, `encode`, `decode_gain`, `virtual_ring`, `speaker_dir`; `Room`, `Tap`, `TAPS`, `OPEN`, `Echoes`; `Ear` (`minding`), `Range`, `sum`, the loudness constants; `Top` (`new`, `hold`, `gain`, `held`), `TOP`; `Rates` (`to`, `next`); `bed` (a wide sound begun, all its orders); `render`, `channel`, `level`, `band`, `write_wav`, `Between` (a hearing and its mixer with no device between them); `Order::Out`, `HUSHED`; `Meter` (`new`, `hear`, `steps`, `now`, `all`, `over`), `Loud`, `SILENT`; `BLOCK`, `RATE`; the filters of `dsp`; the crate's own list, `covers` and `living` in it ([what is heard](what-is-heard.md)).
 
-Door sum: `8d9808ad`
+Door sum: `4667c477`
 
 ## In and out
 
@@ -37,7 +37,7 @@ The game's side sends `Order`s through a ring (rtrb, no lock): a point started w
 
 24 points, 16 beds of 4 streams. All is made and mixed at 48 kHz, and brought to the device's own rate as it goes out (`rates.rs`): till 2026-12-24 a device at 44.1 heard all that is made here 8 % low. A voice taken from what still sounds dies away in one of three spare points, not cut. A point is late by a delay line (skipped when not late), dulled by a one-pole, then for speakers panned between the two nearest (VBAP by pairs, 2.0 to 7.1), for headphones through a model of the head: late and shadowed at the far ear (Woodworth, Brown and Duda), the ear's shape behind and above (a shelf and a notch); three sets of ears (`HEADS`). Beds and the echoes go round the ear in the first order (W, X, Y, Z), turned with the head, decoded in phase to the speakers or to nine virtual ones heard through the head's model. The echoes: 12 first taps from a line, the tail by eight lines mixed by a Hadamard (lengths prime, 31 to 89 ms). **Wide points** (2026-12-24): a sound that stands wide before one (a gate near by) is heard from its middle and both its flanks, the flanks each made unlike the middle and each other (`Unlike`: three all-passes a side), so that the two ears no longer hear the same; far off, it is one place again. **Bloom** (`Bloom`): some of a point's sound given back by the air close round it, from all sides within some 60 ms, dying away with no echo: the owner wants none late in open air. The ride through the wormhole ([the ride heard](the-ride-heard.md)) is mixed beside all of it and says how much of the world is let through. The deep way: a fourth-order low-pass at 100 Hz to the subwoofer, or to the mains. **The top** (`top.rs`): what would come out over −1 dB, between two samples too, is seen 3 ms before it is heard, and all is brought down with it by as much, smoothly, then let up in some 0.1 s; nothing is ever cut flat, and what is under comes out as it was.
 
-Loudness (`Ear`): what the ear is used to (what lasts round it, up in 1.2 s, down in 12) comes out at −31 dBFS; a dB louder in the world comes out 0.4 dB louder (Night 0.3, Cinema 0.55), six tenths of that over −21, never over −9. **What one minds** (the gate's machines and its DHD, `minding`) is heard as if one were used to 58 dB at the most: a wind no longer lets a kawoosh down, nor hides a key. Every source is kept at −12 dBFS over its loudest tenth of a second for a gain of one.
+Loudness (`Ear`): what the ear is used to (what lasts round it, up in 1.2 s, down in 12) comes out at −30 dBFS; a dB louder in the world comes out 0.4 dB louder (Night 0.3, Cinema 0.55), six tenths of that over −21, never over −9. **What one minds** (the gate's machines and its DHD, `minding`) is heard as if one were used to 58 dB at the most: a wind no longer lets a kawoosh down, nor hides a key. Every source is kept at −12 dBFS over its loudest tenth of a second for a gain of one.
 
 The meter (`meter.rs`, 2026-12-23): how loud what comes out is, as others measure it (ITU-R BS.1770-4, EBU R 128): the whole in LUFS, its quiet left out by the two gates; how far its quiet stands from its loud (LU); its loudest 0.4 s and 3 s; its true peak, looked for between the samples too (dBTP). A stretch of it alone (`over`), or its last moment (`now`). Measured by whoever renders; the game itself never runs it.
 
@@ -95,14 +95,15 @@ No memory asked in `block`.
 
 | | Whole, LUFS | Quiet to loud, LU | Loudest 0.4 s | Loudest 3 s | True peak, dBTP |
 |---|---|---|---|---|---|
-| Night | −25.6 | 10.4 | −9.8 | −14.3 | −1.2 |
-| **Normal** | **−24.9** | 12.6 | −8.9 | −12.2 | −1.0 |
-| Cinema | −23.5 | 15.7 | −8.1 | −10.3 | −1.0 |
+| Night | −24.9 | 10.6 | −9.5 | −13.8 | −1.1 |
+| **Normal** | **−24.3** | 12.8 | −8.8 | −11.9 | −1.0 |
+| Cinema | −22.9 | 16.0 | −8.0 | −10.3 | −1.0 |
 
-In Normal, part by part (whole, then loudest 0.4 s): the wood −22.9, −13.3; the plain −28.1, −22.9; the flight −23.6, −20.9; the desert −29.4, −24.6; the shore −28.7, −22.2; the jungle at night −33.1, −29.1. Its gate, dialled and gone through: −17 to −22, −9 to −10 everywhere.
+In Normal, part by part (whole, then loudest 0.4 s): the wood −22.4, −12.4; the plain −27.3, −21.5; the flight −22.6, −19.9; the desert −30.4, −25.7; the shore −27.8, −20.8; the jungle at night −33.1, −29.1. Its gate, dialled and gone through: −17 to −22, −9 to −10 everywhere.
 
 - **Some 10 dB louder than it was**: −34.5 that morning, −31.5 on the 23rd, when the land's voices were not in.
 - **A gate is as loud on a windy plain as in a still wood**, within 1.5 dB; it was 12 softer there.
+- In an open copy the same evening (world 28, then Chulak): a desert's morning −37 dB by its mean power, a run on its gravel 9 over it, the kawoosh −12, the ride −21, the jumper's seat −29.
 - The top holds something down 0.6 % of the time in Normal, 2 % in Cinema: the kawoosh, and what is nearest at dawn.
 
 ## State

@@ -23,7 +23,7 @@ pub const QUIET: f32 = 32.0;
 /// What the ear is used to comes out at so much (dBFS, mean power), what is louder over it, by six tenths as much from `KNEE` up, never over `CEILING`. (Some 60 dB of the world, from a
 /// quiet room's to a kawoosh, into some 20 dB out. Set so that half an hour of play is as loud as the owner chose, -23 LUFS; the peaks of the
 /// loudest, some 13 dB over their mean, are held by `top`.)
-pub const USED: f32 = -31.0;
+pub const USED: f32 = -30.0;
 pub const KNEE: f32 = -21.0;
 pub const HUGE: f32 = 0.6;
 pub const CEILING: f32 = -9.0;

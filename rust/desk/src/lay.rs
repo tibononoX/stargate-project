@@ -155,7 +155,7 @@ impl Lay {
             }
             let here = reader.here(p, at);
             if i == 0 {
-                (self.ground, self.warmth, self.swing) = (Some(underfoot(&here, year)), Some(warmth(&here, year) as f32), here.half as f32);
+                (self.ground, self.warmth, self.swing) = (Some(underfoot(&here, year)), Some(warmth(&here, year) as f32), here.half);
             }
             self.places[i] = Place { patch: patch(&here, (REACH * far).max(UNDERFOOT), year), from: Some(way), waits: 0 };
         }
