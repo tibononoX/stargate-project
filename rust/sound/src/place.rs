@@ -49,6 +49,10 @@ pub struct Met {
 /// What is round the ear, asked by rays: from a place (m, from the ear) toward a direction (a unit), the first thing met within `far`.
 pub trait Around {
     fn ray(&self, from: Vec3, dir: Vec3, far: f32) -> Option<Met>;
+    /// How high the ground is so far east and north of the ear, m over it (under 0: below); none: not known.
+    fn ground(&self, _east: f32, _north: f32) -> Option<f32> {
+        None
+    }
 }
 /// Nothing at all round.
 pub struct Nothing;

@@ -2,7 +2,7 @@
 //! distances, and underfoot), its cover, its water with what a river carries, its ice and its lying snow, the ground the boots meet, all asked of the world's
 //! own map by the rule the land is drawn by. A few places a frame, those the ear has moved the most from first; none while it stands still.
 use rules::light::V3;
-use sound::beds::{BARE, DIRS, DISTS, Of, Patch, Ring, Water, asked, dir_of};
+use sound::beds::{BARE, DIRS, DISTS, Of, Patch, REACH, Ring, UNDERFOOT, Water, asked, dir_of};
 use sound::covers::COVERS as HEARD;
 use sound::foley;
 use world::moment::Chart;
@@ -20,10 +20,6 @@ const MOVED: f64 = 0.25;
 const STEP: f64 = 1.0;
 /// A place whose map is not at hand yet is asked again after so many frames.
 const AGAIN: u32 = 40;
-/// A river counts at a place if it runs within so much of how far the place is: as far as halfway to the places asked beside it, so that no stream, however
-/// narrow, slips between them; under the ear within so many m.
-const REACH: f32 = 0.4;
-const UNDERFOOT: f32 = 2.0;
 /// m³/s: what a river carries at which it is heard as the least there is, and as the most.
 const FLOWS: [f32; 2] = [0.1, 500.0];
 /// Water so deep splashes underfoot, m; so much bare rock, or loose stone, is walked on as that.
@@ -44,7 +40,9 @@ pub fn carried(r: &River) -> f32 {
 pub fn patch(h: &Here, reach: f32, year: Year) -> Patch {
     let still = if h.water <= 0.0 { Water::Dry } else if h.sea { Water::Sea } else { Water::Lake };
     let river = h.river.filter(|r| r.away() <= reach).map(|r| (carried(&r), r.half));
-    told(number(h.cover), (river, still), (snowed(h, year), iced(h, h.water, year)), reach)
+    let ice = iced(h, h.water, year);
+    let p = told(number(h.cover), (river, still), (snowed(h, year), ice), reach);
+    Patch { ground: Some(underfoot(h, year)), away: h.river.filter(|_| !ice).map_or(f32::INFINITY, |r| r.away()), over: -h.water as f32, ..p }
 }
 /// The same of a cover by its number, the river that runs there (how much it carries, half its width, m), its standing water, whether snow lies and its water is ice: ice is silent, and grass under
 /// snow. (The Ascended Editor's places are told by it too.)
@@ -55,10 +53,10 @@ pub fn told(of: u8, (river, still): (Option<(f32, f32)>, Water), (snow, ice): (b
         // (Its banks' trees and grass are heard with it: only a river as wide as what the place stands for is water alone.)
         Some((carries, half)) => {
             let land = 1.0 - (2.0 * half / (2.0 * reach).max(1.0)).min(1.0);
-            Patch { water: if ice { Water::Dry } else { Water::River(carries) }, trees: c.trees * land, grass: grass * land, of: Of::Cover(of) }
+            Patch { water: if ice { Water::Dry } else { Water::River(carries) }, trees: c.trees * land, grass: grass * land, of: Of::Cover(of), ..BARE }
         }
         None if still != Water::Dry => Patch { water: if ice { Water::Dry } else { still }, of: Of::Cover(of), ..BARE },
-        None => Patch { water: Water::Dry, trees: c.trees, grass, of: Of::Cover(of) },
+        None => Patch { water: Water::Dry, trees: c.trees, grass, of: Of::Cover(of), ..BARE },
     }
 }
 /// What the boots meet there: its ice or its water, its bare rock, the snow that lies, its loose stones where they are, else what its cover has.

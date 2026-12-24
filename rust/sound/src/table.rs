@@ -90,6 +90,10 @@ pub const TABLE: &[Row] = &[
     made("sea", Water, 74.0, 1e9, AIR, 0.6, 0.0),
     made("surf", Water, 84.0, 1e9, AIR, 0.4, 0.3),
     made("river", Water, 70.0, 1e9, AIR, 0.1, 0.3),
+    // (Propositions, not in the game: a place of a bank, `banks`.)
+    made("bank", Water, 70.0, 4.0, AIR, 0.05, 0.4),
+    made("lapping", Water, 58.0, 3.0, AIR, 0.0, 0.4),
+    made("wash", Water, 86.0, 8.0, AIR, 0.3, 0.4),
     made("song", Life, 88.0, 0.0, AIR, 0.0, 1.0),
     made("call", Life, 112.0, 0.0, AIR, 0.2, 1.0),
     made("chorus", Life, 74.0, 1e9, AIR, 0.0, 0.3),

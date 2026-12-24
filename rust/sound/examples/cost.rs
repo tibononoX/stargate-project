@@ -12,6 +12,7 @@ use sound::beds::{BARE, Land, Patch, Water};
 use sound::calls::{Chorus, ChorusKind, Phrase, SongKind, call_of};
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS, Layout};
+use sound::flowing::{Flowing, Voice, nature};
 use sound::foley::Engine;
 use sound::life::Moment;
 use sound::loudness::Range;
@@ -77,6 +78,8 @@ fn points() -> Vec<(&'static str, Make)> {
         ("three crickets", Box::new(|k| chorus(ChorusKind::Crickets, k))),
         ("three frogs", Box::new(|k| chorus(ChorusKind::Frogs, k))),
         ("a brook", Box::new(|k| Gen::River(River::new(k, 0.6, RATE)))),
+        ("a brook's reach, proposed", Box::new(|k| Gen::Flowing(Flowing::new((Voice::Brook, nature(Voice::Brook)), k, 0.15, 0.0, RATE)))),
+        ("a shingle beach's wash, proposed", Box::new(|k| Gen::Flowing(Flowing::beach((Voice::Shingle, nature(Voice::Shingle)), (k, 11), 0.6, 9.0, 0.0, RATE)))),
         ("the jumper", Box::new(|k| Gen::Engine(Engine::new(k, RATE)))),
     ]
 }

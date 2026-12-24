@@ -2,7 +2,7 @@
 //! leaves, so that they are judged by their voice alone.
 use rules::environment::Season;
 use sound::RATE;
-use sound::blown::{ALL, Blown, OF_COVERS, Through, pitch};
+use sound::blown::{ALL, Blown, OF_COVERS, Through, nature, pitch};
 use sound::covers::COVERS;
 use sound::made::{Gen, Leaves};
 use sound::render::{band, level, worst_click};
@@ -11,7 +11,7 @@ fn voice(t: Through, speed: f32, seconds: f32) -> Vec<f32> {
     // (Four sides, as a bed has: one alone may be between two gusts.)
     let mut sum = vec![0.0; (seconds * RATE) as usize];
     for side in 0..4 {
-        let mut g = Blown::new(t, 77 + side * 7919, speed, RATE);
+        let mut g = Blown::new(nature(t), 77 + side * 7919, speed, RATE);
         let mut out = [0.0; 128];
         for (k, o) in sum.iter_mut().enumerate() {
             if k % 128 == 0 {

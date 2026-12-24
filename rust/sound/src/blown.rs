@@ -5,7 +5,7 @@
 //! gully are told in the same numbers.
 use rules::environment::Season;
 
-use crate::beds::{Of, Patch, Ring};
+use crate::beds::{Of, Patch, Ring, Water};
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth};
 
 /// What the wind has to play on.
@@ -89,9 +89,12 @@ pub const OF_COVERS: [Option<Through>; 32] = [
 pub fn at(p: &Patch) -> Option<(Through, f32)> {
     let Of::Cover(c) = p.of else { return None };
     let t = OF_COVERS.get(usize::from(c)).copied().flatten()?;
+    Some((t, much(t, p)))
+}
+/// How much there would be of a voice at a place.
+pub fn much(t: Through, p: &Patch) -> f32 {
     // (The ground's own: as much of it as there is a meadow's grass.)
-    let much = if matches!(t, Sand | Edges | Gully) { 0.3 } else { p.trees + 0.3 * p.grass };
-    Some((t, much))
+    if matches!(t, Sand | Edges | Gully) { if p.water == Water::Dry { 0.3 } else { 0.0 } } else { p.trees + 0.3 * p.grass }
 }
 /// The one voice of most of the land near; none where nothing speaks.
 pub fn most(r: &Ring) -> Option<Through> {
@@ -106,58 +109,59 @@ pub fn most(r: &Ring) -> Option<Through> {
 }
 
 /// Its leaves' touch: their band, Hz; how long each lasts, s; how much of it scrapes, 0 to 1; how many a second in a wind; how fast a branch trembles, Hz.
-#[derive(Clone, Copy, Debug)]
-struct Touch {
-    band: (f32, f32),
-    lasts: (f32, f32),
-    scrape: f32,
-    many: f32,
-    trembles: (f32, f32),
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Touch {
+    pub band: [f32; 2],
+    pub lasts: [f32; 2],
+    pub scrape: f32,
+    pub many: f32,
+    pub trembles: [f32; 2],
 }
 /// What sheds the whirls, mm thick; how narrow their band; how loud against the leaves.
-#[derive(Clone, Copy, Debug)]
-struct Sough {
-    mm: (f32, f32),
-    q: f32,
-    share: f32,
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sough {
+    pub mm: [f32; 2],
+    pub q: f32,
+    pub share: f32,
 }
-#[derive(Clone, Copy, Debug)]
-struct Nature {
+/// A voice's numbers, each of which a proposition may change (`proposed`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Nature {
     /// The wind it starts in, m/s.
-    from: f32,
-    touch: Option<Touch>,
-    sough: Option<Sough>,
+    pub from: f32,
+    pub touch: Option<Touch>,
+    pub sough: Option<Sough>,
     /// What brings it to the level today's leaves have (`tests/blown.rs`).
-    k: f32,
+    pub k: f32,
 }
-const fn touch(band: (f32, f32), lasts: (f32, f32), scrape: f32, many: f32, trembles: (f32, f32)) -> Option<Touch> {
+const fn touch(band: [f32; 2], lasts: [f32; 2], scrape: f32, many: f32, trembles: [f32; 2]) -> Option<Touch> {
     Some(Touch { band, lasts, scrape, many, trembles })
 }
-const fn sough(mm: (f32, f32), q: f32, share: f32) -> Option<Sough> {
+const fn sough(mm: [f32; 2], q: f32, share: f32) -> Option<Sough> {
     Some(Sough { mm, q, share })
 }
-const fn nature(t: Through) -> Nature {
+pub const fn nature(t: Through) -> Nature {
     match t {
-        Through::Needles => Nature { from: 0.6, touch: touch((2600.0, 8000.0), (0.0003, 0.001), 0.8, 450.0, (0.6, 1.5)), sough: sough((0.9, 1.4), 0.9, 3.0), k: 0.2 },
-        Through::BroadLeaves => Nature { from: 0.8, touch: touch((1300.0, 6500.0), (0.0004, 0.0015), 0.35, 1300.0, (3.0, 6.0)), sough: sough((5.0, 9.0), 0.7, 0.45), k: 1.1 },
-        Through::BareTwigs => Nature { from: 3.0, touch: touch((900.0, 5000.0), (0.0004, 0.001), 0.1, 45.0, (1.0, 3.0)), sough: sough((2.5, 6.0), 2.2, 4.0), k: 0.31 },
-        Through::HardLeaves => Nature { from: 1.5, touch: touch((750.0, 5500.0), (0.0005, 0.0018), 0.2, 850.0, (2.0, 4.5)), sough: sough((5.0, 10.0), 0.7, 0.4), k: 1.34 },
-        Through::Reeds => Nature { from: 1.2, touch: touch((1000.0, 7500.0), (0.0004, 0.0014), 0.6, 500.0, (1.0, 2.5)), sough: sough((2.0, 4.0), 1.0, 0.6), k: 0.96 },
-        Through::StiffGrass => Nature { from: 1.0, touch: touch((2600.0, 12000.0), (0.0002, 0.0007), 0.5, 1000.0, (3.0, 8.0)), sough: sough((0.8, 1.6), 0.7, 0.6), k: 0.68 },
-        Through::Meadow => Nature { from: 1.2, touch: touch((2500.0, 9000.0), (0.0004, 0.0012), 0.75, 700.0, (1.5, 4.0)), sough: sough((1.2, 2.2), 0.6, 0.5), k: 0.83 },
-        Through::Heather => Nature { from: 2.0, touch: touch((3000.0, 9000.0), (0.0002, 0.0008), 0.5, 600.0, (4.0, 9.0)), sough: sough((0.6, 1.2), 1.0, 1.5), k: 0.36 },
+        Through::Needles => Nature { from: 0.6, touch: touch([2600.0, 8000.0], [0.0003, 0.001], 0.8, 450.0, [0.6, 1.5]), sough: sough([0.9, 1.4], 0.9, 3.0), k: 0.2 },
+        Through::BroadLeaves => Nature { from: 0.8, touch: touch([1300.0, 6500.0], [0.0004, 0.0015], 0.35, 1300.0, [3.0, 6.0]), sough: sough([5.0, 9.0], 0.7, 0.45), k: 1.1 },
+        Through::BareTwigs => Nature { from: 3.0, touch: touch([900.0, 5000.0], [0.0004, 0.001], 0.1, 45.0, [1.0, 3.0]), sough: sough([2.5, 6.0], 2.2, 4.0), k: 0.31 },
+        Through::HardLeaves => Nature { from: 1.5, touch: touch([750.0, 5500.0], [0.0005, 0.0018], 0.2, 850.0, [2.0, 4.5]), sough: sough([5.0, 10.0], 0.7, 0.4), k: 1.34 },
+        Through::Reeds => Nature { from: 1.2, touch: touch([1000.0, 7500.0], [0.0004, 0.0014], 0.6, 500.0, [1.0, 2.5]), sough: sough([2.0, 4.0], 1.0, 0.6), k: 0.96 },
+        Through::StiffGrass => Nature { from: 1.0, touch: touch([2600.0, 12000.0], [0.0002, 0.0007], 0.5, 1000.0, [3.0, 8.0]), sough: sough([0.8, 1.6], 0.7, 0.6), k: 0.68 },
+        Through::Meadow => Nature { from: 1.2, touch: touch([2500.0, 9000.0], [0.0004, 0.0012], 0.75, 700.0, [1.5, 4.0]), sough: sough([1.2, 2.2], 0.6, 0.5), k: 0.83 },
+        Through::Heather => Nature { from: 2.0, touch: touch([3000.0, 9000.0], [0.0002, 0.0008], 0.5, 600.0, [4.0, 9.0]), sough: sough([0.6, 1.2], 1.0, 1.5), k: 0.36 },
         // (Grains strike one another and the ground: finer, shorter, far more of them; a guess, by reasoning.)
-        Through::Sand => Nature { from: 5.5, touch: touch((4500.0, 14000.0), (0.000_08, 0.0003), 0.9, 14_000.0, (0.3, 1.2)), sough: None, k: 0.76 },
+        Through::Sand => Nature { from: 5.5, touch: touch([4500.0, 14000.0], [0.000_08, 0.0003], 0.9, 14_000.0, [0.3, 1.2]), sough: None, k: 0.76 },
         // (An edge some centimetres thick, a hollow some metres long: low, narrow.)
-        Through::Edges => Nature { from: 3.0, touch: None, sough: sough((3.0, 7.0), 9.0, 1.0), k: 1.65 },
-        Through::Gully => Nature { from: 2.0, touch: None, sough: sough((8.0, 14.0), 5.0, 1.0), k: 2.2 },
+        Through::Edges => Nature { from: 3.0, touch: None, sough: sough([3.0, 7.0], 9.0, 1.0), k: 1.65 },
+        Through::Gully => Nature { from: 2.0, touch: None, sough: sough([8.0, 14.0], 5.0, 1.0), k: 2.2 },
     }
 }
 
 /// The wind through one kind of thing, on one side.
 #[derive(Clone, Copy, Debug)]
 pub struct Blown {
-    pub through: Through,
+    pub nature: Nature,
     pub speed: f32,
     noise: Noise,
     /// How the gusts go by here: two slow turns, where each is.
@@ -184,19 +188,18 @@ pub fn pitch(speed: f32, mm: f32) -> f32 {
     (200.0 * speed / mm).clamp(90.0, 7000.0)
 }
 impl Blown {
-    pub fn new(through: Through, seed: u32, speed: f32, rate: f32) -> Blown {
-        let n = nature(through);
+    pub fn new(n: Nature, seed: u32, speed: f32, rate: f32) -> Blown {
         let mut noise = Noise::new(seed);
         let at = [noise.share(), noise.share()];
-        let mm = n.sough.map_or(1.0, |s| s.mm.0 + (s.mm.1 - s.mm.0) * noise.share());
+        let mm = n.sough.map_or(1.0, |s| s.mm[0] + (s.mm[1] - s.mm[0]) * noise.share());
         let t = n.touch;
-        let (lo, hi) = t.map_or((1000.0, 6000.0), |t| t.band);
+        let [lo, hi] = t.map_or([1000.0, 6000.0], |t| t.band);
         Blown {
-            through,
+            nature: n,
             speed,
             noise,
             gust: at,
-            tremble: OnePole::new(2.0 * t.map_or(1.0, |t| t.trembles.1), rate),
+            tremble: OnePole::new(2.0 * t.map_or(1.0, |t| t.trembles[1]), rate),
             want: 0.5,
             left: 0,
             env: 0.0,
@@ -207,7 +210,7 @@ impl Blown {
         }
     }
     pub fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
-        let n = nature(self.through);
+        let n = self.nature;
         let per = rate / out.len() as f32;
         // (A gust some 12 to 20 s apart, a flurry each few seconds.)
         let g = 1.0 + 0.22 * crate::dsp::turn(&mut self.gust[0], 0.06, per) + 0.12 * crate::dsp::turn(&mut self.gust[1], 0.23, per);
@@ -221,17 +224,17 @@ impl Blown {
             }
         }
         let share = n.sough.map_or(0.0, |s| s.share * s.q.sqrt());
-        let t = n.touch.unwrap_or(Touch { band: (0.0, 0.0), lasts: (0.001, 0.001), scrape: 0.0, many: 0.0, trembles: (1.0, 1.0) });
+        let t = n.touch.unwrap_or(Touch { band: [0.0; 2], lasts: [0.001; 2], scrape: 0.0, many: 0.0, trembles: [1.0; 2] });
         // (Few at a time, each stands alone; many, they add up as noise does: their sum is kept level.)
         let many = t.many * (0.08 + 0.92 * all);
         let chance = (many / rate).min(0.5);
-        let lasts = t.lasts.0 + (t.lasts.1 - t.lasts.0) * 0.5;
+        let lasts = 0.5 * (t.lasts[0] + t.lasts[1]);
         let dies = (-1.0 / (lasts * rate)).exp();
         let even = 1.0 / (many * lasts).max(0.05).sqrt();
         for o in out.iter_mut() {
             if self.left == 0 {
                 self.want = self.noise.share().powf(1.6 - all);
-                self.left = (rate / (t.trembles.0 + (t.trembles.1 - t.trembles.0) * self.noise.share())) as u32;
+                self.left = (rate / (t.trembles[0] + (t.trembles[1] - t.trembles[0]) * self.noise.share())) as u32;
             }
             self.left -= 1;
             let branch = self.tremble.low(self.want);

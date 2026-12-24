@@ -1,13 +1,15 @@
 //! What is heard, on the game's side: each sound's way to the ear worked out, the loudest at the ear keeping their voices (the rest counted, not
 //! played), the wide sounds placed from the land, the living things calling as their hour and warmth say; all sent to the mixer as orders.
+mod near;
+
 use std::sync::Arc;
 
 use base::glam::Vec3;
 use base::stream::Stream;
-use rules::environment::{Biome, Season, Variant};
+use rules::environment::{Biome, Variant};
 
 use crate::beds::{self, Heard, Land, Ring, Spread};
-use crate::blown::{self, Blown, Through};
+use crate::blown::{self, Through};
 use crate::calls::{Chorus, Phrase};
 use crate::clips::Clips;
 use crate::echoes::Room;
@@ -18,9 +20,10 @@ use crate::layers::{Layer, Layers, Place, Told, Voice};
 use crate::life::{self, Active, Moment, Singer};
 use crate::living::{HUMS, Living};
 use crate::loudness::{Ear, NOMINAL, Range, sum};
-use crate::made::{Drive, DroneKind, Gen, Leaves, River, Sea, Surf, Wind as WindGen};
+use crate::made::{Drive, DroneKind, Gen, Wind as WindGen};
 use crate::mixer::{BEDS, LATEST, Order, POINTS, Placing, STREAMS, Sides};
 use crate::place::{Air, Around, EARTH, UNHEARD, Way, room, way};
+use crate::proposed::Proposed;
 use crate::table::{Family, Row, TABLE, row};
 use crate::wind::{Spot, Wind, crown, wind};
 
@@ -127,11 +130,12 @@ pub struct Hearing {
     pub levels: Levels,
     /// The layers heard: all of them, but in a tool. One silenced is worked out as ever, and the ear used to it.
     pub layers: Layers,
-    /// The wind's voices proposed (`blown.rs`) in place of today's leaves: a tool's, for the owner to judge, never the game's; which one plays now, in what
-    /// wind: the crowns' own, where trees shelter the ear.
-    pub proposed: bool,
-    through: Option<Through>,
+    /// What is proposed in place of today's sounds: a tool's, for the owner to judge, never the game's. Which of the wind's voices plays now, in what wind (the
+    /// crowns' own, where trees shelter the ear); the waters' banks near.
+    pub proposed: Proposed,
+    through: Option<(Through, blown::Nature)>,
     crowns: f32,
+    banks: near::Waters,
     pub ear: Ear,
     pub ears: Ears,
     clips: Arc<Clips>,
@@ -170,9 +174,10 @@ impl Hearing {
             tx,
             levels: Levels::default(),
             layers: Layers::ALL,
-            proposed: false,
+            proposed: Proposed::default(),
             through: None,
             crowns: 0.0,
+            banks: near::Waters::default(),
             ear: Ear::new(range),
             ears,
             clips,
@@ -219,6 +224,7 @@ impl Hearing {
         self.slots.clear();
         self.voices = [None; POINTS];
         self.beds_on = [false; BEDS];
+        self.banks = near::Waters::default();
         self.room_at = -1.0;
         self.silent = false;
     }
@@ -242,6 +248,7 @@ impl Hearing {
                 self.beds_on[b] = false;
             }
         }
+        self.off_banks();
         self.stream = Stream::new(w.seed, 9);
         self.ring = None;
     }
@@ -346,6 +353,9 @@ impl Hearing {
                     s.at = s.at.map(|p| new.local(old.planet(p)));
                 }
                 self.living.moved(|p| new.local(old.planet(p)));
+                for b in self.banks.places.iter_mut().flatten() {
+                    b.to = new.local(old.planet(b.to));
+                }
             }
             self.frame = Some(new);
         }
@@ -364,7 +374,9 @@ impl Hearing {
             let ring = beds::ring(land);
             self.living.round(&ring, self.here, &mut self.stream);
             self.ring = Some(ring);
+            self.along_banks(around, spot);
         }
+        self.follow_banks(dt);
         self.ended();
         // (A tenth of the sounds a beat asks what hides them.)
         let n = self.slots.len();
@@ -460,28 +472,8 @@ impl Hearing {
         wind_h.db = 18.0 + 40.0 * v.max(0.5).log10();
         self.bed(WIND, wind_h, air, 0.0, |seed| Gen::Wind(WindGen::new(seed, v)), Drive { a: v, b: 0.0 });
         self.leaves(&r, air + ground, m.season);
-        let heavy = (0.3 + 0.05 * v).min(1.0);
-        let surf = beds::heard(&r, Spread::Line(beds::breaks));
-        self.bed(SURF, surf, air + ground + named("surf").spl + 6.0 * (heavy - 0.5), 0.0, |seed| Gen::Surf(Surf::new(seed, 9.0, heavy)), Drive { a: heavy, b: 0.0 });
-        let sea = beds::heard(&r, Spread::Area(beds::shore, 300.0, 1.0));
-        self.bed(SEA, sea, air + ground + named("sea").spl, 0.0, |seed| Gen::Sea(Sea::new(seed, 9.0, crate::RATE)), Drive::default());
-        let river = beds::heard(&r, Spread::Line(beds::river));
-        let flow = r.flow().unwrap_or(0.6);
-        self.bed(RIVER, river, air + ground + named("river").spl, 0.0, |seed| Gen::River(River::new(seed, flow, crate::RATE)), Drive { a: flow, b: 0.0 });
+        self.waters(&r, air + ground, v);
         self.choruses(&r, m, air + ground);
-    }
-    /// What the wind blows through: today's one hiss, or, asked by a tool, its cover's own voice as proposed (one for all the land near, not yet each side's).
-    fn leaves(&mut self, r: &Ring, base: f32, season: Option<Season>) {
-        let through = blown::most(r).filter(|_| self.proposed).map(|t| t.in_season(season));
-        if through != self.through && self.beds_on[LEAVES] {
-            self.beds_on[LEAVES] = false;
-            self.send(Order::BedStop(LEAVES));
-        }
-        self.through = through;
-        let v = if through.is_some() { self.crowns } else { self.wind.speed };
-        let much = |p: &beds::Patch| blown::at(p).filter(|_| through.is_some()).map_or(p.trees + 0.3 * p.grass, |t| t.1);
-        let make = |seed| through.map_or_else(|| Gen::Leaves(Leaves::new(seed, v, crate::RATE)), |t| Gen::Blown(Blown::new(t, seed, v, crate::RATE)));
-        self.bed(LEAVES, beds::over_area(r, much, 60.0, 1.0), base + 20.0 + 30.0 * v.max(0.5).log10(), 0.0, make, Drive { a: v, b: 0.0 });
     }
     fn choruses(&mut self, r: &Ring, m: &Moment, base: f32) {
         let rich = 0.5 + 0.5 * self.living.richness;

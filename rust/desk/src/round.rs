@@ -128,6 +128,10 @@ impl Around for Round<'_> {
     fn ray(&self, from: Vec3, dir: Vec3, far: f32) -> Option<Met> {
         met((from, dir, far), self.ear[1], self.sea, |e, n| self.high(e, n))
     }
+    fn ground(&self, east: f32, north: f32) -> Option<f32> {
+        let high = self.high(f64::from(east), f64::from(north));
+        Some((self.sea.map_or(high, |s| high.max(s)) - self.ear[1]) as f32)
+    }
 }
 
 /// All a world flown over tells its sound: where the ear is and looks, in what air, over what land; its world; its sun.

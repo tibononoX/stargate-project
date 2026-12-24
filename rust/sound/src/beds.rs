@@ -4,6 +4,7 @@
 use base::glam::Vec3;
 
 use crate::covers::COVERS;
+use crate::foley::Ground;
 use crate::mixer::STREAMS;
 
 /// What lies at a place.
@@ -22,6 +23,11 @@ pub struct Patch {
     pub trees: f32,
     pub grass: f32,
     pub of: Of,
+    /// What the boots meet there, where it is told apart from its cover's own; how far off the nearest running water's edge is, m (0 in it); how high the ground
+    /// stands over the still water's top, m (under 0: so deep). Where the land tells them (else none, endless): what `banks` finds a water's edge by.
+    pub ground: Option<Ground>,
+    pub away: f32,
+    pub over: f32,
 }
 /// What a place is, to those that live there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,10 +39,19 @@ pub enum Of {
     /// Not known yet: nothing is heard to live there.
     Unknown,
 }
-pub const BARE: Patch = Patch { water: Water::Dry, trees: 0.0, grass: 0.0, of: Of::Biome };
+pub const BARE: Patch = Patch { water: Water::Dry, trees: 0.0, grass: 0.0, of: Of::Biome, ground: None, away: f32::INFINITY, over: f32::INFINITY };
 /// The land, asked along the ground: at so many metres east (x) and north (z) of the ear.
 pub trait Land {
     fn at(&self, east: f32, north: f32) -> Patch;
+}
+/// A river counts at a place if it runs within so much of how far the place is: as far as halfway to the places asked beside it, so that no stream, however
+/// narrow, slips between them; under the ear within so many m.
+pub const REACH: f32 = 0.4;
+pub const UNDERFOOT: f32 = 2.0;
+/// A place as it is told `far` m from the ear, by a land that knows how far its river is (`Patch::away`): its water there only if it runs near enough to count.
+pub fn within(p: Patch, far: f32) -> Patch {
+    let runs = !matches!(p.water, Water::River(_)) || p.away <= (REACH * far).max(UNDERFOOT);
+    Patch { water: if runs { p.water } else { Water::Dry }, ..p }
 }
 pub const DIRS: usize = 16;
 pub const DISTS: [f32; 7] = [6.0, 15.0, 35.0, 80.0, 180.0, 400.0, 900.0];

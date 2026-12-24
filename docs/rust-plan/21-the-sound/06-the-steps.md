@@ -1,6 +1,6 @@
 # 21, part 6: the steps
 
-Part of [the sound, held against today's games](../21-the-sound.md). **S1 is done (2026-12-23); S2 is built and waits for the owner's ear, not in the game; S3's voices are proposed, for the same ear.** Each step is a whole, heard by itself; the hours
+Part of [the sound, held against today's games](../21-the-sound.md). **S1 is done (2026-12-23); S2 is built and waits for the owner's ear, not in the game; S3's voices and S4's water are proposed, for the same ear.** Each step is a whole, heard by itself; the hours
 and the costs of the steps after S1 are guesses, by what [S1 measured](#what-s1-measured). Where the plan comes among the game's other work is the owner's.
 
 ## The order: the tuner first, and nothing new in the game before it is heard
@@ -35,7 +35,7 @@ The tuner's two phases are AS1 and AS2, 14 to 21 hours, on [its page](../../asce
 | S1, **done** 2026-12-23 | **The measure.** The mixer's cost timed alone, a point's and a bed's apart; the game's loudness measured as others measure it (LUFS over a half hour of play, the true peak), in its three ranges | Nothing new | The figures are in the systems page; the cost test passes or its aim is set anew by the owner | None | 3 to 4 |
 | S2, **built** 2026-12-23, **held for the owner's ear** ([what it does](#what-s2-does)) | **The sound reads the land.** A patch's cover, its water with its flow, the ground under the boots, each from the map at that place; the 32 covers given today's voices by [their lines](04-the-covers.md), the eleven lists of life redealt, nothing new made | Walking from a wood onto a meadow and down to a river, each is heard where it is; rock sounds as rock. The same sounds as today, in the right places | The tuner's walk across three edges; a test: a river on the left is heard on the left, a dry world has no water sound | Under 0.1 % of a core | 6 to 9 |
 | S3, **begun** 2026-12-23 ([what is proposed](#what-s3-proposes)) | **The wind's voice, cover by cover**: needles, broad leaves, bare twigs, reeds, stiff grass, sand, rock edges, gullies; near trees as points | A pine wood sighs and a marsh rattles; one tree can be walked up to | Chosen in the tuner, each voice beside today's hiss | 4 to 6 points | 5 to 8 |
-| S4 | **Water**: brooks and rivers along their line, lapping at still shores, the wash on sand and on shingle | A stream followed by ear with the eyes shut | Chosen in the tuner; a test: the sound moves along the bank as one walks it | 2 to 4 points | 3 to 5 |
+| S4, **proposed** 2026-12-24 ([what is proposed](#what-s4-proposes)) | **Water**: brooks and rivers along their line, lapping at still shores, the wash on sand and on shingle | A stream followed by ear with the eyes shut | Chosen in the tuner; a test: the sound moves along the bank as one walks it | 2 to 4 points | 3 to 5 |
 | S5 | **The day's voices**: song birds three ways (made, made fuller, real notes in a made order), calls of one or two notes, far beasts; each world's dealt from its seed | A dawn in the woods, three ways, side by side | The owner chose a way, family by family; two worlds' woods do not share a voice | None over today's | 8 to 12 |
 | S6 | **The night's voices**: crickets and their like as single callers by the warmth, frogs at the water's edge, the night's birds | A warm night by a pond: where each caller is can be pointed at | Chosen in the tuner; a test: no cricket under 5 °C, no frog on dry ground | 5 to 9 points on a warm wet night | 4 to 6 |
 | S7 | **Steps by the ground**: each kind by small real pieces put together by rule, three kinds first (grass, gravel, rock); then the rest, then wet and frozen as the ground's plan gives its states | One's own walk, today's beside the new, on each ground | Chosen kind by kind; never the same step twice running | None | 7 to 10 |
@@ -123,6 +123,21 @@ Built on 2026-12-23 on the branch of Game - Sound, **not merged: the owner hears
   from round one's feet once a voice is chosen.
 - **Not done**: each side its own voice (now one for all the land near, that of most of it: at a wood's edge it would change all at once); trees near as
   points one can walk up to; the choice, which is the owner's.
+
+## What S4 proposes
+
+2026-12-24, on the branch of Game - Sound: **propositions only; the game plays today's river and surf.** How it works is in the game's own page,
+[sounds proposed](../../../rust/docs/systems/sounds-proposed.md). In short:
+
+- **A brook is heard from its bank**: its nearest place, one up it and one down, slid along as one walks; followed so along a winding one, the ear is taken to
+  within 0.3 m of its edge at the worst (a test, on a made land). It babbles in runs of bubbles, each ringing no longer than one of its size does; more water is
+  lower and louder, a great river deep and wide hardly speaks.
+- **A still shore laps by the wind** and by how far that blows over the water; nothing in a calm, nor at a marsh's pools. Today a lake breaks as a small sea.
+- **The sea's wash by what its beach is of**: sand draws back softly, shingle rattles, rock is slammed and drips; each wave runs along the beach.
+- **To judge**: `sound/examples/proposals` writes eight places, each heard twice, today's then the proposed, brought to one loudness.
+- **How sure**: a bubble's pitch and how it dies are measured science (Minnaert; van den Doel 2005); how many, how grouped, how loud against the rush, and the
+  whole of the shingle and the rocks, are reasoned from the web game's recipes, the least sure.
+- **Not there**: rapids and falls, the land does not tell how steep a river runs; a rock in a brook as a thing of its own; ice that creaks (S10).
 
 ## The line with the weather's sound
 
