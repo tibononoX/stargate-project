@@ -83,6 +83,8 @@ A texture of the ground more: its case in `groundFace_` (`draw/shaders/ground/fa
 
 ## Why so
 
+**A look of the ground is painted as a kind of its own**, never blended with its first in one picture: the two strongest at a place meet by their heights, as two kinds do, so that no look ends at a line, and the same rule serves the rings, what is worked out anew and what is seen from afar.
+
 ## Cost
 
 The near ground kept, 2026-12-20, 2560 x 1440, Direct3D 12, the land's ms: standing 8.7 to 4.05 on world 3000 (3.4 to 3.6 elsewhere on it and on two other worlds, 2.95 on a cold one); 300 m up, out of the rings' reach, 7.1. Of the 4.05: `pack` 1.3, the colour 2.25, the rest 0.5. 250 MB on the card (six rings of 2,048: two pictures of four bytes a point and one of two), 22 MB a tile laid, four of them. A ring's sixteen tiles are painted in four frames.
