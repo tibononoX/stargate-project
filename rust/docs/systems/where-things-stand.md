@@ -65,7 +65,7 @@ In: a square of 64 cells' numbers (`Frame`: its middle, its map's places, its no
 
 - **Where stones gather** (`clusters.wgsl`, 2026-12-24; docs/rust-plan/20, small stones): ragged groups 2 to 6 m wide, read at a place by its way on the globe alone, so that the solid stones and the painted ones find the same ones: how many small ones there and how many large, of as many as their law has (the mean 1: `stones_gather_and_are_as_many`), how near a group's middle is and the way to it. The solid ones are placed by it, but the wind's pavement, frost's and ice's: each cell asks it before its land is read. As many as before, whatever the ground: the nearer it is to full, the less they gather (`stoneGathered_`).
 
-- **The stones too small to be things** (`stonesUnder.wgsl`, docs/rust-plan/20, small stones): how a kind lies over a place (`stoneLies_`: its patches, its slope, its gravel, a crater's throw, the sea's edge) is one rule for its things and for what its ground is painted with; `stonesUnder_` gives the share of the ground under the large, the middle and the small ones there, and how round. Nothing drawn reads it yet: the ground's paint will.
+- **The stones too small to be things** (`stonesUnder.wgsl`, docs/rust-plan/20, small stones): how a kind lies over a place (`stoneLies_`: its patches, its slope, its gravel, a crater's throw, the sea's edge) is one rule for its things and for what its ground is painted with; `stonesUnder_` gives the share of the ground under the large, the middle and the small ones there, and how round. The near ground's paint lays them so (`draw/shaders/ground/stones_laid.wgsl`).
 
 ## What is modular
 

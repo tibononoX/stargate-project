@@ -88,10 +88,10 @@ mod tests {
     use super::*;
 
     /// As many as the game paints, two layers each, but its three ices, whose propositions are laid in its snow's, and the fourteen other looks of its
-    /// grounds; the covers their colours are of are there; the sizes named are the game's; its stones are in the paint's order.
+    /// grounds, the stones laid on them and the cracks; the covers their colours are of are there; the sizes named are the game's; its stones are in the paint's order.
     #[test]
     fn they_are_the_games() {
-        assert_eq!(2 * (ICE + 17) + 2, world::moment::LAYERS);
+        assert_eq!(2 * (ICE + 17) + 4, world::moment::LAYERS);
         let cracked = std::fs::read_to_string("../draw/shaders/ground/cracked.wgsl").unwrap_or_default();
         assert!(cracked.contains(&format!("const CRACKED_: i32 = {};", world::moment::LAYERS / 2 - 1)), "the cracks are the last");
         assert!(STONES.iter().enumerate().all(|(i, s)| s.1 as usize == i), "the ground is painted by its stone's place among them");

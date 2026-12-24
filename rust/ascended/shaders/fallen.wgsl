@@ -1,10 +1,10 @@
-//! uses: bound, textures/laid_on
+//! uses: bound, ground/laid
 
 // Fallen leaves laid over a ground and over what lies on it (rust-plan/20, part 12): each a piece of a sheet of sixteen at a place, a turn and a size of its own,
 // thin, with a little shade under it. Its reader gives `fallenRead(uv, layer, dx, dy)`: a sheet of things' four numbers; its first face the newly fallen, its
 // second those that lay a while.
 
-// Four grids askew of one another, a later one over an earlier: how wide a cell is, m, how it is turned. (Chosen, never a table: `laid_on.wgsl`.)
+// Four grids askew of one another, a later one over an earlier: how wide a cell is, m, how it is turned. (Chosen, never a table: ground/laid.wgsl.)
 fn fallGrid_(k: i32) -> vec2f {
   switch (k) {
     case 0: { return vec2f(0.148, 0.9); }

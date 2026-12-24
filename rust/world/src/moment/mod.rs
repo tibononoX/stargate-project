@@ -60,7 +60,7 @@ pub struct Back {
     pub sun_seen: Option<f64>,
 }
 /// The ground's looks (draw/shaders/ground/looks.wgsl `LOOKS_`), two ways each; then the two that clear ice's cracks are read from (cracked.wgsl).
-pub const LAYERS: usize = 58;
+pub const LAYERS: usize = 60;
 /// All a frame is given. `sky`: the sky's own pass's, which on foot is not the land's.
 pub struct Moment {
     pub frame: Box<Frame>,

@@ -2,7 +2,7 @@
 
 // Clear ice's cracks as they are painted once for a world (crack_faces.wgsl) and read by clear.wgsl: two layers of the ground's, past those that are laid.
 // The first: a crack a row, how far its line strays from straight, from one end of it to the other, as a share of half its length; the second: a wall's veils.
-const CRACKED_: i32 = 28;
+const CRACKED_: i32 = 29;
 // How far it strays at most, of half its length; twice that where it is told from where it begins (a fork's). And what the paint's 0 to 1 stands for.
 const STRAYS_: f32 = 0.139;
 const STRAYED_: f32 = 0.56;
