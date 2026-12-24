@@ -98,7 +98,7 @@ At `14512fe5` (2026-12-24), against the game at `a0d3b188`. Of 255, on the mean;
 - **What a fresh reading found**, mended before it was handed over: what glows was given the night's blue-grey (it is laid past it now), the glow's pictures were read half a pixel aside in a window whose size is no
   multiple of four, the sun's light was counted twice where its glare is not laid, a small window made no picture for the glow.
 - **Found by going to another world with it on** (Chulak, a red sun in an open sky, which no view of L1's has): a pink ring round the sun. What is scattered in the eye was summed with the rest before the curve,
-  which keeps a bright light's hue: more red, and the green went down before all went white. It is laid after the curve now, by the curve's own law, each colour lifting its own (`tone.wgsl`); the test in a world
+  which keeps a bright light's hue: more red, and the green went down before all went white. It is laid after the curve now, by the curve's own law, each colour lifting its own (`tone.wgsl`); a test in that world
   holds it: the sun in the eye and the glow darken nothing.
 - **Left as it is**: a light so small and so bright that it is less than a pixel is held to 60,000 of the eye's units, and in the kept picture to less: its glow is weaker than its true one by night. No view shows it.
 
@@ -118,3 +118,24 @@ Built on 2026-12-24. How it works now: [the light that falls](../../../rust/docs
   rounding of a picture in floats against one of eight bits. **On**: against L2's own pictures, eight views: 0.000 to 0.002 on the mean, but for the mounds' earth as above.
 - **What a fresh reading found**: no pixel of the game's that is other than before; the editor's viewer would have had no woods' shade on its ground, had it ever asked for it (mended); the test let through a text that read
   the shadows' pictures by themselves, and a name changed (it no longer does).
+
+## L3b. The gaps closed
+
+Built on 2026-12-24, all of it with the switch on alone. Before and after: eight views of its own, 2560 x 1440, the mean of 255 between them.
+
+| What | How | Moved |
+|---|---|---|
+| Trees, rocks and the gate shade the jumper | The sun's near picture holds the jumper too, so what stands in its light is asked from where that light leaves the box round it; as it moves, of the wide picture alone | By the gate at dusk its hull was lit whole; the trunks' shade lies across it now, to 138 of 255 |
+| Its lamps light who sits in it, and the day comes in to him by its openings | The cabin's own sum, asked for him; the lamps near by as they fall on the seats, on the mean, held by a test | Not seen from his own eyes |
+| The DHD is lit as the gate | The gate's own sum, its bronze as it is painted | By day to 94 of 255, where the sun does not reach; at night 0.03 on the mean |
+| The land's shadow is asked one way | A thing's corner asks as the ground's pixel does, softened; it was yes or no, 30 m up | With the next line, 0.37 on the mean and 9 at the most over a wood from a low flight |
+| The ground and the still water under a closed wood are no longer blue | Crowns that close leave a quarter of the sky's light and let down a little through their leaves, by their colour: as bright as before, no more blue | Before world 3000's gate 1.3 to 2.4 on the mean by day, 4.3 at dusk: in the trees' shade 19, 28, 35 is 19, 29, 29 |
+
+- **Round the gate the ground was told no wood stood**: its colours have none within 24 m of the gate and all of it from 62, while its trees stand to some 10 m of it. That is where the blue was told of (its first view). How
+  closed the gate's wood is goes with the frame now (`fr.u_light.y`, read once of the cover there), and `shutOver_` puts the two together, by the place and not by how far the eye is.
+- **What a fresh reading found**, mended before it was handed over: the jumper's programs kept asking an empty sun's picture after the edges or the size changed; the near shade on a jumper that flies came and went
+  (it is eased in once it stands: a moving one has the wide picture's shade alone); who sits in a shut cabin was lit at his edges by the sun outside; leaves let the sun through in a hill's shade; ice and wet ground
+  still mirrored an open sky under crowns.
+- **The pink ring's test held nothing** (found by putting the old sum back: it passed, as world 3000's sun is not red). It has its own world now, a red sun low in an open sky.
+- **Left as it is**: a parked jumper loses its near shade for some frames when the chart is laid anew under the eye (every 1,500 m).
+- **Not touched**: how many tones grass, people and the gate are lit in. That is their look, not a gap: it changes on the owner's word only.

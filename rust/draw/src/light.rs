@@ -170,8 +170,8 @@ mod tests {
             (&["shp.u_direct", "shp.u_ambient", "shp.u_groundLight"], &["fallsShip_"]),
             (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "hillOpen_", "hillOff_", "landOpen", "seaOpen", "standsOpen_"]),
             (
-                &["torch_.torchLight_", "torch_.torchMore_", "gate_.gateDisc_", "gate_.gateLamps_", "gate_.gateChevrons_", "gate_.gatePlumeLight_", "gate_.lavaAt_"],
-                &["gateOn", "torchOn", "lampsSeen", "lavaLit"],
+                &["torch_.torchLight_", "torch_.torchMore_", "gate_.gateDisc_", "gate_.gateLamps_", "gate_.gateChevrons_", "gate_.gatePlumeLight_", "gate_.lavaAt_", "gate_.lampsAre_", "gate_.lampsIn_"],
+                &["gateOn", "torchOn", "lampsSeen", "lavaLit", "lampsNear_"],
             ),
             // (The pictures themselves, by what reads them: whatever a new text sees them by.)
             (

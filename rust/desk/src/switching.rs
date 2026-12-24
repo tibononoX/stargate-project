@@ -196,6 +196,7 @@ impl Flown {
         over.land.hold_pages(true);
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let old = std::mem::replace(&mut self.over, over);
+        self.fires.clear();
         // (The look from high up as it was told, today's kept with --old-look.)
         let mut was_drawn = std::mem::replace(scene, next);
         // (A ride's tunnel goes on over the new one from this very frame.)

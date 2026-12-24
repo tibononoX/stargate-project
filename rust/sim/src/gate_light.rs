@@ -201,6 +201,21 @@ impl Block {
     }
 }
 
+impl Block {
+    /// As the new light has it: its disc and its kawoosh asked for as far as their light shows (`gateOn_`, 1.5 m at the least: 1 is as today), its chevrons among the small lamps.
+    pub fn as_far_as_it_shows(mut self) -> (Block, Vec<crate::lamps::Lamp>) {
+        let by = |c: [f32; 4]| [0, 1, 2].map(|k| f64::from(c[k]));
+        let [disc, ball] = [f64::from(self.gate_disc[3]), f64::from(self.gate_plume[1])].map(|r| PI * r * r);
+        let far = crate::lamps::face_reach(by(self.gate_disc), disc).max(crate::lamps::face_reach(by(self.gate_plume_light), ball));
+        if self.gate_on[0] > 0.5 {
+            self.gate_on[0] = far.clamp(1.5, GLOWS) as f32;
+        }
+        let light = by(self.gate_chevrons);
+        let lamps = self.gate_lamps[..self.gate_chevrons[3] as usize].iter().map(|at| crate::lamps::Lamp { at: by(*at), light }).collect();
+        (self, lamps)
+    }
+}
+
 /// How far before the gate its light is read for the eye used to it, on level ground, m.
 pub const READ_AT: f64 = 5.0;
 impl Block {

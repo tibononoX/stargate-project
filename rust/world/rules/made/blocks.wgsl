@@ -608,6 +608,11 @@ struct Gate_ {
   gateLamps_: array<vec4f, 9>,
   lavaOn_: vec4f,
   lavaAt_: array<vec4f, 8>,
+  // The small lamps, with the new light (sim/src/lamps.rs): the first corner of the ground they light, x and z, how many of its boxes a metre is, how many lamps there are;
+  // each one's place and reach, then its light; each box's lamps, a bit each.
+  lampsBy_: vec4f,
+  lampsAre_: array<vec4f, 256>,
+  lampsIn_: array<vec4u, 576>,
 }
 
 @group(0) @binding(2) var<uniform> gate_: Gate_;

@@ -84,7 +84,7 @@ impl Dialled {
     }
     /// The light the gate gives what is round it, as its block holds it (`Gate_`): today's, dimmed (`sim::gate_light::DIMMED`), told for
     /// an eye used to it (`Light::used_to`); `glow`: its surface's own light.
-    pub fn light(&self, doing: &Doing, glow: Option<sim::gate_light::glow::Glow>, now: f64, eye: &world::moment::Light) -> [f32; sim::gate_light::NUMBERS] {
+    pub fn light(&self, doing: &Doing, glow: Option<sim::gate_light::glow::Glow>, now: f64, eye: &world::moment::Light) -> sim::gate_light::Block {
         let wormhole = self.moves.and_then(|m| m.wormhole);
         let lit = sim::gate_light::Lit { lit: doing.lit, lock: doing.lock_lit, horizon: wormhole.is_some(), vortex: wormhole.and_then(|w| w.vortex), ms: now, footing: forms::gate::told::Footing::Buried, glow };
         let told = |open: f64| sim::gate_light::block(&lit, open, &[]).dimmed(&sim::gate_light::DIMMED);
@@ -94,7 +94,7 @@ impl Dialled {
         block.gate_chevrons = told(chevrons.open).gate_chevrons;
         // (What is molten is no lamp of the gate's: told as open as the eye is.)
         block.lava_on[1] = eye.open()[1] as f32;
-        block.flat()
+        block
     }
     /// The planet whose address is lit on the DHD.
     pub fn lit_planet(&self) -> Option<u32> {

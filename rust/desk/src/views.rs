@@ -40,6 +40,8 @@ pub struct With {
     pub beside: bool,
     /// `dialled=9000`: the first address of its gate's book dialled so long ago, ms, a key each 1.5 s.
     pub dialled: Option<f64>,
+    /// `fires=30`: so many fires' light laid before the gate (`Flown::camp`), with the new light.
+    pub fires: usize,
     /// `jumper=inside`, `jumper=31`: one in its pilot's seat there, its engine on, looking from it (0) or from outside it, so far off, m.
     pub jumper: Option<f64>,
     /// `trip=2.5`: so many seconds after one stepped into the open gate.
@@ -69,7 +71,7 @@ fn view(line: &str) -> Result<View, String> {
     Ok(View { name: (*name).into(), with: with_of(with)?, ..placed(on, hour, from).ok_or(wrong)? })
 }
 /// What may be told of a view after its first four words.
-const WORDS: &str = "on=foot, world=12, worlds=beside, dialled=9000 (ms), jumper=inside or jumper=31 (m), trip=2.5 (s, a minute at the most)";
+const WORDS: &str = "on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s, a minute at the most)";
 fn with_of(words: &[&str]) -> Result<With, String> {
     let mut w = With::default();
     let number = |v: &str| v.parse::<f64>().ok().filter(|n| n.is_finite() && *n >= 0.0);
@@ -91,6 +93,10 @@ fn with_of(words: &[&str]) -> Result<With, String> {
             ("dialled", v) => {
                 w.dialled = number(v);
                 w.dialled.is_some()
+            }
+            ("fires", v) => {
+                w.fires = v.parse().unwrap_or(0);
+                w.fires > 0
             }
             ("jumper", v) => {
                 w.jumper = if v == "inside" { Some(0.0) } else { number(v).filter(|far| *far > 0.0) };
@@ -168,6 +174,9 @@ pub fn seen(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, views: &
                 }
                 None => println!("{}: no sunk stone near", v.name),
             }
+        }
+        if v.with.fires > 0 {
+            f.camp(v.with.fires);
         }
         if v.with.foot {
             stood(f);

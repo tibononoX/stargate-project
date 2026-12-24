@@ -99,6 +99,8 @@ pub struct Gate {
     pieces: Vec<Laid>,
     /// The numbers of those drawn, one after another.
     numbers: Option<wgpu::Buffer>,
+    /// How many small lamps the card has been told.
+    lamps: f32,
     /// Whether it stands here this frame, whether it is drawn, and which of its lines.
     here: bool,
     shown: bool,
@@ -197,6 +199,21 @@ impl crate::scene::Scene {
     pub fn gate_light(&self, queue: &wgpu::Queue, numbers: &[f32]) {
         if let Some(buffer) = self.data.buffers.get("gate_") {
             queue.write_buffer(buffer, 0, bytemuck::cast_slice(numbers));
+        }
+    }
+    /// The small lamps, with the new light (`sim::lamps`), each frame while there is any: where the boxes of the ground they light begin, each lamp, each box's own.
+    pub fn small_lamps(&mut self, queue: &wgpu::Queue, (by, lamps, boxes): ([f32; 4], &[f32], &[[u32; 4]])) {
+        use core::mem::offset_of;
+        let Some(buffer) = self.data.buffers.get("gate_") else { return };
+        // (None, and none before: the lists are as they were, and nothing reads them.)
+        if by[3] == 0.0 && self.gate.lamps == 0.0 {
+            return;
+        }
+        self.gate.lamps = by[3];
+        queue.write_buffer(buffer, offset_of!(made::Gate_, lampsBy_) as u64, bytemuck::bytes_of(&by));
+        if by[3] > 0.0 {
+            queue.write_buffer(buffer, offset_of!(made::Gate_, lampsAre_) as u64, bytemuck::cast_slice(&lamps[..8 * by[3] as usize]));
+            queue.write_buffer(buffer, offset_of!(made::Gate_, lampsIn_) as u64, bytemuck::cast_slice(boxes));
         }
     }
     /// His flashlight, or the jumper's headlight, on what is round it this frame: its block's numbers in their order (`Torch_`; `sim::torch`).

@@ -111,6 +111,8 @@ them its halo, with no drawing of lights alone.
   alone; beyond the last slice, none. A first size to try: 24 × 14 × 16 boxes.
 - **What `sort` already writes** (`Tiles`, `Drawn`, `Burning`; read on 2026-12-24): the land's squares of 8 × 8 pixels by their kind, and which volcanoes' fires reach each. Land alone, no slices
   of depth, nothing for trees or things: the lamps' boxes are lists of their own.
+- **Built otherwise** (L3c, [part 05](05-what-each-step-came-to.md)): boxes of the ground the lamps light, not of the screen. What stands on the ground asks for its light at its corners, before a pixel is
+  known; the reeds, the stones, the far things have no square of the screen then.
 - Its worth is measured, not assumed: today's lists cost every lit pixel the whole list while the gate is on; the boxes cost one reading where no lamp is.
 
 ## Shade in the air between peaks
