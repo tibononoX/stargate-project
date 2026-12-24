@@ -13,7 +13,7 @@ use sound::calls::{Chorus, ChorusKind, Phrase, SongKind, call_of};
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS, Layout};
 use sound::flowing::{Flowing, Voice, nature};
-use sound::foley::Engine;
+use sound::craft::Engine;
 use sound::life::Moment;
 use sound::loudness::Range;
 use sound::made::{ClipPlay, Drone, DroneKind, Gen, Leaves, River, Sea, Surf, Wind};
@@ -86,7 +86,7 @@ fn points() -> Vec<(&'static str, Make)> {
         ("a shingle beach's wash, proposed", Box::new(|k| Gen::Flowing(Flowing::beach((Voice::Shingle, nature(Voice::Shingle)), (k, 11), 0.6, 9.0, 0.0, RATE)))),
         ("a cricket, proposed", Box::new(|k| caller(nights::Voice::Cricket, ChorusKind::Crickets, k))),
         ("a frog, proposed", Box::new(|k| caller(nights::Voice::Frog, ChorusKind::Frogs, k))),
-        ("the jumper", Box::new(|k| Gen::Engine(Engine::new(k, RATE)))),
+        ("the jumper", Box::new(|k| Gen::Engine(Engine::new(&Clips::default(), 0, true, k, RATE)))),
     ]
 }
 fn wides() -> Vec<(&'static str, Make)> {

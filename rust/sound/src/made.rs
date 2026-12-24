@@ -6,7 +6,8 @@ use crate::clips::Clips;
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth, turn};
 use crate::flowing::Flowing;
 use crate::nights::{Bird, Caller};
-use crate::foley::{Engine, Hit};
+use crate::craft::Engine;
+use crate::foley::Hit;
 use crate::gates::{Great, Pool};
 
 /// A source, all its state kept here (none on the heap: it goes to the mixer's thread as it is).
@@ -35,14 +36,25 @@ pub enum Gen {
     Great(Great),
     Pool(Pool),
 }
-/// What drives one as it plays: a wind's speed, how hard an engine strains, the air presses on it, how far up it is wound; each maker reads its own.
+/// What drives one as it plays: a wind's speed, how hard an engine strains, the air presses on it, how far up it is wound, its pods out, how it moves about, its ramp down; each maker reads its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Drive {
     pub a: f32,
     pub b: f32,
     pub c: f32,
+    pub d: f32,
+    pub e: f32,
+    pub f: f32,
 }
 impl Gen {
+    /// Whether it plays on until it is stopped.
+    pub fn lasts(&self) -> bool {
+        match self {
+            Gen::Clip(c) => c.looped,
+            Gen::Silent | Gen::Hit(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Great(_) => false,
+            _ => true,
+        }
+    }
     /// `out` filled (not added to); false once it has ended.
     pub fn fill(&mut self, out: &mut [f32], clips: &Clips, rate: f32) -> bool {
         match self {
@@ -59,7 +71,7 @@ impl Gen {
             Gen::Drone(g) => g.fill(out, rate),
             Gen::Chorus(g) => g.fill(out, rate),
             Gen::Phrase(g) => g.fill(out, rate),
-            Gen::Engine(g) => g.fill(out, rate),
+            Gen::Engine(g) => g.fill(out, clips, rate),
             Gen::Hit(g) => g.fill(out, rate),
             Gen::Blown(g) => g.fill(out, rate),
             Gen::Flowing(g) => g.fill(out, rate),
@@ -80,7 +92,7 @@ impl Gen {
             Gen::River(g) => g.flow = d.a,
             Gen::Drone(g) => g.wind = d.a,
             Gen::Chorus(g) => g.pace = d.a.max(0.1),
-            Gen::Engine(g) => (g.strain, g.press, g.up) = (d.a, d.b, d.c),
+            Gen::Engine(g) => [g.strain, g.press, g.up, g.pods, g.moves, g.open] = [d.a, d.b, d.c, d.d, d.e, d.f],
             _ => {}
         }
     }
@@ -95,7 +107,7 @@ pub struct ClipPlay {
     pub looped: bool,
 }
 impl ClipPlay {
-    fn fill(&mut self, out: &mut [f32], clips: &Clips, rate: f32) -> bool {
+    pub(crate) fn fill(&mut self, out: &mut [f32], clips: &Clips, rate: f32) -> bool {
         let Some(pcm) = clips.pcm.get(self.clip) else {
             out.fill(0.0);
             return false;

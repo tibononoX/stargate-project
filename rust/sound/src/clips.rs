@@ -1,4 +1,5 @@
-//! Today's recordings (`web/src/assets/sounds`), read once, made good (`mend`), one channel, kept at the nominal level by their loudest part.
+//! Today's recordings (`web/src/assets/sounds`), read once, made good (`mend`), one channel, kept at the nominal level by their loudest part; those we make
+//! ourselves as recordings are, the jumper's (`craft`), with them.
 use std::path::Path;
 
 use crate::loudness::NOMINAL;
@@ -22,9 +23,14 @@ impl Clips {
         walk(dir, &mut files);
         files.sort();
         // (A few at a time, where there are threads: making them good takes longer than reading them.)
-        let one = |f: &std::path::PathBuf| {
-            let name = f.strip_prefix(dir).unwrap_or(f).with_extension("").to_string_lossy().replace('\\', "/");
+        let many = files.len() + crate::craft::MADE;
+        let one = |k: usize| {
             let mut own = Clips::default();
+            let Some(f) = files.get(k) else {
+                own.make(k - files.len());
+                return (own, None);
+            };
+            let name = f.strip_prefix(dir).unwrap_or(f).with_extension("").to_string_lossy().replace('\\', "/");
             let e = std::fs::read(f).map_err(|e| e.to_string()).and_then(|b| own.take(&name, &b)).err();
             (own, e.map(|e| format!("{name}: {e}")))
         };
@@ -35,7 +41,7 @@ impl Clips {
                     s.spawn(|| {
                         std::iter::from_fn(|| {
                             let k = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                            files.get(k).map(|f| (k, one(f)))
+                            (k < many).then(|| (k, one(k)))
                         })
                         .collect::<Vec<_>>()
                     })
@@ -52,6 +58,16 @@ impl Clips {
             wrong.extend(e);
         }
         (clips, wrong)
+    }
+    /// Those we make, all of them: for who reads no folder (a page).
+    pub fn made(mut self) -> Clips {
+        (0..crate::craft::MADE).for_each(|k| self.make(k));
+        self
+    }
+    fn make(&mut self, k: usize) {
+        for (name, pcm) in crate::craft::recording(k) {
+            self.add(name, pcm, crate::RATE);
+        }
     }
     /// A recording by its bytes, made good; what was found wrong with it.
     pub fn take(&mut self, name: &str, mp3: &[u8]) -> Result<Found, String> {

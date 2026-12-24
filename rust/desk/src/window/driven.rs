@@ -1,6 +1,6 @@
 //! The game's window driven by orders (`crate::driven`): what they do is given as Windows' own events are, by the same doors, and what they ask is told of
 //! the world flown. While it is driven its owner's hands do nothing in it: its window stands behind the others, its mouse is never caught, no controller
-//! is read, nothing is heard of it, and the player's settings are read, never written.
+//! is read, no device plays it (what it hears is kept to be written once asked for, `taped`), and the player's settings are read, never written.
 use std::path::PathBuf;
 use std::task::Poll;
 use std::time::Duration;
@@ -200,6 +200,19 @@ impl Drives for Playing<'_> {
             return went;
         }
         let App { o, running, .. } = &mut *self.app;
+        // (Its own sound, kept from when it is first asked for.)
+        if let (Order::Sound(words) | Order::Sounds(words, _), Some(r)) = (order, running.as_mut())
+            && words.is_empty()
+        {
+            let Some(h) = &mut r.heard else {
+                r.heard = Some(crate::heard::Heard::taped(&o.root));
+                return Poll::Ready(Ok("heard from now on".into()));
+            };
+            return Poll::Ready(match order {
+                Order::Sounds(_, to) => h.written(&self.seen.folder.join(to)),
+                _ => Ok(h.said()),
+            });
+        }
         let Some(f) = running.as_mut().and_then(|r| r.flown.as_mut()) else { return Poll::Ready(Err("no world is flown over".into())) };
         self.seen.over.does(f, &o.pool, order, first).unwrap_or_else(|| Poll::Ready(Err("the Ascended Editor's alone".into())))
     }

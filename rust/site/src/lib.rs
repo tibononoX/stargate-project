@@ -119,7 +119,7 @@ pub async fn start(starting: Starting, mut args: Vec<String>, canvas: web_sys::H
         was(p);
     }));
     let card = Card::for_canvas(canvas.clone()).await?;
-    let page = Page { canvas, card: RefCell::new(Some(card)), clips: RefCell::new(Some(starting.clips)) };
+    let page = Page { canvas, card: RefCell::new(Some(card)), clips: RefCell::new(Some(starting.clips.made())) };
     let pool = starting.pool.unwrap_or_else(Pool::for_this_computer);
     let opened = desk::window::Opened { told, root: PathBuf::from("."), folder: PathBuf::new(), pool, reports, began };
     desk::window::open(opened, page)?;

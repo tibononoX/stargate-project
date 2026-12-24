@@ -28,6 +28,8 @@ const ROUND_OVER: f32 = 5.3;
 const RIDE_DEEP: f32 = 0.35;
 /// s a point may be late by its way (longer ones start late instead).
 pub const LATEST: f32 = 1.0;
+/// s: a sound that lasts comes over so long, and any that is stopped goes over it.
+const COMES: f32 = 0.04;
 
 /// How a point reaches the ear now: from where (the world's frame, from the ear), its gain through the air and through the body, the highs the
 /// way keeps (Hz), how late (s), how wide it looks from there (the half of its angle, radians; 0: a point), its sends to the echoes, to the air round
@@ -84,6 +86,8 @@ struct Point {
     source: Gen,
     live: bool,
     ending: bool,
+    /// How much of it is let out, 0 to 1: what lasts comes and goes over `COMES`.
+    shown: f32,
     to: Placing,
     now: Placing,
     lp: Biquad,
@@ -143,6 +147,7 @@ impl Mixer {
             source: Gen::Silent,
             live: false,
             ending: false,
+            shown: 0.0,
             to: HERE,
             now: HERE,
             lp: Biquad::default(),
@@ -222,6 +227,7 @@ impl Mixer {
                     p.source = source;
                     p.live = true;
                     p.ending = false;
+                    p.shown = if p.source.lasts() { 0.0 } else { 1.0 };
                     p.to = at;
                     p.now = Placing { gain: 0.0, body: 0.0, ..at };
                     p.line.clear();
@@ -242,8 +248,6 @@ impl Mixer {
             Order::Stop(i) => {
                 if let Some(p) = self.points.get_mut(i) {
                     p.ending = true;
-                    p.to.gain = 0.0;
-                    p.to.body = 0.0;
                 }
             }
             Order::Bed(i, gens, sides) => {
@@ -330,8 +334,11 @@ impl Mixer {
         }
         p.lp.set(Kind::Low, p.to.cut, 0.7, rate);
         let n = BLOCK as f32;
-        let (g0, g1) = (p.now.gain, p.to.gain);
-        let (b0, b1) = (p.now.body, p.to.body);
+        let by = n / (COMES * rate);
+        let (s0, s1) = (p.shown, (p.shown + if p.ending { -by } else { by }).clamp(0.0, 1.0));
+        p.shown = s1;
+        let (g0, g1) = (p.now.gain * s0, p.to.gain * s1);
+        let (b0, b1) = (p.now.body * s0, p.to.body * s1);
         let (l0, l1) = (p.now.late * rate, p.to.late.min(LATEST) * rate);
         let dir = head * p.now.dir.lerp(p.to.dir, 0.5).normalize_or(Vec3::Z);
         // (A wide thing: its middle as a point, and two flanks unlike it and each other, each from its side.)
@@ -396,12 +403,13 @@ impl Mixer {
                 }
             }
             self.body[k] += x * hush * (b0 + (b1 - b0) * t);
-            self.send[k] += y * p.to.send;
-            self.blooms[k] += y * p.to.bloom;
+            let shown = s0 + (s1 - s0) * t;
+            self.send[k] += y * p.to.send * shown;
+            self.blooms[k] += y * p.to.bloom * shown;
             self.lfe[k] += all * p.to.lfe;
         }
         p.now = Placing { dir: p.now.dir.lerp(p.to.dir, 0.5).normalize_or(Vec3::Z), late: l1 / rate, ..p.to };
-        if (p.ending && g1 <= 0.0 && p.to.body <= 0.0 && loud < 1e-5) || (!sounding && loud < 1e-5 && p.now.late * rate < 1.0) {
+        if (p.ending && s1 <= 0.0 && loud < 1e-5) || (!sounding && loud < 1e-5 && p.now.late * rate < 1.0) {
             p.live = false;
             p.source = Gen::Silent;
         }

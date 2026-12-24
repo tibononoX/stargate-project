@@ -44,7 +44,8 @@ fn every_recording_of_the_game_is_made_good() {
     println!("name: flat at its top, drawn again, off the middle, s of silence before it, its burst, s its end fades; how loud its last hundredth, its top over its loudness");
     let mut worst = 0.0f32;
     let mut long = 0.0;
-    for name in &names.names {
+    // (Those we make are among them: nothing of them to make good.)
+    for name in names.names.iter().filter(|n| !n.starts_with("jumper/")) {
         let (channels, rate) = decode(&std::fs::read(dir.join(format!("{name}.mp3"))).unwrap_or_default()).unwrap_or_else(|e| panic!("{name}: {e}"));
         let began = std::time::Instant::now();
         let (x, f) = mended(channels, rate, heard(name));

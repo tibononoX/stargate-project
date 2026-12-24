@@ -7,6 +7,7 @@ pub mod blown;
 pub mod calls;
 pub mod clips;
 pub mod covers;
+pub mod craft;
 pub mod dsp;
 pub mod ears;
 pub mod echoes;

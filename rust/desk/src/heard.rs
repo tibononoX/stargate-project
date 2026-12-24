@@ -3,18 +3,24 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use forms::jumper::told::Parked;
 use sim::felt::Mode;
 use sound::clips::Clips;
-use sound::events::{self, Body, GateLoops, GateNow, Jumper, JumperNow, Stands};
+use sound::craft::Does;
+use sound::events::{self, Body, GateLoops, GateNow, Jumper, JumperNow, More, Stands};
 use sound::foley::Ground;
 use sound::ride::Told;
 
 use crate::aloud::{Aloud, recordings};
 use crate::flown::Flown;
 use crate::round::There;
+use crate::taped::Taped;
 
 /// Its engine stopped, the jumper's turbines are heard winding down so long, s.
 const WINDS_DOWN: f64 = 2.2;
+/// Moving about in hover, its hum is up all it goes at so many m/s; so much of that for being aloft at all (the web's `craft.ts`).
+const HOVERS: f64 = 12.0;
+const ALOFT: f64 = 0.4;
 /// s: the ride's bands of light are told so far ahead, longer than a frame ever takes.
 const TOLD_AHEAD: f64 = 10.0;
 /// m walked between two steps.
@@ -38,6 +44,9 @@ pub struct Heard {
     sun: f64,
     rises: bool,
     beats: u32,
+    began: web_time::Instant,
+    /// No device plays it: mixed and kept here, to be written (a copy given orders); when it was last mixed, s.
+    taped: Option<(Taped, f64)>,
 }
 impl Heard {
     /// Today's clips read, the default device opened; with none, nothing is played but all is worked out.
@@ -46,8 +55,24 @@ impl Heard {
     }
     /// The clips given (a page fetches them), the default device opened.
     pub fn of(clips: Clips) -> Heard {
-        let aloud = Aloud::of(Arc::new(clips), false).as_saved();
-        Heard { aloud, gate: GateLoops::default(), jumper: Jumper::default(), changes: 0, wound: (0.0, f64::INFINITY), heard_to: f64::INFINITY, world: None, ride: None, walked: 0.0, was: None, sun: 0.0, rises: false, beats: 0 }
+        Heard::with(Aloud::of(Arc::new(clips), false), None)
+    }
+    /// What a copy given orders hears: played by no device, kept to be written.
+    pub fn taped(rust: &Path) -> Heard {
+        let clips = Arc::new(recordings(rust));
+        let (aloud, orders) = Aloud::given(clips.clone());
+        Heard::with(aloud, Some((Taped::new(clips, orders), f64::INFINITY)))
+    }
+    /// What was heard since the last time, written; what is heard now, in words.
+    pub fn written(&mut self, to: &Path) -> Result<String, String> {
+        self.taped.as_mut().ok_or("it is played, not kept".to_string()).and_then(|t| t.0.written(to))
+    }
+    pub fn said(&self) -> String {
+        crate::taped::said(self.aloud.hearing.ear.used, self.aloud.hearing.told())
+    }
+    fn with(aloud: Aloud, taped: Option<(Taped, f64)>) -> Heard {
+        let aloud = aloud.as_saved();
+        Heard { taped, aloud, began: web_time::Instant::now(), gate: GateLoops::default(), jumper: Jumper::default(), changes: 0, wound: (0.0, f64::INFINITY), heard_to: f64::INFINITY, world: None, ride: None, walked: 0.0, was: None, sun: 0.0, rises: false, beats: 0 }
     }
     /// The player's sound settings, heard from the next beat.
     pub fn set(&mut self, s: &ui::settings::Sound) {
@@ -65,8 +90,10 @@ impl Heard {
         self.aloud.hearing.silence(on);
     }
 
-    /// A frame: `s` the program's own clock, s.
-    pub fn beat(&mut self, f: &Flown, s: f64) {
+    /// A frame. (By a clock of its own, never set back: it was given the one the frames' figures are told by, begun again every half second, so nothing heard was
+    /// ever over: some twenty steps on, nothing else had a voice; nor was the land round the ear asked again.)
+    pub fn beat(&mut self, f: &Flown) {
+        let s = self.began.elapsed().as_secs_f64();
         if self.aloud.keep(s) {
             (self.gate, self.jumper, self.ride) = (GateLoops::default(), Jumper::default(), None);
         }
@@ -89,6 +116,10 @@ impl Heard {
         self.ride_heard(f);
         self.ship_heard(f, s);
         self.steps(f, ear, ground, underfoot);
+        if let Some((t, was)) = &mut self.taped {
+            t.goes((s - was.min(s)).min(0.5));
+            *was = s;
+        }
     }
     fn gate_heard(&mut self, f: &Flown, now: f64) {
         let Some(g) = &f.gated else { return };
@@ -135,16 +166,29 @@ impl Heard {
         self.ride = Some(told);
     }
     fn ship_heard(&mut self, f: &Flown, s: f64) {
-        let Some(p) = &f.ship else { return };
+        let Some(p) = &f.ship else {
+            self.aloud.hearing.shut_in(0.0);
+            return self.jumper.gone(&mut self.aloud.hearing);
+        };
         let b = p.flying.ship;
         // (Up as its power comes up, from where it still was; down by its own time.)
         let dt = (s - self.wound.1).clamp(0.0, 0.25);
         let up = if b.on { (self.wound.0 + dt / sim::ship::FLIGHT.power_up).min(1.0).max(b.drive) } else { (self.wound.0 - dt / WINDS_DOWN).max(0.0) };
         self.wound = (up, s);
         let feels = &p.feeling;
+        // (Heard from inside with one's eyes in it, sat or on foot; seen from outside by who flies it, whole.)
+        let followed = f.seated && f.chased.is_some();
+        let aboard = !followed && (f.seated || f.walking.is_aboard());
+        let turn = sim::ship::matrix_of(b.q);
+        let along = |v: [f64; 3]| forms::jumper::told::out_of_ship(&Parked { at: [0.0; 3], turn }, v);
+        let (ramp, lamps) = f.boarding.as_ref().map_or((sim::ship::Way::default(), [false; 4]), |b| b.sounds());
+        let moves = if b.on && !b.flies && !b.touching { ALOFT + (1.0 - ALOFT) * (base::sums::length(b.v) / HOVERS).min(1.0) } else { 0.0 };
+        self.jumper.more(More { left: along([1.0, 0.0, 0.0]), nose: along([0.0, 0.0, 1.0]), pods: Some(b.pods.at as f32), moves: moves as f32, open: ramp.at as f32, followed });
         // (Its strain as its power has come up.)
-        let j = JumperNow { up: up as f32, aboard: f.seated, at: b.at, strain: (feels.strain * b.drive.clamp(0.0, 1.0)) as f32, press: feels.now.pressed as f32 };
+        let j = JumperNow { up: up as f32, aboard, at: b.at, strain: (feels.strain * b.drive.clamp(0.0, 1.0)) as f32, press: feels.now.pressed as f32 };
         self.jumper.set(&mut self.aloud.hearing, &j, 77);
+        self.aloud.hearing.shut_in(if aboard { 1.0 - 0.75 * ramp.at as f32 } else { 0.0 });
+        self.jumper.does(&mut self.aloud.hearing, &j, Does { on: b.on, pods: b.pods.speed as f32, ramp: ramp.speed as f32, lamps });
         if core::mem::replace(&mut self.changes, feels.changes) != feels.changes && b.on && f.seated {
             let hz = match feels.mode {
                 Mode::Hover => 58.0,
@@ -156,9 +200,12 @@ impl Heard {
     }
     /// One's own steps, a stride apart, while one walks on the ground.
     fn steps(&mut self, f: &Flown, ear: [f64; 3], ground: f64, underfoot: Ground) {
-        let on_foot = f.walks && !f.seated && ear[1] - ground < sim::foot::TALL + 0.5;
-        let Some(was) = self.was.replace(ear).filter(|_| on_foot) else { return };
-        let d = ((ear[0] - was[0]).powi(2) + (ear[2] - was[2]).powi(2)).sqrt();
+        // (Aboard, on its floor's metal, by one's own steps alone.)
+        let aboard = f.walking.is_aboard();
+        let on_foot = f.walks && !f.seated && (aboard || ear[1] - ground < sim::foot::TALL + 0.5);
+        let (at, underfoot) = if aboard { (f.walking.reckoned().map_or(ear, |r| r.0), Ground::Metal) } else { (ear, underfoot) };
+        let Some(was) = self.was.replace(at).filter(|_| on_foot) else { return };
+        let d = ((at[0] - was[0]).powi(2) + (at[2] - was[2]).powi(2)).sqrt();
         if d > 5.0 {
             return;
         }

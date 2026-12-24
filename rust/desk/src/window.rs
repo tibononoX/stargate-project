@@ -358,7 +358,7 @@ impl Running {
         }
         if let (Some(h), Some(f)) = (&mut self.heard, &self.flown) {
             let _heard = self.profiler.span(Lane::Frame, &"what is heard");
-            h.beat(f, self.told.elapsed().as_secs_f64());
+            h.beat(f);
         }
         self.draw(o)
     }

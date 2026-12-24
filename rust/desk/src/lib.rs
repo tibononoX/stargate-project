@@ -31,6 +31,7 @@ pub mod beside;
 pub mod forest;
 pub mod groups;
 pub mod heard;
+pub mod taped;
 pub mod hinted;
 pub mod kept;
 pub mod lips;

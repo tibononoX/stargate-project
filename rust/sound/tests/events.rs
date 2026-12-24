@@ -199,9 +199,9 @@ fn the_jumper_s_engine_winds_up_and_down() {
     assert!(runs > -60.0 && engine[3] < runs - 30.0 && engine[37] < runs - 30.0, "heard as it runs, not before nor after");
     assert!([7, 9, 28].iter().all(|&k| (runs - 25.0..runs + 6.0).contains(&engine[k])), "heard as it winds");
     let hatch = of(EARTH, &|_| 1.0, 0.0, 4.0);
-    println!("out of the hatch at four seconds: {:.0?}", &hatch[17..26]);
+    println!("out of the hatch at four seconds: {:.0?}", &hatch[17..]);
     // (Louder out of it, till the ear is used to it; never from nothing again.)
-    assert!(hatch[20..].iter().all(|l| *l > hatch[30] - 4.0), "it goes on as it went");
+    assert!(hatch[20..].iter().all(|l| *l > hatch[37] - 4.0), "it goes on as it went");
     // (By itself, with nothing else to be heard.)
     let (none, falls) = (of(NO_AIR, &|_| 0.0, 0.0, 99.0), of(NO_AIR, &|_| 0.0, 0.8, 99.0));
     println!("its engine off, fallen through air: {:.0} dB; not: {:.0}", falls[20], none[20]);
