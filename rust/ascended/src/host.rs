@@ -141,7 +141,7 @@ impl Program {
             (state.window, state.out) = (None, Vec::new());
         }
         let caught = desk::caught::Caught::driven(o.told.drive.is_some());
-        let ctx = context(&o.proxy);
+        let (ctx, whose) = (context(&o.proxy), o.told.session());
         let each = desk::screened::Screened::reading(&o.root.join(desk::screened::FILE)).frame_time().map(Duration::from_secs_f64);
         Program {
             o,
@@ -150,7 +150,7 @@ impl Program {
             screen: None,
             coming: None,
             views: None,
-            layout: Layout::new(state.front, state.kept, (state.dock.as_ref(), &state.out)).set(state.settings),
+            layout: Layout::new(state.front, state.kept, (state.dock.as_ref(), &state.out)).set(state.settings).run_by(whose),
             placed: state.window,
             placing: false,
             outs: Default::default(),
