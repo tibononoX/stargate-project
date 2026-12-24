@@ -319,6 +319,7 @@ impl Running {
         });
         o.reports.card(&self.screen.card);
         self.screened.lost();
+        self.grounds.afar.lost();
         self.scene.iter_mut().for_each(|s| o.reports.watch(s));
         o.reports.black.say(format_args!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
         self.telemetry.said(&format!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));

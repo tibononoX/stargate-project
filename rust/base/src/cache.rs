@@ -104,6 +104,11 @@ impl<K: Place, V> Cache<K, V> {
         }
     }
 
+    /// Whether it has its place and is wanted this beat already.
+    pub fn wanted(&self, key: K) -> bool {
+        self.at.get(&key).and_then(|k| self.slots[*k as usize].as_ref()).is_some_and(|s| s.beat == self.beat)
+    }
+
     /// All this beat wants is told: the most useful of what is new takes the place of what is the least so; none that is being made, none more useful.
     pub fn settle(&mut self) {
         let (slots, beat) = (&self.slots, self.beat);

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { asked, behind, driven, held, sent, timing } from './drive.mjs';
+import { asked, behind, cleared, driven, held, sent, timing } from './drive.mjs';
 
 /** A folder, with a program that takes its orders and answers `says` to each file of them. */
 function copy(t, says) {
@@ -31,6 +31,13 @@ test('what is asked: orders, or a program opened with its own options', () => {
   const o = asked(['out', '--open=desk.exe', '--world=3000', '--who=me']);
   assert.deepEqual([o.open, o.options, o.orders], ['desk.exe', ['--world=3000', '--who=me'], []]);
   assert.throws(() => asked(['--open=desk.exe']));
+});
+test('what was left for the copy before is no order of the next one', (t) => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'drive-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  for (const f of ['1766500000000-000000-12.orders', '1766500000000-000001-12.taken', '1766500000000-000001-12.answer', 'orders.txt', 'a.png']) writeFileSync(path.join(folder, f), 'close\n');
+  cleared(folder);
+  assert.deepEqual(readdirSync(folder).sort(), ['a.png', 'orders.txt']);
 });
 test('another session timing is known, one\'s own is not in the way', () => {
   const t = { who: 'a', timing: true, started: 1, root: 'F:/other' };
