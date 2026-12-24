@@ -55,6 +55,51 @@ fn before_a_world_the_tabs_that_need_none_work() {
     assert_eq!(layout.kept(), kept, "what a tab kept is still kept");
 }
 
+/// A session's copy says whose it is and what for in its heading, between the menus and the window's three buttons, cut short where there is no room;
+/// a tab's window out too; the owner's own says nothing.
+#[test]
+fn a_session_s_copy_says_whose_it_is() {
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    // (What is laid out in a window so wide, a tab's own (`out`) or the editor's: each text, where, and whether it was cut.)
+    let laid = |whose: Option<[&str; 2]>, wide: f32, out: Option<Which>| {
+        let mut layout = Layout::new(Which::View, serde_json::Map::new(), (None, &[])).run_by(whose.map(|w| w.map(String::from)));
+        let mut all = Vec::new();
+        for _ in 0..3 {
+            let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(wide, 800.0))), ..Default::default() };
+            let mut full = ctx.run_ui(raw, |ui| {
+                let mut bare = Bare { loading: Loading { which: World::gate(3000), step: 3, within: 0.42 }, keyed: true, ctx: &ctx, front: Which::View };
+                match out {
+                    Some(w) => layout.ui_out(ui, Over::Coming(&mut bare), w, false),
+                    None => layout.ui(ui, Over::Coming(&mut bare), false),
+                };
+            });
+            full.textures_delta.clear();
+            all.clear();
+            for s in &full.shapes {
+                if let egui::Shape::Text(t) = &s.shape {
+                    all.push((t.galley.text().to_string(), t.galley.rect.translate(t.pos.to_vec2()), t.galley.elided));
+                }
+            }
+        }
+        all
+    };
+    let (who, why) = ("Tool - A trial", "The rocks' lichens looked at on four worlds, the Nature Viewer's stones beside the web's, from near and from afar, by day and by night");
+    let find = |all: &[(String, egui::Rect, bool)], of: &str| all.iter().find(|t| t.0.starts_with(of)).cloned();
+    for (what, wide, out, cut) in [("Rocks", 1600.0, None, false), (why, 1600.0, None, true), (why, 1024.0, None, true), (why, 720.0, Some(Which::Helpbook), true)] {
+        let all = laid(Some([who, what]), wide, out);
+        let (text, at, elided) = find(&all, who).unwrap_or_else(|| panic!("{wide}: {all:?}"));
+        assert!(text == format!("{who}: {what}") && elided == cut, "{wide}: {text}, cut: {elided}");
+        let past = find(&all, if out.is_some() { "HELPBOOK" } else { "Settings" }).unwrap().1.right();
+        // (The three buttons and their margin: some nine units.)
+        assert!(at.left() > past && at.right() < wide - 8.0 * ui::look::UNIT && at.top() > 0.0 && at.bottom() < 3.6 * ui::look::UNIT, "{wide}: {at}, past {past}");
+    }
+    assert_eq!(find(&laid(Some([who, ""]), 1600.0, None), who).unwrap().0, who, "its turn says nothing: its name alone");
+    assert_eq!(find(&laid(None, 1600.0, None), who), None, "the owner's own");
+    assert_eq!(ascended::whose::titled("Worlds", None), "Ascended Editor: Worlds");
+    assert_eq!(ascended::whose::titled("Worlds", Some(&[who.into(), "Rocks".into()])), "Tool - A trial: Rocks | Worlds");
+}
+
 /// The first world and the Nature Viewer's own copy each made beside the thread that draws, which is given back at once; till all of it is in, its
 /// view hears nothing: no key, no button, no wheel, and what was held is let go of; the world behind a viewer's loading screen neither.
 #[test]
