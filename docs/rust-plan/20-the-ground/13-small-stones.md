@@ -1,7 +1,7 @@
 # The ground, 13: small stones, painted or solid, and how they are spread
 
-Part of [the ground](../20-the-ground.md). **Asked for on 2026-12-24; settled the same day between Game - Rust conversion (the ground's paint) and World - Plant generator (the solid stones). Waits for the owner's
-word on the spread; nothing built.** The owner: "coordinate with World - Plant generator for smaller stones, currently it has them generated in actual 3d procedural, I don't know if it's relevant to keep them or not,
+Part of [the ground](../20-the-ground.md). **Asked for on 2026-12-24; settled the same day between Game - Rust conversion (the ground's paint) and World - Plant generator (the solid stones); the owner said yes to the
+spread the same day ("Yes, gather them"). The groups' rule begun.** The owner: "coordinate with World - Plant generator for smaller stones, currently it has them generated in actual 3d procedural, I don't know if it's relevant to keep them or not,
 or if 3d stones should be only for bigger ones and parallax used for smaller ones in the texture itself. The way they're spread out too might need more thinking". Marks: [C] read in the code; [W] worked out from
 the stones' laws (`forms/src/rocks/laws.rs`) by the plant maker; [S] sourced in [the stones' pages](../../plant-maker-plan/13-stones-lying-and-drawn.md); [M] from memory, a guess.
 
@@ -86,5 +86,5 @@ be shaken more, or the solid ones begun wider (0.45 m), which empties three cell
 
 ## The order
 
-1. The owner's word on the spread. 2. The floors timed: 0.3 m or 0.45. 3. The groups' rule, round ones. 4. The solid ones by it. 5. The painted ones by it. 6. Pictures for the owner. 7. The groups drawn out along a bed, a
+1. The owner's word on the spread (**yes, 2026-12-24**). 2. The floors timed: 0.3 m or 0.45. 3. The groups' rule, round ones (**begun**). 4. The solid ones by it. 5. The painted ones by it. 6. Pictures for the owner. 7. The groups drawn out along a bed, a
 slope, the water.

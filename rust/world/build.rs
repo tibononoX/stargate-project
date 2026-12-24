@@ -23,6 +23,7 @@ const ASKED: &[(&str, &[Entry])] = &[
     ("ground", &[Entry { name: "groundHere", same: &[] }, Entry { name: "groundCovers", same: &["wide"] }, Entry { name: "heightAt", same: &["px"] }, Entry { name: "bedAt", same: &[] }]),
     ("lies", &[Entry { name: "liesCell", same: &["b"] }]),
     ("mapCover", &[Entry { name: "coverMost", same: &[] }]),
+    ("clusters", &[Entry { name: "gathersAt", same: &[] }]),
     (
         "gateLand",
         &[

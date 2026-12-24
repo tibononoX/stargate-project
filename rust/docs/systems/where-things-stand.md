@@ -17,12 +17,14 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/rules/treePlaces.wgsl`
 - `world/rules/bamboo.wgsl`
 - `world/rules/stonePlaces.wgsl`
+- `world/rules/clusters.wgsl`
 - `world/rules/bushPlaces.wgsl`
 - `world/rules/herbPlaces.wgsl`
 - `world/rules/thingSizes.wgsl`
 - `world/src/patch/trees.rs`
 - `world/src/patch/stand.rs`
 - `world/tests/places.rs`
+- `world/tests/clusters.rs`
 - `world/tests/common/stand.rs`
 - `world/tests/patch.rs`
 - `world/src/woods.rs`
@@ -54,6 +56,7 @@ In: a square of 64 cells' numbers (`Frame`: its middle, its map's places, its no
 
 - **A world's own stones** (`stonePlaces.wgsl`, docs/plant-maker-plan/13-stones-lying-and-drawn.md): each cell, big or small, draws a number of its own (its hash's third, apart from what else it would hold) and holds a stone where that is under what its kinds' laws have there: by its block's five rows a kind, the covers each lies on, and its pattern (in stony stretches; more on a slope, for the bedrock; on slopes and under them; on a river's gravel; by the sea; in frost's rings some 4 m wide; a fresh crater's throw; evenly). None on ground over 45°. Its kind by its share, its size by four knots of its law, on seven bits by its logarithm; a small one wholly in its cell. What else would lie in a stone's cell gives way to it; nothing else moves.
 
+- **Where stones gather** (`clusters.wgsl`, 2026-12-24; [the design](../../../docs/rust-plan/20-the-ground/13-small-stones.md)): ragged groups 2 to 6 m wide, read at a place by its way on the globe alone, so that the solid stones and the painted ones find the same ones: how many small ones there and how many large, of as many as their law has (the mean 1: `stones_gather_and_are_as_many`), how near a group's middle is and the way to it. Written, called by nobody yet: the solid stones' placing takes it first.
 - **Stones on a slope lie where it is painted stony** (`stoneThere_`, by `stony_` of [the ground](ground.md)'s soils.wgsl and `scree_` of [the shapes water makes](water-s-shapes.md); rust-plan/13, N5): from some 20° up, and under its hard layers' cliffs, where before a slope's steepness alone told. Those of a river's bed lie on its gravel, as before.
 - **A world's own bushes** (`bushPlaces.wgsl`, docs/plant-maker-plan/16-bushes-as-built.md): in the cells of today's six (0, 18, 22, 24, 34, 35), by its block's two rows a kind. A big cell in ten may have a tall one (today three in a hundred), the first three tenths of these keeping what takes a bush's place and is none (a jungle's big leaves, bracken, driftwood, a desert's cacti); the small cells' berries and heather, and the tufts a heath gives up, are its cover's low kind; a bog's heather too. Kept (`bushKept_`) by how thick its kind and its cover stand, its soil, patches, its bearing of shade; a savanna's in its trees' clumps and round its mounds, a desert's by its rain; none on bare rock, off its covers, nor on a world without life. A cactus too cold where it stands is the desert's tall bush again, or nothing.
 
