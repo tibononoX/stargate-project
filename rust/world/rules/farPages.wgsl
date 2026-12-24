@@ -1,4 +1,4 @@
-//! uses: bound, fromHigh, made/blocks, made/crowns, made/globe, made/look, world
+//! uses: bound, falls, fromHigh, made/blocks, made/crowns, made/globe, made/look, world
 
 // What a page's point keeps (rust-plan/13, step 2), each the mean of the finer under it, so that a coarser point is the mean of its finer ones and a
 // pixel lit from it is lit as its parts would be, on the whole: what lies there (the light the ground gives back, as much of it as its woods let be seen)
@@ -140,7 +140,7 @@ fn farShare(home: f32, sea: f32, px: f32, d: vec3f) -> f32 {
 
 // The far land's light off its ground: `live`, as its rules have it, but for what is read from a page, whose ground is lit as ground (litGround's own
 // light there) and whose woods as their crowns (crowns.wgsl crownLight, the near land's), each as much as is seen of it.
-fn pageLit(live: vec3f, ambient: vec3f, direct: vec3f, lit: f32, n: vec3f, look: vec3f, from_: vec3f, open_: f32) -> vec3f {
+fn pageLit(live: vec3f, l: Falls_, lit: f32, n: vec3f, look: vec3f, open_: f32) -> vec3f {
   if (pageShare_ <= 0.0) {
     return live;
   }
@@ -148,18 +148,11 @@ fn pageLit(live: vec3f, ambient: vec3f, direct: vec3f, lit: f32, n: vec3f, look:
   let thick: f32 = page_.woods.x / max(k, 1e-3);
   floor_ = clamp(page_.woods.z / max(1.0 - k, 1e-3), 0.0, 1.0);
   let told: vec3f = unreflected(page_.lies.xyz + page_.stands.xyz);
-  var c: vec3f = page_.lies.xyz * (ambient + direct * lit * open_ * (1.0 - shadeOnFloor(thick, dot(n, from_))) + direct * told * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_));
+  var c: vec3f = page_.lies.xyz * (l.ambient + l.direct * lit * open_ * (1.0 - shadeOnFloor(thick, dot(n, l.to))) + l.direct * told * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_));
   if (k > 1e-3) {
     crown_ = unreflected(page_.stands.xyz / k);
     firs_ = page_.woods.y / k;
-    let was: array<vec3f, 3> = array<vec3f, 3>(landDirect_, landAmbient_, landGround_);
-    landDirect_ = direct;
-    landAmbient_ = ambient;
-    landGround_ = fr.u_around * (direct * max(from_.y, 0.0) + ambient);
-    c += page_.stands.xyz * crownLight(-look, from_, open_ * crownsLit(n, min(1.0, thick), look, from_));
-    landDirect_ = was[0];
-    landAmbient_ = was[1];
-    landGround_ = was[2];
+    c += page_.stands.xyz * crownLight(l, -look, open_ * crownsLit(n, min(1.0, thick), look, l.to));
   }
   return mix(live, c, pageShare_);
 }

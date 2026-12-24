@@ -40,7 +40,9 @@ pub struct Block {
     colour: [f32; 3],
     on: f32,
     window: [f32; 2],
-    pad: [f32; 2],
+    /// How much of the glow's picture is laid (`glow.rs`).
+    pub glows: f32,
+    pad: f32,
     glare: [f32; 4],
     suns: [[f32; 4]; 2],
 }

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, dots, made/crowns, made/dots, made/flora, made/globe
+//! uses: afar, dots, falls/leaves, made/crowns, made/dots, made/flora, made/globe
 
 fn main_() {
   let its: u32 = v_its.x;
@@ -91,6 +91,11 @@ fn main_() {
   let col: vec3f = reflects(own_) * v_tone * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - 0.5)) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
   // (For the screen, sRGB, colour by colour, as asSeen ends: its fit of three roots.)
   let r_: vec3f = richer(col) + from30(v_light.z);
+  if (inLight()) {
+    // (Its light itself: the curve's share at its crown's mean, by which its light is held to four, undone.)
+    o = vec4f(dithered(mix(r_, dot(r_, vec3f(0.02, 0.55, 0.43)) * vec3f(0.75, 1.02, 1.55), v_rods) * bitcast<f32>(v_group.y)), c.w);
+    return;
+  }
   let t_: vec3f = clamp(mix(r_, dot(r_, vec3f(0.02, 0.55, 0.43)) * vec3f(0.75, 1.02, 1.55), v_rods), vec3f(0.0), vec3f(1.0));
   let s1_: vec3f = sqrt(t_);
   let s2_: vec3f = sqrt(s1_);

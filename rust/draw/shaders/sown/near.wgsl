@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, made/flora, sown/kinds, stones/seated
+//! uses: bound, carries, made/blocks, made/flora, sown/kinds, stones/seated
 
 // A thing of a world's own kind by its model's corners, as today's plants are (made/pass_plant_corners): its scale, its ball and how it is turned
 // its kind's as its world made them (`sownKinds`), not a table's of today's kinds; painted and lit by today's plants' pixels (pass/plant).
@@ -34,7 +34,9 @@ fn main_() {
   // (Its spin, as its pixels light it: the turn it was laid by, not its own share.)
   v_how = vec4f(atan2(to[0].z, to[0].x), a_how.y, shown);
   v_at = at;
-  round__plant(at);
+  let with_: Carries_ = carries_(at, 30.0);
+  v_air_plant = with_.air;
+  v_shine_plant = with_.shine;
   v_lain = select(0.0, snow, sownLeft(i));
   // (Its leaves in their own colours, made for its star already: not the world's tint over today's green ones, which would be twice.)
   v_leaf = vec3f(1.0);

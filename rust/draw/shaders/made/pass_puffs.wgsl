@@ -131,8 +131,8 @@ fn main_() {
   if (detail > 0.0) {
     // The light is inside it: as on the open surface, its waves catch it where they tilt just so, all over where it faces the eye,
     // only their steep sides further round.
-    let round__puffs: vec3f = dome - eye * dot(dome, eye);
-    let off: vec3f = tilt - eye * dot(tilt, eye) - 1.5 * round__puffs;
+    let about_: vec3f = dome - eye * dot(dome, eye);
+    let off: vec3f = tilt - eye * dot(tilt, eye) - 1.5 * about_;
     let d: f32 = length(off) / (0.8 * max(0.05, pff.u_fine.x));
     let soft: f32 = min(0.6, fwidth(d));
     c = mix(c, vec3f(0.72, 0.84, 0.97), 0.6 * min(1.0, detail) * (1.0 - smoothstep(1.0, 1.5 + soft, d)) * step(c.x, 0.72));

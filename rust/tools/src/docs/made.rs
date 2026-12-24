@@ -83,22 +83,41 @@ fn frame() -> String {
     s
 }
 
+/// Names in their order, those of one folder together: `foot, made/{air, sky}`.
+fn by_folder(names: &[&str]) -> String {
+    let of = |n: &str| n.rsplit_once('/').map_or(String::new(), |(f, _)| format!("{f}/"));
+    let told = names.chunk_by(|a, b| of(a) == of(b)).map(|all| match (of(all[0]), all.len()) {
+        (f, 1) => format!("{f}{}", &all[0][f.len()..]),
+        (f, _) if f.is_empty() => all.join(", "),
+        (f, _) => format!("{f}{{{}}}", all.iter().map(|n| &n[f.len()..]).collect::<Vec<_>>().join(", ")),
+    });
+    told.collect::<Vec<_>>().join(", ")
+}
 /// The programs, whole: which modules each is joined from.
 fn programs(tree: &Tree) -> String {
     let under = |start: &str| tree.files.iter().filter_map(move |(p, t)| Some((p.strip_prefix(start)?.strip_suffix(".wgsl")?.to_string(), t.clone()))).collect::<Vec<_>>();
     let files: Vec<_> = under("draw/shaders/").into_iter().chain(under("world/rules/")).collect();
     let table = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../draw/shaders/programs.txt")).unwrap_or_default();
     let mut s = format!(
-        "# The programs\n\n{NOTE}\nTold in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. Lines as they are joined. A module named here may give one function alone: only what is reached comes.\n\n| Program | Lines | Joined from |\n|---|---|---|\n"
+        "# The programs\n\n{NOTE}\nTold in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. Lines as they are joined; those joined alike in one row. A module named here may give one function alone: only what is reached comes.\n\n| Program | Lines | Joined from |\n|---|---|---|\n"
     );
     match Library::of(files).and_then(|l| Programs::of(&table, l)) {
         Err(e) => s += &e,
         Ok(all) => {
+            // (Those of the same modules and as many lines in one row, or the page is too long to be read.)
+            let mut rows: Vec<(Vec<&str>, usize, String)> = Vec::new();
             for p in &all.list {
                 let mut from: Vec<&str> = p.texts().flat_map(|(_, j)| &j.from).map(|(_, module, _)| module.as_str()).collect();
                 from.sort_unstable();
                 from.dedup();
-                writeln!(s, "| {} | {} | {} |", p.name, p.texts().map(|(_, j)| j.text.lines().count()).sum::<usize>(), from.join(", ")).ok();
+                let lines = p.texts().map(|(_, j)| j.text.lines().count()).sum::<usize>();
+                match rows.iter_mut().find(|(f, l, _)| *f == from && *l == lines) {
+                    Some((.., names)) => *names += &format!(", {}", p.name),
+                    None => rows.push((from, lines, p.name.clone())),
+                }
+            }
+            for (from, lines, names) in rows {
+                writeln!(s, "| {names} | {lines} | {} |", by_folder(&from)).ok();
             }
         }
     }

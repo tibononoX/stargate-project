@@ -1,4 +1,4 @@
-# The new light's sixteen views (docs/rust-plan/15-the-new-light/03-the-steps.md), taken by tools/today/light.mjs: world 3000 at --now=1765000000000, 2560 x 1440.
+# The new light's views (docs/rust-plan/15-the-new-light/03-the-steps.md), taken by tools/today/light.mjs: world 3000 at --now=1765000000000, 2560 x 1440.
 # A line a view: its name, its place (latitude, longitude; or `gate`, `gate:` so far to its side and before it, m), the hour its gate's clock shows, how high over its
 # ground (m), turned left and down (degrees), then what else is there (desk/src/views.rs, `With`). A place moves with the land's rules: found again as the plan says.
 01-gate            gate:0,14          10    1.7,0,-6      on=foot
@@ -22,3 +22,4 @@
 14-far-trees       43.782,-52.106     4.2   250,0,8
 15-dhd             gate:-4.6,6.0      22    1.7,-15,28    on=foot dialled=5000
 16-trip            gate               12    1.7,0,0       dialled=20000 trip=2.5
+17-red-sun         gate:0,4           16.3  1.7,180,-14   on=foot world=1700000203

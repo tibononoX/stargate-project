@@ -163,3 +163,14 @@ fn what_shines() {
     assert!(shines(None, 0.0, &none, &keys, &[0.0, 1.0, 0.0, 0.0]));
     assert!(!shines(None, 0.0, &none, &keys, &[0.0, 0.0, 1.0, 1.0]));
 }
+
+/// What glows is drawn as bright as it lights: the shaders' three numbers (`draw/shaders/glows.wgsl`), of the horizon calm, the kawoosh at its strongest and a
+/// chevron's glass, are those its light on the land is worked out from, dimmed alike.
+#[test]
+fn what_glows_is_drawn_as_bright_as_it_lights() {
+    let text = include_str!("../../draw/shaders/glows.wgsl");
+    for (name, cd) in ["HORIZON_CD_", "KAWOOSH_CD_", "LAMP_CD_"].into_iter().zip(sim::gate_light::SHOWN) {
+        let told: f64 = text.split(&format!("const {name}: f32 = ")).nth(1).and_then(|t| t.split(';').next()).and_then(|t| t.parse().ok()).unwrap();
+        assert!((told / cd - 1.0).abs() < 0.01, "{name}: {told} drawn, {cd} cast");
+    }
+}

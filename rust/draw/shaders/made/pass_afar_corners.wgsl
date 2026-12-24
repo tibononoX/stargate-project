@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, made/afar, made/blocks, made/flora, relief
+//! uses: afar, bound, carries, made/afar, made/blocks, made/flora, relief
 
 fn main_() {
   let kind: i32 = i32(a_which + 0.5);
@@ -45,7 +45,9 @@ fn main_() {
   let foot_: vec3f = spin(sphere.xyz, own.x) * size + v_p;
   v_low = -fa.u_pool[kind].w * dot(ground_.xz / ground_.y, foot_.xz);
   let at: vec3f = centre + v_p + vec3f(0.0, v_low, 0.0);
-  round__afar(at);
+  let with_: Carries_ = carries_(at, hillOff_());
+  v_air_afar = with_.air;
+  v_shine_afar = with_.shine;
   v_own = vec4f(v_look_afar.xyz, centre.y + (fa.u_pool[kind].z - sphere.y) * size - shadeUnder(a_ground.xyz, a_how.w, own.z));
   gl_Position = dr.u_see * vec4f(at, 1.0);
 }

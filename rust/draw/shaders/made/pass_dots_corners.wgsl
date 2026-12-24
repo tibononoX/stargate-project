@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, dots, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, world
+//! uses: afar, bound, carries, dots, falls, falls/lamps, falls/leaves, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, world
 
 fn main_() {
   gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
@@ -102,14 +102,17 @@ fn main_() {
   }
   v_its = vec4u(((select((u32(cell.x) | (u32(cell.y) << 4u)) | (u32(layer_) << 8u), index_, group_ >= 0) | (u32(small * 25.4 + 0.5) << 16u)) | (u32(min(from_, to) * 255.0 + 0.5) << 23u)) | select(0u, 1u << 31u, sun.z < 0.0), pack2x16snorm(lies), pack2x16snorm(sun.xy), in30(look_.xyz));
   // Its light, a white leaf's whose face is turned a little up: wholly in the shade, then in the sun, turned from it and to it.
-  round__dots(centre);
+  let with_: Carries_ = carries_(centre, hillOff_());
+  v_air_dots = with_.air;
+  v_shine_dots = with_.shine;
   let behind: f32 = max(-dot(toward, fr.u_sunTo), 0.0);
-  var shade: vec3f = litLight_dots(vec3f(own.y), 0.0, 0.5, 1.0, 1.0, behind, 0.0);
-  let from__: vec3f = litLight_dots(vec3f(own.y), 0.0, 0.5, 1.0, 1.0, behind, v_shine_dots.w);
-  var more: vec3f = litLight_dots(vec3f(own.y), 1.0, 0.5, 1.0, 1.0, behind, v_shine_dots.w) - from__;
+  let falls_: Falls_ = fallsHere_();
+  var shade: vec3f = litLight(falls_, vec3f(own.y), 0.0, 0.5, 1.0, 1.0, behind, 0.0);
+  let from__: vec3f = litLight(falls_, vec3f(own.y), 0.0, 0.5, 1.0, 1.0, behind, v_shine_dots.w);
+  var more: vec3f = litLight(falls_, vec3f(own.y), 1.0, 0.5, 1.0, 1.0, behind, v_shine_dots.w) - from__;
   let always: f32 = dot(from__ - shade, vec3f(1.0)) / max(dot(more, vec3f(1.0)), 1e-5);
   // (The place's lamps on it, as on a near tree's leaves, its side to the eye: lamps.ts.)
-  shade += lampsOn_2_dots(centre, centre - fr.u_eyeAt, normalize(fr.u_eyeAt - centre), 0.6);
+  shade += lampsFall_(centre - fr.u_eyeAt, normalize(fr.u_eyeAt - centre), 0.6, gateFalls_(centre, normalize(fr.u_eyeAt - centre)));
   // (How deep its neighbours' shade begins is by its own chance: by its place among those left where they thin out, or those left, the lowest chances, stand
   // all in the shade. A group's many trees: the share of them the sun reaches.)
   var line: f32 = ((fa.u_pool[kind].z - sphere.y) * size - shadeUnder(a_ground.xyz, a_how.w, min(own.z * standsFor(far_), 1.0))) / r;
@@ -149,6 +152,7 @@ fn main_() {
   shade *= seenAs_;
   more *= seenAs_;
   added *= curve_;
+  v_group.y = bitcast<u32>(1.0 / curve_);
   v_tone = 1.0 / bright_;
   // (A group's picture has the brightest of its trees' tops in front, more so the higher the eye: its light held to its trees' own when each is drawn alone.)
   if (group_ >= 0) {

@@ -123,7 +123,7 @@ impl Scene {
     /// What a moment tells. False: its programs are not there yet.
     pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, shade: &world::pieces::shade::Shade) -> bool {
         self.sun_seen.ask(queue, &m.see, m.sun);
-        let Some(w) = &mut self.whole else { return false };
+        let Some(w) = &self.whole else { return false };
         for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices))] {
             if let Some(b) = self.data.buffers.get(name) {
                 queue.write_buffer(b, 0, data);
@@ -132,15 +132,20 @@ impl Scene {
         queue.write_buffer(&w.sky, 0, bytemuck::bytes_of(&*m.sky));
         // (The sun in the eye laid over all at the end, its glare none before: shafts.rs.)
         crate::shafts::made_blind(queue, &w.sky, &m.sky);
-        let glare = self.data.buffers.get("fr").map_or(([0.0; 4], [[0.0; 4]; 2]), |fr| crate::shafts::made_blind(queue, fr, &m.frame));
-        let (b, laid) = crate::shafts::told(&m.see, m.sun, m.shafts, glare, self.pictures.size);
+        let none = ([0.0; 4], [[0.0; 4]; 2]);
+        let glare = self.data.buffers.get("fr").map_or(none, |fr| crate::shafts::made_blind(queue, fr, &m.frame));
+        let (rays, glare) = if self.hidden.no_sun_in_the_eye() { ([0.0; 3], none) } else { (m.shafts, glare) };
+        let (mut b, laid) = crate::shafts::told(&m.see, m.sun, rays, glare, self.pictures.size);
+        b.glows = self.aside.glow.as_mut().map_or(0.0, |g| g.told(&m.see, self.pictures.size[1]));
         if let Some(into) = self.data.buffers.get("shafts") {
             queue.write_buffer(into, 0, bytemuck::bytes_of(&b));
         }
         self.sun_laid = laid;
-        self.aside.standing = Some(Standing { see: m.see, way: bytemuck::cast(m.frame.u_way), sky: Some(bytemuck::cast(m.sky.u_way)), stood: Some(m.stood), clock: m.frame.u_wind.w });
+        self.light_told(queue);
+        self.aside.standing = Some(Standing { see: m.see, way: bytemuck::cast(m.frame.u_way), sky: Some(bytemuck::cast(m.sky.u_way)), stood: Some(m.stood), clock: m.frame.u_wind.w, open: m.frame.u_adapted.y });
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));
+        let Some(w) = &mut self.whole else { return false };
         self.climbed |= m.frame.u_farAir.w > 0.5;
         if shade.draws && !w.shade.draw(queue, encoder, &self.programs, &self.groups.shared, &self.data, shade) {
             return false;

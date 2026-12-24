@@ -27,7 +27,7 @@ In `world/rules/made/globe.wgsl`, by entries of `tools/today/lean.mjs`:
   (`draw/src/programs.rs`) at `  return o;\n}`: keep both forms. (Since 2026-12-24 the other sessions change made texts by hand; `lean.mjs` run again passes over what no longer fits.)
 - **The lamps by night, since 2026-12-24** (ticket 139): `asSeen`'s blue-grey goes by `dot(x, grey) * fr.u_adapted.y + lampSeen_`, a private number of the pixel's own that `lampsSeen` sets. `rodded`
   keeps it as it is with the switch off. **With it on, `tone` lays the blue-grey once for the whole picture and does not have that number**: what a lamp lights would go grey by night (at 66 lux, half
-  of the way). To settle before the first line of L2a: the number carried in the scene's fourth channel where that is free, or the lamp-lit pixel's blue-grey undone beforehand in `asSeen`. Views 5 and 15
+  of the way). **Settled, 2026-12-24: the blue-grey stays in each program.** With the switch on `asSeen(x)` is `rodded(x)`, a light for a light, and `tone` lays the curve and the encoding alone. So `mixed`, below, is not made: the few that mix after the curve call `shown`, today's whole `asSeen`, then the true way back, and come out as today to the number, the painted chevron's orange by night too (5's last lines). Views 5 and 15
   show it, and a look at the flashlight by night, which no view has.
 
 ## 1. The switch and its number
@@ -102,6 +102,8 @@ eye open so wide that one unit is under some 0.5 cd/m²: a chevron's orange 255,
 
 ## 6. The three new passes
 
+- **As built, 2026-12-24: not by weights, by a root.** What is smoothed and kept is `evened(x)`, each colour's root of x / (1 + x): an edge half 2 and half 0.05 comes out 150 of 255 for today's 151 (by weights 175), and what is
+  kept can never pass 1. The rest of this line is the first idea.
 - **`smoothLight`**: `smoothed` of `pass/smooth.wgsl` with each reading weighted by 1 / (1 + its largest colour), the nine **and the kept picture's five** (their curve has negative
   parts), and back. **What it reads of the scene is held at 60,000 again**: `dithered` holds what each program gives, not what a blend adds up, and a glow of the ship over its own nozzle may
   pass what 16 bits hold, for an eye open to some 0.2 cd/m² a unit. The setting "in each frame alone" has thresholds in the screen's numbers (0.03, 0.125 of the most): judged on `shown` of its five. No water: that is `tone`'s. The kept

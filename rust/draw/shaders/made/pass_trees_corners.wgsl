@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/flora
+//! uses: bound, carries, made/flora
 
 var<private> v_at: vec3f;
 
@@ -20,7 +20,9 @@ fn main_() {
   at.y -= 0.15 * low_ * (1.0 - a_how2.x) * smoothstep(1.5, 4.5, length(at.xz));
   at += a_place.xyz;
   v_at = at;
-  round__trees(at);
+  let with_: Carries_ = carries_(at, hillOff_());
+  v_air_trees = with_.air;
+  v_shine_trees = with_.shine;
   gl_Position = dr.u_see * vec4f(at, 1.0);
 }
 

@@ -62,7 +62,7 @@ impl Data {
         let uniform = wgpu::BufferUsages::UNIFORM;
         let blocks: [(&str, &[u8]); 11] = [
             // (None laid in beside: `Scene::beside_airs`.)
-            (crate::scene::BESIDES, bytemuck::bytes_of(&[-1.0f32; 4])),
+            (crate::scene::BESIDES, bytemuck::bytes_of(&[[-1.0f32; 4], [1.0; 4]])),
             // (No ring painted, till those of a whole world are: `Rings`.)
             ("rings", &[0; size_of::<crate::rings::Block>()]),
             ("smoothing", &[0; size_of::<crate::smooth::Block>()]),
