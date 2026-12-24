@@ -1,9 +1,11 @@
 //! What a hearing is heard by, over the table's and the code's own (docs/systems/what-is-heard.md): a sound's figures (its level at a metre, how wide it is, its
-//! shares of air, body, deep and echo), the wind's voices, a recording in the place of a wide sound. The game's are what its owner saved, a thing at a
-//! time (`rust/saved/sounds/`, `rust/saved/wind-voices/`: desk reads them); a tool's, what it tries. Empty, all is as the code has it.
+//! shares of air, body, deep and echo), the wind's voices, water's, what hides a sound, the night's callers, a recording in the place of a wide sound. The game's are what its owner saved, a thing at a
+//! time (`rust/saved/<family>/`: desk reads them); a tool's, what it tries. Empty, all is as the code has it.
 use crate::blown::{ALL, Nature, Through, VOICES};
 use crate::layers::Layer;
 use crate::table::{Row, TABLE};
+use crate::voiced::{self, Voiced};
+use crate::{flowing, hides, nights};
 
 /// A row's figures: what of it may be tried and saved.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -81,6 +83,10 @@ pub struct Own {
     pub rows: [Figures; TABLE.len()],
     /// The wind's voices by what it blows through, in `ALL`'s order, each in place of the one hiss there is for all of it; none: that hiss.
     pub voices: [Option<Nature>; ALL.len()],
+    /// Water's voices, what hides a sound, the night's callers (`voiced`), each family in its `ALL`'s order; none: that one as it is today.
+    pub water: [Option<flowing::Nature>; flowing::ALL.len()],
+    pub hides: [Option<hides::Nature>; hides::ALL.len()],
+    pub night: [Option<nights::Nature>; nights::ALL.len()],
     /// A recording of the hearing's clips for one of `WIDE`.
     pub recorded: [Option<usize>; WIDE.len()],
     /// A layer let out louder or softer by so many dB, the ear used to what it was: how two ways are brought to one loudness.
@@ -88,18 +94,35 @@ pub struct Own {
 }
 impl Default for Own {
     fn default() -> Own {
-        Own { rows: std::array::from_fn(|k| Figures::of(&TABLE[k])), voices: [None; ALL.len()], recorded: [None; WIDE.len()], brought: None }
+        Own {
+            rows: std::array::from_fn(|k| Figures::of(&TABLE[k])),
+            voices: [None; ALL.len()],
+            water: [None; flowing::ALL.len()],
+            hides: [None; hides::ALL.len()],
+            night: [None; nights::ALL.len()],
+            recorded: [None; WIDE.len()],
+            brought: None,
+        }
     }
 }
-/// The families saved, as folders: the table's rows, the wind's voices.
+/// The families saved, as folders: the table's rows, the wind's voices, water's, what hides a sound, the night's callers.
 pub const SOUNDS: &str = "sounds";
 pub const VOICED: &str = "wind-voices";
-pub const FAMILIES: [&str; 2] = [SOUNDS, VOICED];
+pub const WATER: &str = "water-voices";
+pub const HIDES: &str = "what-hides";
+pub const NIGHT: &str = "night-callers";
+pub const FAMILIES: [&str; 5] = [SOUNDS, VOICED, WATER, HIDES, NIGHT];
+fn names<V: Voiced>() -> Vec<&'static str> {
+    V::ALL.iter().map(|v| v.name()).collect()
+}
 /// What each of them is made of, by name.
 pub fn things(family: &str) -> Vec<&'static str> {
     match family {
         SOUNDS => TABLE.iter().map(|r| r.name).collect(),
         VOICED => ALL.iter().map(|t| t.name()).collect(),
+        WATER => names::<flowing::Voice>(),
+        HIDES => names::<hides::Veil>(),
+        NIGHT => names::<nights::Voice>(),
         _ => Vec::new(),
     }
 }
@@ -116,7 +139,7 @@ impl Own {
     }
     /// A thing's numbers laid over: its family, its name, each number by its name. What is refused, each in words.
     pub fn lay(&mut self, family: &str, thing: &str, numbers: &[(String, Vec<f64>)]) -> Vec<String> {
-        let refused = |name: &str, v: &[f64]| format!("{thing}: {name} {v:?} is not one of its numbers as it has them");
+        let refused = |name: &str, v: &[f64]| refused(thing, name, v);
         let mut all = Vec::new();
         match family {
             SOUNDS => {
@@ -138,6 +161,9 @@ impl Own {
                     }
                 }
             }
+            WATER => return laid::<flowing::Voice>(&mut self.water, (family, thing), numbers),
+            HIDES => return laid::<hides::Veil>(&mut self.hides, (family, thing), numbers),
+            NIGHT => return laid::<nights::Voice>(&mut self.night, (family, thing), numbers),
             _ => all.push(format!("{family}: not a family of the sound's")),
         }
         all
@@ -147,6 +173,20 @@ impl Own {
         let v = self.rows[k].values();
         FIGURES[..figures_of(&TABLE[k])].iter().zip(v).map(|(f, v)| (f.key, f.snapped(v.into()))).collect()
     }
+    /// A thing of any family's numbers by name, as a file holds them; none: no such thing, or a voice it does not have.
+    pub fn numbers_of(&self, family: &str, thing: &str) -> Option<Vec<(&'static str, Vec<f64>)>> {
+        fn its<V: Voiced>(all: &[Option<V::Nature>], k: usize) -> Option<Vec<(&'static str, Vec<f64>)>> {
+            all[k].map(voiced::numbers::<V>)
+        }
+        let k = things(family).iter().position(|t| *t == thing)?;
+        match family {
+            SOUNDS => Some(self.numbers(k).into_iter().map(|(n, v)| (n, vec![v])).collect()),
+            VOICED => self.voices[k].map(|n| n.numbers()),
+            WATER => its::<flowing::Voice>(&self.water, k),
+            HIDES => its::<hides::Veil>(&self.hides, k),
+            _ => its::<nights::Voice>(&self.night, k),
+        }
+    }
     /// Whether a row is not as the table has it.
     pub fn changed(&self, k: usize) -> bool {
         self.rows[k] != Figures::of(&TABLE[k])
@@ -155,10 +195,52 @@ impl Own {
     pub fn voice(&self, t: Through) -> Option<Nature> {
         ALL.iter().position(|o| *o == t).and_then(|k| self.voices[k])
     }
+    /// The same of water's, of what hides a sound, of the night's.
+    pub fn flows(&self, v: flowing::Voice) -> Option<flowing::Nature> {
+        voiced::of(&self.water, v)
+    }
+    pub fn veils(&self, v: hides::Veil) -> Option<hides::Nature> {
+        voiced::of(&self.hides, v)
+    }
+    pub fn calls(&self, v: nights::Voice) -> Option<nights::Nature> {
+        voiced::of(&self.night, v)
+    }
     /// Every voice there is proposed for the wind.
     pub fn voiced() -> Own {
-        Own { voices: VOICES.map(Some), ..Own::default() }
+        Own::whole(VOICED)
     }
+    /// A family with every voice the code has for it, the rest as today; the table's rows are as they are.
+    pub fn whole(family: &str) -> Own {
+        let own = Own::default();
+        match family {
+            VOICED => Own { voices: VOICES.map(Some), ..own },
+            WATER => Own { water: voiced::whole::<flowing::Voice, _>(), ..own },
+            HIDES => Own { hides: voiced::whole::<hides::Veil, _>(), ..own },
+            NIGHT => Own { night: voiced::whole::<nights::Voice, _>(), ..own },
+            _ => own,
+        }
+    }
+    /// All of what the code proposes.
+    pub fn proposed() -> Own {
+        Own { voices: Own::whole(VOICED).voices, water: Own::whole(WATER).water, hides: Own::whole(HIDES).hides, night: Own::whole(NIGHT).night, ..Own::default() }
+    }
+}
+fn refused(thing: &str, name: &str, v: &[f64]) -> String {
+    format!("{thing}: {name} {v:?} is not one of its numbers as it has them")
+}
+/// A voice's numbers laid over those the code has for it: once named, it is heard in place of today's sound.
+fn laid<V: Voiced>(all: &mut [Option<V::Nature>], (family, thing): (&str, &str), numbers: &[(String, Vec<f64>)]) -> Vec<String> {
+    let Some(k) = V::ALL.iter().position(|v| v.name() == thing) else { return vec![format!("{family} has nothing named {thing:?}")] };
+    let mut its = all[k].unwrap_or(V::ALL[k].nature());
+    let mut wrong = Vec::new();
+    for (name, v) in numbers {
+        match voiced::with::<V>(its, name, v) {
+            Some(n) => its = n,
+            None => wrong.push(refused(thing, name, v)),
+        }
+    }
+    all[k] = Some(its);
+    wrong
 }
 
 #[cfg(test)]
@@ -219,5 +301,40 @@ mod tests {
         let mut one = Own::default();
         assert!(one.lay(VOICED, "reeds", &[]).is_empty());
         assert_eq!((one.voice(Through::Reeds), one.voice(Through::Needles)), (Some(VOICES[4]), None));
+    }
+
+    /// The same of water's, of what hides a sound and of the night's: every number written and read again the same, a wrong one refused, one voice named alone.
+    fn by_name<V: Voiced>(family: &str, of: fn(&Own) -> &[Option<V::Nature>]) {
+        let mut all = Own::default();
+        for v in V::ALL {
+            let numbers: Vec<_> = voiced::numbers::<V>(v.nature()).into_iter().map(|(n, x)| number(n, &x)).collect();
+            assert_eq!(all.lay(family, v.name(), &numbers), Vec::<String>::new(), "{v:?}");
+            for (name, x) in &numbers {
+                let (mut long, mut low) = (x.clone(), x.clone());
+                long.push(1.0);
+                low[0] = -1.0;
+                for wrong in [long, low, vec![f64::NAN; x.len()]] {
+                    assert_eq!(Own::default().lay(family, v.name(), &[number(name, &wrong)]).len(), 1, "{v:?}, {name} {wrong:?}");
+                }
+            }
+            let mut one = Own::default();
+            assert_eq!(one.numbers_of(family, v.name()), None);
+            assert!(one.lay(family, v.name(), &[]).is_empty());
+            assert_eq!(one.numbers_of(family, v.name()), Some(voiced::numbers::<V>(v.nature())));
+            assert_eq!(of(&one).iter().flatten().collect::<Vec<_>>(), [&v.nature()], "{v:?} alone");
+        }
+        assert_eq!(all, Own::whole(family));
+        assert_eq!(things(family), names::<V>());
+        assert_eq!(all.lay(family, "bamboo", &[]).len(), 1);
+        assert_eq!(all.lay(family, V::ALL[0].name(), &[number("hum", &[1.0])]).len(), 1);
+    }
+    #[test]
+    fn water_what_hides_and_the_night_are_their_numbers_by_name() {
+        by_name::<flowing::Voice>(WATER, |o| &o.water);
+        by_name::<hides::Veil>(HIDES, |o| &o.hides);
+        by_name::<nights::Voice>(NIGHT, |o| &o.night);
+        // (The lowest first; a bird has none of the callers' numbers.)
+        assert_eq!(Own::default().lay(WATER, "running water", &[number("bubbles mm", &[4.0, 1.0])]).len(), 1);
+        assert_eq!(Own::default().lay(NIGHT, "owl", &[number("near m", &[4.0, 16.0])]).len(), 1);
     }
 }

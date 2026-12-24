@@ -1,22 +1,28 @@
 //! What is heard and how (docs/systems/the-sound-mixer.md, sounds-made.md, the-ways-to-the-ear.md, what-is-heard.md): the mixer, the ways to the ear, the place's echoes, the wide sounds, the table of sounds.
 // (Sums over channels and samples read best by their index; a source is kept whole, no heap, to go to the sound thread as it is.)
 #![allow(clippy::needless_range_loop, clippy::large_enum_variant)]
+pub mod banks;
 pub mod beds;
 pub mod blown;
 pub mod calls;
 pub mod clips;
+pub mod covers;
 pub mod dsp;
 pub mod ears;
 pub mod echoes;
 pub mod events;
+pub mod flowing;
 pub mod foley;
 pub mod frame;
+pub mod hides;
 pub mod layers;
 pub mod life;
+pub mod living;
 pub mod loudness;
 pub mod made;
 pub mod meter;
 pub mod mixer;
+pub mod nights;
 pub mod own;
 pub mod place;
 pub mod render;
@@ -24,6 +30,7 @@ pub mod score;
 pub mod spectrum;
 pub mod table;
 pub mod two;
+pub mod voiced;
 pub mod wind;
 
 /// Samples a block.
