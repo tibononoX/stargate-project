@@ -45,8 +45,8 @@ plan: what only a run can tell is said to be so, and is a step.
 - **The card is given one person today** [C: `draw/src/person.rs`]: drawing a second is work to do, not a setting.
 - The 2D game draws 24 at the most.
 
-A guess: eight people and four jumpers in view cost little beside the land (17 to 20 ms a frame on a heath or in a wood on 2026-12-23), the jumpers' sun pictures the most. **The first step measures
-it**: one, four, eight and sixteen copies of a person and of a jumper drawn in one view.
+A guess: eight people and four jumpers in view cost little beside the land (17 to 20 ms a frame on a heath or in a wood on 2026-12-23), the jumpers' sun pictures the most. **The plan's first
+step measures it** for people (one, four, eight and sixteen in one view), and TG19 for a second jumper.
 
 ## 5. The server: a small machine shared with another site
 

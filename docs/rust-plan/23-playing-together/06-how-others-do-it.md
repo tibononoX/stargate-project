@@ -33,7 +33,8 @@ Part of [playing together](../23-playing-together.md). Facts from the makers fir
 ## Home routers
 
 - A router lets an answer in only where a packet first went out. Two players must each send to the other at the same moment, each told the other's outward address by a server both can reach. Where a
-  router gives a new outward port for every destination, on either side, that fails; with such a router on both sides, a try gave 0.01 %. The author's own estimate for the plain method: it works over nine times in ten; and a relay is needed for the rest, and for networks that let no such traffic out [R: Tailscale, 2020, the first three fifths].
+  router gives a new outward port for every destination, on either side, that fails; with such a router on both sides, a try gave 0.01 %. The author's own estimate for the plain method: it works
+  over nine times in ten; and a relay is needed for the rest, and for networks that let no such traffic out [R: Tailscale, 2020, the first three fifths].
 - Most programs that use WebRTC need a relay, by its own guide [R: webrtc.org]. A rented one: $0.05 a gigabyte at Cloudflare; from $99 a month for 150 GB at Metered [R].
 
 ## Prices read, 2026-12-24

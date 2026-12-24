@@ -3,7 +3,8 @@
 Part of [RUST_PLAN](../RUST_PLAN.md). **Researched and proposed on 2026-12-24; not agreed by the owner, nothing begun, no row among the plans yet.** The owner, that day: "Do a high intensity research
 for basic multiplayer implementation, what is possible, what would limit us, what best multiplayer layout should we use (peer to peer, server based, self hosted? etc there's probably other options).
 Goal is to have two players or more together, able to do everything the game offers, in sync, and shown to each players, and optimized". It is a research and a proposal, not a go to build: on
-2026-12-17 the owner said that multiplayer "isn't a focus for now, but the architecture will need to plan for it later on". Docs only: nothing was built or run.
+2026-12-17 the owner said that multiplayer "isn't a focus for now, but the architecture will need to plan for it later on". Later on 2026-12-24, the owner again: "And it'll make a plan for it
+as well": parts 8 to 12. Docs only: nothing was built or run.
 
 | Part | What it holds |
 |---|---|
@@ -13,7 +14,12 @@ Goal is to have two players or more together, able to do everything the game off
 | [04-what-is-shared.md](23-playing-together/04-what-is-shared.md) | Every thing the game offers, one row each: who has the last word, how often it is sent, how many bytes, how it is shown smooth, what goes wrong if late; what it comes to in traffic |
 | [05-the-limits.md](23-playing-together/05-the-limits.md) | The same land for all, or not; places over and between planets; players apart; how many a frame bears; the shared server and how it is kept from harm; what players learn of one another; cheating |
 | [06-how-others-do-it.md](23-playing-together/06-how-others-do-it.md) | The write-ups (Gambetta, Fiedler) with their figures; No Man's Sky, Star Citizen, Kerbal's mod, Valheim, Elite, Sea of Thieves, Deep Rock; home routers; prices read; the sources, and what refused |
-| [07-steps-and-choices.md](23-playing-together/07-steps-and-choices.md) | How a step is tried (two copies, a made-up poor line); the steps TG1 to TG8 with what the owner sees, their test, traffic and hours; the risks; the owner's five choices; what could not be verified |
+| [07-steps-and-choices.md](23-playing-together/07-steps-and-choices.md) | How a step is tried (two copies, a made-up poor line); the eight phases in short; the risks; the owner's five choices; what could not be verified |
+| [08-the-plan.md](23-playing-together/08-the-plan.md) | **The plan**: its eight phases and their hours; what must be put right first where the code no longer holds what was promised; where it meets the plans in hand, and in what order; the server's side apart; which steps hang on which of the owner's choices |
+| [09-one-state-and-seeing.md](23-playing-together/09-one-state-and-seeing.md) | The first two phases, TG1 to TG5, with no server and no dependency: several people on the card, oneself the first of a list, the crate `net` and a double of oneself, a line between two programs on one machine, the other shown well |
+| [10-through-the-site.md](23-playing-together/10-through-the-site.md) | TG6 to TG9: the server's path, in a folder of its own, its limits and its privacy; the desktop's line and the page's; one clock and the land tried across machines |
+| [11-gate-and-jumper.md](23-playing-together/11-gate-and-jumper.md) | TG10 to TG16: worlds by their seed, the gates the server's, crossing together; the ship and its seats apart from who looks, seats granted, flown by one and seen by all, the pilot leaving |
+| [12-space-and-the-rest.md](23-playing-together/12-space-and-the-rest.md) | TG17 to TG24: a ship told by what holds it, from world to world, two jumpers, the star map; the others heard, the grass, who is here; an evening measured; what is left out on purpose |
 
 Marks, in every part: **[C]** read in the code that day; **[D]** in our docs; **[R]** a page read, named in part 6; **[S]** a search's summary; **[M]** a guess. Every hour, size and cost is a guess.
 
@@ -60,11 +66,11 @@ So **the first piece of work is in no network**: one state for all that plays. I
 - **The server is shared**: the path is off unless set on, counted and capped, and can move to a machine of its own with no other change.
 - **A poor line stalls** for a fifth of a second now and then on the first road. Measured before a second road is built.
 
-## The steps
+## The plan
 
-TG1 one state for all that plays, with a double of oneself (no network); TG2 two copies see each other walk; TG3 through the site, desktop and browser; TG4 the gate together; TG5 the jumper together;
-TG6 to orbit and other worlds; TG7 all the rest; TG8 safe and measured. **88 to 142 hours**, guesses, in [part 7](23-playing-together/07-steps-and-choices.md). The first two add no dependency and need
-no server.
+Eight phases, 24 steps a building session can take one by one, in [part 8](23-playing-together/08-the-plan.md) and the four after it: **one state for all that plays** (TG1 to TG3, no network),
+**two copies see each other** (TG4, TG5, one machine), **through the site** (TG6 to TG9), **the gate together** (TG10 to TG12), **the jumper together** (TG13 to TG16), **to orbit and to other
+worlds** (TG17 to TG20), **all the rest** (TG21 to TG23), **measured** (TG24). **115 to 180 hours**, guesses. The first two phases add no dependency, need no server and hold for any layout.
 
 ## The owner's choices
 
@@ -72,8 +78,9 @@ no server.
 2. **Who meets whom.** Recommended: a group that shares a word; accounts later.
 3. **The jumper.** Recommended: the world's one, shared, ten seats.
 4. **Where the server's part runs.** Recommended: in the site's own program, off unless set on; moved if figures or caution say so.
-5. **When.** Recommended: TG1 in a quiet week, as a mend of the game's own build; the rest when it becomes a focus.
+5. **When.** Recommended: the first phase in a quiet week, as a mend of the game's own build; the rest when it becomes a focus.
 
 ## Where it stands
 
-- 2026-12-24: researched and written by Doc - High Intensity, for Doc - Research and plans to read first. No row in [RUST_PLANS](../RUST_PLANS.md): the owner has not agreed to it.
+- 2026-12-24: researched and written by Doc - High Intensity, for Doc - Research and plans to read first.
+- 2026-12-24, later: the plan asked for by the owner added, parts 8 to 12. Still a proposal: nothing is built. No row in [RUST_PLANS](../RUST_PLANS.md): the owner has not agreed to it.
