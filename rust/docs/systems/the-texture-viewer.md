@@ -88,9 +88,7 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 
 **A rock's propositions** (`faced.rs`), on the Nature Viewer's stones ("Its paints" under "shown"): the same stone by the game's paint, then by each of `ascended/textures/stones/<rock>/a|b|c.wgsl`, two pictures each (freshly broken, worn), painted after the ground's layers in a copy of them (`Scene::ground_lent`). The stones' own program is asked for again with `ascended/shaders/faced.wgsl` in it, which lays them: a broken stone's face by face, a worn one's from three sides; a layered rock's beds it draws itself, straight planes through the stone. Files looked at four times a second; none asked for, the view has its own program and layers again.
 
-**Drawn** (`laid.rs`) once for each part of the view, only when something of it is another: at rest it costs nothing.
-
-**Its figures** (`figures.rs`), while their part of the tab is open: a kind's two faces and 60 m of it from above read back once, turned into waves on the pool: how even, along one way or not, how many sizes of shapes, how like itself once moved.
+**Drawn** (`laid.rs`) once for each part of the view, only when something of it is another: at rest it costs nothing. **Its figures** (`figures.rs`), while their part of the tab is open: a kind's two faces and 60 m of it from above read back once, turned into waves on the pool: how even, along one way or not, how many sizes of shapes, how like itself once moved.
 
 ## What is modular
 
@@ -106,9 +104,8 @@ In: the numbers of the frame of the world's view as it last was, its ground's pa
 
 - It is the game's own ground, the same place by the same light, to a step of 255; each kind is to be seen, no two the same; today's rule as a proposition is today's; both sides without the air between, which the viewer leaves out (a slight blue over the farthest ground in the game); a wrong one says its line and what was painted stays: `it_is_the_games_own_ground`.
 - Stones laid on a ground: none asked for, it is the game's; laid, they are seen on any kind, fewer as it lies deeper over them; leaves, none under no wood, many in autumn: `it_is_the_games_own_ground` (`laid_on`, `fallen_on`), `they_follow_the_year`.
-- Each place it is cut at is there, once, and each rule the near pass asks of the rings, the shade and the lamps has its stand-in (`no_rings.wgsl` and the like): `the_games_ground_is_cut_where_it_is`, a second long, for whoever changes the near ground's pass.
+- Each place it is cut at is there, once, and each rule the near pass asks of the rings, the shade and the lamps has its stand-in (`no_rings.wgsl` and the like): `the_games_ground_is_cut_where_it_is`, a second long, for whoever changes the near ground's pass. A proposition takes its kind's place alone: `a_proposition_paints_in_its_kinds_place`.
 - Its figures tell what they say: `ripples_lie_along_one_way_and_grains_along_none`, `a_square_lighter_than_the_rest_is_not_even`, `what_repeats_is_found_and_how_far_apart`.
-- A proposition takes its kind's place alone: `a_proposition_paints_in_its_kinds_place`.
 
 ## Why so
 
