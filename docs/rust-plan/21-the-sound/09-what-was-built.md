@@ -139,6 +139,20 @@ words. The listening page goes once the tuner has all of its families.
 - **Not done**: trees' trunks one by one (the wood stands for them); the fine land within 100 m, which the plan lets drop: the hills are still the map's coarse
   ones, lifted under the ear; the wide sounds (leaves, the sea) are not hidden; not tried in a world yet.
 
+## What S7 does
+
+2026-12-24, **in the game since that day, by made ways only** (no recording: that list waits for the owner's answer), not heard yet. How it works:
+[the body heard](../../../rust/docs/systems/the-body-heard.md).
+
+- **What was wrong**: a step was one burst of noise at the ear, each 0.75 m walked: five a second at a run, where legs make three, all as loud on every ground.
+- **Now each foot is heard when and where it lands**, by the walker's own body, which told it all along to nobody: a walk's heel, then its ball, a run's one
+  strike, the toes leaving, a foot turning, a skid, a jump, a landing with what one carries coming down after; cloth and gear; a leg through tall grass; one's
+  breath, all but silent at rest, through the mouth after a sprint.
+- **22 grounds in place of 12**: also moss, ash, a salt crust, wet leaves, wet sand, crystal, snow in a hard frost (it creaks) and in a thaw, laid stone (the
+  gate's), the sea's bottom. At a water's edge the ground is wet; on a boulder it is rock. The recipes are the web game's, made live: no step is heard twice.
+- **Levels**: moss 7 dB under packed soil, gravel 4 over; a run 7 dB over a walk. On gravel at a run, some 14 dB over a light wind.
+- **Not done**: a wet film on hard ground, which waits for the rain; real pieces in place of made ones, if the owner's ear asks for them.
+
 ## What S12 to S16 do
 
 Made on 2026-12-24, straight into the game, by the owner's word that day ("just improve the sounds and put them in"). **None of it heard by the owner yet**; each is

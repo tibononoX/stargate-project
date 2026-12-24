@@ -25,6 +25,13 @@ const FLOWS: [f32; 2] = [0.1, 500.0];
 /// Water so deep splashes underfoot, m; so much bare rock, or loose stone, is walked on as that.
 const SPLASHES: f64 = 0.03;
 const MOSTLY: f32 = 0.5;
+/// m of water: over one's ears. So little over a still water's top, or so near a running one, the ground is wet.
+const DROWNS: f64 = 1.7;
+const EDGE: f64 = 0.15;
+const WASHED: f32 = 1.0;
+/// °C: snow is slush over the one, creaks under the other.
+const THAW: f64 = 1.0;
+const FROST: f64 = -9.0;
 /// All is asked again once the year has turned by so much (`Year::season`).
 const TURNED: f64 = 0.02;
 
@@ -59,18 +66,30 @@ pub fn told(of: u8, (river, still): (Option<(f32, f32)>, Water), (snow, ice): (b
         None => Patch { water: Water::Dry, trees: c.trees, grass, of: Of::Cover(of), ..BARE },
     }
 }
-/// What the boots meet there: its ice or its water, its bare rock, the snow that lies, its loose stones where they are, else what its cover has.
+/// What the boots meet there: its ice or its water, its bare rock, the snow that lies (hard in a frost, slush in a thaw), its loose stones where they are, else
+/// what its cover has, wet at a water's edge.
 pub fn underfoot(h: &Here, year: Year) -> foley::Ground {
+    use foley::Ground as G;
     if h.water > SPLASHES {
-        if iced(h, h.water, year) { foley::Ground::Ice } else { foley::Ground::Water }
-    } else if h.cliff.max(h.stony) > MOSTLY {
-        foley::Ground::Rock
-    } else if snowed(h, year) {
-        foley::Ground::Snow
-    } else if h.scree.max(h.gravel) > MOSTLY {
-        foley::Ground::Gravel
-    } else {
-        HEARD[usize::from(number(h.cover))].ground
+        return if iced(h, h.water, year) { G::Ice } else if h.water > DROWNS { G::Seabed } else { G::Water };
+    }
+    if h.cliff.max(h.stony) > MOSTLY {
+        return G::Rock;
+    }
+    let ground = HEARD[usize::from(number(h.cover))].ground;
+    if snowed(h, year) || ground == G::Snow {
+        let c = warmth(h, year);
+        return if c > THAW { G::Slush } else if c < FROST { G::HardSnow } else { G::Snow };
+    }
+    if h.scree.max(h.gravel) > MOSTLY {
+        return G::Gravel;
+    }
+    let wet = h.water > -EDGE || h.river.is_some_and(|r| r.away() < WASHED);
+    match ground {
+        G::Sand if wet => G::DampSand,
+        G::Dirt | G::Grass if wet => G::Mud,
+        G::Litter if wet => G::WetLitter,
+        _ => ground,
     }
 }
 
@@ -165,9 +184,23 @@ impl Lay {
     pub fn underfoot(&self) -> Option<foley::Ground> {
         self.ground
     }
+    /// How much low growth stands round one's legs, 0 to 1.
+    pub fn grown(&self) -> f32 {
+        self.places[0].patch.grass
+    }
     /// How warm it is where the ear is, now, °C; none: not known yet.
     pub fn warmth(&self) -> Option<f32> {
         self.warmth
+    }
+    /// In words: what is walked on and grows there, the waters round it (how far, which way from north by east), how many of its places are not known yet.
+    pub fn said(&self) -> String {
+        let of = |p: &Patch| if let Of::Cover(k) = p.of { HEARD[usize::from(k)].name } else { "nothing known" };
+        let waters: Vec<String> = (1..PLACES).filter(|i| self.places[*i].patch.water != Water::Dry).map(|i| {
+            let (far, [east, north]) = off(i);
+            format!("{:?} {far:.0} m at {:.0}°", self.places[i].patch.water, east.atan2(north).to_degrees().rem_euclid(360.0))
+        }).collect();
+        let unknown = self.places.iter().filter(|p| p.patch.of == Of::Unknown).count();
+        format!("on {:?}, in {}; its waters: {}; {unknown} of {PLACES} places not known", self.ground, of(&self.places[0].patch), if waters.is_empty() { "none".into() } else { waters.join(", ") })
     }
     /// Whether every place has been asked where the ear is.
     pub fn whole(&self) -> bool {
@@ -234,6 +267,10 @@ mod tests {
             (Here { water: 0.2, ..meadow }, G::Water),
             (here(Cover::Map(Q::BareRock), -3.0, None), G::Rock),
             (here(Cover::Bog, -0.2, None), G::Mud),
+            // (Wet at the water's edge; over one's ears, the bottom.)
+            (here(Cover::Map(Q::Meadows), -0.1, None), G::Mud),
+            (here(Cover::Map(Q::Beach), -0.1, None), G::DampSand),
+            (Here { water: 3.0, ..meadow }, G::Seabed),
         ] {
             assert_eq!(underfoot(&h, MAY), g);
         }
@@ -256,7 +293,7 @@ mod tests {
         assert!(matches!(patch(&Here { north: -0.7, ..cold(-1.0, brook) }, 10.0, winter).water, Water::River(_)));
         for (h, year, g) in [
             (cold(-3.0, None), summer, G::Grass),
-            (cold(-3.0, None), winter, G::Snow),
+            (cold(-3.0, None), winter, G::HardSnow),
             (cold(-3.0, None), Year { snows: false, ..winter }, G::Grass),
             (cold(1.0, None), winter, G::Ice),
             (Here { cliff: 1.0, ..cold(-3.0, None) }, winter, G::Rock),

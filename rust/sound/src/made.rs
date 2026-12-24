@@ -9,6 +9,8 @@ use crate::nights::{Bird, Caller};
 pub use crate::craft::Engine;
 use crate::foley::Hit;
 use crate::gates::{Great, Pool};
+use crate::grains::Take;
+use crate::worn::Breath;
 
 /// A source, all its state kept here (none on the heap: it goes to the mixer's thread as it is).
 #[derive(Clone, Debug, Default)]
@@ -26,6 +28,9 @@ pub enum Gen {
     Phrase(Phrase),
     Engine(Engine),
     Hit(Hit),
+    /// A boot on its ground, cloth, gear, a leg through grass (`treads.rs`, `worn.rs`); a breath.
+    Take(Take),
+    Breath(Breath),
     /// A cover's own voice of the wind, heard where it was tried or saved alone (`blown.rs`, `own.rs`); water, the night's callers and birds, the same (`flowing.rs`,
     /// `nights.rs`).
     Blown(Blown),
@@ -51,7 +56,7 @@ impl Gen {
     pub fn lasts(&self) -> bool {
         match self {
             Gen::Clip(c) => c.looped,
-            Gen::Silent | Gen::Hit(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Great(_) => false,
+            Gen::Silent | Gen::Hit(_) | Gen::Take(_) | Gen::Breath(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Great(_) => false,
             _ => true,
         }
     }
@@ -73,6 +78,8 @@ impl Gen {
             Gen::Phrase(g) => g.fill(out, rate),
             Gen::Engine(g) => g.fill(out, clips, rate),
             Gen::Hit(g) => g.fill(out, rate),
+            Gen::Take(g) => g.fill(out, rate),
+            Gen::Breath(g) => g.fill(out, rate),
             Gen::Blown(g) => g.fill(out, rate),
             Gen::Flowing(g) => g.fill(out, rate),
             Gen::Caller(g) => g.fill(out, rate),

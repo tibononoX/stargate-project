@@ -17,7 +17,7 @@ use sound::beds::{BARE, Land, Of, Patch, Water};
 use sound::clips::Clips;
 use sound::covers::COVERS;
 use sound::ears::{Ears, HEADS, Layout};
-use sound::events::{self, Body, GateLoops, GateNow, Jumper, JumperNow};
+use sound::events::{self, GateLoops, GateNow, Jumper, JumperNow};
 use sound::life::Moment;
 use sound::loudness::Range;
 use sound::meter::{Loud, Meter};
@@ -134,7 +134,7 @@ impl Player {
         while self.walked >= STRIDE {
             self.walked -= STRIDE;
             self.steps += 1;
-            events::body(h, Body::Step, ground_of(biome), (0.35 + d).min(0.9) as f32, 0.0, None, self.steps);
+            events::stride(h, ground_of(biome), (0.2 + d).min(0.9) as f32, None, self.steps);
         }
     }
     /// A quarter of a part standing still, twice; the rest at a run, out and back.

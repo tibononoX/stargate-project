@@ -4,6 +4,9 @@ use rules::gate::CueName;
 
 use crate::craft::{Does, Engine, Shot, THROUGH_WALLS};
 use crate::foley::{Ground, Hit, HitKind};
+use crate::grains::Take;
+use crate::treads::{self, Act, tread};
+use crate::worn::{self, Breath};
 use crate::gates::{Great, Pool, Under};
 use crate::made::{ClipPlay, Drive, Gen};
 use crate::score::{Hearing, Ticket};
@@ -410,7 +413,10 @@ impl Jumper {
 /// What the body did, as the sim says (`sim::person::body::Cue`), for sound's own use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Body {
+    /// A heel come down.
     Step,
+    /// The ball of a foot: after a walk's heel, or a run's one strike.
+    Ball,
     Push,
     Scuff,
     Skid,
@@ -422,21 +428,72 @@ pub enum Body {
     Exhale,
     Effort,
 }
-/// One's own body or another's (`at`: none for one's own), on its ground; `force` 0 to 1, `seconds` a breath's length.
+/// A walk's force: the levels are at it.
+const WALKS: f32 = 0.3;
+/// The ball of a foot that comes down so hard is a run's strike.
+const STRIKE: f32 = 0.45;
+/// dB against a walk's step: what is worn, nearer the ear than one's feet; a leg through grass; a breath, at the ear.
+const CLOTH: f32 = -15.0;
+const GEAR: f32 = -14.0;
+const BRUSH: f32 = -6.0;
+const BREATH: f32 = -4.6;
+/// Nothing sharp in a step quieter than a walk's: the highs it keeps, Hz.
+fn softened(force: f32) -> f32 {
+    if force >= 0.25 { 20_000.0 } else { 16_000.0 * (force.max(0.03) / 0.25).powf(1.2) }
+}
+/// So much harder than a walk, dB: by the power `p` of its force.
+fn harder(force: f32, p: f32) -> f32 {
+    20.0 * p * (force / WALKS).log10()
+}
+/// One's own body or another's (`at`: none for one's own, at one's ear), on its ground; `force` 0 to 1 (a walk's 0.3), `seconds` a breath's or a skid's length.
 pub fn body(h: &mut Hearing, did: Body, ground: Ground, force: f32, seconds: f32, at: Option<[f64; 3]>, seed: u32) -> Ticket {
-    let f = force.clamp(0.0, 1.0);
-    let (row, kind, db) = match did {
-        Body::Step | Body::Push => ("step", HitKind::Step(ground, f), 0.0),
-        Body::Scuff | Body::Skid => ("step", HitKind::Scuff(ground), -3.0),
-        Body::Jump => ("step", HitKind::Step(ground, (f + 0.3).min(1.0)), 0.0),
-        Body::Land => ("landing", HitKind::Land(ground, f), 0.0),
-        Body::Cloth => ("step", HitKind::Cloth, -8.0),
-        Body::Gear => ("step", HitKind::Gear, -6.0),
-        Body::Inhale => ("step", HitKind::Breath(false, seconds.max(0.3)), -12.0),
-        Body::Exhale => ("step", HitKind::Breath(true, seconds.max(0.3)), -12.0),
-        Body::Effort => ("step", HitKind::Breath(true, seconds.max(0.4)), -4.0),
-    };
-    h.play(row, at, db, Gen::Hit(Hit::new(kind, seed, crate::RATE)), false)
+    let f = force.clamp(0.02, 1.0);
+    // (Never twice as loud either.)
+    let by = 3.0 * (crate::dsp::Noise::new(seed ^ 0x5bd1).share() - 0.5);
+    let boot = |act: Act| tread(ground, act, seed, crate::RATE).heard(1.0, softened(f), 0.0);
+    let on = |act: Act| act.loud() + treads::loud(ground) + harder(f, 0.9) + by;
+    let worn = |h: &mut Hearing, t: Take, db: f32, later: f32| h.play("step", at, db + by, Gen::Take(t.heard(1.0, 20_000.0, later)), false);
+    let breath = |h: &mut Hearing, out: bool, hard: bool, long: f32, k: f32| h.play("step", None, crate::dsp::db(k) + BREATH, Gen::Breath(Breath::new((out, hard), long, seed)), false);
+    match did {
+        Body::Step => h.play("step", at, on(Act::Heel), Gen::Take(boot(Act::Heel)), false),
+        Body::Ball => {
+            let act = if f >= STRIKE { Act::Run } else { Act::Ball };
+            h.play("step", at, on(act), Gen::Take(boot(act)), false)
+        }
+        Body::Push => h.play("step", at, on(Act::Push), Gen::Take(boot(Act::Push)), false),
+        Body::Scuff => h.play("step", at, on(Act::Scuff), Gen::Take(boot(Act::Scuff)), false),
+        Body::Skid => h.play("step", at, on(Act::Skid), Gen::Take(boot(Act::Skid).cut((seconds + 0.12).clamp(0.3, 1.15))), false),
+        Body::Jump => {
+            worn(h, worn::cloth(seed ^ 1, crate::RATE), CLOTH + 5.0, 0.0);
+            h.play("step", at, on(Act::Push) + 4.0, Gen::Take(boot(Act::Push)), false)
+        }
+        // (What one carries comes down after one.)
+        Body::Land => {
+            worn(h, worn::gear(seed ^ 1, crate::RATE), GEAR + 9.0 + crate::dsp::db(f), 0.045);
+            if f > 0.35 {
+                worn(h, worn::cloth(seed ^ 2, crate::RATE), CLOTH + 6.6 + crate::dsp::db(f), 0.03);
+            }
+            h.play("landing", at, on(Act::Land), Gen::Take(boot(Act::Land)), false)
+        }
+        Body::Cloth => worn(h, worn::cloth(seed, crate::RATE), CLOTH + harder(f, 0.7), 0.0),
+        Body::Gear => worn(h, worn::gear(seed, crate::RATE), GEAR + harder(f, 0.8), 0.0),
+        // (At rest all but silent, through the nose; out of breath through the mouth.)
+        Body::Inhale => breath(h, false, f >= 0.35, seconds.max(0.3), 0.75 * (0.07 + 0.6 * f.powf(1.4))),
+        Body::Exhale => breath(h, true, f >= 0.35, seconds.max(0.3), 0.07 + 0.6 * f.powf(1.4)),
+        Body::Effort => breath(h, true, true, 0.27, 0.35 + 0.5 * f),
+    }
+}
+/// A leg swinging through what grows there, 0 to 1 (1: to the knees).
+pub fn brushed(h: &mut Hearing, much: f32, force: f32, at: Option<[f64; 3]>, seed: u32) {
+    if much > 0.02 {
+        h.play("step", at, BRUSH + crate::dsp::db(much) + harder(force.clamp(0.02, 1.0), 0.8), Gen::Take(worn::brush(seed, crate::RATE).heard(1.0, 20_000.0, 0.02)), false);
+    }
+}
+/// A whole step of a walk, where no body says what its feet do (a tool's, a measure's): the heel, the ball after it.
+pub fn stride(h: &mut Hearing, ground: Ground, force: f32, at: Option<[f64; 3]>, seed: u32) {
+    body(h, Body::Step, ground, force, 0.0, at, seed);
+    let ball = tread(ground, Act::Ball, seed ^ 7, crate::RATE).heard(1.0, softened(force), 0.13);
+    h.play("step", at, Act::Ball.loud() + treads::loud(ground) + harder(force.clamp(0.02, 1.0), 0.9), Gen::Take(ball), false);
 }
 /// A screen's key pressed, or its beep (Hz, s), from where it stands.
 pub fn key(h: &mut Hearing, at: [f64; 3], seed: u32) -> Ticket {

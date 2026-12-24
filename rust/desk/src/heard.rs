@@ -17,8 +17,11 @@ mod ship;
 
 /// s: the ride's bands of light are told so far ahead, longer than a frame ever takes.
 const TOLD_AHEAD: f64 = 10.0;
-/// m walked between two steps.
-const STRIDE: f64 = 0.75;
+/// Low growth so thick (`Lay::grown`) begins to brush one's legs, and stands to the knees.
+const KNEES: (f32, f32) = (0.35, 0.95);
+/// m over the land's own ground: on something that stands on it; so near the gate it is the gate's stone.
+const RAISED: f64 = 0.4;
+const BY_GATE: f64 = 9.0;
 
 pub struct Heard {
     aloud: Aloud,
@@ -32,8 +35,8 @@ pub struct Heard {
     world: Option<u32>,
     /// The ride through the wormhole heard: how many of its bands of light were told.
     ride: Option<usize>,
-    walked: f64,
-    was: Option<[f64; 3]>,
+    /// How many of the things the walker's body did were heard.
+    did: u64,
     /// The sun over the horizon, degrees; whether it last went up.
     sun: f64,
     rises: bool,
@@ -77,8 +80,7 @@ impl Heard {
             heard_to: f64::INFINITY,
             world: None,
             ride: None,
-            walked: 0.0,
-            was: None,
+            did: u64::MAX,
             sun: 0.0,
             rises: false,
             beats: 0,
@@ -112,7 +114,7 @@ impl Heard {
         if self.world != Some(there.world.seed) {
             self.world = Some(there.world.seed);
             self.aloud.hearing.world(&there.world);
-            (self.heard_to, self.was) = (f64::INFINITY, None);
+            self.heard_to = f64::INFINITY;
             self.gate.stop(&mut self.aloud.hearing);
             // (Flown there in it, it goes on; else what stands there is another.)
             if !f.seated {
@@ -125,11 +127,11 @@ impl Heard {
         }
         let moment = there.moment(self.rises, self.aloud.hearing.wind.speed);
         self.aloud.hearing.beat(s, &there.listener, &there.land, &there.land, &moment, &there.spot);
-        let (ear, ground, underfoot) = (there.land.ear, there.ground, there.underfoot);
+        let (ground, underfoot, stands) = (there.ground, there.underfoot, there.gate);
         self.gate_heard(f, f.when.played);
         self.ride_heard(f);
         self.ship_heard(f, s);
-        self.steps(f, ear, ground, underfoot);
+        self.body_heard(f, (ground, underfoot, stands));
         if let Some((t, was)) = &mut self.taped {
             t.goes((s - was.min(s)).min(0.5));
             *was = s;
@@ -183,22 +185,60 @@ impl Heard {
         }
         self.ride = Some(told);
     }
-    /// One's own steps, a stride apart, while one walks on the ground.
-    fn steps(&mut self, f: &Flown, ear: [f64; 3], ground: f64, underfoot: Ground) {
-        // (Aboard, on its floor's metal, by one's own steps alone.)
-        let aboard = f.walking.is_aboard();
-        let on_foot = f.walks && !f.seated && (aboard || ear[1] - ground < sim::foot::TALL + 0.5);
-        let (at, underfoot) = if aboard { (f.walking.reckoned().map_or(ear, |r| r.0), Ground::Metal) } else { (ear, underfoot) };
-        let Some(was) = self.was.replace(at).filter(|_| on_foot) else { return };
-        let d = ((at[0] - was[0]).powi(2) + (at[2] - was[2]).powi(2)).sqrt();
-        if d > 5.0 {
+    /// What one's own body does, each thing where it does it, on what is under that foot: the jumper's floor, a boulder, the gate's stone, or the land.
+    fn body_heard(&mut self, f: &Flown, there: (f64, Ground, Option<[f64; 3]>)) {
+        use sim::person::body::{Cue, Part};
+        // (What it did before one listened is not heard.)
+        let (did, done) = f.walking.did(self.did.min(f.walking.did(0).1));
+        self.did = done;
+        if !f.walks || f.seated {
             return;
         }
-        self.walked += d;
-        if self.walked >= STRIDE {
-            self.walked -= STRIDE;
-            let force = (0.35 + 0.1 * d * 60.0).min(0.9) as f32;
-            events::body(&mut self.aloud.hearing, Body::Step, underfoot, force, 0.0, None, self.beats);
+        let aboard = f.walking.is_aboard();
+        for (k, d) in did.iter().enumerate() {
+            let at = f.walking.placed(d.at);
+            let kind = match d.kind {
+                Cue::Step if d.part == Some(Part::Ball) => Body::Ball,
+                Cue::Step => Body::Step,
+                Cue::Push => Body::Push,
+                Cue::Scuff => Body::Scuff,
+                Cue::Skid => Body::Skid,
+                Cue::Jump => Body::Jump,
+                Cue::Land => Body::Land,
+                Cue::Cloth => Body::Cloth,
+                Cue::Gear => Body::Gear,
+                Cue::Inhale => Body::Inhale,
+                Cue::Exhale => Body::Exhale,
+                Cue::Effort => Body::Effort,
+            };
+            let on = if aboard { Ground::Metal } else { stood_on(at, there) };
+            let (h, seed, force) = (&mut self.aloud.hearing, self.beats.wrapping_mul(16).wrapping_add(k as u32), d.force as f32);
+            events::body(h, kind, on, force, d.seconds.unwrap_or(0.0) as f32, Some(at), seed);
+            if d.kind == Cue::Push && !aboard {
+                events::brushed(h, sound::dsp::smooth(KNEES.0, KNEES.1, f.lay.grown()), force, Some(at), seed ^ 3);
+            }
         }
+    }
+
+}
+/// What is under a foot there: the land's own, or, higher than it (its height under the ear), a boulder, or the gate's stone by the gate.
+fn stood_on(at: [f64; 3], (ground, land, gate): (f64, Ground, Option<[f64; 3]>)) -> Ground {
+    if at[1] - ground < RAISED {
+        return land;
+    }
+    if gate.is_some_and(|g| (at[0] - g[0]).hypot(at[2] - g[2]) < BY_GATE) { Ground::Stone } else { Ground::Rock }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_foot_is_heard_on_what_it_stands_on() {
+        let (gate, land) = (Some([0.0, 13.0, 0.0]), |at| stood_on(at, (10.0, Ground::Grass, Some([0.0, 13.0, 0.0]))));
+        assert_eq!(land([30.0, 10.1, 5.0]), Ground::Grass);
+        assert_eq!(land([30.0, 11.0, 5.0]), Ground::Rock);
+        assert_eq!(land([3.0, 11.0, 2.0]), Ground::Stone);
+        assert_eq!(stood_on([3.0, 9.8, 2.0], (10.0, Ground::Sand, gate)), Ground::Sand);
     }
 }

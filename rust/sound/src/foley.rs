@@ -1,4 +1,5 @@
-//! What one's body and hands make: steps on each ground, cloth, gear, breath; keys and beeps; and the jumper's drive.
+//! What lies underfoot, as it is heard (`treads.rs`: a boot on each); a screen's keys and beeps; the jumper's ramp met its stop, its drive going over to
+//! another mode.
 use crate::dsp::{Biquad, Kind, Noise, hann, smooth, turn};
 
 /// What lies underfoot, as it sounds.
@@ -16,19 +17,27 @@ pub enum Ground {
     Metal,
     Wood,
     Litter,
+    Moss,
+    Ash,
+    /// A salt crust.
+    Salt,
+    Crystal,
+    DampSand,
+    WetLitter,
+    /// Snow in a hard frost, and in a thaw.
+    HardSnow,
+    Slush,
+    /// Laid stone: the gate's platform.
+    Stone,
+    /// The bottom, under the water.
+    Seabed,
 }
-pub const GROUNDS: [Ground; 12] =
-    [Ground::Grass, Ground::Dirt, Ground::Gravel, Ground::Rock, Ground::Sand, Ground::Snow, Ground::Ice, Ground::Mud, Ground::Water, Ground::Metal, Ground::Wood, Ground::Litter];
+pub const GROUNDS: [Ground; 22] = {
+    use Ground::*;
+    [Grass, Dirt, Gravel, Rock, Sand, Snow, Ice, Mud, Water, Metal, Wood, Litter, Moss, Ash, Salt, Crystal, DampSand, WetLitter, HardSnow, Slush, Stone, Seabed]
+};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum HitKind {
-    /// A foot set down, `force` 0 to 1 (a walk's heel some 0.4).
-    Step(Ground, f32),
-    Scuff(Ground),
-    Land(Ground, f32),
-    Cloth,
-    Gear,
-    /// Breath out (or in), so long, s.
-    Breath(bool, f32),
     Key,
     /// A tone, Hz, so long, s.
     Beep(f32, f32),
@@ -37,73 +46,33 @@ pub enum HitKind {
     /// Its drive going over to another mode: a low note that swells and dies, Hz.
     Shift(f32),
 }
-/// How a hit is made: its noise (band, how long), grains in it, its thump below, rings above.
+/// How a hit is made: its noise (band, how long), its thump below, rings above.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Recipe {
     len: f32,
     band: (f32, f32, f32),
-    grains: (f32, f32),
     thump: (f32, f32, f32),
     modes: [(f32, f32, f32); 3],
 }
 const NO: (f32, f32, f32) = (0.0, 0.0, 0.0);
-const fn r(len: f32, band: (f32, f32, f32), grains: (f32, f32), thump: (f32, f32, f32), modes: [(f32, f32, f32); 3]) -> Recipe {
-    Recipe { len, band, grains, thump, modes }
-}
-fn of_ground(g: Ground) -> Recipe {
-    use Ground::*;
-    match g {
-        Grass => r(0.18, (3500.0, 0.6, 0.7), (60.0, 0.006), (90.0, 0.35, 0.03), [NO; 3]),
-        Dirt => r(0.12, (900.0, 0.8, 0.6), (0.0, 0.0), (80.0, 0.8, 0.04), [NO; 3]),
-        Gravel => r(0.2, (2500.0, 1.0, 0.3), (250.0, 0.003), (100.0, 0.4, 0.03), [NO; 3]),
-        Rock => r(0.08, (1800.0, 1.5, 0.7), (0.0, 0.0), (140.0, 0.5, 0.02), [(1200.0, 0.03, 0.2), NO, NO]),
-        Sand => r(0.2, (2200.0, 0.5, 0.6), (400.0, 0.002), (70.0, 0.3, 0.03), [NO; 3]),
-        Snow => r(0.25, (1400.0, 0.7, 0.5), (300.0, 0.004), (60.0, 0.3, 0.04), [NO; 3]),
-        Ice => r(0.1, (3000.0, 2.0, 0.4), (0.0, 0.0), (150.0, 0.3, 0.02), [(2400.0, 0.08, 0.3), (3700.0, 0.05, 0.2), NO]),
-        Mud => r(0.25, (500.0, 1.0, 0.6), (30.0, 0.02), (60.0, 0.8, 0.06), [NO; 3]),
-        Water => r(0.3, (1200.0, 0.5, 0.7), (80.0, 0.01), (70.0, 0.5, 0.05), [(900.0, 0.02, 0.15), NO, NO]),
-        Metal => r(0.25, (2000.0, 2.0, 0.3), (0.0, 0.0), (110.0, 0.6, 0.03), [(420.0, 0.25, 0.4), (1130.0, 0.18, 0.3), (2350.0, 0.12, 0.2)]),
-        Wood => r(0.15, (1000.0, 1.0, 0.5), (0.0, 0.0), (120.0, 0.6, 0.05), [(650.0, 0.06, 0.3), NO, NO]),
-        Litter => r(0.22, (3000.0, 0.7, 0.6), (200.0, 0.005), (80.0, 0.3, 0.03), [NO; 3]),
-    }
+const fn r(len: f32, band: (f32, f32, f32), thump: (f32, f32, f32), modes: [(f32, f32, f32); 3]) -> Recipe {
+    Recipe { len, band, thump, modes }
 }
 fn recipe(kind: HitKind) -> Recipe {
     match kind {
-        HitKind::Step(g, f) => {
-            let mut x = of_ground(g);
-            x.len *= 0.7 + 0.6 * f;
-            x
-        }
-        HitKind::Scuff(g) => {
-            let mut x = of_ground(g);
-            x.len *= 1.8;
-            x.thump.1 *= 0.2;
-            x
-        }
-        HitKind::Land(g, f) => {
-            let mut x = of_ground(g);
-            x.len *= 1.4;
-            x.thump = (x.thump.0 * 0.7, 1.0, 0.08 + 0.04 * f);
-            x
-        }
-        HitKind::Cloth => r(0.3, (2500.0, 0.5, 0.5), (80.0, 0.01), NO, [NO; 3]),
-        HitKind::Gear => r(0.1, (5000.0, 3.0, 0.4), (0.0, 0.0), NO, [(2800.0, 0.05, 0.4), (4100.0, 0.04, 0.3), NO]),
-        HitKind::Breath(out, s) => r(s, (if out { 1200.0 } else { 1800.0 }, 0.4, 0.8), (0.0, 0.0), NO, [NO; 3]),
-        HitKind::Key => r(0.03, (3000.0, 1.0, 1.2), (0.0, 0.0), (200.0, 0.8, 0.01), [NO; 3]),
-        HitKind::Beep(hz, s) => r(s, NO, (0.0, 0.0), NO, [(hz, s, 0.5), NO, NO]),
-        HitKind::Shift(hz) => r(1.3, NO, (0.0, 0.0), NO, [(hz, 1.3, 0.62), (2.0 * hz, 1.3, 0.26), (3.01 * hz, 1.3, 0.09)]),
-        HitKind::Clunk => r(0.4, (1500.0, 1.5, 0.25), (0.0, 0.0), (50.0, 0.6, 0.12), [(300.0, 0.3, 0.25), (870.0, 0.2, 0.2), (1900.0, 0.1, 0.1)]),
+        HitKind::Key => r(0.03, (3000.0, 1.0, 1.2), (200.0, 0.8, 0.01), [NO; 3]),
+        HitKind::Beep(hz, s) => r(s, NO, NO, [(hz, s, 0.5), NO, NO]),
+        HitKind::Shift(hz) => r(1.3, NO, NO, [(hz, 1.3, 0.62), (2.0 * hz, 1.3, 0.26), (3.01 * hz, 1.3, 0.09)]),
+        HitKind::Clunk => r(0.4, (1500.0, 1.5, 0.25), (50.0, 0.6, 0.12), [(300.0, 0.3, 0.25), (870.0, 0.2, 0.2), (1900.0, 0.1, 0.1)]),
     }
 }
 #[derive(Clone, Copy, Debug)]
 pub struct Hit {
     x: Recipe,
-    breath: bool,
     beep: bool,
     t: f32,
     noise: Noise,
     band: Biquad,
-    grain: f32,
     phase: [f32; 4],
 }
 impl Hit {
@@ -115,24 +84,17 @@ impl Hit {
         x.band.0 *= vary;
         x.len *= 2.0 - vary;
         let band = if x.band.2 > 0.0 { Biquad::new(Kind::Band, x.band.0, x.band.1, rate) } else { Biquad::default() };
-        Hit { x, breath: matches!(kind, HitKind::Breath(..)), beep: matches!(kind, HitKind::Beep(..) | HitKind::Shift(_)), t: 0.0, noise, band, grain: 0.0, phase: [0.0; 4] }
+        Hit { x, beep: matches!(kind, HitKind::Beep(..) | HitKind::Shift(_)), t: 0.0, noise, band, phase: [0.0; 4] }
     }
     pub fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
         let x = self.x;
         let end = x.len.max(x.thump.2 * 6.0).max(x.modes.iter().map(|m| m.1 * 5.0).fold(0.0, f32::max));
         for o in out.iter_mut() {
             let t = self.t;
-            let env = if self.breath || self.beep { hann(t / x.len).sqrt() } else { smooth(0.0, 0.002, t) * (-t / (x.len / 3.0)).exp() };
+            let env = if self.beep { hann(t / x.len).sqrt() } else { smooth(0.0, 0.002, t) * (-t / (x.len / 3.0)).exp() };
             let mut s = 0.0;
             if x.band.2 > 0.0 {
-                let mut n = self.noise.white();
-                if x.grains.0 > 0.0 {
-                    if self.noise.share() < x.grains.0 / rate {
-                        self.grain = 1.0;
-                    }
-                    self.grain *= (-1.0 / (x.grains.1 * rate)).exp();
-                    n *= 0.35 + 1.6 * self.grain;
-                }
+                let n = self.noise.white();
                 s += self.band.run(n) * x.band.2 * 2.2;
             }
             if x.thump.1 > 0.0 {

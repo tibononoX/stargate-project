@@ -210,7 +210,7 @@ impl Drives for Playing<'_> {
             };
             return Poll::Ready(match order {
                 Order::Sounds(_, to) => h.written(&self.seen.folder.join(to)),
-                _ => Ok(h.said()),
+                _ => Ok(r.flown.as_ref().map_or(h.said(), |f| format!("{}; {}", h.said(), f.lay.said()))),
             });
         }
         let Some(f) = running.as_mut().and_then(|r| r.flown.as_mut()) else { return Poll::Ready(Err("no world is flown over".into())) };
