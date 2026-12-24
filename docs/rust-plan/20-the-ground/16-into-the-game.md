@@ -29,6 +29,8 @@ What the owner has asked of these grounds, each looked for in the pictures of ea
   94, 1, 4; a slope 8, 22, 70; a desert's sand 72 % rippled, 21 smooth, 6 pebbly; a beach's 4, 89, 7; gentle granite 22 % broken, 78 worn; a slate cliff 14 broken, 85 in beds.
   The next five, 2026-12-24: scree in blocks at its foot and in fine shards from some 30 degrees; gravel washed round by shores and rivers, broken elsewhere; a crust in dry plates, a pan of salt where a sea has dried
   and of lime in few patches elsewhere; mud wet where it is soaked, drying at the edge of that where it rains little; snow eaten by the sun where it stays all year, settled in winter.
+- **The kinds first, then their looks** (a fresh helper's read, 2026-12-24): two paints are read at a place, no more. All 28 ranked together, a kind split between two of its looks was overtaken by the next kind: a ribbon of pure grass, or
+  of none, round every patch of the earth in it. The two strongest kinds are chosen first, each at its full share; a kind by itself blends its two looks, beside another they change over along a ragged edge a hand to a stride deep.
 - **Its colours by the scale**, about its mean, so that near is as far ([ice](15-ice.md) is so already).
 - **One text for both**: what paints and colours a kind moves from the editor to `rust/draw/shaders/ground/`, and its propositions call it there. The viewer goes on showing them.
 - Today's paint of a kind leaves with the piece that replaces it. Once the last is in, what each of today's kinds has of its own in the laying (which size shows its depth, which face lies at which size) leaves too.

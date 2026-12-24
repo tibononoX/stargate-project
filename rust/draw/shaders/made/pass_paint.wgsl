@@ -1,8 +1,12 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: ground/faces, made/groundPaint
+//! uses: ground/crack_faces, ground/cracked, ground/faces, made/groundPaint
 
 fn main_() {
   let uv: vec2f = gl_FragCoord.xy / SIDE;
+  if (fr.u_paint_material == CRACKED_) {
+    o = crackedFace_(uv);
+    return;
+  }
   // (Its own brightness, then its height half a texel either side along each axis: one call in a loop.)
   var at: array<vec2f, 5> = array<vec2f, 5>(vec2f(0.0), vec2f(0.5, 0.0), vec2f(-0.5, 0.0), vec2f(0.0, 0.5), vec2f(0.0, -0.5));
   var h: array<f32, 5>;

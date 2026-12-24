@@ -185,13 +185,13 @@ fn overTold(h: f32, sole: f32, p: vec2f, kind: i32, px: f32) -> f32 {
 }
 // The ground's colour by its tone, as the game has it or by the scale, its patches with it; its two kinds, so much of the first.
 fn scaledTold(c: vec3f, t: f32, a: i32, b: i32, by: f32, at: vec3f, planes: vec3f, px: f32) -> vec3f {
-  if (!aloneTold_()) { return groundToned_(c, stone_, t, a, b, by, at, planes, px); }
+  if (!aloneTold_()) { return groundToned_(c, stone_, t, a, b, by, 1.0, at, planes, px); }
   let p = at.xz;
   return mix(scaledOne_(c, t, b, p, px), scaledOne_(c, t, a, p, px), by);
 }
 fn scaledOne_(c: vec3f, t: f32, k: i32, p: vec2f, px: f32) -> vec3f {
   if (k == 5 && pieceTold_.fell.w > 0.5) { return frozen_(c, t, p, px, i32(pieceTold_.fell.w + 0.5)); }
-  return tonedAs_(c, stone_, t, k, 1.0, p, px);
+  return tonedAs_(c, stained_(c, stone_, p, px, k), stone_, t, k, 1.0, p, px);
 }
 fn shineTold(look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f) -> vec3f {
   if (iceShine_ <= 0.0) { return vec3f(0.0); }
@@ -212,7 +212,7 @@ fn laidTold(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: v
   }
 }
 fn lyingTold_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: vec2f, dy: vec2f, a: i32, b: i32, by: f32, px: f32) {
-  let kind = select(b, a, by >= 0.5);
+  let kind = kindOfLook_(select(b, a, by >= 0.5));
   let own = mix(groundHeight(b, p, px), groundHeight(a, p, px), by);
   let o = onSeen(p, dx, dy, kind, own, mix(G_DEPTH[b], G_DEPTH[a], by), pieceTold_.on.xy, pieceTold_.on.w, px);
   let bare = *c;

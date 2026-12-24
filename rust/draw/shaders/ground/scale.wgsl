@@ -12,7 +12,8 @@ fn richer_(c: vec3f, by: f32) -> vec3f {
 // A ground's colour at a place, before its tone: patches a stride or two wide where its own hue is a little stronger, or greyer and nearer its world's stone,
 // and damp ones, darker; a hint of each, seen beside the next one and not by itself; about its own on the whole.
 fn stained_(c: vec3f, stone: vec3f, p: vec2f, px: f32, how: i32) -> vec3f {
-  if (how < 0 || how == 5) {
+  // (Past its widest patches, its mean.)
+  if (how < 0 || how == 5 || px > 1.35) {
     return c;
   }
   let rich: f32 = patches_(p, 2.7, 0.4, 61u, px) + 0.7 * patches_(p, 0.83, 1.7, 62u, px) + 0.35 * patches_(p, 0.21, 2.9, 63u, px);
