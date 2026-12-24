@@ -108,6 +108,17 @@ pub fn link(id: &str) -> Option<String> {
     own.then(|| format!("claude://code/continue?session={id}"))
 }
 
+/// What a notice may open: a page of the web or a folder, never a file, which may be a program.
+pub fn may(what: &str) -> bool {
+    let link = what.strip_prefix("https://").is_some_and(|rest| !rest.is_empty() && !what.contains(|c: char| c.is_whitespace() || c.is_control() || c == '"'));
+    link || (Path::new(what).is_absolute() && Path::new(what).is_dir())
+}
+pub fn page(what: &str) {
+    if may(what) {
+        apart(what, &[], Path::new("."), true);
+    }
+}
+
 /// A file, in the program Windows opens it with.
 pub fn show(file: &Path) {
     start("explorer.exe", &[&file.to_string_lossy()], Path::new("."));
