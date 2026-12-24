@@ -186,6 +186,10 @@ impl<K: Place, V> Cache<K, V> {
         }
     }
 
+    /// Whether it is made, itself.
+    pub fn has_made(&self, key: K) -> bool {
+        self.ready(key).is_some()
+    }
     fn ready(&self, key: K) -> Option<&V> {
         match &self.slots[*self.at.get(&key)? as usize].as_ref()?.state {
             State::Ready(v) => Some(v),

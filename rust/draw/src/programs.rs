@@ -85,9 +85,10 @@ pub struct Trust {
 
 /// The kind of tile whose program draws another kind's until that one's own is made: the same ground, told besides of what none of it has (no volcano,
 /// nothing far or sea), so the same picture, for more of the card's work. Six of the eight largest programs there are, two thirds of all their
-/// compilers' time, are so waited for by no first view (the owner, 2026-12-23: "it became SUPER long"). Open sea's, the last, is small: waited for.
+/// compilers' time, are so waited for by no first view (the owner, 2026-12-23: "it became SUPER long"). Open sea's, 8, is small: waited for. Those past the near
+/// ground, 9 and 10, are drawn by the near one's.
 fn stand_in(base: &str, tile: Option<u32>) -> Option<u32> {
-    tile.filter(|k| base == "colour" && *k < 8 && k % 4 != 3).map(|k| k | 3)
+    tile.filter(|k| base == "colour" && !matches!(k, 3 | 7 | 8)).map(|k| if k > 8 { 7 } else { k | 3 })
 }
 
 pub(crate) struct Order {
@@ -571,6 +572,17 @@ mod tests {
         let told: Vec<f64> = (0..400).map(|k| made_of(f64::from(k) * 0.01)).collect();
         assert!(told.windows(2).all(|t| t[0] < t[1] && t[1] - t[0] < 0.011), "no step back, no leap");
         assert!(told[0] == 0.0 && told[50] == 0.5 && told[399] > 0.99 && told[399] < 1.0);
+    }
+
+    /// A tile told to have none of the planet as it is from afar has none of its rules in its program: unused, they made it slower by up to a third.
+    #[test]
+    fn a_tile_with_no_far_land_holds_none_of_its_rules() {
+        let far = |kind: u32| {
+            let name = format!("colour.living.{kind}");
+            made::PROGRAMS.iter().find(|p| p.name == name).and_then(|p| p.pixels).expect("each kind has its program").contains("fn litGround")
+        };
+        assert_eq!([0, 2, 4, 6, 9].map(far), [false; 5]);
+        assert_eq!([1, 3, 5, 7, 10].map(far), [true; 5]);
     }
 
     #[test]

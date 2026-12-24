@@ -118,7 +118,8 @@ fn plot(ui: &mut Ui, (name, range): (&str, &str), high: f32, when: f64, body: im
         ui.label(egui::RichText::new(range).font(look::read(0.85)).color(look::SECOND));
     });
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), high * look::UNIT), egui::Sense::hover());
-    let p = ui.painter_at(r);
+    // (Never a clip of its own: its tab's end would cut it and not fade it, `look::fade`.)
+    let p = ui.painter().clone();
     p.rect_filled(r, 0.0, look::faded(look::LINE, 0.25));
     body(&p, r);
     let x = r.left() + r.width() * when.rem_euclid(1.0) as f32;

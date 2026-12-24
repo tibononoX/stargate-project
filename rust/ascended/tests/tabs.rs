@@ -22,6 +22,30 @@ fn every_tab_has_its_helpbook_page() {
     }
 }
 
+/// A tab or a dropdown's list longer than its place fades where it goes on, never cut through a row (the owner, 2026-12-23): each is shown by `look::list` or
+/// `look::dropped`, and both of the editor's passes, its own window's and a window out's, fade what they told.
+#[test]
+fn every_tab_fades_where_it_goes_on() {
+    fn sources(dir: &std::path::Path, out: &mut Vec<(String, String)>) {
+        for e in std::fs::read_dir(dir).expect("its sources").flatten().map(|e| e.path()) {
+            if e.is_dir() {
+                sources(&e, out);
+            } else {
+                out.push((e.display().to_string(), std::fs::read_to_string(&e).expect("a source")));
+            }
+        }
+    }
+    let mut all = Vec::new();
+    sources(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut all);
+    let count = |s: &str, what: &str| s.matches(what).count();
+    for (at, s) in &all {
+        assert_eq!(count(s, "ScrollArea::"), count(s, "look::list(ui, egui::ScrollArea::"), "{at}: scrolled by look::list");
+        assert_eq!(count(s, "ComboBox::"), count(s, "look::dropped(ui, "), "{at}: dropped by look::dropped");
+        assert_eq!(count(s, ".run_ui("), count(s, "look::fade(&"), "{at}: what is laid out is faded before it is drawn");
+    }
+    assert!(all.iter().any(|(_, s)| s.contains("look::list(")) && all.iter().any(|(_, s)| s.contains("look::fade(")));
+}
+
 /// A tab renamed is found by the names it had: the Nature Viewer, the Tree viewer till 2026-12-22, and the families' tabs, one with it since,
 /// as a layout or a state kept then names them.
 #[test]

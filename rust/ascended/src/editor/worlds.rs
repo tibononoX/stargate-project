@@ -113,7 +113,8 @@ impl Worlds {
         let now = host.views.world.flown.which();
         let shown = list.iter().find(|(_, w)| *w == now).map_or("Another system's world", |(n, _)| n.as_str());
         let mut asked = None;
-        egui::ComboBox::from_id_salt("system").selected_text(shown).width(ui.available_width()).height(24.0 * look::UNIT).show_ui(ui, |ui| {
+        let list_of = egui::ComboBox::from_id_salt("system").selected_text(shown).width(ui.available_width()).height(24.0 * look::UNIT);
+        look::dropped(ui, list_of, |ui| {
             for (name, which) in list {
                 if ui.selectable_label(*which == now, name).clicked() && *which != now {
                     asked = Some((name.clone(), *which));
@@ -171,7 +172,8 @@ impl Worlds {
         let mut asked = None;
         ui.horizontal(|ui| {
             ui.add(egui::TextEdit::singleline(&mut self.find).hint_text("Find").font(look::read(0.95)).desired_width(6.0 * look::UNIT));
-            egui::ComboBox::from_id_salt("canon").selected_text(shown).width(ui.available_width()).height(24.0 * look::UNIT).show_ui(ui, |ui| {
+            let list_of = egui::ComboBox::from_id_salt("canon").selected_text(shown).width(ui.available_width()).height(24.0 * look::UNIT);
+            look::dropped(ui, list_of, |ui| {
                 for c in &found {
                     let which = Which::gate(c.seed);
                     let r = ui.selectable_label(which == now, c.name);
