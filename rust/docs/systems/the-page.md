@@ -11,6 +11,9 @@ The game in a Chromium browser, built to WebAssembly: the same `desk` window, it
 - `base/src/memory.rs`
 - `base/src/held.rs`
 - `desk/src/packed.rs`
+- `desk/src/pads/paged.rs`
+- `desk/src/pads/sticks.js`
+- `desk/src/pads/whole.rs`
 - `site/build.rs`
 - `site/page/page.js`
 - `site/page/hand.js`
@@ -18,12 +21,13 @@ The game in a Chromium browser, built to WebAssembly: the same `desk` window, it
 - `site/page/serve.mjs`
 - `site/tests/page.rs`
 - `desk/tests/in_a_page.rs`
+- `desk/tests/sticks.rs`
 - `tools/page.mjs`
 - `tools/web.mjs`
 
 Beside them: `site/page/index.html` and `page.css`; `tools/web.ps1`, which builds it by `tools/web.mjs`, as GitHub does, and serves it with `serve.mjs`. What desk has for a page is the window's ([the window and the devices](window-and-devices.md)): `desk/src/web.rs`, `Card::for_canvas`, `window::Page`, `files::text`, `files::keep`, `Heard::of`.
 
-**Door**: `site::Starting` (`new`, `clip`; `had`, a world's pack; `hands`, its threads; `making`), `site::Making` (`to_keep`, `worlds`), `site::live`, `site::start`; `base::held::held` (a lock the frame's thread may take); `base::memory` (`Memory`, `room`); `desk::packed::Packs` (`had`, `taken`, `asked`, `keeper`).
+**Door**: `site::Starting` (`new`, `clip`; `had`, a world's pack; `hands`, its threads; `making`), `site::Making` (`to_keep`, `worlds`), `site::live`, `site::start`; `base::held::held` (a lock the frame's thread may take); `base::memory` (`Memory`, `room`); `desk::packed::Packs` (`had`, `taken`, `asked`, `keeper`); `pads::whole` (`Item`, `Layout`: a device read whole; `browsers`: as a browser's gamepads have it).
 
 Door sum: `23595971`
 
