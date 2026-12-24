@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 // Its colours by the scale.
 
 // The wind's ripples, some 9 cm apart: they climb with the wind to a sharp crest and fall away behind it, fork, and die out in smooth places; the coarse pale

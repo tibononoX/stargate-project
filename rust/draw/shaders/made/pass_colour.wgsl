@@ -23,7 +23,7 @@ fn main_() {
   var w_: vec4f = vec4f(0.0);
   var t1_: f32;
   if (waterKept()) {
-    iceRead();
+    iceRead(own_.y);
     t1_ = sealess(pieceWater_.w);
   } else {
     t1_ = 0.0;

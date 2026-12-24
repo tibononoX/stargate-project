@@ -1,4 +1,4 @@
-//! uses: lattice, made/blocks, made/inputs, made/look, made/turf
+//! uses: kit, lattice, made/blocks, made/inputs, made/look, made/turf
 
 // How ice looks, from the air to one's feet (rust-plan/20, part 15; the owner, 2026-12-24: "Ice can get some improvements"): it was one flat white. A glacier's
 // tongue is bare in summer under its snow line: blue-grey, dust in long streaks down it, bands of stones along it that follow its bends, stones down its two
@@ -8,9 +8,16 @@
 // How bare the ice is there, 0 at its snow line to 1 at its snout; how far across its tongue it is, from -1 at one side to 1 at the other (2: not told).
 var<private> bareIce_: f32 = 0.0;
 var<private> acrossIce_: f32 = 2.0;
+// How dry it is there, 0 to 1: a cold desert's ice is swept by its wind, packed snow and grit over it (none where no water is).
+var<private> iceDry_: f32 = 0.0;
+// What lies on the ice there, left by iceSeen_: how much is weathered, clear, dusty ice (the ground's kinds 11, 12, 13: draw/shaders/ground); the rest is snow.
+var<private> iceGrounds_: vec3f = vec3f(0.0);
+// Clear ice's own colour, its thin frost with it: deep blue from the air, where nothing is seen into it.
+const ICE_CLEAR_: vec3f = vec3f(0.16, 0.42, 0.52);
 
-// Read from what a point of the land tells of its water (glaciers.wgsl iceTold_).
-fn iceRead() {
+// Read from what a point of the land tells of its water (glaciers.wgsl iceTold_); `rain`: its climate's, m a year.
+fn iceRead(rain: f32) {
+  iceDry_ = 1.0 - smoothstep(0.2, 0.45, rain);
   let on: bool = pieceWater_.x < -60.02;
   bareIce_ = select(0.0, clamp(0.25 * (-60.0 - pieceWater_.x), 0.0, 1.0), on);
   acrossIce_ = select(2.0, pieceWater_.z, on);
@@ -75,11 +82,15 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
   let k: i32 = i32(floor(turn));
   let near: f32 = smoothstep(0.3, 0.7, fract(turn));
   let told: bool = falls > 1e-3;
+  // (Where its wind scours it, long soft patches: grit and grey ice through the packed snow, a little darker.)
+  let swept: f32 = iceDry_ * smoothstep(-0.05, 0.2, 0.7 * wide + 0.6 * mid + 0.2 * small) * (1.0 - snowed);
+  c *= 1.0 - 0.1 * swept;
   let open_: f32 = smoothstep(0.04, 0.2, bareIce_ + 0.35 * wide + 0.25 * mid + 0.18 * small) * step(0.004, bareIce_) * (1.0 - snowed);
+  iceGrounds_ = vec3f(0.0, 0.0, swept * (1.0 - open_));
   if (open_ > 0.0) {
     let fine: f32 = iceNoise_(2, q, 4704, px);
     var dust: f32 = 0.5;
-    if (told && px < 9.0) {
+    if (told && px < 9.0 && acrossIce_ > 1.5) {
       dust = mix(iceDust_(p, k & 15, px), iceDust_(p, (k + 1) & 15, px), near);
     }
     // (Bluer and whiter in streaks the way it flows, not in spots: on a tongue by how far across it one is, which holds along its whole course.)
@@ -88,12 +99,17 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
       let x: f32 = acrossIce_ + 0.03 * mid + 0.012 * small;
       let slow: f32 = 1.2 * wide;
       flows = 1.5 * mix(0.6 * same(vec2f(9.0 * x, slow), 4743) + 0.4 * same(vec2f(26.0 * x, 1.7 * slow), 4744) - 0.5, 0.0, lost(px, 9.0));
+      dust = mix(0.6 * same(vec2f(13.0 * x, 0.8 * slow), 4745) + 0.4 * same(vec2f(41.0 * x, 2.1 * slow), 4746), 0.5, lost(px, 9.0));
     }
     let streaked: f32 = flows + 0.12 * mid + 0.22 * small + 0.3 * fine;
     var ice: vec3f = mix(vec3f(0.42, 0.61, 0.70), vec3f(0.85, 0.90, 0.92), smoothstep(-0.36, 0.26, streaked));
     // (Its dust is its land's own stone, ground small; the more the lower.)
     let ground: vec3f = mix(vec3f(0.42, 0.43, 0.43), stone * 0.8, 0.6);
-    ice = mix(ice, ground, 0.6 * smoothstep(0.35, 0.85, dust + 0.5 * wide) * (0.4 + 0.6 * bareIce_));
+    let dusted: f32 = 0.6 * smoothstep(0.35, 0.85, dust + 0.5 * wide) * (0.4 + 0.6 * bareIce_);
+    // (Clear in the bluest of those streaks, short of its sides: what the wind and the water have swept.)
+    var clear: f32 = (1.0 - smoothstep(-0.24, 0.1, streaked)) * smoothstep(0.02, 0.12, bareIce_) * (1.0 - smoothstep(0.15, 0.45, dusted));
+    clear *= select(0.0, 1.0 - smoothstep(0.6, 0.76, abs(acrossIce_)), acrossIce_ < 1.5);
+    ice = mix(mix(ice, ICE_CLEAR_, clear), ground, dusted * (1.0 - clear));
     var stones: f32 = 0.08;
     if (acrossIce_ < 1.5) {
       let ragged: f32 = 0.05 * iceNoise_(1, q, 4705, px) + 0.04 * fine;
@@ -108,6 +124,9 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
       stones *= mix(smoothstep(-0.34, 0.1, fine + 0.6 * iceNoise_(3, q, 4708, px)), 0.75, lost(px, 6.0));
     }
     ice = mix(ice, ground * (0.92 + 0.35 * fine), 0.85 * stones);
+    let gritty: f32 = max(smoothstep(0.1, 0.5, dusted), stones);
+    clear *= 1.0 - stones;
+    iceGrounds_ += open_ * vec3f((1.0 - clear) * (1.0 - gritty), clear, (1.0 - clear) * gritty);
     c = mix(c, ice, open_);
   }
   // (Where it falls steeply, in sets; along a tongue's sides sooner; under snow, half filled.)
@@ -119,11 +138,12 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
   }
   return c;
 }
-// The same as the globe is painted, from its map: how bare alone is told.
-fn iceFar_(q: vec3f, bare: f32, px: f32, stone: vec3f) -> vec3f {
+// The same as the globe is painted, from its map: how bare and how dry alone are told.
+fn iceFar_(q: vec3f, bare: f32, rain: f32, px: f32, stone: vec3f) -> vec3f {
   let was: vec2f = vec2f(bareIce_, acrossIce_);
   bareIce_ = bare;
   acrossIce_ = 2.0;
+  iceDry_ = (1.0 - smoothstep(0.2, 0.45, rain)) * (1.0 - isDry());
   let c: vec3f = iceSeen_(q, vec2f(0.0), vec2f(0.0), px, stone, 0.0);
   bareIce_ = was.x;
   acrossIce_ = was.y;

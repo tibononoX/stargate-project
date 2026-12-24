@@ -1,8 +1,8 @@
-//! uses: made/groundPaint, textures/clear, textures/laid_on
+//! uses: made/groundPaint, ground/clear, textures/laid_on
 
 // A frozen lake's ice, seen into (rust-plan/20, part 15; the owner's fourth picture, 2026-12-24): a slab half a metre thick, parted into plates that touch.
 // Frost is heaped along each seam, which goes down as a wall, milky and scuffed, as deep as the slab is thick; under its foot, clear water and the lake's bed:
-// silt, weed, stones half sunk. A seam is open here and healed there, along the whole net. Found by the way one looks, as textures/clear's cracks: the wall
+// silt, weed, stones half sunk. A seam is open here and healed there, along the whole net. Found by the way one looks, as ground/clear's cracks: the wall
 // one sees is that of the far side of the plate one looks into.
 const SLAB_: f32 = 0.5;
 const PLATE_: f32 = 2.7;
@@ -66,7 +66,7 @@ fn sunkIn_(q: vec2f, wide: f32, k: u32, share: f32, to: vec2f, px: f32) -> vec3f
   }
   return vec3f(o.x * seen, o.y, o.z * seen);
 }
-// The lake's bed through its water, `h` and `slant` as textures/clear's.
+// The lake's bed through its water, `h` and `slant` as ground/clear's.
 fn lakeBed_(p: vec2f, h: vec2f, slant: f32, to: vec2f, px: f32) -> vec3f {
   let q: vec2f = p + 1.7 * slant * h;
   let far: f32 = sqrt(1.0 + slant * slant);

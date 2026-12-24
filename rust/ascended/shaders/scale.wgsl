@@ -1,4 +1,4 @@
-//! uses: bound, made/inputs, textures/clear, textures/laid_on, textures/plates
+//! uses: bound, ground/clear, ground/drift, ground/ice_tones, made/inputs, textures/plates
 
 // The scale of colours of a proposed ground (rust-plan/20, part 9, rule 6): what its tone `t` (1 its mean) makes of its colour `c`, in the place of one times the
 // other: its hollows darker and warmer, its worn tops paler and drier, what is a stone the colour of its world's own stone. At 1 it is the colour itself: far off,
@@ -8,10 +8,6 @@ const LIGHT_: vec3f = vec3f(0.3, 0.55, 0.15);
 fn richer_(c: vec3f, by: f32) -> vec3f {
   let own: f32 = dot(c, LIGHT_);
   return max(vec3f(0.0), own + (c - own) * by);
-}
-// A soft noise of a place about 0, its cells `wide` m, turned so that none lies along another's; gone where a pixel is no longer small beside them.
-fn patches_(p: vec2f, wide: f32, turn: f32, k: u32, px: f32) -> f32 {
-  return (onDrift_(onSpun_(turn) * p / wide, k) - 0.5) * (1.0 - smoothstep(wide / 6.0, wide / 2.0, px));
 }
 // A ground's colour at a place, before its tone: patches a stride or two wide where its own hue is a little stronger, or greyer and nearer its world's stone,
 // and damp ones, darker; a hint of each, seen beside the next one and not by itself; about its own on the whole.
@@ -53,39 +49,16 @@ fn sward_(c: vec3f, soil: vec3f, straw: vec3f, t: f32, p: vec2f, px: f32) -> vec
 }
 // How much of clear ice's top is bare there, which shines as what is wet does: 0 where frost lies, or nothing of it is.
 var<private> iceShine_: f32 = 0.0;
-// A colour on the way from one to the next, by a tone from `a` to `b`.
-fn towards_(c: vec3f, to: vec3f, a: f32, b: f32, t: f32) -> vec3f { return mix(c, to, smoothstep(a, b, t)); }
-// Ice's colour by its tone `t`, 1 its mean, in the place of stained_ and scaled_ (rust-plan/20, part 15). `how`: 1, weathered: what melted in, blue where it is
-// smooth, white where it is full of air; 2, clear: what is seen into it, frost over that; 3, dusty: grit, grey ice, packed white; 4, a frozen lake's: as clear. `c`: its snow's colour, as
-// its world lights it. Over it, patches bluer or paler.
+// Ice's colour by its tone `t`, 1 its mean, in the place of stained_ and scaled_: the game's own rule (draw/shaders/ground/ice_tones.wgsl), with what is seen into
+// clear ice (`how` 2) and a frozen lake's (4) worked out here at every point, however far. `c`: its snow's colour, as its world lights it.
 fn frozen_(c: vec3f, tone: f32, p: vec2f, px: f32, how: i32) -> vec3f {
-  let wide: f32 = patches_(p, 5.3, 2.2, 82u, px);
-  let less: f32 = patches_(p, 1.9, 0.9, 81u, px);
-  let t: f32 = tone + 0.1 * less + 0.14 * wide;
-  var to: vec3f;
-  if (how == 2 || how == 4) {
-    let frost: f32 = 0.88 * smoothstep(1.08, 1.45, tone + 0.3 * wide + 0.2 * less);
-    let sun_: vec2f = fr.u_sunTo.xz / max(length(fr.u_sunTo.xz), 1e-3);
-    if (how == 2) {
-      to = clearIce_(p, v_rel, sun_, px);
-    } else {
-      to = platedIce_(p, v_rel, sun_, px);
-    }
-    to *= mix(0.8, 1.0, smoothstep(0.7, 1.0, tone));
-    to = mix(to, vec3f(0.80, 0.90, 0.93), frost);
-    iceShine_ = 0.85 * (1.0 - frost);
-  } else if (how == 3) {
-    to = towards_(vec3f(0.23, 0.21, 0.19), vec3f(0.44, 0.41, 0.38), 0.3, 0.6, t);
-    to = towards_(to, vec3f(0.62, 0.66, 0.68), 0.6, 0.84, t);
-    to = towards_(to, vec3f(0.79, 0.84, 0.87), 0.84, 1.0, t);
-    to = towards_(to, vec3f(0.93, 0.95, 0.97), 1.0, 1.2, t);
-  } else {
-    to = towards_(vec3f(0.24, 0.25, 0.25), vec3f(0.10, 0.34, 0.44), 0.2, 0.5, t);
-    to = towards_(to, vec3f(0.34, 0.58, 0.68), 0.5, 0.8, t);
-    to = towards_(to, vec3f(0.66, 0.78, 0.83), 0.8, 1.0, t);
-    to = towards_(to, vec3f(0.80, 0.88, 0.91), 1.0, 1.15, t);
-    to = towards_(to, vec3f(0.93, 0.96, 0.97), 1.15, 1.5, t);
-  }
+  let sun_: vec2f = fr.u_sunTo.xz / max(length(fr.u_sunTo.xz), 1e-3);
+  var into: vec3f = vec3f(0.0);
+  if (how == 2) { into = clearIce_(p, v_rel, sun_, px); }
+  if (how == 4) { into = platedIce_(p, v_rel, sun_, px); }
+  var frost: f32 = 1.0;
+  let to: vec3f = iceOf_(how, tone, p, px, into, &frost);
+  iceShine_ = 0.85 * (1.0 - frost);
   // (Shown in grey: as light, no hue.)
   let hued: f32 = step(1e-3, max(abs(c.x - c.y), abs(c.y - c.z)));
   return c / 0.95 * mix(vec3f(dot(to, LIGHT_)), to, hued);

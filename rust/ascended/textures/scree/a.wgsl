@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/stone
+//! uses: bound, made/blocks, ground/painting, textures/stone
 // Its colours by the scale.
 
 // Broken stones of every size fallen on one another, in the shape their rock breaks in, dark where one sees down between them; its second face, broad.

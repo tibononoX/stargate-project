@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 
 // Fallen needles (rust-plan/20, part 12): a sheet of sixteen handfuls, each alone in its own square, thin ones that lie every way over one another; its second
 // face shorter ones, in pairs. Its height as a sheet's of things.

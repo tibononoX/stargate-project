@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Speckled: its grains are what one sees first, as wide as a fingernail, pale, grey and dark, on faces that hardly bend; here and there a chip gone. Worn: the
 // grains stand out a little, pits where the soft ones went, in patches.
 fn painted(uv: vec2f) -> vec2f {

@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/frozen, textures/painting
+//! uses: bound, made/blocks, ground/frozen, ground/painting
 // Its colours by the scale, in plates.
 
 // A frozen lake's: its plates, their walls and the water under them are seen into it (textures/plates); here, what is on its top alone: scratches, fine

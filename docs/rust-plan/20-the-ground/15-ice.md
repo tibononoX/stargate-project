@@ -27,10 +27,13 @@ It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a gues
 - **A tongue bares in summer**: its snow is asked of the warmth its place would have without it. In winter it is white again.
 - **A ground of its own in the Texture Viewer**, "Ice", four propositions, all to be kept: **A**, weathered, a white crust and blue holes; **B**, clear, a glacier's; **C**, dusty and windswept; **D**, a frozen lake's, in plates. In the game (T4) it is a kind of its
   own, two layers more (1.4 MB each) for each kept.
-- **Clear ice is seen into** (`ascended/shaders/clear.wgsl`): its sheet has only what lies on its top (frost, bubbles, scratches). Under it, two depths of cloud and the faces of its cracks, found by the way one looks:
+- **Clear ice is seen into** (`draw/shaders/ground/clear.wgsl`): its sheet has only what lies on its top (frost, bubbles, scratches). Under it, two depths of cloud and the faces of its cracks, found by the way one looks:
   they hang like curtains and move under the ice as one walks. The owner, on the first draft, 2026-12-24: "the cracks parts I highligted are going down in the ground and should have some kind or parallax effect to them":
   long smooth cracks, their walls 0.5 to 2 m deep in straight streaks, in place of short ones with corners. Then "It's great, but can be improved" and "the crack lines themselves needs to look like cracks, not just curved lines":
   straight runs with sudden kinks, forks, strands that part and meet, a flat facet of wall to each run; the lake's frost heaped, its walls lit by the sun, its bed of silt, weed and stones. It shines as wet ground does. **This cannot be painted once in the rings**: in the game it is worked out each frame, for clear ice near the eye alone (I4).
+- **How it goes in the game** (I4): the owner, on the pictures of the four, 2026-12-24: "Yes, it's good". Three kinds of ground more, two layers each. **Weathered** is a tongue's own; **clear**, in the bluest of its streaks,
+  swept, short of its sides; **dusty**, where its dust, its bands of stones and its snout are, and in long patches of a dry cold land's ice sheets (under some 0.45 m of rain a year). Which lies where is said by `iceSeen_`, so that what
+  is blue from the air is clear under one's feet. Near, a colour goes through its ice's scale about that ice's mean: the same from any distance. Clear ice's depth: worked out each frame in the tiles that hold some within some 100 m, by a program of their own; nothing where no glacier is.
 - **No wavy bands** (the look rules): the real ones' curved stripes across a tongue are left out.
 
 ## The owner's pictures, 2026-12-24
@@ -56,10 +59,10 @@ It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a gues
 
 | Step | What it brings | State |
 |---|---|---|
-| **I1. Its ground** | "Ice" in the Texture Viewer: A, C, and B and D seen into | Built and looked at in the editor, 2026-12-24; the owner's word on its pictures; what B and D cost each frame still to be timed |
+| **I1. Its ground** | "Ice" in the Texture Viewer: A, C, and B and D seen into | **Done**, 2026-12-24: "Yes, it's good" |
 | **I2. From the air** | A tongue bare in summer, its bands, its crevasses, its dust; an ice sheet's snow with soft drifts | Begun, 2026-12-24 |
-| **I3. Pictures** | A glacier from 9 km, 3 km, 300 m and on foot, before and after; the four grounds at a boot and standing | The owner's word before anything goes in the game |
-| **I4. In the game** | Its ground with T4, grit on it as stones laid on ice (part 10) | Waits for I3 |
+| **I3. Pictures** | A glacier from the air, before and after; the four grounds at a boot and standing | **Done**, 2026-12-24: "Yes, it's good" |
+| **I4. In the game** | A, B and C on glaciers and ice sheets; grit on it as stones laid on ice (part 10) with T4 | Begun, 2026-12-24: A, B and C written; to be built, looked at on foot and timed |
 | **I5. Ice standing** | Spires, leaning blades, broken blocks and their rubble: solid, walked against, on ice sheets, tongues' snouts and icy moons; made in the Nature Viewer with World - Plant generator | Proposed, 2026-12-24: the owner's word |
 | **I6. Ice cliffs** | A glacier's snout and an ice sheet's end as a wall of blue ice, 10 to 60 m, its rubble at its foot | Proposed: the owner's word |
 | **I7. Open cracks** | Crevasses one can fall into, 5 m and wider, on tongues, ice sheets and icy moons; long ridges and cracks on the moons | Proposed: the owner's word |

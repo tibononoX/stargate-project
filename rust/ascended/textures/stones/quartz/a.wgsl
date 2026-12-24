@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Glassy: broken in shallow scoops that meet in sharp ridges, as flint is. Worn: smooth as an egg, small half moons where stones knocked on it.
 fn painted(uv: vec2f) -> vec2f {
   let sugar: f32 = grain_(uv, 981);

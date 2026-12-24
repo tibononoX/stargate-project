@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/sward
+//! uses: bound, made/blocks, ground/painting, textures/sward
 // Its colours by the scale.
 
 // Grass lying down: long flat blades drawn out to a point, three out of one root, ten deep over one another, those of a hand's width more or less one way and

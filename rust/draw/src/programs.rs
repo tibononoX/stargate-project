@@ -553,7 +553,8 @@ mod tests {
         for (k, own) in kinds.iter().enumerate() {
             let Some(by) = stand_in("colour", Some(k as u32)).map(|b| &kinds[b as usize]) else { continue };
             assert!(by.iter().all(|m| own.contains(m)), "kind {k} is drawn by one of another ground");
-            assert!(own.iter().filter(|m| !by.contains(m)).all(|(_, m)| m.starts_with("no_")), "kind {k} has what the one that draws for it has not");
+            // (But clear ice's depth, 11's: its ice is flat till its own program is there, no first view waiting for it.)
+            assert!(own.iter().filter(|m| !by.contains(m)).all(|(_, m)| m.starts_with("no_") || (k == 11 && *m == "ground/ice_deep")), "kind {k} has what the one that draws for it has not");
         }
         assert_eq!((stand_in("mark", Some(0)), stand_in("colour", Some(7)), stand_in("colour", None)), (None, None, None));
     }
@@ -590,7 +591,7 @@ mod tests {
             made::PROGRAMS.iter().find(|p| p.name == name).and_then(|p| p.pixels).expect("each kind has its program").contains("fn litGround")
         };
         assert_eq!([0, 2, 4, 6, 9].map(far), [false; 5]);
-        assert_eq!([1, 3, 5, 7, 10].map(far), [true; 5]);
+        assert_eq!([1, 3, 5, 7, 10, 11].map(far), [true; 6]);
     }
 
     #[test]

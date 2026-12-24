@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Veined: white quartz in its cracks, long straight lines and thin ones off them, on faces split as clean. Worn: rubbed as smooth as the slate, whiter.
 fn painted(uv: vec2f) -> vec2f {
   let worn: f32 = f32(fr.u_paint_variant);

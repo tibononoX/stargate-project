@@ -1,4 +1,4 @@
-//! uses: bound, textures/painting
+//! uses: bound, ground/painting
 
 // What a rock's own pictures are painted with, over the ground's tools (docs/plant-maker-plan/23-rocks-painted-better.md). A height is told as the ground's are,
 // its 1 being 1.2 % of the square's side, but may go past 0 and 1: a slope is worked out from it whole (made/pass_paint).

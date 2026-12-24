@@ -613,7 +613,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   ice = glacierTongues(ice, summer, w.y, m.w * fr.u_land.y, sea, rain, px);
   ice = iceTongues(ice, summer, w.y, m.w * fr.u_land.y, sea);
   if (ice > 0.0) {
-    c = mix(c, iceFar_(q, glacierBare_, px, stone), ice);
+    c = mix(c, iceFar_(q, glacierBare_, rain, px, stone), ice);
   }
   if (burns()) {
     c = fireFar(c, burnt);

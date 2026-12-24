@@ -1,4 +1,4 @@
-//! uses: made/groundPaint, textures/laid_on
+//! uses: ground/drift, made/groundPaint
 
 // Clear ice, seen into (rust-plan/20, part 15; the owner's pictures, 2026-12-24): turquoise, darker where it is deep and nothing in it gives the light back,
 // clouds of fine bubbles at two depths, and cracks that stand in it, kinked and forked. A crack is a wall going straight down from its line on top, some 0.5 to 2 m: one sees it

@@ -49,7 +49,7 @@ After the sky and the smoothing, `show` turns it over: rows are kept from the lo
 | Written by | Value | Read by |
 |---|---|---|
 | `pack`, which begins at 0 | 1: land; 129: of the coarsest pieces | `coarse` (its bit 128), `sort` (its two lowest bits: the first land pixel of each square of four tells its tile, and the lowest of the four whether there is sea in it) |
-| `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach; 4, near land | `colour`, a program a kind: the four near kinds are today's near program fed from the packed picture, its ground read from the rings it is kept in (`made/near_kept`: [a world on the card](a-world-on-the-card.md)). The last, 8, alone: nothing but open sea in it, or nothing but what the pages baked for afar hold whole. 9 and 10: 4 and 5 where none of the tile is at one's feet |
+| `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach; 4, near land | `colour`, a program a kind: the four near kinds are today's near program fed from the packed picture, its ground read from the rings it is kept in (`made/near_kept`: [a world on the card](a-world-on-the-card.md)). The last, 8, alone: nothing but open sea in it, or nothing but what the pages baked for afar hold whole. 9 and 10: 4 and 5 where none of the tile is at one's feet; 11: 5 where a glacier's bare ice is near, its clear ice seen into |
 | what stands on the land, where it is the nearest | 0; the gate 2 | `colour`: no land there; the gate's lines, which keep to it and to the land beside it |
 
 

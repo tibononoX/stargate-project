@@ -1,7 +1,7 @@
-//! uses: bound, textures/painting
+//! uses: bound, ground/painting
 
 // What an ice's square is painted with (rust-plan/20, part 15): old cracks healed as flush bands, cracks that stand in clear ice, holes melted in, the cups the
-// sun eats. Each meets itself at the square's edges, `n` cells a side, as textures/painting's.
+// sun eats. Each meets itself at the square's edges, `n` cells a side, as ground/painting's.
 
 // Healed cracks: straight bands, most of them near one way, their ends fading: how much of one is there, 0 to 1. `long_`, `wide`: in cells.
 fn healed_(uv: vec2f, n: i32, salt: i32, share: f32, long_: f32, wide: f32) -> f32 {

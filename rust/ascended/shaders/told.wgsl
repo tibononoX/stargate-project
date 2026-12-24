@@ -1,4 +1,4 @@
-//! uses: bound, fromHigh, littered, made/blocks, made/cover, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/turf, sea, soils, sums, textures/clear, textures/fallen, textures/laid_on, textures/scale, world
+//! uses: bound, fromHigh, ground/ice_tones, ice, littered, made/blocks, made/cover, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/turf, sea, soils, sums, ground/clear, textures/fallen, textures/laid_on, textures/scale, world
 
 // The Texture Viewer's piece of ground (docs/ascended-editor-plan/09-the-texture-viewer.md): what the game's own near pass (made/near_kept) is told there in the
 // place of a world's land. It is that pass cut at a few places (ascended/src/textures/cut.rs), each going on to a rule of this file.
@@ -162,6 +162,9 @@ fn mudTold(mud: f32) -> f32 { return select(mud, shareTold_(10) / bareTold_(), l
 fn onTold_() -> bool { return pieceTold_.on.x + pieceTold_.on.y > 0.0; }
 // (A proposition is seen by itself: neither those nor the flat flecks the game strews over its bare ground, in its world's stone's colour.)
 fn aloneTold_() -> bool { return pieceTold_.on.z > 0.5; }
+fn iceTold() {
+  if (aloneTold_()) { iceGrounds_ = vec3f(0.0); }
+}
 fn topTold() {
   if (!onTold_() && !aloneTold_()) { return; }
   litter_ = 0.0;
@@ -179,7 +182,7 @@ fn deepAtTold(own: i32) -> i32 { return select(own, 0, aloneTold_()); }
 fn depthTold(own: f32, m: i32) -> f32 { return select(own, closeDepth_(m), aloneTold_()); }
 // The ground's colour by its tone, as the game has it or by the scale, its patches with it; its two kinds, so much of the first.
 fn scaledTold(c: vec3f, t: f32, a: i32, b: i32, by: f32, p: vec2f, px: f32) -> vec3f {
-  if (!aloneTold_()) { return c * t; }
+  if (!aloneTold_()) { return iceToned_(c, t, a, b, by, p, px); }
   return mix(scaledOne_(c, t, b, p, px), scaledOne_(c, t, a, p, px), by);
 }
 // The straw of a cover's grass: its kinds' own (`grassKinds_`, row 3: what their dead blades are standing), by their shares at this summer, as their tufts are
