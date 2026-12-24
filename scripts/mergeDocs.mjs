@@ -2,7 +2,7 @@
 // 2026-12-24, of the ways to spend fewer tokens: 50 of a day's 135 merges were docs alone).
 //   node scripts/mergeDocs.mjs --say="<what it changes>"                      this folder's branch
 //   node scripts/mergeDocs.mjs --branch=<name> --say="<what it changes>"      another, told finished
-// It merges only what nobody has to think about: a branch whose own changes are all under docs/ and rust/docs/, that merges by itself, and leaves the docs with
+// It merges only what nobody has to think about: a branch whose own changes are all under docs/, that merges by itself, and leaves the docs with
 // nothing wrong that was not wrong before. Anything else it leaves as it was, says why, and ends with 1: then it goes to `merging` by a note, as code does.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -11,8 +11,9 @@ import { check } from './docsCheck.mjs';
 import { unfinished } from './workflowHook.mjs';
 
 const TRUNK = 'rust-conversion';
-/** The docs; not CLAUDE.md nor any other page at the root, which are the owner's rules. */
-const DOCS = /^(rust\/)?docs\//;
+/** The docs; not CLAUDE.md nor any other page at the root, which are the owner's rules; nor rust/docs, which the Rust tools hold to the code by a check of
+ * their own (`tools docs --check`), run by `merging`. */
+const DOCS = /^docs\//;
 
 /** Merges it, or says why not: { done, says }. `held`: what is wrong in the docs at a commit, a line each. */
 export function mergeDocs(cwd, { branch, say } = {}, held = (ref) => check(cwd, ref).faults) {
@@ -22,7 +23,7 @@ export function mergeDocs(cwd, { branch, say } = {}, held = (ref) => check(cwd, 
   const from = branch ?? git('rev-parse', '--abbrev-ref', 'HEAD');
   if ([TRUNK, 'main', 'dev', 'rebuild', 'HEAD'].includes(from)) return no(`${from} is nobody's own branch`);
   if (!say?.trim()) return no('say what it changes: --say="<in plain words>"');
-  if (!branch && git('status', '--porcelain', '--', 'docs', 'rust/docs')) return no('docs of this folder are not committed yet');
+  if (!branch && git('status', '--porcelain', '--', 'docs')) return no('docs of this folder are not committed yet');
   const where = git('worktree', 'list', '--porcelain').split(/\r?\n\r?\n/).find((w) => w.includes(`branch refs/heads/${TRUNK}`))?.match(/^worktree (.+)$/m)?.[1];
   if (!where) return no(`no folder has ${TRUNK} open`);
   // (Another may merge at the same moment: begun again from where it left the trunk.)
