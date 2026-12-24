@@ -141,6 +141,11 @@ pub fn recordings(rust: &Path) -> Clips {
     clips
 }
 impl Aloud {
+    /// Heard by what was saved of the sound when the game was built (`rust/saved/`), as the game is.
+    pub fn as_saved(mut self) -> Aloud {
+        self.hearing.heard_by(&crate::saved::heard_built());
+        self
+    }
     /// The default device opened; with none, or `mute`, nothing is played but all is worked out.
     pub fn of(clips: Arc<Clips>, mute: bool) -> Aloud {
         let lost = Arc::new(AtomicBool::new(false));

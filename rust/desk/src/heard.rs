@@ -38,8 +38,7 @@ impl Heard {
     }
     /// The clips given (a page fetches them), the default device opened.
     pub fn of(clips: Clips) -> Heard {
-        let mut aloud = Aloud::of(Arc::new(clips), false);
-        aloud.hearing.heard_by(&crate::saved::heard_built());
+        let aloud = Aloud::of(Arc::new(clips), false).as_saved();
         Heard { aloud, gate: GateLoops::default(), jumper: Jumper::default(), changes: 0, heard_to: f64::INFINITY, world: None, walked: 0.0, was: None, sun: 0.0, rises: false, beats: 0 }
     }
     /// The player's sound settings, heard from the next beat.

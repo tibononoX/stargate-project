@@ -20,7 +20,7 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 
 **Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `set_ears`, `silence`, `told`, `clips`, `frame`, `here`; its fields `levels`, `layers`, `ear`, `ears`, `wind`, `bed_db`, `lasting`, `unplayed`); `layers`: `Layer`, `Layers`, `Told`, `Place`, `Voice`, `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `BARE`, `Ring`, `ring`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, the covers (`trees`, `green`, `shore`, `lake`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `events`: `of_cue`, `cue`, `clip`, `From`, `GateLoops`, `GateNow`, `Alarm`, `Jumper` (`mode`: its drive going over), `JumperNow` (how hard it strains, how hard the air presses), `Body`, `body`, `key`, `beep`, `chat`; desk's `round`: `Round` (`high`), `There` (`of`, `moment`), `ground_of`, `cover`, `spot_over`, `air_of`, `met`; `aloud`: `Aloud` (`of`, `keep`, `set`, `through`, `played`), `ears_for`, `recordings`, `HEAD`.
 
-Door sum: `4c4423a8`
+Door sum: `27b2acfb`
 
 ## In and out
 
