@@ -122,12 +122,22 @@ fn strip(long: f64, v: f64, [high, climb]: P2, ground: &dyn Fn(f64) -> f64) -> S
 const LOW: [f64; 2] = [200.0, 195.0];
 const GOES: f64 = 0.3;
 
+/// So near the height it keeps over the land ahead, m, no ground is met whatever its way says: it goes over it by itself (the glass told "The ground in 10 s"
+/// in red all along a low flight, 2026-12-24); met again over the second.
+const KEPT: [f64; 2] = [80.0, 120.0];
+/// How far aside of its way the land near it is red, the strip's units; so near the height it keeps, none is.
+const RED: f64 = 0.22;
+
 #[derive(Default)]
 pub struct State {
     /// The mode it is laid for: hovering too high for the ground's hologram, flight's, the land ahead.
     mode: Option<Mode>,
     /// Flight mode itself: what it meets ahead is told as wrong in that alone.
     flies: bool,
+    /// It keeps itself over the land ahead, near enough to it (`KEPT`).
+    keeps: bool,
+    /// How far aside the land near its way is red now.
+    red: f64,
     /// Low enough for the hologram; how much of it there is, 0 to 1.
     low: bool,
     pub holo: f64,
@@ -188,7 +198,15 @@ impl State {
     }
     /// In how long it meets the ground ahead, s: as the last frame had it.
     pub fn meets(&self) -> Option<f64> {
-        self.strip.filter(|_| self.flies).and_then(|s| s.hits).map(|h| h[1])
+        self.strip.filter(|_| self.flies).and_then(|s| self.met(&s)).map(|h| h[1])
+    }
+    /// Where a way ahead meets the ground (m, s), if it does not go over it by itself.
+    fn met(&self, strip: &Strip) -> Option<P2> {
+        strip.hits.filter(|_| !self.keeps)
+    }
+    /// How high it is over the height it keeps over the land ahead, m; none: it keeps none.
+    pub fn kept(&mut self, over: Option<f64>) {
+        self.keeps = over.is_some_and(|o| o < KEPT[usize::from(self.keeps)]);
     }
     /// Which reach of its three it has.
     pub fn reach(&self) -> f64 {
@@ -203,6 +221,7 @@ impl State {
         self.low = high.is_some_and(|h| h <= LOW[usize::from(!self.low)]);
         self.holo = if self.low { (self.holo + dt / GOES).min(1.0) } else { (self.holo - dt / GOES).max(0.0) };
         self.flies = mode == Mode::Flight;
+        self.red = eased(self.red, if self.keeps { 0.0 } else { RED }, dt, 0.12);
         let mode = if mode == Mode::Hover && !self.low { Mode::Flight } else { mode };
         if self.mode != Some(mode) {
             self.mode = Some(mode);
@@ -387,7 +406,7 @@ fn steps(h: &mut Hand<'_>, s: &State, mode: Mode) {
 }
 /// How far ahead it is looked at, m: no farther than where it meets the ground.
 fn looked(s: &State, strip: &Strip) -> f64 {
-    let end = strip.hits.map_or(strip.long, |h| h[0].min(strip.long));
+    let end = s.met(strip).map_or(strip.long, |h| h[0].min(strip.long));
     (s.look[0] * strip.long).min(end)
 }
 /// What covers it there, said.
@@ -431,7 +450,7 @@ fn flight(
     let lift = soft(1.3 * form);
     let [from, right, ahead] = g.laid(wide, k);
     let laid =
-        Laid { first: 0, side: super::ahead::SIDE, from, right, ahead, up, base: low, foot: 0.05, tall: (high - low).max(500.0), line: [b.high, climb * k, 0.22], falls: 0.0 };
+        Laid { first: 0, side: super::ahead::SIDE, from, right, ahead, up, base: low, foot: 0.05, tall: (high - low).max(500.0), line: [b.high, climb * k, s.red], falls: 0.0 };
     small.land(
         &view,
         &small::Land { mesh: AHEAD, laid, cells: [2.42, 4.0 / LONG], ends: [-2.55, -LONG], low: LAND[0], high: LAND[1], thick: 0.90, strong: 1.0, formed: form, span: LONG, lift },
@@ -443,7 +462,7 @@ fn flight(
         small.ship(&view, &m, &Ship { ramp: 0.0, pods: 1.0, colours: [c, light(WHITE), c, c], lines: 0.0, formed: form });
     };
     ship(small, 0.0, light(GOLD), 0.028);
-    let met = strip.hits.filter(|q| q[0] <= long);
+    let met = s.met(strip).filter(|q| q[0] <= long);
     let (end, look) = (met.map_or(long, |q| q[0]), looked(s, strip));
     let looks = look > 0.01 * long;
     if looks {
@@ -513,7 +532,7 @@ fn told(s: &State, (g, strip, climb): (&Going, &Strip, f64), look: f64, looks: b
         let _ = write!(f.lines[0].0, " over it · ");
         distance_on(look, &mut f.lines[0].0);
         f.lines[1].0 = super::point::small(covered(s, g, look));
-    } else if let Some([d, after]) = strip.hits.filter(|h| h[0] <= strip.long) {
+    } else if let Some([d, after]) = s.met(strip).filter(|h| h[0] <= strip.long) {
         f.colour = AMBER;
         let _ = write!(f.name, "The ground");
         let _ = write!(f.lines[0].0, "in ");
@@ -531,8 +550,12 @@ fn told(s: &State, (g, strip, climb): (&Going, &Strip, f64), look: f64, looks: b
         f.lines[1].1 = CYAN;
     } else {
         let _ = write!(f.name, "{}", covered(s, g, 0.0));
-        let _ = write!(f.lines[0].0, "clears it all by ");
-        tall((strip.clear / 10.0).floor() * 10.0, &mut f.lines[0].0);
+        if s.keeps && strip.clear < 10.0 {
+            let _ = write!(f.lines[0].0, "goes over it by itself");
+        } else {
+            let _ = write!(f.lines[0].0, "clears it all by ");
+            tall((strip.clear / 10.0).floor() * 10.0, &mut f.lines[0].0);
+        }
         air(&mut f.lines[1].0, t, b);
     }
     f
@@ -624,5 +647,25 @@ mod tests {
         s.step(0.01, (Mode::Hover, Some(300.0)));
         s.strip = Some(Strip { long: 1.0, v: 9.0, hits: Some([5.0, 0.5]), top: [0.0; 2], clear: 0.0, need: 0.0 });
         assert_eq!(s.meets(), None);
+    }
+    /// Low in flight mode it goes over the land by itself: no ground is met ahead, till it is well over the height it keeps; keeping none (its engine off), it is.
+    #[test]
+    fn what_it_goes_over_by_itself_is_not_met() {
+        let mut s = State::default();
+        let mut met = |over: Option<f64>| {
+            s.kept(over);
+            s.step(0.01, (Mode::Flight, Some(50.0)));
+            s.strip = Some(Strip { long: 1.0, v: 9.0, hits: Some([5.0, 0.5]), top: [0.0; 2], clear: 0.0, need: 0.0 });
+            s.meets().is_some()
+        };
+        let over = [None, Some(300.0), Some(90.0), Some(70.0), Some(-2.0), Some(110.0), Some(130.0), Some(90.0), Some(0.0), None];
+        assert_eq!(over.map(&mut met), [true, true, true, false, false, false, true, true, false, true]);
+        // (Nor is the land near its way red then; it is again once that is over.)
+        let mut red = |over: Option<f64>| {
+            s.kept(over);
+            (0..120).for_each(|_| s.step(1.0 / 60.0, (Mode::Flight, Some(50.0))));
+            s.red
+        };
+        assert_eq!([Some(0.0), Some(130.0), None].map(&mut red), [0.0, RED, RED]);
     }
 }
