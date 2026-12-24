@@ -416,6 +416,8 @@ fn what_comes_into_the_game_is_told_by_its_features() {
     use overview::view::branches::brief;
     let read = commits("a\u{1f}1\u{1f}p\u{1f}The ice\u{1f}Clear ice, Glacier streaks\nb\u{1f}1\u{1f}p\u{1f}The sea\u{1f}\n");
     assert_eq!((read[0].features.clone(), read[1].features.len(), read[1].text.as_str()), (vec!["Clear ice".to_string(), "Glacier streaks".into()], 0, "The sea"));
+    let listed = commits("a\u{1f}1\u{1f}p\u{1f}The ground\u{1f}Scree, gravel, mud and snow up close,Clear ice\n");
+    assert_eq!(listed[0].features, ["Scree, gravel, mud and snow up close", "Clear ice"], "a list inside one of them is not several");
     for (text, says) in [
         ("Clear ice lighter: cracks out of sight let go first, cheaper (not timed yet)", "Clear ice lighter"),
         ("WIP: a far planet's air in 8 steps", "A far planet's air in 8 steps"),
@@ -473,4 +475,32 @@ fn an_area_says_what_is_being_built_and_what_comes() {
             assert!(plan.is_empty() || index.contains(&format!("\n| {plan} |")), "{words}: no such plan, {plan}");
         }
     }
+}
+
+/// What the owner found odd, going over each page (2026-12-24): work told by a folder's name, two pages that counted otherwise, a limit told as a measure.
+#[test]
+fn what_is_on_its_way_is_told_by_its_session_and_counted_alike() {
+    let mut all = All::made();
+    let title = |all: &All| all.view(NOW).tree.stems.iter().find(|s| s.name == all.trunk.branches[0].name).map(|s| s.title.clone()).expect("on its way");
+    (all.trunk.branches[0].name, all.trunk.branches[0].tree) = ("claude/speed-pass".into(), "x:/repo/.claude/worktrees/fast".into());
+    assert_eq!(title(&all), "Speed pass", "nobody's yet: by its own name");
+    all.sessions[1].called = "swift".into();
+    let ticket = Ticket { id: "9".into(), who: "swift".into(), root: "x:/repo/.claude/worktrees/fast".into(), started: Some(NOW - HOUR), ..Ticket::default() };
+    all.turns.done = vec![Done { ticket, ended: NOW - MINUTE, good: true, load: None }];
+    assert_eq!(title(&all), "Plants", "by who asks its turns from its folder");
+    (all.trunk.branches[0].name, all.trunk.branches[0].tree, all.turns.done) = ("claude/swift-two-15e4e2".into(), PathBuf::new(), Vec::new());
+    assert_eq!(title(&all), "Plants", "by the name it begins with");
+    all.trunk.branches[0].own[0].features = vec!["Clear ice".into(), "Scree".into()];
+    let v = all.view(NOW);
+    assert_eq!((v.tree.stems.iter().filter(|s| s.stand == Stand::Committed).map(|s| s.features.len()).sum::<usize>(), v.tree.counts[2].0), (2, 2));
+    let mut later = all.trunk.branches[0].clone();
+    later.name = "claude/swift-three".into();
+    later.own[0].features.push("Frost".into());
+    all.trunk.branches.push(later);
+    let v = all.view(NOW);
+    assert_eq!((v.tree.stems.iter().filter(|s| s.title == "Plants").count(), v.tree.counts[2].0), (2, 3), "a branch made on another tells what it adds alone");
+    (all.sessions[0].title, all.trunk.hands) = ("World - New light".into(), Vec::new());
+    let at_work = all.view(NOW).tree.stems.iter().find(|s| s.stand == Stand::Written).map(|s| s.features.clone());
+    assert_eq!(at_work, Some(vec!["New light: step 1".to_string()]), "a step alone says nothing of what it is for");
+    assert_eq!([140.0, 2000.0, 18_123.0].map(overview::pages::telemetry::longest), ["140 ms", "over 2 s", "18123 ms"]);
 }
