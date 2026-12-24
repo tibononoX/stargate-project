@@ -106,7 +106,7 @@ pub const SETTLE: f32 = 10.0;
 /// A driven copy with no order in hand draws a frame each 100 ms (`desk/src/driven`), told as this long, ms, from and to.
 const STILL: (f32, f32) = (90.0, 116.0);
 /// The longest a frame's time is told as, ms (`desk/src/telemetry.rs`, `Times`).
-const MOST: f32 = 2000.0;
+pub const MOST: f32 = 2000.0;
 /// How many late frames are kept, the last ones.
 pub const LATES: usize = 60;
 impl Run {
