@@ -311,7 +311,11 @@ fn he_walks_in_it_on_a_slope_and_as_it_flies() {
                     break;
                 }
                 let at = own(&f).unwrap();
-                leapt = leapt.max(sim_length([at[0] - last[0], at[1] - last[1], at[2] - last[2]]));
+                let by = sim_length([at[0] - last[0], at[1] - last[1], at[2] - last[2]]);
+                if by > leapt.max(0.05) {
+                    println!("  {by:.3} m in a beat, from {last:?} to {at:?}");
+                }
+                leapt = leapt.max(by);
                 (last, most) = (at, most.max(at[2]));
                 if (-2.6..1.0).contains(&at[2]) && f.walking.is_aboard() {
                     inside += 1;
