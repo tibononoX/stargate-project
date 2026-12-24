@@ -37,24 +37,34 @@ What stands out:
 - **A conversation is summed up at some 370,000 tokens.** By a sum, 250,000 or 500,000 would cost some 5 % more an answer: sooner sums up too often, later reads too much again.
 - **Pictures**: 2,360 of them, only 3 %. **Helpers**: 4 %. **Coming back after more than an hour**: under 1 %. **The workflow's own hook and notes**: about 1 %.
 
-## What would save, by what it brings
+## What saves, by what it brings
 
-Proposed to the owner on 2026-12-24; none is a rule until they say so. The shares are estimates from the figures above, and overlap: some 15 to 20 % in all, not their sum.
+The owner, 2026-12-24, of the six ways proposed: "Can sessions automatically adjust their effort level from medium to extra when they need? Else I agree with the rest". The shares are
+estimates from the figures above, and overlap.
 
-| | What | Brings | Risk |
+| | What | Brings | State |
 |---|---|---|---|
-| T1 | **`medium` effort where the work allows.** Anthropic's advice for Opus 5.6 is to start there. A trial first: Tool - Overview app, Debug - Tickets and Game - Browser version, a day, each against its own day before: cost a merged piece, and what comes back to be mended | up to 8 %, if all but the hardest work can | Weaker work: why it is a trial |
-| T2 | **Off for this project: the connectors, plugins and skills it does not use** (how: below) | up to 5 % | None to the work; one needed later is switched on again |
-| T3 | **Look at all one needs in one go**: several commands in one answer, or one command for several files, whenever none waits for another's result | some 4 % | None |
-| T4 | **Look narrowly**: `grep -n` first, then the lines round it; `cut -c1-200` where lines are long; over some 16,000 characters, to a file and searched there | some 3 % | Too narrow a look is made twice: in code, read the whole of what one is about to change |
-| T5 | **Docs merged by a script** when nothing conflicts and `docsCheck` finds nothing new; `merging` is asked only for the rest | 2 to 3 % | Small; what goes wrong is undone by a merge |
-| T6 | **End a piece before the summing up, and write in its plan's page what the next one needs** (which files, which lines): less is looked for again after it | some 2 % | None |
+| T1 | **`medium` effort where the work allows, higher by itself where it is needed** (how: below). A trial first, a day: Tool - Overview app, Debug - Tickets and Game - Browser version, each against its own day before: cost a merged piece, and what comes back to be mended | up to 8 % | **Asked** of the owner; not begun |
+| T2 | **Off for this project: what its sessions do not use** (how: below) | some 1 to 3 %, not the 5 first said | Agreed; to be put in the main folder |
+| T3 | **Look at all one needs in one go**: the commands and the files none of which waits for another's result go in one answer | some 4 % | Agreed; in the short rules (7) |
+| T4 | **Look narrowly**: `grep -n` first, then the lines round it; `cut -c1-200` where lines are long; a long result to a file and searched there. In code, read the whole of what one is about to change | some 3 % | Agreed; in the short rules |
+| T5 | **Docs alone merged by a script**, `scripts/mergeDocs.mjs`, by the session that wrote them ([3](3-one-session-merges.md)) | 2 to 3 % | **Built**, its tests pass |
+| T6 | **As a piece ends, write in its plan's page what the next one needs**, by file and function: less is looked for again after a summing up | some 2 % | Agreed; in the short rules |
 
-T3, T4 and T6 would go in the short rules each session is given as it starts (7).
+**Effort that goes up by itself** (T1). Claude Code never raises it alone, but three things can, by its docs:
 
-T2 is done in `.claude/settings.json` of the repository, which every worktree has once it has merged it: `disableClaudeAiConnectors`, `enabledPlugins` (a plugin set to `false`),
-`skillOverrides` (a skill set to `"off"`). What the desktop app itself brings (its sessions, its browser) is not turned off there, so how much of the 22,000 goes is seen only by trying: one
-session first, its `/context` before and after. The overview, the tickets and the turns need none of them.
+- **A skill that carries its own effort**: `effort: xhigh` in its first lines holds for the rest of the turn it is called in, then the session's own is back. A session may call it itself. The
+  way chosen: a skill `think-hard`, called before a cause not found at the first try, a design with several ways, or sums the rest stands on.
+- A helper asked at a higher effort, for a hard question that stands alone. The app's own tool for a session's effort also works, but lasts until it is put back, and may ask the owner.
+- The word `ultrathink` in the owner's own message: that turn alone.
+
+A change of effort costs nothing by itself: in the records 17 of them, none made the conversation be taken in anew (true of Opus 5.5 and later, by the docs too).
+
+**What is switched off, and where** (T2). The app reads a worktree session's settings and skills from the main folder's `.claude/` alone, which git does not keep; tried in a worktree's own, the
+skill was not seen (2026-12-24). There: `disableClaudeAiConnectors`, and `skillOverrides` for the skills never called here (in all the records, eight were: dataviz, built-in-browser,
+workflow-authoring, plugin-authoring, deep-research, update-config, claude-api, code-review). Whether they reach what the app itself hands over (the claude.ai skills, the artifacts' tools) its docs do
+not say: seen by a session's context before and after. On 2026-12-24, before: 24,300 tokens of connectors' tools, 6,800 of skills. If they do not, the skills are the owner's to turn off
+in claude.ai, for all their projects at once.
 
 ## Measuring it again
 
@@ -63,5 +73,6 @@ same piece. The records are `~/.claude/projects/<folder>/<session>.jsonl`: each 
 minutes' parts; `output_tokens`), repeated on each of its lines, so count an answer's `message.id` once. List prices a million tokens, in / read again / out: Opus 5.6 $4 / 0.20 / 20, Fable
 5.2 $8 / 0.20 / 40, Sonnet 5.6 $2 / 0.10 / 10; kept an hour, twice "in". A token is counted here as 3.3 characters.
 
-Sources: the records; Claude Code's [settings](https://code.claude.com/docs/en/settings-reference) and [costs](https://code.claude.com/docs/en/costs) pages; Anthropic's [prompting Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) (effort, small results,
+Sources: the records; Claude Code's pages on [settings](https://code.claude.com/docs/en/settings-reference), [skills](https://code.claude.com/docs/en/skills), [worktrees](https://code.claude.com/docs/en/worktrees),
+[what is kept](https://code.claude.com/docs/en/prompt-caching) and [costs](https://code.claude.com/docs/en/costs); Anthropic's [prompting Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) (effort, small results,
 the hour's cache), read 2026-12-24.
