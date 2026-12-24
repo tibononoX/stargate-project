@@ -22,9 +22,9 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 `Glass` (`flat`: from outside, the window's own points; `sheet`), `Hints`, `With`, `Free`, `SOON`; on the game (`asked.rs`): `Flown::hud_act`, `hud_takes`, `hud_keys`, `hud_cursor`, `hud_pointer`, `hud_click`, `hud_wheel`, `hud_keeps`, and for the tests
 `hud_hurry`, `hud_list`, `hud_out`. `called::Called` (which are out, the ring), `hand::Hand` (what they are drawn with on the sheet), `hand::rooted` (a strength as the glass's light takes it, which goes by its square), `sheet::Sheet` (`flat`, `moves`), `sheet::Rest`, `small::Small` (their solids),
 `go::State` (`aim`: where the place kept is, for [the arrival](the-arrival.md)), `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `ship::engine_does`, `under::State` (`holo`: how much of the hover's hologram there is, none over 200 m), `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
-`point::Point`. `desk::hud_land`: `cover_name`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`.
+`point::Point`. `desk::hud_land`: `cover_name`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`; `forms::gate::lit`: `lit` (the gate as they draw it), `FRAME`, `RING`, `STONES`, `LAMPS`, `PARTS`.
 
-Door sum: `8b5a79ed`
+Door sum: `2a18833b`
 
 ## In and out
 

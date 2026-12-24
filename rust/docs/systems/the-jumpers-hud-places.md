@@ -15,7 +15,7 @@ the sky's bodies ([play](play.md), `Piloting::bodies`); [the displays](the-jumpe
 **Door**: `desk::hud_places`: `Places` (`of`, `lay`, `list`, `name_of`), `Place` (`soon`: how long it still is there), `Here` (`kept`: the body kept as the
 target, marked even where not seen), `distance`, `destination` (the target kept, [displays](the-jumpers-hud-displays.md)).
 
-Door sum: `9ab6d888`
+Door sum: `25036ce1`
 
 ## In and out
 

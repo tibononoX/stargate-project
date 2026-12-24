@@ -120,7 +120,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | smooth | 373 | bound, made/blocks, pass/smooth, pass/window, piece, swift, tables |
 | keep | 9 | pass/keep, pass/window |
 | sped | 78 | pass/sped, pass/sped_corners, sped |
-| hud | 296 | bound, hud, pass/hud, pass/hud_corners |
+| hud | 299 | bound, hud, pass/hud, pass/hud_corners |
 | holoflat | 52 | holo, pass/holo_flat, pass/holo_flat_corners |
 | holocards | 155 | afar, bound, holo, made/blocks, pass/holo_cards, pass/holo_cards_corners |
 | solid | 103 | pass/solid, pass/solid_corners, solids |

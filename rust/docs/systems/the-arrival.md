@@ -19,7 +19,7 @@ place is picked ([its displays](the-jumpers-hud-displays.md)).
 **Door**: `sim::arrive`: `To`, `OVER_PLACE`, `HOVERS`, `BESIDE`, `EASES`, `NEARS_OUT`, `LEVELS`, `Route` (`of`, `told`, `at`, `long`), `Rules` (`of`, `over`, `level`, `nears`, `sea`, `radius`, `flight`), `time_left`. `sim::bring`: `Bring` (`new`, `set`, `beat`), `Sees`, `Gives`, `Stands`, `heads`, `NOSE`, `ALONE`, `LEAST`.
 `desk::arriving`: `Aim`, `Soon`, `Arriving` (`target`, `bringing`, `left`, `told`, `step`, `over`), `Read` (`of`), `CLIMB`; `Piloting::from_middle`. `desk::bringing`: `Bringing` (`off`, `says`, `since`, `has_it`, `by`, `let_go`, `beat`).
 
-Door sum: `00000000`
+Door sum: `fc5b03d7`
 
 ## In and out
 

@@ -16,7 +16,7 @@ the window there ([the HUD](the-jumpers-hud.md), "From outside").
 **Door**: `sim::outside`: `WHEEL`, `FAR`, `WIDER`, `BEHIND`, `wheeled`, `Going`, `Seen`, `Outside` (`step`), `Trail` (`with`, `step`). `sim::clear`: `BALL`, `LEAST`, `Solid`, `goes`, `Clear` (`step`). `desk::chased`: `Asks`, `Far`, `Chased` (`there`, `begun`, `is_in`, `hud`, `eye`, `keeps`, `wider`, `back`,
 `motion`); `Flown::outside_wheel`, `seen_from`, `outside_far`. `desk::kept_clear`: `LOW`, `Keeps` (`told`, `kept`), `About`; `Flown::outside_told`.
 
-Door sum: `00000000`
+Door sum: `7e5e5aff`
 
 ## In and out
 
@@ -62,7 +62,7 @@ tree: going through one is worse.
 
 ## Cost
 
-COST
+Nothing to be told from the seat's: a beat of all the play took 339 µs from outside, 339 from the seat (the middle one of 360 each, 2026-12-24, other work beside it). Its two heights of the land a beat are most of it; five of them, as first written, took some 0.2 ms.
 
 ## State
 
