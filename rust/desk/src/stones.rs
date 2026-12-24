@@ -174,8 +174,6 @@ fn block_of<'a>(kinds: impl Iterator<Item = (usize, &'a Stone)>, dress: &Dress) 
         let rows: [[f64; 4]; ROWS] = [
             [c[0], c[1], c[2], k.ball.radius],
             [p.colour[0], p.colour[1], p.colour[2], flag(p.of_world)],
-            p.grain,
-            [p.beds[0], p.beds[1], p.beds[2], p.bands],
             [f64::from(k.turned as u8), k.lean, p.sheen, p.polish],
             [p.varnish, p.salt, p.streaks, p.flutes],
             [p.scratches, p.fresh, p.lichen, p.moss],
@@ -236,8 +234,8 @@ mod tests {
             assert_eq!(b.rows[kind * ROWS][3] > 0.0, own.is_some(), "{kind}");
             if let Some(k) = own {
                 assert_eq!(b.rows[kind * ROWS + 1][3] > 0.5, k.1.paint.of_world);
-                assert_eq!(b.rows[kind * ROWS + 4][0], k.1.turned as u8 as f32);
-                assert!(b.rows[kind * ROWS + 9][0] < 0.0, "none of its pictures is painted yet");
+                assert_eq!(b.rows[kind * ROWS + 2][0], k.1.turned as u8 as f32);
+                assert!(b.rows[kind * ROWS + 7][0] < 0.0, "none of its pictures is painted yet");
             }
         }
         let mut balls = vec![Ball::NONE; MANY];
