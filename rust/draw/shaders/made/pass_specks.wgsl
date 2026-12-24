@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/light, made/specked, made/strewn, specks, stones/seated
+//! uses: made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/light, made/specked, made/strewn, specks, stones/seated, foot
 
 var<private> v_at: vec3f;
 
@@ -73,7 +73,10 @@ fn main_() {
     let line_: f32 = 0.5 * clamp(v_ball.x * (0.02 + 0.06 * loose_.x), 0.006, 0.06);
     let wide_: f32 = max(0.2 * line_, 1.4 * v_ball.x * exp2(v_cell.w) / 32.0);
     soiled_ = (1.0 - smoothstep(line_ - wide_, line_ + wide_, over_)) * aside_;
-    v_color = mix(v_color, v_soil.xyz, 0.34 * loose_.y * smoothstep(0.25, 0.95, up_.y)) * (1.0 - 0.3 * aside_ * exp(-max(over_ - line_, 0.0) / (0.06 * v_ball.x)));
+    // (Its soil in its low places, as near: foot; from above, its dust alone, the one going into the other.)
+    let takes_: Foot_ = stoneFoot_(v_ball.x, loose_, 1.4 * v_ball.x * exp2(v_cell.w) / 32.0);
+    let dusted_: vec3f = footed_(v_color, v_soil.xyz, v_at, 9.0, 0.5, up_.y, takes_).xyz;
+    v_color = mix(dusted_, footed_(v_color, v_soil.xyz, v_at, over_, 0.5, up_.y, takes_).xyz, aside_) * (1.0 - 0.3 * aside_ * exp(-max(over_ - line_, 0.0) / (0.06 * v_ball.x)));
   }
   v_thin_specks = select(select(0.0, 0.4, kind == 13), 0.6, kind == 0 || kind == 10 || kind == 18);
   let n: vec3f = normalize(v_out);

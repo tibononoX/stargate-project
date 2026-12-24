@@ -1,22 +1,8 @@
-//! uses: bound, made/blocks, made/globe, made/strewn, rings
+//! uses: bound, made/blocks, made/globe, made/strewn, rings, foot
 
 // A stone seated in its ground (docs/plant-maker-plan/23-rocks-painted-better.md, T5; the owner, 2026-12-24: "find a way to make those stones fit better on
 // their ground visually, right now they look out of place"): the ground's own colour under it; the ground banked over its foot, up to a ragged line, lit as
-// the ground beside it is; how shut in it is just over that line; the ground's dust on it. What the ground does round it: made/bulges `stonesBy`.
-
-// The ground's own colour under a place of the chart, from the coarsest of its kept rings (12.5 cm a point: its ripples and its grit their mean); `soil`
-// where that holds none (some 80 to 170 m from the eye, or not painted yet), the one going into the other over its last ten metres.
-fn groundUnder_(p: vec2f, soil: vec3f) -> vec3f {
-  let held_: vec4f = rings.held[5];
-  let point_: f32 = rings.points[5].x;
-  let in_: vec2f = min(p - held_.xy, held_.zw - p);
-  let share_: f32 = clamp((min(in_.x, in_.y) - 2.0 * point_) / 10.0, 0.0, 1.0);
-  if (point_ <= 0.0 || share_ <= 0.0) {
-    return soil;
-  }
-  let c: vec3f = textureSampleLevel(u_ringColour, paint, ringUv(5, p), 5, 0.0).xyz;
-  return mix(soil, 2.0 * c * c, share_);
-}
+// the ground beside it is; how shut in it is just over that line. Its soil and dust on it: foot. What the ground does round it: made/bulges `stonesBy`.
 
 // Its ground at its foot: its colour, as the ground beside it is painted, where that is kept (its soil as its world tells it stood out orange on brown sand),
 // else as the ground at one's feet has it there: its soil under its grass, its woods' floor, its soil, its stones, its snow; and what it is made of.
@@ -29,7 +15,8 @@ fn groundAt_(cover: i32, south: f32, snow: f32, p: vec2f) -> vec4f {
   } else {
     ground_ = select(select(select(soil_, mix(soil_, fr.u_rock, 0.5), mat_ == 4), fr.u_snow, mat_ == 5), fr.u_floor, mat_ == 2);
   }
-  return vec4f(groundUnder_(p, ground_), f32(mat_));
+  let kept_: vec4f = groundKept_(p);
+  return vec4f(mix(ground_, kept_.xyz, kept_.w), f32(mat_));
 }
 
 // By what its ground is made of (made/groundPaint MATERIALS: grass's, earth, litter, rock, scree, snow, sand, humus, gravel, crust, mud): how loose it is,
@@ -47,6 +34,11 @@ fn banked_(at: vec3f, n: vec3f, over: f32, r: f32, loose: f32, px: f32) -> vec2f
   let line_: f32 = high_ * max(1.3 * much_, 0.05);
   let soft_: f32 = max(0.45 * high_, px);
   return vec2f((1.0 - smoothstep(line_ - soft_, line_ + soft_, over)) * smoothstep(0.0, 0.3, much_), exp(-max(over - line_, 0.0) / (0.06 * r)));
+}
+
+// How a stone `r` m from its middle to its side takes its ground: as high up it as that is loose, a mossy one's soil hardly thrown.
+fn stoneFoot_(r: f32, loose: vec2f, px: f32) -> Foot_ {
+  return Foot_(clamp(0.24 * r, 0.03, 0.3) * (0.5 + 0.7 * loose.x), loose.y, smoothstep(0.1, 0.4, loose.y), px);
 }
 
 // How a bank of the ground faces, on a stone that faces `n` on ground that faces `g`: as the ground at its foot, steeper as it climbs.

@@ -1,7 +1,14 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/flora, made/globe, made/light
+//! uses: made/blocks, made/flora, made/globe, made/light, foot
 
 var<private> v_at: vec3f;
+
+// Its wood's own colour, where it is `c`: dead wood's bark or its bare wood, whichever is nearer; earth's; else its stem's.
+fn ownWood_(c: vec3f) -> vec3f {
+  let bark_: vec3f = 0.85 * tr.u_barkA.xyz;
+  let dead_: vec3f = select(tr.u_barkB.xyz, bark_, distance(c, bark_) < distance(c, tr.u_barkB.xyz));
+  return select(select(tr.u_bark, dead_, v_mat == 72), tr.u_leafA.xyz, v_mat == 73);
+}
 
 fn main_() {
   let is_: i32 = yearOf_plant(v_mat, v_k_plant);
@@ -16,12 +23,24 @@ fn main_() {
     o = vec4f(0.0);
     return;
   }
+  let footPx_: f32 = 0.7 * length(fwidth(v_at));
   var n: vec3f = normalize(v_normal);
   var foliage: f32;
   var col: vec3f = paintedFlora_plant(v_mat, v_uv, v_local, v_colour, spin(fr.u_sunTo, -v_how.x), &n, &foliage, v_k_plant, is_) * v_how.y;
   col *= mix(vec3f(1.0), v_leaf, foliage);
-  let ao: f32 = crownShade(v_local, foliage);
-  let world: vec3f = normalize(spin(n, v_how.x));
+  // (Its ground on its foot: foot. Its bark's furrows are its low places, a leaf has none.)
+  var soiled_: f32 = 0.0;
+  if (v_foot.x < 2.2 * v_foot.y && foliage < 1.0) {
+    let kept_: vec4f = groundKept_(v_at.xz);
+    if (kept_.w > 0.0) {
+      let foot_: vec4f = footed_(col, kept_.xyz, v_at, v_foot.x, barkLow_(col, ownWood_(col / max(v_how.y, 0.1)) * v_how.y), normalize(spin(n, v_how.x)).y, Foot_(v_foot.y, 0.15 * (1.0 - smoothstep(1.0, 2.2, v_foot.x / v_foot.y)), 0.6, footPx_));
+      col = mix(col, foot_.xyz * (1.0 - 0.2 * (1.0 - smoothstep(0.0, 0.05, v_foot.x))), kept_.w * (1.0 - foliage));
+      soiled_ = foot_.w * kept_.w * (1.0 - foliage);
+    }
+  }
+  // (That ground lit as the ground beside it is, from above: as a wall in the shade, a trunk looked dipped in dark paint.)
+  let ao: f32 = mix(crownShade(v_local, foliage), 1.0, soiled_);
+  let world: vec3f = normalize(mix(normalize(spin(n, v_how.x)), vec3f(0.0, 1.0, 0.0), 0.65 * soiled_));
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   let open_: f32 = openAt(v_at, world) * v_shine_plant.w;
   // (The place's lamps, lamps.ts: his flashlight, the gate's light; through the leaves a little, less of it inside the crown.)

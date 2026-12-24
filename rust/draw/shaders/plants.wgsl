@@ -33,4 +33,6 @@ struct Sprung {
   @location(12) @interpolate(flat) which: u32,
   // (How fast it goes along the wind, m/s: sway.wgsl.)
   @location(13) v_swift: f32,
+  // (How high over the ground, m, and how high that climbs it: foot.wgsl.)
+  @location(14) v_foot: vec2f,
 }

@@ -100,14 +100,31 @@ fn stoneBy(k: i32, p: vec2f) -> vec2f {
   }
   let m: vec4f = mounds_.mound_[k - 1];
   let d: f32 = max(0.0, length(p - m.xy) - m.z);
-  let w: vec2f = vec2f(d) / vec2f(0.34 * m.z + 0.01, 1.1 * m.z + 0.05);
+  let w: vec2f = vec2f(d) / vec2f(0.34 * m.z + 0.01, 0.55 * m.z + 0.02);
   return exp(-w * w);
 }
 
-// How much of that is left so far from the eye: none where the lips told end, 13.5 m away or nearer where there are more than the block holds.
+// How far from the eye that goes, m: to where the ground's relief ends, or nearer where there are more lips than the block holds; and how much of it is left.
+fn stonesEnd_() -> f32 {
+  return clamp(mounds_.moundsAt_.w, 1.0, max(fr.u_parallax, 1.0));
+}
 fn stonesNear(off: f32) -> f32 {
-  let far: f32 = clamp(mounds_.moundsAt_.w, 1.0, 13.5);
-  return 1.0 - smoothstep(0.74 * far, far, off);
+  let far: f32 = stonesEnd_();
+  return 1.0 - smoothstep(0.6 * far, far, off);
+}
+
+// How far from where it starts a stone shows on its ground, m: its lip over 1.5 mm, its ripples dying down (desk/src/lips.rs `reach`).
+fn lipReach_(m: vec4f) -> f32 {
+  return max((0.5625 * m.z + 0.03) * sqrt(log(max(m.w / 0.0015, 1.0))), 1.9 * (0.55 * m.z + 0.02));
+}
+
+// The highest of a square's lips, m.
+fn lipTop_(near: vec4i) -> f32 {
+  var top: f32 = 0.0;
+  for (var i = 0; i < 4; i++) {
+    if (near[i] > 0) { top = max(top, mounds_.mound_[near[i] - 1].w); }
+  }
+  return top;
 }
 
 fn stonesBy(p: vec2f) -> vec2f {
