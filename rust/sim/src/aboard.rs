@@ -5,6 +5,7 @@
 pub mod lamps;
 pub mod power;
 pub mod used;
+pub mod within;
 
 use std::sync::Arc;
 
@@ -53,6 +54,10 @@ pub const PARKED_LOOK: Look = Look { lift: STANDS, power: [0.0, 0.0], panels: No
 pub fn is_square(p: &Parked) -> bool {
     (p.turn[0].abs() - 1.0).abs() < 1e-6 && (p.turn[4] - 1.0).abs() < 1e-6
 }
+/// Whether it stands level, turned any way round: a height of its own frame is one height on the chart.
+fn is_level(p: &Parked) -> bool {
+    (p.turn[4] - 1.0).abs() < 1e-12
+}
 /// Its own frame's along-and-across as the chart's, square to it: nose along +z (1) or -z (-1). (Today's throws where it is not square; here
 /// whatever its cosine's sign says.)
 fn square_of(p: &Parked) -> f64 {
@@ -100,12 +105,19 @@ pub fn low_of(b: &Box) -> f64 {
 /// A box of its own frame where one walks (the chart moved by `shift` for him), its underside and its top on the chart's heights; turned
 /// otherwise than square, its outline on the chart.
 pub fn block_of(b: &Box, p: &Parked, shift: [f64; 2]) -> Solid {
-    let (top, low) = (height_of(p, b.top), Some(height_of(p, low_of(b))));
+    let (mut top, mut low) = (height_of(p, b.top), Some(height_of(p, low_of(b))));
     if !is_square(p) {
+        // (Tilted, its outline as it is half its height up, as high as its middle is: who is by it is stopped where its side is, not where it would
+        // stand level, ticket 131.)
+        let mut up = 0.0;
+        if !is_level(p) {
+            let at = |y: f64| out_of_ship(p, [0.5 * (b.x0 + b.x1), STANDS + y, 0.5 * (b.z0 + b.z1)])[1];
+            (top, low, up) = (at(b.top), Some(at(low_of(b))), STANDS + 0.5 * (b.top + low_of(b)));
+        }
         let poly: Vec<f64> = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]]
             .iter()
             .flat_map(|&[x, z]| {
-                let [cx, _, cz] = out_of_ship(p, [x, 0.0, z]);
+                let [cx, _, cz] = out_of_ship(p, [x, up, z]);
                 [cx + shift[0], cz + shift[1]]
             })
             .collect();
@@ -139,7 +151,7 @@ pub fn blocks_near(boxes: &[Box], p: &Parked, shift: [f64; 2], at: [f64; 2], rea
 }
 /// The same, into `out` (what it held let go, its room kept: a beat asks for no memory).
 pub fn blocks_near_in(out: &mut Vec<Solid>, boxes: &[Box], p: &Parked, (shift, at): ([f64; 2], [f64; 2]), reach: f64) {
-    let here = into_ship(p, [at[0], 0.0, at[1]], false);
+    let here = into_ship(p, [at[0], p.at[1], at[1]], false);
     out.clear();
     out.extend(boxes.iter().filter(|b| near([b.x0, b.x1, b.z0, b.z1], here, reach)).map(|b| block_of(b, p, shift)));
 }
@@ -156,7 +168,7 @@ pub fn floors_near_in(out: &mut Vec<Solid>, floors: &[Floor], p: &Parked, (shift
     if !is_square(p) {
         return;
     }
-    let here = into_ship(p, [at[0], 0.0, at[1]], false);
+    let here = into_ship(p, [at[0], p.at[1], at[1]], false);
     out.extend(floors.iter().filter(|f| near([f.x0, f.x1, f.z0, f.z1], here, reach)).map(|f| floor_of(f, p, shift)));
 }
 /// Turned otherwise than square to the chart: how high what of it is stood on is at a place on the chart (unshifted), as ground the walker stands
@@ -165,12 +177,26 @@ pub fn floor_at(floors: &[Floor], p: &Parked, x: f64, z: f64) -> f64 {
     if is_square(p) {
         return f64::NEG_INFINITY;
     }
-    let [u, _, w] = into_ship(p, [x, 0.0, z], false);
     let mut top = f64::NEG_INFINITY;
+    let high = |f: &Floor, w: f64| f.top0 + ((f.top1 - f.top0) * (w - f.z0)) / if f.z1 - f.z0 == 0.0 { 1.0 } else { f.z1 - f.z0 };
+    if !is_level(p) {
+        // (Tilted, where the upright through that place goes through each: its floors slope, and lie aside of where they would level, ticket 131.)
+        for f in floors {
+            let (mut y, mut at) = (p.at[1] + STANDS, [f64::NAN; 3]);
+            for _ in 0..4 {
+                at = into_ship(p, [x, y, z], false);
+                y = out_of_ship(p, [at[0], STANDS + high(f, at[2]), at[2]])[1];
+            }
+            if at[0] >= f.x0 && at[0] <= f.x1 && at[2] >= f.z0 && at[2] <= f.z1 {
+                top = top.max(y);
+            }
+        }
+        return top;
+    }
+    let [u, _, w] = into_ship(p, [x, p.at[1], z], false);
     for f in floors {
         if u >= f.x0 && u <= f.x1 && w >= f.z0 && w <= f.z1 {
-            let z1 = if f.z1 - f.z0 == 0.0 { 1.0 } else { f.z1 - f.z0 };
-            top = top.max(height_of(p, f.top0 + ((f.top1 - f.top0) * (w - f.z0)) / z1));
+            top = top.max(height_of(p, high(f, w)));
         }
     }
     top

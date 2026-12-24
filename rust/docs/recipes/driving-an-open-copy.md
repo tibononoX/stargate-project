@@ -28,6 +28,7 @@ A driven copy is silent, always (the owner, 2026-12-23: "Sound should be disable
 
 Not for a timing: a driven copy rests at ten frames a second between orders (`frames 5` counts them while an order runs), and what goes by the clock, a load, takes longer in it than in the game played. What it cannot do yet, a note to `ascended-editor`:
 
+- its way found inside the jumper as it flies: `walk`, `sit` and `use` find none there; `face "the pilot's seat"`, `key W 1.6`, `key F` do;
 - a controller: neither its sticks nor its buttons are read, unless it was opened with `--pads` (what the devices plugged in here do, by the player's own bindings: a lever where it stands; nothing moves them but a hand);
 - the editor's tabs taken out of its window;
 - `--resume`: it starts over the gate of `--world`, or where `--at` says; from there `be`, `go`, `face`, the keys.
