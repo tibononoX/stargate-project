@@ -1,6 +1,6 @@
 # The plant maker, 23: the rocks' textures, made better
 
-Part of [the plant maker's plan](../PLANT_MAKER_PLAN.md). **Asked for on 2026-12-24, planned the same day; T1 begun that day (the owner: "Start with granite"). Nothing of it is in the game.** The owner: "The rock's textures will need to be improved as well, like the ground was".
+Part of [the plant maker's plan](../PLANT_MAKER_PLAN.md). **Asked for on 2026-12-24, planned the same day; T1 done that day (the owner: "Start with granite", then all three kept). Nothing of it is in the game.** The owner: "The rock's textures will need to be improved as well, like the ground was".
 Read here as: the rocks and stones that stand and lie as things, in the ground's own way of working ([its part 9](../rust-plan/20-the-ground/09-making-the-textures.md)): pictures of propositions first, the owner
 chooses, and only then the game. Marks: [C] read in the code, [P] seen in pictures of the game that day (worlds 3000 and 374, on foot, afternoon), ~ a guess.
 
@@ -41,7 +41,7 @@ In a frame, one to three reads of a picture in place of today's eight or so of t
 
 | Step | What | Done when |
 |---|---|---|
-| T1, begun 2026-12-24 | **Granite**: today's beside two or three propositions, a block and a round stone, at one pace, at 5 m and at 30 m, by a high sun and a low one, in the Ascended Editor | the owner has chosen one, or asked again |
+| T1, **done 2026-12-24** | **Granite**: today's beside two or three propositions, a block and a round stone, at one pace, at 5 m and at 30 m, by a high sun and a low one, in the Ascended Editor | the owner has chosen one, or asked again |
 | T2 | The other five, then the three with no picture | each chosen |
 | T3 | Edges and what lies on them | chosen in pictures |
 | T4 | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
@@ -54,6 +54,18 @@ that meet at every angle, **B** its grains first, few faces, **C** sheets come o
 - **From some 25 m** a stone of 0.7 m is 15 points wide and drawn by its far picture, today's still: no choice shows there before T4. The pictures are from near and from some 5 m.
 - **Left for T3**: the edges, still a straight soft band, plain on C; the lichens and the moss, as today's.
 
-The pictures were shown the same day; the owner is to choose.
+**All three are kept** (the owner, 2026-12-24, on the pictures: "Can't we keep them all, for variety?"). Shared out by how a stone came to lie there, so that each look has its reason (the sharing is ours ~, in the game with T4):
+
+| What it wears | Which stones | Why |
+|---|---|---|
+| A, broken: flat faces at every angle | fallen, thrown by a crater | a fresh break runs any way |
+| B, broken: calm faces | split by frost | it opens the cracks that were there |
+| C: sheets come off | out of the soil, the bedrock itself where it shows | granite peels in shells as it weathers |
+| Worn: speckled and smooth | a river's, a shore's, ice's, the wind's, an old crater's | rubbed smooth |
+
+- **The grain is its world's**: from A's fine and quiet to B's wide and clear, by the world's seed, the same on all its granite: one body of rock has one grain. So two granite worlds differ, and a world's stones go together.
+- **It costs** ~ four pictures in place of two for granite, 5.6 MB for 2.8, each painted only if one of the world's stones wears it; the same reads in a frame. If every rock got as many, 16.8 MB for a world of three rocks.
+- **For T2**: each rock gets as many breaks as it really has, not three for the sake of it.
+- B's worn pits looked scratched on near its foot by a high sun: made shallower, to be looked at with T2.
 
 **Hangs on** the ground's rock being agreed by the owner, for its worn picture alone. T1 begins with what does not: how a flat picture is laid on a stone, and the freshly broken one.
