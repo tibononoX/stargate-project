@@ -46,7 +46,10 @@ plan: what only a run can tell is said to be so, and is a step.
 - The 2D game draws 24 at the most.
 
 A guess: eight people and four jumpers in view cost little beside the land (17 to 20 ms a frame on a heath or in a wood on 2026-12-23), the jumpers' sun pictures the most. **The plan's first
-step measures it** for people (one, four, eight and sixteen in one view), and TG19 for a second jumper.
+step measures it** for people (one, four, eight and sixteen in one view), and TG15 for each jumper more (one, two, four and six).
+
+**The owner's "no limit"** (2026-12-24) is who may meet whom: every signed-in admin, all on one world if they wish. What a frame shows is still the nearest, up to what those figures
+allow, and the server keeps its own caps (section 5; TG6).
 
 ## 5. The server: a small machine shared with another site
 
@@ -66,7 +69,8 @@ step measures it** for people (one, four, eight and sixteen in one view), and TG
 - Through our server **no player ever sees another's address**. Between players directly, each does.
 - The server sees addresses as it does today, and would be told where each player's character is, to pass it on. It keeps none of it: gone when he leaves.
 - **/legal** says today what the 2D game's characters send (`web/src/pages/LegalPage.tsx`). The same change that opens the path adds the Rust game's: where one is in a world, sent to the server and to
-  the players in that world, kept nowhere; and the name shown.
+  the players in that world, kept nowhere; and the name shown, which is the account's. With the program's sign-in (TG7): what it keeps on the computer, its key in Windows' own store, and what the
+  server keeps, a session as for a browser.
 
 ## 7. Cheating
 
@@ -78,7 +82,8 @@ changes his program can fly, and can be seen where he is not. **Nothing is won o
 
 - **The clock**: a world's moment is every player's by the real date, but each computer's clock is off by its own seconds. The server's time, asked on joining as Kerbal's mod does [R], sets all to
   one. Another pace or a moment held, for who works on the game, cannot be shared: off while together.
-- **One jumper a world** [C]: shared, it is one thing for all, where it was left. Whether each player should have his own is the owner's ([part 7](07-steps-and-choices.md)).
+- **One jumper a world today** [C]. The owner, on 2026-12-24: each player his own, shared if they wish, and later through the gate. So ships are a list the server keeps, several stand by one
+  gate, and a ship's world is a line of its record ([part 11](11-gate-and-jumper.md), TG14, TG15).
 - **The 2D game's gates and the Rust game's** are the same rule and could be one state. They differ already (in 3D every gate has a DHD and none an iris [C: `desk/src/dialling.rs`]) and the 2D game is a
   separate game: recommended apart, each its own gates.
 - **A server restarted** forgets everything, as the 2D game's does: gates idle, jumpers back by their gates.
