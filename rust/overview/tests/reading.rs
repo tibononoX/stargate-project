@@ -508,7 +508,7 @@ fn git_tells_the_commits_and_the_branches_of_the_rust_game_alone() {
     let named = |words: &str| commits(&format!("a\u{1f}1\u{1f}p q\u{1f}{words}\n"))[0].merged.clone();
     assert_eq!(["Merge branch 'claude/sea' into rust-conversion", "Merge the sea's work", "The sea"].map(named), [Some("claude/sea".into()), Some(String::new()), Some(String::new())]);
     let b = branches(
-        "claude/plants\u{1f}5\u{1f}a\u{1f}x\nmain\u{1f}5\u{1f}a\u{1f}x\nrebuild\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-web-two\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-plants\u{1f}5\u{1f}a\u{1f}x\n",
+        "claude/plants\u{1f}5\u{1f}a\u{1f}x\nmain\u{1f}5\u{1f}a\u{1f}x\nrebuild\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-web-two\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-into-rebuild\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-plants\u{1f}5\u{1f}a\u{1f}x\n",
     );
     assert_eq!(b.iter().map(|b| b.name.as_str()).collect::<Vec<_>>(), ["claude/plants", "claude/rust-plants"]);
 }
