@@ -1,6 +1,6 @@
 # The plant maker, 23: the rocks' textures, made better
 
-Part of [the plant maker's plan](../PLANT_MAKER_PLAN.md). **Asked for on 2026-12-24, planned the same day; T1 done that day (the owner: "Start with granite", then all three kept). Nothing of it is in the game.** The owner: "The rock's textures will need to be improved as well, like the ground was".
+Part of [the plant maker's plan](../PLANT_MAKER_PLAN.md). **Asked for on 2026-12-24, planned the same day; T1 and T2 done that day: all nine rocks painted, every look kept by the owner. Nothing of it is in the game.** The owner: "The rock's textures will need to be improved as well, like the ground was".
 Read here as: the rocks and stones that stand and lie as things, in the ground's own way of working ([its part 9](../rust-plan/20-the-ground/09-making-the-textures.md)): pictures of propositions first, the owner
 chooses, and only then the game. Marks: [C] read in the code, [P] seen in pictures of the game that day (worlds 3000 and 374, on foot, afternoon), ~ a guess.
 
@@ -42,7 +42,7 @@ In a frame, one to three reads of a picture in place of today's eight or so of t
 | Step | What | Done when |
 |---|---|---|
 | T1, **done 2026-12-24** | **Granite**: today's beside two or three propositions, a block and a round stone, at one pace, at 5 m and at 30 m, by a high sun and a low one, in the Ascended Editor | the owner has chosen one, or asked again |
-| T2, begun 2026-12-24 (the owner: "Start with basalt") | The other five, basalt first (all three of its looks kept), then sandstone, limestone, slate and quartz (both looks of each kept). **Scoria, gneiss, conglomerate painted the same day** (the owner: "Paint the last three"), shown to the owner, not chosen yet | each chosen |
+| T2, **done 2026-12-24** (the owner: "Start with basalt") | The other five, basalt first (all three of its looks kept), then sandstone, limestone, slate and quartz (both looks of each kept). **Scoria, gneiss, conglomerate painted the same day** (the owner: "Paint the last three"; then "Keep all seven") | each chosen |
 | T3 | Edges and what lies on them | chosen in pictures |
 | T4 | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
 
@@ -84,7 +84,7 @@ stands in place; what is worn, smooth or bubbled, by the world's seed, as its fl
   quartz A on what fell or a crater threw, B on what frost split.
 - **To mend before the game**: the dark square on sandstone A, the strip's trace on limestone B, the beaded vein on worn slate.
 
-**Scoria, gneiss, conglomerate, as built** (2026-12-24, in the editor alone; the owner has still to choose): scoria **A** cinder, more holes than rock, **B** tuff, ash with bits of up to 6 cm, **C** a bomb's crust, split as a loaf's
+**Scoria, gneiss, conglomerate, as built** (2026-12-24, in the editor alone; **all seven kept**, the owner, the same day: "Keep all seven"): scoria **A** cinder, more holes than rock, **B** tuff, ash with bits of up to 6 cm, **C** a bomb's crust, split as a loaf's
 [F241]; gneiss **A** banded, **B** thin bands with pale eyes of 2 to 6 cm along them [F242]; conglomerate **A** round pebbles in sand, **B** sharp bits, a breccia [F243]. Learned with them:
 
 - **A stone that breaks in lumps has no flat face**: laid by its way out, which turns all along it, the picture folded in on itself (a pebble like a flower). Both are laid from three sides, broken too (`lumps` in `ROCKS`).
