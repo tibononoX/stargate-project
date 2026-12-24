@@ -1,11 +1,11 @@
 //! The view from outside the jumper while one sits in it (docs/rust-plan/16-flying-better/03-the-outside-camera.md): from behind it and over it, turning after
 //! it, its bank as the rest, how far off by how it flies (`sim::outside`); pushed back as it speeds up (`sim::views::followed`, `CHASE`), back behind it by
-//! itself as it goes ahead once not turned round for a moment (`orbit_back`); from the seat out to it and back in half a second; over a hill between, short
+//! itself as it goes ahead once not turned round for a moment (`back_behind`); from the seat out to it and back in half a second; over a hill between, short
 //! of what stands there (`kept_clear`, `sim::clear`), never under the ground.
 use base::sums::length;
-use sim::outside::{Going, Outside, Seen, Trail, WIDER};
+use sim::outside::{Going, Outside, Seen, Slides, WIDER, back_behind};
 use sim::ship::{V3, into, matrix_of, out_of, times};
-use sim::views::{CHASE, Follow, ORBIT_PITCH, eye_turn, followed, foot_of, orbit_back, round_and_down, ways_in};
+use sim::views::{CHASE, Follow, eye_between, eye_turn, followed, foot_of, round_and_down, ways_in};
 use world::moment::{At, Chart};
 
 use crate::kept_clear::{Keeps, LOW};
@@ -28,13 +28,13 @@ const OVER_ROOF: f64 = 1.5;
 /// Its push as the jumper speeds up: whole ahead; sideways and up, where that is its turning, less, or it would slide too far.
 const PUSHED: V3 = [0.35, 0.35, 1.0];
 
-/// What the player has of it now: how far off the wheel set it, m; half his view's own width, radians; how his head is turned from ahead in free view
-/// (none: [0, 0]), radians.
+/// What the player has of it now: how far off the wheel set it, m; half his view's own width, radians; how far round the jumper and down he has it turned by
+/// hand, radians (none: he does not).
 #[derive(Clone, Copy, Debug)]
 pub struct Asks {
     pub far: f64,
     pub half: f64,
-    pub head: [f64; 2],
+    pub orbit: Option<[f64; 2]>,
 }
 /// How far off the wheel set it, m: kept while one is in one's seat.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -49,7 +49,7 @@ pub struct Chased {
     orbit: [f64; 2],
     idle: f64,
     /// How it turns after the jumper; its push as that speeds up.
-    trail: Option<Trail>,
+    trail: Option<Slides>,
     chase: Option<Follow>,
     outside: Outside,
     over: Over,
@@ -60,13 +60,15 @@ pub struct Chased {
     /// How far out it is from the seat, 0 to 1; whether it goes back in.
     out: f64,
     pub back: bool,
+    /// How his head was turned in his seat as he left it, radians.
+    pub left: [f64; 2],
     /// How much the view moves with the jumper, the player's comfort: 1 as the game has it, 0 rigid.
     pub motion: f64,
 }
 impl Default for Chased {
     fn default() -> Chased {
         Chased {
-            orbit: [0.0, ORBIT_PITCH],
+            orbit: [0.0; 2],
             idle: 9.0,
             trail: None,
             chase: None,
@@ -76,6 +78,7 @@ impl Default for Chased {
             wider: 0.0,
             out: 0.0,
             back: false,
+            left: [0.0; 2],
             motion: 1.0,
         }
     }
@@ -88,6 +91,10 @@ impl Chased {
     /// About to leave the seat, or to go back in to it (the view key says which: it turns it round).
     pub fn begun() -> Chased {
         Chased { back: true, ..Chased::default() }
+    }
+    /// How far round the jumper and down it is turned now, radians; none on its way back in: his head is his own again.
+    pub fn orbit(&self) -> Option<[f64; 2]> {
+        (!self.back).then_some(self.orbit)
     }
     /// Whether it is back in the seat.
     pub fn is_in(&self) -> bool {
@@ -102,19 +109,19 @@ impl Chased {
         let b = &p.flying.ship;
         let m = matrix_of(b.q);
         let goes = p.goes(r);
-        if asks.head == [0.0; 2] {
-            self.idle += dt;
-            self.orbit = orbit_back(self.orbit, into(&m, goes)[2], self.idle, dt);
+        if let Some(orbit) = asks.orbit {
+            (self.orbit, self.idle) = (orbit, 0.0);
         } else {
-            (self.orbit, self.idle) = ([asks.head[0], ORBIT_PITCH + asks.head[1]], 0.0);
+            self.idle += dt;
+            self.orbit = back_behind(self.orbit, into(&m, goes)[2], self.idle, dt);
         }
         let going = Going { mode: p.mode(), v: goes, sinks: -goes[1], high: p.high };
         // (Its speed widens it as it does from the seat, only more.)
         let widens = p.feeling.half_wider(self.motion);
-        let Seen { far, over: high, down } = self.outside.step(&going, asks.far, [asks.half, WIDER * widens], self.motion, dt);
+        let Seen { far, over: high, down } = self.outside.step(&going, asks.far, [asks.half, WIDER * widens], dt);
         let round = round_and_down(self.orbit[0], self.orbit[1] + down);
         let c = followed(self.chase.as_ref(), b, round, p.gravity(), dt, &CHASE, self.motion);
-        let [view, place] = self.trail.get_or_insert(Trail::with(b.w)).step(b.w, self.motion, dt).map(|lag| ways_in(times(times(b.q, lag), round)));
+        let [view, place] = self.trail.get_or_insert(Slides::with(b.w)).step(b.w, self.motion, dt).map(|lag| ways_in(times(times(b.q, lag), round)));
         let [port, up, nose] = view;
         let pushed = out_of(&m, [0, 1, 2].map(|k| c.push[k] * PUSHED[k]));
         let foot = foot_of(b);
@@ -147,8 +154,7 @@ impl Chased {
             let by = [0, 1, 2].map(|k| foot[k] + by[k]);
             // (Bent towards the place over its windshield: past it, not through its roof.)
             at = [0, 1, 2].map(|k| (1.0 - t) * (1.0 - t) * from[k] + 2.0 * t * (1.0 - t) * by[k] + t * t * at[k]);
-            let near = |a: f64, b: f64| a + (b - a).sin().atan2((b - a).cos()) * t;
-            let (yaw, pitch, roll) = (near(seat.yaw, yaw), seat.pitch + (pitch - seat.pitch) * t, near(seat.roll, roll));
+            let [yaw, pitch, roll] = eye_between([seat.yaw, seat.pitch, seat.roll], [yaw, pitch, roll], t);
             return At { up: chart.way([at[0], at[2]], r), y: at[1], yaw, pitch, roll };
         }
         At { up: chart.way([at[0], at[2]], r), y: at[1], yaw, pitch, roll }

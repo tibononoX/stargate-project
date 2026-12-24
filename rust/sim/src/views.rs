@@ -41,7 +41,7 @@ pub(crate) fn turn_of_way(v: V3) -> Q {
     [cos(a / 2.0), v[0] * s, v[1] * s, v[2] * s]
 }
 /// `x` eased towards `to` on a spring damped just enough, `wn` its pace, its speed `v`, `h` s on.
-fn sprung(x: V3, v: V3, to: V3, wn: f64, h: f64) -> (V3, V3) {
+pub(crate) fn sprung(x: V3, v: V3, to: V3, wn: f64, h: f64) -> (V3, V3) {
     let nv = [0, 1, 2].map(|i| v[i] + (wn * wn * (to[i] - x[i]) - 2.0 * wn * v[i]) * h);
     ([0, 1, 2].map(|i| x[i] + nv[i] * h), nv)
 }
@@ -96,6 +96,24 @@ pub fn eye_turn(ahead: V3, right: V3) -> V3 {
     let (sa, ca, s, c) = (sin(yaw), cos(yaw), sin(pitch), cos(pitch));
     let (right0, up0) = ([ca, 0.0, -sa], [-sa * s, c, -ca * s]);
     [yaw, pitch, atan2(-dot(right, up0), dot(right, right0))]
+}
+/// Such a turn (`eye_turn`) between two that are near, so far on from the first, 0 to 1: by where they look and their right, not by their three figures, which
+/// go half round at once as the view passes straight up or down.
+pub fn eye_between(a: V3, b: V3, k: f64) -> V3 {
+    if a == b {
+        return b;
+    }
+    let ways = |[yaw, pitch, roll]: V3| {
+        let (sa, ca, s, c, sr, cr) = (sin(yaw), cos(yaw), sin(pitch), cos(pitch), sin(roll), cos(roll));
+        ([-sa * c, -s, -ca * c], [cr * ca + sr * sa * s, -sr * c, -cr * sa + sr * ca * s])
+    };
+    let ((ahead, right), (ahead_b, right_b)) = (ways(a), ways(b));
+    let mixed = |p: V3, q: V3| {
+        let v = [0, 1, 2].map(|i| p[i] + (q[i] - p[i]) * k);
+        let long = length(v).max(1e-9);
+        v.map(|c| c / long)
+    };
+    eye_turn(mixed(ahead, ahead_b), mixed(right, right_b))
 }
 /// Where the jumper stands, as it is met and seen from: its frame's foot so far under its middle along its own up; its turn's ways.
 pub fn foot_of(b: &Body) -> V3 {

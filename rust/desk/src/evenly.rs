@@ -2,6 +2,7 @@
 //! that one frame was a beat on from the last and the next two or three, 0.83 m each at 100 m/s: the flight went by jerks. Each frame is drawn where all
 //! was at its own moment less a beat, by the time the beats are still owed (`Beats::share`); play itself is put back as it was, and never knows.
 use sim::ship::{Q, V3, unit};
+use sim::views::eye_between;
 use world::moment::{At, Chart};
 
 use crate::boarding::parked_of;
@@ -41,13 +42,11 @@ fn turn(a: Q, b: Q, k: f64) -> Q {
     let same = if (0..4).map(|i| a[i] * b[i]).sum::<f64>() < 0.0 { -1.0 } else { 1.0 };
     unit([0, 1, 2, 3].map(|i| mixed(same * a[i], b[i], k)))
 }
-fn angle(a: f64, b: f64, k: f64) -> f64 {
-    let by = (b - a + core::f64::consts::PI).rem_euclid(core::f64::consts::TAU) - core::f64::consts::PI;
-    if a == b { b } else { b - by * (1.0 - k) }
-}
 fn eye(a: &At, b: &At, k: f64) -> At {
     let up = if a.up == b.up { b.up } else { unit3(place(a.up, b.up, k)) };
-    At { up, y: mixed(a.y, b.y, k), yaw: angle(a.yaw, b.yaw, k), pitch: angle(a.pitch, b.pitch, k), roll: angle(a.roll, b.roll, k) }
+    // (Not each of its three angles by itself: they go half round at once as it passes straight up or down, and a frame looked aside there.)
+    let [yaw, pitch, roll] = eye_between([a.yaw, a.pitch, a.roll], [b.yaw, b.pitch, b.roll], k);
+    At { up, y: mixed(a.y, b.y, k), yaw, pitch, roll }
 }
 fn unit3(v: V3) -> V3 {
     let long = v.iter().map(|c| c * c).sum::<f64>().sqrt();
@@ -129,11 +128,39 @@ mod tests {
     /// Between two beats by the share asked, the short way round; the same twice, the same to the bit.
     #[test]
     fn what_moves_is_put_between() {
-        assert!((angle(3.1, -3.1, 0.5).rem_euclid(core::f64::consts::TAU) - core::f64::consts::PI).abs() < 1e-12);
+        let round = eye_between([3.1, 0.2, 0.0], [-3.1, 0.2, 0.0], 0.5);
+        assert!((round[0].rem_euclid(core::f64::consts::TAU) - core::f64::consts::PI).abs() < 1e-9 && (round[1] - 0.2).abs() < 1e-3, "{round:?}");
         let (a, b) = ([1.0, 0.0, 0.0, 0.0], [-(0.02f64.cos()), -(0.02f64.sin()), 0.0, 0.0]);
         let q = turn(a, b, 0.5);
         assert!((q[1].abs() - 0.01f64.sin()).abs() < 1e-7 && q[0].abs() > 0.99, "{q:?}");
-        assert_eq!((turn(b, b, 0.3), place([0.1; 3], [0.1; 3], 0.3), angle(0.7, 0.7, 0.3)), (b, [0.1; 3], 0.7));
+        assert_eq!((turn(b, b, 0.3), place([0.1; 3], [0.1; 3], 0.3), eye_between([0.7; 3], [0.7; 3], 0.3)), (b, [0.1; 3], [0.7; 3]));
+    }
+    /// Over the top of a loop, and straight up, banked: every frame between two beats looks between where they do, none aside.
+    #[test]
+    fn a_loop_is_drawn_with_no_frame_aside() {
+        use sim::views::{eye_turn, ways_in};
+        let way = |[yaw, pitch, _]: V3| [-yaw.sin() * pitch.cos(), -pitch.sin(), -yaw.cos() * pitch.cos()];
+        let apart = |a: V3, b: V3| (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f64>().sqrt();
+        for bank in [0.0f64, 0.7] {
+            let at = |k: i32| {
+                let nose_up = f64::from(k) * 0.0061;
+                let q = sim::ship::times(
+                    sim::ship::times(sim::ship::round_up(0.3), [(bank / 2.0).cos(), 0.0, 0.0, (bank / 2.0).sin()]),
+                    [(nose_up / 2.0).cos(), -(nose_up / 2.0).sin(), 0.0, 0.0],
+                );
+                let [port, _, nose] = ways_in(q);
+                eye_turn(nose, port.map(|c| -c))
+            };
+            for k in 0..1100 {
+                let (a, b) = (at(k), at(k + 1));
+                let m = eye_between(a, b, 0.5);
+                assert!(apart(way(m), way(a)) < 0.0035 && apart(way(m), way(b)) < 0.0035, "{k}: {a:?} {m:?} {b:?}");
+                // (Its right too: not rolled over.)
+                let half = eye_between(a, m, 1.0);
+                let rolls = |e: V3| [e[2].cos() * e[0].cos() + e[2].sin() * e[0].sin() * e[1].sin(), -e[2].sin() * e[1].cos()];
+                assert!((0..2).all(|i| (rolls(half)[i] - rolls(a)[i]).abs() < 0.0065), "{k}: rolled {a:?} {m:?}");
+            }
+        }
     }
     /// A chart laid anew between the two: the same place, the same way looked, the same turn of the jumper over the land.
     #[test]

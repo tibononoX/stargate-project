@@ -38,6 +38,8 @@ pub struct Seen {
     pub flies: bool,
     /// The HUD up; a display out, which takes its keys; its ring out, which takes the mouse and the stick.
     pub shows: [bool; 3],
+    /// Seen from outside the jumper: how far round it and down the view is turned, radians.
+    pub outside: Option<[f64; 2]>,
 }
 
 /// What is asked of the jumper's displays by their bindings (`sim::binds::DISPLAYS` on).
@@ -134,6 +136,8 @@ pub struct Controls {
     was: (u8, bool),
     leave: f64,
     look: Look,
+    /// Whether the jumper was seen from outside a beat ago.
+    outside: bool,
     zoom: f64,
     reversed: bool,
     reversed_was: bool,
@@ -146,7 +150,7 @@ pub struct Controls {
 }
 impl Default for Controls {
     fn default() -> Controls {
-        Controls { binds: Binds::default(), own: OWN, speed: 1.0, looks: Looks::default(), ramps: [0.0; 6], throttle: Throttle::notched(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false, viewed: false, torched: false, displays: Shown::default(), presses: 0 }
+        Controls { binds: Binds::default(), own: OWN, speed: 1.0, looks: Looks::default(), ramps: [0.0; 6], throttle: Throttle::notched(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, outside: false, zoom: 0.0, reversed: false, reversed_was: false, viewed: false, torched: false, displays: Shown::default(), presses: 0 }
     }
 }
 impl Controls {
@@ -194,11 +198,20 @@ impl Controls {
         if !seen.seated {
             self.look = LOOK_AHEAD;
         }
-        self.look = self.look.step(seen.seated && !aside && held_of(&b[binds::LOOK], &now), dt, false);
+        // (Seen from outside, the same by a binding of its own turns the view round the jumper, from where that is; out there or back in, begun anew.)
+        if core::mem::replace(&mut self.outside, seen.outside.is_some()) != seen.outside.is_some() {
+            self.look = LOOK_AHEAD;
+        }
+        let key = if seen.outside.is_some() { binds::ORBIT } else { binds::LOOK };
+        self.look = self.look.step(seen.seated && !aside && held_of(&b[key], &now), dt, false);
         if aside && mouse != [0.0; 2] {
             self.look.back = false;
         }
         let looking = aside || seen.seated && self.look.free();
+        if !looking && seen.outside.is_some() {
+            // (Let go, the view stays there, and comes back behind the jumper by itself: `chased.rs`.)
+            self.look = LOOK_AHEAD;
+        }
         self.zoom = zoom_step(self.zoom, looking && held.right, dt);
         let each = 2.0 * held.wide.1 / f64::from(held.wide.0.max(1)) * self.speed;
         let up = if self.looks.invert { -1.0 } else { 1.0 };
@@ -208,6 +221,11 @@ impl Controls {
             self.displays.pushed = [self.displays.pushed[0] + mouse[0], self.displays.pushed[1] + mouse[1]];
         } else if piloting && !looking {
             self.stick = stick_moved(self.stick, mouse, self.binds.mouse);
+        } else if let Some(at) = seen.outside.filter(|_| looking) {
+            // (By the mouse; by the right stick and the arrows as the view on foot, but while a display out has the arrows.)
+            let [left, rises] = if seen.shows[1] { [0.0; 2] } else { look_of(&now, &self.looks) };
+            let by = [mouse[0] * HEAD * self.speed - left * self.looks.turn.to_radians() * dt, (mouse[1] * HEAD * self.speed - rises * self.looks.turn_up.to_radians() * dt) * up];
+            [self.look.yaw, self.look.pitch] = sim::outside::orbited(at, by);
         } else if looking {
             self.look = self.look.moved([mouse[0], mouse[1] * up], HEAD * self.speed / zoom_by(self.zoom));
         } else if !seen.seated {
@@ -226,6 +244,10 @@ impl Controls {
         if seen.shows[2] {
             let turns = flight_of(&self.binds, &Now { mouse: [0.0; 2], ..now }, &mut self.ramps.clone(), 0.0, self.reversed);
             self.displays.stick = (turns[3].hypot(turns[4]) > 0.1).then_some([turns[3], -turns[4]]);
+            (fly[3], fly[4]) = (0.0, 0.0);
+        }
+        // (What turns the view round it does not turn the jumper.)
+        if looking && seen.outside.is_some() {
             (fly[3], fly[4]) = (0.0, 0.0);
         }
         // (In its middle in free view; back to the middle by itself as the mouse rests, flying.)
@@ -333,7 +355,7 @@ mod tests {
         let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let hands = Hands { go: [0.0; 3], fast: 1.0 };
         let held = Held { wide: (1000, 1.0), ..Held::default() };
-        let aside = Seen { walks: true, seated: true, pilots: false, on: true, flies: false, shows: [false; 3] };
+        let aside = Seen { walks: true, seated: true, pilots: false, on: true, flies: false, shows: [false; 3], outside: None };
         // (Sat down looking aside: eased ahead.)
         let mut c = Controls { look: Look::from([0.5, 0.0, 0.75f64.sqrt()]), ..Controls::default() };
         let turned = c.look.yaw.abs();
@@ -369,7 +391,7 @@ mod tests {
         let walks = Seen { walks: true, ..Seen::default() };
         let mut c = Controls::default();
         assert_eq!([does(&mut c, &t, walks), does(&mut c, &t, walks), does(&mut c, &none, walks), does(&mut c, &t, walks)], [TORCH, 0, 0, TORCH], "once a press");
-        let pilot = Seen { walks: true, seated: true, pilots: true, on: true, flies: false, shows: [false; 3] };
+        let pilot = Seen { walks: true, seated: true, pilots: true, on: true, flies: false, shows: [false; 3], outside: None };
         assert_eq!(does(&mut Controls::default(), &t, pilot), LIGHTS, "at the controls, the headlight's");
         let mut c = Controls::default();
         c.binds.buttons[binds::LIGHTS] = vec![Press::Key(Key::of("KeyL"))];
@@ -384,7 +406,7 @@ mod tests {
         buttons.iter().for_each(|b| pressed[*b] = (true, 1.0));
         let pad = crate::pads::Held { id: "Pad".into(), standard: true, axes: vec![0.0; 4], buttons: pressed, ..Default::default() };
         let held = Held { keys: keys.iter().map(|k| Key::of(k)).collect(), pads: vec![pad], wide: (1000, 1.0), ..Held::default() };
-        c.read(&held, [0.0; 2], Seen { walks: false, seated: true, pilots: true, on: true, flies: true, shows }, &at, (&Hands::default(), 1.0), dt);
+        c.read(&held, [0.0; 2], Seen { walks: false, seated: true, pilots: true, on: true, flies: true, shows, outside: None }, &at, (&Hands::default(), 1.0), dt);
         c.displays.take().acts().collect()
     }
     const UP: [bool; 3] = [true, false, false];
@@ -433,12 +455,41 @@ mod tests {
         assert!((8..=11).contains(&n), "one, then one each 0.07 s from 0.4 s on: {n}");
         assert_eq!(count(RINGS), 1);
     }
+    /// Seen from outside, its binding held, the mouse and the right stick turn the view round the jumper with no end, from where that is, and the jumper not at all;
+    /// let go, nothing is asked of the view; tapped, it stays on. Back in the seat, one's head is ahead.
+    #[test]
+    fn from_outside_its_binding_turns_the_view_all_round() {
+        let (hands, at) = (Hands::default(), At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 });
+        let mut c = Controls::default();
+        let mut seen = Seen { walks: true, seated: true, pilots: true, on: true, flies: true, shows: [false; 3], outside: Some([0.5, 0.1]) };
+        let alt = Held { keys: vec![Key::of("AltLeft")], ..Held::default() };
+        let read = |c: &mut Controls, held: &Held, mouse, seen| c.read(held, mouse, seen, &at, (&hands, 1.0), 0.1);
+        let mut round = 0.0;
+        for _ in 0..80 {
+            let a = read(&mut c, &alt, [40.0, 0.0], seen);
+            let was = seen.outside.unwrap_or_default();
+            round += (a.head[0] - was[0]).rem_euclid(core::f64::consts::TAU);
+            assert!((a.head[1] - 0.1).abs() < 1e-9 && a.fly[3..5] == [0.0; 2], "{a:?}");
+            seen.outside = Some(a.head);
+        }
+        assert!((round - 80.0 * 40.0 * HEAD).abs() < 1e-6 && round > core::f64::consts::TAU, "{round}");
+        let a = read(&mut c, &Held::default(), [0.0; 2], seen);
+        assert_eq!(a.head, [0.0; 2], "let go: left where it is");
+        let pad = crate::pads::Held { id: "Pad".into(), standard: true, axes: vec![0.0, 0.0, 1.0, 0.0], buttons: (0..crate::pads::BUTTONS).map(|k| (k == 11, f64::from(u8::from(k == 11)))).collect(), ..Default::default() };
+        let a = read(&mut c, &Held { pads: vec![pad], ..Held::default() }, [0.0; 2], seen);
+        assert!(a.head != [0.0; 2] && a.fly[3] == 0.0, "its right stick pressed and pushed: {a:?}");
+        let mut c = Controls::default();
+        read(&mut c, &alt, [0.0; 2], seen);
+        read(&mut c, &Held::default(), [0.0; 2], seen);
+        assert!(read(&mut c, &Held::default(), [40.0, 0.0], seen).head != [0.0; 2], "tapped: on");
+        assert_eq!(read(&mut c, &Held::default(), [0.0; 2], Seen { outside: None, ..seen }).head, [0.0; 2], "ahead in the seat");
+    }
     /// While the ring is out, what turns the jumper pushes it: the mouse and the stick, right and down +; the jumper's nose is left as it is.
     #[test]
     fn the_ring_is_pushed_by_what_turns_it() {
         let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let mut c = Controls::default();
-        let seen = Seen { walks: false, seated: true, pilots: true, on: true, flies: true, shows: RINGS };
+        let seen = Seen { walks: false, seated: true, pilots: true, on: true, flies: true, shows: RINGS, outside: None };
         let pad = |axes: Vec<f64>| crate::pads::Held { id: "Pad".into(), standard: true, axes, buttons: vec![(false, 0.0); crate::pads::BUTTONS], ..Default::default() };
         let held = Held { pads: vec![pad(vec![0.0, 0.0, 0.9, 0.0])], wide: (1000, 1.0), ..Held::default() };
         let a = c.read(&held, [12.0, 5.0], seen, &at, (&Hands::default(), 1.0), 0.01);

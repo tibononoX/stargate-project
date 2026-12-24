@@ -32,7 +32,7 @@ impl Flown {
     pub fn held(&mut self, held: &mut Held, h: &Hands, speed: f64, s: f64) {
         for _ in 0..self.paced.beats.due(s) {
             let ship = self.ship.as_ref().map(|p| p.flying.ship);
-            let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies), shows: self.hud_takes() };
+            let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies), shows: self.hud_takes(), outside: self.chased.as_ref().and_then(Chased::orbit) };
             let mouse = core::mem::take(&mut held.mouse);
             let mut a = self.controls.read(held, mouse, seen, &self.at, (h, speed), BEAT);
             self.brought(&mut a, BEAT);
@@ -88,17 +88,19 @@ impl Flown {
             self.walking.goes_with(&crate::boarding::parked_of(&ship.flying.ship), BEAT);
             if self.seated {
                 // (The view key: from one's eyes or from outside it, as today's seated; pressed on the way, back.)
-                if a.does & VIEW != 0 {
+                let turns = a.does & VIEW != 0;
+                if turns {
                     let c = self.chased.get_or_insert_with(|| Chased::begun());
                     c.back = !c.back;
+                    c.left = if c.back { [0.0; 2] } else { a.head };
                 }
                 let (chart, r) = (self.over.under.chart, self.over.radius());
                 self.at = match &mut self.chased {
                     Some(c) => {
                         let under = core::cell::RefCell::new(&mut self.over.under);
                         c.motion = self.motion;
-                        let asks = crate::chased::Asks { far: self.outside_far.0, half: f64::from(self.wide.atan()), head: a.head };
-                        let seat = ship.eye_from(&chart, r, if c.back { [0.0; 2] } else { a.head }, (place, eye));
+                        let asks = crate::chased::Asks { far: self.outside_far.0, half: f64::from(self.wide.atan()), orbit: (!c.back && !turns && a.head != [0.0; 2]).then_some(a.head) };
+                        let seat = ship.eye_from(&chart, r, if c.back && !turns { a.head } else { c.left }, (place, eye));
                         c.eye(ship, (&chart, r), |x, z| under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY), &asks, seat, BEAT)
                     }
                     None => ship.eye_from(&chart, r, a.head, (place, eye)),
