@@ -43,11 +43,16 @@ many of the law's stones lie there: over 1 in it, near 0 between. The mean stays
 | **Ice's** | None: alone, anywhere [S] | Any |
 | **Frost's** | The rings, as now | The largest on the borders' middle |
 
-- **Pieces round a block**: near a large solid stone the painted ones are more, of its own rock and shape, thinning outwards. This alone will do most of it.
+- **Pieces round a block**: near a large solid stone the painted ones are more, of its own rock and shape, thinning outwards. This alone will do most of it. The ground's paint already knows where the nearest rocks
+  sunk in it stand, for the lip of soil it raises round them [C: `desk/src/lips.rs`, `Mounds_`]: nothing new to send.
 - **Bare ground between is part of it**: at least half of the ground has none, but on a pavement, a bar or a scree.
 - **The small gather in hollows**, the large show on rises (step G5).
 - **No two in one another**: a solid one is kept from its neighbours as now; painted ones lie over one another as they do in part 10.
 - **The painted take the kind's look** where one lies: its rock, how round, how flat. Today they may be of another colour than the stones beside them [C: the stones' page says so].
+
+**Sketched on 2026-12-24**: 40 m of flat ground from above, a dot a stone, today's rule beside clusters for a field, broken rock, a fall and a river. As now, one sees a stony half and a bare half, and in the stony one
+even dots. By clusters, groups of every size with their blocks in them and bare ground between. Two things it showed: clusters of one size look like stamps, so most are small and a few large; and the pieces round the
+blocks add a third to the painted ones, to be taken off the rest.
 
 ## Cost
 
