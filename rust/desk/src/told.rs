@@ -191,9 +191,15 @@ pub fn title(program: &str, who: Option<&str>, what: Option<&str>, figures: &str
 }
 
 impl Told {
-    /// Its window's title, with these figures; what it was opened for as its turn at the computer says it (`scripts/turn.mjs`).
+    /// The session whose copy it is, and what it opened it for as its turn at the computer says it (`scripts/turn.mjs`), empty if that is not
+    /// said; none: the owner's own.
+    pub fn session(&self) -> Option<[String; 2]> {
+        self.who.clone().map(|who| [who, std::env::var("STARGATE_FOR").unwrap_or_default()])
+    }
+    /// Its window's title, with these figures.
     pub fn titled(&self, program: &str, figures: &str) -> String {
-        title(program, self.who.as_deref(), std::env::var("STARGATE_FOR").ok().as_deref(), figures)
+        let of = self.session();
+        title(program, of.as_ref().map(|o| &*o[0]), of.as_ref().map(|o| &*o[1]), figures)
     }
     pub fn of(args: impl Iterator<Item = String>) -> Result<Told, String> {
         let mut t = Told { view: "1km".into(), ..Told::default() };
