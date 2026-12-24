@@ -321,9 +321,10 @@ function open(which = /^"(desk|ascended|Stargate 3D Dev)/i) {
   }
 }
 
-/** A copy opened to be driven is told to the turns, for the timings to wait until it is closed (rust/tools/drive.mjs, in the turn it is opened by). */
-export function copyOpened(pid, dir = folder()) {
-  writeFileSync(path.join(dir, `${pid}.copy`), JSON.stringify({ pid, who: process.env.STARGATE_TURN ?? 'a session', turn: process.env.STARGATE_TICKET, root: root(), at: Date.now() }));
+/** A copy opened to be driven is told to the turns, for the timings to wait until it is closed (rust/tools/drive.mjs, in the turn it is opened by). `exe`: its
+ *  program, by which it is known from another that has its number since. */
+export function copyOpened(pid, dir = folder(), exe = undefined) {
+  writeFileSync(path.join(dir, `${pid}.copy`), JSON.stringify({ pid, exe: exe && path.basename(exe), who: process.env.STARGATE_TURN ?? 'a session', turn: process.env.STARGATE_TICKET, root: root(), at: Date.now() }));
 }
 
 function runs(pid) {
@@ -507,16 +508,18 @@ function ends(dir, me, code, load) {
 }
 
 /** Whose copies are open, but those of the checkout `own`, whose session times by them if it likes; those closed are forgotten. The owner's own game
- *  is told by nobody, so never waited for. `programs`: what gives the games open, asked only where a copy was told. */
-export function copies(dir, own, programs = open) {
+ *  is told by nobody, so never waited for. `programs`: what gives the programs that run, asked only where a copy was told; all of them, a session names its
+ *  copy as it likes (the owner, 2026-12-24: a "covers.exe" was taken for closed, and flew on beside a timing). None given: Windows did not answer. */
+export function copies(dir, own, programs = () => open(/./)) {
   const files = readdirSync(dir).filter((f) => f.endsWith('.copy'));
   if (!files.length) return [];
-  const open = programs();
+  const all = programs();
+  const there = (c) => (all.size ? all.has(c.pid) && (!c.exe || all.get(c.pid).toLowerCase() === c.exe.toLowerCase()) : runs(c.pid));
   const out = [];
   for (const f of files) {
     try {
       const c = JSON.parse(readFileSync(path.join(dir, f), 'utf8'));
-      if (!open.has(c.pid)) rmSync(path.join(dir, f), { force: true });
+      if (!there(c)) rmSync(path.join(dir, f), { force: true });
       else if (!own || c.root !== own) out.push(c.who);
     } catch { /* being written, or just taken away */ }
   }
