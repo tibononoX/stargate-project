@@ -1,15 +1,21 @@
 use base::stream::Stream;
 use sound::calls::{Chorus, ChorusKind, Phrase, SongKind, call_of};
 use sound::clips::{Clips, loudest};
-use sound::foley::{Engine, GROUNDS, Hit, HitKind};
+use sound::craft::Engine;
+use sound::foley::{GROUNDS, Hit, HitKind};
 use sound::made::*;
 use sound::{BLOCK, RATE};
 
+/// The jumper's, made as recordings are.
+fn jumper() -> &'static Clips {
+    static MADE: std::sync::OnceLock<Clips> = std::sync::OnceLock::new();
+    MADE.get_or_init(|| Clips::default().made())
+}
 fn made(mut g: Gen, s: f32) -> Vec<f32> {
-    let clips = Clips::default();
+    let clips = jumper();
     let mut out = vec![0.0; (s * RATE) as usize / BLOCK * BLOCK];
     for b in out.chunks_mut(BLOCK) {
-        g.fill(b, &clips, RATE);
+        g.fill(b, clips, RATE);
     }
     out
 }
@@ -35,7 +41,7 @@ fn all() -> Vec<(String, Gen, f32)> {
         (
             "engine".into(),
             Gen::Engine({
-                let mut e = Engine::new(7, RATE);
+                let mut e = Engine::new(jumper(), 0, false, 7, RATE);
                 e.strain = 1.0;
                 e.press = 1.0;
                 e

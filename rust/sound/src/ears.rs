@@ -142,6 +142,11 @@ impl Binaural {
         b.toward(Vec3::Z);
         b
     }
+    /// Another head in its place: nothing is asked of the memory.
+    pub fn worn(&mut self, head: HeadSet, d: Vec3) {
+        self.head = head;
+        self.toward(d);
+    }
     /// Its filters for a sound from `d` (a unit, in the head's frame).
     pub fn toward(&mut self, d: Vec3) {
         let r = self.head.radius;

@@ -2,7 +2,7 @@
 //! from its side), as long and as dull as the place makes them (`place::Room`).
 use base::glam::Vec3;
 
-use crate::dsp::{Delay, OnePole, corner};
+use crate::dsp::{Delay, OnePole, Unlike, corner};
 use crate::ears::{Round, encode};
 
 /// One echo: how late after the sound (s), how loud, from where (the world's frame, from the ear), how much of its highs are kept (Hz).
@@ -28,6 +28,73 @@ pub struct Room {
     pub pre: f32,
 }
 pub const OPEN: Room = Room { taps: [Tap { late: 0.0, gain: 0.0, dir: Vec3::Y, bright: 8000.0 }; TAPS], n: 0, tail: 0.3, tail_gain: 0.0, bright: 6000.0, pre: 0.02 };
+
+/// Eight values mixed into each other, power kept but for a factor of √8 (Hadamard's, by halves: 24 sums in place of 64).
+#[inline]
+fn mixed(mut v: [f32; LINES]) -> [f32; LINES] {
+    for half in [1, 2, 4] {
+        for i in (0..LINES).filter(|i| i & half == 0) {
+            (v[i], v[i + half]) = (v[i] + v[i + half], v[i] - v[i + half]);
+        }
+    }
+    v
+}
+
+/// The air round a big sound: what the ground, the grass and the trees about it throw back at once from every side, dense, over in half a second. It is
+/// what makes a gate fill the place before one; no echo comes back late from it (under an open sky there is none).
+pub struct Bloom {
+    first: Unlike,
+    low: OnePole,
+    lines: [Delay; LINES],
+    late: [usize; LINES],
+    damp: [OnePole; LINES],
+    feed: [f32; LINES],
+    from: [Round; LINES],
+    /// Samples since anything came in: past its length nothing is worked out.
+    quiet: usize,
+    rate: f32,
+}
+/// s it takes to fall by 60 dB; ms: its lines' lengths; Hz it keeps, and from which on.
+const BLOOMS: f32 = 0.55;
+const BLOOM: [f32; LINES] = [13.0, 17.0, 19.0, 23.0, 29.0, 31.0, 37.0, 41.0];
+const KEEPS: f32 = 6500.0;
+const OVER: f32 = 90.0;
+impl Bloom {
+    pub fn new(rate: f32) -> Bloom {
+        let late = BLOOM.map(|m| (m * 0.001 * rate) as usize);
+        Bloom {
+            first: Unlike::new([4.7, 7.3, 11.9], rate),
+            low: OnePole::new(OVER, rate),
+            lines: late.map(|n| Delay::new(n + 2)),
+            late,
+            damp: [OnePole::new(KEEPS, rate); LINES],
+            feed: BLOOM.map(|m| 10f32.powf(-3.0 * m * 0.001 / BLOOMS) * 0.353_553_4),
+            from: std::array::from_fn(|i| {
+                let a = (i as f32 * 135.0 + 22.5).to_radians();
+                encode(Vec3::new(a.sin(), 0.25, a.cos()), 0.15).map(|g| g * 0.24)
+            }),
+            quiet: usize::MAX,
+            rate,
+        }
+    }
+    /// The block sent to it in, what comes back added round the ear (the world's frame).
+    pub fn run(&mut self, send: &[f32], round: &mut [[f32; crate::BLOCK]; 4]) {
+        self.quiet = if send.iter().any(|x| x.abs() > 1e-7) { 0 } else { self.quiet.saturating_add(send.len()) };
+        if self.quiet as f32 > 2.0 * BLOOMS * self.rate {
+            return;
+        }
+        for (k, x) in send.iter().enumerate() {
+            let into = self.first.run(*x - self.low.low(*x));
+            let outs: [f32; LINES] = std::array::from_fn(|i| self.lines[i].back(self.late[i] - 1));
+            for (i, m) in mixed(outs).into_iter().enumerate() {
+                self.lines[i].push(self.damp[i].low(m * self.feed[i]) + into);
+                for c in 0..4 {
+                    round[c][k] += self.from[i][c] * outs[i];
+                }
+            }
+        }
+    }
+}
 
 const LINES: usize = 8;
 /// ms: the lines' lengths, primes so they never ring together.
@@ -94,11 +161,7 @@ impl Echoes {
             let into = self.early.read(self.pre * self.rate) * self.tail_gain;
             let outs: [f32; LINES] = std::array::from_fn(|i| self.lines[i].read((LENGTHS[i] * 0.001 * self.rate) - 1.0));
             // (Hadamard's: each line fed by all, power kept.)
-            for i in 0..LINES {
-                let mut m = 0.0;
-                for (j, o) in outs.iter().enumerate() {
-                    m += if (i & j).count_ones() % 2 == 0 { *o } else { -*o };
-                }
+            for (i, m) in mixed(outs).into_iter().enumerate() {
                 let y = self.damp[i].low(m * 0.353_553_4 * self.feed[i]) + into;
                 self.lines[i].push(y);
                 for c in 0..4 {

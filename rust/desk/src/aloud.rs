@@ -157,6 +157,14 @@ impl Aloud {
         let hearing = Hearing::new(tx, ears, Range::Normal, clips.clone());
         Aloud { hearing, beside: None, clips, out, mute, lost, tried: 0.0, headphones, ch }
     }
+    /// No device: its orders given back, for who mixes them (`taped`).
+    pub fn given(clips: Arc<Clips>) -> (Aloud, rtrb::Consumer<Order>) {
+        let (tx, rx) = rtrb::RingBuffer::new(ORDERS);
+        let headphones = Some(HEAD);
+        let ears = ears_for(2, headphones);
+        let hearing = Hearing::new(tx, ears, Range::Normal, clips.clone());
+        (Aloud { hearing, beside: None, clips, out: None, mute: true, lost: Arc::new(AtomicBool::new(false)), tried: 0.0, headphones, ch: 2 }, rx)
+    }
     /// The same with a second hearing beside it, both mixed whichever is let out; with no device, mixed as `mixed` is told time goes by.
     pub fn both(clips: Arc<Clips>, mute: bool) -> Aloud {
         let lost = Arc::new(AtomicBool::new(false));

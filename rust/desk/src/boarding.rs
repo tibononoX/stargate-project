@@ -166,6 +166,11 @@ impl Boarding {
     pub fn goes(&self) -> [[f64; 2]; 2] {
         [&self.ramp, &self.door].map(|w| [w.0.at, w.1])
     }
+    /// What of it is heard: how fast its ramp goes, down over none; how far down it is; its lamps asked for lit, overhead aft and fore, at its sides, its dashboard's.
+    pub fn sounds(&self) -> (Way, [bool; 4]) {
+        let l = self.kept.lamps;
+        (self.ramp.0, [l.aft, l.cockpit, l.sides, l.dash])
+    }
     /// What of it one looks at from `eye` along `way`, within `reach` m of one's eyes, and how far from them.
     pub fn looked(&self, b: &Body, eye: [f64; 3], way: [f64; 3], reach: f64) -> Option<(ShipPart, f64)> {
         looked_within(&self.solid, &self.now, &parked_of(b), (eye, way, eye), reach)

@@ -79,6 +79,29 @@ impl Tunnelled {
     pub fn shown(&self) -> bool {
         self.drawn
     }
+    /// How it stands, for what it sounds like.
+    pub fn riding(&self) -> sound::ride::Riding {
+        let (t, stars) = (&self.trip, self.trip.slit_heard());
+        let s = |x: Option<f64>| x.map(|x| x as f32);
+        sound::ride::Riding {
+            t: t.time as f32,
+            leans: t.leans() as f32,
+            bend: t.bends() as f32,
+            white: s(t.white_from()),
+            stars: s(stars.first),
+            closes: s(stars.closes),
+            pace: WORMHOLE.slit_pace as f32,
+            loud: 1.0,
+        }
+    }
+    /// The bands of light that pass, from the so-manieth on, till so far on in its time.
+    pub fn passes(&self, from: usize, until: f64) -> impl Iterator<Item = sound::ride::Band> + '_ {
+        let of = |b: &sim::trip::Band| sound::ride::Band { at: b.at as f32, goes: b.goes as f32, long: b.long as f32, bright: b.bright as f32 };
+        self.trip.bands().iter().skip(from).take_while(move |b| b.at < until).map(of)
+    }
+    pub fn seed(&self) -> u32 {
+        self.trip.seed()
+    }
     /// The world there is ready: the trip may end.
     pub fn ready(&mut self) {
         self.trip.ready();
@@ -149,6 +172,19 @@ impl Tunnelled {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What is heard goes by the trip's own moments.
+    #[test]
+    fn its_sound_has_the_trips_own_moments() {
+        use sim::trip::{ARRIVAL, ENTRY, MOUTH, slit::SLIT};
+        use sound::ride::parts;
+        let same = |a: &[f32], b: &[f64]| assert_eq!(a.to_vec(), b.iter().map(|x| *x as f32).collect::<Vec<_>>());
+        same(&[parts::BACK, parts::DRAWN, parts::GONE], &[ENTRY.back, ENTRY.drawn, ENTRY.gone]);
+        same(&parts::TURNS, &[ENTRY.turns_from, ENTRY.turns_to]);
+        same(&[parts::COMES], &[ARRIVAL.comes]);
+        same(&parts::MOUTH, &[MOUTH.goes, MOUTH.closes]);
+        same(&parts::STARS, &[SLIT.bands, SLIT.lit, SLIT.gone]);
+    }
 
     /// Two gates with no way between them through the galaxy: a straight tunnel, which goes on till the world there is ready, then ends.
     #[test]

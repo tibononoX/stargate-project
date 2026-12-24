@@ -14,7 +14,7 @@ use desk::reports::Reports;
 use desk::start::By;
 use desk::told::Told;
 use desk::web::{Page, said};
-use sound::clips::{Clips, decode};
+use sound::clips::Clips;
 use wasm_bindgen::prelude::*;
 
 /// The world a page opens on, unless its address names one.
@@ -79,9 +79,8 @@ impl Starting {
     }
     /// One of today's clips: its name under `web/src/assets/sounds` without `.mp3`, its bytes.
     pub fn clip(&mut self, name: String, mp3: &[u8]) {
-        match decode(mp3) {
-            Ok((pcm, rate)) => self.clips.add(name, pcm, rate),
-            Err(e) => said(&format!("sound: {name}: {e}")),
+        if let Err(e) = self.clips.take(&name, mp3) {
+            said(&format!("sound: {name}: {e}"));
         }
     }
     /// A world's pack as it was kept: how much of it is whole, where what comes next is to be written.
@@ -120,7 +119,7 @@ pub async fn start(starting: Starting, mut args: Vec<String>, canvas: web_sys::H
         was(p);
     }));
     let card = Card::for_canvas(canvas.clone()).await?;
-    let page = Page { canvas, card: RefCell::new(Some(card)), clips: RefCell::new(Some(starting.clips)) };
+    let page = Page { canvas, card: RefCell::new(Some(card)), clips: RefCell::new(Some(starting.clips.made())) };
     let pool = starting.pool.unwrap_or_else(Pool::for_this_computer);
     let opened = desk::window::Opened { told, root: PathBuf::from("."), folder: PathBuf::new(), pool, reports, began };
     desk::window::open(opened, page)?;

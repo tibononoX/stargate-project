@@ -1,5 +1,5 @@
 //! What a hearing is heard by, over the table's and the code's own (docs/systems/what-is-heard.md): a sound's figures (its level at a metre, how wide it is, its
-//! shares of air, body, deep and echo), the wind's voices, water's, what hides a sound, the night's callers, a recording in the place of a wide sound. The game's are what its owner saved, a thing at a
+//! shares of air, body, deep, echo and the air round it), the wind's voices, water's, what hides a sound, the night's callers, a recording in the place of a wide sound. The game's are what its owner saved, a thing at a
 //! time (`rust/saved/<family>/`: desk reads them); a tool's, what it tries. Empty, all is as the code has it.
 use crate::blown::{ALL, Nature, Through, VOICES};
 use crate::layers::Layers;
@@ -14,11 +14,12 @@ pub struct Figures {
     pub spl: f32,
     /// m.
     pub width: f32,
-    /// How much of it comes by the air, by one's own body, to the deep way, back from the place.
+    /// How much of it comes by the air, by one's own body, to the deep way, back from the place, back at once from the air round it.
     pub air: f32,
     pub body: f32,
     pub low: f32,
     pub echo: f32,
+    pub bloom: f32,
 }
 /// A figure as it is saved and shown: its name, what it says, between what it may be, by what step, its unit.
 pub struct Figure {
@@ -28,13 +29,14 @@ pub struct Figure {
     pub step: f64,
     pub unit: &'static str,
 }
-pub const FIGURES: [Figure; 6] = [
+pub const FIGURES: [Figure; 7] = [
     Figure { key: "level", name: "Its level at a metre", ends: [-20.0, 140.0], step: 0.5, unit: "dB" },
     Figure { key: "width", name: "How wide it is", ends: [0.0, 20.0], step: 0.1, unit: "m" },
     Figure { key: "air", name: "Through the air", ends: [0.0, 1.0], step: 0.01, unit: "" },
     Figure { key: "body", name: "Through one's body", ends: [0.0, 1.0], step: 0.01, unit: "" },
     Figure { key: "low", name: "To the deep way", ends: [0.0, 1.0], step: 0.01, unit: "" },
     Figure { key: "echo", name: "Sent back by the place", ends: [0.0, 1.0], step: 0.01, unit: "" },
+    Figure { key: "bloom", name: "The air round it", ends: [0.0, 1.0], step: 0.01, unit: "" },
 ];
 impl Figure {
     /// On its step, between its ends.
@@ -53,11 +55,11 @@ pub fn figures_of(row: &Row) -> usize {
 }
 impl Figures {
     pub const fn of(r: &Row) -> Figures {
-        Figures { spl: r.spl, width: r.width, air: r.ways.air, body: r.ways.body, low: r.low, echo: r.echo }
+        Figures { spl: r.spl, width: r.width, air: r.ways.air, body: r.ways.body, low: r.low, echo: r.echo, bloom: r.bloom }
     }
     /// In `FIGURES`' order.
-    pub fn values(&self) -> [f32; 6] {
-        [self.spl, self.width, self.air, self.body, self.low, self.echo]
+    pub fn values(&self) -> [f32; 7] {
+        [self.spl, self.width, self.air, self.body, self.low, self.echo, self.bloom]
     }
     pub fn set(&mut self, k: usize, v: f32) {
         match k {
@@ -66,7 +68,8 @@ impl Figures {
             2 => self.air = v,
             3 => self.body = v,
             4 => self.low = v,
-            _ => self.echo = v,
+            5 => self.echo = v,
+            _ => self.bloom = v,
         }
     }
 }
