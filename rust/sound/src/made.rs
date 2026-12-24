@@ -6,6 +6,7 @@ use crate::clips::Clips;
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth, turn};
 use crate::flowing::Flowing;
 use crate::nights::{Bird, Caller};
+use crate::songs::Song;
 pub use crate::craft::Engine;
 use crate::foley::Hit;
 use crate::gates::{Great, Pool};
@@ -36,6 +37,8 @@ pub enum Gen {
     Blown(Blown),
     Caller(Caller),
     Bird(Bird),
+    /// A day bird's own song (`songs.rs`).
+    Song(Song),
     Flowing(Flowing),
     /// What is made under the gate's and the DHD's recordings (`gates.rs`).
     Great(Great),
@@ -56,7 +59,7 @@ impl Gen {
     pub fn lasts(&self) -> bool {
         match self {
             Gen::Clip(c) => c.looped,
-            Gen::Silent | Gen::Hit(_) | Gen::Take(_) | Gen::Breath(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Great(_) => false,
+            Gen::Silent | Gen::Hit(_) | Gen::Take(_) | Gen::Breath(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Song(_) | Gen::Great(_) => false,
             _ => true,
         }
     }
@@ -84,6 +87,7 @@ impl Gen {
             Gen::Flowing(g) => g.fill(out, rate),
             Gen::Caller(g) => g.fill(out, rate),
             Gen::Bird(g) => g.fill(out, rate),
+            Gen::Song(g) => g.fill(out, rate),
             Gen::Great(g) => g.fill(out, rate),
             Gen::Pool(g) => g.fill(out, rate),
         }

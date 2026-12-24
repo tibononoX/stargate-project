@@ -12,6 +12,7 @@ use crate::life::{self, ChorusOf, Moment, Singer};
 use crate::made::{Drive, Gen};
 use crate::nights::{Bird, Caller, Callers, Nature, Voice};
 use crate::place::Around;
+use crate::songs::Song;
 
 /// So many at once at the most, of all kinds.
 pub(super) const MOST: usize = 9;
@@ -131,8 +132,7 @@ impl Hearing {
     }
     /// One bird's phrase from a place on the planet, as the game's sing: its kind, its pitch (Hz), its take. For a tool, which hears one where it wants it.
     pub fn sings(&mut self, (kind, pitch, take): (SongKind, f32, u32), at: [f64; 3], db: f32) -> Ticket {
-        let bird = Voice::bird(kind).and_then(|v| Some((v, self.own.calls(v)?)));
-        let source = bird.map_or_else(|| Gen::Phrase(Phrase::new(kind, pitch, take)), |of| Gen::Bird(Bird::new(of, pitch, (4, take))));
+        let source = self.voiced(kind, pitch, (4, take));
         let at = self.frame.map(|f| f.local(at));
         let how = How { layer: Layer::Birds, voice: Named::Song(kind), ..How::of(named("song"), false) };
         self.start(named("song"), at, db, source, how)
@@ -152,7 +152,13 @@ impl Hearing {
     }
     /// A singer's phrase: today's, or a night bird's own.
     pub(super) fn sung(&mut self, s: &Singer, pitch: f32, seed: u32) -> Gen {
-        let bird = Voice::bird(s.kind).and_then(|v| Some((v, self.own.calls(v)?)));
-        bird.map_or_else(|| Gen::Phrase(Phrase::new(s.kind, pitch, seed)), |of| Gen::Bird(Bird::new(of, pitch, (s.seed, seed))))
+        self.voiced(s.kind, pitch, (s.seed, seed))
+    }
+    /// `bird`: what it always is; `take`: this once.
+    fn voiced(&self, kind: SongKind, pitch: f32, (bird, take): (u32, u32)) -> Gen {
+        if let Some(of) = Voice::bird(kind).and_then(|v| Some((v, self.own.calls(v)?))) {
+            return Gen::Bird(Bird::new(of, pitch, (bird, take)));
+        }
+        if self.own.songs && Song::is(kind) { Gen::Song(Song::new(kind, pitch, (bird, take))) } else { Gen::Phrase(Phrase::new(kind, pitch, take)) }
     }
 }

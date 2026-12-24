@@ -83,6 +83,15 @@ impl Personed {
     pub fn did(&self) -> &[Did] {
         self.walker.as_ref().map_or(&[], |w| &w.did[..])
     }
+    /// How high the sole under each foot's toes is over what lies there (`stood`), m, his left first; none: that foot is in the air.
+    pub fn soles(&self, stood: &dyn Fn(f64, f64) -> f64) -> [Option<f64>; 2] {
+        use forms::person::skeleton::{Sided, reference, sided};
+        [0, 1].map(|side| {
+            let (w, toes) = (self.walker.as_ref().filter(|w| w.feet[side].planted)?, sided(Sided::Toes, side));
+            let [x, y, z] = w.pose.at[toes];
+            Some(y - reference(toes)[1] * self.model.size - stood(x, z))
+        })
+    }
     /// How high the ground is that each of his feet was put on, his left first.
     pub fn footing(&self) -> Option<[f64; 2]> {
         self.walker.as_ref().map(|w| w.feet.map(|f| f.on.y))

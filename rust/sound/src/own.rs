@@ -90,6 +90,8 @@ pub struct Own {
     pub water: [Option<flowing::Nature>; flowing::ALL.len()],
     pub hides: [Option<hides::Nature>; hides::ALL.len()],
     pub night: [Option<nights::Nature>; nights::ALL.len()],
+    /// The day's birds each sing their own songs (`songs.rs`), not a phrase drawn from nothing.
+    pub songs: bool,
     /// A recording of the hearing's clips for one of `WIDE`.
     pub recorded: [Option<usize>; WIDE.len()],
     /// These layers let out louder or softer by so many dB, the ear used to what they were: how two ways are brought to one loudness.
@@ -103,6 +105,7 @@ impl Default for Own {
             water: [None; flowing::ALL.len()],
             hides: [None; hides::ALL.len()],
             night: [None; nights::ALL.len()],
+            songs: false,
             recorded: [None; WIDE.len()],
             brought: None,
         }
@@ -223,9 +226,20 @@ impl Own {
             _ => own,
         }
     }
+    /// The same with a family's voices taken out: that one heard as it was before it had any; the table's rows stay.
+    pub fn without(self, family: &str) -> Own {
+        let plain = Own::default();
+        match family {
+            VOICED => Own { voices: plain.voices, ..self },
+            WATER => Own { water: plain.water, ..self },
+            HIDES => Own { hides: plain.hides, ..self },
+            NIGHT => Own { night: plain.night, ..self },
+            _ => self,
+        }
+    }
     /// What the game is heard by before anything saved: every voice the code has.
     pub fn game() -> Own {
-        Own { voices: Own::whole(VOICED).voices, water: Own::whole(WATER).water, hides: Own::whole(HIDES).hides, night: Own::whole(NIGHT).night, ..Own::default() }
+        Own { voices: Own::whole(VOICED).voices, water: Own::whole(WATER).water, hides: Own::whole(HIDES).hides, night: Own::whole(NIGHT).night, songs: true, ..Own::default() }
     }
 }
 fn refused(thing: &str, name: &str, v: &[f64]) -> String {
@@ -279,6 +293,21 @@ mod tests {
         // (What is all round has its level alone.)
         assert_eq!(o.lay(SOUNDS, "river", &[number("width", &[3.0])]).len(), 1);
         assert_eq!(o, Own::default());
+    }
+
+    /// The game without one family is the game but for that one; without any, the bare table and the birds' songs.
+    #[test]
+    fn a_family_s_voices_are_taken_out_and_no_other_s() {
+        let voiced = [VOICED, WATER, HIDES, NIGHT];
+        for family in voiced {
+            let o = Own::game().without(family);
+            for f in voiced {
+                assert!(things(f).iter().all(|t| o.numbers_of(f, t).is_some() == (f != family)), "{f} without {family}");
+            }
+        }
+        // (The day's birds keep their songs: they are none of these families.)
+        assert_eq!(voiced.into_iter().fold(Own::game(), Own::without), Own { songs: true, ..Own::default() });
+        assert_eq!(Own::game().without(SOUNDS), Own::game());
     }
 
     /// Every number of every voice as the code has it can be written and read again the same; a file that says one number alone keeps the others.

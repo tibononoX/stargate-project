@@ -218,3 +218,7 @@ pub fn buttons(ui: &mut Ui, inside: impl FnOnce(&mut Ui)) {
     ui.horizontal_wrapped(inside);
     ui.add_space(0.1 * look::UNIT);
 }
+/// One of them, faint and not to be pressed where it `can` not be.
+pub fn offered(ui: &mut Ui, text: &str, can: bool) -> egui::Response {
+    ui.add_enabled_ui(can, |ui| look::button(ui, text, true, false)).inner
+}

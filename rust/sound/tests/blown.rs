@@ -2,8 +2,8 @@
 //! hiss (`made::Leaves`), so that one is told from another by its voice alone.
 use rules::environment::Season;
 use sound::RATE;
-use sound::blown::{ALL, Blown, OF_COVERS, Through, nature, pitch};
 use sound::beds::{BARE, Of, Patch, Water};
+use sound::blown::{ALL, Blown, OF_COVERS, Through, nature, pitch};
 use sound::covers::COVERS;
 use sound::made::{Gen, Leaves};
 use sound::render::{band, level, worst_click};
@@ -96,4 +96,30 @@ fn a_calm_has_none_of_it() {
         assert!(level(&voice(t, 0.2, 2.0)) < -70.0, "{t:?}");
     }
     assert!(level(&voice(Through::Sand, 2.0, 2.0)) < -60.0, "sand does not blow in a breeze");
+}
+
+/// How much its rustle over 3 kHz jumps in a tenth of a second or so, over its own mean, and when, s.
+fn jumps(t: Through, seed: u32) -> (f32, f32) {
+    const PART: usize = 480;
+    let mut g = Blown::new(nature(t), seed, 7.0, RATE);
+    let (mut out, mut all) = ([0.0; 128], Vec::new());
+    while (all.len() as f32) < 40.0 * RATE {
+        g.fill(&mut out, RATE);
+        all.extend(out);
+    }
+    let mut high = sound::dsp::Biquad::new(sound::dsp::Kind::High, 3000.0, 0.7, RATE);
+    let parts: Vec<f32> = all.chunks(PART).map(|c| (c.iter().map(|x| high.run(*x).powi(2)).sum::<f32>() / PART as f32).sqrt()).collect();
+    let mean = |p: &[f32]| p.iter().sum::<f32>() / p.len() as f32;
+    let (most, k) = parts.windows(28).enumerate().map(|(k, w)| ((mean(&w[16..]) - mean(&w[..12])).abs(), k)).fold((0.0, 0), |a, b| if b.0 > a.0 { b } else { a });
+    (most / mean(&parts), (k + 14) as f32 * PART as f32 / RATE)
+}
+#[test]
+fn sand_and_needles_swell_and_are_never_cut() {
+    // (A slow one held still, then let go in a twentieth of a second, was heard as a hiss switched on and off.)
+    for t in [Through::Sand, Through::Needles, Through::Reeds] {
+        let all: Vec<_> = (1..6u32).map(|k| jumps(t, k * 101)).collect();
+        println!("{t:?}: it jumps by so much of its mean, at so many s: {all:.2?}");
+        // (The quickest swell there is, 1.2 a second, at a gust's height: 1.4. Held and let go it was 2.7.)
+        assert!(all.iter().all(|(most, _)| *most < 1.4), "{t:?}: {all:.2?}");
+    }
 }

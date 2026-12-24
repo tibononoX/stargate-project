@@ -19,6 +19,7 @@ use sound::made::{ClipPlay, Drone, DroneKind, Engine, Gen, Leaves, River, Sea, S
 use sound::meter::Meter;
 use sound::mixer::{HERE, Mixer, Order, POINTS, Placing, STREAMS, Sides, bed};
 use sound::nights;
+use sound::songs::Song;
 use sound::place::{EARTH, Nothing};
 use sound::render::{Between, render};
 use sound::score::{Listener, World};
@@ -78,6 +79,8 @@ fn points(clips: &Arc<Clips>) -> Vec<(&'static str, Make)> {
         ("a whistled song", Box::new(|_| phrase(SongKind::Whistle))),
         ("a coo (four tones)", Box::new(|_| phrase(SongKind::Coo))),
         ("a caw (rough)", Box::new(|_| phrase(SongKind::Caw))),
+        ("a bird's own song", Box::new(|k| Gen::Song(Song::new(SongKind::Whistle, 2700.0, (k, 7))))),
+        ("a crow's own", Box::new(|k| Gen::Song(Song::new(SongKind::Caw, 700.0, (k, 7))))),
         ("the wind on a thing", Box::new(|k| Gen::Wind(Wind::new(k, 6.0)))),
         ("a tree's leaves", Box::new(|k| Gen::Leaves(Leaves::new(k, 6.0, RATE)))),
         ("three crickets", Box::new(|k| chorus(ChorusKind::Crickets, k))),
@@ -161,7 +164,7 @@ fn main() {
         let long = LONG * RATE / BLOCK as f32;
         // (A phrase ends: each is begun again every second.)
         let start = |m: &mut Mixer| (0..POINTS).for_each(|i| m.order(Order::Start(i, make(i as u32 + 1), about(i))));
-        let ends = matches!(make(1), Gen::Phrase(_));
+        let ends = matches!(make(1), Gen::Phrase(_) | Gen::Song(_));
         line(&format!("a point: {name}"), &|e| (percent((c, e), &start, &|m, b| if ends && b % (long / LONG) as usize == 0 { start(m) }) - bare(e)) / POINTS as f32);
     }
     for (name, make) in wides() {
