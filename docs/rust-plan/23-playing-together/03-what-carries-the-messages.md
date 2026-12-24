@@ -37,8 +37,9 @@ Three ways to give the Rust game its path, "a second path for 3D, WebSocket, sma
 **Recommended: 1 now, written so that 3 is the same messages.** The gate's states can go as the text the server already sends: the Rust game's `GateState` is written to read it [C: `rules/src/gate.rs`,
 the names in the server's own spelling; **not tried against a real message**].
 
-**Who a desktop player is**: a page has the site's cookie; `desk.exe` has no account and no way to sign in. The first steps need none: a name and a room's word. Signing in from the program is its own
-piece ([part 7](07-steps-and-choices.md), the choices).
+**Who a desktop player is**: a page has the site's cookie; `desk.exe` has no account and no way to sign in. The steps on one machine need none. The owner, on 2026-12-24: only a signed-in admin
+plays together, so the program is signed in before its line is made: by the site's page, opened in the player's own browser, with no password typed in the game
+([part 10](10-through-the-site.md), TG7, with the other ways it was held against).
 
 ## In the game
 
