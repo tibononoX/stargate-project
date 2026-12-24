@@ -27,7 +27,8 @@ impl Random {
     }
 }
 
-/// A star's colour by its heat, 0 to 255 (lib/starMapLooks.ts `heatColor`: its class's, as people name them).
+/// The colour of a far star painted behind, by its heat, 0 to 255 (lib/starMapLooks.ts `heatColor`: its class's, as people name them). A system's own
+/// star has its face's (`looks::light_of`).
 pub fn heat_colour(kelvin: f64) -> C3 {
     const HEAT: [(f64, u32); 16] = [
         (300.0, 0x5a2838),

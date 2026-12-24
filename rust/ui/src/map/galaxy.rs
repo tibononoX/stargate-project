@@ -72,9 +72,8 @@ fn point_of(g: &rules::galaxy::Galaxy, e: &book::Entry, (here, from): (bool, Opt
     let (env, system) = super::system_of(e.id, here);
     let b = rules::bodies::system_bodies(&system, &env, e.id);
     let stars: Vec<&rules::bodies::SystemBody> = b.bodies.iter().filter(|x| x.role == Role::Star).collect();
-    // (Its sun's colour by its heat, as drawn: lib/galaxyMap.ts `starColor`.)
-    let t = system.star.temperature;
-    let c = painted::heat_colour(if t == 0.0 { 9000.0 } else { t }).map(|v| v / 255.0);
+    // (Its sun's own colour, as its system's map draws it.)
+    let c = super::looks::light_of(&system.star);
     Some(Point {
         id: e.id,
         name: e.name.clone(),

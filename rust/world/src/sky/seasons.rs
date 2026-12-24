@@ -1,9 +1,9 @@
 //! Its covers' colours through its year, each half of the planet in its own season.
 use base::stream::Stream;
-use base::sums::{cos, pow};
+use base::sums::cos;
 use rules::calendar::{LAG, season_at, year_phase};
 use rules::environment::{Biome, Environment, Variant, rock_of};
-use rules::light::{V3, lum, reflects};
+use rules::light::{V3, lum, reflects, written};
 use rules::palette::{land_cover, rock_colors};
 use std::f64::consts::PI;
 
@@ -35,9 +35,6 @@ fn mix(a: V3, b: V3, t: f64) -> V3 {
 }
 fn hex(of: u32) -> V3 {
     [16, 8, 0].map(|by| f64::from((of >> by) & 255) / 255.0)
-}
-fn written(l: f64) -> f64 {
-    if l <= 0.0031308 { 12.92 * l } else { 1.055 * pow(l, 1.0 / 2.4) - 0.055 }
 }
 /// Reflecting so much of the light at least, its hue kept.
 fn at_least(tone: V3, albedo: f64) -> V3 {
