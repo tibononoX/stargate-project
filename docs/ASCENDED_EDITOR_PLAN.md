@@ -17,7 +17,7 @@ The owner's answers to the first draft (a screen of the game's own program, now 
 | [07](ascended-editor-plan/07-driven-while-open.md) | **Driven while open** (the owner, 2026-12-23): the editor and the game given orders in one open copy, by files (AD1); a page for Claude's browser (AD2) dropped | 50 |
 | [08](ascended-editor-plan/08-driving-by-goals.md) | **Driven by goals, not keys** (the owner, 2026-12-23): where the time goes when a session drives a copy, how others do it, one order for one thing a player does (walk to it, use it, sit, dial, fly), answers that say what F would do; its phases DG1 to DG3 done (the jumper boarded, powered and lifted off by one command in 16 s, where it took 190; a world dialled and gone through by one, 34 s for 89), DG4 (fly) waiting for the owner's OK | 124 |
 | [09](ascended-editor-plan/09-the-texture-viewer.md) | **The Texture Viewer** (the owner, 2026-12-23): each kind of ground under a good light, today's beside propositions, before any goes in the game; its phase AT1, all there but the owner's look | 35 |
-| [10](ascended-editor-plan/10-the-audio-tuner.md) | **The audio tuner** (asked by the owner on 2026-12-23 with the research on the game's sound; agreed that day; AS1 all there but the owner's ear): any cover, hour and weather heard, a layer alone, today's beside propositions at matched loudness, where each sound comes from drawn on a map, its loudness and spectrum measured, Saved a thing at a time; its phases AS1 and AS2 | 63 |
+| [10](ascended-editor-plan/10-the-audio-tuner.md) | **The audio tuner** (asked by the owner on 2026-12-23 with the research on the game's sound; agreed that day; AS1 all there but the owner's ear; AS2 begun 2026-12-24): any cover, hour and weather heard, a layer alone, today's beside propositions at matched loudness, where each sound comes from drawn on a map, its loudness and spectrum measured, Saved a thing at a time; its phases AS1 and AS2 | 63 |
 
 ## What the owner chose (2026-12-21)
 
@@ -80,7 +80,7 @@ Built: the program, its view and its tabs (A1 to A4), the families' pages (A5 to
 - the owner seeing a thing Saved in its world (A5 to A12);
 - the gate's iris, the woman and the keyboard, when the game has them (AM1);
 - the owner's look at the eleven kinds in the Texture Viewer (AT1), before the propositions (T2, T3), which nobody has yet;
-- the owner's ear on today's sound in [the Audio Tuner](ascended-editor-plan/10-the-audio-tuner.md) (AS1); then AS2, propositions and measures;
+- the owner's ear on today's sound in [the Audio Tuner](ascended-editor-plan/10-the-audio-tuner.md) (AS1); AS2, propositions and measures, begun 2026-12-24;
 - DG4 (fly), the owner's to say (where the jumper's ramp hangs too high on steep ground, the game is to mend it, ticket 99); a planet edited (AP), when the owner asks.
 
 ## Where we stood before (2026-12-21)
@@ -122,7 +122,7 @@ window like the others, and a "?" shown while hovered. **Saved** writes one thin
 | DG1 to DG4 | Driven by goals (part 08): DG1 to DG3 **done** 2026-12-23; DG4, flying by one order, the owner's to say | a jumper boarded, a world dialled and gone through, each by one command |
 | AT1 | The Texture Viewer (part 09), **begun** 2026-12-23, all of it there | the owner has looked at the eleven kinds |
 | AS1 | The Audio Tuner (part 10): today's sound anywhere, a layer alone, its map; **begun** 2026-12-23, all of it there | the owner has heard today's sound of every cover at four hours, and each layer alone |
-| AS2 | The Audio Tuner: propositions at matched loudness, the walk, its measures, Saved, a minute to a file | a proposition's file saved is heard within a second or two |
+| AS2 | The Audio Tuner: propositions at matched loudness, the walk, its measures, Saved, a minute to a file; **begun** 2026-12-24 | a proposition's file saved is heard within a second or two |
 | AP | A planet edited (W2, later): a plan of its own | |
 
 Each shown to the owner and agreed before the next, then merged into `rust-conversion`; each checked in AE itself by the dev runner

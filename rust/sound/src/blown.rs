@@ -1,0 +1,342 @@
+//! What the wind blows through, voice by voice: **propositions, not in the game** (docs/rust-plan/21-the-sound/06-the-steps.md, S3): the game plays
+//! `made::Leaves` until the owner has chosen. A voice is its numbers (`Nature`), by name: a file holds them, a proposition's or one chosen (`own.rs`).
+//! A plant sounds in two ways (Fégeant 1999, Bolin 2009, whose numbers the web game's `lib/ambience/plants.ts` was made from): its leaves touch, thousands of small knocks and scrapes, in bunches as a branch trembles and an eddy sweeps the crown; and the air sheds whirls
+//! off its needles, twigs and stems, whose pitch is 0.2 times the wind's speed over their thickness, so it climbs with each gust. Sand, a rock's edge and a
+//! gully are told in the same numbers.
+use rules::environment::Season;
+
+use crate::beds::{Of, Patch, Ring};
+use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth};
+
+/// What the wind has to play on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Through {
+    Needles,
+    BroadLeaves,
+    /// A leafless wood's twigs.
+    BareTwigs,
+    /// Leathery leaves that never fall: a rainforest's, an olive's.
+    HardLeaves,
+    Reeds,
+    /// Dry grass in tufts: a steppe's, a savanna's.
+    StiffGrass,
+    /// Soft green grass.
+    Meadow,
+    Heather,
+    /// Grains blown along the ground, from some 6 m/s on.
+    Sand,
+    /// Bare rock's edges, whistling; a gully's hollow, moaning at its own notes.
+    Edges,
+    Gully,
+}
+impl Through {
+    /// As a file names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Through::Needles => "needles",
+            Through::BroadLeaves => "broad leaves",
+            Through::BareTwigs => "bare twigs",
+            Through::HardLeaves => "hard leaves",
+            Through::Reeds => "reeds",
+            Through::StiffGrass => "stiff grass",
+            Through::Meadow => "soft grass",
+            Through::Heather => "heather",
+            Through::Sand => "blown sand",
+            Through::Edges => "rock edges",
+            Through::Gully => "a gully",
+        }
+    }
+    /// Broad leaves fall for the winter: their twigs are left.
+    pub fn in_season(self, season: Option<Season>) -> Through {
+        if self == Through::BroadLeaves && season == Some(Season::Winter) { Through::BareTwigs } else { self }
+    }
+}
+pub const ALL: [Through; 11] = [
+    Through::Needles,
+    Through::BroadLeaves,
+    Through::BareTwigs,
+    Through::HardLeaves,
+    Through::Reeds,
+    Through::StiffGrass,
+    Through::Meadow,
+    Through::Heather,
+    Through::Sand,
+    Through::Edges,
+    Through::Gully,
+];
+
+use Through::{BroadLeaves, Edges, Gully, HardLeaves, Heather, Meadow, Needles, Reeds, Sand, StiffGrass};
+/// What each of the land's covers gives the wind (`world`'s `COVERS`, in its order); none: nothing but the ground.
+pub const OF_COVERS: [Option<Through>; 32] = [
+    None,
+    Some(Edges),
+    Some(Heather),
+    Some(Needles),
+    Some(BroadLeaves),
+    Some(Meadow),
+    Some(StiffGrass),
+    Some(StiffGrass),
+    Some(HardLeaves),
+    Some(Sand),
+    Some(Gully),
+    Some(Meadow),
+    Some(Edges),
+    Some(Edges),
+    None,
+    Some(Sand),
+    Some(Sand),
+    None,
+    Some(Sand),
+    Some(StiffGrass),
+    Some(HardLeaves),
+    Some(HardLeaves),
+    Some(Heather),
+    Some(Needles),
+    Some(Reeds),
+    Some(BroadLeaves),
+    Some(Meadow),
+    Some(HardLeaves),
+    Some(StiffGrass),
+    Some(BroadLeaves),
+    Some(Edges),
+    Some(BroadLeaves),
+];
+/// What there is of it at a place, its cover's own voice and how much, 0 to 1.
+pub fn at(p: &Patch) -> Option<(Through, f32)> {
+    let Of::Cover(c) = p.of else { return None };
+    let t = OF_COVERS.get(usize::from(c)).copied().flatten()?;
+    // (The ground's own: as much of it as there is a meadow's grass.)
+    let much = if matches!(t, Sand | Edges | Gully) { 0.3 } else { p.trees + 0.3 * p.grass };
+    Some((t, much))
+}
+/// The one voice of most of the land near; none where nothing speaks.
+pub fn most(r: &Ring) -> Option<Through> {
+    let mut sums = [0.0f32; ALL.len()];
+    for (p, far) in r.all() {
+        if let Some((t, much)) = at(p) {
+            sums[ALL.iter().position(|o| *o == t).unwrap_or(0)] += much * (-far / 60.0).exp();
+        }
+    }
+    let k = (0..ALL.len()).max_by(|a, b| sums[*a].total_cmp(&sums[*b]))?;
+    (sums[k] > 0.0).then_some(ALL[k])
+}
+
+/// Its leaves' touch: their band, Hz; how long each lasts, s; how much of it scrapes, 0 to 1; how many a second in a wind; how fast a branch trembles, Hz.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Touch {
+    pub band: (f32, f32),
+    pub lasts: (f32, f32),
+    pub scrape: f32,
+    pub many: f32,
+    pub trembles: (f32, f32),
+}
+const STILL: Touch = Touch { band: (1000.0, 6000.0), lasts: (0.001, 0.001), scrape: 0.0, many: 0.0, trembles: (1.0, 1.0) };
+/// What sheds the whirls, mm thick; how narrow their band; how loud against the leaves.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sough {
+    pub mm: (f32, f32),
+    pub q: f32,
+    pub share: f32,
+}
+const NO_SOUGH: Sough = Sough { mm: (1.0, 1.0), q: 1.0, share: 0.0 };
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Nature {
+    /// The wind it starts in, m/s.
+    pub from: f32,
+    pub touch: Option<Touch>,
+    pub sough: Option<Sough>,
+    /// What brings it to the level today's leaves have (`tests/blown.rs`).
+    pub k: f32,
+}
+/// A number of a voice as a file has it: its name, between what it may be, whether it is two numbers, lowest first.
+type Named = (&'static str, [f64; 2], bool);
+const FROM: Named = ("from m/s", [0.0, 15.0], false);
+const BAND: Named = ("touch Hz", [50.0, 18_000.0], true);
+const LASTS: Named = ("touch ms", [0.02, 50.0], true);
+const SCRAPE: Named = ("scrapes", [0.0, 1.0], false);
+const MANY: Named = ("touches a second", [0.0, 40_000.0], false);
+const TREMBLES: Named = ("trembles Hz", [0.1, 30.0], true);
+const THICK: Named = ("whirls off mm", [0.2, 60.0], true);
+const NARROW: Named = ("whirls narrow", [0.2, 40.0], false);
+const SHARE: Named = ("whirls", [0.0, 20.0], false);
+const LEVEL: Named = ("level", [0.0, 10.0], false);
+impl Nature {
+    /// Its numbers by name, as a file holds them: those of its touch, those of its whirls, where it has them.
+    pub fn numbers(&self) -> Vec<(&'static str, Vec<f64>)> {
+        // (A single's decimal, not its tail as a double: 0.6, not 0.6000000238.)
+        let one = |v: f32| vec![v.to_string().parse().unwrap_or(f64::from(v))];
+        let two = |(a, b): (f32, f32)| [one(a), one(b)].concat();
+        let mut all = vec![(FROM.0, one(self.from))];
+        if let Some(t) = self.touch {
+            let ms = (1000.0 * t.lasts.0, 1000.0 * t.lasts.1);
+            all.extend([(BAND.0, two(t.band)), (LASTS.0, two(ms)), (SCRAPE.0, one(t.scrape)), (MANY.0, one(t.many)), (TREMBLES.0, two(t.trembles))]);
+        }
+        if let Some(s) = self.sough {
+            all.extend([(THICK.0, two(s.mm)), (NARROW.0, one(s.q)), (SHARE.0, one(s.share))]);
+        }
+        all.push((LEVEL.0, one(self.k)));
+        all
+    }
+    /// One of them another; none: no such number, or not one it may be.
+    pub fn with(self, name: &str, v: &[f64]) -> Option<Nature> {
+        let (_, ends, range) = [FROM, BAND, LASTS, SCRAPE, MANY, TREMBLES, THICK, NARROW, SHARE, LEVEL].into_iter().find(|n| n.0 == name)?;
+        let fits = v.len() == if range { 2 } else { 1 } && v.iter().all(|x| (ends[0]..=ends[1]).contains(x)) && v[0] <= v[v.len() - 1];
+        if !fits {
+            return None;
+        }
+        let (a, both) = (v[0] as f32, (v[0] as f32, v[v.len() - 1] as f32));
+        let (mut t, mut s) = (self.touch.unwrap_or(STILL), self.sough.unwrap_or(NO_SOUGH));
+        let mut to = self;
+        match name {
+            n if n == FROM.0 => to.from = a,
+            n if n == LEVEL.0 => to.k = a,
+            n if n == BAND.0 => t.band = both,
+            n if n == LASTS.0 => t.lasts = (both.0 / 1000.0, both.1 / 1000.0),
+            n if n == SCRAPE.0 => t.scrape = a,
+            n if n == MANY.0 => t.many = a,
+            n if n == TREMBLES.0 => t.trembles = both,
+            n if n == THICK.0 => s.mm = both,
+            n if n == NARROW.0 => s.q = a,
+            _ => s.share = a,
+        }
+        (to.touch, to.sough) = ((t != STILL).then_some(t), (s != NO_SOUGH).then_some(s));
+        Some(to)
+    }
+}
+/// Each voice's numbers, in `ALL`'s order.
+pub type Voices = [Nature; ALL.len()];
+/// As they are proposed here.
+pub const VOICES: Voices = {
+    let mut all = [nature(Through::Needles); ALL.len()];
+    let mut k = 0;
+    while k < ALL.len() {
+        all[k] = nature(ALL[k]);
+        k += 1;
+    }
+    all
+};
+const fn touch(band: (f32, f32), lasts: (f32, f32), scrape: f32, many: f32, trembles: (f32, f32)) -> Option<Touch> {
+    Some(Touch { band, lasts, scrape, many, trembles })
+}
+const fn sough(mm: (f32, f32), q: f32, share: f32) -> Option<Sough> {
+    Some(Sough { mm, q, share })
+}
+pub const fn nature(t: Through) -> Nature {
+    match t {
+        Through::Needles => Nature { from: 0.6, touch: touch((2600.0, 8000.0), (0.0003, 0.001), 0.8, 450.0, (0.6, 1.5)), sough: sough((0.9, 1.4), 0.9, 3.0), k: 0.2 },
+        Through::BroadLeaves => Nature { from: 0.8, touch: touch((1300.0, 6500.0), (0.0004, 0.0015), 0.35, 1300.0, (3.0, 6.0)), sough: sough((5.0, 9.0), 0.7, 0.45), k: 1.1 },
+        Through::BareTwigs => Nature { from: 3.0, touch: touch((900.0, 5000.0), (0.0004, 0.001), 0.1, 45.0, (1.0, 3.0)), sough: sough((2.5, 6.0), 2.2, 4.0), k: 0.31 },
+        Through::HardLeaves => Nature { from: 1.5, touch: touch((750.0, 5500.0), (0.0005, 0.0018), 0.2, 850.0, (2.0, 4.5)), sough: sough((5.0, 10.0), 0.7, 0.4), k: 1.34 },
+        Through::Reeds => Nature { from: 1.2, touch: touch((1000.0, 7500.0), (0.0004, 0.0014), 0.6, 500.0, (1.0, 2.5)), sough: sough((2.0, 4.0), 1.0, 0.6), k: 0.96 },
+        Through::StiffGrass => Nature { from: 1.0, touch: touch((2600.0, 12000.0), (0.0002, 0.0007), 0.5, 1000.0, (3.0, 8.0)), sough: sough((0.8, 1.6), 0.7, 0.6), k: 0.68 },
+        Through::Meadow => Nature { from: 1.2, touch: touch((2500.0, 9000.0), (0.0004, 0.0012), 0.75, 700.0, (1.5, 4.0)), sough: sough((1.2, 2.2), 0.6, 0.5), k: 0.83 },
+        Through::Heather => Nature { from: 2.0, touch: touch((3000.0, 9000.0), (0.0002, 0.0008), 0.5, 600.0, (4.0, 9.0)), sough: sough((0.6, 1.2), 1.0, 1.5), k: 0.36 },
+        // (Grains strike one another and the ground: finer, shorter, far more of them; a guess, by reasoning.)
+        Through::Sand => Nature { from: 5.5, touch: touch((4500.0, 14000.0), (0.000_08, 0.0003), 0.9, 14_000.0, (0.3, 1.2)), sough: None, k: 0.76 },
+        // (An edge some centimetres thick, a hollow some metres long: low, narrow.)
+        Through::Edges => Nature { from: 3.0, touch: None, sough: sough((3.0, 7.0), 9.0, 1.0), k: 1.65 },
+        Through::Gully => Nature { from: 2.0, touch: None, sough: sough((8.0, 14.0), 5.0, 1.0), k: 2.2 },
+    }
+}
+
+/// The wind through one kind of thing, on one side.
+#[derive(Clone, Copy, Debug)]
+pub struct Blown {
+    nature: Nature,
+    pub speed: f32,
+    noise: Noise,
+    /// How the gusts go by here: two slow turns, where each is.
+    gust: [f32; 2],
+    /// A branch's trembling: what it goes to, for how many samples more.
+    tremble: OnePole,
+    want: f32,
+    left: u32,
+    /// Each leaf's touch, dying away: its knock, its scrape.
+    env: f32,
+    knock: [Biquad; 2],
+    scrape: [Biquad; 2],
+    sough: [Biquad; 2],
+    mm: f32,
+}
+/// m/s at which a gale has all of it going.
+const GALE: f32 = 22.0;
+/// How much of its leaves are going in this wind: a branch here and there in a light air, all of them in a wind.
+fn going(from: f32, v: f32) -> f32 {
+    ((v - from) / 6.8).clamp(0.0, 1.0)
+}
+/// Hz: the whirls' pitch off something so thick, mm.
+pub fn pitch(speed: f32, mm: f32) -> f32 {
+    (200.0 * speed / mm).clamp(90.0, 7000.0)
+}
+impl Blown {
+    pub fn new(nature: Nature, seed: u32, speed: f32, rate: f32) -> Blown {
+        let n = nature;
+        let mut noise = Noise::new(seed);
+        let at = [noise.share(), noise.share()];
+        let mm = n.sough.map_or(1.0, |s| s.mm.0 + (s.mm.1 - s.mm.0) * noise.share());
+        let t = n.touch;
+        let (lo, hi) = t.map_or((1000.0, 6000.0), |t| t.band);
+        Blown {
+            nature,
+            speed,
+            noise,
+            gust: at,
+            tremble: OnePole::new(2.0 * t.map_or(1.0, |t| t.trembles.1), rate),
+            want: 0.5,
+            left: 0,
+            env: 0.0,
+            knock: [Biquad::new(Kind::Band, lo * 1.4, 1.2, rate), Biquad::new(Kind::Band, (lo * hi).sqrt() * 1.2, 1.0, rate)],
+            scrape: [Biquad::new(Kind::High, lo, 0.7, rate), Biquad::new(Kind::Low, hi, 0.7, rate)],
+            sough: [Biquad::default(); 2],
+            mm,
+        }
+    }
+    pub fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
+        let n = self.nature;
+        let per = rate / out.len() as f32;
+        // (A gust some 12 to 20 s apart, a flurry each few seconds.)
+        let g = 1.0 + 0.22 * crate::dsp::turn(&mut self.gust[0], 0.06, per) + 0.12 * crate::dsp::turn(&mut self.gust[1], 0.23, per);
+        let v = self.speed.max(0.0) * g;
+        let all = going(n.from, v);
+        // (Today's level is by the wind's mean speed; a gust's own rise and fall is here.)
+        let loud = n.k * g * g * smooth(0.6 * n.from, 1.4 * n.from + 0.5, v) * (0.8 + 0.2 * (v / GALE).min(1.0));
+        if let Some(s) = n.sough {
+            for (b, wide) in self.sough.iter_mut().zip([0.9, 1.2]) {
+                b.set(Kind::Band, pitch(v, wide * self.mm), s.q, rate);
+            }
+        }
+        let share = n.sough.map_or(0.0, |s| s.share * s.q.sqrt());
+        let t = n.touch.unwrap_or(STILL);
+        // (Few at a time, each stands alone; many, they add up as noise does: their sum is kept level.)
+        let many = t.many * (0.08 + 0.92 * all);
+        let chance = (many / rate).min(0.5);
+        let lasts = t.lasts.0 + (t.lasts.1 - t.lasts.0) * 0.5;
+        let dies = (-1.0 / (lasts * rate)).exp();
+        let even = 1.0 / (many * lasts).max(0.05).sqrt();
+        for o in out.iter_mut() {
+            if self.left == 0 {
+                self.want = self.noise.share().powf(1.6 - all);
+                self.left = (rate / (t.trembles.0 + (t.trembles.1 - t.trembles.0) * self.noise.share())) as u32;
+            }
+            self.left -= 1;
+            let branch = self.tremble.low(self.want);
+            let mut y = 0.0;
+            if t.many > 0.0 {
+                let hit = if self.noise.share() < chance { 0.3 + 0.7 * self.noise.share() } else { 0.0 };
+                self.env = self.env * dies + hit;
+                let grit = self.noise.white() * self.env;
+                let struck = if hit > 0.0 { hit * self.noise.white().signum() } else { 0.0 };
+                let knock = self.knock[0].run(struck) + self.knock[1].run(struck);
+                let high = self.scrape[0].run(grit);
+                let scrape = self.scrape[1].run(high);
+                y += (knock * (1.0 - t.scrape) * 3.0 + scrape * (0.5 + t.scrape)) * branch * even;
+            }
+            if share > 0.0 {
+                let x = self.noise.white();
+                y += (self.sough[0].run(x) + self.sough[1].run(x)) * share * (0.75 + 0.25 * branch);
+            }
+            *o = y * loud;
+        }
+        true
+    }
+}

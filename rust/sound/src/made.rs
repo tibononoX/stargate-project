@@ -1,5 +1,6 @@
 //! What is made as it plays: one kind of sound a maker, each at the nominal level when driven at its fullest. Wide ones are made as several
 //! that do not sound alike (other seeds), each from its own side.
+use crate::blown::Blown;
 use crate::calls::{Chorus, Phrase};
 use crate::clips::Clips;
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth, turn};
@@ -21,6 +22,8 @@ pub enum Gen {
     Phrase(Phrase),
     Engine(Engine),
     Hit(Hit),
+    /// Heard where it was tried or saved alone (`blown.rs`, `own.rs`).
+    Blown(Blown),
 }
 /// What drives one as it plays: a wind's speed, an engine's throttle and speed; each maker reads its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -47,12 +50,14 @@ impl Gen {
             Gen::Phrase(g) => g.fill(out, rate),
             Gen::Engine(g) => g.fill(out, rate),
             Gen::Hit(g) => g.fill(out, rate),
+            Gen::Blown(g) => g.fill(out, rate),
         }
     }
     pub fn drive(&mut self, d: Drive) {
         match self {
             Gen::Wind(g) => g.speed = d.a,
             Gen::Leaves(g) => g.speed = d.a,
+            Gen::Blown(g) => g.speed = d.a,
             Gen::Surf(g) => g.heavy = d.a,
             Gen::River(g) => g.flow = d.a,
             Gen::Drone(g) => g.wind = d.a,

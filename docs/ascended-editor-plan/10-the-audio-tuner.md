@@ -41,7 +41,7 @@ the gate's own tuning stays with the gate.
 | Phase | What | Done when | Hours |
 |---|---|---|---|
 | AS1, **begun** 2026-12-23: left, the owner's ear | **Hear and see.** The view and the tab; the 32 covers as places with today's sound; the hour, the season, the wind, the world; each layer alone; the map of where each sound comes from; play, stop, the output | The owner has heard today's sound of every cover at four hours, and each layer alone; what is drawn on the map is what is heard, and from where (a test: a sound to the left is drawn to the left) | 8 to 12 |
-| AS2 | **Compare, measure, keep.** Propositions from files, swapped at matched loudness; the walk; levels and curves; loudness in LUFS, the spectrum and its picture in time, the checks; Saved; a minute to a file by an order | A proposition's file saved is heard within a second or two; the meter reads a known test tone right (a test); a session reads a cover's figures and picture with no window | 6 to 9 |
+| AS2, **begun** 2026-12-24 | **Compare, measure, keep.** Propositions from files, swapped at matched loudness; the walk; levels and curves; loudness in LUFS, the spectrum and its picture in time, the checks; Saved; a minute to a file by an order | A proposition's file saved is heard within a second or two; the meter reads a known test tone right (a test); a session reads a cover's figures and picture with no window | 6 to 9 |
 
 Guesses. AS1 is what the sound's steps wait for; AS2 is needed before the first family of propositions (S3).
 
