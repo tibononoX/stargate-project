@@ -137,7 +137,7 @@ impl Measured {
             let eye = Eye { lift: core::f64::consts::FRAC_PI_2 - 1e-3, ..Eye::from(0.5 * ACROSS / super::look::WIDE, 85.0) };
             let above = one(card);
             let look = Look { kind: of.0, shown: 3, eye, ..Look::default() };
-            ground.draw(card, &mut encoder, (scene, numbers), &look, (&above.create_view(&Default::default()), [SIDE as u32; 2]), &[layers])?;
+            ground.draw(card, &mut encoder, (scene, numbers), (&look, [None, None]), (&above.create_view(&Default::default()), [SIDE as u32; 2]), &[layers])?;
             card.queue.submit([encoder.finish()]);
             let red = |t: &wgpu::Texture, layer| {
                 let p = draw::pictures::read_layer(&card.device, &card.queue, t, layer)?;

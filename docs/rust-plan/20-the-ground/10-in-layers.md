@@ -2,8 +2,8 @@
 
 Part of [the ground](../20-the-ground.md). The owner, 2026-12-24, with fifteen pictures of a game's ground textures: "These are exemples of how textures can be improved, to look more
 natural etc, you can see some actuall draws small stones with parallax etc, so maybe you can build a system to ahve to textures be procedurally generated too, and modular so you can
-have like "stones texture" that can mix with snow/dirt/sand etc". Asked for by Game - Rust conversion, whose first idea it starts from. **Proposed, 2026-12-24: nothing is built, tried or
-timed, and the owner has not seen it.** Marks: **[C]** read in our code that day; [R] a page read that day; [S] a search's summary of a page, the page itself not opened; [M] from memory,
+have like "stones texture" that can mix with snow/dirt/sand etc". Asked for by Game - Rust conversion, whose first idea it starts from. **Proposed, 2026-12-24; M1 and most of M2
+written the same day for stones, in the editor's viewer alone ([what they showed](#what-the-first-stones-showed)), seen and tested there.** Marks: **[C]** read in our code that day; [R] a page read that day; [S] a search's summary of a page, the page itself not opened; [M] from memory,
 a guess. Hours and costs are guesses.
 
 ## In short
@@ -78,12 +78,14 @@ one thing (a stone, a stick) or **a handful** (a wisp of straw, a few leaves), s
 
 ### How it is laid
 
-1. **Two grids for each thing**, one of large cells and one of small, askew of each other so that pieces overlap. A cell has one piece or none, wholly inside it.
+1. **Two grids for each thing**, one of large cells and one of small, askew of each other so that pieces overlap. A cell has one piece or none, its middle anywhere in it (wholly inside it at first: they stood in rows, [part 13](13-small-stones.md)).
 2. **Each cell's own numbers**: which of the sixteen, its turn, its size (few large, many small), how deep it is sunk, a shade of its own, one in ten or so of another tint.
 3. **How many**: the thing's amount there, times a crowding by patches of some 2 to 3 m, so that calm ground is left. A piece comes or goes whole, never half faded.
 4. **Which shows**: the piece's foot is set at the base's mean level less its sink, and the higher of the two is seen, over a soft band as where two bases meet. **The base's level can be raised**:
    by drifted sand from the place, later by snow from the weather. That alone is "deeper snow buries them".
-5. **No deeper than today**: pieces stand 3.5 cm at the most, because the relief is cut down from the surface that feet and the gate stand on; higher, and those would float [C]. So up to
+5. **None on a steep side** (2026-12-24): pieces are laid from above, so on a side of 60° each would be drawn twice as long as wide, as today's small stones are (the ticket "drawn long down a steep side"). Fewer from 30°,
+   none past 40°, where they would roll off.
+6. **No deeper than today**: pieces stand 3.5 cm at the most, because the relief is cut down from the surface that feet and the gate stand on; higher, and those would float [C]. So up to
    some 20 cm wide; a stone of 30 cm and more is a thing of the land, as now.
 
 ### How it sits, by pair
@@ -147,6 +149,21 @@ By the land's shape (G5): stones on rises and steep ground, leaves and straw in 
 | **A frame, ground still worked out anew** (very steep, round the rocks' lips, not painted yet) | Small stones: up to 1.2 ms, on steep scree [G1's table] | More, unless held back | There, one grid a thing and only the large cells in the depth's steps |
 | **Past the rings** | The covers' colours | A few sums: under 0.05 ms [a guess] | The mean must hold, below |
 
+**Timed in the Texture Viewer** (2026-12-24, RTX 4060 Ti, alone, 1920 by 1080, all of it ground worked out anew each frame, half of the most stones of both sizes; ms a picture):
+
+| | At a boot | Standing | 10 m high |
+|---|---|---|---|
+| Earth alone | 6.4 | 6.5 | 5.3 |
+| With stones | 23.5 | 28.7 | 18.3 |
+| With fallen leaves | 7.2 | 7.7 | 6.5 |
+| Sand alone | 5.8 | 5.7 | 4.9 |
+| With stones and their tails of sand | 66.0 | 84.5 | 42.0 |
+
+- **So stones are never laid in a frame** (M4): a pixel asks for them at each step of its depth, up to some twenty times. In the rings a point is painted once, asks once and is kept: some 0.02 to 0.05 ms a tile of 256 by 256 [worked
+  out from these]. Where the ground is still worked out anew, the large ones alone, in its colour, not in its depth.
+- **The tails cost two to three times the stones**: one to a stone's group of cells, or painted on the stones' own sheet. To be made lighter before they go in.
+- **Leaves could be laid as they are.**
+
 **The first risk is the mean.** Today a kind's paint only darkens or lightens its cover's colour, so near and far agree by themselves. A grey stone on red earth changes the mean colour. So each sheet says
 how much of its cell its pieces cover, and once they are too small to see, near or far, that share of their colour is laid flat in their place. The test is the one we have: each ring the mean of
 the finer one, and the ground past 130 m the mean of the last.
@@ -162,34 +179,28 @@ takes its place under the same names.
 
 | Step | What it brings | What the owner sees | Done when | Hours |
 |---|---|---|---|---|
-| **M1. The laying** | A sheet of broken stones; the rule that lays it, in the editor's viewer alone; an amount, and a depth for the base | **Stones on earth, sand and snow, from few to many**: one sheet, three grounds | The owner has seen the pictures; no piece cut; a tile's paint timed with and without | 5 to 8 |
-| **M2. How it sits** | The wash, the foot, sand's tail, snow's ring, stones on ice and rock | The same three grounds, before and after; snow deepening over stones in five pictures | The owner is happy with one stone on each base, seen at a boot | 4 to 6 |
-| **M3. The other things** | Rounded stones, sticks, leaves, needles, straw, with their pairs | A wood's floor, a steppe, a beach | Each chosen, as in T3 | 6 to 9 |
+| **M1. The laying** (**begun, 2026-12-24**) | A sheet of broken stones; the rule that lays it, in the editor's viewer alone; an amount, and a depth for the base | **Stones on earth, sand and snow, from few to many**: one sheet, three grounds | The owner has seen the pictures; no piece cut; a tile's paint timed with and without | 5 to 8 |
+| **M2. How it sits** (**begun, 2026-12-24**, with M1: wash, foot, sand's tail, snow's thaw, snow deepening; left: crust, mud, ice) | The wash, the foot, sand's tail, snow's ring, stones on ice and rock | The same three grounds, before and after; snow deepening over stones in five pictures | The owner is happy with one stone on each base, seen at a boot | 4 to 6 |
+| **M3. The other things** (**begun, 2026-12-24**, [fallen leaves](12-fallen-leaves.md) first: the owner's word) | Rounded stones, sticks, leaves, needles, straw, with their pairs | A wood's floor, a steppe, a beach | Each chosen, as in T3 | 6 to 9 |
 | **M4. Into the game** | In the place of today's small stones, both where the rings are painted and where the ground is worked out anew; the mean past them. **With T4** | Before and after, at a boot, 10 m and 100 m | The test of means; timed walking, on steep scree and in the browser | 6 to 9 |
 | **M5. What lies where** | The table above, by cover, slope, hollow and wood. **With G5** | The land from 10 to 50 m | Each cover pictured; no things of life on a dead world | 3 to 5 |
 
 **24 to 37 hours.** T3 gives some 4 to 7 back: its bases are painted without stones, twigs and leaves, and its gravel, scree and litter use the same pieces. **So 17 to 33 more than the plan had.**
 M1 comes before T3, since it settles what a base must leave out.
 
-## What it changes in the plan's other parts
+## What the first stones showed
 
-| Part or step | What changes |
-|---|---|
-| **Part 9, the nine** | None is lost. Earth C (stony) and sand C (pebbly) can become a calm base with stones, **only if the owner finds the pictures as good**; until then they stay as painted. Rock, earth A and B, sand A and B are bases already. For the session that holds that part |
-| **T3, the ten kinds** | Bases without loose things. "Bits of leaf", "roots across it" and "stones on fine soil" leave humus's and crust's lines, but for roots. Scree, gravel and litter are filled with the things' own pieces, so a stone in the scree and one on the sand are kin |
-| **The choice by place** (part 9; part 4, sections 2 and 3) | A place asks four questions: which base, which of its faces, which things, how many |
-| **"The stars laid by the place"** (part 9) | This is it, for all but cracks |
-| **G3, a kind's card** | Three numbers more for a base: how far it washes up a thing, how deep things sink in it, whether it makes tails. A short card for each thing: its cells, its sizes, how it lies |
-| **G4, two faces** | "Smaller stones", "coarser" and "pebbles" as second faces give way to amounts of things; dry, cracked, mossy, rippled and packed stay |
-| **G5, where each kind lies** | It gives the things' amounts too (M5). Frost's rings may be stones laid in rings on earth, in place of a border between two kinds |
-| **G7, ice and clinker** | Grit on ice is stones on ice; ice is then painted clean |
-| **G8, G9, the weather** | Snow and wind-blown sand raise the base's level. Each thing takes wet by a card of its own: stones darken and shine, straw hardly |
-| **G11, prints** | A print presses the base, and stones stay |
-| **G14, one rule for every thing** | It is for what stands on the ground. The foot takes the colour of the base, not of a stone that happens to lie under it: read from the coarser rings, where the mean is |
-| **G15, sides and causes** | "Sand, snow and litter gathered at a lee foot" is then a base's level raised and an amount of leaves: 1 to 2 hours less |
-| **Part 5, "more kinds?"** | Its answer holds: two new kinds, ice and clinker. A thing is not a kind |
-| **Part 8, puffs at a step** | Unchanged. The steps' sound can tell dry leaves and straw from earth by their amounts, later |
-| **The Texture Viewer** ([its page](../../ascended-editor-plan/09-the-texture-viewer.md)) | A base, one or two things, an amount for each, the base's depth |
+2026-12-24, by Game - Rust conversion ([how it is made](../../../rust/docs/systems/the-texture-viewer.md)). A sheet of sixteen broken stones and one of sixteen worn ones for the small.
+
+- **One sheet does for earth, sand, snow and rock**: every stone whole, no two beside each other alike. Ground 1 to 2 cm deeper over them hides the small ones first, with no rule for it.
+- **Three grids, not two**: cells of 36, 17 and 7 cm. With two there is a hole in the sizes, and one sees it. A stone's middle is anywhere in its cell: kept wholly inside, they stood in rows
+  ([part 13](13-small-stones.md)). They gather by that part's rule, less where so many are asked for that groups cannot fit. Their shape is their world's stone's.
+- **The foot is told from where a stone leaves the ground**, not from its outline as the design had it: a stone half sunk has its outline far under the ground. And a low stone has little of it: the soil washed
+  over it left a dark ring drawn round nothing.
+- **Only snow lets what is under it through**: a stone just under sand made a stain.
+- **A third of the ground's own hue goes in the stone's colour**, or they look brought from elsewhere; none in snow.
+- **How far a kind's relief reaches matters**: sand is 1.5 cm deep, so a bank of 7 mm hid nearly all of them; 2.5 mm now.
+- **Not done**: none on steep sides (the viewer's ground is flat but for its slope); past where they can be seen their mean colour is not laid, so stones go out with the distance: M4.
 
 ## For the owner, once there are pictures
 
