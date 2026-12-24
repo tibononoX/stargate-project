@@ -574,6 +574,17 @@ mod tests {
         assert!(told[0] == 0.0 && told[50] == 0.5 && told[399] > 0.99 && told[399] < 1.0);
     }
 
+    /// A tile told to have none of the planet as it is from afar has none of its rules in its program: unused, they made it slower by up to a third.
+    #[test]
+    fn a_tile_with_no_far_land_holds_none_of_its_rules() {
+        let far = |kind: u32| {
+            let name = format!("colour.living.{kind}");
+            made::PROGRAMS.iter().find(|p| p.name == name).and_then(|p| p.pixels).expect("each kind has its program").contains("fn litGround")
+        };
+        assert_eq!([0, 2, 4, 6, 9].map(far), [false; 5]);
+        assert_eq!([1, 3, 5, 7, 10].map(far), [true; 5]);
+    }
+
     #[test]
     fn a_salted_shader_is_another() {
         for p in made::PROGRAMS.iter().filter(|p| ["colour", "sky"].contains(&p.name.split('.').next().unwrap_or(""))) {

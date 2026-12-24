@@ -48,14 +48,20 @@ After the sky and the smoothing, `show` turns it over: rows are kept from the lo
 
 | Written by | Value | Read by |
 |---|---|---|
-| `pack`, which begins at 0 | 1: land; 129: of the coarsest pieces | `coarse` (its bit 128), `sort` (its two lowest bits: the first land pixel of each square of four tells its tile) |
+| `pack`, which begins at 0 | 1: land; 129: of the coarsest pieces | `coarse` (its bit 128), `sort` (its two lowest bits: the first land pixel of each square of four tells its tile, and the lowest of the four whether there is sea in it) |
 | `mark`, where 1 | 1 + 4 x (its tile's kind + 1). A kind's bits: 1, far or sea in it; 2, a volcano in reach; 4, near land | `colour`, a program a kind: the four near kinds are today's near program fed from the packed picture, its ground read from the rings it is kept in (`made/near_kept`: [a world on the card](a-world-on-the-card.md)). The last, 8, alone: nothing but open sea in it, or nothing but what the pages baked for afar hold whole. 9 and 10: 4 and 5 where none of the tile is at one's feet |
 | what stands on the land, where it is the nearest | 0; the gate 2 | `colour`: no land there; the gate's lines, which keep to it and to the land beside it |
 
 
 **Past one's feet** (`feet.wgsl`, `no_feet.wgsl`), since 2026-12-24: the near ground's rings, its own colours, its relief in depth and the sun's near maps reach 294 m at most (1.25 times `u_nearGround`'s second),
 and a program that holds them is slower on land that uses none of them. `sort` tells the near tiles that lie wholly past them (`FEET`, a little wider); their program is the same text with `atFeet()` false: 1.2 ms of 11.1 less
-from 400 m up, 0.4 of 8.2 from 200 m, the same picture to the bit. Until its own are made, the near kind's draws for them. Not split further: its water, craters, lamps and waves, each left out in turn, gave 0.1 ms at most.
+from 400 m up, 0.4 of 8.2 from 200 m, the same picture to the bit. Until its own are made, the near kind's draws for them.
+
+**What a program holds costs, run or not** (2026-12-24): what is still to be read at its end is kept for each pixel all the way, and past so much of it the card works on fewer pixels at once: a step, not a slope.
+The near kinds' program held all of the far planet's rules (`litGround`), even for tiles told to have none (`no_planet`), as it never asked the module `planet` for them; it does now (laid in by `tools/today/lean.mjs`,
+kept so by a test of `draw`): 5.6 to 4.2 ms on foot, 10.0 to 6.7 from 400 m up. On that step, leaving out one thing alone may give nothing and two together a third: cut the largest first, and time each cut both
+alone and with the others (`tools/today/tries.mjs`). A value carried down to the end is dear there: three numbers more took 3 ms.
+And its air from high up is read from the far air's picture (`airToSeen`), as the far kinds' is, not summed at each pixel: 8.0 to 5.4 ms from 600 m up.
 
 **Open sea** (`open_sea.wgsl`) is a kind of its own since 2026-12-23: no land shows there, near or far, so none is worked out; its colour is [the sea's](the-sea-seen.md), through the air as
 the land's is. `sort` calls a tile so when each pixel asked is water over 3 m deep, away from shores, lamps, and what a page from afar would hold; anything else in it, and it is drawn as before.
