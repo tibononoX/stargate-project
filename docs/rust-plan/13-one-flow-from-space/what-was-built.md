@@ -197,7 +197,7 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
 
   The picture: the same to the eye side by side, the mean 0.1 to 0.7 of 255 (the snow of the trial 1.8). **Steep scree was left over the budget**, since
   its look changes a little: read from the kept paint, its stones lose their faint doubles and their cracks are softer. The owner, 2026-12-24: "Use the new version". On the land its streams leave, a slope of 41 degrees
-  with deep stones went from 69 to 178 frames a second (14.0 to 5.4 ms of land), 0.1 % of its picture by more than 3 of 255. Past 45 degrees nothing is to be gained (0.2 ms), and it is visibly softer.
+  with deep stones went from 71 to 175 frames a second (13.7 to 5.4 ms of land); by day its picture is 5 of 255 apart on the mean, its stones where they were. Where the bumps are shallower than 9 cm nothing changes, to the bit. Past 45 degrees nothing is to be gained (0.2 ms), and it is visibly softer.
 - **Flying low** (the same day): every timing had been of a still view, and none had what is painted as one moves. Flying, the near ground's finest rings were painted again and again, too fine to be seen from
   there, and past 130 m up none of them is read at all. Now only what can be seen from so high is painted, each tile from the pieces under it, two a frame ([a world on the card](../../../rust/docs/systems/a-world-on-the-card.md)).
   World 3000, 2560x1440, what a beat takes the card, ms (half of them under, 99 % under):
