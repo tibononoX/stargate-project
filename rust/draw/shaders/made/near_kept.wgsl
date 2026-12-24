@@ -57,7 +57,7 @@ fn main_() {
   let kNarrow: f32 = abs(kdx_.x * kdy_.y - kdx_.y * kdy_.x) / max(max(length(kdx_), length(kdy_)), 1e-6);
   let kGate: vec2f = v_at.xz - fr.u_gateAt;
   let kTop: f32 = groundPlanes(mesh).x;
-  if (atFeet() && fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && kTop > 0.5 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && !lipMet(v_at.xz) && !(drowned() && pieceWater_.x > 0.0)) {
+  if (atFeet() && fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && kTop > 0.5 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && !lipMet(v_at.xz, off) && !(drowned() && pieceWater_.x > 0.0)) {
     ring_ = ringFor(v_at.xz, kNarrow);
   }
   // (Where a ring holds its ground, its water still asks for its season's warmth, which says whether it and its meres are frozen; and for its covers, where
@@ -332,7 +332,9 @@ fn main_() {
       let gGate: vec2f = v_at.xz - fr.u_gateAt;
       let gBerm: bool = length(gGate) < 3.31 || length(gGate - vec2f(-4.10, 4.60)) < 1.19;
       let gLips: vec4i = moundsNear(v_at.xz);
-      var gTop: f32 = max(select(0.0, max(world_.bulge_.x * (1.0 + abs(world_.bulgeLook_.w)), world_.bulge_.z) * (1.0 + 0.5 * world_.bulgeLook_.x), gBerm), select(0.0, 0.10, gLips.x > 0));
+      // (Gone where the list of them ends: by their own fading alone they were cut along its last cells.)
+      let gLipsNear_: f32 = clamp(2.0 * stonesNear(off), 0.0, 1.0);
+      var gTop: f32 = max(select(0.0, max(world_.bulge_.x * (1.0 + abs(world_.bulgeLook_.w)), world_.bulge_.z) * (1.0 + 0.5 * world_.bulgeLook_.x), gBerm), lipTop_(gLips) * gLipsNear_);
       gTop = min(gDeep * gTop, 0.50 / max(length(gAlong), 1e-4));
       // (The view's steps, fewer the more it looks down (shorter there); then the sun's from where the view met the relief, back up through it: what stands
       // between takes the sun from it, the sky's light left, the shade of the Witness-like look (docs/LOOK_RULES.md). Both in one loop, one reading of the
@@ -374,7 +376,7 @@ fn main_() {
           } else {
             t7_ = 0.0;
           }
-          t8_ = gDeep * max(t7_, moundAt(o, gLips));
+          t8_ = gDeep * max(t7_, gLipsNear_ * moundAt(o, gLips));
         } else {
           t8_ = 0.0;
         }
@@ -412,7 +414,7 @@ fn main_() {
         } else {
           t10_ = 0.0;
         }
-        let u0: f32 = max(t10_, moundAt(q, gLips));
+        let u0: f32 = max(t10_, gLipsNear_ * moundAt(q, gLips));
         var t11_: f32;
         if (gBerm) {
           t11_ = bulgeAt(q + vec2f(0.02, 0.0) - fr.u_gateAt);
@@ -425,7 +427,7 @@ fn main_() {
         } else {
           t12_ = 0.0;
         }
-        let du: vec2f = vec2f(max(t11_, moundAt(q + vec2f(0.02, 0.0), gLips)) - u0, max(t12_, moundAt(q + vec2f(0.0, 0.02), gLips)) - u0) / 0.02;
+        let du: vec2f = vec2f(max(t11_, gLipsNear_ * moundAt(q + vec2f(0.02, 0.0), gLips)) - u0, max(t12_, gLipsNear_ * moundAt(q + vec2f(0.0, 0.02), gLips)) - u0) / 0.02;
         gN = normalize(n - gDeep * vec3f(du.x, 0.0, du.y));
       }
     }
@@ -452,10 +454,14 @@ fn main_() {
     c = mix(mix(c, meadow_ * vec3f(0.80, 0.96, 0.60), gMoss), mix(c, stone_, 0.8) * mix(0.55, 1.0, gLie.y), gLie.x);
     var gT: vec4f = groundOf(vec2i(gA, gB), vec2f(gBy, select(0.0, 1.0 - gBy, gWb > 0.01)) * (gWa + max(gWb, 0.0)), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
     gT = mix(gT, vec4f(0.5 + 0.5 * gT.x, gLie.z, 0.0, gLie.w), gLie.x);
+    // (Round the stones near, its wind's ripples die down, sand alone; made/bulges `stonesBy`, gone before the lips told end.)
+    let gStones: vec2f = stonesBy(gAt.xz) * stonesNear(off);
+    gT = mix(gT, vec4f(1.0, 0.0, 0.0, 0.0), 0.85 * gStones.y * (gBy * f32(gA == 6) + (1.0 - gBy) * f32(gB == 6)));
     // (Each size faded into its mean by GROUND_GLSL before GROUND_PX: nothing ends at a line.)
     c = iceToned_(c, gT.x, gA, gB, gBy, gAt.xz, px) * (1.0 - 0.15 * gHollow * gDeep);
     // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)
-    c *= 1.0 - 0.55 * contactAt(gAt.xz - fr.u_gateAt);
+    // (And against the stones near.)
+    c *= (1.0 - 0.55 * contactAt(gAt.xz - fr.u_gateAt)) * (1.0 - 0.3 * gStones.x);
     // (Its tone and warmth over a few sizes, broad and soft, their mean as before (VARY): damper and drier patches, warmer and cooler; faded as its textures
     // fade, so that nothing ends at a line.)
     let gKeep: f32 = 1.0 - smoothstep(1.29, 2.58, px);

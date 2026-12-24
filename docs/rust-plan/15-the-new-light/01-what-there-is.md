@@ -73,6 +73,7 @@ the six (`u_bodyLight`, `u_bodyAt`) along its own way, for the far air, the sky'
 **Lit differently from the land, as counted on 2026-12-24** (L3's list, from the code):
 
 - Grass: the eye's light, plain bands, half the land's contrast between them. Stones: as wood, with a sheen, not `stone`; far off, without the sheen. Bushes and ferns far off: as leaves; the rest there (stumps, tufts, flowers, heather): two narrow steps.
+- The ground under a closed wood: strongly blue in the shade, as if the open sky lit it though crowns close over it (told by World - Rust game on 2026-12-24, before world 3000's gate at 10 h and at 13 h: `--from=0,14,1.8,180,12`; not looked into).
 - People: four tones; their clothes two hard steps. The far trees' dots: lit at their corners, by the land's shadow alone.
 - The gate: `stone` with a hard edge. The DHD: two tones, its highlights painted; not as the gate.
 - The jumper: plain. The hills' shade falls on it (asked at its corners), not that of trees, rocks or the gate; its lamps do not light its pilot; its cabin has a sun picture of its own.

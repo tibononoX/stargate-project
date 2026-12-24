@@ -14,13 +14,11 @@ use world::worlds::Which;
 
 pub mod asked;
 pub mod cut;
-pub mod faced;
 pub mod fallen;
 pub mod figures;
 pub mod kinds;
 pub mod laid;
 pub mod look;
-pub mod mossed;
 pub mod proposed;
 
 use kinds::KINDS;

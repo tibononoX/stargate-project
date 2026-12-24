@@ -6,6 +6,7 @@ pub mod families;
 pub mod grain;
 pub mod kinds;
 pub mod laws;
+pub mod looks;
 pub mod skin;
 pub mod shape;
 pub mod solid;

@@ -35,13 +35,16 @@ fn holds<F: Family>(m: &Mapped, game: &[F::Kind]) -> (F::Read, Made<F::Kind>) {
             assert!(shown.kinds.iter().all(|k| F::which(k) == (form, second)), "{what}: {form} {second} asked");
             assert!(shown.facts.iter().all(|(n, v)| !n.is_empty() && !v.is_empty() && !v.contains("NaN")), "{what}: {:?}", shown.facts);
             for (_, show) in F::SHOWN {
-                let laid = laid_out(&shown.kinds, 0, *show);
+                let looks = if *show == Show::Looks { F::looks(&shown.kinds[0]) } else { Vec::new() };
+                let laid = laid_out(if looks.is_empty() { &shown.kinds } else { &looks }, 0, *show);
                 assert_eq!(
                     laid.len(),
                     match show {
                         Show::One => 1,
                         Show::Twelve => 12,
-                        Show::Side | Show::Paints => 5,
+                        Show::Side => 5,
+                        // (Two at the least of every rock.)
+                        Show::Looks => looks.len().max(2),
                         Show::Forms => shown.kinds[0].forms(),
                     }
                 );
@@ -98,7 +101,7 @@ fn a_small_form_tried_is_the_game_s_with_it() {
     assert!(b.own == forms::flora::fungi::mushrooms_in(3000, &r.grounds, &r.world, &s.fungi) && b.kinds[0].cap > a.kinds[0].cap, "the mushrooms");
     let (r, s, a, b) = tried::<SmallPlants>(&m, "tall", vec![3.0, 3.0]);
     assert!(b.own == forms::flora::herbs::herbs_in(3000, &r.grounds, &r.world, &s.herbs) && b.kinds[0].tall > a.kinds[0].tall, "the small plants");
-    let (r, s, a, b) = tried::<Stones>(&m, "bands", vec![1.0]);
+    let (r, s, a, b) = tried::<Stones>(&m, "sheen", vec![1.0]);
     assert!(b.own == forms::rocks::kinds::stones_in(3000, &r.grounds, &s.rocks) && b.kinds[0] != a.kinds[0], "the stones");
     let (r, s, a, b) = tried::<Bushes>(&m, "tall", vec![7.0, 8.0]);
     assert!(b.own == forms::flora::shrubs::shrubs_in(3000, &r.grounds, &r.world, &s.shrubs) && b.kinds[0].tall > a.kinds[0].tall, "the bushes");

@@ -31,7 +31,6 @@ struct Lain {
   @location(5) v_spot: vec3f,
   @location(6) v_rocky: vec3f,
   @location(7) @interpolate(flat) v_grows: vec4f,
-  @location(8) @interpolate(flat) v_moss: vec4f,
   @location(9) @interpolate(flat) v_to0: vec3f,
   @location(10) @interpolate(flat) v_to1: vec3f,
   @location(11) @interpolate(flat) v_to2: vec3f,

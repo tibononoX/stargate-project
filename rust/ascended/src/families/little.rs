@@ -37,8 +37,8 @@ pub enum Show {
     Twelve,
     Side,
     Forms,
-    /// The chosen kind as the game paints it, then once by each paint proposed (`textures::faced`), side by side.
-    Paints,
+    /// The chosen kind in each of the looks its rock is painted in, side by side.
+    Looks,
 }
 
 /// Where each stands, m from the spot: which of `kinds`, its offset east and south, its size and its turn; none in another.
@@ -54,7 +54,7 @@ pub fn laid_out<K: Little>(kinds: &[K], chosen: usize, shown: Show) -> Vec<(usiz
             let room = room(k.across(k.at(1.0)));
             (0..12).map(|i| (chosen, [spread(6, room, i % 6), (i / 6) as f64 * room], k.at(((7 * i) % 12) as f64 / 11.0), i as f64 * golden)).collect()
         }
-        Show::Side | Show::Paints => {
+        Show::Side | Show::Looks => {
             let room = room(kinds.iter().map(|k| k.across(k.alone())).fold(0.0, f64::max));
             kinds.iter().enumerate().map(|(i, k)| (i, [spread(kinds.len(), room, i), 0.0], k.alone(), 0.0)).collect()
         }
@@ -144,7 +144,7 @@ impl<K: Little> Stand<K> {
             let place = [spot[0] + x, spot[1] + z];
             // (The land's height where it stands; none till its squares are there: asked again next frame.)
             let Some(foot) = crate::stood::land_at(&view.flown, reader, place) else { return };
-            let model = if matches!(shown, Show::One | Show::Side | Show::Paints) { self.kinds[k].itself() } else { None };
+            let model = if matches!(shown, Show::One | Show::Side | Show::Looks) { self.kinds[k].itself() } else { None };
             things.push(ShownThing { kind: at + k, at: place, foot, size, turn, model, south });
             (reach, tallest) = (reach.max(x.hypot(z) + 0.5 * self.kinds[k].across(size)), tallest.max(self.kinds[k].high(size)));
         }
@@ -153,7 +153,7 @@ impl<K: Little> Stand<K> {
         let middle = things.iter().fold([0.0; 2], |m, t| [m[0] + t.at[0] / things.len() as f64, m[1] + t.at[1] / things.len() as f64]);
         if let Some(o) = view.orbit.as_mut().filter(|_| frame) {
             // (A row of flat slabs is as wide as one of blocks, and no higher than its width says.)
-            let row = if shown == Show::Paints { 1.6 * reach } else { 0.0 };
+            let row = if shown == Show::Looks { 1.6 * reach } else { 0.0 };
             o.home(Aim { at: middle, high: 0.5 * tallest, round: ROUND, lift: LIFT, far: (1.1 * reach + 1.2 * tallest).max(row).max(NEAR) });
         }
         self.standing = None;

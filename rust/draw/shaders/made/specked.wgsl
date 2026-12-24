@@ -23,6 +23,9 @@ var<private> v_tintB: vec3f;
 
 var<private> v_much: vec2f;
 
+// A stone's ground: its colour; its foot under its ball's middle and what it is made of (stones/far).
+var<private> v_soil: vec4f;
+
 fn landOpen_specks(rel: vec3f, n: vec3f) -> f32 {
   if (fr.u_landShaded <= 0.0) {
     return 1.0;
