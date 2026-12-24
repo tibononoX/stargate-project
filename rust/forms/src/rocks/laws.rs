@@ -1,11 +1,24 @@
 //! How many stones of each size lie on so much ground (docs/plant-maker-plan/06, "How many, by size"): under cliffs a power of their size; on stony
 //! deserts, on Mars and round craters Golombek's law ([F188]); by rivers and on shores about a middle size. From a law, how many a hectare the small
-//! things' cells and the big ones' hold of a kind, and how big each is by its own number: its floors, and its caps where the law asks for more.
+//! things' cells and the big ones' hold of a kind, and how big each is by its own number: its floors, and its caps where the law asks for more. Under its
+//! floor a stone is the ground's paint (docs/rust-plan/20): the same laws tell how much of the ground those cover.
 use base::sums::{exp, log, power, sqrt};
 use core::f64::consts::PI;
 
 /// The smallest stone that is a thing of its own, m: under it stones are the ground's (LOOK_RULES l.38: no pebbles as things).
 pub const FLOOR: f64 = 0.3;
+/// What stands so high out of its ground is a thing of its own, m: the ground's paint stands a little under it at the most.
+const STANDS: f64 = 0.05;
+/// The widest stone the ground is painted with, m: every kind is a thing of its own from there on, however flat, so that no size is missing.
+pub const PAINTED: f64 = 0.36;
+/// The smallest of a kind that is a thing of its own, m, one of 1 m standing so high out of its ground.
+pub fn floor_of(stands: f64) -> f64 {
+    (STANDS / stands).clamp(FLOOR, PAINTED)
+}
+/// Where the ground's painted stones part, m: large ones from the first to their kind's floor, middle ones, small ones, none under the last.
+pub const UNDER: [f64; 3] = [0.14, 0.06, 0.02];
+/// The most of the ground under those of one of these sizes: a scree's power law goes on past all the ground there is, its smallest covering the most.
+pub const UNDER_MOST: f64 = 0.3;
 /// Where the big things' cells take over from the small ones', m.
 pub const BIG: f64 = 0.6;
 /// The most a hectare on the small cells (some 5,100 a hectare) and on the big ones (some 320).
@@ -36,6 +49,30 @@ impl Law {
             Law::Power { many, b } => many * power(d, -b),
             Law::Middle { many, size, spread } => many * normal(log(size / d) / spread),
         }
+    }
+    /// The share of the ground under those between two sizes, m, each a disc as wide as it is long.
+    pub fn covers(self, [lo, hi]: [f64; 2]) -> f64 {
+        const DISC: f64 = PI / 4.0 / 1e4;
+        match self {
+            Law::Ground { k } => {
+                let q = 1.79 + 0.152 / k;
+                k * (exp(-q * lo) - exp(-q * hi))
+            }
+            Law::Power { many, b } => {
+                let e = 2.0 - b;
+                DISC * many * b * if e.abs() < 1e-6 { log(hi / lo) } else { (power(hi, e) - power(lo, e)) / e }
+            }
+            // (What such a law's discs cover is such a law too, about a larger middle.)
+            Law::Middle { many, size, spread } => {
+                let under = |d: f64| normal(log(d / size) / spread - 2.0 * spread);
+                DISC * many * size * size * exp(2.0 * spread * spread) * (under(hi) - under(lo))
+            }
+        }
+    }
+    /// About a middle size, as many as cover such a share of the ground.
+    pub fn about(size: f64, spread: f64, share: f64) -> Law {
+        let one = Law::Middle { many: 1.0, size, spread };
+        Law::Middle { many: share / one.covers([1e-4, 1e2]), size, spread }
     }
     /// The size so many a hectare are over, m, within these two.
     fn size_of(self, many: f64, [lo, hi]: [f64; 2]) -> f64 {
@@ -102,5 +139,25 @@ mod tests {
             assert!(small.many <= CAPS[0] * 1.001 && big.many <= CAPS[1] * 1.001);
             assert!([small, big].iter().all(|l| l.from <= l.at[0] && l.at.windows(2).all(|w| w[0] < w[1]) && l.at[3] < l.to));
         }
+    }
+
+    /// What a law's stones cover between two sizes is each one's disc, summed by how many there are of each size.
+    #[test]
+    fn a_law_covers_what_its_stones_do() {
+        let laws = [Law::Ground { k: 0.1 }, Law::Power { many: 60.0, b: 2.5 }, Law::Power { many: 60.0, b: 2.0 }, Law::Middle { many: 1500.0, size: 0.3, spread: 0.38 }];
+        for law in laws {
+            for [lo, hi] in [[0.02, 0.06], [0.06, 0.14], [0.14, 0.3], [0.3, 1.0]] {
+                let steps = 400;
+                let at = |i: i32| lo * power(hi / lo, f64::from(i) / f64::from(steps));
+                let summed: f64 = (0..steps).map(|i| (law.over(at(i)) - law.over(at(i + 1))) * PI / 4.0 * at(i) * at(i + 1) / 1e4).sum();
+                assert!((law.covers([lo, hi]) - summed).abs() < 0.03 * summed + 2e-5, "{law:?} {lo} to {hi}: {} for {summed}", law.covers([lo, hi]));
+            }
+        }
+        assert!((Law::about(0.04, 0.5, 0.35).covers([0.001, 2.0]) - 0.35).abs() < 1e-3);
+    }
+    /// A stone standing high out of its ground is a thing of its own from the floor; one lying flat from a little wider, none later than the paint ends.
+    #[test]
+    fn a_flat_one_begins_wider() {
+        assert!(floor_of(0.4) == FLOOR && floor_of(0.05) == PAINTED && (floor_of(0.15) - STANDS / 0.15).abs() < 1e-9);
     }
 }

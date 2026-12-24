@@ -40,8 +40,8 @@ rule 7 already says "if it looks busy at 10 m, take away".
 - **In grass, by its height and thickness.** A blade's foot gets what its sward lets down: tall thick grass nearly none of the sky's light at its foot, a lawn most of it. A sum at each blade's corner, none
   a pixel.
 - **On its ground, painted in the kept rings.** Where a bush, a tuft, a trunk or a fallen trunk stands, its ground gets less of the sky's light, by the plant's own cover seen from above: ragged, soft, darkest
-  at the stems. **Never an oval**, the owner's rule. It is the sky's light alone: the sun's shadow stays the maps'. This is laid by the same list of things and the same paint as the ground's G14
-  ([the ground, part 8](../20-the-ground/08-what-stands-and-what-crosses.md)): **one piece of work, done once**, there or here.
+  at the stems. **Never an oval**, the owner's rule. It is the sky's light alone: the sun's shadow stays the maps'. **The ground's G14 lays it**
+  ([part 7](07-on-the-light-and-the-ground.md)), with what it does for every foot; this plan gives it a plant's cover, a number.
 - **Grass's shadow**, which the sun's maps do not hold: the ground under grass is darkened in the same paint, by the sun's height and the sward's thickness. Under tall grass the ground is hardly seen anyway.
 
 ## 3. Each plant a little its own, by numbers
@@ -74,9 +74,8 @@ when a world is made, **its colour given by the world, never by the sheet** ([th
 | **Bark, stringy** | Long fibres | Cedars, redwoods, dead wood torn open |
 
 - **Ten layers, 14 MB** at 1.4 MB each with their smaller sizes. A world's own seed turns the pieces, so two worlds' oak leaves differ; a species picks its sheet by its leaf's build, which it has already.
-- **The leaf sheets are the fallen leaves' sheets.** The ground's plan asks for "a sheet of leaves ... ovals, lobed ones, pointed ones, narrow ones; a rib and its veins, edges that curl up" and a sheet of
-  needles (the ground's part 12, "fallen leaves", begun on 2026-12-24 on the branch `claude/rust-game-15e4e2` and not merged that day: no link yet). **Made once and read by both**, the leaf on the bush and the leaf under it are the same leaf:
-  nothing ties plants to the ground more cheaply.
+- **They are painted by the fallen leaves' own rule** (the ground's part 12, begun on 2026-12-24 on the branch `claude/rust-game-15e4e2`, not merged that day): a leaf's rib, veins, fold and curled edge, told by how far out from the
+  rib and how far along one is. Not on the same sheet: a fallen leaf there has its own outline, one on its twig has its species' ([part 7](07-on-the-light-and-the-ground.md)). The leaf on the bush and the leaf under it have the same inside.
 - **How a leaf reads it.** A spray's rule already finds, at each pixel, which leaf one is in and where along and across it (`sprayOf`, its `q`): the sheet is read there, once, in the pass that lights, not in
   the depth pass. Its tone goes through a short scale of the plant's own colours: the vein's shade, the body, the worn pale, **one odd leaf in ten or so** (yellowed, eaten), as the ground's scale has its odd
   stone. Its tone also says where the leaf is thin: no light through a rib ([render tricks 22.2](../../render-tricks/14-plants-lit-and-detailed.md)).
@@ -109,7 +108,7 @@ each species' spray that holds the distance to the nearest edge, which leaf, and
 ## What the new light does of this, and what waits for it
 
 - **By itself, nothing one sees.** Its step L3a moves each material's answer to one place and is held to change no pixel by more than 1 of 255 ([the new light](../15-the-new-light.md)).
-- **It makes piece 1 one change in place of seven**: the leaves' answer is one rule and six copies of it today (`crowns.wgsl`; the copies in `made/flora.wgsl` twice, `afar`, `dots`, `specked`, `strewn`), written by a translator. Piece 1 can be
-  shown now in the Nature Viewer and go in the game through that translator's own tool, or wait for L3a. Recommended: shown now; in the game with L3a if L3a is near, before it if not.
+- **It makes piece 1 one change in place of seven**: the leaves' answer is one rule and six copies of it today (`crowns.wgsl`; the copies in `made/flora.wgsl` twice, `afar`, `dots`, `specked`, `strewn`), written by a translator. Piece 1 is
+  shown in the Nature Viewer first, and goes in the game **after L3a**, in the one place it leaves ([part 7](07-on-the-light-and-the-ground.md)).
 - **Gloss waits** for the new light and for the ground's own gloss (G6): a sheen is bright light, which the scene keeps only once it is in true amounts, and the two should be one rule.
 - **The curve at the end** keeps a bright green strong. It stays, by the owner's choice of 2026-12-23; piece 1 takes away what was added before it.

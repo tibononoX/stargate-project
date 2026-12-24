@@ -29,7 +29,7 @@ don't mend at once, or something mended the owner should look at, is one too:
     ... --who=<you> open --title="<in a line>" --text="<where, when, how>" --file=<picture, video or log>        (--review: for the owner to look at)
     ... --who=<you> review 4 --text="<what was mended, and how to see it>" --file=<picture>        ... fixed 4 --text="<how it was checked>"
 
-The Rust game's bugs of docs/BUGS.md are tickets since that day: open new ones here, not there. Tested and looked at by yourself, in the
+The Rust game's bugs are tickets since that day, those written before too ([the record](../bugs/the-rust-game-till-2026-12-23.md)): open new ones here, not in docs/BUGS.md. Tested and looked at by yourself, in the
 game where it is seen or felt there: `fixed`, with how it was checked, no approval asked (the owner, 2026-12-23, a rule for every session: "if you manage to test it and review it yourself, you can fully mark
 it as fixed without my approval"). `review` only what you can't review yourself or didn't manage to, saying which and why: the owner looks at it. Set as soon as the mend is in `rust-conversion`: a
 `say` alone moves nothing, and only `fixed` and `drop` show under Closed. They lie on this computer, never in the repository.

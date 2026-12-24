@@ -220,6 +220,7 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
         pad7: [0; 3],
         herbKinds_: [four([0.0; 4]); herbs::ROWS],
         herbHere_: [four([0.0; 4]); herbs::HERE],
+        stoneUnder_: [four([0.0; 4]); stones::KINDS.len()],
     }
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.

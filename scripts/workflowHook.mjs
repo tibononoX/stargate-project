@@ -5,7 +5,8 @@
 //   PreToolUse     a build, a test run or a run of pictures outside a turn is refused, with the command to run in its place; a branch that lacks
 //                  what was merged since is told so, once each time the trunk moves ("before starting each steps so they're always up to date")
 //   Stop           commits left on a branch and told to nobody are told to the session that merges, by a note, once they are finished as far as can
-//                  be seen (the owner, 2026-12-23, of the notes for unfinished work: "Stop those notes")
+//                  be seen (the owner, 2026-12-23, of the notes for unfinished work: "Stop those notes"); and the docs are held against their
+//                  check (docsCheck.mjs), once each time the trunk has moved: what is wrong goes in a note to the docs' session
 // A guard against forgetting, not a lock: a script of a session's own is not read. Whatever goes wrong in here, the session goes on as without it.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -15,6 +16,8 @@ import { pathToFileURL } from 'node:url';
 /** The session that merges, and the one the owner talks to, by their short names. */
 const MERGER = 'merging';
 const MAIN = 'stargate-game';
+/** The one that keeps the docs in order. */
+const DOCS = 'doc';
 const TRUNK = 'rust-conversion';
 /** Branches that are nobody's own piece. */
 const SHARED = [TRUNK, 'rebuild', 'main', 'dev', 'HEAD'];
@@ -199,6 +202,33 @@ function trunkTip(repo) {
   return existsSync(packed) ? readFileSync(packed, 'utf8').match(new RegExp(`^([0-9a-f]+) refs/heads/${TRUNK}$`, 'm'))?.[1] : undefined;
 }
 
+/** The docs as the trunk has them, checked once each time it has moved: what is wrong is told by a note, once, until something else is. */
+function docsHeld(repo, turns) {
+  const program = path.join(repo, 'scripts', 'docsCheck.mjs');
+  const tip = trunkTip(repo);
+  const mark = path.join(turns, 'docs-checked.json');
+  if (!tip || !existsSync(program)) return;
+  let last = {};
+  try { last = JSON.parse(readFileSync(mark, 'utf8')); } catch { /* the first time */ }
+  if (last.tip === tip) return;
+  mkdirSync(turns, { recursive: true });
+  // (Marked first: two sessions' turns may end together, and one is enough.)
+  writeFileSync(mark, JSON.stringify({ tip, wrong: last.wrong ?? '' }));
+  let wrong = '';
+  try {
+    execFileSync(process.execPath, [program, `--at=${tip}`], { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  } catch (e) {
+    // (It ends with 1 when it found something; anything else is its own fault, kept with the hook's.)
+    if (e.status !== 1 || !e.stdout) throw e;
+    wrong = e.stdout.trim();
+  }
+  writeFileSync(mark, JSON.stringify({ tip, wrong }));
+  if (!wrong || wrong === last.wrong) return;
+  const lines = wrong.split('\n');
+  const shown = lines.length > 12 ? [...lines.slice(0, 10), '...', lines.at(-1)] : lines;
+  appendFileSync(path.join(turns, 'notes.jsonl'), `${JSON.stringify({ at: Date.now(), from: 'docs-check', to: DOCS, text: `(Left by itself: the docs of ${TRUNK} at ${tip.slice(0, 8)}, by scripts/docsCheck.mjs.)\n${shown.map((l) => `- ${l.slice(0, 220)}`).join('\n')}` })}\n`);
+}
+
 /** What Claude Code is answered for one event, or undefined. */
 export function answer(event, repo, turns) {
   if (!ours(event.cwd, repo)) return undefined;
@@ -246,6 +276,7 @@ export function answer(event, repo, turns) {
   }
   if (kind === 'SessionStart') return { hookSpecificOutput: { hookEventName: kind, additionalContext: [rules(repo, name()), lacks()].filter(Boolean).join('\n- ') } };
   if (kind === 'Stop') {
+    docsHeld(repo, turns);
     const on = branch();
     if (!on) return undefined;
     const commits = git('log', '--no-merges', '--format=%h %s', '--abbrev=8', `${TRUNK}..HEAD`).split('\n').filter(Boolean);
