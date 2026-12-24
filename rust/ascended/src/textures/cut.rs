@@ -16,7 +16,7 @@ const fn at(module: &'static str, words: &'static str, put: &'static str) -> Pla
     Place { module, words, until: None, put }
 }
 const NEAR: &str = "made/near_kept";
-const PLACES: [Place; 17] = [
+const PLACES: [Place; 21] = [
     at(NEAR, "//! uses: ", "//! uses: textures/told, "),
     // Where its ground is: the piece's, not what was laid of a world's land.
     at(NEAR, "  fromG();\n", "  fromTold(gl_FragCoord.xy);\n"),
@@ -52,6 +52,11 @@ const PLACES: [Place; 17] = [
         "    let keep: f32 = sizeTold(s) * (1.0 - smoothstep(G_REPEAT[s] / 24.0, G_REPEAT[s] / 12.0, px));\n",
     ),
     at("made/groundPaint", "  var sum: vec3f = vec3f(0.0);\n", "  edgeTold(sharp);\n  var sum: vec3f = vec3f(0.0);\n"),
+    // A proposition laid its own way: which of its two faces at which size, which its depth is read of, how deep it is.
+    at("made/groundPaint", "  let uv: vec2f = r * p * k;\n", "  let layer: i32 = layerTold(own_, m, s);\n  let uv: vec2f = r * p * k;\n"),
+    at("made/groundPaint", "  let s: i32 = select(1, 0, m == 6);\n", "  let s: i32 = deepAtTold(select(1, 0, m == 6));\n"),
+    at("made/groundPaint", "  let lod: f32 = max(0.0, log2(", "  let layer: i32 = layerTold(own_, m, s);\n  let lod: f32 = max(0.0, log2("),
+    at(NEAR, "gaS * G_DEPTH[gA] + gbS * G_DEPTH[gB];", "gaS * depthTold(G_DEPTH[gA], gA) + gbS * depthTold(G_DEPTH[gB], gB);"),
 ];
 /// Whole modules in the place of others: the land's tiles of no fire, nothing far (`draw/shaders/programs.txt`, tile 4), no air between, no ring, no shade, no lamp.
 const SWAPS: [(&str, &str); 11] = [
@@ -83,6 +88,16 @@ impl Files {
         Ok(Files(all))
     }
 
+    /// The two places that say which face is laid, alike, their number told by another name for `PLACES` to choose from.
+    fn faces(&mut self) -> Result<(), String> {
+        let (_, text) = self.0.iter_mut().find(|m| m.0 == "made/groundPaint").ok_or("no made/groundPaint")?;
+        let own = "  let layer: i32 = m * 2 + ";
+        if text.matches(own).count() != 2 {
+            return Err(format!("made/groundPaint: \"{}\" is not there twice: the Texture Viewer's cut is to follow it", own.trim()));
+        }
+        *text = text.replace(own, "  let own_: i32 = m * 2 + ");
+        Ok(())
+    }
     fn cut(&mut self, p: &Place) -> Result<(), String> {
         let (_, text) = self.0.iter_mut().find(|(n, _)| n == p.module).ok_or(format!("{}.wgsl is not there: ascended/src/textures/cut.rs", p.module))?;
         let first = || p.words.trim().lines().next().unwrap_or("").to_string();
@@ -115,6 +130,7 @@ impl Files {
         l.joined_with("pass/colour", &["pixels"], true, &swaps_of(&SWAPS[..8]))
     }
     pub fn written(mut self) -> Result<Joined, String> {
+        self.faces()?;
         for p in &PLACES {
             self.cut(p)?;
         }
@@ -122,6 +138,7 @@ impl Files {
     }
     /// What draws the piece of ground: its corners, its pixels.
     pub fn ground(mut self) -> Result<[Joined; 2], String> {
+        self.faces()?;
         for p in &PLACES {
             self.cut(p)?;
         }

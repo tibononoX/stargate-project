@@ -64,6 +64,8 @@ pub struct Textures {
     numbers: u32,
     /// The stone that world is made of (`kinds::STONES`).
     pub stone: usize,
+    /// Its time of year when they were taken, years from the middle of its summer.
+    pub season: f64,
     /// It was put away since: its world's numbers are to be taken again.
     stale: bool,
     looked: Option<Instant>,
@@ -88,13 +90,14 @@ impl Default for Textures {
             ground: Ground::default(),
             proposed: Vec::new(),
             of: None,
-            thing: None,
+            laid: [None, None],
             today: true,
             out: Vec::new(),
             asked: false,
             world: None,
             numbers: 0,
             stone: 0,
+            season: 0.0,
             stale: false,
             looked: None,
             seen: None,
@@ -147,15 +150,19 @@ impl Textures {
             && self.ground.there()
             && !self.ground.waits()
             && self.of == Some(self.look.kind)
-            && self.thing.as_ref().map(|t| t.0) == self.look.on
-            && !self.proposed.iter().chain(self.thing.iter().map(|t| &t.1)).any(Proposed::waits)
+            && self.laid.each_ref().map(|t| t.as_ref().map(|t| t.0)) == [self.look.on, self.look.fell]
+            && !self.painted().any(Proposed::waits)
             && self.eye == self.look.eye
-            && self.drawn.as_ref().is_some_and(|d| d.look == self.look)
+            && self.drawn.as_ref().is_some_and(|d| d.look == Look { now: self.season, ..self.look })
     }
     /// What is wrong, if anything is: with the game's text cut for it, or with a proposition's file.
     pub fn faults(&self) -> impl Iterator<Item = (&str, &str)> {
         let own = self.ground.wrong.as_deref().or(self.wrong.as_deref()).map(|w| ("The ground", w));
-        own.into_iter().chain(self.proposed.iter().chain(self.thing.iter().map(|t| &t.1)).filter_map(|p| Some((p.name.as_str(), p.wrong.as_deref()?))))
+        own.into_iter().chain(self.painted().filter_map(|p| Some((p.name.as_str(), p.wrong.as_deref()?))))
+    }
+    /// The kind's propositions, what is laid on it, what fell on it.
+    fn painted(&self) -> impl Iterator<Item = &Proposed> {
+        self.proposed.iter().chain(self.laid.iter().flatten().map(|t| &t.1))
     }
     fn shown(&self) -> impl Iterator<Item = (&str, Layers<'_>, u32)> {
         let theirs = self.proposed.iter().filter(|p| !self.out.contains(&p.name)).filter_map(|p| Some((p.name.as_str(), Some(p.layers()?), p.times)));
@@ -184,9 +191,10 @@ impl Textures {
                 return Ok(());
             }
             self.world = Some((which, numbers.clone()));
+            self.season = world.flown.over.light.hour.season;
             (self.numbers, self.stale) = (self.numbers + 1, false);
             if another {
-                (self.of, self.thing) = (None, None);
+                (self.of, self.laid) = (None, [None, None]);
             }
         }
         let Some((_, numbers)) = &self.world else { return Ok(()) };
@@ -214,22 +222,24 @@ impl Textures {
             }
             (self.proposed, self.of) = (now, Some(self.look.kind));
         }
-        if self.thing.as_ref().map(|t| t.0) != self.look.on {
-            self.thing = self.look.on.map(|k| (k, proposed::thing(root, k)));
+        for (laid, asked, files) in [(0, self.look.on, &kinds::THINGS[..]), (1, self.look.fell, &fallen::FALLEN[..])] {
+            if self.laid[laid].as_ref().map(|t| t.0) != asked {
+                self.laid[laid] = asked.map(|k| (k, proposed::thing(root, files[k].1)));
+            }
         }
         let seed = world.flown.over.light.sky.seed;
         let facts = &world.flown.over.place().mapped.facts;
         self.stone = kinds::stone(rules::environment::rock_of(&facts.env, facts.seed));
         let stone = self.look.stone.unwrap_or(self.stone);
-        for p in self.proposed.iter_mut().chain(self.thing.iter_mut().map(|t| &mut t.1)) {
+        for p in self.proposed.iter_mut().chain(self.laid.iter_mut().flatten().map(|t| &mut t.1)) {
             p.beat((card, pool, root), encoder, (&world.scene, numbers, seed, stone), all)?;
         }
         let since = self.moved.map_or(1.0 / 60.0, |m| m.elapsed().as_secs_f64()).min(0.1);
         self.eye = self.eye.towards(self.look.eye, since);
         self.moved = (self.eye != self.look.eye).then(Instant::now);
-        let look = Look { eye: self.eye, ..self.look };
+        let look = Look { eye: self.eye, now: self.season, ..self.look };
         let shown: Vec<_> = self.shown().collect();
-        let on = self.thing.as_ref().map_or(0, |t| t.1.times);
+        let on = self.laid.each_ref().map(|t| t.as_ref().map_or(0, |t| t.1.times));
         let now = Drawn { look, size: [wide, high], on, parts: shown.iter().map(|s| (s.0.to_string(), s.2)).collect(), ground: self.ground.times, numbers: self.numbers };
         if !self.ground.there() {
             return Ok(());
@@ -241,7 +251,9 @@ impl Textures {
         let same = self.picture.clone().filter(|p| [p.width(), p.height()] == now.size);
         let another = same.is_none();
         let picture = same.unwrap_or_else(|| sized(card, now.size));
-        self.ground.draw(card, encoder, (&world.scene, numbers), (&look, self.thing.as_ref().and_then(|t| t.1.layers()).map(|l| l.0)), (&picture.create_view(&Default::default()), now.size), &layers)?;
+        let seasoned = look.season.map(|k| fallen::seasoned(&world.flown.over.light.sky, numbers, k));
+        let laid = self.laid.each_ref().map(|t| t.as_ref().and_then(|t| t.1.layers()).map(|l| l.0));
+        self.ground.draw(card, encoder, (&world.scene, seasoned.as_deref().unwrap_or(numbers)), (&look, laid), (&picture.create_view(&Default::default()), now.size), &layers)?;
         (self.picture, self.drawn) = (Some(picture), Some(now));
         self.lent &= !another;
         Ok(())

@@ -86,7 +86,7 @@ impl Bench {
         let t = self.target(F::Rgba8Unorm, 1);
         let mut encoder = self.card.device.create_command_encoder(&Default::default());
         let into = (&t.create_view(&Default::default()), SIZE);
-        self.ground.draw(&self.card, &mut encoder, (&self.view.scene, &self.view.flown.moment.frame), (look, things), into, &[layers]).unwrap();
+        self.ground.draw(&self.card, &mut encoder, (&self.view.scene, &self.view.flown.moment.frame), (look, [things, None]), into, &[layers]).unwrap();
         self.card.queue.submit([encoder.finish()]);
         self.shot(&t)
     }
@@ -100,11 +100,11 @@ impl Bench {
     }
     /// The stones' sheet, painted.
     fn stones(&self) -> Proposed {
-        let mut p = thing(&self.root, 0);
+        let mut p = thing(&self.root, "stones");
         let from = std::time::Instant::now();
         while p.layers().is_none() {
             let mut encoder = self.card.device.create_command_encoder(&Default::default());
-            let world = (&self.view.scene, &*self.view.flown.moment.frame, self.view.flown.over.light.sky.seed);
+            let world = (&self.view.scene, &*self.view.flown.moment.frame, self.view.flown.over.light.sky.seed, 0);
             p.beat((&self.card, &self.pool, &self.root), &mut encoder, world, false).unwrap();
             self.card.queue.submit([encoder.finish()]);
             self.card.device.poll(wgpu::PollType::Poll).ok();

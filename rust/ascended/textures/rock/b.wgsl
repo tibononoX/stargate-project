@@ -5,50 +5,47 @@
 // a basalt's shrinking cracks; a quartz's broken faces, glassy. Over its tone and its height.
 fn worn_(uv: vec2f) -> vec2f {
   switch (fr.u_paint_rock) {
-    case BASALT_: {
+    case 1: {
       let j: vec3f = joints_(bent_(bent_(uv, 0.01, 9, 361), 0.003, 40, 362), 6, 363, 0.6, 0.02);
       return vec2f(-0.2 * j.x - 0.03 * j.y + 0.05 * (j.z - 0.5), -0.1 * j.x);
     }
-    case SANDSTONE_: {
+    case 2: {
       let hole: f32 = pits_(bent_(uv, 0.004, 40, 364), 21, 365, 0.17);
       return vec2f(-0.12 * hole, -0.17 * hole);
     }
-    case LIMESTONE_: {
+    case 3: {
       let there: f32 = smoothstep(-0.12, 0.22, swell_(uv, 3, 366));
-      let flute: f32 = smoothstep(0.0, 0.42, abs(streaks_(aslant_(bent_(uv, 0.012, 5, 367)), vec2i(2, 19), 368)));
+      let flute: f32 = smoothstep(0.0, 0.42, abs(streaks_(aslant_(bent_(uv, 0.004, 5, 367)), vec2i(1, 17), 368)));
       return there * vec2f(0.1 * (0.5 - flute), 0.24 * (0.6 - flute));
     }
-    case SLATE_: {
-      let p: vec2f = aslant_(bent_(uv, 0.003, 9, 369));
+    case 4: {
+      let p: vec2f = aslant_(bent_(uv, 0.0015, 9, 369));
       let e: Plate_ = onEdge_(p, vec2i(1, 9), 371);
       let fine: f32 = streaks_(p, vec2i(2, 66), 373);
       return vec2f(0.1 * (e.id - 0.5) + 0.16 * fine, 0.12 * (e.id - 0.5) + 0.1 * fine);
     }
-    case QUARTZ_: {
+    case 5: {
       let f: vec3f = faces_(bent_(uv, 0.006, 16, 375), 9, 376, 0.16, 0.16);
       return vec2f(0.1 * (f.y - 0.5) + 0.12 * f.x, f.x);
     }
     default: { return vec2f(0.0); }
   }
 }
-// Worn smooth: long swells, a few long cracks that thin out to nothing, shallow pans with grit in them, lichen in pale rounds; its second face, broad (no
-// line holds in it): the same swells, stained where water runs, lichen in specks.
+// Worn smooth: long swells, a few long cracks that thin out to nothing, shallow pans with grit in them, lichen in pale rounds; its second face, broad:
+// stained where water runs, lichen in patches.
 fn painted(uv: vec2f) -> vec2f {
-  let v: i32 = fr.u_paint_variant;
-  let own: vec2f = grained_(uv, stoneOf_());
-  let low: f32 = swells_(uv, 3 + v, 121 + 40 * v, 2);
-  let mid: f32 = swells_(uv, 8 + 3 * v, 122 + 40 * v, 4);
-  let rough: f32 = swells_(uv, 44, 123 + 40 * v, 4);
-  if (v == 1) {
-    let speck: f32 = smoothstep(0.2, 0.36, swells_(uv, 34, 137, 2)) * smoothstep(-0.1, 0.3, swell_(uv, 5, 139));
-    let stain: f32 = smoothstep(0.0, 0.35, swells_(bent_(uv, 0.03, 6, 175), 6, 177, 3));
-    return vec2f(0.5 + 0.08 * low + 0.1 * mid + 0.12 * rough + 0.12 * speck - 0.09 * stain + own.x, clamp(0.5 + 0.36 * low + 0.24 * mid + 0.09 * rough + own.y, 0.0, 1.0));
+  if (fr.u_paint_variant == 1) {
+    return broad_(uv, 621, 0.8, 1.0, 1.0);
   }
+  let own: vec2f = grained_(uv, itsStone_());
+  let low: f32 = swells_(uv, 3, 121, 2);
+  let mid: f32 = swells_(uv, 8, 122, 4);
+  let rough: f32 = swells_(uv, 44, 123, 4);
   let worn: vec2f = worn_(uv);
   let j: f32 = splits_(bent_(bent_(bent_(uv, 0.03, 5, 124), 0.007, 18, 125), 0.002, 60, 126), 4, 127, 0.3, 2.4, 0.015) * smoothstep(-0.3, 0.12, swell_(uv, 14, 128));
   let fresh: f32 = smoothstep(-0.05, 0.3, swell_(uv, 6, 129));
   // (Lichen: rounds with a ragged rim, paler to their edge, some grown into one another; hardly any on quartz, which has nothing for it.)
-  let much: f32 = select(0.7, 0.12, fr.u_paint_rock == QUARTZ_);
+  let much: f32 = select(0.7, 0.12, fr.u_paint_rock == 5);
   let r: Laid_ = things_(bent_(bent_(uv, 0.006, 26, 131), 0.003, 70, 132), 13, 130, Things_(much, 0.15, 1.0, 2.0, 1.2, 9, 0.9, 1.0, 0.0, 0.0, 6.0, 0.05, vec3f(0.02, -0.05, 0.3), 4, 0.0));
   let grown: f32 = smoothstep(0.0, 0.12, r.h) * (1.0 - j);
   let ring: f32 = 1.0 - smoothstep(0.45, 0.95, r.h / max(r.top, 1e-4));

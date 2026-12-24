@@ -26,6 +26,23 @@ fn stained_(c: vec3f, stone: vec3f, p: vec2f, px: f32, how: i32) -> vec3f {
   let to: vec3f = mix(mix(c, richer_(c, 1.16), smoothstep(0.0, 0.7, rich)), plain, smoothstep(0.0, 0.7, -rich));
   return to * own / max(dot(to, LIGHT_), 1e-4) * (1.0 + 0.24 * damp);
 }
+// How deep a proposed ground is seen, m, by its kind: its relief is that of its first face, laid 1.7 m wide, where its stones, its clods and its columns are
+// (today's, all but sand's, is that of its second, 7.3 m wide); some twice and a half as deep as it is shaded, a boot's height over it.
+fn closeDepth_(kind: i32) -> f32 {
+  switch (kind) {
+    case 0: { return 0.02; }
+    case 1: { return 0.035; }
+    case 2: { return 0.03; }
+    case 3: { return 0.06; }
+    case 4: { return 0.08; }
+    case 5: { return 0.03; }
+    case 6: { return 0.015; }
+    case 7: { return 0.03; }
+    case 8: { return 0.04; }
+    case 9: { return 0.02; }
+    default: { return 0.03; }
+  }
+}
 fn scaled_(c: vec3f, stone: vec3f, t: f32, how: i32) -> vec3f {
   let plain: vec3f = c * t;
   if (how < 0) {
@@ -40,6 +57,11 @@ fn scaled_(c: vec3f, stone: vec3f, t: f32, how: i32) -> vec3f {
   if (how == 1 || how == 7 || how == 10) {
     // (Dry soil is dusty and a little yellower; only what is much paler than any soil is a stone.)
     pale = mix(richer_(c, 0.92), stone * own / max(dot(stone, LIGHT_), 1e-3), 0.75 * smoothstep(1.3, 1.8, t));
+  }
+  if (how == 3 || how == 4 || how == 8) {
+    // (A stone's own hue goes through it: hardly paler for its dust, nor richer in its shade.)
+    warm = 1.2;
+    pale = richer_(c, 0.82);
   }
   if (how == 6) {
     warm = 1.25;

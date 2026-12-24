@@ -7,6 +7,7 @@ use ui::look;
 use crate::families::rows::{buttons, fact, number, pick, ticks};
 use crate::tab::{Group, Host, Tab};
 use crate::textures::Textures as Viewed;
+use crate::textures::fallen::{FALLEN, SEASONS, lie};
 use crate::textures::figures::{Face, Figures};
 use crate::textures::kinds::{BY_HAND, FROM, KINDS, SHAPES, SHOWN, SIZES, STONES, THINGS, lands, lights};
 use crate::textures::look::Eye;
@@ -22,7 +23,7 @@ pub struct Textures {
 fn shown_of(t: &Viewed) -> serde_json::Value {
     let l = &t.look;
     serde_json::json!({
-        "kind": KINDS[l.kind].name, "land": l.land.map(|c| lands().swap_remove(c)), "stone": l.stone.map(|k| STONES[k].0), "meets": l.meets.map(|k| KINDS[k].name), "border": l.border, "on": l.on.map(|k| THINGS[k].0), "much": l.much, "deep in": l.deep_in, "light": l.light, "sun": l.sun, "shape": l.shape,
+        "kind": KINDS[l.kind].name, "land": l.land.map(|c| lands().swap_remove(c)), "stone": l.stone.map(|k| STONES[k].0), "meets": l.meets.map(|k| KINDS[k].name), "border": l.border, "on": l.on.map(|k| THINGS[k].0), "much": l.much, "deep in": l.deep_in, "fell": l.fell.map(|k| FALLEN[k].0), "under": l.under, "season": l.season.map(|k| SEASONS[k]), "light": l.light, "sun": l.sun, "shape": l.shape,
         "shown": l.shown, "size": l.size, "edges": l.edges, "metre": l.metre, "grey": l.grey, "deep": l.deep,
         "eye": [l.eye.round, l.eye.lift, l.eye.far], "today": t.today, "out": t.out,
     })
@@ -43,6 +44,9 @@ fn shown_as(t: &mut Viewed, k: &serde_json::Value) {
         l.much = [small.clamp(0.0, 1.0), large.clamp(0.0, 1.0)];
     }
     l.deep_in = k.get("deep in").and_then(serde_json::Value::as_f64).unwrap_or(0.0).clamp(0.0, DEEP);
+    l.fell = k.get("fell").and_then(|v| v.as_str()).and_then(|n| FALLEN.iter().position(|t| t.0 == n));
+    l.under = k.get("under").and_then(serde_json::Value::as_f64).unwrap_or(1.0).clamp(0.0, 1.0);
+    l.season = k.get("season").and_then(|v| v.as_str()).and_then(|n| SEASONS.iter().position(|s| *s == n));
     (l.edges, l.metre, l.grey, l.deep) = (on("edges", false), on("metre", false), on("grey", false), on("deep", true));
     if let [high, round] = numbers("sun")[..] {
         l.sun = [high.clamp(HIGH[0], HIGH[1]), round.rem_euclid(360.0)];
@@ -74,6 +78,14 @@ impl Tab for Textures {
             Part {
                 name: "Laid on it",
                 does: "Stones, each a painted piece laid at a place, a turn, a size and a depth of its own, on whichever kind is shown; how many of the small ones and of the large; how much deeper the ground lies over them, which hides the small ones first. They are the editor's: nothing of them is in the game.",
+            },
+            Part {
+                name: "Season",
+                does: "The colours its land has at that time of year, and its woods' leaves; to begin with, those of the world opened, now.",
+            },
+            Part {
+                name: "Fallen on it",
+                does: "Leaves of three kinds the world's woods shed, or needles, each laid by itself: as many as that season leaves under a wood, in the colours the trees have then. How much of a wood stands over the place: none, and nothing falls. They are the editor's: nothing of them is in the game.",
             },
             Part {
                 name: "Side by side",
@@ -161,6 +173,7 @@ impl Tab for Textures {
                 t.look.deep_in = (1000.0 * DEEP * to).round() / 1000.0;
             }
         }
+        fell(ui, t);
         beside(ui, t);
         lit(ui, t);
         let l = &mut t.look;
@@ -188,6 +201,25 @@ impl Tab for Textures {
             numbers(ui, t);
         }
         self.shown = shown_of(t);
+    }
+}
+
+/// Its season; what fell on it, under how much of a wood.
+fn fell(ui: &mut egui::Ui, t: &mut Viewed) {
+    let help = |name: &str| Textures::HELP.part(name);
+    let named = |first: String, all: &[&str]| std::iter::once(first).chain(all.iter().map(|n| n.to_string())).collect::<Vec<_>>();
+    let now = SEASONS[((t.season * SEASONS.len() as f64).round() as i64).rem_euclid(SEASONS.len() as i64) as usize].to_lowercase();
+    if let Some(k) = pick(ui, ("textures season", "Season"), &named(format!("Its world's: {now}"), &SEASONS), t.look.season.map_or(0, |k| k + 1), help("Season")) {
+        t.look.season = k.checked_sub(1);
+    }
+    if let Some(k) = pick(ui, ("textures fell", "Fallen on it"), &named("Nothing".into(), &FALLEN.map(|f| f.0)), t.look.fell.map_or(0, |k| k + 1), help("Fallen on it")) {
+        t.look.fell = k.checked_sub(1);
+    }
+    if let Some(kind) = t.look.fell {
+        let [much, _] = lie(kind, t.look.season.map_or(t.season, |k| k as f64 / SEASONS.len() as f64), t.look.under);
+        if let Some(to) = number(ui, "Under a wood", (&format!("{:.0} %", 100.0 * t.look.under), &format!("shed over {:.0} % of it", 100.0 * much), look::TEXT), t.look.under) {
+            t.look.under = (100.0 * to).round() / 100.0;
+        }
     }
 }
 
@@ -271,6 +303,7 @@ mod tests {
         let mut t = Viewed::default();
         (t.look.kind, t.look.meets, t.look.light, t.look.sun, t.look.deep) = (6, Some(3), BY_HAND, [12.0, 200.0], false);
         (t.look.on, t.look.much, t.look.deep_in, t.look.stone) = (Some(0), [0.2, 0.7], 0.015, Some(4));
+        (t.look.fell, t.look.under, t.look.season) = (Some(1), 0.35, Some(3));
         t.look.eye = Eye::from(4.0, 30.0);
         t.out = vec!["B".into()];
         let mut again = Viewed::default();

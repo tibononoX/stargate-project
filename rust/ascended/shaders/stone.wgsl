@@ -1,13 +1,7 @@
 //! uses: bound, made/blocks, textures/painting
 
 // The stone a world is made of, as its ground is painted with it (rust-plan/20, part 11). Which of the six (rules' `Rock`, in its order: granite, basalt,
-// sandstone, limestone, slate, quartz) is a number of the block every shader reads, `fr.u_paint_rock`, never in a shader's text.
-const GRANITE_: i32 = 0;
-const BASALT_: i32 = 1;
-const SANDSTONE_: i32 = 2;
-const LIMESTONE_: i32 = 3;
-const SLATE_: i32 = 4;
-const QUARTZ_: i32 = 5;
+// sandstone, limestone, slate, quartz) is a number of the block every shader reads, `fr.u_paint_rock`, never in a shader's text: 0 to 5.
 
 // Its pieces, as `Things_` has them: how much longer than wide at most, their sides, how round their corners, how tall for their width, how far their tops lean,
 // how flat they are, how much their faces are cut; then what it is up close, each 0 to 1: crystals, bubbles, grains of sand, straight bands.
@@ -24,18 +18,18 @@ struct Stone_ {
   sugar: f32,
   bands: f32,
 }
-fn stoneOf_() -> Stone_ {
+fn itsStone_() -> Stone_ {
   switch (fr.u_paint_rock) {
-    case BASALT_: { return Stone_(1.4, 5, 0.1, 0.7, 0.45, 2.6, 1.0, 0.0, 1.0, 0.2, 0.0); }
-    case SANDSTONE_: { return Stone_(1.5, 6, 0.55, 0.34, 0.35, 4.6, 0.4, 0.0, 0.0, 1.0, 0.55); }
-    case LIMESTONE_: { return Stone_(1.35, 6, 0.65, 0.52, 0.3, 3.4, 0.6, 0.1, 0.0, 0.25, 0.0); }
-    case SLATE_: { return Stone_(2.0, 5, 0.08, 0.2, 1.0, 7.0, 0.2, 0.0, 0.0, 0.1, 1.0); }
-    case QUARTZ_: { return Stone_(2.0, 4, 0.04, 0.72, 0.8, 2.0, 1.0, 0.2, 0.0, 0.35, 0.0); }
+    case 1: { return Stone_(1.4, 5, 0.1, 0.7, 0.45, 2.6, 1.0, 0.0, 1.0, 0.2, 0.0); }
+    case 2: { return Stone_(1.5, 6, 0.55, 0.34, 0.35, 4.6, 0.4, 0.0, 0.0, 1.0, 0.55); }
+    case 3: { return Stone_(1.35, 6, 0.65, 0.52, 0.3, 3.4, 0.6, 0.1, 0.0, 0.25, 0.0); }
+    case 4: { return Stone_(2.0, 5, 0.08, 0.2, 1.0, 7.0, 0.2, 0.0, 0.0, 0.1, 1.0); }
+    case 5: { return Stone_(2.0, 4, 0.04, 0.72, 0.8, 2.0, 1.0, 0.2, 0.0, 0.35, 0.0); }
     default: { return Stone_(1.35, 7, 0.55, 0.66, 0.35, 2.6, 0.8, 1.0, 0.0, 0.0, 0.0); }
   }
 }
 // The same of a piece that lay long on a ground, not in the rock it broke from: its corners worn, and a slab no thinner than shows at a few centimetres.
-fn lying_(o: Stone_) -> Stone_ {
+fn lain_(o: Stone_) -> Stone_ {
   var s: Stone_ = o;
   s.round_ = mix(s.round_, 0.5, 0.5);
   s.tall = max(1.4 * s.tall, 0.5);
@@ -54,6 +48,40 @@ fn broken_(o: Things_, s: Stone_) -> Things_ {
   t.flat_ = s.flat_;
   t.cut = s.cut;
   return t;
+}
+
+// Pieces of three sizes heaped on one another until none of the ground shows, as `o` has them but for their sizes: how high the heap is there, 0 to 1; the number
+// of the piece on top; how light it is for its shape (rounded_); how deep between them one is, 1 at the bottom.
+struct Heap_ {
+  high: f32,
+  id: f32,
+  round_: f32,
+  deep: f32,
+}
+fn heaped_(at: vec2f, n: vec3i, salt: i32, few: vec3f, least: vec3f, most: vec3f, o: Things_) -> Heap_ {
+  var a_: Things_ = o;
+  var b_: Things_ = o;
+  var c_: Things_ = o;
+  a_.share = few.x;
+  a_.least = least.x;
+  a_.most = most.x;
+  b_.share = few.y;
+  b_.least = least.y;
+  b_.most = most.y;
+  c_.share = few.z;
+  c_.least = least.z;
+  c_.most = most.z;
+  let a: Laid_ = things_(at, n.x, salt, a_);
+  let b: Laid_ = things_(at, n.y, salt + 1, b_);
+  let c: Laid_ = things_(at, n.z, salt + 2, c_);
+  let hs: vec3f = vec3f(select(0.0, 0.24 + rests_(a, n.x, 0.62), a.h > 0.0), select(0.0, 0.12 + rests_(b, n.y, 0.5), b.h > 0.0), rests_(c, n.z, 0.3));
+  let on: f32 = max(hs.x, max(hs.y, hs.z));
+  var l: Laid_ = c;
+  if (hs.y >= on && b.h > 0.0) { l = b; }
+  if (hs.x >= on && a.h > 0.0) { l = a; }
+  // (Dark under the rim of a higher one too.)
+  let under: f32 = max(select(a.foot, 0.0, a.h > 0.0), 0.6 * select(b.foot, 0.0, b.h > 0.0));
+  return Heap_(on, l.id, rounded_(l), max(1.0 - smoothstep(0.02, 0.24, on), 0.7 * under * step(on, 0.6)));
 }
 
 // The number of the grain a place is in, 0 to 1, some `n` of them a square across, locked together with no gap.
@@ -101,13 +129,9 @@ fn streaks_(p: vec2f, n: vec2i, salt: i32) -> f32 {
 }
 
 // What it is up close, over a square's tone and its height: a granite's crystals, pale and dark, the pale ones proud; a basalt's bubbles, in patches; a
-// sandstone's grains and its bands, a slate's finer ones. The first face's alone: a crystal is smaller than a point of the second.
+// sandstone's grains and its bands, a slate's finer ones.
 fn grained_(uv: vec2f, s: Stone_) -> vec2f {
   var g: vec2f = vec2f(0.0);
-  if (fr.u_paint_variant > 0) {
-    if (s.bands > 0.0) { g += s.bands * vec2f(0.12, 0.05) * bands_(bent_(uv, 0.004, 5, 311), vec2i(1, 2), 19, 312); }
-    return g;
-  }
   if (s.crystals > 0.0) {
     let c: f32 = crystal_(uv, 150, 301);
     let pale: f32 = step(0.7, c);
@@ -115,7 +139,7 @@ fn grained_(uv: vec2f, s: Stone_) -> vec2f {
     g += s.crystals * vec2f(0.12 * pale - 0.17 * dark + 0.09 * (fract(c * 7.0) - 0.5), 0.03 * pale - 0.02 * dark);
   }
   if (s.bubbles > 0.0) {
-    g -= s.bubbles * vec2f(0.17, 0.11) * pits_(uv, 78, 303, 0.08);
+    g -= s.bubbles * vec2f(0.12, 0.07) * pits_(uv, 104, 303, 0.13);
   }
   if (s.sugar > 0.0) {
     g += s.sugar * vec2f(0.1, 0.02) * grain_(uv, 305);

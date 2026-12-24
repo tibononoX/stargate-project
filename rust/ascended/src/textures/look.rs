@@ -3,6 +3,7 @@
 use base::num::{V2, V3, V4};
 use world::given::Frame;
 
+use super::fallen::{SEASONS, lie};
 use super::kinds::{BY_HAND, KINDS, LIGHTS, STONES, WORLDS};
 
 /// How wide the eye sees from its middle up, as a tangent.
@@ -79,6 +80,12 @@ pub struct Look {
     pub on: Option<usize>,
     pub much: [f64; 2],
     pub deep_in: f64,
+    /// What fell on it (`fallen::FALLEN`); how much of a wood is over it, 0 to 1; the season it is in (`fallen::SEASONS`), none: its world's now, which is
+    /// so far from the middle of its summer, years.
+    pub fell: Option<usize>,
+    pub under: f64,
+    pub season: Option<usize>,
+    pub now: f64,
     pub light: usize,
     /// The sun turned by hand: how high, from which side, degrees.
     pub sun: [f64; 2],
@@ -100,12 +107,12 @@ impl Default for Look {
     fn default() -> Look {
         let (_, far, down) = super::kinds::FROM[1];
         let sun = LIGHTS[0].sun;
-        Look { kind: 1, land: None, stone: None, meets: None, border: 1.0, on: None, much: [0.4, 0.4], deep_in: 0.0, light: 0, sun, shape: 0, shown: 0, size: 0, edges: false, metre: false, grey: false, deep: true, climate: None, eye: Eye::from(far, down) }
+        Look { kind: 1, land: None, stone: None, meets: None, border: 1.0, on: None, much: [0.4, 0.4], deep_in: 0.0, fell: None, under: 1.0, season: None, now: 0.0, light: 0, sun, shape: 0, shown: 0, size: 0, edges: false, metre: false, grey: false, deep: true, climate: None, eye: Eye::from(far, down) }
     }
 }
 
 /// `Told_`, sixteen bytes a row.
-pub type Told = [[f32; 4]; 11];
+pub type Told = [[f32; 4]; 12];
 
 impl Look {
     /// How far the piece reaches from its middle, m: farther once the eye is so far that its edges would show.
@@ -127,6 +134,8 @@ impl Look {
         let cover = |k: usize| self.land.map_or(KINDS[k].cover, |c| c as i32);
         let lit = LIGHTS.get(self.light);
         let [small, large] = self.much.map(|m| if self.on.is_some() { m as f32 } else { 0.0 });
+        let season = self.season.map_or(self.now, |k| k as f64 / SEASONS.len() as f64);
+        let [shed, fresh] = self.fell.map_or([0.0; 2], |k| lie(k, season, self.under)).map(|v| v as f32);
         let [warm, swing, rain] = self.climate.unwrap_or([18.0, 6.0, 0.6]);
         [
             v(eye, 1.0, f32::from(u8::from(self.metre))),
@@ -140,6 +149,7 @@ impl Look {
             [self.reach() as f32, warm, swing, rain],
             BACKDROP,
             [small, large, f32::from(u8::from(scaled)), self.deep_in as f32],
+            [shed, fresh, f32::from(u8::from(self.fell == Some(1))), 0.0],
         ]
     }
 

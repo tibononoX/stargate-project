@@ -9,7 +9,7 @@ fn painted(uv: vec2f) -> vec2f {
   let grain: f32 = grain_(uv, 99);
   let crowd: vec3f = vec3f(0.05, -0.12, 0.35);
   let n: vec3i = select(vec3i(15, 42, 92), vec3i(48, 86, 140), v == 1);
-  let s: Stone_ = lying_(stoneOf_());
+  let s: Stone_ = lain_(itsStone_());
   let o: Things_ = broken_(Things_(0.36, 0.18, 0.75, 2.4, 0.0, 0, 0.0, 0.0, 0.3, 0.0, 0.0, 0.08, crowd, 5, 0.0), s);
   let a: Laid_ = things_(uv, n.x, 95 + 40 * v, o);
   let b: Laid_ = things_(uv, n.y, 98 + 40 * v, broken_(Things_(0.5, 0.3, 1.0, 2.1, 0.0, 0, 0.0, 0.0, 0.26, 0.0, 0.0, 0.12, crowd, 5, 0.0), s));

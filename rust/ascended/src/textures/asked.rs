@@ -1,6 +1,7 @@
 //! What an order asks the Texture Viewer to show (`desk::driven` `Order::Ground`), by the words its dropdowns say; the views a kind's sheet has.
 use std::path::Path;
 
+use super::fallen::{FALLEN, SEASONS};
 use super::kinds::{FROM, KINDS, LIGHTS, SHAPES, SHOWN, SIZES, STONES, THINGS, lands, named};
 use super::look::{Eye, Look};
 use super::{Textures, proposed};
@@ -41,6 +42,14 @@ fn laid(w: &str) -> Option<(usize, Option<([f64; 2], f64)>)> {
     }
 }
 
+/// What fell on it: "Broad leaves"; or under so much of a wood, in hundredths: "Broad leaves 60".
+fn fell(w: &str) -> Option<(usize, f64)> {
+    let w = w.trim().to_lowercase();
+    let (k, rest) = FALLEN.iter().enumerate().find_map(|(k, f)| Some((k, w.strip_prefix(&f.0.to_lowercase())?)))?;
+    let under = if rest.trim().is_empty() { 100.0 } else { rest.trim().parse::<f64>().ok()? };
+    Some((k, (under / 100.0).clamp(0.0, 1.0)))
+}
+
 /// What the words ask for: a kind first, then as many as wanted, all else as it is when the viewer opens; the propositions named, today's as "today's".
 pub fn read(words: &[String]) -> Result<(Look, Vec<String>), String> {
     let kinds = || KINDS.iter().map(|k| k.name).collect::<Vec<_>>().join(", ");
@@ -52,6 +61,10 @@ pub fn read(words: &[String]) -> Result<(Look, Vec<String>), String> {
             l.meets = Some(k);
         } else if let Some((k, much)) = laid(w) {
             (l.on, (l.much, l.deep_in)) = (Some(k), much.unwrap_or((l.much, l.deep_in)));
+        } else if let Some((k, under)) = fell(w) {
+            (l.fell, l.under) = (Some(k), under);
+        } else if let Some(k) = SEASONS.iter().position(|s| s.eq_ignore_ascii_case(w.trim())) {
+            l.season = Some(k);
         } else if let Some(k) = STONES.iter().position(|s| s.0.eq_ignore_ascii_case(w.trim())) {
             l.stone = Some(k);
         } else if let Some(k) = lands().iter().position(|n| n.eq_ignore_ascii_case(w.trim())) {
@@ -115,6 +128,8 @@ mod tests {
         assert_eq!((on("stones"), on("Stones 30 60")), (Ok((Some(0), [0.4, 0.4], 0.0)), Ok((Some(0), [0.3, 0.6], 0.0))));
         assert_eq!(on("stones 30 60 2"), Ok((Some(0), [0.3, 0.6], 0.02)));
         assert!(on("stones 30").is_err() && on("stones many few").is_err());
+        let (l, _) = read(&words(&["earth", "broad leaves 60", "autumn"])).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!((l.fell, l.under, l.season), (Some(0), 0.6, Some(1)));
         assert_eq!(read(&words(&["rock", "slate"])).map(|(l, _)| l.stone), Ok(Some(4)));
         assert!(read(&words(&["Sand", "moonlight"])).is_err_and(|e| e.contains("moonlight")));
         assert!(read(&words(&["Lava"])).is_err() && read(&[]).is_err());

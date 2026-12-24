@@ -469,6 +469,74 @@ fn pits_(uv: vec2f, n: i32, salt: i32, from_: f32) -> f32 {
   }
   return deep;
 }
+// Thin things lying over one another: blades, needles, fibres. The one on top there: how high it lies, 0 to 1 (0: none); its own number; where along it, from its
+// root to its tip; how far across it, -1 to 1. `n` cells a side with one in so many (`share`), so long and so wide at its thickest (in cells), so bent, combed one
+// way (0: every way; 1: all as the ground there has it), so tapered to its tip (0: a needle, one width to its end).
+struct Strand_ {
+  h: f32,
+  id: f32,
+  along: f32,
+  out_: f32,
+}
+struct Strands_ {
+  share: f32,
+  long_: f32,
+  wide: f32,
+  bend: f32,
+  comb: f32,
+  taper: f32,
+}
+fn strands_(uv: vec2f, n: i32, salt: i32, o: Strands_) -> Strand_ {
+  let p: vec2f = uv * f32(n);
+  let at: vec2i = vec2i(floor(p));
+  let reach: i32 = i32(ceil(0.5 * o.long_ + 0.1));
+  var best: Strand_ = Strand_(0.0, 0.0, 0.0, 0.0);
+  for (var y: i32 = -reach; y <= reach; y++) {
+    for (var x: i32 = -reach; x <= reach; x++) {
+      let cell: vec2i = at + vec2i(x, y);
+      let a: vec4f = dice_(cell, n, salt);
+      if (a.w > o.share) {
+        continue;
+      }
+      let b: vec4f = dice_(cell, n, salt + 5);
+      let l: f32 = o.long_ * (0.65 + 0.35 * b.w);
+      let r: vec2f = p - vec2f(cell) - a.xy;
+      if (dot(r, r) > 0.3 * l * l) {
+        continue;
+      }
+      // (Combed: a tuft of a few cells lies one way, the next another.)
+      let mid: vec2f = (vec2f(cell) + 0.5) / f32(n);
+      let way: f32 = mix(TAU_ * b.x, 7.0 * swell_(mid, 3, salt + 9) + 1.3 * (b.x - 0.5), o.comb);
+      let s: f32 = (cos(way) * r.x + sin(way) * r.y) / l + 0.5;
+      if (s <= 0.0 || s >= 1.0) {
+        continue;
+      }
+      let q: f32 = cos(way) * r.y - sin(way) * r.x - o.bend * l * (b.y - 0.5) * (4.0 * (s - 0.5) * (s - 0.5) - 0.4);
+      let w: f32 = o.wide * (0.7 + 0.6 * b.z) * mix(smoothstep(0.0, 0.05, min(s, 1.0 - s)), smoothstep(0.0, 0.12, s) * pow(1.0 - s, 0.7) * 1.35, o.taper);
+      if (abs(q) >= w) {
+        continue;
+      }
+      let c: f32 = q / w;
+      let h: f32 = (0.3 + 0.55 * a.z) * (0.5 + 0.5 * sin(3.14159 * min(1.0, 0.15 + 0.85 * s))) + 0.16 * sqrt(1.0 - c * c);
+      if (h > best.h) {
+        best = Strand_(h, fract(a.z * 91.7 + b.w), s, c);
+      }
+    }
+  }
+  return best;
+}
+
+// A second face, laid 7.3 m wide and again 31 m (a point of it is 14 mm, then 6 cm: no line nor stone holds in it): long swells, with lumps on them so rough,
+// patches so stained where water runs or the ground lies damp, specks so many where what the first face has is thick.
+fn broad_(uv: vec2f, salt: i32, rough: f32, stain: f32, specks: f32) -> vec2f {
+  let low: f32 = swells_(uv, 4, salt, 3);
+  let mid: f32 = swells_(bent_(uv, 0.02, 7, salt + 4), 13, salt + 6, 4);
+  let fine: f32 = swells_(uv, 64, salt + 11, 3);
+  let wet: f32 = smoothstep(0.0, 0.36, swells_(bent_(uv, 0.03, 6, salt + 15), 6, salt + 17, 3));
+  let speck: f32 = smoothstep(0.12, 0.34, swells_(uv, 38, salt + 21, 2)) * smoothstep(-0.12, 0.25, swell_(uv, 5, salt + 23));
+  return vec2f(0.5 + 0.08 * low + 0.09 * mid + 0.1 * rough * fine - 0.1 * stain * wet + 0.11 * specks * speck,
+    clamp(0.5 + 0.36 * low + 0.2 * mid + 0.09 * rough * fine + 0.05 * specks * speck, 0.0, 1.0));
+}
 // A grain of sand to each of the picture's points.
 fn grain_(uv: vec2f, salt: i32) -> f32 {
   return dice_(vec2i(floor(uv * 512.0)), 512, salt).x - 0.5;

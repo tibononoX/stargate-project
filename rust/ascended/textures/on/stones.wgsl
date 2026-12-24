@@ -10,7 +10,7 @@ fn painted(uv: vec2f) -> vec2f {
   let b: vec4f = dice_(cell, 4, salt);
   let a: vec4f = dice_(cell, 4, salt + 5);
   let round_: f32 = f32(v);
-  let w: Stone_ = stoneOf_();
+  let w: Stone_ = itsStone_();
   let o: Things_ = Things_(1.0, 1.0, 1.0, 1.0, 1.0, w.sides - v, mix(w.round_, 0.75, 0.4 * round_), 1.0, 0.0, 0.8 * w.lean, w.flat_, 0.0, vec3f(1.0, 0.0, 1.0), 4, w.cut * (1.0 - 0.4 * round_));
   let long_: f32 = mix(1.0, 1.2 * w.long_, a.x);
   // (Its outline bent a little, chipped.)

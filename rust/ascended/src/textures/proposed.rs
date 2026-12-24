@@ -17,7 +17,7 @@ use world::given::Frame;
 use world::moment::LAYERS;
 
 use super::cut::{Files, at_its_line, checked};
-use super::kinds::{KINDS, THINGS};
+use super::kinds::KINDS;
 use super::laid::Layers;
 
 const ROW: u64 = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT as u64;
@@ -65,9 +65,9 @@ pub fn of(root: &Path, kind: usize) -> Vec<Proposed> {
     files.sort();
     files.into_iter().map(|f| Proposed::at(kind, f)).collect()
 }
-/// What is laid on a kind (`kinds::THINGS`): painted as one is, in the place of the first kind's two layers, where it is read.
-pub fn thing(root: &Path, k: usize) -> Proposed {
-    Proposed { things: true, ..Proposed::at(0, root.join("ascended/textures/on").join(THINGS[k].1).with_extension("wgsl")) }
+/// What is laid on a kind (`kinds::THINGS`, `fallen::FALLEN`: its file): painted as one is, in the place of the first kind's two layers, where it is read.
+pub fn thing(root: &Path, file: &str) -> Proposed {
+    Proposed { things: true, ..Proposed::at(0, root.join("ascended/textures/on").join(file).with_extension("wgsl")) }
 }
 
 fn read(root: &Path, file: &Path, things: bool) -> Result<([String; 2], bool), String> {

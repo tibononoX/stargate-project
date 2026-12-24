@@ -3,24 +3,19 @@
 
 // Broken: blocks of every size locked against one another, flat faces that meet at edges and lean every way, dark and deep between them, each stone's in the
 // shape it breaks in: a granite's heavy and rounded, a basalt's even and square, a sandstone's and a slate's in slabs, a quartz's in splinters. Its second face,
-// broad (a point of it is 14 mm: no line holds): large faces that lean a little, under lichen in round patches that touch.
+// broad: stained, lichen in patches.
 fn painted(uv: vec2f) -> vec2f {
-  let v: i32 = fr.u_paint_variant;
-  let s: Stone_ = stoneOf_();
-  let own: vec2f = grained_(uv, s);
-  let rough: f32 = swells_(uv, 28, 108 + 40 * v, 5);
-  let low: f32 = swells_(uv, 3 + v, 109 + 40 * v, 3);
-  if (v == 1) {
-    let f: Plate_ = plates_(bent_(uv, 0.02, 7, 141), 9, 145);
-    let l: Laid_ = things_(bent_(uv, 0.008, 30, 115), 26, 117, Things_(0.85, 0.3, 1.5, 1.8, 1.3, 7, 0.9, 1.0, 0.0, 0.0, 4.0, 0.1, vec3f(0.03, 0.0, 0.4), 4, 0.0));
-    let is: f32 = smoothstep(0.0, 0.2, l.h);
-    return vec2f(0.48 + 0.08 * (f.id - 0.5) + 0.12 * rough + 0.08 * low + own.x + is * (0.06 + 0.14 * (l.id - 0.4) + 0.12 * swell_(uv, 90, 118)),
-      clamp(0.5 + 0.22 * leaning_(f) * smoothstep(0.0, 0.2, f.edge) + 0.12 * rough + 0.14 * low + own.y, 0.0, 1.0));
+  if (fr.u_paint_variant == 1) {
+    return broad_(uv, 591, 0.9, 0.8, 0.8);
   }
+  let s: Stone_ = itsStone_();
+  let own: vec2f = grained_(uv, s);
+  let rough: f32 = swells_(uv, 28, 108, 5);
+  let low: f32 = swells_(uv, 3, 109, 3);
   let at: vec2f = bent_(bent_(uv, 0.009, 9, 101), 0.0025, 40, 103);
   // (Blocks of three sizes locked against one another, all angles: the large lean up out of the small, which fill what is between. A basalt's are of one size.)
   let every: vec3f = vec3f(1.0, 0.0, 1.0);
-  let even: f32 = select(0.0, 1.0, fr.u_paint_rock == BASALT_);
+  let even: f32 = select(0.0, 1.0, fr.u_paint_rock == 1);
   let few: vec3f = vec3f(0.6, 0.95, 1.0) * mix(vec3f(1.0), vec3f(0.25, 1.0, 1.0), even);
   let least: vec3f = mix(vec3f(0.7, 0.75, 0.8), vec3f(0.9, 1.05, 1.0), even);
   let most: vec3f = mix(vec3f(1.4, 1.5, 1.6), vec3f(1.1, 1.35, 1.4), even);
