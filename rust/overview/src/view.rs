@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+pub mod alerts;
 pub mod branches;
 pub mod plans;
 pub mod past;
@@ -15,7 +16,7 @@ pub mod tickets;
 pub mod tokens;
 pub mod trend;
 pub mod week;
-pub use branches::{Knot, Stand, Stem, Tree};
+pub use branches::{Area, Feature, Knot, Stand, Stem, Tree};
 
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};
 use crate::read::docs::{Budget, Bug, Later, Mend};
@@ -178,6 +179,8 @@ pub struct View {
     pub day: String,
     pub hour: String,
     pub waits: Vec<Wait>,
+    /// What they are to see at once, over every page.
+    pub alerts: Vec<alerts::Alert>,
     pub slots: Vec<Slot>,
     pub free: usize,
     /// The place of a third beside two.
@@ -581,6 +584,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     let when = |at: i64| clock.when(at, now);
     let alone = r.turns.running.iter().any(|t| t.timing);
     let line = |l: &crate::read::told::Line| Row { when: when(l.at), who: called(r, &l.who), text: l.text.clone(), whole: l.text.clone(), good: true, ..Row::default() };
+    let log = |l: &crate::read::logs::Log| Row { when: when(l.at), who: called(r, &l.tree), text: l.words.clone(), whole: l.path.to_string_lossy().into_owned(), good: true, ..Row::default() };
     // (By the minute: the view stays as it is while nothing happens.)
     let starts = turns::starts(&r.turns.running, &r.turns.next, &r.turns.done, now - now.rem_euclid(MINUTE), r.turns.mode);
     let next: Vec<Row> = r.turns.next.iter().zip(starts).enumerate().map(|(k, (t, start))| Row {
@@ -624,6 +628,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         day: clock.day(now),
         hour: clock.hour(now),
         waits: waits(r, now),
+        alerts: alerts::alerts(r, clock, now),
         slots: r.turns.running.iter().map(|t| slot(r, t, now)).collect(),
         third: third::third(r.turns),
         mode: r.turns.mode,
@@ -655,11 +660,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         told: r.told.clone(),
         tickets: r.issues.iter().map(|i| tickets::ticket(r, i, clock, now)).collect(),
         people: people(r),
-        logs: r
-            .logs
-            .iter()
-            .map(|l| Row { when: when(l.at), who: called(r, &l.tree), text: l.words.clone(), whole: l.path.to_string_lossy().into_owned(), good: true, ..Row::default() })
-            .collect(),
+        logs: r.logs.iter().map(log).collect(),
         runs: r.span.map(|s| runs::all(r, s, clock, now)),
         past: r.over.map(|s| past::back(r, s, clock, now)),
         tokens: tokens::used(r, runs::Span::Today, clock, now),

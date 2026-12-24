@@ -330,3 +330,76 @@ fn the_sessions_are_told_by_the_plan_s_pace() {
     assert_eq!(std::fs::read_to_string(dir.join("pace.json")).expect("kept"), r#"{"at":9,"day":13,"ends":81,"goal":99,"level":"more","may":19,"since":5,"used":46}"#);
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// The game's own page of features, and when each name came in; what a commit changed, by its files and what was said of it.
+#[test]
+fn what_is_in_the_game_is_read_with_when_it_came() {
+    use overview::read::features::areas;
+    use overview::read::git::{Commit, Kind, kinds};
+    let page = "# What\n\n- **A rule**: not a feature\n\n## 1. The land\n\n- **Seas**: waves\n- **Caves**: dark: very\n\n## 2. Plants\n";
+    let log = "@300\n\n-- **Caves**: old words\n+- **Caves**: dark: very\n@200\n+- **Caves**: old words\n@100\n+++ b/docs\n+- **Seas**: waves\n";
+    let all = areas(page, log);
+    assert_eq!(all.iter().map(|a| (a.n, a.name.as_str(), a.features.len())).collect::<Vec<_>>(), [(1, "The land", 2), (2, "Plants", 0)]);
+    let told: Vec<_> = all[0].features.iter().map(|f| (f.name.as_str(), f.words.as_str(), f.since)).collect();
+    assert_eq!(told, [("Seas", "waves", None), ("Caves", "dark: very", Some(200_000))], "new words are no new feature");
+
+    let commit = |id: &str, text: &str| Commit { id: id.into(), text: text.into(), ..Commit::default() };
+    let mut trunk = [commit("a", "the sea"), commit("b", "the tuner. Nothing changes for a player."), commit("c", "the overview"), commit("d", "a plan"), commit("e", "a tool's crate")];
+    kinds(&mut trunk, "@a\n\ndocs/x.md\nrust/draw/src/sea.rs\n@b\n\nrust/sound/src/a.rs\n@c\nrust/overview/src/view.rs\nrust/docs/y.md\n@d\ndocs/x.md\n@e\nrust/Cargo.lock\nrust/ascended/src/a.rs\n");
+    assert_eq!(trunk.map(|c| c.kind), [Kind::Game, Kind::Tool, Kind::Tool, Kind::Docs, Kind::Tool]);
+}
+
+/// A notice is over every page until it is put away; told again it is the same one, later a new one; past its time it is said to be too late.
+#[test]
+fn a_notice_stands_over_every_page_until_it_is_put_away() {
+    use overview::read::told::told;
+    use overview::view::alerts::{alerts, came};
+    use serde_json::json;
+    let line = |ago: i64, id: &str, title: &str, until: Option<i64>| json!({ "at": NOW - ago, "who": "sea", "alert": title, "text": "Pier 4", "open": "https://example.com", "until": until, "id": id });
+    let mut all = All::made();
+    let mut of = |lines: &[serde_json::Value], away: &[&str]| {
+        all.told = told(&serde_json::Value::Null, lines);
+        all.told.away = away.iter().map(|a| (*a).to_string()).collect();
+        alerts(&all.read(None), Clock::default(), NOW)
+    };
+    let ids = |a: &[overview::view::alerts::Alert]| a.iter().map(|a| (a.id.clone(), a.late)).collect::<Vec<_>>();
+    let boat = line(3 * HOUR, "n1", "The boat is in", None);
+    let again = line(3 * HOUR - 5 * MINUTE, "n2", "The boat is in", Some(NOW - HOUR));
+    let late = of(&[boat.clone(), again.clone()], &[]);
+    assert_eq!(ids(&late), [("n1".to_string(), true)], "told twice it is one, by its last words");
+    assert!(late[0].under.contains("too late since"), "{}", late[0].under);
+    let new = line(MINUTE, "n3", "The boat is in", Some(NOW + HOUR));
+    let both = of(&[boat.clone(), again.clone(), new.clone()], &[]);
+    assert_eq!(ids(&both), [("n3".to_string(), false), ("n1".to_string(), true)]);
+    assert!(came(&late, &both) && !came(&both, &late) && !came(&[], &late), "one too late calls nobody");
+    assert_eq!(ids(&of(&[boat, again, new], &["n1", "n3"])), []);
+
+    // (On each page: its button and its cross answer.)
+    let v = View { alerts: both, ..all.view(NOW) };
+    assert_eq!(v.title(), "The boat is in, Stargate Galaxy Overview");
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut time = 0.0;
+    for (page, name, _) in PAGES {
+        let mut shown = Shown { page, ..Shown::default() };
+        let mut look = |shown: &mut Shown, events: Vec<egui::Event>| {
+            time += 0.1;
+            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1900.0, 1000.0))), time: Some(time), events, ..RawInput::default() };
+            let _ = ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, false));
+        };
+        look(&mut shown, Vec::new());
+        let u = ui::look::UNIT;
+        let y = (5.4 + 1.95) * u;
+        for x in [1900.0 - (2.8 + 1.8) * u, 1900.0 - (2.8 + 5.5) * u] {
+            let pos = Pos2::new(x, y);
+            let press = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+            look(&mut shown, vec![egui::Event::PointerMoved(pos)]);
+            look(&mut shown, vec![press(true)]);
+            look(&mut shown, vec![press(false)]);
+        }
+        assert_eq!(shown.asked, [pages::Asked::Settle("n3".into()), pages::Asked::Page("https://example.com".into())], "{name}");
+    }
+    for (what, may) in [("https://example.com/a?b=1", true), ("http://example.com", false), ("https://", false), ("C:/Windows", true), ("C:/Windows/notepad.exe", false), ("claude://x", false), ("Windows", false)] {
+        assert_eq!(overview::opens::may(what), may, "{what}");
+    }
+}

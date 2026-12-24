@@ -21,7 +21,7 @@ scripts/mountains/    where the worlds' mountains stand, measured beside the Ear
                       rust/world/examples/heights.rs wrote; its test beside it
 scripts/turn.mjs      turns at the computer for the sessions at work, two heavy jobs at once, a third with room, a timing alone, and their notes (docs/WORKFLOW.md); its test beside it
 scripts/issue.mjs     the owner's tickets, for the sessions: lists, opens, answers, gives to review and closes them, with pictures, videos and logs; its test beside it
-scripts/tell.mjs      tells the owner's overview (rust/overview) what it can read nowhere: a question, a thing to try, what is new, a figure; its test beside it
+scripts/tell.mjs      tells the owner's overview (rust/overview) what it can read nowhere: a question, a thing to try, what is new, a figure, a notice to act on soon; its test beside it
 scripts/turnLoad.mjs  what each turn took of the computer, written with it once it ends; whether one more has room, and the three modes' figures; tested in turn.test.mjs
 scripts/turnTold.mjs  what a session is told of the times it tells: by how much its last turns were off as it asks for one, how long it took as it ends; tested in turnTold.test.mjs
 scripts/turnCap.ps1   holds all that a turn runs to the mode's share of the processor's threads; one beside each turn, started by turn.mjs

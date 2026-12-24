@@ -22,6 +22,7 @@ use overview::read::{machine, told, turns};
 use overview::reader;
 use overview::renew::{self, Mark, Stands};
 use overview::view::View;
+use overview::view::alerts::came;
 use overview::view::runs::Span;
 use ui::look;
 use winit::application::ApplicationHandler;
@@ -347,7 +348,7 @@ impl Program {
         if self.page != self.shown.page {
             // (The branches' folders and the game's runs are looked at only while they are shown.)
             let was = std::mem::replace(&mut self.page, self.shown.page);
-            if [was, self.page].iter().any(|p| [Page::Home, Page::Branches, Page::Telemetry, Page::Turns, Page::Tokens].contains(p)) {
+            if [was, self.page].iter().any(|p| [Page::Home, Page::Game, Page::Telemetry, Page::Turns, Page::Tokens].contains(p)) {
                 self.look();
             }
         }
@@ -477,6 +478,7 @@ impl Program {
                 turns::pick(&self.place.turns, mode, now()).ok();
                 self.look();
             }
+            Asked::Page(what) => opens::page(&what),
             Asked::Settle(id) => {
                 told::put_away(&self.place.told, &id).ok();
                 self.look();
@@ -533,16 +535,10 @@ impl ApplicationHandler<Come> for Program {
                 return;
             }
         };
-        if v.waits.len() != self.view.waits.len()
-            && let Some((w, _)) = &self.window
-        {
-            // (Said on the taskbar too, for when it is put away.)
-            let waits = match v.waits.len() {
-                0 => String::new(),
-                1 => "1 waits for you, ".into(),
-                n => format!("{n} wait for you, "),
-            };
-            w.set_title(&format!("{waits}Stargate Galaxy Overview"));
+        // (Said on the taskbar too, for when it is put away.)
+        let title = v.title();
+        if let Some((w, _)) = self.window.as_ref().filter(|_| title != self.view.title()) {
+            w.set_title(&title);
         }
         // (A ticket no session could check: the taskbar's button lights up, unless the owner is here or the overview was only just opened.)
         let told = |of: &View| of.tickets.iter().filter_map(|t| t.new.clone()).collect::<Vec<_>>();
@@ -552,6 +548,10 @@ impl ApplicationHandler<Come> for Program {
             && told(&v).iter().any(|n| !before.contains(n))
         {
             w.request_user_attention(Some(winit::window::UserAttentionType::Informational));
+        }
+        // (A notice: it flashes until the owner comes, those of before it was opened too.)
+        if let Some((w, _)) = self.window.as_ref().filter(|(w, _)| !w.has_focus() && came(&self.view.alerts, &v.alerts)) {
+            w.request_user_attention(Some(winit::window::UserAttentionType::Critical));
         }
         self.view = v;
         if let (true, Some(s), Some((w, _))) = (self.hidden, self.stands, &self.window) {

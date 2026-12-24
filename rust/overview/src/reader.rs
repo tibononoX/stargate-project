@@ -16,6 +16,7 @@ use crate::read::place::Place;
 use crate::read::sessions::Session;
 use crate::read::told::Told;
 use crate::read::tokens::Tokens;
+use crate::read::mark;
 use crate::read::turns::Turns;
 use crate::read::{git, issues, logs, runs, sessions, told, tokens, turns, written};
 use crate::view::runs::Span;
@@ -218,8 +219,15 @@ pub fn run(place: &Place, ask: &Receiver<Want>, mut send: impl FnMut(View)) {
     let mut reader = Reader { beside: true, ..Reader::default() };
     let mut last: Option<View> = None;
     let mut looked = 0;
+    // (What is told is watched with the window put away too: a notice waits for nobody to look.)
+    let words = place.told.join("told.jsonl");
+    let mut told = mark(&words);
     loop {
         let at = now();
+        let new = mark(&words);
+        if std::mem::replace(&mut told, new) != new {
+            looked = 0;
+        }
         if last.is_none() || at - looked >= if machine::seen() { BEAT / 2 } else { UNSEEN } {
             looked = at;
             if let Some(v) = reader.look(place, at).filter(|v| last.as_ref() != Some(v)) {
