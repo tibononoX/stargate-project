@@ -17,6 +17,7 @@ use crate::read::record::At;
 use crate::view::runs::Span;
 use crate::view::tokens::count;
 use crate::view::trend::changes;
+use crate::read::turns::Mode;
 use crate::view::{Card, Doing, Kind, Slot, View, Wait, plans};
 
 /// How many that wait stand here; how high one is, here and where all are shown; a session's line, any other: units.
@@ -270,22 +271,25 @@ fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 
 fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let line = if v.next.is_empty() { "nobody in line".into() } else { format!("{} in line", v.next.len()) };
+    let line = if v.mode == Mode::Normal { line } else { format!("{}, {line}", v.mode.name().to_lowercase()) };
     let line = if v.paused { format!("paused, {line}") } else { line };
     let mut place = block(ui, r, "Turns", &line, Page::Turns, shown);
     let one = 5.2;
+    // (A third turn takes the room of two of those in line.)
+    let stand = if v.slots.len() > 2 { 3 } else { 2 };
     if let Some(s) = v.slots.iter().find(|s| s.timing) {
         // (It takes the place of both.)
         turns::slot(ui, under(place, 2.0 * one + 0.6).0, Some(s), v.idle);
     } else {
-        for k in 0..2 {
+        for k in 0..stand {
             // (One room for every turn: that a copy is left open goes with its name.)
             let s = v.slots.get(k).map(|s| Slot { who: if s.kept { format!("{}, its copy is open", s.who) } else { s.who.clone() }, kept: false, ..s.clone() });
             turns::slot(ui, under(under(place, k as f32 * (one + 0.6)).1, one).0, s.as_ref(), v.idle);
         }
     }
-    place = under(place, 2.0 * one + 1.1).1;
+    place = under(place, stand as f32 * (one + 0.6) - 0.1).1;
     rows(ui, place, |ui| {
-        for n in v.next.iter().take(NEXT) {
+        for n in v.next.iter().take(NEXT - 2 * (stand - 2)) {
             // (Its icon after its place in line, in the room of a time.)
             let (r, seen) = row(ui, &format!("{:<3}", n.when), &n.who, &n.text, 7.6);
             if let Some(job) = n.job {

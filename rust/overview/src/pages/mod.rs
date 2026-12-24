@@ -79,6 +79,8 @@ pub enum Asked {
     Pin(Option<String>),
     /// The turns at the computer paused, or started again.
     Pause(bool),
+    /// How much of the computer they may take.
+    Mode(crate::read::turns::Mode),
     /// A file or a picture, in the program Windows opens it with.
     Show(PathBuf),
     /// Files to add to a ticket, chosen from the disk.
@@ -195,11 +197,13 @@ Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Asc
         Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps. In a card's bar, a piece a step.\n\nA card stays in its place while this page is shown; they are \
 sorted again, those at work first, each time it is opened.",
         Page::Turns => {
-            "Two heavy jobs run at once, a timing alone. Pause: what runs ends, nothing new starts until you press Start. Your own game goes first, once what runs is done, and keeps both turns until its window is closed. A session's open copy holds its turn until it is closed, one at a time.\n\n\
-A timing lets others start for 15 minutes at most, or until a second one waits; it also waits for the sessions' open copies.\n\n\
-Estimated: how long such a job of that session took before, which the bar fills up to; in line, how long is left before it starts. Often off by a third.\n\n\
-Finished: put the mouse on one to read what the computer did meanwhile. To spare: how long somebody waited while the processor was under 60 %.\n\n\
-Statistics, further down: a timing counts for both turns; several in one: a turn that builds, tests or runs the game, more than one of them.\n\n\
+            "Two jobs run at once, a third while the processor has room, a timing alone. Two run the game at most; an open copy holds its turn until it is closed.\n\n\
+Slow: half of the processor at most, 50 %, the rest yours; one game at a time, no timing. Normal: 75 %. Full: all of it. It holds what runs already too.\n\n\
+Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
+A timing lets others start for 15 minutes at most, or until a second one waits.\n\n\
+Estimated: by how long such a job of that session took before. Often off by a third.\n\n\
+Finished: the mouse on one tells what the computer did meanwhile. To spare: somebody waited, the processor under 60 %.\n\n\
+Statistics, further down: a timing counts for two; several in one: a turn of more than one kind of work.\n\n\
 The computer is read every second while seen."
         }
         Page::Plans => {

@@ -6,12 +6,15 @@ use super::{Asked, Shown, issues::at_right, jobs, past};
 use crate::live::{Live, Point, SHOWN};
 use crate::clock::{near, nearly, now, since};
 use crate::paint::FADES;
-use crate::parts::{BOTH, OPEN, Shape, YOURS, bar, columns, counting, fading, filled, heading, laid, lit, none, row, say, scrolled, tip, under};
+use crate::parts::{BOTH, OPEN, Shape, YOURS, bar, columns, counting, dropdown, fading, filled, heading, laid, lit, none, row, say, scrolled, tip, under};
+use crate::read::turns::Mode;
 use crate::view::{Row, Slot, View};
 
 /// What the button does, under the mouse.
 const PAUSES: &str = "What runs goes on to its end; nothing new starts until you press Start. Your own game still opens.";
 const STARTS: &str = "Those in line start again, in their order.";
+/// Its place, while two run or fewer.
+pub(super) const THIRD: &str = "A third, while the processor has room";
 /// The room left round the words of a turn's row, units.
 const PAD: f32 = 0.8;
 
@@ -82,6 +85,12 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
     if at_right(ui, button, |ui| look::button(ui, does, false, false).on_hover_ui(|ui| tip(ui, if v.paused { STARTS } else { PAUSES })).clicked()) {
         shown.asked.push(Asked::Pause(!v.paused));
     }
+    let names = Mode::ALL.map(|m| m.name().to_string());
+    let mut mode = v.mode as usize;
+    dropdown(ui, Rect::from_min_size(button.min - vec2(9.4, 0.1) * UNIT, vec2(8.6, 2.0) * UNIT), "mode", &names, &mut mode);
+    if mode != v.mode as usize {
+        shown.asked.push(Asked::Mode(Mode::ALL[mode]));
+    }
     let mut rest = lower(heading(ui, r, if v.paused { "Turns at the computer: paused" } else { "Turns at the computer" }), 1.0);
     for s in v.slots.iter().map(Some).chain(std::iter::repeat_n(None, v.free)) {
         let (one, below) = under(rest, match s {
@@ -92,6 +101,11 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
             None => 2.8,
         });
         slot(ui, one, s, v.idle);
+        rest = lower(below, 0.8);
+    }
+    if v.third {
+        let (one, below) = under(rest, 2.8);
+        slot(ui, one, None, if v.paused { v.idle } else { THIRD });
         rest = lower(below, 0.8);
     }
     let from = |y: f32| Rect::from_min_max(pos2(r.left(), y), pos2(r.right(), y + 1000.0 * UNIT));
