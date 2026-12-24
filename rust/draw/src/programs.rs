@@ -361,6 +361,8 @@ impl Order {
         let targets = match self.base {
             "pages" => crate::pages::targets(),
             "aurora" => vec![Some(crate::aurora::FORMAT.into())],
+            "glowFrom" | "glowDown" => vec![Some(crate::glow::FORMAT.into())],
+            "glowUp" => vec![Some(wgpu::ColorTargetState { format: crate::glow::FORMAT, blend: Some(crate::glow::LAID), write_mask: wgpu::ColorWrites::ALL })],
             "over" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::aurora::OVER), ..t })).collect(),
             "overLight" => targets(colours, self.screen).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { blend: Some(crate::aurora::ADDED), ..t })).collect(),
             "paint" | "halve" => vec![Some(crate::paint::FORMAT.into())],

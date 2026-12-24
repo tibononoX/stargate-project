@@ -126,6 +126,10 @@ impl Scene {
                 self.grass.work(encoder, &self.programs, &self.groups);
                 self.meadow.work(encoder, &self.programs, &self.groups);
             }
+            // (What is scattered round what is brighter than the screen can show, just before the light is given to it.)
+            if let Some(g) = self.glow.as_ref().filter(|_| pass.name == "tone") {
+                g.draw(encoder, &self.programs, &self.groups, times.as_deref_mut());
+            }
             match pass.into {
                 Into::Lists(_) => self.lists(encoder, pass, times.as_deref_mut()),
                 Into::Colours { .. } => self.colours(encoder, k, pass, screen, times.as_deref_mut()),

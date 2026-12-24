@@ -23,6 +23,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --gate=0.1,0.9,0.2,4.7  its gate said to stand there (the way to it from its planet's middle, how it faces, radians): where today's game has it
   --edges=frames    how edges are smoothed: off, simple (in each frame alone), frames (over several frames, as it is without this); F7 in the window
   --new-light       its picture in light, given to the screen by one pass at the end (docs/rust-plan/15-the-new-light); F1 in the window turns it
+  --glow=1          with it, how much of the glow round what is brighter than the screen can show: 0, none; F2 in the window turns it off or on
   --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
   --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
   --spot='3000 5.08N 29.93E ...'  where the developer's panel says a run was, read off a picture of it: world, place, look, moment, on foot or flying
@@ -101,6 +102,8 @@ pub struct Told {
     pub edges: Option<Edges>,
     /// `--new-light`: its picture holds light, which one pass gives to the screen at the end (F1).
     pub new_light: bool,
+    /// `--glow`: how much of the glow round what is brighter than the screen can show is laid with it (none: the eye's own, 1; F2).
+    pub glow: Option<f64>,
     /// Where the rings of the near ground, as they are kept, are written.
     pub rings: Option<String>,
     pub world: Option<Which>,
@@ -247,6 +250,7 @@ impl Told {
                 "--rings" => t.rings = Some(value.into()),
                 "--edges" => t.edges = Some([("off", Edges::Off), ("simple", Edges::Simple), ("frames", Edges::Frames)].into_iter().find(|e| e.0 == value).ok_or_else(wrong)?.1),
                 "--new-light" => t.new_light = true,
+                "--glow" => t.glow = Some(value.parse().ok().filter(|v| (0.0..=10.0).contains(v)).ok_or_else(wrong)?),
                 "--fault" => t.fault = Some(value.into()),
                 "--from-report" => {
                     let was = crate::reports::read(value)?;
@@ -344,6 +348,7 @@ mod tests {
         assert!(of("--world=3000 --suns-timed").is_ok_and(|t| t.suns_timed && t.window()));
         assert!(of("--drive").is_err());
         assert!(of("--world=3000 --new-light").is_ok_and(|t| t.new_light && t.window()) && !of("--world=3000").expect("told").new_light);
+        assert!(of("--world=3000 --new-light --glow=0").is_ok_and(|t| t.glow == Some(0.0)) && of("--world=3000 --glow=-1").is_err() && of("--world=3000 --glow=x").is_err());
         assert!(of("--world=3000 --new-light --levels").is_err() && of("--world=3000 --new-light --before-air").is_err(), "what draws no light");
     }
     /// The game's and the editor's, whose options are read here too (the owner, 2026-12-23: "Sound should be disabled in a driven copy").

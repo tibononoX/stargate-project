@@ -4,6 +4,8 @@
 // is seen through, the sun in the eye, the eye's curve and the screen's encoding, then the noise that keeps soft skies from bands. (The night's
 // blue-grey was laid by each program: `rodded`.)
 @group(3) @binding(1) var u_smoothed: texture_2d<f32>;
+// What is scattered in the eye round what is brighter than the screen can show (draw/src/glow.rs), a quarter as wide.
+@group(3) @binding(125) var u_glow: texture_2d<f32>;
 var<private> gl_FragCoord: vec4f;
 
 @fragment
@@ -13,5 +15,7 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let size = vec2f(textureDimensions(u_smoothed));
   var x = unevened(textureLoad(u_smoothed, p, 0).rgb);
   if (fr.u_seaWaves.w > 0.0) { x = throughWater(x, deep(p, vec2i(size) - 1), 2.0 * at.xy / size - 1.0); }
-  return vec4f(noised(encoded(curved(x + sunInEye_(at.xy / size)))), 1.0);
+  x += sunInEye_(at.xy / size);
+  if (shafts.glows > 0.0) { x += shafts.glows * textureSampleLevel(u_glow, held, at.xy / size, 0.0).rgb; }
+  return vec4f(noised(encoded(curved(x))), 1.0);
 }

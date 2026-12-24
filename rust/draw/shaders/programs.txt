@@ -142,6 +142,10 @@ draw smooth pass/window pass/smooth
 draw smoothLight pass/window pass/smoothLight
 draw raysLight pass/window pass/raysLight
 draw tone pass/window pass/tone
+# The glow round what is brighter than the screen can show: draw/src/glow.rs.
+draw glowFrom pass/window pass/glowFrom
+draw glowDown pass/window pass/glowDown
+draw glowUp pass/window pass/glowUp
 draw keep pass/window pass/keep
 # What is seen of the jumper's speed: the grains it goes by in space: draw/src/sped.rs.
 draw sped pass/sped_corners pass/sped

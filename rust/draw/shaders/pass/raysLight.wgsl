@@ -1,10 +1,11 @@
-//! uses: bound, shafts, smoothing
+//! uses: bound, shafts, smoothing, made/globe
 
-// As pass/rays.wgsl, out of the scene's light: bright from 0.93 to 2.42 of the eye's units, which a grey is shown at 0.8 to 0.96 of white by.
+// As pass/rays.wgsl, out of the scene's light: what counts as bright is what the screen is given of it, as there (by its light, the orange sky of a low sun would count
+// as much as a white one, and the rays lay twice as strong over the woods).
 @group(3) @binding(1) var u_smoothed: texture_2d<f32>;
 
 const STEPS_: i32 = 32;
-fn bright_(x: vec3f) -> f32 { return smoothstep(0.93, 2.42, dot(x, vec3f(0.2126, 0.7152, 0.0722))); }
+fn bright_(x: vec3f) -> f32 { return smoothstep(0.8, 0.96, dot(encoded(curved(x)), vec3f(0.2126, 0.7152, 0.0722))); }
 // How far from the sun, degrees.
 fn offSun_(p: vec2f) -> f32 { return degrees(length((p - shafts.sun) * vec2f(shafts.aspect, 1.0)) / shafts.per_rad); }
 

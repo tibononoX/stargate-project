@@ -11,7 +11,9 @@ struct Shafts {
   on: f32,
   // The view's size, points.
   window: vec2f,
-  pad: vec2f,
+  // How much of the glow's picture is laid over the view (glow.rs); 0: none.
+  glows: f32,
+  pad: f32,
   // Each sun's glare in the eye, as the frame told it (`glareAt`: the first the sun's, held to how much of it is seen; the other suns' after); 1 where any is.
   glare: vec4f,
   suns: array<vec4f, 2>,

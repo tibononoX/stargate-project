@@ -20,6 +20,16 @@ impl Scene {
         }
         self.light_told(queue);
     }
+    /// How much of the glow round what is brighter than the screen can show is laid, with the light in its picture: 1, as the eye has it; 0, none.
+    pub fn glows(&self) -> f64 {
+        self.glow.as_ref().map_or(1.0, |g| g.much)
+    }
+    /// So much of it from the next frame told on.
+    pub fn glow_as(&mut self, much: f64) {
+        if let Some(g) = &mut self.glow {
+            g.much = much.max(0.0);
+        }
+    }
     pub(crate) fn light_told(&self, queue: &wgpu::Queue) {
         told(queue, self.new_light, [self.data.buffers.get("fr"), self.whole.as_ref().map(|w| &w.sky)]);
     }
@@ -64,7 +74,8 @@ mod tests {
         const MIX: [&str; 1] = ["sky"];
         for (base, text) in texts() {
             let own = ["shown", "curved", "encoded"].iter().map(|f| calls(text, f, &["shown", "asSeen"])).sum::<usize>();
-            assert!(own == 0 || base == "tone" || MIX.contains(&base), "{base} lays the eye's curve by itself, {own} times: it ends in dithered(asSeen(light))");
+            // (`raysLight` asks them what the screen shows bright, and lays nothing.)
+            assert!(own == 0 || base == "tone" || base == "raysLight" || MIX.contains(&base), "{base} lays the eye's curve by itself, {own} times: it ends in dithered(asSeen(light))");
         }
         for base in MIX {
             assert!(texts().any(|(b, t)| b == base && (calls(t, "shown", &["shown", "asSeen"]) > 0)), "{base} no longer does: off the list");

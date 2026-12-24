@@ -104,6 +104,8 @@ pub struct Scene {
     pub(crate) hidden: crate::layers::Layers,
     /// Whether its picture holds light, given to the screen by one pass at the end (`light_turned`).
     pub(crate) new_light: bool,
+    /// The glow round what is brighter than the screen can show, laid by that pass; none for one drawn beside.
+    pub(crate) glow: Option<crate::glow::Glow>,
 }
 
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
@@ -143,6 +145,7 @@ impl Scene {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
+        let glow = if beside_only { None } else { Some(crate::glow::Glow::new(device, &programs, &mut data, 1.0, given.size)?) };
         let groups = grouped(device, &programs, &Source { data: &data, pictures: Some(&pictures), draws: Some(&draws), own: None, numbers: &[], but: &[] })?;
         let mut beside = needed(FRAME, &[Res::Colour, Res::Depth]);
         // (An airless world's sky is not laid in: the one it is laid into draws its own there.)
@@ -199,6 +202,7 @@ impl Scene {
             sun_laid: [false; 2],
             hidden: crate::layers::Layers::ALL,
             new_light,
+            glow,
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
         s.light_told(queue);
@@ -208,10 +212,11 @@ impl Scene {
 
     /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was.
     pub fn again(self, device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
-        let (eye, size, marks, edges, hidden, new_light) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden, self.new_light);
+        let (eye, size, marks, edges, hidden, new_light, glows) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden, self.new_light, self.glows());
         let mut s = Scene::new(device, queue, pool, self.given, screen, self.trust)?;
         (s.marks, s.aside.smooth.edges, s.hidden) = (marks, edges, hidden);
         s.light_turned(queue, new_light);
+        s.glow_as(glows);
         s.resize(device, queue, size)?;
         if let Some((eye, _)) = eye {
             s.look(queue, &Packet { eye });
@@ -219,6 +224,13 @@ impl Scene {
         Ok(s)
     }
 
+    /// The glow's pictures for the window as it is, given to the last pass (whose group is then made again); none for one drawn beside.
+    fn glow_sized(&mut self, device: &wgpu::Device, much: f64) -> Result<(), String> {
+        if !self.beside_only {
+            self.glow = Some(crate::glow::Glow::new(device, &self.programs, &mut self.data, much, self.pictures.size)?);
+        }
+        Ok(())
+    }
     pub(crate) fn regroup(&mut self, device: &wgpu::Device) -> Result<(), String> {
         self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
         // (The sky's own numbers' group with them, as on a new size: else its pass reads the land's from then on.)
@@ -263,6 +275,7 @@ impl Scene {
             self.beside_only = false;
             self.made_whole(device, queue);
             self.pictures = Pictures::new(device, queue, from.pictures.size, false).ok_or("no pictures")?;
+            self.glow_sized(device, from.glow.as_ref().map_or(1.0, |g| g.much))?;
             self.regroup(device)?;
         }
         if let (Some(kept), Some(into)) = (from.pictures.view(Res::History), self.pictures.view(Res::History))
@@ -304,6 +317,7 @@ impl Scene {
         self.specks = None;
         self.suns = None;
         self.light_told(queue);
+        self.glow_sized(device, self.glow.as_ref().map_or(1.0, |g| g.much))?;
         self.regroup(device)?;
         if let Some((eye, _)) = self.eye.take() {
             self.look(queue, &Packet { eye });
@@ -324,6 +338,7 @@ impl Scene {
             if let Some(w) = &mut self.whole {
                 w.sized(device, &mut self.data, size);
             }
+            self.glow_sized(device, self.glow.as_ref().map_or(1.0, |g| g.much))?;
             self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
             self.sky_group(device)?;
         }
@@ -435,9 +450,9 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 }
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-const WAITED: [&str; 40] = [
+const WAITED: [&str; 41] = [
     "gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was",
-    "u_halved", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", OTHERS[0][0], OTHERS[0][1], OTHERS[1][0], OTHERS[1][1], OTHERS[2][0], OTHERS[2][1],
+    "u_halved", "u_glowFrom", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", OTHERS[0][0], OTHERS[0][1], OTHERS[1][0], OTHERS[1][1], OTHERS[2][0], OTHERS[2][1],
     // (The jumper's HUD's block, its lists and letters made as it is first put: `Scene::hud_put`; what is seen of its speed: `Scene::sped_put`.)
     "hud",
     "sped",

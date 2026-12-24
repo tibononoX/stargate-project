@@ -136,7 +136,8 @@ impl Scene {
         let glare = self.data.buffers.get("fr").map_or(none, |fr| crate::shafts::made_blind(queue, fr, &m.frame));
         // (That layer hidden: the pass that gives the light to the screen, which is of no layer, has none to lay.)
         let (rays, glare) = if self.hidden.hidden(crate::layers::Layer::SunInTheEye) { ([0.0; 3], none) } else { (m.shafts, glare) };
-        let (b, laid) = crate::shafts::told(&m.see, m.sun, rays, glare, self.pictures.size);
+        let (mut b, laid) = crate::shafts::told(&m.see, m.sun, rays, glare, self.pictures.size);
+        b.glows = self.glow.as_mut().map_or(0.0, |g| g.told(&m.see, self.pictures.size[1]));
         if let Some(into) = self.data.buffers.get("shafts") {
             queue.write_buffer(into, 0, bytemuck::bytes_of(&b));
         }

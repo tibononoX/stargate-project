@@ -15,8 +15,8 @@ Built on 2026-12-24. The switch: `--new-light`, or F1 in a development build. Ho
 
 Built on 2026-12-24.
 
-- **The sun in the eye is its own light, added**: today's was a screen over the picture's numbers. In a world at dusk (world 3000's gate, 17.6 h, 640 × 360) that is 1.7 of 255 on the mean, 30 at most, all of it
-  darker; with the sun in the eye hidden in both, 0.11 as before the step (a test holds the two).
+- **The sun in the eye is its own light, added**: today's was a screen over the picture's numbers. The rays (`raysLight`) count as bright what the screen shows bright, as today's: counted by its light, a low
+  sun's orange sky laid them twice as strong over the woods (view 03 1.2 of 255 brighter on the mean, seen on 2026-12-24 and mended with L2e).
 - **A world beside is seen by this eye**: its scene drew it for its own opening, so what it drew is turned by the ratio of the two before this world's air is laid over it.
 - **The aurora from above** has a program of its own (`overLight`) for its blend is added; today's is a screen.
 - **The far trees' dots** carry their light at their corners by its 1 / x (their packed number holds 0 to 4).
@@ -40,3 +40,14 @@ Built on 2026-12-24.
   is brighter would come out as bright as that; the glow of L2e is made of just that. Over all pairs of lights from 0.001 to 60, at a quarter, a half and three quarters across an edge: 5 of 255 from today's on
   the mean for greys, 9 to 10 for two colours, 36 at most (a lamp's edge a little fatter); averaged as plain light it would be 42 to 55, and 190 at most.
 - **The picture kept is told how much more open the eye is** (`Smooth::open`, `exposed`): coming out of a cave, or into another world, what was kept of the last frame is brought to this one's units. A test holds it.
+
+## L2e. The bloom
+
+Built on 2026-12-24 (`draw/src/glow.rs`; `--glow=<0 to 10>`, F2 in a development build).
+
+- **Only what the screen cannot give is spread**: of a light x the screen gives 1 − e^−x, and the player's own eye scatters that; the rest, some x² / (2 + x), is scattered here. So a mid-grey gives none, a white
+  wall a little, a lamp nearly all it is.
+- **By the law the sun's glare has here already** (10 / θ³ + 0.6 / θ² of what comes in, θ in degrees): six pictures, the first a quarter as wide as the window, each half the one before, each laid as much as the law
+  scatters at its width. Nothing in it is set by eye; the one number is how much of it all (1: the eye's). Two tests hold the law to `shafts.wgsl`'s and the shares to the law's own sum.
+- **The suns are left out of it**: their glare is worked out from what they are, and holds all their light already.
+- Under water it is spread out of what the sea lets through.

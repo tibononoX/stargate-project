@@ -64,6 +64,7 @@ fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Re
     let mut scene = open::opened(&card, &pool, Given::read(&Folder(folder))?, PLAIN, open::trust(&card, t.by, &root.join("cache")))?;
     scene.smoothing().edges = t.edges.unwrap_or_default();
     scene.light_turned(&card.queue, t.new_light);
+    scene.glow_as(t.glow.unwrap_or(1.0));
     reports.watch(&mut scene);
     if let Some(size) = t.size {
         scene.resize(&card.device, &card.queue, size)?;

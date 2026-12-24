@@ -35,7 +35,7 @@ const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl t
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
 U its engine, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
-F1: the new light, or today's; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
+F1: the new light, or today's; F2: its glow, or none; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
 F5: the jumper's HUD hidden, or not; F11; Escape.";
 /// What F4's colours tell (farPages.wgsl `levelsTinted`).
 const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
@@ -238,6 +238,7 @@ impl Running {
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
         scene.smoothing().edges = o.told.edges.unwrap_or_default();
         scene.light_turned(&screen.card.queue, o.told.new_light);
+        scene.glow_as(o.told.glow.unwrap_or(1.0));
         o.reports.card(&screen.card);
         o.reports.watch(&mut scene);
         screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
@@ -309,6 +310,7 @@ impl Running {
             Some(f) => {
                 let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &o.root.join("cache")))?;
                 next.light_turned(&card.queue, scene.new_light());
+                next.glow_as(scene.glows());
                 next
             }
             None => scene.again(&card.device, &card.queue, &o.pool, format)?,
@@ -541,6 +543,13 @@ impl Running {
                         self.flown.iter_mut().for_each(|f| f.light_turned(&s.card.queue, on));
                         println!("the {}", if on { "new light" } else { "light as today's" });
                     }
+                }
+            }
+            KeyCode::F2 if self.screened.ui.dev.1 => {
+                if let Some(scene) = &mut self.scene {
+                    let much = if scene.glows() > 0.0 { 0.0 } else { 1.0 };
+                    scene.glow_as(much);
+                    println!("the new light's glow: {much}{}", if scene.new_light() { "" } else { " (seen with the new light alone: F1)" });
                 }
             }
             KeyCode::F4 => {
