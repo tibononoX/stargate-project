@@ -1,10 +1,10 @@
 //! The Controls page, laid out as today's (ControlsPage.tsx, and CameraTrial.tsx's "Looking round" and "Joystick curves") in the gate room's
 //! look: searched by name or by pressing what is looked for, what is found opened and lit; on foot a key each; the camera; the controllers'
 //! sticks, each curve opened below its line; in flight each action a block, its binds a line each (a stick's opened below it to tune it, each
-//! taken off by its cross), then what adds one. Each part folds, shut at first. What a setting does is told in the box at the top right
+//! taken off by its cross), then what adds one; the jumper's displays the same. Each part folds, shut at first. What a setting does is told in the box at the top right
 //! (`look::tell`); the devices are in the box under it (`menu`). Each says if it changed anything.
 use egui::{Sense, Stroke, Ui, pos2, vec2};
-use sim::binds::{AxisBind, Source, stick_ask};
+use sim::binds::{AxisBind, DISPLAYS, Source, stick_ask};
 
 use crate::controls::{self, AXES, BUTTONS, Bound, Controls, FOOT, OWN, Slot, WAYS};
 use crate::look::{self, AMBER, CYAN, LINE, SECOND, TEXT, UNIT};
@@ -46,6 +46,7 @@ pub fn page(ui: &mut Ui, stored: &mut Stored, pick: &mut Pick) -> bool {
     changed |= camera(ui, &mut c, pick, &seek);
     changed |= sticks(ui, &mut c, pick, &seek);
     changed |= flight(ui, &mut c, pick, &seek);
+    changed |= displays(ui, &mut c, pick, &seek);
     if seek.on() && ui.ctx().data(|d| d.get_temp::<bool>(none)).unwrap_or(false) {
         ui.label(egui::RichText::new("Nothing found.").font(look::read(1.0)).color(SECOND));
     }
@@ -176,10 +177,10 @@ fn key_row(ui: &mut Ui, c: &Controls, pick: &mut Pick, seek: &Seek, (name, help)
 /// What a key does, said for each of the game's own (`OWN`) and on foot.
 const KEY_HELP: &str = "Its key: click it, then press another. Esc keeps the one it has.";
 const OWN_HELP: [&str; 5] = [
-    "What is in front of you: the gate's ring, the DHD, the jumper's seat and ramp. At the jumper's controls, held: the cursor, to pick a row of its HUD's display. Its key: click it, then press another.",
+    "What is in front of you: the gate's ring, the DHD, the jumper's seat and ramp. At the jumper's controls, held: the cursor, to pick a row of its displays or mark a place of the land. Its key: click it, then press another.",
     "The next way of seeing: from behind, near or far, or through one's own eyes. Its key: click it, then press another.",
     "The star map: the ground round you, the system, the galaxy. Its key: click it, then press another.",
-    "The address book: the worlds and their addresses. At the jumper's controls, its power up: its HUD's displays, one after another, then put away. Its key: click it, then press another.",
+    "The address book: the worlds and their addresses. At the jumper's controls, its power up, a key that is also its displays' is theirs. Its key: click it, then press another.",
     "Your flashlight on or off, anywhere: a lamp on your vest, its beam where you look, or where you face seen from behind. At the jumper's controls, if the headlight has the same key, that key is the headlight's. Its key: click it, then press another.",
 ];
 
@@ -332,7 +333,7 @@ fn button_bound(c: &Controls, button: usize) -> Vec<Bound> {
 fn flight(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
     // (Its reverse only once a throttle has its full range one way, as today's.)
     let full = c.binds.axes[0].iter().any(|b| matches!(b, AxisBind::Axis(_, t) if t.full));
-    let buttons: Vec<usize> = (0..BUTTONS.len()).filter(|b| *b != sim::binds::REVERSE || full).collect();
+    let buttons: Vec<usize> = (0..DISPLAYS).filter(|b| *b != sim::binds::REVERSE || full).collect();
     let any = FLIGHT.iter().any(|(n, _)| seek.hit(n, &[])) || (0..AXES.len()).any(|a| seek.hit(AXES[a], &axis_bound(c, a))) || buttons.iter().any(|b| seek.hit(BUTTONS[*b], &button_bound(c, *b)));
     if !part(ui, pick, seek, 3, "Flight", any) {
         return false;
@@ -352,14 +353,34 @@ fn flight(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
     ui.add_space(0.5 * UNIT);
     if !seek.on() && look::button(ui, "Reset flight", true, false).clicked() {
         let d = Controls::default().binds;
-        (c.binds.axes, c.binds.buttons, c.binds.ramp, c.binds.mouse, c.binds.recenter) = (d.axes, d.buttons, d.ramp, d.mouse, d.recenter);
+        c.binds.buttons[..DISPLAYS].clone_from_slice(&d.buttons[..DISPLAYS]);
+        (c.binds.axes, c.binds.ramp, c.binds.mouse, c.binds.recenter) = (d.axes, d.ramp, d.mouse, d.recenter);
         (pick.open, pick.slot, changed) = (None, None, true);
     }
     changed
 }
 
-/// What each of the jumper's buttons does (today's).
-const BUTTON_HELP: [&str; 7] = [
+/// The jumper's displays, at its controls: their key, the ways in the one in hand, each by itself; all back to the game's.
+fn displays(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
+    let any = (DISPLAYS..BUTTONS.len()).any(|b| seek.hit(BUTTONS[b], &button_bound(c, b)));
+    if !part(ui, pick, seek, 4, "The jumper's displays", any) {
+        return false;
+    }
+    let mut changed = false;
+    for button in DISPLAYS..BUTTONS.len() {
+        let bound = button_bound(c, button);
+        changed |= block(ui, seek, (BUTTONS[button], BUTTON_HELP[button]), &bound, |ui| button_binds(ui, c, pick, button));
+    }
+    ui.add_space(0.5 * UNIT);
+    if !seek.on() && look::button(ui, "Reset the displays", true, false).clicked() {
+        c.binds.buttons[DISPLAYS..].clone_from_slice(&Controls::default().binds.buttons[DISPLAYS..]);
+        (pick.open, pick.slot, changed) = (None, None, true);
+    }
+    changed
+}
+
+/// What each of the jumper's buttons does (today's), then its displays'.
+const BUTTON_HELP: [&str; 16] = [
     "In either pilot's seat: its power on, or off. Off in the air, it falls as it was going until it is powered again.",
     "In either pilot's seat, powered: hover, its pods in, its speeds low near the ground; or flight, its pods out, on ahead at its least speed by itself, faster with its throttle.",
     "A throttle with its full range one way (tune it, Full range): ahead, or back, each press, in hover. Bind a key or a button: none by default.",
@@ -367,6 +388,15 @@ const BUTTON_HELP: [&str; 7] = [
     "In either pilot's seat: its ramp raised, or lowered, as looking at it and pressing the use key does.",
     "In any seat of it: held half a second, you stand up, once it has landed.",
     "In either pilot's seat, held while flying: the mouse looks round (through his eyes) or round the jumper (the far view), its stick left where it is. Let go, the view comes back ahead. In its other seats the mouse always looks round, this key not needed.",
+    "In either pilot's seat, powered. Tapped: the displays put away, or the last ones back; if something is wrong, the display that tells of it. Held: a ring in the middle; push the mouse or the stick that turns the jumper left, right or down to bring one out, and let go to keep it.",
+    "In the display the keys are for: the row above; in what is under it, nearer. While a display is out, a key or a button that is also one of the jumper's is the display's; one that flies the jumper stays the flight's.",
+    "In the display the keys are for: the row below; in what is under it, farther. The mouse's wheel does both.",
+    "In the display the keys are for: which places are listed; the jumper turned about; what is under it, back along the way ahead, or the clear place before.",
+    "In the display the keys are for: which places are listed; the jumper turned about; what is under it, on along the way ahead, or the next clear place.",
+    "In the display the keys are for: go to the place in hand, or no more (held on a mark of yours, the mark is taken off); turn the part of the jumper in hand on or off; mark the place under you, or be shown the way down to the clear place in hand.",
+    "Where to go, called or put away by itself: the gate, your marks, the places round you, the sky's. Bind a key or a button: none by default.",
+    "The jumper's own display, called or put away by itself: its power, its lights, its ramp. Bind a key or a button: none by default.",
+    "What is under it, called or put away by itself: the land ahead, the ground to land on, or the world you go round. Bind a key or a button: none by default.",
 ];
 
 fn named(p: &Option<sim::binds::Press>) -> String {

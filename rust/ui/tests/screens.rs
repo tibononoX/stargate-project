@@ -309,7 +309,7 @@ fn a_long_address_book_stays_on_the_screen_and_fades_where_it_goes_on() {
 #[test]
 fn over_the_tunnel_only_esc_s_menu_shows() {
     let mut s = Screens::new(Settings::default(), true);
-    let hints = vec![("F".to_string(), "Use the DHD")];
+    let hints = vec![(ui::help::Verb::Press, "F".to_string(), "Use the DHD")];
     let tunnel = Here { tunnel: true, aim: true, hints, ..Here::default() };
     let with = |time: f64, key: Option<&str>| Input { size: [1920, 1080], time, keys: key.map(|k| (Key::of(k), true)).into_iter().collect(), ..Input::default() };
     // The map open, and the developer's panel, as one steps in.

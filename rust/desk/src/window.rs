@@ -10,7 +10,7 @@ use draw::scene::Scene;
 use draw::times::Times;
 use packet::Packet;
 use winit::application::ApplicationHandler;
-use winit::event::{DeviceEvent, ElementState, MouseScrollDelta, WindowEvent};
+use winit::event::{DeviceEvent, ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Fullscreen, Window, WindowId};
@@ -28,6 +28,7 @@ use crate::told::Told;
 
 #[cfg(feature = "driven")]
 mod driven;
+mod pressed;
 
 const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl to fly, Shift faster, the wheel for the speed; Home: back; \
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
@@ -241,6 +242,7 @@ impl Running {
         }
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
+        flown.iter_mut().for_each(|f| f.hud_keeps(&o.told, &o.root));
         screened.apply(flown.as_mut(), Some(&mut scene), &window);
         match (&o.told.resumed, &mut flown) {
             (Some(r), Some(f)) => r.put(f, &mut screened),
@@ -674,16 +676,8 @@ impl App {
             }
             WindowEvent::CursorMoved { position, .. } => r.caught.moved(position.x, position.y, [r.screen.config.width, r.screen.config.height]),
             WindowEvent::MouseInput { state, button: winit::event::MouseButton::Right, .. } => r.held.right = state == ElementState::Pressed && r.caught.on,
-            // (A click in the view: the DHD's, while it has the mouse; else the mouse caught.)
-            WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed && !r.screened.ui.holds() => {
-                match r.flown.as_mut().and_then(|f| f.gated.as_mut()).map(|g| &mut g.hand).filter(|h| !r.screened.tunnel() && h.frees_mouse()) {
-                    Some(h) => h.pointer.clicks += 1,
-                    None => r.caught.wanted = true,
-                }
-            }
-            WindowEvent::MouseWheel { .. } if r.screened.ui.holds() || r.screened.tunnel() => {}
-            WindowEvent::MouseWheel { delta: MouseScrollDelta::LineDelta(_, y), .. } => r.fly.faster(y),
-            WindowEvent::MouseWheel { delta: MouseScrollDelta::PixelDelta(p), .. } => r.fly.faster(p.y as f32 / 100.0),
+            WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed => r.clicked(),
+            WindowEvent::MouseWheel { delta, .. } => r.wheeled(delta),
             WindowEvent::RedrawRequested => {
                 match r.beat(&self.o) {
                     Ok(a) => r.answered(events, a),

@@ -1,6 +1,6 @@
 //! The HUD's relief in hover drawn (rust/docs/systems/the-jumpers-hud.md, phase 3; the owner, 2026-12-22: "a 3d simplified representation of what's
 //! directly below the jumper", a terrain hologram's block the reference): the land under the jumper cut out as a block, seen in perspective from behind
-//! and over it, fixed to the glass on a beam out of the sill's middle notch. Its top the ground, shaded and gridded, too steep amber and the sea blue;
+//! and over it, fixed to the glass on a beam out of the sill's middle. Its top the ground, shaded and gridded, too steep amber and the sea blue;
 //! its walls gridded down to its floor, its corners lit; its room on the ground and whether it may set down there; faces and lines laid far first, each
 //! face lit by its turn. Then what stands on it, in a picture of its own (`hud_pictured.rs`, the owner: "Build the pass, but only for near trees anyway,
 //! not far ones"): the trees near by their pictures, all else and the gate as solids (`hud_solids.rs`), hidden by its ground before them, and the jumper
@@ -16,7 +16,7 @@ use crate::hud_stands::{LONG, LOW, ROOM, Room, WIDE};
 /// A place in the block's own frame, points: right, up, ahead.
 pub type P3 = [f64; 3];
 
-/// The block, in points: half its side; how deep its walls go under its lowest ground at the least; its front's foot so far from the notch, the beam's.
+/// The block, in points: half its side; how deep its walls go under its lowest ground at the least; its front's foot so far from the sill, the beam's.
 pub const SIDE: f64 = 120.0;
 const WALL: f64 = 14.0;
 const FRONT: f64 = 36.0;
@@ -63,6 +63,9 @@ pub struct Shown {
     pub landing: Option<Landing>,
 }
 
+/// How much less of what stands is seen while the clear places among it are shown (the mockup's trees are clear bubbles).
+const THROUGH: f32 = 0.62;
+
 /// What is kept from frame to frame to lay its faces far first: each mark's depth, their order, and room to lay them again (made once); what its
 /// picture is told; the radius it shows (m) and when it was last laid.
 #[derive(Default)]
@@ -72,20 +75,28 @@ pub struct Kept {
     again: Vec<Mark>,
     pub picture: Pictured,
     zoom: Option<(f64, web_time::Instant)>,
+    /// How far the lowest ground of its block lies under the spot (points, none or less), eased.
+    low: f64,
+    /// How wide it is asked to be (m; none: as wide as the relief's own radius), how much of its word is said, the nearest clear place where it may not set down here; how
+    /// it was seen as it was last laid.
+    pub wide: Option<f64>,
+    pub word: f64,
+    pub nearest: Option<(f64, &'static str)>,
+    pub view: Option<View>,
+    /// How far out the display that shows the clear places is, 0 to 1: what stands is seen through the more.
+    pub through: f64,
 }
 impl Kept {
     /// The radius it shows now (m), eased toward the one its height asks (`to`), by as much of the way, in proportion, as `ZOOM` makes of the time
     /// since it was last laid (the owner, 2026-12-22: "Make the automatic zoom levels change smoothly instead of instant"); at once the first time.
     pub fn zoomed(&mut self, to: f64, now: web_time::Instant) -> f64 {
-        let r = match self.zoom {
-            Some((r, then)) => {
-                let t = now.saturating_duration_since(then).as_secs_f64();
-                (r.ln() + (to.ln() - r.ln()) * (1.0 - (-t / ZOOM).exp())).exp()
-            }
-            None => to,
-        };
+        let r = self.zoom.map_or(to, |(r, _)| (r.ln() + (to.ln() - r.ln()) * self.part(now)).exp());
         self.zoom = Some((r, now));
         r
+    }
+    /// How much of the way to what is asked it goes, since it was last laid.
+    fn part(&self, now: web_time::Instant) -> f64 {
+        self.zoom.map_or(1.0, |(_, then)| 1.0 - (-now.saturating_duration_since(then).as_secs_f64() / ZOOM).exp())
     }
 }
 
@@ -109,11 +120,16 @@ impl View {
     /// Of the block so wide (m), its front's foot at a place of the window (px), its ways right and up (units), so many px a point.
     pub fn of(radius: f64, (foot, right, up, unit): ([f64; 2], [f64; 2], [f64; 2], f64), shown: Shown, under: f64) -> View {
         let mut v = View { anchor: foot, right, up, unit, k: SIDE / radius, radius, shown, under, sin: ABOVE.sin(), cos: ABOVE.cos(), away: AWAY * SIDE };
-        if let Some((w, _)) = v.seen([0.0, -WALL, -SIDE]) {
-            let to = [foot[0] + up[0] * FRONT * unit, foot[1] + up[1] * FRONT * unit];
-            v.anchor = [foot[0] + to[0] - w[0], foot[1] + to[1] - w[1]];
-        }
+        v.stood(foot, 0.0);
         v
+    }
+    /// Its front's foot at that place of the window, its lowest ground so far under the spot's (points).
+    fn stood(&mut self, foot: [f64; 2], low: f64) {
+        self.anchor = foot;
+        if let Some((w, _)) = self.seen([0.0, low - WALL, -SIDE]) {
+            let by = FRONT * self.unit;
+            self.anchor = [2.0 * foot[0] + self.up[0] * by - w[0], 2.0 * foot[1] + self.up[1] * by - w[1]];
+        }
     }
     /// A place of the chart in the block's own reckoning (m: right of the spot, ahead of it), and back.
     pub fn own(&self, c: [f64; 2]) -> [f64; 2] {
@@ -244,7 +260,7 @@ impl<'a> Sink<'a> {
     }
 }
 
-/// The hologram this frame, out of the sill's middle notch before the eye (the edge laid first: `sign`, the side of its rail the glass is on).
+/// The hologram this frame, out of the sill's middle before the eye (the edge laid first: `sign`, the side of its rail the glass is on).
 pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, &Shown), kept: &mut Kept) {
     let Some(of) = r.of else { return };
     let rail = l.rail;
@@ -254,8 +270,13 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
     let ln = n[0].hypot(n[1]).max(1e-9);
     let up = [n[0] / ln, n[1] / ln];
     let right = if up[1] <= 0.0 { [-up[1], up[0]] } else { [up[1], -up[0]] };
-    let radius = kept.zoomed(RADII[of.2], web_time::Instant::now());
-    let view = View::of(radius, (foot, right, up, p.unit), *shown, r.height(shown.at).unwrap_or(0.0));
+    let now = web_time::Instant::now();
+    let part = kept.part(now);
+    let radius = kept.zoomed(kept.wide.unwrap_or(RADII[of.2]), now);
+    let mut view = View::of(radius, (foot, right, up, p.unit), *shown, r.height(shown.at).unwrap_or(0.0));
+    let ground = Ground::of(r, &view);
+    kept.low += (ground.low - kept.low) * part;
+    view.stood(foot, kept.low);
     beam(p, (foot, right, up));
     if kept.depths.capacity() < MOST {
         kept.depths.reserve(MOST);
@@ -265,12 +286,12 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
     kept.depths.clear();
     let seen = trees_seen(shown.high);
     let ([thing, room_look], dim) = ([crate::hud_solids::THING, crate::hud_solids::IN_ROOM], seen as f32);
-    kept.picture.begin(&view, (light(), SHADE), ((thing.0, thing.1 * dim), (room_look.0, room_look.1 * dim)));
+    kept.picture.begin(&view, (light(), SHADE), ((thing.0, thing.1 * dim * (1.0 - THROUGH * kept.through as f32)), (room_look.0, room_look.1 * dim)));
     let room = Room { at: shown.at, ahead: shown.ahead };
     let from = p.marks.len();
     {
         let mut sink = Sink::new(p, kept, &view);
-        block(&mut sink, r);
+        block(&mut sink, r, &ground);
         ground_room(&mut sink, r, &room);
         // (What stands, into its picture: a tree near by its pictures, all else by a solid of its form.)
         sink.pictured = true;
@@ -296,7 +317,8 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
     far_first(p, from, kept);
     kept.picture.told();
     kept.picture.mark(p);
-    said(p, (foot, right, up), shown.landing);
+    said(p, (foot, right, up), shown.landing, (kept.word, kept.nearest));
+    kept.view = Some(view);
 }
 
 /// Its marks from `from` on laid again far first.
@@ -311,7 +333,7 @@ fn far_first(p: &mut Painter, from: usize, kept: &mut Kept) {
     p.marks.extend_from_slice(again);
 }
 
-/// The beam from the notch to the block's front, .4 fading to nothing: bands across it.
+/// The beam from the sill to the block's front, .4 fading to nothing: bands across it.
 fn beam(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2])) {
     const BANDS: usize = 8;
     let tall = (FRONT - FOOT) / BANDS as f64;
@@ -325,22 +347,38 @@ fn beam(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2])) {
     }
 }
 
-/// The block: its top the ground on a grid turned with the jumper (each cell's face lit by its turn, too steep amber, the sea blue; none where a corner
-/// is not read yet), its grid's lines over it, its walls down to its floor gridded, its corners lit.
-fn block(s: &mut Sink<'_>, r: &Relief) {
-    const N: usize = GRID + 1;
-    let v = s.view;
-    let place = |i: usize| -v.radius + 2.0 * v.radius * i as f64 / GRID as f64;
-    let mut rise = [[None; N]; N];
-    let mut wet = [[false; N]; N];
-    for (i, row) in rise.iter_mut().enumerate() {
-        for (j, h) in row.iter_mut().enumerate() {
-            if let Some((g, sea)) = r.ground(v.chart([place(i), place(j)])) {
-                (*h, wet[i][j]) = (Some(g - v.under), sea);
+/// A side of the block's grid; where its places lie, right or ahead of the spot, m.
+const N: usize = GRID + 1;
+fn place(v: &View, i: usize) -> f64 {
+    -v.radius + 2.0 * v.radius * i as f64 / GRID as f64
+}
+/// The block's ground: at each place how high over the spot's, m (none: not read yet), and whether the sea; its lowest under the spot's (points, none or less).
+struct Ground {
+    rise: [[Option<f64>; N]; N],
+    wet: [[bool; N]; N],
+    low: f64,
+}
+impl Ground {
+    fn of(r: &Relief, v: &View) -> Ground {
+        let mut g = Ground { rise: [[None; N]; N], wet: [[false; N]; N], low: 0.0 };
+        for i in 0..N {
+            for j in 0..N {
+                if let Some((h, sea)) = r.ground(v.chart([place(v, i), place(v, j)])) {
+                    (g.rise[i][j], g.wet[i][j]) = (Some(h - v.under), sea);
+                    g.low = g.low.min(v.lift(h - v.under));
+                }
             }
         }
+        g
     }
-    let floor = rise.iter().flatten().flatten().fold(0.0f64, |m, h| m.min(v.lift(*h))) - WALL;
+}
+
+/// The block: its top the ground on a grid turned with the jumper (each cell's face lit by its turn, too steep amber, the sea blue; none where a corner
+/// is not read yet), its grid's lines over it, its walls down to its floor gridded, its corners lit.
+fn block(s: &mut Sink<'_>, r: &Relief, Ground { rise, wet, low }: &Ground) {
+    let v = s.view;
+    let place = |i: usize| place(v, i);
+    let floor = low - WALL;
     let held = held(r, v);
     let top = |i: usize, j: usize| rise[i][j].map(|h| v.at([place(i), place(j)], h));
     // (The faces; each cell's depth kept, for the lines between them to lie over both.)
@@ -500,19 +538,33 @@ fn ground_room(s: &mut Sink<'_>, r: &Relief, room: &Room) {
     }
 }
 
-/// Whether it may set down, beside the hologram: CLEAR TO LAND, or NO LANDING and why; nothing while it is not known.
-fn said(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2]), landing: Option<Landing>) {
+/// Whether it may set down, beside the hologram: CLEAR TO LAND, or NO LANDING and why, and where the nearest clear place is; nothing while it is not known.
+fn said(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2]), landing: Option<Landing>, (much, nearest): (f64, Option<(f64, &str)>)) {
+    if much <= 0.01 {
+        return;
+    }
     let (word, why, colour) = match landing {
         Some(Landing::Clear) => ("CLEAR TO LAND", "", CYAN),
         Some(Landing::Refused(why)) => ("NO LANDING", why, AMBER),
         None => return,
     };
-    let ink = Ink { size: SAID, colour, alpha: 1.0, spacing: 1.6 };
+    let ink = Ink { size: SAID, colour, alpha: much as f32, spacing: 1.6 };
     let u = p.unit;
     // (Past the hologram's side and over the sill's tabs, where speed and height are.)
     let at = [foot[0] + (right[0] * 170.0 + up[0] * 44.0) * u, foot[1] + (right[1] * 170.0 + up[1] * 44.0) * u];
+    let from = p.marks.len();
     let wide = p.word(at, word, &ink, Align::Start);
-    p.word([at[0] + wide + 8.0 * u, at[1]], why, &Ink { colour: PALE, ..ink }, Align::Start);
+    let why = p.word([at[0] + wide + 8.0 * u, at[1]], why, &Ink { colour: PALE, ..ink }, Align::Start);
+    // (A faint pane under them, as under the tabs' words; none too dark over the sky.)
+    let (left, right, line) = (at[0] - 12.0 * u, at[0] + wide + 8.0 * u + why + 12.0 * u, [up[0] * 16.0 * u, up[1] * 16.0 * u]);
+    let least = at[1] + if nearest.is_some() { line[1].min(0.0) } else { 0.0 } - 20.0 * u;
+    let most = at[1] + if nearest.is_some() { line[1].max(0.0) } else { 0.0 } + 10.0 * u;
+    p.pane_piece(from, [[left, least], [right, least], [left, most]], 14.0, 0.13 * much as f32, (0.0, most - least, Some([left, right])));
+    if let Some((far, side)) = nearest {
+        let mut w = crate::hud_painter::Words::default();
+        let _ = core::fmt::Write::write_fmt(&mut w, format_args!("clear {far:.0} m {side}"));
+        p.word([at[0] + up[0] * 16.0 * u, at[1] + up[1] * 16.0 * u], w.as_str(), &Ink { colour: PALE, spacing: 0.0, ..ink }, Align::Start);
+    }
 }
 
 /// Its light's way, a unit.
@@ -623,6 +675,11 @@ pub(crate) mod tests {
         assert!(high[1] < low[1] - 10.0 && far[1] < low[1] && d1 > d0, "higher {high:?}, farther {far:?} and deeper than {low:?}");
         let g = v.own(v.shown.gate);
         assert!(g[0] < -10.0, "the gate to its left: {g:?}");
+        // (Its ground falling away: the whole of it higher, its lowest still over the sill.)
+        let mut v = v;
+        v.stood([792.0, 700.0], -20.0);
+        let (foot, _) = v.seen([0.0, -20.0 - WALL, -SIDE]).expect("seen");
+        assert!((foot[1] - (700.0 - FRONT)).abs() < 1e-6 && v.seen([0.0, -WALL, -SIDE]).expect("seen").0[1] < foot[1] - 10.0, "{foot:?}");
     }
 
     /// A face turned away from the eye is not drawn; one turned to it is, lit more as it faces the light; laid again, the farthest come first.

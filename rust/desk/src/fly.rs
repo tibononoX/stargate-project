@@ -4,10 +4,19 @@ use web_time::Instant;
 use packet::Eye;
 
 use crate::flown::Hands;
+use winit::event::MouseScrollDelta;
 use winit::keyboard::KeyCode;
 
 /// Half as wide as the game sees, degrees.
 pub const WIDE: f32 = 45.75;
+
+/// How far the wheel is turned, by its notches.
+pub fn lines(delta: MouseScrollDelta) -> f32 {
+    match delta {
+        MouseScrollDelta::LineDelta(_, y) => y,
+        MouseScrollDelta::PixelDelta(p) => p.y as f32 / 100.0,
+    }
+}
 
 /// A free camera: W A S D by their places on the keyboard (Z Q S D on a French one), Space and Ctrl, Shift faster, the wheel for the speed.
 pub struct Fly {
