@@ -626,3 +626,7 @@ struct Torch_ {
 }
 
 @group(0) @binding(3) var<uniform> torch_: Torch_;
+
+// How much brighter than the picture has it what the lamps light here truly is, cd/m²: their light is told for an eye used to it
+// (world/src/moment/light.rs `used_to`), and the night's blue-grey goes by the light itself. Set by `lampsSeen`; 0 by day.
+var<private> lampSeen_: f32 = 0.0;

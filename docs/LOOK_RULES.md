@@ -132,6 +132,9 @@ Players whose graphics card doesn't draw the scene keep the SVG gate and its fla
 It lights what is round it: the event horizon both ways, throwing its own waves out of focus, soft drifting patches, the whole evenly lit; the kawoosh floods the place blue, once
 up and once down; the chevrons warm what is by them. Violet-blue, strong at night, faint by day.
 
+In the Rust game, by night (the owner, 2026-12-24: "fix the gate's overly bright issue and the flashlight at night too", then the jumper's headlight): what a lamp lights is never washed to white, its colours kept, as an eye
+used to that lamp sees it; the land and the stars outside its light stay as they are without it (2026-12-22: "not make anything outside the beam dark"); by day nothing of it changes.
+
 ## The tunnel one travels through
 
 (Play in 3D, 2026-12-12 and 13, after clips of the show; lib/wormhole/; how it was made: [WORMHOLE_PLAN](WORMHOLE_PLAN.md))

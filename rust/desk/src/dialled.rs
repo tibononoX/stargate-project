@@ -82,12 +82,19 @@ impl Dialled {
     pub fn there(self, planet: u32) -> Dialled {
         Dialled { machine: self.machine, here: planet, gating: Gating::default(), ago: None, moves: None, lit: None, phase: None, seq: String::new() }
     }
-    /// The light the gate gives what is round it, as its block holds it (`Gate_`): today's, dimmed (`sim::gate_light::DIMMED`). `open`: how
-    /// open the eye is; `glow`: its surface's own light.
-    pub fn light(&self, doing: &Doing, glow: Option<sim::gate_light::glow::Glow>, now: f64, open: f64) -> [f32; sim::gate_light::NUMBERS] {
+    /// The light the gate gives what is round it, as its block holds it (`Gate_`): today's, dimmed (`sim::gate_light::DIMMED`), told for
+    /// an eye used to it (`Light::used_to`); `glow`: its surface's own light.
+    pub fn light(&self, doing: &Doing, glow: Option<sim::gate_light::glow::Glow>, now: f64, eye: &world::moment::Light) -> [f32; sim::gate_light::NUMBERS] {
         let wormhole = self.moves.and_then(|m| m.wormhole);
         let lit = sim::gate_light::Lit { lit: doing.lit, lock: doing.lock_lit, horizon: wormhole.is_some(), vortex: wormhole.and_then(|w| w.vortex), ms: now, footing: forms::gate::told::Footing::Buried, glow };
-        sim::gate_light::block(&lit, open, &[]).dimmed(&sim::gate_light::DIMMED).flat()
+        let told = |open: f64| sim::gate_light::block(&lit, open, &[]).dimmed(&sim::gate_light::DIMMED);
+        // (The chevrons by their own light: by the horizon's, what they alone light, the ring itself, went dark as the gate opened.)
+        let [horizon, chevrons] = told(sim::gate_light::POOL_OPEN).on_the_ground().map(|light| eye.used_to(light));
+        let mut block = told(horizon.open).brighter(horizon.cd.max(chevrons.cd));
+        block.gate_chevrons = told(chevrons.open).gate_chevrons;
+        // (What is molten is no lamp of the gate's: told as open as the eye is.)
+        block.lava_on[1] = eye.open()[1] as f32;
+        block.flat()
     }
     /// The planet whose address is lit on the DHD.
     pub fn lit_planet(&self) -> Option<u32> {

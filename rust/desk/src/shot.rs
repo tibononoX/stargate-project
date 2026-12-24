@@ -81,7 +81,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     if let Some(folder) = &t.tries {
         return crate::tries::gone_through(&card, &pool, &mut scene, Path::new(folder), (t.time, t.shot.as_deref()));
     }
-    if let Some(n) = t.time {
+    if let Some(n) = t.time.filter(|_| t.views.is_none()) {
         println!("{}\n{}", bench::timed(&card, &mut scene, n)?.told(), flown.over.land.told());
     }
     if let Some(level) = t.level {
@@ -103,7 +103,8 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     }
     if let Some(list) = &t.views {
         let text = std::fs::read_to_string(list).map_err(|e| format!("{list}: {e}"))?;
-        return crate::views::seen(&card, &pool, &mut flown, &mut scene, &crate::views::listed(&text)?, t.shot.as_deref().ok_or("--views: with --shot, what its pictures are named")?);
+        let to = t.shot.as_deref().ok_or("--views: with --shot, what its pictures are named")?;
+        return crate::views::seen(&card, &pool, &mut flown, &mut scene, &crate::views::listed(&text)?, &crate::views::Asks { to, time: t.time, alike: t.alike });
     }
     if let Some(heights) = &t.reference {
         println!("{}", crate::reference::measured(&card, &pool, (&mut flown, over), &mut scene, heights, (t.shot.as_deref(), t.again))?);

@@ -196,6 +196,20 @@ impl Block {
     }
 }
 
+/// How far before the gate its light is read for the eye used to it, on level ground, m.
+pub const READ_AT: f64 = 5.0;
+impl Block {
+    /// Its light on level ground `READ_AT` before it, by colour, in the units it was told in: the event horizon's and the kawoosh's, the chevrons'.
+    pub fn on_the_ground(&self) -> [[f64; 3]; 2] {
+        light_at(self, [0.0, 0.0, READ_AT], [0.0, 1.0, 0.0]).into()
+    }
+    /// How many cd/m² more a thing lit by a 1 of it is than its picture says (`world::moment::Used`), where the shaders read it.
+    pub fn brighter(mut self, cd: f64) -> Block {
+        self.gate_plume[2] = cd as f32;
+        self
+    }
+}
+
 /// The whole of it, from the gate's state: what the desk writes to `Gate_` each frame while the gate is on the chart drawn (else `numbers(None, ..)`).
 pub fn block(g: &Lit, open: f64, lava: &[[f64; 4]]) -> Block {
     numbers(lamps_now(g).as_ref(), open, lava)

@@ -138,9 +138,9 @@ fn stone_blades(at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open_: f32, sky_: f32
 
 fn lampsOn_1_blades(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+    return lampsSeen(torchOn(rel, n, wrap), gate) + lavaLit(rel, n, wrap);
   }
-  return torchOn(rel, n, wrap) + gate;
+  return lampsSeen(torchOn(rel, n, wrap), gate);
 }
 
 // Its place in its picture, and which; how much of its picture's light and dark shows.
@@ -207,7 +207,7 @@ fn stone_cards(at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open_: f32, sky_: f32)
 
 fn lampsOn_1_cards(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
+    return lampsSeen(torchOn(rel, n, wrap), gate) + lavaLit(rel, n, wrap);
   }
-  return torchOn(rel, n, wrap) + gate;
+  return lampsSeen(torchOn(rel, n, wrap), gate);
 }

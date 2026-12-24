@@ -1,7 +1,7 @@
 # 15. The new light: everything lit the same way, the colours set once at the end
 
 Part of [RUST_PLAN](../RUST_PLAN.md); a phase of ["Finishing the game"](14-finishing-the-game.md). Researched and planned on 2026-12-23 by the session
-Doc - High Intensity, from the code read (nothing run) and from the sources opened; its choices settled by the owner the same day. **L1 is begun** (2026-12-24, World - New light: the owner, "Start a session for new light plan then, yes", the first step only); nothing else is. Where each step stands is said
+Doc - High Intensity, from the code read (nothing run) and from the sources opened; its choices settled by the owner the same day. **L1 is done** (2026-12-24, World - New light: the owner, "Start a session for new light plan then, yes", the first step only); L2a waits for the owner's word. Where each step stands is said
 in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 
 ## The owner's words
@@ -21,19 +21,20 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 |---|---|
 | [01-what-there-is.md](15-the-new-light/01-what-there-is.md) | The light as it is today: the eye, who tones where and what each mixes after its curve, the frame's pictures, the light that comes in and each material's answer, with files |
 | [02-the-design.md](15-the-new-light/02-the-design.md) | Six rules; the switch; the frame with it on; the eye and the curve kept; the smoothing in light; what glows; one light; lamps by squares; shade in the air; what is left ready for the suns, the weather, DLSS and HDR screens; what must hold |
-| [03-the-steps.md](15-the-new-light/03-the-steps.md) | The steps, what done means for each, hours; how a step is judged by numbers; the 16 views; risks and the way back; what must be asked of the game |
+| [03-the-steps.md](15-the-new-light/03-the-steps.md) | The steps, what done means for each, hours; how a step is judged by numbers; the 16 views, their figures and times, and how one is taken again; risks and the way back |
+| [04-what-l2a-needs.md](15-the-new-light/04-what-l2a-needs.md) | What the next step needs, by file and function: the switch, the picture, the list's second end, each program's last line, the true way back from the screen's numbers, the traps |
 | [RENDER_TRICKS, sections 15 and 16](../RENDER_TRICKS.md) | What others do and what it costs, with sources: metering, the curves beside ours, mixing in light, smoothing, bloom, bands, HDR screens; one light with a painter's answer, lamps by squares, shade in the air |
 
 ## What was found, in short
 
 1. **The game already has its light; what it lacks is one place to tone it.** Light is worked out in true amounts and exposed by an eye of its own; then
-   each program tones for itself (`asSeen`, on some 45 lines of 25 files) and writes 8 bits. The phase moves that last line into one pass. It invents no light.
+   each program tones for itself (`asSeen`, on 40 lines of 21 files) and writes 8 bits. The phase moves that last line into one pass. It invents no light.
 2. **The game's own curve stays.** Beside six published ones it keeps a bright colour's strength longest (a leaf green 4 stops over the mean keeps 0.76
    of its colour; ACES 0.30, AgX 0.32, PBR Neutral 0.59), and none comes nearer than 19 of 255 to it on greys. A film's curve would be the largest change
    of look this work could make, and is not proposed.
-3. **The picture moves only where things are mixed after the curve today**: the sun's glare and the aurora (today's way is worth 1.9 to 3.5 times their
-   own light), fades and panes, edges smoothed over frames, glows added on top. Each is a step of its own, shown before and after.
-4. **What glows is painted today**, as bright on the screen at noon as at midnight: the horizon, the kawoosh, a chevron's glow, the jumper's lamps. In
+3. **The picture moves only where things are mixed after the curve today**: the sun's glare, the aurora seen from above it (today's way is worth 1.9 to 3.5 times their
+   own light; seen from the ground the aurora is added in light already), **the planet's air over the sky and the limb from 500 m up**, fades and panes, edges smoothed over frames, glows added on top. Each is a step of its own, shown before and after.
+4. **What glows is painted today**, as bright on the screen at noon as at midnight: the horizon, the kawoosh, a chevron's glow (not the jumper's lamps, which are true amounts already). In
    light they need a true amount, which the owner's dimming of 2026-12-20 already gave their cast light; drawn from the same number they are bright
    to an eye open in the dark and faint at noon, with no rule for the night.
 5. **Today's look can be kept to the number while the work goes on**: the scene's picture turns to floats but holds the screen's numbers while the switch
@@ -51,7 +52,7 @@ In full, with what done means: [part 03](15-the-new-light/03-the-steps.md). 108 
 
 | Step | In a line | Hours |
 |---|---|---|
-| L1. A tested point to go back to. **Begun**, 2026-12-24 | 16 views kept with their figures, costs and stillness; a tag | 6 to 10 |
+| L1. A tested point to go back to. **Done**, 2026-12-24 | 16 views kept with their figures, costs and stillness; a tag | 6 to 10 |
 | L2. Light in true amounts, the colours set once at the end | a. the scene in floats, the switch, the pass that tones; b. what is mixed, mixed in light; c. what glows gets a true amount; d. the smoothing in light; e. the bloom | 43 to 70 |
 | L3. The same light on land, trees, ships and people | a. one function for the light that comes in, the materials' answers moved; b. the gaps closed one by one; c. lamps by squares | 32 to 50 |
 | L4. Shade in the air between peaks | a. the far air asks the land's shadow; b. rays between peaks, decided once a. is measured | 18 to 30 |
@@ -77,8 +78,10 @@ DLSS is not chosen here: it waits on NVIDIA's terms (the owner: "It'll wait"); t
 
 ## What is still unsure
 
-- Every cost: nothing was run. The float picture's and the smoothing's decide two of the choices above.
-- Who is lit differently from the land was taken from the plan's part 03 and the web game's pages, not counted again in every program: L3 begins there.
+- Every cost of what is to be built: today's alone is measured ([L1's figures](15-the-new-light/03-the-steps.md#l1s-figures)). The float picture's and the smoothing's decide two of the choices above.
+- **When the old way is taken out** (L5): the suns, which come after, count on this switch to keep today's look until their own yes. They need a number of their own by then (`fr.u_light.y` is
+  left free for it), or the taking out waits for them. To be settled between the two sessions before L5.
+- **Between L3a and L5 the plants' answer to the light changes on the switch's new side** ([22](22-how-plants-look/07-on-the-light-and-the-ground.md)): from then on a step's "before" is the step before it, not L3a's pictures.
 - Sources not opened: Hillaire's sky paper of 2020 and Frostbite's two talks (HDR, volumes), id's Doom talk, Persson's clustered shading, the two papers
   behind Intel's rays, Uchimura's curve of 2017, Blender's pages on AgX. What rests on them is marked in RENDER_TRICKS.
 - How much the eye's glare should take of the light (the bloom's share) has no figure here: it is set by pictures, once.

@@ -5,10 +5,11 @@ use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use base::jobs::{Need, Pool};
+use base::table::Id;
 use today::Value;
 use world::pieces::shade::{By, Shade};
 use world::pieces::{Detail, Land, Quarter, Seen};
-use world::worlds::{Eye, Which, Worlds};
+use world::worlds::{Eye, Placed, Which, World, Worlds};
 
 fn reals(v: &Value) -> Vec<f64> {
     v.as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect()
@@ -114,21 +115,66 @@ fn a_sky_alone_keeps_nobody_waiting() {
         assert_eq!(comes_whole(high, to_the_sky, 20), 0, "some land in sight from {high} m");
     }
 }
-/// The beats of a land and its shadow, seen from so high through those sides, till nothing of them is waited for; how many quarters are drawn then.
-/// What makes them comes after 30 beats, as a page's programs do: nothing is asked for before, all of it after (flat white ground, 2026-12-23).
-fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
+/// A picture's land, made again from nothing for its eye at a share of its detail: the same whatever was seen before, its shadow too, which from high up took the finer
+/// pieces another eye had left (the new light's views, 2026-12-24).
+#[test]
+fn a_land_made_again_is_the_same_whatever_was_seen_before() {
     let pool = Pool::for_this_computer();
+    let (mut worlds, id, p) = opened(&pool);
+    let down = [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]];
+    let mut drawn = |before: Option<f64>| {
+        let (mut land, mut now) = (Land::new(&p, Detail::default()), 100.0);
+        land.hurried = true;
+        let mut shade = Shade::default();
+        for high in before.into_iter().chain([40_000.0]) {
+            let (eye, on) = over(&p, high, down);
+            land.hold_share(Some(0.5));
+            land.afresh();
+            shade = Shade::default();
+            let from = Instant::now();
+            loop {
+                worlds.beat(&[(id, on)], &pool);
+                now += 1.0 / 60.0;
+                land.beat(&p, &worlds.get(id).unwrap().squares, &eye, now, 16);
+                shade.beat(&mut land, &p, &eye, &By { sun: [0.6, 0.6, 0.529], bright: 1.0, pixel: 1.0, now });
+                worlds.also(id, &land.wanted);
+                if land.waiting() == 0 && !shade.owes && land.all_there() {
+                    break;
+                }
+                assert!(from.elapsed() < Duration::from_secs(40), "from {high} m: {}", land.told());
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        }
+        assert_eq!(land.share(), 0.5);
+        [&land.quarters, &shade.quarters].map(|q| q.iter().map(whose).collect::<HashSet<_>>())
+    };
+    let alone = drawn(None);
+    assert!(alone.iter().all(|q| !q.is_empty()) && drawn(Some(3_000.0)) == alone);
+}
+fn opened(pool: &Pool) -> (Worlds, Id<World>, std::sync::Arc<Placed>) {
     let mut worlds = Worlds::new(1, 128, pool.threads());
-    let id = worlds.ask(Which::gate(3000), Need::Ahead, &pool).unwrap();
+    let id = worlds.ask(Which::gate(3000), Need::Ahead, pool).unwrap();
     while !worlds.get(id).unwrap().ready() {
-        worlds.beat(&[], &pool);
+        worlds.beat(&[], pool);
         std::thread::sleep(Duration::from_millis(1));
     }
     let p = worlds.get(id).unwrap().placed().unwrap().clone();
+    (worlds, id, p)
+}
+/// So high over the ground at its map's top, through those sides.
+fn over(p: &Placed, high: f64, sides: [[f64; 4]; 4]) -> (Seen, Eye) {
     let ground = p.globe.land[0].max(0.0);
     let (up, axes) = ([0.0, 1.0, 0.0], [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]);
     let eye = Seen { up, high: ground + high, ground, axes, sides, pixel: 1e-3 };
     let on = Eye { at: p.globe.to_map(up).map(|v| v * (1.0 + eye.high / p.globe.radius)), high: eye.high, reach: 4.2353 };
+    (eye, on)
+}
+/// The beats of a land and its shadow, seen from so high through those sides, till nothing of them is waited for; how many quarters are drawn then.
+/// What makes them comes after 30 beats, as a page's programs do: nothing is asked for before, all of it after (flat white ground, 2026-12-23).
+fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
+    let pool = Pool::for_this_computer();
+    let (mut worlds, id, p) = opened(&pool);
+    let (eye, on) = over(&p, high, sides);
     let (mut land, mut shade) = (Land::new(&p, Detail::default()), Shade::default());
     land.hurried = true;
     let (from, mut beats, mut asked) = (Instant::now(), 0u32, 0);

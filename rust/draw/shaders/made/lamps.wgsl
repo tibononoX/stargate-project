@@ -77,12 +77,23 @@ fn torchOn(rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
   let a: f32 = dot(l, torch_.torchTo_.xyz);
   let cone: f32 = torch_.torchMore_.x * smoothstep(torch_.torchCone_.x, torch_.torchCone_.y, a) + (1.0 - torch_.torchMore_.x) * smoothstep(torch_.torchCone_.z, torch_.torchCone_.w, a);
   let faces: f32 = clamp((wrap - dot(n, l)) / (1.0 + wrap), 0.0, 1.0);
-  let lit: vec3f = torch_.torchLight_.xyz * (cone * faces * (1.0 - smoothstep(0.5 * torch_.torchTo_.w, torch_.torchTo_.w, d)) * smoothstep(0.15, 0.4, d) / (d2 + torch_.torchAt_.w));
+  var lit: vec3f = torch_.torchLight_.xyz * (cone * faces * (1.0 - smoothstep(0.5 * torch_.torchTo_.w, torch_.torchTo_.w, d)) * smoothstep(0.15, 0.4, d) / (d2 + torch_.torchAt_.w));
+  // (By night, what stands nearer than where its beam lands, told dimmer, or a trunk before him is white: `sim::torch::nearer`.)
+  if (torch_.torchMore_.w > 0.0) {
+    lit *= pow(clamp((d2 + torch_.torchAt_.w) * torch_.torchMore_.z / max(cone, 1e-3), 1e-6, 1.0), torch_.torchMore_.w);
+  }
   return lit;
 }
 
+// The lamps' light here, the torch's and the gate's, and how much brighter it truly is than it is told (`lampSeen_`).
+fn lampsSeen(torch: vec3f, gate: vec3f) -> vec3f {
+  let grey: vec3f = vec3f(0.2126, 0.7152, 0.0722);
+  lampSeen_ = dot(torch, grey) * torch_.torchMore_.y + dot(gate, grey) * gate_.gatePlume_.z;
+  return torch + gate;
+}
+
 fn lampsOn_1(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
-  return torchOn(rel, n, wrap) + gate;
+  return lampsSeen(torchOn(rel, n, wrap), gate);
 }
 
 fn gateLight_2(at: vec3f, n: vec3f) -> vec3f {

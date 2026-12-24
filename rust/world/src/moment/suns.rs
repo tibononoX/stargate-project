@@ -83,6 +83,10 @@ fn off(a: V3, b: V3) -> f64 {
 }
 
 impl Suns {
+    /// Its maps drawn again at the next beat, from where the eye is then.
+    pub(super) fn again(&mut self) {
+        (self.from, self.keys) = (None, [None; 2]);
+    }
     /// A beat: the way to the light and how bright it is; the eye on the chart, its turn, whether it is on foot.
     pub fn beat(&mut self, back: V3, bright: f64, eye: V3, yaw: f64, walks: bool) {
         self.draws = [None; 2];

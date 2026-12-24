@@ -39,6 +39,10 @@ impl Dhded {
         let mesh = dhd_mesh(&keys).map_err(|e| println!("the DHD's model: {e}")).ok()?;
         Some(Dhded { mesh, places: key_places(&keys), look: look_of(&keys, None, ""), keys, pictures, lights: DhdLights::default(), room: Room::default(), told: Box::new(bytemuck::Zeroable::zeroed()) })
     }
+    /// Its lights as they are the first time: each there at once, at its next frame.
+    pub(crate) fn afresh(&mut self) {
+        self.lights = DhdLights::default();
+    }
     /// A frame: its lights a step on (`beat`: the clock, ms), and it told to the scene as it is seen; none: it is not here. `high`: its ground's
     /// height where it stands, m; `ground`: the light off the ground; `in_view`: whether it is drawn (out of the view it still casts its shadow).
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, beat: f64, seen: Option<(&Seen, f64, [f64; 3])>, in_view: bool) {
