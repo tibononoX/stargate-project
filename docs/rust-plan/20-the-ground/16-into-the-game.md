@@ -31,6 +31,9 @@ What the owner has asked of these grounds, each looked for in the pictures of ea
   and of lime in few patches elsewhere; mud wet where it is soaked, drying at the edge of that where it rains little; snow eaten by the sun where it stays all year, settled in winter.
 - **The kinds first, then their looks** (a fresh helper's read, 2026-12-24): two paints are read at a place, no more. All 28 ranked together, a kind split between two of its looks was overtaken by the next kind: a ribbon of pure grass, or
   of none, round every patch of the earth in it. The two strongest kinds are chosen first, each at its full share; a kind by itself blends its two looks, beside another they change over along a ragged edge a hand to a stride deep.
+- **Where stones meet grass or soil** (2026-12-24, seen on a meadow's slope in the first pictures): both were shown over a fifth of their height, right between soils, but on a stone's round top it was
+  all of it: pale blurred discs. A stone has a hard edge now, its shade at its foot and darker sides (`overBy_`, `ground/looks.wgsl`), and one part of a ground laid beside another shows the higher of the two
+  (`onTop_`, `groundPaint.wgsl`). Drawn by the rule's own text; to be seen in the game.
 - **Its colours by the scale**, about its mean, so that near is as far ([ice](15-ice.md) is so already).
 - **The small stones** (2026-12-24, written, not seen yet): `rust/draw/shaders/ground/stones_laid.wgsl`. Two layers more, 60 in all. Asked for once a pixel, laid in the rings with their height; where the ground is worked out anew, in its
   colour alone. The soil between them is its cover's colour less theirs, so nothing is laid past the rings and near is as far. Their tails of sand ask four cells of a grid where they asked nine, and the hollow scooped before
