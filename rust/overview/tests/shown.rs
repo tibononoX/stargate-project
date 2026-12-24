@@ -213,8 +213,9 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     assert_eq!(said(&all), "The timing waits for an open copy to be closed: Sea waves. Others go on.");
     all.turns.next[0].copies.clear();
     all.turns.running[0].timing = true;
+    assert_eq!(said(&all), "", "one runs already: nothing starts as a turn frees");
     all.turns.gather = None;
-    assert_eq!(said(&all), "", "one runs already");
+    assert_eq!(said(&all), "");
 }
 
 /// What the computer did while a turn ran is under the mouse; the time there was room for one more is with the day's.

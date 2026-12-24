@@ -59,6 +59,9 @@ fn the_line_is_in_the_order_it_is_to_start() {
     let ids = |now| queue(&all, now, Mode::Normal).into_iter().map(|t| t.id).collect::<Vec<_>>();
     assert_eq!(ids(10), ["d", "b", "c"]);
     assert_eq!(ids(3 + GATHER_MS), ["c", "d", "b"]);
+    // Beside a timing nothing starts: the next one follows it, whoever asked before.
+    let timed = [Ticket { timing: true, started: Some(1), ..ticket("a", "main", 1) }, ticket("b", "other", 2), Ticket { timing: true, ..ticket("c", "load", 3) }];
+    assert_eq!(queue(&timed, 10, Mode::Normal).into_iter().map(|t| t.id).collect::<Vec<_>>(), ["c", "b"]);
 }
 
 /// Two runs of pictures are kept apart for a while, and a merge of the overview goes before all, as in scripts/turn.test.mjs.

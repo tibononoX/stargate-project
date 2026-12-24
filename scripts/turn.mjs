@@ -53,11 +53,11 @@ const waiting = (t) => !t.started;
 const byAsked = (a, b) => a.asked - b.asked || (a.id < b.id ? -1 : 1);
 
 /** Whether the waiting timings hold back the heavy jobs that have not started. One that waits for open copies (`copies`, whose they are) holds back
- *  nothing but the opening of one more: `opening`. */
+ *  nothing but the opening of one more: `opening`. Beside a timing that runs nothing starts, so the next one follows it at once. */
 export function doorClosed(tickets, now, opening = false) {
   const timings = tickets.filter((t) => t.timing && waiting(t) && (opening || !t.copies?.length));
   if (!timings.length) return false;
-  return timings.length >= 2 || !tickets.some((t) => t.started) || now - Math.min(...timings.map((t) => t.asked)) >= GATHER_MS;
+  return timings.length >= 2 || !tickets.some((t) => t.started && !t.timing) || now - Math.min(...timings.map((t) => t.asked)) >= GATHER_MS;
 }
 
 /** Whether the turn `me`, which runs the game, waits for another that does to end: `games` of them run, its session has a copy open or being opened already,

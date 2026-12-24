@@ -29,6 +29,9 @@ test('a timing runs alone, and nothing starts beside it', () => {
   const timing = [t('b', 'load', 2, { timing: true, started: 5 }), t('c', 'plants', 6), t('d', 'plants', 7, { timing: true })];
   expect(mayStart(timing, 'c', 10)).toBe(false);
   expect(mayStart(timing, 'd', 10)).toBe(false);
+  // (The next timing follows it at once, whoever asked before: the line has it first.)
+  expect(doorClosed(timing, 10)).toBe(true);
+  expect(mayStart(timing.slice(1), 'd', 10)).toBe(true);
 });
 
 test('timings are gathered: heavy jobs go on until two wait, or one has waited long', () => {

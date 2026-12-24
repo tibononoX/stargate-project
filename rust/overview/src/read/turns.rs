@@ -213,10 +213,11 @@ fn ticket(v: &Value) -> Ticket {
 }
 
 /// Whether the waiting timings hold back the heavy jobs that have not started; one that waits for open copies, only the `opening` of one more.
+/// Beside a timing that runs nothing starts, so the next one follows it at once.
 pub fn door_closed(tickets: &[Ticket], now: i64, opening: bool) -> bool {
     let timings: Vec<i64> = tickets.iter().filter(|t| t.timing && t.started.is_none() && (opening || t.copies.is_empty())).map(|t| t.asked).collect();
     let Some(first) = timings.iter().min() else { return false };
-    timings.len() >= 2 || tickets.iter().all(|t| t.started.is_none()) || now - first >= GATHER_MS
+    timings.len() >= 2 || tickets.iter().all(|t| t.started.is_none() || t.timing) || now - first >= GATHER_MS
 }
 
 /// Those that run the game, the owner's own apart.
