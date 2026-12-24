@@ -7,3 +7,4 @@ For a picture: `desk/tests/card.rs`. `common::view()` gives a view of today's if
 1. Without a card, say so and pass: GitHub's machines have none worth testing.
 2. Tell the mean and the most, and fail on both; let a few points in 10,000 pass if they lie at a cell's edge, and say why.
 3. `cargo test --release`, or it is slow.
+4. By `cargo test`, never its `.exe` by hand: cargo starts it under a name that stays (`tools/steady.cjs`), so that the graphics driver keeps its shaders once, not once a build.

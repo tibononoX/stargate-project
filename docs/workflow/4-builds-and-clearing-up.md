@@ -5,6 +5,10 @@ Part of [sessions side by side](../WORKFLOW.md).
 `--profile live` for the game, the editor and their tests: built again by parts, as fast as release. The debug build only to look for a fault it alone shows; no `--release`.
 Each kind is a whole copy of some 330 libraries, 6 to 20 GB. Never two checkouts on one target folder. The launcher's Caches window (F2) lists and deletes the old ones.
 
+**A copy of the game or of the editor keeps its program's name**, `desk.exe` or `ascended.exe` (`before.exe` for the one compared with), in a folder named for its session or its try; never a new
+file name for each try: the graphics driver keeps its shaders apart for each name, 16 to 19 GB a day on C: (the owner's yes, 2026-12-24). Tests see to it themselves, run by `cargo test`
+(`rust/tools/steady.cjs`).
+
 **Libraries are compiled once for every worktree** (sccache 0.22, the owner's yes, 2026-12-23): cargo reads `F:/devWeb/stargate-react/.cargo/config.toml` from any worktree
 under it, with nothing to do. What it keeps is in `stargate-build/sccache`, 15 GB at most: deleted from the launcher's Caches window, which leaves its folders (without them it
 stores nothing until it starts again). Its program, in `F:/devWeb/stargate-tools/sccache`, must stay. Both are this computer's own, not in the repository. Our own crates are
