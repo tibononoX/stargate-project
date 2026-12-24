@@ -1,6 +1,6 @@
 # The plant maker, 23: the rocks' textures, made better
 
-Part of [the plant maker's plan](../PLANT_MAKER_PLAN.md). **Asked for on 2026-12-24, planned the same day; T1 and T2 done that day: all nine rocks painted, every look kept by the owner. Nothing of it is in the game.** The owner: "The rock's textures will need to be improved as well, like the ground was".
+Part of [the plant maker's plan](../PLANT_MAKER_PLAN.md). **Asked for on 2026-12-24, planned the same day; T1 to T3 done that day: all nine rocks painted, every look, their edges, their lichens and their moss kept by the owner. T4, in the game: built, before the owner's eyes.** The owner: "The rock's textures will need to be improved as well, like the ground was".
 Read here as: the rocks and stones that stand and lie as things, in the ground's own way of working ([its part 9](../rust-plan/20-the-ground/09-making-the-textures.md)): pictures of propositions first, the owner
 chooses, and only then the game. Marks: [C] read in the code, [P] seen in pictures of the game that day (worlds 3000 and 374, on foot, afternoon), ~ a guess.
 
@@ -45,8 +45,9 @@ In a frame, one to three reads of a picture in place of today's eight or so of t
 | T2, **done 2026-12-24** (the owner: "Start with basalt") | The other five, basalt first (all three of its looks kept), then sandstone, limestone, slate and quartz (both looks of each kept). **Scoria, gneiss, conglomerate painted the same day** (the owner: "Paint the last three"; then "Keep all seven") | each chosen |
 | T3, **done 2026-12-24** (the owner: "Edges and lichens"; then, of its pictures, "Keep them") | Edges and what lies on them, its moss begun again; with them the small flaws, mended but for a trace of fine lines where a lichen or a chip lies right on an edge (sandstone, limestone): before T4 | chosen in pictures |
 | T4, **begun 2026-12-24** (the owner: "Put them in") | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
+| T5, **asked for 2026-12-24**, in hand (the owner, on a picture of T4 in the game: "You'll need to find a way to make those stones fit better on their ground visually, right now they look out of place") | The stones seated in their ground, near and far; the last of the dots | with T4's pictures, one yes for both; timed too |
 
-**T1 as built** (2026-12-24, in the editor alone: Nature Viewer, Stones, Granite, "Shown", "Its paints"): three propositions, each a broken and a worn picture (`rust/ascended/textures/stones/granite/`): **A** flat faces
+**T1 as built** (2026-12-24, in the editor alone: Nature Viewer, Stones, Granite, "Shown", "Its paints"): three propositions, each a broken and a worn picture (`rust/draw/shaders/stones/looks/granite/` since T4): **A** flat faces
 that meet at every angle, **B** its grains first, few faces, **C** sheets come off, what they lay on darker and rougher. Seen [P]:
 
 - **How it is laid**: a broken block face by face, but its soft rims from three sides, or a strip of another piece ran along every edge; a worn one from three sides. 1.1 m wide, against the ground's 1.7.
@@ -87,23 +88,23 @@ stands in place; what is worn, smooth or bubbled, by the world's seed, as its fl
 **Scoria, gneiss, conglomerate, as built** (2026-12-24, in the editor alone; **all seven kept**, the owner, the same day: "Keep all seven"): scoria **A** cinder, more holes than rock, **B** tuff, ash with bits of up to 6 cm, **C** a bomb's crust, split as a loaf's
 [F241]; gneiss **A** banded, **B** thin bands with pale eyes of 2 to 6 cm along them [F242]; conglomerate **A** round pebbles in sand, **B** sharp bits, a breccia [F243]. Learned with them:
 
-- **A stone that breaks in lumps has no flat face**: laid by its way out, which turns all along it, the picture folded in on itself (a pebble like a flower). Both are laid from three sides, broken too (`lumps` in `ROCKS`).
-- **Where two sides meet the one that stands higher shows** (`FACED_LUMPS_`): blended, two pebbles showed through each other.
+- **A stone that breaks in lumps has no flat face**: laid by its way out, which turns all along it, the picture folded in on itself (a pebble like a flower). Both are laid from three sides, broken too (`lumps` in `PAINTED`, `rust/forms/src/rocks/looks.rs`).
+- **Where two sides meet the one that stands higher shows** (`rock.lumps`, `stones/faced.wgsl`): blended, two pebbles showed through each other.
 - **Gneiss's bands and eyes** are laid through the stone, as beds are (`layers_`, `eyes_`); its broken faces nearly flat, or they looked like shattered glass across the bands.
 - How thick the bands are and how wide a bomb's cracks is ours ~: no source found.
 - Seen [P] near (world 3000, hour 10) and from some 5 m by a low sun (hour 8.2): all seven hold. `wait settled` now waits for a rock's paints: a picture had been taken with the last rock's still on.
 - **Shared out ~** (with T4): scoria C on its spindle bombs, B on what stands in place or came out of the soil, A on the rest; gneiss by its world's seed, one body of rock; conglomerate B near where it broke (fallen, frost's), A on the rest.
 
-**T3, edges and what lies on them, as built** (2026-12-24, in the editor alone, on every rock's paints; `rust/ascended/shaders/faced.wgsl`):
+**T3, edges and what lies on them, as built** (2026-12-24, in the editor alone, on every rock's paints; `rust/draw/shaders/stones/faced.wgsl` since T4):
 
 - **Edges**: a side is laid and lit as its own flat face up to the very edge (`rimOf_` finds that face from how fast the way out turns along the rim), where the light used to turn evenly across a rim of one width.
   Chips bite in from the edge as a shell's, two sizes, none where the two sides are nearly one (`chipsOf_`); between them the edge is rubbed pale here and there. What makes blocks sharp and scarred: [F247].
   Where the edge lies is told by how fast its corners' numbers change on the screen, read at the middle of each four points (`rimOf_`, `facedMiddle_`): read at each point's own place, what lay on the rim came out as a comb of fine lines.
 - **That mended two flaws at once**: the strip along every edge (limestone's trace) was a piece of another picture laid there. Sandstone's dark square was one tilted break of its own picture: less tilted.
-- **Lichens** [F244 to F246]: one more picture for all rocks (`textures/stones/lichen/a.wgsl`, `thalli_`): how far within its crust each point is, so that few or many come from the same picture, small at a company's rim. The common one
+- **Lichens** [F244 to F246]: one more picture for all rocks (`stones/looks/lichen/a.wgsl`, `thalli_`): how far within its crust each point is, so that few or many come from the same picture, small at a company's rim. The common one
   cracked in tiles, a dark line round it where it is the map lichen's yellow-green; the rarer in rosettes, some bare in their middle ~. Fewer on fresh chips; as today's by the land, by how a stone came, none on a lifeless world [C].
 - **Moss, begun again** (the owner, 2026-12-24, before T3's first pictures: "Moss can be improved, more detail, better res, more inline with the new ground"): it was a noise in blots. Now two pictures of its own, 0.55 m a square, some 1 mm a
-  point (`textures/stones/moss/a.wgsl`, `ascended/shaders/moss.wgsl`), laid shoot by shoot as the new grass is, eight layers, each in the shade of those over it: a **mat** of feathery shoots creeping one way [F248], and **tufts**, their
+  point (`stones/looks/moss/a.wgsl`, `stones/moss.wgsl`), laid shoot by shoot as the new grass is, eight layers, each in the shade of those over it: a **mat** of feathery shoots creeping one way [F248], and **tufts**, their
   shoots spreading down their sides. Both on a stone, in patches; their height says which shoot comes first, so that at the rim they stand alone; laid from above, so that moss runs on over a stone's edges (`facedMoss_`).
   Tried and dropped: shoots of 5 cm (seen as grass); round cushions of star-shaped tips (seen as spotted mould).
 - **Its colour by the seed** (the owner, the same day: "Can the moss adapt its color to the seed too?", then "would moss change color like trees leaves and grass would in real life?"): it borrowed the grass's [C], which is its world's,
@@ -143,4 +144,25 @@ each stone laid down with its own size, turn, lean and shade. So a shape comes b
   world is shown; were some still to come, a layer a beat, the stone in its old paint till then. The far pictures are painted after them, by the same rules, their moss's colour the world's own.
 - **How it is laid** (`rust/draw/shaders/stones/dressed.wgsl`, `faced.wgsl`, `grown.wgsl`; the looks in `stones/looks/`): moved from the Ascended Editor, which has no copy left: its Nature Viewer shows the game's stones ("Its rock's looks" under "shown").
 - **The dots** (6): the change from one model to the next goes over 8 pixels of a stone's width in place of 25, some half a metre of walking for a stone a metre wide (`LEVELS`, `rust/desk/src/stones.rs`); to its far picture over 2 in place of 6 (`stoneGone_`).
+- **No rust without oxygen**: basalt's brown rind is worn only where the air has some; elsewhere what stood long in the open wears A or B, by its world's seed. No lichen, no moss where nothing lives [P: world 33].
+- **After a lost card** (F9, or a driver that fell) no stone, no plant nor their pictures had ever come back in the game: made again now (`rust/desk/src/lying.rs` `regrow`).
 - **Today's paint is still there** (`stonePaint_`, `rust/draw/shaders/stones/paint.wgsl`), for what has no picture yet: it goes once the owner has said yes, with its flecks, pits and beds in the kinds' rows that nothing else reads.
+- **Timed** (2026-12-24, alone, 2560 x 1440, twice each by turns): 0.09 ms more a frame on a field of limestone (world 28), 0.07 on granite in a jungle (3000): what was allowed.
+
+**T5, seated in their ground** (2026-12-24, its design):
+
+What is wrong, seen [P] on world 28's desert, enlarged:
+
+1. **The foot has the wrong colour**: the band at a stone's foot is its cover's soil as the world tells it, orange; the sand beside it is brown, once the ground has painted it. It draws a line round every stone where it was to hide one. On a tall side the sand's ripples stand up in it like bars.
+2. **They lie on the sand**: rounded, they turn in under themselves at their foot, and nothing covers that.
+3. **The ground does not know them**: its ripples run on to their very edge, and it is no darker where they touch. The lip of soil round each (`rust/desk/src/lips.rs`) hardly shows.
+4. **Their colours owe it nothing**: no dust on them.
+5. **Far ones have a fringe of dots**, like legs: the soft edge of their pictures laid point by point. Those were most of "the dots": T4 had made the change of model shorter, which could not mend it.
+
+How each is mended:
+
+1. The foot's colour read from the ground's own kept picture under the stone (its rings, `rust/draw/shaders/rings.wgsl`), from a coarse one, where ripples are their mean ([render tricks 21](../render-tricks/13-where-things-meet-the-ground.md), its first choice), and lit as the ground is.
+2. In place of a band that fades, a bank: the ground wholly over the stone's foot up to a ragged line, higher here, lower there, by how loose the ground is (sand the most, bare rock none), a thin dust over it.
+3. Round each stone near, the ground darker against it, its ripples dying out, in the ground's own colour (the 96 nearest are told to it already).
+4. A little of the ground's dust on what faces up, the more the looser and drier the ground.
+5. The far pictures' edges drawn as sharp as a pixel is.

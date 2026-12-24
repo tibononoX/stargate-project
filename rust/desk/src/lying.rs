@@ -156,8 +156,9 @@ impl Lying {
     pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Option<crate::made::Forms>) {
         match forms {
             Some(f) => self.meadow.regrow(p, pool, f),
-            // (Another card: none of its models is there either, nor the pictures its stones wear.)
+            // (Another card: none of its models is there either, nor the pictures its stones wear, nor what lies far off.)
             None => {
+                self.away();
                 self.quarry = crate::quarry::Quarry::new(p, pool);
                 self.quarry.sown.leave_out(self.left);
                 self.meadow.again(p, pool);
