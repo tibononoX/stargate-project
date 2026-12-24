@@ -18,6 +18,14 @@ pub fn steps_in(x: f64, before: f64, z: f64, eyes: f64) -> bool {
 pub fn steps_in_behind(x: f64, before: f64, z: f64, speed: f64) -> bool {
     x.abs() < WIDE && before <= 0.0 && z > -DEEP && speed > 0.05
 }
+/// Whoever is within so far of the event horizon, on either side, keeps open a gate that would shut by itself, m (the owner, 2026-12-25: "within a few meters").
+pub const CLOSE: f64 = 4.0;
+/// Whether one is as close as that to it: `x` aside of its middle, `z` before or behind it, his eye `y` over its ground.
+pub fn close_by(x: f64, z: f64, y: f64) -> bool {
+    let (wide, high) = (crate::horizon::told::HORIZON_RADIUS, 2.0 * crate::horizon::told::HORIZON_RADIUS);
+    let off = [(x.abs() - wide).max(0.0), z, (y - high).max(0.0)];
+    off.iter().map(|d| d * d).sum::<f64>() < CLOSE * CLOSE
+}
 /// Where one is put back after an end (today's: before the gate, a little to its right, looking at it), in its frame, m.
 pub const BACK: [f64; 2] = [1.6, 13.0];
 /// How far aside of the gate's middle one comes out, having gone in so far aside: as far, to one's right as it was.

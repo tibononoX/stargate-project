@@ -6,7 +6,7 @@ use std::time::Duration;
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use rules::gate::{GateEvent, Outcome};
-use sim::passing::{STEPS_OUT, aside, steps_in, steps_out};
+use sim::passing::{STEPS_OUT, aside, close_by, steps_in, steps_out};
 use web_time::Instant;
 use world::worlds::Which;
 
@@ -141,6 +141,17 @@ impl Flown {
             self.made.let_go(world);
         }
     }
+    /// Out of the gate, and done stepping away from it: it shuts behind one by and by, once one is not close to it (`Dialled::shuts_behind`).
+    fn shuts_behind(&mut self) {
+        if self.trip.covers() || self.trip.comes.is_some() {
+            return;
+        }
+        let close = self.by_gate().is_some_and(|[x, z]| close_by(x, z, self.at.y));
+        let now = self.when.played;
+        if let Some(d) = self.gated.as_mut().and_then(|g| g.dialled.as_mut()) {
+            d.shuts_behind(close, now);
+        }
+    }
     /// A beat of the trips: the world the open gate leads to made ahead; one who steps in taken there once it is ready.
     pub(crate) fn trip(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         // (Whatever the gate here leads to: the one come out of leads nowhere.)
@@ -162,6 +173,7 @@ impl Flown {
         }
         let at = self.by_gate().filter(|_| self.walks && !self.seated);
         let before = std::mem::replace(&mut self.trip.before, at.map(|a| a[1]));
+        self.shuts_behind();
         let Some((seed, world)) = self.trip.aimed else { return self.ends(at, before) };
         if let Some(place) = self.made.placed(world) {
             let detail = self.detail();

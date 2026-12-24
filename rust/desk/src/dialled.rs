@@ -19,6 +19,10 @@ fn dial_ended(before: GatePhase, after: GatePhase) -> bool {
 /// A key every so long, ms, where a whole address is dialled at once (`--dialled`).
 pub const EVERY: f64 = 1500.0;
 
+/// A gate shuts behind whoever came through it, so long after he stepped out of it, ms, or as soon after as nobody is close to its event horizon (the owner,
+/// 2026-12-25: "if the person stays close it stays open, and as soon as he leaves, if the timer to close it is finished the gate can close without waiting more").
+pub const SHUTS_BEHIND: f64 = 5000.0;
+
 /// Where a wormhole leads.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Leads {
@@ -38,6 +42,8 @@ pub struct Dialled {
     pub moves: Option<Moves>,
     /// The planet one came from through the wormhole that stands here, while it does: he may shut it from here (today's `arrivedFrom`).
     came: Option<u32>,
+    /// When he had stepped out of it, by the clock, ms.
+    out: Option<f64>,
     /// The address picked in the book, lit on the DHD key after key: its planet.
     lit: Option<u32>,
     /// The gate's phase at the last frame.
@@ -48,7 +54,7 @@ pub struct Dialled {
 impl Dialled {
     /// The machine of the world of this seed, with the book's other worlds. `ago`: the first of them dialled so long ago, ms.
     pub fn new(seed: u32, ago: Option<f64>) -> Dialled {
-        Dialled { machine: Dialling::new(seed), here: HERE, gating: Gating::default(), ago, moves: None, came: None, lit: None, phase: None, seq: String::new() }
+        Dialled { machine: Dialling::new(seed), here: HERE, gating: Gating::default(), ago, moves: None, came: None, out: None, lit: None, phase: None, seq: String::new() }
     }
     /// A frame at `now`, the clock's ms: what the gate does, and what its DHD of these keys shows (`look`, refilled).
     pub fn beat(&mut self, keys: &[DhdKey], now: f64, look: &mut Look) -> Doing {
@@ -64,7 +70,7 @@ impl Dialled {
         }
         self.phase = Some(phase);
         if phase == GatePhase::Idle {
-            self.came = None;
+            (self.came, self.out) = (None, None);
         }
         let moves = self.gating.step(gate.as_ref(), DialMode::Dhd, &TIMINGS, now, now);
         let pose = self.gating.pose(now);
@@ -85,12 +91,22 @@ impl Dialled {
     }
     /// The same machine, for one who went through to that planet of its book: its gate there, as it is.
     pub fn there(self, planet: u32) -> Dialled {
-        Dialled { came: Some(self.here), machine: self.machine, here: planet, gating: Gating::default(), ago: None, moves: None, lit: None, phase: None, seq: String::new() }
+        Dialled { came: Some(self.here), out: None, machine: self.machine, here: planet, gating: Gating::default(), ago: None, moves: None, lit: None, phase: None, seq: String::new() }
     }
     /// Whether the wormhole coming in is the one he came by, open still: the dome shuts it, as today's (`canCloseInbound`).
     pub fn may_shut(&self) -> bool {
         let came_by = |g: &rules::gate::GateState| g.direction == Some(rules::gate::Direction::Inbound) && g.peer == self.came;
         self.came.is_some() && self.machine.gate(self.here).as_ref().is_some_and(came_by)
+    }
+    /// A frame of one who came through and has stepped out: the wormhole he came by shuts by itself `SHUTS_BEHIND` on, once nobody is `close` to it. One that
+    /// another opened stays.
+    pub fn shuts_behind(&mut self, close: bool, now: f64) {
+        if !self.may_shut() || self.phase != Some(GatePhase::Open) {
+            return;
+        }
+        if now - *self.out.get_or_insert(now) >= SHUTS_BEHIND && !close {
+            self.machine.act(&rules::gate::GateEvent::PressActivate { planet_id: self.here, can_close_inbound: true }, now);
+        }
     }
     /// The light the gate gives what is round it, as its block holds it (`Gate_`): today's, dimmed (`sim::gate_light::DIMMED`), told for
     /// an eye used to it (`Light::used_to`); `glow`: its surface's own light.
@@ -174,6 +190,36 @@ mod tests {
         assert!(doing.lit >= 6, "its chevrons are lit: {doing:?}");
         assert!(d.moves.is_some_and(|m| m.wormhole.is_some()), "its wormhole is open");
         assert_eq!(look.dome, forms::dhd::look::DomeLight::Lit, "its dome is lit");
+    }
+
+    /// He who came through is out: the gate shuts behind him by itself some seconds on, at both ends, not before, nor while he is on his way or stays close to it; the time
+    /// up, it shuts as he leaves. One opened by another stays.
+    #[test]
+    fn the_gate_shuts_by_itself_behind_whoever_came_through() {
+        let mut d = Dialled::new(3000, Some(30_000.0));
+        let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(d.machine.planet(HERE).expect("here is in its book").poo, None));
+        let mut look = forms::dhd::look::look_of(&keys, None, "");
+        let mut now = 1.0e9;
+        let mut beats = |d: &mut Dialled, ms: f64, close: Option<bool>| {
+            let to = now + ms;
+            while now < to {
+                now += 20.0;
+                d.beat(&keys, now, &mut look);
+                if let Some(close) = close {
+                    d.shuts_behind(close, now);
+                }
+            }
+            d.machine.gate(d.here).map_or(GatePhase::Idle, |g| g.phase)
+        };
+        assert_eq!(beats(&mut d, 1000.0, Some(false)), GatePhase::Open, "nobody came by it: it is not shut from where it was dialled");
+        assert_eq!(beats(&mut d, 2.0 * SHUTS_BEHIND, Some(false)), GatePhase::Open);
+        let mut there = d.there(HERE + 1);
+        assert_eq!(beats(&mut there, 2.0 * SHUTS_BEHIND, None), GatePhase::Open, "still on his way");
+        assert_eq!(beats(&mut there, SHUTS_BEHIND - 200.0, Some(false)), GatePhase::Open, "just out of it");
+        assert_eq!(beats(&mut there, 3.0 * SHUTS_BEHIND, Some(true)), GatePhase::Open, "he stays close to it");
+        assert_ne!(beats(&mut there, 40.0, Some(false)), GatePhase::Open, "he leaves, the time long up: it shuts at once");
+        assert_eq!(beats(&mut there, 20_000.0, Some(false)), GatePhase::Idle);
+        assert!(there.machine.gate(HERE).is_none_or(|g| g.phase == GatePhase::Idle), "the other end with it");
     }
 
     #[test]
