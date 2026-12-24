@@ -39,13 +39,10 @@ fn cornerIn_(i: i32, k: u32) -> vec2f {
   return vec2f(f32(i) + 0.7 * (f32(e & 0xffffu) / 65536.0 - 0.5), f32(e >> 16u) / 65536.0 - 0.5);
 }
 fn brokenIn_(x: f32, k: u32) -> f32 {
-  var i: i32 = i32(round(x));
-  var a: vec2f = cornerIn_(i, k);
-  if (x < a.x) {
-    i -= 1;
-    a = cornerIn_(i, k);
-  }
-  let b: vec2f = cornerIn_(i + 1, k);
+  // (The nearest corner, then the one on the other side of `x`: two are worked out, never three.)
+  let i: i32 = i32(round(x));
+  let a: vec2f = cornerIn_(i, k);
+  let b: vec2f = cornerIn_(i + select(1, -1, x < a.x), k);
   return mix(a.y, b.y, clamp((x - a.x) / (b.x - a.x), 0.0, 1.0));
 }
 // How far a crack strays from straight, `u` m along it: long straight runs with sudden kinks, those kinked in their turn, down to a few cm ("the crack lines
@@ -102,21 +99,24 @@ fn crackIn_(at: vec2f, way: vec2f, slant: f32, q: Crack_, px: f32, o: ptr<functi
   if (min(at.y, to.y) > band || max(at.y, to.y) < -band || min(at.x, to.x) > q.long_ || max(at.x, to.x) < q.from_) {
     return;
   }
-  let first: f32 = select(strays_(0.0, q.long_, q.k, px, 4u), 0.0, q.from_ < 0.0);
+  var first: f32 = 0.0;
+  if (q.from_ >= 0.0) {
+    first = strays_(0.0, q.long_, q.k, px, 4u);
+  }
   let off: f32 = at.y - strays_(at.x, q.long_, q.k, px, 4u) + first;
   let left: f32 = thins_(at.x, q);
   if (left > 0.0 && abs(off) < 0.08 + 2.0 * px) {
     let slope: f32 = (strays_(at.x + 0.006, q.long_, q.k, px, 4u) - strays_(at.x - 0.006, q.long_, q.k, px, 4u)) / 0.012;
     (*o).line = max((*o).line, lineOf_(at, off, sqrt(1.0 + slope * slope), left, q, px));
   }
-  // Where one looks through its wall: between which two of five places its side changes, then nearer three times.
+  // Where one looks through its wall: between which two of five places its side changes, by its two largest kinks; then nearer twice, by three of them, by all.
   var a: f32 = 0.0;
   var ga: f32 = off;
   var b: f32 = 0.0;
   var gb: f32 = off;
   for (var i: i32 = 1; i <= 4; i++) {
     b = 0.25 * far * f32(i);
-    gb = at.y + way.y * b - strays_(at.x + way.x * b, q.long_, q.k, px, 3u) + first;
+    gb = at.y + way.y * b - strays_(at.x + way.x * b, q.long_, q.k, px, 2u) + first;
     if (ga * gb <= 0.0) {
       break;
     }
@@ -126,9 +126,9 @@ fn crackIn_(at: vec2f, way: vec2f, slant: f32, q: Crack_, px: f32, o: ptr<functi
   if (ga * gb > 0.0 || far <= 0.0) {
     return;
   }
-  for (var i: i32 = 0; i < 3; i++) {
+  for (var i: u32 = 0u; i < 2u; i++) {
     let s1: f32 = a - ga * (b - a) / select(gb - ga, 1e-6, abs(gb - ga) < 1e-6);
-    let g1: f32 = at.y + way.y * s1 - strays_(at.x + way.x * s1, q.long_, q.k, px, 4u) + first;
+    let g1: f32 = at.y + way.y * s1 - strays_(at.x + way.x * s1, q.long_, q.k, px, 3u + i) + first;
     if (g1 * ga > 0.0) {
       a = s1;
       ga = g1;
@@ -218,8 +218,9 @@ fn cracksIn_(p: vec2f, h: vec2f, slant: f32, all_: Cracks_, to: vec2f, px: f32, 
     let much: f32 = there * all_.much;
     let lit: f32 = 0.35 + 0.5 * abs(turn[0].x * to.y - turn[0].y * to.x);
     crackIn_(at, runs, slant, Crack_(-half_, half_, deep, thick, much, lit, k), px, o);
-    // Its forks leave it to one side or the other, shorter and shallower.
-    for (var f: u32 = 0u; f < all_.forks; f++) {
+    // Its forks leave it to one side or the other, shorter and shallower; from far off they are too fine to be told.
+    let told: f32 = 1.0 - smoothstep(0.02, 0.04, px);
+    for (var f: u32 = 0u; f < select(0u, all_.forks, told > 0.0); f++) {
       let e3: u32 = iceAgain_(e2, 7919u * (f + 1u) + all_.k);
       let from_: f32 = half_ * (1.5 * highOf_(e3, 1u) - 0.75);
       let far_: f32 = highOf_(e3, 22483u);
@@ -230,7 +231,7 @@ fn cracksIn_(p: vec2f, h: vec2f, slant: f32, all_: Cracks_, to: vec2f, px: f32, 
       }
       let its: vec2f = at - vec2f(from_, strays_(from_, half_, k, px, 4u));
       let fork: mat2x2f = onSpun_(select(1.0, -1.0, highOf_(e3, 40503u) < 0.5) * (0.35 + 0.55 * highOf_(e3, 30011u)));
-      crackIn_(its * fork, runs * fork, slant, Crack_(0.0, long_, deep_, 0.8 * thick, 0.8 * much, lit + 0.1, e3 % 65521u), px, o);
+      crackIn_(its * fork, runs * fork, slant, Crack_(0.0, long_, deep_, 0.8 * told * thick, 0.8 * told * much, lit + 0.1, e3 % 65521u), px, o);
     }
   }
 }
@@ -311,8 +312,8 @@ fn clearIce_(p: vec2f, rel: vec3f, to: vec2f, px: f32) -> vec3f {
     c = mix(c, vec3f(0.55, 0.82, 0.88), near * bubblesIn_(p, h * slant, px));
     var o: Into_ = Into_(0.0, vec3f(0.0), 0.0, 1.0);
     cracksIn_(p, h, slant, Cracks_(2.0, 2, 3.0, 2.4, true, 0.8, 4u, 831u), to, px, &o);
-    if (px < 0.04) {
-      cracksIn_(p, h, slant, Cracks_(0.8, 1, 0.7, 0.45, false, 0.4 * (1.0 - smoothstep(0.02, 0.04, px)), 2u, 841u), to, px, &o);
+    if (px < 0.03) {
+      cracksIn_(p, h, slant, Cracks_(0.8, 1, 0.7, 0.45, false, 0.4 * (1.0 - smoothstep(0.015, 0.03, px)), 2u, 841u), to, px, &o);
     }
     c = mix(c, o.back / max(o.sum, 1e-4), near * (1.0 - o.left));
     c = mix(c, white, 0.85 * near * o.line);
