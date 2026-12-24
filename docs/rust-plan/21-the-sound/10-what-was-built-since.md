@@ -1,0 +1,77 @@
+# 21, part 10: what was built since
+
+Part of [the sound, held against today's games](../21-the-sound.md), after [what was built and proposed](09-what-was-built.md): what went straight into the game on 2026-12-24 ("just improve the sounds and
+put them in"), by [step](06-the-steps.md#the-steps). **None of it judged by the owner's ear yet**, but for the footsteps' time, which they found off and which is mended.
+
+## What S5 does
+
+2026-12-24, by made ways only (the recordings still wait for the owner's yes). How: [the land's voices](../../../rust/docs/systems/the-lands-voices.md).
+
+- **Each bird has its own songs**, its species' for good, sung a little otherwise each time; each world's and each cover's birds have others. Eight kinds: whistlers, trillers, warblers, sparrows' chirps, doves, crows, gulls' cries, shore birds' pipes.
+- **To judge**: whether a wood at dawn sounds of birds or of a machine; whether one's song comes back too often; the crow, the least sure of them.
+
+## What S7 does
+
+2026-12-24, **in the game since that day, by made ways only** (no recording: that list waits for the owner's answer), not heard yet. How it works:
+[the body heard](../../../rust/docs/systems/the-body-heard.md).
+
+- **What was wrong**: a step was one burst of noise at the ear, each 0.75 m walked: five a second at a run, where legs make three, all as loud on every ground.
+- **Now each foot is heard when and where it lands**, by the walker's own body, which told it all along to nobody: a walk's heel, then its ball, a run's one
+  strike, the toes leaving, a foot turning, a skid, a jump, a landing with what one carries coming down after; cloth and gear; a leg through tall grass; one's
+  breath, all but silent at rest, through the mouth after a sprint.
+- **22 grounds in place of 12**: also moss, ash, a salt crust, wet leaves, wet sand, crystal, snow in a hard frost (it creaks) and in a thaw, laid stone (the
+  gate's), the sea's bottom. At a water's edge the ground is wet; on a boulder it is rock. The recipes are the web game's, made live: no step is heard twice.
+- **Levels**: moss 7 dB under packed soil, gravel 4 over; a run 7 dB over a walk. On gravel at a run, some 14 dB over a light wind.
+- **In time with the feet** (the owner, that evening: "not synced with actual footsteps"): the old ones went by the distance walked; the new ones struck a walk's
+  sole a third of a second late, half-way to the next step. Now it comes as the drawn toes land, and the sound is told in the same picture.
+- **Not done**: a wet film on hard ground, which waits for the rain; real pieces in place of made ones, if the owner's ear asks for them.
+
+## What S8 does
+
+2026-12-24. How: [the land's voices](../../../rust/docs/systems/the-lands-voices.md), "Its place".
+
+- **A bird is in a tree that stands there**: the nearest to where it is drawn, as it is drawn on the screen, each kind at its own height (a crow at the top, sparrows low, a nightjar near the ground);
+  over open land larks sing in the air, the rest from the ground. Before, a bird hung 4 to 12 m over one's ear, wherever that was. It stays there as long as one is near, and moves after a song in ten.
+- **Its own stretch of land**: two of a kind keep some 36 m apart. **A neighbour answers** two songs in five, once the first is over; they sing no more in all than before.
+- **It falls silent as one walks up**, within 14 m, and sings again elsewhere 20 to 60 s later; standing still under one scares nobody.
+- **The kawoosh silences everyone.** Heard in an open copy, 6 m from a gate in a jungle, 105 dB: every voice stops with it; the insects begin again after 14 s and are all there at 40; the first bird
+  at 74; as before by two minutes. A chevron does not: what is under 88 dB at the ear startles nobody.
+- **To judge**: whether two minutes is too long for who dials often (`takes` in `score/calm.rs`); whether a bird that stays sounds alive or like a loudspeaker in a tree (`MOVES` in `living.rs`).
+- **Not done**: a jumper that passes low scares the birds only by how loud it is; far beasts have no place of their own.
+
+## What S11 does
+
+2026-12-24. Figures and how: [the sound mixer](../../../rust/docs/systems/the-sound-mixer.md#how-loud-the-game-is).
+
+- **As loud as the owner chose**: half an hour of play at −24.3 LUFS in Normal (−23, give or take 2), where it was −34.5: some 10 dB louder, all of it.
+- **Nothing over −1 dB**: a true limiter sees a blow 3 ms ahead and holds it, never cut flat.
+- **The gate and its DHD are always minded**: a wind no longer takes 12 dB off a kawoosh or hides a key.
+- **To judge**: whether it is too loud all at once (`USED` in `loudness.rs`, 1 for 1 dB), the kawoosh beside the rest (`HUGE`, `CEILING`), the jumper's cabin.
+- **A fresh read of all that went in that day** found eleven faults, mended with it: steps on rock where there was none when seen from behind, no season told to the
+  sound (winter woods rustled in full leaf), all that is made 8 % low on a device at 44.1 kHz, voices short by night water, a breath heard under the sea. **A second read, of the mix**, found nine more, mended too: the south given the north's season, a winter of 20 °C
+  without a cricket, all that a sleeping device missed begun at once, a sharp blow over −1 dB, a kawoosh cutting two voices short, a steep slope still heard as rock.
+
+## What S12 to S16 do
+
+Made on 2026-12-24, straight into the game, by the owner's word that day ("just improve the sounds and put them in"). **None of it heard by the owner yet**; each is
+measured from what comes out, and there to be made better as they hear it.
+
+- **The gate and the DHD (S12).** Why they sounded closed: one channel of sound at one point, no lows and no highs in it, nothing given back by the air round it.
+  Now each stands as wide as it is (the kawoosh over the ring's 6.7 m, a chevron over less, a key as wide as a hand), its two flanks unlike each other; the air close
+  round it answers within some 60 ms, never as a late echo in the open; and what its recordings lack is made under them: a chevron's weight and ring, the kawoosh's
+  blow and spray, the wormhole drawn back, the DHD's keys and dome. The open wormhole has water-like glints over its hum. How alike the two ears are (1: one
+  place, shut in): a kawoosh at 6 m 0.23, at 20 m 0.55, at 150 m 0.96, one place again; a chevron at 8 m 0.52, a key 0.33.
+- **The ride through the wormhole (S13).** The web's trip and the owner's own levels, all round one: the plunge, the tunnel's roar from four sides, a whoosh for each band of
+  light that goes by, from ahead to behind, far voices, the stars closing in, the blow as all turns white. Made as it is heard, so that a longer loading
+  stretches the roar and never the end; no two rides alike. How: [the ride heard](../../../rust/docs/systems/the-ride-heard.md).
+- **The recordings (S15).** All 40 checked: 19 had been cut from the show too loud, the tops of their waves sliced flat, up to two thirds of the way across: harsh and shut
+  in. Those tops are worked out again from the sound round them; what lies under hearing is taken out, silences before a sound (up to 0.37 s) dropped, ends that stopped short
+  faded, hiss sunk, no seam in what goes round. Done as they are read, so the 2D game's files are as they were. What the mp3 threw away over 16 kHz does not come back.
+  How: [the recordings](../../../rust/docs/systems/the-recordings.md).
+- **The jumper (S16).** The web's hum and drive, never brought over before, made again from the notes measured in the show, a side to each ear: 0.30 alike hovering and
+  0.5 flown hard, 1.0 before. Its power up and down, its pods, its ramp and its lamps are heard, from the cabin and from outside; its walls muffle it and the world outside,
+  less with its ramp down; seen from behind, it is heard whole. How: [the jumper heard](../../../rust/docs/systems/the-jumper-heard.md).
+- **A fault found on the way, there since the sound came into the program**: nothing heard once was ever let go. The clock it was told by was set back twice a second, so
+  that after some twenty steps the birds had no voice left, and the land round the ear was asked too seldom. Mended: it has a clock of its own.
+- **Next for each, by the owner's ear**: is the gate wide enough or too much so (`bloom` and the width of its rows in `table.rs`); the ride's levels (`DB` in `ride.rs`);
+  the jumper's level aboard (the row `cabin`) and how muffled it is there (`WALLS` in `craft.rs`).

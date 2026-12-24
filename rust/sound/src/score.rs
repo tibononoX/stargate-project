@@ -492,7 +492,10 @@ impl Hearing {
         if now - self.ring_at >= RING_EVERY || self.ring.is_none() {
             self.ring_at = now;
             let ring = beds::ring(land);
-            self.living.round(&ring, (self.here, now), around, &mut self.stream);
+            let flown = self.living.round(&ring, (self.here, now), around, &mut self.stream);
+            if !flown.is_empty() {
+                self.birds_stop(|at| at.is_some_and(|at| flown.contains(&at)));
+            }
             self.ring = Some(ring);
             self.along_banks(around, spot);
             self.look_round(around);
@@ -710,9 +713,8 @@ impl Hearing {
         let rich = 0.5 + 0.5 * self.living.richness;
         self.due.clear();
         self.startles();
-        let (mut living, mut stream, mut due) = (std::mem::take(&mut self.living), std::mem::take(&mut self.stream), std::mem::take(&mut self.due));
-        living.calls(dt, &mut stream, |s| s.rate / 60.0 * self.lives(s.class, s.active, m) * rich, &mut due);
-        (self.living, self.stream, self.due) = (living, stream, due);
+        let (fright, now) = (self.fright, self.now);
+        self.living.calls(dt, &mut self.stream, |s| s.rate / 60.0 * fright.lives(s.class, s.active, m, now) * rich, &mut self.due);
         for i in 0..self.due.len() {
             let (s, at) = self.due[i];
             let level = life::song(s.kind).3;

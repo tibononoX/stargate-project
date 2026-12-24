@@ -1,14 +1,18 @@
 //! The plain things that stand near the ear and hide what is behind them, for the sound (docs/systems/the-lands-voices.md): the gate, its DHD, the
-//! jumper, the boulders. Asked twice a second.
+//! jumper, the boulders; and the trees its birds sing from. Asked twice a second.
 use base::glam::Vec3;
 use sim::horizon::told::HORIZON_RADIUS;
 use sound::hides::Thing;
+use sound::place::Trees;
+use world::patch::trees::{CELL, tile_at};
 
 use crate::flown::Flown;
 
 /// m: farther, none is told; a boulder of less than so much of radius neither.
 const NEAR: f64 = 30.0;
 const GREAT: f64 = 0.7;
+/// m: a tree of less is no bird's.
+const TREE: f64 = 3.0;
 /// The DHD's half sizes, m, across, up and deep.
 pub const DHD: Vec3 = Vec3::new(0.6, 0.55, 0.5);
 /// How high the jumper stands over its ground, m; its half sizes across, up and along.
@@ -51,4 +55,30 @@ pub fn things(f: &Flown, ear: [f64; 3], each: &mut dyn FnMut(Thing)) {
             each(Thing::Ball(from([x, t.foot + ball.centre[1] * t.size, z]), radius as f32));
         }
     }
+}
+/// The tree that stands nearest to a place, m east and north of an ear at a place of the chart, within so many metres of it: as it is drawn, once grown.
+pub fn tree(f: &Flown, ear: [f64; 3], [east, north]: [f32; 2], within: f64) -> Trees {
+    let (place, chart) = (f.over.place(), &f.over.under.chart);
+    let at = [ear[0] + f64::from(east), ear[2] - f64::from(north)];
+    let way = place.globe.to_map(chart.way(at, place.globe.radius));
+    let (tile, (_, i, j)) = (tile_at(place.lattice, way).0, place.lattice.cell(way));
+    let Some((_, trees)) = f.forest.tiles().find(|(t, _)| *t == tile) else { return Trees::Later };
+    // (By its cells first, which are as wide as this or somewhat less: a tile has thousands of trees.)
+    let most = within / (0.7 * CELL);
+    let mut nearest = (Trees::None, within);
+    for t in trees.iter().filter(|t| (t.cell[0] - i).abs() < most && (t.cell[1] - j).abs() < most) {
+        let ([x, z], _) = t.on(place, chart);
+        let off = (x - at[0]).hypot(z - at[1]);
+        if off >= nearest.1 {
+            continue;
+        }
+        match f.forest.model(t.tree) {
+            None if nearest.0 == Trees::None => nearest.0 = Trees::Later,
+            Some((_, m, _)) if !m.lies && m.top * t.size > TREE => {
+                nearest = (Trees::Tree(Vec3::new((x - ear[0]) as f32, (t.foot - ear[1]) as f32, (ear[2] - z) as f32), (m.top * t.size) as f32), off);
+            }
+            _ => {}
+        }
+    }
+    nearest.0
 }

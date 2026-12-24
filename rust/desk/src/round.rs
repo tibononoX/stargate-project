@@ -8,7 +8,7 @@ use sound::covers::COVERS;
 use sound::foley::Ground;
 use sound::hides::Thing;
 use sound::life::Moment;
-use sound::place::{Air, Around, Met, NO_AIR, Stuff};
+use sound::place::{Air, Around, Met, NO_AIR, Trees, Stuff};
 use sound::score::{Listener, World};
 use sound::wind::{BREEZE, Spot, rough_of};
 use world::moment::{Chart, Under};
@@ -139,6 +139,9 @@ impl Around for Round<'_> {
         if let Some(f) = self.stands {
             crate::between::things(f, self.ear, each);
         }
+    }
+    fn tree(&self, at: [f32; 2], within: f32) -> Trees {
+        self.stands.map_or(Trees::Untold, |f| crate::between::tree(f, self.ear, at, f64::from(within)))
     }
 }
 
