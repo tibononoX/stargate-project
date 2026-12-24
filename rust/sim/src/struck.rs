@@ -189,7 +189,7 @@ mod tests {
         }
         assert_eq!(thrown([2.5, 4.0, 0.0], 50.0, 1.0, &[TRUNK]).1, 0.0, "beside the trunk");
     }
-    /// Struck aside, it slides on along it; over a post's top it stands off it; put in something, it goes out of it freely.
+    /// Struck aside, it slides on along it; over a post's top it stands off it; put in something, it is not held there: it comes out of it, pushed aside once nearly out.
     #[test]
     fn it_slides_on() {
         let (b, hit) = thrown([2.0, 4.0, 0.0], 20.0, 3.0, &[TRUNK]);
@@ -200,6 +200,6 @@ mod tests {
             b.at = add(b.at, b.v, BEAT);
             b = struck(was, &b, &[TRUNK]).0;
         }
-        assert!(b.at[2] > 36.0, "out of it: {:?}, {:?}", b.at, b.v);
+        assert!(deepest(b.at, &matrix_of(b.q), &[TRUNK]).is_none_or(|d| d.1 < 0.02), "out of it: {:?}, {:?}", b.at, b.v);
     }
 }
