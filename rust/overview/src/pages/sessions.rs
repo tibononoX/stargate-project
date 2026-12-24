@@ -126,7 +126,7 @@ fn line(ui: &mut Ui, s: &One, on: bool) -> Response {
         let bar = Rect::from_min_size(pos2(from, low + 0.42 * UNIT), vec2(far, 0.45 * UNIT));
         if on {
             // (The pieces ahead are of the colour the picked line is lit with.)
-            p.rect_filled(bar.expand(0.12 * UNIT), 0.0, look::BACK);
+            p.rect_filled(bar.expand(0.12 * UNIT), 0.0, look::GROUND);
         }
         steps(p, bar, s.done, s.list.len());
     }
