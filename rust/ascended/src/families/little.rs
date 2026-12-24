@@ -152,7 +152,9 @@ impl<K: Little> Stand<K> {
         self.reach = reach;
         let middle = things.iter().fold([0.0; 2], |m, t| [m[0] + t.at[0] / things.len() as f64, m[1] + t.at[1] / things.len() as f64]);
         if let Some(o) = view.orbit.as_mut().filter(|_| frame) {
-            o.home(Aim { at: middle, high: 0.5 * tallest, round: ROUND, lift: LIFT, far: (1.1 * reach + 1.2 * tallest).max(NEAR) });
+            // (A row of flat slabs is as wide as one of blocks, and no higher than its width says.)
+            let row = if shown == Show::Paints { 1.6 * reach } else { 0.0 };
+            o.home(Aim { at: middle, high: 0.5 * tallest, round: ROUND, lift: LIFT, far: (1.1 * reach + 1.2 * tallest).max(row).max(NEAR) });
         }
         self.standing = None;
     }

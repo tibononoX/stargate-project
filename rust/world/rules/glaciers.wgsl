@@ -107,6 +107,7 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
   }
   var worn: f32 = 0.0;
   var inside: f32 = -1.0;
+  var most: f32 = -30000.0;
   for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
     let r: vec4f = w.r[i];
     let W: f32 = r.y;
@@ -123,13 +124,18 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     let thick: f32 = min(glacierThick(W, along), 20.0 + 0.65 * max(0.0, glacierDeep_ + 0.4 * mean_ + 20.0)) * held;
     let iced: f32 = glacierWide(W, along);
     let within: f32 = glacierIn(iced - abs(r.x), reach - 1.0 - summer, thick, px);
-    if (within > inside) {
-      glacierAcross_ = clamp(r.x / iced, -1.0, 1.0);
-    }
     inside = max(inside, within);
     // (Flat across, falling to its edges; over its ground as worn, below.)
     let ice: f32 = abs(r.x) / iced;
-    glacierTop_ = max(glacierTop_, thick * max(0.0, 1.0 - ice * ice * ice * ice));
+    let stands: f32 = thick * max(0.0, 1.0 - ice * ice * ice * ice);
+    // (How far across the one whose ice stands highest there, outside them all the nearest: by which it is the furthest inside, each a cell or more in, one point took
+    // another's than those beside it, and its streaks were cut in lozenges.)
+    let own: f32 = stands + min(0.0, iced - abs(r.x));
+    if (own > most) {
+      most = own;
+      glacierAcross_ = clamp(r.x / iced, -1.0, 1.0);
+    }
+    glacierTop_ = max(glacierTop_, stands);
   }
   let out: f32 = h - min(TROUGH_, 0.85 * worn * max(0.0, fineRise_));
   if (glacierTop_ > 0.0) {

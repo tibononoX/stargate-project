@@ -383,7 +383,7 @@ fn the_game_s_page_tells_what_is_new_since_it_was_played() {
     use overview::read::runs::Run;
     let mut all = All::made();
     let feature = |name: &str, since: Option<i64>| Feature { name: name.into(), words: "Seen".into(), since };
-    all.trunk.features = vec![Area { n: 1, name: "The land".into(), features: vec![feature("Seas", None), feature("Caves", Some(NOW - HOUR))] }];
+    all.trunk.features = vec![Area { n: 1, name: "The land".into(), features: vec![feature("Seas", None), feature("Caves", Some(NOW - HOUR))], ..Area::default() }];
     all.trunk.commits[0].kind = Kind::Game;
     let v = all.view(NOW);
     assert_eq!((v.tree.played.as_str(), v.tree.counts[5].0, v.tree.knots[0].fresh), ("", 0, false), "never played: nothing is told as new");
