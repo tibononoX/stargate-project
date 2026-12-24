@@ -85,7 +85,7 @@ impl Scene {
     /// Whether a pass is drawn in its next frame, onto a screen or not.
     fn passes(&self, screen: bool, k: usize) -> bool {
         let lane = if self.beside_only { 2 } else { usize::from(!screen) };
-        self.runs[lane][k] && (FRAME[k].when != When::Climbing || self.climbed) && (!self.covered || FRAME[k].when == When::Shown)
+        self.runs[lane][k] && (FRAME[k].when != When::Climbing || (self.climbed && self.given.kind != "airless")) && (!self.covered || FRAME[k].when == When::Shown)
     }
     /// Whether it lacks a program its next frame is drawn with: `draw` would draw nothing of it.
     pub fn lacks(&self, screen: bool) -> bool {
@@ -150,7 +150,6 @@ impl Scene {
     fn view<'a>(&'a self, r: Res, screen: Option<&'a wgpu::TextureView>) -> Option<&'a wgpu::TextureView> {
         match r {
             Res::Screen => screen,
-            Res::FarAir => self.data.pictures.get("u_farAirs"),
             _ => self.pictures.view(r),
         }
     }
@@ -170,8 +169,13 @@ impl Scene {
         let mut into: [Option<wgpu::RenderPassColorAttachment<'_>>; 8] = [const { None }; 8];
         let mut n = 0;
         for (r, new) in colours {
-            if *r == Res::Packed {
-                for layer in &self.pictures.layers {
+            let layers: &[wgpu::TextureView] = match r {
+                Res::Packed => &self.pictures.layers,
+                Res::FarAir => self.data.airs.as_ref().map_or(&[], |a| a),
+                _ => &[],
+            };
+            if !layers.is_empty() {
+                for layer in layers {
                     into[n] = Some(onto(layer, *new, *r));
                     n += 1;
                 }
