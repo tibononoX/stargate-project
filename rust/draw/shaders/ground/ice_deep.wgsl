@@ -1,4 +1,4 @@
-//! uses: bound, ground/clear, ground/ice_tones, made/inputs
+//! uses: bound, ground/clear, ground/drift, ground/ice_tones, made/inputs
 
 // Clear ice near, seen into (rust-plan/20, part 15): in the place of ice_flat.wgsl in the program of the tiles that hold some (pass/sort.wgsl `ICE`), no other land's
 // paying for it. Its ground is painted with the mean of what is seen into it, `ICE_INTO_`; here, that goes out and what is seen into it there comes in.
@@ -12,14 +12,17 @@ fn iceDeep_(c: vec3f, p: vec2f, rel: vec3f, px: f32) -> vec3f {
   let sun: vec2f = fr.u_sunTo.xz / max(length(fr.u_sunTo.xz), 1e-3);
   return max(c + much * (clearIce_(p, rel, sun, px) - ICE_INTO_), vec3f(0.0));
 }
-// Smoother than wet ground: more of the sky from low over it, and the star itself, small and bright.
-fn iceGlint_(look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f, px: f32) -> vec3f {
+// How much of wet ground's own shine it has near: little, or the star stood in it as a lamp in a mist, ten degrees wide.
+fn iceDull_(px: f32) -> f32 { return 1.0 - 0.8 * iceNear_(px); }
+// Smoother than wet ground: more of the sky from low over it, and the star itself, small and bright, broken by what is uneven of its top.
+fn iceGlint_(p: vec2f, look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f, px: f32) -> vec3f {
   let much: f32 = iceNear_(px);
   if (much <= 0.004) {
     return vec3f(0.0);
   }
-  let n: vec3f = normalize(mix(v_out, g_n, 0.35));
+  let wavy: vec2f = 0.05 * vec2f(patches_(p, 0.31, 0.5, 951u, px), patches_(p, 0.31, 2.0, 952u, px)) + 0.035 * vec2f(patches_(p, 0.047, 1.1, 953u, px), patches_(p, 0.047, 2.7, 954u, px));
+  let n: vec3f = normalize(mix(v_out, g_n, 0.35) + vec3f(wavy.x, 0.0, wavy.y));
   let low: f32 = pow(1.0 - clamp(dot(n, look), 0.0, 1.0), 4.0);
-  let glint: f32 = pow(max(dot(n, normalize(look + sun)), 0.0), 900.0);
-  return 0.85 * much * (0.55 * low * ambient + 1.6 * glint * direct);
+  let glint: f32 = pow(max(dot(n, normalize(look + sun)), 0.0), 5000.0);
+  return 0.85 * much * (0.55 * low * ambient + 2.6 * glint * direct);
 }
