@@ -51,6 +51,19 @@ pub fn time(t: f64, w: &mut Words) {
     };
 }
 
+/// The same as one figure, and its unit: "42" s, "4:10" min, "2:05" h.
+pub fn clock(t: f64, w: &mut Words) -> &'static str {
+    w.clear();
+    let s = t.max(0.0).round() as u64;
+    let (figure, unit) = match s {
+        ..60 => (write!(w, "{s}"), "s"),
+        ..3600 => (write!(w, "{}:{:02}", s / 60, s % 60), "min"),
+        _ => (write!(w, "{}:{:02}", s / 3600, (s % 3600) / 60), "h"),
+    };
+    let _ = figure;
+    unit
+}
+
 /// Whether a place `p` is behind the planet's edge from the eye at `e` (both from the planet's middle, m): the line between them dips under `low`.
 pub(crate) fn beyond(e: [f64; 3], p: [f64; 3], low: f64) -> bool {
     let w = sub(p, e);

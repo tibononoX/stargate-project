@@ -100,7 +100,7 @@ fn full_minute(ears: Ears) -> f32 {
         let pcm = render(&mut m, 60.0, |m, t| {
             let q = base::glam::Quat::from_rotation_y(t * 0.8);
             m.order(Order::Head(q));
-            m.order(Order::Drive(0, Drive { a: 5.0 + t.sin(), b: 0.0 }));
+            m.order(Order::Drive(0, Drive { a: 5.0 + t.sin(), ..Drive::default() }));
         });
         let took = start.elapsed().as_secs_f32();
         let ch = ears.channels();

@@ -44,6 +44,7 @@ A wide sound's level: `Hearing::wide` in `score.rs`, its row's level and what th
 - Each gate cue plays today's clip, each clip of the table is there: `each_gate_cue_plays_todays_clip_and_each_clip_of_the_table_is_there`.
 - The gate is heard from its place, its kawoosh over a chevron, its hum hushed by the iris, nothing without air: `the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by_the_iris_and_nothing_without_air`.
 - One's own steps and the interface are heard without air, the jumper from outside and aboard: `ones_own_steps_and_the_interface_are_heard_without_air_and_the_jumper_from_outside_and_aboard`.
+- Its engine winds up from nothing in 1.5 s and down in 2.2, goes on as it went through a hatch, and stopped, the air over it is still heard: `the_jumper_s_engine_winds_up_and_down`.
 
 ## Why so
 

@@ -1,6 +1,6 @@
 # 16, part 5: speed that is read, and the arrival, step by step
 
-Part of [16. Flying better](../16-flying-better.md), its phase 3, right after [the feel of speed](04-the-feel-of-speed.md) and before the outside camera (2026-12-24). Not begun. The ideas: [part 2](02-the-ideas.md#speeds-and-the-arrival). Every figure is a first guess.
+Part of [16. Flying better](../16-flying-better.md), its phase 3, right after [the feel of speed](04-the-feel-of-speed.md) and before the outside camera (2026-12-24). **Begun** 2026-12-24: steps 1 to 5 written, flown once, being mended; steps 7 to 9 asked for by the owner while they were flown. The ideas: [part 2](02-the-ideas.md#speeds-and-the-arrival). Every figure is a first guess.
 
 ## What there is to build on
 
@@ -20,8 +20,11 @@ Part of [16. Flying better](../16-flying-better.md), its phase 3, right after [t
 | 4 | **From the ground to space** | On the height's side, a short scale: the air's end, where space mode takes over, one's own mark between, seen before they are met; gone in hover and far out | climbing, one says beforehand when the mode will change | 30 min |
 | 5 | **It brings itself in** | With a target kept and the nose within 10° of it, the stick left alone for 2 s: "BRINGING IN" in the tab, and it goes there, slows, comes over it, levels and hovers 30 m up beside a gate, or 100 km over a world with no place picked. It only gives what a hand would (`Ask`, the throttle), so every guard holds | from orbit, a gate picked, no hand: hovering by it, upright, on worlds 3000 and one with mountains | 1 to 2 h |
 | 6 | **Turning about** | What is allowed changes five times between towards a body and away from it. Measured in the open game first: how hard the speed changes in a fast half turn. If it is felt, `cruised`'s fall takes 2 s in place of 1 there | no lurch in a half turn at 0.3 AU | 30 min |
+| 7 | **A little inertia** (the owner, 2026-12-24: "Add a tiny bit of inertia to the jumper, the faster it goes the less it should be able to yaw/pitch. Its flight path can also lag a tiny bit behind where it points to give it a momentum feeling"). **Begun** | The faster it goes, the slower it turns its nose, right, left, up and down, and the slower it begins to: half as fast at the fastest cruise, a third less at 1 km/s, hardly less at 100 m/s; its roll as it was. Its path trails its nose by a quarter of a second of its turning (some 5 to 8° in a full turn), its space drive's too, and comes back to it as the turn ends | a turn at 100 m/s, at 1 km/s and in a cruise told apart from the seat; the mark of where one goes seen trailing the nose, then coming back | 1 to 2 h |
+| 8 | **A gentle change between hover and flight** (the owner, 2026-12-24: "Hover/flight transition needs to be smoother too"). **Begun** | Today its push goes from none to 5 g in under half a second, and back in hover to 12 g the other way at once. While its pods move (2.4 s), and till its push is all it would be, that grows and lets go by no more than 4 g a second, let go in time to be gone as it has its speed; from the ground or near it, the height flight keeps comes with its pods, so that it rises without a jump. What guards it from the ground is not softened | both ways, at 30 m and at 600 m/s, with no jolt in the seat | 1 h |
+| 9 | **The engine off, it drifts** (the owner, 2026-12-24: "turning off the engine should leave you drifting in orbit, according to actual newtonian physics"). **Begun** | Today what its space drive carried is gone at once with the engine, and it drops. It keeps the whole speed it had, up to just under what would tear it from the planet, the moon or the sun that holds it, then goes by that one's pull alone: an ellipse, as fast as it was. Stood still over a planet, it falls, as anything does | the engine cut at 11 km/s over a planet: round it on the orbit the display said, no height nor speed lost in a turn round | 1 h |
 
-In all some 5 to 6 h. Steps 1 to 3 are worth having alone.
+In all some 8 to 10 h. Steps 1 to 3 are worth having alone.
 
 ## What must hold
 
@@ -30,6 +33,7 @@ In all some 5 to 6 h. Steps 1 to 3 are worth having alone.
 - **A way that is blocked**: a body or a mountain between is flown round or over; not sure of the way, it stops, hovers and says so. The rule against striking a world (`kept_out`, `guard_of`) is not touched.
 - **A knowing break with the web game**: `the_space_rules_are_today_s` (`rust/sim/tests/space.rs`) holds these rules to today's answers. Those of the 7 s are let go in the same commit and said so in the page ([leaving today's game](../../../rust/docs/recipes/leaving-todays-game.md)); the rest stay held.
 - **The 2D game and the web's Play in 3D are not touched.**
+- **The web game's flight is not held where inertia changes it** (step 7): `it_flies_as_today` is given the jumper without it.
 - **Its cost**: the time left under 0.05 ms, four times a second; no memory asked a frame.
 
 ## How it is tried

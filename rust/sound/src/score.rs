@@ -454,16 +454,16 @@ impl Hearing {
             s.1 *= 1.0 + 0.6 * s.0.dot(up);
         }
         wind_h.db = 18.0 + 40.0 * v.max(0.5).log10();
-        self.bed(WIND, wind_h, air, 0.0, |seed| Gen::Wind(WindGen::new(seed, v)), Drive { a: v, b: 0.0 });
+        self.bed(WIND, wind_h, air, 0.0, |seed| Gen::Wind(WindGen::new(seed, v)), Drive { a: v, ..Drive::default() });
         let leaves = beds::heard(&r, Spread::Area(|p| p.trees + 0.3 * p.grass, 60.0, 1.0));
-        self.bed(LEAVES, leaves, air + ground + 20.0 + 30.0 * v.max(0.5).log10(), 0.0, |seed| Gen::Leaves(Leaves::new(seed, v, crate::RATE)), Drive { a: v, b: 0.0 });
+        self.bed(LEAVES, leaves, air + ground + 20.0 + 30.0 * v.max(0.5).log10(), 0.0, |seed| Gen::Leaves(Leaves::new(seed, v, crate::RATE)), Drive { a: v, ..Drive::default() });
         let heavy = (0.3 + 0.05 * v).min(1.0);
         let surf = beds::heard(&r, Spread::Line(|p| if p.water == beds::Water::Sea { 1.0 } else if p.water == beds::Water::Lake { 0.15 } else { 0.0 }));
-        self.bed(SURF, surf, air + ground + named("surf").spl + 6.0 * (heavy - 0.5), 0.0, |seed| Gen::Surf(Surf::new(seed, 9.0, heavy)), Drive { a: heavy, b: 0.0 });
+        self.bed(SURF, surf, air + ground + named("surf").spl + 6.0 * (heavy - 0.5), 0.0, |seed| Gen::Surf(Surf::new(seed, 9.0, heavy)), Drive { a: heavy, ..Drive::default() });
         let sea = beds::heard(&r, Spread::Area(beds::shore, 300.0, 1.0));
         self.bed(SEA, sea, air + ground + named("sea").spl, 0.0, |seed| Gen::Sea(Sea::new(seed, 9.0, crate::RATE)), Drive::default());
         let river = beds::heard(&r, Spread::Line(beds::river));
-        self.bed(RIVER, river, air + ground + named("river").spl, 0.0, |seed| Gen::River(River::new(seed, 0.6, crate::RATE)), Drive { a: 0.6, b: 0.0 });
+        self.bed(RIVER, river, air + ground + named("river").spl, 0.0, |seed| Gen::River(River::new(seed, 0.6, crate::RATE)), Drive { a: 0.6, ..Drive::default() });
         self.choruses(&r, m, air + ground);
     }
     fn choruses(&mut self, r: &Ring, m: &Moment, base: f32) {
@@ -479,7 +479,7 @@ impl Hearing {
             let db = base + named("chorus").spl + 20.0 * (c.level / 0.07).log10() + 10.0 * on.max(1e-6).log10();
             let pace = life::pace(c.warmth, m.celsius);
             let (call, many) = (c.call, c.many as usize);
-            self.bed(CHORUSES + i, if on > 0.01 { h } else { beds::NONE }, db, 0.0, |seed| Gen::Chorus(Chorus::new(call, many.div_ceil(STREAMS).max(1), seed ^ c.seed, crate::RATE)), Drive { a: pace, b: 0.0 });
+            self.bed(CHORUSES + i, if on > 0.01 { h } else { beds::NONE }, db, 0.0, |seed| Gen::Chorus(Chorus::new(call, many.div_ceil(STREAMS).max(1), seed ^ c.seed, crate::RATE)), Drive { a: pace, ..Drive::default() });
         }
         for i in 0..(BEDS - DRONES) {
             let Some(d) = self.life.drones.get(i).copied() else {
@@ -494,7 +494,7 @@ impl Hearing {
             let h = beds::heard(r, from);
             let db = base + named("drone").spl + 10.0 * (on * rich).max(1e-6).log10();
             let w = self.wind.speed;
-            self.bed(DRONES + i, if on > 0.01 { h } else { beds::NONE }, db, 0.0, |seed| Gen::Drone(crate::made::Drone::new(kind, seed, crate::RATE)), Drive { a: w, b: 0.0 });
+            self.bed(DRONES + i, if on > 0.01 { h } else { beds::NONE }, db, 0.0, |seed| Gen::Drone(crate::made::Drone::new(kind, seed, crate::RATE)), Drive { a: w, ..Drive::default() });
         }
     }
     /// One wide sound: begun where it is heard, its sides and level kept, let go where it is not.

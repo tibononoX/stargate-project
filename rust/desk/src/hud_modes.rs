@@ -5,6 +5,8 @@ use sim::views::ways_in;
 use world::moment::{At, Chart};
 use world::worlds::{Ground, Placed, Squares};
 
+use crate::arriving::{Arriving, Read, Soon};
+use crate::displays::go::Near as Target;
 use crate::displays::hand::Icon;
 use crate::displays::{Displays, clear};
 use crate::hud_dock::Glass;
@@ -43,8 +45,14 @@ pub struct ByMode {
     need: f64,
     /// The land's places and the destinations (`hud_places.rs`).
     pub places: crate::hud_places::Places,
+    /// How long it still is to the target kept, or to what one goes at.
+    pub arriving: Arriving,
 }
 impl ByMode {
+    /// What the tabs read of its speed and its way, at that throttle, on a planet of that radius.
+    pub fn read(&self, p: &crate::piloting::Piloting, now: (f64, f64)) -> Read {
+        Read::of(p, now, &self.places, &self.arriving)
+    }
     /// What the mode lays past the edge this frame (the edge laid: `laid`, `edged`; the flight it tells of), on the land under the eye `at`, of the
     /// jumper's body and its radio height: in flight the horizon, north on the chart at the eye (the planet's pole, its map's
     /// up); in hover the relief under it, as wide as its height asks, what stands on it (of the forest round: its trees, what lies among them), the
@@ -77,7 +85,7 @@ impl ByMode {
         // (Its places and destinations, in every mode.)
         self.places.of(land.place, under, &over.light.sky.system.map);
         let gate = land.place.globe.from_map(land.place.gate.place.up);
-        let here = crate::hud_places::Here {
+        let mut here = crate::hud_places::Here {
             from: &from,
             glass,
             figures: edged.figures,
@@ -86,13 +94,16 @@ impl ByMode {
             bodies: pilot.bodies(),
             going: flight.going,
             kept: shows.go.body(),
+            soon: Soon::Closing,
         };
+        let which = land.place.mapped.facts.which;
+        shows.go.of(which, &over.light.sky.system.map, &self.places);
+        let aim = shows.go.aim(&Target { here: &here, places: &self.places, which });
+        here.soon = self.arriving.step((aim, shows.go.came), &here, pilot, (flight.throttle, land.radius));
         self.places.lay(painter, &here);
         self.own(painter, (laid, edged, flight, glass), (land, forest), (at, b, high), shows);
         // (The displays, over all of it.)
-        let which = land.place.mapped.facts.which;
-        shows.go.of(which, &over.light.sky.system.map, &self.places);
-        let near = crate::displays::go::Near { here: &here, places: &self.places, which };
+        let near = Target { here: &here, places: &self.places, which };
         shows.go.comes(&near);
         let below = self.below((land, over), pilot, (b, gate));
         shows.under.falls = self.path.as_ref().is_some_and(crate::displays::globe::falls);

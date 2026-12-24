@@ -230,6 +230,7 @@ impl Flown {
             ship.told_again(&self.over);
             self.near_now(size);
         }
+        self.hud.modes.arriving.over();
         self.others.gone += 1;
         println!("over to {:?}", self.over.place().mapped.facts.which.body);
         Ok(())

@@ -116,6 +116,13 @@ fn game(ui: &mut Ui, g: &mut Game) -> bool {
         "For comfort: how much the view moves with what one does: one's head with one's steps; in the jumper, the seat as it turns and is pushed, its tremble as the air presses on it, the view widening with speed. 100 % as the game has it; at 0 % the view is still, and the screens open and shut at once.",
         |ui| bar(ui, &mut g.motion, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0)),
     );
+    look::heading(ui, "The jumper");
+    changed |= row(
+        ui,
+        "Brings itself in",
+        "Flying, with a place picked to go to and the nose near it, leave the stick alone for 2 seconds: the jumper goes there by itself, never faster than your throttle, slows down and stops, level: 30 m over the ground beside it, or over a planet or a moon, 100 km up at least. Touch the stick, the throttle or a key of its flight and it is yours again.",
+        |ui| choices(ui, &mut g.brings, &[(true, "On"), (false, "Off")]),
+    );
     look::heading(ui, "Units");
     changed |=
         row(ui, "Heights and distances", "In metres and kilometres, or in feet and miles.", |ui| choices(ui, &mut g.units, &[(Units::Metres, "Metres"), (Units::Feet, "Feet")]));

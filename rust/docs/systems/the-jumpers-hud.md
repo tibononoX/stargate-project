@@ -46,10 +46,10 @@ each frame; hovering, the hologram's own picture; the letters' picture, once a w
 
 **On the CPU, each frame** (`Flown::hud_beat`): from either pilot's seat, up with its power (its brightness), its engine on or off, from the frame's own eye. The
 rail (`Rail`: the near pillar, then the sill) is the glass's outline seen in the face's plane, laid a few pixels inward, straight along the rim (the owner, 2026-12-23: no
-bump, no notch) (`hud_edge.rs`), raised over two tabs of the sill (`Tab`), each level on the highest of the sill under it though that steps: the mode and the throttle, speed and both heights past the axis; tabs and displays over faint soft panes. Where it goes (gold, in
+bump, no notch) (`hud_edge.rs`), raised over two tabs of the sill (`Tab`), each level on the highest of the sill under it though that steps: the mode and its bar (`bar`: how much of the most it may go here it goes, the throttle's own mark, its notch, at its end who holds it back, or that most), speed (small under the time left with a place picked) and both heights past the axis (near where flight and space mode change, a small bar up to there); [what they read](the-arrival.md); tabs and displays over faint soft panes. Where it goes (gold, in
 brackets; the nose unmarked) is a way at infinity (level part grown by `(R + h)/R`); figures written on the stack (`Words`); 771 px a radian.
 
-**Its engine off** (`hud_edge::Engine`; the owner, 2026-12-24): the mode's tab reads ENGINE OFF in amber, beating as it falls, no throttle; the rail is faint (`FAINT`); no hologram; speed, height, places and
+**Its engine off** (`hud_edge::Engine`; the owner, 2026-12-24): the mode's tab reads ENGINE OFF in amber, beating as it falls, no bar; the rail is faint (`FAINT`); no hologram; speed, height, places and
 displays stay. As it comes on, light runs from that tab along the rail (`runs`), whole behind it (`Run::strong`).
 
 **In flight** (`hud_flight.rs`): the horizon, where level ways fall on the window, from the near rail into the glass, broken round the heading and

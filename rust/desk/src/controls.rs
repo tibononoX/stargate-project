@@ -142,7 +142,7 @@ pub struct Controls {
 }
 impl Default for Controls {
     fn default() -> Controls {
-        Controls { binds: Binds::default(), own: OWN, speed: 1.0, looks: Looks::default(), ramps: [0.0; 6], throttle: Throttle::default(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false, viewed: false, torched: false, displays: Shown::default(), presses: 0 }
+        Controls { binds: Binds::default(), own: OWN, speed: 1.0, looks: Looks::default(), ramps: [0.0; 6], throttle: Throttle::notched(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false, viewed: false, torched: false, displays: Shown::default(), presses: 0 }
     }
 }
 impl Controls {
@@ -226,7 +226,7 @@ impl Controls {
         // (In its middle in free view; back to the middle by itself as the mouse rests, flying.)
         self.stick = if !piloting || looking { [0.0; 2] } else { recentred(self.stick, dt, self.binds.recenter) };
         if !seen.flies {
-            self.throttle = Throttle::default();
+            self.throttle = Throttle::notched();
         } else if piloting {
             self.throttle.on(&self.binds, &now, dt);
         }
@@ -239,6 +239,10 @@ impl Controls {
     /// The throttle's setting, 0 to 1 (none out of flight mode).
     pub(crate) fn throttle(&self) -> f64 {
         self.throttle.set
+    }
+    /// The throttle left set so by the hand that brings the jumper in.
+    pub(crate) fn throttle_set(&mut self, set: f64) {
+        self.throttle.set = set;
     }
     /// The window lost the keys: all let go.
     pub fn let_go(&mut self) {

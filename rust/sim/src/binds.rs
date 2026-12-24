@@ -272,14 +272,24 @@ pub fn recentred(at: [f64; 2], dt: f64, time: f64) -> [f64; 2] {
 /// spring back, move it while held, all of its way in `THROTTLE_SLIDES` s; a device's own lever sets it where the lever stands, as soon as it
 /// moves (`levers`: where each stood as it last set it).
 pub const THROTTLE_SLIDES: f64 = 3.0;
+/// Its keys stop at the notch, three quarters of its way, until pressed again: as calm there on the way in to a planet as the web game's at full
+/// throttle. A device's lever passes it.
+pub const NOTCH: f64 = 0.75;
 /// A lever sets the throttle once so far from where it last did: its rest trembles.
 pub const LEVER_MOVES: f64 = 0.004;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Throttle {
     pub set: f64,
+    /// Where its keys stop on their way, if anywhere; which way they push while stopped there.
+    notch: Option<f64>,
+    rests: Option<bool>,
     levers: Vec<(Device, usize, f64)>,
 }
 impl Throttle {
+    /// At nothing, with its notch (none by default, as today's).
+    pub fn notched() -> Throttle {
+        Throttle { notch: Some(NOTCH), ..Throttle::default() }
+    }
     /// A beat on.
     pub fn on(&mut self, b: &Binds, now: &Now, dt: f64) {
         let (mut pushed, mut set) = (0.0f64, self.set);
@@ -311,7 +321,13 @@ impl Throttle {
                 pushed = v;
             }
         }
-        set += (pushed.min(1.0).max(-1.0) * dt) / THROTTLE_SLIDES;
+        let to = set + (pushed.min(1.0).max(-1.0) * dt) / THROTTLE_SLIDES;
+        self.rests = self.rests.filter(|more| pushed != 0.0 && *more == (pushed > 0.0));
+        if let Some(n) = self.notch.filter(|n| self.rests.is_none() && set != *n && (set - n) * (to - n) <= 0.0) {
+            (set, self.rests) = (n, Some(pushed > 0.0));
+        } else if self.rests.is_none() {
+            set = to;
+        }
         self.set = set.max(0.0).min(1.0);
     }
 }

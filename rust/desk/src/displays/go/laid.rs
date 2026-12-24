@@ -336,11 +336,13 @@ pub fn on_the_land(h: &mut Hand<'_>, s: &State, n: &Near<'_>) {
     let g = n.here.glass;
     let on = |h: &Hand<'_>, at: V3| n.here.from.seen(at).and_then(|e| g.lens.on_window(g.lens.turned(e))).filter(|w| g.clear_at(*w)).and_then(|w| h.s.point(w));
     // (Where each is seen, how far; what is picked before all of them.)
-    let mut seen = [None; MARKS];
+    let mut seen = [None; MARKS + 1];
     for (p, m) in seen.iter_mut().zip(&s.marks) {
         let far = if s.picked == Some(Of::Mark(m.n)) { 0.0 } else { length(n.here.from.way(m.at)) };
         *p = on(h, m.at).map(|p| (p, far));
     }
+    // (The gate's own name before any mark's.)
+    seen[MARKS] = on(h, n.here.gate).map(|p| (p, 0.0));
     for (k, m) in s.marks.iter().enumerate().take(MARKS) {
         let chosen = s.picked == Some(Of::Mark(m.n));
         if let Some(([x, y], _)) = seen[k] {

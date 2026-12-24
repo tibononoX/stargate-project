@@ -1,6 +1,6 @@
 # 16, part 3: the outside camera, step by step
 
-Part of [16. Flying better](../16-flying-better.md), its phase 1: chosen first by the owner on 2026-12-23, and since 2026-12-24 after the two on speed ("starting with speed, then camera"). Not begun. What it rests on: [part 1](01-what-was-found.md); the ideas it comes from:
+Part of [16. Flying better](../16-flying-better.md), its phase 1: chosen first by the owner on 2026-12-23, and since 2026-12-24 after the two on speed ("starting with speed, then camera"). **Begun** 2026-12-24, on the owner's word ("Start on the outside camera while you wait"), as phase 3 waits for its tests: steps 1 to 3 first. What it rests on: [part 1](01-what-was-found.md); the ideas it comes from:
 [part 2](02-the-ideas.md#the-outside-camera). Every figure is a first guess, tuned in the open game.
 
 ## What there is to build on

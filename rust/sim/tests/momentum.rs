@@ -1,0 +1,167 @@
+//! What the owner asked of its flight, 2026-12-24 (docs/rust-plan/16-flying-better/05-speed-read-and-the-arrival.md, steps 7 to 9): the faster it goes the less it
+//! turns, its path a little behind its nose; hover and flight change over with no jolt; its engine off in space, it goes round as Newton has it.
+#![allow(clippy::unwrap_used)]
+mod by_hand;
+
+use base::sums::length;
+use by_hand::{Chart, UP, cross, dot, unit};
+use sim::air::Air;
+use sim::aloft::apses_of;
+use sim::drive::{nose_of, path_of};
+use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
+use sim::ship::{Ask, Body, FLIGHT, V3, World, flown};
+use sim::space::{self, Which};
+use sim::views::ways_in;
+
+const DT: f64 = 1.0 / 120.0;
+const EARTH: Here =
+    Here { gravity: 9.81, radius: 6.371e6, sea: 0.0, air: Some(Air { sea: 1.225, hpa: 1013.25, scale: 8500.0, sound: 340.0 }), highest: 5000.0, spin: [0.0, 7e-5, 0.0] };
+
+/// At so fast, m/s, its stick held right over for three seconds, then let go: how fast it turns, degrees a second, how far its path is behind its nose then
+/// and a second after, degrees.
+fn turned(speed: f64) -> [f64; 3] {
+    let ground = |_: f64, _: f64| -5000.0;
+    // (What its drive carries it at, past its own engines' speed, as space mode has it: along its path.)
+    let mut b = Body {
+        v: [0.0, 0.0, speed.min(900.0)],
+        flies: true,
+        on: true,
+        drive: 1.0,
+        pods: sim::ship::Way { at: 1.0, speed: 0.0 },
+        asleep: false,
+        touching: false,
+        ..Body::parked([0.0; 3], 0.0)
+    };
+    let mut out = [0.0; 3];
+    for k in 0..480 {
+        let path = path_of(b.q, b.lags);
+        let world = World { drift: Some(path.map(|c| c * (speed - 900.0).max(0.0))), top: Some(1e5), ..World::plain(9.81, &ground) };
+        let throttle = (speed.min(900.0) - 30.0) / 970.0;
+        b = flown(&b, &Ask { throttle, yaw: if k < 360 { 1.0 } else { 0.0 }, ..Ask::default() }, &world, DT, &FLIGHT);
+        let nose = ways_in(b.q)[2];
+        let behind = dot(unit(b.v), nose).clamp(-1.0, 1.0).acos().to_degrees();
+        if k == 359 {
+            (out[0], out[1]) = (length(b.w).to_degrees(), behind);
+        }
+        out[2] = behind;
+    }
+    out
+}
+#[test]
+fn the_faster_it_goes_the_less_it_turns() {
+    let [slow, fast, cruise] = [100.0, 1000.0, 3e9].map(turned);
+    println!("turning, degrees a second; its path behind its nose, and a second after: at 100 m/s {slow:.1?}, at 1 km/s {fast:.1?}, at 10 c {cruise:.1?}");
+    assert!(slow[0] > 53.0 && (36.0..46.0).contains(&fast[0]) && (29.0..32.0).contains(&cruise[0]));
+    for [_, behind, after] in [slow, fast, cruise] {
+        assert!((4.0..11.0).contains(&behind) && after < 2.0, "{behind} then {after}");
+    }
+    assert_eq!(path_of([1.0, 0.0, 0.0, 0.0], [0.0; 3]), nose_of([1.0, 0.0, 0.0, 0.0]));
+}
+
+/// From hover to flight and back, at so high, m, and so fast, m/s: the hardest it pushes, g, and the most that changes in a tenth of a second, g.
+fn changes(f: &sim::ship::Flight, (high, speed): (f64, f64), flies: bool) -> [f64; 2] {
+    let ground = |_: f64, _: f64| 0.0;
+    let air = |_: f64| 700.0;
+    let world = World { air: Some(&air), ..World::plain(9.81, &ground) };
+    let mut b = Body {
+        v: [0.0, 0.0, speed],
+        flies,
+        on: true,
+        drive: 1.0,
+        pods: sim::ship::Way { at: f64::from(u8::from(flies)), speed: 0.0 },
+        asleep: high <= 0.0,
+        touching: high <= 0.0,
+        ..Body::parked([0.0, high, 0.0], 0.0)
+    };
+    let (mut most, mut jolt, mut was) = (0f64, 0f64, vec![[0.0; 3]; 12]);
+    for k in 0..900 {
+        if k == 60 {
+            b = b.flight_mode(!flies);
+        }
+        let throttle = if b.flies { if flies { (speed - 30.0) / 670.0 } else { 0.75 } } else { 0.0 };
+        b = flown(&b, &Ask { throttle, ..Ask::default() }, &world, DT, f);
+        let push = b.drove.map(|c| c / 9.81);
+        if k > 60 {
+            most = most.max(length([push[0], push[1] - 1.0, push[2]]));
+            jolt = jolt.max(length([0, 1, 2].map(|i| push[i] - was[k % 12][i])));
+        }
+        was[k % 12] = push;
+    }
+    [most, jolt]
+}
+#[test]
+fn hover_and_flight_change_over_with_no_jolt() {
+    for (from, flies) in [((30.0, 0.0), false), ((0.0, 0.0), false), ((2000.0, 60.0), false), ((2000.0, 600.0), true), ((60.0, 100.0), true)] {
+        let ([was, jolted], [most, jolt]) = (changes(&FLIGHT.stiff(), from, flies), changes(&FLIGHT, from, flies));
+        println!("{} from {from:?}: {most:.1} g at the most, {jolt:.2} g more in a tenth of a second (was {was:.1}, {jolted:.2})", if flies { "to hover" } else { "to flight" });
+        assert!(jolt < 1.2, "{jolt}");
+    }
+}
+
+/// Its engine cut in space, over its planet at some speed, its drive carrying it along the ground there: an orbit, the same after a turn round it; cut as it
+/// stands still, it falls; cut far out, it goes round its sun.
+#[test]
+fn its_engine_off_it_drifts_in_orbit() {
+    let bodies = [
+        space::Body { key: Which::Home, id: Some(0), at: [0.0; 3], radius: EARTH.radius, mass: 1.0, sphere: 1e9 },
+        space::Body { key: Which::Sun, id: None, at: [0.0, 1.5e11, 1e10], radius: 7e8, mass: 333_000.0, sphere: f64::INFINITY },
+    ];
+    let sky = Sky { bodies: &bodies, axes: [[1.0, 0.0, 0.0], UP, [0.0, 0.0, 1.0]], grounds: &[] };
+    let flat = |_: f64, _: f64| 0.0;
+    let mu = EARTH.gravity * EARTH.radius * EARTH.radius;
+    for (high, drive, orbits) in [(4e5, 5_000.0, true), (4e5, 4e5, true), (4e5, 0.0, false), (4e8, 3e9, true)] {
+        let chart = Chart { at: UP, radius: EARTH.radius };
+        let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
+        let land = Land { ground: &flat, radio: &flat, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+        let mut f = Flying::new(Body::parked([0.0, high, 0.0], 0.0).running(true).flight_mode(true));
+        let mut go = |f: &mut Flying, seconds: f64, dt: f64| {
+            for _ in 0..(seconds / dt) as usize {
+                beat(f, &Beat { ask: Ask::default(), throttle: 0.0, here: &EARTH, land: &land, sky: &sky, step: dt, flight: &FLIGHT });
+            }
+        };
+        go(&mut f, 0.5, DT);
+        if drive > 0.0 {
+            f.ship.v[2] = 3_000.0;
+            if let Some(a) = &mut f.aloft {
+                a.v = nose_of(a.q).map(|c| c * 3_000.0);
+            }
+            f.drive = drive;
+        }
+        let stars = |f: &Flying| f.far.map_or_else(|| f.aloft.map(|a| (a.p, [0, 1, 2].map(|k| a.v[k] + cross(EARTH.spin, a.p)[k]))).unwrap(), |far| (far.a.p, far.a.v));
+        let before = length(f.goes(EARTH.spin).unwrap());
+        f.ship = f.ship.running(false);
+        go(&mut f, DT, DT);
+        let (p, v) = stars(&f);
+        let after = length(f.goes(EARTH.spin).unwrap());
+        let far = f.far.is_some();
+        let [top, low] = apses_of(p, v, EARTH.gravity, EARTH.radius);
+        println!(
+            "cut at {before:.0} m/s, {:.0} km up: {after:.0} m/s, {:.0} m/s as the stars see it; from {:.0} km to {:.0} km up",
+            (length(p) - EARTH.radius) / 1e3,
+            length(v),
+            low / 1e3,
+            top / 1e3
+        );
+        if far {
+            // (From its planet's middle still, held by it there.)
+            assert!(length(v) < (2.0 * mu / length(p)).sqrt() && length(v) > 0.9 * (2.0 * mu / length(p)).sqrt());
+            continue;
+        }
+        if !orbits {
+            assert!(low < 0.0, "stood still, it falls");
+            let was = length(p);
+            go(&mut f, 60.0, DT);
+            let fell = was - length(stars(&f).0);
+            println!("  a minute later {:.1} km lower", fell / 1e3);
+            assert!((fell - 0.5 * 8.7 * 3600.0).abs() < 1_500.0, "{fell}");
+            continue;
+        }
+        assert!(low > 3.9e5 && top.is_finite() && (before > 1.1e4 || (after - before).abs() < 1.0), "{low} to {top}");
+        // A quarter of an hour on: the same orbit, and as fast as its height has it.
+        go(&mut f, 900.0, DT);
+        let (p, v) = stars(&f);
+        let [now, still] = apses_of(p, v, EARTH.gravity, EARTH.radius);
+        println!("  a quarter of an hour later {:.0} km up at {:.0} m/s: from {:.1} km to {:.1} km up", (length(p) - EARTH.radius) / 1e3, length(v), still / 1e3, now / 1e3);
+        assert!((still - low).abs() < 2_000.0 && (now / top - 1.0).abs() < 0.02);
+    }
+}

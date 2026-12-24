@@ -38,3 +38,10 @@ In all some 4 to 6 h.
 
 One open copy, orders: hover; full push to 1 km/s low over the land; up into space; a cruise; back down into the air fast. Once at 100 % and once at 0 % comfort. What is felt is the owner's to judge: they fly it with the figures
 hidden, which needs a way to hide the HUD if none is there.
+
+## Added: its engine's start and stop
+
+Agreed with the session Game - Sound on 2026-12-24 (the owner: "For sound coordinate with Game - Sound"): made here, in the engine's part of `rust/sound`.
+Its hum winds up as the engine starts and down as it stops, the loop kept till it has; how far up it is, is told to it (a third figure beside its strain and the air's press), so that going aboard or out does not start it again.
+The air over its hull is heard with the engine off too, falling. **Begun** 2026-12-24. For the sound plan the owner chose that nothing newly made goes in the game before they have heard it; for the jumper's sounds, asked on
+2026-12-24: "Put them in". To listen to with them: after two minutes of loud flight the ear has got used to it, and the land is quieter for a while as one steps out.

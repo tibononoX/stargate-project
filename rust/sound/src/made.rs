@@ -22,11 +22,12 @@ pub enum Gen {
     Engine(Engine),
     Hit(Hit),
 }
-/// What drives one as it plays: a wind's speed, how hard an engine strains and the air presses on it; each maker reads its own.
+/// What drives one as it plays: a wind's speed, how hard an engine strains, the air presses on it, how far up it is wound; each maker reads its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Drive {
     pub a: f32,
     pub b: f32,
+    pub c: f32,
 }
 impl Gen {
     /// `out` filled (not added to); false once it has ended.
@@ -57,7 +58,7 @@ impl Gen {
             Gen::River(g) => g.flow = d.a,
             Gen::Drone(g) => g.wind = d.a,
             Gen::Chorus(g) => g.pace = d.a.max(0.1),
-            Gen::Engine(g) => (g.strain, g.press) = (d.a, d.b),
+            Gen::Engine(g) => (g.strain, g.press, g.up) = (d.a, d.b, d.c),
             _ => {}
         }
     }

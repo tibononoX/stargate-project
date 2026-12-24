@@ -243,6 +243,7 @@ impl Screened {
         if let Some(f) = flown {
             f.widen(s.game.wide);
             f.motion = f64::from(s.game.motion);
+            f.hud.modes.arriving.bringing.off = !s.game.brings;
             let c = s.controls.controls();
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
             f.hud.displays.named(&f.controls.binds);

@@ -7,7 +7,7 @@ use base::sums::{acos, asin, cos, exp, length, power, sin};
 
 use crate::aloft::{Aloft, quat_of};
 use crate::ship::{Flight, Q, V3, add, closing_at, cross, dot, guard_of, limits_of, times, unit};
-use crate::space::{Body, CRUISE_LEAST, CRUISE_TOP, FALL, GROW, Which, allowed_by, held_for};
+use crate::space::{Body, CRUISE_LEAST, CRUISE_TOP, FALL, GROW, Which, allowed_in, held_for};
 
 /// Space mode's most comes in from the top of its world's air out to so many times as high again over it.
 pub const SPACE_BLEND: f64 = 1.0;
@@ -92,21 +92,26 @@ pub fn closes_at(throttle: f64, top: f64, hands: f64, f: &Flight) -> f64 {
     let least = hands.min(limits_of(f, 0.0, top, 1.0).1);
     least + throttle.min(1.0).max(0.0) * (hands - least)
 }
-/// A body as space mode meets it: where space begins over it, m over its ground; that ground over its radius, m; its own engines' most there.
+/// A body as space mode meets it: where space begins over it, m over its ground; that ground over its radius, m; its own engines' most there; how much
+/// longer it holds one back, by its mass (`held_for`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Meets {
     pub top: f64,
     pub ground: f64,
     pub own: f64,
+    pub held: f64,
 }
 /// The most it may go in space mode at a place, heading `ahead` (a unit long), m/s, and the body that holds it back there (none: open space).
 pub fn space_most<'a>(bodies: &'a [Body], at: V3, ahead: V3, meets: &dyn Fn(&Body) -> Meets, f: &Flight) -> (f64, Option<&'a Body>) {
+    space_most_of(bodies.iter().map(|b| (b, meets(b))), at, ahead, f)
+}
+/// The same, each body told with how it is met.
+pub fn space_most_of<'a>(bodies: impl Iterator<Item = (&'a Body, Meets)>, at: V3, ahead: V3, f: &Flight) -> (f64, Option<&'a Body>) {
     let (mut most, mut by) = (CRUISE_TOP, None);
-    for b in bodies {
-        let Meets { top, ground, own } = meets(b);
+    for (b, Meets { top, ground, own, held }) in bodies {
         let height = length([at[0] - b.at[0], at[1] - b.at[1], at[2] - b.at[2]]) - b.radius - ground;
         let stops = own.min(closing_at(height, guard_of(f)));
-        let here = stops + space_share(height, top) * (allowed_by(b, at, ahead) - stops).max(0.0);
+        let here = stops + space_share(height, top) * (allowed_in(b, at, ahead, f.nears * held) - stops).max(0.0);
         if here < most {
             (most, by) = (here, Some(b));
         }
@@ -137,6 +142,19 @@ pub fn handed_over(own: f64, drive: f64, share: f64, down: f64, closes: f64) -> 
 /// Its nose's way out there (its turn's own z).
 pub fn nose_of(q: Q) -> V3 {
     turned_by(q, [0.0, 0.0, 1.0])
+}
+/// The way it goes out there, its path trailing its nose (`ship::Body::lags`): what its drive carries it along.
+pub fn path_of(q: Q, lags: V3) -> V3 {
+    if lags == [0.0; 3] { nose_of(q) } else { turned_by(q, unit_v([-lags[1], lags[0], 1.0])) }
+}
+/// Its engine off, it keeps the speed it had, up to so much of what would tear it from what holds it: an orbit.
+pub const KEEPS: f64 = 0.97;
+/// How it goes on as its drive lets go of it: as fast as it went with it (`v` its own speed as the stars see it, `drove` its drive's part, m/s), no faster than
+/// an orbit there holds (`mu`, `far`: the pull of what holds it, how far its middle is), nor slower than its own.
+pub fn let_go(v: V3, drove: V3, mu: f64, far: f64) -> V3 {
+    let whole = add(v, drove, 1.0);
+    let (goes, most) = (length(whole), (KEEPS * (2.0 * mu / far.max(1.0)).sqrt()).max(length(v)));
+    if goes > most { whole.map(|c| c * (most / goes)) } else { whole }
 }
 /// How much of its sun it sees from where it is, 0 to 1: all of it unless a body stands between. `sun`, `bodies`: where each is and its radius.
 pub fn sun_shown(at: V3, sun: (V3, f64), bodies: &[(V3, f64)]) -> f64 {
