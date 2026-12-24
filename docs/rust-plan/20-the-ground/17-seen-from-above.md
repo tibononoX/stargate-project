@@ -53,5 +53,5 @@ The two coarse sizes come in as the eye goes off (`comes`, `groundRead`): at one
 2. The patches of colour gone by the height they are camouflage at (written, 2026-12-24, drawn on sand).
 3. The coarse sizes put right, look by look (written, 2026-12-24); the older greenish patches found and mended.
 4. The 25 places in the game from standing height, 14, 60 and 200 m, before and after.
-5. **Denser real grass**: today 512 tufts of six blades to a patch of 4 m, 32 a square metre, as far as 20 m (`TUFTS`, `rust/draw/src/grass.rs`; the bands, `rust/desk/src/turfed.rs`; `there`, `grass/tuft.wgsl`). Denser near
-   the feet, timed. Its forms, its light and its cards are [How plants look](../22-how-plants-look.md)'s, by World - Plant generator, told on 2026-12-24.
+5. **Denser real grass** (written, 2026-12-24, neither seen nor timed): it was 512 tufts of six blades to a patch of 4 m, 32 a square metre, as far as 20 m (`TUFTS`, `rust/draw/src/grass.rs`; the bands, `rust/desk/src/turfed.rs`;
+   `share_`, `grass/tuft.wgsl`). Now 128 a square metre to 5 m, 64 at 10 m, 32 at 20 m and as it was from there on. Its forms, its light and its cards are [How plants look](../22-how-plants-look.md)'s, by World - Plant generator, told on 2026-12-24.

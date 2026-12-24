@@ -78,11 +78,12 @@ fn main_() {
   var there: f32 = 1.0;
   var fade: f32 = 1.0;
   if (tf.u_far < 0.5) {
-    // (Near, how much of it is there so far off, this frame: fewer the farther (share()), giving way to the cards, or, none farther, gone by the end of
-    // how far they are drawn. The cards: the same, as they are drawn, grassCards.ts cardVs.)
+    // (Near, how much of it is there so far off, this frame: all of a patch's tufts to 5 m, a quarter at 20 m (draw/src/grass.rs TUFTS), each a little narrower
+    // where they stand thick, giving way to the cards, or, none farther, gone by the end of how far they are drawn. The cards: grassCards.ts cardVs.)
     let off: f32 = length(vec3f(p.x, y, p.y) - fr.u_eyeAt);
-    there = clamp(20.0 / off, 0.1, 1.0);
-    fade = smoothstep(0.0, 0.12, there * 1.12 - order) * (1.0 - smoothstep(0.75 * fr.u_grassReach, fr.u_grassReach, off)) * (1.0 - comes(length(p - fr.u_eyeAt.xz), 22.40, 32.0, fract(chance * 7.7)));
+    let share_: f32 = clamp(5.0 / off, 0.025, 1.0);
+    there = clamp(20.0 / off, 0.1, 1.0) / mix(0.85, 1.0, smoothstep(5.0, 20.0, off));
+    fade = smoothstep(0.0, 0.12, 1.12 - order / share_) * (1.0 - smoothstep(0.75 * fr.u_grassReach, fr.u_grassReach, off)) * (1.0 - comes(length(p - fr.u_eyeAt.xz), 22.40, 32.0, fract(chance * 7.7)));
   }
   shown = shownOnGround(shown, q_, y, n);
   // (Its colour the ground's there: its meadow's, its dry patches' (nearGround), the tone of its textures under its root; each tuft a little its own.)
