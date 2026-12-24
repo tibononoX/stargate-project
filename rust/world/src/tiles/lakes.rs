@@ -17,7 +17,7 @@ use crate::map::ways::{V3, around, cross, dot, face_way, noise3, unit};
 use crate::tile::eight::State;
 
 /// How much oftener than its district's share asks a place of a lattice has a lake: some give way to another, some would lie too steep.
-const OFTEN: f64 = 2.6;
+const OFTEN: f64 = 7.0;
 /// The most of a district's share there is (`map/shapes.rs`: the ice's 0.12, and a little).
 const SHARE: f64 = 0.126;
 /// Half as wide as this at least and this at most, of its lattice's step.
@@ -27,14 +27,12 @@ const RAGGED: [f64; 2] = [0.55, 0.15];
 const SHORE: f64 = 1.0 + 0.5 * RAGGED[0];
 /// How far from its shore it holds its land, of its half width, and of the cells it is laid on at the least: the cell beside its water is held too.
 const HOLDS: f64 = 0.8;
-const CELLS_HELD: f64 = 2.5;
+const CELLS_HELD: f64 = 2.8;
 /// None on land that rises more over its water within its shore than this, of its half width, nor lies further from it where it holds its land no more.
 const STEEP: f64 = 0.07;
 const APART: f64 = 0.12;
 /// The rise its land is held to, the fall of the bank round a hollow it fills.
 const SLOPE: f64 = 0.12;
-/// No water there (`tile.wgsl` `filledAt`).
-const NONE: f32 = -30_000.0;
 /// Its water is told so far over its shore at least, m: what the land's own bumps round it are kept over.
 const OVER: f64 = 0.5;
 
@@ -50,6 +48,8 @@ struct Lake {
     /// How far from its shore it holds its land, m: on the widest cells that show it, for which gives way to which; on this square's, as it is laid.
     room: f64,
     holds: f64,
+    /// How far from its shore its land's relief is whole again, m: well before its water is told no more (`overWater`, rivers.wgsl).
+    calms: f64,
 }
 fn holds_of(r: f64, cell: f64) -> f64 {
     (HOLDS * r).max(CELLS_HELD * cell)
@@ -111,7 +111,7 @@ impl Lakes {
             let (r, room) = (HALF[1] * step, holds_of(HALF[1] * step, widest(step, HALF[1] * step)));
             self.gather(of, scale, middle, reach + (3.0 * SHORE * r + 2.0 * room) / radius);
         }
-        self.near.iter_mut().for_each(|l| (l.room, l.holds) = (holds_of(l.r, widest(DISTRICT_SCALES[l.scale], l.r)), holds_of(l.r, cell)));
+        self.near.iter_mut().for_each(|l| (l.room, l.holds, l.calms) = (holds_of(l.r, widest(DISTRICT_SCALES[l.scale], l.r)), holds_of(l.r, cell), holds_of(l.r, cell) - 1.5 * cell));
         self.near.sort_unstable_by(|a, b| a.scale.cmp(&b.scale).then(b.r.total_cmp(&a.r)).then(a.id.cmp(&b.id)));
         for (n, l) in self.near.iter().enumerate().rev() {
             let land = SHORE * l.r + l.holds;
@@ -141,7 +141,7 @@ impl Lakes {
                     continue;
                 }
                 let ice = 2.0 * four.mix(|c| if shapes.district[c] == 1 { f64::from(shapes.lake_share[c]) } else { 0.0 }) >= share;
-                self.near.push(Lake { at, r: step * (HALF[0] + (HALF[1] - HALF[0]) * own(3)), scale, id, ice, level: 0.0, room: 0.0, holds: 0.0 });
+                self.near.push(Lake { at, r: step * (HALF[0] + (HALF[1] - HALF[0]) * own(3)), scale, id, ice, level: 0.0, room: 0.0, holds: 0.0, calms: 0.0 });
             }
         }
     }
@@ -203,8 +203,8 @@ impl Lake {
         let own = f64::from(last[k]);
         let (x, y) = ((k % KEPT_SIDE).wrapping_sub(KEPT - 1), (k / KEPT_SIDE).wrapping_sub(KEPT - 1));
         let c = (x < SIDE && y < SIDE).then_some(4 * (y.min(SIDE) * SIDE + x.min(SIDE)));
-        // (The sea and the map's own lakes let be: none is judged to lie so near.)
-        if shore >= holds || own <= 0.0 || c.is_some_and(|c| f64::from(out.water[c]) > own) {
+        // (An inlet's end or a gorge's foot under the sea's level too: let be, its water stood over it in a wall. None is judged to lie by more of it.)
+        if shore >= holds {
             return;
         }
         let high = if shore < 0.0 { self.floor(edge, &noise) } else { held(shore, holds, self.level, own) };
@@ -213,16 +213,16 @@ impl Lake {
         if shore < 0.0 {
             (out.water[c], out.water[c + 1]) = (self.level as f32, 0.0);
         } else if high >= self.level + OVER.min(0.03 * shore) {
-            // (Told a little past its shore, so that it is found between the cells; never over land lower than it.)
+            // (Told past its shore, so that it is found between the cells; never over land lower than it.)
             out.water[c] = self.level as f32;
-        } else if f64::from(out.water[c]) >= high {
-            // (A smaller one's, told past its own shore, that this one's land now lies under.)
-            out.water[c] = NONE;
+        } else {
+            // (Under its land there, told all the same: where a cell beside tells none, the land's relief is whole at once, in a step along the cells.)
+            out.water[c] = (high - OVER).min(self.level) as f32;
         }
         // (How far its land's relief is let be: a 63rd at a time, in the spare room of the first river beside, `besideOf`.)
         let z = &mut out.water[4 * CELLS + c + 2];
         let whole = (*z / 64.0).floor() * 64.0;
-        *z = whole + (*z - whole).min((63.0 * smooth(0.0, holds, shore) + 0.5).floor() as f32);
+        *z = whole + (*z - whole).min((63.0 * smooth(0.0, self.calms, shore) + 0.5).floor() as f32);
     }
     /// Its floor, or an island of it.
     fn floor(&self, edge: f64, noise: &impl Fn(f64, i32) -> f64) -> f64 {
@@ -234,7 +234,7 @@ impl Lake {
 }
 /// The land so far past its shore (m), its water's height and its own told: its hollows filled, its rises held; its own again where it holds it no more.
 fn held(shore: f64, holds: f64, level: f64, own: f64) -> f64 {
-    let low = level + (0.03 * shore).min(OVER + 0.1) - SLOPE * (shore - 0.5 * holds).max(0.0);
+    let low = level + (0.03 * shore).min(OVER + 0.1) - SLOPE * (shore - 0.6 * holds).max(0.0);
     let kept = own.max(low).min(level + 0.6 + SLOPE * shore);
     kept + (own - kept) * smooth(0.6 * holds, holds, shore)
 }

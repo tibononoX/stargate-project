@@ -113,6 +113,14 @@ fn an_eye_put_far_off_stands_over_its_own_ground_and_sees_it() {
     for (seed, on, high, level) in [(66, [-50.67755, 4.68224], 1.7, -300.0), (6, [27.0619, -91.58568], 5.0, 300.0)] {
         let (mut flown, mut scene) = put(&card, &pool, seed, on, high);
         flown.settled(&card, &pool, &mut scene).expect("settled");
+        // (By day there: the hour asked for is its gate's, which may lie half round its world from it.)
+        for _ in 0..12 {
+            if flown.over.light.hour.sun.at[1] > 0.4 {
+                break;
+            }
+            flown.later(2.0);
+            flown.settled(&card, &pool, &mut scene).expect("settled");
+        }
         drawn(&card, &mut scene);
         let (told, seen, ground) = (flown.high(), middle(&ahead(&card, &scene)), flown.over.under.high);
         println!("world {seed}: asked {high} m up, told {told:.2}, drawn {seen:.2}, its ground {ground:.0} m over the gate's");

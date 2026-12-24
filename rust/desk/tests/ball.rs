@@ -86,6 +86,11 @@ fn a_planet_s_ball_is_lit_as_its_own_scene() {
         f.others.balls_only = false;
         let (laid, own) = seen(&mut f, 60, 2.4, phase);
         f.others.balls_only = true;
+        // (Its ground baked meanwhile: made beside, however long that takes.)
+        for _ in 0..100 {
+            seen(&mut f, 4, 2.4, phase);
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
         let (none, ball) = seen(&mut f, 60, 2.4, phase);
         assert!(laid == 60 && none < 3, "{phase}: laid in {laid} beats, then {none}");
         for (name, picture) in [("own", &own), ("ball", &ball)] {

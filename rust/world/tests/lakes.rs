@@ -50,6 +50,7 @@ fn a_district_s_lakes_are_whole_and_flat() {
                     (land, lakes, share) = (land + 1, lakes + usize::from(wet(c)), share + of);
                     for (c, d) in [at(x + 1, y), at(x, y + 1)].into_iter().flat_map(|d| [(c, d), (d, c)]).filter(|p| wet(p.0)) {
                         let over = a.water[c] - if wet(d) { a.water[d] } else { a.land[d] };
+                        if over > 1.0 && wrong < 8 { println!("  PROBE {level} {:?} cell {x},{y}: water {:.0} land {:.0}, beside water {:.0} land {:.0}", key, a.water[c], a.land[c], a.water[d], a.land[d]); }
                         (wrong, worst) = (wrong + usize::from(over > 1.0), worst.max(over));
                     }
                 }
