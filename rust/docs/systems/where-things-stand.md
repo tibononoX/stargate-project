@@ -18,6 +18,9 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/rules/bamboo.wgsl`
 - `world/rules/stonePlaces.wgsl`
 - `world/rules/stonesUnder.wgsl`
+- `world/rules/clusters.wgsl`
+- `world/tests/clusters.rs`
+- `world/tests/stones_under.rs`
 - `world/rules/bushPlaces.wgsl`
 - `world/rules/herbPlaces.wgsl`
 - `world/rules/thingSizes.wgsl`
@@ -60,6 +63,8 @@ In: a square of 64 cells' numbers (`Frame`: its middle, its map's places, its no
 
 - **A world's own small plants** (`herbPlaces.wgsl`, docs/plant-maker-plan/17-small-plants-as-built.md): each cell is asked what it holds as today's was, and today's number is a part, which its cover's own kind takes (`herbOf_`, by its block's `herbHere_`); none takes it, none stands. A big cell in seven that may have a bush is a tall herb's or bracken's on woods, meadows, tussock moor, temperate rainforest and green ribbons (`herbBig_`). Kept (`herbKept_`) as its part always was, as thick as its kind stands, or by its kind's law: a creeper on a wood's floor or a sward, in patches; a rosette on dry open ground; a tall herb where the soil is deep and wet; bracken where woods thin out.
 
+- **Where stones gather** (`clusters.wgsl`, 2026-12-24; docs/rust-plan/20, small stones): ragged groups 2 to 6 m wide, read at a place by its way on the globe alone, so that the solid stones and the painted ones find the same ones: how many small ones there and how many large, of as many as their law has (the mean 1: `stones_gather_and_are_as_many`), how near a group's middle is and the way to it. The solid ones are placed by it, but the wind's pavement, frost's and ice's: each cell asks it before its land is read. As many as before, whatever the ground: the nearer it is to full, the less they gather (`stoneGathered_`).
+
 - **The stones too small to be things** (`stonesUnder.wgsl`, docs/rust-plan/20, small stones): how a kind lies over a place (`stoneLies_`: its patches, its slope, its gravel, a crater's throw, the sea's edge) is one rule for its things and for what its ground is painted with; `stonesUnder_` gives the share of the ground under the large, the middle and the small ones there, and how round. Nothing drawn reads it yet: the ground's paint will.
 
 ## What is modular
@@ -70,7 +75,7 @@ A kind more, or where it grows: in today's tables while today's game leads, and 
 
 - The same things stand in the same cells as in today's game, the same kinds, on the same ground; eight cells answer as one: `trees_and_stones_stand_where_today_s_do`.
 - The same from the seed alone, its map and its squares made here: `what_stands_by_a_seed_alone_is_today_s`.
-- A ground's small stones as its kinds have them, none on ice, a river's worn round: `a_ground_is_painted_with_the_stones_too_small_to_be_things`.
+- A ground's small stones as its kinds have them, none on ice, a river's worn round: `a_ground_is_painted_with_the_stones_too_small_to_be_things`; none lost by gathering: `a_ground_loses_no_stone_by_gathering_them`.
 - Round world 3000's gate a wood stands, each tree's foot on its ground: `the_trees_near_a_gate_stand_on_its_ground`.
 - A square is given what today's is, from the Rust's own map: `a_tile_is_given_what_today_s_is`.
 
