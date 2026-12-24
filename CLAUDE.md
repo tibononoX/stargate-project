@@ -22,7 +22,7 @@ Everything here is the owner's rule. Every session loads this page, so it holds 
 ## How to work
 
 - **Sessions side by side** (the owner, 2026-12-23, "a baseline for every current and future sessions"): [docs/WORKFLOW.md](docs/WORKFLOW.md), before your first build.
-  In short: any build, test run or run of pictures takes a turn, `node F:/devWeb/stargate-react/scripts/turn.mjs --who=<short name> -- <command>` (two at once; `--timing`, alone),
+  In short: any build, test run or run of pictures takes a turn, `node F:/devWeb/stargate-react/scripts/turn.mjs --who=<short name> -- <command>` (two at once, a third where the processor has room; `--timing`, alone),
   in the background while you write the next piece; Rust is built with `--profile live` only; each finished piece is committed on your own branch and handed to the one session
   that merges into `rust-conversion`; before each step you merge `rust-conversion` into your branch and settle the conflicts; a program is never started again to look at
   its next page.
