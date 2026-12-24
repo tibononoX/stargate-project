@@ -188,7 +188,7 @@ fn wait(ui: &mut Ui, r: Rect, v: &View, w: &Wait, shown: &mut Shown) {
             Some(n) => {
                 super::issues::show(shown, v, n);
             }
-            None => shown.asked.push(Asked::Claude),
+            None => shown.asked.push(w.session.clone().map_or(Asked::Claude, Asked::Session)),
         }
     }
     if shut.hovered() {
