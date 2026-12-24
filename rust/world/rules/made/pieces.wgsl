@@ -63,15 +63,22 @@ fn drowned() -> bool {
 
 // The deepest that is an ice's: 60.03 m under it; dry land's 60 is the next.
 const ICE_PACKED_: u32 = 86u;
+// Where a point of a piece keeps the number of its river, over its water's own bits (pass_maker, inputs.wgsl slopesAt).
+const RIVER_BITS_: u32 = 507904u;
+// A point's water as a piece keeps it: none of an ice's in its river's place, or it was read as a river's.
+fn waterOfPiece_(w: vec4f) -> u32 {
+  let v: u32 = waterPacked(w.x, w.y, w.z, w.w);
+  return select(v, v & ~RIVER_BITS_, (v >> 19u) <= ICE_PACKED_);
+}
 
 fn waterPacked(deep: f32, river: f32, salt: f32, gravel: f32) -> u32 {
   let root: f32 = sign(deep) * sqrt(abs(deep));
   let d: u32 = u32(clamp((root - -8.0) / 24.0, 0.0, 1.0) * 8191.0 + 0.5);
-  // (A glacier's ice, told more than 60 m under it (glaciers.wgsl iceTold_): it has no river, whose bits go to how far across it, in its salt's place. In steps
-  // of a 63rd its streaks had straight edges, two metres apart.)
+  // (A glacier's ice, told more than 60 m under it (glaciers.wgsl iceTold_): it has no river, whose bits go to how far across it, in its salt's place: in steps
+  // of a 63rd its streaks had straight edges, two metres apart. The finest five of its fourteen where a point of a piece keeps its river's number, RIVER_BITS_.)
   if (d <= ICE_PACKED_) {
     let across: u32 = u32(clamp(0.5 + 0.5 * salt, 0.0, 1.0) * 16383.0 + 0.5);
-    return (((d << 19u) | (across << 5u)) | select(0u, 16u, gravel < -0.5)) | u32(clamp(select(gravel, -1.0 - gravel, gravel < -0.5), 0.0, 1.0) * 15.0 + 0.5);
+    return ((((d << 19u) | ((across >> 5u) << 5u)) | ((across & 31u) << 14u)) | select(0u, 16u, gravel < -0.5)) | u32(clamp(select(gravel, -1.0 - gravel, gravel < -0.5), 0.0, 1.0) * 15.0 + 0.5);
   }
   return ((((d << 19u) | (u32(clamp(river, 0.0, 1.0) * 127.0 + 0.5) << 12u)) | (u32(clamp(salt, -1.0, 1.0) * 63.0 + 63.5) << 5u)) | select(0u, 16u, gravel < -0.5)) | u32(clamp(select(gravel, -1.0 - gravel, gravel < -0.5), 0.0, 1.0) * 15.0 + 0.5);
 }
@@ -79,7 +86,7 @@ fn waterPacked(deep: f32, river: f32, salt: f32, gravel: f32) -> u32 {
 fn waterFrom(v: u32) -> vec4f {
   let root: f32 = f32(v >> 19u) * 0.002930045171529728 + -8.0;
   if ((v >> 19u) <= ICE_PACKED_) {
-    return vec4f(root * abs(root), 0.0, f32((v >> 5u) & 16383u) / 8191.5 - 1.0, select(f32(v & 15u) / 15.0, -1.0 - f32(v & 15u) / 15.0, (v & 16u) != 0u));
+    return vec4f(root * abs(root), 0.0, f32((((v >> 5u) & 511u) << 5u) | ((v >> 14u) & 31u)) / 8191.5 - 1.0, select(f32(v & 15u) / 15.0, -1.0 - f32(v & 15u) / 15.0, (v & 16u) != 0u));
   }
   return vec4f(root * abs(root), f32((v >> 12u) & 127u) / 127.0, (f32((v >> 5u) & 127u) - 63.0) / 63.0, select(f32(v & 15u) / 15.0, -1.0 - f32(v & 15u) / 15.0, (v & 16u) != 0u));
 }

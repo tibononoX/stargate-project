@@ -45,6 +45,22 @@ var<private> pieceCraters_: vec2f = vec2f(0.0);
 // Whether a river is near enough there for each pixel to draw it (riverPixels.ts).
 var<private> riversBy_: bool = false;
 
+// Between the four points of a cell some of which are a glacier's ice, `w` the way across it: a point of wet ground beside it, its water a few metres under it
+// where the ice's is told 60 and more, told as the ice there is. Mixed as they were, the ice was bare no more a step from its own point: white teeth all along it.
+fn besideIce_(by_: vec4u, w: vec2f) -> vec4f {
+  var at: array<vec4f, 4> = array<vec4f, 4>(waterFrom(by_.x), waterFrom(by_.y), waterFrom(by_.z), waterFrom(by_.w));
+  var told: vec3f = vec3f(0.0);
+  for (var i: i32 = 0; i < 4; i++) {
+    told += select(vec3f(0.0), vec3f(at[i].x, at[i].z, 1.0), at[i].x < -60.02);
+  }
+  for (var i: i32 = 0; i < 4; i++) {
+    if (at[i].x > -59.0 && told.z > 0.0) {
+      at[i] = vec4f(told.x / told.z, at[i].y, told.y / told.z, at[i].w);
+    }
+  }
+  return mix(mix(at[0], at[1], w.x), mix(at[2], at[3], w.x), w.y);
+}
+
 fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
   let f: vec2f = clamp(t, vec2f(0.0), vec2f(64.0));
@@ -59,8 +75,11 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
     if (any((by_ & vec4u(262144u)) != vec4u(0u))) {
       riversBy_ = true;
     }
-    by_ &= vec4u(~507904u);
+    by_ &= vec4u(~RIVER_BITS_);
     pieceWater_ = mix(mix(waterFrom(by_.x), waterFrom(by_.y), w.x), mix(waterFrom(by_.z), waterFrom(by_.w), w.x), w.y);
+    if (any((by_ >> vec4u(19u)) <= vec4u(ICE_PACKED_)) && pieceWater_.x < -0.5) {
+      pieceWater_ = besideIce_(by_, w);
+    }
   } else if (cratersKept()) {
     pieceCraters_ = mix(mix(cratersFrom(a_.z), cratersFrom(b_.z), w.x), mix(cratersFrom(c_.z), cratersFrom(e_.z), w.x), w.y);
   }

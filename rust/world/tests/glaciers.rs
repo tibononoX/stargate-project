@@ -21,20 +21,22 @@ fn until(worlds: &mut Worlds, eyes: &[(Id<World>, Eye)], pool: &Pool, mut so: im
 
 /// The ground over a square of land, 17 points a side so many metres apart, each with where it is, as a world of the game's has it and as the same without its glaciers (its
 /// `glaciers_` none: its land otherwise the same, its mountains' ranges too).
-fn grounds(at: [f64; 2], apart: f64, pool: &Pool) -> Vec<(Here, Here, [f64; 2])> {
+fn grounds(landed: [f64; 2], at: [f64; 2], apart: f64, pool: &Pool) -> Vec<(Here, Here, [f64; 2])> {
     let mut worlds = Worlds::new(1, 256, pool.threads());
-    let id = worlds.ask_at(Which::gate(3000), Stand::Landing(at), Need::Ahead, pool).unwrap();
+    let id = worlds.ask_at(Which::gate(3000), Stand::Landing(landed), Need::Ahead, pool).unwrap();
     until(&mut worlds, &[], pool, |w| w.get(id).unwrap().ready());
-    let mut none = Placed::new(worlds.get(id).unwrap().placed().unwrap().mapped.clone(), Stand::Landing(at), Crew(Some(pool)));
+    let mut none = Placed::new(worlds.get(id).unwrap().placed().unwrap().mapped.clone(), Stand::Landing(landed), Crew(Some(pool)));
     none.numbers.glaciers_ = 0.0;
     let mut ground = Ground::new(96);
     let mut all = Vec::new();
     let radius = f64::from(none.numbers.R_);
+    let m = none.globe.from_map(world::other_world::way_on_planet(3000, at[0], at[1]));
     for i in -8..=8 {
         for j in -8..=8 {
             let (x, z) = (f64::from(i) * apart / radius, f64::from(j) * apart / radius);
-            let l = (1.0 + x * x + z * z).sqrt();
-            let d = [x / l, 1.0 / l, z / l];
+            let d = [m[0] + x, m[1], m[2] + z];
+            let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+            let d = d.map(|v| v / l);
             let eye = Eye { at: none.globe.to_map(d), high: 0.0, reach: 0.4 };
             until(&mut worlds, &[(id, eye)], pool, |w| {
                 let world = w.get(id).unwrap();
@@ -56,7 +58,7 @@ fn grounds(at: [f64; 2], apart: f64, pool: &Pool) -> Vec<(Here, Here, [f64; 2])>
 #[test]
 fn the_ground_on_a_glacier_is_its_ice() {
     let pool = Pool::for_this_computer();
-    let all = grounds([-6.9653, 47.3204], 1000.0, &pool);
+    let all = grounds([-6.9653, 47.3204], [-6.9653, 47.3204], 1000.0, &pool);
     let (mut iced, mut worn, mut thickest, mut deepest) = (0, 0, 0f64, 0f64);
     for (a, b, _) in &all {
         let over = a.bed - b.bed;
@@ -81,14 +83,15 @@ fn the_ground_on_a_glacier_is_its_ice() {
 fn where_the_ice_is_bare() {
     let pool = Pool::for_this_computer();
     let at: Vec<f64> = std::env::var("ICE_AT").unwrap_or("1.334,48.831".into()).split(',').filter_map(|n| n.parse().ok()).collect();
-    let mut all = grounds([at[0], at[1]], 90.0, &pool);
+    // (Landed some way off: none stands within 500 m of where one lands, and it is thinner within 1,500.)
+    let mut all = grounds([1.3, 48.8], [at[0], at[1]], 90.0, &pool);
     // (Its ice's water is told 60 m under it at its snow line, 64 at its snout; how far across it, from side to side, as its salt: world/rules/glaciers.wgsl.)
     all.retain(|(a, ..)| a.cover == COVERS[0] && a.water < -60.1);
     all.sort_by(|a, b| a.0.salt.abs().total_cmp(&b.0.salt.abs()));
     // (And six of its edges, to look along them.)
     let edge = all.iter().rev().filter(|(a, ..)| a.salt.abs() < 0.97).take(6);
-    for (a, _, at) in all.iter().take(16).chain(edge) {
-        println!("{:.4},{:.4}: bare {:.2}, across {:.2}, slope {:.2}", at[0], at[1], 0.25 * (-60.0 - a.water), a.salt, a.slope);
+    for (a, b, at) in all.iter().take(16).chain(edge) {
+        println!("{:.4},{:.4}: bare {:.2}, across {:.2}, slope {:.2}; without it, its water {:.1} m", at[0], at[1], 0.25 * (-60.0 - a.water), a.salt, a.slope, b.water);
     }
     assert!(!all.is_empty(), "no bare ice round there");
 }
