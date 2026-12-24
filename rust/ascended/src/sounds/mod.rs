@@ -10,6 +10,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use desk::aloud::{Aloud, recordings};
 use desk::flown::Flown;
 use desk::round::There;
+use rules::environment::Biome;
 use sound::clips::Clips;
 use sound::ears::HEADS;
 use sound::layers::{Layer, Place};
@@ -60,8 +61,8 @@ pub struct Sounds {
     now: f64,
     walked: f64,
     beaten: Option<Instant>,
-    /// What is heard now, and since when.
-    of: Option<(Option<usize>, World)>,
+    /// What is heard now, by its cover or as a biome, and since when.
+    of: Option<(Option<usize>, Option<Biome>, World)>,
     /// (The land's own, by which the ear is used to it at once.)
     land: Option<Small>,
     since: f64,
@@ -237,7 +238,7 @@ impl Sounds {
     /// Both ways told of the place, and of what one does in it.
     fn heard(&mut self, dt: f64, p: &Told<'_>) {
         let Some(a) = &mut self.aloud else { return };
-        let of = (self.look.cover, p.world);
+        let of = (self.look.cover, self.look.biome, p.world);
         let new = self.of.replace(of) != Some(of);
         if new {
             (self.since, self.levels) = (0.0, [UNHEARD; LAYERS.len()]);
@@ -283,7 +284,7 @@ impl Sounds {
         }
     }
     fn told(&mut self, sun: (f64, bool)) {
-        let (Some(h), Some((_, world))) = (self.hearing(), self.of) else { return };
+        let (Some(h), Some((.., world))) = (self.hearing(), self.of) else { return };
         let from = f64::from(h.wind.from.x).atan2(f64::from(h.wind.from.z)).to_degrees().rem_euclid(360.0);
         self.figures = Some(Figures { biome: world.biome, lasting: h.lasting, used: h.ear.used, wind: h.wind.speed, from, sun, unplayed: h.unplayed });
     }
@@ -320,7 +321,7 @@ impl Sounds {
     }
     /// What it is heard as, once it is: its biome's life, by which the curves are drawn.
     pub fn world(&self) -> Option<World> {
-        self.of.map(|o| o.1)
+        self.of.map(|o| o.2)
     }
 }
 /// The voices' seed: the world opened's.

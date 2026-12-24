@@ -5,7 +5,7 @@
 //! gully are told in the same numbers.
 use rules::environment::Season;
 
-use crate::beds::{Of, Patch, Ring};
+use crate::beds::{Of, Patch, Ring, Water};
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth};
 
 /// What the wind has to play on.
@@ -66,7 +66,7 @@ pub const ALL: [Through; 11] = [
 ];
 
 use Through::{BroadLeaves, Edges, Gully, HardLeaves, Heather, Meadow, Needles, Reeds, Sand, StiffGrass};
-/// What each of the land's covers gives the wind (`world`'s `COVERS`, in its order); none: nothing but the ground.
+/// What each of the land's covers gives the wind (`covers::COVERS`, in its order); none: nothing but the ground.
 pub const OF_COVERS: [Option<Through>; 32] = [
     None,
     Some(Edges),
@@ -105,8 +105,8 @@ pub const OF_COVERS: [Option<Through>; 32] = [
 pub fn at(p: &Patch) -> Option<(Through, f32)> {
     let Of::Cover(c) = p.of else { return None };
     let t = OF_COVERS.get(usize::from(c)).copied().flatten()?;
-    // (The ground's own: as much of it as there is a meadow's grass.)
-    let much = if matches!(t, Sand | Edges | Gully) { 0.3 } else { p.trees + 0.3 * p.grass };
+    // (The ground's own: as much of it as there is a meadow's grass, and none under water: a beach's sea blows no sand.)
+    let much = if matches!(t, Sand | Edges | Gully) { if p.water == Water::Dry { 0.3 } else { 0.0 } } else { p.trees + 0.3 * p.grass };
     Some((t, much))
 }
 /// The one voice of most of the land near; none where nothing speaks.
