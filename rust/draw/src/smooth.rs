@@ -111,13 +111,13 @@ impl Smooth {
         let p = place(self.frame.wrapping_add(1));
         [2.0 * p[0] / size[0].max(1) as f32, 2.0 * p[1] / size[1].max(1) as f32]
     }
-    /// By how much the noise by which one level of detail gives way to the next is moved this frame, 0 to 1 (`u_light.y`, made/flora.wgsl `shownNow`): never twice
+    /// By how much the noise by which one level of detail gives way to the next is moved this frame, 0 to 1, by the golden section each (`u_light.y`, made/flora.wgsl `shownNow`): never twice
     /// near the same in the frames that count, so that their mean is the two levels mixed. 0 where there is no past to lay it over.
     pub fn grain(&self) -> f32 {
         if self.edges != Edges::Frames {
             return 0.0;
         }
-        ((self.frame % 64) as f32 * 0.618_034).fract()
+        (self.frame.wrapping_mul(0x9E37_79B9) >> 8) as f32 / (1u32 << 24) as f32
     }
     /// Its next frame seen as far aside as another's next, smoothed as that one is: what it draws is laid into that one's (another world's land).
     pub fn as_with(&mut self, other: &Smooth) {
