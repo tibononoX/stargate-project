@@ -38,7 +38,6 @@ pub struct Heard {
     sun: f64,
     rises: bool,
     beats: u32,
-    began: web_time::Instant,
     /// No device plays it: mixed and kept here, to be written (a copy given orders); when it was last mixed, s.
     taped: Option<(Taped, f64)>,
 }
@@ -69,7 +68,6 @@ impl Heard {
         Heard {
             taped,
             aloud,
-            began: web_time::Instant::now(),
             gate: GateLoops::default(),
             jumper: Jumper::default(),
             changes: 0,
@@ -100,10 +98,9 @@ impl Heard {
         self.aloud.hearing.silence(on);
     }
 
-    /// A frame. (By a clock of its own, never set back: it was given the one the frames' figures are told by, begun again every half second, so nothing heard was
-    /// ever over: some twenty steps on, nothing else had a voice; nor was the land round the ear asked again.)
-    pub fn beat(&mut self, f: &Flown) {
-        let s = self.began.elapsed().as_secs_f64();
+    /// A frame, at `s` seconds by a clock that only ever goes on. (It was given the one the frames' figures are told by, begun again every half second, so nothing
+    /// heard was ever over: some twenty steps on, nothing else had a voice; nor was the land round the ear asked again.)
+    pub fn beat(&mut self, f: &Flown, s: f64) {
         if self.aloud.keep(s) {
             (self.gate, self.jumper, self.ride) = (GateLoops::default(), Jumper::default(), None);
         }

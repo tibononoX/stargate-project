@@ -72,7 +72,7 @@ impl Clips {
     }
     /// A recording by its bytes, made good; what was found wrong with it.
     pub fn take(&mut self, name: &str, mp3: &[u8]) -> Result<Found, String> {
-        let (channels, rate) = decode(mp3)?;
+        let (channels, rate) = channels(mp3)?;
         let (pcm, found) = mended(channels, rate, heard(name));
         self.add(name.into(), pcm, rate);
         Ok(found)
@@ -103,8 +103,14 @@ fn walk(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
         }
     }
 }
+/// An mp3, its channels made one; its rate.
+pub fn decode(bytes: &[u8]) -> Result<(Vec<f32>, f32), String> {
+    let (all, rate) = channels(bytes)?;
+    let k = 1.0 / all.len() as f32;
+    Ok(((0..all[0].len()).map(|i| all.iter().map(|c| c.get(i).copied().unwrap_or(0.0)).sum::<f32>() * k).collect(), rate))
+}
 /// An mp3's channels, its rate.
-pub fn decode(bytes: &[u8]) -> Result<(Vec<Vec<f32>>, f32), String> {
+pub fn channels(bytes: &[u8]) -> Result<(Vec<Vec<f32>>, f32), String> {
     let d = nanomp3::decode_all::<f32>(bytes);
     let ch = d.channels.map_or(0, |c| c.num() as usize);
     if ch == 0 || d.samples.is_empty() {

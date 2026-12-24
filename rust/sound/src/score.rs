@@ -114,6 +114,8 @@ const SHUT_OUT: f32 = 20.0;
 const THROUGH: f32 = 700.0;
 /// So many sounds counted at once (those without a voice wait for one).
 const COUNTED: usize = 64;
+/// Orders kept for a mixer that took none yet.
+const OWED: usize = 1024;
 
 /// The player's volumes: all of it, then each kind (the gate, the planet's own, the jumper, steps, the screens), 0 to 1 each.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -144,6 +146,9 @@ pub struct Hearing {
     tx: rtrb::Producer<Order>,
     /// Said once, and not taken yet by a mixer that is behind.
     owed: VecDeque<Order>,
+    /// Whether a mixer ever took any; how much room its ring had as the last was told.
+    mixed: bool,
+    room: usize,
     /// The player's volumes, applied at each sound's next placing.
     pub levels: Levels,
     /// The layers heard: all of them, but in a tool. One silenced is worked out as ever, and the ear used to it.
@@ -200,6 +205,8 @@ impl Hearing {
         Hearing {
             tx,
             owed: VecDeque::new(),
+            mixed: false,
+            room: usize::MAX,
             levels: Levels::default(),
             layers: Layers::ALL,
             own: Own::default(),
@@ -241,6 +248,12 @@ impl Hearing {
         if self.tx.is_abandoned() {
             return;
         }
+        // (More room than there was: something takes them.)
+        self.mixed |= self.tx.slots() > self.room;
+        self.told_to(o);
+        self.room = self.tx.slots();
+    }
+    fn told_to(&mut self, o: Order) {
         let again = matches!(o, Order::Place(..) | Order::Drive(..) | Order::BedSides(..) | Order::BedDrive(..) | Order::Head(_) | Order::Room(_) | Order::Ride(ride::Told::Goes(_)));
         if again {
             if !self.behind() {
@@ -248,7 +261,9 @@ impl Hearing {
             }
             return;
         }
-        self.owed.push_back(o);
+        if self.mixed || self.owed.len() < OWED {
+            self.owed.push_back(o);
+        }
         self.pay();
     }
     /// What was said once and did not reach the mixer yet, in its order.
@@ -260,9 +275,9 @@ impl Hearing {
             }
         }
     }
-    /// The mixer takes nothing just now (its device stands still a while).
+    /// The mixer takes nothing just now (its device stands still a while). (One that never took any is none: a tool's, that asks only what would be heard.)
     fn behind(&self) -> bool {
-        !self.tx.is_abandoned() && (!self.owed.is_empty() || self.tx.slots() < self.tx.buffer().capacity() / 4)
+        !self.tx.is_abandoned() && self.mixed && (!self.owed.is_empty() || self.tx.slots() < self.tx.buffer().capacity() / 4)
     }
     pub fn clips(&self) -> &Clips {
         &self.clips
@@ -278,6 +293,7 @@ impl Hearing {
     pub fn anew(&mut self, tx: rtrb::Producer<Order>, ears: Ears) {
         self.tx = tx;
         self.owed.clear();
+        (self.mixed, self.room) = (false, usize::MAX);
         self.ears = ears;
         self.slots.clear();
         self.voices = [None; POINTS];

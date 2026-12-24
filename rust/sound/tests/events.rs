@@ -246,8 +246,21 @@ fn what_is_said_once_reaches_a_mixer_that_was_behind() {
     let mut h = Hearing::new(tx, Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()));
     let l = Listener { at: [0.0; 3], ahead: [0.0, 0.0, 1.0], top: [0.0, 1.0, 0.0], up: [0.0, 1.0, 0.0], air: EARTH };
     let beats = |h: &mut Hearing, from: usize, to: usize| (from..to).for_each(|k| h.beat(k as f64 / 60.0, &l, &Nothing, &Flat, &NOON, &CALM));
+    let mut takes = || -> Vec<&str> {
+        std::iter::from_fn(|| rx.pop().ok())
+            .filter_map(|o| match o {
+                Order::Ride(Told::Begins(..)) => Some("begins"),
+                Order::Ride(Told::Over) => Some("over"),
+                Order::Start(..) => Some("starts"),
+                Order::Stop(_) => Some("stops"),
+                _ => None,
+            })
+            .collect()
+    };
     h.ride(Told::Begins(4, None));
-    beats(&mut h, 0, 200);
+    beats(&mut h, 0, 2);
+    let mut said = takes();
+    beats(&mut h, 2, 200);
     let t = h.play("engine", Some([0.0, 0.0, 5.0]), 0.0, Gen::Wind(Wind::new(1, 5.0)), true);
     h.ride(Told::Over);
     for _ in 0..40 {
@@ -255,17 +268,8 @@ fn what_is_said_once_reaches_a_mixer_that_was_behind() {
     }
     beats(&mut h, 200, 400);
     h.stop(t);
-    let mut said = Vec::new();
     for k in 0..200 {
-        while let Ok(o) = rx.pop() {
-            said.push(match o {
-                Order::Ride(Told::Begins(..)) => "begins",
-                Order::Ride(Told::Over) => "over",
-                Order::Start(..) => "starts",
-                Order::Stop(_) => "stops",
-                _ => continue,
-            });
-        }
+        said.extend(takes());
         beats(&mut h, 400 + k, 401 + k);
     }
     assert_eq!(said, ["begins", "starts", "over", "stops"]);
