@@ -7,8 +7,9 @@ use super::{Asked, Shown, issues::at_right, jobs, past};
 use crate::live::{Live, Point, SHOWN};
 use crate::clock::{near, nearly, now, since};
 use crate::paint::FADES;
-use crate::parts::{BOTH, OPEN, Shape, YOURS, bar, columns, counting, fading, filled, heading, laid, lit, none, row, say, scrolled, tip, under};
+use crate::parts::{ALL, OPEN, Shape, YOURS, bar, columns, counting, fading, filled, heading, laid, lit, none, row, say, scrolled, tip, under};
 use crate::read::turns::Mode;
+use crate::view::third::Told;
 use crate::view::{Row, Slot, View};
 
 /// What the button does, under the mouse.
@@ -23,7 +24,6 @@ fn takes(mode: Mode) -> &'static str {
     }
 }
 /// Its place, while two run or fewer.
-pub(super) const THIRD: &str = "A third, while the processor has room";
 /// The room left round the words of a turn's row, units.
 const PAD: f32 = 0.8;
 
@@ -87,6 +87,23 @@ fn lower(r: Rect, by: f32) -> Rect {
     Rect::from_min_max(pos2(r.left(), (r.top() + by * UNIT).min(r.bottom())), r.max)
 }
 
+/// How much of the computer the sessions may take, three buttons side by side, Slow first, laid from the right (the owner, 2026-12-24: "Don't make dropdowns
+/// for the mode but rather 3 buttons next to each other in the right order").
+pub(super) fn modes(ui: &mut Ui, v: &View, shown: &mut Shown) {
+    ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
+    for mode in Mode::ALL.into_iter().rev() {
+        let on = mode == v.mode;
+        let seen = look::button(ui, mode.name(), true, on).on_hover_ui(|ui| tip(ui, takes(mode)));
+        if !on {
+            let edge = PathShape::closed_line(look::cut_two(seen.rect.shrink(0.5), 0.4 * UNIT), PathStroke::new(1.0, look::faded(look::LINE, 0.6)));
+            ui.painter().add(edge);
+        }
+        if seen.clicked() && !on {
+            shown.asked.push(Asked::Mode(mode));
+        }
+    }
+}
+
 /// Those that run, those that wait, those done: how many of these stand here, and where it all ends.
 fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
     at_right(ui, Rect::from_min_size(pos2(r.right() - 24.0 * UNIT, r.top()), vec2(24.0, 1.8) * UNIT), |ui| {
@@ -96,18 +113,7 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
             shown.asked.push(Asked::Pause(!v.paused));
         }
         ui.add_space(1.2 * UNIT);
-        // (The owner, 2026-12-24: "Don't make dropdowns for the mode but rather 3 buttons next to each other in the right order". Laid from the right.)
-        for mode in Mode::ALL.into_iter().rev() {
-            let on = mode == v.mode;
-            let seen = look::button(ui, mode.name(), true, on).on_hover_ui(|ui| tip(ui, takes(mode)));
-            if !on {
-                let edge = PathShape::closed_line(look::cut_two(seen.rect.shrink(0.5), 0.4 * UNIT), PathStroke::new(1.0, look::faded(look::LINE, 0.6)));
-                ui.painter().add(edge);
-            }
-            if seen.clicked() && !on {
-                shown.asked.push(Asked::Mode(mode));
-            }
-        }
+        modes(ui, v, shown);
     });
     let mut rest = lower(heading(ui, r, if v.paused { "Turns at the computer: paused" } else { "Turns at the computer" }), 1.0);
     for s in v.slots.iter().map(Some).chain(std::iter::repeat_n(None, v.free)) {
@@ -121,9 +127,9 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
         slot(ui, one, s, v.idle);
         rest = lower(below, 0.8);
     }
-    if v.third {
+    if let Some(told) = v.third.told(&shown.live, now()) {
         let (one, below) = under(rest, 2.8);
-        slot(ui, one, None, if v.paused { v.idle } else { THIRD });
+        third(ui, one, &told);
         rest = lower(below, 0.8);
     }
     let from = |y: f32| Rect::from_min_max(pos2(r.left(), y), pos2(r.right(), y + 1000.0 * UNIT));
@@ -148,6 +154,21 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
         // (Clear of where the page fades.)
         finished(ui, &v.done, r.bottom() - FADES * UNIT)
     })
+}
+
+/// The place of a third turn: its padlock, shut or open, and by what.
+pub(super) fn third(ui: &Ui, r: Rect, t: &Told) {
+    let p = ui.painter();
+    let (tone, words) = if t.open { (look::GREEN, look::TEXT) } else { (look::SECOND, look::SECOND) };
+    p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(if t.open { look::GREEN } else { look::LINE }, if t.open { 0.7 } else { 0.4 })), StrokeKind::Inside);
+    let at = pos2(r.left() + (1.1 + jobs::SIZE) * UNIT, r.center().y);
+    jobs::padlock(p, at, 0.62 * UNIT, t.open, tone);
+    let left = r.left() + (1.1 + jobs::ROOM) * UNIT;
+    let name = laid(p, if t.open { "Third turn open:" } else { "Third turn locked:" }, look::strong(1.0), tone, r.width(), 1);
+    let (wide, high) = (name.size().x, name.size().y);
+    say(p, pos2(left, r.center().y - high / 2.0), name);
+    let more = laid(p, &t.words, look::read(1.0), words, r.right() - left - wide - 1.6 * UNIT, 1);
+    say(p, pos2(left + wide + 0.5 * UNIT, r.center().y - more.size().y / 2.0), more);
 }
 
 pub(super) fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>, idle: &str) {
@@ -175,7 +196,7 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, s: Option<&Slot>, idle: &str) {
     let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.right() - left - 14.0 * UNIT, 1);
     say(p, pos2(left, second), who);
     if s.timing || s.kept {
-        p.text(pos2(left, second + if s.timing { 1.9 } else { 1.5 } * UNIT), Align2::LEFT_TOP, if s.play { YOURS } else if s.timing { BOTH } else { OPEN }, look::strong(1.0), look::AMBER);
+        p.text(pos2(left, second + if s.timing { 1.9 } else { 1.5 } * UNIT), Align2::LEFT_TOP, if s.play { YOURS } else if s.timing { ALL } else { OPEN }, look::strong(1.0), look::AMBER);
     }
     if let Some(usual) = s.usual {
         bar(p, Rect::from_min_max(pos2(inside.left(), inside.bottom() - 0.5 * UNIT), inside.max), filled(ran, near(usual)), look::AMBER);

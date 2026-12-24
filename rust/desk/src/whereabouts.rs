@@ -191,7 +191,8 @@ fn dev_lines(f: &Flown, w: &mut Watch, (here, gate): ([f64; 2], [f64; 2])) -> Ve
         (Some(p), true, _) => {
             let b = &p.flying.ship;
             out.push(Head("THE JUMPER"));
-            out.push(Row("Power", format!("{}, {}", if b.on { "on" } else { "off" }, if b.flies { "flight" } else { "hover" })));
+            out.push(Row("Power", if f.power.on { "on" } else { "off" }.into()));
+            out.push(Row("Engine", format!("{}, {}", if b.on { "on" } else { "off" }, if b.flies { "flight" } else { "hover" })));
             out.push(Row("Speed", speed((b.v[0] * b.v[0] + b.v[1] * b.v[1] + b.v[2] * b.v[2]).sqrt())));
             out.push(Row("Throttle", format!("{:.0} %", b.drive * 100.0)));
             out.push(Row("Radar", p.high.map_or("none".into(), |h| m(h.max(0.0)))));

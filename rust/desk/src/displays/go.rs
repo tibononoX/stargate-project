@@ -607,14 +607,18 @@ mod tests {
         s.ends();
         assert_eq!((s.picked, s.marks.len()), (Some(Of::Mark(1)), 2), "let go soon: picked");
         assert!(s.begins());
-        (0..7).for_each(|_| drop(s.step(0.1, &d)));
+        (0..7).for_each(|_| {
+            s.step(0.1, &d);
+        });
         s.ends();
         assert_eq!((s.picked, s.marks.len(), s.rows.len(), s.marked_in_hand()), (None, 1, 3, Some(2)), "held: taken off, the next in hand");
         assert_eq!(super::super::marks::Kept::new(&folder).of(here).map(|m| m.n).collect::<Vec<_>>(), [2]);
         // (Another row taken in hand meanwhile: nothing is.)
         assert!(s.begins());
         s.on(-1);
-        (0..9).for_each(|_| drop(s.step(0.1, &d)));
+        (0..9).for_each(|_| {
+            s.step(0.1, &d);
+        });
         assert_eq!(s.marks.len(), 1);
         std::fs::remove_dir_all(&folder).expect("its own folder");
     }

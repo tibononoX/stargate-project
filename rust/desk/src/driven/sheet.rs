@@ -73,7 +73,7 @@ fn laid(all: &[(String, Picture)], wide: u32, across: Option<u32>) -> Picture {
     for (j, row) in rows.iter().enumerate() {
         for (i, k) in (j * across as usize..all.len().min((j + 1) * across as usize)).enumerate() {
             let left = APART + i as u32 * (cell + APART);
-            named(&mut out, &letters, &all[k].0, [left, top + NAME.0 - 6]);
+            lettered(&mut out, &letters, &all[k].0, [left, top + NAME.0 - 6]);
             let p = &small[k];
             for y in 0..p.1 {
                 let (to, from) = (((top + NAME.0 + y) * out.0 + left) as usize * 3, (y * p.0) as usize * 3);
@@ -86,7 +86,7 @@ fn laid(all: &[(String, Picture)], wide: u32, across: Option<u32>) -> Picture {
     out
 }
 /// A name's letters, light, on the line that begins there.
-fn named(out: &mut Picture, letters: &ui::letters::Letters, name: &str, [left, line]: [u32; 2]) {
+pub fn lettered(out: &mut Picture, letters: &ui::letters::Letters, name: &str, [left, line]: [u32; 2]) {
     let mut pen = left as f32;
     for (c, l) in name.chars().filter_map(|c| Some((c, letters.of(0, c)?))) {
         for y in 0..u32::from(l.size[1]) {

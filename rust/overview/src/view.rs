@@ -9,6 +9,7 @@ pub mod branches;
 pub mod plans;
 pub mod past;
 pub mod runs;
+pub mod third;
 pub mod tokens;
 pub mod trend;
 pub use branches::{Knot, Stand, Stem, Tree};
@@ -16,6 +17,7 @@ pub use branches::{Knot, Stand, Stem, Tree};
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};
 use crate::read::docs::{Budget, Bug, Later, Mend};
 use crate::read::git::Trunk;
+use crate::read::guess::usual;
 use crate::read::issues::{Issue, OWNER, State};
 use crate::read::logs::Log;
 use crate::read::machine::Machine;
@@ -25,7 +27,7 @@ use crate::read::runs::Run;
 use crate::read::sessions::Session;
 use crate::read::told::{Figure, Told};
 use crate::read::tokens::Tokens;
-use crate::read::turns::{self, AT_ONCE, WITH_ROOM, Done, Turns, plain, usual};
+use crate::read::turns::{self, AT_ONCE, Done, Turns, plain};
 
 /// A bar's segments: a part of the whole is told by them.
 pub const SEGMENTS: usize = 40;
@@ -158,7 +160,7 @@ pub struct Row {
     pub since: Option<i64>,
     /// Under it, for one in line: when it should start, how long is left counted as it is drawn.
     pub starts: Option<i64>,
-    /// A timing: it takes both turns, and stands out.
+    /// A timing: it takes all turns, and stands out.
     pub timing: bool,
     /// The owner's own game: the same.
     pub play: bool,
@@ -183,8 +185,8 @@ pub struct View {
     pub waits: Vec<Wait>,
     pub slots: Vec<Slot>,
     pub free: usize,
-    /// A third may start beside two, and none does.
-    pub third: bool,
+    /// The place of a third beside two.
+    pub third: third::Third,
     /// How much of the computer they may take.
     pub mode: turns::Mode,
     /// The owner has them paused; what a free one is told to be.
@@ -492,7 +494,7 @@ fn many(n: usize, one: &str) -> String {
 fn about(t: &turns::Ticket) -> String {
     let does = match job(t) {
         Job::Yours => "Your own game: it goes before all, then nothing of the sessions' runs until you close it.",
-        Job::Timing => "A timing: it takes both turns, or its figures would be wrong.",
+        Job::Timing => "A timing: it takes all turns, or its figures would be wrong.",
         Job::Pictures => "It runs the game to take pictures.",
         Job::Tests => "It runs tests or checks.",
         Job::Build => "It builds a program.",
@@ -600,7 +602,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         hour: clock.hour(now),
         waits: waits(r, now),
         slots: r.turns.running.iter().map(|t| slot(r, t, now)).collect(),
-        third: r.turns.mode.third() && !alone && r.turns.running.len() < WITH_ROOM,
+        third: third::third(r.turns),
         mode: r.turns.mode,
         free: if alone { 0 } else { AT_ONCE.saturating_sub(r.turns.running.len()) },
         next: next.collect(),

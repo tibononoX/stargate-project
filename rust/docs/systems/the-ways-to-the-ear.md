@@ -14,7 +14,7 @@ How a sound reaches the ear from where it is: its level by how far and how wide,
 
 **Door**: `Air` (`carries`, `impedance_db`, `speed`, `absorbs`, `keeps`), `EARTH`, `NO_AIR`, `THINNEST`; `Stuff` (`acts`), `Met`, `Around` (`ray`), `Nothing`; `Way`, `UNHEARD`, `way`; `RAYS`, `FARTHEST`, `rays`, `room`; `Frame` (`at`, `local`, `turn`, `planet`, `planet_way`, `head`), `KEPT`; `Spot`, `Wind`, `wind`, `rough_of`, `BREEZE`, `BREEZE_AT`.
 
-Door sum: `7bc60498`
+Door sum: `5f2e69ea`
 
 ## In and out
 

@@ -3,6 +3,7 @@
 //! whether one is aboard, carried along as it moves; how far a camera can go back before it meets it; what of it is looked at and what the use key
 //! does to it (`used`); its lamps' rules (`lamps`). Its own frame's y is over its foot raised by `ship::STANDS`, as today's. Pure.
 pub mod lamps;
+pub mod power;
 pub mod used;
 
 use std::sync::Arc;

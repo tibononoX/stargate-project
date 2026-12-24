@@ -22,7 +22,7 @@ From the seat most of all, where nothing tells one's speed but the figures:
 
 1. **The view widens** a few degrees as one is pushed, and comes back as one slows. No strong blur: it makes one feel slower.
 2. **The seat gives**: more of the lean there is now (1.2° and 3 cm today; try 3° and 8 cm).
-3. **The air is felt**: a fine tremble that grows with how thick the air is and how fast one goes, gone in space; coming in fast, the nose glows and the air streams over the glass.
+3. **The air is felt**: a fine tremble that grows with how thick the air is and how fast one goes, gone in space. (Its nose glowing and hot air streaming over the glass as it comes in fast: built and taken out the same day, 2026-12-24, the owner: a jumper does not heat as it comes into an air.)
 4. **The drive is heard**: its strain by what is asked of it, not by its speed; the air's rush over the hull, which fades to silence as one leaves it. Goes with the sound's jumper family ([10](../10-sound.md)).
 5. **Space moves**: faint grains of dust pass near the glass while cruising, thicker with speed, and planets grow as they do now. No tunnel of stars: that is the gate's.
 6. **The change of mode is an event**: the lights of the glass's edge run along it, a note from the drive, one soft push. Today only a word changes.

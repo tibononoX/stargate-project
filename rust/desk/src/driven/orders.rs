@@ -11,7 +11,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   sit \"the pilot's seat\"   the ramp lowered, the door opened if they are shut, gone aboard, sat down: from wherever one stands
   use \"the ramp\"    walked to if it is not in reach, looked at, F pressed, waited for; \"the door\", a seat, \"the DHD\" (its dome)
   walk \"the ramp\"   to where F acts on it, round what stands in the way; \"the DHD\", \"the gate\" (3 m before it)
-  power on, power off   the jumper's, from its pilot's seat
+  engine on, engine off   the jumper's, from its pilot's seat (its power is up by itself while anyone sits there)
   leave             up from the seat
   dial \"Chulak\"     the DHD walked to, each symbol of that world's address looked at and pressed, then its dome: done once its wormhole
                     is open and calm; a world by its name, its address or its number; open to elsewhere, the gate is shut first
@@ -38,7 +38,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   frames [5]        how many frames a second, and the longest, over so many seconds
   world 3000        another world, opened in place (3000,planet-3000-3-moon-3: another of its bodies)
   go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying
-  be \"the pilot's seat\"   put there at once, not walked: seated, the power on, its HUD up; any seat; \"the gate\": on foot before it, from
+  be \"the pilot's seat\"   put there at once, not walked: seated, the engine on, its HUD up; any seat; \"the gate\": on foot before it, from
                     wherever one is (to begin one's own work there; the walk, the ramp, the seats, the DHD are tried by the orders by goal)
   hour 14.5         the hour where one is
   state page.json   the editor's: its tabs, its pages and its windows as that file keeps them
@@ -46,7 +46,10 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     distance, a shape, what is shown, a kind it meets, propositions by their letters, today's): done once it is drawn
   grounds \"Sand\" sand.png [today's B]   that kind by each light, at each distance and shape, today's beside its propositions (or those named), in one
   sound \"Woods\" [\"Dusk\" \"A wind\" \"only Birds\" \"facing 90\"]   the editor's Audio Tuner, on that cover (or \"The world opened\"), all else as those words of
-                    its tab's say: what is heard there, layer by layer, and where each sound is; no words: as it is now. A copy given orders is silent
+                    its tab's say: what is heard there, layer by layer, and where each sound is, its loudness, its pitches, its checks; no words: as it is
+                    now. \"A\": the leaves' proposition A let out beside today's (\"of Water\": whose). A copy given orders is silent
+  sounds woods.png [\"Woods\" \"Dawn\" A \"30 s\"]   the same, then a minute of it (or so long) written: its sound (.wav), its picture in time and
+                    by pitch, its figures (.txt); today's and the proposition both, at one loudness
   close             the program closed";
 
 /// A place of the window: px, or what is so named (which of several, from 1).
@@ -123,6 +126,8 @@ pub enum Order {
     Grounds(Vec<String>, PathBuf),
     /// Its Audio Tuner's place heard, as its dropdowns' words say.
     Sound(Vec<String>),
+    /// So much of it written: its sound, its picture, its figures.
+    Sounds(Vec<String>, PathBuf),
     Close,
 }
 
@@ -230,9 +235,9 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "walk" => Order::Goal(Goal::Walk(w.text("to what")?)),
         "use" => Order::Goal(Goal::Use(w.text("what")?)),
         "sit" => Order::Goal(Goal::Sit(w.text("in which seat")?)),
-        "power" => match (w.word("on"), w.word("off")) {
+        "engine" | "power" => match (w.word("on"), w.word("off")) {
             (false, false) => return Err("on, or off?".into()),
-            (on, _) => Order::Goal(Goal::Power(on)),
+            (on, _) => Order::Goal(Goal::Engine(on)),
         },
         "leave" => Order::Goal(Goal::Leave),
         "dial" => Order::Goal(Goal::Dial(w.text("which world")?)),
@@ -294,6 +299,10 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             Order::Grounds([vec![kind], w.rest()].concat(), to.into())
         }
         "sound" => Order::Sound(w.rest()),
+        "sounds" => {
+            let to = w.text("into which file")?;
+            Order::Sounds(w.rest(), to.into())
+        }
         "close" => Order::Close,
         _ => return Err(format!("no order \"{first}\"")),
     };
@@ -452,8 +461,8 @@ mod tests {
             ("walk \"the DHD\"", Order::Goal(Goal::Walk("the DHD".into()))),
             ("use \"the ramp\"", Order::Goal(Goal::Use("the ramp".into()))),
             ("sit \"the pilot's seat\"", Order::Goal(Goal::Sit("the pilot's seat".into()))),
-            ("power on", Order::Goal(Goal::Power(true))),
-            ("power off", Order::Goal(Goal::Power(false))),
+            ("engine on", Order::Goal(Goal::Engine(true))),
+            ("power off", Order::Goal(Goal::Engine(false))),
             ("leave", Order::Goal(Goal::Leave)),
             ("dial \"Chulak\"", Order::Goal(Goal::Dial("Chulak".into()))),
             ("dial 3001", Order::Goal(Goal::Dial("3001".into()))),
@@ -474,6 +483,7 @@ mod tests {
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
             ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),
             ("sound Woods \"A wind\"", Order::Sound(["Woods", "A wind"].map(String::from).into())),
+            ("sounds w.png Woods A \"30 s\"", Order::Sounds(["Woods", "A", "30 s"].map(String::from).into(), "w.png".into())),
             ("close", Order::Close),
         ] {
             assert_eq!(one(line), order, "{line}");
@@ -491,7 +501,7 @@ mod tests {
             ("point", "where?"),
             ("point 3", "where?"),
             ("wait", "for what"),
-            ("power", "on, or off"),
+            ("engine", "on, or off"),
             ("sit", "in which seat"),
             ("dial", "which world"),
             ("be", "where"),
@@ -519,7 +529,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "sit", "use", "walk", "power", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "hour",
+            "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "hour",
             "state", "close",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");

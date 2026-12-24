@@ -203,8 +203,7 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     assert_eq!(v.next[0].starts, None, "how long the one that runs takes is not known");
     let ran = Ticket { started: Some(NOW - 5 * MINUTE), ..all.turns.running[0].clone() };
     all.turns.done = vec![Done { ticket: ran, ended: NOW - MINUTE, good: true, load: None }];
-    let ends = all.turns.running[0].started.map(|s| s + 4 * MINUTE);
-    assert_eq!(all.view(NOW).next[0].starts, ends.map(|e| e.max(NOW - NOW.rem_euclid(MINUTE))), "as that one should end");
+    assert_eq!(all.view(NOW).next[0].starts, Some(NOW - NOW.rem_euclid(MINUTE) + 2 * 4 * MINUTE / 3), "as that one should end: over half of its four minutes gone, two thirds of them left");
     all.turns.done.clear();
     all.turns.gather = Some(NOW + 14 * MINUTE);
     assert!(said(&all).starts_with("Others go on starting as a turn frees, until "), "{}", said(&all));
@@ -221,7 +220,7 @@ fn a_timing_that_waits_says_whether_others_still_start() {
 fn a_finished_turn_says_what_the_computer_did_meanwhile() {
     let mut all = All::made();
     let ticket = Ticket { what: "cargo test".into(), asked: NOW - 5 * MINUTE, started: Some(NOW - 5 * MINUTE), ..Ticket::default() };
-    let load = Load { cpu: 52, high: 80, free: 21, card: Some(9), room: 125 };
+    let load = Load { cpu: 52, high: 80, free: 21, card: Some(9), room: 125, alone: None };
     all.turns.done = vec![Done { ticket: ticket.clone(), ended: NOW - 1000, good: true, load: Some(load) }, Done { ticket, ended: NOW, good: true, load: None }];
     all.turns.past = Arc::new(all.turns.done.iter().map(Done::past).collect());
     let v = all.view(NOW);

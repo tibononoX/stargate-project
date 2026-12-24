@@ -57,6 +57,20 @@ try {
     # (Only what this test runs: another session's game must not decide how it goes.)
     $ours = { Get-CimInstance Win32_Process -ErrorAction Stop | Where-Object { $_.ProcessId -eq $PID -or ([string]$_.ExecutablePath).StartsWith($root, 'OrdinalIgnoreCase') } }
 
+    Write-Host "What goes with all the others"
+    $row = { param($kind, $tree, $left, $other) [pscustomobject]@{ Kind = $kind; Worktree = $tree; Left = $left; Other = @($other) } }
+    Test-That 'the newest game''s build: by its own button only' { -not (Test-WithAll (& $row 'builds' 'C:\r\trunk' $false @()) 'C:\r\trunk') }
+    Test-That 'any other build goes' { (Test-WithAll (& $row 'builds' 'C:\r\else' $false @()) 'C:\r\trunk') -and (Test-WithAll (& $row 'builds' '' $false @()) 'C:\r\trunk') }
+    Test-That 'its shaders go, and a build of it left half deleted' { (Test-WithAll (& $row 'shaders' 'C:\r\trunk' $false @()) 'C:\r\trunk') -and (Test-WithAll (& $row 'builds' 'C:\r\trunk' $true @()) 'C:\r\trunk') }
+    Test-That 'no newest game known: a build apart goes' { Test-WithAll (& $row 'builds' '' $false @()) '' }
+    Test-That 'the driver''s, the libraries and what holds other files do not' { -not (Test-WithAll (& $row 'driver' '' $false @()) '') -and -not (Test-WithAll (& $row 'libraries' '' $false @()) '') -and -not (Test-WithAll (& $row 'builds' '' $false @('pic.png')) '') }
+    $two = Join-Path $root 'two'; $far = Join-Path $root 'far\newest'
+    $null = git init -q $two; $null = git -C $two -c user.name=t -c user.email=t@t commit -q --allow-empty -m a; $null = git -C $two worktree add -q -b newest $far 2>&1
+    Test-That 'the newest game''s worktree is the one on its branch' { (Get-Item (Get-CacheTrunk $two 'newest')).FullName -eq (Get-Item $far).FullName }
+    $null = git -C $far checkout -q --detach 2>&1
+    Test-That 'and by its name while it is on none' { (Get-Item (Get-CacheTrunk $two 'newest')).FullName -eq (Get-Item $far).FullName }
+    Test-That 'no such worktree: none' { (Get-CacheTrunk $two 'other') -eq '' }
+
     Write-Host "The shapes allowed"
     Test-That 'a worktree''s rust\target is builds' { (Get-CachePlace $target $trees $builds).Kind -eq 'builds' }
     Test-That 'a worktree''s rust\cache is shaders' { (Get-CachePlace $cache $trees $builds).Kind -eq 'shaders' }

@@ -36,8 +36,8 @@ fn all() -> Vec<(String, Gen, f32)> {
             "engine".into(),
             Gen::Engine({
                 let mut e = Engine::new(7, RATE);
-                e.throttle = 1.0;
-                e.speed = 100.0;
+                e.strain = 1.0;
+                e.press = 1.0;
                 e
             }),
             5.0,

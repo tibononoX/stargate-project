@@ -25,7 +25,7 @@ pub enum Goal {
     Walk(String),
     Use(String),
     Sit(String),
-    Power(bool),
+    Engine(bool),
     Leave,
     /// The gate here opened to a world of its book.
     Dial(String),
@@ -197,7 +197,7 @@ impl Going {
             return Ok(Then::Wait("waiting for the jumper", MOVES));
         }
         match &goal {
-            Goal::Power(on) => self.power(f, *on, now),
+            Goal::Engine(on) => self.engine(f, *on, now),
             Goal::Leave if f.seated => self.left(f, now),
             Goal::Leave if self.pressed == 0 => Err("not seated".into()),
             Goal::Leave => Ok(Then::Done(String::new())),
@@ -378,10 +378,10 @@ impl Going {
         }
         self.key(f, binds::LEAVE, now + binds::LEAVE_HOLD + 0.15)
     }
-    fn power(&mut self, f: &Flown, on: bool, now: f64) -> Result<Then, String> {
+    fn engine(&mut self, f: &Flown, on: bool, now: f64) -> Result<Then, String> {
         let b = f.ship.as_ref().map(|s| s.flying.ship).ok_or("no jumper here")?;
         if b.on == on {
-            return Ok(Then::Done(if self.pressed == 0 { format!("the power is {} already", if on { "on" } else { "off" }) } else { String::new() }));
+            return Ok(Then::Done(if self.pressed == 0 { format!("the engine is {} already", if on { "on" } else { "off" }) } else { String::new() }));
         }
         if !f.pilots() {
             let k = f.boarding.as_ref().and_then(|b| b.sitting.as_ref()).map(|s| s.place);
@@ -391,9 +391,9 @@ impl Going {
             });
         }
         if self.pressed >= PRESSES {
-            return Err("its key was pressed, and the power stays as it is".into());
+            return Err("its key was pressed, and the engine stays as it is".into());
         }
-        self.key(f, binds::POWER, now + 0.08)
+        self.key(f, binds::ENGINE, now + 0.08)
     }
     /// A key of the jumper's pressed till then, as the player has it.
     fn key(&self, f: &Flown, which: usize, till: f64) -> Result<Then, String> {
