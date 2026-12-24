@@ -36,20 +36,30 @@ fn ringFor(p: vec2f, narrow: f32) -> i32 {
   return -1;
 }
 // Whether a rock's lip of soil (made/bulges moundAt) may be met from a place of the chart, `off` m from the eye: one of its square's four stands over 1.5 mm
-// no farther than a pixel looks sideways there, by how low it looks, through the ground's depth, or up towards the sun (0.5 m each at the most). None past
-// where they end (stonesEnd_). What is met is painted anew, dear: asked for three widths and half a metre round each, wherever it lay, a stony desert's
-// ground was painted anew nearly all (2.1 ms of its frame, 2026-12-24).
+// somewhere on the way a pixel's ray goes there, from as high as the lip (nearer the eye) down through the ground's depth (farther), or from there up towards the
+// sun (0.5 m each way at the most). None past where they end (stonesEnd_). What is met is painted anew, dear: asked for three widths and half a metre round
+// each, wherever it lay, a stony desert's ground was painted anew nearly all (2.1 ms of its frame, 2026-12-24); then as far on every side as it is along the
+// ray, twice the ground there is to paint (1.5 ms).
 fn lipMet(p: vec2f, off: f32) -> bool {
   if (off > stonesEnd_()) { return false; }
   let near = moundsNear(p);
   let to = p - fr.u_eyeAt.xz;
-  let along = length(to) / max(sqrt(max(off * off - dot(to, to), 0.0)), 0.05 * off);
-  let sunward = length(fr.u_sunTo.xz) / max(fr.u_sunTo.y, 0.05);
+  let flat_ = length(to);
+  let look = to / max(flat_, 1e-3);
+  let along = flat_ / max(sqrt(max(off * off - flat_ * flat_, 0.0)), 0.05 * off);
+  let low = length(fr.u_sunTo.xz);
+  let sun = fr.u_sunTo.xz / max(low, 1e-3);
+  let sunward = low / max(fr.u_sunTo.y, 0.05);
   for (var i = 0; i < 4; i++) {
     let k = select(select(select(near.w, near.z, i == 2), near.y, i == 1), near.x, i == 0);
     if (k <= 0) { continue; }
     let m = mounds_.mound_[k - 1];
-    if (length(p - m.xy) - m.z < lipReach_(m) + min(0.5, (m.w + 0.06) * along) + min(0.5, m.w * sunward)) { return true; }
+    // (The place on those two ways nearest its middle: along the one, up the other, then along the first again.)
+    let at = m.xy - p;
+    let ends = vec2f(-min(0.5, m.w * along), min(0.5, 0.06 * along));
+    let up = clamp(dot(at - look * clamp(dot(at, look), ends.x, ends.y), sun), 0.0, min(0.5, m.w * sunward));
+    let rest = at - sun * up;
+    if (length(rest - look * clamp(dot(rest, look), ends.x, ends.y)) - m.z < lipReach_(m)) { return true; }
   }
   return false;
 }

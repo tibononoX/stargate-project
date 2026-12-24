@@ -82,6 +82,12 @@ All these rules were one program, more to make than any other: a first start of 
 `colour.living.7`; about, the turns' mode having changed between the two), a family of grounds each (`rust/draw/shaders/ground/parts/`; `PARTS`, `rust/draw/src/paint.rs`), made side by
 side, each layer painted once its own is there. A look more goes in its family's too.
 
+## What it costs [timed, 2026-12-24]
+
+By its parts, each switched off in turn (1920 by 1080, standing): in a stony desert the small stones cost 0.8 ms of a frame's 5.6, its looks 0.15, the leaves nothing; in a wood the stones 0.3, the looks 0.2, the leaves under 0.1. The desert's was not the stones
+kept in the rings (their depth stepped, 0.2 ms), but the ground worked out anew round each rock, some 2.5 m wide: it is half that now (`lipMet`, `rust/draw/shaders/rings.wgsl`), and the stones' law is walked once for both of its answers
+(`stonesUnder_`, `rust/world/rules/stonesUnder.wgsl`): 171 frames a second to 189, the picture the same (1 % of its points apart by over 2 of 255, all round the rocks). Still dear there: rocks' lips are not in the rings (0.9 ms of that view).
+
 ## The steps
 
 1. Every look of every ground drawn by the rule itself from 14 and 60 m, its blotches measured (done, 2026-12-24).

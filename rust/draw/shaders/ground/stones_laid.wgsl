@@ -44,16 +44,16 @@ fn stonesTold_(q: vec3f, p: vec2f, way: vec3f, up: f32, clear: f32, snow: f32, g
   if (world_.craterRule_.x > 0.0 && stonesThrown_(topCover_)) {
     by.y = craterBlocks(q, way);
   }
-  // (Its law with none of those that gather, then with their mean, off the gravel and on it: one call in a loop.)
+  // (Its law off the gravel and on it: one call in a loop.)
   let bar: f32 = smoothstep(0.3, 0.6, gravel);
   var none: vec4f = vec4f(0.0);
   var mean: vec4f = vec4f(0.0);
-  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
-    let share: f32 = select(1.0 - bar, bar, i > 1);
+  for (var i: i32 = 0; i < 2 + fr.u_zero; i++) {
+    let share: f32 = select(1.0 - bar, bar, i == 1);
     if (share > 0.0) {
-      let some: vec4f = share * stonesUnder_(topCover_, steep, select(0.0, 1.0, i > 1), by, seaOver, 0.4, f32(i & 1));
-      none += select(some, vec4f(0.0), (i & 1) == 1);
-      mean += select(vec4f(0.0), some, (i & 1) == 1);
+      let some: Under_ = stonesUnder_(topCover_, steep, f32(i), by, seaOver, 0.4);
+      none += share * some.none;
+      mean += share * some.mean;
     }
   }
   // (As many as show as much stone as the law has.)

@@ -63,9 +63,13 @@ fn stonesThrown_(cover: i32) -> bool {
 }
 
 // The share of the ground under the stones it is painted with, at a place: its large ones (14 cm to where things begin), its middle ones (6 to 14), its small
-// ones (2 to 6); how round they are, 0 as they broke to 1. Asked as stoneLies_, once stony_ and scree_ are known there; group: how many small ones gather
-// there (clusters.wgsl `gathered_(q).many.x`; 1: on the mean).
-fn stonesUnder_(cover: i32, steep: f32, gravel: f32, by: vec2f, seaOver: f32, ring: f32, group: f32) -> vec4f {
+// ones (2 to 6), and how round they are, 0 as they broke to 1: with none of those that gather there (clusters.wgsl), and with their mean, both off one
+// walk through its kinds. Asked as stoneLies_, once stony_ and scree_ are known there.
+struct Under_ {
+  none: vec4f,
+  mean: vec4f,
+}
+fn stonesUnder_(cover: i32, steep: f32, gravel: f32, by: vec2f, seaOver: f32, ring: f32) -> Under_ {
   var even: vec4f = vec4f(0.0);
   var grouped: vec4f = vec4f(0.0);
   for (var i: i32 = 0; i < min(i32(world_.stoneMany_), 16); i++) {
@@ -83,7 +87,9 @@ fn stonesUnder_(cover: i32, steep: f32, gravel: f32, by: vec2f, seaOver: f32, ri
     }
   }
   let many: f32 = grouped.x + grouped.y + grouped.z;
-  let by_: f32 = stoneGathered_(even.x + even.y + even.z, many, group, GROUP_PEAK_.x) / max(1e-6, many);
-  let sum: vec4f = even + by_ * grouped;
+  let least: f32 = stoneGathered_(even.x + even.y + even.z, many, 0.0, GROUP_PEAK_.x) / max(1e-6, many);
+  return Under_(underOf_(even + least * grouped), underOf_(even + grouped));
+}
+fn underOf_(sum: vec4f) -> vec4f {
   return vec4f(min(sum.xyz, vec3f(1.0)), sum.w / max(1e-6, sum.x + sum.y + sum.z));
 }
