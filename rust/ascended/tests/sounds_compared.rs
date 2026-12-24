@@ -242,14 +242,14 @@ fn the_brook_is_heard_from_its_bank() {
     assert!((3.0..10.0).contains(&at.z), "{at}: its edge is 4 m north, its middle 6");
 }
 
-/// A lake wide enough for the wind: its lapping is heard by its edge, not under the wind that makes it (as its pond's was).
+/// A lake wide enough for the wind: its lapping is heard by its edge over the light wind that makes it, not under it (as its pond's was).
 #[test]
 fn a_lake_laps_loud_enough_to_judge() {
     let told = marks(&scene("A lake's edge, in a breeze"), WATER);
     let most = |of: fn(&sound::layers::Told) -> bool| told.iter().filter(|t| of(t)).map(|t| t.spl).fold(f32::MIN, f32::max);
     let (laps, wind) = (most(|t| t.row.name == "lapping"), most(|t| t.layer == Layer::Wind));
     println!("lapping {laps:.0} dB, the wind {wind:.0}");
-    assert!(laps > wind - 6.0, "{laps} dB, the wind {wind}: {told:?}");
+    assert!(laps > wind, "{laps} dB, the wind {wind}: {told:?}");
 }
 
 /// The night's callers stand somewhere, each of the kind its place is for.

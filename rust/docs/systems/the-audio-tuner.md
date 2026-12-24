@@ -33,7 +33,7 @@ And the propositions, `ascended/sounds/<layer>/<letter>.json`, with `hides` and 
 
 **Door**: in the editor, Windows › Tools › Audio Tuner: its tab, and "Sound" over the View; by orders, `sound` and `sounds` ([a copy driven](a-copy-driven.md)); with no window, `ascended --hear=<file>`. In the crates: `Views::want_sounds`, `Views::place`; `ascended::sounds::Sounds` (`frame`, `frames`, `beat`, `ui`, `ask`, `said`, `settled`, `kept`, `walk`, `moved`, `unplayed`), `sounds::look` (`Look`, `Mark`, `Figures`, `LAYERS`), `sounds::places` (`By`, `Small`, `Set`, `set`, `of`, `biome_of`, `sun`, `hour_of`, its lists), `sounds::map` (`Seen`, `in_head`, `lean`, `side`), `sounds::there` (`Told`, `Doing`, `Kept`, `By`), `sounds::ways` (`Ways`, `matched`, `Matched`), `sounds::proposed` (`read`, `of`), `sounds::measured` (`Measured`, `Checks`), `sounds::file` (`Asked`, `alone`).
 
-Door sum: `6d358506`
+Door sum: `0ebe1968`
 
 ## In and out
 
