@@ -1,7 +1,7 @@
 //! What the star map asks of the game's view (`packet::map`, drawn by `draw::map`), as today's: the space behind and its far stars, the lines as
 //! ribbons and the marks (web/src/tuner/camera/maps/glMap.ts); the galaxy's stars and the systems on it (lib/glGalaxy.ts). Everything in points
 //! from the map's own corner, as today's canvas has it in CSS pixels.
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
 use packet::map::{Draw, Meets, Program, Told, Value};
 use rules::light::star_light::glow_color;
@@ -36,14 +36,19 @@ pub fn on_screen(light: V3) -> C3 {
 }
 /// The coolest and the hottest star painted, K, and how many are worked out from one to the other.
 const HEATS: (f64, f64, usize) = (2500.0, 20_000.0, 64);
-/// The colour of a star painted by its heat alone, the galaxy's and those far behind a system: a black body's, as the map's giants have it
-/// (`star_light::glow_color`: what is seen of a galaxy is mostly them), read from a table: there are 57,000 of them.
-pub fn heat_colour(kelvin: f64) -> C3 {
-    static TOLD: LazyLock<Vec<C3>> = LazyLock::new(|| (0..=HEATS.2).map(|i| on_screen(glow_color(HEATS.0 * (HEATS.1 / HEATS.0).powf(i as f64 / HEATS.2 as f64)))).collect());
-    let at = ((kelvin / HEATS.0).ln() / (HEATS.1 / HEATS.0).ln()).clamp(0.0, 1.0) * HEATS.2 as f64;
-    let i = (at as usize).min(HEATS.2 - 1);
-    let (a, b, k) = (TOLD[i], TOLD[i + 1], at - i as f64);
-    [0, 1, 2].map(|c| a[c] + (b[c] - a[c]) * k)
+/// The colours of the stars painted by their heat alone, the galaxy's and those far behind a system: a black body's, as the map's giants have it
+/// (`star_light::glow_color`: what is seen of a galaxy is mostly them), worked out once for all: there are 57,000 of them.
+struct Heats(Vec<C3>);
+impl Heats {
+    fn new() -> Heats {
+        Heats((0..=HEATS.2).map(|i| on_screen(glow_color(HEATS.0 * (HEATS.1 / HEATS.0).powf(i as f64 / HEATS.2 as f64)))).collect())
+    }
+    fn colour(&self, kelvin: f64) -> C3 {
+        let at = ((kelvin / HEATS.0).ln() / (HEATS.1 / HEATS.0).ln()).clamp(0.0, 1.0) * HEATS.2 as f64;
+        let i = (at as usize).min(HEATS.2 - 1);
+        let (a, b, k) = (self.0[i], self.0[i + 1], at - i as f64);
+        [0, 1, 2].map(|c| a[c] + (b[c] - a[c]) * k)
+    }
 }
 /// The light of the gas young stars set glowing, as a screen would have it (as light, not as written): hydrogen's red and its blues, nitrogen's red and
 /// oxygen's green (4, 1 and 0.4, 1.6, 0.5 against hydrogen's second line, a little dust before them), by the eye's curves, the Sun's white.
@@ -64,7 +69,7 @@ const FAR: usize = 6000;
 
 /// The far stars: their directions, sizes, colours: more of them along the band (glMap.ts `farStars`).
 pub fn far_stars(seed: u32, band: V) -> Vec<f32> {
-    let mut random = Random::new(seed, 950);
+    let (mut random, heats) = (Random::new(seed, 950), Heats::new());
     let mut out = Vec::with_capacity(FAR * 8);
     for i in 0..FAR {
         let mut d = [0.0, 0.0, 1.0];
@@ -79,7 +84,7 @@ pub fn far_stars(seed: u32, band: V) -> Vec<f32> {
         }
         // (Most are faint and fine, a few bright: the first drawn, a small map draws fewer.)
         let bright = if i < FAR / 25 { 0.25 + 0.75 * random.next().powi(2) } else { 0.0 };
-        let c = heat_colour(2800.0 + 9000.0 * random.next().powi(2));
+        let c = heats.colour(2800.0 + 9000.0 * random.next().powi(2));
         let size = if bright > 0.0 { 1.0 + 1.1 * bright } else { 0.6 + 0.5 * random.next() };
         let alpha = if bright > 0.0 { 0.5 + 0.5 * bright } else { 0.14 + 0.42 * random.next().powf(1.5) };
         out.extend([d[0], d[1], d[2], size, c[0], c[1], c[2], alpha].map(|v| v as f32));
@@ -268,7 +273,7 @@ fn arm_angle(r: f64) -> f64 {
 /// The galaxy's stars, 8 numbers each: its place (light years), its size (px), its colour, how bright. In no order, so a small map draws the first
 /// of them. One in five is young, in a cluster on an arm: blue, or pink by the gas it was born in (glGalaxy.ts `starCloud`; their colours our own).
 pub fn star_cloud() -> Vec<f32> {
-    let mut random = Random::new(7, 960);
+    let (mut random, heats) = (Random::new(7, 960), Heats::new());
     // (How far out from the centre that share of the stars is: the gate system's mass.)
     let mut within = vec![0.0; RINGS + 1];
     for i in 0..RINGS {
@@ -333,7 +338,7 @@ pub fn star_cloud() -> Vec<f32> {
                 height(&mut random, scale)
             };
             place = [r * a.cos(), r * a.sin(), z];
-            colour = heat_colour(if old > random.next() { 3400.0 + 2200.0 * random.next() } else { 3600.0 + 8200.0 * random.next().powf(1.6) });
+            colour = heats.colour(if old > random.next() { 3400.0 + 2200.0 * random.next() } else { 3600.0 + 8200.0 * random.next().powf(1.6) });
             bright = (0.14 + 0.66 * random.next().powi(4)) * (1.0 - 0.62 * old);
         }
         let size = if bright > 0.62 { 1.35 } else { 0.55 + 0.6 * random.next() };
@@ -344,10 +349,10 @@ pub fn star_cloud() -> Vec<f32> {
 
 /// The next stars: places in a box 1 wide (glGalaxy.ts `boxStars`).
 pub fn box_stars() -> Vec<f32> {
-    let mut random = Random::new(8, 961);
+    let (mut random, heats) = (Random::new(8, 961), Heats::new());
     let mut out = Vec::with_capacity(BOX * 8);
     for _ in 0..BOX {
-        let k = heat_colour(2900.0 + 8500.0 * random.next().powf(1.9));
+        let k = heats.colour(2900.0 + 8500.0 * random.next().powf(1.9));
         let bright = random.next().powi(5);
         let place = [random.next(), random.next(), random.next()];
         out.extend([place[0], place[1], place[2], 1.0 + 1.5 * bright, k[0], k[1], k[2], 0.6 + 0.4 * bright].map(|v| v as f32));
@@ -470,12 +475,13 @@ mod tests {
 
     #[test]
     fn the_galaxy_s_stars_have_the_colours_their_heat_gives() {
+        let heats = Heats::new();
         // (Read from the table as worked out; none darker than its light, none bluer than the hottest.)
         for t in [2800.0, 3400.0, 4300.0, 5778.0, 7000.0, 11_800.0] {
-            let (read, own) = (heat_colour(t), on_screen(glow_color(t)));
+            let (read, own) = (heats.colour(t), on_screen(glow_color(t)));
             assert!((0..3).all(|c| (read[c] - own[c]).abs() < 0.006), "{t} K: {read:?} against {own:?}");
         }
-        assert!(heat_colour(5778.0).iter().all(|c| *c > 0.985), "the Sun is white: {:?}", heat_colour(5778.0));
+        assert!(heats.colour(5778.0).iter().all(|c| *c > 0.985), "the Sun is white: {:?}", heats.colour(5778.0));
         for (stars, first) in [(star_cloud(), 5000), (box_stars(), BOX), (far_stars(1, band_of(1)), FAR)] {
             for s in stars.chunks(8).take(first) {
                 assert!(s[4..7].iter().fold(0.0f32, |a, c| a.max(*c)) > 0.99 && s[4] > 0.54, "a light no star nor gas gives: {:?}", &s[4..7]);

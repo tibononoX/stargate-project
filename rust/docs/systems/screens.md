@@ -57,7 +57,7 @@ What is laid over the game: the pause menu (Resume; Respawn, back where the run 
 
 **For the Ascended Editor** (2026-12-22): `Screens::lend` (a picture of the card's own lent as egui's `TextureId::User(n)`, its view of the world); `look::hinted` and `look::hint_width` (a hint with its own verb, "Hold", "Turn", and its width); `ui::help` (`Page`, `Part`, `Key`, `Verb`: a tool's or a tab's help); `ui::input` is [the editor's](the-ascended-editor.md).
 
-Door sum: `2069ca7c`
+Door sum: `d658e332`
 
 ## In and out
 
@@ -98,8 +98,7 @@ While a screen is open, play hears none of the keys, the mouse or the pads (`Run
 
 - In the wormhole (`Here::tunnel`) nothing shows over it but Esc's menu, without its Respawn, and its pages: `over_the_tunnel_only_esc_s_menu_shows`.
 - The settings written are read again the same: `settings_are_written_and_read_again`; every slot of the list: `every_slot_is_read_and_set_the_same_way`.
-- A click on Options opens them and draws them: `options_is_opened_by_a_click`; over a system of the star map the pointer is a hand, over nothing as it is: `the_pointer_is_a_hand_over_a_system_of_the_star_map`.
-- Esc opens the menu and shuts it, a step at a time: `esc_opens_the_menu_and_shuts_it`; with no motion, at once: `the_menus_open_at_once_without_motion`.
+- A click on Options opens them and draws them: `options_is_opened_by_a_click`; over a system of the star map the pointer is a hand, over nothing as it is: `the_pointer_is_a_hand_over_a_system_of_the_star_map`. Esc opens the menu and shuts it, a step at a time: `esc_opens_the_menu_and_shuts_it`; with no motion, at once: `the_menus_open_at_once_without_motion`.
 - Every screen is drawn on the card, and draws nothing where it is not; the star map's levels but the ground, space over all the view: `every_screen_is_drawn` (its pictures left in `out/screens-*.rgba`).
 - Today's map programs are good WGSL: `today_s_map_programs_are_good_wgsl`; their numbers laid where the blocks have them: `numbers_are_laid_where_the_block_has_them`; today's seeded numbers and star colours: `today_s_seeded_numbers`, `the_galaxy_s_stars_have_the_colours_their_heat_gives`.
 - A star has no colours but its face's: `a_star_is_drawn_by_the_face_the_sky_has_of_it`; the galaxy's have their heat's, its glow its stars': `the_galaxy_s_stars_have_the_colours_their_heat_gives`, `the_galaxy_s_glow_is_its_stars_own_light`. Each system where the rules put its address, its height third, as today's: `each_system_is_where_its_address_puts_it_and_the_galaxy_keeps_them_in`. Earth's picture is today's byte for byte: `earth_s_picture_is_today_s`; Earth seen from elsewhere is the real one, drawn from it: `earth_from_elsewhere_shows_its_own_land`, `earth_s_ball_shows_its_own_land` (its picture left in `out/earth-sol.rgba`).
