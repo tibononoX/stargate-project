@@ -65,12 +65,14 @@ fn read(card: &Card, picture: &wgpu::Texture, part: Option<[u32; 4]>) -> Result<
     let blue_first = matches!(picture.format().remove_srgb_suffix(), wgpu::TextureFormat::Bgra8Unorm);
     Ok(cut(&all, [picture.width(), picture.height()], part, blue_first))
 }
+/// A picture written as a PNG; what it says of it.
 #[cfg(target_arch = "wasm32")]
-fn written(_: &Picture, _: &Path) -> Result<String, String> {
+pub fn written(_: &Picture, _: &Path) -> Result<String, String> {
     Err("a page has no files".into())
 }
+/// A picture written as a PNG, its folder made: where, how large.
 #[cfg(not(target_arch = "wasm32"))]
-fn written((w, h, rgb): &Picture, to: &Path) -> Result<String, String> {
+pub fn written((w, h, rgb): &Picture, to: &Path) -> Result<String, String> {
     if let Some(folder) = to.parent() {
         std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
     }

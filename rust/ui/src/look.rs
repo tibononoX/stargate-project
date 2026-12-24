@@ -471,12 +471,16 @@ pub fn hinted(p: &egui::Painter, right: Pos2, verb: &str, key: &str, does: &str,
     x
 }
 
+/// The "?" itself, lit while it is pointed at.
+pub fn asked(p: &egui::Painter, at: Pos2, lit: bool) {
+    let c = if lit { CYAN } else { SECOND };
+    p.circle_stroke(at, 0.5 * UNIT, Stroke::new(1.0, c));
+    p.text(at, Align2::CENTER_CENTER, "?", read(0.8), c);
+}
 /// A "?" whose words show as it is pointed at.
 pub fn help(ui: &mut Ui, text: &str) {
     let (r, response) = ui.allocate_exact_size(Vec2::splat(1.2 * UNIT), egui::Sense::hover());
-    let c = if response.hovered() { CYAN } else { SECOND };
-    ui.painter().circle_stroke(r.center(), 0.5 * UNIT, Stroke::new(1.0, c));
-    ui.painter().text(r.center(), Align2::CENTER_CENTER, "?", read(0.8), c);
+    asked(ui.painter(), r.center(), response.hovered());
     response.on_hover_ui(|ui| {
         ui.set_max_width(22.0 * UNIT);
         ui.label(egui::RichText::new(text).font(read(0.95)).color(TEXT));

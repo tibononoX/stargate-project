@@ -41,7 +41,7 @@ the gate's own tuning stays with the gate.
 | Phase | What | Done when | Hours |
 |---|---|---|---|
 | AS1, **begun** 2026-12-23: left, the owner's ear | **Hear and see.** The view and the tab; the 32 covers as places with today's sound; the hour, the season, the wind, the world; each layer alone; the map of where each sound comes from; play, stop, the output | The owner has heard today's sound of every cover at four hours, and each layer alone; what is drawn on the map is what is heard, and from where (a test: a sound to the left is drawn to the left) | 8 to 12 |
-| AS2, **begun** 2026-12-24 | **Compare, measure, keep.** Propositions from files, swapped at matched loudness; the walk; levels and curves; loudness in LUFS, the spectrum and its picture in time, the checks; Saved; a minute to a file by an order | A proposition's file saved is heard within a second or two; the meter reads a known test tone right (a test); a session reads a cover's figures and picture with no window | 6 to 9 |
+| AS2, **begun** 2026-12-24: all there; left, the owner's choice between today's and A | **Compare, measure, keep.** Propositions from files, swapped at matched loudness; the walk; levels and curves; loudness in LUFS, the spectrum and its picture in time, the checks; Saved; a minute to a file by an order | A proposition's file saved is heard within a second or two; the meter reads a known test tone right (a test); a session reads a cover's figures and picture with no window | 6 to 9 |
 
 Guesses. AS1 is what the sound's steps wait for; AS2 is needed before the first family of propositions (S3).
 
@@ -56,6 +56,23 @@ Its page in the systems: [the Audio Tuner](../../rust/docs/systems/the-audio-tun
 - **Levels are at the ear, in dB**, as the game reckons them before they are played: the loudness of what comes out, in LUFS, is AS2's.
 - **Left for later**: rain, snow and storms (with the weather's plan), the kawoosh and a jumper overhead on demand (AS2, "events on demand").
 - **The world's own hour** is the day bar's, in its own view: the tuner's bar and keys are its own places' alone.
+
+### AS2 as it is built (2026-12-24)
+
+- **Two ways at once, in step.** Today's, and another beside it: the same wind, the same calls at the same moment. X swaps them, crossed over in 30 ms.
+- **A proposition is a file**, `rust/ascended/sounds/<layer>/a.json` ([how to write one](../../rust/docs/recipes/a-sound-proposed.md)): a sound's figures, the wind's voices, a recording in the
+  place of a sound of all round. Heard again as it is saved; a wrong one stays as it last was, what is wrong with it said in the tab.
+- **At one loudness**: each way's layer is heard by itself with no device and measured in LUFS, and the softer brought up to the louder; the tab says by how much, a box gives each its own again.
+- **The first proposition is there**: the wind's eleven voices, made by the sound's session (S2, held for the owner's ear), A of the leaves. Each cover has its own: a wood broad leaves, or bare
+  twigs in winter; meadows soft grass; taiga needles; the desert blown sand.
+- **The walk**: another cover past an edge 30 m to the west; "Walk across" goes over it and back at 1.4 m/s; W A S D and the right mouse button move the ear by hand.
+- **Levels and curves**: any sound of the table, its figures by bars that change the other way alone, a player's five volumes; its level against distance; a voice's calls by half hour and season.
+- **Measured**, under the map: LUFS over 0.4 s, 3 s and since it began, its spread, its true peak; its spectrum held, the two ways' one over the other; the last 20 s as a picture. In the tab, the checks.
+- **Saved**: a sound's row, or a proposition chosen, "for the game": `rust/saved/sounds/`, `rust/saved/wind-voices/`. A game that is open hears it once it is built again.
+- **To a file**: `sounds woods.png "Woods" "Dawn" A "30 s"` in an open copy, or `ascended --hear=woods.png ...` with no window: each way's sound, one picture, the figures.
+- **What the keys do** is behind the "?" of the view's corner, as in every view of the editor (the owner, 2026-12-24); it was drawn over the picture of the last 20 s.
+- **Not there, and why**: *one cover's line saved* waits for the sound's S2, which makes that table; *a voice saved* has no effect in the game until then, as the game tells its sound its biome and not its
+  covers; *a step towards a perch* waits for the birds' hush (the sound's plan), a kawoosh and a jumper overhead are there; *a recording chosen* is shipped with the game's own by hand.
 
 ## What it needs of the game
 

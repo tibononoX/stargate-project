@@ -46,7 +46,10 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     distance, a shape, what is shown, a kind it meets, propositions by their letters, today's): done once it is drawn
   grounds \"Sand\" sand.png [today's B]   that kind by each light, at each distance and shape, today's beside its propositions (or those named), in one
   sound \"Woods\" [\"Dusk\" \"A wind\" \"only Birds\" \"facing 90\"]   the editor's Audio Tuner, on that cover (or \"The world opened\"), all else as those words of
-                    its tab's say: what is heard there, layer by layer, and where each sound is; no words: as it is now. A copy given orders is silent
+                    its tab's say: what is heard there, layer by layer, and where each sound is, its loudness, its pitches, its checks; no words: as it is
+                    now. \"A\": the leaves' proposition A let out beside today's (\"of Water\": whose). A copy given orders is silent
+  sounds woods.png [\"Woods\" \"Dawn\" A \"30 s\"]   the same, then a minute of it (or so long) written: its sound (.wav), its picture in time and
+                    by pitch, its figures (.txt); today's and the proposition both, at one loudness
   close             the program closed";
 
 /// A place of the window: px, or what is so named (which of several, from 1).
@@ -123,6 +126,8 @@ pub enum Order {
     Grounds(Vec<String>, PathBuf),
     /// Its Audio Tuner's place heard, as its dropdowns' words say.
     Sound(Vec<String>),
+    /// So much of it written: its sound, its picture, its figures.
+    Sounds(Vec<String>, PathBuf),
     Close,
 }
 
@@ -294,6 +299,10 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             Order::Grounds([vec![kind], w.rest()].concat(), to.into())
         }
         "sound" => Order::Sound(w.rest()),
+        "sounds" => {
+            let to = w.text("into which file")?;
+            Order::Sounds(w.rest(), to.into())
+        }
         "close" => Order::Close,
         _ => return Err(format!("no order \"{first}\"")),
     };
@@ -474,6 +483,7 @@ mod tests {
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
             ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),
             ("sound Woods \"A wind\"", Order::Sound(["Woods", "A wind"].map(String::from).into())),
+            ("sounds w.png Woods A \"30 s\"", Order::Sounds(["Woods", "A", "30 s"].map(String::from).into(), "w.png".into())),
             ("close", Order::Close),
         ] {
             assert_eq!(one(line), order, "{line}");

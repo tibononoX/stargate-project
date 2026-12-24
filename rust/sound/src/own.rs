@@ -94,6 +94,15 @@ impl Default for Own {
 /// The families saved, as folders: the table's rows, the wind's voices.
 pub const SOUNDS: &str = "sounds";
 pub const VOICED: &str = "wind-voices";
+pub const FAMILIES: [&str; 2] = [SOUNDS, VOICED];
+/// What each of them is made of, by name.
+pub fn things(family: &str) -> Vec<&'static str> {
+    match family {
+        SOUNDS => TABLE.iter().map(|r| r.name).collect(),
+        VOICED => ALL.iter().map(|t| t.name()).collect(),
+        _ => Vec::new(),
+    }
+}
 
 impl Own {
     pub fn row(&self, k: usize) -> Figures {

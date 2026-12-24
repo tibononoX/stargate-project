@@ -12,6 +12,7 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 - `sound/src/life.rs`
 - `sound/src/events.rs`
 - `sound/src/layers.rs`
+- `sound/src/own.rs`
 - `sound/tests/score.rs`
 - `sound/tests/events.rs`
 - `desk/src/round.rs`
@@ -19,7 +20,7 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 
 **Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `set_ears`, `silence`, `told`, `clips`, `frame`, `here`; its fields `levels`, `layers`, `ear`, `ears`, `wind`, `bed_db`, `lasting`, `unplayed`); `layers`: `Layer`, `Layers`, `Told`, `Place`, `Voice`, `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `BARE`, `Ring`, `ring`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, the covers (`trees`, `green`, `shore`, `lake`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `events`: `of_cue`, `cue`, `clip`, `From`, `GateLoops`, `GateNow`, `Alarm`, `Jumper`, `JumperNow`, `Body`, `body`, `key`, `beep`, `chat`; desk's `round`: `Round` (`high`), `There` (`of`, `moment`), `ground_of`, `cover`, `spot_over`, `air_of`, `met`; `aloud`: `Aloud` (`of`, `keep`, `set`, `through`, `played`), `ears_for`, `recordings`, `HEAD`.
 
-Door sum: `95d852fe`
+Door sum: `bb593fd8`
 
 ## In and out
 
@@ -31,6 +32,8 @@ Places are kept in the ear's frame (east, up, north), taken anew past 2 km. Up t
 
 For a tool, never the game ([the Audio Tuner](the-audio-tuner.md)): each sound has its layer (`layers.rs`), one silenced by a gain of none on what is sent, all else worked out as ever; `told` gives all that plays now, its level and its place as the mixer is told them. `silence` stops the way out where it is, for a world that waits (the editor's, not shown).
 
+**By what it is heard** (`own.rs`): a hearing has the table's figures and the code's voices, over which `Own` lays others (`heard_by`): a row's level, width and shares, a voice of the wind for what it blows through, a recording in the place of a wide sound, a layer let out louder. The game's is what was saved in the editor, a thing at a time (`rust/saved/sounds/`, `rust/saved/wind-voices/`), read by desk when it is built (`desk::saved::heard_built`); a game that is open does not read them again. A cover's voice is heard where the land says its cover (`Patch::of`, `Of::Cover`): desk's says its biome today, so only the tuner has them.
+
 ## What is modular
 
 A wide sound's level: `Hearing::wide` in `score.rs`, its row's level and what the place gives (the air, how high one is; the surf by how heavy it breaks). Another gate cue: its `CueName` in `rules/src/gate.rs`, its line in `of_cue` (`events.rs`: which row, which clip, from where), its row in `TABLE` and its clip among today's, and the cue in the `ALL` of `tests/events.rs`; desk plays it with no change. Another event: a function in `events.rs`. Another family of wide sounds: its bed, its `Spread`. The weather: its rows, its beds, driven by what it will say.
@@ -40,6 +43,7 @@ A wide sound's level: `Hearing::wide` in `score.rs`, its row's level and what th
 - The sea is heard on its side, and stays there as the head turns: `the_sea_is_heard_on_its_side_and_stays_there_as_the_head_turns`.
 - Every biome with complex life is heard, none without; birds sing by day: `every_biome_with_complex_life_is_heard_none_without_and_its_birds_sing_by_day`.
 - A forest's birds call from round the ear by day, and hush at night: `a_forests_birds_call_from_round_the_ear_by_day_and_hush_at_night`.
+- What is saved of a sound is laid over its row alone, what is not the sound's is refused: `a_sound_saved_is_heard_by_its_own_figures_and_the_others_by_the_tables`, `what_is_not_the_sounds_is_refused_and_nothing_of_it_laid`; no world is made of it: `a_sound_saved_is_the_hearings_and_no_worlds`.
 - One layer alone is as loud as among the others, and they are silent: `one_layer_alone_is_as_loud_as_among_the_others_and_they_are_silent`; what is told is what is heard: `a_call_is_told_as_near_and_as_loud_as_it_is`.
 - Each gate cue plays today's clip, each clip of the table is there: `each_gate_cue_plays_todays_clip_and_each_clip_of_the_table_is_there`.
 - The gate is heard from its place, its kawoosh over a chevron, its hum hushed by the iris, nothing without air: `the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by_the_iris_and_nothing_without_air`.

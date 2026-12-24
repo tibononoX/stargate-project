@@ -168,7 +168,8 @@ impl Nature {
         let two = |(a, b): (f32, f32)| [one(a), one(b)].concat();
         let mut all = vec![(FROM.0, one(self.from))];
         if let Some(t) = self.touch {
-            let ms = (1000.0 * t.lasts.0, 1000.0 * t.lasts.1);
+            let ms = [t.lasts.0, t.lasts.1].map(|s| (1e6 * s).round() / 1000.0);
+            let ms = (ms[0], ms[1]);
             all.extend([(BAND.0, two(t.band)), (LASTS.0, two(ms)), (SCRAPE.0, one(t.scrape)), (MANY.0, one(t.many)), (TREMBLES.0, two(t.trembles))]);
         }
         if let Some(s) = self.sough {

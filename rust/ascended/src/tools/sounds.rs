@@ -1,24 +1,30 @@
 //! The Audio Tuner's tab (docs/ascended-editor-plan/10-the-audio-tuner.md): which place the View's ear is in, at what hour, in what wind and air; which of
-//! the layers it hears; by which ears.
+//! the layers it hears; by which ears. Beside today's: a proposition (`ways`), one sound's figures tried (`one`).
 use egui::Ui;
 use sound::ears::HEADS;
 use sound::layers::Layers;
 use ui::help::{Key, Page, Part, Verb};
 use ui::look;
 
-use crate::families::rows::{buttons, fact, number, pick, ticks, words};
+use crate::families::rows::{buttons, fact, fact_helped, number, pick, ticks, words};
 use crate::sounds::Sounds as Heard;
 use crate::sounds::asked::OPENED;
-use crate::sounds::look::{GUST, LAYERS, Look, RANGES, WARM, recorded};
+use crate::sounds::look::{GUST, HELD, LAYERS, Look, RANGES, WARM, recorded};
 use crate::sounds::map::{REACH, hour, said};
 use crate::sounds::places::{AIRS, LIVES, SEASONS, TIMES, WINDS, biome_of, biomes, hour_of, names};
 use crate::tab::{Group, Host, Tab};
+
+mod one;
+mod ways;
 
 pub struct Sounds {
     /// How it was last heard: kept for next time.
     heard: serde_json::Value,
     /// Which of the recordings its button plays.
     recording: usize,
+    one: one::One,
+    /// What the last proposition chosen for the game said.
+    note: Option<(bool, String)>,
 }
 
 /// What is asked, as kept, by its words; and asked so again.
@@ -29,6 +35,8 @@ fn heard_of(l: &Look) -> serde_json::Value {
         "wind": l.wind, "celsius": l.celsius, "life": LIVES[l.life].0, "air": AIRS[l.air].0, "seed": l.seed,
         "out": LAYERS.into_iter().filter(|o| !l.layers.has(*o)).map(|o| format!("{o:?}")).collect::<Vec<_>>(), "alone": l.alone.map(|o| format!("{o:?}")),
         "also": [l.steps, l.gate, l.jumper], "turned": l.turned, "reach": l.reach, "ears": l.out, "range": RANGES[l.range].0, "whole": l.whole, "on": l.on,
+        "beyond": l.beyond.map(|k| names().swap_remove(k)), "whose": format!("{:?}", l.family), "proposed": l.proposed, "other": l.other, "matched": l.matched,
+        "measured": l.measured, "held": l.held, "volumes": l.kinds,
     })
 }
 fn heard_as(k: &serde_json::Value) -> Look {
@@ -59,7 +67,13 @@ fn heard_as(k: &serde_json::Value) -> Look {
     (l.turned, l.reach) = (figure("turned", 0.0, [0.0, 360.0]), figure("reach", l.reach, REACH));
     l.out = k.get("ears").and_then(serde_json::Value::as_u64).map_or(l.out, |v| (v as usize).min(HEADS.len()));
     l.whole = figure("whole", l.whole.into(), [0.0, 1.0]) as f32;
-    l.on = k.get("on").and_then(serde_json::Value::as_bool).unwrap_or(true);
+    let ticked = |n: &str, own: bool| k.get(n).and_then(serde_json::Value::as_bool).unwrap_or(own);
+    (l.on, l.other, l.matched, l.measured) = (ticked("on", l.on), ticked("other", l.other), ticked("matched", l.matched), ticked("measured", l.measured));
+    l.beyond = text("beyond").and_then(|n| names().iter().position(|c| c == n));
+    l.family = text("whose").and_then(layer).unwrap_or(l.family);
+    l.proposed = text("proposed").and_then(|c| c.chars().next());
+    l.held = figure("held", l.held, HELD);
+    l.kinds = k.get("volumes").and_then(|v| serde_json::from_value::<[f32; 5]>(v.clone()).ok()).unwrap_or(l.kinds).map(|v| v.clamp(0.0, 1.0));
     l
 }
 
@@ -67,7 +81,7 @@ impl Tab for Sounds {
     const NAME: &'static str = "Audio Tuner";
     const GROUP: Group = Group::Tools;
     const HELP: Page = Page {
-        about: "The game's own sound in a place of its own: any cover, any hour, one layer of it alone, each sound drawn where it comes from. It changes nothing in the game.",
+        about: "The game's own sound in a place of its own: any cover, any hour, one layer of it alone, each sound drawn where it comes from, today's beside another. The game changes only by what is Saved.",
         parts: &[
             Part { name: "Place", does: "One of the game's 32 covers, flat ground all round and one's ear 1.7 m over it; or the world opened, where its view's eye was left, by its own hour and air." },
             Part {
@@ -75,6 +89,7 @@ impl Tab for Sounds {
                 does: "What lives in a place, and how much of it are trees and grass, the game takes from the biome of its gate, not from the cover one stands on: 13 biomes for the 32 covers. To begin with, the one it gives a gate on this cover; any other can be tried.",
             },
             Part { name: "Water", does: "A sea from 60 m to the east on (there to begin with where the cover lies by the sea), a brook 25 m to the north, a pond to the south-west. The game itself hears the sea alone today." },
+            Part { name: "Beyond", does: "Another cover from 30 m to the west on, to hear one give way to the other: the leaves and the wind are each side's own, what calls is the place's. Walk crosses the edge and comes back, at a walking pace; or move the ear by hand." },
             Part { name: "Time of day", does: "Dawn is the sun 2° up, when most birds sing; dusk, 1° under the horizon. Any other hour by the bar under it. The place lies 45° north." },
             Part { name: "Season", does: "The game tells its living things no season today: every one of them calls all year. Another can be tried." },
             Part { name: "Wind", does: "Over open ground, 10 m up. The game's is 6 m/s everywhere, always. What reaches the ear is less, much less under trees." },
@@ -84,6 +99,17 @@ impl Tab for Sounds {
             Part { name: "Alone", does: "One layer without the others, exactly as loud as among them: the ear stays used to all of it." },
             Part { name: "Heard", does: "The layers that are, when none is alone." },
             Part { name: "Also", does: "What one's own presence adds: one's steps on this ground, a gate with its wormhole open 25 m to the north, a jumper with its engine running 16 m away. In the world opened, its own gate where it stands." },
+            Part { name: "Whose", does: "The layer whose propositions are heard beside today's: only what is that layer's is measured to bring the two to one loudness." },
+            Part {
+                name: "Proposition",
+                does: "That layer by other numbers, or by a recording, from a file of the editor's: ascended/sounds/<layer>/a.json. Heard again within a second or two of its being saved; one that is wrong stays as it last was. X swaps it with today's, at the same moment of the same wind and the same calls.",
+            },
+            Part { name: "Loudness", does: "The louder of two sounds passes for the better one. Each is heard by itself first and measured, and the softer brought up to the louder. Not ticked: each as loud as it would be in the game." },
+            Part { name: "For the game", does: "Writes it to rust/saved/, for the game to be built with: a game that is open hears it once it is built and opened again. A recording is not written this way: it has to be shipped with the game's own first." },
+            Part { name: "Which sound", does: "One row of the game's table of sounds. Its bars change what is heard on the other side, not today's: X swaps them. A sound of all round has its level alone: the land says the rest." },
+            Part { name: "Voice", does: "One of those the place has. Each square is half an hour of a day in one season, the lighter the more often it calls in this wind and warmth; the line is the hour heard." },
+            Part { name: "Measures", does: "Under the map: how loud what comes out is, as broadcasters measure it (LUFS); how much of it at each pitch, held over some seconds; and the last twenty seconds as a picture, low at the bottom, louder lighter. A loop shows in it as a pattern, a click as a line." },
+            Part { name: "Checks", does: "Of the last twenty seconds, every two: the longest silence; the worst click, over the mean step from a sample to the next; how alike two stretches of it are, 1 being the same twice (a loop); how much louder the left is than the right." },
             Part { name: "Recording", does: "One of the game's recordings, played once from where it is heard in the game: the gate, the dialling device, or one's own ear." },
             Part { name: "Ears", does: "Headphones, by the size of one's head: the one by which what is ahead sounds ahead is right. Or speakers." },
             Part { name: "Range", does: "How far apart the quiet and the loud are: Night brings them together, Cinema leaves them nearly as they are." },
@@ -94,8 +120,11 @@ impl Tab for Sounds {
         ],
         keys: &[
             Key { key: "Space", verb: Verb::Press, does: "Silenced, or heard again" },
+            Key { key: "X", verb: Verb::Press, does: "Today's, or the other" },
+            Key { key: "W A S D", verb: Verb::Hold, does: "Walks, where one looks" },
             Key { key: "1 to 4", verb: Verb::Press, does: "Dawn, noon, dusk, midnight" },
             Key { key: "Left mouse", verb: Verb::Hold, does: "In its view: turns one's head" },
+            Key { key: "Right mouse", verb: Verb::Hold, does: "In its view: moves one's ear over the land" },
             Key { key: "Wheel", verb: Verb::Turn, does: "In its view: how far the map reaches" },
         ],
     };
@@ -105,7 +134,7 @@ impl Tab for Sounds {
         if let Some(k) = kept.filter(|_| !s.asked) {
             s.look = heard_as(k);
         }
-        Sounds { heard: heard_of(&s.look), recording: 0 }
+        Sounds { heard: heard_of(&s.look), recording: 0, one: one::One::default(), note: None }
     }
 
     fn kept(&self) -> Option<serde_json::Value> {
@@ -133,8 +162,12 @@ impl Tab for Sounds {
             fact(ui, "Played", "by no device", look::AMBER);
         }
         place(ui, &mut s.look, looks);
+        beyond(ui, s);
         layers(ui, &mut s.look);
+        ways::beside(ui, s, host.root, &mut self.note);
+        measures(ui, s);
         self.also(ui, s);
+        self.one.ui(ui, s, host.root);
         out(ui, &mut s.look);
         self.heard = heard_of(&s.look);
     }
@@ -216,6 +249,50 @@ fn place(ui: &mut Ui, l: &mut Look, looks: [f64; 3]) {
     }
 }
 
+/// The land past an edge, and the ear's place on it.
+fn beyond(ui: &mut Ui, s: &mut Heard) {
+    let Some(own) = s.look.cover else { return };
+    look::heading(ui, "An edge to cross");
+    let mut covers: Vec<String> = names();
+    covers.insert(0, "None: the same all round".into());
+    if let Some(k) = pick(ui, ("sounds beyond", "Beyond"), &covers, s.look.beyond.map_or(0, |k| k + 1), help("Beyond")) {
+        s.look.beyond = k.checked_sub(1).filter(|k| *k != own);
+    }
+    let [east, north] = s.look.stands;
+    let way = |v: f32, on: &str, back: &str| format!("{:.0} m {}", v.abs(), if v < 0.0 { back } else { on });
+    let middle = east.hypot(north) < 0.5;
+    fact(ui, "One stands", &if middle { "in its middle".into() } else { format!("{}, {}", way(east, "east", "west"), way(north, "north", "south")) }, look::TEXT);
+    let walks = s.look.walks;
+    buttons(ui, |ui| {
+        if look::button(ui, if walks { "Stand still" } else { "Walk across" }, true, walks).clicked() {
+            s.walk(!walks);
+        }
+        if look::button(ui, "Back to the middle", !middle || walks, false).clicked() {
+            s.walk(false);
+            s.look.stands = [0.0; 2];
+        }
+    });
+}
+
+/// What comes out, measured: drawn under the map; checked.
+fn measures(ui: &mut Ui, s: &mut Heard) {
+    look::heading(ui, "What comes out");
+    ticks(ui, "Measures", &mut [("Under the map", Some(&mut s.look.measured))], help("Measures"));
+    if let Some(to) = between(ui, "Held over", (&format!("{:.0} s", s.look.held), "its spectrum"), (s.look.held, HELD)) {
+        s.look.held = to.round();
+    }
+    let Some(c) = s.measured[usize::from(s.other)].as_ref().and_then(|m| m.checks) else { return };
+    // (What none of the game's sounds has when nothing is wrong with it: amber past it.)
+    let ink = |wrong: bool| if wrong { look::AMBER } else { look::TEXT };
+    fact(ui, "Longest gap", &format!("{:.2} s", c.gap), ink(false));
+    fact(ui, "Worst click", &format!("{:.0} dB over its mean step", c.click), ink(c.click > CLICKS));
+    fact_helped(ui, "Most alike", (&format!("{:.2}, {:.1} s apart", c.alike.0, c.alike.1), ink(c.alike.0 > ALIKE)), help("Checks"));
+    fact(ui, "Left over right", &format!("{:+.1} dB", c.left), ink(false));
+}
+/// dB over its mean step a click is heard from; how alike two stretches are of what turns round.
+const CLICKS: f32 = 40.0;
+const ALIKE: f32 = 0.7;
+
 fn layers(ui: &mut Ui, l: &mut Look) {
     look::heading(ui, "What is heard");
     let names: Vec<String> = LAYERS.iter().map(|o| words(&format!("{o:?}"))).collect();
@@ -262,6 +339,12 @@ impl Sounds {
             if look::button(ui, "Play it", true, false).clicked() {
                 s.asks = all.get(self.recording).copied();
             }
+            if look::button(ui, "A kawoosh", true, false).clicked() {
+                s.asks = all.iter().find(|r| r.name == "kawoosh").copied();
+            }
+            if look::button(ui, "A jumper overhead", true, false).clicked() {
+                s.overhead = true;
+            }
         });
     }
 }
@@ -294,6 +377,8 @@ mod tests {
         (l.biome, l.brook, l.shore, l.hour, l.season, l.wind, l.celsius) = (Some(Biome::Swamp), true, false, 21.5, 3, 11.0, -4.0);
         (l.life, l.air, l.seed, l.alone, l.gate, l.turned, l.reach) = (1, 3, Some(77), Some(Layer::Frogs), true, 200.0, 400.0);
         (l.out, l.range, l.whole, l.on) = (3, 2, 0.5, false);
+        (l.beyond, l.family, l.proposed, l.other, l.matched, l.measured, l.held) = (Some(5), Layer::Water, Some('B'), true, false, false, 12.0);
+        l.kinds[1] = 0.25;
         l.layers.set(Layer::Wind, false);
         assert_eq!(heard_as(&heard_of(&l)), l);
         let opened = Look { cover: None, ..Look::default() };
