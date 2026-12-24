@@ -84,12 +84,12 @@ fn felled_(c_in: vec3f, tilt_in: vec2f, p: vec2f, dx: vec2f, dy: vec2f, px: f32,
     let rim: f32 = 0.5 - 0.14 * smoothstep(0.06, 0.2, px / wide);
     let is: f32 = smoothstep(rim - soft, rim + 0.6 * soft, t.y) * (1.0 - far);
     let shade: f32 = smoothstep(0.26, 0.5, t.y) * (1.0 - far) * 0.42;
-    // (Each its own: some yellower, some redder and deeper; the old ones browner, a few bleached.)
+    // (Each its own: some yellower, some redder and deeper; the old ones browner, a few bleached; none so dark as to be a black spot.)
     let light_: vec3f = vec3f(0.3, 0.55, 0.15);
     var its: vec3f = new_ * mix(vec3f(1.16, 0.84, 0.72), vec3f(0.96, 1.1, 0.95), hue.x) * (0.72 + 0.62 * hue.y);
     if (!isNew) {
       let pale: f32 = step(0.86, hue.x);
-      its = mix(old * mix(vec3f(1.1, 0.95, 0.82), vec3f(0.95, 1.0, 1.02), hue.x) * (0.55 + 0.75 * hue.y), vec3f(1.7, 1.55, 1.3) * old, pale);
+      its = mix(old * mix(vec3f(1.1, 0.95, 0.82), vec3f(0.95, 1.0, 1.02), hue.x) * (0.76 + 0.38 * hue.y), vec3f(1.7, 1.55, 1.3) * old, pale);
       its = mix(its, now * dot(its, light_) / max(dot(now, light_), 1e-3), 0.18);
     }
     if (needles) {
