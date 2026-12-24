@@ -15,7 +15,7 @@ const LEFT_OUT: [&str; 5] = ["main", "dev", "rebuild", "rust-web", "rust-pages"]
 /// A branch nobody has worked on for this long says nothing of the plans any more.
 const LEFT: i64 = 7 * crate::clock::DAY;
 /// How far back the trunk is read, commits; and how many of a branch's own.
-const COMMITS: &str = "-120";
+const COMMITS: &str = "-240";
 const OWN: &str = "-40";
 /// No window of the console's for each (CREATE_NO_WINDOW), and after everything else that runs (IDLE_PRIORITY_CLASS).
 const QUIETLY: u32 = 0x0800_0000 | 0x40;
@@ -155,7 +155,7 @@ pub fn commits(told: &str) -> Vec<Commit> {
 /// `git log -m --name-only --format=@%h`: the files of each commit, by its name; and what each is then.
 pub fn kinds(trunk: &mut [Commit], told: &str) {
     const TOOLS: [&str; 5] = ["rust/overview/", "rust/ascended/", "rust/tools/", "rust/logs/", "rust/frames/"];
-    const SAID: [&str; 5] = ["nothing changes for", "nothing for the player", "none of them in the game", "nothing sounds different", "the game plays what it did"];
+    const SAID: [&str; 6] = ["in the ascended editor alone", "nothing changes for", "nothing for the player", "none of them in the game", "nothing sounds different", "the game plays what it did"];
     let mut by: BTreeMap<&str, Kind> = BTreeMap::new();
     let mut at = "";
     for l in told.lines().filter(|l| !l.is_empty()) {

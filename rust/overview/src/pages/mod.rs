@@ -187,7 +187,7 @@ impl Shown {
         let on = |page: Page| self.page == page;
         Want {
             folders: if on(Page::Game) { folders } else { 0 },
-            runs: if on(Page::Home) { Some(Span::Today) } else { on(Page::Telemetry).then_some(self.span) },
+            runs: if on(Page::Home) || on(Page::Game) { Some(Span::Today) } else { on(Page::Telemetry).then_some(self.span) },
             turns: on(Page::Turns).then(|| OVER[self.over.min(OVER.len() - 1)].0),
             tokens: on(Page::Tokens).then(|| OVER[self.used.min(OVER.len() - 1)].0),
         }

@@ -9,7 +9,7 @@ use crate::read::git::Kind;
 use crate::view::{Area, Knot, Row, Stand, Stem, Tree, View};
 
 /// How high the way in is, units; how far apart its places are.
-const WAY: f32 = 25.0;
+const WAY: f32 = 18.5;
 const APART: f32 = 2.8;
 
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
@@ -82,14 +82,14 @@ fn way(ui: &mut Ui, r: Rect, t: &Tree, shown: &mut Shown) {
     let place = head(ui, all[4], "In the game", "", look::CYAN, false);
     let p = ui.painter();
     p.rect_filled(place, 0.0, look::faded(look::LINE, 0.12));
-    let place = place.shrink2(vec2(1.2, 1.0) * UNIT);
+    let place = place.shrink2(vec2(1.2, 0.7) * UNIT);
     let (many, words) = if t.played.is_empty() { (String::new(), "Not played yet on this computer".to_string()) } else { (new.to_string(), format!("new since you last played, {}", t.played)) };
     let mut y = place.top();
     if !many.is_empty() {
         p.text(pos2(place.left(), y), Align2::LEFT_TOP, many, look::strong(2.6), if new > 0 { look::LIME } else { look::WHITE });
-        y += 3.3 * UNIT;
+        y += 2.9 * UNIT;
     }
-    y += say(p, pos2(place.left(), y), laid(p, &words, look::read(1.0), look::TEXT, place.width(), 2)) + 1.2 * UNIT;
+    y += say(p, pos2(place.left(), y), laid(p, &words, look::read(1.0), look::TEXT, place.width(), 2)) + 0.6 * UNIT;
     if let Some(k) = t.knots.iter().find(|k| k.kind == Kind::Game && k.merge) {
         y += say(p, pos2(place.left(), y), laid(p, &format!("The last, {}, {}", k.row.day, k.row.when), look::read(0.95), look::SECOND, place.width(), 1));
         y += say(p, pos2(place.left(), y), laid(p, &k.row.who, look::strong(1.0), look::CYAN, place.width(), 1));
@@ -113,18 +113,22 @@ fn head(ui: &Ui, r: Rect, name: &str, many: &str, tone: Color32, on: bool) -> Re
     Rect::from_min_max(pos2(r.left(), y + 0.5 * UNIT), r.max - vec2(0.0, 1.8 * UNIT))
 }
 
-/// Whose work it is, how much, what is on it.
+/// Whose work it is, what is on it, how many commits.
 fn stem(ui: &mut Ui, s: &Stem, shown: &mut Shown) {
-    let (r, seen) = clicked(ui, 3.75, shown.branch.as_deref() == Some(&s.name));
+    let (r, seen) = clicked(ui, 2.5, shown.branch.as_deref() == Some(&s.name));
     let p = ui.painter();
     let left = s.stand == Stand::Left;
     let end = if left { s.tag.clone() } else { s.commits.len().to_string() };
     let end = laid(p, if s.commits.is_empty() { "" } else { &end }, look::read(0.95), colour(s.stand), 14.0 * UNIT, 1);
-    let title = laid(p, &s.title, look::strong(1.02), if left { look::SECOND } else { look::WHITE }, r.width() - end.size().x - UNIT, 1);
-    say(p, pos2(r.right() - end.size().x, r.top()), end);
-    let y = r.top() + say(p, r.min, title);
-    say(p, pos2(r.left(), y), laid(p, &s.last, look::read(0.95), if left { look::SECOND } else { look::TEXT }, r.width(), 1));
-    let more = [&s.last, &s.under, &s.turn].into_iter().filter(|w| !w.is_empty()).cloned().collect::<Vec<_>>().join("\n");
+    let right = r.right() - end.size().x;
+    let title = laid(p, &s.title, look::strong(1.0), if left { look::SECOND } else { look::WHITE }, right - r.left() - UNIT, 1);
+    let x = r.left() + title.size().x + 0.9 * UNIT;
+    say(p, pos2(right, r.top()), end);
+    say(p, r.min, title);
+    if right - x > 5.0 * UNIT {
+        say(p, pos2(x, r.top()), laid(p, &s.last, look::read(0.95), look::SECOND, right - x - UNIT, 1));
+    }
+    let more = [&s.title, &s.last, &s.under, &s.turn].into_iter().filter(|w| !w.is_empty()).cloned().collect::<Vec<_>>().join("\n");
     if seen.on_hover_ui(|ui| tip(ui, &more)).clicked() {
         pick(shown, &s.name);
     }
@@ -164,19 +168,20 @@ fn area(ui: &mut Ui, r: Rect, a: &Area) {
         ui.interact(at, ui.scope_id().with((&a.name, "building")), Sense::hover()).on_hover_ui(|ui| tip(ui, &whole));
     }
     scrolled(ui, Rect::from_min_max(pos2(inside.left(), top), inside.max), &a.name, |ui| {
-        for f in &a.features {
-            let (r, seen) = ui.allocate_exact_size(vec2(ui.available_width() - 0.6 * UNIT, 1.62 * UNIT), Sense::hover());
-            let p = ui.painter();
-            if seen.hovered() {
-                p.rect_filled(r, 0.0, look::faded(look::LINE, 0.1));
+        // (In two columns, read down: the first has the odd one.)
+        let half = a.features.len().div_ceil(2);
+        for k in 0..half {
+            let (line, _) = ui.allocate_exact_size(vec2(ui.available_width() - 0.6 * UNIT, 1.75 * UNIT), Sense::hover());
+            for (f, r) in [a.features.get(k), a.features.get(half + k)].into_iter().zip(columns(line, [1.0; 2], 1.0)) {
+                let Some(f) = f else { continue };
+                let seen = ui.interact(r, ui.scope_id().with(&f.name), Sense::hover());
+                let p = ui.painter();
+                if seen.hovered() {
+                    p.rect_filled(r, 0.0, look::faded(look::LINE, 0.12));
+                }
+                say(p, r.min, laid(p, &f.name, look::read(1.0), if f.fresh { look::LIME } else { look::TEXT }, r.width(), 1));
+                seen.on_hover_ui(|ui| tip(ui, &format!("{}\n{}{}", f.name, f.words, if f.fresh { "\nNew since you last played" } else { "" })));
             }
-            let name = laid(p, &f.name, look::strong(0.98), if f.fresh { look::LIME } else { look::WHITE }, r.width(), 1);
-            let x = r.left() + name.size().x + 0.9 * UNIT;
-            say(p, r.min, name);
-            if r.right() - x > 5.0 * UNIT {
-                say(p, pos2(x, r.top()), laid(p, &f.words, look::read(0.95), look::SECOND, r.right() - x, 1));
-            }
-            seen.on_hover_ui(|ui| tip(ui, &format!("{}\n{}{}", f.name, f.words, if f.fresh { "\nNew since you last played" } else { "" })));
         }
     });
 }

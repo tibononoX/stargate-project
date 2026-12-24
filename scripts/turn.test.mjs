@@ -592,7 +592,7 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
   try {
     // (The one that hangs is the child of a child, as a test's program is.)
     const still = `require('node:child_process').spawnSync(process.execPath,['-e','console.log("inner "+process.pid);setInterval(()=>{},1e6)'],{stdio:'inherit'})`;
-    const works = `const t=Date.now();const f=()=>{const a=Date.now();while(Date.now()-a<100);if(Date.now()-t<9000)setTimeout(f,400)};f()`;
+    const works = `const t=Date.now();const f=()=>{const a=Date.now();while(Date.now()-a<400);if(Date.now()-t<9000)setTimeout(f,100)};f()`;
     const [hung, worked] = await Promise.all([runs('sea', still), runs('land', works)]);
     expect(hung[0]).toBe(124);
     expect(hung[1]).toContain('STOPPED: it hung');
