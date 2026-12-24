@@ -1,4 +1,4 @@
-//! uses: bound, made/groundPaint
+//! uses: bound, clusters, made/groundPaint
 
 // Things laid on a ground one by one (rust-plan/20, part 10): each a piece of a sheet of sixteen, painted alone, at a place, a turn, a size and a depth of its
 // own; it shows where it stands higher than the ground there, whatever ground that is. Its reader gives `onRead(uv, layer, dx, dy)` and `onAt(uv, layer, lod)`:
@@ -55,8 +55,10 @@ fn onDrift_(p: vec2f, k: u32) -> f32 {
 fn onTwo_(h: u32) -> vec2f { return vec2f(f32(h & 0xffffu), f32(h >> 16u)) / 65536.0; }
 fn onSpun_(a: f32) -> mat2x2f { return mat2x2f(cos(a), sin(a), -sin(a), cos(a)); }
 
+// How much they gather where so many of the cells are full: whole on a soil, little where the ground is full and groups cannot fit (rust-plan/20, part 13).
+fn onGathers_(some: f32) -> f32 { return min(1.0, 0.12 / max(some, 1e-3)); }
 // The piece of a cell of grid `k`: whether there is one; its middle, in the grid's metres; how wide its square is, how tall it is, how high its top stands over
-// the ground's mean, m; its turn; which of the sixteen; a shade of its own, 0 to 1. `much`: how many of the small ones, of the large, 0 none to 1 plenty; `deep`:
+// the ground's mean, m; its turn; which of the sixteen; a shade of its own, 0 to 1. `much`: how many of the small ones, of the large, the share of the cells that have one; `deep`:
 // how much deeper the ground lies over them, m.
 struct Piece_ {
   there: bool,
@@ -74,7 +76,8 @@ fn pieceIn_(cell: vec2i, k: i32, much: vec2f, deep: f32, by: vec2f, reach: f32) 
   let some: f32 = select(select(much.x, 0.5 * (much.x + much.y), k == 1), much.y, k == 0);
   let c: vec2u = vec2u(cell + 1048576);
   let one: vec2f = onTwo_(gMixed(vec3u(c, u32(311 + k))));
-  if (one.x >= some) {
+  let most: f32 = select(GROUP_PEAK_.x, 0.5 * (GROUP_PEAK_.x + GROUP_PEAK_.y), k == 0);
+  if (one.x >= some * mix(1.0, most, onGathers_(some))) {
     return o;
   }
   let size: f32 = ON_CELL_[k];
@@ -85,10 +88,10 @@ fn pieceIn_(cell: vec2i, k: i32, much: vec2f, deep: f32, by: vec2f, reach: f32) 
   if (length(by - o.mid) > reach * o.wide) {
     return o;
   }
-  // (Crowds, and calm ground between: all of them only where plenty is asked for.)
+  // (In groups, by the rule the solid stones go by, bare ground between. The viewer's ground is a plane through the globe's cells; the game's, its own: M4.)
   let there: vec2f = onSpun_(-ON_TURN_[k]) * o.mid;
-  let crowd: f32 = smoothstep(0.32, 0.66, 0.65 * onDrift_(there / 2.6, 91u) + 0.35 * onDrift_(there / 0.8, 92u));
-  if (one.x >= some * mix(0.1 + 0.9 * crowd, 1.0, some * some)) {
+  let many: vec2f = gathered_(vec3f(there.x, 0.0, there.y)).many;
+  if (one.x >= some * mix(1.0, select(many.x, 0.5 * (many.x + many.y), k == 0), onGathers_(some))) {
     return o;
   }
   let own: u32 = gMixed(vec3u(c, u32(331 + k)));

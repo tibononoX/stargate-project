@@ -107,7 +107,7 @@ impl Default for Look {
     fn default() -> Look {
         let (_, far, down) = super::kinds::FROM[1];
         let sun = LIGHTS[0].sun;
-        Look { kind: 1, land: None, stone: None, meets: None, border: 1.0, on: None, much: [0.4, 0.4], deep_in: 0.0, fell: None, under: 1.0, season: None, now: 0.0, light: 0, sun, shape: 0, shown: 0, size: 0, edges: false, metre: false, grey: false, deep: true, climate: None, eye: Eye::from(far, down) }
+        Look { kind: 1, land: None, stone: None, meets: None, border: 1.0, on: None, much: [0.12, 0.1], deep_in: 0.0, fell: None, under: 1.0, season: None, now: 0.0, light: 0, sun, shape: 0, shown: 0, size: 0, edges: false, metre: false, grey: false, deep: true, climate: None, eye: Eye::from(far, down) }
     }
 }
 

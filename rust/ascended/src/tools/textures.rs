@@ -77,7 +77,7 @@ impl Tab for Textures {
             Part { name: "It meets", does: "Another kind beside it, and how wide their border is: they mix there by their heights, as in the game." },
             Part {
                 name: "Laid on it",
-                does: "Stones, each a painted piece laid at a place, a turn, a size and a depth of its own, on whichever kind is shown; how many of the small ones and of the large; how much deeper the ground lies over them, which hides the small ones first. They are the editor's: nothing of them is in the game.",
+                does: "Stones, each a painted piece laid at a place, a turn, a size and a depth of its own, on whichever kind is shown; how many of the small ones and of the large, the share of places that have one: few gather in groups with bare ground between, many lie everywhere; how much deeper the ground lies over them, which hides the small ones first. They are the editor's: nothing of them is in the game.",
             },
             Part {
                 name: "Season",
