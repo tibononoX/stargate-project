@@ -33,17 +33,6 @@ Hours are guesses. A row that grows into a plan gets its page and its row in the
 |---|---|---|
 | C1 | **The worlds' clock at real time**: a day on Earth lasts 24 hours, every world's its own real length, the same moment for all; a player neither holds nor speeds it ([04](04-the-living-parts.md), its first section) | **Done**, 2026-12-23, by Game - 3D design |
 
-### More of everything
-
-Dropped whole by the owner, 2026-12-24 ("I think this plan might be irrelevant now", then "Drop it"): written on 2026-12-17, before the plant maker, which built most of it since; and more of it
-would cost frames: a heath's bushes alone took 3.6 ms more ([what the plants cost](../plant-maker-plan/22-what-it-costs.md)).
-
-| Step | What it was to bring | How it stands |
-|---|---|---|
-| M1 | More grass | **Dropped**: it has grown as tall as real grass since, each world its own kinds; how thick it stands may be one of the quality levels' settings (F3), if a meadow ever looks thin |
-| M2 | More small stones, saplings and dead wood | **Dropped**: each world has its own stones, at their cap in the stoniest deserts, the smallest are the ground's ([in layers](20-the-ground/10-in-layers.md)); young trees grow under the others; stumps, driftwood and uprooted mounds are in, and twigs were the owner's no |
-| M3 | Before and after, for the owner's yes | **Dropped**, with them |
-
 ### Through the gate
 
 | Step | What it brings | How it stands |

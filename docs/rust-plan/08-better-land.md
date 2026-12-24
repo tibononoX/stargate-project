@@ -14,7 +14,6 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 8 | Built: [13](13-one-flow-from-space.md), step 6, on all land with air |
 | 9 | Not built. The valleys of mountains are asked for by [18](18-where-mountains-stand.md), steps 5 to 7; the rest in [the backlog](../backlog/03-the-3d-game.md) |
 | 10 | In part: moss, small stones, litter and wet hollows |
-| 11 | Dropped, 2026-12-24 ([why](14-finishing-the-game.md#more-of-everything)); no two neighbouring trees alike: [seeded trees](../SEEDED_TREES_PLAN.md), phase 6 |
 | 12, 13 | Not built: [the backlog](../backlog/03-the-3d-game.md) |
 
 ## The answer
@@ -37,7 +36,6 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 8 | Finer shapes: gullies, ledges, stream beds | **After** | after phase 9 | 3 to 5 h, then | yes |
 | 9 | Richer erosion | **After** | after phase 9, before 8 | 3 to 5 h, then | yes |
 | 10 | New kinds of ground | **After**, one at a time | after phase 9 | under 1 h each, then | yes |
-| 11 | More grass, stones, trees | **After** | phase 10 | 1 to 2 h, then | yes |
 | 12 | Things that last: tracks, landing marks | **After** | after phase 9 | 3 to 4 h, then | yes |
 | 13 | Caves and overhangs | **After**, a plan of its own | after all the others | 10 to 20 h, then | yes |
 
@@ -121,12 +119,6 @@ Before 8, for the gullies follow its valleys. It moves every world: free while t
 
 After 2, a module and a row each: cracked mud, salt crust, moss, scree, black sand, ash, needles under conifers. One family finished at a time, each with its rule of where it may be, its textures, its footsteps' sound, its look from afar (one ground at every distance). **Answered on 2026-12-23 by [the ground's plan](20-the-ground/05-biome-by-biome.md)**: two new kinds (ice, clinker); the others of this list are second faces, tints or states of the kinds there are.
 
-### 11. More of everything
-
-**Dropped** by the owner, 2026-12-24 ([why](14-finishing-the-game.md#more-of-everything)). As it was written:
-
-Numbers turned up, not code: more grass a square metre and farther, small stones, saplings, dead wood. By the frame's budget ([part 05](05-fast-and-sound.md)), shown to the owner side by side, with a setting for smaller cards. With it, phases 6 and 7 of [SEEDED_TREES_PLAN](../SEEDED_TREES_PLAN.md) (no twins; all that grows from the seed).
-
 ### 12. Things that last
 
 - A grid of small squares round each player and each landing: how pressed, how wet, how burnt, how deep in snow. (What a print takes of each kind of ground and its state, and why it cannot be worked out from the place: [the ground's plan, part 8](20-the-ground/08-what-stands-and-what-crosses.md), 2026-12-23.) Read by the ground's colour and slope, and by the footsteps' sound.
@@ -142,4 +134,4 @@ The land is one height a place; a cave is not. The door of 7 is all that is made
 
 1. **The split above**: during, at today's numbers; after, turned up.
 2. **6 during**: the land's shape on the screen then differs a little from today's while in flight.
-3. 8 to 13 after phase 9, each shown to the owner, started with their OK. Order proposed: 9, 8, 11, 10, 12, then 13.
+3. 8 to 13 after phase 9, each shown to the owner, started with their OK. Order proposed: 9, 8, 10, 12, then 13.
