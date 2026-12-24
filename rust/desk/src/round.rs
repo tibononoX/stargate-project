@@ -162,7 +162,7 @@ pub struct There<'a> {
     /// How warm it is there now, °C, by its season; its gate's year's mean until the land is asked.
     celsius: f32,
     /// What time of its year it is there: none where a year is no warmer nor colder.
-    season: Option<Season>,
+    pub season: Option<Season>,
 }
 /// °C from a place's year's mean to its height, from which it has seasons to the ear.
 const SWINGS: f32 = 3.0;

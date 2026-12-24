@@ -153,6 +153,17 @@ words. The listening page goes once the tuner has all of its families.
 - **Levels**: moss 7 dB under packed soil, gravel 4 over; a run 7 dB over a walk. On gravel at a run, some 14 dB over a light wind.
 - **Not done**: a wet film on hard ground, which waits for the rain; real pieces in place of made ones, if the owner's ear asks for them.
 
+## What S11 does
+
+2026-12-24. Figures and how: [the sound mixer](../../../rust/docs/systems/the-sound-mixer.md#how-loud-the-game-is).
+
+- **As loud as the owner chose**: half an hour of play at −24.9 LUFS in Normal (−23, give or take 2), where it was −34.5: some 10 dB louder, all of it.
+- **Nothing over −1 dB**: a true limiter sees a blow 3 ms ahead and holds it, never cut flat.
+- **The gate and its DHD are always minded**: a wind no longer takes 12 dB off a kawoosh or hides a key.
+- **To judge**: whether it is too loud all at once (`USED` in `loudness.rs`, 1 for 1 dB), the kawoosh beside the rest (`HUGE`, `CEILING`), the jumper's cabin.
+- **A fresh read of all that went in that day** found eleven faults, mended with it: steps on rock where there was none when seen from behind, no season told to the
+  sound (winter woods rustled in full leaf), all that is made 8 % low on a device at 44.1 kHz, voices short by night water, a breath heard under the sea.
+
 ## What S12 to S16 do
 
 Made on 2026-12-24, straight into the game, by the owner's word that day ("just improve the sounds and put them in"). **None of it heard by the owner yet**; each is

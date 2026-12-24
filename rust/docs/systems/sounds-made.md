@@ -26,7 +26,7 @@ A `Gen` fills a block (not adds to it) and says whether it goes on; a `Drive` se
 
 ## How it is built
 
-No heap in a `Gen`: it goes whole to the sound thread. Noise (white, pink, brown) through filters: the wind's body by its speed with a whistle at edges, leaves a hiss by gusts, the sea's swell and surf's breaking by their period, rivers by their bubbles. Animals from today's `life.ts`: 25 kinds of phrase made of notes, 8 kinds of chorus of pulses, each varied by its seed. Levels at a metre as heard in the world (a chevron's lock 106 dB, a kawoosh 122, a step 66); the gate's from the show.
+No heap in a `Gen`: it goes whole to the sound thread. Noise (white, pink, brown) through filters: the wind's body by its speed with a whistle at edges, leaves a hiss by gusts, the sea's swell and surf's breaking by their period, rivers by their bubbles. Animals from today's `life.ts`: 25 kinds of phrase made of notes, 8 kinds of chorus of pulses, each varied by its seed. Levels at a metre as heard in the world (a chevron's lock 106 dB, a kawoosh 122, a step 60); the gate's from the show.
 
 **Under the gate and the DHD** (`gates.rs`, 2026-12-24): their recordings are one channel from the show, with no lows and no highs to speak of, which is a good part of why they sounded shut in. Under each goes what is missing, made: strokes (a note or a breath of air, how it comes and dies, how its pitch goes) for a chevron's lock and clack, the kawoosh (its blow, what is thrown, what is drawn back), the wormhole's end, a blow on the iris, a key, the dome, a dialling refused; each falls with its recording and stays under it. The open wormhole has its pool (`Pool`): water-like glints, over the recording's hum.
 

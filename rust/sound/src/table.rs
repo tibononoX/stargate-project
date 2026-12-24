@@ -95,8 +95,8 @@ pub const TABLE: &[Row] = &[
     clip("auto dial", Screens, "ui/startAutoDial", 0.0, 0.0, NONE, 0.0),
     made("key", Screens, 62.0, 0.0, HAND, 0.0, 0.6),
     made("beep", Screens, 66.0, 0.0, HAND, 0.0, 0.6),
-    made("step", Steps, 66.0, 0.0, OWN, 0.1, 1.0),
-    made("landing", Steps, 66.0, 0.0, OWN, 0.6, 1.0),
+    made("step", Steps, 60.0, 0.0, OWN, 0.1, 1.0),
+    made("landing", Steps, 60.0, 0.0, OWN, 0.6, 1.0),
     // (Each of its two sides; the cabin's, as loud as they are to who is in it.)
     made("engine", Jumper, 101.0, 1.4, AIR, 0.8, 1.0).blooms(0.3),
     made("cabin", Jumper, 72.0, 0.8, Ways { air: 0.0, body: 0.5 }, 0.6, 0.0).blooms(0.4),

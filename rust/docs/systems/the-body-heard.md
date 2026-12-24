@@ -27,7 +27,7 @@ The figures are the web game's (`web/src/lib/ambience/foleySounds.ts`), which pr
 
 **Levels**: every ground and act is first brought to one level (`EVEN`, measured), then given its own: moss 7 dB under packed soil, gravel 4 over; a run some 7 dB over a walk. A soft step has no edge.
 
-**By the walker's own feet** (`desk/src/heard.rs` `body_heard`): the world moves by fixed beats, sometimes two to a picture, so what the body did is numbered as it is done (`Walking::did`), and each is heard once.
+**By the walker's own feet** (`desk/src/heard.rs` `body_heard`): the world moves by fixed beats, sometimes two to a picture, so what the body did is numbered as it is done (`Walking::did`), and each is heard once. Whether a foot is on the land or on what stands on it (a boulder, the gate's steps) is told by who walks (`walking.rs` `Done`), not reckoned from the view's height: seen from behind, every step up a slope was on rock. Cloth, gear and grass are left out where fewer than seven voices are free; no breath is heard under the sea.
 
 ## What is modular
 
@@ -39,6 +39,7 @@ A new ground: a `Ground` in `foley.rs`, its recipe in `treads.rs`, its level in 
 - No step twice alike, none begins or ends with a click: `no_step_is_heard_twice_alike_and_each_begins_and_ends_with_no_click`.
 - Hard ground is struck, loose ground gives way: `hard_ground_is_struck_and_loose_ground_gives_way`.
 - What is done in two beats of one picture is all heard, and once: `what_he_did_in_two_beats_of_one_picture_is_all_told_and_once`.
+- No step is without a voice where much is heard: `no_step_is_lost_where_much_is_heard`.
 - A foot is heard on what it stands on: `a_foot_is_heard_on_what_it_stands_on`.
 
 ## Why so
