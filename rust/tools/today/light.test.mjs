@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { listed, sized, table, upright } from './light.mjs';
 
-test('the new light has its sixteen views, each named once, and one is taken again by its name', () => {
+test('the new light has its views, each named once, and one is taken again by its name', () => {
   const text = readFileSync(new URL('light.views', import.meta.url), 'utf8');
   const all = listed(text);
-  assert.deepEqual([...new Set(all.map((v) => Number(v[0].slice(0, 2))))], Array.from({ length: 16 }, (_, k) => k + 1));
+  assert.deepEqual([...new Set(all.map((v) => Number(v[0].slice(0, 2))))], Array.from({ length: 17 }, (_, k) => k + 1));
   assert.equal(all.length, text.split(/\r?\n/).filter((l) => /^\d/.test(l)).length);
   assert.deepEqual(listed(text, [all[6][0]]), [all[6]]);
   assert.throws(() => listed(text, ['99-nowhere']), /no view 99-nowhere/);

@@ -62,6 +62,7 @@ World 3000 unless said; its hours as the gate's page uses them.
 | 14 | Far trees at dusk | The dots |
 | 15 | The DHD close, its keys lit | The glow on stone |
 | 16 | One frame of the trip | That it has not moved |
+| 17 | A red sun in an open sky (Chulak), since 2026-12-24 | No ring round it: what the eye scatters lifts every colour |
 
 ## L1's figures
 

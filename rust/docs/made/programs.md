@@ -135,7 +135,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | smooth | 418 | bound, falls, made/{blocks, globe}, pass/{smooth, window}, piece, smoothing, swift, tables |
 | smoothLight | 380 | bound, made/{blocks, globe}, pass/{smoothLight, window}, piece, smoothing, swift, tables |
 | raysLight | 331 | bound, falls, made/{blocks, globe}, pass/{raysLight, window}, piece, shafts, smoothing |
-| tone | 416 | bound, falls, made/{blocks, globe}, pass/{tone, window}, piece, shafts, smoothing |
+| tone | 418 | bound, falls, made/{blocks, globe}, pass/{tone, window}, piece, shafts, smoothing |
 | glowFrom | 319 | bound, falls, made/blocks, pass/{glowFrom, window}, piece, shafts, smoothing |
 | glowDown | 18 | bound, glowing, pass/{glowDown, window} |
 | glowUp | 17 | bound, glowing, pass/{glowUp, window} |
