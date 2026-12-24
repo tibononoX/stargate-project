@@ -41,7 +41,7 @@ Another book: `Dialling::new`'s seeds. A server's states in the place of the loc
 
 - A world of the book dialled opens, its other end dialled to: `a_world_of_the_book_dialled_opens`.
 - A gate dialled long ago shows its chevrons, its wormhole and its lit dome: `a_gate_dialled_long_ago_shows_its_chevrons_and_its_wormhole`.
-- A gate shuts by itself behind whoever came through, 5 s after he stepped out of it, or as soon after as nobody is within 4 m of its event horizon (`sim::passing::CLOSE`: whoever stays close keeps it open; `SHUTS_BEHIND`, `Dialled::shuts_behind`; the owner, 2026-12-25), not one that another opened: `the_gate_shuts_by_itself_behind_whoever_came_through`.
+- A gate shuts by itself behind whoever came through, 5 s after he stepped out of it, or as soon after as nobody is within 3 m of its event horizon (`sim::passing::CLOSE`: whoever stays close keeps it open, nobody at the DHD does: `nobody_at_the_dhd_is_close_to_the_event_horizon`; `SHUTS_BEHIND`, `Dialled::shuts_behind`; the owner, 2026-12-25), not one that another opened: `the_gate_shuts_by_itself_behind_whoever_came_through`.
 - Whoever came through a gate may shut it sooner, by its DHD's dome (`Dialled`'s `came`, `may_shut`; ticket 114); a wormhole another opened stays: `pressed`'s own test in `sim/tests/dhd_use.rs`.
 - The use key, on foot within the DHD's reach, presses the key or the dome in the middle of the view: `a_key_looked_down_at_from_beside_it_is_pressed_and_none_from_afar`.
 - Whole dials are shown as today's to the bit, 8 trips, 16,575 frames: `whole_dials_are_shown_as_today`; the top chevron: `the_top_chevron_as_today`.
