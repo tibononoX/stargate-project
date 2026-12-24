@@ -376,7 +376,7 @@ fn propositions(b: &mut Bench) {
         }
         println!("a proposition saved, read, made and painted: {:.2} s", from.elapsed().as_secs_f64());
     };
-    painted(b, &mut p, "//! uses: ground/faces\nfn painted(uv: vec2f) -> vec2f { return groundFace_(fr.u_paint_material, uv); }\n");
+    painted(b, &mut p, "//! uses: ground/sand_faces\nfn painted(uv: vec2f) -> vec2f { return sandFace_(fr.u_paint_material, uv); }\n");
     assert_eq!(p.wrong, None);
     // (By its layers' means: seen, the game's own sand lies in its three looks, a proposition alone.)
     let (own, its) = (b.view.flown.moment.frame.u_groundMeans, p.layers().expect("painted").1);

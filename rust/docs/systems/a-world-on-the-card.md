@@ -68,7 +68,7 @@ Door sum: `b96bef93`
 ## What is modular
 
 A table more: a row in `ALL` (`tables.rs`), its picture's name in `bound.wgsl`, its row in `programs.txt`.
-A texture of the ground more: its case in `groundFace_` (`draw/shaders/ground/faces.wgsl`), as a look of a kind its number in `kindOfLook_` and its share in `looksBy_` (`looks.wgsl`), its three rows in `G_TONE` and `G_BUMP` and its one in `G_DEPTH` (`made/groundPaint.wgsl`), and two more in `LAYERS` (`world/src/moment/mod.rs`), which sets how deep `u_ground` is and how many means `u_groundMeans` holds (`draw/src/paint.rs`); what is laid on it (`LAID_`, `FALLEN_`) and the cracks (`CRACKED_`) stay the last. Both files are today's, moved as they are: [today's shaders](todays-shaders.md).
+A texture of the ground more: its case in `groundFace_` (`draw/shaders/ground/faces.wgsl`), and in its family's own (`ground/parts/`, a painter each, `PARTS` in `draw/src/paint.rs`: one for all was made in 31 s), as a look of a kind its number in `kindOfLook_` and its share in `looksBy_` (`looks.wgsl`), its three rows in `G_TONE` and `G_BUMP` and its one in `G_DEPTH` (`made/groundPaint.wgsl`), and two more in `LAYERS` (`world/src/moment/mod.rs`), which sets how deep `u_ground` is and how many means `u_groundMeans` holds (`draw/src/paint.rs`); what is laid on it (`LAID_`, `FALLEN_`) and the cracks (`CRACKED_`) stay the last. Both files are today's, moved as they are: [today's shaders](todays-shaders.md).
 
 ## What must hold
 

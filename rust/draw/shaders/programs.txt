@@ -19,7 +19,7 @@ tile 9 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet f
 tile 10 fires=no_fire made/fire=no_fire made/firePaint=no_fire feet=no_feet made/pass_colour=made/near_kept
 # 5 once more, where a glacier's clear ice is near, seen into (7 draws for it meanwhile, its ice flat).
 tile 11 fires=no_fire made/fire=no_fire made/firePaint=no_fire ground/ice_flat=ground/ice_deep made/pass_colour=made/near_kept
-# program: its vertices, its pixels, by which kinds
+# program: its vertices, its pixels, by which kinds; what it alone has in another's place
 draw air pass/window pass/air
 draw pack pass/pack_corners pass/pack
 draw coarse pass/window pass/coarse world
@@ -32,8 +32,16 @@ draw aurora pass/sky_corners pass/aurora
 draw over pass/sky_corners pass/over
 # The land's own shadow: draw/src/shade.rs.
 draw shade pass/shade_corners -
-# The ground's textures: draw/src/paint.rs.
-draw paint pass/window pass/paint
+# The ground's textures: draw/src/paint.rs. A painter for each family of its grounds, made side by side: one for all of them was the longest there is, 31 s, and held a first start up (2026-12-24).
+draw paint.0 pass/window pass/paint ground/faces=ground/parts/earth
+draw paint.1 pass/window pass/paint ground/faces=ground/parts/rock
+draw paint.2 pass/window pass/paint ground/faces=ground/parts/sand
+draw paint.3 pass/window pass/paint ground/faces=ground/parts/broken
+draw paint.4 pass/window pass/paint ground/faces=ground/parts/skin
+draw paint.5 pass/window pass/paint ground/faces=ground/parts/ice
+draw paint.6 pass/window pass/paint ground/faces=ground/parts/grown
+draw paint.7 pass/window pass/paint ground/faces=ground/parts/laid
+draw paint.8 pass/window pass/paint made/pass_paint=ground/parts/cracked
 draw halve pass/window pass/halve
 # The planet's ground from afar, unlit, on a cube for the star map: draw/src/globed.rs. One for
 # every world, by its own numbers: from an airless moon the sky's planets are painted too, and with a program of airless worlds had no woods, no desert
