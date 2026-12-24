@@ -47,6 +47,7 @@ A body more that gives light: a name in `LightOf`, its line in `Sky::lights`. A 
 
 ## What must hold
 
+- A planet's ball in the sky is of its own scene's colours at every phase, its ground there once it is in view, wherever one stands: `a_planet_s_ball_is_lit_as_its_own_scene`, `a_body_in_the_middle_of_the_view_is_in_it_wherever_one_stands`.
 - Today's eight views: the 96 names of the sky's, the light's and the seasons' that their programs read are today's (`u_leaves` is held by the hours), and three pictures (the light through the air, the planets' airs, the stars): `the_card_is_given_what_today_s_is`.
 - 224 hours of 14 worlds (a giant's moon, two suns, three, without air, other planets, moons), on foot, high, far out, by another planet, in seven weathers, the eye through three beats: `a_sky_at_any_hour_is_today_s`.
 - Bodies wholly under the horizon are left out, unlike today's (the owner's rule: nothing drawn that cannot be seen): the world's own ball between the eye and them (`horizon_dip`: the horizon sinks as the eye rises), their top edge too; the moons kept are then the widest of those over it, and no ground is baked for those left out (the game asks only for what the sky lists). The tests held to today's figures tell the sky without (`Sky::culls`): `bodies_under_the_horizon_are_left_out` (33 left out in the 10 hours kept here). Hills are not yet counted, only the ball; nor the giant, drawn apart.

@@ -90,7 +90,8 @@ fn a_planet_s_ball_is_lit_as_its_own_scene() {
     }
     println!("its ground there after {:.1} s", since.elapsed().as_secs_f64());
     assert!(f.over.light.hour.planets.iter().any(|p| p.near.is_some()), "the ground of the planet before one never came");
-    for phase in [30.0, 90.0, 130.0, 155.0] {
+    // (So far apart at the most, of 255, over what is lit: 47.5, 40.5, 14.6 and 4.0 as a pale ball in haze and clouds, 21.6, 29.9, 7.3 and 1.8 since.)
+    for (phase, most) in [(30.0, 26.0), (90.0, 34.0), (130.0, 10.0), (155.0, 3.0)] {
         f.others.balls_only = false;
         let (laid, own) = seen(&mut f, 60, 2.4, phase);
         f.others.balls_only = true;
@@ -106,7 +107,9 @@ fn a_planet_s_ball_is_lit_as_its_own_scene() {
         }
         let all = |p: &[u8]| p.chunks(4).map(light).sum::<f64>() / (p.len() / 4) as f64;
         let apart: Vec<f64> = own.chunks(4).zip(ball.chunks(4)).filter(|(a, b)| light(a).max(light(b)) > 12.0).map(|(a, b)| (light(a) - light(b)).abs()).collect();
-        println!("{phase} degrees: {} pixels lit, {:.1} of 255 apart on the mean; all their light {:.2} its own scene's, {:.2} its ball's", apart.len(), apart.iter().sum::<f64>() / apart.len().max(1) as f64, all(&own), all(&ball));
+        let mean = apart.iter().sum::<f64>() / apart.len().max(1) as f64;
+        println!("{phase} degrees: {} pixels lit, {:.1} of 255 apart on the mean; all their light {:.2} its own scene's, {:.2} its ball's", apart.len(), mean, all(&own), all(&ball));
+        assert!(mean < most, "{phase}: {mean:.1} of 255 apart");
         // (Across its middle, from its dark side to its lit one, every sixteenth pixel.)
         let row = |p: &[u8]| (0..40).map(|k| { let c = 4 * ((SIZE[1] / 2) as usize * SIZE[0] as usize + 32 * k + 16); format!("{},{},{}", p[c], p[c + 1], p[c + 2]) }).collect::<Vec<_>>().join(" ");
         println!("  own  {}\n  ball {}", row(&own), row(&ball));
