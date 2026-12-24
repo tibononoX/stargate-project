@@ -3,8 +3,8 @@
 Every plan of the Rust game (Stargate Galaxy). The owner's overview reads its page Plans from these tables and from the pages they link (the owner, 2026-12-23: "an overview
 of ALL the plans we have for rust, for quick viewing and progression bars"; [the overview](../rust/docs/systems/the-overview.md)). Nothing else has to be told: write each plan's page as usual.
 
-**"Finishing the game" is the sum of them** (the owner, 2026-12-23: "a total of all the plans left, if new plan is made it should react accordingly"), in the nine categories below, one a chevron of the overview's gate: always nine, never
-a tenth. In what order they go, and what has no plan of its own: [14](rust-plan/14-finishing-the-game.md).
+**"Finishing the game" is the sum of them** (the owner, 2026-12-23: "a total of all the plans left, if new plan is made it should react accordingly"), in the nine categories below: always nine, never
+a tenth. The overview's gate locks a chevron for each ninth of the whole that is done, by its hours. In what order they go, and what has no plan of its own: [14](rust-plan/14-finishing-the-game.md).
 
 - **A new plan: its row here, in the same change**, in the table of its category, once the owner agreed to it. "Its phases": links to the sections that list them (a table with a phase a row, headings "A1. Name", or a numbered list), and to the pages that say
   how they went. Give each phase its hours (a column "Hours", "3 to 5"): the whole's are summed from them.

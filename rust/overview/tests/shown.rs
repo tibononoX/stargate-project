@@ -24,6 +24,8 @@ use serde_json::json;
 
 #[path = "shown/figures.rs"]
 mod figures;
+#[path = "shown/gate.rs"]
+mod gate;
 #[path = "shown/modes.rs"]
 mod modes;
 
@@ -716,8 +718,7 @@ fn the_first_page_shows_the_plan_pinned_else_the_one_followed() {
     assert_eq!(name(&all).as_deref(), Some("Reefs"));
     let v = all.view(NOW);
     assert_eq!(v.plans.iter().filter(|p| p.pinned).count(), 1);
-    let at = first(&v.plans).expect("one").chevrons();
-    assert_eq!((at.len(), at.iter().filter(|a| **a == At::Done).count(), at[3]), (9, 3, At::Now), "a third of its phases, a third of the chevrons");
+    assert_eq!(first(&v.plans).expect("one").plan.locked(), 3, "a third of it, a third of the chevrons");
     all.told.pinned = Some("Gone".into());
     assert_eq!(name(&all).as_deref(), Some("Now"), "one that is no more leaves its place");
 }

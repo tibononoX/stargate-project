@@ -1,4 +1,4 @@
-//! The gate, a chevron a phase of the plan: drawn from our own gate's measures (`web/src/lib/gate3d/layout.ts`, as docs/ui-style/terminal.html has
+//! The gate, a chevron locked for each ninth of a plan that is done: drawn from our own gate's measures (`web/src/lib/gate3d/layout.ts`, as docs/ui-style/terminal.html has
 //! them), in radii of its outer edge. Its chevrons lock 1 to 3 down the right, 4 to 6 up the left, 7 and 8 at the bottom, 9, the last, at the top.
 use std::f32::consts::TAU;
 
@@ -6,15 +6,13 @@ use egui::epaint::{PathShape, PathStroke, TextShape};
 use egui::{Align2, Color32, Painter, Pos2, Stroke, Vec2, vec2};
 use ui::look;
 
-use crate::read::record::At;
-
 type Side = [[f32; 2]];
 const ARM_OUT: [[f32; 2]; 2] = [[0.0934, 0.994], [0.02, 0.8726]];
 const ARM_IN: [[f32; 2]; 2] = [[0.046, 0.994], [0.0137, 0.8975]];
 const WEDGE: [[f32; 2]; 3] = [[0.0502, 1.0265], [0.0402, 1.0008], [0.0123, 0.9102]];
 const LAMP: [[f32; 2]; 3] = [[0.0389, 1.0225], [0.031, 1.0005], [0.011, 0.9397]];
 const SHOULDER: [[f32; 2]; 7] = [[0.0671, 0.9955], [0.243, 0.9868], [0.205, 0.9952], [0.118, 1.0122], [0.0719, 1.0169], [0.0645, 1.0179], [0.0555, 1.0016]];
-/// Where each phase's chevron is, ninths of a turn from the top.
+/// Where each chevron is, ninths of a turn from the top, in the order they lock.
 const TURNS: [f32; 9] = [1.0, 2.0, 3.0, 6.0, 7.0, 8.0, 4.0, 5.0, 0.0];
 const SIGNS: usize = 39;
 const SIGN_AT: f32 = 0.8683;
@@ -44,8 +42,8 @@ impl Round {
     }
 }
 
-/// Drawn in a circle; `phases`, where each stands, from the first; `named`, the one lit up round its number.
-pub fn draw(p: &Painter, middle: Pos2, radius: f32, phases: &[At], named: Option<usize>) {
+/// Drawn in a circle, its first `locked` chevrons lit, the others dark.
+pub fn draw(p: &Painter, middle: Pos2, radius: f32, locked: usize) {
     let g = Round { middle, radius: radius / 1.03 };
     // (egui strokes a circle outside of it: from the line's inner edge, then.)
     let ring = |r: f32, w: f32, c: Color32| {
@@ -70,12 +68,8 @@ pub fn draw(p: &Painter, middle: Pos2, radius: f32, phases: &[At], named: Option
     signs(p, &g);
     for (k, turn) in TURNS.iter().enumerate() {
         let turn = turn * TAU / 9.0;
-        let at = phases.get(k).copied().unwrap_or(At::Ahead);
-        let (edge, lamp) = match at {
-            At::Done => (look::faded(LOCKED, 0.9), LOCKED),
-            At::Now => (look::AMBER, look::AMBER),
-            At::Ahead => (look::CYAN, PLATE),
-        };
+        let lit = k < locked;
+        let (edge, lamp) = if lit { (look::faded(LOCKED, 0.9), LOCKED) } else { (look::CYAN, PLATE) };
         let line = PathStroke::new(1.4, edge);
         for side in [1.0, -1.0] {
             let q: Vec<Pos2> = SHOULDER.iter().map(|[x, y]| g.at([side * x, *y], turn)).collect();
@@ -87,13 +81,7 @@ pub fn draw(p: &Painter, middle: Pos2, radius: f32, phases: &[At], named: Option
         p.add(PathShape::convex_polygon(g.mirrored(&WEDGE, turn), METAL, line.clone()));
         p.add(PathShape::convex_polygon(g.mirrored(&LAMP, turn), lamp, PathStroke::new(1.0, edge)));
         let number = g.at([0.0, 0.725], turn);
-        let colour = if named == Some(k) || at == At::Now {
-            look::AMBER
-        } else if at == At::Done {
-            look::WHITE
-        } else {
-            look::SECOND
-        };
+        let colour = if lit { look::WHITE } else { look::SECOND };
         p.text(number, Align2::CENTER_CENTER, k + 1, look::titled(0.0034 * g.radius), colour);
     }
 }

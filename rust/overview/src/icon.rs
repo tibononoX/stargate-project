@@ -2,7 +2,6 @@
 use egui::{Color32, Pos2, RawInput, Rect, Vec2};
 use overview::gate;
 use overview::paint::{Painter, Sheet};
-use overview::read::record::At;
 use ui::look;
 
 /// Drawn so large, then halved.
@@ -21,7 +20,7 @@ pub fn rgba(size: usize) -> Vec<u8> {
         raw.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(1.0);
         let out = ctx.run_ui(raw, |ui| {
             ui.painter().circle_filled(all.center(), 126.0, look::GLASS[0]);
-            gate::draw(ui.painter(), all.center(), 126.0, &[At::Done; 9], None);
+            gate::draw(ui.painter(), all.center(), 126.0, 9);
             ui.painter().circle_filled(all.center(), 82.0, Color32::from_rgb(0x12, 0x5f, 0x9b));
         });
         painter.take(&out.textures_delta);

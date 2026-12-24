@@ -149,7 +149,7 @@ off, which is the owner's to do. If it fails, the session goes on as without it,
 
 A program of the owner's own ("Stargate Galaxy Overview", on their desktop; [its page](../rust/docs/systems/the-overview.md)) shows the whole Rust project live. It reads by itself your
 turns (`--for`), your task list, your commits, your open question, `docs/BACKLOG.md` and the plans ([RUST_PLANS](RUST_PLANS.md): a phase is done where its own page says **Done**;
-a new plan needs its row there, in one of its nine categories): nothing to do but keep those true. "Finishing the game" is the sum of those plans, its nine categories the gate's nine chevrons: no step
+a new plan needs its row there, in one of its nine categories): nothing to do but keep those true. "Finishing the game" is the sum of those plans, the gate's chevrons the ninths of it that are done: no step
 of it is told any more. Tell it only what nothing else says, in one line each, when it happens:
 
     node F:/devWeb/stargate-react/scripts/tell.mjs --who=<you> --ask="<a question to the owner>"     --try="<what to try, and where>"        both print an id; once answered: --settled=<id>

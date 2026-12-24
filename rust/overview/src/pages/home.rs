@@ -1,6 +1,6 @@
 //! The essentials of every page on one (the owner, 2026-12-23: "see it as a summup of the essentials of all tabs"): a block a page, its heading opens
 //! it, a line opens what it tells of. Each has its own fixed place and room: nothing moves while one reads.
-use egui::{Align2, Color32, Painter, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use super::issues::Picked;
@@ -14,10 +14,11 @@ use crate::live::Point;
 use crate::parts::{clicked, columns, heading, laid, none, say, scrolled, steps, tip, under};
 use crate::read::issues::State;
 use crate::read::record::At;
+use crate::read::told::Plan;
+use crate::read::turns::Mode;
 use crate::view::runs::Span;
 use crate::view::tokens::count;
 use crate::view::trend::changes;
-use crate::read::turns::Mode;
 use crate::view::{Card, Doing, Kind, Slot, View, Wait, plans};
 
 /// How many that wait stand here; how high one is, here and where all are shown; a session's line, any other: units.
@@ -385,6 +386,12 @@ fn telemetry(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     });
 }
 
+/// The gate of a plan: as many chevrons locked as ninths of it are done, its share in the middle, in letters of this `size`.
+pub fn dial(p: &Painter, middle: Pos2, radius: f32, plan: &Plan, size: f32) {
+    gate::draw(p, middle, radius, plan.locked());
+    p.text(middle, Align2::CENTER_CENTER, format!("{:.0}%", 100.0 * plan.part()), look::titled(size), look::WHITE);
+}
+
 /// The plan followed now, or the one pinned: as the gate, its figures beside it, what is in hand of it under.
 fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let Some(d) = plans::first(&v.plans) else {
@@ -404,9 +411,8 @@ fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     if seen.clicked() {
         (shown.page, shown.plan, shown.phase) = (Page::Plans, Some(d.plan.name.clone()), None);
     }
-    gate::draw(ui.painter(), round.center(), round.width() / 2.0, &d.chevrons(), None);
+    dial(ui.painter(), round.center(), round.width() / 2.0, &d.plan, 1.7);
     let p = ui.painter();
-    p.text(round.center(), Align2::CENTER_CENTER, format!("{:.0}%", 100.0 * d.plan.part()), look::titled(1.7), look::WHITE);
     let x = round.right() + 1.6 * UNIT;
     let mut y = top.top() + 2.2 * UNIT;
     let name = laid(p, &d.plan.name, look::titled(1.15), look::WHITE, r.right() - x - 1.8 * UNIT, 3);

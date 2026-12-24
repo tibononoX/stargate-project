@@ -191,7 +191,7 @@ pub fn help(page: Page) -> &'static str {
         Page::Home => {
             "The essentials of every page; a heading opens its page, a line opens what it tells of. All of it is read from what is on this computer; the overview stops and deletes nothing.\n\n\
 Waits for you: questions left open, tickets to review, things to try, sessions stopped with steps left. The cross takes one away from here and changes nothing for its session.\n\n\
-The gate: the plan followed now, or the one you pinned on the page Plans. A chevron a phase, orange once done, amber in hand; where it has not nine phases, its nine chevrons are the share of them done.\n\n\
+The gate: the sum of every plan left, or the plan you pinned on the page Plans. A chevron locks at each ninth of it that is done, by its hours, in the order of the show; the ninth once all of it is.\n\n\
 Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the front."
         }
         Page::Sessions => "Every session of the Rust game, by the Claude app's own list and the task list each one keeps. In a card's bar, a piece a step.\n\nA card stays in its place while this page is shown; they are \
@@ -207,9 +207,8 @@ Statistics, further down: a timing counts for two; several in one: a turn of mor
 The computer is read every second while seen."
         }
         Page::Plans => {
-            "Finishing the game is the sum of every plan left, in nine categories, a chevron of the gate each: green once all its plans are done, amber while one is in hand. Part done: some of it is, nobody is on it now. A new plan joins its \
-category by itself. Its bar and share go by hours; a step nobody guessed counts as the mean of its plan's.\n\nIn a bar, a piece a phase: green once done, amber in hand. Moved, dropped: it counts no more. The pin puts a plan on the first \
-page.\n\nThe names are the sessions each is given to, by the docs: blue at work now, grey not.\n\nAll is read from the plans' own pages, seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet."
+            "Finishing the game is the sum of every plan left, in nine categories: green once all its plans are done, amber while one is in hand. Part done: some of it is, nobody is on it now. A new plan joins its \
+category by itself. Bars and shares go by hours; a step nobody guessed counts as the mean of its plan's.\n\nThe gate: a chevron locks at each ninth of the whole that is done, not one a category.\n\nIn a bar, a piece a phase: green once done, amber in hand. Moved, dropped: it counts no more. The pin puts a plan on the first page.\n\nThe names are the sessions each is given to, by the docs: blue at work now, grey not.\n\nAll is read from the plans' own pages, seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet."
         }
         Page::Branches => {
             "The bright line is the game's own, the newest at the top. Each other line is a branch with work not merged, from where it last met the game's up to where it stands; in its \

@@ -106,8 +106,15 @@ impl Plan {
     /// How far along the whole, by its phases' steps, each phase weighing the hours guessed for it.
     pub fn part(&self) -> f32 {
         let weigh = |p: &Phase| p.sum.map(|s| s.all).or(p.hours.map(|(lo, hi)| (lo + hi) as f32 / 2.0)).unwrap_or(1.0);
-        let all: f32 = self.phases.iter().map(weigh).sum();
-        if all > 0.0 { self.phases.iter().map(|p| weigh(p) * p.part()).sum::<f32>() / all } else { 0.0 }
+        let sum = |of: &dyn Fn(&Phase) -> f32| self.phases.iter().map(|p| f64::from(of(p))).sum::<f64>();
+        let all = sum(&weigh);
+        if all > 0.0 { (sum(&|p| weigh(p) * p.part()) / all) as f32 } else { 0.0 }
+    }
+    /// The chevrons of its gate that are locked, one for each ninth of it that is done, by that same share, never the rounded one (the owner, 2026-12-24:
+    /// "chevrons should light up base on percentage of total completion divided by 9"); the ninth once all of it is.
+    pub fn locked(&self) -> usize {
+        // (What so many hours added up are off by is a hundredth of this: a ninth reached counts as reached.)
+        (9.0 * self.part() + 1e-4) as usize
     }
 }
 #[derive(Clone, Debug, Default, PartialEq)]

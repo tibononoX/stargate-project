@@ -3,10 +3,10 @@
 use egui::{Align2, Color32, Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
+use super::home::dial;
 use super::openers::{self, SIDE, pin};
 use super::{Asked, Page, Shown, issues};
 use crate::clock::Clock;
-use crate::gate;
 use crate::parts::{Shape, bar, clicked, columns, heading, laid, lit, none, row, say, scrolled, square, step, tone};
 use crate::read::record::At;
 use crate::read::told::{Gone, Phase, Plan, Under};
@@ -73,7 +73,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         p.plan.gone.iter().for_each(|one| gone(ui, one));
     });
     let Some(one) = p.plan.phases.get(at) else { return };
-    let rest = if p.told { dialled(ui, right, (one, at), &p.plan, v.clock) } else { right };
+    let rest = if p.told { dialled(ui, right, one, &p.plan, v.clock) } else { right };
     if p.sums() {
         return held(ui, rest, one, v, shown);
     }
@@ -302,14 +302,10 @@ fn gone(ui: &mut Ui, one: &Phase) {
     say(p, pos2(x, r.top()), laid(p, &one.name, look::read(0.95), faint, state.left() - x - UNIT, 1));
 }
 
-/// The gate of a plan told by phases, the one opened named in it, with its hours and days; what is left under it.
-fn dialled(ui: &Ui, r: Rect, (one, opened): (&Phase, usize), plan: &Plan, clock: Clock) -> Rect {
-    // (The gate of nine chevrons is the plan's of nine phases: the first dial's parts of the ninth stand in the list alone.)
-    let mains: Vec<At> = (1..=9).map(|n| plan.phases.iter().find(|p| p.n == n && p.label.is_empty()).map_or(At::Ahead, Phase::at)).collect();
+/// The gate of the whole plan, the same whichever phase is opened, beside that one's hours and days; what is left under it.
+fn dialled(ui: &Ui, r: Rect, one: &Phase, plan: &Plan, clock: Clock) -> Rect {
     let (p, side) = (ui.painter(), 14.0 * UNIT);
-    let middle = pos2(r.right() - side / 2.0, r.top() + side / 2.0);
-    gate::draw(p, middle, side / 2.0, &mains, Some(opened));
-    p.text(middle, Align2::CENTER_CENTER, number(one), look::titled(2.4), look::WHITE);
+    dial(p, pos2(r.right() - side / 2.0, r.top() + side / 2.0), side / 2.0, plan, 2.0);
     let mut y = r.top();
     let mut fact = |name: &str, figure: String| {
         p.text(pos2(r.left(), y), Align2::LEFT_TOP, name, look::read(0.9), look::SECOND);
