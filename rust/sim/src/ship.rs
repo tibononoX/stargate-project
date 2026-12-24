@@ -5,6 +5,8 @@
 //! falls as it was going. At rest and unpowered it sleeps. Pure.
 use base::sums::{cos, length, power, sin};
 
+use crate::low::Floor;
+
 pub type V3 = [f64; 3];
 /// A turn as a quaternion (w, x, y, z).
 pub type Q = [f64; 4];
@@ -128,7 +130,7 @@ pub fn way_on(Way { at, speed }: Way, to: f64, after: f64, [seconds, ease]: [f64
 /// (across to its left, up, along to its nose), radians a second; powered, and how far its power has come up; asleep (nothing moving it, nothing
 /// asked); some of its belly on the ground; its push ahead now; in flight mode, and how far its pods are out; what it felt over the last beat, all
 /// that pushed it but the pull, and of that its drive's alone, m/s²; how far its nose is turned ahead of its path, radians about its own axes (`Flight::trails`); whether its push
-/// is eased still, its mode just changed.
+/// is eased still, its mode just changed; in flight mode, the floor it keeps over the land (`low`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Body {
     pub at: V3,
@@ -147,6 +149,7 @@ pub struct Body {
     pub drove: V3,
     pub lags: V3,
     pub eases: bool,
+    pub floor: Option<Floor>,
 }
 /// What is asked of it, each from -1 to 1: ahead, aside, up; turned round, nose up or down, rolled.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -259,6 +262,7 @@ impl Body {
             drove: [0.0; 3],
             lags: [0.0; 3],
             eases: false,
+            floor: None,
         }
     }
     /// Its engine on or off: on, it comes up and takes hold where it is; off, at once, anywhere.
@@ -332,7 +336,7 @@ fn limits_at(f: &Flight, height: f64, altitude: f64, open: f64, fastest: f64, ai
 }
 
 /// What a beat's steps share: its numbers, the world, what is asked; its limits there, how fast it must rise to clear the land, its power, its
-/// height, where it began; its mass, its legs' spring and damping; the height it keeps in flight mode; how long its path trails its nose, s; whether its push is eased.
+/// height over what it closes on, how fast that rises, where it began; its mass, its legs' spring and damping; how long its path trails its nose, s; whether its push is eased.
 struct Beat<'a> {
     f: &'a Flight,
     world: &'a World<'a>,
@@ -340,13 +344,13 @@ struct Beat<'a> {
     lim: Now,
     rise: f64,
     drive: f64,
-    high: f64,
+    over: f64,
+    lifts: f64,
     from: V3,
     flies: bool,
     m: f64,
     k: f64,
     c: f64,
-    keeps: f64,
     trails: f64,
     shifts: bool,
 }
@@ -406,7 +410,7 @@ impl Beat<'_> {
             }
         }
         let (brake, moved) = (guard_of(f), add(b.at, self.from, -1.0));
-        let ground = Near { way: [0.0, 1.0, 0.0], height: self.high - if self.flies { self.keeps } else { 0.0 }, goes: 0.0 };
+        let ground = Near { way: [0.0, 1.0, 0.0], height: self.over, goes: self.lifts };
         let others = self.world.bodies.iter().map(|o| (Near { height: o.height - f.high[0], ..*o }, None));
         for (near, closes) in core::iter::once((ground, self.world.closes)).chain(others) {
             let out = out_of(r, want);
@@ -483,7 +487,8 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
     }
     let pods = if drive > 0.0 { way_on(b.pods, if b.flies { 1.0 } else { 0.0 }, dt, PODS) } else { b.pods };
     let radio = world.radio.unwrap_or(world.ground);
-    let high = b.height_over(radio).max(0.0);
+    let clear = b.height_over(radio);
+    let high = clear.max(0.0);
     let altitude = world.sea.map_or(high, |sea| (b.at[1] - STANDS - sea).max(0.0));
     let mut lim = limits_at(f, high, altitude.min(world.top.unwrap_or(INF)), pods.at.max(0.0).min(1.0), world.fastest.unwrap_or(INF), world.air.map_or(INF, |a| a(altitude)));
     // (The faster it goes, its drive's part with it, the less it turns and the longer its path trails.)
@@ -495,20 +500,19 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
     let mut eases = moves || b.eases && drive > 0.0;
     // (The height flight keeps comes with its pods: no jump from the ground.)
     let keeps = if f.shifts < INF { f.high[0] * pods.at } else { f.high[0] };
-    let mut rise = -INF;
-    if b.flies {
-        rise = if high < keeps { (keeps - high) / 0.6 } else { -INF };
-        for s in LOOKS_AHEAD {
-            rise = rise.max((keeps + STANDS + radio(b.at[0] + b.v[0] * s, b.at[2] + b.v[2] * s) - b.at[1]) / s);
-        }
-        if rise <= 0.0 && high >= keeps {
-            rise = -INF;
-        }
+    let mut floor = if b.flies && f.shifts < INF { Floor::beat(b.floor, b.at, b.v, (radio, b.at[1] - STANDS - clear), dt) } else { None };
+    // (What it closes on: the ground; in flight, its floor and the height it keeps over that, and it climbs back over it.)
+    let (mut rise, mut lifts, mut over) = (-INF, 0.0, if b.flies { high - keeps } else { high });
+    if let Some(l) = floor {
+        (lifts, over) = (l.climbs_in(FIRM), b.at[1] - STANDS - keeps - l.high);
+        rise = if over < 0.0 { lifts - over / 0.6 } else { -INF };
+    } else if b.flies && f.shifts == INF {
+        rise = clears_as_today(b, radio, keeps, high);
     }
     let (m, g, feet) = (f.mass.max(100.0), world.gravity, FEET.len() as f64);
     let k = (m * g.max(GEAR_LEAST)) / feet / SINKS;
     let beat =
-        Beat { f, world, ask, lim, rise, drive, high, from: b.at, flies: b.flies, m, k, c: 2.0 * 0.7 * (k * (m / feet)).sqrt(), keeps, trails: f.trails / turns, shifts: eases };
+        Beat { f, world, ask, lim, rise, drive, over, lifts, from: b.at, flies: b.flies, m, k, c: 2.0 * 0.7 * (k * (m / feet)).sqrt(), trails: f.trails / turns, shifts: eases };
     let sq = |x: f64| power(x, 2.0);
     let inertia = [(m / 12.0) * (sq(BOX[1]) + sq(BOX[2])), (m / 12.0) * (sq(BOX[0]) + sq(BOX[2])), (m / 12.0) * (sq(BOX[0]) + sq(BOX[1]))];
     let mut now = Moving { at: b.at, v: b.v, q: b.q, w: b.w, lags: b.lags };
@@ -541,6 +545,9 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
         let turning = times(now.q, [0.0, now.w[0], now.w[1], now.w[2]]);
         now.q = unit([0, 1, 2, 3].map(|j| now.q[j] + turning[j] * (h / 2.0)));
     }
+    if let Some(l) = &mut floor {
+        l.gone(b.v, now.v, dt);
+    }
     let still = touching && length(now.v) < 0.05 && length(now.w) < 0.02 && !(drive > 0.0 && (ask.lift > 0.02 || b.flies));
     let rest = |v: V3| if still { [0.0; 3] } else { v };
     Body {
@@ -559,7 +566,14 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
         ahead: if drive > 0.0 && !still { ahead } else { 0.0 },
         lags: rest(now.lags),
         eases,
+        floor,
     }
+}
+/// How fast it must climb to clear the land ahead as the web game's does (`Flight::stiff`): by the highest of five places on its way.
+fn clears_as_today(b: &Body, radio: &dyn Fn(f64, f64) -> f64, keeps: f64, high: f64) -> f64 {
+    let near = if high < keeps { (keeps - high) / 0.6 } else { f64::NEG_INFINITY };
+    let rise = LOOKS_AHEAD.iter().fold(near, |rise, s| rise.max((keeps + STANDS + radio(b.at[0] + b.v[0] * s, b.at[2] + b.v[2] * s) - b.at[1]) / s));
+    if rise <= 0.0 && high >= keeps { f64::NEG_INFINITY } else { rise }
 }
 
 /// Newton's on the chart (today's `chartField`): its planet's pull towards its middle, as the square of how far it is (`gravity` at its `radius`);
