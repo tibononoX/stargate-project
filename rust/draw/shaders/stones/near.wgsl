@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, made/flora, made/ground, made/inputs, made/lamps, made/strewn, stones/kinds, stones/paint, stones/seated
+//! uses: bound, made/blocks, made/flora, made/ground, made/inputs, made/lamps, made/strewn, stones/kinds, stones/seated
 
 // A world's own stone by its model's corners, as today's rocks were (made/pass_things_corners): its ball, how it lies and its look its kind's; its
 // whole model near, its middle level farther, each giving way to the next where the eye no longer tells them apart, then to its pictures.
@@ -23,7 +23,6 @@ fn main_() {
   v_over = vec2f(at.y - a_place.y - a_how.z * (at.x - a_place.x) - a_how.w * (at.z - a_place.z), ball.w * a_place.w);
   v_rocky = vec3f(a_color.x * a_place.w, a_color.y, stoneEdge_(a_color.z));
   v_grows = vec4f(growsOn(cover), clamp((a_how.y - 0.82) / 0.34, 0.001, 0.999));
-  v_moss = vec4f(tintOf(4, cover, south, a_place.xz), a_place.w);
   v_color = stoneColour_(kind) * a_how.y;
   v_thin_things = f32(kind);
   v_at = at;

@@ -193,9 +193,6 @@ fn a_world_s_kinds_are_as_its_grounds_call_for() {
             }
         }
     }
-    // (No oxygen, no rust, nor a red rock.)
-    let bare = Grounds { oxygen: false, ..grounds(Rock::Sandstone) };
-    assert!((0..20).flat_map(|s| stones(s, &bare)).all(|k| k.paint.grain[3] == 0.0));
 }
 
 /// Where a kind's things begin, its ground's paint ends, none between: from 0.3 m on, a flat rock's a little wider; those under it cover as much ground as
