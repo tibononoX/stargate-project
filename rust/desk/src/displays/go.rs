@@ -18,6 +18,7 @@ use super::hand::{Kind, P2};
 use super::heights::Round;
 use super::sheet::go_spine;
 use super::small::{Ball, V3};
+use crate::arriving::Aim;
 use crate::hud_painter::{Painter, Words};
 use crate::hud_places::{Here, Places, destination};
 pub use laid::{behind, go, on_the_land};
@@ -85,12 +86,13 @@ struct Known {
     name: Words,
     fact: Words,
 }
-/// The gate as its DHD has it now: how many of its chevrons are locked, whether it is open and for how long yet, s.
+/// The gate as its DHD has it now: how many of its chevrons are locked, whether it is open and for how long yet, s; how far its ring is turned, radians.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Dial {
     pub lit: usize,
     pub open: bool,
     pub left: Option<f64>,
+    pub ring: f64,
 }
 /// What the list is read from this frame: what is seen through the glass, the land's places.
 pub struct Near<'a> {
@@ -117,7 +119,7 @@ pub struct State {
     shut: bool,
     /// Whether the jumper has been far from what is picked; where what it came to is, let go `since` s ago.
     away: bool,
-    came: Option<V3>,
+    pub came: Option<V3>,
     pub marks: Vec<Mark>,
     /// How long ago the last was made, s.
     marked: f64,
@@ -454,6 +456,12 @@ impl State {
         if self.away && far < within {
             (self.picked, self.came, self.since, self.away) = (None, Some(at), 0.0, false);
         }
+    }
+    /// What is kept as the target, the gate too: which, where, its radius.
+    pub fn aim(&self, n: &Near<'_>) -> Option<Aim> {
+        let of = self.picked?;
+        let (at, radius) = if of == Of::Gate { (n.here.gate, 0.0) } else { self.target(n).map(|(at, radius, _)| (at, radius))? };
+        Some(Aim { of, at, radius })
     }
     /// Where what is picked is now, from the planet's middle, its radius, its name; none for the gate, which has its own mark.
     fn target(&self, n: &Near<'_>) -> Option<(V3, f64, Words)> {

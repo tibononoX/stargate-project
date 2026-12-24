@@ -43,12 +43,14 @@ pub struct Hud {
     on: Vec<Option<[f64; 2]>>,
     line: Vec<[f64; 2]>,
     fades: Vec<f32>,
-    modes: ByMode,
+    pub(crate) modes: ByMode,
     /// What is seen of its speed (`sped.rs`), laid beside it.
     pub(crate) sped: crate::sped::Sped,
     /// The displays called out of the rail (`displays.rs`).
     pub displays: crate::displays::Displays,
     took: std::time::Duration,
+    /// As one sees the jumper from outside (`hud_outside.rs`).
+    pub(crate) outside: crate::hud_outside::Outside,
     /// Laid this frame: at the controls, its power up.
     pub(crate) up: bool,
     /// Laid and not shown (F5): to feel its speed by all the rest.
@@ -78,6 +80,7 @@ impl Default for Hud {
             modes: ByMode::default(),
             sped: Default::default(),
             displays: Default::default(),
+            outside: Default::default(),
             took: std::time::Duration::ZERO,
             up: false,
             hid: false,
@@ -85,19 +88,39 @@ impl Default for Hud {
     }
 }
 
+impl Hud {
+    /// Its letters at their sizes, a point so many pixels of a window so wide, on the card with the glass's outline: made anew where either changes.
+    fn lettered(&mut self, card: &Card, scene: &mut Scene, (wide, own): (u32, f64)) -> Result<(), String> {
+        let wanted = (wide, (own * 1000.0).round() as u32);
+        let remade = self.made_for != Some(wanted) || self.painter.letters.is_none();
+        if remade {
+            self.painter.letters = Some(ui::letters::made(&SIZES.map(|s| (s * own) as f32)));
+            self.made_for = Some(wanted);
+        }
+        if let Some(l) = self.painter.letters.as_ref().filter(|_| remade || !scene.hud_has()) {
+            scene.hud_put((&card.device, &card.queue), &l.picture, l.size, &self.outline)?;
+        }
+        Ok(())
+    }
+}
 impl crate::flown::Flown {
     /// The HUD this frame, told the scene: none but from the seat the jumper is flown from, its power up or going down (its engine
-    /// on or off), not from the chase view.
+    /// on or off); seen from outside it, the window's own, as the player has it.
     pub(crate) fn hud_laid(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
         let started = web_time::Instant::now();
         // (None on a bare world's frames, as no jumper is drawn there: the land and the sky alone, compared frame to frame.)
-        let shown = !self.bare && self.seated && self.chased.is_none() && self.pilots();
+        let asked = self.controls.displays.take();
+        let (outside, much) = self.chased.as_ref().map_or((false, 1.0), |c| c.hud());
+        if self.chased.is_some() && asked.acts().any(|a| a == crate::controls::Act::Outside) {
+            self.hud.outside.on = !self.hud.outside.on;
+            self.hud.outside.turned.set(true);
+        }
+        let shown = !self.bare && self.seated && self.pilots() && (!outside || self.hud.outside.on);
         let power = self.power;
-        let Some(p) = self.ship.as_ref().filter(|_| shown && power.up > 0.002) else {
+        let Some(p) = self.ship.as_ref().filter(|_| shown && power.up * much > 0.002) else {
             self.hud.painter.marks.clear();
             self.hud.up = false;
             self.hud.displays.let_go();
-            self.controls.displays.take();
             self.hud.took = started.elapsed();
             scene.hud_told(&card.queue, &Block::default(), &[]);
             return Ok(());
@@ -106,20 +129,14 @@ impl crate::flown::Flown {
         let size = scene.size();
         let focal_of = |wide: f32| f64::from(size[0]) / (2.0 * f64::from(wide));
         let (focal, own) = (focal_of(self.wide()), focal_of(self.own_wide()) / POINTS);
-        let unit = focal / POINTS;
+        // (Laid on the window itself, as large however wide its speed makes the view.)
+        let on_window = crate::hud_outside::Outside::unit(size.map(f64::from), own);
+        let (unit, own) = if outside { (on_window, on_window) } else { (focal / POINTS, own) };
         let h = &mut self.hud;
         h.up = true;
         // (Its letters at their sizes on this window for the width the player set, as sharp and as large while the view widens with the speed; made
         // anew where the window or that width changes; given again to a new card.)
-        let wanted = (size[0], (own * 1000.0).round() as u32);
-        let remade = h.made_for != Some(wanted) || h.painter.letters.is_none();
-        if remade {
-            h.painter.letters = Some(ui::letters::made(&SIZES.map(|s| (s * own) as f32)));
-            h.made_for = Some(wanted);
-        }
-        if let Some(l) = h.painter.letters.as_ref().filter(|_| remade || !scene.hud_has()) {
-            scene.hud_put((&card.device, &card.queue), &l.picture, l.size, &h.outline)?;
-        }
+        h.lettered(card, scene, (size[0], own))?;
         let [ex, ez] = self.over.under.chart.flat(self.at.up, self.over.radius());
         let lens = Lens::of([ex, self.at.y, ez], &self.at, focal, size.map(f64::from));
         let turn = matrix_of(b.q);
@@ -128,31 +145,35 @@ impl crate::flown::Flown {
             across: lens.turned(out_of(&turn, a)),
             up: lens.turned(out_of(&turn, u)),
         };
-        let (pane, rim) = (seen(h.plane), seen(h.rim));
+        let (pane, rim) = if outside { [h.outside.pane(&lens, unit); 2].into() } else { (seen(h.plane), seen(h.rim)) };
         // (The eye's place across the glass: its own frame's port way, from the jumper's middle.)
-        let across = dot(sub(lens.eye, b.at), [turn[0], turn[1], turn[2]]);
-        let flight = Flight { engine: Engine::of(&power, !b.touching), ..flight_of(p, self.controls.throttle(), self.over.radius(), self.over.under.sea()) };
-        let rail = &h.rails[usize::from(across < 0.0)];
+        let across = if outside { 0.0 } else { dot(sub(lens.eye, b.at), [turn[0], turn[1], turn[2]]) };
+        let set = (self.controls.throttle(), self.over.radius());
+        let flight = Flight { engine: Engine::of(&power, !b.touching), read: h.modes.read(p, set), ..flight_of(p, set.0, set.1, self.over.under.sea()) };
+        let rail = if outside { &h.outside.rail } else { &h.rails[usize::from(across < 0.0)] };
+        let outline = if outside { &h.outside.edge[..] } else { &h.outline[..] };
         h.painter.begin(unit);
         h.painter.own = own;
         // (The displays: what was asked of them, and what they darken, before all else is laid.)
         let day = dot(self.at.up, self.over.light.hour.heavens.sun) > DUSK;
         let ramp = self.boarding.as_ref().map_or([0.0; 2], |b| b.goes()[0]);
         let dial = self.gated.as_ref().map_or_else(Default::default, |g| g.dial(self.when.played));
-        let meets = [h.displays.under.meets(), h.modes.path.and_then(|p| p.meets).map(|m| m.after)];
+        // (Not warned of the ground it is brought down to: the hand that has it slows for it.)
+        let own = !h.modes.arriving.bringing.has_it();
+        let meets = [h.displays.under.meets(), h.modes.path.and_then(|p| p.meets).map(|m| m.after)].map(|m| m.filter(|_| own));
         let told = crate::displays::Flown::of(p, (flight.mode, flight.throttle), (self.torch.head, ramp), (self.over.under.sea(), day), meets, dial);
-        let glass = crate::displays::Glass { lens: &lens, rim: &rim, rail };
-        let asked = self.controls.displays.take();
+        let glass = crate::displays::Glass { lens: &lens, rim: &rim, rail, flat: outside.then_some(unit) };
         h.displays.begun(&mut h.painter, &glass, h.rim, &h.rails, &told, &asked);
         self.controls.presses |= core::mem::take(&mut h.displays.presses);
         let from = h.painter.marks.len();
         let mut laid = Laid { lens: &lens, rim: &rim, across, rail, on: &mut h.on, line: &mut h.line, fades: &mut h.fades };
         let edged = edge(&mut h.painter, &mut laid, &flight);
-        runs(&mut h.painter, &mut laid, (edged.sign, if power.engine { p.feeling.since.min(power.since) } else { f64::INFINITY }));
+        let took = h.modes.arriving.bringing.since().unwrap_or(f64::INFINITY);
+        runs(&mut h.painter, &mut laid, (edged.sign, if power.engine { p.feeling.since.min(power.since).min(took) } else { f64::INFINITY }));
         let under = &self.over.under;
         let land = Land { place: &under.place, chart: &under.chart, squares: self.made.squares(), radius: self.over.radius(), sea: under.sea() };
         let world = h.painter.marks.len();
-        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (&h.outline, p, &self.over), (&mut h.displays, &glass, &told, [from, world]));
+        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (outline, p, &self.over), (&mut h.displays, &glass, &told, [from, world]));
         if h.displays.ready && h.displays.small.any() {
             scene.solids_sized(&card.device, h.displays.small.size())?;
             h.displays.small.told(&card.queue, scene);
@@ -167,9 +188,10 @@ impl crate::flown::Flown {
         let block = Block {
             window: [size[0] as f32, size[1] as f32],
             per_px: (1.0 / focal) as f32,
-            bright: power.up as f32,
+            bright: (power.up * much) as f32,
             marks: 0,
-            outline: h.outline.len() as u32,
+            // (None from outside: the window alone ends it.)
+            outline: if outside { 0 } else { h.outline.len() as u32 },
             over_land: over_land([ground.x, ground.y, ground.z]),
             pad: 0.0,
             origin: f(pane.origin),
@@ -229,7 +251,7 @@ fn flight_of(p: &crate::piloting::Piloting, throttle: f64, radius: f64, sea: Opt
         Mode::Flight => ((None, high), over.map(|r| ("R", r))),
         Mode::Space => ((None, high), f.aloft.as_ref().map(|a| ("AP", apoapsis(p, a, drive, radius) - sea.unwrap_or(0.0)))),
     };
-    Flight { mode, throttle: if b.flies { throttle } else { 0.0 }, nose, going, speed, height, under, engine: Engine::RUNS }
+    Flight { mode, throttle: if b.flies { throttle } else { 0.0 }, nose, going, speed, height, under, engine: Engine::RUNS, read: Default::default() }
 }
 /// How high its orbit takes it over the planet's radius, m (endless: falling off for good): as the stars see it go, the planet's turning added.
 fn apoapsis(p: &crate::piloting::Piloting, a: &sim::aloft::Aloft, drive: f64, radius: f64) -> f64 {
@@ -325,7 +347,7 @@ mod tests {
                     |[o, a, u]: [[f64; 3]; 3]| Pane { origin: lens.turned(sub(out_of(&turn, o), eye)), across: lens.turned(out_of(&turn, a)), up: lens.turned(out_of(&turn, u)) };
                 let (pane, rim) = (seen(hud.plane), seen(hud.rim));
                 // (No nose nor where it goes on the window: the rail's lines alone.)
-                let flight = Flight { mode: Mode::Flight, throttle: 0.5, nose: [0.0, 0.0, -1.0], going: None, speed: 0.0, height: (None, 0.0), under: None, engine: Engine::RUNS };
+                let flight = Flight { mode: Mode::Flight, throttle: 0.5, nose: [0.0, 0.0, -1.0], going: None, speed: 0.0, height: (None, 0.0), under: None, engine: Engine::RUNS, read: Default::default() };
                 hud.painter.begin(1.0);
                 let rail = &hud.rails[usize::from(side < 0.0)];
                 edge(&mut hud.painter, &mut Laid { lens: &lens, rim: &rim, across: eye[0], rail, on: &mut hud.on, line: &mut hud.line, fades: &mut hud.fades }, &flight);
@@ -363,7 +385,7 @@ mod tests {
             for (k, pitch) in [-0.5, 0.0, 0.25, 0.3, 0.9].into_iter().enumerate() {
                 for roll in [0.0, 0.5, -0.5, 1.4] {
                     let (lens, rim) = banked(&hud, side, pitch, roll);
-                    let flight = Flight { mode: Mode::Flight, throttle: 0.5, nose: [0.0, 0.0, 1.0], going: None, speed: 0.0, height: (None, 0.0), under: None, engine: Engine::RUNS };
+                    let flight = Flight { mode: Mode::Flight, throttle: 0.5, nose: [0.0, 0.0, 1.0], going: None, speed: 0.0, height: (None, 0.0), under: None, engine: Engine::RUNS, read: Default::default() };
                     hud.painter.begin(1.0);
                     let rail = &hud.rails[usize::from(side < 0.0)];
                     let mut laid = Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail, on: &mut hud.on, line: &mut hud.line, fades: &mut hud.fades };
@@ -398,7 +420,7 @@ mod tests {
         for side in [1.0, -1.0] {
             for (pitch, turn) in (-30..=30).flat_map(|k| (-9..=9).map(move |j| (0.01 * f64::from(k), 0.05 * f64::from(j)))) {
                 let (lens, rim) = banked(&hud, side, pitch, 0.0);
-                let flight = Flight { mode: Mode::Flight, throttle: 0.5, nose: [0.0, 0.0, 1.0], going: None, speed: 312.4, height: (None, 12_794.0), under: Some(("R", 9_272.0)), engine: Engine::RUNS };
+                let flight = Flight { mode: Mode::Flight, throttle: 0.5, nose: [0.0, 0.0, 1.0], going: None, speed: 312.4, height: (None, 12_794.0), under: Some(("R", 9_272.0)), engine: Engine::RUNS, read: Default::default() };
                 hud.painter.begin(1.0);
                 let rail = &hud.rails[usize::from(side < 0.0)];
                 let mut laid = Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail, on: &mut hud.on, line: &mut hud.line, fades: &mut hud.fades };
@@ -464,7 +486,7 @@ mod tests {
                         up: lens.turned(out_of(&turn, u)),
                     };
                     let rim = seen(hud.rim);
-                    let flight = Flight { mode: Mode::Flight, throttle: 0.5, nose: [0.0, 0.0, 1.0], going: None, speed: 0.0, height: (None, 0.0), under: None, engine: Engine::RUNS };
+                    let flight = Flight { mode: Mode::Flight, throttle: 0.5, nose: [0.0, 0.0, 1.0], going: None, speed: 0.0, height: (None, 0.0), under: None, engine: Engine::RUNS, read: Default::default() };
                     hud.painter.begin(1.0);
                     let rail = &hud.rails[usize::from(side < 0.0)];
                     let mut laid = Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail, on: &mut hud.on, line: &mut hud.line, fades: &mut hud.fades };

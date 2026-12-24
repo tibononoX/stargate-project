@@ -238,6 +238,7 @@ impl Flown {
                 self.kept_aboard(&looked);
             }
         }
+        self.hud.modes.arriving.over();
         self.others.gone += 1;
         println!("over to {:?}", self.over.place().mapped.facts.which.body);
         Ok(())

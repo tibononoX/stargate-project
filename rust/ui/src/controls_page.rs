@@ -380,15 +380,15 @@ fn displays(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool
 }
 
 /// What each of the jumper's buttons does (today's), then its displays'.
-const BUTTON_HELP: [&str; 16] = [
-    "In either pilot's seat: its power on, or off. Off in the air, it falls as it was going until it is powered again.",
-    "In either pilot's seat, powered: hover, its pods in, its speeds low near the ground; or flight, its pods out, on ahead at its least speed by itself, faster with its throttle.",
+const BUTTON_HELP: [&str; 17] = [
+    "In either pilot's seat: its engine on, or off; the rest of it stays powered. Off in the air, it falls as it was going until it is on again; off in space, it keeps the speed it had and drifts on, round the planet, the moon or the sun that holds it.",
+    "In either pilot's seat, its engine on: hover, its pods in, its speeds low near the ground; or flight, its pods out, on ahead at its least speed by itself, faster with its throttle.",
     "A throttle with its full range one way (tune it, Full range): ahead, or back, each press, in hover. Bind a key or a button: none by default.",
-    "In either pilot's seat, powered: its headlight on, or off.",
+    "In either pilot's seat: its headlight on, or off.",
     "In either pilot's seat: its ramp raised, or lowered, as looking at it and pressing the use key does.",
     "In any seat of it: held half a second, you stand up, once it has landed.",
-    "In either pilot's seat, held while flying: the mouse looks round (through his eyes) or round the jumper (the far view), its stick left where it is. Let go, the view comes back ahead. In its other seats the mouse always looks round, this key not needed.",
-    "In either pilot's seat, powered. Tapped: the displays put away, or the last ones back; if something is wrong, the display that tells of it. Held: a ring in the middle; push the mouse or the stick that turns the jumper left, right or down to bring one out, and let go to keep it.",
+    "In either pilot's seat, held while flying: the mouse looks round (through his eyes) or round the jumper (seen from outside, with V; the wheel brings that view nearer or farther), its stick left where it is. Let go, the view comes back ahead. In its other seats the mouse always looks round, this key not needed.",
+    "In either pilot's seat. Tapped: the displays put away, or the last ones back; if something is wrong, the display that tells of it. Held: a ring in the middle; push the mouse or the stick that turns the jumper left, right or down to bring one out, and let go to keep it.",
     "In the display the keys are for: the row above; in what is under it, nearer. While a display is out, a key or a button that is also one of the jumper's is the display's; one that flies the jumper stays the flight's.",
     "In the display the keys are for: the row below; in what is under it, farther. The mouse's wheel does both.",
     "In the display the keys are for: which places are listed; the jumper turned about; what is under it, back along the way ahead, or the clear place before.",
@@ -397,6 +397,7 @@ const BUTTON_HELP: [&str; 16] = [
     "Where to go, called or put away by itself: the gate, your marks, the places round you, the sky's. Bind a key or a button: none by default.",
     "The jumper's own display, called or put away by itself: its power, its lights, its ramp. Bind a key or a button: none by default.",
     "What is under it, called or put away by itself: the land ahead, the ground to land on, or the world you go round. Bind a key or a button: none by default.",
+    "In either pilot's seat, seeing the jumper from outside (V): its HUD there, on or off. It stays as you leave it; the options have it too, with the jumper's.",
 ];
 
 fn named(p: &Option<sim::binds::Press>) -> String {

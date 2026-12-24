@@ -140,11 +140,11 @@ pub struct Jumper {
     engine: Option<Ticket>,
     cabin: Option<Ticket>,
 }
-/// What the jumper does now: running or not, heard from its cabin (`aboard`) or outside, where, how hard its engines strain and how hard the air presses
-/// on it (each 0 to 1).
+/// What the jumper does now: how far up its engine is wound (0: stopped), heard from its cabin (`aboard`) or outside, where, how hard it strains and how
+/// hard the air presses on it (each 0 to 1).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct JumperNow {
-    pub running: bool,
+    pub up: f32,
     pub aboard: bool,
     pub at: [f64; 3],
     pub strain: f32,
@@ -152,13 +152,15 @@ pub struct JumperNow {
 }
 impl Jumper {
     pub fn set(&mut self, h: &mut Hearing, j: &JumperNow, seed: u32) {
-        let (at, d) = (j.at, Drive { a: j.strain, b: j.press });
-        let want = (j.running && !j.aboard, j.running && j.aboard);
+        let (at, d) = (j.at, Drive { a: j.strain, b: j.press, c: j.up });
+        // (Stopped, till it has wound down; the air over it falling is heard still.)
+        let heard = j.up > 0.0 || j.press > 0.01;
+        let want = (heard && !j.aboard, heard && j.aboard);
         for (on, slot, row) in [(want.0, &mut self.engine, "engine"), (want.1, &mut self.cabin, "cabin")] {
             match (on, *slot) {
                 (true, None) => {
                     let place = if row == "engine" { Some(at) } else { None };
-                    *slot = Some(h.play(row, place, 0.0, Gen::Engine(Engine::new(seed, crate::RATE)), true));
+                    *slot = Some(h.play(row, place, 0.0, Gen::Engine(Engine::new(seed, crate::RATE).wound(j.up)), true));
                 }
                 (false, Some(t)) => {
                     h.stop(t);

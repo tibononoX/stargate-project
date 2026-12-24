@@ -1,5 +1,5 @@
 //! The key hints at the bottom right (rust/docs/systems/window-and-devices.md): what they are made for, and what they say, each key as the player has it.
-use sim::binds::{DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, LEAVE, ENGINE, Press};
+use sim::binds::{DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, Press};
 use ui::help::Verb;
 
 use crate::displays::ship::engine_does;
@@ -13,16 +13,18 @@ pub struct Hinted {
     pilots: bool,
     engine: bool,
     hud: Option<(Hints, Free)>,
+    /// Seen from outside: whether its HUD is shown there.
+    outside: Option<bool>,
     uses: Option<&'static str>,
 }
 impl Hinted {
     pub fn of(f: &Flown) -> Hinted {
-        Hinted { seated: f.seated, pilots: f.pilots(), engine: f.ship.as_ref().is_some_and(|s| s.flying.ship.on), hud: f.hud_keys(), uses: f.use_says() }
+        Hinted { seated: f.seated, pilots: f.pilots(), engine: f.ship.as_ref().is_some_and(|s| s.flying.ship.on), hud: f.hud_keys(), outside: f.chased.is_some().then_some(f.hud.outside.on), uses: f.use_says() }
     }
     /// On foot, the use key where it does something to what one looks at; seated, leaving; at the controls alone, where they do something, the engine and the view (ticket 95); there
     /// with the HUD up, what its displays' keys do and what the use key held frees the cursor for; a display out, those alone.
     pub fn said(self, c: &ui::controls::Controls) -> Vec<(Verb, String, &'static str)> {
-        let Hinted { seated, pilots, engine, hud, uses } = self;
+        let Hinted { seated, pilots, engine, hud, outside, uses } = self;
         // (A key before a controller's button: with the keys moved about, the button would come first, its X taken for the key X.)
         let key = |p: &[Press]| p.iter().find(|p| matches!(p, Press::Key(_))).or(p.first()).map(name);
         let b = &c.binds.buttons;
@@ -52,9 +54,10 @@ impl Hinted {
             // (A display out, or their ring, its own hints alone.)
             let out = hud.is_some_and(|h| h.1 == Free::Shown || h.0.iter().flatten().any(|(with, _)| matches!(with, With::Push)));
             let flies = [(Verb::Press, key(&b[ENGINE]), engine_does(engine)), (Verb::Press, own(1), "Change the view")];
+            let from_outside = outside.map(|on| (Verb::Press, key(&b[HUD_OUTSIDE]), if on { "HUD off" } else { "HUD on" }));
             [(Verb::Hold, key(&b[LEAVE]), "Leave the seat")]
                 .into_iter()
-                .chain(flies.into_iter().filter(|_| pilots))
+                .chain(flies.into_iter().chain(from_outside).filter(|_| pilots))
                 .filter(|_| !out)
                 .chain(shows)
                 .chain(cursor)
@@ -82,7 +85,7 @@ mod tests {
     use crate::displays::Displays;
 
     fn of(d: &Displays) -> Hinted {
-        Hinted { seated: true, pilots: true, engine: false, hud: Some((d.hints(), d.free())), uses: None }
+        Hinted { seated: true, pilots: true, engine: false, hud: Some((d.hints(), d.free())), outside: None, uses: None }
     }
     /// The hints name the keys as they are bound, changed ones too; one with no key is not told; a display out, its own are told alone.
     #[test]

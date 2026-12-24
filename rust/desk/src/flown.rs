@@ -72,7 +72,9 @@ pub struct Flown {
     pub ship: Option<crate::piloting::Piloting>,
     /// Its drawing; the view from outside it while one sits in it (none: from one's eyes).
     pub(crate) shipped: Option<crate::shipped::Shipped>,
-    pub(crate) chased: Option<crate::chased::Chased>,
+    pub(crate) chased: Option<crate::beats::Chased>,
+    /// How far off that is, as the wheel set it, m.
+    pub outside_far: crate::beats::Far,
     /// Where one walks through the grass and went these last seconds: pushed aside there.
     pub(crate) trail: world::moment::trodden::Trail,
     /// What of it one walks on, its ramp, its door, its lamps; one being set down into it.
@@ -220,7 +222,7 @@ impl Flown {
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let (when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
@@ -343,9 +345,10 @@ impl Flown {
     pub fn forest(&self) -> &crate::forest::Forest {
         &self.forest
     }
-    /// The tangent of half its view's width now: the player's, a little more from a seat of the jumper as its speed widens it (`sim::felt`).
+    /// The tangent of half its view's width now: the player's, a little more in the jumper as its speed widens it (`sim::felt`), and more from outside.
     pub fn wide(&self) -> f32 {
-        let more = self.ship.as_ref().filter(|_| self.seated && self.chased.is_none()).map_or(0.0, |p| p.feeling.half_wider(self.motion));
+        let seat = self.ship.as_ref().filter(|_| self.seated).map_or(0.0, |p| p.feeling.half_wider(self.motion));
+        let more = self.chased.as_ref().map_or(seat, |c| c.wider);
         if more > 0.0 { (self.wide.atan() + more as f32).tan() } else { self.wide }
     }
     /// The same as the player set it: what is made for a width, or steered by it, keeps to this one.
@@ -391,6 +394,7 @@ impl Flown {
             self.parts.clear();
         }
         self.landed();
+        self.outside_told();
         let part = (&"the worlds beside, the trip", Instant::now());
         self.others(card, pool, scene)?;
         self.trip(card, pool, scene)?;

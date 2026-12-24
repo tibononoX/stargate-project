@@ -28,6 +28,9 @@ From space's edge to 50 m: 63 s.
 | 1 AU | 104 s | 55 c, 27 s | 65 s | 52 s |
 | 5 AU | 117 s | 277 c, 30 s | 74 s | 61 s |
 
+**Since phase 3** (2026-12-24, gone through beat by beat in `rust/sim/tests/`, from standing still to a stop, the sun there): 1 AU, over the other world, 162 s at full throttle, 203 s at three quarters (`arrive.rs`); brought in by itself from 2 km up, 164 s; from orbit, a third of the way round,
+to beside a gate behind a ridge, 141 s (`bring.rs`).
+
 So a planet sixteen times farther takes a quarter longer, and **more than half of any trip is its end**: distance and speed fall together, tenfold every 16 s, the same all the way, at full throttle, with
 nothing to do. That is what feels flat, not the speeds.
 
