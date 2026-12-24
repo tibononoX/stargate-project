@@ -292,7 +292,7 @@ impl Program {
     fn stated(&mut self, file: &std::path::Path) -> Result<String, String> {
         std::fs::metadata(file).map_err(|e| format!("{}: {e}", file.display()))?;
         let s = crate::state::read(file);
-        self.layout = Layout::new(s.front, s.kept, (s.dock.as_ref(), &[])).set(s.settings);
+        self.layout = Layout::new(s.front, s.kept, (s.dock.as_ref(), &[])).set(s.settings).run_by(self.layout.whose.take());
         if let Some(v) = self.views.as_mut().and_then(|vs| vs.trees.as_mut()) {
             v.cleared();
         }

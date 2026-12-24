@@ -75,7 +75,7 @@ impl Given {
         let named = |name: &str| {
             let air = name == "u_farAirs";
             let format = if air { Format::Colour(wgpu::TextureFormat::Rgba16Float, 8) } else { Format::Colour(wgpu::TextureFormat::Rgba8Unorm, 4) };
-            Picture { name: name.into(), format, size: if air { [96, 2560, 1] } else { [4, 4, 2] }, levels: Vec::new() }
+            Picture { name: name.into(), format, size: if air { crate::data::AIR } else { [4, 4, 2] }, levels: Vec::new() }
         };
         let binds = crate::bound::made::SHARED.iter().copied().flatten().chain(crate::bound::made::PROGRAMS.iter().flat_map(|p| p.own));
         let mut pictures: Vec<Picture> = Vec::new();

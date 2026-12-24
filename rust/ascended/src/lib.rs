@@ -26,12 +26,13 @@ pub mod tabs;
 pub mod tools;
 pub mod view;
 pub mod views;
+pub mod whose;
 
 pub const HELP: &str = "ascended [told]: the Ascended Editor, the game's world in a view, flying first (F6 on foot)
   --world=3000      the world opened (3000 if none, and no --resume)
   --resume          where the game was last (resume.txt), flying; never written by the editor
   --at=25.871,41.296, --from=0,12,60,0,5, --hour=10   where and when, as the game takes them
-  --who=<name>      whose copy it is, in the window's title
+  --who=<name>      whose copy it is, in the window's heading, with what its turn at the computer is for
   --quiet           no sound
   --vulkan          by Vulkan, not Direct3D 12
   --logs=<folder>   where reports of faults go; logs/ascended/ if none
