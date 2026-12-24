@@ -107,7 +107,7 @@ impl Piloting {
         let down = r / (r + b.at[1]).max(1.0);
         let pull = here.gravity * down * down;
         let [felt, pushed] = felt::own_ways(&self.flying, pull);
-        let going = Going { speed: self.speed(r), push: pushed[2], grows: 0.0, altitude: b.at[1] - sea.unwrap_or(0.0) };
+        let going = Going { speed: self.speed(r), push: pushed[2], hard: pushed.iter().map(|v| v * v).sum::<f64>().sqrt(), grows: 0.0, altitude: b.at[1] - sea.unwrap_or(0.0) };
         self.feeling = self.feeling.step(&going, self.mode(), here.air.as_ref(), step);
         let sat = felt::seated_body(&b, felt, felt::seat_push(&self.feeling), pull);
         self.cockpit = Some(followed(self.cockpit.as_ref(), &sat, [1.0, 0.0, 0.0, 0.0], pull, step, &felt::SEAT, self.motion));

@@ -211,12 +211,11 @@ impl Body {
     pub fn powered(&self, on: bool) -> Body {
         Body { on, drive: if on { self.drive } else { 0.0 }, flies: on && self.flies, ..*self }
     }
-    /// Its flight mode, its pods out, or hover, pods in: flight only powered, off the ground, 7 m over the land under it or more.
-    pub fn flight_mode(&self, flies: bool, ground: &dyn Fn(f64, f64) -> f64, f: &Flight) -> Body {
-        if !flies {
-            return Body { flies: false, ..*self };
-        }
-        if self.on && !self.touching && self.height_over(ground) >= f.high[0] { Body { flies: true, asleep: false, ..*self } } else { *self }
+    /// Its flight mode, its pods out, or hover, pods in: flight only powered, at any height, set down too (the owner, 2026-12-24: "remove the minimum height
+    /// limitation too to enter flight mode"): nearer the land than flight keeps (`Flight::high`), it climbs there by itself.
+    pub fn flight_mode(&self, flies: bool) -> Body {
+        let flies = flies && self.on;
+        Body { flies, asleep: self.asleep && !flies, ..*self }
     }
     /// How high its belly is over the ground under it, m (0 resting).
     pub fn height_over(&self, ground: &dyn Fn(f64, f64) -> f64) -> f64 {
@@ -426,7 +425,7 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
         let (mut force, torque, touches) = beat.pressed(&r, &now, [fall[0] * m, fall[1] * m, fall[2] * m]);
         touching = touches;
         let mut spin = [0.0; 3];
-        if drive > 0.0 && !(touching && ask.lift <= 0.02) {
+        if drive > 0.0 && !(touching && ask.lift <= 0.02 && !b.flies) {
             let (push, turned, on) = beat.driven(&r, &now, fall, (f64::from(i), h), ahead);
             (spin, ahead) = (turned, on);
             force = add(force, push, beat.m * drive);
@@ -443,7 +442,7 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
         let turning = times(now.q, [0.0, now.w[0], now.w[1], now.w[2]]);
         now.q = unit([0, 1, 2, 3].map(|j| now.q[j] + turning[j] * (h / 2.0)));
     }
-    let still = touching && length(now.v) < 0.05 && length(now.w) < 0.02 && !(drive > 0.0 && ask.lift > 0.02);
+    let still = touching && length(now.v) < 0.05 && length(now.w) < 0.02 && !(drive > 0.0 && (ask.lift > 0.02 || b.flies));
     let rest = |v: V3| if still { [0.0; 3] } else { v };
     Body { at: now.at, v: rest(now.v), q: now.q, w: rest(now.w), on: b.on, drive, asleep: still && (!b.on || b.asleep), touching, felt: Some(felt), drove, flies: b.flies, pods, ahead: if drive > 0.0 && !still { ahead } else { 0.0 } }
 }

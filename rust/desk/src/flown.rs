@@ -127,8 +127,9 @@ pub struct Flown {
     pub torch: crate::torch::Torch,
     /// Its land drawn without its air, its colour as it is lit (`--before-air`, `scales.rs`): the frame's `u_albedo` told -1.
     pub before_air: bool,
-    /// The jumper's HUD, from the seat it is flown from.
+    /// The jumper's HUD, from the seat it is flown from; what is seen of its speed.
     pub(crate) hud: crate::hud::Hud,
+    pub(crate) sped: crate::sped::Sped,
     /// A world being opened in place (the Ascended Editor's: `opening.rs`).
     pub(crate) opening: crate::opening::Opening,
     /// Itself, being made again from what was saved (`remade.rs`).
@@ -215,7 +216,7 @@ impl Flown {
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let (when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), sped: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {

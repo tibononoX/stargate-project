@@ -10,7 +10,7 @@ use sim::ship::{matrix_of, out_of};
 use sim::views::ways_in;
 
 use crate::card::Card;
-use crate::hud_edge::{Flight, Laid, Mode, Rail, edge};
+use crate::hud_edge::{Flight, Laid, Mode, Rail, edge, runs};
 pub use crate::hud_lens::{Lens, Pane};
 use crate::hud_modes::{ByMode, Land};
 use crate::hud_painter::Painter;
@@ -36,7 +36,7 @@ const STILL: f64 = 1.0;
 pub struct Hud {
     pub(crate) painter: Painter,
     outline: Vec<[f32; 2]>,
-    plane: [[f64; 3]; 3],
+    pub(crate) plane: [[f64; 3]; 3],
     rim: [[f64; 3]; 3],
     rails: [Rail; 2],
     made_for: Option<(u32, u32)>,
@@ -49,6 +49,8 @@ pub struct Hud {
     took: std::time::Duration,
     /// Laid this frame: at the controls, its power up.
     pub(crate) up: bool,
+    /// Laid and not shown (F5): to feel its speed by all the rest.
+    pub(crate) hid: bool,
 }
 impl Default for Hud {
     fn default() -> Hud {
@@ -75,6 +77,7 @@ impl Default for Hud {
             displays: Default::default(),
             took: std::time::Duration::ZERO,
             up: false,
+            hid: false,
         }
     }
 }
@@ -140,6 +143,7 @@ impl crate::flown::Flown {
         let from = h.painter.marks.len();
         let mut laid = Laid { lens: &lens, rim: &rim, across, rail, on: &mut h.on, line: &mut h.line, fades: &mut h.fades };
         let edged = edge(&mut h.painter, &mut laid, &flight);
+        runs(&mut h.painter, &mut laid, (edged.sign, p.feeling.since));
         let under = &self.over.under;
         let land = Land { place: &under.place, chart: &under.chart, squares: self.made.squares(), radius: self.over.radius(), sea: under.sea() };
         let world = h.painter.marks.len();
@@ -167,7 +171,7 @@ impl crate::flown::Flown {
             across: f(pane.across),
             up: f(pane.up),
         };
-        scene.hud_told(&card.queue, &block, &h.painter.marks);
+        scene.hud_told(&card.queue, &block, if h.hid { &[] } else { &h.painter.marks });
         h.took = started.elapsed();
         Ok(())
     }

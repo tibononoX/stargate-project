@@ -11,7 +11,8 @@ impl crate::flown::Flown {
     /// The HUD this frame: what its displays are drawn by made ready, then all of it laid (`hud.rs`).
     pub(crate) fn hud_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         self.displays_beat(card, pool, scene);
-        self.hud_laid(card, scene)
+        self.hud_laid(card, scene)?;
+        self.sped_laid(card, scene)
     }
     /// While it is up: its small pictures' meshes on the card; the land read for them since the last frame laid there, more asked for.
     fn displays_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) {

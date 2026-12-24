@@ -84,6 +84,7 @@ pub const TABLE: &[Row] = &[
     made("landing", Steps, 78.0, 0.0, OWN, 0.6, 1.0),
     made("engine", Jumper, 104.0, 2.5, Ways { air: 1.0, body: 0.0 }, 0.8, 1.0),
     made("cabin", Jumper, 72.0, 1.5, Ways { air: 0.0, body: 1.0 }, 0.6, 0.0),
+    made("mode", Jumper, 68.0, 1.5, Ways { air: 0.0, body: 1.0 }, 0.8, 0.0),
     made("ramp", Jumper, 84.0, 1.5, HAND, 0.4, 1.0),
     made("wind", Wind, 0.0, 1e9, AIR, 0.2, 0.0),
     made("leaves", Wind, 0.0, 1e9, AIR, 0.0, 0.0),

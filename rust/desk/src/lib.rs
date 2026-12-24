@@ -78,6 +78,7 @@ pub mod reference;
 pub mod remade;
 pub mod quarry;
 pub mod specked;
+pub mod sped;
 pub mod stands;
 pub mod stones;
 pub mod stood;

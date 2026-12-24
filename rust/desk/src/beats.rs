@@ -3,7 +3,7 @@
 //! jumper. The same asks from the same place end at the same place.
 use sim::beat::{Asked, Beats, LIGHTS, MODE, POWER, TORCH, USE, VIEW};
 use sim::foot::{Input, Pace};
-use sim::ship::{Ask, FLIGHT};
+use sim::ship::Ask;
 
 use crate::controls::{Held, Seen};
 use crate::flown::{Flown, Hands};
@@ -137,7 +137,6 @@ impl Flown {
     /// What is done at its seat: its power, its mode, its headlight (sitting down and standing up: `aboarding.rs`); on foot, the view key and the
     /// use key kept for the gate; his flashlight anywhere (`torch.rs`).
     fn seats(&mut self, a: &Asked) {
-        let (chart, r) = (self.over.under.chart, self.over.radius());
         self.torch.lit ^= a.does & TORCH != 0;
         let uses = a.does & USE != 0 && self.walks && !self.seated;
         if a.does & VIEW != 0 && self.walks && !self.seated {
@@ -156,12 +155,7 @@ impl Flown {
         // (Its headlight switched while it is powered, as today's; out with its power, on again with it if it was.)
         self.torch.head ^= a.does & LIGHTS != 0 && b.on;
         if a.does & MODE != 0 && b.on {
-            let (under, squares) = (core::cell::RefCell::new(&mut self.over.under), self.made.squares());
-            let radio = |x: f64, z: f64| {
-                let (way, mut under) = (chart.way([x, z], r), under.borrow_mut());
-                squares.and_then(|s| under.floor(way, s)).unwrap_or_else(|| under.coarse(way))
-            };
-            *b = b.flight_mode(!b.flies, &radio, &FLIGHT);
+            *b = b.flight_mode(!b.flies);
         }
     }
     /// Sat in its pilot's seat, wherever one is: for what is tried without walking to it.

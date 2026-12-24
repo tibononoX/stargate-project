@@ -15,9 +15,9 @@ Part of [16. Flying better](../16-flying-better.md), its phase 2, **the first si
 
 | | Step | What it does | Ends when | Time |
 |---|---|---|---|---|
-| 1 | **One set of numbers for speed** | A pure rule in `sim`: from its speed, the air and what is asked of it, four numbers from 0 to 1: how fast it feels (by the logarithm of its speed, so that 100 m/s, 1 km/s and a cruise each count), how hard it is pushed, how hard the air presses, how hot its nose is. All the rest reads these, the outside camera too | its test: the three speeds a clear step apart; all of them nothing at rest | 30 min |
+| 1 | **One set of numbers for speed** | A pure rule in `sim`: from its speed, the air and what is asked of it, three numbers from 0 to 1: how fast it feels (by the logarithm of its speed, so that 100 m/s, 1 km/s and a cruise each count), how hard it is pushed, how hard the air presses. All the rest reads these, the outside camera too | its test: the three speeds a clear step apart; all of them nothing at rest | 30 min |
 | 2 | **The view and the seat** | The view widens by up to 5° as one is pushed and eases back as one slows. The seat gives up to 3° and 8 cm. The change of the HUD's letters above | pushed from 100 m/s to full, one feels thrown back; the HUD's figures stay as sharp and where they were | 1 h |
-| 3 | **The air** | A tremble by how hard the air presses: two or three slow waves of different lengths laid together, 0.15° and 4 mm at most, never a random shake; none in space. Coming in fast, a warm glow at the glass's foot and thin streaks of air over it, by the nose's heat | a fast dive into the air is felt and seen begin, peak and end; at 0 % comfort nothing trembles, the glow stays | 1 to 2 h |
+| 3 | **The air** | A tremble by how hard the air presses: two or three slow waves of different lengths laid together, 0.15° and 4 mm at most, never a random shake; none in space. **No glow, no hot air over the glass** (the owner, 2026-12-24, with a page that says a jumper has no noticeable heat of re-entry: it comes down under control, its dampers and engines sparing it the air's friction). Both were built and flown, and are out | a fast dive into the air is felt begin, peak and end; at 0 % comfort nothing trembles | 1 to 2 h |
 | 4 | **What is heard** | The engine's strain by how hard it is pushed, no longer by its speed; the air's rush by how hard the air presses, so silence comes by itself as one leaves it; a low note as the mode changes | eyes shut, one tells pushing from coasting, and air from space | 1 h |
 | 5 | **Space moves, and the change of mode** | A few hundred faint grains drawn as short streaks in a box round the jumper that comes along with it, as long as its speed makes them, only while cruising. As the mode changes, a light runs along the glass's edge in 0.4 s and the seat gives one soft push | with the figures hidden, a cruise at 1 c and at 50 c are told apart | 1 h |
 
@@ -25,9 +25,10 @@ In all some 4 to 6 h.
 
 ## What must hold
 
-- **Comfort first**: at 0 % no lean, no widening, no tremble, no push; the light, the glow, the grains and the sounds stay.
+- **Comfort first**: at 0 % no lean, no widening, no tremble, no push; the light along the edge, the grains and the sounds stay.
 - **Never a strong blur** (it makes one feel slower), **never a tunnel of stars** (that is the gate's), nothing in the middle of the view.
-- **The outside keeps still**: the tremble is the seat's alone; from outside, the glow is on the jumper's nose.
+- **The outside keeps still**: the tremble is the seat's alone.
+- **A jumper never glows with the heat of the air**, from its seats or from outside (the owner, 2026-12-24).
 - **The grains**: left out of view, none drawn; one list made once; none in the air or while hovering. Not stars: they are near, and fade out before the glass's edge.
 - **The seat's rule is the web game's** to the last figure today (`its_views_follow_as_today`): the new most is a number of its own beside `COCKPIT`, which the test keeps.
 - **Its cost**: under 0.2 ms on the card in all, no memory asked a frame (`desk --test memory`).

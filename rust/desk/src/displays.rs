@@ -73,6 +73,8 @@ pub struct Told<'a> {
 pub struct Flown<'a> {
     pub mode: Mode,
     pub body: &'a Body,
+    /// How high it is over the ground, m; none, far from any.
+    pub high: Option<f64>,
     pub throttle: f64,
     pub parts: ship::Parts,
     pub air: Option<f64>,
@@ -94,7 +96,7 @@ impl<'a> Flown<'a> {
     ) -> Flown<'a> {
         let body = &p.flying.ship;
         let air = p.air().map(|a| sim::air::pressure_at(Some(a), body.at[1] - sea.unwrap_or(0.0))).filter(|a| *a > NO_AIR);
-        Flown { mode, body, throttle, parts: ship::Parts { power: body.on, lights, ramp }, air, day, meets, dial }
+        Flown { mode, body, high: p.high, throttle, parts: ship::Parts { power: body.on, lights, ramp }, air, day, meets, dial }
     }
 }
 /// Under so much pressure there is no air to speak of, hPa.
@@ -416,7 +418,7 @@ impl Displays {
         if self.called.came(Icon::Under) {
             self.under.called();
         }
-        self.under.step(dt, f.mode);
+        self.under.step(dt, (f.mode, f.high));
         self.ship.step(dt, &f.parts, f.body);
     }
     /// What is darkened behind them, before all else is laid.
@@ -431,7 +433,7 @@ impl Displays {
         }
         let under = self.called.out[Icon::Under as usize].v;
         if under > 0.01 {
-            under::behind(h, &self.under, under, self.mode.unwrap_or(Mode::Flight));
+            under::behind(h, &self.under, under, self.under.mode());
         }
         ring::behind(h, &self.called, &self.wrong);
     }
@@ -460,7 +462,7 @@ impl Displays {
         let Some(rests) = self.rests else { return };
         let sheet = Sheet::of(&rests[usize::from(g.rail.side < 0.0)], g.lens, g.rim);
         // (The world's own marks nearly gone where a display is out over them; hovering, not under its middle one, where the land under it is drawn at all times.)
-        let covers: [f64; 3] = core::array::from_fn(|k| if k == Icon::Under as usize && f.mode == Mode::Hover { 0.0 } else { self.called.out[k].v });
+        let covers: [f64; 3] = core::array::from_fn(|k| if k == Icon::Under as usize && self.under.mode() == Mode::Hover { 0.0 } else { self.called.out[k].v });
         if covers.iter().any(|v| *v > 0.0) {
             painter.dimmed_by(world, &|w| {
                 let v = sheet.point(w).map_or(0.0, |p| DISPLAYS.iter().filter(|k| covering(**k, p)).map(|k| covers[*k as usize]).fold(0.0, f64::max));
@@ -707,6 +709,7 @@ mod tests {
             wrong(&Flown {
                 mode,
                 body: &body,
+                high: None,
                 throttle: 0.0,
                 parts: ship::Parts { power: true, lights: false, ramp: [ramp, ramp] },
                 air: None,

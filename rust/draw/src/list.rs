@@ -116,8 +116,9 @@ pub const FRAME: &[Pass] = &[
     // (The sun's light through what stands before it, spread from round it, then laid over the view: none while it is not near the view.)
     drawn("rays", &["rays"], &[Res::View], &[(Res::Shafts, true)], None),
     drawn("shafts", &["shafts"], &[Res::Shafts], &[(Res::View, false)], None),
-    // (The jumper's HUD on its glass, at the glass's depth: what the cockpit has nearer hides it; a display's pane asks how much land is behind it.)
-    drawn("hud", &["hud"], &[Res::Depth], &[(Res::View, false)], Some((Res::Depth, Deep::Read))),
+    // (What is seen of the jumper's speed: the air its nose heats, the grains it goes by in space. Then its HUD on its glass, at the glass's depth: what the
+    // cockpit has nearer hides it; a display's pane asks how much land is behind it.)
+    drawn("hud", &["sped", "hud"], &[Res::Depth], &[(Res::View, false)], Some((Res::Depth, Deep::Read))),
     drawn("keep", &["keep"], &[Res::Smoothed], &[(Res::History, true)], None),
     Pass { when: When::Shown, ..drawn("show", &["show"], &[Res::View], &[(Res::Screen, true)], None) },
 ];

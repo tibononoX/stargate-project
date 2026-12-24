@@ -284,6 +284,11 @@ impl Scene {
             "sunseen" => {}
             "over" if !self.northern => {}
             "rays" | "shafts" if !self.sun_laid[usize::from(base == "shafts")] => {}
+            "sped" => {
+                if self.sped.drawn() && self.with(p, base, None).is_some() {
+                    self.sped.draw(p);
+                }
+            }
             "hud" => {
                 if self.hud.drawn() && self.with(p, base, None).is_some() {
                     self.hud.draw(p);

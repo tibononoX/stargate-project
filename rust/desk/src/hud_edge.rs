@@ -5,7 +5,7 @@
 pub use sim::felt::Mode;
 
 use crate::hud::{Lens, Pane};
-use crate::hud_painter::{Align, BLUE, CYAN, GOLD, Ink, LIGHT, PALE, Painter, Pen, Words, height, speed};
+use crate::hud_painter::{Align, BLUE, CYAN, GOLD, Ink, LIGHT, PALE, Painter, Pen, WHITE, Words, height, speed};
 
 /// The letters' sizes, by their place in `hud::SIZES`.
 const FIGURE: usize = 0;
@@ -231,7 +231,8 @@ fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, tabs): (f64, f64, &
         let tab = tabs.iter().position(|t| (t.foot[0]..=t.foot[1]).contains(&s));
         if let Some(i) = tab {
             if over != tab {
-                for c in tabs[i].corners(l, (sign, into, u)) {
+                let t = &tabs[i];
+                for (c, s) in t.corners(l, (sign, into, u)).into_iter().zip([t.foot[0], t.span[0], t.span[1], t.foot[1]]) {
                     match c {
                         Some(c) => {
                             l.line.push(c);
@@ -256,6 +257,34 @@ fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, tabs): (f64, f64, &
     flush(p, l.line, l.fades);
 }
 
+/// The sill's two tabs: the mode's, the figures' past the nose. Each as long on the window however wide its speed makes the view: its words are as large,
+/// and the glass smaller there.
+fn tabs_of(p: &Painter, l: &Laid<'_>) -> [Tab; 2] {
+    let (r, k) = (l.rail, p.wider());
+    let (x, axis, end) = (|v: f64| r.side * v, r.at_across(l.across), *r.along.last().unwrap_or(&0.0));
+    [Tab::of(r, [r.at_across(x(0.64 + 0.29 * k)), r.at_across(x(0.64))]), Tab::of(r, [axis + 0.05, (axis + 0.05 + 0.53 * k).min(end - 0.1)])]
+}
+/// A light runs along the edge in so long, s, as the mode changes, and dies in so long after.
+const RUNS: f64 = 0.4;
+const DIES: f64 = 0.25;
+/// The mode changed `since` s ago: from its tab up the pillar and along the sill at once, to their ends (the edge laid already this frame).
+pub fn runs(p: &mut Painter, l: &mut Laid<'_>, (sign, since): (f64, f64)) {
+    if !(0.0..RUNS + DIES).contains(&since) || l.on.is_empty() {
+        return;
+    }
+    let (r, tabs) = (l.rail, tabs_of(p, l));
+    let (top, end, from) = (r.at_up(3.3), *r.along.last().unwrap_or(&0.0), 0.5 * (tabs[0].span[0] + tabs[0].span[1]));
+    let left = 1.0 - ((since - RUNS) / DIES).clamp(0.0, 1.0);
+    let lit = move |s: f64| {
+        let (gone, all) = if s < from { (from - s, from - top) } else { (s - from, end - from) };
+        // (Its head sharp, its tail long.)
+        let behind = all * since / RUNS - gone;
+        let v = if behind < 0.0 { 1.0 + behind / 0.06 } else { (-behind / (0.18 * all.max(0.1))).exp() };
+        (left * v.max(0.0)) as f32
+    };
+    rail_line(p, l, (sign, 5.0, &tabs), (top, end), &Pen::of(WHITE, 1.0, 2.6).glowing(8.0), &lit);
+}
+
 /// The rail: its outer line, lit, straight along the glass's edge (the owner, 2026-12-23: "Make the lines follow the windshield rim straight tho, avoid
 /// weird jumps like these": it had a notch before the eye and two up the pillar), raised over its tabs alone; its inner line, thin, broken round
 /// the tabs; its root, a node at the corner and a short third line up the pillar; the mode in the first tab, the throttle at its
@@ -269,11 +298,7 @@ fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> Edged {
         (Some(c), Some(n)) if n[0] * (middle[0] - c[0]) + n[1] * (middle[1] - c[1]) < 0.0 => -1.0,
         _ => 1.0,
     };
-    let x = |v: f64| r.side * v;
-    let axis = r.at_across(l.across);
-    // (Each as long on the window however wide its speed makes the view: its words are as large, and the glass smaller there.)
-    let k = p.wider();
-    let tabs = [Tab::of(r, [r.at_across(x(0.64 + 0.29 * k)), r.at_across(x(0.64))]), Tab::of(r, [axis + 0.05, (axis + 0.05 + 0.53 * k).min(end - 0.1)])];
+    let tabs = tabs_of(p, l);
     // (The outer line fades in up the pillar, from nothing at its top to whole a metre above the corner.)
     let top = r.at_up(3.3);
     let fade_in = move |s: f64| (((s - top) / (corner - 0.3 - top).max(0.1)).clamp(0.0, 1.0)) as f32;
