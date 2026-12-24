@@ -16,6 +16,7 @@ pub use branches::{Knot, Stand, Stem, Tree};
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};
 use crate::read::docs::{Budget, Bug, Later, Mend};
 use crate::read::git::Trunk;
+use crate::read::guess::usual;
 use crate::read::issues::{Issue, OWNER, State};
 use crate::read::logs::Log;
 use crate::read::machine::Machine;
@@ -25,7 +26,7 @@ use crate::read::runs::Run;
 use crate::read::sessions::Session;
 use crate::read::told::{Figure, Told};
 use crate::read::tokens::Tokens;
-use crate::read::turns::{self, AT_ONCE, WITH_ROOM, Done, Turns, plain, usual};
+use crate::read::turns::{self, AT_ONCE, WITH_ROOM, Done, Turns, plain};
 
 /// A bar's segments: a part of the whole is told by them.
 pub const SEGMENTS: usize = 40;

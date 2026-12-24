@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
+use super::guess::{over, usual};
 use super::{lines, mark, text, texts, whole, yes};
 
 /// scripts/turn.mjs's own numbers: heavy jobs at once, how long a timing waits for others to join it.
@@ -255,33 +256,16 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     if door_closed(tickets, now, false) { [played, first, timings, heavy, held].concat() } else { [played, first, heavy, timings, held].concat() }
 }
 
-/// How long such a turn took before, the middle one of that session's last three: of the same command or for the same thing, else of the same kind; none
-/// known, none. One that opens a copy goes by those that kept theirs, as all do now. (Tried on the 178 turns before 2026-12-23, 11 h: half of the first are off by less than a third, half of the others by less than twice.)
-pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
-    if t.play {
-        return None;
-    }
-    let middle = |like: &dyn Fn(&Ticket) -> bool| {
-        let copy = t.kept || t.kind == OPENS;
-        let same = done.iter().rev().filter(|d| d.good && d.ticket.kept == copy && d.ticket.who == t.who && d.ticket.timing == t.timing && like(&d.ticket));
-        let mut took: Vec<i64> = same.take(3).map(|d| d.ended - d.ticket.started.unwrap_or(d.ended)).collect();
-        took.sort_unstable();
-        took.get(took.len() / 2).copied()
-    };
-    middle(&|d| d.what == t.what || plain(d) == plain(t)).or_else(|| middle(&|d| t.timing || (!t.kind.is_empty() && d.kind == t.kind)))
-}
-
-/// When each of those that wait should start, by how long those before it usually take; none where that is not known. `now`, and those that run past
-/// their usual time, are taken as about to end.
+/// When each of those that wait should start, by how long those before it should still take (`guess`); none where that is not known.
 /// (A third beside two is not foreseen: it starts by what the processor does.)
 pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode: Mode) -> Vec<Option<i64>> {
-    let mut slots: Vec<Option<i64>> = running.iter().map(|t| usual(done, t).map(|u| (t.started.unwrap_or(now) + u).max(now))).collect();
+    let mut slots: Vec<Option<i64>> = running.iter().map(|t| over(done, t, now)).collect();
     if let Some(alone) = running.iter().position(|t| t.timing) {
         slots = vec![slots[alone]; AT_ONCE];
     }
     slots.resize(slots.len().max(AT_ONCE), Some(now));
     // When each of those that run the game should be over: with as many as may, another starts after the first of them only.
-    let mut played: Vec<Option<i64>> = games(running).map(|t| usual(done, t).map(|u| (t.started.unwrap_or(now) + u).max(now))).collect();
+    let mut played: Vec<Option<i64>> = games(running).map(|t| over(done, t, now)).collect();
     played.resize(played.len().max(mode.games()), Some(now));
     let one = |t: &Ticket| {
         // (Until its copies are closed: nobody knows, and the others go on.)

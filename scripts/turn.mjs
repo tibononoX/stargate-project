@@ -80,6 +80,9 @@ export function opens(command) {
   });
 }
 
+/** Whether what a turn is for says how long it should take; the owner's overview reads it out of the words (rust/overview/src/read/guess.rs). */
+export const tellsTime = (purpose) => /\b(seconds|minutes?|min|hours?)\b/i.test(purpose ?? '');
+
 /** The kind of a job that did not say: from what it is for, else from its command; undefined, told by neither. */
 export function kindOf(purpose, command) {
   const words = [['pictures', /pictur|\bviews\b|--shot|--pops/i], ['tests', /\btest(s|ed|ing)?\b|clippy|\blint(ed)?\b|vitest|\bcheck(ed|ing|s)?\b/i], ['build', /\bbuil[dt]|\bbuilding\b/i]];
@@ -487,6 +490,7 @@ async function main() {
     return 0;
   }
   if (!t.who) throw new Error('--who=<the session\'s short name>');
+  if (!t.play && !tellsTime(t.purpose)) console.log('[turn] say last in --for how long it should take ("..., two minutes"): the owner sees by it when the next ones start');
   const me = { id: `${Date.now()}-${process.pid}`, who: t.who, timing: t.timing, play: t.play || undefined, kept: t.play ? [t.until] : undefined, first: t.first || undefined, kind: t.timing ? undefined : opens(t.command) ? 'open' : (t.kind ?? kindOf(t.purpose, t.command.join(' '))), pid: process.pid, what: t.command.join(' ').slice(0, 300), purpose: t.purpose, root: t.play ? undefined : root(), asked: Date.now() };
   const file = path.join(dir, `${me.id}.ticket`);
   const write = () => writeFileSync(file, JSON.stringify(me));
