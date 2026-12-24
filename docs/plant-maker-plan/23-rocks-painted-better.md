@@ -1,6 +1,6 @@
 # The plant maker, 23: the rocks' textures, made better
 
-Part of [the plant maker's plan](../PLANT_MAKER_PLAN.md). **Asked for on 2026-12-24, planned the same day; nothing built.** The owner: "The rock's textures will need to be improved as well, like the ground was".
+Part of [the plant maker's plan](../PLANT_MAKER_PLAN.md). **Asked for on 2026-12-24, planned the same day; T1 begun that day (the owner: "Start with granite"). Nothing of it is in the game.** The owner: "The rock's textures will need to be improved as well, like the ground was".
 Read here as: the rocks and stones that stand and lie as things, in the ground's own way of working ([its part 9](../rust-plan/20-the-ground/09-making-the-textures.md)): pictures of propositions first, the owner
 chooses, and only then the game. Marks: [C] read in the code, [P] seen in pictures of the game that day (worlds 3000 and 374, on foot, afternoon), ~ a guess.
 
@@ -41,7 +41,7 @@ In a frame, one to three reads of a picture in place of today's eight or so of t
 
 | Step | What | Done when |
 |---|---|---|
-| T1 | **Granite**: today's beside two or three propositions, a block and a round stone, at one pace, at 5 m and at 30 m, by a high sun and a low one, in the Ascended Editor | the owner has chosen one, or asked again |
+| T1, begun 2026-12-24 | **Granite**: today's beside two or three propositions, a block and a round stone, at one pace, at 5 m and at 30 m, by a high sun and a low one, in the Ascended Editor | the owner has chosen one, or asked again |
 | T2 | The other five, then the three with no picture | each chosen |
 | T3 | Edges and what lies on them | chosen in pictures |
 | T4 | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |

@@ -109,8 +109,8 @@ The phase "Plants and stones" of [Finishing the game](rust-plan/14-finishing-the
 | p3-12 | The old plant and stone models out of the Rust game | done, 2026-12-23: part 01, "Gone since"; one commit, which can be undone alone |
 | after p3-12 | What grows moves in the wind (the owner, 2026-12-23) | done, 2026-12-23: part 21 |
 | p3-13 | Everything timed against the game before the plants | done, 2026-12-23: part 22 |
-| after p3-13 | Stones gathered in groups, none in rows (the owner, 2026-12-24) | built and tested, 2026-12-24: part 13, "As built"; pictures before and after to be agreed by the owner, then the game |
-| | The rocks' textures, made better (the owner, 2026-12-24) | planned, 2026-12-24: part 23; its first step waits for the owner's word |
+| after p3-13 | Stones gathered in groups, none in rows (the owner, 2026-12-24) | built and tested, 2026-12-24: part 13, "As built"; the owner, 2026-12-24: "Put them in now"; handed over to be merged that day |
+| | The rocks' textures, made better (the owner, 2026-12-24) | part 23; its first step, granite's propositions, begun 2026-12-24 |
 
 ## Costs and risks
 
