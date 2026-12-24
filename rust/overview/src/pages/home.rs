@@ -286,7 +286,7 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     // (One room for all of it, whatever runs: what the turns leave is the line's.)
     let foot = place.top() + TURNS * UNIT;
     let mut rest = Rect::from_min_max(place.min, pos2(place.right(), foot));
-    let mut put = |ui: &Ui, high: f32, s: Option<&Slot>, idle: &str| {
+    let mut put = |ui: &mut Ui, high: f32, s: Option<&Slot>, idle: &str| {
         let (one, below) = under(rest, high);
         turns::slot(ui, one, s, idle);
         rest = under(below, 0.6).1;
