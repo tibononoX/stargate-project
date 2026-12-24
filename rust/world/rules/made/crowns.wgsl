@@ -111,178 +111,54 @@ fn firsBy(share: f32, groves: f32, fine: f32) -> f32 {
 }
 
 // Each wooded cover its own trees (CROWN_SHARES, coverCrowns), in their own colours now, its flowers over them.
+// How much there is of a cover that has crowns, by their order in their tables; past them, of those that have the broad woods' (cover.ts).
+fn crownShare(k: i32) -> f32 {
+  switch (k) {
+    case 0: { return cw3_; }
+    case 1: { return cw4_; }
+    case 2: { return cw7_; }
+    case 3: { return cw8_; }
+    case 4: { return cw20_; }
+    case 5: { return cw21_; }
+    case 6: { return cw22_; }
+    case 7: { return cw23_; }
+    case 8: { return cw25_; }
+    case 9: { return cw29_; }
+    default: { return cw16_ + cw24_ + cw26_ + cw27_ + cw31_; }
+  }
+}
 fn crownsHere(firs: f32, groves: f32, fine: f32) -> vec3f {
-  let some: f32 = firsBy(clamp(firs, 0.04, 0.96), groves, fine);
-  var broad: vec3f = vec3f(0.0);
-  var con: vec3f = vec3f(0.0);
+  var tree: vec3f = vec3f(0.0);
   var bloom: vec3f = vec3f(0.0);
   var all_: f32 = 0.0;
   var fir: f32 = 0.0;
   var blooms: f32 = 0.0;
-  {
-    let w: f32 = cw3_;
-    if (w > 0.0) {
-      let s: f32 = firsBy(0.9, groves, fine);
-      let b_: vec3f = coverCrown(0, 0);
-      let c_: vec3f = coverCrown(0, 1);
-      broad += w * (1.0 - s) * b_ * b_;
-      con += w * s * c_ * c_;
-      fir += w * s;
-      all_ += w;
-      let b: vec4f = coverBloom(0);
-      bloom += w * b.w * b.xyz * b.xyz;
-      blooms += w * b.w;
-    }
-  }
-  {
-    let w: f32 = cw4_;
-    if (w > 0.0) {
-      let s: f32 = some;
-      let b_: vec3f = coverCrown(1, 0);
-      let c_: vec3f = coverCrown(1, 1);
-      broad += w * (1.0 - s) * b_ * b_;
-      con += w * s * c_ * c_;
-      fir += w * s;
-      all_ += w;
-      let b: vec4f = coverBloom(1);
-      bloom += w * b.w * b.xyz * b.xyz;
-      blooms += w * b.w;
-    }
-  }
-  {
-    let w: f32 = cw7_;
-    if (w > 0.0) {
-      let s: f32 = fr.u_coverFirs[2].x;
-      let b_: vec3f = coverCrown(2, 0);
-      let c_: vec3f = coverCrown(2, 1);
-      broad += w * (1.0 - s) * b_ * b_;
-      con += w * s * c_ * c_;
-      fir += w * s;
-      all_ += w;
-      let b: vec4f = coverBloom(2);
-      bloom += w * b.w * b.xyz * b.xyz;
-      blooms += w * b.w;
-    }
-  }
-  {
-    let w: f32 = cw8_;
-    if (w > 0.0) {
-      let s: f32 = fr.u_coverFirs[3].x;
-      let b_: vec3f = coverCrown(3, 0);
-      let c_: vec3f = coverCrown(3, 1);
-      broad += w * (1.0 - s) * b_ * b_;
-      con += w * s * c_ * c_;
-      fir += w * s;
-      all_ += w;
-      let b: vec4f = coverBloom(3);
-      bloom += w * b.w * b.xyz * b.xyz;
-      blooms += w * b.w;
-    }
-  }
-  {
-    let w: f32 = cw20_;
-    if (w > 0.0) {
-      let s: f32 = fr.u_coverFirs[4].x;
-      let b_: vec3f = coverCrown(4, 0);
-      let c_: vec3f = coverCrown(4, 1);
-      broad += w * (1.0 - s) * b_ * b_;
-      con += w * s * c_ * c_;
-      fir += w * s;
-      all_ += w;
-      let b: vec4f = coverBloom(4);
-      bloom += w * b.w * b.xyz * b.xyz;
-      blooms += w * b.w;
-    }
-  }
-  {
-    let w: f32 = cw21_;
-    if (w > 0.0) {
-      let s: f32 = fr.u_coverFirs[5].x;
-      let b_: vec3f = coverCrown(5, 0);
-      let c_: vec3f = coverCrown(5, 1);
-      broad += w * (1.0 - s) * b_ * b_;
-      con += w * s * c_ * c_;
-      fir += w * s;
-      all_ += w;
-      let b: vec4f = coverBloom(5);
-      bloom += w * b.w * b.xyz * b.xyz;
-      blooms += w * b.w;
-    }
-  }
-  {
-    let w: f32 = cw22_;
-    if (w > 0.0) {
-      let s: f32 = fr.u_coverFirs[6].x;
-      let b_: vec3f = coverCrown(6, 0);
-      let c_: vec3f = coverCrown(6, 1);
-      broad += w * (1.0 - s) * b_ * b_;
-      con += w * s * c_ * c_;
-      fir += w * s;
-      all_ += w;
-      let b: vec4f = coverBloom(6);
-      bloom += w * b.w * b.xyz * b.xyz;
-      blooms += w * b.w;
-    }
-  }
-  {
-    let w: f32 = cw23_;
-    if (w > 0.0) {
-      let s: f32 = fr.u_coverFirs[7].x;
-      let b_: vec3f = coverCrown(7, 0);
-      let c_: vec3f = coverCrown(7, 1);
-      broad += w * (1.0 - s) * b_ * b_;
-      con += w * s * c_ * c_;
-      fir += w * s;
-      all_ += w;
-      let b: vec4f = coverBloom(7);
-      bloom += w * b.w * b.xyz * b.xyz;
-      blooms += w * b.w;
-    }
-  }
-  {
-    let w: f32 = cw25_;
-    if (w > 0.0) {
-      let s: f32 = fr.u_coverFirs[8].x;
-      let b_: vec3f = coverCrown(8, 0);
-      let c_: vec3f = coverCrown(8, 1);
-      broad += w * (1.0 - s) * b_ * b_;
-      con += w * s * c_ * c_;
-      fir += w * s;
-      all_ += w;
-      let b: vec4f = coverBloom(8);
-      bloom += w * b.w * b.xyz * b.xyz;
-      blooms += w * b.w;
-    }
-  }
-  {
-    let w: f32 = cw29_;
-    if (w > 0.0) {
-      let s: f32 = fr.u_coverFirs[9].x;
-      let b_: vec3f = coverCrown(9, 0);
-      let c_: vec3f = coverCrown(9, 1);
-      broad += w * (1.0 - s) * b_ * b_;
-      con += w * s * c_ * c_;
-      fir += w * s;
-      all_ += w;
-      let b: vec4f = coverBloom(9);
-      bloom += w * b.w * b.xyz * b.xyz;
-      blooms += w * b.w;
-    }
-  }
-  {
-    let w: f32 = cw16_ + cw24_ + cw26_ + cw27_ + cw31_;
-    let b_: vec3f = coverCrown(1, 0);
-    let c_: vec3f = coverCrown(1, 1);
-    broad += w * (1.0 - some) * b_ * b_;
-    con += w * some * c_ * c_;
-    fir += w * some;
+  // (One cover after another of those there are, a bit each: one or two at nearly every place.)
+  var left: u32 = select(0u, 1u, cw3_ > 0.0) | select(0u, 2u, cw4_ > 0.0) | select(0u, 4u, cw7_ > 0.0) | select(0u, 8u, cw8_ > 0.0) | select(0u, 16u, cw20_ > 0.0)
+    | select(0u, 32u, cw21_ > 0.0) | select(0u, 64u, cw22_ > 0.0) | select(0u, 128u, cw23_ > 0.0) | select(0u, 256u, cw25_ > 0.0) | select(0u, 512u, cw29_ > 0.0)
+    | select(0u, 1024u, cw16_ + cw24_ + cw26_ + cw27_ + cw31_ > 0.0);
+  while (left != 0u) {
+    let k: i32 = i32(firstTrailingBit(left));
+    left &= left - 1u;
+    let w: f32 = crownShare(k);
+    let cover: i32 = select(k, 1, k == 10);
+    let s: f32 = select(firsBy(select(clamp(firs, 0.04, 0.96), 0.9, cover == 0), groves, fine), fr.u_coverFirs[cover].x, cover > 1);
+    let b_: vec3f = coverCrown(cover, 0);
+    let c_: vec3f = coverCrown(cover, 1);
+    tree += w * ((1.0 - s) * b_ * b_ + s * c_ * c_);
+    fir += w * s;
     all_ += w;
+    if (k < 10) {
+      let b: vec4f = coverBloom(cover);
+      bloom += w * b.w * b.xyz * b.xyz;
+      blooms += w * b.w;
+    }
   }
   crownedBy_ = all_;
   all_ = max(all_, 1e-4);
   firs_ = fir / all_;
   // (Their light's mean, as among's: summed as their squares.)
-  crown_ = (broad + con) / all_;
+  crown_ = tree / all_;
   crown_ = sqrt(mix(crown_, bloom / max(blooms, 1e-4), blooms / all_));
   return crown_;
 }

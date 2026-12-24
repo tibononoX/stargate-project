@@ -195,9 +195,9 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
   | three slopes of ice, a polar desert | 4.8 to 5.7 | 4.6 to 5.5 | 104 to 113, as before |
   | steep scree, two places | 14.3, 20.8 | the same | 54 and 41, as before |
 
-  The picture: the same to the eye side by side, the mean 0.1 to 0.7 of 255 (the snow of the trial 1.8). **Steep scree is the one left over the budget**: read from the kept paint too it takes 5.7 and 9.6 (102 and 78
-  frames a second), but its stones lose the faint doubles they have now and their cracks are softer: the owner's to choose, asked on 2026-12-23. Until then ground past 35 degrees whose bumps are over 9 cm deep is
-  painted anew (`ringDeep` in `near_kept`). Past 45 degrees nothing is to be gained (0.2 ms), and it is visibly softer.
+  The picture: the same to the eye side by side, the mean 0.1 to 0.7 of 255 (the snow of the trial 1.8). **Steep scree was left over the budget**, since
+  its look changes a little: read from the kept paint, its stones lose their faint doubles and their cracks are softer. The owner, 2026-12-24: "Use the new version". On the land its streams leave, a slope of 41 degrees
+  with deep stones went from 71 to 175 frames a second (13.7 to 5.4 ms of land); by day its picture is 5 of 255 apart on the mean, its stones where they were. Where the bumps are shallower than 9 cm nothing changes, to the bit. Past 45 degrees nothing is to be gained (0.2 ms), and it is visibly softer.
 - **Flying low** (the same day): every timing had been of a still view, and none had what is painted as one moves. Flying, the near ground's finest rings were painted again and again, too fine to be seen from
   there, and past 130 m up none of them is read at all. Now only what can be seen from so high is painted, each tile from the pieces under it, two a frame ([a world on the card](../../../rust/docs/systems/a-world-on-the-card.md)).
   World 3000, 2560x1440, what a beat takes the card, ms (half of them under, 99 % under):
@@ -289,6 +289,20 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
 - **The sea without its floor where it cannot show** (2026-12-24; [the sea](../../../rust/docs/systems/the-sea-seen.md)): more than half of what open sea cost was its floor's hills, a kilometre and more under water. They
   are told to lie within some tens of metres before any is worked out, and by that left out. Frames a second, 2560x1440: standing by a cold sea 151 to 205, 106 to 138 over it from 1 km, 119 to 193
   over a warm one, 115 to 174 over a frozen one, 125 to 161 from 900 km; by the edges of its ice as before. The picture is the same, compared in sixteen views.
+- **Grass and tree crowns seen from afar** (2026-12-24; [the land](../../../rust/docs/systems/land.md)): what each cover's are seen as was written out for all fourteen covers with grass and all eleven kinds of
+  crowns, where a place has one or two covers. Now only those there are are summed. World 3000, 2560x1440, ms a frame of the pass `colour`:
+
+  | | before | after |
+  |---|---|---|
+  | 12 km up | 5.4 | 5.0 |
+  | 40 km up | 5.5 | 5.1 |
+  | 200 m up, wooded slopes | 3.5 | 3.3 |
+  | a jungle from 400 m up | 6.3 | 5.9 |
+  | a savanna from 300 m up | 4.2 | 3.7 |
+  | a meadow from 600 m up | 6.2 | 5.8 |
+  | a steppe from 1.5 km up | 5.4 | 5.1 |
+
+  From 900 km up as before. The picture: the same to 1 of 255 in all eight. Tried and not kept: the covers' shares worked out with one division in place of many, and left early where one takes all (under 0.1 ms, on some views none).
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
   [the sea](../../../rust/docs/systems/the-sea-seen.md)): on foot or flying free, one goes down through rivers, lakes and the sea to the bed, down to 250 m under its top, its floor level from

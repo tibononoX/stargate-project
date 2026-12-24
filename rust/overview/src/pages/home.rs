@@ -3,7 +3,7 @@
 use egui::{Align2, Color32, Painter, Pos2, Rect, Response, Sense, Stroke, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::issues::{Picked, at_right};
+use super::issues::at_right;
 use super::openers::pin;
 use super::plans::pieces;
 use super::telemetry::rates;
@@ -16,7 +16,7 @@ use crate::read::issues::State;
 use crate::read::record::At;
 use crate::read::told::{Plan, percent};
 use crate::view::runs::Span;
-use crate::view::tokens::count;
+use crate::view::tokens::{count, money};
 use crate::view::trend::changes;
 use crate::view::{Card, Doing, Kind, Slot, View, Wait, plans};
 
@@ -84,7 +84,7 @@ fn block(ui: &mut Ui, r: Rect, name: &str, words: &str, page: Page, shown: &mut 
     under(rest, 0.4).1
 }
 /// Figures side by side, a word under each.
-fn figures<const N: usize>(p: &Painter, r: Rect, all: [(String, &str, Color32); N]) {
+pub(super) fn figures<const N: usize>(p: &Painter, r: Rect, all: [(String, &str, Color32); N]) {
     for ((figure, word, colour), r) in all.into_iter().zip(columns(r, [1.0; N], 0.8)) {
         p.text(r.min, Align2::LEFT_TOP, figure, look::strong(1.6), colour);
         p.text(r.min + vec2(0.0, 1.95 * UNIT), Align2::LEFT_TOP, word, look::read(0.95), look::SECOND);
@@ -142,7 +142,7 @@ fn waiting(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let one = |ui: &mut Ui, shown: &mut Shown, w: &Wait| {
         let wide = ui.available_width() - if all { 0.8 * UNIT } else { 0.0 };
         let (r, _) = ui.allocate_exact_size(vec2(wide, if all { WAIT_ALL } else { WAIT } * UNIT), Sense::hover());
-        wait(ui, r, w, shown);
+        wait(ui, r, v, w, shown);
         ui.add_space(if all { 0.6 } else { 0.4 } * UNIT);
     };
     scrolled(ui, place, "waits", |ui| {
@@ -155,7 +155,7 @@ fn waiting(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     });
 }
 
-fn wait(ui: &mut Ui, r: Rect, w: &Wait, shown: &mut Shown) {
+fn wait(ui: &mut Ui, r: Rect, v: &View, w: &Wait, shown: &mut Shown) {
     let id = ui.scope_id().with(&w.id);
     let seen = ui.interact(r, id, Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
     let (colour, tag) = match w.kind {
@@ -186,8 +186,7 @@ fn wait(ui: &mut Ui, r: Rect, w: &Wait, shown: &mut Shown) {
     } else if seen.clicked() {
         match w.ticket {
             Some(n) => {
-                (shown.page, shown.which, shown.draft) = (Page::Issues, 1, None);
-                super::issues::pick(shown, Some(Picked::Ticket(n)));
+                super::issues::show(shown, v, n);
             }
             None => shown.asked.push(Asked::Claude),
         }
@@ -218,7 +217,7 @@ fn working(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         }
         for c in &busy {
             if line(ui, c).clicked() {
-                shown.page = Page::Sessions;
+                (shown.page, shown.session) = (Page::Sessions, Some(c.id.clone()));
             }
         }
     });
@@ -250,13 +249,14 @@ fn line(ui: &mut Ui, c: &Card) -> Response {
 
 fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let (u, all) = (&v.tokens, &v.tokens.all);
-    let words = u.part.map_or_else(|| format!("today, {} answers", all.answers), |p| format!("records read so far, {p} %"));
+    let words = u.part.map_or_else(|| v.week.as_ref().map_or_else(|| format!("today at list prices, {} answers", all.answers), |w| format!("plan {:.0} % used: {}", w.used, w.says.to_lowercase())), |p| format!("records read so far, {p} %"));
     let place = block(ui, r, "Tokens", &words, Page::Tokens, shown);
     let (top, rest) = under(place, 3.9);
+    let words = [("All", all.all()), ("Written", all.written), ("New", all.fresh()), ("Again", all.again)].map(|(w, n)| format!("{w}, {}", count(n)));
     figures(
         ui.painter(),
         top,
-        [(count(all.written), "Written", look::WHITE), (count(all.new), "New to the model", look::WHITE), (count(all.again), "Read again", look::WHITE)],
+        [(money(u.cost.all()), &words[0], look::WHITE), (money(u.cost.written), &words[1], look::WHITE), (money(u.cost.new), &words[2], look::WHITE), (money(u.cost.again), &words[3], look::WHITE)],
     );
     rows(ui, rest, |ui| {
         if u.sessions.is_empty() {
@@ -264,7 +264,7 @@ fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         }
         for s in u.sessions.iter().take(MOST.min(room(rest))) {
             let (r, seen) = row(ui, "", "", &s.name, 9.0);
-            ui.painter().text(r.right_top(), Align2::RIGHT_TOP, format!("{} written", count(s.spent.written)), look::read(0.95), look::SECOND);
+            ui.painter().text(r.right_top(), Align2::RIGHT_TOP, format!("{}, {}", money(s.cost.all()), count(s.spent.all())), look::read(0.95), look::SECOND);
             if seen.clicked() {
                 shown.page = Page::Tokens;
             }
@@ -286,20 +286,20 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     // (One room for all of it, whatever runs: what the turns leave is the line's.)
     let foot = place.top() + TURNS * UNIT;
     let mut rest = Rect::from_min_max(place.min, pos2(place.right(), foot));
-    let mut put = |ui: &mut Ui, high: f32, s: Option<&Slot>, idle: &str| {
+    let mut put = |ui: &mut Ui, high: f32, k: usize, s: Option<&Slot>| {
         let (one, below) = under(rest, high);
-        turns::slot(ui, one, s, idle);
+        turns::slot(ui, one, k, s, v);
         rest = under(below, 0.6).1;
     };
-    if let Some(s) = v.slots.iter().find(|s| s.timing) {
-        // (It takes the place of both.)
-        put(ui, 2.0 * SLOT + 0.6, Some(s), v.idle);
-    } else {
-        for k in 0..v.slots.len().max(2) {
-            // (One room for every turn: that a copy is left open goes with its name.)
-            let s = v.slots.get(k).map(|s| Slot { who: if s.kept { format!("{}, its copy is open", s.who) } else { s.who.clone() }, kept: false, ..s.clone() });
-            put(ui, SLOT, s.as_ref(), v.idle);
-        }
+    // (A timing takes the place of all three.)
+    let timed = v.slots.iter().find(|s| s.timing);
+    if timed.is_some() {
+        put(ui, 2.0 * (SLOT + 0.6) + THIRD, 0, timed);
+    }
+    for k in 0..if timed.is_some() { 0 } else { v.slots.len().max(2) } {
+        // (One room for every turn: that a copy is left open goes with its name.)
+        let s = v.slots.get(k).map(|s| Slot { who: if s.kept { format!("{}, its copy is open", s.who) } else { s.who.clone() }, kept: false, ..s.clone() });
+        put(ui, SLOT, k, s.as_ref());
     }
     if let Some(told) = v.third.told(&shown.live, now()) {
         let (one, below) = under(rest, THIRD);
@@ -463,15 +463,15 @@ fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 fn branches(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let n = |k: usize| v.tree.counts.get(k).map_or(0, |c| c.0);
     let words = if v.tree.trunk.tag.starts_with("Merging") { v.tree.trunk.tag.clone() } else { String::new() };
-    let place = block(ui, r, "Branches", &words, Page::Branches, shown);
+    let place = block(ui, r, "Game", &words, Page::Game, shown);
     let (top, rest) = under(place, 3.9);
-    let all = [(n(0) + n(1), "To merge", false), (n(2), "Committed", false), (n(4), "Left, not merged", true), (n(5), "Commits today", false)];
+    let all = [(n(0) + n(1), "To merge", false), (n(2), "Committed", false), (n(4), "Left, not merged", true), (n(5), "New to play", false)];
     figures(ui.painter(), top, all.map(|(n, word, look_at)| (n.to_string(), word, some(n, look_at))));
     rows(ui, rest, |ui| {
-        for k in v.tree.knots.iter().filter(|k| k.merge).take(room(rest)) {
+        for k in v.tree.knots.iter().filter(|k| k.merge && k.kind == crate::read::git::Kind::Game).take(room(rest)) {
             let (_, seen) = row(ui, &k.row.when, &k.row.who, &k.row.text, 0.0);
             if seen.on_hover_ui(|ui| tip(ui, &k.row.whole)).clicked() {
-                (shown.page, shown.branch) = (Page::Branches, Some(k.id.clone()));
+                (shown.page, shown.branch) = (Page::Game, Some(k.id.clone()));
             }
         }
     });
@@ -491,8 +491,7 @@ fn issues(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
             let (word, colour) = if t.issue.state == State::Hand { ("In hand", look::AMBER) } else { ("Open", look::SECOND) };
             ui.painter().text(r.right_top(), Align2::RIGHT_TOP, word, look::read(0.95), colour);
             if seen.clicked() {
-                (shown.page, shown.which, shown.draft) = (Page::Issues, 0, None);
-                super::issues::pick(shown, Some(Picked::Ticket(t.issue.n)));
+                super::issues::show(shown, v, t.issue.n);
             }
         }
     });

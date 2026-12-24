@@ -25,9 +25,9 @@ When two disagree: the owner's rules (CLAUDE.md, [LOOK_RULES](LOOK_RULES.md)) fi
 | Part | What it holds | Lines |
 |---|---|---|
 | [01](knowledge/01-the-show-and-sources.md) | The show: its worlds, addresses, powers, stories, the owner's tagged pictures; the pages outside read again or not; what is kept out of this repository | 37 |
-| [02](knowledge/02-the-science-and-others.md) | The science of land, air, seas, climate, plants, stars, sound, weather, motion; how other games and papers do it | 82 |
+| [02](knowledge/02-the-science-and-others.md) | The science of land, air, seas, climate, plants, stars, sound, weather, motion; how other games and papers do it | 84 |
 | [03](knowledge/03-our-game.md) | How each part of our game works and why: the web game, Play in 3D, the Rust game and its tools | 50 |
-| [04](knowledge/04-plans-code-history.md) | Bugs, the backlog, the plans and the owner's decisions by subject; where a file is, how to measure, the old app, the data | 48 |
+| [04](knowledge/04-plans-code-history.md) | Bugs, the backlog, the plans and the owner's decisions by subject; where a file is, how to measure, the old app, the data | 50 |
 
 ## Adding to it
 
@@ -40,6 +40,7 @@ A new doc or part gets its row in the part of this page that fits it (the table 
 | Science of sky, sound, weather, motion | the plan of that part, its source named beside it |
 | A technique seen in a game or a paper | [RENDER_TRICKS](RENDER_TRICKS.md), or the plan it serves |
 | A fact of the show | the lore docs and their data, saying what is the show's and what is ours |
+| Something new a player meets in the Rust game, or taken away | [IN_THE_GAME](IN_THE_GAME.md), a line a feature, in the same commit |
 | A bug seen, or mended | [BUGS](BUGS.md), one line, its box; its cause in the backlog |
 | Work to do later | [BACKLOG](BACKLOG.md), in its part |
 | What the owner chose | the plan it concerns, dated; a rule on how things look, [LOOK_RULES](LOOK_RULES.md); a rule every session needs, CLAUDE.md |

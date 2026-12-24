@@ -3,11 +3,12 @@ use std::path::PathBuf;
 
 use overview::handed::{Held, held, picture};
 use overview::live::takers;
-use overview::pages::issues::{Picked, sent, whom};
+use overview::pages::issues::{Picked, pick, sent, whom};
 use overview::pages::{Page, Shown, Writing};
 use overview::read::docs::{Bug, Mend};
 use overview::read::issues::{Draft, Issue, Kind, OWNER, Reading, State, convert, issue, more, open};
 use overview::read::logs;
+use overview::renew::rests;
 
 struct Folder(PathBuf);
 impl Folder {
@@ -188,6 +189,30 @@ fn what_is_begun_while_a_ticket_is_written_is_not_lost() {
     let new = Writing { n: None, title: "Reef".into(), draft: titled("Reef").expect("one"), to: None, tell: String::new() };
     assert_eq!(after(Shown { draft: titled("Reef"), ..on(6, "") }, &new), (Some(Picked::Ticket(5)), String::new(), None), "the ticket just opened");
     assert_eq!(after(Shown { draft: titled("Tide"), ..on(6, "") }, &new), (Some(Picked::Ticket(6)), String::new(), Some("Tide".into())));
+}
+
+/// Words left unsent stay with their ticket, whichever is opened meanwhile; those sent are not found there again, and no new version takes the window's place.
+#[test]
+fn words_not_sent_stay_with_their_ticket() {
+    let words = |text: &str| Draft { text: text.into(), ..Draft::default() };
+    let one = |n: u32| Some(Picked::Ticket(n));
+    let mut s = Shown { issue: one(5), reply: words("Seen, but"), ..Shown::default() };
+    pick(&mut s, one(6));
+    assert_eq!((s.reply.text.as_str(), rests(&s)), ("", false), "kept, and not another's");
+    s.reply = words("  ");
+    pick(&mut s, one(5));
+    assert_eq!((s.reply.text.as_str(), s.replies.len()), ("Seen, but", 0), "back with it; nothing kept of the other, where nothing was said");
+    // Sent, and left for another before it was on the disk.
+    let sending = Writing { n: Some(5), title: "Sea".into(), draft: words("Seen, but"), to: None, tell: String::new() };
+    pick(&mut s, one(6));
+    sent(&mut s, &sending, 5);
+    assert_eq!((s.replies.len(), &s.issue, rests(&s)), (0, &one(6), true));
+    // Closed, the next one is opened with what was begun there.
+    s.reply = words("Half a thought");
+    pick(&mut s, one(5));
+    (s.next, s.reply) = (one(6), words("Mended"));
+    sent(&mut s, &Writing { draft: words("Mended"), to: Some(State::Fixed), ..sending }, 5);
+    assert_eq!((&s.issue, s.reply.text.as_str(), s.replies.len()), (&one(6), "Half a thought", 0));
 }
 
 /// One of its files gone, nothing is begun: no number taken, no copy left.

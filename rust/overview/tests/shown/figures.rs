@@ -83,15 +83,69 @@ fn a_late_frame_is_told_by_the_part_that_made_it() {
     assert_eq!((deep.cause(), wide.cause()), ("the meadow", "the screen's picture"));
 }
 
-/// The tokens of a time by session and by model, those who wrote the most first; one deleted is told by the title it had, or among those gone.
+/// Each kind at its own price, by its model, as Anthropic lists them; one not listed is told as such.
+#[test]
+fn a_cost_is_told_at_list_prices() {
+    use overview::read::prices::cost;
+    use overview::read::tokens::{Of, Spent};
+    use overview::view::tokens::money;
+    let of = |model: &str| Of { model: model.into(), ..Of::default() };
+    let million = Spent { hour: 1_000_000, five: 1_000_000, plain: 1_000_000, again: 1_000_000, written: 1_000_000, answers: 1 };
+    let told = |o: &Of| cost(o, &million).map(|c| [c.written, c.new, c.again].map(|d| (d * 1000.0).round() / 1000.0));
+    assert_eq!(told(&of("claude-opus-5-6")), Some([20.0, 17.0, 0.2]), "8 kept an hour, 5 kept five minutes, 4 not kept");
+    assert_eq!(told(&of("claude-fable-5-2[1m]")), Some([40.0, 34.0, 0.2]));
+    assert_eq!(told(&Of { fast: true, ..of("claude-opus-5-6") }), Some([40.0, 34.0, 0.4]));
+    assert_eq!(told(&of("claude-haiku-5-5-20261001")), Some([0.5, 0.425, 0.01]));
+    assert_eq!(told(&Of { large: true, ..of("claude-haiku-5-5") }), Some([2.5, 2.125, 0.05]), "sent more than 100,000 at once");
+    assert_eq!(told(&Of { large: true, ..of("claude-opus-5-6") }), Some([20.0, 17.0, 0.2]), "no other model goes by that");
+    assert_eq!((told(&of("claude-opus-5-7")), told(&Of { old: true, ..of("claude-opus-5-6") })), (None, None), "not taken for one like it");
+    assert_eq!([0.018, 14.3, 99.996, 312.4, 1240.0].map(money), ["$0.02", "$14.30", "$100", "$312", "$1,240"]);
+    let mut all = All::made();
+    for (model, answers) in [("claude-opus-5-6", 2), ("claude-new-9", 3)] {
+        all.tokens.by.insert(Of { hour: NOW - HOUR, who: "a".into(), ..of(model) }, Spent { answers, ..million });
+    }
+    let u = all.view(NOW).tokens;
+    assert_eq!((u.unpriced, u.cost), (3, cost(&of("claude-opus-5-6"), &million).expect("listed")));
+}
+
+/// What a session cost over the merges of its branch, three at least; beside it the same of as long a time before.
+#[test]
+fn a_merged_piece_is_held_against_the_session_s_own_earlier_ones() {
+    use overview::read::tokens::{Of, Spent};
+    use overview::view::tokens::used;
+    let mut all = All::made();
+    let s = all.sessions[0].clone();
+    all.tokens.names.insert("x".into(), s.title.clone());
+    all.trunk.branches = vec![Branch { name: "claude/x".into(), tree: PathBuf::from(&s.trees[0]), ..Branch::default() }];
+    let merge = |hours: i64| (NOW - hours * HOUR, "claude/x".to_string());
+    let spend = |hours: i64, millions: i64| {
+        let of = Of { hour: (NOW - hours * HOUR).div_euclid(HOUR) * HOUR, who: "x".into(), model: "claude-opus-5-6".into(), ..Of::default() };
+        (of, Spent { written: millions * 1_000_000, answers: 1, ..Spent::default() })
+    };
+    all.tokens.by.extend([spend(5, 3), spend(30, 6)]);
+    let told = |all: &All| {
+        let p = &used(&all.read(None), Span::Day, Clock::default(), NOW).sessions[0];
+        (p.name.clone(), p.piece, p.before)
+    };
+    all.trunk.merges = [2, 4, 6, 26, 28, 30, 60].map(merge).to_vec();
+    assert_eq!(told(&all), (s.title.clone(), Some(20.0), Some(40.0)));
+    all.trunk.merges = [2, 4, 6, 26, 28, 60].map(merge).to_vec();
+    assert_eq!(told(&all), (s.title.clone(), Some(20.0), None), "two tell nothing");
+    all.trunk.merges = [2, 4, 6, 26].map(merge).to_vec();
+    assert_eq!(told(&all).2, None, "nor a time whose merges are not all known");
+    all.trunk.merges = [2, 4].map(merge).to_vec();
+    assert_eq!(told(&all).1, None);
+}
+
+/// The tokens of a time by session and by model, those that cost the most first; one deleted is told by the title it had, or among those gone.
 #[test]
 fn tokens_are_told_by_the_hour_the_session_and_the_model() {
     use overview::read::tokens::{Of, Spent};
     use overview::view::tokens::count;
     let mut all = All::made();
     let mut add = |hours: i64, who: &str, model: &str, helper: bool, written: i64| {
-        let of = Of { hour: (NOW - hours * HOUR).div_euclid(HOUR) * HOUR, who: who.into(), model: model.into(), helper };
-        all.tokens.by.insert(of, Spent { new: 10, again: 1000, written, answers: 2 });
+        let of = Of { hour: (NOW - hours * HOUR).div_euclid(HOUR) * HOUR, who: who.into(), model: model.into(), helper, effort: "high".into(), ..Of::default() };
+        all.tokens.by.insert(of, Spent { hour: 10, again: 1000, written, answers: 2, ..Spent::default() });
     };
     add(0, "a", "claude-opus-5-6", false, 300);
     add(1, "a", "claude-haiku-5-5-20261001", true, 100);
@@ -99,10 +153,11 @@ fn tokens_are_told_by_the_hour_the_session_and_the_model() {
     add(24 * 30, "a", "claude-opus-5-6", false, 7);
     all.tokens.names.insert("a".into(), "Sea waves".into());
     let u = all.view(NOW).tokens;
-    let said = |p: &[overview::view::tokens::Part]| p.iter().map(|p| format!("{} {} {}", p.name, p.spent.written, p.helpers)).collect::<Vec<_>>();
-    assert_eq!(said(&u.sessions), ["Sessions deleted, or long idle 900 0", "Sea waves 400 100"]);
-    assert_eq!(said(&u.models), ["Opus 5.6 1200 0", "Haiku 5.5 100 100"]);
-    assert_eq!((u.all.again, u.all.answers, u.helpers, u.stretches.len()), (3000, 6, 100, 2));
+    let said = |p: &[overview::view::tokens::Part]| p.iter().map(|p| format!("{} {} {}", p.name, p.spent.written, p.helpers > 0.0)).collect::<Vec<_>>();
+    assert_eq!(said(&u.sessions), ["Sessions deleted, or long idle 900 false", "Sea waves 400 true"]);
+    assert_eq!(said(&u.models), ["Opus 5.6 1200 false", "Haiku 5.5 100 true"]);
+    assert_eq!((u.all.again, u.all.answers, u.unpriced, u.stretches.len()), (3000, 6, 0, 2));
+    assert_eq!((u.sessions[1].model.as_str(), u.sessions[1].spent.held()), ("Opus 5.6, high", 505), "the one that cost the most");
     assert_eq!([count(850), count(12_400), count(999_960), count(3_440_000), count(1_204_000_000)], ["850", "12.4 k", "1.0 M", "3.4 M", "1.20 billion"]);
 }
 
@@ -212,4 +267,139 @@ fn what_the_owner_played_is_told_apart_from_the_sessions_tests() {
     let mut kinds: Vec<(&str, usize, Option<Job>)> = runs.kinds.iter().map(|g| (g.name.as_str(), g.runs, g.job)).collect();
     kinds.sort_by_key(|k| std::cmp::Reverse(k.1));
     assert_eq!(kinds[..2], [(by(Job::Copy), 3, Some(Job::Copy)), (by(Job::Yours), 2, Some(Job::Yours))]);
+}
+
+/// The plan's week: what is used since it was told, by what the sessions cost; whether it lasts, or some of it is lost.
+#[test]
+fn the_plan_s_week_is_followed_to_its_end() {
+    use overview::clock::DAY;
+    use overview::read::prices::cost;
+    use overview::read::told::Limit;
+    use overview::read::tokens::{Of, Spent};
+    use overview::view::week::{Leads, week};
+    let mut all = All::made();
+    let now = (NOW).div_euclid(HOUR) * HOUR;
+    // (Four days in, the same cost each hour.)
+    let one = Spent { written: 1_000_000, answers: 1, ..Spent::default() };
+    for k in 1..=96 {
+        all.tokens.by.insert(Of { hour: now - k * HOUR, who: "a".into(), model: "claude-opus-5-6".into(), ..Of::default() }, one);
+    }
+    assert!(cost(all.tokens.by.keys().next().expect("one"), &one).is_some());
+    let resets = now + 3 * DAY;
+    let mut of = |used: f64, at: i64, resets: i64, goal: Option<i64>| {
+        all.told.limits = vec![Limit { at, of: String::new(), used, resets }, Limit { at, of: "Fable".into(), used: 11.0, resets }];
+        all.told.goal = goal;
+        week(&all.read(None), Clock::default(), now).expect("told")
+    };
+    let w = of(48.0, now, resets, None);
+    assert_eq!((w.used, w.ends.round(), w.leads, w.goal), (48.0, 84.0, Leads::Spare, 98));
+    assert!((w.even - 56.0).abs() < 1e-6 && w.says == "Ends at 84 %: 16 % of the plan lost" && !w.warns(), "{w:?}");
+    assert!(w.days.starts_with("12 % in the last 24 hours") && w.days.contains("17 % a day") && w.others.starts_with("Fable alone 11 %"), "{w:?}");
+    assert_eq!(w.pace.map(|p| (p.level.word(), p.at, p.figures)), Some(("more", now, [48, 84, 98, 12, 17])));
+    let w = of(47.0, now - 2 * HOUR, resets, None);
+    assert!((w.used - 48.0).abs() < 1e-6, "two hours since it was told, half a percent each: {}", w.used);
+    assert_eq!(of(96.5, now, now + 6 * HOUR, None).pace.map(|p| p.level.word()), Some("save"), "all but at the goal");
+    let w = of(72.0, now, resets, None);
+    assert!(w.leads == Leads::Out && w.warns() && w.says.starts_with("Used up"), "18 a day, 28 left: {w:?}");
+    assert_eq!(of(55.0, now, resets, None).leads, Leads::Right);
+    assert_eq!((of(48.0, now, resets, Some(100)).leads, of(50.0, now, resets, Some(90)).leads), (Leads::Spare, Leads::Right));
+    let w = of(72.0, now - DAY, now - 12 * HOUR, None);
+    assert!(w.used < 20.0 && w.used > 1.0, "started again twelve hours ago: {}", w.used);
+    all.told.limits.clear();
+    assert!(week(&all.read(None), Clock::default(), now).is_none());
+}
+
+/// How freely the sessions are to use the plan: it follows what a day may take, neither comes and goes nor waits where the plan runs out.
+#[test]
+fn the_sessions_are_told_by_the_plan_s_pace() {
+    use overview::read::turns::{Level, Pace, Reading, pace};
+    use overview::view::week::level;
+    let was = |level, since| Some(Pace { level, since, ..Pace::default() });
+    let of = |times, was: Option<Pace>| level(times, was.as_ref(), NOW);
+    assert_eq!([of(1.5, None), of(1.0, None), of(0.7, None)], [Level::More, Level::Usual, Level::Save]);
+    let long = NOW - 3 * HOUR;
+    assert_eq!([of(1.15, was(Level::More, long)), of(1.05, was(Level::More, long)), of(1.15, was(Level::Usual, long))], [Level::More, Level::Usual, Level::Usual]);
+    assert_eq!([of(0.85, was(Level::Save, long)), of(0.95, was(Level::Save, long))], [Level::Save, Level::Usual]);
+    assert_eq!([of(1.0, was(Level::More, NOW - HOUR)), of(0.7, was(Level::More, NOW - HOUR))], [Level::More, Level::Save], "two hours at least, but to save");
+
+    let dir = std::env::temp_dir().join(format!("pace-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("made");
+    let one = Pace { level: Level::More, since: 5, at: 9, figures: [46, 81, 99, 13, 19] };
+    pace(&dir, &one).expect("written");
+    assert_eq!(Reading::default().read(&dir, NOW).pace, Some(one));
+    assert_eq!(std::fs::read_to_string(dir.join("pace.json")).expect("kept"), r#"{"at":9,"day":13,"ends":81,"goal":99,"level":"more","may":19,"since":5,"used":46}"#);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// The game's own page of features, and when each name came in; what a commit changed, by its files and what was said of it.
+#[test]
+fn what_is_in_the_game_is_read_with_when_it_came() {
+    use overview::read::features::areas;
+    use overview::read::git::{Commit, Kind, kinds};
+    let page = "# What\n\n- **A rule**: not a feature\n\n## 1. The land\n\n- **Seas**: waves\n- **Caves**: dark: very\n\n## 2. Plants\n";
+    let log = "@300\n\n-- **Caves**: old words\n+- **Caves**: dark: very\n@200\n+- **Caves**: old words\n@100\n+++ b/docs\n+- **Seas**: waves\n";
+    let all = areas(page, log);
+    assert_eq!(all.iter().map(|a| (a.n, a.name.as_str(), a.features.len())).collect::<Vec<_>>(), [(1, "The land", 2), (2, "Plants", 0)]);
+    let told: Vec<_> = all[0].features.iter().map(|f| (f.name.as_str(), f.words.as_str(), f.since)).collect();
+    assert_eq!(told, [("Seas", "waves", None), ("Caves", "dark: very", Some(200_000))], "new words are no new feature");
+
+    let commit = |id: &str, text: &str| Commit { id: id.into(), text: text.into(), ..Commit::default() };
+    let mut trunk = [commit("a", "the sea"), commit("b", "the tuner. Nothing changes for a player."), commit("c", "the overview"), commit("d", "a plan"), commit("e", "a tool's crate")];
+    kinds(&mut trunk, "@a\n\ndocs/x.md\nrust/draw/src/sea.rs\n@b\n\nrust/sound/src/a.rs\n@c\nrust/overview/src/view.rs\nrust/docs/y.md\n@d\ndocs/x.md\n@e\nrust/Cargo.lock\nrust/ascended/src/a.rs\n");
+    assert_eq!(trunk.map(|c| c.kind), [Kind::Game, Kind::Tool, Kind::Tool, Kind::Docs, Kind::Tool]);
+}
+
+/// A notice is over every page until it is put away; told again it is the same one, later a new one; past its time it is said to be too late.
+#[test]
+fn a_notice_stands_over_every_page_until_it_is_put_away() {
+    use overview::read::told::told;
+    use overview::view::alerts::{alerts, came};
+    use serde_json::json;
+    let line = |ago: i64, id: &str, title: &str, until: Option<i64>| json!({ "at": NOW - ago, "who": "sea", "alert": title, "text": "Pier 4", "open": "https://example.com", "until": until, "id": id });
+    let mut all = All::made();
+    let mut of = |lines: &[serde_json::Value], away: &[&str]| {
+        all.told = told(&serde_json::Value::Null, lines);
+        all.told.away = away.iter().map(|a| (*a).to_string()).collect();
+        alerts(&all.read(None), Clock::default(), NOW)
+    };
+    let ids = |a: &[overview::view::alerts::Alert]| a.iter().map(|a| (a.id.clone(), a.late)).collect::<Vec<_>>();
+    let boat = line(3 * HOUR, "n1", "The boat is in", None);
+    let again = line(3 * HOUR - 5 * MINUTE, "n2", "The boat is in", Some(NOW - HOUR));
+    let late = of(&[boat.clone(), again.clone()], &[]);
+    assert_eq!(ids(&late), [("n1".to_string(), true)], "told twice it is one, by its last words");
+    assert!(late[0].under.contains("too late since"), "{}", late[0].under);
+    let new = line(MINUTE, "n3", "The boat is in", Some(NOW + HOUR));
+    let both = of(&[boat.clone(), again.clone(), new.clone()], &[]);
+    assert_eq!(ids(&both), [("n3".to_string(), false), ("n1".to_string(), true)]);
+    assert!(came(&late, &both) && !came(&both, &late) && !came(&[], &late), "one too late calls nobody");
+    assert_eq!(ids(&of(&[boat, again, new], &["n1", "n3"])), []);
+
+    // (On each page: its button and its cross answer.)
+    let v = View { alerts: both, ..all.view(NOW) };
+    assert_eq!(v.title(), "The boat is in, Stargate Galaxy Overview");
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut time = 0.0;
+    for (page, name, _) in PAGES {
+        let mut shown = Shown { page, ..Shown::default() };
+        let mut look = |shown: &mut Shown, events: Vec<egui::Event>| {
+            time += 0.1;
+            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1900.0, 1000.0))), time: Some(time), events, ..RawInput::default() };
+            let _ = ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, false));
+        };
+        look(&mut shown, Vec::new());
+        let u = ui::look::UNIT;
+        let y = (5.4 + 1.95) * u;
+        for x in [1900.0 - (2.8 + 1.8) * u, 1900.0 - (2.8 + 5.5) * u] {
+            let pos = Pos2::new(x, y);
+            let press = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+            look(&mut shown, vec![egui::Event::PointerMoved(pos)]);
+            look(&mut shown, vec![press(true)]);
+            look(&mut shown, vec![press(false)]);
+        }
+        assert_eq!(shown.asked, [pages::Asked::Settle("n3".into()), pages::Asked::Page("https://example.com".into())], "{name}");
+    }
+    for (what, may) in [("https://example.com/a?b=1", true), ("http://example.com", false), ("https://", false), ("C:/Windows", true), ("C:/Windows/notepad.exe", false), ("claude://x", false), ("Windows", false)] {
+        assert_eq!(overview::opens::may(what), may, "{what}");
+    }
 }

@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { behind, commands, heavy, named, ours, shortName, unfinished, untold } from './workflowHook.mjs';
+import { behind, commands, heavy, named, ours, paceTold, planAsked, shortName, unfinished, untold } from './workflowHook.mjs';
 
 // (Each of these starts programs, and beside two builds a start takes seconds: the usual 5 s and 10 s are too short there.)
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -179,6 +179,8 @@ test('the rules are given as a session starts', () => {
   expect(rules).toContain('--who=moss');
   expect(rules).toContain('A ticket you mended is closed by you');
   expect(rules).toContain('A plan you work on is always up to date');
+  expect(rules).toContain('scripts/mergeDocs.mjs --say=');
+  expect(rules).toContain('ask for all you need at once');
   expect(rules).toContain('an open copy of your build that you drive by orders');
   expect(rules).toContain('"Who works on them", docs/RUST_PLANS.md');
   expect(run({ hook_event_name: 'SessionStart', source: 'startup' }, os.tmpdir())).toBe('');
@@ -245,6 +247,74 @@ test('a session is told once each time the trunk moves on without its branch', (
   git(repo, 'reset', '-q', '--hard', 'HEAD~2');
 });
 
+test('the docs are checked once each time the trunk has moved, and what is wrong is told to their session, once', () => {
+  const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: repo, stdio: 'ignore' });
+  const program = path.join(repo, 'scripts', 'docsCheck.mjs');
+  const told = () => { expect(run({ hook_event_name: 'Stop' }, repo)).toBe(''); return notes().filter((n) => n.to === 'doc'); };
+  const known = (text) => { writeFileSync(path.join(repo, 'docs', 'KNOWLEDGE.md'), text); git('add', 'docs'); git('commit', '-q', '-m', 'Docs'); };
+  mkdirSync(path.join(repo, 'docs'));
+  known('[gone](gone.md)');
+  // (Without its program, as in a main folder older than it, nothing is said.)
+  expect(told()).toHaveLength(0);
+  cpSync(path.join(import.meta.dirname, 'docsCheck.mjs'), program);
+  expect(told()).toHaveLength(1);
+  expect(told()).toHaveLength(1);
+  expect(told()[0]).toMatchObject({ from: 'docs-check' });
+  expect(told()[0].text).toContain('docs/KNOWLEDGE.md: a link leads nowhere, gone.md');
+  // The same fault at the next merge: not told again; another one: told; put right: nothing.
+  git('commit', '-q', '--allow-empty', '-m', 'Moss');
+  expect(told()).toHaveLength(1);
+  known('[lost](lost.md)');
+  expect(told()).toHaveLength(2);
+  known('nothing');
+  expect(told()).toHaveLength(2);
+  rmSync(program);
+  git('reset', '-q', '--hard', 'HEAD~4');
+});
+
 test('what it cannot read never stops a session', () => {
   expect(run('not json')).toBe('');
+});
+
+test('the plan\'s figures are asked of one session an hour, where there is an overview to tell', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'plan-'));
+  const turns = path.join(at, 'turns');
+  mkdirSync(turns);
+  try {
+    expect(planAsked('F:/r', turns, 'sea', 1e12)).toBeUndefined();
+    mkdirSync(path.join(at, 'overview'));
+    writeFileSync(path.join(at, 'overview', 'told.jsonl'), '');
+    expect(planAsked('F:/r', turns, 'sea', 1e12)).toContain('node F:/r/scripts/tell.mjs --who=sea --plan=');
+    expect(planAsked('F:/r', turns, 'land', 1e12 + 59 * 60_000)).toBeUndefined();
+    expect(planAsked('F:/r', turns, 'land', 1e12 + 60 * 60_000)).toContain('--who=land');
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
+});
+
+test('the plan\'s pace is told as a session starts and once at each change, never an old one, nor to those of the trial while it lasts', () => {
+  const turns = mkdtempSync(path.join(os.tmpdir(), 'pace-'));
+  const now = Date.UTC(2026, 11, 24, 12);
+  const pace = (level, at = now) => writeFileSync(path.join(turns, 'pace.json'), JSON.stringify({ level, at, used: 46, day: 13, may: 19, goal: 99 }));
+  try {
+    expect(paceTold(turns, 'a', () => 'sea', now, true)).toBeUndefined();
+    pace('usual');
+    expect(paceTold(turns, 'a', () => 'sea', now, true)).toBeUndefined();
+    pace('more');
+    expect(paceTold(turns, 'a', () => 'sea', now)).toMatch(/46 % used, 13 % in the last 24 hours, 19 % a day.*goal of 99 %. So use more/);
+    expect(paceTold(turns, 'a', () => 'sea', now)).toBeUndefined();
+    expect(paceTold(turns, 'a', () => 'sea', now, true)).toContain('use more');
+    expect(paceTold(turns, 'b', () => 'tickets', now)).toBeUndefined();
+    expect(paceTold(turns, 'b', () => 'tickets', now + 864e5)).toBeUndefined();
+    pace('save', now + 864e5);
+    expect(paceTold(turns, 'b', () => 'tickets', now + 864e5)).toContain('Never fewer tests');
+    pace('usual');
+    expect(paceTold(turns, 'a', () => 'sea', now)).toContain('back to the usual');
+    pace('more', now - 4 * 36e5);
+    expect(paceTold(turns, 'a', () => 'sea', now)).toBeUndefined();
+    writeFileSync(path.join(turns, 'pace.json'), '{"lev');
+    expect(paceTold(turns, 'a', () => 'sea', now)).toBeUndefined();
+  } finally {
+    rmSync(turns, { recursive: true, force: true });
+  }
 });

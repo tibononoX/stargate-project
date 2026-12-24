@@ -1,148 +1,397 @@
-//! Every session: those at work and those stopped with steps left, each with all it has ahead; and the quiet ones, with what they last reported.
-//! A card stays where it is for as long as the page is shown, whatever its session does (the owner, 2026-12-23: "I often am reading one card just for
-//! it to move away from my view"): they are laid out anew, those at work first, each time the page is opened.
-use egui::{Align2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+//! The sessions (the owner, 2026-12-24: "rethink/improve the sessions tab fully"): all of them at the left, by name, so that none ever moves; the one picked at
+//! the right in full: what it is at or asks, its day, its steps, its plans and tickets, what it last answered, what it committed.
+use egui::emath::GuiRounding as _;
+use egui::text::LayoutJob;
+use egui::{Align2, Color32, Key, Painter, Rect, Response, Sense, Shape, Stroke, StrokeKind, TextFormat, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use crate::parts::{Shape, columns, heading, laid, none, row, say, scrolled, step, steps, tip, under};
-use crate::read::record::At;
-use crate::view::{Card, Doing, View};
+use super::home::figures;
+use super::issues;
+use super::{Asked, Page, Shown, jobs, openers, turns};
+use crate::clock::{HOUR, ago, left, now, since};
+use crate::parts::{self, clicked, columns, counting, heading, laid, none, say, scrolled, step, steps, tip, under};
+use crate::read::sessions::unlinked;
+use crate::view::sessions::{Day, How, One, To};
+use crate::view::{Row, View};
 
-/// Side by side.
-const ACROSS: usize = 3;
+/// A line of the list; what a session is at, in its page's place for it; its day: units.
+const HIGH: f32 = 3.62;
+const BAND: f32 = 5.4;
+const DAY: f32 = 11.4;
 
-/// The cards as they were laid out: how wide, and each one's place.
-#[derive(Clone, Debug, Default)]
-pub struct Laid {
-    wide: f32,
-    pub cards: Vec<Kept>,
-}
-#[derive(Clone, Debug)]
-pub struct Kept {
-    /// As it is now; as it last was, quiet, once its session is among the cards no more.
-    pub card: Card,
-    pub side: usize,
-    /// The highest it has been: with fewer steps left it keeps its room.
-    pub high: f32,
-}
-impl Laid {
-    /// The cards of now in the places they have. A new one has none yet: they are given back, to go under the shortest column.
-    fn take<'a>(&mut self, v: &'a View) -> impl Iterator<Item = &'a Card> + use<'a> {
-        for k in &mut self.cards {
-            match v.cards.iter().find(|c| c.id == k.card.id) {
-                Some(c) => k.card = c.clone(),
-                None => {
-                    let end = v.quiet.iter().find(|q| q.who == k.card.title).map_or(String::new(), |q| format!(" {}", q.end));
-                    k.card = Card {
-                        doing: Doing::Quiet,
-                        tag: format!("Stopped{end}"),
-                        done: 0,
-                        of: 0,
-                        now: Vec::new(),
-                        ahead: Vec::new(),
-                        turn: String::new(),
-                        ..k.card.clone()
-                    };
-                }
-            }
-        }
-        let has: Vec<String> = self.cards.iter().map(|k| k.card.id.clone()).collect();
-        v.cards.iter().filter(move |c| !has.contains(&c.id))
-    }
-}
-
-pub fn draw(ui: &mut Ui, r: Rect, v: &View, laid: &mut Laid) {
-    let [left, right] = columns(r, [80.0, 28.0], 3.4);
-    let rest = heading(ui, left, "What each does, and has ahead");
-    let rest = Rect::from_min_max(rest.min + vec2(0.0, 0.5 * UNIT), rest.max);
-    let new = laid.take(v);
-    if v.cards.is_empty() && laid.cards.is_empty() {
-        ui.scope_builder(egui::UiBuilder::new().max_rect(rest), |ui| none(ui, "No session at work."));
-    }
-    scrolled(ui, rest, "sessions", |ui| {
-        let (all, gap) = (ui.available_rect_before_wrap(), 1.3 * UNIT);
-        let wide = (all.width() - 0.8 * UNIT - gap * (ACROSS - 1) as f32) / ACROSS as f32;
-        let mut down = [all.top(); ACROSS];
-        // (Other widths, other heights: those of before say nothing.)
-        if laid.wide != wide {
-            laid.wide = wide;
-            laid.cards.iter_mut().for_each(|k| k.high = 0.0);
-        }
-        let mut put = |ui: &mut Ui, k: &mut Kept| {
-            let at = Rect::from_min_size(pos2(all.left() + k.side as f32 * (wide + gap), down[k.side]), vec2(wide, 0.0));
-            k.high = ui.scope_builder(egui::UiBuilder::new().max_rect(at).id_salt(&k.card.id), |ui| card(ui, &k.card, wide, k.high)).inner;
-            down[k.side] += k.high + gap;
-            down
-        };
-        let mut now = [all.top(); ACROSS];
-        for k in &mut laid.cards {
-            now = put(ui, k);
-        }
-        for c in new {
-            let side = (0..ACROSS).min_by(|a, b| now[*a].total_cmp(&now[*b])).unwrap_or(0);
-            let mut k = Kept { card: c.clone(), side, high: 0.0 };
-            now = put(ui, &mut k);
-            laid.cards.push(k);
-        }
-        ui.allocate_rect(Rect::from_min_max(all.min, pos2(all.right(), down.into_iter().fold(all.top(), f32::max))), Sense::hover());
-    });
-    let half = if v.log.is_empty() { right.height() } else { right.height() * 0.5 };
-    let (quiet, wrote) = under(right, half / UNIT);
-    let place = heading(ui, quiet, "Quiet");
-    scrolled(ui, place, "quiet", |ui| {
-        for q in &v.quiet {
-            row(ui, q, Shape { when: 0.0, end: 6.4, rows: 1, pad: 0.0 }, false);
-        }
-    });
-    if v.log.is_empty() {
+pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
+    let [list, one] = columns(r, [43.0, 58.0], 4.4);
+    ui.painter().vline(one.left() - 2.2 * UNIT, r.y_range(), Stroke::new(1.0, look::faded(look::LINE, 0.5)));
+    if v.sessions.is_empty() {
+        let place = heading(ui, list, "Sessions");
+        ui.scope_builder(egui::UiBuilder::new().max_rect(place), |ui| none(ui, "No session yet."));
         return;
     }
-    let place = heading(ui, Rect::from_min_max(wrote.min + vec2(0.0, 1.2 * UNIT), wrote.max), "What they wrote");
-    scrolled(ui, place, "log", |ui| {
-        for l in &v.log {
-            row(ui, l, Shape { when: 4.8, end: 0.0, rows: 2, pad: 0.0 }, false);
+    let mut at = v.sessions.iter().position(|s| shown.session.as_ref() == Some(&s.id)).unwrap_or_else(|| first(v));
+    let before = at;
+    ui.input(|i| {
+        for (key, by) in [(Key::ArrowUp, -1), (Key::ArrowDown, 1)] {
+            if i.key_pressed(key) {
+                at = at.saturating_add_signed(by).min(v.sessions.len() - 1);
+            }
+        }
+    });
+    let by_key = at != before;
+    let of = |how: &[How]| v.sessions.iter().filter(|s| how.contains(&s.how)).count();
+    let words = format!("{} at work, {} stopped with steps left", of(&[How::Turn, How::Line, How::Work]), of(&[How::Stopped]));
+    ui.painter().text(list.right_top() + vec2(-0.6, 0.1) * UNIT, Align2::RIGHT_TOP, words, look::read(1.0), look::TEXT);
+    let place = heading(ui, list, "Sessions");
+    scrolled(ui, place, "sessions", |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        for (k, s) in v.sessions.iter().enumerate() {
+            let seen = line(ui, s, k == at);
+            if seen.clicked() {
+                at = k;
+            }
+            if by_key && k == at {
+                seen.scroll_to_me(None);
+            }
+        }
+    });
+    // (The one shown first is picked as if it was clicked: it stays, whatever the others do.)
+    shown.session = Some(v.sessions[at].id.clone());
+    ui.push_id(&v.sessions[at].id, |ui| page(ui, one, v, &v.sessions[at], shown));
+}
+
+/// The one that asks something, else one at work.
+fn first(v: &View) -> usize {
+    [How::Asks, How::Turn, How::Work, How::Line].iter().find_map(|h| v.sessions.iter().position(|s| s.how == *h)).unwrap_or(0)
+}
+
+fn tone(how: How) -> Color32 {
+    match how {
+        How::Asks | How::Turn | How::Line => look::AMBER,
+        How::Work => look::CYAN,
+        How::Stopped | How::Quiet => look::SECOND,
+    }
+}
+
+/// How it is, as an icon: what its turn does, else a word to answer, an hourglass, a lamp lit, two bars, a tick.
+fn icon(p: &Painter, s: &One, c: egui::Pos2, size: f32) {
+    let at = |x: f32, y: f32| c + size * vec2(x, y);
+    let (colour, pen) = (tone(s.how), Stroke::new(1.5, tone(s.how)));
+    match s.how {
+        How::Asks => {
+            p.add(Shape::closed_line([[-1.0, -0.85], [1.0, -0.85], [1.0, 0.5], [0.0, 0.5], [-0.5, 1.0], [-0.5, 0.5], [-1.0, 0.5]].map(|[x, y]| at(x, y)).to_vec(), pen));
+            p.text(at(0.0, -0.17), Align2::CENTER_CENTER, "?", look::strong(1.15 * size / UNIT), colour);
+        }
+        How::Turn => {
+            if let Some(t) = &s.turn {
+                jobs::icon(p, t.job, c, size, false);
+            }
+        }
+        How::Line => {
+            p.add(Shape::closed_line([[-0.65, -0.9], [0.65, -0.9], [-0.65, 0.9], [0.65, 0.9]].map(|[x, y]| at(x, y)).to_vec(), pen));
+            p.add(Shape::convex_polygon(vec![at(-0.5, 0.9), at(0.5, 0.9), at(0.0, 0.3)], colour, Stroke::NONE));
+        }
+        How::Work => {
+            p.circle_stroke(c, 0.8 * size, pen);
+            p.circle_filled(c, 0.42 * size, colour);
+        }
+        How::Stopped => {
+            for x in [-0.5, 0.18] {
+                // (On whole pixels, both as wide.)
+                let ppp = p.pixels_per_point();
+                p.rect_filled(Rect::from_min_size(at(x, -0.65).round_to_pixels(ppp), (size * vec2(0.32, 1.3)).round_to_pixels(ppp)), 0.0, colour);
+            }
+        }
+        How::Quiet => {
+            p.add(Shape::line(vec![at(-0.7, 0.05), at(-0.2, 0.55), at(0.75, -0.55)], pen));
+        }
+    }
+}
+
+/// A session of the list: its icon, its name over what it is at; at the right how it is, and its steps, a piece each.
+fn line(ui: &mut Ui, s: &One, on: bool) -> Response {
+    let (r, seen) = clicked(ui, HIGH, on);
+    let p = ui.painter();
+    let quiet = s.how == How::Quiet;
+    icon(p, s, pos2(r.left() + 0.8 * UNIT, r.center().y), 0.72 * UNIT);
+    let (x, far) = (r.left() + 2.5 * UNIT, 13.4 * UNIT);
+    let words = r.right() - x - far - 1.0 * UNIT;
+    say(p, pos2(x, r.top()), laid(p, &s.title, look::strong(1.08), if quiet { look::TEXT } else { look::WHITE }, words, 1));
+    let low = r.top() + 1.36 * UNIT;
+    say(p, pos2(x, low), laid(p, &s.now, look::read(0.98), look::SECOND, if s.list.is_empty() || quiet { r.right() - x } else { words }, 1));
+    if quiet {
+        p.text(r.right_top(), Align2::RIGHT_TOP, &s.tag, look::read(0.95), look::SECOND);
+        return seen;
+    }
+    let from = r.right() - far;
+    say(p, pos2(from, r.top()), laid(p, &s.tag, look::read(0.95), tone(s.how), 9.4 * UNIT, 1));
+    if !s.list.is_empty() {
+        p.text(r.right_top(), Align2::RIGHT_TOP, format!("{} of {}", s.done, s.list.len()), look::strong(0.95), look::WHITE);
+        let bar = Rect::from_min_size(pos2(from, low + 0.42 * UNIT), vec2(far, 0.45 * UNIT));
+        steps(p, bar, s.done, s.list.len());
+        if on {
+            // (The pieces ahead are of the colour the picked line is lit with: darker there.)
+            let ahead = bar.left() + bar.width() * s.done as f32 / s.list.len() as f32;
+            p.rect_filled(Rect::from_min_max(pos2(ahead, bar.top()), bar.max), 0.0, look::faded(look::GROUND, 0.6));
+        }
+    }
+    seen
+}
+
+fn page(ui: &mut Ui, r: Rect, v: &View, s: &One, shown: &mut Shown) {
+    let (top, rest) = under(r, 3.1);
+    let p = ui.painter();
+    say(p, top.min - vec2(0.0, 0.35 * UNIT), laid(p, &s.title, look::strong(1.7), look::WHITE, top.width() - 4.0 * UNIT, 1));
+    let side = openers::SIDE * UNIT;
+    let place = Rect::from_center_size(pos2(top.right() - side, top.top() + 0.75 * UNIT), vec2(side, side));
+    if openers::clicked(ui, place, "Open in Claude", false, |p, pen| window(p, place.center(), 0.4 * side, pen)) {
+        shown.asked.push(Asked::Session(s.id.clone()));
+    }
+    let (place, rest) = under(rest, BAND);
+    band(ui, place, s, v);
+    let (_, rest) = under(rest, 1.3);
+    let (place, rest) = under(rest, DAY);
+    today(ui, place, &s.day);
+    let (_, rest) = under(rest, 1.3);
+    let [near, far] = columns(rest, [25.0, 31.0], 2.4);
+
+    // (As much room as its steps take, the rest for what it works on.)
+    let long = if s.work.is_empty() { near.height() / UNIT } else { (2.4 + 1.75 * s.list.len() as f32 + 1.2).clamp(6.0, 0.6 * near.height() / UNIT) };
+    let (place, below) = under(near, long);
+    let place = heading(ui, place, &if s.list.is_empty() { "Steps".into() } else { format!("Steps, {} of {}", s.done, s.list.len()) });
+    scrolled(ui, place, "steps", |ui| {
+        if s.list.is_empty() {
+            none(ui, "It keeps no list.");
+        }
+        let wide = ui.available_width() - 0.8 * UNIT;
+        for one in &s.list {
+            step(ui, wide, &one.text, one.at, 2, 1.0);
+        }
+    });
+    if !s.work.is_empty() {
+        let place = heading(ui, below, "Its work");
+        scrolled(ui, place, "work", |ui| {
+            for (row, to) in &s.work {
+                go(ui, row, to, v, shown);
+            }
+        });
+    }
+
+    let (place, below) = under(far, if s.lately.is_empty() { far.height() / UNIT } else { 0.62 * far.height() / UNIT });
+    answer(ui, place, s);
+    if !s.lately.is_empty() {
+        let place = heading(ui, Rect::from_min_max(below.min + vec2(0.0, 1.0 * UNIT), below.max), "Lately");
+        scrolled(ui, place, "lately", |ui| {
+            for (row, to) in &s.lately {
+                go(ui, row, to, v, shown);
+            }
+        });
+    }
+}
+
+/// A window, an arrow out of it.
+fn window(p: &Painter, c: egui::Pos2, size: f32, pen: Stroke) {
+    let at = |x: f32, y: f32| c + size * vec2(x, y);
+    p.add(Shape::line(vec![at(0.0, -0.75), at(-0.95, -0.75), at(-0.95, 0.95), at(0.75, 0.95), at(0.75, 0.0)], pen));
+    p.line_segment([at(-0.2, 0.2), at(0.95, -0.95)], Stroke::new(pen.width, look::AMBER));
+    p.add(Shape::line(vec![at(0.35, -0.95), at(0.95, -0.95), at(0.95, -0.35)], Stroke::new(pen.width, look::AMBER)));
+}
+
+/// What it is at, or asks: always in the same place and room.
+fn band(ui: &mut Ui, r: Rect, s: &One, v: &View) {
+    if let Some(t) = s.turn.as_ref().filter(|_| s.how == How::Turn) {
+        return turns::slot(ui, r, 0, Some(t), v);
+    }
+    let p = ui.painter();
+    let asks = s.how == How::Asks;
+    let edge = if asks { Stroke::new(2.0, look::AMBER) } else { Stroke::new(1.0, look::faded(tone(s.how), 0.55)) };
+    p.rect_filled(r, 0.0, look::faded(look::DEEP, if matches!(s.how, How::Stopped | How::Quiet) { 0.25 } else { 0.6 }));
+    p.rect_stroke(r, 0.0, edge, StrokeKind::Inside);
+    let inside = r.shrink2(vec2(1.3, 0.8) * UNIT);
+    icon(p, s, pos2(inside.left() + 0.95 * UNIT, inside.center().y), 0.95 * UNIT);
+    let left_at = inside.left() + 3.0 * UNIT;
+    let words = inside.right() - left_at - 9.0 * UNIT;
+    // (What it asks may take two lines; the rest is under the mouse.)
+    let first = laid(p, if s.now.is_empty() { "Nothing told of what it does" } else { &s.now }, look::strong(1.12), look::WHITE, words, if asks { 2 } else { 1 });
+    let under = match (&s.line, &s.ask) {
+        (Some(l), _) if s.how == How::Line => format!("{}, {} in line", s.tag, nth(&l.when)),
+        (_, Some(a)) if asks => if a.answers.is_empty() { s.tag.clone() } else { a.answers.join("  /  ") },
+        _ if s.how == How::Quiet => "All its steps are done".into(),
+        _ => s.tag.clone(),
+    };
+    let under = laid(p, &under, look::read(1.0), tone(s.how), words, 1);
+    let mut y = inside.center().y - (first.size().y + under.size().y + 0.3 * UNIT) / 2.0;
+    let top = y;
+    y += say(p, pos2(left_at, y), first) + 0.3 * UNIT;
+    say(p, pos2(left_at, y), under);
+    match (&s.line, &s.ask) {
+        (Some(l), _) if s.how == How::Line => {
+            if let Some(at) = l.since {
+                counting(p, pos2(inside.right(), top), &since(at, now()), look::strong(1.12), look::WHITE);
+            }
+            if let Some(at) = l.starts {
+                p.text(pos2(inside.right(), y), Align2::RIGHT_TOP, left(at - now()), look::read(1.0), look::SECOND);
+            }
+        }
+        (_, Some(a)) if asks => {
+            p.text(pos2(inside.right(), top), Align2::RIGHT_TOP, ago(now() - a.at), look::read(1.0), look::SECOND);
+        }
+        _ => {}
+    }
+    let more = match (&s.line, &s.ask) {
+        (Some(l), _) if s.how == How::Line => l.whole.clone(),
+        (_, Some(a)) if asks => format!("{}\n\n{}", a.text, a.answers.join("  /  ")),
+        _ => s.now.clone(),
+    };
+    if !more.trim().is_empty() {
+        ui.interact(r, ui.scope_id().with("band"), Sense::hover()).on_hover_ui(|ui| tip(ui, more.trim()));
+    }
+}
+fn nth(n: &str) -> String {
+    match n {
+        "1" => "1st".into(),
+        "2" => "2nd".into(),
+        "3" => "3rd".into(),
+        n => format!("{n}th"),
+    }
+}
+
+/// Its day in figures, and by the hour: what it wrote over when it had the computer, and when it waited for it.
+fn today(ui: &mut Ui, r: Rect, d: &Day) {
+    let place = heading(ui, r, "Today");
+    let (top, rest) = under(place, 3.7);
+    let colour = |k: usize| if k == 0 && d.figures[0].1.contains("failed") { look::AMBER } else { look::WHITE };
+    figures(ui.painter(), top, std::array::from_fn::<_, 4, _>(|k| (d.figures[k].0.clone(), d.figures[k].1.as_str(), colour(k))));
+    // (Six hours at least, or its first minutes would fill it.)
+    let till = d.now.max(d.from + 6 * HOUR);
+    let x = |at: i64| rest.left() + rest.width() * ((at - d.from) as f32 / (till - d.from) as f32).clamp(0.0, 1.0);
+    let (bars, lane) = (rest.top() + 2.7 * UNIT, rest.top() + 3.0 * UNIT);
+    let p = ui.painter();
+    p.hline(rest.x_range(), bars, Stroke::new(1.0, look::faded(look::LINE, 0.4)));
+    p.rect_filled(Rect::from_min_max(pos2(rest.left(), lane), pos2(rest.right(), lane + 0.7 * UNIT)), 0.0, look::faded(look::DEEP, 0.6));
+    let most = d.hours.iter().map(|h| h.1).max().unwrap_or(0).max(1) as f32;
+    for (at, wrote) in &d.hours {
+        let one = Rect::from_min_max(pos2(x(*at) + 1.0, bars - 2.5 * UNIT * *wrote as f32 / most), pos2(x(at + HOUR) - 1.0, bars));
+        p.rect_filled(one, 0.0, look::faded(look::LINE, 0.75));
+    }
+    for t in &d.turns {
+        let part = |a: i64, b: i64, least: f32| Rect::from_min_max(pos2(x(a), lane), pos2(x(b).max(x(a) + least), lane + 0.7 * UNIT));
+        p.rect_filled(part(t.asked, t.from, 0.0), 0.0, look::faded(look::AMBER, 0.22));
+        p.rect_filled(part(t.from, t.to, 1.5), 0.0, if t.good { look::AMBER } else { look::WHITE });
+    }
+    let each = if till - d.from > 12 * HOUR { 3 } else { 1 };
+    for k in (0..=(till - d.from) / HOUR).step_by(each) {
+        let to = pos2(x(d.from + k * HOUR), lane + 0.85 * UNIT);
+        let side = if k == 0 { Align2::LEFT_TOP } else if to.x > rest.right() - UNIT { Align2::RIGHT_TOP } else { Align2::CENTER_TOP };
+        p.text(to, side, format!("{k:02}"), look::read(0.85), look::SECOND);
+    }
+    let seen = ui.interact(Rect::from_min_max(rest.min, pos2(rest.right(), lane + 0.9 * UNIT)), ui.scope_id().with("day"), Sense::hover());
+    let Some(at) = seen.hover_pos() else { return };
+    let words = if at.y >= lane - 0.15 * UNIT {
+        d.turns.iter().rev().find(|t| at.x >= x(t.asked) - 2.0 && at.x <= x(t.to) + 2.0).map(|t| t.tip.clone())
+    } else {
+        let hour = |h: &&(i64, i64)| at.x >= x(h.0) && at.x < x(h.0 + HOUR);
+        d.hours.iter().find(hour).map(|h| format!("{} tokens written from {:02} to {:02} h", crate::view::tokens::count(h.1), (h.0 - d.from) / HOUR, (h.0 - d.from) / HOUR + 1))
+    };
+    if let Some(words) = words {
+        seen.on_hover_ui_at_pointer(|ui| tip(ui, &words));
+    }
+}
+
+/// What the owner last told it, then its last answer.
+fn answer(ui: &mut Ui, r: Rect, s: &One) {
+    let place = heading(ui, r, "What it last answered");
+    if let Some((at, _)) = &s.said {
+        ui.painter().text(r.right_top() + vec2(-0.6, 0.1) * UNIT, Align2::RIGHT_TOP, ago(now() - at), look::read(1.0), look::SECOND);
+    }
+    scrolled(ui, place, "answer", |ui| {
+        let wide = ui.available_width() - 1.0 * UNIT;
+        if let Some((at, text)) = &s.told {
+            let p = ui.painter();
+            let who = laid(p, &format!("You, {}", ago(now() - at)), look::strong(0.95), look::LIME, wide, 1);
+            let words = laid(p, text, look::read(1.0), look::TEXT, wide - 1.6 * UNIT, 3);
+            let cut = words.elided;
+            let (one, seen) = ui.allocate_exact_size(vec2(wide, who.size().y + words.size().y + 1.0 * UNIT), Sense::hover());
+            let p = ui.painter();
+            p.rect_filled(one, 0.0, look::faded(look::LINE, 0.1));
+            p.rect_filled(Rect::from_min_size(one.min, vec2(0.2 * UNIT, one.height())), 0.0, look::LIME);
+            let y = one.top() + 0.5 * UNIT + say(p, one.min + vec2(0.8, 0.5) * UNIT, who);
+            say(p, pos2(one.left() + 0.8 * UNIT, y), words);
+            if cut {
+                seen.on_hover_ui(|ui| tip(ui, text));
+            }
+            ui.add_space(0.7 * UNIT);
+        }
+        match &s.said {
+            Some((_, text)) => written(ui, text, wide),
+            None => none(ui, "Nothing yet."),
         }
     });
 }
 
-/// A card, `least` high at least; how high it is.
-fn card(ui: &mut Ui, c: &Card, wide: f32, least: f32) -> f32 {
-    let behind = ui.painter().add(egui::Shape::Noop);
-    let top = ui.max_rect().min;
-    let (pad, room) = (1.1 * UNIT, wide - 2.2 * UNIT);
-    let (edge, colour) = match c.doing {
-        Doing::Turn | Doing::Line => (Stroke::new(if c.doing == Doing::Turn { 2.0 } else { 1.0 }, look::AMBER), look::AMBER),
-        Doing::Work => (Stroke::new(1.0, look::LINE), look::CYAN),
-        Doing::Quiet => (Stroke::new(1.0, look::faded(look::LINE, 0.35)), look::SECOND),
-    };
-    let p = ui.painter();
-    let mut y = top.y + 0.9 * UNIT;
-    p.text(pos2(top.x + pad, y), Align2::LEFT_TOP, &c.tag, look::strong(0.95), colour);
-    if c.of > 0 {
-        p.text(pos2(top.x + wide - pad, y), Align2::RIGHT_TOP, format!("{} of {}", c.done, c.of), look::strong(0.95), look::WHITE);
-    }
-    y += 1.6 * UNIT;
-    y += say(p, pos2(top.x + pad, y), laid(p, &c.title, look::strong(1.15), look::WHITE, room, 2)) + 0.6 * UNIT;
-    if c.of > 0 {
-        steps(p, Rect::from_min_size(pos2(top.x + pad, y), vec2(room, 0.45 * UNIT)), c.done, c.of);
-        y += 1.2 * UNIT;
-    }
-    let list = Rect::from_min_size(pos2(top.x + pad, y), vec2(room, 0.0));
-    let inside = ui.scope_builder(egui::UiBuilder::new().max_rect(list), |ui| {
-        ui.spacing_mut().item_spacing.y = 0.2 * UNIT;
-        for s in &c.now {
-            step(ui, room, s, At::Now, 2, 1.02);
+/// A session's words as it marks them up: its paragraphs, what is in bold, its lists, its tables' cells side by side.
+pub fn written(ui: &mut Ui, text: &str, wide: f32) {
+    ui.spacing_mut().item_spacing.y = 0.25 * UNIT;
+    let mut code = false;
+    for raw in text.lines() {
+        let l = raw.trim();
+        if l.starts_with("```") {
+            code = !code;
+        } else if l.is_empty() {
+            ui.add_space(0.3 * UNIT);
+        } else if let Some(cells) = cells(l) {
+            if !cells.is_empty() {
+                let each = wide / cells.len() as f32;
+                let p = ui.painter();
+                let all: Vec<_> = cells.iter().map(|c| p.layout_job(job(c, false, each - 0.6 * UNIT))).collect();
+                let high = all.iter().map(|g| g.size().y).fold(0.0, f32::max);
+                let (r, _) = ui.allocate_exact_size(vec2(wide, high + 0.35 * UNIT), Sense::hover());
+                for (k, g) in all.into_iter().enumerate() {
+                    ui.painter().galley(r.min + vec2(k as f32 * each, 0.0), g, look::TEXT);
+                }
+                ui.painter().hline(r.x_range(), r.bottom(), Stroke::new(1.0, look::faded(look::LINE, 0.25)));
+            }
+        } else {
+            let head = !code && l.starts_with('#');
+            let l = if head { l.trim_start_matches('#').trim() } else { l };
+            let item = (!code).then(|| l.strip_prefix("- ").or_else(|| l.strip_prefix("* "))).flatten();
+            let deep = if item.is_some() { 1.1 + 0.5 * ((raw.len() - raw.trim_start().len()) / 2) as f32 } else { 0.0 } * UNIT;
+            let words = ui.painter().layout_job(job(item.unwrap_or(l), head, wide - deep));
+            let (r, _) = ui.allocate_exact_size(vec2(wide, words.size().y), Sense::hover());
+            if item.is_some() {
+                ui.painter().circle_filled(pos2(r.left() + deep - 0.6 * UNIT, r.top() + 0.62 * UNIT), 0.14 * UNIT, look::CYAN);
+            }
+            ui.painter().galley(r.min + vec2(deep, 0.0), words, look::TEXT);
         }
-        for s in &c.ahead {
-            step(ui, room, s, At::Ahead, 2, 0.98);
-        }
-    });
-    let bottom = (inside.response.rect.bottom().max(y) + 0.8 * UNIT).max(top.y + least);
-    let r = Rect::from_min_max(top, pos2(top.x + wide, bottom));
-    let fill = look::faded(look::GLASS[1], if c.doing == Doing::Quiet { 0.35 } else { 0.75 });
-    ui.painter().set(behind, egui::epaint::RectShape::new(r, 0.0, fill, edge, StrokeKind::Inside));
-    if !c.report.is_empty() {
-        ui.interact(r, ui.scope_id().with("report"), Sense::hover()).on_hover_ui(|ui| tip(ui, &c.report));
     }
-    r.height()
+}
+/// The cells of a table's line, none of them where it only parts its head from the rest; no such line, None.
+pub fn cells(line: &str) -> Option<Vec<&str>> {
+    let inside = line.strip_prefix('|')?.trim_end().trim_end_matches('|');
+    let all: Vec<&str> = inside.split('|').map(str::trim).collect();
+    Some(if all.iter().all(|c| c.chars().all(|c| "-: ".contains(c))) { Vec::new() } else { all })
+}
+fn job(line: &str, head: bool, wide: f32) -> LayoutJob {
+    let mut out = LayoutJob::default();
+    out.wrap.max_width = wide.max(UNIT);
+    for (k, part) in unlinked(line).replace('`', "").split("**").enumerate() {
+        let bold = head || k % 2 == 1;
+        let (font, colour) = if bold { (look::strong(1.0), look::WHITE) } else { (look::read(1.0), look::TEXT) };
+        out.append(part, 0.0, TextFormat { font_id: font, color: colour, ..TextFormat::default() });
+    }
+    out
+}
+
+/// A row that opens what it tells of.
+fn go(ui: &mut Ui, row: &Row, to: &To, v: &View, shown: &mut Shown) {
+    let shape = parts::Shape { when: if row.when.is_empty() { 0.0 } else { 5.9 }, end: 6.2, rows: if row.who.is_empty() { 2 } else { 1 }, pad: 0.0 };
+    let seen = parts::row(ui, row, shape, false);
+    let seen = if *to == To::Nothing { seen } else { seen.on_hover_cursor(egui::CursorIcon::PointingHand) };
+    if !seen.clicked() {
+        return;
+    }
+    match to {
+        To::Nothing => {}
+        To::Plan(name) => (shown.page, shown.plan, shown.phase) = (Page::Plans, Some(name.clone()), None),
+        To::Branch(name) => (shown.page, shown.branch) = (Page::Game, Some(name.clone())),
+        To::Ticket(n) => issues::show(shown, v, *n),
+    }
 }

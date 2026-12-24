@@ -9,6 +9,7 @@ pub mod chevron;
 pub mod drawn;
 pub mod frame;
 pub mod layout;
+pub mod lit;
 pub mod maze;
 pub mod rim;
 pub mod ring;

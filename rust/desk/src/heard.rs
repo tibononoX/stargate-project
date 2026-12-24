@@ -3,15 +3,17 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use rules::environment::Biome;
 use sim::felt::Mode;
 use sound::clips::Clips;
 use sound::events::{self, Body, GateLoops, GateNow, Jumper, JumperNow};
+use sound::foley::Ground;
 
 use crate::aloud::{Aloud, recordings};
 use crate::flown::Flown;
-use crate::round::{There, ground_of};
+use crate::round::There;
 
+/// Its engine stopped, the jumper's turbines are heard winding down so long, s.
+const WINDS_DOWN: f64 = 2.2;
 /// m walked between two steps.
 const STRIDE: f64 = 0.75;
 
@@ -19,8 +21,9 @@ pub struct Heard {
     aloud: Aloud,
     gate: GateLoops,
     jumper: Jumper,
-    /// How many times its mode had changed as it was last heard.
+    /// How many times its mode had changed as it was last heard; how far up its engine is wound, 0 to 1, as last told at such a time, s.
     changes: u32,
+    wound: (f64, f64),
     /// The gate's cues heard up to this time of the world's clock, ms.
     heard_to: f64,
     world: Option<u32>,
@@ -39,7 +42,7 @@ impl Heard {
     /// The clips given (a page fetches them), the default device opened.
     pub fn of(clips: Clips) -> Heard {
         let aloud = Aloud::of(Arc::new(clips), false).as_saved();
-        Heard { aloud, gate: GateLoops::default(), jumper: Jumper::default(), changes: 0, heard_to: f64::INFINITY, world: None, walked: 0.0, was: None, sun: 0.0, rises: false, beats: 0 }
+        Heard { aloud, gate: GateLoops::default(), jumper: Jumper::default(), changes: 0, wound: (0.0, f64::INFINITY), heard_to: f64::INFINITY, world: None, walked: 0.0, was: None, sun: 0.0, rises: false, beats: 0 }
     }
     /// The player's sound settings, heard from the next beat.
     pub fn set(&mut self, s: &ui::settings::Sound) {
@@ -76,10 +79,10 @@ impl Heard {
         }
         let moment = there.moment(self.rises, self.aloud.hearing.wind.speed);
         self.aloud.hearing.beat(s, &there.listener, &there.land, &there.land, &moment, &there.spot);
-        let (ear, ground, biome) = (there.land.ear, there.ground, there.world.biome);
+        let (ear, ground, underfoot) = (there.land.ear, there.ground, there.underfoot);
         self.gate_heard(f, f.when.played);
-        self.ship_heard(f);
-        self.steps(f, ear, ground, biome);
+        self.ship_heard(f, s);
+        self.steps(f, ear, ground, underfoot);
     }
     fn gate_heard(&mut self, f: &Flown, now: f64) {
         let Some(g) = &f.gated else { return };
@@ -103,12 +106,16 @@ impl Heard {
         let wormhole = d.moves.and_then(|m| m.wormhole).is_some();
         self.gate.set(&mut self.aloud.hearing, &GateNow { at: gate, wormhole, iris, alarm: None, ring });
     }
-    fn ship_heard(&mut self, f: &Flown) {
+    fn ship_heard(&mut self, f: &Flown, s: f64) {
         let Some(p) = &f.ship else { return };
         let b = p.flying.ship;
+        // (Up as its power comes up, from where it still was; down by its own time.)
+        let dt = (s - self.wound.1).clamp(0.0, 0.25);
+        let up = if b.on { (self.wound.0 + dt / sim::ship::FLIGHT.power_up).min(1.0).max(b.drive) } else { (self.wound.0 - dt / WINDS_DOWN).max(0.0) };
+        self.wound = (up, s);
         let feels = &p.feeling;
         // (Its strain as its power has come up.)
-        let j = JumperNow { running: b.on, aboard: f.seated, at: b.at, strain: (feels.strain * b.drive.clamp(0.0, 1.0)) as f32, press: feels.now.pressed as f32 };
+        let j = JumperNow { up: up as f32, aboard: f.seated, at: b.at, strain: (feels.strain * b.drive.clamp(0.0, 1.0)) as f32, press: feels.now.pressed as f32 };
         self.jumper.set(&mut self.aloud.hearing, &j, 77);
         if core::mem::replace(&mut self.changes, feels.changes) != feels.changes && b.on && f.seated {
             let hz = match feels.mode {
@@ -120,7 +127,7 @@ impl Heard {
         }
     }
     /// One's own steps, a stride apart, while one walks on the ground.
-    fn steps(&mut self, f: &Flown, ear: [f64; 3], ground: f64, biome: Biome) {
+    fn steps(&mut self, f: &Flown, ear: [f64; 3], ground: f64, underfoot: Ground) {
         let on_foot = f.walks && !f.seated && ear[1] - ground < sim::foot::TALL + 0.5;
         let Some(was) = self.was.replace(ear).filter(|_| on_foot) else { return };
         let d = ((ear[0] - was[0]).powi(2) + (ear[2] - was[2]).powi(2)).sqrt();
@@ -131,7 +138,7 @@ impl Heard {
         if self.walked >= STRIDE {
             self.walked -= STRIDE;
             let force = (0.35 + 0.1 * d * 60.0).min(0.9) as f32;
-            events::body(&mut self.aloud.hearing, Body::Step, ground_of(biome), force, 0.0, None, self.beats);
+            events::body(&mut self.aloud.hearing, Body::Step, underfoot, force, 0.0, None, self.beats);
         }
     }
 }

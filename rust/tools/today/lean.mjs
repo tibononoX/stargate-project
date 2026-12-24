@@ -202,8 +202,6 @@ const HIGH = [
    'fr.u_what > 1 && salt0 > 0.14 && kind_ != 11 && !isStone_(kind_))'],
   ['    if (kind_ == 1 || kind_ == 11) {\n      let broken',
    '    if (!isStone_(kind_) && (kind_ == 1 || kind_ == 11)) {\n      let broken'],
-  ['    o = vec4u(at.x | (at.y << 16u), bitcast<u32>(y), ((((u32(floor(127.0',
-   '    // (A small stone wholly in its cell, on its ground there: stonePlaces.wgsl stoneHeld_.)\n    let held_: vec2i = stoneHeld_(kind_, in_, size_);\n    let to_: vec3f = stepIn(vec2f(held_) / 256.0 * fr.u_side);\n    y -= dot(n3, to_) / max(up.x, 0.2);\n    let there_: vec2u = vec2u(vec2i(at) + held_);\n    o = vec4u(there_.x | (there_.y << 16u), bitcast<u32>(y), ((((u32(floor(127.0'],
   ['made/wetGround, sums, treePlaces, world\n\nfn main_() {\n  o = vec4u(0u);\n  let c: vec2i = fr.u_first',
    'made/wetGround, soils, stonePlaces, sums, treePlaces, world\n\nfn main_() {\n  o = vec4u(0u);\n  let c: vec2i = fr.u_first'],
   // (A bog's heather its world's own low bush there, the plant maker's slice 6: bushPlaces.wgsl.)
@@ -410,13 +408,12 @@ const HIGH = [
   ['(1.0 - 0.06 * b.x * step(0.6, b.y));\n', '(1.0 - select(0.0, 0.06, fr.u_globe.w < 1.5) * b.x * step(0.6, b.y));\n', 'let snow: vec3f = fr.u_snow'],
   // (Steep ground read from the rings too, up to 45 degrees, where its walls' textures weigh as much as its top's (groundPlanes): past 35 it was painted anew
   // every frame, three quarters of it on foot on a snow slope (15.5 ms of 19 at 2560x1440, 4.1 so). Its bumps lean up and down there as well, kept where its
-  // colour had how wet it is a second time; level ground's bumps are read as they were. Not where they are deep, scree's and bare rock's, over 9 cm: painted
-  // anew, their walls' textures stay in place while their top's is shifted by its depth, and a faint double of each stone shows; read from the rings, none, softer
-  // cracks: another look, the owner's to choose (54 to 103 frames a second on a steep one).)
+  // colour had how wet it is a second time; level ground's bumps are read as they were. Scree and bare rock
+  // too, their bumps over 9 cm deep: painted anew, a faint double of each stone showed, their walls' textures in place while their top's was shifted by its depth;
+  // read from the rings, none, and softer cracks (the owner, 2026-12-24: "Use the new version").)
   // (And round its rocks, all but where a lip may be met: rings.wgsl.)
   ['length(kGate - vec2f(-4.10, 4.60)) > 1.3 && moundsNear(v_at.xz).x <= 0', 'length(kGate - vec2f(-4.10, 4.60)) > 1.3 && !lipMet(v_at.xz)'],
   ['groundPlanes(mesh).x > 0.9 && length(kGate) > 3.4', 'kTop > 0.5 && length(kGate) > 3.4'],
-  ['    ring_ = ringFor(v_at.xz, kNarrow);\n', '    ring_ = ringFor(v_at.xz, kNarrow);\n    if (ring_ >= 0 && kTop <= 0.9 && ringDeep(ring_, v_at.xz) > 0.09) {\n      ring_ = -1;\n    }\n'],
   ['  let kGate: vec2f = v_at.xz - fr.u_gateAt;\n', '  let kGate: vec2f = v_at.xz - fr.u_gateAt;\n  let kTop: f32 = groundPlanes(mesh).x;\n'],
   ['    // (Their bumps: the light as on its finer slopes, R2.)\n    let gFacing: f32 = dot(normalize(n - vec3f(4.0 * (kShape.x - 0.5), 0.0, 4.0 * (kShape.y - 0.5))), fr.u_sunTo);\n',
    '    let kLean: vec3f = 4.0 * vec3f(kShape.x - 0.5, select(kColour.w - 0.5, 0.0, kTop > 0.9), kShape.y - 0.5);\n    // (Their bumps: the light as on its finer slopes, R2.)\n    let gFacing: f32 = dot(normalize(n - kLean), fr.u_sunTo);\n'],
@@ -469,6 +466,60 @@ const HIGH = [
   ['    let runs: u32 = q.runs[i][j];\n',
    '    let runs: u32 = select(mine.y, mine.x, i == 0) >> 30u;\n', 'struct Four_ {'],
 ];
+// The crowns of a place's covers seen from afar, one cover after another of those there are: today's writes each of the eleven out, and the card held its places
+// for all of them (0.2 ms from 12 km up, 0.15 over wooded slopes). The same sums.
+const CROWNS = `// How much there is of a cover that has crowns, by their order in their tables; past them, of those that have the broad woods' (cover.ts).
+fn crownShare(k: i32) -> f32 {
+  switch (k) {
+    case 0: { return cw3_; }
+    case 1: { return cw4_; }
+    case 2: { return cw7_; }
+    case 3: { return cw8_; }
+    case 4: { return cw20_; }
+    case 5: { return cw21_; }
+    case 6: { return cw22_; }
+    case 7: { return cw23_; }
+    case 8: { return cw25_; }
+    case 9: { return cw29_; }
+    default: { return cw16_ + cw24_ + cw26_ + cw27_ + cw31_; }
+  }
+}
+fn crownsHere(firs: f32, groves: f32, fine: f32) -> vec3f {
+  var tree: vec3f = vec3f(0.0);
+  var bloom: vec3f = vec3f(0.0);
+  var all_: f32 = 0.0;
+  var fir: f32 = 0.0;
+  var blooms: f32 = 0.0;
+  // (One cover after another of those there are, a bit each: one or two at nearly every place.)
+  var left: u32 = select(0u, 1u, cw3_ > 0.0) | select(0u, 2u, cw4_ > 0.0) | select(0u, 4u, cw7_ > 0.0) | select(0u, 8u, cw8_ > 0.0) | select(0u, 16u, cw20_ > 0.0)
+    | select(0u, 32u, cw21_ > 0.0) | select(0u, 64u, cw22_ > 0.0) | select(0u, 128u, cw23_ > 0.0) | select(0u, 256u, cw25_ > 0.0) | select(0u, 512u, cw29_ > 0.0)
+    | select(0u, 1024u, cw16_ + cw24_ + cw26_ + cw27_ + cw31_ > 0.0);
+  while (left != 0u) {
+    let k: i32 = i32(firstTrailingBit(left));
+    left &= left - 1u;
+    let w: f32 = crownShare(k);
+    let cover: i32 = select(k, 1, k == 10);
+    let s: f32 = select(firsBy(select(clamp(firs, 0.04, 0.96), 0.9, cover == 0), groves, fine), fr.u_coverFirs[cover].x, cover > 1);
+    let b_: vec3f = coverCrown(cover, 0);
+    let c_: vec3f = coverCrown(cover, 1);
+    tree += w * ((1.0 - s) * b_ * b_ + s * c_ * c_);
+    fir += w * s;
+    all_ += w;
+    if (k < 10) {
+      let b: vec4f = coverBloom(cover);
+      bloom += w * b.w * b.xyz * b.xyz;
+      blooms += w * b.w;
+    }
+  }
+  crownedBy_ = all_;
+  all_ = max(all_, 1e-4);
+  firs_ = fir / all_;
+  // (Their light's mean, as among's: summed as their squares.)
+  crown_ = tree / all_;
+  crown_ = sqrt(mix(crown_, bloom / max(blooms, 1e-4), blooms / all_));
+  return crown_;
+}
+`;
 export const leant = (text) =>
   HIGH.reduce((t, [was, now, only]) => (t.includes(now) || (only && !t.includes(only)) ? t : t.replace(was, now)), text)
     // (The ball a way down ends on lies 100 m under the gate's ground: an eye lower than that met it nowhere, its ways went on through the planet, and
@@ -477,6 +528,7 @@ export const leant = (text) =>
     .replaceAll('select(-1.7, 1.7, fr.u_globe.y < fr.u_airs.z)', leanOf('fr.u_globe.y'))
     .replaceAll('select(-1.7, 1.7, length(o) - 1.0 < fr.u_airs.z)', leanOf('(length(o) - 1.0)'))
     .replaceAll('select(-1.7, 1.7, inside)', leanOf('(length(o) - 1.0)'))
+    .replace(/fn crownsHere\([^]*?\n\}\n/, (was) => (was.includes('let some: f32') ? CROWNS : was))
     // (How far each pixel of the land is, a layer of its own, and what found its edges by it: read by nobody since those are smoothed over the frames
     // (2026-12-20), and 0.6 to 0.9 ms of each frame to write at 2560x1440.)
     .replace('  gw = bitcast<u32>(gl_FragCoord.w);\n', '')

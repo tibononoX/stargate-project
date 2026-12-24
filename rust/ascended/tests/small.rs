@@ -41,7 +41,7 @@ fn holds<F: Family>(m: &Mapped, game: &[F::Kind]) -> (F::Read, Made<F::Kind>) {
                     match show {
                         Show::One => 1,
                         Show::Twelve => 12,
-                        Show::Side => 5,
+                        Show::Side | Show::Paints => 5,
                         Show::Forms => shown.kinds[0].forms(),
                     }
                 );

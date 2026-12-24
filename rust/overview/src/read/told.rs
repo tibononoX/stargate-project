@@ -148,8 +148,31 @@ pub struct Figure {
     pub note: String,
     pub at: i64,
 }
+/// A week's limit of the plan: percent used when it was told, when it starts again; of one model alone, or of all (no name).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Limit {
+    pub at: i64,
+    pub of: String,
+    pub used: f64,
+    pub resets: i64,
+}
+/// What the owner is to act on soon, or asked to be told: shown over every page until they put it away.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Alert {
+    pub id: String,
+    /// When it was first told, and last.
+    pub at: i64,
+    pub last: i64,
+    pub who: String,
+    pub title: String,
+    pub text: String,
+    /// A page of the web or a folder; none, empty.
+    pub open: String,
+    pub until: Option<i64>,
+}
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Told {
+    pub alerts: Vec<Alert>,
     /// The first plan, as it was brought.
     pub plans: Vec<Plan>,
     /// What is new, for a player, the newest first.
@@ -158,6 +181,9 @@ pub struct Told {
     pub log: Vec<Line>,
     pub waits: Vec<Wait>,
     pub figures: Vec<Figure>,
+    /// How much of the Claude plan was used, as the Claude app told a session: the last told of each limit; the owner's goal for it, percent.
+    pub limits: Vec<Limit>,
+    pub goal: Option<i64>,
     /// What the owner has put away here.
     pub away: Vec<String>,
     /// The plan the owner pinned to the first page, by its name.
@@ -237,10 +263,28 @@ impl Told {
         } else if has("settled") {
             let id = text(v, "settled");
             self.waits.retain(|w| w.id != id);
+            self.alerts.retain(|a| a.id != id);
+        } else if has("alert") {
+            self.alert(v);
         } else if has("new") {
             self.news.push(line(v, "new"));
         } else if has("figure") {
             self.measured(figure(v, text(v, "figure")));
+        } else if let (Some(used), Some(resets)) = (v.get("plan").and_then(Value::as_f64), whole(v, "resets")) {
+            let one = Limit { at: whole(v, "at").unwrap_or(0), of: text(v, "of"), used, resets };
+            self.limits.retain(|l| l.of != one.of);
+            self.limits.push(one);
+        }
+    }
+
+    /// The same words of the same session, within an hour of the last or while they still held, are the one notice, put away or not.
+    fn alert(&mut self, v: &Value) {
+        let at = whole(v, "at").unwrap_or(0);
+        let one = Alert { id: text(v, "id"), at, last: at, who: text(v, "who"), title: text(v, "alert"), text: text(v, "text"), open: text(v, "open"), until: whole(v, "until") };
+        let same = |a: &&mut Alert| a.who == one.who && a.title == one.title && at < a.until.unwrap_or(0).max(a.last + crate::clock::HOUR);
+        match self.alerts.iter_mut().rev().find(same) {
+            Some(old) => *old = Alert { id: old.id.clone(), at: old.at, ..one },
+            None => self.alerts.push(one),
         }
     }
 
@@ -259,18 +303,19 @@ impl Told {
 /// What was read of it, kept from one look to the next.
 #[derive(Default)]
 pub struct Reading {
-    marks: [Option<(i64, u64)>; 4],
+    marks: [Option<(i64, u64)>; 5],
     told: Told,
 }
 impl Reading {
     pub fn read(&mut self, dir: &Path) -> &Told {
-        let files = ["plan.json", "told.jsonl", "away.json", "pinned.json"].map(|f| dir.join(f));
-        let marks = [0, 1, 2, 3].map(|k| mark(&files[k]));
+        let files = ["plan.json", "told.jsonl", "away.json", "pinned.json", "goal.json"].map(|f| dir.join(f));
+        let marks = [0, 1, 2, 3, 4].map(|k| mark(&files[k]));
         if marks != self.marks {
             self.marks = marks;
             let whole = |f: &Path| std::fs::read_to_string(f).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
             self.told = told(&whole(&files[0]), &lines(&files[1]));
             self.told.away = away(&whole(&files[2]));
+            self.told.goal = whole(&files[4]).as_i64();
             self.told.pinned = whole(&files[3]).as_str().map(String::from);
         }
         &self.told
@@ -283,6 +328,11 @@ fn away(v: &Value) -> Vec<String> {
 pub fn pin(dir: &Path, plan: Option<&str>) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     std::fs::write(dir.join("pinned.json"), Value::from(plan).to_string())
+}
+/// How much of the plan the owner means to have used when it starts again, percent.
+pub fn aim(dir: &Path, goal: i64) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(dir.join("goal.json"), goal.to_string())
 }
 /// What the owner puts away here is kept, so it does not come back; many at once, a line each.
 pub fn put_away(dir: &Path, id: &str) -> std::io::Result<()> {

@@ -27,6 +27,8 @@ pub enum Do {
     Levels,
     /// The jumper's HUD hidden, or not (F5).
     Hud,
+    /// A numbered mark left in the run's log, with where one is (F12).
+    Mark,
 }
 
 /// A line of the panel: a group's heading, a figure, its name and its value, or a small graph of the figure over it, its last values oldest
@@ -39,7 +41,8 @@ pub enum DevLine {
 }
 
 /// Its buttons, short, with their keys.
-const BUTTONS: [(Do, &str); 9] = [
+const BUTTONS: [(Do, &str); 10] = [
+    (Do::Mark, "F12 mark"),
     (Do::Walk, "F6 foot/fly"),
     (Do::Later, "PgUp +1 h"),
     (Do::Sooner, "PgDn -1 h"),
@@ -54,13 +57,16 @@ const BUTTONS: [(Do, &str); 9] = [
 /// Its width and its words' size.
 const WIDE: f32 = 21.0 * UNIT;
 const NAME: f32 = 6.5 * UNIT;
+/// How far down it may begin at the highest, in units.
+pub const HIGHEST: f32 = 6.0;
 
 /// The panel at the bottom left, small and see-through: its figures in groups as the game gives them (what one does decides which), then the worlds'
 /// clock's pace and hour, then its buttons, a row of small ones.
-/// Gives where it is drawn.
-pub fn panel(ui: &mut Ui, lines: &[DevLine], (pace, hour): (Option<Pace>, Option<f64>), asked: &mut Asked) -> Rect {
+/// Its left side at `left`, never higher than `most` units down (under the options' box that says what a setting does): its first lines alone if not all
+/// have room. Gives where it is drawn.
+pub fn panel(ui: &mut Ui, (left, most): (f32, f32), lines: &[DevLine], (pace, hour): (Option<Pace>, Option<f64>), asked: &mut Asked) -> Rect {
     let screen = ui.max_rect();
-    let room = Rect::from_min_max(pos2(screen.left() + 1.2 * UNIT, screen.top() + 6.0 * UNIT), pos2(screen.left() + 1.2 * UNIT + WIDE, screen.bottom() - 1.2 * UNIT));
+    let room = Rect::from_min_max(pos2(left, screen.top() + most * UNIT), pos2(left + WIDE, screen.bottom() - 1.2 * UNIT));
     let behind = ui.painter().add(egui::Shape::Noop);
     // (Laid out once to know its height, then where it ends at the bottom.)
     let id = egui::Id::NULL.with("dev high");
@@ -71,7 +77,9 @@ pub fn panel(ui: &mut Ui, lines: &[DevLine], (pace, hour): (Option<Pace>, Option
     let held = ui.scope_builder(UiBuilder::new().max_rect(inner), |ui| {
         ui.spacing_mut().item_spacing.y = 0.1 * UNIT;
         ui.label(egui::RichText::new("DEV  ·  F3").font(look::titled(0.6)).color(SECOND));
-        for l in lines {
+        // (Its clock and its buttons have some 12 units under them, with what goes on two lines, a line 1.05.)
+        let fit = if most > HIGHEST { ((room.height() / UNIT - 12.5) / 1.05).max(0.0) as usize } else { lines.len() };
+        for l in lines.iter().take(fit) {
             match l {
                 DevLine::Head(h) => {
                     ui.add_space(0.25 * UNIT);
@@ -79,8 +87,10 @@ pub fn panel(ui: &mut Ui, lines: &[DevLine], (pace, hour): (Option<Pace>, Option
                 }
                 DevLine::Row(name, value) => {
                     ui.horizontal_top(|ui| {
-                        let (r, _) = ui.allocate_exact_size(vec2(NAME, 0.95 * UNIT), Sense::hover());
-                        ui.painter().text(r.left_top(), egui::Align2::LEFT_TOP, *name, look::read(0.72), SECOND);
+                        // (A name longer than their column has the room it needs, its value after it.)
+                        let named = ui.painter().layout_no_wrap((*name).into(), look::read(0.72), SECOND);
+                        let (r, _) = ui.allocate_exact_size(vec2(NAME.max(named.size().x), 0.95 * UNIT), Sense::hover());
+                        ui.painter().galley(r.left_top(), named, SECOND);
                         ui.add(egui::Label::new(egui::RichText::new(value).font(look::read(0.72)).color(TEXT)).wrap());
                     });
                 }

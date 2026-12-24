@@ -5,14 +5,18 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+pub mod alerts;
 pub mod branches;
 pub mod plans;
 pub mod past;
 pub mod runs;
+pub mod sessions;
 pub mod third;
+pub mod tickets;
 pub mod tokens;
 pub mod trend;
-pub use branches::{Knot, Stand, Stem, Tree};
+pub mod week;
+pub use branches::{Area, Feature, Knot, Stand, Stem, Tree};
 
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};
 use crate::read::docs::{Budget, Bug, Later, Mend};
@@ -62,19 +66,6 @@ pub struct Wait {
     pub since: String,
     pub ticket: Option<u32>,
 }
-/// A ticket in words: whose it is, when.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Ticket {
-    pub issue: Issue,
-    pub by: String,
-    pub hand: String,
-    pub opened: String,
-    pub since: String,
-    /// Why it is the owner's to check, where it is; and the name that being looked at is kept under, until it is.
-    pub why: String,
-    pub new: Option<String>,
-    pub said: Vec<Row>,
-}
 /// A session a ticket can be given to: its title, the short name its notes are read by.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Person {
@@ -95,9 +86,12 @@ pub enum Job {
     Other,
 }
 fn job(t: &turns::Ticket) -> Job {
-    match t.kind.as_str() {
-        _ if t.play => Job::Yours,
-        _ if t.timing => Job::Timing,
+    jobbed(&t.kind, t.timing, t.play)
+}
+fn jobbed(kind: &str, timing: bool, play: bool) -> Job {
+    match kind {
+        _ if play => Job::Yours,
+        _ if timing => Job::Timing,
         turns::OPENS => Job::Copy,
         "pictures" => Job::Pictures,
         "tests" => Job::Tests,
@@ -166,6 +160,8 @@ pub struct Row {
     pub play: bool,
     pub good: bool,
     pub whole: String,
+    /// A turn in line that the owner may put first, or has: its number, and whether they have.
+    pub put: Option<(String, bool)>,
 }
 /// A name, its figure, and a line more under it.
 #[derive(Clone, Debug, PartialEq)]
@@ -183,6 +179,8 @@ pub struct View {
     pub day: String,
     pub hour: String,
     pub waits: Vec<Wait>,
+    /// What they are to see at once, over every page.
+    pub alerts: Vec<alerts::Alert>,
     pub slots: Vec<Slot>,
     pub free: usize,
     /// The place of a third beside two.
@@ -192,18 +190,24 @@ pub struct View {
     /// The owner has them paused; what a free one is told to be.
     pub paused: bool,
     pub idle: &'static str,
+    /// Nothing can start in a turn that is free: it has its padlock, as the third has (the owner, 2026-12-24).
+    pub shut: bool,
     pub next: Vec<Row>,
+    /// The kinds of sessions there are, and whether each is favoured in line.
+    pub kinds: Vec<(&'static str, bool)>,
+    /// The same with the names of those sessions as they are now, for the turns' script.
+    pub favour: turns::Favour,
     /// What a timing that waits means for the others.
     pub gather: Option<String>,
     pub done: Vec<Row>,
     pub cards: Vec<Card>,
-    pub quiet: Vec<Row>,
+    /// Every session, by name.
+    pub sessions: Vec<sessions::One>,
     pub news: Vec<Row>,
     pub tree: Tree,
     pub plans: Vec<plans::Planned>,
-    pub log: Vec<Row>,
     pub told: Told,
-    pub tickets: Vec<Ticket>,
+    pub tickets: Vec<tickets::Ticket>,
     pub people: Vec<Person>,
     /// The games' logs: when, whose, what it says of itself, where it lies.
     pub logs: Vec<Row>,
@@ -214,6 +218,8 @@ pub struct View {
     /// The tokens today, and over the time asked for; none of these, while nobody asks.
     pub tokens: tokens::Used,
     pub spent: Option<tokens::Used>,
+    /// The week of the Claude plan; none, never told.
+    pub week: Option<week::Week>,
     /// Those of docs/BUGS.md that are no ticket yet.
     pub bugs: Vec<Bug>,
     pub later: Vec<Later>,
@@ -291,12 +297,27 @@ fn called(r: &Read, name: &str) -> String {
     r.names.0.borrow_mut().insert(name.into(), found.clone());
     found
 }
+/// What a session's title begins with (docs/WORKFLOW.md), in the order they are shown.
+const TAGS: [&str; 6] = ["World", "Game", "UI", "Tool", "Debug", "Doc"];
+
 /// Whose a turn is: never a session's that calls itself otherwise there, though its folder or its title has that name (one before it had them).
 fn turned(r: &Read, who: &str) -> String {
     if who == turns::OWNER {
         return "You".into();
     }
     if named(r, who).is_some_and(|s| !s.called.is_empty() && s.called != who) { first_large(&bare(who).replace('-', " ")) } else { called(r, who) }
+}
+/// The kinds of sessions there are, whether each is favoured, and those sessions' names as they are now.
+fn favoured(r: &Read) -> (Vec<(&'static str, bool)>, turns::Favour) {
+    let is = |title: &str, tag: &str| title.strip_prefix(tag).is_some_and(|t| t.starts_with(" - "));
+    let liked = |tag: &str| r.turns.favour.tags.iter().any(|t| t == tag);
+    let kinds = TAGS.into_iter().filter(|tag| liked(tag) || r.sessions.iter().any(|s| is(&s.title, tag))).map(|tag| (tag, liked(tag))).collect();
+    let mut whos: Vec<String> = r.turns.names.iter().chain(r.turns.next.iter().map(|t| &t.who)).filter(|who| r.turns.favour.tags.iter().any(|tag| is(&turned(r, who), tag))).cloned().collect();
+    whos.sort();
+    whos.dedup();
+    // (Before the sessions are read nobody has a kind: it is left as it was.)
+    let favour = if r.sessions.is_empty() { r.turns.favour.clone() } else { turns::Favour { tags: r.turns.favour.tags.clone(), whos } };
+    (kinds, favour)
 }
 /// A branch's name, or its folder's, without what the app adds at its ends.
 fn bare(name: &str) -> &str {
@@ -424,13 +445,12 @@ fn titled(r: &Read, title: &str, now: i64) -> (Doing, String) {
     (doing, if doing == Doing::Quiet && held(s) { "On hold".into() } else { tag })
 }
 
-fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
-    let (mut cards, mut quiet) = (Vec::new(), Vec::new());
+fn cards(r: &Read, now: i64) -> Vec<Card> {
+    let mut cards = Vec::new();
     for s in r.sessions {
         let (rec, idle) = (&s.record, now - s.last);
         let (doing, tag) = doing(r, s, now);
         if doing == Doing::Quiet && !(left(&rec.list) && idle < AMONG) {
-            quiet.push(Row { who: s.title.clone(), end: ago(idle), whole: s.report.clone(), good: true, ..Row::default() });
             continue;
         }
         let of = |at: At| rec.list.iter().filter(|p| p.at == at).map(|p| p.text.clone()).collect::<Vec<_>>();
@@ -449,7 +469,7 @@ fn cards(r: &Read, now: i64) -> (Vec<Card>, Vec<Row>) {
         });
     }
     cards.sort_by_key(|c| c.doing);
-    (cards, quiet)
+    cards
 }
 
 fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
@@ -559,14 +579,15 @@ fn counts(r: &Read, clock: Clock, now: i64) -> Counts {
 
 /// All that is shown, at `now`.
 pub fn view(r: &Read, clock: Clock, now: i64) -> View {
-    let (cards, quiet) = cards(r, now);
+    let cards = cards(r, now);
     let tree = branches::tree(r, clock, now);
     let when = |at: i64| clock.when(at, now);
     let alone = r.turns.running.iter().any(|t| t.timing);
     let line = |l: &crate::read::told::Line| Row { when: when(l.at), who: called(r, &l.who), text: l.text.clone(), whole: l.text.clone(), good: true, ..Row::default() };
+    let log = |l: &crate::read::logs::Log| Row { when: when(l.at), who: called(r, &l.tree), text: l.words.clone(), whole: l.path.to_string_lossy().into_owned(), good: true, ..Row::default() };
     // (By the minute: the view stays as it is while nothing happens.)
     let starts = turns::starts(&r.turns.running, &r.turns.next, &r.turns.done, now - now.rem_euclid(MINUTE), r.turns.mode);
-    let next = r.turns.next.iter().zip(starts).enumerate().map(|(k, (t, start))| Row {
+    let next: Vec<Row> = r.turns.next.iter().zip(starts).enumerate().map(|(k, (t, start))| Row {
         when: (k + 1).to_string(),
         job: Some(job(t)),
         who: turned(r, &t.who),
@@ -574,11 +595,17 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         timing: t.timing,
         play: t.play,
         since: Some(t.asked),
+        // (The one that goes next has nobody to pass; a timing in Slower starts for nobody.)
+        put: ((k > 0 || t.put.is_some()) && !t.play && (!t.timing || r.turns.mode.timings())).then(|| (t.id.clone(), t.put.is_some())),
         starts: start.filter(|_| r.turns.paused.is_none()),
         good: true,
         whole: about(t),
         ..Row::default()
-    });
+    }).collect();
+    let (kinds, favour) = favoured(r);
+    let plans = plans::all(&plans::Of { told: &r.told.plans, read: &r.trunk.plans, categories: &r.trunk.categories, hands: &r.trunk.hands }, r.told.pinned.as_deref(), |who| titled(r, who, now));
+    let stems: Vec<&Stem> = tree.stems.iter().chain([&tree.trunk]).collect();
+    let sessions = sessions::all(r, &next, &stems, &plans, clock, now);
     let done = r.turns.done.iter().rev().take(40).map(|d| Row {
         when: when(d.ended),
         job: Some(job(&d.ticket)),
@@ -601,43 +628,44 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         day: clock.day(now),
         hour: clock.hour(now),
         waits: waits(r, now),
+        alerts: alerts::alerts(r, clock, now),
         slots: r.turns.running.iter().map(|t| slot(r, t, now)).collect(),
         third: third::third(r.turns),
         mode: r.turns.mode,
         free: if alone { 0 } else { AT_ONCE.saturating_sub(r.turns.running.len()) },
-        next: next.collect(),
+        next,
+        kinds,
+        favour,
         paused: r.turns.paused.is_some(),
-        idle: if r.turns.next.first().is_some_and(|t| t.play) { "Kept for your game" } else if r.turns.paused.is_some() { "Paused: nothing starts here" } else { "Free: the next heavy job starts at once" },
+        idle: if r.turns.next.first().is_some_and(|t| t.play) { "Kept for your game" } else if r.turns.paused.is_some() { "Paused: nothing starts here" } else if third::timing_next(r.turns) { "Locked: a timing is next, alone" } else { "Free: the next heavy job starts at once" },
+        shut: r.turns.next.first().is_some_and(|t| t.play) || r.turns.paused.is_some() || third::timing_next(r.turns),
         gather: match r.turns.gather {
             _ if r.turns.next.first().is_some_and(|t| t.play) => Some("Your game opens once what runs is done; nothing else starts before it. To open it at once: Enter, in the window it is started from.".into()),
             _ if r.turns.paused.is_some() => Some(if r.turns.running.is_empty() { "Paused: nothing starts until you press Start." } else { "Paused: what runs ends, then nothing starts until you press Start." }.into()),
-            _ if !held.is_empty() => Some(format!("The timing waits for an open copy to be closed: {}. Others go on.", held.join(", "))),
-            Some(t) => Some(format!("Others go on starting as a turn frees, until {} at the latest. Then the timing, alone.", clock.hour(t))),
+            _ if !alone && !held.is_empty() => Some(format!("The timing waits for an open copy to be closed: {}. Others go on.", held.join(", "))),
+            Some(t) if !alone => Some(format!("Others go on starting as a turn frees, until {} at the latest. Then the timing, alone.", clock.hour(t))),
             None if !alone && !late && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: nothing else starts until it is done.".into()),
-            None if late => Some("Slow: timings wait until you pick another mode. Others go on.".into()),
-            None if !alone && held_game => Some(if r.turns.mode.games() == 1 { "Slow: one turn at a time runs the game, the next waits for it. Others go on." } else { "Two turns run the game, the most at once: the next waits for one of them. Others go on." }.into()),
-            None => None,
+            None if late => Some("Slower: timings wait until you pick another mode. Others go on.".into()),
+            None if !alone && held_game => Some(if r.turns.mode.games() == 1 { "Slower: one turn at a time runs the game, the next waits for it. Others go on." } else { "Two turns run the game, the most at once: the next waits for one of them. Others go on." }.into()),
+            // (While one runs its card says it takes all turns, and the line has what follows.)
+            _ => None,
         },
         done: done.collect(),
         cards,
-        quiet,
+        sessions,
         news: r.told.news.iter().map(line).collect(),
         counts: counts(r, clock, now),
         tree,
-        plans: plans::all(&plans::Of { told: &r.told.plans, read: &r.trunk.plans, categories: &r.trunk.categories, hands: &r.trunk.hands }, r.told.pinned.as_deref(), |who| titled(r, who, now)),
-        log: r.told.log.iter().map(line).collect(),
+        plans,
         told: r.told.clone(),
-        tickets: r.issues.iter().map(|i| ticket(r, i, clock, now)).collect(),
+        tickets: r.issues.iter().map(|i| tickets::ticket(r, i, clock, now)).collect(),
         people: people(r),
-        logs: r
-            .logs
-            .iter()
-            .map(|l| Row { when: when(l.at), who: called(r, &l.tree), text: l.words.clone(), whole: l.path.to_string_lossy().into_owned(), good: true, ..Row::default() })
-            .collect(),
+        logs: r.logs.iter().map(log).collect(),
         runs: r.span.map(|s| runs::all(r, s, clock, now)),
         past: r.over.map(|s| past::back(r, s, clock, now)),
         tokens: tokens::used(r, runs::Span::Today, clock, now),
         spent: r.spent.map(|s| tokens::used(r, s, clock, now)),
+        week: week::week(r, clock, now),
         bugs: r.bugs.iter().filter(|b| ticketed(r, b).is_none()).cloned().collect(),
         later: r.later.to_vec(),
         budgets: r.budgets.to_vec(),
@@ -659,28 +687,6 @@ fn unseen(r: &Read, i: &Issue) -> Option<String> {
     let brought = !i.bug.is_empty() && given(i) == i.at;
     let own = i.state == State::Review && i.moved != OWNER && !brought;
     own.then(|| format!("seen{}@{}", i.n, given(i))).filter(|name| !r.told.away.contains(name))
-}
-fn ticket(r: &Read, i: &Issue, clock: Clock, now: i64) -> Ticket {
-    let person = |who: &str| if who == OWNER { "You".to_string() } else { called(r, who) };
-    let does = |to: State| match to {
-        State::Open => "opened it again",
-        State::Hand => "has it in hand",
-        State::Review => "to review",
-        State::Fixed => "fixed",
-        State::Dropped => "dropped it",
-    };
-    let said = i.said.iter().map(|s| Row {
-        when: clock.when(s.at, now),
-        who: person(&s.who),
-        text: s.text.clone(),
-        end: s.to.map_or(String::new(), |t| does(t).into()),
-        good: true,
-        ..Row::default()
-    });
-    // (Those made from docs/BUGS.md were opened by nobody: that page is said.)
-    let by = if i.bug.is_empty() || i.by == OWNER { person(&i.by) } else { "docs/BUGS.md".into() };
-    let why = i.given().map_or(String::new(), |s| s.text.clone());
-    Ticket { why, new: unseen(r, i), by, hand: person(&i.hand), opened: clock.when(i.at, now), since: ago(now - i.last), said: said.collect(), issue: i.clone() }
 }
 /// The sessions, the last at work first, each by the short name it is known by in the turns, else its title's.
 fn people(r: &Read) -> Vec<Person> {

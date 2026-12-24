@@ -49,8 +49,8 @@ star, the ground taking its colour from its grass, the same plant at every dista
   - A leaf that faces the sun, against level ground of the same colour: 1.05 times as bright with the sun 60° or 90° up (0.98 without the two terms), 1.33 at 30° (1.24), 1.8 at 15° (1.68). Under a low
     sun it is how the leaf faces it, which is true to life.
   - So where a bush is much brighter than its ground at midday, the cause is its own colours against the ground's (a species' greens may reach 0.66 for a grey and 0.44 for a pure colour as the screen
-    shows them: `forms/src/pigment.rs` `MOST`), or a ground made darker by its textures and its wet. **Not known until V1.**
-  - Painting every leaf less light is no tint by the ground, so the owner's rule holds. But it moves colours the owner agreed to: V2 shows it as a proposition of its own.
+    shows them: `forms/src/pigment.rs` `MOST`), or a ground made darker by its textures and its wet. **Not known until PL1.**
+  - Painting every leaf less light is no tint by the ground, so the owner's rule holds. But it moves colours the owner agreed to: PL2 shows it as a proposition of its own.
   - The curve at the end keeps a bright colour's strength longer than any published one ([the new light](../15-the-new-light.md), 2): it adds to the strength, after all of the above.
 - **The ground also moved.** Today's ground under grass is a strong green paint; the new grown kinds are quieter. Part of what the pictures show is new ground beside plants tuned for the old. The
   plants can only be set against the ground **once its propositions are chosen**.

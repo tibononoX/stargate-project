@@ -125,7 +125,7 @@ impl Player {
     }
     /// A quarter of a part standing still, twice; the rest at a run, out and back.
     fn walks(&mut self, h: &mut Hearing, p: &Part, t: f64) {
-        let turn = (t % 60.0 < 40.0).then_some(if (t / 60.0) as u32 % 2 == 0 { 1.0 } else { -1.0 });
+        let turn = (t % 60.0 < 40.0).then_some(if ((t / 60.0) as u32).is_multiple_of(2) { 1.0 } else { -1.0 });
         self.turned += 0.03 * (t * 0.35).sin();
         if let Some(way) = turn {
             let d = RUN * 0.1 * way;
@@ -169,7 +169,7 @@ impl Player {
         self.at[0] += speed * 0.1;
         self.turned = std::f64::consts::FRAC_PI_2;
         let running = t > 3.0 && t < all - 3.0;
-        self.jumper.set(h, &JumperNow { running, aboard: true, at: [self.at[0], self.high, self.at[1]], strain: (0.15 + 0.6 * up) as f32, press: (speed / 510.0).powi(2).min(1.0) as f32 }, 77);
+        self.jumper.set(h, &JumperNow { up: if running { 1.0 } else { 0.0 }, aboard: true, at: [self.at[0], self.high, self.at[1]], strain: (0.15 + 0.6 * up) as f32, press: (speed / 510.0).powi(2).min(1.0) as f32 }, 77);
     }
 }
 /// The half hour in one range: the meter, where each part ends in it, the samples the guard held.

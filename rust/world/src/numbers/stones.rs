@@ -1,7 +1,8 @@
 //! A world's stones as its rules are told of them (the plant maker's slice 5, docs/plant-maker-plan/06-stones.md, 13): the ways stones came to its grounds,
 //! each with its covers and its climate there (`super::grounds`); the kinds they call for (`forms::rocks::kinds::stones`); their five rows a kind at the end
-//! of its block (`stoneTop_`, `stoneKinds_`, world/rules/world.wgsl), which the rules lay them by (world/rules/stonePlaces.wgsl); read back from the
-//! block by kind, so that the processor's things are as big as the rules made them (`super::sown`).
+//! of its block (`stoneTop_`, `stoneKinds_`, world/rules/world.wgsl), which the rules lay them by (world/rules/stonePlaces.wgsl), and one of those too
+//! small to be things (`stoneUnder_`), which its ground is painted with by the same rule (world/rules/stonesUnder.wgsl); read back from the block by
+//! kind, so that the processor's things are as big as the rules made them (`super::sown`).
 pub use ::forms::rocks::kinds::Stone;
 use ::forms::rocks::kinds::{MOST, ROOM, Way, stones_in, whose};
 pub use ::forms::rocks::laws::BIG;
@@ -20,7 +21,7 @@ use crate::map::covers::QuickBiome as Q;
 const EACH: usize = 5;
 pub const ROWS: usize = EACH * MOST;
 
-/// How a way's stones lie over its covers (world/rules/stonePlaces.wgsl `stoneThere_`).
+/// How a way's stones lie over its covers (world/rules/stonesUnder.wgsl `stoneLies_`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Pattern {
     /// In stony patches, as their cover is stony.
@@ -51,24 +52,26 @@ const fn pattern(way: Way) -> Pattern {
         Way::Ice | Way::Lava => Pattern::Even,
     }
 }
+/// Whether a way's stones gather in groups (world/rules/clusters.wgsl): not the wind's pavement, close and even; nor frost's, in rings; nor ice's, left
+/// alone anywhere.
+const fn gathers(way: Way) -> bool {
+    !matches!(way, Way::Wind | Way::Frost | Way::Ice)
+}
 
 /// A world's own stones.
 pub fn of_map(map: &GlobeMap, world: &Whose) -> Vec<Stone> {
     stones_in(world.seed, &grounds_of(map, &covers_of(map), world).grounds, &world.saved.rocks)
 }
 
-/// How many of each kind a square metre of its way's ground holds, on the small cells and on the big ones: its law's; where two rocks came the same
-/// way, the first two of three. Where the ways of one cover have more between them than a cell may hold (`CAPS`), each of them less, as much.
+/// How much of its way's stones a kind is: all of them; where two rocks came the same way, the first two of three.
+fn part(all: &[Stone], i: usize) -> f64 {
+    let same: Vec<usize> = (0..all.len()).filter(|j| all[*j].way == all[i].way && all[*j].of == all[i].of).collect();
+    if same.len() < 2 { 1.0 } else if same[0] == i { 0.65 } else { 0.35 }
+}
+/// How many of each kind a square metre of its way's ground holds, on the small cells and on the big ones: its law's. Where the ways of one cover have
+/// more between them than a cell may hold (`CAPS`), each of them less, as much.
 fn many(all: &[Stone], covers: &[u32]) -> Vec<[f64; 2]> {
-    let own: Vec<[f64; 2]> = all
-        .iter()
-        .enumerate()
-        .map(|(i, k)| {
-            let same: Vec<usize> = (0..all.len()).filter(|j| all[*j].way == k.way && all[*j].of == k.of).collect();
-            let share = if same.len() < 2 { 1.0 } else if same[0] == i { 0.65 } else { 0.35 };
-            k.lots.map(|l| l.map_or(0.0, |l| share * l.many / 1e4))
-        })
-        .collect();
+    let own: Vec<[f64; 2]> = (0..all.len()).map(|i| all[i].lots.map(|l| l.map_or(0.0, |l| part(all, i) * l.many / 1e4))).collect();
     (0..all.len())
         .map(|i| {
             core::array::from_fn(|s| {
@@ -129,9 +132,14 @@ pub fn laid(w: &mut World_, map: &GlobeMap, on: &[Option<Q>], world: &Whose) {
         rows[EACH * i + 1] = knots(s);
         rows[EACH * i + 2] = knots(b);
         rows[EACH * i + 3] = [ends(s)[0], ends(s)[1], ends(b)[0], ends(b)[1]];
-        rows[EACH * i + 4] = [(covers[i] & 0xffff) as f32, (covers[i] >> 16) as f32, pattern(k.way) as u32 as f32, ROOM as f32];
+        rows[EACH * i + 4] = [(covers[i] & 0xffff) as f32, (covers[i] >> 16) as f32, (pattern(k.way) as u32 + 8 * u32::from(gathers(k.way))) as f32, ROOM as f32];
     }
     (w.stoneMany_, w.stoneTop_, w.stoneKinds_) = (all.len() as f32, top.map(|t| four(t.map(|v| v as f32))), rows.map(four));
+    w.stoneUnder_ = core::array::from_fn(|i| {
+        let Some(k) = all.get(i) else { return four([0.0; 4]) };
+        let [large, middle, small] = k.under.map(|v| (part(&all, i) * v) as f32);
+        four([large, middle, small, k.round as f32])
+    });
 }
 /// Which of a world's stones a kind of thing is, if one.
 pub fn which(block: &World_, kind: usize) -> Option<usize> {

@@ -113,8 +113,9 @@ pub fn within_reach(bodies: &[Body], at: V3) -> V3 {
 pub const CRUISE_TOP: f64 = 2001.0 * LIGHT;
 /// Going in, at least so fast (m/s).
 pub const CRUISE_LEAST: f64 = 30_000.0;
-/// Heading straight at a body, the most it allows takes one to its surface's own distance in so long, s.
-pub const WELL_TIME: f64 = 7.0;
+/// Heading straight at a body, the most it allows takes one to its surface's own distance in so long, s (`ship::Flight::nears`). The web game's is 7:
+/// three quarters of the throttle is as calm here as all of it is there (the owner's plan, docs/rust-plan/16-flying-better/05).
+pub const WELL_TIME: f64 = 5.0;
 /// A heavier body holds one longer: its time by its mass over the Earth's to this power.
 pub const MASS_HOLD: f64 = 1.0 / 6.0;
 /// Heading away from a body it allows so many times what it does heading at it.
@@ -137,18 +138,22 @@ pub fn within_edge(bodies: &[Body], at: V3) -> Option<&Body> {
 pub fn held_for(b: &Body) -> f64 {
     power(b.mass.max(1e-6), MASS_HOLD)
 }
-/// What one body allows at a place, heading `ahead` (a unit long), m/s.
-pub fn allowed_by(b: &Body, at: V3, ahead: V3) -> f64 {
+/// What one body allows at a place, heading `ahead` (a unit long), m/s; `nears`: how long straight at it takes, s (`WELL_TIME`).
+pub fn allowed_by(b: &Body, at: V3, ahead: V3, nears: f64) -> f64 {
+    allowed_in(b, at, ahead, nears * held_for(b))
+}
+/// The same, its mass counted already (`time`: how long straight at it takes, s).
+pub fn allowed_in(b: &Body, at: V3, ahead: V3, time: f64) -> f64 {
     let to = minus(b.at, at);
     let far = length(to);
     let heading = if far > 0.0 { dot(to, ahead) / far } else { 1.0 };
-    ((1.0 + ((AWAY - 1.0) * (1.0 - heading)) / 2.0) * (far - b.radius).max(0.0)) / (WELL_TIME * held_for(b))
+    ((1.0 + ((AWAY - 1.0) * (1.0 - heading)) / 2.0) * (far - b.radius).max(0.0)) / time
 }
 /// The most one may go at a place, heading `ahead`, m/s, and the body that holds it there (none: open space).
-pub fn most_at(bodies: &[Body], at: V3, ahead: V3) -> (f64, Option<&Body>) {
+pub fn most_at(bodies: &[Body], at: V3, ahead: V3, nears: f64) -> (f64, Option<&Body>) {
     let (mut most, mut by) = (CRUISE_TOP, None);
     for b in bodies {
-        let allows = allowed_by(b, at, ahead);
+        let allows = allowed_by(b, at, ahead, nears);
         if allows < most {
             (most, by) = (allows, Some(b));
         }

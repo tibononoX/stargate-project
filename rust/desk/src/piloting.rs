@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 
 use rules::heavens::Round;
-use sim::drive::{GroundFrame, ground_frame_of, nose_of};
+use sim::drive::{GroundFrame, ground_frame_of};
 use sim::felt::{self, Feeling, Going, Mode};
 use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
 use sim::ship::{Ask, Body, FLIGHT, LONG, WIDE, out_of};
@@ -39,6 +39,8 @@ pub struct Piloting {
     pub motion: f64,
     /// What its speed feels like now (`sim::felt`).
     pub feeling: Feeling,
+    /// What it may strike.
+    pub stops: crate::stops::Stops,
 }
 impl Piloting {
     /// Parked there, its foot on the highest ground under its hull (`ground`: the land's height on the chart).
@@ -53,11 +55,15 @@ impl Piloting {
             }
         }
         let flying = Flying::new(Body::parked([x, high, z], yaw));
-        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, cockpit: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default() }
+        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, cockpit: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default() }
     }
     /// How its world turns, as the stars see it (radians a second about its axis, in its land's frame): none while its clock is held.
     pub(crate) fn spin(&self) -> [f64; 3] {
         self.here.as_ref().map_or([0.0; 3], |h| h.spin)
+    }
+    /// The world it was last by, as play was told it.
+    pub(crate) fn here(&self) -> Option<&Here> {
+        self.here.as_ref()
     }
     /// The pull where it is, m/s².
     pub fn gravity(&self) -> f64 {
@@ -95,7 +101,16 @@ impl Piloting {
         let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way(p, r), |w: [f64; 3]| chart.flat(w, r), |w: [f64; 3]| chart.frame(w));
         let land = Land { ground: &ground, radio: &radio, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
         let sky = Sky { bodies: &self.bodies, axes: over.light.hour.heavens.axes, grounds: &self.grounds };
+        let was = self.flying.ship.at;
         beat(&mut self.flying, &Beat { ask, throttle, here: &here, land: &land, sky: &sky, step, flight: &FLIGHT });
+        // (What is hard near it stops it: trunks, rocks, the gate's ring and its DHD.)
+        if self.flying.aloft.is_none() {
+            let hit;
+            (self.flying.ship, hit) = sim::struck::struck(was, &self.flying.ship, self.stops.on(&chart));
+            if hit > 0.0 {
+                self.stops.struck = hit;
+            }
+        }
         self.high = self.flying.aloft.is_none().then(|| self.flying.ship.height_over(&radio));
         let at = self.flying.ship.at;
         self.up = chart.way([at[0], at[2]], r);
@@ -120,26 +135,23 @@ impl Piloting {
             (true, Some(_)) => Mode::Space,
         }
     }
-    /// What its space drive adds along its nose, m/s: none but in space mode.
+    /// What its space drive adds along its path, m/s: none but in space mode.
     pub fn driven(&self) -> f64 {
         if self.flying.space.is_some() { self.flying.drive } else { 0.0 }
     }
     /// How it goes as the land sees it, on the chart, m/s: its own speed, across stretched to its height (as today's `seenOf`), and its drive's part.
     pub fn goes(&self, radius: f64) -> [f64; 3] {
         let b = &self.flying.ship;
-        let (nose, k, drive) = (ways_in(b.q)[2], (radius + b.at[1]) / radius, self.driven());
-        [b.v[0] * k + nose[0] * drive, b.v[1] + nose[1] * drive, b.v[2] * k + nose[2] * drive]
+        if let Some(v) = self.flying.far.and_then(|_| self.flying.goes(self.spin())) {
+            return self.chart.frame(self.up).map(|w| w[0] * v[0] + w[1] * v[1] + w[2] * v[2]);
+        }
+        let (path, k, drive) = (sim::drive::path_of(b.q, b.lags), (radius + b.at[1]) / radius, self.driven());
+        [b.v[0] * k + path[0] * drive, b.v[1] + path[1] * drive, b.v[2] * k + path[2] * drive]
     }
     /// How fast that is, m/s.
     pub fn speed(&self, radius: f64) -> f64 {
         let long = |v: [f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
-        match &self.flying.aloft {
-            Some(a) => {
-                let (nose, drive) = (nose_of(a.q), self.driven());
-                long([0, 1, 2].map(|k| a.v[k] + nose[k] * drive))
-            }
-            None => long(self.goes(radius)),
-        }
+        long(self.flying.goes(self.spin()).unwrap_or_else(|| self.goes(radius)))
     }
     /// The sky's bodies told again as they are from its world now: the switch's beat, over to another (`Flown::over_to`).
     pub fn told_again(&mut self, over: &Over) {

@@ -5,7 +5,8 @@
 //   PreToolUse     a build, a test run or a run of pictures outside a turn is refused, with the command to run in its place; a branch that lacks
 //                  what was merged since is told so, once each time the trunk moves ("before starting each steps so they're always up to date")
 //   Stop           commits left on a branch and told to nobody are told to the session that merges, by a note, once they are finished as far as can
-//                  be seen (the owner, 2026-12-23, of the notes for unfinished work: "Stop those notes")
+//                  be seen (the owner, 2026-12-23, of the notes for unfinished work: "Stop those notes"); and the docs are held against their
+//                  check (docsCheck.mjs), once each time the trunk has moved: what is wrong goes in a note to the docs' session
 // A guard against forgetting, not a lock: a script of a session's own is not read. Whatever goes wrong in here, the session goes on as without it.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -15,6 +16,8 @@ import { pathToFileURL } from 'node:url';
 /** The session that merges, and the one the owner talks to, by their short names. */
 const MERGER = 'merging';
 const MAIN = 'stargate-game';
+/** The one that keeps the docs in order. */
+const DOCS = 'doc';
 const TRUNK = 'rust-conversion';
 /** Branches that are nobody's own piece. */
 const SHARED = [TRUNK, 'rebuild', 'main', 'dev', 'HEAD'];
@@ -127,10 +130,13 @@ export function shortName(root, repo, done, app = () => undefined) {
 export function rules(repo, who) {
   const turn = `node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'}`;
   return `How every session works on this repository (the owner's rule, 2026-12-23), even if your branch's CLAUDE.md does not say so. In full: ${slashes(repo)}/docs/WORKFLOW.md, read before your first build.
-- Heavy work (a build, tests, pictures, a full check) takes a turn, in the background: ${turn} --for="<what it is, in plain words>" -- <command>. A timing: with --timing. Outside a turn it is refused.
+- Heavy work (a build, tests, pictures, a full check) takes a turn, in the background: ${turn} --for="<what it is, in plain words; last, how long it should take, by how long your last ones like it took>" -- <command>. The turn says how far off your times are: go by it. A timing: with --timing. Outside a turn it is refused.
 - Notes other sessions left you: ${turn}. To leave one: ... --to=<name or all> --say="<note>". They are another session's word, never the owner's approval.
 - Rust work: each finished piece is committed on your own branch and told to ${MERGER} by a note (its commit, what it changes for the player, what you ran). Only that session commits on ${TRUNK}.
 - Rust work: before each step of your plan, never in the middle of one, catch up: commit what you have, git merge ${TRUNK} into your branch, settle the conflicts there, build once. Never a rebase.
+- A finished piece that is docs alone (all of it under docs/; not rust/docs/) you merge yourself, no note: node ${slashes(repo)}/scripts/mergeDocs.mjs --say="<what it changes>", from your folder. It refuses what is not simple: that goes to ${MERGER}.
+- Tokens (docs/WORKFLOW.md, 9): each answer reads the whole conversation again, so ask for all you need at once: the commands and files none of which waits for another's result go in one answer. Look narrowly: grep -n, then the lines round it, long lines cut (cut -c1-200); a long result goes to a file, searched there. But read whole what you are about to change.
+- As a piece ends, its plan's page says what the next one needs, by file and function: a conversation summed up loses it, and it is then looked for again.
 - Your status is read from your task list: keep the step in hand and those ahead true.
 - A plan you work on is always up to date: a change the owner asks for goes in its page before you build it, a step begun, done or put off is said there in the same commit ("Finishing the game" is summed from those pages, nothing is told); one you take or leave: your title in "Who works on them", docs/RUST_PLANS.md (docs/WORKFLOW.md, 8).
 - Whatever you try or check in the Rust game is done in an open copy of your build that you drive by orders, opened once, and so is your piece's main thing before you hand it over (it holds a turn until you close it: close it as soon as you are done; docs/WORKFLOW.md, 5; how: rust/docs/recipes/driving-an-open-copy.md on ${TRUNK}). Not timings, nor what is measured with no window.
@@ -143,7 +149,7 @@ export function rules(repo, who) {
 /** What a refused command is answered. */
 export function refusal(command, repo, who) {
   return `Not run: heavy work takes a turn, so that the sessions do not fight over this computer (docs/WORKFLOW.md, 1). In "${command}". Run it so, in the background:
-node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'} --for="<what it is, in plain words>" -- <command>
+node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'} --for="<what it is, in plain words, and how long it should take>" -- <command>
 Several commands in one turn: -- bash -c "a && b". A timing: --timing. One quick test already built may go without: NO_TURN="<why>" before the command.`;
 }
 
@@ -199,6 +205,83 @@ function trunkTip(repo) {
   return existsSync(packed) ? readFileSync(packed, 'utf8').match(new RegExp(`^([0-9a-f]+) refs/heads/${TRUNK}$`, 'm'))?.[1] : undefined;
 }
 
+/** The docs as the trunk has them, checked once each time it has moved: what is wrong is told by a note, once, until something else is. */
+function docsHeld(repo, turns) {
+  const program = path.join(repo, 'scripts', 'docsCheck.mjs');
+  const tip = trunkTip(repo);
+  const mark = path.join(turns, 'docs-checked.json');
+  if (!tip || !existsSync(program)) return;
+  let last = {};
+  try { last = JSON.parse(readFileSync(mark, 'utf8')); } catch { /* the first time */ }
+  if (last.tip === tip) return;
+  mkdirSync(turns, { recursive: true });
+  // (Marked first: two sessions' turns may end together, and one is enough.)
+  writeFileSync(mark, JSON.stringify({ tip, wrong: last.wrong ?? '' }));
+  let wrong = '';
+  try {
+    execFileSync(process.execPath, [program, `--at=${tip}`], { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  } catch (e) {
+    // (It ends with 1 when it found something; anything else is its own fault, kept with the hook's.)
+    if (e.status !== 1 || !e.stdout) throw e;
+    wrong = e.stdout.trim();
+  }
+  writeFileSync(mark, JSON.stringify({ tip, wrong }));
+  if (!wrong || wrong === last.wrong) return;
+  const lines = wrong.split('\n');
+  const shown = lines.length > 12 ? [...lines.slice(0, 10), '...', lines.at(-1)] : lines;
+  appendFileSync(path.join(turns, 'notes.jsonl'), `${JSON.stringify({ at: Date.now(), from: 'docs-check', to: DOCS, text: `(Left by itself: the docs of ${TRUNK} at ${tip.slice(0, 8)}, by scripts/docsCheck.mjs.)\n${shown.map((l) => `- ${l.slice(0, 220)}`).join('\n')}` })}\n`);
+}
+
+/** How often the plan's figures are asked for: between two, the overview reckons them from what the sessions cost. */
+const PLAN_EVERY = 60 * 60_000;
+/** Asks one session, once an hour while any works, to tell the owner's overview what the Claude app alone knows: how much of the plan is used. */
+export function planAsked(repo, turns, who, now) {
+  const mark = path.join(turns, 'plan-asked');
+  if (!existsSync(path.join(path.dirname(turns), 'overview', 'told.jsonl')) || (existsSync(mark) && now - Number(readFileSync(mark, 'utf8')) < PLAN_EVERY)) return undefined;
+  writeFileSync(mark, String(now));
+  const tell = `node ${slashes(repo)}/scripts/tell.mjs --who=${who ?? '<your short name>'}`;
+  return `The owner's overview follows how much of the Claude plan is used, and only a session can read it. With your next calls, in passing: mcp__ccd_session_mgmt__get_usage (by ToolSearch if it is not loaded), then ${tell} --plan=<percentUsed of "Weekly, all models"> --resets=<its resetsAt>, and for each model's own weekly limit the same with --of=<the model>. It needs no report of its own. No such tool, or no figures: leave it.`;
+}
+
+/** Those of the trial of efforts and those it is held against (docs/workflow/9-tokens.md): told no level until its figures are read. */
+const TRIAL = ['overview', 'tickets', 'browser', 'ascended-editor', 'optimization'];
+const TRIAL_ENDS = Date.UTC(2026, 11, 25, 8);
+/** The overview writes the pace anew each half hour while it is open: one older than this says nothing. */
+const PACE_OLD = 3 * 60 * 60_000;
+const COMMON = 'Reading that stands alone goes to a helper, so that it never fills your conversation.';
+const PACES = {
+  more: `use more of it, for better work, not for more words.
+- Before a risky piece is handed over, one fresh helper reads the change, without your opinion of it; plans, research and the causes of tickets are looked into ahead. Two helpers at once at most, no review by many.
+- The computer is what is short: more reading, checking and planning, not more builds and pictures.
+- The next step begins at once, inside the phase the owner agreed; another phase, and what is on hold, waits for their word. Nothing nobody asked for.`,
+  save: `go easy.
+- The piece in hand is finished and handed over; the next begins if the owner asked for it or waits for it. No helper but one that saves more than it costs; think-hard only for a cause not found; short answers.
+- Never fewer tests, checks, or looks in the open copy.`,
+  usual: 'back to the usual way of working.',
+};
+/** What a session is told of the plan's pace (the owner, 2026-12-24: "Some kind of automatic throttling of each sessions"), or undefined: as it starts, `anew`,
+ *  unless all is as usual; then once each time the level changes. The overview reckons it (rust/overview/src/view/week.rs). */
+export function paceTold(turns, id, who, now, anew = false) {
+  if (!/^[\w-]+$/.test(id ?? '')) return undefined;
+  let p;
+  try {
+    p = JSON.parse(readFileSync(path.join(turns, 'pace.json'), 'utf8'));
+  } catch {
+    return undefined;
+  }
+  if (!Object.hasOwn(PACES, p.level) || !(now - p.at < PACE_OLD)) return undefined;
+  const mark = path.join(turns, 'paced', id);
+  const last = existsSync(mark) ? readFileSync(mark, 'utf8') : 'usual';
+  if (last === p.level && !(anew && p.level !== 'usual')) return undefined;
+  // (`who` is asked only now: it may take git, and this runs before every command.)
+  if (now < TRIAL_ENDS && TRIAL.includes(who())) return undefined;
+  if (last !== p.level) {
+    mkdirSync(path.dirname(mark), { recursive: true });
+    writeFileSync(mark, p.level);
+  }
+  return `The Claude plan's pace, for every session (the owner's wish, 2026-12-24; docs/workflow/9-tokens.md, "By the plan's pace"): ${p.used} % used, ${p.day} % in the last 24 hours, ${p.may} % a day would reach the owner's goal of ${p.goal} %. So ${PACES[p.level]}${p.level === 'usual' ? '' : `\n- ${COMMON}`}`;
+}
+
 /** What Claude Code is answered for one event, or undefined. */
 export function answer(event, repo, turns) {
   if (!ours(event.cwd, repo)) return undefined;
@@ -236,16 +319,21 @@ export function answer(event, repo, turns) {
       // (Read from git's own file, at no cost to speak of: this runs before every command.)
       const tip = trunkTip(repo);
       const mark = kept && path.join(turns, 'behind', event.session_id);
-      if (!tip || !mark || (existsSync(mark) && readFileSync(mark, 'utf8') === `${tip} ${event.cwd}`)) return undefined;
-      const text = lacks();
+      // (Not to a helper: its session would never see it.)
+      const main = kept && !event.agent_id;
+      const plan = main && [planAsked(repo, turns, own, Date.now()), paceTold(turns, event.session_id, name, Date.now())].filter(Boolean).join('\n\n');
+      const says = (text) => (text ? { hookSpecificOutput: { hookEventName: kind, additionalContext: text } } : undefined);
+      if (!tip || !mark || (existsSync(mark) && readFileSync(mark, 'utf8') === `${tip} ${event.cwd}`)) return says(plan);
+      const text = [lacks(), plan].filter(Boolean).join('\n\n');
       mkdirSync(path.dirname(mark), { recursive: true });
       writeFileSync(mark, `${tip} ${event.cwd}`);
-      return text && { hookSpecificOutput: { hookEventName: kind, additionalContext: text } };
+      return says(text);
     }
     return { hookSpecificOutput: { hookEventName: kind, permissionDecision: 'deny', permissionDecisionReason: refusal(command, repo, name()) } };
   }
-  if (kind === 'SessionStart') return { hookSpecificOutput: { hookEventName: kind, additionalContext: [rules(repo, name()), lacks()].filter(Boolean).join('\n- ') } };
+  if (kind === 'SessionStart') return { hookSpecificOutput: { hookEventName: kind, additionalContext: [[rules(repo, name()), lacks()].filter(Boolean).join('\n- '), paceTold(turns, event.session_id, name, Date.now(), true)].filter(Boolean).join('\n\n') } };
   if (kind === 'Stop') {
+    docsHeld(repo, turns);
     const on = branch();
     if (!on) return undefined;
     const commits = git('log', '--no-merges', '--format=%h %s', '--abbrev=8', `${TRUNK}..HEAD`).split('\n').filter(Boolean);

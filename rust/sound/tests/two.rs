@@ -9,7 +9,7 @@ use sound::beds::{BARE, Land, Of, Patch};
 use sound::blown::Through;
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS};
-use sound::layers::{Layer, Voice};
+use sound::layers::{Layer, Layers, Voice};
 use sound::life::Moment;
 use sound::loudness::Range;
 use sound::own::Own;
@@ -66,7 +66,8 @@ fn two_ways_stay_in_step_and_part_only_where_they_were_told_to() {
     let mut h = Heard::new();
     h.hearings[1].heard_by(&Own::voiced());
     let mut sung = 0;
-    for _ in 0..40 {
+    // (Forty seconds: a pine wood has few birds, one to three kinds.)
+    for _ in 0..80 {
         h.on(0.5);
         let [a, b] = h.calls();
         assert_eq!(a, b);
@@ -81,8 +82,8 @@ fn two_ways_stay_in_step_and_part_only_where_they_were_told_to() {
 #[test]
 fn a_swap_is_heard_at_once_with_no_click_and_what_came_out_is_handed_back() {
     let mut h = Heard::new();
-    h.hearings.iter_mut().for_each(|h| h.layers = sound::layers::Layers::alone(Layer::Leaves));
-    h.hearings[1].heard_by(&Own { brought: Some((Layer::Leaves, 6.0)), ..Own::voiced() });
+    h.hearings.iter_mut().for_each(|h| h.layers = Layers::alone(Layer::Leaves));
+    h.hearings[1].heard_by(&Own { brought: Some((Layers::alone(Layer::Leaves), 6.0)), ..Own::voiced() });
     let took = |h: &mut Heard| std::iter::from_fn(|| h.ends.came.pop().ok()).collect::<Vec<f32>>();
     h.on(3.0);
     took(&mut h);

@@ -57,7 +57,7 @@ pub fn told(f: &Flown, caught: bool) -> String {
         }
     }
     for (name, to) in super::by_gate::stands(f).into_iter().filter(|(name, _)| *name != "the jumper") {
-        let (far, right) = aside(here(f), f.at.yaw, [to[0], to[2]]);
+        let (far, right) = aside(here(f), f.yaw(), [to[0], to[2]]);
         let is = gate(f).filter(|_| name == "the gate").map_or(String::new(), |is| format!("; {is}"));
         out += &format!("\n{name}: {far:.1} m, {}{is}", turned(right));
     }
@@ -69,7 +69,7 @@ fn here(f: &Flown) -> [f64; 2] {
     f.over.under.chart.flat(f.at.up, f.over.radius())
 }
 fn right_of(f: &Flown, to: [f64; 2]) -> f64 {
-    aside(here(f), f.at.yaw, to).1
+    aside(here(f), f.yaw(), to).1
 }
 /// How far to turn to look at it, in words.
 fn turned(right: f64) -> String {
@@ -165,7 +165,7 @@ fn going([at, to]: [f64; 2], names: [&str; 4]) -> String {
     names[k].into()
 }
 /// The gate, where one's gate stands.
-fn gate(f: &Flown) -> Option<String> {
+pub fn gate(f: &Flown) -> Option<String> {
     let d = f.gated.as_ref().and_then(|g| g.dialled.as_ref()).filter(|_| f.over.under.chart.at_gate)?;
     let phase = d.machine.gate(d.here).map_or("idle".into(), |g| {
         let lit = if g.dialed.is_empty() && g.chevrons == 0 { String::new() } else { format!(", {} symbols, {} chevrons lit", g.dialed.len(), g.chevrons) };
@@ -191,7 +191,7 @@ pub fn use_key(f: &Flown) -> Option<(String, String, Option<f64>)> {
 }
 /// What of the jumper is in the middle of the view, and how far off, m.
 pub fn looked(f: &Flown) -> Option<(ShipPart, f64)> {
-    let (eye, way) = crate::aboarding::looks(&f.at, &f.over.under.chart, f.over.radius());
+    let (eye, way) = f.looks();
     f.boarding.as_ref()?.looked(&f.ship.as_ref()?.flying.ship, eye, way, SEEN)
 }
 pub fn named(part: ShipPart) -> String {

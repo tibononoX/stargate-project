@@ -12,9 +12,9 @@ One sample a pixel for everything, its edges smoothed: over several frames (the 
 - `draw/shaders/pass/keep.wgsl`
 - `draw/shaders/swift.wgsl`
 
-**Door**: `Edges` (`Off`, `Simple`, `Frames`), `Smooth` (`edges`, `step`, `turned`, `anew`, `as_with`: as far aside as another's; `ahead`: the next frame's shift told before it), `Block`; `Scene::smoothing`; `Scene::aside_as`: a scene drawn beside another, its frame seen as far aside as the other's next ([a world flown over](a-world-flown-over.md)); `Scene::shaken`: the shift for what draws by a view of its own (the jumper, 2026-12-21: drawn unshifted, its edges were never smoothed); `packet::Stood`, `packet::eye::shifted`; the passes `smooth` and `keep`; told: `--edges=off|simple|frames`, E in the window.
+**Door**: `Edges` (`Off`, `Simple`, `Frames`), `Smooth` (`edges`, `step`, `turned`, `anew`, `as_with`: as far aside as another's; `ahead`: the next frame's shift told before it), `Block`, `Ridden`; `Scene::smoothing`; `Scene::aside_as`: a scene drawn beside another, its frame seen as far aside as the other's next ([a world flown over](a-world-flown-over.md)); `Scene::shaken`: the shift for what draws by a view of its own (the jumper, 2026-12-21: drawn unshifted, its edges were never smoothed); `packet::Stood`, `packet::eye::shifted`; the passes `smooth` and `keep`; told: `--edges=off|simple|frames`, E in the window.
 
-Door sum: `36ff0ef3`
+Door sum: `dca5e626`
 
 ## In and out
 
@@ -30,11 +30,12 @@ In: each frame, where the eye stands (`Stood`: its place and its right, up and b
 
 ## What is modular
 
-What sways in the wind says how fast it goes along it, m/s, in the picture's fourth channel (`swift.wgsl`: eight bits, 0 and 255 what stays still, all the rest of the frame; from -1.5 to 1.5 m/s between, the finer the slower): `smooth` takes the way it went since the last frame off its place, by the wind's own clock (`Block`'s `later`; none when that clock was moved by hand). The grass does not say it yet. What else moves by itself (ships, people, a gate) will say how it moved, with its depth: one more picture read by `smooth` in the place of the eye's own sum, as each comes (phases 4 to 6). Rain, sparks and glass are to be marked so that the new frame counts for more.
+What sways in the wind says how fast it goes along it, m/s, in the picture's fourth channel (`swift.wgsl`: eight bits, 0 and 255 what stays still, all the rest of the frame; from -1.5 to 1.5 m/s between, the finer the slower): `smooth` takes the way it went since the last frame off its place, by the wind's own clock (`Block`'s `later`; none when that clock was moved by hand). The grass does not say it yet. The jumper's hull and cabin, and who is aboard, say in the same channel that they go with it (254): where the jumper is is told before each frame (`Smooth::ridden`, from `desk/src/jumpered.rs`), and what goes with it is looked for where it was in it (`Block`'s `rides_turn`, `rides_went`; ticket 135, 2026-12-24: the cabin shivered in flight, looked for as far off as the jumper had flown). What of it moves by itself (its ramp, its door, a hand) is taken as going with it. Its glass and its glows, laid over what is behind them, are carried with that. What else moves by itself (people on foot, a gate) will say how it moved, with its depth: one more picture read by `smooth` in the place of the eye's own sum, as each comes. Rain, sparks and glass are to be marked so that the new frame counts for more.
 
 ## What must hold
 
 - The places within a pixel fill it evenly: `the_places_within_a_pixel_fill_it_evenly`.
+- What goes with the jumper is looked for in it, whatever it flew between two frames: `what_goes_with_the_jumper_is_looked_for_in_it`.
 - A frame is carried to where the last one saw it: `a_frame_is_carried_to_where_the_last_one_saw_it`.
 - The shift moves the land and the sky alike: `a_shift_moves_the_land_and_the_sky_alike`.
 - Ten whole views are today's, not smoothed (0.2 of 255 on average, two pixels in a thousand over 3, at the land's edges) and smoothed over several frames (0.35, twelve in a thousand): `whole_worlds_are_drawn_as_today`.

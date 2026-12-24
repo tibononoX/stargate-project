@@ -3,6 +3,8 @@
 //! times a second, never on the sound's thread.
 use base::glam::Vec3;
 
+use crate::covers::COVERS;
+use crate::foley::Ground;
 use crate::mixer::STREAMS;
 
 /// What lies at a place.
@@ -21,21 +23,35 @@ pub struct Patch {
     pub trees: f32,
     pub grass: f32,
     pub of: Of,
+    /// What the boots meet there, where it is told apart from its cover's own; how far off the nearest running water's edge is, m (0 in it); how high the ground
+    /// stands over the still water's top, m (under 0: so deep). Where the land tells them (else none, endless): what `banks` finds a water's edge by.
+    pub ground: Option<Ground>,
+    pub away: f32,
+    pub over: f32,
 }
 /// What a place is, to those that live there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Of {
     /// Its land does not say: as its world's biome has it, the same everywhere.
     Biome,
-    /// One of the land's covers (`world`'s `COVERS`, by its number).
+    /// One of the land's covers (`covers::COVERS`, by its number).
     Cover(u8),
     /// Not known yet: nothing is heard to live there.
     Unknown,
 }
-pub const BARE: Patch = Patch { water: Water::Dry, trees: 0.0, grass: 0.0, of: Of::Biome };
+pub const BARE: Patch = Patch { water: Water::Dry, trees: 0.0, grass: 0.0, of: Of::Biome, ground: None, away: f32::INFINITY, over: f32::INFINITY };
 /// The land, asked along the ground: at so many metres east (x) and north (z) of the ear.
 pub trait Land {
     fn at(&self, east: f32, north: f32) -> Patch;
+}
+/// A river counts at a place if it runs within so much of how far the place is: as far as halfway to the places asked beside it, so that no stream, however
+/// narrow, slips between them; under the ear within so many m.
+pub const REACH: f32 = 0.4;
+pub const UNDERFOOT: f32 = 2.0;
+/// A place as it is told `far` m from the ear, by a land that knows how far its river is (`Patch::away`): its water there only if it runs near enough to count.
+pub fn within(p: Patch, far: f32) -> Patch {
+    let runs = !matches!(p.water, Water::River(_)) || p.away <= (REACH * far).max(UNDERFOOT);
+    Patch { water: if runs { p.water } else { Water::Dry }, ..p }
 }
 pub const DIRS: usize = 16;
 pub const DISTS: [f32; 7] = [6.0, 15.0, 35.0, 80.0, 180.0, 400.0, 900.0];
@@ -57,6 +73,27 @@ impl Ring {
     /// All the places asked, the one under the ear first, each with how far it is, m.
     pub fn all(&self) -> impl Iterator<Item = (&Patch, f32)> {
         core::iter::once((&self.here, 0.0)).chain(self.out.iter().flat_map(|row| row.iter().zip(DISTS)))
+    }
+    /// How much the rivers near carry, 0 to 1, the nearest first; none near.
+    pub fn flow(&self) -> Option<f32> {
+        let (mut sum, mut of) = (0.0f32, 0.0f32);
+        for (p, far) in self.all() {
+            if let Water::River(f) = p.water {
+                let w = 1.0 / (far + 3.0).powi(2);
+                sum += w * f;
+                of += w;
+            }
+        }
+        (of > 0.0).then(|| sum / of)
+    }
+    /// How much of the ground near is trees, and low growth (0 to 1 each), as far as the wind on the ear feels it: some tens of metres, the nearest most.
+    pub fn stands(&self) -> (f32, f32) {
+        let (mut trees, mut grass, mut of) = (0.0f32, 0.0f32, 0.0f32);
+        for (p, far) in self.all().filter(|p| p.1 <= 40.0 && p.0.of != Of::Unknown) {
+            let w = if far == 0.0 { 6.0 } else { (-far / 20.0).exp() };
+            (trees, grass, of) = (trees + w * p.trees, grass + w * p.grass, of + w);
+        }
+        if of > 0.0 { (trees / of, grass / of) } else { (0.0, 0.0) }
     }
 }
 /// Which of the sixteen ways and seven distances a place asked by `ring` is, or the one nearest it; none: under the ear.
@@ -175,6 +212,15 @@ pub fn shore(p: &Patch) -> f32 {
 }
 pub fn lake(p: &Patch) -> f32 {
     if p.water == Water::Lake { 1.0 } else { 0.0 }
+}
+/// Where waves break: the sea's shore, a lake's a little; not the pools of a marsh or a bog, still among their reeds.
+pub fn breaks(p: &Patch) -> f32 {
+    match (p.water, p.of) {
+        (Water::Sea, _) => 1.0,
+        (Water::Lake, Of::Cover(c)) if COVERS.get(usize::from(c)).is_some_and(|c| c.wet > 0.0) => 0.0,
+        (Water::Lake, _) => 0.15,
+        _ => 0.0,
+    }
 }
 pub fn river(p: &Patch) -> f32 {
     if let Water::River(f) = p.water { 0.3 + 0.7 * f } else { 0.0 }

@@ -1,0 +1,101 @@
+# The plant maker, 23: the rocks' textures, made better
+
+Part of [the plant maker's plan](../PLANT_MAKER_PLAN.md). **Asked for on 2026-12-24, planned the same day; T1 and T2 done that day: all nine rocks painted, every look kept by the owner. Nothing of it is in the game.** The owner: "The rock's textures will need to be improved as well, like the ground was".
+Read here as: the rocks and stones that stand and lie as things, in the ground's own way of working ([its part 9](../rust-plan/20-the-ground/09-making-the-textures.md)): pictures of propositions first, the owner
+chooses, and only then the game. Marks: [C] read in the code, [P] seen in pictures of the game that day (worlds 3000 and 374, on foot, afternoon), ~ a guess.
+
+## What is wrong today
+
+| | What one sees [P] | Why |
+|---|---|---|
+| 1 | Faces smooth as plastic or clay, though broken rock is chipped, stepped and cracked | The relief is one soft noise at three sizes: nothing in it has a shape [C: `draw/shaders/stones/paint.wgsl`, `forms/src/rocks/grain.rs`] |
+| 2 | Edges as straight as if sawn | A piece is what is left inside flat sides; its edges get a narrow soft rim, never a chip [C: `solid.rs`, `skin.rs`] |
+| 3 | Every rock of one stuff, told apart by its colour | One rule for all nine rocks; what changes is how much of each mark [C: `stonePaint_`] |
+| 4 | Lichens like stickers: flat round spots of one colour with a clean edge | A spot cut off at one height, one colour in it, its grain hardly touched [C] |
+| 5 | A stone and the ground it broke from do not look alike | Two paints that share nothing but the colour |
+| 6 | Dots all over a stone some 105 to 130 pixels wide, and they stay as long as one stands there | There its full model gives way to the middle one, dot by dot [C: `kinds.wgsl` `stoneLess_`]; the same where the middle one gives way to the picture |
+| 7 | Stones set on the ground, not in it | No soil raised at their foot ([part 13](13-stones-lying-and-drawn.md), "Not done"): the ground's to do, named here because no texture mends it |
+
+## What is proposed
+
+**The rocks are painted with the same tools and the same stone as bare rock.** Game - Rust conversion has painted the ground's rock by its stone, granite, basalt, sandstone, limestone, slate and quartz
+([part 11 of the ground](../rust-plan/20-the-ground/11-by-its-stone.md), in the Texture Viewer). A rock and the ground it came from are then one stuff, and mends 1, 3 and 5 come together. Two pictures a stone:
+
+- **Worn** (a river's, a shore's, an old one): the ground's own worn rock (`rock/b`): its crystals, its few long cracks, a limestone's flutes, a sandstone's hollows, a slate's straight edges. Its lichens left out of the
+  picture: on a stone they are laid apart, by its place, and none where nothing lives.
+- **Freshly broken** (fallen, frost's, a crater's): **one to be painted**. The ground's broken rock (`rock/a`) is a field of blocks with dark gaps between: on a boulder it would read as a heap stuck on it (Game - Rust
+  conversion's remark, 2026-12-24, true in its picture and its code [C]). In its place flat facets that lean each its own way and hairlines, by the tools the ground's are painted with (`faces_`, `splits_`, `grained_`).
+
+- **Laid on a stone**: a flat face takes the picture straight on, turned its own way; where two faces meet, the picture breaks, as the rock does. A round stone takes it from three sides, blended. Which way does each
+  kind best is the first thing to try. Maybe smaller than on the ground, where it is 1.7 m wide with a point each 3.3 mm: a stone is looked at from closer.
+- **Edges** (2): in the paint, nicks along them, paler and of every size; on the big ones, a few chips out of the model itself, within the triangles they have.
+- **What lies on them** (4): lichens as crusts, ragged at the rim, paler there, worn through in the middle, in companies of several sizes; moss from the cracks out; streaks and a desert's dark skin kept as they are.
+- **The dots** (6): the change from one model to the next made short, so that one never stands in it for long; or none, if the two are alike enough once painted better.
+- **Three of our nine rocks have no picture there**: scoria (a volcano's), gneiss and conglomerate (a world's second rock). One each, after the six; quartzite takes quartz's.
+- **Kept**: straight marks, never marbled; painterly, a few clear shapes over a calm body; nothing living on a lifeless world.
+
+**What it costs ~**: pictures of their own, apart from the ground's, which hold one stone a world: 1.4 MB each, two a rock, three rocks a world at the most: 8.4 MB. Each painted once, some 2 to 3 ms (the ground's as first painted).
+In a frame, one to three reads of a picture in place of today's eight or so of two blocks: about the same, to be timed.
+
+## The steps
+
+| Step | What | Done when |
+|---|---|---|
+| T1, **done 2026-12-24** | **Granite**: today's beside two or three propositions, a block and a round stone, at one pace, at 5 m and at 30 m, by a high sun and a low one, in the Ascended Editor | the owner has chosen one, or asked again |
+| T2, **done 2026-12-24** (the owner: "Start with basalt") | The other five, basalt first (all three of its looks kept), then sandstone, limestone, slate and quartz (both looks of each kept). **Scoria, gneiss, conglomerate painted the same day** (the owner: "Paint the last three"; then "Keep all seven") | each chosen |
+| T3 | Edges and what lies on them | chosen in pictures |
+| T4 | In the game: pictures from far, the dots, timed | before and after shown, the frame no slower than 0.1 ms ~ |
+
+**T1 as built** (2026-12-24, in the editor alone: Nature Viewer, Stones, Granite, "Shown", "Its paints"): three propositions, each a broken and a worn picture (`rust/ascended/textures/stones/granite/`): **A** flat faces
+that meet at every angle, **B** its grains first, few faces, **C** sheets come off, what they lay on darker and rougher. Seen [P]:
+
+- **How it is laid**: a broken block face by face, but its soft rims from three sides, or a strip of another piece ran along every edge; a worn one from three sides. 1.1 m wide, against the ground's 1.7.
+- **Broken faces meet with no step**: made of plates one over the other they looked like shattered glass by a low sun.
+- **From some 25 m** a stone of 0.7 m is 15 points wide and drawn by its far picture, today's still: no choice shows there before T4. The pictures are from near and from some 5 m.
+- **Left for T3**: the edges, still a straight soft band, plain on C; the lichens and the moss, as today's.
+
+**All three are kept** (the owner, 2026-12-24, on the pictures: "Can't we keep them all, for variety?"). Shared out by how a stone came to lie there, so that each look has its reason (the sharing is ours ~, in the game with T4):
+
+| What it wears | Which stones | Why |
+|---|---|---|
+| A, broken: flat faces at every angle | fallen, thrown by a crater | a fresh break runs any way |
+| B, broken: calm faces | split by frost | it opens the cracks that were there |
+| C: sheets come off | out of the soil, the bedrock itself where it shows | granite peels in shells as it weathers |
+| Worn: speckled and smooth | a river's, a shore's, ice's, the wind's, an old crater's | rubbed smooth |
+
+- **The grain is its world's**: from A's fine and quiet to B's wide and clear, by the world's seed, the same on all its granite: one body of rock has one grain. So two granite worlds differ, and a world's stones go together.
+- **It costs** ~ four pictures in place of two for granite, 5.6 MB for 2.8, each painted only if one of the world's stones wears it; the same reads in a frame. If every rock got as many, 16.8 MB for a world of three rocks.
+- **For T2**: each rock gets as many breaks as it really has, not three for the sake of it.
+- B's worn pits looked scratched on near its foot by a high sun: made shallower, to be looked at with T2.
+
+**Basalt, the three kept too** (the owner, 2026-12-24: "Keep all three for basalt too"): **A** hackly, sharp chips on an even dark stone; **B** bubbled, holes in companies; **C** in its rind, a brown skin crazed and
+flaked off its dark core (`rust/ascended/textures/stones/basalt/`). Shared out ~: A on what is freshly broken (fallen, frost's, a crater's); B on what a lava broke off or its vent threw; C on what lay long in the soil or
+stands in place; what is worn, smooth or bubbled, by the world's seed, as its flow was. A column's own marks, small steps across its sides as it cooled, are not painted: they would have to follow its length.
+
+**Sandstone, limestone, slate, quartz, as built** (2026-12-24, in the editor alone, two looks each, broken and worn; **all eight kept**, the owner, the same day: "All of them"): sandstone **A** laid bare, **B** honeycombed by salt and wind; limestone **A** shelly,
+**B** eaten by rain; slate **A** split clean, **B** veined with quartz; quartz (quartzite too) **A** glassy, in scoops, **B** splintered. Learned with them:
+
+- **Beds are not in the pictures**: `layers_` (`rust/ascended/shaders/faced.wgsl`) lays them as straight planes through the stone, from how deep in its beds each point is, so that they run on round its corners.
+- **A hard line ran along a block's rims**: the paint was turned by each triangle's lean; it is turned by the way out there, which passes softly from one side to the next.
+- Seen [P] near, by a morning sun (world 3000, hour 10): worn, a rock's two looks differ less than broken. Left: a vein on worn slate is beaded where it runs over the edge; a trace of the strip on limestone B. By a low
+  sun and from some 5 m (hour 8.2) all eight hold; one small face of sandstone A stands out as a dark square.
+- Hollows that wind or rain made have no corners (`hollows_`), scoops struck out differ in size (`scoops_`): even cells side by side looked like a football or the moon.
+- **Shared out ~** (with T4): sandstone B and limestone B on what stood long in the open (in place, the wind's; a shore's too for sandstone, by its salt), A on the rest; slate's veins on some stones, by each one's own number;
+  quartz A on what fell or a crater threw, B on what frost split.
+- **To mend before the game**: the dark square on sandstone A, the strip's trace on limestone B, the beaded vein on worn slate.
+
+**Scoria, gneiss, conglomerate, as built** (2026-12-24, in the editor alone; **all seven kept**, the owner, the same day: "Keep all seven"): scoria **A** cinder, more holes than rock, **B** tuff, ash with bits of up to 6 cm, **C** a bomb's crust, split as a loaf's
+[F241]; gneiss **A** banded, **B** thin bands with pale eyes of 2 to 6 cm along them [F242]; conglomerate **A** round pebbles in sand, **B** sharp bits, a breccia [F243]. Learned with them:
+
+- **A stone that breaks in lumps has no flat face**: laid by its way out, which turns all along it, the picture folded in on itself (a pebble like a flower). Both are laid from three sides, broken too (`lumps` in `ROCKS`).
+- **Where two sides meet the one that stands higher shows** (`FACED_LUMPS_`): blended, two pebbles showed through each other.
+- **Gneiss's bands and eyes** are laid through the stone, as beds are (`layers_`, `eyes_`); its broken faces nearly flat, or they looked like shattered glass across the bands.
+- How thick the bands are and how wide a bomb's cracks is ours ~: no source found.
+- Seen [P] near (world 3000, hour 10) and from some 5 m by a low sun (hour 8.2): all seven hold. `wait settled` now waits for a rock's paints: a picture had been taken with the last rock's still on.
+- Slate's row is too wide for the view: the nearest stone goes out at its right edge (seen by the session that merges, 1600 x 900).
+- **Shared out ~** (with T4): scoria C on its spindle bombs, B on what stands in place or came out of the soil, A on the rest; gneiss by its world's seed, one body of rock; conglomerate B near where it broke (fallen, frost's), A on the rest.
+
+**Their shapes** (the owner asked, 2026-12-24, if they are generated or always the same) [C]: generated, by the world's seed: 2 to 4 a kind (`Stone::forms`), sixteen kinds and forty shapes a world at the most (`ALL_FORMS`),
+each stone laid down with its own size, turn, lean and shade. So a shape comes back within a world, never by the same number in another. All the pictures above show one block and one round stone on purpose, to compare paints.
+
+**Hangs on** the ground's rock being agreed by the owner, for its worn picture alone. T1 begins with what does not: how a flat picture is laid on a stone, and the freshly broken one.

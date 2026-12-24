@@ -2,18 +2,18 @@
 //! lies, and how it is worn there; as its bedrock, its crust and its grounds call for them, their genes drawn by each kind's own seed within its
 //! rock's ranges (`families.rs`) and its way's (`WAYS`). Their pieces are cut in `ways.rs`, their models made in `whole.rs`.
 use base::stream::Stream;
-use base::sums::{cos, sin, smooth, sqrt};
+use base::sums::{cos, exp, sin, smooth, sqrt};
 use core::f64::consts::PI;
 use rules::environment::Rock;
 
 use super::families::{Breaks, Family, Ranges, Rocks};
-use super::laws::{Law, Lot, lots};
+use super::laws::{Law, Lot, PAINTED, UNDER, UNDER_MOST, floor_of, lots};
 use super::{V3, whole};
 use crate::species::seed_in;
 use crate::things::Ball;
 
 /// The plant maker's salts for the stones (docs/plant-maker-plan/01: 6080 to 6099): the world's rocks; a kind's axes and edges, its sizes, its paint; a
-/// form's own; which foreign rock.
+/// form's own; which foreign rock; a river's and a shore's pebbles.
 const WORLD: u32 = 6080;
 const SHAPE: u32 = 6081;
 const SIZES: u32 = 6082;
@@ -21,6 +21,7 @@ const PAINT: u32 = 6083;
 /// A kind's own seed: `seed_in` its world's by this salt, then by its way's, its rock's and its place's.
 const NTH: u32 = 6084;
 pub(super) const FORM: u32 = 6085;
+const PEBBLES: u32 = 6086;
 
 /// The most kinds a world has, the most forms a kind and a world.
 pub const MOST: usize = 16;
@@ -167,6 +168,10 @@ pub struct Stone {
     pub law: Law,
     pub sized: [f64; 2],
     pub lots: [Option<Lot>; 2],
+    /// Those too small to be things, which its ground is painted with (docs/rust-plan/20, small stones): the share of the ground under its large ones, its
+    /// middle ones, its small ones (`laws::UNDER`), where its way has all it may; how round, 0 (as it broke) to 1.
+    pub under: [f64; 3],
+    pub round: f64,
     pub paint: Paint,
 }
 /// How far from a big one's middle nothing else stands, times its size.
@@ -241,16 +246,14 @@ impl Stone {
         let (askew, bed, chips, corners) = (pick(g.askew), pick(g.bed), pick(g.chips) as u32, pick(g.corners) as u32);
         // (A rock in beds has some, however thin its ranges say: they are laid one on another till it is high enough.)
         let bed = if matches!(g.breaks, Breaks::Beds | Breaks::Plates) { bed.max(THINNEST) } else { bed };
-        // (Its ball's middle: half as high as what of it is over its ground, an ellipsoid's so dipped.)
-        let high = match way {
-            Way::InPlace => 0.3,
-            _ => {
-                let (d, b) = ((dip[0] + dip[1]) / 2.0, (buried[0] + buried[1]) / 2.0);
-                let half = sqrt(sin(d) * sin(d) + thick * cos(d) * thick * cos(d));
-                (0.5 * half * (1.0 - b)).clamp(0.05, 0.45)
-            }
+        // (How high one of 1 m stands out of its ground: an ellipsoid so dipped, so buried. Its ball's middle is half as high.)
+        let stands = {
+            let (d, b) = ((dip[0] + dip[1]) / 2.0, (buried[0] + buried[1]) / 2.0);
+            sqrt(sin(d) * sin(d) + thick * cos(d) * thick * cos(d)) * (1.0 - b)
         };
-        let (law, sized) = law_of(way, family, seed);
+        let high = if way == Way::InPlace { 0.3 } else { (0.5 * stands).clamp(0.05, 0.45) };
+        let (law, [least, most]) = law_of(way, family, seed);
+        let sized = [least.max(floor_of(stands)), most];
         Stone {
             family,
             way,
@@ -276,6 +279,9 @@ impl Stone {
             law,
             sized,
             lots: lots(law, sized),
+            // (A way whose smallest are far larger leaves none to the paint.)
+            under: if least > PAINTED { [0.0; 3] } else { under_of(way, law, sized[0], seed) },
+            round: 1.0 - exp(-f64::from(if g.breaks == Breaks::Lumps { wear.max(2) } else { wear }) / 3.0),
             paint: paint_of(seed, (family, way), place, (its_own, oxygen), g),
         }
     }
@@ -306,6 +312,19 @@ fn law_of(way: Way, family: Family, seed: u32) -> (Law, [f64; 2]) {
         Way::Field => (Law::Ground { k: pick(0.016, 0.04) }, [0.3, 3.0]),
         Way::Lava => (Law::Ground { k: pick(0.04, 0.14) }, [0.3, 3.0]),
     }
+}
+/// The share of the ground under a kind's painted ones, large, middle and small, its things beginning at `floor`: by its law, and by a river's and a
+/// shore's pebbles, which lie about a size of their own (theirs is a cobbles' law, and has none).
+fn under_of(way: Way, law: Law, floor: f64, seed: u32) -> [f64; 3] {
+    let mut r = Stream::new(seed, PEBBLES);
+    let mut pick = |a: f64, b: f64| a + (b - a) * r.share();
+    let pebbles = match way {
+        Way::River => Some(Law::about(pick(0.03, 0.07), 0.55, pick(0.25, 0.45))),
+        Way::Shore => Some(Law::about(pick(0.025, 0.055), 0.35, pick(0.2, 0.4))),
+        _ => None,
+    };
+    let ends = [floor, UNDER[0], UNDER[1], UNDER[2]];
+    core::array::from_fn(|i| core::iter::once(law).chain(pebbles).map(|l| l.covers([ends[i + 1], ends[i]])).sum::<f64>().min(UNDER_MOST))
 }
 fn paint_of(seed: u32, (family, way): (Family, Way), place: &Place, (its_own, oxygen): (bool, bool), g: &Ranges) -> Paint {
     let mut r = Stream::new(seed, PAINT);

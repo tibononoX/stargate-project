@@ -16,6 +16,10 @@ struct Smoothing {
   up: vec3f,
   // How long since the last frame, s, by the world's own clock: how far what sways has gone since.
   later: f32,
+  // The same for what goes with the jumper (swift.wgsl `RIDES_`): it goes by its own way, not the land's. `ridden`: 1 where it was a frame ago is known.
+  ridesTurn: mat3x3f,
+  ridesWent: vec3f,
+  ridden: f32,
 }
 @group(3) @binding(40) var<uniform> smoothing: Smoothing;
 // The picture before, smoothed: kept from frame to frame.
@@ -139,16 +143,19 @@ fn smoothed(at: vec4f) -> Smoothed {
   let ahead = select(NEAREST_ / max(d, 1e-30), 1.0, far);
   var from_eye = vec3f(g * smoothing.wide * ahead, -ahead);
   // (What sways in the wind says how fast it goes along it, in the picture's fourth channel: where it was a frame ago. swift.wgsl.)
-  let swift = select(swiftOf_(textureLoad(u_onceColor, clamp(nearest, vec2i(0), last), 0).a), 0.0, far);
+  let says = textureLoad(u_onceColor, clamp(nearest, vec2i(0), last), 0).a;
+  let swift = select(swiftOf_(says), 0.0, far);
   if (swift != 0.0 && smoothing.later > 0.0) {
     let way = dr.u_see * vec4f(fr.u_wind.x, 0.0, fr.u_wind.y, 0.0);
     from_eye -= vec3f(way.xy * smoothing.wide, -way.w) * (swift * smoothing.later);
   }
   var then = smoothing.turn * from_eye;
   if (!far) { then += smoothing.went; }
+  let rides = !far && ridesOf_(says);
+  if (rides) { then = smoothing.ridesTurn * from_eye + smoothing.ridesWent; }
   var keeps = 0.0;
   var past = c;
-  if (smoothing.mode < 2.5 && then.z < 0.0) {
+  if (smoothing.mode < 2.5 && (!rides || smoothing.ridden > 0.5) && then.z < 0.0) {
     let uv = 0.5 * then.xy / (smoothing.was * -then.z) + 0.5;
     if (all(uv > vec2f(0.0)) && all(uv < vec2f(1.0))) {
       past = clamp(before_(uv), lo, hi);

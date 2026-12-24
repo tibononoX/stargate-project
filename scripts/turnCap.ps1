@@ -4,8 +4,11 @@
 # ends with it; it says "held" once the turn is, before its command is started: whatever is started is held as what started it.
 #   -Of      the turn's program: it, and all that comes of it, whatever became of those between      -Also   copies of the game it keeps open, by their numbers
 #   -Slow, -Normal, -Full   the shares of the processor, percent; 0, all of it
+# It also stops what the turn runs where that hangs (the owner, 2026-12-24: "Prevent sessions from having hanging stuff like this"): the turn then ends, and its
+# session is told by that. The reason goes in <-Of>.stopped, beside the turns.
+#   -Still   so many seconds with next to nothing done by any of it; 0, never      -Long   so many seconds in all; 0, never
 # (Not a group of Windows' own, a job object: Node ties what it starts to itself by one, and with another around it an open game was closed with its turn.)
-param([int]$Of, [string]$Dir, [int]$Slow, [int]$Normal, [int]$Full, [string]$Also)
+param([int]$Of, [string]$Dir, [int]$Slow, [int]$Normal, [int]$Full, [string]$Also, [int]$Still, [int]$Long)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
@@ -25,8 +28,44 @@ public static class Turns {
     [DllImport("kernel32.dll")] static extern bool GetProcessAffinityMask(IntPtr h, out UIntPtr own, out UIntPtr all);
     [DllImport("kernel32.dll")] static extern bool SetProcessAffinityMask(IntPtr h, UIntPtr own);
     [DllImport("kernel32.dll")] static extern bool SetPriorityClass(IntPtr h, uint c);
+    [DllImport("kernel32.dll")] static extern bool TerminateProcess(IntPtr h, uint code);
     // Those that are the turn's, by their numbers, and when each was made: a number is given again once its program is over.
     static readonly Dictionary<uint, long> ours = new Dictionary<uint, long>();
+    // Those of them that work for the other turns too, never stopped: the compilers' server, and what it starts.
+    static readonly HashSet<uint> shared = new HashSet<uint>();
+    // Whether the turn waits for that server now: only then is its work the turn's.
+    static bool asks;
+    // What each had used of the processor at the last look, in tenths of a microsecond.
+    static readonly Dictionary<uint, long> used = new Dictionary<uint, long>();
+    // What all of them used since the last look, seconds; not the turn's own program, which only waits.
+    public static double Worked(uint first) {
+        long sum = 0;
+        foreach (uint id in ours.Keys) {
+            if (id == first) continue;
+            IntPtr h = OpenProcess(0x1000, false, id);
+            if (h == IntPtr.Zero) continue;
+            long a, b, kernel, user, was;
+            if (GetProcessTimes(h, out a, out b, out kernel, out user)) {
+                used.TryGetValue(id, out was);
+                if (asks || !shared.Contains(id)) sum += Math.Max(0, kernel + user - was);
+                used[id] = kernel + user;
+            }
+            CloseHandle(h);
+        }
+        return sum / 1e7;
+    }
+    // Ends all that the turn runs, not its own program: that one tells the session.
+    public static void Stop(uint first) {
+        for (int k = 0; k < 3; k++) {
+            Follow();
+            foreach (uint id in new List<uint>(ours.Keys)) {
+                if (id == first || shared.Contains(id) || Made(id) != ours[id]) continue;
+                IntPtr h = OpenProcess(0x1, false, id);
+                if (h != IntPtr.Zero) { TerminateProcess(h, 124); CloseHandle(h); }
+            }
+            System.Threading.Thread.Sleep(200);
+        }
+    }
     static long Made(uint id) {
         IntPtr h = OpenProcess(0x1000, false, id);
         if (h == IntPtr.Zero) return 0;
@@ -44,21 +83,38 @@ public static class Turns {
         CloseHandle(all);
         return list;
     }
-    // What came of them since the last look; those over are forgotten once nothing there is made by them.
+    // Whether one made at `made`, whose parent had the number that was given to the turn's own at `ours`, came of that one: not where another has the
+    // number since (`there`, when that one was made; 0, nobody).
+    public static bool Came(long ours, long there, long made) { return made >= ours && (there == ours || there == 0 || made < there); }
+    // What came of them since the last look. Those over are forgotten at once: Windows gives their numbers again, a build's by the hundred, and what those
+    // others start is not the turn's.
     static void Follow() {
         List<Entry> all = All();
+        Dictionary<uint, string> names = new Dictionary<uint, string>();
+        foreach (Entry e in all) names[e.Id] = e.Name;
+        asks = false;
         // (The server that compiles a library met for the first time, for every worktree: no turn started it, their builds are what it works for.)
-        foreach (Entry e in all) if (e.Name == "sccache.exe" && !ours.ContainsKey(e.Id)) Add(e.Id);
+        foreach (Entry e in all) {
+            if (e.Name != "sccache.exe") continue;
+            // (One that a program of the turn started asks that server for it, and is the turn's own.)
+            string by;
+            if (ours.ContainsKey(e.Parent) && !shared.Contains(e.Parent) && names.TryGetValue(e.Parent, out by) && by != "sccache.exe") { asks = true; continue; }
+            if (!ours.ContainsKey(e.Id)) Add(e.Id);
+            shared.Add(e.Id);
+        }
+        Dictionary<uint, long> there = new Dictionary<uint, long>();
+        foreach (Entry e in all) if (ours.ContainsKey(e.Id)) there[e.Id] = Made(e.Id);
         for (bool more = true; more;) {
             more = false;
             foreach (Entry e in all) {
                 long parent;
                 if (ours.ContainsKey(e.Id) || !ours.TryGetValue(e.Parent, out parent)) continue;
-                // (One made before the program that has its parent's number now is no child of it.)
-                long made = Made(e.Id);
-                if (made >= parent) { ours[e.Id] = made; more = true; }
+                long made = Made(e.Id), now;
+                if (!there.TryGetValue(e.Parent, out now)) now = 0;
+                if (made != 0 && Came(parent, now, made)) { ours[e.Id] = there[e.Id] = made; more = true; used.Remove(e.Id); if (shared.Contains(e.Parent)) shared.Add(e.Id); else shared.Remove(e.Id); }
             }
         }
+        foreach (uint id in new List<uint>(ours.Keys)) { long now; if (!there.TryGetValue(id, out now) || (now != 0 && now != ours[id])) { ours.Remove(id); shared.Remove(id); used.Remove(id); } }
     }
     // Holds them to `share` percent of the threads, the last ones; 0, all of them.
     static bool Hold(uint id, long made, int share) {
@@ -90,11 +146,23 @@ if (-not [Turns]::Add($Of)) { throw 'no such turn' }
 foreach ($id in ($Also -split ',' | Where-Object { $_ })) { [void][Turns]::Add([uint32]$id) }
 $file = Join-Path $Dir 'mode.json'
 $mode = ''
+$worked = 0.0
+$quiet = [Diagnostics.Stopwatch]::StartNew()
+$whole = [Diagnostics.Stopwatch]::StartNew()
 for ($k = 0; -not $turn.HasExited; $k++) {
     if (Test-Path -LiteralPath $file) { try { $mode = (Get-Content -Raw -LiteralPath $file | ConvertFrom-Json).mode } catch { } } else { $mode = '' }
     $share = switch ($mode) { 'slow' { $Slow } 'full' { $Full } default { $Normal } }
     $did = [Turns]::Look($Of, $share)
     if ($k -eq 0) { if (-not $did) { throw 'not held' }; [Console]::Out.WriteLine('held'); [Console]::Out.Flush() }
+    # (Next to nothing: under 1.5 % of one thread. A hung program's own clock ticks on.)
+    $worked += [Turns]::Worked($Of)
+    if ($worked -gt 0.15 + 0.015 * $quiet.Elapsed.TotalSeconds) { $worked = 0; $quiet.Restart() }
+    $why = if ($Still -and $quiet.Elapsed.TotalSeconds -ge $Still) { 'still' } elseif ($Long -and $whole.Elapsed.TotalSeconds -ge $Long) { 'long' }
+    if ($why) {
+        [IO.File]::WriteAllText((Join-Path $Dir "$Of.stopped"), $why)
+        [Turns]::Stop($Of)
+        $Still = $Long = 0
+    }
     [void]$turn.WaitForExit(1000)
 }
 # (What outlives its turn, a compiler's own server, is let go of; not a copy that stays open, which the turn that keeps it holds from now on.)

@@ -240,6 +240,14 @@ impl Scene {
     pub fn painted(&self) -> Option<&wgpu::Texture> {
         self.whole.as_ref().map(|w| w.paint.texture())
     }
+    /// Other layers read in the place of its ground's own by all that reads them (theirs first, then what a program made elsewhere is to read: the Ascended
+    /// Editor's rocks as proposed); none, its own again.
+    pub fn ground_lent(&mut self, device: &wgpu::Device, layers: Option<&wgpu::Texture>) -> Result<(), String> {
+        let Some(t) = layers.or(self.painted()) else { return Ok(()) };
+        let view = t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() });
+        self.data.pictures.insert(crate::paint::NAME.into(), view);
+        self.regroup(device)
+    }
 }
 
 fn picture(device: &wgpu::Device, queue: &wgpu::Queue, name: &str, [width, height]: [u32; 2], format: wgpu::TextureFormat, data: &[u8]) -> wgpu::Texture {

@@ -1,100 +1,208 @@
-//! The tokens the sessions use, over a time picked: how many were written, new to the model, read again; by the hour, by session, by model.
-use egui::{Align2, Rect, Stroke, Ui, pos2, vec2};
+//! The tokens the sessions use, over a time picked, by what they cost at list prices: written, new to the model, read again; by the hour, by session, by model.
+use egui::{Align2, Color32, Rect, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
-use super::Shown;
+use super::{Asked, Shown};
 use super::past::{Curve, curve};
-use crate::parts::{columns, dropdown, heading, laid, none, plaque, say, scrolled, under};
+use crate::parts::{columns, dropdown, heading, laid, none, plaque, say, scrolled, tip, under};
+use crate::read::prices::Cost;
 use crate::read::tokens::Spent;
 use crate::view::past::OVER;
-use crate::view::tokens::{Part, Stretch, Used, count};
+use crate::view::tokens::{Part, Stretch, Used, count, money};
+use crate::read::turns::Level;
+use crate::view::week::{GOALS, Leads, Week};
 use crate::view::{Tile, View};
 
-const ROW: f32 = 2.5;
+/// A row, units: its cost and its bar, and under them the tokens these are of (the owner, 2026-12-24: "see the tokens counts alongside the costs").
+const ROW: f32 = 3.6;
 /// The columns of a table, from its right edge: what each is called, how far its end is, what it says.
 type Column = (&'static str, f32, fn(&Part) -> String);
-const ENDS: [Column; 5] = [
-    ("Answers", 0.4, |p| p.spent.answers.to_string()),
-    ("Read again", 5.8, |p| count(p.spent.again)),
-    ("New", 12.6, |p| count(p.spent.new)),
-    ("By helpers", 18.0, |p| share(p.helpers, p.spent.written)),
-    ("Written", 24.0, |p| count(p.spent.written)),
+const SESSIONS: [Column; 6] = [
+    ("Model, effort", 0.4, |p| p.model.clone()),
+    ("A merged piece", 13.4, |p| p.piece.map_or("\u{2013}".into(), money)),
+    ("Conversation", 21.6, |p| count(p.spent.held())),
+    ("An answer", 28.8, each),
+    ("Answers", 35.0, |p| p.spent.answers.to_string()),
+    ("Cost, tokens", 40.6, |p| money(p.cost.all())),
 ];
+const MODELS: [Column; 3] = [("An answer", 0.4, each), ("Answers", 6.8, |p| p.spent.answers.to_string()), ("Cost, tokens", 12.2, |p| money(p.cost.all()))];
+/// The room of the names, units.
 const NAME: f32 = 14.4;
+/// What a cost went to, in the order it is always told, and the tone of each in the bars.
+type Tokens = fn(&Spent) -> i64;
+const KINDS: [(&str, fn(&Cost) -> f64, Tokens, Color32); 3] = [
+    ("Written", |c| c.written, |s| s.written, look::CYAN),
+    ("New to the model", |c| c.new, |s| s.fresh(), look::LINE),
+    ("Read again", |c| c.again, |s| s.again, Color32::from_rgb(0x14, 0x62, 0x80)),
+];
 
+/// The same in the least room: "17.59 B".
+fn short(n: i64) -> String {
+    count(n).replace(" billion", " B")
+}
+fn each(p: &Part) -> String {
+    money(p.cost.all() / p.spent.answers.max(1) as f64)
+}
 /// "12 %", nothing for none.
-pub fn share(part: i64, of: i64) -> String {
-    if part == 0 { "\u{2013}".into() } else { format!("{:.0} %", 100.0 * part as f64 / of.max(1) as f64) }
+fn share(part: f64, of: f64) -> String {
+    if part <= 0.0 { "\u{2013}".into() } else { format!("{:.0} %", 100.0 * part / of) }
 }
 
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
-    let rest = heading(ui, r, "Tokens, every session of the project");
+    let read = v.spent.as_ref().and_then(|u| u.part).map_or(String::new(), |p| format!("; the records read so far, {p} %"));
+    let rest = heading(ui, r, &format!("Tokens, every session of the project, at list prices{read}"));
     let names = OVER.map(|o| o.1.to_string());
     dropdown(ui, Rect::from_min_size(pos2(r.right() - 18.0 * UNIT, r.top() - 0.3 * UNIT), vec2(18.0, 2.0) * UNIT), "tokens over", &names, &mut shown.used);
     let rest = under(rest, 0.9).1;
+    let rest = match &v.week {
+        Some(w) => {
+            let (place, rest) = under(rest, 7.4);
+            plan(ui, place, w, shown);
+            under(rest, 1.2).1
+        }
+        None => rest,
+    };
     let Some(u) = &v.spent else { return };
     let (place, rest) = under(rest, 7.0);
     for (t, r) in tiles(u).iter().zip(columns(place, [1.0; 4], 1.2)) {
         plaque(ui.painter(), r, t, false);
     }
+    // (All four on one scale: the three are parts of the first.)
     let (place, rest) = under(under(rest, 1.4).1, 13.6);
-    let curves: [(&str, fn(&Spent) -> i64); 3] = [("Written", |s| s.written), ("New to the model", |s| s.new), ("Read again", |s| s.again)];
-    for ((name, of), r) in curves.into_iter().zip(columns(place, [1.0; 3], 1.3)) {
-        let most = nice(u.stretches.iter().map(|s| of(&s.spent)).max().unwrap_or(0));
-        let part = |s: &Stretch| Some(of(&s.spent) as f32 / most as f32);
+    let most = nice(u.stretches.iter().map(|s| s.cost.all()).fold(0.0, f64::max));
+    let curves = std::iter::once(("All of it", Cost::all as fn(&Cost) -> f64)).chain(KINDS.iter().map(|k| (k.0, k.1)));
+    for ((name, of), r) in curves.zip(columns(place, [1.6, 1.0, 1.0, 1.0], 1.3)) {
+        let part = |s: &Stretch| Some((of(&s.cost) / most) as f32);
         if !u.stretches.is_empty() {
-            curve(ui, r, &Curve { name, marks: [count(most), count(most / 2)], of: &part, hot: 2.0, says: |s| [s.when.clone(), s.tip.clone()] }, &u.stretches);
+            curve(ui, r, &Curve { name, marks: [money(most), money(most / 2.0)], of: &part, hot: 2.0, says: |s| [s.when.clone(), s.tip.clone()] }, &u.stretches);
         }
     }
-    let rest = under(rest, 1.6).1;
-    for ((name, all), r) in [("By session", &u.sessions), ("By model", &u.models)].into_iter().zip(columns(rest, [1.0; 2], 3.4)) {
-        table(ui, r, name, all);
+    let [left, right] = columns(under(rest, 1.6).1, [2.25, 1.0], 3.0);
+    table(ui, left, "By session", &u.sessions, &SESSIONS);
+    table(ui, right, "By model", &u.models, &MODELS);
+    // The bars' tones, over the first of them.
+    let mut x = left.right() - 0.6 * UNIT;
+    for (name, _, _, colour) in KINDS.iter().rev() {
+        let words = ui.painter().text(pos2(x, left.top() + 0.1 * UNIT), Align2::RIGHT_TOP, name, look::read(0.95), look::SECOND);
+        ui.painter().rect_filled(Rect::from_min_size(pos2(words.left() - 1.1 * UNIT, words.center().y - 0.3 * UNIT), vec2(0.6, 0.6) * UNIT), 0.0, *colour);
+        x = words.left() - 2.1 * UNIT;
+    }
+}
+
+/// The week of the Claude plan: how much is used, where it leads, the goal; its bar, with where an even pace would stand.
+fn plan(ui: &mut Ui, r: Rect, w: &Week, shown: &mut Shown) {
+    let colour = match w.leads {
+        Leads::Out => look::AMBER,
+        Leads::Right => look::GREEN,
+        Leads::Spare => look::LIME,
+    };
+    let p = ui.painter();
+    p.rect_filled(r, 0.0, look::faded(look::DEEP, 0.6));
+    p.rect_stroke(r, 0.0, Stroke::new(1.0, if w.leads == Leads::Out { look::AMBER } else { look::faded(look::LINE, 0.5) }), StrokeKind::Inside);
+    let inside = r.shrink2(vec2(1.4, 0.9) * UNIT);
+    let line = inside.top() + 0.85 * UNIT;
+    let used = p.text(pos2(inside.left(), line), Align2::LEFT_CENTER, format!("{:.1} %", w.used), look::strong(1.75), look::WHITE);
+    let name = p.text(pos2(used.right() + 0.8 * UNIT, line), Align2::LEFT_CENTER, format!("of your plan used; it starts again {}", w.resets), look::read(1.0), look::SECOND);
+    p.text(pos2(name.right() + 2.4 * UNIT, line), Align2::LEFT_CENTER, &w.says, look::strong(1.1), colour);
+    let bar = Rect::from_min_size(pos2(inside.left(), line + 1.7 * UNIT), vec2(inside.width(), 0.9 * UNIT));
+    let to = |percent: f64| bar.left() + bar.width() * (percent / 100.0).clamp(0.0, 1.0) as f32;
+    let part = |from: f64, upto: f64| Rect::from_min_max(pos2(to(from), bar.top()), pos2(to(upto), bar.bottom()));
+    p.rect_filled(bar, 0.0, look::DEEP);
+    p.rect_filled(part(w.used, w.ends.max(w.used)), 0.0, look::faded(colour, 0.3));
+    p.rect_filled(part(0.0, w.used), 0.0, look::CYAN);
+    for (at, colour) in [(w.even, look::WHITE), (w.goal as f64, look::GREEN)] {
+        p.rect_filled(Rect::from_center_size(pos2(to(at), bar.center().y), vec2(0.16, 1.5) * UNIT), 0.0, colour);
+    }
+    let low = bar.bottom() + 1.25 * UNIT;
+    let days = p.text(pos2(inside.left(), low), Align2::LEFT_CENTER, &w.days, look::read(1.0), look::TEXT);
+    if let Some(pace) = &w.pace {
+        let (words, tone) = match pace.level {
+            Level::More => ("Sessions: told to use more", look::LIME),
+            Level::Usual => ("Sessions: as usual", look::GREEN),
+            Level::Save => ("Sessions: told to go easy", look::AMBER),
+        };
+        p.text(pos2(days.right() + 2.4 * UNIT, low), Align2::LEFT_CENTER, words, look::strong(1.0), tone);
+    }
+    p.text(pos2(inside.right(), low), Align2::RIGHT_CENTER, &w.others, look::read(0.95), look::SECOND);
+    let names = GOALS.map(|g| format!("Goal: {g} %"));
+    let was = GOALS.iter().position(|g| *g == w.goal).unwrap_or(0);
+    let mut k = was;
+    dropdown(ui, Rect::from_min_size(pos2(inside.right() - 9.5 * UNIT, inside.top() - 0.15 * UNIT), vec2(10.0, 2.0) * UNIT), "goal", &names, &mut k);
+    if k != was {
+        shown.asked.push(Asked::Goal(GOALS[k]));
     }
 }
 
 fn tiles(u: &Used) -> [Tile; 4] {
-    let tile = |name, n: i64, under: String| Tile { name, figure: count(n), under, marked: false };
-    let read = u.part.map_or(String::new(), |p| format!("the records read so far, {p} %"));
-    let known = |words: String| if read.is_empty() { words } else { read.clone() };
+    let all = u.cost.all();
+    let tile = |name, cost: f64, under: String| Tile { name, figure: money(cost), under, marked: false };
+    let left = if u.unpriced > 0 { format!("; {} with no price known", u.unpriced) } else { String::new() };
+    let of = |cost: f64, n: i64| format!("{}, {} tokens", share(cost, all), count(n));
     [
-        tile("Written", u.all.written, known(format!("{} of it by helpers", share(u.helpers, u.all.written)))),
-        tile("New to the model", u.all.new, known("what it had not read yet".into())),
-        tile("Read again", u.all.again, known("kept from the answer before".into())),
-        tile("Answers", u.all.answers, known(format!("{} written each", count(u.all.written / u.all.answers.max(1))))),
+        tile("All of it", all, format!("{} tokens, {} answers, {} each{left}", count(u.all.all()), u.all.answers, money(all / (u.all.answers - u.unpriced).max(1) as f64))),
+        tile("Written", u.cost.written, of(u.cost.written, u.all.written)),
+        tile("New to the model", u.cost.new, of(u.cost.new, u.all.fresh())),
+        tile("Read again", u.cost.again, of(u.cost.again, u.all.again)),
     ]
 }
-/// The round number a scale ends at.
-fn nice(most: i64) -> i64 {
-    let mut ten = 10;
-    while ten * 10 <= most {
-        ten *= 10;
-    }
-    [1, 2, 4, 6, 8, 10].map(|k| k * ten).into_iter().find(|n| *n >= most).unwrap_or(10 * ten)
+/// The round sum a scale ends at.
+fn nice(most: f64) -> f64 {
+    let ten = 10f64.powf(most.max(0.01).log10().floor());
+    [1.0, 2.0, 4.0, 6.0, 8.0, 10.0].map(|k| k * ten).into_iter().find(|n| *n >= most).unwrap_or(10.0 * ten)
 }
 
-fn table(ui: &mut Ui, r: Rect, name: &str, all: &[Part]) {
+fn table(ui: &mut Ui, r: Rect, name: &str, all: &[Part], ends: &[Column]) {
     let place = heading(ui, r, name);
     let p = ui.painter();
-    for (word, far, _) in ENDS {
+    for (word, far, _) in ends {
         p.text(pos2(place.right() - (far + 0.6) * UNIT, place.top()), Align2::RIGHT_TOP, word, look::read(0.9), look::SECOND);
     }
-    let most = all.first().map_or(1, |s| s.spent.written.max(1));
+    let most = all.first().map_or(1.0, |s| s.cost.all().max(1e-9));
+    let last = ends.len() - 1;
+    // (As wide as the longest there is: "18.09 billion" ran into the number before it.)
+    let widest = |of: &dyn Fn(&Part) -> String, size: f32| all.iter().map(|one| laid(p, &of(one), look::read(size), look::TEXT, f32::INFINITY, 1).size().x).fold(0.0, f32::max);
+    let sums = widest(&|one| money(one.cost.all()), 1.0).max(widest(&|one| short(one.spent.all()), 0.9));
+    let counts = KINDS.map(|(_, _, tokens, _)| 0.7 * UNIT + widest(&|one| short(tokens(&one.spent)), 0.9));
     scrolled(ui, under(place, 1.7).1, name, |ui| {
         if all.is_empty() {
             none(ui, "None in that time.");
         }
         for one in all {
-            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width() - 0.6 * UNIT, ROW * UNIT), egui::Sense::hover());
+            let (r, seen) = ui.allocate_exact_size(vec2(ui.available_width() - 0.6 * UNIT, ROW * UNIT), egui::Sense::hover());
             let (p, y) = (ui.painter(), r.center().y);
-            p.hline(r.x_range(), r.top(), Stroke::new(1.0, look::faded(look::LINE, 0.25)));
-            let name = laid(p, &one.name, look::strong(1.0), look::TEXT, (NAME - 0.8) * UNIT, 1);
-            say(p, pos2(r.left(), y - name.size().y / 2.0), name);
-            let bars = [r.left() + NAME * UNIT, r.right() - (ENDS[4].1 + 4.6) * UNIT];
-            let wide = (bars[1] - bars[0]).max(0.0) * one.spent.written as f32 / most as f32;
-            p.rect_filled(Rect::from_min_size(pos2(bars[0], y - 0.3 * UNIT), vec2(wide.max(1.0), 0.6 * UNIT)), 0.0, look::LINE);
-            for (k, (_, far, says)) in ENDS.iter().enumerate() {
-                p.text(pos2(r.right() - far * UNIT, y), Align2::RIGHT_CENTER, says(one), look::read(1.0), if k == 4 { look::WHITE } else { look::TEXT });
+            if seen.hovered() {
+                p.rect_filled(r, 0.0, look::faded(look::LINE, 0.08));
             }
+            p.hline(r.x_range(), r.top(), Stroke::new(1.0, look::faded(look::LINE, 0.25)));
+            let named = NAME.min(r.width() / UNIT * 0.4);
+            let name = laid(p, &one.name, look::strong(1.0), look::TEXT, (named - 0.8) * UNIT, 1);
+            say(p, pos2(r.left(), y - name.size().y / 2.0), name);
+            let bars = [r.left() + named * UNIT, r.right() - ends[last].1 * UNIT - sums - UNIT];
+            let mut x = bars[0];
+            let (over, below) = (y - 0.65 * UNIT, y + 0.7 * UNIT);
+            let room = (bars[1] - bars[0]).max(0.0);
+            let gap = (room - counts.iter().sum::<f32>()) / 3.0;
+            let mut left = bars[0];
+            for (k, (_, of, tokens, colour)) in KINDS.iter().enumerate() {
+                let wide = room * (of(&one.cost) / most) as f32;
+                p.rect_filled(Rect::from_min_size(pos2(x, over - 0.3 * UNIT), vec2(wide.max(0.0), 0.6 * UNIT)), 0.0, *colour);
+                x += wide;
+                if gap >= 0.5 * UNIT {
+                    p.rect_filled(Rect::from_center_size(pos2(left + 0.2 * UNIT, below), vec2(0.4, 0.4) * UNIT), 0.0, *colour);
+                    p.text(pos2(left + 0.7 * UNIT, below), Align2::LEFT_CENTER, short(tokens(&one.spent)), look::read(0.9), look::SECOND);
+                    left += counts[k] + gap;
+                }
+            }
+            for (k, (_, far, says)) in ends.iter().enumerate() {
+                let x = r.right() - far * UNIT;
+                if k == last {
+                    p.text(pos2(x, over), Align2::RIGHT_CENTER, says(one), look::read(1.0), look::WHITE);
+                    p.text(pos2(x, below), Align2::RIGHT_CENTER, short(one.spent.all()), look::read(0.9), look::SECOND);
+                } else {
+                    p.text(pos2(x, y), Align2::RIGHT_CENTER, says(one), look::read(1.0), look::TEXT);
+                }
+            }
+            seen.on_hover_ui_at_pointer(|ui| tip(ui, &one.tip));
         }
     });
 }

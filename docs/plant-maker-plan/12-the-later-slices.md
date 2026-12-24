@@ -67,7 +67,7 @@ is its row of part 08's tables. Read at rust-conversion's 8ca437a6 (2026-12-22),
   the near map by their middle level.
 - **Placed** (part 13): our stones' rule picks the kind by its way, then by climate; k = the kind's × `rockyOf` (read as it is) × the stony
   pattern or a fresh crater's blocks; sizes on a 7-bit log scale over the floors (0.3 m small, 0.6 m big, rising at the caps of 4,000 and 250 a
-  hectare: O10); each small stone wholly in its cell; frost's rings; lie and burial by kind.
+  hectare: O10); no small stone in another; frost's rings; lie and burial by kind.
 - **Culled**: as every thing, our programs' rows in `ASKS`; the guard passing.
 - **Tested** (part 13): shape class and roundness per form; counts within 10 % under the caps, the caps' with the floors raised, none under a
   floor or out of its cell, on 1,000 seeds; nothing living on a lifeless world's stones; none buried in a scree or a pavement; river stones

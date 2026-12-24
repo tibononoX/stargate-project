@@ -35,6 +35,7 @@ What grows and lives on each world, its own kinds; animals too, once they have a
 | The plant maker | Grass, cacti, bamboo, mushrooms, stones, bushes, small plants and climbers, each world its own | [slices](PLANT_MAKER_PLAN.md#the-slices) | Slices 0 to 8 done, and all that was left of them (2026-12-23). |
 | Trees from a seed | Each world its own species of trees, no two alike | [phases](SEEDED_TREES_PLAN.md#the-phases) | Phases 1 to 4 and 7 done: the trees are in the game, and all that grows was the plant maker's. Left: trees that glow at night (5), after the new light, and trees that never look like their neighbour (6). |
 | Trees that bend, sag and fall | Trees that lean to the light and the wind, boughs that sag, fallen trunks laid along the ground | [phases](seeded-trees-plan/10-light-wind-and-weight.md#phases) | |
+| How plants look | Plants at home on the new ground: lit by its rule, shade in them and under them, a little inside each leaf and bark, no two alike; the far grass with no line where it changes | [steps](rust-plan/22-how-plants-look/06-steps-risks-choices.md#the-steps), [in short](rust-plan/22-how-plants-look.md) | Researched and agreed on 2026-12-24, all five choices as recommended. Built on top of the new light and the ground ([the order](rust-plan/22-how-plants-look/07-on-the-light-and-the-ground.md#the-order)): only its measure (PL1) waits for nothing; what one sees is shown in the editor first. |
 
 ## 3. Light, suns and space
 
@@ -77,7 +78,7 @@ All one hears: the land, what lives on it, one's own steps.
 
 | Plan | In plain words | Its phases | How it stands |
 |---|---|---|---|
-| The sound | The game's sound held against today's games: the sound told what the map knows (32 covers, rivers, lakes, the ground underfoot), each sound from the thing that makes it, voices of real material where made ones are thin, each cover's own line by hour, season and weather, life that hushes and answers, loudness measured | [steps](rust-plan/21-the-sound/06-the-steps.md#the-steps), [in short](rust-plan/21-the-sound.md) | Researched and planned on 2026-12-23; the owner took all nine choices as recommended the same day. S1 done (its cost and its loudness measured), S2 begun (the sound reads the land), nothing new heard yet: the editor's audio tuner first, and nothing new in the game before the owner has heard it there. The tuner is the Ascended Editor's (AS1, AS2); the weather's sound stays in the weather's plan. |
+| The sound | The game's sound held against today's games: the sound told what the map knows (32 covers, rivers, lakes, the ground underfoot), each sound from the thing that makes it, voices of real material where made ones are thin, each cover's own line by hour, season and weather, life that hushes and answers, loudness measured | [steps](rust-plan/21-the-sound/06-the-steps.md#the-steps), [in short](rust-plan/21-the-sound.md) | Researched and planned on 2026-12-23; the owner took all nine choices as recommended the same day. S1 done (its cost and its loudness measured), S2 done, in the game since the owner's "Put it in", 2026-12-24 (the sound reads the land: each cover, each river, the ground underfoot), S3 begun (eleven voices of the wind proposed beside today's), S4's water, S6's night and S9's what hides a sound proposed (2026-12-24), all four written as the tuner's own files are and to be shown there next, none of those in the game: the editor's audio tuner first, and nothing new in the game before the owner has heard it there. The tuner is the Ascended Editor's (AS1, AS2); the weather's sound stays in the weather's plan. |
 
 ## 8. The editor and its tools
 
@@ -96,6 +97,7 @@ Quick on every card, installed or in a page, in place of the web game.
 | Speed | Quicker everywhere, the look unchanged | [steps](rust-plan/14-finishing-the-game.md#speed) | |
 | In the browser | The same game in a page of the site, taking the place of today's Play in 3D completely | [phases](rust-plan/17-in-the-browser.md#the-phases) | What makes it fast agreed on 2026-12-23 (its first five phases). The browser's fast sums: done. In hand: its shaders made side by side, the jobs' own threads. |
 | Smooth edges, DLSS, crash reports | Edges smoothed over several frames, reports kept when the game stops, simpler menus, DLSS | [items](rust-plan/09-edges-and-crash-reports.md) | Items 1, 2, 3 and 5 done. DLSS comes late, once nothing more changes what a frame costs; NVIDIA's terms are the owner's to accept. |
+| Playing together | Two players or more in one game, through the site's own server: each sees the others walk, dial and cross the gate, fly their own jumper or ride in another's | [first steps](rust-plan/23-playing-together/09-one-state-and-seeing.md#its-steps), [through the site](rust-plan/23-playing-together/10-through-the-site.md#its-steps), [gate and jumper](rust-plan/23-playing-together/11-gate-and-jumper.md#its-steps), [space and the rest](rust-plan/23-playing-together/12-space-and-the-rest.md#its-steps) | Agreed by the owner on 2026-12-24, for signed-in admins. Nothing of it built; the first phase waits for a quiet week. |
 | The finishing touches | What the first plan left over, the older mended bugs, quality levels, a lost graphics card, the installer | [steps](rust-plan/14-finishing-the-game.md#the-finishing-touches) | |
 
 ## Finished before
@@ -113,8 +115,9 @@ Only those given to a session, and not finished.
 
 | Plan | Whose |
 |---|---|
-| Where mountains stand | Game - Rust conversion |
 | The ground | Game - Rust conversion |
+| How plants look | World - Plant generator |
+| The plant maker | World - Plant generator |
 | The jumper's HUD | UI - Jumper HUD |
 | Flying better | UI - Jumper HUD |
 | The Ascended Editor | Tool - Ascended Editor |
