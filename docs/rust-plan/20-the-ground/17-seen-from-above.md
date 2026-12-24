@@ -76,6 +76,9 @@ the kept ground beside it (`kFine`, `made/near_kept.wgsl`: now the same), up to 
 
 Ticket 149, steep scree standing in round domes of facets: that was the old scree's second face. The new one there is loose stones among finer ones.
 
+Seen with every mend in it (2026-12-24): thin lines curled about on the snow by World 59's gate. Not the snow's: the roots of the wood's mould under it, standing through it as white as it. A soil under snow stands no higher than its mean
+now (`standsBy_`, `rust/draw/shaders/ground/looks.wgsl`). And the old leaves on pale needles, nearly black, are never less than three quarters as light as their ground.
+
 ## A first start [half as long, 2026-12-24]
 
 All these rules were one program, more to make than any other: a first start of World 3000 waited 52 s for it. It is nine now, 26 s for the whole start (the longest of the nine 14 s, rock's; what is waited for now is the near land's,

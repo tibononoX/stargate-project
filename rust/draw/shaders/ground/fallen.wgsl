@@ -31,7 +31,9 @@ struct Fell_ {
 fn felled_(c_in: vec3f, tilt_in: vec2f, p: vec2f, dx: vec2f, dy: vec2f, px: f32, lie: vec4f, now: vec3f) -> Fell_ {
   var o: Fell_ = Fell_(c_in, tilt_in);
   let here: f32 = fallSome_(lie.x, fallCrowd_(p, px));
-  let old: vec3f = fallOld_();
+  // (On a paler ground than its woods' floor the old ones are paler too, never less than three quarters as light: on pale needles they were nearly black.)
+  let light_: vec3f = vec3f(0.3, 0.55, 0.15);
+  let old: vec3f = fallOld_() * max(1.0, 0.75 * dot(c_in, light_) / max(dot(fallOld_(), light_), 1e-3));
   let new_: vec3f = fallNew_(now);
   // (All of them too small to be seen: four means, no more.)
   let small: bool = px >= 0.3 * 0.148;
@@ -85,7 +87,6 @@ fn felled_(c_in: vec3f, tilt_in: vec2f, p: vec2f, dx: vec2f, dy: vec2f, px: f32,
     let is: f32 = smoothstep(rim - soft, rim + 0.6 * soft, t.y) * (1.0 - far);
     let shade: f32 = smoothstep(0.26, 0.5, t.y) * (1.0 - far) * 0.42;
     // (Each its own: some yellower, some redder and deeper; the old ones browner, a few bleached; none so dark as to be a black spot.)
-    let light_: vec3f = vec3f(0.3, 0.55, 0.15);
     var its: vec3f = new_ * mix(vec3f(1.16, 0.84, 0.72), vec3f(0.96, 1.1, 0.95), hue.x) * (0.72 + 0.62 * hue.y);
     if (!isNew) {
       let pale: f32 = step(0.86, hue.x);
@@ -95,8 +96,8 @@ fn felled_(c_in: vec3f, tilt_in: vec2f, p: vec2f, dx: vec2f, dy: vec2f, px: f32,
     if (needles) {
       its = mix(its, old * (0.7 + 0.7 * hue.y), 0.5);
     }
-    its *= 1.0 + 1.5 * (t.x - 0.5);
-    let lean: vec2f = transpose(all_) * (2.0 * t.zw - 1.0) * (select(0.17, 0.05, needles) / ON_RELIEF_);
+    its *= 1.0 + select(1.0, 1.5, isNew) * (t.x - 0.5);
+    let lean: vec2f = transpose(all_) * (2.0 * t.zw - 1.0) * (select(select(0.11, 0.17, isNew), 0.05, needles) / ON_RELIEF_);
     o.c = mix(o.c * (1.0 - shade), its, is);
     o.tilt = mix(o.tilt, 0.35 * o.tilt + lean, is);
   }
