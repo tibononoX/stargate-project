@@ -6,6 +6,7 @@ let [begun, last, now] = [false, 0, []];
 
 // A joystick, a gamepad, a multi-axis controller, of the generic desktop's kinds.
 const KINDS = [4, 5, 8].map((usage) => ({ usagePage: 1, usage }));
+const PAD = 5;
 const numbers = (vendor, product) => [vendor, product].map((n) => n.toString(16).padStart(4, '0')).join(':');
 
 // What it says of its reports, a part after the other: `Item::all` (whole.rs) reads it.
@@ -23,7 +24,7 @@ function told(collections, into = []) {
 }
 async function take(d) {
   if (whole.has(d) || !d.collections.some((c) => KINDS.some((k) => k.usagePage === c.usagePage && k.usage === c.usage))) return;
-  const it = { number: ++last, name: d.productName.trim(), numbers: numbers(d.vendorId, d.productId), kind: 2, told: told(d.collections), sent: new Map(), open: false };
+  const it = { number: ++last, name: d.productName.trim(), numbers: numbers(d.vendorId, d.productId), kind: 2, told: told(d.collections), sent: new Map(), open: false, pad: d.collections.every((c) => c.usagePage !== 1 || c.usage === PAD) };
   whole.set(d, it);
   d.addEventListener('inputreport', (e) => { it.sent.set(e.reportId, new Uint8Array(e.data.buffer.slice(e.data.byteOffset, e.data.byteOffset + e.data.byteLength))); });
   try { if (!d.opened) await d.open(); it.open = true; } catch (e) { whole.delete(d); console.info(`${it.name} could not be read whole: ${e}`); }
@@ -41,23 +42,26 @@ function begin() {
 export const can = () => !!navigator.hid;
 export function ask() { navigator.hid?.requestDevice({ filters: KINDS }).then((all) => all.forEach(take), (e) => console.info(`no device picked: ${e}`)); }
 
-// The devices as they are now: how many. The browser's own reading of one that is read whole is left out.
+const of = (g) => (/Vendor: ([0-9a-f]{4}) Product: ([0-9a-f]{4})/i.exec(g.id) ?? ['', '', '']).slice(1).join(':').toLowerCase();
+
+// The devices as they are now: how many. The browser's own reading of one that is read whole is left out; but a pad it lays out as the standard one is left to
+// it, and an Xbox one, which sends a page nothing, is no device of its own.
 const pads = new Map();
 export function look() {
   if (!begun) begin();
-  now = [...whole.values()].filter((it) => it.open);
+  const there = [...navigator.getGamepads()].filter(Boolean);
+  const standard = there.filter((g) => g.mapping === 'standard').map(of);
+  now = [...whole.values()].filter((it) => it.open && !standard.includes(it.numbers) && (!it.pad || it.sent.size));
   const apart = now.map((it) => it.numbers);
-  for (const g of navigator.getGamepads()) {
-    if (!g) continue;
-    const [, vendor, product] = /Vendor: ([0-9a-f]{4}) Product: ([0-9a-f]{4})/i.exec(g.id) ?? [];
-    const same = apart.indexOf(`${vendor}:${product}`.toLowerCase());
+  for (const g of there) {
+    const same = apart.indexOf(of(g));
     if (same >= 0) {
       apart.splice(same, 1);
       continue;
     }
     let it = pads.get(g.index);
     if (it?.id !== g.id) pads.set(g.index, it = { number: ++last, id: g.id, name: g.id.replace(/ *\((STANDARD GAMEPAD *)?(Vendor: .*)?\) *$/i, '').trim(), kind: +(g.mapping === 'standard') });
-    it.pad = g;
+    it.gamepad = g;
     now.push(it);
   }
   return now.length;
@@ -69,7 +73,7 @@ export const kind = (i) => now[i].kind;
 export const layout = (i) => new Float64Array(now[i].told ?? []);
 // Where it is. The browser's: how many axes, the axes, then each button, pressed and how far. Read whole: each report's number, its length, its bytes.
 export function state(i) {
-  const { pad, sent } = now[i];
-  if (pad) return new Float64Array([pad.axes.length, ...pad.axes, ...pad.buttons.flatMap((b) => [+b.pressed, b.value])]);
+  const { gamepad, sent } = now[i];
+  if (gamepad) return new Float64Array([gamepad.axes.length, ...gamepad.axes, ...gamepad.buttons.flatMap((b) => [+b.pressed, b.value])]);
   return new Float64Array([...sent].flatMap(([id, bytes]) => [id, bytes.length, ...bytes]));
 }

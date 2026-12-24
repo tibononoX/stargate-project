@@ -40,9 +40,13 @@ impl Item {
         }
         items
     }
+    /// (One past those told of is nothing: the owner's throttle keeps room for 128 buttons and names 64.)
     fn is(&self, i: u32) -> u32 {
-        let first = self.uses.first().copied().unwrap_or(0);
-        if self.through { first + i } else { self.uses.get(i as usize).or(self.uses.last()).copied().unwrap_or(0) }
+        match (self.uses.as_slice(), self.through) {
+            ([first, last, ..], true) if i <= last.saturating_sub(*first) => first + i,
+            (uses, false) => uses.get(i as usize).copied().unwrap_or(0),
+            _ => 0,
+        }
     }
 }
 

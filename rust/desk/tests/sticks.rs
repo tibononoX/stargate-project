@@ -115,6 +115,32 @@ fn what_a_device_says_is_read_as_the_page_tells_it() {
     assert_eq!((pressed(&h), h.buttons.len(), h.axes[0]), (vec![39], 40, 1.0));
 }
 
+/// The owner's two, as a browser told of them on 2026-12-24, and what each sent with no hand on it: what Windows says of them at the same time.
+#[test]
+fn the_owner_s_stick_and_throttle_are_read_untouched() {
+    let axes = |most: f64, uses: [u32; 6]| item(16, 6, [0.0, most], &uses.map(|u| DESKTOP + u));
+    let throttle = Layout::of(&[
+        axes(60000.0, [0x33, 0x34, 0x35, 0x30, 0x31, 0x32]),
+        Item { still: true, ..item(1, 64, [0.0, 0.0], &[]) },
+        through(item(1, 128, [0.0, 0.0], &[BUTTON + 1, BUTTON + 64])),
+    ]);
+    // (Room for 128 buttons, of which it names 64.)
+    assert_eq!((throttle.buttons, throttle.axes, throttle.hats), (64, 6, 0));
+    let mut h = Held::default();
+    throttle.met(&mut h);
+    assert!(h.axes.len() == 6 && !h.seen.contains(&true), "met, not heard from: nowhere yet, not half way");
+    let mut told = vec![0, 0, 0, 0, 0x60, 0xea, 0x30, 0x75, 0x30, 0x75, 0x30, 0x75];
+    told.extend([0; 14]);
+    told.extend([0x80, 0xf0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    throttle.read(1, &told, &mut h);
+    assert_eq!(h.axes, [0.0, 0.0, 0.0, -1.0, -1.0, 1.0], "its levers where they stand");
+    assert_eq!(pressed(&h), [55, 60, 61, 62, 63], "its switches, all past the 32 a browser shows");
+    let stick = Layout::of(&[axes(16384.0, [0x30, 0x31, 0x34, 0x33, 0x36, 0x32]), through(item(1, 31, [0.0, 0.0], &[BUTTON + 1, BUTTON + 31])), Item { still: true, ..item(1, 1, [0.0, 0.0], &[]) }]);
+    let mut h = Held::default();
+    stick.read(1, &[0, 0x20, 0, 0x20, 0, 0x20, 0, 0x20, 0, 0, 0, 0x20, 1, 0, 0, 0], &mut h);
+    assert_eq!((h.axes.as_slice(), h.buttons.len(), pressed(&h)), ([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0].as_slice(), 31, vec![0]));
+}
+
 /// What the devices plugged in here tell the game, nothing of them touched: run by hand (`-- --ignored --nocapture the_devices_here`), a driven copy reading none.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
