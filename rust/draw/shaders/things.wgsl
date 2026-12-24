@@ -25,7 +25,8 @@ struct Lain {
   @location(0) v_at: vec3f,
   @location(1) v_out: vec3f,
   @location(2) v_color: vec4f,
-  @location(3) @interpolate(flat) v_shown: vec3f,
+  // (Its last: a stone's side's own way out, its triangle's first corner's: stones/kinds `stoneSide_`.)
+  @location(3) @interpolate(flat) v_shown: vec4f,
   @location(4) @interpolate(flat) v_ground: vec4f,
   @location(5) v_spot: vec3f,
   @location(6) v_rocky: vec3f,
