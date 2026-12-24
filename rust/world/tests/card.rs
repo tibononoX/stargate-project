@@ -41,7 +41,7 @@ fn asked(@builtin(global_invocation_id) id: vec3u) {
 ";
 
 const SEA: &str = "
-struct Point { q: vec3f, over: f32, up: vec3f, px: f32, land: vec2f, climate: array<f32, 3>, pad: array<f32, 3> }
+struct Point { q: vec3f, over: f32, up: vec3f, px: f32, land: vec2f, climate: array<f32, 3>, pad: array<f32, 3>, lies: vec4f }
 @group(1) @binding(0) var<storage, read> points: array<Point>;
 @group(1) @binding(1) var<storage, read_write> answers: array<array<f32, 10>>;
 @compute @workgroup_size(64)
@@ -50,6 +50,10 @@ fn asked(@builtin(global_invocation_id) id: vec3u) {
   if (n >= arrayLength(&points)) { return; }
   let p = points[n];
   gullyUp_ = p.up;
+  uphill_ = p.lies.xyz;
+  overBed_ = p.lies.w;
+  bedUnder_ = 2000.0 * p.lies.w;
+  mapHigh_ = p.over;
   byShore_ = hilled(p.over);
   let whole = reliefAt(p.q, p.land, p.px);
   let is = shored(p.over, midAt(p.up, p.px, p.over), whole_, mean_);
@@ -168,13 +172,14 @@ fn the_card_answers_as_the_processor() {
 fn the_sea_s_floor_lies_within_what_is_told_of_it_first() {
     let library = Library::read(&["rules", "../draw/shaders"].map(std::path::Path::new)).expect("the rules");
     let swaps = [("sums".into(), "sums_card".into())];
-    let text = library.joined_with("openSea", &["floorStands", "reliefAt", "shored", "midAt", "hilled", "gullyUp_", "whole_", "mean_"], true, &swaps).expect("joined").text + SEA;
+    let text = library.joined_with("openSea", &["floorStands", "reliefAt", "shored", "midAt", "hilled", "gullyUp_", "whole_", "mean_", "uphill_", "overBed_", "bedUnder_", "mapHigh_"], true, &swaps).expect("joined").text + SEA;
     let Some((device, queue)) = device(wgpu::Backends::DX12) else { return println!("no card here: nothing asked") };
     // (The frame's own block, of which the floor reads nothing but noughts.)
     let frame = vec![0u8; 65536];
-    for spurs in [0.0, world::numbers::SPURS as f32] {
+    // (Its mountains by their own noise, and by their streams, as a world of the game's has them.)
+    for ranges in [0.0, world::numbers::RANGES as f32] {
         let (mut world, lattices) = given("living");
-        (world.ranges_, world.gullies_, world.spurs_) = (world::numbers::RANGES as f32, 1.0, spurs);
+        (world.ranges_, world.gullies_, world.spurs_) = (ranges, 1.0, world::numbers::SPURS as f32);
         for px in [0.5f32, 50.0, 1000.0, 10_000.0] {
             let mut all = points(&world, POINTS);
             for (k, p) in all.iter_mut().enumerate() {
@@ -184,13 +189,14 @@ fn the_sea_s_floor_lies_within_what_is_told_of_it_first() {
             let blocks: [(u32, &[u8]); 4] = [(0, &frame), (1, bytemuck::bytes_of(&world)), (5, bytemuck::bytes_of(&lattices)), (10, &library.tables.bytes)];
             let floors = asked(&device, &queue, &text, &blocks, &all);
             let (mut out, mut most, mut wide) = (0, f32::MIN, 0.0f64);
-            for f in &floors {
+            for (f, p) in floors.iter().zip(&all) {
                 assert!(f[0].is_finite() && f[1].is_finite() && f[2].is_finite());
                 let past = (f[0] - f[1]).max(f[1] - f[2]);
-                (out, most, wide) = (out + usize::from(past > 0.0), most.max(past), wide + f64::from(f[2] - f[0]));
+                (out, wide) = (out + usize::from(past > 0.0), wide + f64::from(f[2] - f[0]));
+                most = if p.over < -1000.0 { most.max(past) } else { most };
             }
-            println!("spurs of {spurs} m, a pixel of {px} m: {out} of {POINTS} outside, the nearest {:.1} m within; {:.0} m told apart on average", -most, wide / POINTS as f64);
-            assert_eq!(out, 0, "by {most} m");
+            println!("ranges of {ranges} m, a pixel of {px} m: {out} of {POINTS} outside, the nearest of its limits {:.1} m off under 1 km; {:.0} m told apart on average", -most, wide / POINTS as f64);
+            assert_eq!(out, 0, "a pixel of {px} m");
         }
     }
 }
