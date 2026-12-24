@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use forms::rocks::families::{Breaks, FAMILIES, Family};
 use forms::rocks::kinds::{ALL_FORMS, FORMS_MOST, Grounds, MOST, Place, Stone, WAYS, Way, stones, whose};
-use forms::rocks::laws::{CAPS, FLOOR};
+use forms::rocks::laws::{CAPS, FLOOR, PAINTED};
 use forms::rocks::whole::{CORNER, FULL_MOST, Form, MIDDLE_MOST, Mesh, form_of};
 use rules::environment::Rock;
 use serde_json::json;
@@ -142,6 +142,41 @@ fn a_world_s_kinds_are_as_its_grounds_call_for() {
     // (No oxygen, no rust, nor a red rock.)
     let bare = Grounds { oxygen: false, ..grounds(Rock::Sandstone) };
     assert!((0..20).flat_map(|s| stones(s, &bare)).all(|k| k.paint.grain[3] == 0.0));
+}
+
+/// Where a kind's things begin, its ground's paint ends, none between: from 0.3 m on, a flat rock's a little wider; those under it cover as much ground as
+/// their way has them do (docs/rust-plan/20, small stones), a river's and a shore's pebbles much of it, those far larger none.
+#[test]
+fn under_a_kind_s_floor_its_ground_is_painted_with_it() {
+    let mut told: Vec<(Way, f64, f64)> = WAYS.iter().map(|w| (w.1, 1.0, 0.0)).collect();
+    for (name, family) in FAMILIES {
+        for (_, way) in WAYS {
+            for n in 0..12 {
+                let k = Stone::of(40 + n, (family, way), &COLD, (false, true));
+                let all: f64 = k.under.iter().sum();
+                let small = k.sized[0] <= PAINTED + 1e-9;
+                assert!(k.sized[0] >= FLOOR && small == (all > 0.0) && k.under.iter().all(|u| *u >= 0.0) && (0.0..=1.0).contains(&k.round), "{name} {}: {:?} {}", way.name(), k.under, k.sized[0]);
+                assert!(!small || k.lots[0].is_some_and(|l| l.from >= k.sized[0] - 1e-9), "{name} {}: {:?}", way.name(), k.lots);
+                let t = &mut told[way as usize];
+                (t.1, t.2) = (t.1.min(all), t.2.max(all));
+            }
+        }
+        let fallen = Stone::of(7, (family, Way::Fallen), &COLD, (false, true));
+        println!("{name}: fallen ones things from {:.2} m, under them {:.1} % large, {:.1} middle, {:.1} small, round {:.2}", fallen.sized[0], 100.0 * fallen.under[0], 100.0 * fallen.under[1], 100.0 * fallen.under[2], fallen.round);
+    }
+    for (way, least, most) in told {
+        println!("{}: {:.1} to {:.1} % of the ground", way.name(), 100.0 * least, 100.0 * most);
+        let [lo, hi] = match way {
+            Way::InPlace | Way::Ice => [0.0, 0.0],
+            Way::River | Way::Shore => [0.15, 0.5],
+            Way::Crater => [0.05, 0.25],
+            Way::Fallen => [0.005, 0.75],
+            _ => [0.005, 0.12],
+        };
+        assert!(least >= lo && most <= hi, "{}: {least} to {most}", way.name());
+    }
+    let [slate, granite] = [Family::Foliated, Family::Plutonic].map(|f| Stone::of(7, (f, Way::Field), &COLD, (false, true)).sized[0]);
+    assert!(slate > 1.1 * FLOOR && granite == FLOOR, "a field's slate from {slate} m, its granite from {granite}");
 }
 
 /// A whole world's stones are made in the time a world has for them (150 ms at the most, on one core: docs/plant-maker-plan/13).

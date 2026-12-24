@@ -74,7 +74,7 @@ struct World_ {
   // on the big ones: those in stony patches, the rest, a crater's, a river's; five rows a kind (world/src/numbers/stones.rs `laid`): its least size, m,
   // how many times that its most, how many a square metre on the small cells and on the big ones; the sizes 0.4, 0.7, 0.9 and 0.98 of them are
   // under, on the small cells, then on the big ones, and from which to which on each (a share of the way from its least to its most, by its
-  // logarithm); the covers it lies on, a bit each (the first sixteen, the rest), its pattern, the room it takes round it, times its size.
+  // logarithm); the covers it lies on, a bit each (the first sixteen, the rest), its pattern, 8 more if it gathers in groups, the room it takes round it, times its size.
   stoneMany_: f32,
   stoneTop_: array<vec4f, 2>,
   stoneKinds_: array<vec4f, 80>,
@@ -91,5 +91,9 @@ struct World_ {
   herbMany_: f32,
   herbKinds_: array<vec4f, 44>,
   herbHere_: array<vec4f, 176>,
+  // The stones too small to be things, which its ground is painted with (docs/rust-plan/20, small stones), a row a kind of stoneKinds_ (0 in today's game,
+  // whose blocks end before it: none): the share of the ground under its large ones, its middle ones, its small ones, where its way has all it may; how
+  // round, 0 to 1 (stonesUnder.wgsl).
+  stoneUnder_: array<vec4f, 16>,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

@@ -116,6 +116,7 @@ Only those given to a session, and not finished.
 |---|---|
 | The ground | Game - Rust conversion |
 | How plants look | World - Plant generator |
+| The plant maker | World - Plant generator |
 | The jumper's HUD | UI - Jumper HUD |
 | Flying better | UI - Jumper HUD |
 | The Ascended Editor | Tool - Ascended Editor |
