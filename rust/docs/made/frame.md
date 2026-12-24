@@ -5,7 +5,7 @@ Made from the code by `tools docs`, never by hand.
 | | Pass | Programs | Reads | Draws into | Depth and marks | Runs |
 |---|---|---|---|---|---|---|
 | 1 | air | air |  | FarAir |  | Climbing |
-| 2 | pack | pack |  | Packed | Depth, begun anew | Always |
+| 2 | pack | pack |  | Packed; OneOverW | Depth, begun anew | Always |
 | 3 | coarse | coarse | Packed | Normal | Depth, read | Always |
 | 4 | sort | sort | Packed, Depth | Tiles, Drawn, Burning |  | Always |
 | 5 | mark | mark | Packed, Tiles, Drawn |  | Depth, its marks alone written | Always |
@@ -20,7 +20,7 @@ Made from the code by `tools docs`, never by hand.
 | 14 | smooth | smooth | Colour, Depth, History | View; Smoothed |  | Always |
 | 15 | rays | rays | View | Shafts |  | Always |
 | 16 | shafts | shafts | Shafts | View, as it was left |  | Always |
-| 17 | hud | hud | Depth | View, as it was left | Depth, read | Always |
+| 17 | hud | hud |  | View, as it was left | Depth, read | Always |
 | 18 | keep | keep | Smoothed | History |  | Always |
 | 19 | show | show | View | Screen |  | Shown |
 
@@ -31,10 +31,11 @@ Two in one place share its memory: they are never in use at once. Left out: `Far
 | | Format | Layers | Samples | Bytes a pixel | From pass | To pass | Place |
 |---|---|---|---|---|---|---|---|
 | Packed | Rgba32Uint | 4 | 1 | 64 | pack | colour | 0 |
-| Normal | Rg32Uint | 1 | 1 | 8 | coarse | colour | 1 |
-| Depth | Depth32FloatStencil8 | 1 | 1 | 8 | pack | hud | 2 |
-| Colour | Rgba8Unorm | 1 | 1 | 4 | things | smooth | 3 |
-| View | Rgba8Unorm | 1 | 1 | 4 | smooth | show | 4 |
-| Smoothed | Rgba16Float | 1 | 1 | 8 | smooth | keep | 5 |
-| History | Rgba16Float | 1 | 1 | 8 | smooth | keep | 6 |
-| Shafts | R8Unorm | 1 | 1 | 1 | rays | shafts | 7 |
+| OneOverW | R32Uint | 1 | 1 | 4 | pack | pack | 1 |
+| Normal | Rg32Uint | 1 | 1 | 8 | coarse | colour | 2 |
+| Depth | Depth32FloatStencil8 | 1 | 1 | 8 | pack | hud | 3 |
+| Colour | Rgba8Unorm | 1 | 1 | 4 | things | smooth | 4 |
+| View | Rgba8Unorm | 1 | 1 | 4 | smooth | show | 5 |
+| Smoothed | Rgba16Float | 1 | 1 | 8 | smooth | keep | 6 |
+| History | Rgba16Float | 1 | 1 | 8 | smooth | keep | 7 |
+| Shafts | R8Unorm | 1 | 1 | 1 | rays | shafts | 8 |
