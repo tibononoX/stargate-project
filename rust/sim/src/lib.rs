@@ -19,6 +19,7 @@ pub mod gate_light;
 pub mod gating;
 pub mod horizon;
 pub mod low;
+pub mod trail;
 pub mod met;
 pub mod near;
 pub mod outside;

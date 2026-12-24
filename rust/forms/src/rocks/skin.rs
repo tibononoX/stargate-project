@@ -7,17 +7,20 @@ use base::sums::{acos, length};
 use super::solid::Joined;
 use super::{V3, add, cross, dot, mix, mul, sub, unit};
 
-/// A mesh: each corner's place, its way out, how much of an edge it is (1: on it; 0: within a side); its triangles.
+/// A mesh: each corner's place, its way out, how much of an edge it is (1: on it; 0: within a side), the way out of the side it is of (none: on an edge,
+/// two sides' own); its triangles, each with a corner of its side's own at least.
 #[derive(Clone, Debug, Default)]
 pub struct Skin {
     pub at: Vec<V3>,
     pub out: Vec<V3>,
     pub edge: Vec<f64>,
+    pub side: Vec<Option<V3>>,
     pub triangles: Vec<[usize; 3]>,
 }
 impl Skin {
-    fn corner(&mut self, at: V3, out: V3, edge: f64) -> usize {
+    pub fn corner(&mut self, at: V3, out: V3, edge: f64, side: Option<V3>) -> usize {
         self.edge.push(edge);
+        self.side.push(side);
         self.out.push(out);
         self.at.push(at);
         self.at.len() - 1
@@ -60,7 +63,7 @@ pub fn skin_of(solid: &Joined, rim: f64, fine: f64) -> Skin {
     let mut made: Vec<usize> = Vec::new();
     fn shared(skin: &mut Skin, ids: &mut HashMap<Shared, usize>, made: &mut Vec<usize>, key: Shared, p: V3, way: V3) -> usize {
         let id = *ids.entry(key).or_insert_with(|| {
-            let id = skin.corner(p, [0.0; 3], 1.0);
+            let id = skin.corner(p, [0.0; 3], 1.0, None);
             made.push(id);
             id
         });
@@ -78,8 +81,8 @@ pub fn skin_of(solid: &Joined, rim: f64, fine: f64) -> Skin {
             })
             .collect();
         let inside = if rim > 0.0 { inset(&places, n, rim) } else { places.clone() };
-        let inner: Vec<usize> = if rim > 0.0 { inside.iter().map(|p| skin.corner(*p, n, 0.0)).collect() } else { outer.clone() };
-        let middle = skin.corner(mul(inside.iter().fold([0.0; 3], |sum, p| add(sum, *p)), 1.0 / all as f64), n, 0.0);
+        let inner: Vec<usize> = if rim > 0.0 { inside.iter().map(|p| skin.corner(*p, n, 0.0, Some(n))).collect() } else { outer.clone() };
+        let middle = skin.corner(mul(inside.iter().fold([0.0; 3], |sum, p| add(sum, *p)), 1.0 / all as f64), n, 0.0, Some(n));
         for i in 0..all {
             let j = (i + 1) % all;
             if rim > 0.0 {
@@ -113,7 +116,7 @@ pub fn split(skin: &mut Skin, long: &mut dyn FnMut(&Skin, usize, usize) -> bool)
                 return None;
             }
             let (out, edge, at) = (unit(add(skin.out[a], skin.out[b])), (skin.edge[a] + skin.edge[b]) / 2.0, mix(skin.at[a], skin.at[b], 0.5));
-            let id = skin.corner(at, out, edge);
+            let id = skin.corner(at, out, edge, skin.side[a].or(skin.side[b]));
             halves.insert(key, id);
             Some(id)
         };

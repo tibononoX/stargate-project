@@ -110,9 +110,9 @@ stands in place; what is worn, smooth or bubbled, by the world's seed, as its fl
   but turns with the season, and is the stone's own where no grass grows. In life ~: under another star, yes, it has the same pigments as leaves; in autumn, no [F249]; with the light, yes: green in shade, yellow to red in full sun [F249].
   So each world gets two mosses of its own, its mat's and its tufts', by its seed and its star's pigment (`forms::pigment::mosses`), the same all year, more golden where a stone's top is in the sun. With T4: the same for the
   far stones' tint (`draw/shaders/stones/far.wgsl`), and the two colours in the free numbers of a kind's rows 7 and 8 (`desk/src/stones.rs` `Kinds`), never in a shader's text.
-- **First thing of T4, the lines left on the edges**: a corner tells only its mean way out and how much of an edge it is (`forms/src/rocks/skin.rs` `edge`), so each point of the screen reckons its side's own way out from how both change (`rimOf_`). A likely
-  cause, not proved ~: where a long edge is cut in two, the new corner's way out is made 1 long again (`skin.rs`, the cutting), and `rimOf_` takes both ends of a rim for whole ones. The sure cure: each corner carries its side's own way out, reckoned once
-  when the stone is made; it adds to every corner, so it is weighed with T4's timing.
+- **The lines left on the edges, gone** (2026-12-24, the first piece of T4; seen on sandstone, limestone, gneiss, granite and basalt, two worlds, beside the pictures of before): each point of the screen reckoned its side's own way out from how fast
+  its corners' numbers change, which on a rim a few points wide came out as a comb. Now the stone tells it: every triangle's first corner is one of its side alone, and that side's own way out goes with how much of an edge it is, in the number that
+  was there already (`forms/src/rocks/whole.rs` `edged`; `stoneSide_` in `draw/shaders/stones/kinds.wgsl` reads it). Nothing added to a corner. A worn stone, and scoria and conglomerate, which break in lumps, have no sides: none told.
 - **The green foot of a stone** is still the old soft band, not repainted to match the moss: said to the owner with the pictures, not asked for.
 - **A line thinner than a picture's points comes out in beads**: drawn no thinner, only fainter (`splitsFrom_`): slate's vein.
 - **Not done**: a block's outline is as straight as before. Chips out of the model itself would change the stones the game has: with T4, on the owner's word. What it all costs in a frame is not timed yet: T4 too.
@@ -122,10 +122,9 @@ each stone laid down with its own size, turn, lean and shade. So a shape comes b
 
 **Hangs on** the ground's rock being agreed by the owner, for its worn picture alone. T1 begins with what does not: how a flat picture is laid on a stone, and the freshly broken one.
 
-**T4, how it is made** (2026-12-24, its design; nothing of it in the game yet):
+**T4, how it is made** (2026-12-24, its design; its first step done, nothing to be seen of it in the game yet):
 
-1. **The lines on the edges first**: each triangle has a corner that is of its side alone; put first, it tells its pixels that side's own way out, packed with how much of an edge it is in the number that is there already
-   (`forms/src/rocks/whole.rs` `edged`): nothing added to a corner, nothing reckoned from one of the screen's points to the next.
+1. **The lines on the edges first**: done, as told above.
 2. **Which look a stone wears** is its kind's (`forms/src/rocks`, a page of its own): by its rock, how it came there and its world's seed, as shared out above; where a kind may wear two (slate's veins), by each stone's own number.
    Its test: all twenty-one looks are worn somewhere, each where the table says.
 3. **What the card is told**: one more row a kind in the stones' block (`ROWS`, 9 to 10; `draw/shaders/stones/kinds.wgsl`): its picture, the other one it may wear and how often, and in one number whether it is worn, in lumps, in a rind, how it is
