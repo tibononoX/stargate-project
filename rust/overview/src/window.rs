@@ -297,7 +297,6 @@ impl Program {
         let (Some(w), Some(h)) = (NonZeroU32::new(size[0]), NonZeroU32::new(size[1])) else { return };
         // (Asked of Windows: winit knows only of what went through it. What was pressed meanwhile is nothing's.)
         if machine::away() {
-            self.shown.laid = Default::default();
             self.events.clear();
             return;
         }
@@ -449,6 +448,7 @@ impl Program {
             Asked::Full => window.set_maximized(!window.is_maximized()),
             Asked::Close => events.exit(),
             Asked::Claude => opens::claude(),
+            Asked::Session(id) => opens::session(&id),
             Asked::Open(what) => opens::open(&self.place.repo, what),
             Asked::Show(file) => opens::show(&file),
             Asked::Files => self.beside(|| handed::chosen().map(|f| Come::Files(vec![f]))),
