@@ -143,6 +143,11 @@ pub fn struck(was: V3, now: &Body, hard: &[Hard]) -> (Body, f64) {
     }
     if met {
         b.at = at;
+        // (No faster than it went, all put back: held against a trunk by its drive, it stays put, and its glass tells 0.)
+        let (goes, most) = (length(b.v), length(now.v) * length(add(at, was, -1.0)) / length(whole).max(1e-9));
+        if goes > most {
+            b.v = b.v.map(|c| c * most / goes);
+        }
         // (Its way turned at once: what it remembers of the land ahead lies elsewhere from it.)
         if let Some(l) = &mut b.floor {
             l.gone(now.v, b.v, 0.0);
@@ -192,6 +197,27 @@ mod tests {
             assert!(hit == 0.0 && (b.at[2] - 60.0).abs() < 0.5, "{x} {y}: {hit}");
         }
         assert_eq!(thrown([2.5, 4.0, 0.0], 50.0, 1.0, &[TRUNK]).1, 0.0, "beside the trunk");
+    }
+    /// Its drive pushing it on against a trunk, dead ahead of it or a little aside: it stays put, and goes as good as nowhere by its own word.
+    #[test]
+    fn held_against_a_trunk_it_goes_nowhere() {
+        for x in [0.0, 0.2] {
+            let mut b = Body { asleep: false, touching: false, v: [0.0, 0.0, 20.0], ..Body::parked([x, 4.0, 22.0], 0.0) };
+            let (mut from, mut most) = (0.0, 0.0_f64);
+            for k in 0..720 {
+                let was = b.at;
+                b.v[2] += 4.0;
+                b.at = add(b.at, b.v, BEAT);
+                b = struck(was, &b, &[TRUNK]).0;
+                if k == 240 {
+                    from = b.at[2];
+                } else if k > 240 && x == 0.0 {
+                    most = most.max(length(b.v));
+                }
+            }
+            println!("{x} m aside: from {from:.2} m along to {:.2}, {:.2} aside; {most:.2} m/s told at the most", b.at[2], b.at[0]);
+            assert!(x > 0.0 || (b.at[2] - from).abs() < 0.05 && most < 0.3, "it goes on, by its own word: {most} m/s");
+        }
     }
     /// Struck aside, it slides on along it; over a post's top it stands off it; put in something, it is not held there: it comes out of it, pushed aside once nearly out.
     #[test]

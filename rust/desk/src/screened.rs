@@ -53,6 +53,8 @@ pub struct Screened {
     pub watch: crate::watched::Watch,
     /// The mouse turns the view (the window's catch): the dot in its middle.
     pub aim: bool,
+    /// The game started full screen by a word (`--full`), whatever its settings had: what those said then. So till that setting is changed.
+    pub full: Option<bool>,
 }
 
 impl Screened {
@@ -74,6 +76,7 @@ impl Screened {
             galaxy: None,
             watch: Default::default(),
             aim: false,
+            full: None,
         }
     }
     /// The game's screens for another program's view (the Ascended Editor): the player's settings read from `file`, never written.
@@ -243,12 +246,18 @@ impl Screened {
     pub fn heard(&self, h: &mut crate::heard::Heard) {
         h.set(&self.ui.settings.sound);
     }
-    pub fn apply(&self, flown: Option<&mut Flown>, scene: Option<&mut Scene>, window: &winit::window::Window) {
+    pub fn apply(&mut self, flown: Option<&mut Flown>, scene: Option<&mut Scene>, window: &winit::window::Window) {
         self.applied(flown, scene);
-        let full = window.fullscreen().is_some();
-        if full != self.ui.settings.graphics.full_screen {
-            window.set_fullscreen(self.ui.settings.graphics.full_screen.then_some(winit::window::Fullscreen::Borderless(None)));
+        let asked = self.asked_full();
+        if window.fullscreen().is_some() != asked {
+            window.set_fullscreen(asked.then_some(winit::window::Fullscreen::Borderless(None)));
         }
+    }
+    /// Whether the window is to be full screen: as its setting has it, or as it was started, till that is changed.
+    fn asked_full(&mut self) -> bool {
+        let own = self.ui.settings.graphics.full_screen;
+        self.full = self.full.filter(|then| *then == own);
+        own || self.full.is_some()
     }
     /// The settings put to work in the world and its scene alone, not the window (the Ascended Editor's, whose window is its own).
     pub fn applied(&self, flown: Option<&mut Flown>, scene: Option<&mut Scene>) {

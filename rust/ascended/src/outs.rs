@@ -256,7 +256,7 @@ impl Win {
         painter.draw(&card.device, &card.queue, &mut encoder, &into, [self.config.width, self.config.height], shapes);
         card.queue.submit([encoder.finish()]);
         card.queue.present(frame);
-        self.window.set_cursor(crate::host::cursor(self.edge.map_or(cursor, ui::chrome::sizing)));
+        self.window.set_cursor(desk::caught::looks(self.edge.map_or(cursor, ui::chrome::sizing)));
         if delay.is_zero() {
             self.window.request_redraw();
         } else if delay < Duration::from_secs(60) {

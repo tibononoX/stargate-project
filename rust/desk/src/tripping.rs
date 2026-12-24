@@ -154,7 +154,7 @@ impl Flown {
             let detail = self.detail();
             self.trip.ahead.ask((ID, world), place, (detail, base::jobs::Need::UnderTheFeet), pool);
         }
-        self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust)?;
+        self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust, scene)?;
         if let Some(a) = self.trip.ahead.get_mut(ID) {
             a.grow(pool);
         }

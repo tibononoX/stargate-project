@@ -97,7 +97,7 @@ impl Flown {
             let need = if k == 0 { Need::UnderTheFeet } else { Need::Ahead };
             o.ahead.ask((h.id, h.world), place, (detail, need), pool);
         }
-        o.ahead.beat(card, pool, (size, self.screen), &self.trust)?;
+        o.ahead.beat(card, pool, (size, self.screen), &self.trust, scene)?;
         // Its land made whole as its frame nears the jumper flown: not in the switch's own frame.
         for n in o.near.iter().filter(|n| aloft && n.over > 0.0 && n.near < WHOLE_FROM * n.over) {
             if let Some(a) = o.ahead.get_mut(n.id) {

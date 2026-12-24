@@ -72,6 +72,38 @@ fn drawn(card: &Card, scene: &mut Scene) {
     card.queue.submit([encoder.finish()]);
 }
 
+/// How light what is drawn from so far to so far is, of 255.
+fn lightness(card: &Card, scene: &mut Scene, far: &[f64]) -> impl Fn(f64, f64) -> f64 {
+    // (The picture's first row is its lowest: `Scene::picture`.)
+    let p = bench::picture(card, scene).expect("a picture");
+    let of: Vec<(f64, f64)> = far.iter().zip(p.chunks_exact(4)).map(|(d, c)| (*d, (2.0 * f64::from(c[0]) + 5.0 * f64::from(c[1]) + f64::from(c[2])) / 8.0)).collect();
+    move |from, to| {
+        let of: Vec<f64> = of.iter().filter(|(d, _)| (from..to).contains(d)).map(|(_, l)| *l).collect();
+        assert!(of.len() > 200, "{} pixels of its land {from} to {to} m off", of.len());
+        of.iter().sum::<f64>() / of.len() as f64
+    }
+}
+
+/// A moon without air, no tree on it, at its noon from 60 m up: its clock shows the hour asked for (18.72 was shown for 12 on one, its land in the dark:
+/// ticket 2), and its land is as light round the eye as farther. (Black within 170 m, all of it in the shade of maps of the sun's never drawn: ticket 1.)
+#[test]
+fn a_moon_without_air_is_lit_round_the_eye_at_the_hour_asked_for() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let which = Which::named(3000, "planet-3000-3-moon-3").expect("a moon");
+    let from = From { place: [0.0, 0.0, 60.0, 0.0, 14.0], hour: Some(12.0), now: Some(1.766332504044e12), ..From::default() };
+    let (mut flown, mut scene) = Flown::new(&card, &pool, which, &from, (SIZE, common::PLAIN), trust).expect("a moon");
+    flown.settled(&card, &pool, &mut scene).expect("settled");
+    drawn(&card, &mut scene);
+    let (hour, latitude) = (flown.over.light.hour.heavens.hour, flown.over.place().gate.place.latitude);
+    let far = ahead(&card, &scene);
+    let light = lightness(&card, &mut scene, &far);
+    let (near, farther) = (light(0.0, 140.0), light(220.0, 1500.0));
+    println!("{latitude:.1} N, {hour:.2} h: its land {near:.0} of 255 within 140 m, {farther:.0} past 220 m");
+    assert!((hour - 12.0).abs() < 0.05, "12 h asked for, {hour:.2} shown");
+    assert!(near > 0.5 * farther && farther > 40.0, "its land {near:.0} of 255 near, {farther:.0} farther");
+}
+
 /// World 66's desert (its ground 1,785 m under the gate's) and world 6's sand (865 m over it), looked at straight down from the height asked, then a
 /// little down from there: the eye so high over the land, as it is told and as the land is drawn; and the land near the eye as light as what lies
 /// farther. (Black before, both by sums that held near the gate's level alone: the mist's, where there is none, and which tiles are near.)
@@ -91,13 +123,7 @@ fn an_eye_put_far_off_stands_over_its_own_ground_and_sees_it() {
         flown.settled(&card, &pool, &mut scene).expect("settled");
         drawn(&card, &mut scene);
         let far = ahead(&card, &scene);
-        // (The picture's first row is its lowest: `Scene::picture`.)
-        let p = bench::picture(&card, &mut scene).expect("a picture");
-        let light = |from: f64, to: f64| {
-            let of: Vec<f64> = far.iter().zip(p.chunks_exact(4)).filter(|(d, _)| (from..to).contains(*d)).map(|(_, c)| (2.0 * f64::from(c[0]) + 5.0 * f64::from(c[1]) + f64::from(c[2])) / 8.0).collect();
-            assert!(of.len() > 200, "world {seed}: {} pixels of its land {from} to {to} m off", of.len());
-            of.iter().sum::<f64>() / of.len() as f64
-        };
+        let light = lightness(&card, &mut scene, &far);
         let (near, farther) = (light(0.0, 60.0), light(130.0, 1000.0));
         println!("world {seed}: its land {near:.0} of 255 within 60 m, {farther:.0} past 130 m");
         assert!(near > 0.6 * farther && farther > 40.0, "world {seed}: its land {near:.0} of 255 near, {farther:.0} farther");
