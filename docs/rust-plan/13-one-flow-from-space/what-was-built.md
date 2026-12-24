@@ -304,8 +304,8 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
 
   From 900 km up as before. The picture: the same to 1 of 255 in all eight. Tried and not kept: the covers' shares worked out with one division in place of many, and left early where one takes all (under 0.1 ms, on some views none).
 - **Near worlds, lighter** (2026-12-24; [a world flown over](../../../rust/docs/systems/a-world-flown-over.md)): each world drawn beside one's own drew the picture of its far air every beat, 0.43 ms, on a moon
-  without air too, where nothing reads it: none is drawn there now. And its scene is drawn only in the part of the window its ball and its air take. On the card at 1600x900, seed 107's small moon from 1,500 km 0.54 to
-  0.07 ms a frame, its middle moon from 3,000 km 0.82 to 0.42. Where there is air, the picture's two halves (its light, what it lets through) come of one sum, no longer each of its own.
+  without air too, where nothing reads it: none is drawn there now. And its scene is drawn only in the part of the window its ball and its air take. On the card at 1600x900, by the air alone, seed 107's small moon from
+  1,500 km 0.54 to 0.12 ms a frame, its middle moon from 3,000 km 0.82 to 0.41; what the part of the window saves is not timed yet. Where there is air, the picture's two halves (its light, what it lets through) come of one sum, no longer each of its own.
 - **The far planet's colours** (2026-12-24): its covers' tones summed over those there are, not all 32 each time: 0.1 ms less from 12 km up and over wooded slopes. The picture the same to 1 of 255.
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
