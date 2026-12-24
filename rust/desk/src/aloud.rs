@@ -162,7 +162,10 @@ impl Aloud {
             Some((s, tx, ears, ch)) => (Some(s), tx, ears, ch),
             None => (None, rtrb::RingBuffer::new(ORDERS).0, ears_for(2, headphones), 2),
         };
-        let hearing = Hearing::new(tx, ears, Range::Normal, clips.clone());
+        let mut hearing = Hearing::new(tx, ears, Range::Normal, clips.clone());
+        if out.is_some() {
+            hearing.is_played();
+        }
         Aloud { hearing, beside: None, clips, out, mute, lost, tried: 0.0, headphones, ch }
     }
     /// No device: its orders given back, for who mixes them (`taped`).
@@ -186,7 +189,11 @@ impl Aloud {
             }
         };
         let Ends { orders: [first, then], second, came } = ends;
-        let [hearing, other] = [first, then].map(|tx| Hearing::new(tx, ears, Range::Normal, clips.clone()));
+        let [mut hearing, mut other] = [first, then].map(|tx| Hearing::new(tx, ears, Range::Normal, clips.clone()));
+        if out.is_some() {
+            hearing.is_played();
+            other.is_played();
+        }
         let beside = Some(Beside { hearing: other, second, came, rate: sound::RATE, here, owed: 0.0 });
         Aloud { hearing, beside, clips, out, mute, lost, tried: 0.0, headphones, ch }
     }
@@ -228,12 +235,14 @@ impl Aloud {
                 second.store(b.second.load(Ordering::Relaxed), Ordering::Relaxed);
                 (b.second, b.came, b.here) = (second, came, None);
                 b.hearing.anew(then, ears);
+                b.hearing.is_played();
                 (stream, first, ears, ch)
             }
         };
         self.ch = ch;
         self.out = Some(stream);
         self.hearing.anew(tx, ears);
+        self.hearing.is_played();
         true
     }
     /// The player's sound settings, heard from the next beat: the volumes, how wide loud and quiet stand apart, headphones or speakers.

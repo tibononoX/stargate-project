@@ -112,7 +112,7 @@ fn what_is_tried_is_the_other_ways_alone() {
     f.spl += 12.0;
     s.ways.tried.push((wind, f));
     till(&mut s, (&pool, &root.0), |s| s.settled());
-    assert!(!s.other && s.hearing().is_some_and(|h| *h.own() == Own::default()));
+    assert!(!s.other && s.hearing().is_some_and(|h| *h.own() == Own::game()));
     assert_eq!(s.hearing_other().map(|o| o.rows[wind]), Some(f));
     s.look.other = true;
     s.frames(None, &pool, 0.02);
@@ -180,7 +180,7 @@ fn what_hides_is_heard_at_its_own_loudness() {
     assert!(s.look.matched && s.look.family == Whose::Hides);
     till(&mut s, (&pool, &root.0), |s| s.settled() && s.other);
     assert!(s.ways.matched(&s.look).is_none() && s.ways.brings(&s.look).is_none());
-    assert!(s.hearing_other().is_some_and(|o| o.brought.is_none() && *o == Own { brought: None, ..Own::whole(HIDES) }));
+    assert!(s.hearing_other().is_some_and(|o| o.brought.is_none() && *o == Own::game()));
     assert!(s.said().contains("how much it takes"), "{}", s.said());
 }
 

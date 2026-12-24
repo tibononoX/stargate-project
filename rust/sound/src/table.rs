@@ -99,7 +99,7 @@ pub const TABLE: &[Row] = &[
     made("landing", Steps, 60.0, 0.0, OWN, 0.6, 1.0),
     // (Each of its two sides; the cabin's, as loud as they are to who is in it.)
     made("engine", Jumper, 101.0, 1.4, AIR, 0.8, 1.0).blooms(0.3),
-    made("cabin", Jumper, 72.0, 0.8, Ways { air: 0.0, body: 0.5 }, 0.6, 0.0).blooms(0.4),
+    made("cabin", Jumper, 70.0, 0.8, Ways { air: 0.0, body: 0.5 }, 0.6, 0.0).blooms(0.4),
     made("jumper's power", Jumper, 101.0, 1.6, AIR, 0.7, 1.0).blooms(0.3),
     made("jumper's pods", Jumper, 100.0, 1.6, AIR, 0.6, 1.0).blooms(0.3),
     made("jumper's lamps", Jumper, 66.0, 2.0, AIR, 0.3, 0.6).blooms(0.35),

@@ -128,7 +128,10 @@ impl Walking {
     /// As new, the person kept: his model and motion read once (some 0.6 s), only how and where he stood forgotten.
     pub fn anew(&mut self) {
         let person = self.person.take().map(crate::personed::Personed::anew);
+        // (What he did is counted on: whoever heard it so far would else miss the next.)
+        let all = self.done.all;
         *self = Walking::with(person);
+        self.done.all = all;
     }
     fn with(person: Option<crate::personed::Personed>) -> Walking {
         Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person, rig: None, view: View::Eyes, drawn: None, done: Done::default(), bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
@@ -471,7 +474,7 @@ impl Walking {
             // land under its floor: the owner's play-through, 2026-12-21, "floor in slippery, player clipping through".)
             let stood = |x: f64, z: f64| ground.surface_at(x, z, m.y + sim::foot::STEP + 0.02);
             p.walk(&m, &Ground { earth: &stood, solids: ground.solids, blocks: ground.blocks }, s);
-            self.done.keeps(p.did(), |at| at[1] - land(at[0], at[2]) > RAISED);
+            self.done.keeps(p.did(), |at| stood(at[0], at[2]) - land(at[0], at[2]) > RAISED);
         }
         self.walker = Some(m);
         // (The map's view is over the sea, not over its floor.)

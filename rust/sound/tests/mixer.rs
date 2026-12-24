@@ -144,6 +144,11 @@ fn silenced_it_goes_quiet_with_no_click_and_comes_back_from_where_it_was() {
     // (The step from one sample to the next as it goes and comes back, against the wind's own.)
     let step = |a: f32, b: f32| left[s(a)..s(b)].windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
     assert!(step(1.49, 1.6) < 2.0 * step(0.5, 1.4) && step(2.49, 2.6) < 2.0 * step(0.5, 1.4));
+    // (Down to nothing and up from it, not cut a little over it.)
+    let loud = left[s(0.5)..s(1.4)].iter().fold(0.0f32, |a, v| a.max(v.abs()));
+    let last = left[..s(1.6)].iter().rposition(|x| *x != 0.0).unwrap_or(0);
+    let first = s(2.0) + left[s(2.0)..].iter().position(|x| *x != 0.0).unwrap_or(0);
+    assert!(left[last].abs() < 1e-3 * loud && left[first].abs() < 1e-3 * loud, "cut at {:.1e} and {:.1e} of {loud:.1e}", left[last], left[first]);
 }
 
 /// Through headphones what comes round one (the beds, the echoes, the ride) has the pitches it would have as a point from the same side: its lows not piled up
@@ -208,13 +213,13 @@ fn a_sound_that_is_over_leaves_its_point_free() {
 fn a_voice_taken_from_a_sound_lets_it_die_away() {
     let mut m = mixer(Ears::Headphones(HEADS[1]));
     let hum = || Gen::Wind(Wind::new(3, 12.0));
-    m.order(Order::Start(4, hum(), at(Vec3::Z)));
+    // (As many as a kawoosh takes in one beat, and one more.)
+    (0..6).for_each(|v| m.order(Order::Start(v, hum(), at(Vec3::Z))));
     let mut taken = false;
     let pcm = render(&mut m, 2.0, |m, t| {
         if t >= 1.0 && !taken {
             taken = true;
-            m.order(Order::Stop(4));
-            m.order(Order::Start(4, Gen::Silent, at(Vec3::Z)));
+            (0..6).for_each(|v| [Order::Stop(v), Order::Start(v, Gen::Silent, at(Vec3::Z))].into_iter().for_each(|o| m.order(o)));
         }
     });
     let one = channel(&pcm, 2, 0);

@@ -15,7 +15,7 @@ use crate::ride::{Ride, Told};
 /// So many points played at once: those that count most at the ear (`score`).
 pub const POINTS: usize = 24;
 /// Points over those, where what was taken a voice from dies away.
-const SPARE: usize = 3;
+const SPARE: usize = 6;
 /// So many wide sounds, each of up to `STREAMS` sides.
 pub const BEDS: usize = 16;
 pub const STREAMS: usize = 4;
@@ -152,6 +152,7 @@ pub struct Mixer {
     body_lp: OnePole,
     /// How much of it all comes out: now, and where it goes.
     whole: (f32, f32),
+    still: bool,
     /// Held under -1 dB.
     pub top: crate::top::Top,
 }
@@ -221,6 +222,7 @@ impl Mixer {
             lfe_lp: [Biquad::new(Kind::Low, 100.0, 0.707, rate); 2],
             body_lp: OnePole::new(900.0, rate),
             whole: (1.0, 1.0),
+            still: false,
             top: crate::top::Top::new(rate),
         }
     }
@@ -248,7 +250,9 @@ impl Mixer {
             Order::Start(i, source, at) => {
                 // (A voice taken from what still plays: that dies away in a spare one, not cut.)
                 if i < POINTS && self.points[i].live {
-                    let spare = (POINTS..POINTS + SPARE).find(|s| !self.points[*s].live).unwrap_or(POINTS);
+                    // (None left, a kawoosh begun with all that sounds: the one nearest its end.)
+                    let left = |s: &usize| if self.points[*s].live { self.points[*s].shown } else { -1.0 };
+                    let spare = (POINTS..POINTS + SPARE).min_by(|a, b| left(a).total_cmp(&left(b))).unwrap_or(POINTS);
                     self.points.swap(i, spare);
                     self.points[spare].ending = true;
                 }
@@ -323,10 +327,13 @@ impl Mixer {
     }
     /// One block, the channels one after another per sample (as a device takes them).
     pub fn block(&mut self, out: &mut [f32]) {
-        if self.whole == (0.0, 0.0) {
+        // (Silenced: one block more, for what the top still holds.)
+        let still = self.whole == (0.0, 0.0);
+        if still && self.still {
             out.fill(0.0);
             return;
         }
+        self.still = still;
         for c in &mut self.out {
             c.fill(0.0);
         }

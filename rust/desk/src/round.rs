@@ -166,10 +166,12 @@ pub struct There<'a> {
 }
 /// °C from a place's year's mean to its height, from which it has seasons to the ear.
 const SWINGS: f32 = 3.0;
-/// The time of year `years` from the middle of its summer, where the year swings so many °C each way.
-pub fn season_of(years: f64, swing: f32) -> Option<Season> {
+/// Its winter is one to the ear (nothing sings, twigs bare) under so many °C: where it is as warm as a summer elsewhere, life goes on.
+const COLD: f32 = 12.0;
+/// The time of year `years` from the middle of its summer, where the year swings so many °C each way and it is so warm now.
+pub fn season_of(years: f64, swing: f32, celsius: f32) -> Option<Season> {
     const OF: [Season; 4] = [Season::Summer, Season::Autumn, Season::Winter, Season::Spring];
-    (swing >= SWINGS).then(|| OF[(years.rem_euclid(1.0) * 4.0 + 0.5) as usize % 4])
+    (swing >= SWINGS).then(|| OF[(years.rem_euclid(1.0) * 4.0 + 0.5) as usize % 4]).filter(|s| *s != Season::Winter || celsius < COLD)
 }
 impl There<'_> {
     pub fn of(f: &Flown) -> There<'_> {
@@ -195,7 +197,7 @@ impl There<'_> {
             sun: f.over.light.hour.sun.at[1].clamp(-1.0, 1.0).asin().to_degrees(),
             turns: place.gate.place.locked.is_none(),
             celsius,
-            season: season_of(f.over.light.hour.season + if f.at.up[1] < 0.0 { f.over.light.sky.tones.later() } else { 0.0 }, f.lay.swing()),
+            season: season_of(f.over.light.hour.season + if f.lay.south() { f.over.light.sky.tones.later() } else { 0.0 }, f.lay.swing(), celsius),
             land,
         }
     }
@@ -212,8 +214,10 @@ mod tests {
     #[test]
     fn a_place_has_its_own_season_and_none_where_its_year_is_even() {
         // (Years from the middle of its summer: a quarter of autumn, a half of winter; the south's half a year later.)
-        assert_eq!([0.0, 0.25, 0.5, 0.75, 0.95, 1.1].map(|y| season_of(y, 9.0)), [Season::Summer, Season::Autumn, Season::Winter, Season::Spring, Season::Summer, Season::Summer].map(Some));
-        assert_eq!(season_of(-0.5, 9.0), Some(Season::Winter));
-        assert_eq!(season_of(0.5, 1.0), None);
+        assert_eq!([0.0, 0.25, 0.5, 0.75, 0.95, 1.1].map(|y| season_of(y, 9.0, 2.0)), [Season::Summer, Season::Autumn, Season::Winter, Season::Spring, Season::Summer, Season::Summer].map(Some));
+        assert_eq!(season_of(-0.5, 9.0, 2.0), Some(Season::Winter));
+        assert_eq!(season_of(0.5, 1.0, 2.0), None);
+        // (A winter of 20 °C silences nobody; its summer is one.)
+        assert_eq!((season_of(0.5, 3.5, 20.0), season_of(0.0, 3.5, 27.0)), (None, Some(Season::Summer)));
     }
 }

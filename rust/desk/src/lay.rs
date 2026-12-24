@@ -113,12 +113,14 @@ pub struct Lay {
     warmth: Option<f32>,
     /// How far its year goes from its mean, °C.
     swing: f32,
+    /// How far north it is there, its latitude's sine: its south has the other half's season.
+    north: f32,
     /// The season all of it was asked in.
     season: f64,
 }
 impl Default for Lay {
     fn default() -> Lay {
-        Lay { reader: None, of: None, places: [NEVER; PLACES], ground: None, warmth: None, swing: 0.0, season: 0.0 }
+        Lay { reader: None, of: None, places: [NEVER; PLACES], ground: None, warmth: None, swing: 0.0, north: 0.0, season: 0.0 }
     }
 }
 /// How far a place is from the ear, and east and north of it, m.
@@ -155,7 +157,7 @@ impl Lay {
             }
             let here = reader.here(p, at);
             if i == 0 {
-                (self.ground, self.warmth, self.swing) = (Some(underfoot(&here, year)), Some(warmth(&here, year) as f32), here.half);
+                (self.ground, self.warmth, self.swing, self.north) = (Some(underfoot(&here, year)), Some(warmth(&here, year) as f32), here.half, here.north);
             }
             self.places[i] = Place { patch: patch(&here, (REACH * far).max(UNDERFOOT), year), from: Some(way), waits: 0 };
         }
@@ -197,6 +199,10 @@ impl Lay {
     /// How far the year goes there from its mean, °C; none until the land is asked.
     pub fn swing(&self) -> f32 {
         self.swing
+    }
+    /// Whether it is in its world's south.
+    pub fn south(&self) -> bool {
+        self.north < 0.0
     }
     /// In words: what is walked on and grows there, the waters round it (how far, which way from north by east), how many of its places are not known yet.
     pub fn said(&self) -> String {

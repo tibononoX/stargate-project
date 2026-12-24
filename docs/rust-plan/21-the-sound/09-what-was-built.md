@@ -162,7 +162,8 @@ words. The listening page goes once the tuner has all of its families.
 - **The gate and its DHD are always minded**: a wind no longer takes 12 dB off a kawoosh or hides a key.
 - **To judge**: whether it is too loud all at once (`USED` in `loudness.rs`, 1 for 1 dB), the kawoosh beside the rest (`HUGE`, `CEILING`), the jumper's cabin.
 - **A fresh read of all that went in that day** found eleven faults, mended with it: steps on rock where there was none when seen from behind, no season told to the
-  sound (winter woods rustled in full leaf), all that is made 8 % low on a device at 44.1 kHz, voices short by night water, a breath heard under the sea.
+  sound (winter woods rustled in full leaf), all that is made 8 % low on a device at 44.1 kHz, voices short by night water, a breath heard under the sea. **A second read, of the mix**, found nine more, mended too: the south given the north's season, a winter of 20 °C
+  without a cricket, all that a sleeping device missed begun at once, a sharp blow over −1 dB, a kawoosh cutting two voices short, a steep slope still heard as rock.
 
 ## What S12 to S16 do
 

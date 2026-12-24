@@ -243,6 +243,11 @@ fn the_jumper_s_speed_is_told_by_ear() {
 /// The mixer takes nothing for a while (its device stands still): what is said once reaches it all the same when it goes on, in its order; nothing heard once is kept for then.
 #[test]
 fn what_is_said_once_reaches_a_mixer_that_was_behind() {
+    // (Behind after it took some; and from the very first, a device that wakes late: it is told that there is one.)
+    behind(false);
+    behind(true);
+}
+fn behind(from_the_first: bool) {
     let (tx, mut rx) = rtrb::RingBuffer::new(64);
     let mut h = Hearing::new(tx, Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()));
     let l = Listener { at: [0.0; 3], ahead: [0.0, 0.0, 1.0], top: [0.0, 1.0, 0.0], up: [0.0, 1.0, 0.0], air: EARTH };
@@ -260,7 +265,10 @@ fn what_is_said_once_reaches_a_mixer_that_was_behind() {
     };
     h.ride(Told::Begins(4, None));
     beats(&mut h, 0, 2);
-    let mut said = takes();
+    let mut said = if from_the_first { Vec::new() } else { takes() };
+    if from_the_first {
+        h.is_played();
+    }
     beats(&mut h, 2, 200);
     let t = h.play("engine", Some([0.0, 0.0, 5.0]), 0.0, Gen::Wind(Wind::new(1, 5.0)), true);
     h.ride(Told::Over);

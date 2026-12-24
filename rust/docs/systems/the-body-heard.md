@@ -27,7 +27,7 @@ The figures are the web game's (`web/src/lib/ambience/foleySounds.ts`), which pr
 
 **Levels**: every ground and act is first brought to one level (`EVEN`, measured), then given its own: moss 7 dB under packed soil, gravel 4 over; a run some 7 dB over a walk. A soft step has no edge.
 
-**By the walker's own feet** (`desk/src/heard.rs` `body_heard`): the world moves by fixed beats, sometimes two to a picture, so what the body did is numbered as it is done (`Walking::did`), and each is heard once. Whether a foot is on the land or on what stands on it (a boulder, the gate's steps) is told by who walks (`walking.rs` `Done`), not reckoned from the view's height: seen from behind, every step up a slope was on rock. Cloth, gear and grass are left out where fewer than seven voices are free; no breath is heard under the sea.
+**By the walker's own feet** (`desk/src/heard.rs` `body_heard`): the world moves by fixed beats, sometimes two to a picture, so what the body did is numbered as it is done (`Walking::did`), and each is heard once. Whether a foot is on the land or on what stands on it (a boulder, the gate's steps) is told by who walks (`walking.rs` `Done`: what holds it there against the land there, not the foot's own height, which is its toes'), not reckoned from the view's height: seen from behind, every step up a slope was on rock. Cloth, gear and grass are left out where fewer than seven voices are free; no breath is heard under the sea.
 
 ## What is modular
 

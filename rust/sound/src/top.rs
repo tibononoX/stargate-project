@@ -4,14 +4,14 @@ use crate::BLOCK;
 use crate::meter::{LOOKS, REACH, TAPS, looks};
 
 /// -1 dB, and a little for what the looks between two samples miss.
-pub const TOP: f32 = 0.875;
+pub const TOP: f32 = 0.86;
 /// Samples in a part, one gain to each of its ends; parts seen ahead.
 const PART: usize = 32;
 const AHEAD: usize = 4;
 /// What is kept of a channel: the part that goes out, and those ahead.
 const KEPT: usize = PART * (AHEAD + 1);
 /// Under this no peak between two samples reaches the top.
-const FAR: f32 = 0.5;
+const FAR: f32 = 0.47;
 /// s it takes to let up most of the way.
 const UP: f32 = 0.12;
 
@@ -30,19 +30,23 @@ impl Top {
     pub fn new(rate: f32) -> Top {
         Top { kept: [[0.0; KEPT]; 8], may: [1.0; AHEAD + 2], gain: 1.0, up: 1.0 - (-(PART as f32) / (UP * rate)).exp(), between: looks(), held: 0 }
     }
-    /// The highest a channel's last part stands, between its samples too (up to `REACH` samples before its end, for what comes after is not known yet).
-    fn peak(&self, c: usize) -> f32 {
+    /// The highest a channel's last part stands, between its samples too (up to `REACH` samples before its end, for what comes after is not known yet), and
+    /// first the end of the part before it, left over then.
+    fn peak(&self, c: usize) -> [f32; 2] {
         let x = &self.kept[c];
         let most = |x: &[f32]| x.iter().fold(0.0f32, |a, v| a.max(v.abs()));
         let near = most(&x[KEPT - PART - TAPS..]);
         if near < FAR {
-            return near;
+            return [near; 2];
         }
         let from = KEPT - PART - REACH;
-        (from..from + PART).fold(0.0, |a, i| {
-            let row = &x[i + 1 - REACH..i + 1 + REACH];
-            self.between.iter().fold(a.max(x[i].abs()), |a, h| a.max(h.iter().zip(row).map(|(h, v)| h * v).sum::<f32>().abs()))
-        })
+        let highest = |all: std::ops::Range<usize>| {
+            all.fold(0.0f32, |a, i| {
+                let row = &x[i + 1 - REACH..i + 1 + REACH];
+                self.between.iter().fold(a.max(x[i].abs()), |a, h| a.max(h.iter().zip(row).map(|(h, v)| h * v).sum::<f32>().abs()))
+            })
+        };
+        [highest(from..from + REACH), highest(from + REACH..from + PART).max(most(&x[from + PART..]))]
     }
     /// A block of each of the first `ch` channels, held; what comes back is `AHEAD` parts late.
     pub fn hold(&mut self, out: &mut [[f32; BLOCK]; 8], ch: usize) {
@@ -52,9 +56,11 @@ impl Top {
                 kept.copy_within(PART.., 0);
                 kept[KEPT - PART..].copy_from_slice(&out[now.clone()]);
             }
-            let peak = (0..ch).fold(0.0f32, |a, c| a.max(self.peak(c)));
+            let peaks = (0..ch).map(|c| self.peak(c)).fold([0.0f32; 2], |a, p| [a[0].max(p[0]), a[1].max(p[1])]);
+            let [before, last] = peaks.map(|p| (TOP / p.max(TOP)).min(1.0));
             self.may.copy_within(1.., 0);
-            self.may[AHEAD + 1] = (TOP / peak.max(TOP)).min(1.0);
+            self.may[AHEAD] = self.may[AHEAD].min(before);
+            self.may[AHEAD + 1] = last;
             // (What goes out is under the first two; its end is also the next one's beginning.)
             let to = self.may[..3].iter().copied().fold(1.0, f32::min);
             let to = self.may[3..].iter().enumerate().fold(to, |a, (k, m)| a.min(m + (1.0 - m) * (k + 1) as f32 / AHEAD as f32));
@@ -100,6 +106,23 @@ mod tests {
                 .sum::<f32>()
         };
         (16 * 8..(x.len() - 32) * 8).map(|k| at(k as f32 / 8.0).abs()).fold(0.0, f32::max)
+    }
+    /// A blow that begins anywhere in a part, its end too: held all the same.
+    #[test]
+    fn a_sharp_blow_is_held_wherever_it_falls() {
+        let mut worst = -99.0f32;
+        for at in 0..PART {
+            for over in [1.3f32, 2.0, 3.4, 8.0] {
+                let mut x = vec![0.0; BLOCK * 12];
+                for (k, v) in x[BLOCK * 6 + at..].iter_mut().take(3).enumerate() {
+                    *v = over * [1.0, -0.7, 0.3][k];
+                }
+                let peak = 20.0 * true_peak(&held(&x).0).log10();
+                worst = worst.max(peak);
+            }
+        }
+        println!("the highest of them {worst:.2} dB");
+        assert!(worst < -1.0, "{worst:.2} dB");
     }
     #[test]
     fn what_is_under_the_top_comes_out_as_it_went_in() {

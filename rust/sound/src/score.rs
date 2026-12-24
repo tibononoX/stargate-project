@@ -2,6 +2,7 @@
 //! played), the wide sounds placed from the land, the living things calling as their hour and warmth say; all sent to the mixer as orders.
 mod near;
 mod nights;
+mod sent;
 
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -109,15 +110,13 @@ const SCREEN_HEARD: f32 = 200.0;
 const WITHIN: f32 = 1.5;
 /// What lasts in one's own ship is got used to as if it were so much quieter, dB: got used to whole, it sank to the level of a still room, and the owner wants it
 /// heard all the time it flies. The same of one beside one, by less.
-const ONE_S_SHIP: f32 = 18.0;
+const ONE_S_SHIP: f32 = 16.0;
 const A_SHIP: f32 = 16.0;
 /// Shut in a cabin, what is outside is so much quieter, dB, and keeps its highs to so many Hz.
 const SHUT_OUT: f32 = 20.0;
 const THROUGH: f32 = 700.0;
 /// So many sounds counted at once (those without a voice wait for one).
 const COUNTED: usize = 64;
-/// Orders kept for a mixer that took none yet.
-const OWED: usize = 1024;
 
 /// The player's volumes: all of it, then each kind (the gate, the planet's own, the jumper, steps, the screens), 0 to 1 each.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -151,6 +150,8 @@ pub struct Hearing {
     /// Whether a mixer ever took any; how much room its ring had as the last was told.
     mixed: bool,
     room: usize,
+    /// How lively each chorus is, following what the moment asks; none: not heard yet in this world.
+    lively: [Option<f32>; CROWDS],
     /// The player's volumes, applied at each sound's next placing.
     pub levels: Levels,
     /// The layers heard: all of them, but in a tool. One silenced is worked out as ever, and the ear used to it.
@@ -213,6 +214,7 @@ impl Hearing {
             owed: VecDeque::new(),
             mixed: false,
             room: usize::MAX,
+            lively: [None; CROWDS],
             levels: Levels::default(),
             layers: Layers::ALL,
             own: Own::default(),
@@ -250,42 +252,6 @@ impl Hearing {
             nears: Stream::new(7, 5),
             unplayed: 0,
         }
-    }
-    /// To the mixer. What is said again next beat is dropped where the mixer is behind, a part of the ring kept free of it for what is said once; that waits its turn.
-    fn send(&mut self, o: Order) {
-        if self.tx.is_abandoned() {
-            return;
-        }
-        // (More room than there was: something takes them.)
-        self.mixed |= self.tx.slots() > self.room;
-        self.told_to(o);
-        self.room = self.tx.slots();
-    }
-    fn told_to(&mut self, o: Order) {
-        let again = matches!(o, Order::Place(..) | Order::Drive(..) | Order::BedSides(..) | Order::BedDrive(..) | Order::Head(_) | Order::Room(_) | Order::Ride(ride::Told::Goes(_)));
-        if again {
-            if !self.behind() {
-                let _ = self.tx.push(o);
-            }
-            return;
-        }
-        if self.mixed || self.owed.len() < OWED {
-            self.owed.push_back(o);
-        }
-        self.pay();
-    }
-    /// What was said once and did not reach the mixer yet, in its order.
-    fn pay(&mut self) {
-        while let Some(o) = self.owed.pop_front() {
-            if let Err(rtrb::PushError::Full(o)) = self.tx.push(o) {
-                self.owed.push_front(o);
-                return;
-            }
-        }
-    }
-    /// The mixer takes nothing just now (its device stands still a while). (One that never took any is none: a tool's, that asks only what would be heard.)
-    fn behind(&self) -> bool {
-        !self.tx.is_abandoned() && self.mixed && (!self.owed.is_empty() || self.tx.slots() < self.tx.buffer().capacity() / 4)
     }
     pub fn clips(&self) -> &Clips {
         &self.clips
@@ -344,6 +310,7 @@ impl Hearing {
                 self.beds_on[b] = false;
             }
         }
+        self.lively = [None; CROWDS];
         self.off_banks();
         self.none_near();
         (self.stream, self.wides, self.nears) = (Stream::new(w.seed, 9), Stream::new(w.seed, 10), Stream::new(w.seed, 11));
@@ -668,7 +635,10 @@ impl Hearing {
                 self.bed(CHORUSES + i, beds::NONE, 0.0, |_, _| Gen::Silent, [Drive::default(); STREAMS]);
                 continue;
             };
-            let on = life::activity(c.class, c.active, m) * rich;
+            // (Nobody falls silent at once, all together, as a season turns or a line is flown over.)
+            let to = life::activity(c.class, c.active, m) * rich;
+            let on = self.lively[i].map_or(to, |was| was + (to - was) * (dt / 1.2).min(1.0));
+            self.lively[i] = Some(on);
             let (hush, over) = if c.class == life::Class::Frog { (120.0, 0.0) } else { (150.0, 0.4) };
             let h = beds::over_area(r, |p| self.living.crowded(i, p), hush, over);
             let db = base + self.spl("chorus") + 20.0 * (c.level / 0.07).log10() + 10.0 * on.max(1e-6).log10() - self.beside(i, dt);
@@ -774,8 +744,12 @@ impl Hearing {
     pub fn told(&self) -> Vec<Told> {
         let wide = (0..BEDS).filter(|b| self.bed_db[*b] > 0.0).map(|b| {
             let ((layer, row, voice), h, spl) = (self.wide_of(b), self.wide_now[b], self.bed_db[b]);
+            // (Told from its strongest side on, round by the right.)
+            let mut sides = h.sides;
+            let most = (0..sides.len()).max_by(|a, b| sides[*a].1.total_cmp(&sides[*b].1)).unwrap_or(0);
+            sides.rotate_left(most);
             // (Past any ticket's: those are counted from 1.)
-            Told { id: u32::MAX - b as u32, layer, row, voice, place: Place::Round(h.sides, h.spread, h.far), spl, open: spl, played: self.layers.has(layer) }
+            Told { id: u32::MAX - b as u32, layer, row, voice, place: Place::Round(sides, h.spread, h.far), spl, open: spl, played: self.layers.has(layer) }
         });
         let points = self.slots.iter().filter(|s| !s.how.screen).map(|s| {
             let from = if s.how.with.is_some() { Vec3::ZERO } else { self.here };
