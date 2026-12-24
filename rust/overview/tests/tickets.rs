@@ -2,7 +2,7 @@
 use std::path::PathBuf;
 
 use overview::handed::{Held, held, picture};
-use overview::live::takers;
+use overview::live::{Watch, busy, run, takers};
 use overview::pages::issues::{Picked, pick, sent, whom};
 use overview::pages::{Page, Shown, Writing};
 use overview::read::docs::{Bug, Mend};
@@ -154,6 +154,27 @@ fn what_takes_the_most_is_told_by_program_the_busiest_first() {
     let t = takers(all.into_iter(), 16);
     assert_eq!(t.iter().map(|t| (t.name.as_str(), t.many)).collect::<Vec<_>>(), [("The Rust compiler", 2), ("The game", 1), ("Claude", 1), ("Discord", 1)]);
     assert!((t[0].processor - 0.5).abs() < 1e-6 && (t[0].memory - 2.0).abs() < 1e-6, "{:?}", t[0]);
+}
+
+/// A page opened asks for a look at once: over a few thousandths of a second the processor is at nothing or at its full, and was drawn so.
+#[test]
+fn two_looks_too_near_say_nothing_of_the_processor() {
+    let second = 16 * 10_000_000;
+    assert_eq!([busy([0, 0], [second / 4, second], 16), busy([0, 0], [0, second / 60], 16), busy([5, 5], [5, 5], 16)], [Some(0.75), None, None]);
+    assert_eq!(busy([9, 0], [second + 9 + 156_250, second], 16), Some(0.0), "the idle time counted a step ahead");
+    let (ask, asked) = std::sync::mpsc::channel();
+    for watch in [Watch::Dials, Watch::Shown, Watch::Dials, Watch::Shown] {
+        ask.send(watch).expect("heard");
+    }
+    let mut ask = Some(ask);
+    let mut points = Vec::new();
+    run(&asked, |live| {
+        points = live.points;
+        if points.len() == 2 {
+            ask = None;
+        }
+    });
+    assert!(points.len() == 2 && points[1].at - points[0].at >= 400, "{points:?}");
 }
 
 /// For a trial by hand, on a clipboard of its own: says what the clipboard holds, a picture once written and read again.

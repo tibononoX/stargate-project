@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use nvml_wrapper::Nvml;
 use nvml_wrapper::enum_wrappers::device::TemperatureSensor;
-use sysinfo::{DiskUsage, ProcessRefreshKind, ProcessesToUpdate, System};
+use sysinfo::{DiskRefreshKind, DiskUsage, Disks, ProcessRefreshKind, ProcessesToUpdate, System};
 
 use crate::clock::now;
 use crate::read::machine;
@@ -17,6 +17,8 @@ pub const SHOWN: i64 = 120_000;
 /// How many of those that take the most are told.
 const MOST: usize = 9;
 const GB: f32 = (1u64 << 30) as f32;
+/// A sample over less than this says nothing, ms: Windows counts the processor's time by steps of a sixty-fourth of a second.
+const LEAST: i64 = 400;
 
 /// How closely it is looked at: its last minutes kept for when they are shown, or shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,7 +58,7 @@ pub struct Live {
     pub points: Vec<Point>,
     pub memory: [f32; 2],
     pub card: Option<Card>,
-    /// MB a second, read and written.
+    /// MB a second, read and written, by the disks' own count: what the programs ask for is mostly in memory already, or no file at all.
     pub disks: [f32; 2],
     pub takers: Vec<Taker>,
 }
@@ -103,6 +105,17 @@ pub fn takers<'a>(all: impl Iterator<Item = (&'a str, f32, u64)>, cores: usize) 
     out
 }
 
+/// The part of the processor taken between two looks, each the time its `threads` were idle and in all; none, they are too near.
+pub fn busy(before: [u64; 2], now: [u64; 2], threads: usize) -> Option<f32> {
+    let [idle, all] = [now[0].saturating_sub(before[0]), now[1].saturating_sub(before[1])];
+    // (In tenths of a microsecond. The two are not counted at one instant: the idle time may be ahead by a step.)
+    (all >= LEAST as u64 * 9_000 * threads.max(1) as u64).then(|| (1.0 - idle as f32 / all as f32).clamp(0.0, 1.0))
+}
+
+fn threads() -> usize {
+    std::thread::available_parallelism().map_or(1, usize::from)
+}
+
 struct Looked {
     /// None till the programs are asked for, or where Windows won't tell.
     system: Option<System>,
@@ -110,29 +123,41 @@ struct Looked {
     card: Option<Nvml>,
     /// What the processor had done at the last look: its time idle, and in all.
     done: [u64; 2],
-    /// When the programs were last looked at.
+    /// When it was looked at last, and the programs with the disks, 0 for not yet.
+    last: i64,
     then: i64,
+    disks: Option<Disks>,
 }
 impl Looked {
     fn new() -> Looked {
-        Looked { system: None, card: Nvml::init().ok(), done: machine::processor().unwrap_or_default(), then: 0 }
-    }
-
-    /// The part of the processor taken since the last look.
-    fn processor(&mut self) -> f32 {
-        let Some(done) = machine::processor() else { return 0.0 };
-        let [idle, all] = [done[0] - self.done[0], done[1] - self.done[1]];
-        self.done = done;
-        if all == 0 { 0.0 } else { 1.0 - idle as f32 / all as f32 }
+        Looked { system: None, card: Nvml::init().ok(), done: machine::processor().unwrap_or_default(), last: now(), then: 0, disks: None }
     }
 
     fn sample(&mut self, live: &mut Live, programs: bool) {
         let at = now();
+        // (Asked for again at once, a page opened or the window seen again: over so short a while the processor is at nothing or at its full.)
+        if at - self.last >= LEAST {
+            self.last = at;
+            self.dials(live, at);
+        } else if self.then > 0 {
+            return;
+        }
+        if programs {
+            self.programs(live, at);
+        } else {
+            (self.system, self.disks, self.then) = (None, None, 0);
+        }
+    }
+
+    fn dials(&mut self, live: &mut Live, at: i64) {
+        let Some(done) = machine::processor() else { return };
+        let Some(processor) = busy(self.done, done, threads()) else { return };
+        self.done = done;
         let memory = machine::memory().map(|b| b as f32 / GB);
-        let mut p = Point { at, processor: self.processor(), memory: memory[0] / memory[1].max(1.0), ..Point::default() };
+        let mut p = Point { at, processor, memory: memory[0] / memory[1].max(1.0), ..Point::default() };
         live.memory = memory;
         let card = self.card.as_ref().and_then(|c| c.device_by_index(0).ok());
-        live.card = card.and_then(|d| {
+        let card = card.and_then(|d| {
             let (load, memory) = (d.utilization_rates().ok()?.gpu, d.memory_info().ok()?);
             (p.card, p.card_memory) = (load as f32 / 100.0, memory.used as f32 / memory.total.max(1) as f32);
             Some(Card {
@@ -142,13 +167,14 @@ impl Looked {
                 watts: d.power_usage().unwrap_or(0) / 1000,
             })
         });
+        // (One look its driver did not answer: as it was, or its dials go and come back, and what is under them moves.)
+        if card.is_some() {
+            live.card = card;
+        } else if let (Some(_), Some(was)) = (&live.card, live.points.last()) {
+            (p.card, p.card_memory) = (was.card, was.card_memory);
+        }
         live.points.retain(|p| at - p.at <= SHOWN + 2000);
         live.points.push(p);
-        if programs {
-            self.programs(live, at);
-        } else {
-            (self.system, self.then) = (None, 0);
-        }
     }
 
     fn programs(&mut self, live: &mut Live, at: i64) {
@@ -156,8 +182,13 @@ impl Looked {
             self.system = System::new().ok();
         }
         let Some(system) = &mut self.system else { return };
-        let what = ProcessRefreshKind::nothing().with_cpu().with_memory().with_disk_usage();
+        let what = ProcessRefreshKind::nothing().with_cpu().with_memory();
         system.refresh_processes_specifics(ProcessesToUpdate::All, true, what);
+        let traffic = DiskRefreshKind::nothing().with_io_usage();
+        match &mut self.disks {
+            Some(disks) => disks.iter_mut().for_each(|d| _ = d.refresh_specifics(traffic)),
+            None => self.disks = Disks::new_with_refreshed_list_specifics(traffic).ok(),
+        }
         // (Its first look has nothing to count from.)
         let first = self.then == 0;
         let seconds = (at - self.then) as f32 / 1000.0;
@@ -165,11 +196,11 @@ impl Looked {
         if first {
             return;
         }
-        let all: Vec<_> =
-            system.processes().iter().filter(|(id, _)| id.as_u32() != 0).map(|(_, p)| (p.name().to_string_lossy(), p.cpu_usage(), p.memory(), p.disk_usage())).collect();
-        let cores = std::thread::available_parallelism().map_or(1, usize::from);
-        live.takers = takers(all.iter().map(|(name, processor, memory, _)| (&**name, *processor, *memory)), cores);
-        let sum = |of: fn(&DiskUsage) -> u64| all.iter().map(|p| of(&p.3)).sum::<u64>() as f32 / 1e6 / seconds.max(0.1);
+        // (Of its memory, what is its own alone, at most what it asked for: what the processes of one program share would be told once for each.)
+        let own = |p: &sysinfo::Process| p.memory().min(p.virtual_memory());
+        let all: Vec<_> = system.processes().iter().filter(|(id, _)| id.as_u32() != 0).map(|(_, p)| (p.name().to_string_lossy(), p.cpu_usage(), own(p))).collect();
+        live.takers = takers(all.iter().map(|(name, processor, memory)| (&**name, *processor, *memory)), threads());
+        let sum = |of: fn(&DiskUsage) -> u64| self.disks.iter().flat_map(|d| d.iter()).map(|d| of(&d.usage())).sum::<u64>() as f32 / 1e6 / seconds.max(0.1);
         live.disks = [sum(|d| d.read_bytes), sum(|d| d.written_bytes)];
     }
 }
