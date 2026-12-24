@@ -41,7 +41,7 @@ pub fn phrase(l: &Look) -> String {
     all.extend(l.cover.map(|_| hour(l.hour)));
     all.extend((l.season > 0).then(|| SEASONS[l.season].0.to_lowercase()));
     all.push(format!("{:.0} m/s of wind", l.wind));
-    all.extend([(l.brook, "a brook"), (l.pond, "a pond")].into_iter().filter(|w| w.0).map(|w| w.1.to_string()));
+    all.extend([(l.brook, "a brook"), (l.pond, "a pond"), (l.lake, "a lake")].into_iter().filter(|w| w.0).map(|w| w.1.to_string()));
     all.extend(l.between.map(|k| format!("water running behind {}", BETWEEN[k].to_lowercase())));
     all.extend(l.sings.map(|k| SINGERS[k].name.to_lowercase()));
     all.extend(l.walks.then(|| if l.between.is_some() { "walking past it" } else { "walking across" }.to_string()));
@@ -132,13 +132,14 @@ pub fn read(all: &[String]) -> Result<Look, String> {
                 "no shore" => l.shore = false,
                 "a brook" => l.brook = true,
                 "a pond" => l.pond = true,
+                "a lake" => l.lake = true,
                 "steps" => l.steps = true,
                 "a gate" => l.gate = true,
                 "a jumper" => l.jumper = true,
                 "today's" => l.other = false,
                 "own loudness" => l.matched = false,
                 "walks" => l.walks = true,
-                _ => return Err(format!("\"{w}\" is none of what the Audio Tuner's tab says: an hour (Dawn, Noon, Dusk, Midnight, \"6.5 h\"), a wind (Still, \"A gale\", \"8 m/s\"), \"12 °C\", a season, \"as before\" (the biome of a gate there), \"as Swamp\", \"life Poor\", \"air Thick\", \"only Birds\", \"no Wind\", \"facing 90\", a shore, a brook, a pond, \"beyond Meadows\", \"at -20,5\", walks, \"behind a jumper\" (water running behind it; {}), who sings there ({}), \"seed 12\" (its voices), steps, a gate, a jumper; a proposition by its letter, \"of Leaves\" (whose; \"of hides\", \"of night\"), today's (it heard, the proposition beside), \"own loudness\"", BETWEEN.join(", ").to_lowercase(), SINGERS.each_ref().map(|s| s.name).join(", ").to_lowercase())),
+                _ => return Err(format!("\"{w}\" is none of what the Audio Tuner's tab says: an hour (Dawn, Noon, Dusk, Midnight, \"6.5 h\"), a wind (Still, \"A gale\", \"8 m/s\"), \"12 °C\", a season, \"as before\" (the biome of a gate there), \"as Swamp\", \"life Poor\", \"air Thick\", \"only Birds\", \"no Wind\", \"facing 90\", a shore, a brook, a pond, a lake, \"beyond Meadows\", \"at -20,5\", walks, \"behind a jumper\" (water running behind it; {}), who sings there ({}), \"seed 12\" (its voices), steps, a gate, a jumper; a proposition by its letter, \"of Leaves\" (whose; \"of hides\", \"of night\"), today's (it heard, the proposition beside), \"own loudness\"", BETWEEN.join(", ").to_lowercase(), SINGERS.each_ref().map(|s| s.name).join(", ").to_lowercase())),
             }
         }
     }

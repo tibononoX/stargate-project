@@ -34,7 +34,7 @@ pub enum Whose {
 }
 impl Whose {
     pub fn all() -> impl Iterator<Item = Whose> {
-        LAYERS.into_iter().map(Whose::Of).chain([Whose::Hides, Whose::Night])
+        [Layer::Wind, Layer::Leaves, Layer::Water].into_iter().map(Whose::Of).chain([Whose::Hides, Whose::Night]).chain(LAYERS.into_iter().filter(|l| !matches!(l, Layer::Wind | Layer::Leaves | Layer::Water)).map(Whose::Of))
     }
     /// As its dropdown has it.
     pub fn name(self) -> String {
@@ -84,6 +84,7 @@ pub struct Look {
     pub shore: bool,
     pub brook: bool,
     pub pond: bool,
+    pub lake: bool,
     /// Another cover past an edge to the west (`places::EDGE`).
     pub beyond: Option<usize>,
     /// Where the ear stands on it, m east and north of its middle; whether it walks to and fro across the edge (`places::WALK`).
@@ -138,6 +139,7 @@ impl Default for Look {
             shore: false,
             brook: false,
             pond: false,
+            lake: false,
             beyond: None,
             stands: [0.0; 2],
             walks: false,
@@ -182,7 +184,15 @@ impl Look {
     pub fn placed(&mut self, cover: usize) {
         let c = COVERS[cover];
         (self.stands, self.between, self.sings) = ([0.0; 2], None, None);
-        (self.cover, self.biome, self.shore, self.brook, self.pond, self.celsius) = (Some(cover), None, coast(c), false, false, warmth(c));
+        (self.cover, self.biome, self.celsius) = (Some(cover), None, warmth(c));
+        self.wet([coast(c), false, false, false]);
+    }
+    /// Its waters: a shore, a brook, a pond, a lake.
+    pub fn waters(&self) -> [bool; 4] {
+        [self.shore, self.brook, self.pond, self.lake]
+    }
+    pub fn wet(&mut self, waters: [bool; 4]) {
+        [self.shore, self.brook, self.pond, self.lake] = waters;
     }
     /// This place, listened to as `l` is: by its ears, as loud, beside the same proposition.
     pub fn listened(self, l: &Look) -> Look {

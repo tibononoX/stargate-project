@@ -1,4 +1,4 @@
-//! Where the audio tuner's ear stands: on one of the game's 32 covers, flat ground all round, with a shore, a brook or a pond if they are asked; told the
+//! Where the audio tuner's ear stands: on one of the game's 32 covers, flat ground all round, with a shore, a brook, a pond or a lake if they are asked; told the
 //! game's sound as a world is (`desk::lay`, `desk::round`), by the same rules. It is heard by its cover, as the game asks its land; or, all of it, by a biome, as
 //! the game heard a world before its sound was told the land: by the biome of its gate (`biome_of`).
 use base::glam::Vec3;
@@ -25,6 +25,8 @@ pub const EAR: f64 = 1.7;
 pub const SHORE: f32 = 60.0;
 pub const BROOK: f32 = 25.0;
 pub const POND: ([f32; 2], f32) = ([-21.0, -21.0], 12.0);
+/// Its lake, told the same way, its near bank where the pond's is: wide enough for a breeze to raise waves on it, which none does on the pond.
+pub const LAKE: ([f32; 2], f32) = ([-154.0, -154.0], 200.0);
 /// Half its brook's width, m; how much a river so wide carries on the land, to the ear (`desk::lay::carried`).
 pub const HALF: f32 = 2.0;
 pub const CARRIES: f32 = 0.13;
@@ -147,6 +149,7 @@ pub struct Small {
     pub shore: bool,
     pub brook: bool,
     pub pond: bool,
+    pub lake: bool,
     /// What the cold does to its ground and its waters, where it is heard by its cover (a biome's knew none).
     pub frost: Frost,
     /// Where the ear is on it, m east and north of its middle: what is asked of it is asked from there.
@@ -154,17 +157,20 @@ pub struct Small {
 }
 /// Bare ground, dry, no edge to it, the ear in its middle.
 pub const OPEN: Small =
-    Small { trees: 0.0, grass: 0.0, of: Of::Biome, beyond: None, shore: false, brook: false, pond: false, frost: Frost { snow: false, fresh: false, salt: false }, from: [0.0; 2] };
+    Small { trees: 0.0, grass: 0.0, of: Of::Biome, beyond: None, shore: false, brook: false, pond: false, lake: false, frost: Frost { snow: false, fresh: false, salt: false }, from: [0.0; 2] };
 impl Small {
     /// What its waters' banks are found by (`sound::banks`), at a place so far east and north of the ear: how far its brook's edge is; how high the ground stands
-    /// over its pond and its sea, a gentle slope all the way.
+    /// over its still water and its sea, a gentle slope all the way.
     fn banks(&self, east: f32, north: f32) -> (f32, f32) {
-        let ([x, y], wide) = POND;
         let (east, north) = (east + self.from[0], north + self.from[1]);
         let away = if self.brook && !self.frost.fresh { Small::away(north) } else { f32::INFINITY };
         let sea = if self.shore { SHORE - east } else { f32::INFINITY };
-        let pond = if self.pond { (east - x).hypot(north - y) - wide } else { f32::INFINITY };
-        (away, SLOPE * sea.min(pond))
+        (away, SLOPE * sea.min(self.still(east, north)))
+    }
+    /// How far the edge of its lake is from a place of its own, or its pond's, m; less than none, in it.
+    fn still(&self, east: f32, north: f32) -> f32 {
+        let ([x, y], wide) = if self.lake { LAKE } else { POND };
+        if self.lake || self.pond { (east - x).hypot(north - y) - wide } else { f32::INFINITY }
     }
     /// How far its brook's edge is from a place so far north of its middle, m, as the land tells a river's (`River::away`).
     fn away(north: f32) -> f32 {
@@ -172,11 +178,10 @@ impl Small {
     }
     /// What lies so far east and north of the ear, a water taken `more` m wider than it is.
     fn within(&self, east: f32, north: f32, more: f32) -> Patch {
-        let ([x, y], wide) = POND;
         let (east, north) = (east + self.from[0], north + self.from[1]);
         let (trees, grass, of) = self.beyond.filter(|_| east < EDGE).unwrap_or((self.trees, self.grass, self.of));
+        let pond = self.still(east, north) <= more;
         if let Of::Cover(of) = of {
-            let pond = self.pond && (east - x).hypot(north - y) <= wide + more;
             let still = if self.shore && east > SHORE { Water::Sea } else if pond { Water::Lake } else { Water::Dry };
             let river = (self.brook && still != Water::Sea && Small::away(north) <= more).then_some((CARRIES, HALF));
             let ice = if still == Water::Sea { self.frost.salt } else { self.frost.fresh };
@@ -186,7 +191,7 @@ impl Small {
             Patch { water: Water::Sea, ..BARE }
         } else if self.brook && Small::away(north) <= more {
             Patch { water: Water::River(CARRIES), ..BARE }
-        } else if self.pond && (east - x).hypot(north - y) <= wide + more {
+        } else if pond {
             Patch { water: Water::Lake, ..BARE }
         } else {
             Patch { trees, grass, of, ..BARE }
@@ -206,7 +211,7 @@ impl Land for Small {
     /// nearest, or it would not be heard at all.)
     fn at(&self, east: f32, north: f32) -> Patch {
         let far = east.hypot(north);
-        let p = if self.brook && self.pond && Small::away(north + self.from[1]) > 0.4 * far {
+        let p = if self.brook && (self.pond || self.lake) && Small::away(north + self.from[1]) > 0.4 * far {
             Small { brook: false, ..*self }.within(east, north, 0.2 * far)
         } else {
             self.within(east, north, if self.brook { 0.4 } else { 0.2 } * far)
@@ -248,13 +253,13 @@ pub fn ahead(turned: f64) -> [f64; 3] {
     [a.sin(), 0.0, -a.cos()]
 }
 /// A place's own, by what it is heard by and what is asked of it: the pressure of its air, its warmth, how habitable (none: nothing calls), its voices' seed.
-pub fn set(by: By, (shore, brook, pond): (bool, bool, bool), (pressure, celsius): (f64, f32), (lives, seed): (Option<f32>, u32), (turned, breeze): (f64, f32)) -> Set {
+pub fn set(by: By, [shore, brook, pond, lake]: [bool; 4], (pressure, celsius): (f64, f32), (lives, seed): (Option<f32>, u32), (turned, breeze): (f64, f32)) -> Set {
     let (biome, of, (trees, grass)) = match by {
         By::Cover(k) => (biome_of(COVERS[k]), Of::Cover(k as u8), (HEARD[k].trees, HEARD[k].grass)),
         By::Biome(b) => (b, Of::Biome, cover(b)),
     };
     let frost = if of == Of::Biome { Frost::default() } else { Frost::at(celsius.into()) };
-    let land = Small { trees, grass, shore, brook, pond, of, frost, ..OPEN };
+    let land = Small { trees, grass, shore, brook, pond, lake, of, frost, ..OPEN };
     let up = [0.0, 1.0, 0.0];
     let lives = lives.map_or((Life::None, 0.0), |h| (Life::Complex, h));
     Set {
@@ -269,7 +274,7 @@ pub fn set(by: By, (shore, brook, pond): (bool, bool, bool), (pressure, celsius)
 pub fn of(l: &Look, own: u32) -> Set {
     let k = l.cover.unwrap_or(0);
     let world = (LIVES[l.life].1, l.seed.unwrap_or(own));
-    let of = |by: By| set(by, (l.shore, l.brook, l.pond), (AIRS[l.air].1, l.celsius), world, (l.turned, l.wind));
+    let of = |by: By| set(by, l.waters(), (AIRS[l.air].1, l.celsius), world, (l.turned, l.wind));
     let s = of(l.biome.map_or(By::Cover(k), By::Biome));
     let past = l.beyond.map(|k| of(By::Cover(k)));
     let beyond = past.as_ref().map(|p| (p.land.trees, p.land.grass, p.land.of));
@@ -332,6 +337,8 @@ mod tests {
         assert!(lean.z > 0.6 && lean.x.abs() < 0.1 && (15.0..45.0).contains(&brook.far), "{brook:?}");
         let pond = of(Small { pond: true, ..dry }, sound::beds::lake);
         assert!(pond.sides[0].0.x < -0.5 && pond.sides[0].0.z < -0.5 && (15.0..45.0).contains(&pond.far), "{pond:?}");
+        let lake = of(Small { lake: true, ..dry }, sound::beds::lake);
+        assert!(lake.sides[0].0.x < -0.5 && lake.sides[0].0.z < -0.5 && (Small { lake: true, ..dry }.still(0.0, 0.0) - Small { pond: true, ..dry }.still(0.0, 0.0)).abs() < 0.2, "{lake:?}");
         let both = Small { brook: true, pond: true, ..dry };
         assert_eq!((of(both, river), of(both, sound::beds::lake)), (brook, pond));
         assert_eq!(of(dry, shore), sound::beds::NONE);
@@ -341,7 +348,7 @@ mod tests {
     #[test]
     fn a_place_heard_by_its_cover_is_told_as_the_land_is() {
         let woods = 4;
-        let place = |by, celsius| set(by, (true, true, true), (1.0, celsius), (Some(0.8), 1), (0.0, 6.0));
+        let place = |by, celsius| set(by, [true, true, true, false], (1.0, celsius), (Some(0.8), 1), (0.0, 6.0));
         let s = place(By::Cover(woods), 16.0);
         let ring = ring(&s.land);
         assert!(ring.all().all(|(p, _)| p.of == Of::Cover(4)), "its waters as well");

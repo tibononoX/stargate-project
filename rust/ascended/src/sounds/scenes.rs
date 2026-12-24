@@ -41,7 +41,7 @@ pub const SCENES: [Scene; 29] = [
     leaves("Rock edges, on bare rock", &["Bare rock", "Noon", "A gale", "life None"]),
     leaves("A gully, in badlands", &["Badlands", "Noon", "A gale", "life None"]),
     water("A brook, five steps off", &["Meadows", "Noon", "a brook", "at 0,19", "life None"]),
-    water("A lake's edge, in a breeze", &["Meadows", "Noon", "a pond", "at -10,-10", "life None"]),
+    water("A lake's edge, in a breeze", &["Meadows", "Noon", "a lake", "at -10,-10", "life None"]),
     water("A sand beach", &["Beach", "Noon", "at 46,0", "life None"]),
     water("A shingle beach", &["High ground", "Noon", "a shore", "at 46,0", "life None"]),
     water("A rocky shore", &["Bare rock", "Noon", "a shore", "at 46,0", "life None"]),

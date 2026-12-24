@@ -14,7 +14,7 @@
 
 | | What it offers |
 |---|---|
-| **The place** | A dropdown: the 32 covers, each on a small flat land of its own; a shore, a brook and a pond by it, a box each; or the world opened, where its view's eye is. Heard by its own cover; or as a biome, the one the game took for its whole world marked "as before". An edge with a neighbour comes with the walk (AS2) |
+| **The place** | A dropdown: the 32 covers, each on a small flat land of its own; a shore, a brook, a pond and a lake by it, a box each; or the world opened, where its view's eye is. Heard by its own cover; or as a biome, the one the game took for its whole world marked "as before". An edge with a neighbour comes with the walk (AS2) |
 | **The hour, the season** | The hour by a slider; dawn, noon, dusk and midnight by a key each; the season by its name, or none, as the game tells its sound today |
 | **The weather** | Still; a breeze (the game's, 6 m/s everywhere), a wind, a gale; the warmth; then rain, snow, a storm as the weather's plan brings them |
 | **The world** | Its richness of life, none at all, its air (none, thin, ours, thick), its seed: another seed deals other voices |
@@ -49,7 +49,7 @@ Guesses. AS1 is what the sound's steps wait for; AS2 is needed before the first 
 
 Its page in the systems: [the Audio Tuner](../../rust/docs/systems/the-audio-tuner.md). Opened from Windows › Tools › Audio Tuner; the map is "Sound" over the View.
 
-- **There**: the place (32 covers, or the world opened), heard by its own cover or as a biome, a shore, a brook, a pond; the hour by a bar and four keys, the season, the wind, the warmth, the
+- **There**: the place (32 covers, or the world opened), heard by its own cover or as a biome, a shore, a brook, a pond, a lake; the hour by a bar and four keys, the season, the wind, the warmth, the
   richness of life, the air, other voices dealt; one layer alone or any silenced, by the tab or a click on its level; one's steps, a gate open, a jumper running; any recording
   of the game's played alone; the ears, the range, the volume; the map, the land under it, what is pointed at said with its distance and what hides it.
 - **By order**, silent, for a session: `sound "Woods" "Dawn" "only Birds"` puts the ear there and says what is heard, each sound with its level, its distance and its side.

@@ -32,7 +32,7 @@ pub struct Sounds {
 fn heard_of(l: &Look) -> serde_json::Value {
     let named = |b| words(&format!("{b:?}"));
     serde_json::json!({
-        "cover": l.cover.map(|k| names().swap_remove(k)), "biome": l.biome.map(named), "water": [l.shore, l.brook, l.pond], "hour": l.hour, "season": SEASONS[l.season].0,
+        "cover": l.cover.map(|k| names().swap_remove(k)), "biome": l.biome.map(named), "water": l.waters(), "hour": l.hour, "season": SEASONS[l.season].0,
         "wind": l.wind, "celsius": l.celsius, "life": LIVES[l.life].0, "air": AIRS[l.air].0, "seed": l.seed,
         "out": LAYERS.into_iter().filter(|o| !l.layers.has(*o)).map(|o| format!("{o:?}")).collect::<Vec<_>>(), "alone": l.alone.map(|o| format!("{o:?}")),
         "also": [l.steps, l.gate, l.jumper], "turned": l.turned, "reach": l.reach, "ears": l.out, "range": RANGES[l.range].0, "whole": l.whole, "on": l.on,
@@ -53,7 +53,10 @@ fn heard_as(k: &serde_json::Value) -> Look {
         l.cover = None;
     }
     l.biome = text("biome").and_then(|n| biomes().find(|b| words(&format!("{b:?}")) == n));
-    [l.shore, l.brook, l.pond] = boxes("water").unwrap_or([l.shore, l.brook, l.pond]);
+    // (Kept without its lake, before there was one.)
+    let wet = |n: usize, own: bool| k["water"].get(n).and_then(serde_json::Value::as_bool).unwrap_or(own);
+    let own = l.waters();
+    l.wet(std::array::from_fn(|n| wet(n, own[n])));
     [l.steps, l.gate, l.jumper] = boxes("also").unwrap_or_default();
     l.hour = figure("hour", l.hour, [0.0, 24.0]);
     l.season = one("season", l.season, &SEASONS.map(|s| s.0));
@@ -93,7 +96,7 @@ impl Tab for Sounds {
             },
             Part {
                 name: "Water",
-                does: "A sea from 60 m to the east on (there to begin with where the cover lies by the sea), a brook 4 m wide, 25 m to the north, a pond to the south-west. Heard by its cover, they are ice and silent in the cold, as in the game: the fresh ones under 0.5 °C, the sea under -1.7. Heard as a biome they never freeze.",
+                does: "A sea from 60 m to the east on (there to begin with where the cover lies by the sea), a brook 4 m wide, 25 m to the north, a pond to the south-west, 24 m across, or a lake there, 400 m across, on which the wind raises waves that lap. Heard by its cover, they are ice and silent in the cold, as in the game: the fresh ones under 0.5 °C, the sea under -1.7. Heard as a biome they never freeze.",
             },
             Part { name: "Beyond", does: "Another cover from 30 m to the west on, to hear one give way to the other: the leaves and the wind are each side's own, what calls is the place's. Walk crosses the edge and comes back, at a walking pace; or move the ear by hand." },
             Part { name: "Before one", does: "A thing 5 m to the north (the DHD 2 m), and a brook's sound 10 m behind it, always the same: what stands between takes some of it, in a proposition of what hides alone. Walk goes past it, 10 m to each side, and back: its shadow is where the sound sinks." },
@@ -214,7 +217,7 @@ fn place(ui: &mut Ui, l: &mut Look, looks: [f64; 3]) {
         if let Some(k) = pick(ui, ("sounds biome", "Heard as"), &heard, at, help("Heard as")) {
             l.biome = k.checked_sub(1).and_then(|k| biomes().nth(k));
         }
-        ticks(ui, "Water", &mut [("A shore", Some(&mut l.shore)), ("A brook", Some(&mut l.brook)), ("A pond", Some(&mut l.pond))], help("Water"));
+        ticks(ui, "Water", &mut [("A shore", Some(&mut l.shore)), ("A brook", Some(&mut l.brook)), ("A pond", Some(&mut l.pond)), ("A lake", Some(&mut l.lake))], help("Water"));
         look::heading(ui, "Its hour and its air");
         let season = SEASONS[l.season].1;
         let mut times = all(&TIMES);

@@ -94,7 +94,7 @@ fn a_cover_and_the_biome_it_was_heard_as_are_told_apart() {
 #[test]
 fn its_ground_and_its_brook_are_the_lands() {
     let on = |by, celsius| {
-        let s = set(by, (false, false, false), (1.0, celsius), (None, 1), (0.0, 6.0));
+        let s = set(by, [false; 4], (1.0, celsius), (None, 1), (0.0, 6.0));
         underfoot(&s)
     };
     let sands = names().iter().position(|n| n == "Sand sea").unwrap_or_else(|| panic!("no sand sea"));
@@ -126,7 +126,7 @@ fn one_layer_alone_is_the_only_one_played() {
 /// The jumper's place, the head turned so: where it is drawn on the map, how much louder it is in the left ear than in the right, dB (where a head shadows).
 fn beside(turned: f64) -> (Vec3, f32, f32) {
     let mut b = Between::new(Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()), RATE);
-    let p = set(By::Biome(Biome::Rocky), (false, false, false), (1.0, 15.0), (None, 1), (turned, 0.0));
+    let p = set(By::Biome(Biome::Rocky), [false; 4], (1.0, 15.0), (None, 1), (turned, 0.0));
     let moment = p.moment(None, 0.0);
     b.hearing.world(&p.world);
     let mut stands = false;
