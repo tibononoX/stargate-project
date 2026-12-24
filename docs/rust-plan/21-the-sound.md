@@ -62,7 +62,7 @@ The weather's absence is as large as any of these and is its own plan's work.
 
 **2026-12-24, the owner: "just improve the sounds and put them in, I still haven't check most of them so keep iterating for now".** In the game since, none of it judged by their ear yet: S3, S4, S6 and S9 as proposed,
 S7's steps on 22 grounds and S11's mix; and, asked for that day, the gate and the DHD wider, the wormhole's ride, the jumper's sounds, the recordings cleaned (S12, S13, S15, S16; [what each does](21-the-sound/09-what-was-built.md)).
-**Left**: S5 (the day's birds and beasts: by made ways, or by recordings once the owner says yes to [the list](21-the-sound/08-the-recordings.md)), S8 (perches, frogs at the edge), S10 (rare events, silence), the sea and its
-surf made better, the calls in S14's pass; then the owner's ear on all of it.
+**Left**: S5's far beasts (its birds have songs of their own since that evening; real notes only once the owner says yes to [the list](21-the-sound/08-the-recordings.md)), S8 (perches, frogs at the edge), S10 (rare events, silence), the sea and its
+surf made better; then the owner's ear on all of it.
 **The owner's nine choices are settled, each as recommended** (asked "Go with
 all the recommended choices for the sound?": "Yes, all of them"; [part 7](21-the-sound/07-risks-ear-choices.md#the-owners-choices)). The audio tuner is Tool - Ascended Editor's, after its Texture Viewer; it is a phase of its own in [Finishing the game](14-finishing-the-game.md).

@@ -27,6 +27,7 @@ pub mod meter;
 pub mod mend;
 pub mod mixer;
 pub mod nights;
+pub mod songs;
 pub mod own;
 pub mod place;
 pub mod rates;

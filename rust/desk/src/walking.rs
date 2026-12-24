@@ -52,29 +52,6 @@ fn told(e: &Eye, chart: &Chart, r: f64) -> At {
 }
 
 /// Him, and what he meets near him, gathered where he last was (on the chart): the rocks as they lie, and all he bumps into.
-/// So many of what his body did are kept to be heard.
-const DID: usize = 32;
-#[derive(Default)]
-struct Done {
-    last: Vec<(Did, bool)>,
-    all: u64,
-}
-/// m over the land that is no longer its own ground.
-const RAISED: f64 = 0.12;
-impl Done {
-    /// A beat's. (Two may go by in a picture: what he did in the first is still to be heard.)
-    fn keeps(&mut self, did: &[Did], raised: impl Fn([f64; 3]) -> bool) {
-        if self.last.len() > DID {
-            self.last.drain(..DID / 2);
-        }
-        self.last.extend(did.iter().map(|d| (*d, raised(d.at))));
-        self.all += did.len() as u64;
-    }
-    fn since(&self, had: u64) -> (&[(Did, bool)], u64) {
-        let new = (self.all.saturating_sub(had) as usize).min(self.last.len());
-        (&self.last[self.last.len() - new..], self.all)
-    }
-}
 pub struct Walking {
     walker: Option<Mover>,
     gathered: [f64; 2],
@@ -87,7 +64,7 @@ pub struct Walking {
     pub view: View,
     pub drawn: Option<At>,
     /// What his body did.
-    done: Done,
+    done: crate::footfalls::Footfalls,
     /// His head through his eyes (today's `bob.ts`).
     bob: Option<Bob>,
     /// How much his head moves the view, the player's comfort: 1 as the game has it, 0 still.
@@ -129,12 +106,11 @@ impl Walking {
     pub fn anew(&mut self) {
         let person = self.person.take().map(crate::personed::Personed::anew);
         // (What he did is counted on: whoever heard it so far would else miss the next.)
-        let all = self.done.all;
-        *self = Walking::with(person);
-        self.done.all = all;
+        let done = self.done.anew();
+        *self = Walking { done, ..Walking::with(person) };
     }
     fn with(person: Option<crate::personed::Personed>) -> Walking {
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person, rig: None, view: View::Eyes, drawn: None, done: Done::default(), bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person, rig: None, view: View::Eyes, drawn: None, done: Default::default(), bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
     }
 }
 impl Walking {
@@ -474,7 +450,7 @@ impl Walking {
             // land under its floor: the owner's play-through, 2026-12-21, "floor in slippery, player clipping through".)
             let stood = |x: f64, z: f64| ground.surface_at(x, z, m.y + sim::foot::STEP + 0.02);
             p.walk(&m, &Ground { earth: &stood, solids: ground.solids, blocks: ground.blocks }, s);
-            self.done.keeps(p.did(), |at| stood(at[0], at[2]) - land(at[0], at[2]) > RAISED);
+            self.done.keeps(p.did(), p.soles(&stood), |at| stood(at[0], at[2]) - land(at[0], at[2]));
         }
         self.walker = Some(m);
         // (The map's view is over the sea, not over its floor.)
@@ -517,19 +493,6 @@ impl Walking {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn what_he_did_in_two_beats_of_one_picture_is_all_told_and_once() {
-        use sim::person::body::Cue;
-        let one = |force: f64| Did { kind: Cue::Step, at: [0.0; 3], force, side: 0, part: None, seconds: None };
-        let mut d = Done::default();
-        for k in 0..3 {
-            d.keeps(&[one(0.1 * f64::from(k))], |_| k == 2);
-        }
-        let told = |since: u64| d.since(since).0.iter().map(|d| (d.0.force, d.1)).collect::<Vec<_>>();
-        assert_eq!(told(1), [(0.1, false), (0.2, true)]);
-        assert_eq!((told(3).len(), told(0).len(), d.all), (0, 3, 3));
-    }
 
     /// Flying free with the map's ground open, the view is over the camera as high over the ground as asked, at the map's tilt, its heading kept;
     /// moved by hand, over the place it was moved to; shut, the camera's own again.

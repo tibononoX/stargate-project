@@ -117,7 +117,7 @@ struct File {
     gain: f32,
 }
 /// A number of 0 to 1 of an animal's own, or of one of its calls.
-fn own(seed: u32, what: u32) -> f32 {
+pub(crate) fn own(seed: u32, what: u32) -> f32 {
     let mut n = Noise::new(seed ^ what.wrapping_mul(0x9E37_79B9));
     n.white();
     n.white();

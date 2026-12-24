@@ -28,6 +28,7 @@ pub mod afield;
 pub mod crests;
 pub mod ahead;
 pub mod beside;
+pub mod footfalls;
 pub mod forest;
 pub mod groups;
 pub mod heard;

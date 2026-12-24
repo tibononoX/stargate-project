@@ -90,6 +90,8 @@ pub struct Own {
     pub water: [Option<flowing::Nature>; flowing::ALL.len()],
     pub hides: [Option<hides::Nature>; hides::ALL.len()],
     pub night: [Option<nights::Nature>; nights::ALL.len()],
+    /// The day's birds each sing their own songs (`songs.rs`), not a phrase drawn from nothing.
+    pub songs: bool,
     /// A recording of the hearing's clips for one of `WIDE`.
     pub recorded: [Option<usize>; WIDE.len()],
     /// These layers let out louder or softer by so many dB, the ear used to what they were: how two ways are brought to one loudness.
@@ -103,6 +105,7 @@ impl Default for Own {
             water: [None; flowing::ALL.len()],
             hides: [None; hides::ALL.len()],
             night: [None; nights::ALL.len()],
+            songs: false,
             recorded: [None; WIDE.len()],
             brought: None,
         }
@@ -225,7 +228,7 @@ impl Own {
     }
     /// What the game is heard by before anything saved: every voice the code has.
     pub fn game() -> Own {
-        Own { voices: Own::whole(VOICED).voices, water: Own::whole(WATER).water, hides: Own::whole(HIDES).hides, night: Own::whole(NIGHT).night, ..Own::default() }
+        Own { voices: Own::whole(VOICED).voices, water: Own::whole(WATER).water, hides: Own::whole(HIDES).hides, night: Own::whole(NIGHT).night, songs: true, ..Own::default() }
     }
 }
 fn refused(thing: &str, name: &str, v: &[f64]) -> String {
