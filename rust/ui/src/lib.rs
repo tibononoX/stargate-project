@@ -534,14 +534,16 @@ impl Screens {
         if self.drawn.is_some() && !here.tunnel {
             menu::where_one_is(ui, screen, here, &self.settings, words);
         }
-        if self.dev.0 && !here.tunnel {
+        // (The Controls page has boxes all down its right: no room for it there.)
+        if self.dev.0 && !here.tunnel && self.drawn != Some(Shown::Options(Page::Controls)) {
             // (Beside a menu, which is at the left too: over it neither could be read.)
             let left = match self.drawn {
                 Some(Shown::Paused) => menu::PAUSED[0] + menu::PAUSED[1] + 1.5,
                 Some(Shown::Options(_)) => menu::options_wide(screen) / look::UNIT + 3.5,
                 _ => 1.2,
             };
-            self.dev_at = Some(dev::panel(ui, screen.left() + left * look::UNIT, here.dev.as_deref().unwrap_or(&[]), (here.pace, here.hour), asked));
+            let most = if matches!(self.drawn, Some(Shown::Options(_))) { menu::SAID[1] + 1.0 } else { dev::HIGHEST };
+            self.dev_at = Some(dev::panel(ui, (screen.left() + left * look::UNIT, most), here.dev.as_deref().unwrap_or(&[]), (here.pace, here.hour), asked));
         } else {
             self.dev_at = None;
         }

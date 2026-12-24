@@ -165,6 +165,22 @@ impl Walking {
         }
         self.keeps();
     }
+    /// The jumper drawn so and he with it, his body `by` off where he is reckoned: for a frame between two beats (`evenly.rs`).
+    pub(crate) fn drawn_with(&mut self, now: &Parked, by: [f64; 3]) {
+        if let Some(w) = &mut self.aboard {
+            w.now = *now;
+        }
+        self.keeps();
+        if let Some(p) = self.person.as_mut().filter(|_| by != [0.0; 3]) {
+            let h = p.held.unwrap_or(Held { from: [0.0; 3], to: [0.0; 3], turn: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] });
+            let by = h.way(by);
+            p.held = Some(Held { to: [0, 1, 2].map(|k| h.to[k] + by[k]), ..h });
+        }
+    }
+    /// Where his feet are as he is reckoned, and whether that is aboard the jumper.
+    pub(crate) fn reckoned(&self) -> Option<([f64; 3], bool)> {
+        self.walker.map(|m| ([m.x, m.y, m.z], self.aboard.is_some()))
+    }
     /// His body's joints told where he is reckoned.
     fn keeps(&mut self) {
         let held = self.held();

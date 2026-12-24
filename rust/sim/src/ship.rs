@@ -232,7 +232,7 @@ pub fn times(a: Q, b: Q) -> Q {
         a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
     ]
 }
-pub(crate) fn unit(q: Q) -> Q {
+pub fn unit(q: Q) -> Q {
     let n = match length(q) {
         0.0 => 1.0,
         n => n,
