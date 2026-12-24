@@ -60,10 +60,10 @@ const NAME: f32 = 6.5 * UNIT;
 
 /// The panel at the bottom left, small and see-through: its figures in groups as the game gives them (what one does decides which), then the worlds'
 /// clock's pace and hour, then its buttons, a row of small ones.
-/// Gives where it is drawn.
-pub fn panel(ui: &mut Ui, lines: &[DevLine], (pace, hour): (Option<Pace>, Option<f64>), asked: &mut Asked) -> Rect {
+/// Its left side at `left`. Gives where it is drawn.
+pub fn panel(ui: &mut Ui, left: f32, lines: &[DevLine], (pace, hour): (Option<Pace>, Option<f64>), asked: &mut Asked) -> Rect {
     let screen = ui.max_rect();
-    let room = Rect::from_min_max(pos2(screen.left() + 1.2 * UNIT, screen.top() + 6.0 * UNIT), pos2(screen.left() + 1.2 * UNIT + WIDE, screen.bottom() - 1.2 * UNIT));
+    let room = Rect::from_min_max(pos2(left, screen.top() + 6.0 * UNIT), pos2(left + WIDE, screen.bottom() - 1.2 * UNIT));
     let behind = ui.painter().add(egui::Shape::Noop);
     // (Laid out once to know its height, then where it ends at the bottom.)
     let id = egui::Id::NULL.with("dev high");
@@ -82,8 +82,10 @@ pub fn panel(ui: &mut Ui, lines: &[DevLine], (pace, hour): (Option<Pace>, Option
                 }
                 DevLine::Row(name, value) => {
                     ui.horizontal_top(|ui| {
-                        let (r, _) = ui.allocate_exact_size(vec2(NAME, 0.95 * UNIT), Sense::hover());
-                        ui.painter().text(r.left_top(), egui::Align2::LEFT_TOP, *name, look::read(0.72), SECOND);
+                        // (A name longer than their column has the room it needs, its value after it.)
+                        let named = ui.painter().layout_no_wrap((*name).into(), look::read(0.72), SECOND);
+                        let (r, _) = ui.allocate_exact_size(vec2(NAME.max(named.size().x), 0.95 * UNIT), Sense::hover());
+                        ui.painter().galley(r.left_top(), named, SECOND);
                         ui.add(egui::Label::new(egui::RichText::new(value).font(look::read(0.72)).color(TEXT)).wrap());
                     });
                 }

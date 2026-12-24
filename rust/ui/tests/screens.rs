@@ -201,6 +201,24 @@ fn the_developer_s_panel_has_the_pointer_over_it_alone() {
     assert!(!at(&mut s, [1800.0, 1030.0], 5), "the bottom right is the game's");
 }
 
+/// The paused menu open, the panel stands beside it: a click on its buttons is the menu's (seen on a picture, 2026-12-24: it lay over them).
+#[test]
+fn the_developer_s_panel_stands_beside_the_menu() {
+    let mut s = Screens::new(Settings::default(), true);
+    s.dev.0 = true;
+    s.show(Some(Shown::Paused));
+    let lines = (0..45).map(|_| ui::DevLine::Row("Frames", "60 a second".into())).collect();
+    let here = Here { dev: Some(lines), ..Here::default() };
+    let mut quits = false;
+    for (k, down) in [(0, None), (30, None), (31, None), (32, Some(true)), (33, Some(false)), (34, None)] {
+        let clicks = down.map(|d| (0, d)).into_iter().collect();
+        // (Its Quit: the menu's fourth button, `menu::paused`.)
+        let mut i = Input { size: [1920, 1080], time: f64::from(k) / 30.0, pointer: Some([200.0, 670.0]), clicks, ..Input::default() };
+        quits |= s.frame(&mut i, &here).1.quit;
+    }
+    assert!(quits, "the menu's Quit is clicked");
+}
+
 /// The worlds' clock is the developer's alone: its pace and its hour in the panel of a development build, by a dropdown and a bar; nowhere in what a
 /// player opens, their options' Game page or the panel's own key in a game for players.
 #[test]
