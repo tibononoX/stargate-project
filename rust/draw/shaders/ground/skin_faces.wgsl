@@ -93,9 +93,11 @@ fn snowSettled_(uv: vec2f) -> vec2f {
     let up: f32 = swells_(bent_(uv, 0.03, 5, 204), 9, 205, 3);
     return vec2f(0.5 + 0.05 * low + 0.03 * up + 0.03 * fine, clamp(0.46 + 0.36 * low + 0.16 * up + 0.05 * fine, 0.0, 1.0));
   }
-  // (Scoured: a low ragged step round where the crust is gone.)
-  let gone: f32 = smoothstep(0.1, 0.19, swells_(bent_(uv, 0.012, 14, 207), 5, 208, 4));
-  return vec2f(0.5 + 0.05 * low + 0.03 * fine + 0.04 * grain - 0.04 * gone, 0.5 + 0.28 * low + 0.07 * fine + 0.02 * grain - 0.07 * gone * (1.0 - 0.5 * fine));
+  // (Scoured: a low ragged step where the crust is gone, a hand or two of it here and there, fading out elsewhere: a step all round was a thin line that
+  // curled about, seen on a plain of it, 2026-12-24.)
+  let edge: f32 = mix(0.09, 0.9, smoothstep(-0.25, 0.1, swells_(uv, 4, 209, 2)));
+  let gone: f32 = smoothstep(0.1, 0.1 + edge, swells_(bent_(uv, 0.008, 9, 207), 5, 208, 3));
+  return vec2f(0.5 + 0.05 * low + 0.03 * fine + 0.04 * grain - 0.03 * gone, 0.5 + 0.28 * low + 0.07 * fine + 0.02 * grain - 0.06 * gone * (1.0 - 0.5 * fine));
 }
 // Old snow the sun has eaten: shallow cups a foot wide side by side, thin crests between them, coarse grains; its second face, broad: soft hollows.
 fn snowOld_(uv: vec2f) -> vec2f {
