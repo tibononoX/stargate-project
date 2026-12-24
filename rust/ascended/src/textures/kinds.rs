@@ -87,11 +87,11 @@ pub const SIZES: [&str; 4] = ["All three", "1.7 m alone", "7.3 m alone", "31 m a
 mod tests {
     use super::*;
 
-    /// As many as the game paints, two layers each, but its three ices, whose propositions are laid in its snow's, and the six other looks of its earth, its sand
-    /// and its rock; the covers their colours are of are there; the sizes named are the game's; its stones are in the paint's order.
+    /// As many as the game paints, two layers each, but its three ices, whose propositions are laid in its snow's, and the eleven other looks of its bare ground,
+    /// its rock and its snow; the covers their colours are of are there; the sizes named are the game's; its stones are in the paint's order.
     #[test]
     fn they_are_the_games() {
-        assert_eq!(2 * (ICE + 9), world::moment::LAYERS);
+        assert_eq!(2 * (ICE + 14), world::moment::LAYERS);
         assert!(STONES.iter().enumerate().all(|(i, s)| s.1 as usize == i), "the ground is painted by its stone's place among them");
         assert!(KINDS.iter().enumerate().all(|(k, kind)| kind.paints == if k == ICE { 5 } else { k }));
         assert!(KINDS.iter().all(|k| (0..32).contains(&k.cover)));

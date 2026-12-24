@@ -58,7 +58,7 @@ const PLACES: [Place; 23] = [
     at("made/groundPaint", "  var sum: vec3f = vec3f(0.0);\n", "  edgeTold(sharp);\n  var sum: vec3f = vec3f(0.0);\n"),
     // A proposition laid its own way: which of its two faces at which size, which its depth is read of, how deep it is.
     at("made/groundPaint", "  let uv: vec2f = r * p * k;\n", "  let layer: i32 = layerTold(own_, m, s);\n  let uv: vec2f = r * p * k;\n"),
-    at("made/groundPaint", "  let s: i32 = select(1, 0, m == 1 || m == 3 || m == 6 || m > 10);\n", "  let s: i32 = deepAtTold(select(1, 0, m == 1 || m == 3 || m == 6 || m > 10));\n"),
+    at("made/groundPaint", "  let s: i32 = select(0, 1, m == 0 || m == 2 || m == 7);\n", "  let s: i32 = deepAtTold(select(0, 1, m == 0 || m == 2 || m == 7));\n"),
     at("made/groundPaint", "  let lod: f32 = max(0.0, log2(", "  let layer: i32 = layerTold(own_, m, s);\n  let lod: f32 = max(0.0, log2("),
     at(NEAR, "gaS * G_DEPTH[gA] + gbS * G_DEPTH[gB];", "gaS * depthTold(G_DEPTH[gA], gA) + gbS * depthTold(G_DEPTH[gB], gB);"),
 ];

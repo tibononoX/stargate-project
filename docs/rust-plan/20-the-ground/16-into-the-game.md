@@ -27,6 +27,8 @@ What the owner has asked of these grounds, each looked for in the pictures of ea
   lee and by the water, pebbly where the wind has carried the fine away; rock broken where it is young and steep, worn where old and low, in layers where the stone has beds. The others: patches, the drier look on rises.
   Written for the first three (`rust/draw/shaders/ground/looks.wgsl`), 2026-12-24, by the globe's own noises: the chart's is laid anew every 1,500 m. By chance over 6,000 places, how much of each a land would show [worked out, not seen]: a dry open plain 26 % crumbly, 70 packed, 4 stony; a wood
   94, 1, 4; a slope 8, 22, 70; a desert's sand 72 % rippled, 21 smooth, 6 pebbly; a beach's 4, 89, 7; gentle granite 22 % broken, 78 worn; a slate cliff 14 broken, 85 in beds.
+  The next five, 2026-12-24: scree in blocks at its foot and in fine shards from some 30 degrees; gravel washed round by shores and rivers, broken elsewhere; a crust in dry plates, a pan of salt where a sea has dried
+  and of lime in few patches elsewhere; mud wet where it is soaked, drying at the edge of that where it rains little; snow eaten by the sun where it stays all year, settled in winter.
 - **Its colours by the scale**, about its mean, so that near is as far ([ice](15-ice.md) is so already).
 - **One text for both**: what paints and colours a kind moves from the editor to `rust/draw/shaders/ground/`, and its propositions call it there. The viewer goes on showing them.
 - Today's paint of a kind leaves with the piece that replaces it. Once the last is in, what each of today's kinds has of its own in the laying (which size shows its depth, which face lies at which size) leaves too.
@@ -38,7 +40,7 @@ Each is built once, looked at in the game in the same places before and after, t
 | Piece | What goes in | Looked at where |
 |---|---|---|
 | **1. Earth, sand, rock** (written, 2026-12-24; to be built once the ice is handed over) | Three looks each; the world's stone told to the paint | A meadow's bare patches, a desert, a beach, a cliff; two stones |
-| **2. Scree, gravel, crust, mud, snow** | Two looks each | A mountain's foot, a river's bar, a cold desert, a bog, a snow field |
+| **2. Scree, gravel, crust, mud, snow** (written, 2026-12-24; to be built after the first) | Two looks each | A mountain's foot, a river's bar, a cold desert, a bog, a snow field |
 | **3. Grass, litter, humus** | Two looks each; the grass's straw from the kind that stands there | A meadow, a wood, a heath; a world whose grass is not green |
 | **4. The stones laid** (M4), with World - Plant generator | The painted stones in the place of today's small ones, by `stonesUnder_` and the groups; their mean past where they are seen; their tails of sand made lighter first; the flat flecks strewn today leave | Stony soil, a desert, scree's foot, snow |
 | **5. The leaves fallen** (M3's, in the game) | Broad leaves and needles, by the wood and the season | One wood in four seasons, a taiga, a jungle, a desert (none) |

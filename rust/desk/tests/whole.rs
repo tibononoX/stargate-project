@@ -43,10 +43,10 @@ fn the_ground_s_textures_are_today_s() {
     let t = scene.painted().expect("painted");
     for size in 0..10 {
         let Ok(today) = std::fs::read(format!("../worlds/1km/card/u_ground.{size}.bin")) else { return println!("no view is here") };
-        // (Its eleven kinds, two layers each: ours has more after them, and its earth, its rock and its sand are painted anew: rust-plan/20, part 16.)
+        // (Its eleven kinds, two layers each: ours has more after them, and only what grows and what it sheds is still painted as today's: rust-plan/20, part 16.)
         let each = today.len() / 22;
         let ours = read(&card, t, size);
-        let same = |all: &[u8]| (0..22).filter(|l| ![1, 3, 6].contains(&(l / 2))).flat_map(|l| all[l * each..(l + 1) * each].to_vec()).collect::<Vec<u8>>();
+        let same = |all: &[u8]| (0..22).filter(|l| [0, 2, 7].contains(&(l / 2))).flat_map(|l| all[l * each..(l + 1) * each].to_vec()).collect::<Vec<u8>>();
         let (ours, today) = (same(&ours), same(&today));
         let off = |by: u8| ours.iter().zip(&today).filter(|(a, b)| a.abs_diff(**b) > by).count() as f64 / today.len() as f64;
         println!("size {size}: {:.4} % other, {:.4} % by more than 2", 100.0 * off(0), 100.0 * off(2));

@@ -89,7 +89,7 @@ struct Frame {
   u_grassReach: f32,
   u_gridShown: f32,
   u_groundLight: vec3f,
-  u_groundMeans: array<vec4f, 40>,
+  u_groundMeans: array<vec4f, 50>,
   u_groundOn: f32,
   u_hazeDust: vec3f,
   u_hazeEye: f32,

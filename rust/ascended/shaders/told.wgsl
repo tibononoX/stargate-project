@@ -168,6 +168,8 @@ fn looksTold() {
   earthLooks_ = vec3f(1.0, 0.0, 0.0);
   sandLooks_ = vec3f(1.0, 0.0, 0.0);
   rockLooks_ = vec3f(1.0, 0.0, 0.0);
+  seconds_ = vec4f(0.0);
+  snowOld2_ = 0.0;
 }
 fn topTold() {
   if (!onTold_() && !aloneTold_()) { return; }

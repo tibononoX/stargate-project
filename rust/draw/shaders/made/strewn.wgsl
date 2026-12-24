@@ -29,13 +29,13 @@ var<private> v_shine_things: vec4f;
 // What lies on a rock on each cover: moss, lichens, a desert's dark skin (rocks/paint.ts GROWS).
 const GROWS: array<vec3f, 32> = array<vec3f, 32>(vec3f(0.0, 0.05, 0.0), vec3f(0.06, 0.6, 0.0), vec3f(0.34, 0.9, 0.0), vec3f(0.64, 0.6, 0.0), vec3f(0.52, 0.35, 0.0), vec3f(0.3, 0.5, 0.0), vec3f(0.08, 0.5, 0.1), vec3f(0.04, 0.28, 0.3), vec3f(0.9, 0.16, 0.0), vec3f(0.0, 0.04, 0.75), vec3f(0.0, 0.0, 0.3), vec3f(0.0, 0.0, 0.2), vec3f(0.0, 0.0, 0.1), vec3f(0.0, 0.0, 0.0), vec3f(0.0, 0.0, 0.1), vec3f(0.0, 0.02, 0.6), vec3f(0.0, 0.2, 0.0), vec3f(0.1, 0.9, 0.0), vec3f(0.0, 0.2, 0.4), vec3f(0.6, 0.5, 0.0), vec3f(0.6, 0.3, 0.0), vec3f(0.1, 0.5, 0.15), vec3f(0.5, 0.8, 0.0), vec3f(0.9, 0.2, 0.0), vec3f(0.6, 0.2, 0.0), vec3f(0.9, 0.2, 0.0), vec3f(0.9, 0.4, 0.0), vec3f(0.2, 0.1, 0.0), vec3f(0.1, 0.2, 0.0), vec3f(0.2, 0.3, 0.1), vec3f(0.0, 0.0, 0.0), vec3f(0.5, 0.6, 0.0));
 
-// The ground on a stone's foot, by its cover. (Of earth's and sand's looks the plainest, packed and smooth: which one lies round it is not told to the stone.)
+// The ground on a stone's foot, by its cover. (Of earth's, sand's and scree's looks the plainest, packed, smooth, fine: which one lies round it is not told to the stone.)
 fn footMaterial(cover: i32) -> i32 {
   if (cover == 0) {
     return 5;
   }
   if (cover == 1) {
-    return 4;
+    return 20;
   }
   if (cover == 2) {
     return 0;
@@ -65,13 +65,13 @@ fn footMaterial(cover: i32) -> i32 {
     return 14;
   }
   if (cover == 11) {
-    return 4;
+    return 20;
   }
   if (cover == 12) {
-    return 4;
+    return 20;
   }
   if (cover == 13) {
-    return 4;
+    return 20;
   }
   if (cover == 14) {
     return 14;
@@ -83,10 +83,10 @@ fn footMaterial(cover: i32) -> i32 {
     return 16;
   }
   if (cover == 17) {
-    return 4;
+    return 20;
   }
   if (cover == 18) {
-    return 4;
+    return 20;
   }
   if (cover == 19) {
     return 10;
@@ -122,10 +122,10 @@ fn footMaterial(cover: i32) -> i32 {
     return 2;
   }
   if (cover == 30) {
-    return 4;
+    return 20;
   }
   if (cover == 31) {
-    return 4;
+    return 20;
   }
   return 14;
 }

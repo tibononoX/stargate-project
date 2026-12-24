@@ -611,11 +611,6 @@ fn apartOf_(i: i32) -> f32 {
 }
 
 // Cells, period a side: the distance to the nearest point and to the next, the nearest's own random, the way to it (cells).
-fn fainter_(w: f32, x: f32) -> f32 {
-  let t: f32 = clamp(x / w, 0.0, 1.0);
-  return t * (3.0 - 2.0 * t);
-}
-
 // Flat tones with a soft edge a texel or so wide (crisp, never photographic).
 fn edged_(e: f32, v: f32) -> f32 {
   return smoothstep(e - 0.02, e + 0.02, v);
@@ -663,82 +658,13 @@ fn painted(uv: vec2f) -> vec2f {
     b = mix(b, 0.5, twig);
     return vec2f(b, max(h, 0.9 * twig));
   }
-  if (fr.u_paint_material == 4) {
-    // Scree: stones, each round with a rough top, smaller stones and gravel in the gaps between them, grit, dark gaps.
-    let c: vec3f = cells(uv, 22 + 8 * fr.u_paint_variant, 1, &rel);
-    let stone: f32 = sqrt(max(0.0, 1.0 - c.x * c.x / 0.36));
-    let rough: f32 = fbm(uv, 64, 47);
-    let m: vec3f = cells(uv + 0.29, 50, 49, &rel);
-    let middle: f32 = dome(rel, 0.48);
-    let g: vec3f = cells(uv, 64, 5, &rel);
-    let gravel: f32 = sqrt(max(0.0, 1.0 - g.x * g.x / 0.3));
-    let q: vec3f = cells(uv, 128, 53, &rel);
-    let grit: f32 = dome(rel, 0.35);
-    let gap: f32 = 1.0 - smoothstep(0.0, 0.08, c.y - c.x);
-    var h: f32 = max(0.72 * stone + 0.08 * rough * stone, max(0.42 * middle, 0.24 * gravel)) + 0.05 * grit - 0.1 * gap;
-    return vec2f(0.36 + 0.3 * c.z + 0.08 * (g.z - 0.5) - 0.2 * gap + 0.05 * (rough - 0.5) * stone, h);
-  }
-  if (fr.u_paint_material == 5) {
-    // Snow: soft drifts, the wind's ripples on them, small scoops the wind took out, a fine crust; its second variant smaller drifts in their place
-    // (ripples, laid metres apart, had shown from afar as a faint weave, 2026-12-12).
-    let drift: f32 = fbm(uv, 8 + 2 * fr.u_paint_variant, 1);
-    let w: f32 = fbm(uv, 5, 7);
-    // (Across it a little, by whole turns over the layer: no seam where it meets itself.)
-    var t1_: f32;
-    if (fr.u_paint_variant > 0) {
-      t1_ = fbm(uv, 22, 9);
-    } else {
-      t1_ = 0.5 + 0.5 * sin_(6.283 * (uv.y * 14.0 + 1.6 * w + uv.x));
-    }
-    let ripple: f32 = t1_;
-    let s: vec3f = cells(uv, 26, 43, &rel);
-    let scoop: f32 = dome(rel, 0.5) * step(0.65, s.z);
-    let crust: f32 = fbm(uv, 64, 45);
-    return vec2f(0.5 + 0.06 * edged_(0.55, drift) + 0.04 * (ripple - 0.5), 0.62 * drift + 0.12 * ripple + 0.08 * crust - 0.14 * scoop);
-  }
-  if (fr.u_paint_material == 7) {
-    // Humus: dark soil where things rot, crumbs and clumps, thin roots across it, soft pads of moss; its second variant more of the roots and the moss.
-    let c: vec3f = cells(uv, 16, 71, &rel);
-    let clump: f32 = dome(rel, 0.6) * step(0.35, c.z);
-    let crumb: f32 = fbm(uv, 40, 73);
-    let r1: vec3f = cells(uv, 12, 75, &rel);
-    let root: f32 = stick(rel, r1.z, 0.48, 0.03) * step(0.55 - 0.15 * v, fract(r1.z * 5.3));
-    let moss: f32 = edged_(0.6 - 0.06 * v, fbm(uv, 10, 77));
-    let fine: f32 = fbm(uv, 64, 79);
-    return vec2f(0.42 + 0.08 * edged_(0.5, crumb) + 0.1 * root + 0.06 * moss - 0.05 * clump, 0.3 * clump + 0.3 * crumb + 0.25 * root + 0.12 * moss + 0.1 * fine);
-  }
-  if (fr.u_paint_material == 8) {
-    // Gravel: small angular stones close together, flat-topped, a few larger pebbles among them, soil's grain between; its second variant coarser.
-    let g: vec3f = cells(uv, 48 - 12 * fr.u_paint_variant, 81, &rel);
-    let facet: f32 = 0.75 + 0.4 * dot(rel, vec2f(cos_(6.283 * g.z), sin_(6.283 * g.z)));
-    let stone: f32 = min(1.0, 1.5 * dome(rel, 0.62)) * facet;
-    let f: vec3f = cells(uv, 96, 83, &rel);
-    let fine: f32 = dome(rel, 0.5);
-    let p: vec3f = cells(uv, 18, 85, &rel);
-    let pebble: f32 = dome(rel, 0.3) * step(0.78, p.z);
-    let gap: f32 = 1.0 - fainter_(0.1, g.y - g.x);
-    return vec2f(0.4 + 0.24 * g.z + 0.06 * (f.z - 0.5) - 0.14 * gap + 0.06 * pebble, max(0.55 * stone, max(0.25 * fine, 0.85 * pebble)) - 0.08 * gap + 0.05 * fbm(uv, 64, 87));
-  }
-  if (fr.u_paint_material == 9) {
-    // Crust: a dry ground's skin in plates, cracked between them, their edges curled up a little, flakes off them, a few pebbles left on it (a desert's
-    // pavement); its second variant smaller plates, more pebbles.
-    let c: vec3f = cells(uv, 10 + 6 * fr.u_paint_variant, 91, &rel);
-    let edge: f32 = c.y - c.x;
-    let crack: f32 = 1.0 - smoothstep(0.0, 0.035, edge);
-    let curl: f32 = 1.0 - smoothstep(0.02, 0.2, edge);
-    let fl: vec3f = cells(uv, 44, 93, &rel);
-    let flake: f32 = (1.0 - edged_(0.2, fl.x)) * step(0.72, fl.z);
-    let p: vec3f = cells(uv, 30, 95, &rel);
-    let pebble: f32 = dome(rel, 0.22) * step(0.82 - 0.1 * v, p.z);
-    let grain: f32 = fbm(uv, 48, 97);
-    return vec2f(0.5 + 0.05 * (c.z - 0.5) - 0.18 * crack + 0.05 * flake - 0.08 * pebble + 0.04 * (grain - 0.5), 0.45 + 0.12 * curl - 0.4 * crack + 0.08 * flake + 0.35 * pebble + 0.08 * grain);
-  }
-  // Mud: smooth, wetter (darker) hollows, lumps, dried cracks in its second variant.
-  let m: f32 = fbm(uv, 8, 1);
-  let c: vec3f = cells(uv, 12, 3, &rel);
-  let crack: f32 = v * (1.0 - fainter_(0.05, c.y - c.x));
-  let l: vec3f = cells(uv, 30, 61, &rel);
-  let lump: f32 = dome(rel, 0.4) * step(0.5, l.z);
-  let wet: f32 = 1.0 - edged_(0.42, m);
-  return vec2f(0.52 - 0.18 * wet - 0.25 * crack + 0.05 * (c.z - 0.5), 0.8 * m + 0.15 * lump + 0.05 * fbm(uv, 48, 63) - 0.35 * crack);
+  // Humus: dark soil where things rot, crumbs and clumps, thin roots across it, soft pads of moss; its second variant more of the roots and the moss.
+  let c: vec3f = cells(uv, 16, 71, &rel);
+  let clump: f32 = dome(rel, 0.6) * step(0.35, c.z);
+  let crumb: f32 = fbm(uv, 40, 73);
+  let r1: vec3f = cells(uv, 12, 75, &rel);
+  let root: f32 = stick(rel, r1.z, 0.48, 0.03) * step(0.55 - 0.15 * v, fract(r1.z * 5.3));
+  let moss: f32 = edged_(0.6 - 0.06 * v, fbm(uv, 10, 77));
+  let fine: f32 = fbm(uv, 64, 79);
+  return vec2f(0.42 + 0.08 * edged_(0.5, crumb) + 0.1 * root + 0.06 * moss - 0.05 * clump, 0.3 * clump + 0.3 * crumb + 0.25 * root + 0.12 * moss + 0.1 * fine);
 }
