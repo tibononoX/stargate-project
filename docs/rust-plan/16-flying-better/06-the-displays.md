@@ -1,6 +1,6 @@
 # 16, part 6: displays as quick as Elite's, step by step
 
-Part of [16. Flying better](../16-flying-better.md), its phase 4, after [the arrival](05-speed-read-and-the-arrival.md). Its layout is drawn, 2026-12-23 (the owner: "Start planning and doing mockups of how you'll organize the new displays while you wait"), and liked, with more asked of it the same day: "I like the new layouts you came up with, but I want you to keep improving it, visually, and in functionalities". Its second round was shown the same evening: "I like this direction, keep improving I want to see how far you can push it". The third is drawn, 2026-12-23, and agreed: **"Build them in the game, and respect closely the mockups"** (the owner, the same day). **Being built since then**, step by step: [where it is](#where-it-is). The ideas: [part 2](02-the-ideas.md#the-displays). Every figure is a first guess.
+Part of [16. Flying better](../16-flying-better.md), its phase 4. **Done: the owner's OK, 2026-12-24 ("Jumper has my okay").** Its layout is drawn, 2026-12-23 (the owner: "Start planning and doing mockups of how you'll organize the new displays while you wait"), and liked, with more asked of it the same day: "I like the new layouts you came up with, but I want you to keep improving it, visually, and in functionalities". Its second round was shown the same evening: "I like this direction, keep improving I want to see how far you can push it". The third is drawn, 2026-12-23, and agreed: **"Build them in the game, and respect closely the mockups"** (the owner, the same day). **Being built since then**, step by step: [where it is](#where-it-is). The ideas: [part 2](02-the-ideas.md#the-displays). Every figure is a first guess.
 
 ## What there is to build on
 
@@ -134,7 +134,9 @@ The fifth, the same red world, from the co-pilot's seat above all: a mark come t
 
 The sixth showed two more, mended, and seen so in the seventh. The pane behind the words of what is under it went on past them, a dark patch on a bare moon's dust: it is as wide as they are. And what is marked on the land low on the glass, its name above all, ran over the figures on the sill; beside them its words ride over them, and on them it is docked as what is out of sight is. The seventh and the eighth showed the compass's N written over the height, and a tick through the mode, as the horizon comes down to the sill: the horizon is broken round both tabs, and nothing of it is over the figures; seen so in the ninth, level and banked.
 
-To ask the owner, as they would change what was approved: one's own marks named; the land pointed at while it hovers; a faint shade behind the key hints, hard to read over the sunlit panel.
+A last flight on the game as it is now, 2026-12-24, before they were handed over: hovering, in flight and high up, from both front seats, all as it was approved. One thing it showed, to be mended with the next piece: an arrow pressed less than 0.2 s after H counts as H tapped.
+
+Three ideas told to the owner on 2026-12-24, who said nothing of them: **not built**, kept here for the day they are wanted, as each would change what was approved: one's own marks given names; the land pointed at while it hovers, as it is in flight; a faint shade behind the key hints, which cannot be read over the sunlit panel (the hints are flat by the owner's own rule, 2026-12-17).
 
 What the game does otherwise than the mockup, so far:
 
