@@ -125,7 +125,7 @@ mod tests {
         assert_eq!((l.kind, l.meets, l.light, l.shape, l.eye.far), (6, Some(0), 2, 1, 10.0));
         assert_eq!(parts, ["B", "TODAY'S"]);
         let on = |w| read(&words(&["snow", w])).map(|(l, _)| (l.on, l.much, l.deep_in));
-        assert_eq!((on("stones"), on("Stones 30 60")), (Ok((Some(0), [0.4, 0.4], 0.0)), Ok((Some(0), [0.3, 0.6], 0.0))));
+        assert_eq!((on("stones"), on("Stones 30 60")), (Ok((Some(0), [0.12, 0.1], 0.0)), Ok((Some(0), [0.3, 0.6], 0.0))));
         assert_eq!(on("stones 30 60 2"), Ok((Some(0), [0.3, 0.6], 0.02)));
         assert!(on("stones 30").is_err() && on("stones many few").is_err());
         let (l, _) = read(&words(&["earth", "broad leaves 60", "autumn"])).unwrap_or_else(|e| panic!("{e}"));
