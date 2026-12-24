@@ -25,6 +25,7 @@ Shaders joined from modules by name, checked as the crate is built, made into pr
 - `desk/src/kept.rs`
 - `desk/src/watch.rs`
 - `desk/src/weigh.rs`
+- `tools/steady.test.mjs`
 
 **Door**: `Library`, `Joined`, `make::programs::Programs`; `draw::programs::Programs` (`ask`, `take`, `ready`; `come`: how far those asked for have come, for a loading screen; `making`: how many are still being made; `let_go`: one as before it came, for a test; `binds`: what a program binds of its own, all that any of its kinds does, so that one group serves them all), `Trust`, `Texts`, `BAKED` (the formats the land baked for afar is drawn into, [its page](the-land-baked-for-afar.md)); `Dxil` (`kept`, `made`; `took`, `told_took`: how long each program took its compilers the last time); `bound::made` (the blocks' structs, what each program binds; a picture's shape: flat, of layers, a cube, or a block, `Shape::D3`, the rocks' grain's); `Watch`, `Kept`, `weighed`.
 

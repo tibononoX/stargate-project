@@ -17,7 +17,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](.
 | **A planet from its seed**: star system, body, who may edit what | [PLANET_PLAN](../PLANET_PLAN.md), [rebuild-plan/05](../rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md) (seeds, admins) |
 | Biomes, looks, day and night, light, puddles in the 2D game | [rebuild-plan/03](../rebuild-plan/03-planet-environments-the-owner-s-request.md) (long: search the word) |
 | The 2D land behind the gate, lava; the sea, hidden worlds, the hub | [rebuild-plan/05](../rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md); [06](../rebuild-plan/06-the-land-on-the-graphics-card-webgl2-the.md) |
-| Weather and clouds: the 2D game's; **the Rust game's**, seeded by place, from the ground to orbit, drawn and heard (a plan, nothing built) | [WEATHER_PLAN](../WEATHER_PLAN.md); [RUST_WEATHER_PLAN](../RUST_WEATHER_PLAN.md) |
+| Weather and clouds: the 2D game's; **the Rust game's**, seeded by place, from the ground to orbit, drawn and heard (a plan) | [WEATHER_PLAN](../WEATHER_PLAN.md); [RUST_WEATHER_PLAN](../RUST_WEATHER_PLAN.md) |
 | The 2D scene on the graphics card | [GL_PLAN](../GL_PLAN.md) |
 | **Play in 3D**: what the 3D world is and is to become | [GROUND_PLAN](../GROUND_PLAN.md) |
 | Its planet made from the rules, phase by phase; each rule against the code; its craters, on every world and the small moons | [TERRAIN_PLAN](../TERRAIN_PLAN.md); [terrain/14](../terrain/14-code-status.md); [CRATER_PLAN](../CRATER_PLAN.md) |

@@ -2,7 +2,7 @@
 
 Stargate Galaxy (Play in 3D, until 2026-12-17) in Rust. Read this first; then the page of each system you touch; then the recipe, if there is one. What is meant to come is in the plan (RUST_PLAN.md, in the docs at the root of the repository). Here is what is. Words used in a sense of our own: [the words](WORDS.md).
 
-**Today (end of phase 6)**: `desk --world=<seed>` makes any seed's world and draws it whole, its land, its air, its sky and its light, its trees, grass, plants and stones, at any hour, from its ground to space. Its gate is dialled by its DHD, opens with its kawoosh and takes one through its tunnel to the world dialled; one walks as today's man, seen through his eyes or from behind him, walks up into the jumper by its ramp, sits in its pilot's seat and flies it.
+**Today**: `desk --world=<seed>` makes any seed's world and draws it whole, its land, its air, its sky and its light, its trees, grass, plants and stones, at any hour, from its ground to space. Its gate is dialled by its DHD, opens with its kawoosh and takes one through its tunnel to the world dialled; one walks as today's man, seen through his eyes or from behind him, walks up into the jumper by its ramp, sits in its pilot's seat and flies it.
 
 ## The crates
 

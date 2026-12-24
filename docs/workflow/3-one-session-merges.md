@@ -1,0 +1,18 @@
+# 3. One session merges
+
+Part of [sessions side by side](../WORKFLOW.md).
+
+- Each session works on a branch of its own, in its own worktree. **Nobody commits on `rust-conversion` but the merging session** (Tool - Merging, `merging`, since 2026-12-23:
+  the owner wants "one more persistant one that'll handle Merging regularly so that your session is always available when I need"; Stargate Galaxy and Optimization before it): its
+  worktree is `.claude/worktrees/rust-conversion`, where nobody edits. What is there is finished and builds, so it is the one the owner plays.
+- A finished piece: commit it, then a note to `merging` with its commit, what it changes for the player, and what you ran. Small pieces, often. Don't wait for
+  the merge: go on.
+- The merging session merges it the same hour, the overview's first (section 1), settles the conflicts with the two sessions' notes, and builds the game there. No tests again on a merge, unless both sides
+  changed the same rule. What it breaks goes back to its session. It asks before it merges a commit no note called finished, and never merges one that says WIP.
+- **Never under the owner's feet**: a game or an editor started from that worktree is built and opened again at each merge. While one is open, the pieces wait, and are merged together once
+  it is closed, unless the owner says otherwise.
+- **Before each step, catch up** (the owner, 2026-12-23: "have them regularly merge with the latest build, like before starting each steps so they're always up to date with
+  the game and can work out any conflicts before starting their steps"). Before each step of your plan, and before you hand a piece over: commit what you have,
+  `git merge rust-conversion` on your own branch, settle the conflicts there, build the game once (a turn); only then begin. No tests again, unless both sides changed the same
+  rule. Where both changed the same thing, read the other's commit, and leave its session a note if it does not say enough.
+- Never in the middle of a step, and never a `rebase`: others know your commits by their hash. So the merging session has only what came in since to settle.
