@@ -65,7 +65,24 @@ pub const FOOT: [&str; 8] = ["Forward", "Back", "Left", "Right", "Sprint (held)"
 pub const AXES: [&str; 6] = ["Forward / back", "Left / right", "Up / down", "Yaw (nose left / right)", "Pitch (nose down / up)", "Roll (left / right)"];
 /// Each pair's two ways, as they are said: the minus, the plus.
 pub const WAYS: [[&str; 2]; 6] = [["Back", "Forward"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"]];
-pub const BUTTONS: [&str; 7] = ["Power on / off", "Hover / flight mode", "Throttle reverse", "Headlight on / off", "Ramp up / down", "Leave the seat (held)", "Free view (held; tapped, on or off)"];
+pub const BUTTONS: [&str; 16] = [
+    "Power on / off",
+    "Hover / flight mode",
+    "Throttle reverse",
+    "Headlight on / off",
+    "Ramp up / down",
+    "Leave the seat (held)",
+    "Free view (held; tapped, on or off)",
+    "The displays (held: choose one)",
+    "Up in a display",
+    "Down in a display",
+    "Left in a display",
+    "Right in a display",
+    "Do it in a display",
+    "Where to go",
+    "The jumper",
+    "What is under it",
+];
 
 /// The rows of the list, in the order it shows them.
 pub fn rows(c: &Controls) -> Vec<Row> {
@@ -86,7 +103,8 @@ pub fn rows(c: &Controls) -> Vec<Row> {
     let full = c.binds.axes[0].iter().any(|b| matches!(b, AxisBind::Axis(_, t) if t.full));
     for (button, name) in BUTTONS.iter().enumerate().filter(|(b, _)| *b != sim::binds::REVERSE || full) {
         let n = c.binds.buttons[button].len().max(1);
-        rows.push(Row { group: "In the jumper", name, slots: (0..n + 1).map(|index| Slot::Button { button, index }).collect(), axis: None });
+        let group = if button < sim::binds::DISPLAYS { "In the jumper" } else { "The jumper's displays" };
+        rows.push(Row { group, name, slots: (0..n + 1).map(|index| Slot::Button { button, index }).collect(), axis: None });
     }
     rows
 }
@@ -182,10 +200,8 @@ pub fn key_name(k: &Key) -> String {
         }
     }
     match code {
-        "ArrowUp" => "Up".into(),
-        "ArrowDown" => "Down".into(),
-        "ArrowLeft" => "Left".into(),
-        "ArrowRight" => "Right".into(),
+        "ArrowUp" => "Up Arrow".into(),
+        "ArrowDown" => "Down Arrow".into(),
         "Escape" => "Esc".into(),
         c if c.starts_with("Numpad") => format!("Pad {}", &c[6..]),
         c => c.into(),

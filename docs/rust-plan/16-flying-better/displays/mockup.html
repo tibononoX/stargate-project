@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The jumper's displays, third round</title>
+<!-- The jumper's displays organised anew (docs/rust-plan/16-flying-better/06-the-displays.md), a mockup to try with the keys: its third round, begun 2026-12-23 (those before are
+     in git). What the jumper flies over: mockup/land.js and flown.js; the glass's edge and the hand that draws on it: glass.js; the displays: displays.js; their solids: solids.js and
+     jumper.js; the ground under a hover and the sky's bodies: samples.js. -->
+<style>
+  @font-face { font-family: 'Chakra Petch'; font-weight: 600; src: url('../../../../rust/ui/src/fonts/ChakraPetch-SemiBold.ttf'); }
+  @font-face { font-family: 'Chakra Petch'; font-weight: 500; src: url('../../../../rust/ui/src/fonts/ChakraPetch-Medium.ttf'); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #01070d; color: #d3f4ff; font: 500 14px/1.45 'Chakra Petch', 'Segoe UI', system-ui, sans-serif; }
+  main { max-width: 1640px; margin: 0 auto; padding: 14px 20px 28px; }
+  .bar { display: flex; gap: 18px; align-items: center; margin: 0 0 10px; flex-wrap: wrap; }
+  h1 { font: 600 16px/1.2 'Chakra Petch', sans-serif; letter-spacing: .04em; color: #16d8ff; margin: 0 auto 0 0; }
+  label { color: #9fe0ff; display: flex; gap: 8px; align-items: center; }
+  select { background: #041421; color: #fff; border: 1px solid #1c5c86; font: inherit; padding: 4px 8px; }
+  canvas { display: block; width: 100%; aspect-ratio: 1584 / 861; outline: none; cursor: default; }
+  .keys { position: relative; } .keys > button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #1c5c86; background: #041421; color: #9fe0ff; font: inherit; cursor: help; }
+  .keys > div { display: none; position: absolute; right: 0; top: 32px; z-index: 2; width: 330px; padding: 12px 16px; background: #041421f2; border: 1px solid #1c5c86; }
+  .keys:hover > div, .keys:focus-within > div { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; } .keys b { font-weight: 600; color: #ffbe2e; }
+  canvas:focus-visible { outline: 1px solid #1c5c86; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><h1>The jumper's displays</h1>
+    <label>Seen in <select id="scene"><option value="flight">flight</option><option value="hover">hover</option><option value="space">space</option></select></label>
+    <label>And <select id="trouble"><option value="0">all is well</option><option value="1">something is wrong</option></select></label>
+    <label>The gate <select id="gate"><option value="0">at rest</option><option value="1">dialled at the DHD</option></select></label>
+    <label>Speed <select id="slow"><option value="1">as in the game</option><option value="5">five times slower</option></select></label>
+    <span class="keys"><button type="button" aria-label="The keys">?</button><div><b>W S</b><span>throttle; in space, push or slow down</span><b>A D</b><span>turn; hovering, slide aside</span><b>Space C</b><span>climb, dive; hovering, up and down</span>
+      <b>H</b><span>tapped: the last displays, or put away; held: the ring</span><b>↑ ↓ ← →</b><span>in the display in hand</span><b>Enter</b><span>do it</span><b>U T K</b><span>power, lights, ramp</span><b>X</b><span>flight, hover, space</span>
+      <b>Mouse</b><span>rest on the land: how far, how high; click: mark it</span></div></span>
+  </div>
+  <canvas id="view" tabindex="0" aria-label="The view from the pilot's seat, its displays called with the keys"></canvas>
+</main>
+<script>window.PICTURES = { flight: '../../../jumper-plan/14-hud/pictures/flight.jpg', hover: '../../../jumper-plan/14-hud/pictures/ground.jpg', space: '../../../jumper-plan/14-hud/pictures/space.jpg' };</script>
+<script src="mockup/jumper.js"></script>
+<script src="mockup/samples.js"></script>
+<script src="mockup/land.js"></script>
+<script src="mockup/solids.js"></script>
+<script src="mockup/flown.js"></script>
+<script src="mockup/glass.js"></script>
+<script src="mockup/displays.js"></script>
+<script>
+const D = window.DISPLAYS_, { S, F, W, H, canvas, clamp } = D, byId = (n) => document.getElementById(n);
+let slow = 1, scale = 1;
+
+// ---------- The keys: H tapped or held, the arrows, Enter; the flight's; U, T, K and X as the game has them ----------
+let heldAt = 0, timer = 0, from = null;
+const RING = 200; // ms H is held before the ring comes
+const shown = () => Object.fromEntries(D.DISPLAYS.map((k) => [k, D.isOut(k)]));
+const ringOn = () => { S.ring.was = shown(); S.ring.order = [...S.order]; S.ring.hand = S.hand; S.ring.to = 1; S.ring.way = null; S.ring.push = [0, 0]; from = null; };
+// Pushed towards one, it comes out at once; two out at most, the oldest makes room.
+const push = (x, y) => {
+  S.ring.push = [x, y]; const l = Math.hypot(x, y), way = l < 20 ? null : Math.abs(x) > Math.abs(y) ? (x < 0 ? 'go' : 'ship') : y > 0 ? 'under' : null; if (way === S.ring.way) return;
+  S.ring.way = way; S.order = [...S.ring.order]; S.hand = S.ring.hand; for (const k of D.DISPLAYS) S.out[k].to = S.ring.was[k] ? 1 : 0; if (way && !S.ring.was[way]) D.call(way);
+};
+const letGo = () => { clearTimeout(timer); if (S.ring.to) { const k = S.ring.way; S.ring.to = 0; if (k && S.ring.was[k]) D.call(k, false); } else if (heldAt) D.tapped(); heldAt = 0; };
+const move = (by) => {
+  if (S.hand === 'go' && D.isOut('go')) { S.sel = clamp(S.sel + by, 0, D.rows().length - 1); D.inSight(); }
+  else if (S.hand === 'ship' && D.isOut('ship')) S.shipSel = clamp(S.shipSel + by, 0, D.SHIP.length - 1);
+  else if (S.hand === 'under' && D.isOut('under')) S.zoom[S.scene] = clamp(S.zoom[S.scene] + (S.scene === 'space' ? -by : -by), 0, 2);
+};
+const aside = (by) => { if (!D.isOut(S.hand)) return; if (S.hand === 'ship') { S.turn.to += by * Math.PI / 4; return; } if (S.hand === 'under') return D.lookOn(by); const f = D.filters().map((q) => q[0]), i = clamp(f.indexOf(S.keep) + by, 0, f.length - 1); D.keepOnly(f[i]); };
+const enter = () => { if (!D.isOut(S.hand)) return; if (S.hand === 'go') D.pick(); else if (S.hand === 'ship') D.flip(); else D.keepPlace(); };
+const FLY = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyC'];
+const WAY = { ArrowLeft: [-40, 0], ArrowRight: [40, 0], ArrowDown: [0, 40], ArrowUp: [0, 0] };
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === 'h') { e.preventDefault(); if (e.repeat || heldAt) return; heldAt = performance.now(); timer = setTimeout(ringOn, RING); return; }
+  if (FLY.includes(e.code)) { e.preventDefault(); F.keys[e.code] = true; return; }
+  if (S.ring.to) { if (WAY[k]) { e.preventDefault(); push(...WAY[k]); } return; }
+  const does = { x: () => go({ flight: 'hover', hover: 'space', space: 'flight' }[S.scene]), u: () => D.flip(0), t: () => D.flip(1), k: () => D.flip(2), ArrowUp: () => move(-1), ArrowDown: () => move(1), ArrowLeft: () => aside(-1), ArrowRight: () => aside(1), Enter: enter }[k];
+  if (!does) return; e.preventDefault(); if (!e.repeat || k.startsWith('Arrow')) does();
+});
+addEventListener('keyup', (e) => { delete F.keys[e.code]; if (e.key === 'h' || e.key === 'H') letGo(); });
+addEventListener('blur', () => { F.keys = {}; clearTimeout(timer); if (S.ring.to) { push(0, 0); S.ring.to = 0; } heldAt = 0; });
+
+// ---------- The mouse, as with F held: a row pointed at is in hand, a click picks it; the wheel for the list, the switches or how far ----------
+const spot = (e) => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
+const iconUnder = ([x, y]) => (D.isOut('go') ? D.iconsAt().find((i) => Math.hypot(x - i.x, y - i.y) < 16)?.k ?? null : null);
+const rowUnder = ([x, y]) => {
+  if (D.isOut('go')) { const i = Math.round((y - D.TOP) / D.PITCH + S.topAt); if (y > D.TOP - 15 && y < D.TOP + D.SHOWN * D.PITCH - 15 && x > D.goSpine(y) - 12 && x < D.goFar(y) + 14 && i >= 0 && i < D.rows().length) return ['go', i]; }
+  if (D.isOut('ship')) for (let i = 0; i < D.SHIP.length; i++) { const v = D.shipRow(i); if (Math.abs(y - v) < 15 && x > D.shipSpine(v) - D.SHIP_WIDE - 10 && x < D.shipSpine(v) + 14) return ['ship', i]; }
+  if (D.isOut('under') && x > 640 && x < 1160 && y > 516 && y < 652) return ['under', 0];
+  return null;
+};
+canvas.addEventListener('mousemove', (e) => {
+  const p = spot(e); if (S.ring.to) { from ??= p; push(p[0] - from[0], p[1] - from[1]); return; }
+  S.headTo = [(p[0] / W - 0.5) * 0.5, (p[1] / H - 0.5) * 0.4]; S.tip = iconUnder(p); const r = rowUnder(p); S.cursor = !r && !S.tip && S.scene === 'flight' && GLASS.onGlass(...p) ? p : null; canvas.style.cursor = S.tip || r ? 'pointer' : S.cursor ? 'crosshair' : 'default';
+  if (!r) return; S.hand = r[0]; if (r[0] === 'go') S.sel = r[1]; if (r[0] === 'ship') S.shipSel = r[1];
+});
+canvas.addEventListener('mouseleave', () => { S.cursor = S.tip = null; S.headTo = [0, 0]; });
+canvas.addEventListener('click', (e) => { canvas.focus(); const p = spot(e), icon = iconUnder(p); if (icon) return D.keepOnly(icon); if (rowUnder(p)) return enter(); const m = S.scene === 'flight' && GLASS.onGlass(...p) && FLOWN.meets(...p); if (m) D.markAt(m.p, m.h, m.wet ? 'water' : D.cover(...m.p).toLowerCase()); });
+canvas.addEventListener('wheel', (e) => {
+  if (!D.DISPLAYS.some(D.isOut)) return; e.preventDefault(); const by = Math.sign(e.deltaY), r = rowUnder(spot(e));
+  if (r?.[0] === 'go' && by) { const last = Math.max(0, D.rows().length - D.SHOWN), was = S.top; S.top = clamp(S.top + by, 0, last); S.sel = clamp(S.sel + S.top - was, 0, D.rows().length - 1); } else move(by);
+}, { passive: false });
+
+const go = (s) => { D.go(s); byId('scene').value = s; };
+byId('scene').onchange = (e) => { go(e.target.value); canvas.focus(); };
+byId('trouble').onchange = (e) => { D.go(S.scene, +e.target.value); canvas.focus(); };
+byId('gate').onchange = (e) => { S.dial = +e.target.value ? { to: 'Abydos', since: S.now } : null; canvas.focus(); };
+byId('slow').onchange = (e) => { slow = +e.target.value; canvas.focus(); };
+
+// ---------- One moment of it, for the pictures beside the plan ----------
+// `f`: the flight's own numbers put right for it; `sel`: a row by its name; `cursor`, `look`, `turn`, `dial` (s since its first key), `at` (hovering).
+const STILLS = {
+  rest: { scene: 'flight' },
+  go: { scene: 'flight', go: 1, sel: 'Ridge' },
+  volcano: { scene: 'flight', go: 1, sel: 'Volcano' },
+  gate: { scene: 'hover', go: 1, sel: 'Stargate' },
+  dialled: { scene: 'flight', go: 1, sel: 'Stargate', dial: 2.7 },
+  open: { scene: 'flight', go: 1, sel: 'Stargate', dial: 9, picked: 'Stargate' },
+  sky: { scene: 'space', go: 1, sel: 'Planet 3', keep: 'sky' },
+  picked: { scene: 'flight', picked: 'Ridge' },
+  point: { scene: 'flight', cursor: [980, 470] },
+  bank: { scene: 'flight', ship: 1, under: 1, hand: 'under', f: { roll: 0.42, pitch: 0.06 } },
+  ship: { scene: 'flight', ship: 1, hand: 'ship', shipSel: 0, set: { lights: 1 } },
+  ramp: { scene: 'hover', ship: 1, hand: 'ship', shipSel: 2, set: { ramp: 1, lights: 1 } },
+  under: { scene: 'flight', under: 1, hand: 'under' },
+  ahead: { scene: 'flight', under: 1, hand: 'under', look: 0.45 },
+  low: { scene: 'flight', under: 1, hand: 'under', trouble: 1 },
+  wrong: { scene: 'flight', trouble: 1, set: { ramp: 1 } },
+  hover: { scene: 'hover', under: 1, hand: 'under' },
+  trunk: { scene: 'hover', under: 1, hand: 'under', trouble: 1 },
+  guided: { scene: 'hover', under: 1, hand: 'under', trouble: 1, guided: 1 },
+  space: { scene: 'space', under: 1, hand: 'under' },
+  falls: { scene: 'space', under: 1, hand: 'under', trouble: 1 },
+  both: { scene: 'space', under: 1, go: 1, sel: 'Moon I' },
+  ring: { scene: 'flight', ship: 1, hand: 'ship', ring: 'ship', push: [40, 3] },
+};
+const take = (name) => {
+  const q = STILLS[name]; S.cursor = q.cursor || null; S.dial = null; S.marks = []; S.keep = q.keep || 'all'; D.go(q.scene, q.trouble || 0); Object.assign(F, q.f); for (const k of D.DISPLAYS) { S.out[k].v = S.out[k].form = q[k] || 0; S.out[k].to = q[k] ? 1 : 0; }
+  S.order = [q.hand || 'go', ...D.DISPLAYS.filter((k) => k !== (q.hand || 'go'))]; S.now = q.now ?? 10; S.dial = q.dial ? { to: 'Abydos', since: S.now - q.dial } : null; D.fresh(); S.sel = S.lit = Math.max(0, D.rows().findIndex((r) => r.n === q.sel)); S.top = 0; D.inSight(); S.topAt = S.top; S.hand = q.hand || 'go'; S.shipSel = S.shipLit = q.shipSel || 0; Object.assign(S.ship, { power: 1, lights: 0, ramp: 0 }, q.set); Object.assign(S.parts, S.ship, { pods: q.scene === 'hover' ? 0 : 1 });
+  S.picked = q.picked || null; S.since = -9; S.marked = -9; S.head = [0, 0]; S.headTo = [0, 0]; S.turn = { v: 0, to: 0 }; S.look = { v: q.look || 0, to: q.look || 0 }; S.zoom[S.scene] = S.zoomAt = q.zoom ?? D.near(); if (q.guided) D.keepPlace(); Object.assign(S.ring, { v: q.ring ? 1 : 0, to: q.ring ? 1 : 0, way: q.ring || null, push: q.push || [0, 0], at: q.push || [0, 0], was: { go: 0, ship: 0, under: 0 } }); D.fresh();
+};
+const fit = () => { scale = Math.min(2, canvas.clientWidth * (devicePixelRatio || 1) / W); canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale); D.scaled(scale); };
+let stopped = false;
+window.takeStill = (name, k = 1) => { stopped = true; take(name); canvas.width = W * k; canvas.height = H * k; D.scaled(k); D.draw(); return canvas.toDataURL('image/jpeg', 0.92); };
+window.start = Promise.all([document.fonts.load("600 12px 'Chakra Petch'"), document.fonts.load("500 12px 'Chakra Petch'"), ...Object.entries(PICTURES).map(([k, src]) => new Promise((ok) => { const i = new Image(); i.onload = () => { D.loaded[k] = i; ok(); }; i.onerror = ok; i.src = src; }))]).then(() => {
+  D.go('flight', 0); fit(); addEventListener('resize', () => { if (!stopped) fit(); }); canvas.focus(); let was = performance.now(); window.took = [];
+  const beat = (t) => { if (stopped) return; D.step(Math.min(0.1, (t - was) / 1000) / slow); was = t; const a = performance.now(); D.draw(); took.push(performance.now() - a); if (took.length > 120) took.shift(); requestAnimationFrame(beat); }; requestAnimationFrame(beat);
+});
+</script>
+</body>
+</html>

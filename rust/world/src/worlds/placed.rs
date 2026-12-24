@@ -73,5 +73,11 @@ impl Placed {
         let m = &self.mapped.map;
         f64::from(map_at(&m.cells, m.size, aside(self.globe.to_map(d), m.radius_km))[0])
     }
+    /// Its year's warmth there, °C, so high over its sea, m: its whole map's, colder with its height as its air is.
+    pub fn warmth(&self, d: V3, high: f64) -> f64 {
+        let m = &self.mapped.map;
+        let at = map_at(&m.cells, m.size, aside(self.globe.to_map(d), m.radius_km));
+        f64::from(at[1]) - m.land.lapse * (high - f64::from(at[0]).max(0.0)) / 1000.0
+    }
 }
 const UP: V3 = [0.0, 1.0, 0.0];

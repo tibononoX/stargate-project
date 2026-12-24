@@ -1,5 +1,7 @@
 # 12, phase 6: displays
 
+**Replaced on 2026-12-23** by the three displays of [16, part 6](../16-flying-better/06-the-displays.md), which the owner chose from their mockups; what follows is how the first ones were.
+
 Part of [12. The jumper's HUD](../12-the-jumpers-hud.md): what phase 6 was built as, and how it was checked. In the game:
 [the jumper's HUD, displays](../../../rust/docs/systems/the-jumpers-hud-displays.md).
 

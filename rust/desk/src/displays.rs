@@ -1,0 +1,716 @@
+//! The jumper's displays on its glass (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md; the owner, 2026-12-23: "Build them in the
+//! game, and respect closely the mockups"): where to go on the left, the jumper itself on the right, what is under it in the middle, each called at once from the ring its key
+//! brings, two out at the most. Here: what they keep from frame to frame, what the keys, the mouse and the wheel do in them, what they are told each frame, the order they are
+//! laid in. Laid with the HUD's painter; no frame asks for memory.
+pub mod ahead;
+pub mod asked;
+pub mod called;
+pub mod clear;
+pub mod globe;
+pub mod go;
+pub mod hand;
+pub mod heights;
+pub mod marks;
+pub mod point;
+pub mod ring;
+pub mod sheet;
+pub mod ship;
+pub mod small;
+pub mod under;
+
+use web_time::Instant;
+
+use sim::ship::Body;
+
+use crate::controls::{Act, Shown};
+use crate::hud::{Lens, Pane};
+use crate::hud_edge::{Mode, Rail};
+use crate::hud_painter::{BLUE, Painter, Words};
+use called::{Called, DISPLAYS, eased};
+use hand::{Hand, Icon, P2, soft};
+use ring::Wrong;
+use sheet::{PICTURE, Rest, Sheet};
+use small::Small;
+
+/// The rail and what marks the world are so much fainter while the ring is out; the world's marks, under a display that is out.
+const FAINTER: f64 = 0.45;
+const HIDDEN: f64 = 0.92;
+/// A frame of the displays is no longer than this, s: after a wait they go on from where they were.
+const LONGEST: f64 = 0.1;
+/// The ground met, or the path come down, within so long is told as wrong, s.
+pub const SOON: [f64; 2] = [60.0, 180.0];
+
+/// How much of a display's words there is as it comes.
+pub fn said(out: f64) -> f64 {
+    soft(out * 1.7)
+}
+/// How much of what is drawn over a picture there is, that so formed.
+pub fn come_all(form: f64) -> f64 {
+    soft((form - 0.55) / 0.45)
+}
+/// How much of the thing at one place of so many there is, one coming just after another.
+pub fn come(out: f64, i: f64, n: usize) -> f64 {
+    soft((out * 2.6 - 1.2 * i / n.max(1) as f64).clamp(0.0, 1.0))
+}
+
+/// What the displays are told this frame.
+pub struct Told<'a> {
+    pub mode: Mode,
+    pub body: &'a Body,
+    pub throttle: f64,
+    pub parts: ship::Parts,
+    /// The air's pressure round it, hPa; none, none.
+    pub air: Option<f64>,
+    pub day: bool,
+    pub wrong: Wrong,
+    /// The keys of its power, its lights and its ramp, as the player has them.
+    pub keys: &'a [Words; 3],
+    /// How long the displays have run, s; how far one's head is aside of where it rests (so much across, so much up).
+    pub now: f64,
+    pub head: P2,
+}
+/// What the HUD knows of the flight, to tell them.
+pub struct Flown<'a> {
+    pub mode: Mode,
+    pub body: &'a Body,
+    pub throttle: f64,
+    pub parts: ship::Parts,
+    pub air: Option<f64>,
+    pub day: bool,
+    /// In how long it meets the ground ahead; in how long its path in space comes down, s.
+    pub meets: [Option<f64>; 2],
+    pub dial: go::Dial,
+}
+impl<'a> Flown<'a> {
+    /// Of the jumper flown: its mode and its throttle, its headlight asked for, its ramp, its sea's height, whether it is day under it, in how long it meets
+    /// the ground (`Flown::meets`), what its world's gate does.
+    pub fn of(
+        p: &'a crate::piloting::Piloting,
+        (mode, throttle): (Mode, f64),
+        (lights, ramp): (bool, [f64; 2]),
+        (sea, day): (Option<f64>, bool),
+        meets: [Option<f64>; 2],
+        dial: go::Dial,
+    ) -> Flown<'a> {
+        let body = &p.flying.ship;
+        let air = p.air().map(|a| sim::air::pressure_at(Some(a), body.at[1] - sea.unwrap_or(0.0))).filter(|a| *a > NO_AIR);
+        Flown { mode, body, throttle, parts: ship::Parts { power: body.on, lights, ramp }, air, day, meets, dial }
+    }
+}
+/// Under so much pressure there is no air to speak of, hPa.
+const NO_AIR: f64 = 0.05;
+
+/// How the glass is seen this frame: the eye, the plane the rail is on, the rail for its seat.
+#[derive(Clone, Copy)]
+pub struct Glass<'a> {
+    pub lens: &'a Lens,
+    pub rim: &'a Pane,
+    pub rail: &'a Rail,
+}
+
+pub struct Displays {
+    pub called: Called,
+    pub small: Small,
+    /// The mockup's picture on the glass from either seat (the pilot's, the co-pilot's), found once.
+    rests: Option<[Rest; 2]>,
+    now: f64,
+    last: Option<Instant>,
+    /// So much more is to go by at the next frame, s: a test's.
+    pub hurry: f64,
+    head: P2,
+    ship: ship::State,
+    pub go: go::State,
+    pub heights: heights::Heights,
+    pub under: under::State,
+    pub land: point::Point,
+    /// Whether its small pictures can be drawn: their meshes on the card.
+    pub ready: bool,
+    /// Its mode, the last frame; the planet's radius, m.
+    mode: Option<Mode>,
+    radius: f64,
+    /// 1 from the pilot's seat; -1 from the co-pilot's, where all is laid the other way about: a way to the left asked there is one to the right of the sheet.
+    side: f64,
+    wrong: Wrong,
+    keys: [Words; 3],
+    /// The cursor, while it is out (window px); where it is on the sheet; that it moved since the last frame, that it clicked.
+    pointer: Option<P2>,
+    pointed: Option<P2>,
+    moved: bool,
+    clicked: bool,
+    /// The jumper's own buttons pressed from here (`sim::beat`'s bits), for the controls' next beat.
+    pub presses: u8,
+}
+impl Default for Displays {
+    fn default() -> Displays {
+        Displays {
+            called: Called::default(),
+            small: Small::default(),
+            rests: None,
+            now: 0.0,
+            last: None,
+            hurry: 0.0,
+            head: [0.0; 2],
+            ship: ship::State::default(),
+            go: go::State::default(),
+            heights: heights::Heights::default(),
+            under: under::State::default(),
+            land: point::Point::default(),
+            ready: false,
+            mode: None,
+            radius: 0.0,
+            side: 1.0,
+            wrong: Wrong::default(),
+            keys: [Words::default(); 3],
+            pointer: None,
+            pointed: None,
+            moved: false,
+            clicked: false,
+            presses: 0,
+        }
+        .with_keys()
+    }
+}
+/// What a place of the sheet is on: a row of one of them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Over {
+    Go(go::Spot),
+    Ship(usize),
+    Under,
+}
+
+impl Displays {
+    /// What the cursor would be for now.
+    pub fn free(&self) -> Free {
+        if self.any() {
+            Free::Shown
+        } else if self.mode == Some(Mode::Flight) {
+            Free::Land
+        } else {
+            Free::No
+        }
+    }
+    /// Another card, or its lists made anew: the land read is to be given again.
+    pub fn lost(&mut self) {
+        self.heights.lost();
+        self.under.ahead.lost();
+    }
+    /// Whether the cursor may be freed for them: one is out.
+    pub fn any(&self) -> bool {
+        self.called.any()
+    }
+    /// Whether one is out or on its way, or the ring, or something wrong is told: they are laid.
+    pub fn shown(&self) -> bool {
+        self.called.out.iter().any(|o| o.v > 0.0 || o.to > 0.0) || self.called.ring.v > 0.0 || self.wrong.said.iter().any(Option::is_some)
+    }
+    /// What the controls are told of them: a display out which takes the keys; the ring out.
+    pub fn takes(&self) -> [bool; 2] {
+        [self.called.takes_keys(), self.called.ringing()]
+    }
+    fn with_keys(mut self) -> Displays {
+        self.named(&sim::binds::Binds::default());
+        self
+    }
+    /// The keys the jumper's display names, as the player has them now.
+    pub fn named(&mut self, binds: &sim::binds::Binds) {
+        use sim::binds::{LIGHTS, POWER, RAMP};
+        for (w, which) in self.keys.iter_mut().zip([POWER, LIGHTS, RAMP]) {
+            w.clear();
+            if let Some(p) = binds.buttons[which].first() {
+                let _ = core::fmt::Write::write_str(w, &ui::controls::bound_name(&ui::controls::Bound::Press(p.clone())));
+            }
+        }
+    }
+    /// The HUD is not up, or the keys were lost: all let go; the ring gone, with what it brought.
+    pub fn let_go(&mut self) {
+        self.called.let_go();
+        (self.pointer, self.pointed, self.clicked) = (None, None, false);
+    }
+    /// The cursor is there (window px), or not out.
+    pub fn point(&mut self, at: Option<P2>) {
+        self.moved = at.is_some() && at != self.pointer;
+        self.pointer = at;
+    }
+    /// The cursor clicked.
+    pub fn click(&mut self) {
+        self.clicked = self.pointer.is_some();
+    }
+    /// The wheel turned (up, +) with a display out: the list moved under the cursor; else as up and down in the one in hand.
+    pub fn wheel(&mut self, by: f64) {
+        if by == 0.0 || !self.called.any() {
+            return;
+        }
+        let by = if by > 0.0 { -1 } else { 1 };
+        if matches!(self.pointed.and_then(|p| self.over(p)), Some(Over::Go(_))) {
+            self.go.scrolled(by);
+        } else {
+            self.on(by);
+        }
+    }
+
+    /// What the keys asked since the last frame.
+    pub fn asked(&mut self, asked: &Shown) {
+        for a in asked.acts() {
+            self.act(a);
+        }
+        if self.called.ringing() {
+            match asked.stick {
+                Some([x, y]) => self.called.pushed([self.side * x * 60.0, y * 60.0]),
+                None if asked.pushed != [0.0; 2] => self.called.push([self.side * asked.pushed[0], asked.pushed[1]]),
+                None => {}
+            }
+        }
+    }
+    fn act(&mut self, a: Act) {
+        if self.called.ringing() {
+            match a {
+                Act::Key(down) => self.called.key(down),
+                Act::Left => self.called.pushed([-40.0 * self.side, 0.0]),
+                Act::Right => self.called.pushed([40.0 * self.side, 0.0]),
+                Act::Down => self.called.pushed([0.0, 40.0]),
+                Act::Up => self.called.pushed([0.0; 2]),
+                Act::Do | Act::Done | Act::One(_) => {}
+            }
+            return;
+        }
+        match a {
+            Act::Key(down) => self.called.key(down),
+            Act::One(k) => {
+                if let Some(k) = DISPLAYS.get(k).copied() {
+                    if self.called.is_out(k) { self.called.away(k) } else { self.called.call(k) }
+                }
+            }
+            Act::Up => self.on(-1),
+            Act::Down => self.on(1),
+            Act::Left => self.aside(-1.0),
+            Act::Right => self.aside(1.0),
+            // (A mark of one's own in hand: held, it is taken off; let go before, it is picked.)
+            Act::Do if self.called.takes_keys() && self.called.hand == Icon::Go && self.go.begins() => {}
+            Act::Do => self.done(),
+            Act::Done => self.go.ends(),
+        }
+    }
+    /// The next in the one in hand, or the one before.
+    fn on(&mut self, by: isize) {
+        if !self.called.takes_keys() {
+            return;
+        }
+        match self.called.hand {
+            Icon::Go => self.go.on(by),
+            Icon::Ship => self.ship.on(by),
+            Icon::Under => self.under.on(by),
+        }
+    }
+    fn aside(&mut self, by: f64) {
+        if !self.called.takes_keys() {
+            return;
+        }
+        match self.called.hand {
+            Icon::Go => self.go.aside((self.side * by) as isize),
+            Icon::Ship => self.ship.turned(by),
+            Icon::Under => self.under.aside(by),
+        }
+    }
+    /// What is in hand done.
+    fn done(&mut self) {
+        if !self.called.takes_keys() {
+            return;
+        }
+        match self.called.hand {
+            Icon::Ship => {
+                self.presses |= match self.ship.hand {
+                    ship::POWER => sim::beat::POWER,
+                    ship::LIGHTS => sim::beat::LIGHTS,
+                    _ => sim::beat::RAMP,
+                }
+            }
+            Icon::Go => self.go.pick(),
+            Icon::Under => self.under.done(),
+        }
+    }
+    /// What the cursor is on.
+    fn over(&self, p: P2) -> Option<Over> {
+        if self.called.is_out(Icon::Go)
+            && let Some(s) = self.go.at(p)
+        {
+            return Some(Over::Go(s));
+        }
+        if self.called.is_out(Icon::Ship)
+            && let Some(i) = ship::row_at(p)
+        {
+            return Some(Over::Ship(i));
+        }
+        let under = p[0] > 640.0 && p[0] < 1160.0 && p[1] > 516.0 && p[1] < 652.0;
+        (under && self.called.is_out(Icon::Under)).then_some(Over::Under)
+    }
+
+    /// A frame of them begun: what was asked done, all of it so long later; what is wrong; what the frame lays behind all else.
+    pub fn begun(&mut self, painter: &mut Painter, g: &Glass<'_>, plane: [[f64; 3]; 3], rails: &[Rail; 2], f: &Flown<'_>, asked: &Shown) {
+        let now = Instant::now();
+        let dt = self.last.replace(now).map_or(0.0, |was| (now - was).as_secs_f64()).min(LONGEST);
+        let rests = *self.rests.get_or_insert_with(|| [Rest::of(plane, &rails[0]), Rest::of(plane, &rails[1])]);
+        let sheet = Sheet::of(&rests[usize::from(g.rail.side < 0.0)], g.lens, g.rim);
+        (self.mode, self.side) = (Some(f.mode), sheet.side);
+        self.asked(asked);
+        self.pointing(&sheet);
+        self.wrong = wrong(f);
+        self.called.wrong = self.wrong.is();
+        let head = self.aim(&sheet);
+        self.later(dt, f, head);
+        for _ in 0..(core::mem::take(&mut self.hurry) * 60.0).round() as usize {
+            self.later(1.0 / 60.0, f, head);
+        }
+        self.behind(painter, &sheet);
+    }
+    fn pointing(&mut self, sheet: &Sheet<'_>) {
+        self.pointed = self.pointer.and_then(|w| sheet.point(w));
+        let over = self.pointed.and_then(|p| self.over(p));
+        self.go.tip = if let Some(Over::Go(go::Spot::Keep(k))) = over { Some(k) } else { None };
+        if self.moved || self.clicked {
+            match over {
+                Some(Over::Go(s)) => {
+                    self.called.hand = Icon::Go;
+                    self.go.hand(s);
+                }
+                Some(Over::Ship(i)) => (self.called.hand, self.ship.hand) = (Icon::Ship, i),
+                Some(Over::Under) => self.called.hand = Icon::Under,
+                None => {}
+            }
+        }
+        if core::mem::take(&mut self.clicked) {
+            match over {
+                Some(Over::Go(go::Spot::Keep(k))) => self.go.kept(k),
+                Some(_) => self.done(),
+                // (On the land: marked as one's own.)
+                None => {
+                    if let Some(m) = self.land.met.filter(|_| self.mode == Some(Mode::Flight)) {
+                        self.go.mark(m.way.map(|v| v * (self.radius + m.high)), m.fact());
+                    }
+                }
+            }
+        }
+        self.moved = false;
+    }
+    /// Where one's head goes to: aside with the cursor, or as far as one looks away from the glass's middle.
+    fn aim(&self, sheet: &Sheet<'_>) -> P2 {
+        let l = sheet.size();
+        let at = self.pointed.or_else(|| sheet.point([0.5 * l[0], 0.5 * l[1]])).unwrap_or([0.5 * PICTURE[0], 0.5 * PICTURE[1]]);
+        [sheet.side * ((at[0] / PICTURE[0] - 0.5) * 0.5).clamp(-0.25, 0.25), ((at[1] / PICTURE[1] - 0.5) * 0.4).clamp(-0.2, 0.2)]
+    }
+    fn later(&mut self, dt: f64, f: &Flown<'_>, head: P2) {
+        self.now += dt;
+        self.called.step(dt);
+        if self.called.came(Icon::Go) {
+            self.go.called();
+        }
+        if self.called.ringing() || !self.called.takes_keys() || self.called.hand != Icon::Go {
+            self.go.rests();
+        }
+        if self.go.step(dt, &f.dial) {
+            self.called.away(Icon::Go);
+        }
+        self.head = [0, 1].map(|k| eased(self.head[k], head[k], dt, 0.18));
+        if self.called.came(Icon::Under) {
+            self.under.called();
+        }
+        self.under.step(dt, f.mode);
+        self.ship.step(dt, &f.parts, f.body);
+    }
+    /// What is darkened behind them, before all else is laid.
+    fn behind(&self, painter: &mut Painter, sheet: &Sheet<'_>) {
+        let h = &mut Hand::new(painter, sheet);
+        let go = self.called.out[Icon::Go as usize].v;
+        if go > 0.01 {
+            go::behind(h, &self.go, go, self.called.hand == Icon::Go);
+        }
+        if self.called.out[Icon::Ship as usize].v > 0.01 {
+            ship::behind(h, self.called.out[Icon::Ship as usize].v);
+        }
+        let under = self.called.out[Icon::Under as usize].v;
+        if under > 0.01 {
+            under::behind(h, &self.under, under, self.mode.unwrap_or(Mode::Flight));
+        }
+        ring::behind(h, &self.called, &self.wrong);
+    }
+
+    /// Where those out are on the window (left, top, right, bottom; px): kept clear of the arrows at the glass's edge.
+    pub fn boxes(&self, g: &Glass<'_>) -> [Option<[f64; 4]>; 3] {
+        let Some(rests) = self.rests else { return [None; 3] };
+        let sheet = Sheet::of(&rests[usize::from(g.rail.side < 0.0)], g.lens, g.rim);
+        DISPLAYS.map(|k| {
+            let [x0, y0, x1, y1] = match k {
+                Icon::Go => [sheet::go_spine(160.0) - 20.0, 150.0, sheet::go_spine(460.0) + 278.0, 470.0],
+                Icon::Ship => [1150.0, 316.0, sheet::ship_spine(330.0) + 20.0, 610.0],
+                Icon::Under => [552.0, 470.0, 1170.0, 652.0],
+            };
+            let (a, b) = (sheet.on([x0, y0]), sheet.on([x1, y1]));
+            (self.called.out[k as usize].v > 0.3).then(|| Some([a?[0].min(b?[0]), a?[1].min(b?[1]), a?[0].max(b?[0]), a?[1].max(b?[1])])).flatten()
+        })
+    }
+
+    /// The displays, over the rail and the marks of the world (laid since the mark `from`, fainter while the ring is out).
+    pub fn lay(&mut self, painter: &mut Painter, g: &Glass<'_>, f: &Flown<'_>, [from, world]: [usize; 2], (n, b): (&go::Near<'_>, &under::Below<'_>)) {
+        let ring = soft(self.called.ring.v);
+        if ring > 0.0 {
+            painter.dimmed(from, (1.0 - FAINTER * ring) as f32);
+        }
+        let Some(rests) = self.rests else { return };
+        let sheet = Sheet::of(&rests[usize::from(g.rail.side < 0.0)], g.lens, g.rim);
+        // (The world's own marks nearly gone where a display is out over them; hovering, not under its middle one, where the land under it is drawn at all times.)
+        let covers: [f64; 3] = core::array::from_fn(|k| if k == Icon::Under as usize && f.mode == Mode::Hover { 0.0 } else { self.called.out[k].v });
+        if covers.iter().any(|v| *v > 0.0) {
+            painter.dimmed_by(world, &|w| {
+                let v = sheet.point(w).map_or(0.0, |p| DISPLAYS.iter().filter(|k| covering(**k, p)).map(|k| covers[*k as usize]).fold(0.0, f64::max));
+                1.0 - HIDDEN * v
+            });
+        }
+        self.go.marked(painter, n);
+        let unit = painter.unit;
+        self.small.begin(unit);
+        let h = &mut Hand::new(painter, &sheet);
+        let told =
+            Told { mode: f.mode, body: f.body, throttle: f.throttle, parts: f.parts, air: f.air, day: f.day, wrong: self.wrong, keys: &self.keys, now: self.now, head: self.head };
+        let out = |k: Icon| (self.called.out[k as usize].v, self.called.out[k as usize].form, self.called.hand == k);
+        // (The light each throws on what is by it: the pillar, the sill.)
+        for (k, at, across, high, strong) in
+            [(Icon::Go, [170.0, 330.0], 270.0, 1.2, 0.20), (Icon::Ship, [1330.0, 690.0], 250.0, 0.42, 0.20), (Icon::Under, [792.0, 700.0], 260.0, 0.42, 0.26)]
+        {
+            let (v, form, _) = out(k);
+            h.thrown(at, across, high, strong * v * form);
+        }
+        for k in DISPLAYS {
+            let o = self.called.out[k as usize];
+            if o.v < 0.999 || o.to > 0.0 {
+                h.lit(k, o.v, BLUE);
+            }
+        }
+        self.radius = n.here.from.radius;
+        let cursor = (f.mode == Mode::Flight && ring == 0.0).then_some(self.pointed).flatten().filter(|p| self.over(*p).is_none());
+        self.land.at(self.pointer.filter(|_| cursor.is_some()), n.here);
+        if let Some(p) = cursor.filter(|_| out(Icon::Ship).0 <= 0.3 && out(Icon::Under).0 <= 0.3) {
+            self.land.lay(h, p, b.sea.unwrap_or(0.0));
+        }
+        h.alpha(1.0 - FAINTER * ring, |h| go::on_the_land(h, &self.go, n));
+        let its = out(Icon::Go);
+        go::go(h, (&mut self.small, &mut self.heights), &mut self.go, its, &told, n);
+        ship::ship(h, &mut self.small, &self.ship, out(Icon::Ship), &told);
+        under::under(h, &mut self.small, &mut self.under, out(Icon::Under), &told, (n, &mut self.go), b);
+        ring::warned(h, &self.called, &self.wrong, self.now);
+        ring::ring(h, &self.called, &self.wrong);
+    }
+}
+
+/// Whether a point of the sheet is where a display lies when it is out.
+fn covering(k: Icon, [x, y]: P2) -> bool {
+    match k {
+        Icon::Go => x < sheet::go_spine(y) + 278.0 && y > 150.0 && y < 470.0,
+        Icon::Ship => x > 1150.0 && x < sheet::ship_spine(y) + 20.0 && y > 316.0 && y < 610.0,
+        Icon::Under => x > 640.0 && x < 1170.0 && y > 470.0 && y < 652.0,
+    }
+}
+/// What is wrong, by the display that tells of it.
+fn wrong(f: &Flown<'_>) -> Wrong {
+    use core::fmt::Write;
+    let mut w = Wrong::default();
+    if f.parts.ramp[1] > 0.0 && f.mode != Mode::Hover {
+        let mut said = Words::default();
+        let _ = write!(said, "Ramp open");
+        w.said[Icon::Ship as usize] = Some(said);
+    }
+    for (k, words) in [(0, "The ground in "), (1, "Comes down in ")] {
+        if let Some(t) = f.meets[k].filter(|t| *t < SOON[k]) {
+            let mut said = Words::default();
+            let _ = write!(said, "{words}");
+            crate::hud_space::time(t, &mut said);
+            w.said[Icon::Under as usize] = Some(said);
+        }
+    }
+    w
+}
+
+/// What the hints say of them now: which key, held or not, what it does. So many at the most.
+pub const HINTS: usize = 4;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum With {
+    /// Up and down in the one in hand; left and right; what is in hand done, by its key, by it held; their key tapped, held, let go; the ring pushed.
+    Along,
+    Aside,
+    Do,
+    DoHeld,
+    Key,
+    Held,
+    LetGo,
+    Push,
+}
+/// What the cursor, freed by the use key held, is for now: nothing; to point at the land, flying with none of them out; what is shown by those out.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Free {
+    #[default]
+    No,
+    Land,
+    Shown,
+}
+impl Free {
+    /// As the hints say it.
+    pub fn does(self) -> Option<&'static str> {
+        match self {
+            Free::No => None,
+            Free::Land => Some("Point at the land"),
+            Free::Shown => Some("The cursor"),
+        }
+    }
+}
+pub type Hints = [Option<(With, &'static str)>; HINTS];
+impl Displays {
+    pub fn hints(&self) -> Hints {
+        let c = &self.called;
+        let mut l: Hints = [None; HINTS];
+        let mut n = 0;
+        let mut put = |w: With, s: &'static str| {
+            if n < HINTS {
+                l[n] = Some((w, s));
+                n += 1;
+            }
+        };
+        if c.ringing() {
+            put(With::Push, "Look at one");
+            let way = match c.ring.way {
+                Some(k) if c.ring.was[k as usize] => "Put it away",
+                Some(_) => "Keep it out",
+                None => "Leave it so",
+            };
+            put(With::LetGo, way);
+            return l;
+        }
+        if c.takes_keys() && c.hand == Icon::Go {
+            put(With::Along, "Another place");
+            // (So many hints at the most: with a mark in hand, how it is taken off is told in the place of which places are listed.)
+            match self.go.marked_in_hand() {
+                Some(_) => put(With::DoHeld, "Take it off"),
+                None => put(With::Aside, "Which places"),
+            }
+            put(With::Do, self.go.does());
+        }
+        if c.takes_keys() && c.hand == Icon::Ship {
+            put(With::Along, "Another part");
+            put(With::Aside, "Turn it about");
+            put(With::Do, self.ship.does());
+        }
+        if c.takes_keys() && c.hand == Icon::Under {
+            put(With::Along, "Nearer, farther");
+            let [aside, does] = self.under.does();
+            if let Some(s) = aside {
+                put(With::Aside, s);
+            }
+            if let Some(s) = does {
+                put(With::Do, s);
+            }
+        }
+        match c.first_wrong() {
+            Some(k) => put(With::Key, ring::name(k)),
+            None if c.any() => put(With::Key, "Put away"),
+            None => {
+                let (k, n) = c.last();
+                put(With::Key, if n > 1 { "The last ones back" } else { ring::name(k) });
+                put(With::Held, "The displays");
+            }
+        }
+        l
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What its bindings ask reaches the display in hand: each called by its own key, put away by it again; up and down, what does it, and what the hints say of it.
+    #[test]
+    fn what_is_asked_reaches_the_one_in_hand() {
+        let mut d = Displays::default();
+        assert_eq!(d.hints()[0], Some((With::Key, "Where to go")), "none out: its key brings the last one");
+        d.act(Act::Down);
+        d.act(Act::Do);
+        assert_eq!((d.presses, d.any()), (0, false), "none out: nothing done");
+        d.act(Act::One(1));
+        assert!(d.called.is_out(Icon::Ship) && d.takes() == [true, false]);
+        d.act(Act::Do);
+        assert_eq!(core::mem::take(&mut d.presses), sim::beat::POWER);
+        d.act(Act::Down);
+        d.act(Act::Do);
+        assert_eq!(core::mem::take(&mut d.presses), sim::beat::LIGHTS);
+        d.act(Act::Down);
+        d.act(Act::Down);
+        assert_eq!(d.hints()[2], Some((With::Do, "Open the ramp")));
+        d.act(Act::Do);
+        assert_eq!(core::mem::take(&mut d.presses), sim::beat::RAMP);
+        d.act(Act::One(2));
+        assert!(d.called.is_out(Icon::Ship) && d.called.is_out(Icon::Under) && d.called.hand == Icon::Under);
+        assert!(d.hints().iter().flatten().any(|h| *h == (With::Along, "Nearer, farther")));
+        d.act(Act::One(2));
+        d.act(Act::One(1));
+        assert!(!d.any(), "its own key again puts it away");
+    }
+    /// Its key held, the ring: a way pushes it, the hints say what letting go does.
+    #[test]
+    fn the_ring_is_pushed_by_the_ways() {
+        let mut d = Displays::default();
+        d.act(Act::Key(true));
+        for _ in 0..20 {
+            d.called.step(1.0 / 60.0);
+        }
+        assert_eq!((d.takes(), d.hints()[1]), ([false, true], Some((With::LetGo, "Leave it so"))));
+        d.act(Act::Right);
+        assert_eq!((d.called.ring.way, d.hints()[1]), (Some(Icon::Ship), Some((With::LetGo, "Keep it out"))));
+        d.act(Act::Down);
+        d.act(Act::Key(false));
+        assert!(d.called.is_out(Icon::Under) && !d.called.is_out(Icon::Ship) && !d.called.ringing());
+        // (By the stick, as it stands; by the mouse, as it moves.)
+        d.act(Act::Key(true));
+        for _ in 0..20 {
+            d.called.step(1.0 / 60.0);
+        }
+        let mut told = Shown::default();
+        told.stick = Some([-0.9, 0.1]);
+        d.asked(&told);
+        assert_eq!(d.called.ring.way, Some(Icon::Go));
+        (told.stick, told.pushed) = (None, [90.0, 0.0]);
+        d.asked(&told);
+        assert_eq!(d.called.ring.way, Some(Icon::Ship));
+        // (From the co-pilot's seat the list is on the right, the jumper on the left.)
+        d.side = -1.0;
+        for (way, out) in [(Act::Right, Icon::Go), (Act::Left, Icon::Ship), (Act::Down, Icon::Under)] {
+            d.act(way);
+            assert_eq!(d.called.ring.way, Some(out));
+        }
+        told.stick = Some([0.9, 0.1]);
+        d.asked(&told);
+        assert_eq!(d.called.ring.way, Some(Icon::Go));
+        (told.stick, told.pushed) = (None, [-90.0, 0.0]);
+        d.asked(&told);
+        assert_eq!(d.called.ring.way, Some(Icon::Ship));
+        d.let_go();
+        assert!(!d.called.ringing() && !d.called.is_out(Icon::Ship));
+    }
+    /// The ramp open in flight, the ground met soon, the path come down: told as wrong by the display that shows it; not hovering, nor late enough to wait.
+    #[test]
+    fn what_is_wrong_is_told_by_its_display() {
+        let body = Body::parked([0.0; 3], 0.0);
+        let of = |mode, ramp: f64, meets| {
+            wrong(&Flown {
+                mode,
+                body: &body,
+                throttle: 0.0,
+                parts: ship::Parts { power: true, lights: false, ramp: [ramp, ramp] },
+                air: None,
+                day: true,
+                meets,
+                dial: go::Dial::default(),
+            })
+        };
+        assert_eq!(of(Mode::Hover, 1.0, [None; 2]).is(), [false; 3]);
+        assert_eq!(of(Mode::Flight, 1.0, [None; 2]).is(), [false, true, false]);
+        assert_eq!(of(Mode::Flight, 0.0, [Some(59.0), None]).is(), [false, false, true]);
+        assert_eq!(of(Mode::Flight, 0.0, [Some(61.0), Some(181.0)]).is(), [false; 3]);
+        let w = of(Mode::Space, 0.0, [None, Some(120.0)]);
+        assert_eq!(w.said[Icon::Under as usize].map(|w| w.as_str().starts_with("Comes down in ")), Some(true));
+    }
+}

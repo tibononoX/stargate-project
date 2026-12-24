@@ -107,6 +107,12 @@ draw hud pass/hud_corners pass/hud
 # Its hologram in hover, into a picture of its own the HUD lays on the glass: its flat faces, then the trees by their pictures: draw/src/holo.rs.
 draw holoflat pass/holo_flat_corners pass/holo_flat
 draw holocards pass/holo_cards_corners pass/holo_cards
+# The solids of its displays, in light, into a picture of their own the HUD lays on the glass: the jumper, the gate (their faces, their edges), a piece of
+# land, a world: draw/src/solids.rs.
+draw solid pass/solid_corners pass/solid
+draw solidEdges pass/solid_corners pass/solid
+draw solidLand pass/solid_land_corners pass/solid_land
+draw solidWorld pass/solid_world_corners pass/solid_world
 draw show pass/window pass/show
 run sort pass/sort.tiles_
 run heights pass/make.heights world

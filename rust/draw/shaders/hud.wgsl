@@ -7,7 +7,9 @@ struct Hud {
   // How many marks; how many corners the glass's outline has.
   marks: u32,
   outline: u32,
-  pad: vec2f,
+  // How many times as dark a display's pane is over land as over sky (desk/src/hud.rs, `over_land`).
+  over_land: f32,
+  pad: f32,
   // The pane's plane in the eye's frame (right, up, ahead; m): where the glass's reckoning begins, its way across and up it.
   origin: vec4f,
   across: vec4f,
@@ -21,6 +23,8 @@ struct Hud {
 @group(3) @binding(113) var u_hudLetters: texture_2d<f32>;
 // The hologram's own picture (draw/src/holo.rs), premultiplied.
 @group(3) @binding(115) var u_holo: texture_2d<f32>;
+// Its displays' solids, each in its corner (draw/src/solids.rs), premultiplied.
+@group(3) @binding(120) var u_solids: texture_2d<f32>;
 
 struct HudSeen {
   @builtin(position) at: vec4f,
@@ -29,6 +33,8 @@ struct HudSeen {
   // On the glass's own reckoning, m: spread as the glass is seen.
   @location(1) plate: vec2f,
   @location(2) @interpolate(flat) mark: u32,
+  // How many times as dark a pane is as over sky alone.
+  @location(3) @interpolate(flat) darker: f32,
 }
 
 // Whether a place of the glass's reckoning is inside its outline (the even-odd rule, as today's nav mark).

@@ -10,6 +10,7 @@ pub mod dash;
 pub mod engine;
 pub mod hull;
 pub mod laid;
+pub mod lit;
 pub mod mesh;
 pub mod pods;
 pub mod ramp;

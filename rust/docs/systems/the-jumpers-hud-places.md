@@ -27,7 +27,7 @@ where it goes. Out: marks on the window each frame, through the HUD's painter.
 
 **Its places, once a world** (`Places::of`): its lakes from 100 km² ("Lake", "Salt lake", "Frozen lake", "Salt flat"; their area), its volcanoes from
 2,000 m or burning (active, dormant or extinct, and their height), its calderas, craters and basins from 15 km wide (how wide), its mountains (a map cell higher than the eight round it on its
-face, over 2,500 m and rugged; its height), its great rivers' mouths (where 5,000 m³/s or more reaches the sea; the flow). Each with its way, its height
+face, over 2,500 m and rugged; its height), its great rivers' mouths (where 5,000 m³/s or more reaches the sea; the flow). A volcano or a crater whose place is under the sea is none. Each with its way, its height
 (a lake's level, else the land's), its size; no names: the world names none. The bodies' names as the star map gives them: a real one's, else "Planet 4",
 a moon "Moon II", a planet's moon by its planet.
 
@@ -35,7 +35,8 @@ a moon "Moon II", a planet's moon by its planet.
 behind the planet, seen through the glass; the 24 nearest the view's middle kept (a list kept); within 12° of it, three at most open (not over the
 figures): a stalk, the name white, the fact cyan; the rest a bare diamond. The gate (3.3 m over its ground) in every mode; in space its world's moons and
 the giant always, the system's planets where seen: bracketed as wide as they are seen, the name gold, how far to its ground and, closing on it within an
-hour, how soon; else docked, the same said. Docks are kept 130 points apart, turned about the middle till clear.
+hour, how soon; else docked, the same said. Docks are kept 130 points apart and off the display out,
+turned about the middle till clear ([docked](the-jumpers-hud-space.md)).
 
 **Its units** (the owner, 2026-12-22: "The units should be ly, ls, km, m"): m, km, then light-seconds and light-years (`hud_painter::light`); speeds in c
 past 1,000 km/s.
