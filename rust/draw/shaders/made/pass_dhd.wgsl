@@ -206,7 +206,7 @@ fn main_() {
   // (Its lights come through the air better than it does.)
   o = vec4f(min(mix(seen, dh.u_veil.xyz, dh.u_veil.w) + glow * (1.0 - 0.5 * dh.u_veil.w), vec3f(1.0)), 1.0);
   seen += c * lampsOn_2_dhd(v_world, v_world - fr.u_eyeAt, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.0);
-  o = vec4f(min(asSeen(seen * v_shine_dhd.xyz + v_air_dhd.xyz) + glow * (1.0 - 0.5 * v_air_dhd.w), vec3f(1.0)), 1.0);
+  o = vec4f(painted(min(shown(seen * v_shine_dhd.xyz + v_air_dhd.xyz) + glow * (1.0 - 0.5 * v_air_dhd.w), vec3f(1.0))), 1.0);
 }
 
 var<private> o: vec4f;

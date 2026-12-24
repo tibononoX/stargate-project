@@ -17,6 +17,8 @@ pub enum Do {
     Sooner,
     /// Edges smoothed the next way (F7).
     Edges,
+    /// The new light, or today's (F1).
+    Light,
     /// Waiting for the screen, or not (F10).
     Waits,
     /// What the last frames took, printed (F8).
@@ -41,12 +43,13 @@ pub enum DevLine {
 }
 
 /// Its buttons, short, with their keys.
-const BUTTONS: [(Do, &str); 10] = [
+const BUTTONS: [(Do, &str); 11] = [
     (Do::Mark, "F12 mark"),
     (Do::Walk, "F6 foot/fly"),
     (Do::Later, "PgUp +1 h"),
     (Do::Sooner, "PgDn -1 h"),
     (Do::Edges, "F7 edges"),
+    (Do::Light, "F1 light"),
     (Do::Waits, "F10 wait"),
     (Do::Times, "F8 times"),
     (Do::Lose, "F9 lose card"),

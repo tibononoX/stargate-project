@@ -8,6 +8,8 @@ lacks where the code behind is long: a kind.
 
 **A program**: a row of `programs.txt` ([a pass](a-pass.md)).
 
+**What draws into the scene** works out light and ends in `dithered(asSeen(light))`: right whichever way the light is given to the screen ([the light shown](../systems/the-light-shown.md)). Nothing is added after it.
+
 **While working**: `cargo run --release -p desk -- 1km --vulkan`, and save: it is on the screen as soon as it is made; a fault is told with its module and line, and the picture stays. Not by itself: a new binding or a change to a block (build again).
 
 **Slow to compile?** `--weigh=<program>` tells what each function costs. Cut by kind, or move its work to a pass of its own. Never a table in a function (`var t = array<...>(...)` read by an index): `const`, outside, which is then read from a block.

@@ -9,6 +9,7 @@ One sample a pixel for everything, its edges smoothed: over several frames (the 
 
 - `draw/src/smooth.rs`
 - `draw/shaders/pass/smooth.wgsl`
+- `draw/shaders/smoothing.wgsl`
 - `draw/shaders/pass/keep.wgsl`
 - `draw/shaders/swift.wgsl`
 
@@ -26,7 +27,7 @@ In: each frame, where the eye stands (`Stood`: its place and its right, up and b
 - **`smooth`** reads the frame (`Colour`, the sky in it), its depth, and the picture before. Where a pixel was a frame ago is worked out from the eye alone, by its depth (the nearest of its four neighbours and itself, so that an edge goes with what stands in front): the land and the sky do not move. The past is read sharply there (`before_`: Catmull and Rom's curve through its points, in five readings): read plainly between its four nearest, each frame of flying blurred it a little more, and a far tree's dot, a pixel or two wide, was smeared in a few frames (2026-12-20; standing still the place is a point's own middle, and nothing changes). It is taken at nine parts in ten, held within what the pixel's eight neighbours show now: what came into sight, or changed, does not keep the old picture. No past where the place was off the window, at a first frame, after a window's size changed or the setting did.
 - What is seen from under water goes through it here, last, in what is shown and not in what is kept ([the sea](the-sea-seen.md)): this pass has the picture and its depth both.
 - **`keep`** copies the smoothed frame for the next one. `Simple`: a pixel whose four neighbours differ enough to be an edge takes up to half of the two across it. `Off`: the frame as it is.
-- Colours are smoothed as they are shown, after the eye's curve: till phase 10, when the scene is in linear light.
+- Colours are smoothed as they are shown, after the eye's curve. With [the new light](the-light-shown.md) on, as light by a root (`evened`: the root of x / (1 + x)), which leaves an edge nearly as it is shown (3.5 of 255 on the mean, by sums) with no exponential; `smoothed` (`smoothing.wgsl`) is one text for both, `pass/smooth.wgsl` and `pass/smoothLight.wgsl` its two ends.
 
 ## What is modular
 

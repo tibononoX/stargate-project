@@ -1156,11 +1156,6 @@ fn lampsOn_2_trees(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
   return lampsOn_1_trees(rel, n, wrap, gateLight_2(at, n));
 }
 
-fn dithered_2(c: vec3f) -> vec3f {
-  let n: vec3f = fract(52.9829189 * fract(gl_FragCoord.x * vec3f(0.06711056, 0.00583715, 0.04113713) + gl_FragCoord.y * vec3f(0.00583715, 0.06711056, 0.07193321)));
-  return c + (n - 0.5) / 255.0;
-}
-
 var<private> v_k_bake: f32;
 
 fn turnedBy(v: vec3f, a: f32) -> vec3f {
@@ -5262,27 +5257,6 @@ const SPOT: array<vec3f, 4> = array<vec3f, 4>(vec3f(0.318, 2.1159, 0.1342), vec3
 // The side_ship lamps' light: a warm white, warmer than the lamps overhead (the owner: "make the side_ship lights a tad warmer").
 const SIDE_WARM: vec3f = vec3f(1.0, 0.8, 0.57);
 
-fn asSeen_ship(x_in: vec3f) -> vec3f {
-  var x = x_in;
-  x = max(x, vec3f(0.0));
-  let cd: f32 = select(1e9, dot(x, vec3f(0.2126, 0.7152, 0.0722)) * fr.u_adapted.y + lampSeen_, fr.u_adapted.y > 0.0);
-  // (None at all from 10^0.5 cd/m² up, where the cones see alone: no logarithm worked out a pixel by day.)
-  if (cd < 3.1623) {
-    let rods: f32 = 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd, 1e-9)) * 0.4342945));
-    // (What the rods see of it, blue-green the most, as a blue-grey.)
-    x = mix(x, dot(x, vec3f(0.02, 0.55, 0.43)) * vec3f(0.75, 1.02, 1.55), rods);
-  }
-  let m: f32 = max(x.x, max(x.y, x.z));
-  let kept: vec3f = x * ((1.0 - exp(-m)) / max(m, 1e-6));
-  // (What is very bright, the sun and the moon, its aureole, goes white as it does in the eye.)
-  let t: vec3f = clamp(mix(kept, 1.0 - exp(-x), 0.25 + 0.6 * smoothstep(2.0, 14.0, m)), vec3f(0.0), vec3f(1.0));
-  // (Made for the screen as it takes it, sRGB (IEC 61966-2-1), by its usual fit of three roots, within_ship 0.007 of it: the light itself is linear, the
-  // screen's numbers are not; shown as they were, every colour came out darker and more saturated than it is (docs/real-sky_ship-plan/05 phase 2).)
-  let s1: vec3f = sqrt(t);
-  let s2: vec3f = sqrt(s1);
-  return clamp(0.662002687 * s1 + 0.68412206 * s2 - 0.323583601 * sqrt(s2) - 0.022541147 * t, vec3f(0.0), vec3f(1.0));
-}
-
 fn gateOn_ship(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<function, vec3f>) {
   *blue = vec3f(0.0);
   *orange = vec3f(0.0);
@@ -5350,7 +5324,7 @@ fn lamps_(n: vec3f) -> vec3f {
 }
 
 fn seen__ship(x: vec3f, shows: f32) -> vec3f {
-  return dithered(asSeen_ship(x * v_shine_ship.xyz + v_air_ship.xyz * shows));
+  return dithered(asSeen(x * v_shine_ship.xyz + v_air_ship.xyz * shows));
 }
 
 fn h_ship(p: vec2f) -> f32 {

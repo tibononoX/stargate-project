@@ -29,7 +29,8 @@ pub fn made(r: Res) -> Option<Made> {
         Res::Packed => Made { layers: 4, ..one(F::Rgba32Uint, 16) },
         Res::Normal => one(F::Rg32Uint, 8),
         Res::Depth => one(DEEP, 8),
-        Res::Colour => one(COLOUR, 4),
+        // (In floats: light, or the screen's numbers, by `Scene::new_light`. Read back by a test.)
+        Res::Colour => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC, ..one(F::Rgba16Float, 8) },
         Res::Smoothed => one(F::Rgba16Float, 8),
         // (Handed from one scene to the next at a switch: `Scene::take_over`.)
         Res::History => Made { usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC | U::COPY_DST, ..one(F::Rgba16Float, 8) },
@@ -139,7 +140,7 @@ impl Pictures {
     }
 }
 
-/// A picture of four bytes a pixel read back, waited for: for tools and tests, never a frame.
+/// A picture read back, waited for: for tools and tests, never a frame.
 pub fn read(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture) -> Result<Vec<u8>, String> {
     read_layer(device, queue, picture, 0)
 }
@@ -182,7 +183,8 @@ impl Asked {
 /// Several of a picture's layers asked back at one of its sizes: from the first, how many.
 pub fn ask_layers_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture, (layer, many): (u32, u32), size: u32) -> Asked {
     let (w, h) = ((picture.width() >> size).max(1), (picture.height() >> size).max(1));
-    let row = (w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+    let each = picture.format().block_copy_size(None).unwrap_or(4);
+    let row = (w * each).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
     let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
     let bytes = u64::from(row) * u64::from(h) * u64::from(many);
     let buffer = device.create_buffer(&wgpu::BufferDescriptor { label: Some("picture"), size: bytes, usage, mapped_at_creation: false });
@@ -196,7 +198,7 @@ pub fn ask_layers_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu:
     let came = Arc::new(AtomicU8::new(0));
     let to = came.clone();
     buffer.slice(..).map_async(wgpu::MapMode::Read, move |r| to.store(if r.is_ok() { 1 } else { 2 }, Ordering::Release));
-    Asked { buffer, row: [row as usize, w as usize * 4], came }
+    Asked { buffer, row: [row as usize, (w * each) as usize], came }
 }
 
 #[cfg(test)]

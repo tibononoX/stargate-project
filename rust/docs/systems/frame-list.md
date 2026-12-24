@@ -24,7 +24,7 @@ Door sum: `802817ba`
 
 ## How it is built
 
-- When a pass runs: `Always`; `Climbing`, only when the eye's place changed; `Shown`, only with a screen. `needed` starts from `Screen` in the window, from `View` without one (`--shot`, `--time`): what a picture written out holds is `View`, and only what leads to it is timed. A pass after it is seen in the window, and timed by P there; it runs `Shown`.
+- When a pass runs: `Always`; `Climbing`, only when the eye's place changed; `Shown`, only with a screen; `Today` and `NewLight`, the frame's two ends, by [the light's switch](the-light-shown.md). `needed` starts from `Screen` in the window, from `View` without one (`--shot`, `--time`): what a picture written out holds is `View`, and only what leads to it is timed. A pass after it is seen in the window, and timed by P there; it runs `Shown`.
 - `FRAME` is a constant. `needed` goes through it from its end: a pass whose results nobody wants does not run.
 - `life` tells from which pass to which a thing is in use: two alike that never are at once lie in one memory (`places`); after its last use it is not kept.
 - `frame.rs` opens each pass by what the list says, then draws its programs: the land's pieces, a triangle over the window, or squares the card counted itself.
@@ -57,4 +57,4 @@ A pass: [its recipe](../recipes/a-pass.md). What a pass makes: a line in `Res`, 
 
 ## State
 
-Works by both. What a world draws besides, some beats or before these passes (its pieces, its pages, its shade, its tables), is not in the list: each has its own page, and is not timed pass by pass yet. No tone apart (phase 10).
+Works by both. What a world draws besides, some beats or before these passes (its pieces, its pages, its shade, its tables), is not in the list: each has its own page, and is not timed pass by pass yet. One tone apart, behind a switch: [the light shown](the-light-shown.md).

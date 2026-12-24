@@ -55,6 +55,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     flown.over.suns.reach = t.sunmap;
     flown.over.light.still = t.lights;
     scene.smoothing().edges = t.edges.unwrap_or_default();
+    scene.light_turned(&card.queue, t.new_light);
     reports.watch(&mut scene);
     flown.settled(&card, &pool, &mut scene)?;
     if let Some(file) = &t.play {

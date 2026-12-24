@@ -137,6 +137,10 @@ draw mean2 pass/window pass/mean2
 draw others pass/sky_corners pass/others
 draw sky pass/sky_corners pass/sky
 draw smooth pass/window pass/smooth
+# The new light's end: edges in light, the sun's light spread, one pass that gives it to the screen (docs/rust-plan/15-the-new-light).
+draw smoothLight pass/window pass/smoothLight
+draw raysLight pass/window pass/raysLight
+draw tone pass/window pass/tone
 draw keep pass/window pass/keep
 # What is seen of the jumper's speed: the grains it goes by in space: draw/src/sped.rs.
 draw sped pass/sped_corners pass/sped

@@ -164,6 +164,12 @@ impl Flown {
         worlds_near(at, ahead, &own, bodies, &may, &mut o.near);
         Some(aloft.is_some())
     }
+    /// The new light turned, in the scenes of the worlds made ahead too: what they draw is laid into this one's, in its own numbers.
+    pub fn light_turned(&mut self, queue: &wgpu::Queue, on: bool) {
+        for a in self.others.ahead.all_mut() {
+            a.scene.light_turned(queue, on);
+        }
+    }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
         let Ahead { id, world, mut over, scene: mut next, forest, .. } = ahead;
@@ -178,6 +184,7 @@ impl Flown {
         // (A ride's tunnel goes on over the new one from this very frame.)
         scene.trip_from(&mut was_drawn);
         self.look_from_high(old.light.sky.from_high, card, scene);
+        scene.light_turned(&card.queue, was_drawn.new_light());
         self.tint_levels(old.light.sky.tinted);
         let galaxy = old.light.galaxy.clone();
         // (The world left stays held, the nearest way back.)

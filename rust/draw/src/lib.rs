@@ -19,6 +19,7 @@ pub mod ground;
 mod groups;
 mod laid;
 pub mod layers;
+pub mod light;
 pub mod list;
 pub mod looks;
 mod making;

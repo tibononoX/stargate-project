@@ -1,0 +1,56 @@
+//! The new light's switch (`draw/src/light.rs`) in a world: the picture is the same by either way but for what is mixed in light, what is told turns with it,
+//! and nothing the scene's picture holds is without end, below nought or no number.
+#![allow(clippy::unwrap_used)]
+mod common;
+
+use std::path::PathBuf;
+
+use base::jobs::Pool;
+use desk::flown::Flown;
+use desk::open;
+use desk::start::From;
+use desk::told::By;
+use draw::smooth::Edges;
+use world::worlds::Which;
+
+/// The mean difference, of 255, and the most.
+fn apart(a: &[u8], b: &[u8]) -> (f64, u8) {
+    let each = || a.iter().zip(b).map(|(x, y)| x.abs_diff(*y));
+    (each().map(f64::from).sum::<f64>() / a.len() as f64, each().max().unwrap_or(0))
+}
+
+/// World 3000's gate at dusk, the sun low in the view, then at night by his flashlight: the eye wide open before a lamp, the most light there is in its units.
+#[test]
+fn the_light_is_given_to_the_screen_at_the_end() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 14.0, 1.7, 45.0, -6.0], hour: Some(17.6), now: Some(0.0), clear: true, ..From::default() };
+    let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
+    scene.smoothing().edges = Edges::Off;
+    for (name, later, lit, most) in [("dusk", 0.0, false, 0.25), ("night", 5.0, true, 0.1)] {
+        f.later(later);
+        f.torch.lit = lit;
+        f.settled(&card, &pool, &mut scene).expect("settled");
+        let today = desk::bench::picture(&card, &mut scene).expect("today's");
+        scene.light_turned(&card.queue, true);
+        assert!(!scene.lacks_with(false, true), "its programs are there");
+        let new = desk::bench::picture(&card, &mut scene).expect("the new light's");
+        let [colour, _] = scene.as_drawn().expect("its colour");
+        let light = draw::pictures::read(&card.device, &card.queue, colour.texture()).expect("read back");
+        assert_eq!(light.len(), 8 * 640 * 360, "sixteen bits a colour");
+        let (mut brightest, mut wrong) = (0u16, 0usize);
+        for (k, n) in light.as_chunks::<2>().0.iter().map(|b| u16::from_le_bytes(*b)).enumerate() {
+            // (Sixteen bits of a float: its sign, five of its power, all of them set where it is without end or no number.)
+            wrong += usize::from(n & 0x7c00 == 0x7c00 || (n & 0x8000 != 0 && n != 0x8000));
+            brightest = if k % 4 < 3 { brightest.max(n & 0x7fff) } else { brightest };
+        }
+        let (mean, worst) = apart(&today, &new);
+        println!("{name}: {mean:.3} of 255 from today's, {worst} at the most; its brightest number's bits {brightest:#06x}");
+        assert_eq!(wrong, 0, "{name}: numbers without end, below nought or none at all");
+        assert!(lit || brightest > 0x3c00, "{name}: it holds light, which passes 1");
+        assert!(mean < most, "{name}: {mean} of 255 from today's");
+        // (And back: today's to the last bit.)
+        scene.light_turned(&card.queue, false);
+        assert_eq!(apart(&today, &desk::bench::picture(&card, &mut scene).expect("today's again")), (0.0, 0), "{name}: turned back");
+    }
+}

@@ -5,5 +5,6 @@
 fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> @location(0) vec4f {
   let light: vec3f = textureSampleLevel(u_aurora, held, window * 0.5 + 0.5, 0.0).xyz * fr.u_auroraOn.x * fr.u_eye;
   if (max(light.x, max(light.y, light.z)) <= 0.0) { discard; }
-  return vec4f(asSeen(light), 1.0);
+  // (Held at white: what it covers is left by as much as it falls short of it.)
+  return vec4f(min(asSeen(light), vec3f(1.0)), 1.0);
 }

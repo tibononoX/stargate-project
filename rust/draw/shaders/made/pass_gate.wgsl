@@ -95,7 +95,7 @@ fn main_() {
     t2_ = vec3f(0.0);
   }
   let lit: vec3f = stone_gate(v_world, fr.u_eyeAt, reflects(c), out_, openAt_gate(v_world, out_) * v_shine_gate.w, sky) + reflects(c) * lampsOn_1_gate(v_world - fr.u_eyeAt, out_, 0.0, t2_);
-  o = vec4f(min(asSeen(lit * v_shine_gate.xyz + v_air_gate.xyz) + glow * (1.0 - 0.5 * v_air_gate.w), vec3f(1.0)), 1.0);
+  o = vec4f(painted(min(shown(lit * v_shine_gate.xyz + v_air_gate.xyz) + glow * (1.0 - 0.5 * v_air_gate.w), vec3f(1.0))), 1.0);
 }
 
 var<private> o: vec4f;

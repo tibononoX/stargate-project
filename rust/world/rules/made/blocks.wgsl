@@ -27,6 +27,7 @@ struct Frame {
   u_aurora_time: vec2f,
   u_aurora_top: vec3f,
   u_auroraOn: vec2f,
+  u_light: vec2f,
   u_b: vec3f,
   u_bandCount: i32,
   u_bands: array<vec4f, 12>,

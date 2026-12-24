@@ -82,14 +82,24 @@ impl Scene {
             queue.write_buffer(&w.sky, at, bytemuck::bytes_of(&sky));
         }
     }
-    /// Whether a pass is drawn in its next frame, onto a screen or not.
-    fn passes(&self, screen: bool, k: usize) -> bool {
+    /// Whether a pass is drawn in its next frame, onto a screen or not, its end the new light's or today's.
+    fn passes(&self, (screen, new_light): (bool, bool), k: usize) -> bool {
         let lane = if self.beside_only { 2 } else { usize::from(!screen) };
-        self.runs[lane][k] && (FRAME[k].when != When::Climbing || (self.climbed && self.given.kind != "airless")) && (!self.covered || FRAME[k].when == When::Shown)
+        let now = match FRAME[k].when {
+            When::Climbing => self.climbed && self.given.kind != "airless",
+            When::Today => !new_light,
+            When::NewLight => new_light,
+            When::Always | When::Shown => true,
+        };
+        self.runs[lane][k] && now && (!self.covered || FRAME[k].when == When::Shown)
     }
     /// Whether it lacks a program its next frame is drawn with: `draw` would draw nothing of it.
     pub fn lacks(&self, screen: bool) -> bool {
-        (0..FRAME.len()).any(|k| self.passes(screen, k) && !self.programs.ready(&FRAME[k]))
+        self.lacks_with(screen, self.new_light)
+    }
+    /// The same of a frame with that end: none is turned to while its programs are being made (`Scene::light_turned`).
+    pub fn lacks_with(&self, screen: bool, new_light: bool) -> bool {
+        (0..FRAME.len()).any(|k| self.passes((screen, new_light), k) && !self.programs.ready(&FRAME[k]))
     }
     /// One frame, onto a screen if there is one. False: it lacks a program still, and nothing was drawn.
     pub fn draw(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, screen: Option<&wgpu::TextureView>, mut times: Option<&mut Times>) -> bool {
@@ -101,7 +111,7 @@ impl Scene {
         self.holo_drawn(encoder, times.as_deref_mut());
         self.solids_drawn(encoder, times.as_deref_mut());
         for (k, pass) in FRAME.iter().enumerate() {
-            if !self.passes(screen.is_some(), k) {
+            if !self.passes((screen.is_some(), self.new_light), k) {
                 continue;
             }
             self.marks.at(Some(k));
@@ -292,7 +302,7 @@ impl Scene {
             "sunseen" if self.sun_seen.counting().is_some() && self.with(p, base, None).is_some() => self.sun_seen.draw(p),
             "sunseen" => {}
             "over" if !self.northern => {}
-            "rays" | "shafts" if !self.sun_laid[usize::from(base == "shafts")] => {}
+            "rays" | "raysLight" | "shafts" if !self.sun_laid[usize::from(base == "shafts")] => {}
             "sped" if self.sped.drawn() && self.with(p, base, None).is_some() => self.sped.draw(p),
             "hud" if self.hud.drawn() && self.with(p, base, None).is_some() => self.hud.draw(p),
             "sped" | "hud" => {}

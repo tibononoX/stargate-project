@@ -1,13 +1,14 @@
 # 15. The new light: everything lit the same way, the colours set once at the end
 
 Part of [RUST_PLAN](../RUST_PLAN.md); a phase of ["Finishing the game"](14-finishing-the-game.md). Researched and planned on 2026-12-23 by the session
-Doc - High Intensity, from the code read (nothing run) and from the sources opened; its choices settled by the owner the same day. **L1 is done** (2026-12-24, World - New light: the owner, "Start a session for new light plan then, yes", the first step only); L2a waits for the owner's word. Where each step stands is said
+Doc - High Intensity, from the code read (nothing run) and from the sources opened; its choices settled by the owner the same day. **L1 is done** (2026-12-24, World - New light: the owner, "Start a session for new light plan then, yes", the first step only); **all the steps left were given the owner's word the same day** ("Continue onto the plan until it's done, you have my green light"), but for the yes on the look, at L5: **L2a is begun**. Where each step stands is said
 in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 
 ## The owner's words
 
 - 2026-12-23, choosing this to be planned: "The new light"; of the choices below: "Yes, go with all the recommended choices".
 - The plan's law since 2026-12-17 ([RUST_PLAN](../RUST_PLAN.md), 7): one light, one scene in linear light, one tone at the end.
+- 2026-12-24, with L1 done: "Continue onto the plan until it's done, you have my green light": the steps follow one another with no question before each; the look itself is still shown for a yes at L5.
 - 2026-12-14, of the web game's light ([the real sky's plan](../real-sky-plan/07-the-light-where-it-began.md)): "I just want REALISTIC light behavior".
 - 2026-12-20, of the gate ([part 06](06-the-phases.md)): its lights "should be much dimmer than the current webgl version"; "Just make its light behave
   realistically, don't make a special rule for the night, just dim it overall".
@@ -23,6 +24,7 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 | [02-the-design.md](15-the-new-light/02-the-design.md) | Six rules; the switch; the frame with it on; the eye and the curve kept; the smoothing in light; what glows; one light; lamps by squares; shade in the air; what is left ready for the suns, the weather, DLSS and HDR screens; what must hold |
 | [03-the-steps.md](15-the-new-light/03-the-steps.md) | The steps, what done means for each, hours; how a step is judged by numbers; the 16 views, their figures and times, and how one is taken again; risks and the way back |
 | [04-what-l2a-needs.md](15-the-new-light/04-what-l2a-needs.md) | What the next step needs, by file and function: the switch, the picture, the list's second end, each program's last line, the true way back from the screen's numbers, the traps |
+| [05-what-each-step-came-to.md](15-the-new-light/05-what-each-step-came-to.md) | What each step came to, from L2a on: what was built otherwise than planned, its figures before and after, what stays open |
 | [RENDER_TRICKS, sections 15 and 16](../RENDER_TRICKS.md) | What others do and what it costs, with sources: metering, the curves beside ours, mixing in light, smoothing, bloom, bands, HDR screens; one light with a painter's answer, lamps by squares, shade in the air |
 
 ## What was found, in short

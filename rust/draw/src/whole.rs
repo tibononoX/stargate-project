@@ -132,12 +132,16 @@ impl Scene {
         queue.write_buffer(&w.sky, 0, bytemuck::bytes_of(&*m.sky));
         // (The sun in the eye laid over all at the end, its glare none before: shafts.rs.)
         crate::shafts::made_blind(queue, &w.sky, &m.sky);
-        let glare = self.data.buffers.get("fr").map_or(([0.0; 4], [[0.0; 4]; 2]), |fr| crate::shafts::made_blind(queue, fr, &m.frame));
-        let (b, laid) = crate::shafts::told(&m.see, m.sun, m.shafts, glare, self.pictures.size);
+        let none = ([0.0; 4], [[0.0; 4]; 2]);
+        let glare = self.data.buffers.get("fr").map_or(none, |fr| crate::shafts::made_blind(queue, fr, &m.frame));
+        // (That layer hidden: the pass that gives the light to the screen, which is of no layer, has none to lay.)
+        let (rays, glare) = if self.hidden.hidden(crate::layers::Layer::SunInTheEye) { ([0.0; 3], none) } else { (m.shafts, glare) };
+        let (b, laid) = crate::shafts::told(&m.see, m.sun, rays, glare, self.pictures.size);
         if let Some(into) = self.data.buffers.get("shafts") {
             queue.write_buffer(into, 0, bytemuck::bytes_of(&b));
         }
         self.sun_laid = laid;
+        crate::light::told(queue, self.new_light, [self.data.buffers.get("fr"), Some(&w.sky)]);
         self.aside.standing = Some(Standing { see: m.see, way: bytemuck::cast(m.frame.u_way), sky: Some(bytemuck::cast(m.sky.u_way)), stood: Some(m.stood), clock: m.frame.u_wind.w });
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));

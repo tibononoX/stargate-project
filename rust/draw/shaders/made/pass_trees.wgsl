@@ -49,7 +49,7 @@ fn main_() {
     o = vec4f(min(col, vec3f(1.0)), 1.0);
     return;
   }
-  o = vec4f(dithered_2(aired(litTree(reflects(col), world, foliage, ao, way, open_) + reflects(col) * ao * lampsOn_2_trees(v_at, v_at - fr.u_eyeAt, world, 0.6 * foliage), v_air_trees, v_shine_trees)), 1.0);
+  o = vec4f(dithered(aired(litTree(reflects(col), world, foliage, ao, way, open_) + reflects(col) * ao * lampsOn_2_trees(v_at, v_at - fr.u_eyeAt, world, 0.6 * foliage), v_air_trees, v_shine_trees)), 1.0);
 }
 
 var<private> o: vec4f;

@@ -11,7 +11,7 @@ pub enum Edges {
     Frames,
 }
 
-/// What the pass is told (`pass/smooth.wgsl`, `Smoothing`): from this frame's eye to the last one's, its turn and how far it went, m, as the last eye had its
+/// What the pass is told (`smoothing.wgsl`, `Smoothing`): from this frame's eye to the last one's, its turn and how far it went, m, as the last eye had its
 /// right, up and back; how (0 not, 1 in this frame alone, 2 over the frames before, 3 with no frame before); the tangents of half the window, now and then.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
@@ -30,6 +30,9 @@ pub struct Block {
     rides_turn: [[f32; 4]; 3],
     rides_went: [f32; 3],
     ridden: f32,
+    /// How much more open the eye is than at the last frame: what was kept of it is told so. 1 where the picture holds the screen's numbers.
+    exposed: f32,
+    pad: [f32; 3],
 }
 /// Where the jumper is as a frame is drawn: its place, m, and its own three ways, in the frame the eye is told in (`Stood`).
 pub type Ridden = ([f64; 3], [[f64; 3]; 3]);
@@ -114,7 +117,7 @@ impl Smooth {
     }
     /// A frame more: by how much of the window's half width and height it is seen aside, and what its pass is told.
     pub fn step(&mut self, now: Option<Stood>, size: [u32; 2]) -> ([f32; 2], Block) {
-        let mut b = Block::zeroed();
+        let mut b = Block { exposed: 1.0, ..Block::zeroed() };
         // (A clock moved by hand, or run faster than a player sees: nothing said of it.)
         b.later = Some(self.clock - self.was).filter(|t| (0.0..0.25).contains(t)).unwrap_or(0.0);
         self.was = self.clock;

@@ -102,6 +102,8 @@ pub struct Scene {
     pub(crate) sun_laid: [bool; 2],
     /// The layers hidden (`layers.rs`): none in the game.
     pub(crate) hidden: crate::layers::Layers,
+    /// Whether its picture holds light, given to the screen by one pass at the end (`light_turned`).
+    pub(crate) new_light: bool,
 }
 
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
@@ -123,7 +125,7 @@ impl Scene {
     }
     fn made(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), beside: Option<&Scene>) -> Result<Scene, String> {
         let mut programs = Programs::new(device, &given.kind, given.has_near(), screen);
-        let beside_only = beside.is_some();
+        let (beside_only, new_light) = (beside.is_some(), beside.is_some_and(|by| by.new_light));
         if let Some(by) = beside {
             programs.share(&by.programs);
         }
@@ -196,17 +198,20 @@ impl Scene {
             sun_seen: crate::sunseen::SunSeen::new(device),
             sun_laid: [false; 2],
             hidden: crate::layers::Layers::ALL,
+            new_light,
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
+        s.light_told(queue);
         s.eye = Some((first, s.given.size));
         Ok(s)
     }
 
     /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was.
     pub fn again(self, device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
-        let (eye, size, marks, edges, hidden) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden);
+        let (eye, size, marks, edges, hidden, new_light) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden, self.new_light);
         let mut s = Scene::new(device, queue, pool, self.given, screen, self.trust)?;
         (s.marks, s.aside.smooth.edges, s.hidden) = (marks, edges, hidden);
+        s.light_turned(queue, new_light);
         s.resize(device, queue, size)?;
         if let Some((eye, _)) = eye {
             s.look(queue, &Packet { eye });
@@ -297,6 +302,7 @@ impl Scene {
         self.pictured = None;
         self.specks = None;
         self.suns = None;
+        self.light_told(queue);
         self.regroup(device)?;
         if let Some((eye, _)) = self.eye.take() {
             self.look(queue, &Packet { eye });
@@ -392,6 +398,7 @@ impl Scene {
         if let Some(b) = self.data.buffers.get("fr") {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&frame));
         }
+        self.light_told(queue);
         if let Some(pieces) = moved.pieces {
             queue.write_buffer(&self.data.pieces, 0, bytemuck::cast_slice(pieces));
         }

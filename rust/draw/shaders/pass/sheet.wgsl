@@ -1,4 +1,4 @@
-//! uses: bound, horizon, made/pass_sheet
+//! uses: bound, horizon, made/globe, made/pass_sheet
 
 @fragment
 fn pixels(in: SheetSeen) -> @location(0) vec4f {
@@ -8,5 +8,5 @@ fn pixels(in: SheetSeen) -> @location(0) vec4f {
   v_air_sheet = in.v_air;
   v_shine_sheet = in.v_shine;
   main_();
-  return o;
+  return paintedOver(o);
 }

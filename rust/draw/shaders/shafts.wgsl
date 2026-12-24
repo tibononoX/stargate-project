@@ -1,3 +1,5 @@
+//! uses: bound, made/blocks, made/globe
+
 // The sun in the eye (draw/src/shafts.rs): what its two passes are told.
 struct Shafts {
   // Where the sun falls on the window, 0 to 1 each way, its first row the lowest; the window's width over its height; how many window heights a radian is.
@@ -15,3 +17,29 @@ struct Shafts {
   suns: array<vec4f, 2>,
 }
 @group(3) @binding(46) var<uniform> shafts: Shafts;
+// Its light spread toward it, at a quarter of the size (pass/rays.wgsl, pass/raysLight.wgsl).
+@group(3) @binding(48) var u_shafts: texture_2d<f32>;
+
+fn glareFrom_(d: vec3f, way: vec3f, light: vec3f) -> vec3f {
+  let off = max(0.3, degrees(acos(clamp(dot(d, way), -1.0, 1.0))));
+  return light * (10.0 / (off * off * off) + 0.6 / (off * off));
+}
+// What is laid over the view there, in the screen's numbers: its glare, the light scattered in the eye itself, so over all that is before it alike, at each
+// point by its own way (the frame's `glareAt`, which the passes before are told as none: worked out at a thing's corners it was spread over each of its
+// triangles, a leaf's card lit whole where a corner was near the sun); then its light through what stands before it.
+fn sunInEye_(uv: vec2f) -> vec3f {
+  var g = vec3f(0.0);
+  if (shafts.glare.w > 0.5) {
+    let d = normalize(fr.u_way * vec3f(uv * 2.0 - 1.0, 1.0));
+    g = glareFrom_(d, fr.u_glareWay, shafts.glare.xyz);
+    for (var i = 0; i < min(fr.u_sunCount, 2); i++) {
+      g += glareFrom_(d, fr.u_suns[i].xyz, shafts.suns[i].xyz);
+    }
+    g = shown(g);
+  }
+  var s = vec3f(0.0);
+  if (shafts.on > 0.5) {
+    s = min(vec3f(1.0), textureSampleLevel(u_shafts, held, uv, 0.0).r * shafts.colour);
+  }
+  return 1.0 - (1.0 - g) * (1.0 - s);
+}

@@ -8,7 +8,8 @@ techniques and their sources: [RENDER_TRICKS, sections 15 and 16](../../RENDER_T
 
 1. **Everything drawn writes light**, in the eye's own units (what the game already works out before each `asSeen`), into one picture of 16-bit floats.
 2. **Everything mixed is mixed in light**: a fade, a pane, a glare, the frame before.
-3. **One pass tones**: the night's blue-grey, the curve, the screen's encoding, the noise. Today's own function, moved there, not changed.
+3. **One pass tones**: the curve, the screen's encoding, the noise. Today's own function, moved there, not changed. **The night's blue-grey stays in each program** (settled at L2a, 2026-12-24): it is a light for a
+   light, not a tone, and a program alone knows how much more light a lamp-lit pixel truly holds than it is told (`lampSeen_`, ticket 139); laid once at the end, what a flashlight shows would go grey.
 4. **One function says what light comes in**; each material answers it in its own way. No material reads a light's number by itself.
 5. **What glows has a true amount of light**, the same number that lights the ground round it. Nothing is added after the curve.
 6. What already holds, holds: light only from real sources and no rule for the night; no world's own number in a shader's text; what is not seen is
@@ -54,14 +55,16 @@ The count of passes over the whole picture stays the same: `tone` takes `shafts`
 
 ## The smoothing, in light
 
-The same pass, its sums in another space. Two candidates, the choice by measure ([section 15.4](../../render-tricks/07-light-in-true-amounts.md)):
+The same pass, its sums in another space. Three candidates, the choice by measure ([section 15.4](../../render-tricks/07-light-in-true-amounts.md)):
 
 - **Through today's own numbers**: each of the nine samples through 1 − e^−x and a square root, the box and the clip there, the result brought back.
   Today's edges to within a few steps; nine exponentials a pixel.
+- **By a root** (found at L2a, and what it uses): each colour x as the root of x / (1 + x), and back: a root and a division a sample, no exponential. That same edge: 150 for 151; over 100,000 pairs of colours,
+  3.5 of 255 from today's edge on the mean, for 10 by weight.
 - **By weight**: each sample × 1 / (1 + its largest colour), and back. Cheapest; edges between today's and plain light's (a pixel half 2 and half
   0.05: 175 of 255 for today's 151); thin twigs before a bright sky lose a little weight.
 
-In both: the kept picture corrected by the exposure, so nothing trails when the eye opens; the kept picture begun anew when the switch is turned. What is
+In all: the kept picture corrected by the exposure, so nothing trails when the eye opens; the kept picture begun anew when the switch is turned. What is
 seen through goes on being smoothed with the rest. DLSS, when its day comes ([part 09](../09-edges-and-crash-reports.md), 4), takes this pass's place
 and is given exactly what it reads: light, depth, motion, the jitter, the exposure's number.
 
