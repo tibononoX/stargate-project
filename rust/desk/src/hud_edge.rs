@@ -26,8 +26,22 @@ pub struct Rail {
     pub along: Vec<f64>,
     pub corner: usize,
     pub side: f64,
+    /// How far from the glass's middle the mode's tab begins, m; a line along the window's foot alone, with no pillar (`hud_outside.rs`).
+    pub near: f64,
+    pub foot: bool,
 }
 impl Rail {
+    /// Level, from so far to port of the glass's middle to as far to starboard (m).
+    pub fn foot(half: f64) -> Rail {
+        let steps = (2.0 * half / 0.02).ceil() as usize;
+        let along: Vec<f64> = (0..=steps).map(|k| 2.0 * half * k as f64 / steps as f64).collect();
+        Rail { points: along.iter().map(|s| [half - s, 0.0]).collect(), along, corner: 0, side: 1.0, near: 0.08, foot: true }
+    }
+    /// How much of its line there is so far along it: all, but by the ends of one with no pillar.
+    fn ends(&self, s: f64) -> f64 {
+        let end = self.along.last().copied().unwrap_or(0.0);
+        if self.foot { (s.min(end - s) / 0.4).clamp(0.0, 1.0) } else { 1.0 }
+    }
     /// Along the glass's outline (`forms::jumper::windshield::glass`, from its starboard lower corner round by its sill) for a seat on that side (1 port):
     /// its points no further apart than 2 cm.
     pub fn of(glass: &[[f64; 2]], side: f64) -> Rail {
@@ -56,7 +70,7 @@ impl Rail {
             }
             along.push(s);
         }
-        Rail { points, along, corner, side }
+        Rail { points, along, corner, side, near: 0.64, foot: false }
     }
     /// How far along it a place of its sill is, by how far across the glass (m).
     pub fn at_across(&self, x: f64) -> f64 {
@@ -281,7 +295,7 @@ fn rail_line(p: &mut Painter, l: &mut Laid<'_>, (sign, into, tabs): (f64, f64, &
 fn tabs_of(p: &Painter, l: &Laid<'_>) -> [Tab; 2] {
     let (r, k) = (l.rail, p.wider());
     let (x, axis, end) = (|v: f64| r.side * v, r.at_across(l.across), *r.along.last().unwrap_or(&0.0));
-    [Tab::of(r, [r.at_across(x(0.64 + 0.29 * k)), r.at_across(x(0.64))]), Tab::of(r, [axis + 0.05, (axis + 0.05 + 0.53 * k).min(end - 0.1)])]
+    [Tab::of(r, [r.at_across(x(r.near + 0.29 * k)), r.at_across(x(r.near))]), Tab::of(r, [axis + 0.05, (axis + 0.05 + 0.53 * k).min(end - 0.1)])]
 }
 /// A light runs along the edge in so long, s, as the mode changes, and dies in so long after.
 const RUNS: f64 = 0.4;
@@ -313,13 +327,13 @@ pub fn runs(p: &mut Painter, l: &mut Laid<'_>, (sign, since): (f64, f64)) {
     }
     let tabs = tabs_of(p, l);
     let Run { top, from, end } = Run::of(l.rail, &tabs[0]);
-    let left = 1.0 - ((since - RUNS) / DIES).clamp(0.0, 1.0);
+    let (left, rail) = (1.0 - ((since - RUNS) / DIES).clamp(0.0, 1.0), l.rail);
     let lit = move |s: f64| {
         let (gone, all) = if s < from { (from - s, from - top) } else { (s - from, end - from) };
         // (Its head sharp, its tail long.)
         let behind = all * since / RUNS - gone;
         let v = if behind < 0.0 { 1.0 + behind / 0.06 } else { (-behind / (0.18 * all.max(0.1))).exp() };
-        (left * v.max(0.0)) as f32
+        (left * v.max(0.0) * rail.ends(s)) as f32
     };
     rail_line(p, l, (sign, 5.0, &tabs), (top, end), &Pen::of(WHITE, 1.0, 2.6).glowing(8.0), &lit);
 }
@@ -342,7 +356,7 @@ fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> Edged {
     // (Its engine off, all of it faint; as it comes on, whole behind the light that runs along it.)
     let (run, engine) = (Run::of(r, &tabs[0]), f.engine);
     let top = run.top;
-    let strong = |s: f64| run.strong(s, &engine);
+    let strong = |s: f64| run.strong(s, &engine) * r.ends(s) as f32;
     let fade_in = |s: f64| strong(s) * (((s - top) / (corner - 0.3 - top).max(0.1)).clamp(0.0, 1.0)) as f32;
     let outer = Pen::of(BLUE, 0.8, 1.8).glowing(2.4);
     rail_line(p, l, (sign, 5.0, &tabs), (top, end), &outer, &fade_in);
@@ -353,7 +367,7 @@ fn rail(p: &mut Painter, l: &mut Laid<'_>, f: &Flight) -> Edged {
         rail_line(p, l, (sign, 12.0, &[]), (a, b), &inner, &strong);
     }
     rail_line(p, l, (sign, 19.0, &[]), (corner - 0.09, corner - 0.005), &Pen::of(LIGHT, 0.45, 1.0), &strong);
-    if let (Some(c), Some(n)) = (l.on[r.corner], inward(l.on, r.corner, sign)) {
+    if let (Some(c), Some(n), false) = (l.on[r.corner], inward(l.on, r.corner, sign), r.foot) {
         let d = 5.0 * p.unit;
         p.diamond([c[0] + n[0] * d, c[1] + n[1] * d], 6.0, &Pen::of(LIGHT, strong(corner), 1.0).glowing(3.0));
     }

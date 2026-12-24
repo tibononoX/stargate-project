@@ -1,56 +1,147 @@
-//! The view from outside the jumper while one sits in it (today's far view seated, `CameraTrial.tsx`): round a point over it, from behind it as it
-//! turns, a little after it and pushed back as it speeds up (`sim::views::followed`, `CHASE`), back behind it by itself as it goes ahead once not
-//! turned round for a moment (`orbit_back`), never under the ground.
-use sim::ship::{matrix_of, out_of};
+//! The view from outside the jumper while one sits in it (docs/rust-plan/16-flying-better/03-the-outside-camera.md): round a point over it, from behind it
+//! as it turns, a little after it and pushed back as it speeds up (`sim::views::followed`, `CHASE`), back behind it by itself as it goes ahead once not
+//! turned round for a moment (`orbit_back`); how far off and how much it leans to where one goes, by how it flies (`sim::outside`); from the seat out to
+//! it and back in half a second; over a hill between, short of what stands there (`kept_clear`, `sim::clear`), never under the ground.
+use sim::outside::{Going, Outside, Seen, WIDER};
+use sim::ship::{V3, into, matrix_of, out_of};
 use sim::views::{CHASE, Follow, ORBIT_PITCH, eye_turn, followed, foot_of, orbit_back, round_and_down, ways_in};
 use world::moment::{At, Chart};
 
+use crate::kept_clear::{Keeps, LOW};
 use crate::piloting::Piloting;
 
-/// Round a point so high over it, m (today's `ORBIT_OVER`); so far from it at first (today's `orbit.far`).
+/// Round a point so high over it, m (today's `ORBIT_OVER`).
 const OVER: f64 = 2.4;
-const FAR: f64 = 22.0;
+/// From the seat out to there, or back, s; on the way over its windshield, so far over and before its middle, m.
+const SLIDES: f64 = 0.5;
+const BEFORE: [f64; 3] = [0.0, 5.0, 7.0];
+/// At so many places of its way out from the jumper the land is looked at, and passed so high, m.
+const PLACES: u32 = 4;
+const OVER_LAND: f64 = 1.0;
 
+/// What the player has of it now: how far off the wheel set it, m; half his view's own width, radians; how his head is turned from ahead in free view
+/// (none: [0, 0]), radians; what the stick asks of its turning (right, up), -1 to 1.
+#[derive(Clone, Copy, Debug)]
+pub struct Asks {
+    pub far: f64,
+    pub half: f64,
+    pub head: [f64; 2],
+    pub stick: [f64; 2],
+}
 pub struct Chased {
-    /// Turned so far round it and down (radians), so far off (m), for so long not turned by hand (s).
+    /// Turned so far round it and down (radians), for so long not turned by hand (s).
     orbit: [f64; 2],
-    far: f64,
     idle: f64,
     chase: Option<Follow>,
+    outside: Outside,
+    /// What stands near its way out.
+    pub keeps: Keeps,
+    /// How much wider each half of the view is now, radians.
+    pub wider: f64,
+    /// How far out it is from the seat, 0 to 1; whether it goes back in.
+    out: f64,
+    pub back: bool,
     /// How much the view moves with the jumper, the player's comfort: 1 as the game has it, 0 rigid.
     pub motion: f64,
 }
 impl Default for Chased {
     fn default() -> Chased {
-        Chased { orbit: [0.0, ORBIT_PITCH], far: FAR, idle: 9.0, chase: None, motion: 1.0 }
+        Chased { orbit: [0.0, ORBIT_PITCH], idle: 9.0, chase: None, outside: Outside::default(), keeps: Keeps::default(), wider: 0.0, out: 0.0, back: false, motion: 1.0 }
     }
 }
 impl Chased {
-    /// The eye `dt` s on, round the jumper; `head`: one's head turned so far from ahead in free view (none: [0, 0]), which turns the view round
-    /// it; `ground`: the land's height on the chart.
-    pub fn eye(&mut self, p: &Piloting, (chart, r): (&Chart, f64), ground: impl Fn(f64, f64) -> f64, head: [f64; 2], dt: f64) -> At {
+    /// Out there already, as it was left.
+    pub fn there() -> Chased {
+        Chased { out: 1.0, ..Chased::default() }
+    }
+    /// Whether it is back in the seat.
+    pub fn is_in(&self) -> bool {
+        self.back && self.out <= 0.0
+    }
+    /// Whose HUD is seen on the way out, and how much of it: the windshield's, gone as one leaves the seat; the window's (true), come as one is there.
+    pub fn hud(&self) -> (bool, f64) {
+        if self.out < 0.3 { (false, 1.0 - self.out / 0.3) } else { (true, ((self.out - 0.6) / 0.4).clamp(0.0, 1.0)) }
+    }
+    /// The eye `dt` s on, round the jumper; `seat`: where it is from its seat, slid out from and back to; `ground`: the land's height on the chart.
+    pub fn eye(&mut self, p: &Piloting, (chart, r): (&Chart, f64), ground: impl Fn(f64, f64) -> f64, asks: &Asks, seat: At, dt: f64) -> At {
         let b = &p.flying.ship;
         let m = matrix_of(b.q);
-        if head == [0.0; 2] {
-            let nose = [m[6], m[7], m[8]];
+        let v = into(&m, p.goes(r));
+        if asks.head == [0.0; 2] {
             self.idle += dt;
-            self.orbit = orbit_back(self.orbit, b.v[0] * nose[0] + b.v[1] * nose[1] + b.v[2] * nose[2], self.idle, dt);
+            self.orbit = orbit_back(self.orbit, v[2], self.idle, dt);
         } else {
-            (self.orbit, self.idle) = ([head[0], ORBIT_PITCH + head[1]], 0.0);
+            (self.orbit, self.idle) = ([asks.head[0], ORBIT_PITCH + asks.head[1]], 0.0);
         }
-        let c = followed(self.chase.as_ref(), b, round_and_down(self.orbit[0], self.orbit[1]), p.gravity(), dt, &CHASE, self.motion);
+        let goes = p.goes(r);
+        let going = Going { mode: p.mode(), v, sinks: -goes[1], asks: [-asks.stick[0], asks.stick[1]], high: p.high };
+        // (Its speed widens it as it does from the seat, only more.)
+        let widens = p.feeling.half_wider(self.motion);
+        let Seen { far, turn } = self.outside.step(&going, asks.far, [asks.half, WIDER * widens], self.motion, dt);
+        // (Turned round it by hand, that alone.)
+        let turn = if asks.head == [0.0; 2] { turn } else { [0.0; 2] };
+        let c = followed(self.chase.as_ref(), b, round_and_down(self.orbit[0] - turn[0], self.orbit[1] + turn[1]), p.gravity(), dt, &CHASE, self.motion);
         let [port, _, nose] = ways_in(c.q);
         let foot = foot_of(b);
         let over = out_of(&m, [0.0, OVER, 0.0]);
-        let (cx, cy, cz) = (foot[0] + over[0], foot[1] + over[1], foot[2] + over[2]);
-        let (x, z) = (cx - nose[0] * self.far + c.shove[0], cz - nose[2] * self.far + c.shove[2]);
-        let y = (cy - nose[1] * self.far + c.shove[1]).max(ground(x, z) + 1.0);
+        let middle = [0, 1, 2].map(|k| foot[k] + over[k]);
+        let out = [0, 1, 2].map(|k| middle[k] - nose[k] * far + c.shove[k]);
+        let lift = if p.high.is_some_and(|h| h < LOW + far) { lifted(middle, out, &ground) } else { 0.0 };
+        let mut at = self.keeps.kept(middle, [out[0], out[1] + lift, out[2]], goes, dt);
+        at[1] = at[1].max(ground(at[0], at[2]) + OVER_LAND);
         let [yaw, pitch, roll] = eye_turn(nose, port.map(|v| -v));
+        // (Over a hill, looking down on it as much more.)
+        let pitch = pitch + lift.atan2((out[0] - middle[0]).hypot(out[2] - middle[2]).max(1.0));
         self.chase = Some(c);
-        At { up: chart.way([x, z], r), y, yaw, pitch, roll }
+        // (At no comfort asked for, a cut.)
+        let step = if self.motion > 0.0 { dt / SLIDES } else { 1.0 };
+        self.out = (self.out + if self.back { -step } else { step }).clamp(0.0, 1.0);
+        let t = self.out * self.out * (3.0 - 2.0 * self.out);
+        self.wider = widens * (1.0 + (WIDER - 1.0) * t);
+        if t < 1.0 {
+            let from = chart.flat(seat.up, r);
+            let (from, by) = ([from[0], seat.y, from[1]], out_of(&m, BEFORE));
+            let by = [0, 1, 2].map(|k| foot[k] + by[k]);
+            // (Bent towards the place over its windshield: past it, not through its roof.)
+            at = [0, 1, 2].map(|k| (1.0 - t) * (1.0 - t) * from[k] + 2.0 * t * (1.0 - t) * by[k] + t * t * at[k]);
+            let near = |a: f64, b: f64| a + (b - a).sin().atan2((b - a).cos()) * t;
+            let (yaw, pitch, roll) = (near(seat.yaw, yaw), seat.pitch + (pitch - seat.pitch) * t, near(seat.roll, roll));
+            return At { up: chart.way([at[0], at[2]], r), y: at[1], yaw, pitch, roll };
+        }
+        At { up: chart.way([at[0], at[2]], r), y: at[1], yaw, pitch, roll }
     }
-    /// Sat in anew: behind it again.
-    pub fn reset(&mut self) {
-        *self = Chased::default();
+}
+/// How much higher the eye is to be so that its way out from the jumper passes over the land between, m.
+fn lifted(from: V3, to: V3, ground: impl Fn(f64, f64) -> f64) -> f64 {
+    let over = |k: u32| {
+        let s = f64::from(k) / f64::from(PLACES);
+        let [x, y, z] = [0, 1, 2].map(|i| from[i] + (to[i] - from[i]) * s);
+        (ground(x, z) + OVER_LAND - y) / s
+    };
+    (1..=PLACES).map(over).fold(0.0, f64::max).min(sim::outside::WHEEL[0])
+}
+impl crate::flown::Flown {
+    /// The wheel, seen from outside: so many notches nearer. Whether it is.
+    pub fn outside_wheel(&mut self, by: f64) -> bool {
+        let takes = self.chased.is_some();
+        if takes {
+            self.outside_far = sim::outside::wheeled(self.outside_far, -by);
+        }
+        takes
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::lifted;
+
+    /// Over flat land its way out is as it was; with a hill between or under it, it goes over that.
+    #[test]
+    fn it_goes_over_the_land_between() {
+        let (from, to) = ([0.0, 5.0, 0.0], [0.0, 6.0, -20.0]);
+        assert_eq!(lifted(from, to, |_, _| 0.0), 0.0);
+        assert!((lifted(from, to, |_, z| if z < -9.0 && z > -11.0 { 6.0 } else { 0.0 }) - 3.0).abs() < 1e-9);
+        assert!((lifted(from, to, |_, z| if z < -19.0 { 8.0 } else { 0.0 }) - 3.0).abs() < 1e-9);
+        assert_eq!(lifted(from, to, |_, _| f64::NEG_INFINITY), 0.0, "its height not known there");
     }
 }

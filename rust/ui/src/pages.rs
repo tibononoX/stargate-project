@@ -123,6 +123,12 @@ fn game(ui: &mut Ui, g: &mut Game) -> bool {
         "Flying, with a place picked to go to and the nose near it, leave the stick alone for 2 seconds: the jumper goes there by itself, never faster than your throttle, slows down and stops, level: 30 m over the ground beside it, or over a planet or a moon, 100 km up at least. Touch the stick, the throttle or a key of its flight and it is yours again.",
         |ui| choices(ui, &mut g.brings, &[(true, "On"), (false, "Off")]),
     );
+    changed |= row(
+        ui,
+        "HUD from outside",
+        "Seeing the jumper from outside, what its windshield shows is laid on the window: its mode, speed and heights along the foot, where you go and your places over the view, its displays at the sides with the same keys. As you fly, a key turns it on or off (Controls, The jumper's displays).",
+        |ui| choices(ui, &mut g.hud_outside, &[(true, "On"), (false, "Off")]),
+    );
     look::heading(ui, "Units");
     changed |=
         row(ui, "Heights and distances", "In metres and kilometres, or in feet and miles.", |ui| choices(ui, &mut g.units, &[(Units::Metres, "Metres"), (Units::Feet, "Feet")]));

@@ -72,6 +72,9 @@ impl ByMode {
         if let Some(tabs) = edged.tabs {
             glass.keep_tabs(tabs);
         }
+        if laid.rail.foot {
+            glass.keep(crate::hud_outside::Outside::hints(laid.lens.size, painter.unit));
+        }
         // (The displays out, laid after the docks.)
         for b in shows.boxes(seen).into_iter().flatten() {
             glass.keep(b);
@@ -193,12 +196,15 @@ impl ByMode {
                 clear.beat(&self.relief, &room, ((place.mapped.facts.which, *chart), shown.high, shown.landing));
                 (self.holo.wide, self.holo.word, self.holo.nearest) = (Some(wide), 1.0 - 2.0 * out, clear.nearest());
                 (self.holo.view, self.holo.through) = (None, out);
+                // (From outside, the ground itself is seen under it: the hologram as its display is called, else whether it may set down, alone.)
+                self.holo.bare = laid.rail.foot && out <= 0.01;
                 crate::hud_holo::holo(painter, (laid, edged.sign), (&self.relief, &shown), &mut self.holo);
                 if let Some(v) = &self.holo.view {
                     clear.lay(painter, v, &self.relief, out);
                 }
-                if shows.under.holo < 1.0 {
-                    painter.dimmed(from, shows.under.holo as f32);
+                let shown = shows.under.holo * if laid.rail.foot && !self.holo.bare { out } else { 1.0 };
+                if shown < 1.0 {
+                    painter.dimmed(from, shown as f32);
                 }
             }
             Mode::Space => {}

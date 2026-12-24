@@ -54,6 +54,8 @@ pub enum Act {
     Done,
     /// One by itself: where to go, the jumper, what is under it.
     One(usize),
+    /// The HUD on or off as one sees the jumper from outside.
+    Outside,
 }
 /// A way held goes on by itself after so long, then so often, s.
 const AGAIN: [f64; 2] = [0.4, 0.07];
@@ -84,8 +86,9 @@ impl Shown {
             *free = Some(a);
         }
     }
-    /// A beat of its keys: the HUD up (none is heard else, but their key let go), a display out or its ring.
-    fn read(&mut self, b: &Binds, now: &Now, [up, takes, rings]: [bool; 3], dt: f64) {
+    /// A beat of its keys: the HUD up (none is heard else, but their key let go, and the one that turns it on from outside), a display out or its ring; at
+    /// the controls.
+    fn read(&mut self, b: &Binds, now: &Now, [up, takes, rings, pilots]: [bool; 4], dt: f64) {
         let ways = [Act::Up, Act::Down, Act::Left, Act::Right];
         // (Their key held, the ring still to come: a way brings it at once.)
         let mut rung = false;
@@ -99,7 +102,8 @@ impl Shown {
                 binds::DISPLAYS if held != was && (up || was) => self.act(Act::Key(held)),
                 binds::DISPLAY_DO if held && !was && takes => self.act(Act::Do),
                 binds::DISPLAY_DO if was && !held => self.act(Act::Done),
-                n @ binds::DISPLAY_ONE.. if held && !was && up => self.act(Act::One(n - binds::DISPLAY_ONE)),
+                n @ binds::DISPLAY_ONE..=binds::DISPLAY_LAST if held && !was && up => self.act(Act::One(n - binds::DISPLAY_ONE)),
+                binds::HUD_OUTSIDE if held && !was && pilots => self.act(Act::Outside),
                 n @ binds::DISPLAY_UP..=binds::DISPLAY_RIGHT => {
                     let (way, t) = (ways[n - binds::DISPLAY_UP], &mut self.held[n - binds::DISPLAY_UP]);
                     let before = *t;
@@ -160,7 +164,8 @@ impl Controls {
         // (While a display is out, a key that is also one of its own is the display's.)
         let taken = if seen.shows[1] || seen.shows[2] { &b[binds::DISPLAYS..binds::DISPLAY_ONE] } else { &[] };
         let down = [binds::ENGINE, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(pilots && held_past(&b[*which], taken, &now)) << k);
-        self.displays.read(&self.binds, &now, seen.shows.map(|s| s && pilots), dt);
+        let [up, takes, rings] = seen.shows.map(|s| s && pilots);
+        self.displays.read(&self.binds, &now, [up, takes, rings, pilots], dt);
         let uses = held.keys.contains(&self.own[0]);
         let views = held.keys.contains(&self.own[1]);
         let mut does = down & !self.was.0 | if pilots { core::mem::take(&mut self.presses) } else { 0 } | if uses && !self.was.1 { USE } else { 0 } | if views && !self.viewed { VIEW } else { 0 };

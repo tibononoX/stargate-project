@@ -40,9 +40,10 @@ impl Wrong {
     }
 }
 
-/// Where one is by this seat: what is under it's over the sill as it is there.
+/// Where one is by this seat: what is under it's over the sill as it is there; from outside, both over the window's foot, clear of the keys' hints.
 fn at(h: &Hand<'_>, (k, [x, y]): (Icon, P2)) -> P2 {
-    [x, y + if k == Icon::Under { h.s.sill } else { 0.0 }]
+    let down = h.s.moves(Icon::Under)[1];
+    [x - if k == Icon::Ship && h.s.flat { 170.0 } else { 0.0 }, y + down + if k == Icon::Under { h.s.sill } else { 0.0 }]
 }
 
 /// Behind the ring and the warnings.
@@ -70,7 +71,7 @@ pub fn warned(h: &mut Hand<'_>, c: &Called, wrong: &Wrong, now: f64) {
             continue;
         }
         h.alpha(1.0 - v / 0.6, |h| {
-            h.lit(k, 0.55, AMBER);
+            h.lit_there(k, 0.55, AMBER);
             h.alpha(beat, |h| h.icon([x, y], k, AMBER, 0.95));
             h.word([x + if k == Icon::Ship { 28.0 } else { 26.0 }, y + 5.0], said.as_str(), &Say::of(13.0, AMBER));
         });

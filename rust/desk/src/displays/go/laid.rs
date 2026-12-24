@@ -281,7 +281,7 @@ fn to_it(h: &mut Hand<'_>, s: &State, r: &Row, [x, y]: P2, t: &Told<'_>, n: &Nea
     let g = n.here.glass;
     let e = g.lens.turned(n.here.from.way(at));
     let seen = g.lens.on_window(e).filter(|w| g.clear_at(*w));
-    let Some([tx, ty]) = seen.and_then(|w| h.s.point(w)) else {
+    let Some([tx, ty]) = seen.and_then(|w| h.point(w)) else {
         // (The gate's and what is picked have their own at the edge already.)
         if r.of != Of::Gate
             && !chosen

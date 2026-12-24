@@ -49,6 +49,8 @@ pub struct Hud {
     /// The displays called out of the rail (`displays.rs`).
     pub displays: crate::displays::Displays,
     took: std::time::Duration,
+    /// As one sees the jumper from outside (`hud_outside.rs`).
+    pub(crate) outside: crate::hud_outside::Outside,
     /// Laid this frame: at the controls, its power up.
     pub(crate) up: bool,
     /// Laid and not shown (F5): to feel its speed by all the rest.
@@ -78,6 +80,7 @@ impl Default for Hud {
             modes: ByMode::default(),
             sped: Default::default(),
             displays: Default::default(),
+            outside: Default::default(),
             took: std::time::Duration::ZERO,
             up: false,
             hid: false,
@@ -85,19 +88,39 @@ impl Default for Hud {
     }
 }
 
+impl Hud {
+    /// Its letters at their sizes, a point so many pixels of a window so wide, on the card with the glass's outline: made anew where either changes.
+    fn lettered(&mut self, card: &Card, scene: &mut Scene, (wide, own): (u32, f64)) -> Result<(), String> {
+        let wanted = (wide, (own * 1000.0).round() as u32);
+        let remade = self.made_for != Some(wanted) || self.painter.letters.is_none();
+        if remade {
+            self.painter.letters = Some(ui::letters::made(&SIZES.map(|s| (s * own) as f32)));
+            self.made_for = Some(wanted);
+        }
+        if let Some(l) = self.painter.letters.as_ref().filter(|_| remade || !scene.hud_has()) {
+            scene.hud_put((&card.device, &card.queue), &l.picture, l.size, &self.outline)?;
+        }
+        Ok(())
+    }
+}
 impl crate::flown::Flown {
     /// The HUD this frame, told the scene: none but from the seat the jumper is flown from, its power up or going down (its engine
-    /// on or off), not from the chase view.
+    /// on or off); seen from outside it, the window's own, as the player has it.
     pub(crate) fn hud_laid(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
         let started = web_time::Instant::now();
         // (None on a bare world's frames, as no jumper is drawn there: the land and the sky alone, compared frame to frame.)
-        let shown = !self.bare && self.seated && self.chased.is_none() && self.pilots();
+        let asked = self.controls.displays.take();
+        let (outside, much) = self.chased.as_ref().map_or((false, 1.0), crate::chased::Chased::hud);
+        if self.chased.is_some() && asked.acts().any(|a| a == crate::controls::Act::Outside) {
+            self.hud.outside.on = !self.hud.outside.on;
+            self.hud.outside.turned.set(true);
+        }
+        let shown = !self.bare && self.seated && self.pilots() && (!outside || self.hud.outside.on);
         let power = self.power;
-        let Some(p) = self.ship.as_ref().filter(|_| shown && power.up > 0.002) else {
+        let Some(p) = self.ship.as_ref().filter(|_| shown && power.up * much > 0.002) else {
             self.hud.painter.marks.clear();
             self.hud.up = false;
             self.hud.displays.let_go();
-            self.controls.displays.take();
             self.hud.took = started.elapsed();
             scene.hud_told(&card.queue, &Block::default(), &[]);
             return Ok(());
@@ -106,20 +129,14 @@ impl crate::flown::Flown {
         let size = scene.size();
         let focal_of = |wide: f32| f64::from(size[0]) / (2.0 * f64::from(wide));
         let (focal, own) = (focal_of(self.wide()), focal_of(self.own_wide()) / POINTS);
-        let unit = focal / POINTS;
+        // (Laid on the window itself, as large however wide its speed makes the view.)
+        let on_window = crate::hud_outside::Outside::unit(size.map(f64::from), own);
+        let (unit, own) = if outside { (on_window, on_window) } else { (focal / POINTS, own) };
         let h = &mut self.hud;
         h.up = true;
         // (Its letters at their sizes on this window for the width the player set, as sharp and as large while the view widens with the speed; made
         // anew where the window or that width changes; given again to a new card.)
-        let wanted = (size[0], (own * 1000.0).round() as u32);
-        let remade = h.made_for != Some(wanted) || h.painter.letters.is_none();
-        if remade {
-            h.painter.letters = Some(ui::letters::made(&SIZES.map(|s| (s * own) as f32)));
-            h.made_for = Some(wanted);
-        }
-        if let Some(l) = h.painter.letters.as_ref().filter(|_| remade || !scene.hud_has()) {
-            scene.hud_put((&card.device, &card.queue), &l.picture, l.size, &h.outline)?;
-        }
+        h.lettered(card, scene, (size[0], own))?;
         let [ex, ez] = self.over.under.chart.flat(self.at.up, self.over.radius());
         let lens = Lens::of([ex, self.at.y, ez], &self.at, focal, size.map(f64::from));
         let turn = matrix_of(b.q);
@@ -128,12 +145,13 @@ impl crate::flown::Flown {
             across: lens.turned(out_of(&turn, a)),
             up: lens.turned(out_of(&turn, u)),
         };
-        let (pane, rim) = (seen(h.plane), seen(h.rim));
+        let (pane, rim) = if outside { [h.outside.pane(&lens, unit); 2].into() } else { (seen(h.plane), seen(h.rim)) };
         // (The eye's place across the glass: its own frame's port way, from the jumper's middle.)
-        let across = dot(sub(lens.eye, b.at), [turn[0], turn[1], turn[2]]);
+        let across = if outside { 0.0 } else { dot(sub(lens.eye, b.at), [turn[0], turn[1], turn[2]]) };
         let set = (self.controls.throttle(), self.over.radius());
         let flight = Flight { engine: Engine::of(&power, !b.touching), read: h.modes.read(p, set), ..flight_of(p, set.0, set.1, self.over.under.sea()) };
-        let rail = &h.rails[usize::from(across < 0.0)];
+        let rail = if outside { &h.outside.rail } else { &h.rails[usize::from(across < 0.0)] };
+        let outline = if outside { &h.outside.edge[..] } else { &h.outline[..] };
         h.painter.begin(unit);
         h.painter.own = own;
         // (The displays: what was asked of them, and what they darken, before all else is laid.)
@@ -142,8 +160,7 @@ impl crate::flown::Flown {
         let dial = self.gated.as_ref().map_or_else(Default::default, |g| g.dial(self.when.played));
         let meets = [h.displays.under.meets(), h.modes.path.and_then(|p| p.meets).map(|m| m.after)];
         let told = crate::displays::Flown::of(p, (flight.mode, flight.throttle), (self.torch.head, ramp), (self.over.under.sea(), day), meets, dial);
-        let glass = crate::displays::Glass { lens: &lens, rim: &rim, rail };
-        let asked = self.controls.displays.take();
+        let glass = crate::displays::Glass { lens: &lens, rim: &rim, rail, flat: outside.then_some(unit) };
         h.displays.begun(&mut h.painter, &glass, h.rim, &h.rails, &told, &asked);
         self.controls.presses |= core::mem::take(&mut h.displays.presses);
         let from = h.painter.marks.len();
@@ -154,7 +171,7 @@ impl crate::flown::Flown {
         let under = &self.over.under;
         let land = Land { place: &under.place, chart: &under.chart, squares: self.made.squares(), radius: self.over.radius(), sea: under.sea() };
         let world = h.painter.marks.len();
-        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (&h.outline, p, &self.over), (&mut h.displays, &glass, &told, [from, world]));
+        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (outline, p, &self.over), (&mut h.displays, &glass, &told, [from, world]));
         if h.displays.ready && h.displays.small.any() {
             scene.solids_sized(&card.device, h.displays.small.size())?;
             h.displays.small.told(&card.queue, scene);
@@ -169,9 +186,10 @@ impl crate::flown::Flown {
         let block = Block {
             window: [size[0] as f32, size[1] as f32],
             per_px: (1.0 / focal) as f32,
-            bright: power.up as f32,
+            bright: (power.up * much) as f32,
             marks: 0,
-            outline: h.outline.len() as u32,
+            // (None from outside: the window alone ends it.)
+            outline: if outside { 0 } else { h.outline.len() as u32 },
             over_land: over_land([ground.x, ground.y, ground.z]),
             pad: 0.0,
             origin: f(pane.origin),

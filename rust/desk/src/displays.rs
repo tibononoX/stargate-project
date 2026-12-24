@@ -108,6 +108,14 @@ pub struct Glass<'a> {
     pub lens: &'a Lens,
     pub rim: &'a Pane,
     pub rail: &'a Rail,
+    /// Laid on the window itself, the jumper seen from outside: how many of its pixels a point is.
+    pub flat: Option<f64>,
+}
+impl<'a> Glass<'a> {
+    /// The mockup's picture on it, from the seats it is pinned for.
+    fn sheet(&self, rests: &[Rest; 2]) -> Sheet<'a> {
+        self.flat.map_or_else(|| Sheet::of(&rests[usize::from(self.rail.side < 0.0)], self.lens, self.rim), |unit| Sheet::flat(self.lens, unit))
+    }
 }
 
 pub struct Displays {
@@ -132,6 +140,8 @@ pub struct Displays {
     radius: f64,
     /// 1 from the pilot's seat; -1 from the co-pilot's, where all is laid the other way about: a way to the left asked there is one to the right of the sheet.
     side: f64,
+    /// How far each is moved on the sheet, as last laid.
+    moves: [P2; 3],
     wrong: Wrong,
     keys: [Words; 3],
     /// The cursor, while it is out (window px); where it is on the sheet; that it moved since the last frame, that it clicked.
@@ -161,6 +171,7 @@ impl Default for Displays {
             mode: None,
             radius: 0.0,
             side: 1.0,
+            moves: [[0.0; 2]; 3],
             wrong: Wrong::default(),
             keys: [Words::default(); 3],
             pointer: None,
@@ -274,7 +285,7 @@ impl Displays {
                 Act::Right => self.called.pushed([40.0 * self.side, 0.0]),
                 Act::Down => self.called.pushed([0.0, 40.0]),
                 Act::Up => self.called.pushed([0.0; 2]),
-                Act::Do | Act::Done | Act::One(_) => {}
+                Act::Do | Act::Done | Act::One(_) | Act::Outside => {}
             }
             return;
         }
@@ -293,6 +304,8 @@ impl Displays {
             Act::Do if self.called.takes_keys() && self.called.hand == Icon::Go && self.go.begins() => {}
             Act::Do => self.done(),
             Act::Done => self.go.ends(),
+            // (The HUD's own: `hud.rs`.)
+            Act::Outside => {}
         }
     }
     /// The next in the one in hand, or the one before.
@@ -335,16 +348,18 @@ impl Displays {
     }
     /// What the cursor is on.
     fn over(&self, p: P2) -> Option<Over> {
+        let on = |k: Icon| [p[0] - self.moves[k as usize][0], p[1] - self.moves[k as usize][1]];
         if self.called.is_out(Icon::Go)
-            && let Some(s) = self.go.at(p)
+            && let Some(s) = self.go.at(on(Icon::Go))
         {
             return Some(Over::Go(s));
         }
         if self.called.is_out(Icon::Ship)
-            && let Some(i) = ship::row_at(p)
+            && let Some(i) = ship::row_at(on(Icon::Ship))
         {
             return Some(Over::Ship(i));
         }
+        let p = on(Icon::Under);
         let under = p[0] > 640.0 && p[0] < 1160.0 && p[1] > 516.0 && p[1] < 652.0;
         (under && self.called.is_out(Icon::Under)).then_some(Over::Under)
     }
@@ -354,8 +369,8 @@ impl Displays {
         let now = Instant::now();
         let dt = self.last.replace(now).map_or(0.0, |was| (now - was).as_secs_f64()).min(LONGEST);
         let rests = *self.rests.get_or_insert_with(|| [Rest::of(plane, &rails[0]), Rest::of(plane, &rails[1])]);
-        let sheet = Sheet::of(&rests[usize::from(g.rail.side < 0.0)], g.lens, g.rim);
-        (self.mode, self.side) = (Some(f.mode), sheet.side);
+        let sheet = g.sheet(&rests);
+        (self.mode, self.side, self.moves) = (Some(f.mode), sheet.side, DISPLAYS.map(|k| sheet.moves(k)));
         self.asked(asked);
         self.pointing(&sheet);
         self.wrong = wrong(f);
@@ -426,14 +441,14 @@ impl Displays {
         let h = &mut Hand::new(painter, sheet);
         let go = self.called.out[Icon::Go as usize].v;
         if go > 0.01 {
-            go::behind(h, &self.go, go, self.called.hand == Icon::Go);
+            h.moved(sheet.moves(Icon::Go), |h| go::behind(h, &self.go, go, self.called.hand == Icon::Go));
         }
         if self.called.out[Icon::Ship as usize].v > 0.01 {
-            ship::behind(h, self.called.out[Icon::Ship as usize].v);
+            h.moved(sheet.moves(Icon::Ship), |h| ship::behind(h, self.called.out[Icon::Ship as usize].v));
         }
         let under = self.called.out[Icon::Under as usize].v;
         if under > 0.01 {
-            under::behind(h, &self.under, under, self.under.mode());
+            h.moved(sheet.moves(Icon::Under), |h| under::behind(h, &self.under, under, self.under.mode()));
         }
         ring::behind(h, &self.called, &self.wrong);
     }
@@ -441,14 +456,15 @@ impl Displays {
     /// Where those out are on the window (left, top, right, bottom; px): kept clear of the arrows at the glass's edge.
     pub fn boxes(&self, g: &Glass<'_>) -> [Option<[f64; 4]>; 3] {
         let Some(rests) = self.rests else { return [None; 3] };
-        let sheet = Sheet::of(&rests[usize::from(g.rail.side < 0.0)], g.lens, g.rim);
+        let sheet = g.sheet(&rests);
         DISPLAYS.map(|k| {
             let [x0, y0, x1, y1] = match k {
                 Icon::Go => [sheet::go_spine(160.0) - 20.0, 150.0, sheet::go_spine(460.0) + 278.0, 470.0],
                 Icon::Ship => [1150.0, 316.0, sheet::ship_spine(330.0) + 20.0, 610.0],
                 Icon::Under => [552.0, 470.0, 1170.0, 652.0],
             };
-            let (a, b) = (sheet.on([x0, y0]), sheet.on([x1, y1]));
+            let [x, y] = sheet.moves(k);
+            let (a, b) = (sheet.on([x0 + x, y0 + y]), sheet.on([x1 + x, y1 + y]));
             (self.called.out[k as usize].v > 0.3).then(|| Some([a?[0].min(b?[0]), a?[1].min(b?[1]), a?[0].max(b?[0]), a?[1].max(b?[1])])).flatten()
         })
     }
@@ -460,12 +476,12 @@ impl Displays {
             painter.dimmed(from, (1.0 - FAINTER * ring) as f32);
         }
         let Some(rests) = self.rests else { return };
-        let sheet = Sheet::of(&rests[usize::from(g.rail.side < 0.0)], g.lens, g.rim);
+        let sheet = g.sheet(&rests);
         // (The world's own marks nearly gone where a display is out over them; hovering, not under its middle one, where the land under it is drawn at all times.)
         let covers: [f64; 3] = core::array::from_fn(|k| if k == Icon::Under as usize && self.under.mode() == Mode::Hover { 0.0 } else { self.called.out[k].v });
         if covers.iter().any(|v| *v > 0.0) {
             painter.dimmed_by(world, &|w| {
-                let v = sheet.point(w).map_or(0.0, |p| DISPLAYS.iter().filter(|k| covering(**k, p)).map(|k| covers[*k as usize]).fold(0.0, f64::max));
+                let v = sheet.point(w).map_or(0.0, |p| DISPLAYS.iter().filter(|k| covering(**k, sheet.moves(**k), p)).map(|k| covers[*k as usize]).fold(0.0, f64::max));
                 1.0 - HIDDEN * v
             });
         }
@@ -479,13 +495,14 @@ impl Displays {
         for (k, at, across, high, strong) in
             [(Icon::Go, [170.0, 330.0], 270.0, 1.2, 0.20), (Icon::Ship, [1330.0, 690.0], 250.0, 0.42, 0.20), (Icon::Under, [792.0, 700.0], 260.0, 0.42, 0.26)]
         {
-            let (v, form, _) = out(k);
+            // (From outside, neither is by it.)
+            let (v, form, _) = if sheet.flat { continue } else { out(k) };
             h.thrown(at, across, high, strong * v * form);
         }
         for k in DISPLAYS {
             let o = self.called.out[k as usize];
             if o.v < 0.999 || o.to > 0.0 {
-                h.lit(k, o.v, BLUE);
+                h.lit_there(k, o.v, BLUE);
             }
         }
         self.radius = n.here.from.radius;
@@ -496,16 +513,18 @@ impl Displays {
         }
         h.alpha(1.0 - FAINTER * ring, |h| go::on_the_land(h, &self.go, n));
         let its = out(Icon::Go);
-        go::go(h, (&mut self.small, &mut self.heights), &mut self.go, its, &told, n);
-        ship::ship(h, &mut self.small, &self.ship, out(Icon::Ship), &told);
-        under::under(h, &mut self.small, &mut self.under, out(Icon::Under), &told, (n, &mut self.go), b);
+        let at = |k: Icon| sheet.moves(k);
+        h.moved(at(Icon::Go), |h| go::go(h, (&mut self.small, &mut self.heights), &mut self.go, its, &told, n));
+        h.moved(at(Icon::Ship), |h| ship::ship(h, &mut self.small, &self.ship, out(Icon::Ship), &told));
+        h.moved(at(Icon::Under), |h| under::under(h, &mut self.small, &mut self.under, out(Icon::Under), &told, (n, &mut self.go), b));
         ring::warned(h, &self.called, &self.wrong, self.now);
         ring::ring(h, &self.called, &self.wrong);
     }
 }
 
 /// Whether a point of the sheet is where a display lies when it is out.
-fn covering(k: Icon, [x, y]: P2) -> bool {
+fn covering(k: Icon, by: P2, p: P2) -> bool {
+    let [x, y] = [p[0] - by[0], p[1] - by[1]];
     match k {
         Icon::Go => x < sheet::go_spine(y) + 278.0 && y > 150.0 && y < 470.0,
         Icon::Ship => x > 1150.0 && x < sheet::ship_spine(y) + 20.0 && y > 316.0 && y < 610.0,
