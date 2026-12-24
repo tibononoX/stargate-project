@@ -303,6 +303,10 @@ impl Forest {
     pub fn tiles(&self) -> impl Iterator<Item = (world::patch::trees::Tile, &[world::woods::Standing])> {
         self.woods.tiles()
     }
+    /// How high its woods stand, as far as its trees are there: for the jumper, low over them.
+    pub fn crests(&self) -> &crate::crests::Crests {
+        &self.afield.crests
+    }
     pub fn model(&self, tree: usize) -> Option<(usize, &crate::pool::Model, f64)> {
         self.grown.model(tree).map(|(which, m)| (which, m, world::woods::trunk_of(self.grown.feet(), tree)))
     }

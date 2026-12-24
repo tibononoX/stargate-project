@@ -10,8 +10,8 @@ use super::{features, mark, plans};
 
 /// The branch the others start from and are merged into.
 pub const TRUNK: &str = "rust-conversion";
-/// Not of the Rust game: the web's branches, and the web version's (put off).
-const LEFT_OUT: [&str; 5] = ["main", "dev", "rebuild", "rust-web", "rust-pages"];
+/// Not on their way into the Rust game: the web's branches, the web version's (put off), and the one by which it is brought to the test site.
+const LEFT_OUT: [&str; 6] = ["main", "dev", "rebuild", "rust-web", "rust-pages", "rust-into-rebuild"];
 /// A branch nobody has worked on for this long says nothing of the plans any more.
 const LEFT: i64 = 7 * crate::clock::DAY;
 /// How far back the trunk is read, commits; and how many of a branch's own.
@@ -149,11 +149,22 @@ pub fn commits(told: &str) -> Vec<Commit> {
     let one = |l: &str| {
         let p: Vec<&str> = l.splitn(5, '\u{1f}').collect();
         let [id, at, parents, text, ref named @ ..] = p[..] else { return None };
-        let features = named.first().into_iter().flat_map(|n| n.split(',')).map(str::trim).filter(|n| !n.is_empty()).map(String::from).collect();
+        let features = apart(named.first().unwrap_or(&""));
         let merged = parents.contains(' ').then(|| merge_of(text).to_string());
         Some(Commit { id: id.into(), at: at.parse::<i64>().ok()? * 1000, parents: parents.split(' ').map(String::from).collect(), merged, text: text.into(), features, ..Commit::default() })
     };
     told.lines().filter_map(one).collect()
+}
+/// The features a commit names, between commas; what goes on in small letters is of the one before: "Scree, gravel, mud and snow up close" is one.
+fn apart(named: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for n in named.split(',').map(str::trim).filter(|n| !n.is_empty()) {
+        match out.last_mut().filter(|_| n.starts_with(char::is_lowercase)) {
+            Some(before) => *before += &format!(", {n}"),
+            None => out.push(n.into()),
+        }
+    }
+    out
 }
 /// `git log -m --name-only --format=@%h`: the files of each commit, by its name; and what each is then.
 pub fn kinds(trunk: &mut [Commit], told: &str) {
