@@ -1,0 +1,96 @@
+# 9. What the sessions' tokens go to
+
+Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-24: "find ways to make token usage more efficient, so gain as much as possible from the token used".
+Measured that day by Doc - Research and plans on the sessions' own records of the last 48 hours; the overview's tokens tab is to show the same from then on.
+
+**Costs here are at Anthropic's list prices**, only to add unlike things up (an answer's own words cost a hundred times a word read again). The plan is not billed by them, and how it
+weighs each kind is not known to us. On 2026-12-24, 4 days into its week, the plan stood at 43 %: nothing runs out, so what is saved is more work in the same week.
+
+## Where they go
+
+48 hours, some 20,500 answers, $2,517; the last 24 hours, some $1,180 for 135 merges into `rust-conversion`, $8.70 a merge.
+
+| | Share | What it is |
+|---|---|---|
+| Read again | 42 % | Every answer reads the whole conversation again, 250,000 tokens on average: some 5 cents an answer before it does anything |
+| New to the model | 37 % | What commands print, what one wrote, what is given anew after a conversation is summed up |
+| Written | 20 % | About a third of it commands and words, the rest thinking |
+
+So a thing brought into a conversation costs about twice: once as it comes in, then as much again by the sixty-odd answers that read it before the next summing up. And **the number of
+answers** is what costs most of all.
+
+What stands out:
+
+- **Answers that only look, one after another.** 7,250 answers did nothing but look at files; 3,770 of them came right after another such: $200 of reading again.
+- **Looking wide.** `sed`, `cat` and `grep` print two thirds of all that commands bring in: some $300. 1,720 results were over 16,000 characters: a third of all that came in.
+- **Summing up.** 313 times, about every 65 answers: $233 to take in what follows it (some 90,000 tokens: half the summary and the last messages, half the lists below), and then a third of
+  the files looked at are ones the session had already read before it (some $140).
+- **Lists nobody here uses.** Each session is given the tools, the instructions and the skills of every connector and plugin: about 22,000 tokens in every answer ($90), and about as
+  much again after each summing up (some $150).
+- **How hard they think.** The sessions at `xhigh` are three quarters of the day's cost. An answer writes as much at `high` as at `xhigh` (1,270 tokens), a third of it at `medium` (400);
+  but only Tool - Merging works at `medium`, on simpler things, so this alone proves nothing.
+- **Merging.** $86 a day; 50 of its 135 merges touch nothing but docs.
+
+## Already right: leave it
+
+- **What is kept lasts an hour**, not five minutes. It costs more to keep ($330), but waits of 5 to 60 minutes would else cost some $760. Anthropic advises the same for long commands.
+- **A conversation is summed up at some 370,000 tokens.** By a sum, 250,000 or 500,000 would cost some 5 % more an answer: sooner sums up too often, later reads too much again.
+- **Pictures**: 2,360 of them, only 3 %. **Helpers**: 4 %. **Coming back after more than an hour**: under 1 %. **The workflow's own hook and notes**: about 1 %.
+
+## What saves, by what it brings
+
+The owner, 2026-12-24, of the six ways proposed: "Can sessions automatically adjust their effort level from medium to extra when they need? Else I agree with the rest". The shares are
+estimates from the figures above, and overlap.
+
+| | What | Brings | State |
+|---|---|---|---|
+| T1 | **`medium` effort where the work allows, higher by itself where it is needed** (how: below). A trial first, a day: Tool - Overview app, Debug - Tickets and Game - Browser version, each against its own day before: cost a merged piece, and what comes back to be mended | up to 8 % | **Begun** on 2026-12-24, about 08:35: the trial, below |
+| T2 | **Off for this project: what its sessions do not use** (how: below) | some 1 to 3 %, not the 5 first said | **In place** since 2026-12-24, 08:37; little seen so far (below) |
+| T3 | **Look at all one needs in one go**: the commands and the files none of which waits for another's result go in one answer | some 4 % | Agreed; in the short rules (7) |
+| T4 | **Look narrowly**: `grep -n` first, then the lines round it; `cut -c1-200` where lines are long; a long result to a file and searched there. In code, read the whole of what one is about to change | some 3 % | Agreed; in the short rules |
+| T5 | **Docs alone merged by a script**, `scripts/mergeDocs.mjs`, by the session that wrote them ([3](3-one-session-merges.md)) | 2 to 3 % | **Built**, its tests pass |
+| T6 | **As a piece ends, write in its plan's page what the next one needs**, by file and function: less is looked for again after a summing up | some 2 % | Agreed; in the short rules |
+
+**Effort that goes up by itself** (T1). Claude Code never raises it alone, but three things can, by its docs:
+
+- **A skill that carries its own effort**: `effort: xhigh` in its first lines holds for the rest of the turn it is called in, then the session's own is back. A session may call it itself. The
+  way chosen: a skill `think-hard`, called before a cause not found at the first try, a design with several ways, or sums the rest stands on.
+- A helper asked at a higher effort, for a hard question that stands alone. The app's own tool for a session's effort also works, but lasts until it is put back, and may ask the owner.
+- The word `ultrathink` in the owner's own message: that turn alone.
+
+`think-hard` is in the main folder since 2026-12-24, 08:37 (the owner: "Yes, add both"). Tried at 08:48 in Doc - Research and plans: the answers after the call are recorded at `xhigh`, the ones
+before at `high`. A session sees it from the first turn it begins after that. Nothing calls it but the session's own judgment.
+
+A change of effort costs nothing by itself: in the records 17 of them, none made the conversation be taken in anew (true of Opus 5.5 and later, by the docs too).
+
+**The trial** (T1; the owner, 2026-12-24: "Yes, start it"). A day, to 2026-12-25 about 08:35, on three sessions, at `medium`; every other stays as it was. Their day before, 08:20 to 08:20:
+
+| | Effort then | Cost | Answers | Written an answer | Merges | A merge | Lines changed |
+|---|---|---|---|---|---|---|---|
+| Tool - Overview app | `high` | $104 | 771 | 1,650 | 23 | $4.50 | 10,800 |
+| Debug - Tickets | `high` | $73 | 600 | 1,130 | 7 | $10.40 | 1,200 |
+| Game - Browser version | `xhigh` | $91 | 799 | 1,250 | 11 | $8.30 | 4,900 |
+| Left as it is: Tool - Ascended Editor | `xhigh` | $138 | 994 | 1,520 | 10 | $13.80 | 17,000 |
+| Left as it is: Debug - Optimization | `xhigh` | $125 | 984 | 1,260 | 11 | $11.40 | 1,900 |
+
+At its end: the same figures; how often `think-hard` was called and for what; and what was given back: pieces refused at the merge, tickets opened again, mends of a mend. A day is one day's work,
+so a merge's cost alone settles nothing: it is kept if the three cost clearly less while the two left alone do not, and nothing more came back. Any of the three may ask for its effort back
+at once.
+
+**What is switched off, and where** (T2). The app reads a worktree session's settings and skills from the main folder's `.claude/` alone, which git does not keep; tried in a worktree's own, the
+skill was not seen (2026-12-24). There: `disableClaudeAiConnectors`, and `skillOverrides` for the skills never called here (in all the records, eight were: dataviz, built-in-browser,
+workflow-authoring, plugin-authoring, deep-research, update-config, claude-api, code-review). Whether they reach what the app itself hands over (the claude.ai skills, the artifacts' tools) its docs do
+not say: seen by a session's context before and after. On 2026-12-24, before: 24,300 tokens of connectors' tools, 6,800 of skills. A minute after, in sessions already open: skills 6,580, the
+connectors' tools the same; the claude.ai skills are still listed. To be looked at again in a session begun or summed up since. If they do not, the skills are the owner's to turn off
+in claude.ai, for all their projects at once.
+
+## Measuring it again
+
+By session, against itself: **cost a merged piece** (its cost over its branch's merges in the same time). Never one session against another: a page of docs and a renderer are not the
+same piece. The records are `~/.claude/projects/<folder>/<session>.jsonl`: each answer's line has `message.usage` (`cache_read_input_tokens`; `cache_creation` in an hour's and five
+minutes' parts; `output_tokens`), repeated on each of its lines, so count an answer's `message.id` once. List prices a million tokens, in / read again / out: Opus 5.6 $4 / 0.20 / 20, Fable
+5.2 $8 / 0.20 / 40, Sonnet 5.6 $2 / 0.10 / 10; kept an hour, twice "in". A token is counted here as 3.3 characters.
+
+Sources: the records; Claude Code's pages on [settings](https://code.claude.com/docs/en/settings-reference), [skills](https://code.claude.com/docs/en/skills), [worktrees](https://code.claude.com/docs/en/worktrees),
+[what is kept](https://code.claude.com/docs/en/prompt-caching) and [costs](https://code.claude.com/docs/en/costs); Anthropic's [prompting Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) (effort, small results,
+the hour's cache), read 2026-12-24.
