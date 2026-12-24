@@ -25,6 +25,7 @@ use crate::made::{ClipPlay, Drive, DroneKind, Gen, Wind as WindGen};
 use crate::mixer::{BEDS, LATEST, Order, POINTS, Placing, STREAMS, Sides};
 use crate::own::{Own, WIDE, place_of};
 use crate::place::{Air, Around, EARTH, UNHEARD, Way, room, way};
+use crate::ride::{self, Riding};
 use crate::table::{Family, Row, TABLE, row};
 use crate::wind::{Spot, Wind, crown, wind};
 
@@ -298,6 +299,7 @@ impl Hearing {
             Gen::Clip(c) => f64::from(self.clips.seconds(c.clip) / c.pitch.max(0.1)),
             Gen::Phrase(p) => f64::from(p.length()),
             Gen::Bird(b) => f64::from(b.length()),
+            Gen::Great(g) => f64::from(g.length()),
             Gen::Hit(_) => 2.0,
             _ => f64::INFINITY,
         };
@@ -367,6 +369,14 @@ impl Hearing {
     }
     pub fn playing(&self, t: Ticket) -> bool {
         self.slots.iter().any(|s| s.ticket == t.0)
+    }
+    /// The ride through the wormhole, as the player lets the gate's sounds be heard: the world's are hushed while it lasts.
+    pub fn ride(&mut self, told: ride::Told) {
+        let told = match told {
+            ride::Told::Goes(now) => ride::Told::Goes(Riding { loud: now.loud * self.levels.of(Family::Gate) * self.let_out(Layer::Gate), ..now }),
+            other => other,
+        };
+        self.send(Order::Ride(told));
     }
     /// What is heard now: the ear moved and turned, each sound's way, the place's echoes, the wide sounds, the living things.
     pub fn beat(&mut self, now: f64, l: &Listener, around: &dyn Around, land: &dyn Land, moment: &Moment, spot: &Spot) {
@@ -480,17 +490,20 @@ impl Hearing {
     fn placing(&self, s: &Slot) -> Placing {
         let p = self.placed(s);
         let l = self.levels.of(s.row.family) * self.let_out(s.how.layer);
-        Placing { gain: p.gain * l, body: p.body * l, send: p.send * l, lfe: p.lfe * l, ..p }
+        Placing { gain: p.gain * l, body: p.body * l, send: p.send * l, bloom: p.bloom * l, lfe: p.lfe * l, ..p }
     }
     fn placed(&self, s: &Slot) -> Placing {
         if s.how.screen {
-            return Placing { dir: Vec3::Z, gain: crate::dsp::gain(SCREEN_DBFS - NOMINAL), ..crate::mixer::HERE };
+            return Placing { dir: Vec3::Z, gain: crate::dsp::gain(SCREEN_DBFS - NOMINAL), own: true, ..crate::mixer::HERE };
         }
         let f = self.own.row(s.k);
         let gain = if f.air > 0.0 { self.ear.gain(s.way.spl) * f.air } else { 0.0 };
         let body = if f.body > 0.0 { self.ear.gain(f.spl + s.db - 12.0) * f.body } else { 0.0 };
         let echo = if f.air > 0.0 && self.air.carries() { self.ear.gain(s.way.spl + 6.0 * s.way.hidden) * f.echo * 0.5 } else { 0.0 };
-        Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late: s.way.late.min(LATEST), spread: (f.width / (s.way.late * self.air.speed()).max(1.0)).min(1.0), send: echo, lfe: gain * f.low }
+        // (How wide it looks from here, by where it is: at one's hand a thing of a metre is as wide as a gate from ten.)
+        let wide = if f.width > 0.0 { (0.5 * f.width / (s.way.late * self.air.speed()).max(0.3)).atan().min(1.2) } else { 0.0 };
+        let bloom = if f.bloom > 0.0 && f.air > 0.0 && self.air.carries() { self.ear.gain(s.way.spl) * f.bloom } else { 0.0 };
+        Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late: s.way.late.min(LATEST), wide, send: echo, bloom, lfe: gain * f.low, own: f.air <= 0.0 }
     }
     /// What a sound of a layer is multiplied by: whether it is heard at all, and how it is brought to another way's loudness.
     fn let_out(&self, l: Layer) -> f32 {

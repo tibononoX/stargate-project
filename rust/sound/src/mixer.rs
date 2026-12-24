@@ -6,10 +6,11 @@ use base::glam::{Quat, Vec3};
 
 use crate::BLOCK;
 use crate::clips::Clips;
-use crate::dsp::{Biquad, Delay, Kind, OnePole};
+use crate::dsp::{Biquad, Delay, Kind, OnePole, Unlike, smooth};
 use crate::ears::{Binaural, Ears, Layout, Round, decode_gain, encode, pan, speaker_dir, virtual_ring};
-use crate::echoes::{Echoes, Room};
+use crate::echoes::{Bloom, Echoes, Room};
 use crate::made::{Drive, Gen};
+use crate::ride::{Ride, Told};
 
 /// So many points played at once: those that count most at the ear (`score`).
 pub const POINTS: usize = 24;
@@ -18,11 +19,19 @@ pub const BEDS: usize = 16;
 pub const STREAMS: usize = 4;
 /// s all of it takes to be silenced, or to be heard again.
 pub const HUSHED: f32 = 0.03;
+/// What comes round one reaches an ear from the nine virtual speakers at once, and its lows add up more than its highs do, so that it sounded shut in. Evened
+/// against a point from the same side (`what_comes_round_one_has_the_pitches_of_a_point`): its lows by so much, dB, its highs so much over them, from so many Hz.
+const EVEN: [f32; 3] = [-1.8, 2.3, 700.0];
+/// So much louder it stays than a point would be, dB, as the wide sounds were balanced: taken off the ride and the air round a big sound, which were not.
+const ROUND_OVER: f32 = 5.3;
+/// How much of the ride's lows goes by the deep way.
+const RIDE_DEEP: f32 = 0.35;
 /// s a point may be late by its way (longer ones start late instead).
 pub const LATEST: f32 = 1.0;
 
 /// How a point reaches the ear now: from where (the world's frame, from the ear), its gain through the air and through the body, the highs the
-/// way keeps (Hz), how late (s), how spread, its sends to the echoes and to the deep way.
+/// way keeps (Hz), how late (s), how wide it looks from there (the half of its angle, radians; 0: a point), its sends to the echoes, to the air round
+/// it (`Bloom`) and to the deep way; whether it is one's own or the interface's, heard in the wormhole too.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Placing {
     pub dir: Vec3,
@@ -30,11 +39,17 @@ pub struct Placing {
     pub body: f32,
     pub cut: f32,
     pub late: f32,
-    pub spread: f32,
+    pub wide: f32,
     pub send: f32,
+    pub bloom: f32,
     pub lfe: f32,
+    pub own: bool,
 }
-pub const HERE: Placing = Placing { dir: Vec3::Z, gain: 0.0, body: 0.0, cut: 20_000.0, late: 0.0, spread: 0.0, send: 0.0, lfe: 0.0 };
+pub const HERE: Placing = Placing { dir: Vec3::Z, gain: 0.0, body: 0.0, cut: 20_000.0, late: 0.0, wide: 0.0, send: 0.0, bloom: 0.0, lfe: 0.0, own: false };
+/// How much of a thing so wide (the half of its angle, radians) comes from its flanks, by power: the rest from its middle.
+pub fn flanks(wide: f32) -> f32 {
+    0.72 * smooth(0.02, 0.55, wide)
+}
 /// A wide sound's sides: each a direction and its share; how spread they are; its gain, highs kept, sends.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sides {
@@ -61,6 +76,8 @@ pub enum Order {
     BedSides(usize, Sides),
     BedDrive(usize, Drive),
     BedStop(usize),
+    /// The ride through the wormhole: the world's sounds hushed while it lasts.
+    Ride(Told),
 }
 
 struct Point {
@@ -71,6 +88,13 @@ struct Point {
     now: Placing,
     lp: Biquad,
     line: Delay,
+    ear: Binaural,
+    pans: [f32; 8],
+    flanks: [Flank; 2],
+}
+/// One side of a wide thing: what makes it unlike the other, its own way to the ears.
+struct Flank {
+    unlike: Unlike,
     ear: Binaural,
     pans: [f32; 8],
 }
@@ -89,11 +113,17 @@ pub struct Mixer {
     points: Vec<Point>,
     beds: Vec<Bed>,
     echoes: Echoes,
+    bloom: Bloom,
+    pub ride: Ride,
+    /// How much of the world's sounds is heard, a block ago and now.
+    world: [f32; 2],
     virtuals: Vec<(Vec3, Binaural)>,
+    even: [Biquad; 2],
     buf: [f32; BLOCK],
     out: [[f32; BLOCK]; 8],
     round: [[f32; BLOCK]; 4],
     send: [f32; BLOCK],
+    blooms: [f32; BLOCK],
     lfe: [f32; BLOCK],
     body: [f32; BLOCK],
     lfe_lp: [Biquad; 2],
@@ -119,6 +149,7 @@ impl Mixer {
             line: Delay::new((LATEST * rate) as usize + 4),
             ear: Binaural::new(head, rate),
             pans: [0.0; 8],
+            flanks: [[3.1, 5.3, 8.3], [3.7, 4.7, 9.7]].map(|ms| Flank { unlike: Unlike::new(ms, rate), ear: Binaural::new(head, rate), pans: [0.0; 8] }),
         };
         let bed = || Bed {
             gens: Default::default(),
@@ -135,6 +166,9 @@ impl Mixer {
             points: (0..POINTS).map(|_| point()).collect(),
             beds: (0..BEDS).map(|_| bed()).collect(),
             echoes: Echoes::new(rate),
+            bloom: Bloom::new(rate),
+            ride: Ride::new(rate),
+            world: [1.0; 2],
             virtuals: virtual_ring()
                 .iter()
                 .map(|d| (*d, Binaural::new(head, rate)))
@@ -145,10 +179,12 @@ impl Mixer {
                     })
                 })
                 .collect(),
+            even: [Biquad::new(Kind::HighShelf(EVEN[1]), EVEN[2], 0.6, rate); 2],
             buf: [0.0; BLOCK],
             out: [[0.0; BLOCK]; 8],
             round: [[0.0; BLOCK]; 4],
             send: [0.0; BLOCK],
+            blooms: [0.0; BLOCK],
             lfe: [0.0; BLOCK],
             body: [0.0; BLOCK],
             lfe_lp: [Biquad::new(Kind::Low, 100.0, 0.707, rate); 2],
@@ -169,6 +205,7 @@ impl Mixer {
                 if let Ears::Headphones(h) = e {
                     for p in &mut self.points {
                         p.ear = Binaural::new(h, self.rate);
+                        p.flanks.iter_mut().for_each(|f| f.ear = Binaural::new(h, self.rate));
                     }
                     for (d, b) in &mut self.virtuals {
                         *b = Binaural::new(h, self.rate);
@@ -189,6 +226,7 @@ impl Mixer {
                     p.now = Placing { gain: 0.0, body: 0.0, ..at };
                     p.line.clear();
                     p.lp.clear();
+                    p.flanks.iter_mut().for_each(|f| f.unlike.clear());
                 }
             }
             Order::Place(i, at) => {
@@ -231,6 +269,7 @@ impl Mixer {
                     b.to.gain = 0.0;
                 }
             }
+            Order::Ride(told) => self.ride.told(told),
         }
     }
     /// Which points are free (none playing, none dying away).
@@ -250,16 +289,25 @@ impl Mixer {
             c.fill(0.0);
         }
         self.send.fill(0.0);
+        self.blooms.fill(0.0);
         self.lfe.fill(0.0);
         self.body.fill(0.0);
+        self.ride.run(&self.clips);
+        self.world = [self.world[1], self.ride.world()];
         for i in 0..self.points.len() {
             self.point(i);
         }
-        for i in 0..self.beds.len() {
-            self.bed(i);
+        // (In the wormhole the wide sounds wait where they are: none of them is anywhere in itself.)
+        if self.world != [0.0; 2] {
+            for i in 0..self.beds.len() {
+                self.bed(i);
+            }
         }
         let send = self.send;
         self.echoes.run(&send, &mut self.round);
+        let round = self.round_by();
+        let blooms = self.blooms.map(|x| x * round);
+        self.bloom.run(&blooms, &mut self.round);
         self.decode();
         self.finish(out);
     }
@@ -270,16 +318,39 @@ impl Mixer {
             return;
         }
         let sounding = p.source.fill(&mut self.buf, &self.clips, rate);
+        let [h0, h1] = if p.to.own { [1.0; 2] } else { self.world };
+        // (Not heard in the wormhole, it goes on all the same: a recording begun before is over after.)
+        if h0 == 0.0 && h1 == 0.0 {
+            p.now = p.to;
+            if p.ending || !sounding {
+                p.live = false;
+                p.source = Gen::Silent;
+            }
+            return;
+        }
         p.lp.set(Kind::Low, p.to.cut, 0.7, rate);
         let n = BLOCK as f32;
         let (g0, g1) = (p.now.gain, p.to.gain);
         let (b0, b1) = (p.now.body, p.to.body);
         let (l0, l1) = (p.now.late * rate, p.to.late.min(LATEST) * rate);
         let dir = head * p.now.dir.lerp(p.to.dir, 0.5).normalize_or(Vec3::Z);
+        // (A wide thing: its middle as a point, and two flanks unlike it and each other, each from its side.)
+        let share = flanks(p.to.wide);
+        let (middle, flank) = ((1.0 - share).sqrt(), (0.5 * share).sqrt());
         let old = p.pans;
+        let was = [p.flanks[0].pans, p.flanks[1].pans];
         match ears {
-            Ears::Speakers(l) => pan(l, dir, p.to.spread, &mut p.pans),
+            Ears::Speakers(l) => pan(l, dir, 0.0, &mut p.pans),
             Ears::Headphones(_) => p.ear.toward(dir),
+        }
+        if share > 0.0 {
+            for (f, side) in p.flanks.iter_mut().zip([-1.0f32, 1.0]) {
+                let dir = Quat::from_rotation_y(side * p.to.wide) * dir;
+                match ears {
+                    Ears::Speakers(l) => pan(l, dir, 0.0, &mut f.pans),
+                    Ears::Headphones(_) => f.ear.toward(dir),
+                }
+            }
         }
         let still = l0 == 0.0 && l1 == 0.0;
         let mut loud = 0.0f32;
@@ -287,10 +358,30 @@ impl Mixer {
             let t = k as f32 / n;
             let x = p.lp.run(self.buf[k]);
             p.line.push(x);
-            let y = if still { x } else { p.line.read(l0 + (l1 - l0) * t) };
+            let hush = h0 + (h1 - h0) * t;
+            let y = hush * if still { x } else { p.line.read(l0 + (l1 - l0) * t) };
             let g = g0 + (g1 - g0) * t;
-            let a = y * g;
-            loud = loud.max(a.abs());
+            let all = y * g;
+            loud = loud.max(all.abs());
+            let a = all * middle;
+            if share > 0.0 {
+                for (f, was) in p.flanks.iter_mut().zip(&was) {
+                    let v = f.unlike.run(all) * flank;
+                    match ears {
+                        Ears::Speakers(l) => {
+                            for (c, _) in l.speakers() {
+                                self.out[*c][k] += v * (was[*c] + (f.pans[*c] - was[*c]) * t);
+                            }
+                        }
+                        Ears::Headphones(_) => {
+                            let mut two = [0.0; 2];
+                            f.ear.run(v, 1.0, &mut two);
+                            self.out[0][k] += two[0];
+                            self.out[1][k] += two[1];
+                        }
+                    }
+                }
+            }
             match ears {
                 Ears::Speakers(l) => {
                     for (c, _) in l.speakers() {
@@ -299,14 +390,15 @@ impl Mixer {
                 }
                 Ears::Headphones(_) => {
                     let mut two = [0.0; 2];
-                    p.ear.run(y, g, &mut two);
+                    p.ear.run(a, 1.0, &mut two);
                     self.out[0][k] += two[0];
                     self.out[1][k] += two[1];
                 }
             }
-            self.body[k] += x * (b0 + (b1 - b0) * t);
+            self.body[k] += x * hush * (b0 + (b1 - b0) * t);
             self.send[k] += y * p.to.send;
-            self.lfe[k] += a * p.to.lfe;
+            self.blooms[k] += y * p.to.bloom;
+            self.lfe[k] += all * p.to.lfe;
         }
         p.now = Placing { dir: p.now.dir.lerp(p.to.dir, 0.5).normalize_or(Vec3::Z), late: l1 / rate, ..p.to };
         if (p.ending && g1 <= 0.0 && p.to.body <= 0.0 && loud < 1e-5) || (!sounding && loud < 1e-5 && p.now.late * rate < 1.0) {
@@ -320,7 +412,8 @@ impl Mixer {
         if !b.live {
             return;
         }
-        let (g0, g1) = (b.gain, b.to.gain);
+        let (g0, g1) = (b.gain * self.world[0], b.to.gain * self.world[1]);
+        let ends = b.gain <= 0.0 && b.to.gain <= 0.0;
         for s in 0..STREAMS {
             let (dir, share) = b.to.sides[s];
             if share <= 0.0 && g0 <= 0.0 {
@@ -339,10 +432,13 @@ impl Mixer {
                 self.lfe[k] += y * b.to.lfe;
             }
         }
-        b.gain = g1;
-        if g1 <= 0.0 && g0 <= 0.0 {
+        b.gain = b.to.gain;
+        if ends {
             b.live = false;
         }
+    }
+    fn round_by(&self) -> f32 {
+        if matches!(self.ears, Ears::Headphones(_)) { crate::dsp::gain(-ROUND_OVER) } else { 1.0 }
     }
     /// What is round, turned with the head, to the speakers or to the ears through the virtual ones.
     fn decode(&mut self) {
@@ -351,6 +447,14 @@ impl Mixer {
         for k in 0..BLOCK {
             let v = h * Vec3::new(r[1][k], r[2][k], r[3][k]);
             (r[1][k], r[2][k], r[3][k]) = (v.x, v.y, v.z);
+        }
+        // (The ride's is in the view's frame already.)
+        if self.ride.live() {
+            let by = self.round_by();
+            for (r, ride) in r.iter_mut().zip(&self.ride.out) {
+                r.iter_mut().zip(ride).for_each(|(r, x)| *r += by * x);
+            }
+            self.lfe.iter_mut().zip(&self.ride.deep).for_each(|(l, x)| *l += RIDE_DEEP * x);
         }
         match self.ears {
             Ears::Speakers(l) => {
@@ -364,15 +468,20 @@ impl Mixer {
             }
             Ears::Headphones(_) => {
                 let n = self.virtuals.len();
+                let mut two = [[0.0f32; BLOCK]; 2];
                 for (u, ear) in &mut self.virtuals {
                     let d = decode_gain(*u, n);
                     for k in 0..BLOCK {
                         let x = d[0] * r[0][k] + d[1] * r[1][k] + d[2] * r[2][k] + d[3] * r[3][k];
-                        let mut two = [0.0; 2];
-                        ear.run(x, 1.0, &mut two);
-                        self.out[0][k] += two[0];
-                        self.out[1][k] += two[1];
+                        let mut ears = [0.0; 2];
+                        ear.run(x, 1.0, &mut ears);
+                        two[0][k] += ears[0];
+                        two[1][k] += ears[1];
                     }
+                }
+                let low = crate::dsp::gain(EVEN[0]);
+                for ((out, two), even) in self.out.iter_mut().zip(&two).zip(&mut self.even) {
+                    out.iter_mut().zip(two).for_each(|(o, x)| *o += even.run(x * low));
                 }
             }
         }

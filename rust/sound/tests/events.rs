@@ -6,7 +6,7 @@ use rules::gate::CueName;
 use sound::beds::{BARE, Land, Patch};
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS};
-use sound::events::{self, Alarm, Body, From, GateLoops, GateNow, Jumper, JumperNow, of_cue};
+use sound::events::{self, Alarm, Body, From, GateLoops, GateNow, Jumper, JumperNow, Stands, of_cue};
 use sound::foley::Ground;
 use sound::frame::Frame;
 use sound::life::Moment;
@@ -116,7 +116,7 @@ fn the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by
     let gate = |f: &Frame| at(f, Vec3::new(25.0, 3.0, 0.0));
     let chevron = heard(&clips, EARTH, 2.5, |h, f, t| {
         if t == 0.0 {
-            events::cue(h, CueName::DhdChev, Some(2), 0, gate(f), gate(f));
+            events::cue(h, CueName::DhdChev, Some(2), 0, &Stands::upright(gate(f), gate(f)));
         }
     });
     let (l, r) = sides(&chevron);
@@ -124,7 +124,7 @@ fn the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by
     assert!(highs(&chevron, 1) - highs(&chevron, 0) > 4.0, "chevron left {l:.1} right {r:.1}");
     let kawoosh = heard(&clips, EARTH, 2.5, |h, f, t| {
         if t == 0.0 {
-            events::cue(h, CueName::GateOpen, None, 0, gate(f), gate(f));
+            events::cue(h, CueName::GateOpen, None, 0, &Stands::upright(gate(f), gate(f)));
         }
     });
     let _ = (l, r);
@@ -140,7 +140,7 @@ fn the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by
     assert!(open > -50.0 && open - shut > 4.5, "the hum open {open:.1}, behind the iris {shut:.1}");
     let none = heard(&clips, NO_AIR, 2.5, |h, f, t| {
         if t == 0.0 {
-            events::cue(h, CueName::GateOpen, None, 0, gate(f), gate(f));
+            events::cue(h, CueName::GateOpen, None, 0, &Stands::upright(gate(f), gate(f)));
         }
     });
     assert!(sides(&none).1 < -90.0, "a kawoosh without air: {:.1}", sides(&none).1);

@@ -145,3 +145,39 @@ fn silenced_it_goes_quiet_with_no_click_and_comes_back_from_where_it_was() {
     let step = |a: f32, b: f32| left[s(a)..s(b)].windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
     assert!(step(1.49, 1.6) < 2.0 * step(0.5, 1.4) && step(2.49, 2.6) < 2.0 * step(0.5, 1.4));
 }
+
+/// Through headphones what comes round one (the beds, the echoes, the ride) has the pitches it would have as a point from the same side: its lows not piled up
+/// by the nine virtual speakers, its highs there.
+#[test]
+fn what_comes_round_one_has_the_pitches_of_a_point() {
+    let noise = || Gen::Wind(Wind::new(7, 14.0));
+    let octaves = [62.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0];
+    let mut apart = [0.0f32; 8];
+    for k in 0..8 {
+        let a = (k as f32 * 45.0 + 11.0).to_radians();
+        let d = Vec3::new(a.sin(), 0.0, a.cos());
+        let mut both = [[0.0f32; 8]; 2];
+        for (way, both) in both.iter_mut().enumerate() {
+            let mut m = mixer(Ears::Headphones(HEADS[1]));
+            if way == 0 {
+                m.order(Order::Start(0, noise(), at(d)));
+            } else {
+                let mut sides = [(Vec3::Z, 0.0); STREAMS];
+                sides[0] = (d, 1.0);
+                m.order(Order::Bed(0, [noise(), Gen::Silent, Gen::Silent, Gen::Silent], Sides { sides, spread: 0.0, gain: 1.0, cut: 20_000.0, send: 0.0, lfe: 0.0 }));
+            }
+            let pcm = render(&mut m, 2.0, |_, _| {});
+            let (l, r) = (channel(&pcm, 2, 0), channel(&pcm, 2, 1));
+            for (o, hz) in both.iter_mut().zip(octaves) {
+                let of = |x: &[f32]| 10f32.powf(band(&x[24_000..], hz / 1.41, hz * 1.41, RATE) / 10.0);
+                *o = of(&l) + of(&r);
+            }
+        }
+        for (a, o) in apart.iter_mut().zip(0..8) {
+            *a += 10.0 * (both[1][o] / both[0][o]).log10() / 8.0;
+        }
+    }
+    println!("round one over a point, dB by octaves from 62 Hz: {:?}", apart.map(|a| (a * 10.0).round() / 10.0));
+    let (least, most) = apart.iter().fold((f32::INFINITY, f32::NEG_INFINITY), |(a, b), x| (a.min(*x), b.max(*x)));
+    assert!(most - least < 3.0, "{apart:?}");
+}

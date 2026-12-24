@@ -3,6 +3,7 @@
 use rules::gate::CueName;
 
 use crate::foley::{Engine, Ground, Hit, HitKind};
+use crate::gates::{Great, Pool, Under};
 use crate::made::{ClipPlay, Drive, Gen};
 use crate::score::{Hearing, Ticket};
 
@@ -54,15 +55,87 @@ pub fn clip(h: &mut Hearing, row: &str, path: &str, at: Option<[f64; 3]>, start:
 fn from_screen(row: &str) -> bool {
     crate::table::row(row).is_some_and(|r| r.family == crate::table::Family::Screens && r.ways.air == 0.0 && r.ways.body == 0.0)
 }
-/// A gate cue heard: from the gate, the DHD, the body (the way through), or the interface.
-pub fn cue(h: &mut Hearing, name: CueName, n: Option<usize>, pick: u32, gate: [f64; 3], dhd: [f64; 3]) -> Option<Ticket> {
+/// Where a gate and its DHD stand: the middle of its ring, its DHD, the ways to its side (to the right of who looks at its front), up and before it, a metre each.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stands {
+    pub gate: [f64; 3],
+    pub dhd: [f64; 3],
+    pub ways: [[f64; 3]; 3],
+}
+impl Stands {
+    /// Upright by the axes of a flat chart: its side x, before it z.
+    pub fn upright(gate: [f64; 3], dhd: [f64; 3]) -> Stands {
+        Stands { gate, dhd, ways: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]] }
+    }
+    /// So far to its side, over its middle and before it, m.
+    fn off(&self, by: [f64; 3]) -> [f64; 3] {
+        std::array::from_fn(|k| self.gate[k] + (0..3).map(|w| by[w] * self.ways[w][k]).sum::<f64>())
+    }
+    /// Where a chevron stands on the ring, by the order they lock in: down the right side, down the left... the seventh on top.
+    fn chevron(&self, n: usize) -> [f64; 3] {
+        let a = [40.0f64, 80.0, 120.0, 240.0, 280.0, 320.0, 0.0][n.min(6)].to_radians();
+        self.off([3.0 * base::sums::sin(a), 3.0 * base::sums::cos(a), 0.15])
+    }
+}
+/// A gate cue heard: from the gate, the DHD, the body (the way through), or the interface; under a recording, what it lacks (`gates`).
+pub fn cue(h: &mut Hearing, name: CueName, n: Option<usize>, pick: u32, s: &Stands) -> Option<Ticket> {
     let (row, path, from) = of_cue(name, n, pick);
     let at = match from {
-        From::Gate => Some(gate),
-        From::Dhd => Some(dhd),
+        From::Gate => Some(s.gate),
+        From::Dhd => Some(s.dhd),
         From::Body | From::Screen => None,
     };
-    clip(h, row, path, at, 0.0, false)
+    let of = clip(h, row, path, at, 0.0, false)?;
+    under(h, name, n, pick, s);
+    Some(of)
+}
+/// What is made under a cue's recording, each at the recording's own moment (s from its start, measured), dB over its row's.
+fn under(h: &mut Hearing, name: CueName, n: Option<usize>, pick: u32, s: &Stands) {
+    use CueName::*;
+    let mut seed = pick | 1;
+    let mut plays = |row: &str, at: [f64; 3], db: f32, of: Under, after: f32, tuned: f32| {
+        seed = seed.wrapping_mul(0x9E37_79B9).wrapping_add(1);
+        h.play(row, Some(at), db, Gen::Great(Great::new(of, after, tuned, seed)), false);
+    };
+    let (weight, thrown) = ("gate's weight", "gate's air");
+    match name {
+        // (A chevron's burst is 0.29 s into its recording; the Earth's, 0.05, its lock's 0.2 and 0.55.)
+        DhdChev | DhdLock => {
+            let k = if name == DhdLock { 6 } else { nth(n) };
+            plays("chevron's clack", s.chevron(k), if k == 6 { 2.0 } else { 0.0 }, Under::Clack, 0.29, 1.0);
+            plays(weight, s.gate, if k == 6 { 2.0 } else { 0.0 }, Under::Chevron, 0.29, 1.0);
+        }
+        EarthChev => {
+            plays("chevron's clack", s.chevron(6), 0.0, Under::Clack, 0.05, 1.0);
+            plays(weight, s.gate, 0.0, Under::Chevron, 0.05, 1.0);
+            plays(weight, s.gate, -2.0, Under::Chevron, 1.22, 1.0);
+        }
+        EarthLock | EarthLockFail => {
+            plays("chevron's clack", s.chevron(6), 1.0, Under::Clack, 0.2, 1.0);
+            plays(weight, s.gate, 1.0, Under::Chevron, if name == EarthLock { 0.55 } else { 0.25 }, 1.0);
+        }
+        ChevEnd => plays(weight, s.gate, -8.0, Under::Chevron, 0.24, 1.0),
+        GateOpen => {
+            plays(weight, s.gate, 14.0, Under::Blast, 0.0, 1.0);
+            // (Thrown before it, and out to each side past one's ears.)
+            for (off, db) in [([0.0, 0.0, 5.0], 0.0), ([-6.0, 1.0, 3.0], -3.0), ([6.0, 1.0, 3.0], -3.0)] {
+                plays(thrown, s.off(off), db, Under::Thrown, 0.0, 1.0);
+            }
+        }
+        GateClose => {
+            plays(weight, s.gate, 4.0, Under::Snap, 0.0, 1.0);
+            for side in [-3.5, 3.5] {
+                plays(thrown, s.off([side, 0.0, 1.0]), -11.0, Under::Drawn, 0.0, 1.0);
+            }
+        }
+        IrisHit => plays(weight, s.gate, 2.0, Under::Struck, 0.0, 1.0),
+        IrisClose | IrisOpen => plays(weight, s.gate, -8.0, Under::Chevron, 0.08, 1.0),
+        // (Each key its own note in the glass.)
+        DhdInput => plays("dhd's stone", s.dhd, 0.0, Under::Key, 0.0, [1.0, 1.122, 1.189, 1.335, 1.498, 1.587, 1.782][nth(n)]),
+        DhdOpen => plays("dhd's stone", s.dhd, 8.0, Under::Dome, 0.0, 1.0),
+        DialFail => plays("dhd's stone", s.dhd, 5.0, Under::Refused, 0.0, 1.0),
+        TravelWormhole | Death | StartAutoDial => {}
+    }
 }
 /// The SGC's alarms: while it dials out, and while a gate dials in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,10 +143,21 @@ pub enum Alarm {
     Dialling,
     Offworld,
 }
+/// The gate's own sound as one steps out of the wormhole there, one of its seven by the trip's seed; how far into it its burst is, s: where it first is a quarter
+/// as loud as it gets.
+pub fn through(h: &Hearing, seed: u32) -> Option<(ClipPlay, f32)> {
+    let (_, path, _) = of_cue(CueName::TravelWormhole, None, seed);
+    let clip = h.clips().find(path)?;
+    let pcm = h.clips().pcm.get(clip)?;
+    let most = pcm.iter().fold(0.0f32, |a, x| a.max(x.abs()));
+    let burst = pcm.iter().position(|x| x.abs() > 0.25 * most)? as f32 / h.clips().rates[clip];
+    Some((ClipPlay { clip, at: 0.0, pitch: 1.0, looped: false }, burst))
+}
 /// A gate's lasting sounds: its wormhole's hum, the alarm, the ring's roll; kept as the gate says.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct GateLoops {
-    wormhole: Option<Ticket>,
+    /// Its hum, and its pool's shimmer over it.
+    wormhole: Option<[Ticket; 2]>,
     alarm: Option<(Alarm, Ticket)>,
     ring: Option<(u64, Ticket)>,
 }
@@ -92,15 +176,20 @@ const IRIS_HUSH: f32 = -20.0;
 impl GateLoops {
     pub fn set(&mut self, h: &mut Hearing, g: &GateNow) {
         match (g.wormhole, self.wormhole) {
-            (true, None) => self.wormhole = clip(h, "wormhole", "stargate/wormholeLoop", Some(g.at), 0.0, true),
-            (false, Some(t)) => {
-                h.stop(t);
+            (true, None) => {
+                let hum = clip(h, "wormhole", "stargate/wormholeLoop", Some(g.at), 0.0, true);
+                self.wormhole = hum.map(|t| [t, h.play("gate's pool", Some(g.at), 0.0, Gen::Pool(Pool::new(23, crate::RATE)), true)]);
+            }
+            (false, Some(both)) => {
+                for t in both {
+                    h.stop(t);
+                }
                 self.wormhole = None;
             }
             _ => {}
         }
-        if let Some(t) = self.wormhole {
-            h.louder(t, if g.iris { IRIS_HUSH } else { 0.0 });
+        for (t, hush) in self.wormhole.into_iter().flat_map(|w| w.into_iter().zip([IRIS_HUSH, 2.0 * IRIS_HUSH])) {
+            h.louder(t, if g.iris { hush } else { 0.0 });
         }
         if self.alarm.map(|a| a.0) != g.alarm {
             if let Some((_, t)) = self.alarm.take() {
@@ -129,7 +218,8 @@ impl GateLoops {
     }
     /// All its sounds stopped (one has gone from the gate).
     pub fn stop(&mut self, h: &mut Hearing) {
-        for t in [self.wormhole.take(), self.alarm.take().map(|a| a.1), self.ring.take().map(|r| r.1)].into_iter().flatten() {
+        let [hum, pool] = self.wormhole.take().map_or([None; 2], |w| w.map(Some));
+        for t in [hum, pool, self.alarm.take().map(|a| a.1), self.ring.take().map(|r| r.1)].into_iter().flatten() {
             h.stop(t);
         }
     }

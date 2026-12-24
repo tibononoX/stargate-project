@@ -5,8 +5,9 @@ use std::sync::Arc;
 
 use sim::felt::Mode;
 use sound::clips::Clips;
-use sound::events::{self, Body, GateLoops, GateNow, Jumper, JumperNow};
+use sound::events::{self, Body, GateLoops, GateNow, Jumper, JumperNow, Stands};
 use sound::foley::Ground;
+use sound::ride::Told;
 
 use crate::aloud::{Aloud, recordings};
 use crate::flown::Flown;
@@ -14,6 +15,8 @@ use crate::round::There;
 
 /// Its engine stopped, the jumper's turbines are heard winding down so long, s.
 const WINDS_DOWN: f64 = 2.2;
+/// s: the ride's bands of light are told so far ahead, longer than a frame ever takes.
+const TOLD_AHEAD: f64 = 10.0;
 /// m walked between two steps.
 const STRIDE: f64 = 0.75;
 
@@ -27,6 +30,8 @@ pub struct Heard {
     /// The gate's cues heard up to this time of the world's clock, ms.
     heard_to: f64,
     world: Option<u32>,
+    /// The ride through the wormhole heard: how many of its bands of light were told.
+    ride: Option<usize>,
     walked: f64,
     was: Option<[f64; 3]>,
     /// The sun over the horizon, degrees; whether it last went up.
@@ -42,7 +47,7 @@ impl Heard {
     /// The clips given (a page fetches them), the default device opened.
     pub fn of(clips: Clips) -> Heard {
         let aloud = Aloud::of(Arc::new(clips), false).as_saved();
-        Heard { aloud, gate: GateLoops::default(), jumper: Jumper::default(), changes: 0, wound: (0.0, f64::INFINITY), heard_to: f64::INFINITY, world: None, walked: 0.0, was: None, sun: 0.0, rises: false, beats: 0 }
+        Heard { aloud, gate: GateLoops::default(), jumper: Jumper::default(), changes: 0, wound: (0.0, f64::INFINITY), heard_to: f64::INFINITY, world: None, ride: None, walked: 0.0, was: None, sun: 0.0, rises: false, beats: 0 }
     }
     /// The player's sound settings, heard from the next beat.
     pub fn set(&mut self, s: &ui::settings::Sound) {
@@ -63,7 +68,7 @@ impl Heard {
     /// A frame: `s` the program's own clock, s.
     pub fn beat(&mut self, f: &Flown, s: f64) {
         if self.aloud.keep(s) {
-            (self.gate, self.jumper) = (GateLoops::default(), Jumper::default());
+            (self.gate, self.jumper, self.ride) = (GateLoops::default(), Jumper::default(), None);
         }
         self.beats = self.beats.wrapping_add(1);
         let there = There::of(f);
@@ -81,6 +86,7 @@ impl Heard {
         self.aloud.hearing.beat(s, &there.listener, &there.land, &there.land, &moment, &there.spot);
         let (ear, ground, underfoot) = (there.land.ear, there.ground, there.underfoot);
         self.gate_heard(f, f.when.played);
+        self.ride_heard(f);
         self.ship_heard(f, s);
         self.steps(f, ear, ground, underfoot);
     }
@@ -89,11 +95,12 @@ impl Heard {
         let Some(d) = &g.dialled else { return };
         let gate = [0.0, g.horizon.centre(), 0.0];
         let dhd = [forms::dhd::told::SPOT[0], g.dhd_high.unwrap_or(0.0) + 1.0, forms::dhd::told::SPOT[1]];
+        let stands = Stands::upright(gate, dhd);
         if self.heard_to.is_infinite() {
             self.heard_to = now;
         }
         for c in d.machine.cues.iter().filter(|c| c.planet_id == d.here && c.at > self.heard_to && c.at <= now) {
-            events::cue(&mut self.aloud.hearing, c.name, c.n, (c.at as u32).wrapping_mul(2_654_435_761), gate, dhd);
+            events::cue(&mut self.aloud.hearing, c.name, c.n, (c.at as u32).wrapping_mul(2_654_435_761), &stands);
         }
         self.heard_to = now;
         let state = d.machine.gate(d.here);
@@ -105,6 +112,27 @@ impl Heard {
         let iris = state.as_ref().and_then(|s| s.iris).is_some_and(|i| i.closed);
         let wormhole = d.moves.and_then(|m| m.wormhole).is_some();
         self.gate.set(&mut self.aloud.hearing, &GateNow { at: gate, wormhole, iris, alarm: None, ring });
+    }
+    /// The ride through the wormhole: its moments told as they stand, its bands of light some seconds ahead.
+    fn ride_heard(&mut self, f: &Flown) {
+        let h = &mut self.aloud.hearing;
+        let Some(t) = f.trip.ridden() else {
+            if self.ride.take().is_some() {
+                h.ride(Told::Over);
+            }
+            return;
+        };
+        let mut told = self.ride.unwrap_or_else(|| {
+            h.ride(Told::Begins(t.seed(), events::through(h, t.seed())));
+            0
+        });
+        let now = t.riding();
+        h.ride(Told::Goes(now));
+        for b in t.passes(told, f64::from(now.t) + TOLD_AHEAD) {
+            h.ride(Told::Passes(b));
+            told += 1;
+        }
+        self.ride = Some(told);
     }
     fn ship_heard(&mut self, f: &Flown, s: f64) {
         let Some(p) = &f.ship else { return };

@@ -45,35 +45,50 @@ pub struct Row {
     pub low: f32,
     /// How much of it the place sends back (1: all it would).
     pub echo: f32,
+    /// How much of it the air round it gives back at once, on every side (`echoes::Bloom`): what a big thing fills the open with.
+    pub bloom: f32,
+}
+impl Row {
+    const fn blooms(self, bloom: f32) -> Row {
+        Row { bloom, ..self }
+    }
 }
 const fn clip(name: &'static str, family: Family, path: &'static str, spl: f32, width: f32, ways: Ways, low: f32) -> Row {
-    Row { name, family, src: Src::Clip(path), spl, width, ways, low, echo: 1.0 }
+    Row { name, family, src: Src::Clip(path), spl, width, ways, low, echo: 1.0, bloom: 0.0 }
 }
 const fn made(name: &'static str, family: Family, spl: f32, width: f32, ways: Ways, low: f32, echo: f32) -> Row {
-    Row { name, family, src: Src::Made, spl, width, ways, low, echo }
+    Row { name, family, src: Src::Made, spl, width, ways, low, echo, bloom: 0.0 }
 }
 use Family::*;
-/// The gate's from today's clips, at its levels heard in the show: a chevron's lock a heavy machine's clunk, the kawoosh a blast.
+/// The gate's from today's clips, at its levels heard in the show: a chevron's lock a heavy machine's clunk, the kawoosh a blast. As wide as it stands (a ring
+/// of 6.7 m) or wider, where what sounds is all the air before it; under them what the recordings lack (`gates.rs`).
 pub const TABLE: &[Row] = &[
-    clip("chevron", Gate, "stargate/chev_usual_1", 104.0, 3.0, AIR, 0.5),
-    clip("chevron lock", Gate, "stargate/chev_usual_7", 106.0, 3.0, AIR, 0.6),
-    clip("earth chevron", Gate, "stargate/chev_lock1", 106.0, 3.0, AIR, 0.6),
-    clip("earth lock", Gate, "stargate/chev_usual_lock2", 106.0, 3.0, AIR, 0.6),
-    clip("earth lock fail", Gate, "stargate/chev_usual_lock_fail", 104.0, 3.0, AIR, 0.5),
-    clip("chevrons off", Gate, "stargate/chev_usual_end", 100.0, 3.0, AIR, 0.4),
-    clip("kawoosh", Gate, "stargate/gateOpen", 122.0, 3.5, AIR, 0.9),
-    clip("shut", Gate, "stargate/gateClose", 110.0, 3.0, AIR, 0.7),
-    clip("wormhole", Gate, "stargate/wormholeLoop", 86.0, 3.0, AIR, 0.6),
-    clip("ring", Gate, "stargate/ringRoll", 96.0, 3.0, AIR, 0.5),
-    clip("ring back", Gate, "stargate/ringRollFail", 96.0, 3.0, AIR, 0.5),
-    clip("iris open", Gate, "stargate/iris_open", 100.0, 3.0, AIR, 0.4),
-    clip("iris shut", Gate, "stargate/iris_close", 100.0, 3.0, AIR, 0.4),
-    clip("iris hit", Gate, "stargate/iris_hit", 108.0, 3.0, AIR, 0.6),
+    clip("chevron", Gate, "stargate/chev_usual_1", 104.0, 7.0, AIR, 0.6).blooms(0.32),
+    clip("chevron lock", Gate, "stargate/chev_usual_7", 106.0, 7.0, AIR, 0.7).blooms(0.34),
+    clip("earth chevron", Gate, "stargate/chev_lock1", 106.0, 7.0, AIR, 0.7).blooms(0.34),
+    clip("earth lock", Gate, "stargate/chev_usual_lock2", 106.0, 7.0, AIR, 0.7).blooms(0.34),
+    clip("earth lock fail", Gate, "stargate/chev_usual_lock_fail", 104.0, 7.0, AIR, 0.6).blooms(0.32),
+    clip("chevrons off", Gate, "stargate/chev_usual_end", 100.0, 7.0, AIR, 0.5).blooms(0.32),
+    clip("kawoosh", Gate, "stargate/gateOpen", 123.0, 11.0, AIR, 1.0).blooms(0.4),
+    clip("shut", Gate, "stargate/gateClose", 111.0, 9.0, AIR, 0.8).blooms(0.36),
+    clip("wormhole", Gate, "stargate/wormholeLoop", 86.0, 9.0, AIR, 0.7).blooms(0.25),
+    clip("ring", Gate, "stargate/ringRoll", 96.0, 8.0, AIR, 0.6).blooms(0.28),
+    clip("ring back", Gate, "stargate/ringRollFail", 96.0, 8.0, AIR, 0.6).blooms(0.28),
+    clip("iris open", Gate, "stargate/iris_open", 100.0, 7.0, AIR, 0.5).blooms(0.28),
+    clip("iris shut", Gate, "stargate/iris_close", 100.0, 7.0, AIR, 0.5).blooms(0.28),
+    clip("iris hit", Gate, "stargate/iris_hit", 108.0, 6.0, AIR, 0.7).blooms(0.32),
     clip("through", Gate, "stargate/teleport_1", 96.0, 0.0, Ways { air: 0.0, body: 1.0 }, 0.5),
     clip("death", Gate, "stargate/death", 104.0, 1.0, AIR, 0.5),
-    clip("dhd key", Gate, "dhd/dhd_usual_1", 74.0, 0.0, HAND, 0.0),
-    clip("dhd dome", Gate, "dhd/dhd_usual_dial", 84.0, 0.2, HAND, 0.2),
-    clip("dhd fail", Gate, "dhd/dhd_usual_fail", 80.0, 0.2, HAND, 0.1),
+    // (Its keys under one's hands: half a metre of them to each side, its stone heard with them.)
+    clip("dhd key", Gate, "dhd/dhd_usual_1", 74.0, 1.3, HAND, 0.1).blooms(0.2),
+    clip("dhd dome", Gate, "dhd/dhd_usual_dial", 84.0, 1.6, HAND, 0.4).blooms(0.28),
+    clip("dhd fail", Gate, "dhd/dhd_usual_fail", 80.0, 1.6, HAND, 0.2).blooms(0.25),
+    // (Made, under them and over them: a chevron's own clack from where it stands on the ring, the gate's weight, the air it throws, its open pool, the DHD's stone.)
+    made("chevron's clack", Gate, 98.0, 1.0, AIR, 0.2, 1.0).blooms(0.35),
+    made("gate's weight", Gate, 104.0, 7.0, AIR, 1.0, 0.6).blooms(0.2),
+    made("gate's air", Gate, 114.0, 6.0, AIR, 0.5, 0.8).blooms(0.4),
+    made("gate's pool", Gate, 78.0, 9.0, AIR, 0.0, 0.5).blooms(0.4),
+    made("dhd's stone", Gate, 70.0, 1.3, HAND, 0.4, 0.8).blooms(0.25),
     clip("dialling alarm", Gate, "alarms/sgc_alarm", 100.0, 0.0, AIR, 0.1),
     clip("offworld alarm", Gate, "alarms/sgc_offworld-alarm", 100.0, 0.0, AIR, 0.1),
     clip("chat", Screens, "ui/notif", 0.0, 0.0, NONE, 0.0),

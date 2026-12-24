@@ -7,6 +7,7 @@ use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth, turn};
 use crate::flowing::Flowing;
 use crate::nights::{Bird, Caller};
 use crate::foley::{Engine, Hit};
+use crate::gates::{Great, Pool};
 
 /// A source, all its state kept here (none on the heap: it goes to the mixer's thread as it is).
 #[derive(Clone, Debug, Default)]
@@ -30,6 +31,9 @@ pub enum Gen {
     Caller(Caller),
     Bird(Bird),
     Flowing(Flowing),
+    /// What is made under the gate's and the DHD's recordings (`gates.rs`).
+    Great(Great),
+    Pool(Pool),
 }
 /// What drives one as it plays: a wind's speed, how hard an engine strains, the air presses on it, how far up it is wound; each maker reads its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -61,6 +65,8 @@ impl Gen {
             Gen::Flowing(g) => g.fill(out, rate),
             Gen::Caller(g) => g.fill(out, rate),
             Gen::Bird(g) => g.fill(out, rate),
+            Gen::Great(g) => g.fill(out, rate),
+            Gen::Pool(g) => g.fill(out, rate),
         }
     }
     pub fn drive(&mut self, d: Drive) {
@@ -107,8 +113,11 @@ impl ClipPlay {
                 live = false;
                 continue;
             }
+            // (A curve through four of its samples, not a line through two: a line took 3 dB of a recording's highs at 10 kHz where its rate is not the device's.)
             let f = (self.at - i as f64) as f32;
-            *o = pcm[i] + (pcm[i + 1] - pcm[i]) * f;
+            let (b, c) = (pcm[i], pcm[i + 1]);
+            let (a, d) = (pcm[i.saturating_sub(1)], pcm[(i + 2).min(n - 1)]);
+            *o = b + 0.5 * f * (c - a + f * (2.0 * a - 5.0 * b + 4.0 * c - d + f * (3.0 * (b - c) + d - a)));
             self.at += step;
         }
         live
