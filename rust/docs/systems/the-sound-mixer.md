@@ -25,7 +25,7 @@ Every sound mixed into the device's channels on the sound thread: points placed 
 
 **Door**: `Mixer` (`new`, `order`, `block`, `channels`, `ears`, `free`), `Order`, `Placing`, `Sides`, `HERE`, `POINTS`, `BEDS`, `STREAMS`, `LATEST`; `Ears` (`channels`, `for_channels`), `Layout` (`speakers`), `HeadSet`, `HEADS`, `Binaural`, `pan`, `azimuth`, `Round`, `encode`, `decode_gain`, `virtual_ring`, `speaker_dir`; `Room`, `Tap`, `TAPS`, `OPEN`, `Echoes`; `Ear`, `Range`, `sum`, the loudness constants; `render`, `channel`, `level`, `band`, `write_wav`, `Between` (a hearing and its mixer with no device between them); `Order::Out`, `HUSHED`; `Meter` (`new`, `hear`, `steps`, `now`, `all`, `over`), `Loud`, `SILENT`; `BLOCK`, `RATE`; the filters of `dsp`; the crate's own list, `covers` and `living` in it ([what is heard](what-is-heard.md)).
 
-Door sum: `1a9664de`
+Door sum: `fc859c43`
 
 ## In and out
 

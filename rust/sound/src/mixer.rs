@@ -30,6 +30,9 @@ const RIDE_DEEP: f32 = 0.35;
 pub const LATEST: f32 = 1.0;
 /// s: a sound that lasts comes over so long, and any that is stopped goes over it.
 const COMES: f32 = 0.04;
+/// A wide sound's sides follow the land in so long, s; one becomes another sound over so long.
+const SIDES_EASE: f32 = 0.35;
+const OTHER_OVER: f32 = 1.6;
 
 /// How a point reaches the ear now: from where (the world's frame, from the ear), its gain through the air and through the body, the highs the
 /// way keeps (Hz), how late (s), how wide it looks from there (the half of its angle, radians; 0: a point), its sends to the echoes, to the air round
@@ -76,7 +79,10 @@ pub enum Order {
     Stop(usize),
     Bed(usize, [Gen; STREAMS], Sides),
     BedSides(usize, Sides),
-    BedDrive(usize, Drive),
+    /// Each side's.
+    BedDrive(usize, [Drive; STREAMS]),
+    /// One side of it another sound from now on, the one it was dying away under it.
+    BedSide(usize, usize, Gen),
     BedStop(usize),
     /// The ride through the wormhole: the world's sounds hushed while it lasts.
     Ride(Told),
@@ -106,8 +112,12 @@ struct Flank {
 }
 struct Bed {
     gens: [Gen; STREAMS],
+    /// What each side was before, and how much of it is left, 0 to 1.
+    was: [(Gen, f32); STREAMS],
     live: bool,
     to: Sides,
+    /// Its sides on their way to those.
+    now: [(Vec3, f32); STREAMS],
     gain: f32,
     lp: [Biquad; STREAMS],
 }
@@ -126,6 +136,7 @@ pub struct Mixer {
     virtuals: Vec<(Vec3, Binaural)>,
     even: [Biquad; 2],
     buf: [f32; BLOCK],
+    other: [f32; BLOCK],
     out: [[f32; BLOCK]; 8],
     round: [[f32; BLOCK]; 4],
     send: [f32; BLOCK],
@@ -161,7 +172,9 @@ impl Mixer {
         };
         let bed = || Bed {
             gens: Default::default(),
+            was: Default::default(),
             live: false,
+            now: [(Vec3::Z, 0.0); STREAMS],
             to: Sides { sides: [(Vec3::Z, 0.0); STREAMS], spread: 1.0, gain: 0.0, cut: 20_000.0, send: 0.0, lfe: 0.0 },
             gain: 0.0,
             lp: [Biquad::default(); STREAMS],
@@ -189,6 +202,7 @@ impl Mixer {
                 .collect(),
             even: [Biquad::new(Kind::HighShelf(EVEN[1]), EVEN[2], 0.6, rate); 2],
             buf: [0.0; BLOCK],
+            other: [0.0; BLOCK],
             out: [[0.0; BLOCK]; 8],
             round: [[0.0; BLOCK]; 4],
             send: [0.0; BLOCK],
@@ -254,8 +268,10 @@ impl Mixer {
             Order::Bed(i, gens, sides) => {
                 if let Some(b) = self.beds.get_mut(i) {
                     b.gens = gens;
+                    b.was.iter_mut().for_each(|w| *w = (Gen::Silent, 0.0));
                     b.live = true;
                     b.to = sides;
+                    b.now = sides.sides;
                     b.gain = 0.0;
                 }
             }
@@ -266,7 +282,13 @@ impl Mixer {
             }
             Order::BedDrive(i, d) => {
                 if let Some(b) = self.beds.get_mut(i) {
-                    b.gens.iter_mut().for_each(|g| g.drive(d));
+                    b.gens.iter_mut().zip(d).for_each(|(g, d)| g.drive(d));
+                    b.was.iter_mut().zip(d).for_each(|(g, d)| g.0.drive(d));
+                }
+            }
+            Order::BedSide(i, s, g) => {
+                if let Some(b) = self.beds.get_mut(i).filter(|_| s < STREAMS) {
+                    b.was[s] = (std::mem::replace(&mut b.gens[s], g), 1.0);
                 }
             }
             Order::BedStop(i) => {
@@ -424,16 +446,30 @@ impl Mixer {
         }
         let (g0, g1) = (b.gain * self.world[0], b.to.gain * self.world[1]);
         let ends = b.gain <= 0.0 && b.to.gain <= 0.0;
+        let (eases, fades) = (1.0 - (-(BLOCK as f32) / rate / SIDES_EASE).exp(), BLOCK as f32 / rate / OTHER_OVER);
         for s in 0..STREAMS {
-            let (dir, share) = b.to.sides[s];
-            if share <= 0.0 && g0 <= 0.0 {
+            let ((dir, share), to) = (b.now[s], b.to.sides[s]);
+            let next = share + (to.1 - share) * eases;
+            b.now[s] = ((dir * share.max(1e-6) + (to.0 * to.1 - dir * share) * eases).normalize_or(to.0), next);
+            if share <= 1e-6 && to.1 <= 0.0 {
                 continue;
             }
             b.gens[s].fill(&mut self.buf, &self.clips, rate);
+            if b.was[s].1 > 0.0 {
+                let old = &mut b.was[s];
+                old.0.fill(&mut self.other, &self.clips, rate);
+                let left = (old.1 - fades).max(0.0);
+                for (k, (x, o)) in self.buf.iter_mut().zip(&self.other).enumerate() {
+                    let u = old.1 + (left - old.1) * k as f32 / BLOCK as f32;
+                    *x = *x * (1.0 - u).sqrt() + o * u.sqrt();
+                }
+                *old = if left > 0.0 { (std::mem::take(&mut old.0), left) } else { (Gen::Silent, 0.0) };
+            }
             b.lp[s].set(Kind::Low, b.to.cut, 0.7, rate);
             let e: Round = encode(dir, b.to.spread);
             for k in 0..BLOCK {
-                let g = (g0 + (g1 - g0) * k as f32 / BLOCK as f32) * share;
+                let u = k as f32 / BLOCK as f32;
+                let g = (g0 + (g1 - g0) * u) * (share + (next - share) * u);
                 let y = b.lp[s].run(self.buf[k]) * g;
                 for c in 0..4 {
                     self.round[c][k] += e[c] * y;

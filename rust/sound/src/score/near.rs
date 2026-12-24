@@ -1,18 +1,19 @@
 //! What the land near is heard by where it has voices of its own (`own`), beside today's sounds or in their place: what the wind blows through, by its cover; the
-//! waters' banks as places along them (`banks`); what hides a sound. Tried by a tool, or saved by its owner: with none, each of these goes today's way.
+//! waters' banks as places along them (`banks`); what hides a sound. The game has them all; without one, that thing is the plain wide sound.
 use base::glam::Vec3;
 use rules::environment::Season;
 
 use super::{Hearing, How, LEAVES, RIVER, SEA, SURF, Ticket, named};
 use crate::banks::{self, PLACES, SWELL, heavy};
 use crate::beds::{self, Ring, Spread, Water};
-use crate::blown::{self, Blown};
+use crate::blown::{self, Blown, Through};
 use crate::dsp::smooth;
 use crate::flowing::{Flowing, Nature, Voice};
 use crate::hides::{self, Thing, Veil};
 use crate::made::{Drive, Gen, Leaves, River, Sea, Surf};
+use crate::mixer::STREAMS;
 use crate::place::{Around, Way};
-use crate::wind::Spot;
+use crate::wind::{Spot, gust_at};
 
 /// A place of a bank that sounds: its sound, what it was made as, where along its bank it goes (in the frame).
 #[derive(Clone, Copy, Debug)]
@@ -35,6 +36,9 @@ const HIGH: (f32, f32) = (30.0, 80.0);
 /// m: a place farther than this from where it was has jumped to another water: it is begun there, not slid. How long a place takes to follow, s.
 const LEAPS: f32 = 30.0;
 const FOLLOWS: f32 = 0.5;
+
+/// Where the leaves of a side are in the mean, m, as a gust goes over them.
+const LEAVES_FAR: f32 = 22.0;
 
 /// The plain things that stand near, where they were when last asked (in the frame).
 pub(super) type Stands = [Option<Thing>; 12];
@@ -70,19 +74,30 @@ impl Hearing {
         hides::past(&mut w, at, &near[..n], &things, &self.air);
         w
     }
-    /// What the wind blows through: today's one hiss, or, where it has them, its cover's own voice (one for all the land near, not yet each side's).
+    /// What the wind blows through: on each side its cover's own voice, or, where it has none, one hiss. A gust goes by over it, first where the wind comes from.
     pub(super) fn leaves(&mut self, r: &Ring, base: f32, season: Option<Season>) {
-        let through = blown::most(r).map(|t| t.in_season(season)).filter(|t| self.own.voice(*t).is_some());
-        if through != self.through {
-            self.let_go(LEAVES);
+        let voiced = |t: Through| self.own.voice(t).is_some();
+        let sums = blown::by_sides(r, season);
+        let through: [Option<Through>; STREAMS] = std::array::from_fn(|s| blown::speaks(&sums[s], self.through[s]).filter(|t| voiced(*t)));
+        // (Where some of them have a voice, it is by the crowns' wind.)
+        let own = through.iter().any(Option::is_some);
+        let v = if own { self.crowns } else { self.wind.speed };
+        let much = |p: &beds::Patch| blown::at(p).filter(|t| voiced(t.0.in_season(season))).map_or(p.trees + 0.3 * p.grass, |t| t.1);
+        let voices = through.map(|t| t.and_then(|t| self.own.voice(t)));
+        let make = |s: usize, seed| voices[s].map_or_else(|| Gen::Leaves(Leaves::new(seed, v, crate::RATE)), |n| Gen::Blown(Blown::new(n, seed, v, crate::RATE)));
+        // (Trees are over one; grass, reeds, sand, round one's feet.)
+        let lift = 1.5 * r.here.trees / (r.here.trees + 0.3 * r.here.grass + 0.02) - 0.5;
+        let from = beds::from_under(r, much, (60.0, 1.0), lift);
+        for s in 0..STREAMS {
+            if self.beds_on[LEAVES] && through[s] != self.through[s] {
+                let seed = ((1000.0 * self.now) as u32).wrapping_add(7919 * s as u32);
+                self.send(crate::mixer::Order::BedSide(LEAVES, s, make(s, seed)));
+            }
         }
         self.through = through;
-        let v = if through.is_some() { self.crowns } else { self.wind.speed };
-        let much = |p: &beds::Patch| blown::at(p).filter(|_| through.is_some()).map_or(p.trees + 0.3 * p.grass, |t| t.1);
-        let voice = through.and_then(|t| self.own.voice(t));
-        let make = |seed| voice.map_or_else(|| Gen::Leaves(Leaves::new(seed, v, crate::RATE)), |n| Gen::Blown(Blown::new(n, seed, v, crate::RATE)));
         let db = base + self.spl("leaves") + 20.0 + 30.0 * v.max(0.5).log10();
-        self.bed(LEAVES, beds::over_area(r, much, 60.0, 1.0), db, 0.0, make, Drive { a: v, ..Drive::default() });
+        let drives = std::array::from_fn(|s| Drive { a: v, b: if own { gust_at(self.now, &self.wind, from.sides[s].0 * LEAVES_FAR) } else { 0.0 }, ..Drive::default() });
+        self.bed(LEAVES, from, db, make, drives);
     }
     /// The waters' wide sounds, `base` dB over their rows' levels in a wind of `v` m/s: the surf, the sea, the rivers; less where their banks have voices of their own.
     pub(super) fn waters(&mut self, r: &Ring, base: f32, v: f32) {
@@ -91,9 +106,9 @@ impl Hearing {
         // (A still water that laps by its own voice is no part of the surf's.)
         let surf = beds::heard(r, Spread::Line(if self.own.flows(Voice::Lap).is_some() { beds::shore } else { beds::breaks }));
         let db = base + less[1] + self.spl("surf") + 6.0 * (rough - 0.5);
-        self.bed(SURF, surf, db, 0.0, |seed| Gen::Surf(Surf::new(seed, SWELL, rough)), Drive { a: rough, ..Drive::default() });
+        self.bed(SURF, surf, db, |_, seed| Gen::Surf(Surf::new(seed, SWELL, rough)), [Drive { a: rough, ..Drive::default() }; STREAMS]);
         let sea = beds::heard(r, Spread::Area(beds::shore, 300.0, 1.0));
-        self.bed(SEA, sea, base + self.spl("sea"), 0.0, |seed| Gen::Sea(Sea::new(seed, SWELL, crate::RATE)), Drive::default());
+        self.bed(SEA, sea, base + self.spl("sea"), |_, seed| Gen::Sea(Sea::new(seed, SWELL, crate::RATE)), [Drive::default(); STREAMS]);
         let flow = r.flow().unwrap_or(0.6);
         let far = self.own.flows(Voice::Brook);
         if far != self.banks.bed {
@@ -104,13 +119,13 @@ impl Hearing {
         match far {
             None => {
                 let from = beds::heard(r, Spread::Line(beds::river));
-                self.bed(RIVER, from, river, 0.0, |seed| Gen::River(River::new(seed, flow, crate::RATE)), Drive { a: flow, ..Drive::default() });
+                self.bed(RIVER, from, river, |_, seed| Gen::River(River::new(seed, flow, crate::RATE)), [Drive { a: flow, ..Drive::default() }; STREAMS]);
             }
             Some(n) => {
                 let from = beds::along_line(r, |p| if matches!(p.water, Water::River(_)) { 1.0 } else { 0.0 });
                 let db = river - 3.0 + banks::loud(flow) + less[0];
-                let made = |seed| Gen::Flowing(Flowing::new((Voice::Brook, n), seed, flow, 0.0, crate::RATE).far());
-                self.bed(RIVER, from, db, 0.0, made, Drive { a: flow, ..Drive::default() });
+                let made = |_, seed| Gen::Flowing(Flowing::new((Voice::Brook, n), seed, flow, 0.0, crate::RATE).far());
+                self.bed(RIVER, from, db, made, [Drive { a: flow, ..Drive::default() }; STREAMS]);
             }
         }
     }

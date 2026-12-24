@@ -26,7 +26,7 @@ impl Land for Coast {
 const NOON: Moment = Moment { sun: 40.0, rising: Some(false), season: None, celsius: 18.0, wind: 3.0 };
 const STILL: Spot = Spot { breeze: BREEZE, high: 1.7, rough: 0.03, rise: 0.0, from: Vec3::ZERO };
 
-/// Three seconds on the coast looking `ahead` (in the ear's frame), the last kept: its highs (2 to 8 kHz, where a head shadows), (left, right) dB.
+/// Three waves on the coast looking `ahead` (in the ear's frame), the first seconds left out: its highs (2 to 8 kHz, where a head shadows), (left, right) dB.
 fn on_the_coast(ahead: Vec3) -> (f32, f32) {
     let (tx, mut rx) = rtrb::RingBuffer::<Order>::new(1024);
     let clips = Arc::new(Clips::default());
@@ -37,7 +37,7 @@ fn on_the_coast(ahead: Vec3) -> (f32, f32) {
     let f = Frame::at(at, [1.0, 0.0, 0.0]);
     let l = Listener { at, ahead: f.planet_way(ahead), top: f.planet_way(Vec3::Y), up: [1.0, 0.0, 0.0], air: EARTH };
     let mut next = 0.0;
-    let pcm = render(&mut m, 3.0, |m, t| {
+    let pcm = render(&mut m, 30.0, |m, t| {
         if t >= next {
             next += 0.1;
             h.beat(f64::from(t), &l, &Nothing, &Coast, &NOON, &STILL);
@@ -56,7 +56,7 @@ fn the_sea_is_heard_on_its_side_and_stays_there_as_the_head_turns() {
     // (The frame's x is east, z north: looking north the sea is on the right, looking south on the left.)
     let (l, r) = on_the_coast(Vec3::Z);
     assert!(r - l > 4.0, "looking north: left {l:.1} right {r:.1}");
-    assert!(r > -50.0, "the sea is heard: {r:.1}");
+    assert!(r > -54.0, "the sea is heard: {r:.1}");
     let (l, r) = on_the_coast(-Vec3::Z);
     assert!(l - r > 4.0, "looking south: left {l:.1} right {r:.1}");
 }

@@ -3,7 +3,7 @@
 ## Job
 
 The sounds themselves: today's clips read, and those made by code (wind, leaves, the sea, surf, rivers, drones, choruses, animals' phrases, steps on twelve grounds, cloth, breath, keys, beeps); what is made under the gate's and the DHD's recordings; and the table that says each one's level in the world, how wide it is, its ways (the air, the body), its share in the deep way and in the echoes.
-**Not its job**: where they are heard from ([what is heard](what-is-heard.md)), mixing ([the sound mixer](the-sound-mixer.md)), the jumper ([the jumper heard](the-jumper-heard.md)), the wormhole from inside ([the ride heard](the-ride-heard.md)), how a recording is made good ([the recordings](the-recordings.md)), what is proposed beside them ([sounds proposed](sounds-proposed.md)).
+**Not its job**: where they are heard from ([what is heard](what-is-heard.md)), mixing ([the sound mixer](the-sound-mixer.md)), the jumper ([the jumper heard](the-jumper-heard.md)), the wormhole from inside ([the ride heard](the-ride-heard.md)), how a recording is made good ([the recordings](the-recordings.md)), what is proposed beside them ([sounds proposed](the-lands-voices.md)).
 
 ## Owns
 
@@ -18,7 +18,7 @@ The sounds themselves: today's clips read, and those made by code (wind, leaves,
 
 **Door**: `Gen` (`fill`, `drive`), `Drive`, `ClipPlay`, the makers (`Wind`, `Leaves`, `Sea`, `Surf`, `River`, `Drone`, `DroneKind`); `Ground`, `GROUNDS`, `HitKind` (`Shift`: the jumper's drive going over to another mode), `Hit`; `gates`: `Under` (`ALL`, `strokes`), `Stroke`, `Great`, `Pool`; `ChorusKind`, `SongKind`, `Call`, `call_of`, `Chorus`, `Phrase`; `Clips` (`read`, `add`, `take`, `made`, `find`, `seconds`), `decode`, `loudest`; `TABLE`, `Row`, `Family`, `Src`, `Ways`, `row`, `takes`.
 
-Door sum: `f1d0ca07`
+Door sum: `494267dd`
 
 ## In and out
 
@@ -30,7 +30,7 @@ No heap in a `Gen`: it goes whole to the sound thread. Noise (white, pink, brown
 
 **Under the gate and the DHD** (`gates.rs`, 2026-12-24): their recordings are one channel from the show, with no lows and no highs to speak of, which is a good part of why they sounded shut in. Under each goes what is missing, made: strokes (a note or a breath of air, how it comes and dies, how its pitch goes) for a chevron's lock and clack, the kawoosh (its blow, what is thrown, what is drawn back), the wormhole's end, a blow on the iris, a key, the dome, a dialling refused; each falls with its recording and stays under it. The open wormhole has its pool (`Pool`): water-like glints, over the recording's hum.
 
-The wind has one hiss through all that grows (`Leaves`); its voices cover by cover, water's places, the night's callers one by one are [proposed](sounds-proposed.md), not the game's before the owner has chosen.
+The wind through what grows (`Leaves`, one hiss), the river and the surf here are the plain ones: where the land has a voice of its own for them, as the game's has everywhere, they are [the land's voices](the-lands-voices.md).
 
 ## What is modular
 

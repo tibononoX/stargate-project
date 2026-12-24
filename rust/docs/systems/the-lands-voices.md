@@ -1,9 +1,9 @@
-# Sounds proposed
+# The land's voices
 
 ## Job
 
-Sounds made beside today's for the owner to judge: **none of them is in the game** (the owner's choice, 2026-12-23: nothing new before it was heard). A family at a time: what the wind blows through, voice by voice; water, from places along its banks; what hides a sound besides the hills: woods, the gate, the DHD, the jumper, boulders; the night's callers, one by one. Their numbers by name, which a proposition's file changes; the files to listen to, today's then the proposed.
-**Not its job**: what the game plays ([what is heard](what-is-heard.md), [sounds made](sounds-made.md)); by what a hearing is heard, and what is saved of it (`own.rs`: [what is heard](what-is-heard.md)); reading the files of propositions and showing them ([the Audio Tuner](the-audio-tuner.md), [a sound proposed](../recipes/a-sound-proposed.md)).
+What the land itself sounds of, thing by thing, **in the game since 2026-12-24** (the owner: "just improve the sounds and put them in"; first held till it was heard): what the wind blows through, voice by voice; water, from places along its banks; what hides a sound besides the hills: woods, the gate, the DHD, the jumper, boulders; the night's callers, one by one. Their numbers by name, which a file saved or a proposition's changes; files to listen to, each beside the plainer sound it took the place of.
+**Not its job**: the rest of what the game plays ([what is heard](what-is-heard.md), [sounds made](sounds-made.md)); by what a hearing is heard, and what is saved of it (`own.rs`: [what is heard](what-is-heard.md)); reading the files of propositions and showing them ([the Audio Tuner](the-audio-tuner.md), [a sound proposed](../recipes/a-sound-proposed.md)).
 
 ## Owns
 
@@ -16,6 +16,7 @@ Sounds made beside today's for the owner to judge: **none of them is in the game
 - `sound/src/score/near.rs`: what the game's side plays of them
 - `sound/src/score/nights.rs`: where the night's stand, and when they fall silent
 - `sound/tests/blown.rs`
+- `sound/tests/wind.rs`: the gusts, and each side's voice
 - `sound/tests/flowing.rs`
 - `sound/tests/hides.rs`
 - `sound/tests/nights.rs`
@@ -24,19 +25,21 @@ Sounds made beside today's for the owner to judge: **none of them is in the game
 - `sound/examples/proposals/*`: the other families', each heard twice in a small place of its own
 - `desk/src/between.rs`: the gate, its DHD, the jumper and the boulders near, as plain shapes
 
-**Door**: `voiced`: `Voiced` (`ALL`, `name`, `nature`, `each`), `numbers`, `with`, `of`, `whole`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature` (`numbers`, `with`), `VOICES`, `Touch`, `Sough`, `nature`, `at`, `most`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near` (`only`), `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; `nights`: `Voice` (`of`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); desk's `between`: `things`.
+**Door**: `voiced`: `Voiced` (`ALL`, `name`, `nature`, `each`), `numbers`, `with`, `of`, `whole`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature` (`numbers`, `with`), `VOICES`, `Touch`, `Sough`, `nature`, `at`, `most`, `by_sides`, `speaks`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near` (`only`), `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; `nights`: `Voice` (`of`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); desk's `between`: `things`.
 
-Door sum: `280571f9`
+Door sum: `8bf98ebe`
 
 ## In and out
 
-A tool lays voices in an `Own` and gives it to a hearing (`heard_by`), at any time: from the next beat each voice that is there is heard in place of today's sound of its kind, wherever the land has that kind; one that is not there goes today's way, as loud as it was. So a brook alone may be proposed, the beaches as they are. Four families, by the names a file has them under: `wind-voices`, `water-voices`, `what-hides`, `night-callers`; `Own::whole` has every voice of one, as the code has them.
+The game's hearing has every one of them (`Own::game`), under what is saved (`rust/saved/<family>/`). A tool lays others in an `Own` and gives it to a hearing (`heard_by`), at any time: from the next beat each voice that is there is heard in place of the plain sound of its kind, wherever the land has that kind; one that is not there is that plain sound, as loud as it was (`Own::default`, the bare table: none of them). Four families, by the names a file has them under: `wind-voices`, `water-voices`, `what-hides`, `night-callers`; `Own::whole` has every voice of one, as the code has them.
 
 A bank is found on the ring the land was asked on, by what each `Patch` tells of its nearest river's middle (`away`) and of the height of the ground over the water (`over`); a land that tells neither (a tool's flat one) has its bank between two places asked.
 
 ## How it is built
 
-**The wind's** (`blown.rs`, the plan's S3, 2026-12-23): eleven things the wind blows through (needles, broad and hard leaves, bare twigs, reeds, stiff and soft grass, heather, sand, a rock's edges, a gully), each by two makers: leaves touching, small knocks and scrapes in bunches as a branch trembles; and whirls shed off a stem, whose pitch is 0.2 times the wind's speed over its thickness, so that it climbs with each gust. The plants' numbers are the web game's (`lib/ambience/plants.ts`, from Fégeant 1999 and Bolin 2009); sand's, edges' and gullies' are reasoned. One voice for all the land near, that of most of it.
+**The wind's** (`blown.rs`, the plan's S3, 2026-12-23): eleven things the wind blows through (needles, broad and hard leaves, bare twigs, reeds, stiff and soft grass, heather, sand, a rock's edges, a gully), each by two makers: leaves touching, small knocks and scrapes in bunches as a branch trembles; and whirls shed off a stem, whose pitch is 0.2 times the wind's speed over its thickness, so that it climbs with each gust. The plants' numbers are the web game's (`lib/ambience/plants.ts`, from Fégeant 1999 and Bolin 2009); sand's, edges' and gullies' are reasoned. **Each of the four sides has its own**, that of most of what grows there (`by_sides`), and keeps it till another is well over it (`speaks`): walked into, a wood comes ahead first, then at both sides, then behind; one becomes the other over 1.6 s (`Order::BedSide`). Trees are heard from over one, grass, reeds and sand from round one's feet.
+
+**The gusts** (`wind::gust`, 2026-12-24): one wind for all that is heard, up and down by some fifth of its speed, a gust each quarter of a minute or so; it goes by, first where the wind comes from (`gust_at`), so that it is heard to come through the trees, pass over, and go. What blows and how hard is still the land's and, one day, the weather's to say.
 
 **Water's** (`flowing.rs`, S4, 2026-12-24): bubbles, each ringing at its size and no longer than one so wide does (Minnaert; van den Doel), in runs of about one size as a hollow of the brook lets them go; splashes; a rush under them. A brook by what it carries: more water, bigger hollows, lower and louder, until it runs deep and wide and hardly speaks. A still water's small waves by the wind and how far it blows over the water. The sea's by what the beach is of: sand draws back softly, shingle rattles, rock is slammed and drips. One beach has one swell: its waves are told by the clock, and run along it.
 
@@ -54,24 +57,25 @@ A bank is found on the ring the land was asked on, by what each `Patch` tells of
 - **A caller of the night**: its `Voice`, its line in `nature`, its name in `voiced.rs`; which chorus or bird it is, in `Voice::of` and `Voice::bird`; its level by what `tests/nights.rs` prints.
 - **A number of a voice**: its field in the family's `Nature`, its line in `Voiced::each`: its name, with its unit, and between what it may be.
 - **A family**: a `Voiced` for its voices; in `own.rs` its field, its name in `FAMILIES`, its lines in `things`, `lay`, `numbers_of` and `whole`; its scenes in `examples/proposals`, today's first.
-- **A family chosen by the owner**: its row and its maker go to [sounds made](sounds-made.md), what plays it to [what is heard](what-is-heard.md), and its field here goes.
 
 ## What must hold
 
-- The game has none of it: `the_game_has_none_of_what_is_proposed`; it goes as it came: `what_is_proposed_goes_away_as_it_came`.
-- One water proposed leaves the others as they are: `one_water_proposed_leaves_the_others_as_they_are`.
+- The bare table has no voice and the game has them all: `the_bare_table_has_no_voice_and_the_game_has_them_all`; they go as they came: `what_is_proposed_goes_away_as_it_came`.
+- Each side speaks with its own, and keeps to it at an edge: `each_side_speaks_with_its_own_and_keeps_to_it_at_an_edge`; a wood is walked into with no break: `a_wood_is_walked_into_with_no_break`, only what changes begun again: `only_what_changes_begins_again`; a gust is one in the mean, and goes by with the wind: `a_gust_comes_and_goes_and_is_one_in_the_mean`, `a_gust_goes_by_with_the_wind`.
+- Trees are over one, grass round one: `grass_is_heard_from_round_ones_feet_and_leaves_from_over_one`.
+- One water given a voice leaves the others as they are: `one_water_proposed_leaves_the_others_as_they_are`.
 - Every number of every voice is written and read again the same, and what is not one of its own is refused: `water_what_hides_and_the_night_are_their_numbers_by_name`.
 - Each voice of the wind is as loud as today's leaves, with no click nor stop: `each_is_as_loud_as_todays_leaves_and_has_no_click_nor_stop`; its pitch rises with the wind: `needles_sigh_higher_as_the_wind_rises_and_twigs_lower_than_they_do`; none in a calm: `a_calm_has_none_of_it`; each cover has its own, and a beach's sea blows no sand: `each_cover_s_wind_is_its_own_and_a_winter_wood_has_no_leaves`.
 - Each of water's is near today's level, with no click nor stop: `each_is_near_todays_level_and_has_no_click_nor_stop`; a bubble rings as long as its size does: `a_bubble_rings_as_long_as_its_size_does_and_no_longer`.
 - A brook is followed by ear along its bank: `a_brook_is_followed_by_ear_along_its_bank`; standing in it, it is on both sides: `standing_in_a_stream_it_runs_past_on_both_sides`; a great river is nearly silent: `a_great_river_is_nearly_silent_and_a_stream_louder_than_a_brook`.
 - A lake laps by the wind, a marsh's pools do not: `a_lake_laps_as_the_wind_blows_and_a_marsh_s_pools_do_not`; a beach is heard by what it is of, its waves run along it: `a_beach_is_heard_by_what_it_is_of_and_its_waves_run_along_it`; shingle rattles as the wave draws back: `shingle_rattles_as_the_wave_draws_back_and_sand_does_not`.
-- Behind an open gate the far side is dulled, through its empty ring it is not: `behind_the_gate_the_far_side_is_dulled`; a small thing hides little: `a_small_thing_hides_little_and_a_great_one_much`; walking past one makes no jump: `past_a_jumper_or_a_boulder_it_goes_and_comes_back_with_no_jump`; a voice deep in a wood is soft: `a_voice_deep_in_a_wood_is_soft_and_dull`; the game asks nothing of it: `the_game_does_not_ask_what_stands_near_and_a_tool_hears_it`.
+- Behind an open gate the far side is dulled, through its empty ring it is not: `behind_the_gate_the_far_side_is_dulled`; a small thing hides little: `a_small_thing_hides_little_and_a_great_one_much`; walking past one makes no jump: `past_a_jumper_or_a_boulder_it_goes_and_comes_back_with_no_jump`; a voice deep in a wood is soft: `a_voice_deep_in_a_wood_is_soft_and_dull`; nothing is asked where no thing hides: `the_game_does_not_ask_what_stands_near_and_a_tool_hears_it`.
 - Each of the night's is near its level, a bird near today's phrase, with no click: `each_calls_near_its_level_and_has_no_click`; a cricket is quicker in the warmth and a frog answers its neighbour: `a_cricket_chirps_quicker_in_the_warmth_and_a_frog_answers_its_neighbour`.
-- Frogs are at the water's edge, none on dry ground, no cricket under 5 °C, none in the game: `frogs_are_at_the_water_s_edge_crickets_in_the_grass_and_none_in_the_cold_nor_in_the_game`; each stays where it is and one come near is silent: `they_stay_where_they_are_as_one_walks_and_one_come_near_is_silent`.
+- Frogs are at the water's edge, none on dry ground, no cricket under 5 °C: `frogs_are_at_the_water_s_edge_crickets_in_the_grass_and_none_in_the_cold`; each stays where it is and one come near is silent: `they_stay_where_they_are_as_one_walks_and_one_come_near_is_silent`.
 
 ## Why so
 
-Numbers in a file and not code, so that a tool, or the owner, changes one with nothing built again. A voice and not a row of the table, because what is judged is a place: the brook's points and what is left of its wide sound go together. Bubbles rung one by one and not noise through a filter: today's river is that, and it is what makes it sound as wind.
+Numbers in a file and not code, so that a tool, or the owner, changes one with nothing built again. A voice and not a row of the table, because what is judged is a place: the brook's points and what is left of its wide sound go together. Bubbles rung one by one and not noise through a filter: the river was that, and it is what made it sound as wind. Four sides and not a voice for each thing that grows: four streams are what a wide sound has, and an ear tells no more of them.
 
 ## Cost
 
@@ -79,4 +83,4 @@ Timed alone, 2026-12-24, headphones, per cent of one core a point (`sound/exampl
 
 ## State
 
-Works, by its tests. **Nobody has heard any of it yet**: the files wait on the owner's page; [the Audio Tuner](the-audio-tuner.md) has each family beside today's, in places that let it out; and the choice is theirs. No rapids nor falls: the land does not tell how steep a river runs. What hides was heard by tests in made places, not in a world: desk tells its things near, compiled and not tried.
+Works, by its tests, and plays in the game. **The owner has not heard it yet**: [the Audio Tuner](the-audio-tuner.md) has each family in places that let it out, and what they say of it is put right as it comes. No rapids nor falls: the land does not tell how steep a river runs. What hides was heard by tests in made places, not in a world: desk tells its things near, compiled and not tried.

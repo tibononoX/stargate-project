@@ -67,6 +67,7 @@ impl Heard {
     fn new(w: &World) -> Heard {
         let clips = Arc::new(recordings(&Path::new(env!("CARGO_MANIFEST_DIR")).join("..")));
         let mut between = Between::new(Ears::Headphones(HEADS[HEAD]), Range::Normal, clips, RATE);
+        between.hearing.heard_by(&desk::saved::heard_built());
         between.hearing.world(w);
         Heard { between, pcm: Vec::new() }
     }

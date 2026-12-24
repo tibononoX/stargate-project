@@ -8,18 +8,20 @@ use std::sync::Arc;
 use base::glam::Vec3;
 use desk::aloud::{HEAD, recordings};
 use desk::dialling::{Dialling, HERE};
-use desk::round::{air_of, cover, ground_of, met, spot_over};
+use desk::round::{air_of, ground_of, met, spot_over};
 use rules::environment::Biome;
 use rules::gate::{GateEvent, Outcome};
 use rules::system::Life;
 use sound::RATE;
-use sound::beds::{BARE, Land, Patch, Water};
+use sound::beds::{BARE, Land, Of, Patch, Water};
 use sound::clips::Clips;
+use sound::covers::COVERS;
 use sound::ears::{Ears, HEADS, Layout};
 use sound::events::{self, Body, GateLoops, GateNow, Jumper, JumperNow};
 use sound::life::Moment;
 use sound::loudness::Range;
 use sound::meter::{Loud, Meter};
+use sound::own::Own;
 use sound::place::{Around, Met};
 use sound::render::Between;
 use sound::score::{Hearing, Listener, World};
@@ -70,19 +72,31 @@ const PARTS: [Part; 10] = [
 ];
 const SEED: u32 = 3000;
 
-/// Flat land of a biome, its sea so far east.
+/// Flat land of one cover, a biome's, its sea so far east.
 struct Flat {
     biome: Biome,
     sea: Option<f32>,
     high: f64,
 }
 impl Land for Flat {
-    fn at(&self, east: f32, _: f32) -> Patch {
+    fn at(&self, east: f32, north: f32) -> Patch {
         if self.sea.is_some_and(|s| east > s) {
-            return Patch { water: Water::Sea, ..BARE };
+            return Patch { water: Water::Sea, of: Of::Cover(COVERS.iter().position(|c| c.name == "beach").unwrap_or(0) as u8), ..BARE };
         }
-        let (trees, grass) = cover(self.biome);
-        Patch { trees, grass, ..BARE }
+        let (name, water) = match self.biome {
+            Biome::Forest => ("woods", false),
+            Biome::Desert => ("sand sea", false),
+            Biome::Beach => ("beach", false),
+            // (A pond in the jungle, some 30 m off.)
+            Biome::Jungle => ("jungle", (north - 40.0).hypot(east) < 9.0),
+            _ => ("meadows", false),
+        };
+        let k = COVERS.iter().position(|c| c.name == name).unwrap_or_else(|| panic!("no cover {name}"));
+        let (c, of) = (&COVERS[k], Of::Cover(k as u8));
+        if water {
+            return Patch { water: Water::Lake, of, ..BARE };
+        }
+        Patch { trees: c.trees, grass: c.grass, of, ..BARE }
     }
 }
 impl Around for Flat {
@@ -175,6 +189,7 @@ impl Player {
 /// The half hour in one range: the meter, where each part ends in it, the samples the guard held.
 fn heard(ears: Ears, range: Range, clips: &Arc<Clips>, most: f32) -> (Meter, Vec<usize>, u64) {
     let mut b = Between::new(ears, range, clips.clone(), RATE);
+    b.hearing.heard_by(&Own::game());
     let mut meter = Meter::new(ears, RATE);
     let (mut p, mut ends, mut clock) = (Player::new(), Vec::new(), 0.0f64);
     let mut world = None;

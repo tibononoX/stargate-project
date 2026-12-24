@@ -1,7 +1,9 @@
 //! The wind, asked by place and hour: its speed and the way it comes from. Steady (no weather yet): its speed by the spot, today's breeze
-//! (`spatial/air.ts` `breezeAt`), its way the planet's own winds there by their latitude (`world`'s `Winds::at`, given in the spot). Gusts and
-//! storms will only change its answer.
+//! (`spatial/air.ts` `breezeAt`), its way the planet's own winds there by their latitude (`world`'s `Winds::at`, given in the spot). Its gusts are
+//! heard as they go by (`gust`): the breeze they are of stays the same. Storms will only change its answer.
 use base::glam::Vec3;
+
+use crate::dsp::smooth;
 
 /// m/s at `BREEZE_AT` m over open ground.
 pub const BREEZE: f32 = 6.0;
@@ -40,6 +42,27 @@ pub fn wind(at: &Spot, _hour: f64) -> Wind {
     let profile = ((top + z0) / z0).ln() / ((BREEZE_AT.max(canopy) + z0) / z0).ln() * if h < canopy { (-2.5 * (1.0 - h / canopy)).exp() } else { 1.0 };
     let exposed = 1.0 + 0.3 * (at.rise / 40.0).clamp(-1.0, 1.0) * (1.0 - (at.high.max(0.0) / 150.0).min(1.0));
     Wind { speed: (at.breeze * profile * exposed).min(FREE_AIR * at.breeze), from: at.from.normalize_or_zero() }
+}
+/// How the wind comes and goes at an instant (s), times its speed: a gust each quarter of a minute or so, a flurry each few seconds, quick to rise, slower to
+/// fall; 1 in the mean. The same for all who ask at that instant.
+pub fn gust(t: f64) -> f32 {
+    let n: f32 = [(13.0, 0.26), (4.7, 0.15), (1.9, 0.07)].iter().enumerate().map(|(k, (long, much))| much * wander(t / long, k as u32)).sum();
+    (1.25 * n).exp() / 1.04
+}
+/// From -1 to 1, another each whole number, quick to rise and slower to fall between them.
+fn wander(t: f64, of: u32) -> f32 {
+    let at = |k: f64| {
+        let mut h = (k.rem_euclid(65_536.0) as u32).wrapping_mul(7).wrapping_add(of).wrapping_mul(0x9E37_79B9);
+        h = (h ^ (h >> 16)).wrapping_mul(0x85EB_CA6B);
+        ((h ^ (h >> 13)) >> 8) as f32 / (1u32 << 23) as f32 - 1.0
+    };
+    let (k, u) = (t.floor(), t.rem_euclid(1.0) as f32);
+    let (a, b) = (at(k), at(k + 1.0));
+    a + (b - a) * if b > a { smooth(0.0, 0.6, u) } else { smooth(0.0, 1.0, u) }
+}
+/// The gust now at a place so far from the ear (m): it goes by with the wind, first where the wind comes from.
+pub fn gust_at(t: f64, w: &Wind, to: Vec3) -> f32 {
+    gust(t + f64::from((to.dot(w.from) / w.speed.max(2.0)).clamp(-8.0, 8.0)))
 }
 /// A ground's roughness length (m) by what covers it: trees, grass and shrubs (0 to 1 each), the rest bare (snow and ice smoother).
 pub fn rough_of(trees: f32, grass: f32, icy: bool) -> f32 {

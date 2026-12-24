@@ -1,5 +1,4 @@
-//! Water heard near, voice by voice: **propositions, not in the game** (docs/rust-plan/21-the-sound/06-the-steps.md, S4): the game plays `made::River`,
-//! `made::Surf` and `made::Sea` until the owner has chosen. What makes water sound like water is the air in it: each bubble rings at its size (Minnaert's pitch,
+//! Water heard near, voice by voice (docs/rust-plan/21-the-sound/06-the-steps.md, S4), beside the wide sounds that are left of it far off (`made::Surf`, `made::Sea`). What makes water sound like water is the air in it: each bubble rings at its size (Minnaert's pitch,
 //! van den Doel's dying: a millimetre's gone in three thousandths of a second; longer, and it is a glass that rings), and they come in groups, a hollow of a brook
 //! letting go a run of about one size, then another. The recipes are the web game's (`lib/ambience/liquids.ts`), made here as they play, for a point on a bank.
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth};

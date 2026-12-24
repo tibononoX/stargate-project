@@ -28,7 +28,7 @@ use crate::own::{Own, WIDE, place_of};
 use crate::place::{Air, Around, EARTH, UNHEARD, Way, room, way};
 use crate::ride::{self, Riding};
 use crate::table::{Family, Row, TABLE, row};
-use crate::wind::{Spot, Wind, crown, wind};
+use crate::wind::{Spot, Wind, crown, gust_at, wind};
 
 /// Where the ear is: on the planet (m), where the head looks and its top, the air there, how high over the ground (m).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -100,6 +100,8 @@ const DRONES: usize = CHORUSES + CROWDS;
 /// s between the place's works.
 const ROOM_EVERY: f64 = 1.0;
 const RING_EVERY: f64 = 0.5;
+/// How far round the ear a gust is told, for the wind itself, m.
+const WIND_FAR: f32 = 6.0;
 /// The interface's sounds: dBFS, and always a voice.
 const SCREEN_DBFS: f32 = -24.0;
 const SCREEN_HEARD: f32 = 200.0;
@@ -150,8 +152,8 @@ pub struct Hearing {
     pub layers: Layers,
     /// What it is heard by over the table's and the code's: what was saved; what a tool tries (`heard_by`).
     own: Own,
-    /// The voice of the wind that plays now, where there are such; the wind it plays by: the crowns' own, where trees shelter the ear.
-    through: Option<Through>,
+    /// The voice of the wind that plays now on each side, where there are such; the wind it plays by: the crowns' own, where trees shelter the ear.
+    through: [Option<Through>; STREAMS],
     crowns: f32,
     /// The waters' banks near, the things that stand there, the night's callers: where they have voices of their own (`near`, `nights`).
     banks: near::Waters,
@@ -203,7 +205,7 @@ impl Hearing {
             levels: Levels::default(),
             layers: Layers::ALL,
             own: Own::default(),
-            through: None,
+            through: [None; STREAMS],
             crowns: 0.0,
             banks: near::Waters::default(),
             stands: near::Stands::default(),
@@ -617,10 +619,11 @@ impl Hearing {
         let mut wind_h = beds::heard(&r, Spread::Area(beds::anywhere, 1e9, 0.0));
         let up = self.wind.from;
         for s in &mut wind_h.sides {
-            s.1 *= 1.0 + 0.6 * s.0.dot(up);
+            s.1 *= (1.0 + 0.6 * s.0.dot(up)).powi(2) / 1.18;
         }
         wind_h.db = 18.0 + self.spl("wind") + 40.0 * v.max(0.5).log10();
-        self.bed(WIND, wind_h, air, 0.0, |seed| Gen::Wind(WindGen::new(seed, v)), Drive { a: v, ..Drive::default() });
+        let drives = std::array::from_fn(|s| Drive { a: v, b: gust_at(self.now, &self.wind, wind_h.sides[s].0 * WIND_FAR), ..Drive::default() });
+        self.bed(WIND, wind_h, air, |_, seed| Gen::Wind(WindGen::new(seed, v)), drives);
         self.leaves(&r, air + ground, m.season);
         self.waters(&r, air + ground, v);
         self.choruses(&r, m, air + ground, dt);
@@ -629,7 +632,7 @@ impl Hearing {
         let rich = 0.5 + 0.5 * self.living.richness;
         for i in 0..CROWDS {
             let Some(c) = self.living.crowd(i) else {
-                self.bed(CHORUSES + i, beds::NONE, 0.0, 0.0, |_| Gen::Silent, Drive::default());
+                self.bed(CHORUSES + i, beds::NONE, 0.0, |_, _| Gen::Silent, [Drive::default(); STREAMS]);
                 continue;
             };
             let on = life::activity(c.class, c.active, m) * rich;
@@ -638,11 +641,11 @@ impl Hearing {
             let db = base + self.spl("chorus") + 20.0 * (c.level / 0.07).log10() + 10.0 * on.max(1e-6).log10() - self.beside(i, dt);
             let pace = life::pace(c.warmth, m.celsius);
             let (call, many) = (c.call, c.many as usize);
-            self.bed(CHORUSES + i, if on > 0.01 { h } else { beds::NONE }, db, 0.0, |seed| Gen::Chorus(Chorus::new(call, many.div_ceil(STREAMS).max(1), seed ^ c.seed, crate::RATE)), Drive { a: pace, ..Drive::default() });
+            self.bed(CHORUSES + i, if on > 0.01 { h } else { beds::NONE }, db, |_, seed| Gen::Chorus(Chorus::new(call, many.div_ceil(STREAMS).max(1), seed ^ c.seed, crate::RATE)), [Drive { a: pace, ..Drive::default() }; STREAMS]);
         }
         for i in 0..HUMS {
             let Some(d) = self.living.drone(i) else {
-                self.bed(DRONES + i, beds::NONE, 0.0, 0.0, |_| Gen::Silent, Drive::default());
+                self.bed(DRONES + i, beds::NONE, 0.0, |_, _| Gen::Silent, [Drive::default(); STREAMS]);
                 continue;
             };
             let (kind, (hush, over), on) = match d {
@@ -653,11 +656,11 @@ impl Hearing {
             let h = beds::over_area(r, |p| self.living.hums(i, p), hush, over);
             let db = base + self.spl("drone") + 10.0 * (on * rich).max(1e-6).log10();
             let w = self.wind.speed;
-            self.bed(DRONES + i, if on > 0.01 { h } else { beds::NONE }, db, 0.0, |seed| Gen::Drone(crate::made::Drone::new(kind, seed, crate::RATE)), Drive { a: w, ..Drive::default() });
+            self.bed(DRONES + i, if on > 0.01 { h } else { beds::NONE }, db, |_, seed| Gen::Drone(crate::made::Drone::new(kind, seed, crate::RATE)), [Drive { a: w, ..Drive::default() }; STREAMS]);
         }
     }
     /// One wide sound: begun where it is heard, its sides and level kept, let go where it is not.
-    fn bed(&mut self, b: usize, h: Heard, db: f32, _: f32, make: impl Fn(u32) -> Gen, drive: Drive) {
+    fn bed(&mut self, b: usize, h: Heard, db: f32, make: impl Fn(usize, u32) -> Gen, drives: [Drive; STREAMS]) {
         let (less, cut) = self.kept_out();
         let spl = h.db + db - less;
         let heard = spl > 0.0 && self.air.carries();
@@ -666,7 +669,8 @@ impl Hearing {
         // (The wide sounds are all the planet's own.)
         let l = self.levels.of(Family::Wind) * self.let_out(self.wide_of(b).0);
         let sides = Sides {
-            sides: h.sides,
+            // (As loud from one side as from two or from all four: their powers add up. A water is let out as a point as loud; what is all round one, 6 dB under it.)
+            sides: h.sides.map(|(dir, share)| (dir, if (SURF..=RIVER).contains(&b) { 1.0 } else { 0.5 } * share.max(0.0).sqrt())),
             spread: h.spread,
             gain: if heard { self.ear.gain(spl) * l } else { 0.0 },
             cut: self.air.keeps(h.far.max(1.0)).min(cut),
@@ -679,13 +683,13 @@ impl Hearing {
             let recorded = self.own.recorded.get(b).copied().flatten();
             let gens: [Gen; STREAMS] = std::array::from_fn(|k| match recorded {
                 Some(clip) => Gen::Clip(ClipPlay { clip, at: k as f64 / STREAMS as f64 * self.clips.pcm.get(clip).map_or(0.0, |p| p.len() as f64), pitch: 1.0, looped: true }),
-                None => make(seed.wrapping_add(k as u32 * 7919)),
+                None => make(k, seed.wrapping_add(k as u32 * 7919)),
             });
             self.beds_on[b] = true;
             self.send(Order::Bed(b, gens, sides));
         } else if self.beds_on[b] {
             self.send(Order::BedSides(b, sides));
-            self.send(Order::BedDrive(b, drive));
+            self.send(Order::BedDrive(b, drives));
             if !heard {
                 self.beds_on[b] = false;
                 self.send(Order::BedStop(b));
@@ -710,6 +714,11 @@ impl Hearing {
         }
     }
 
+    /// What the wind blows through where it is loudest.
+    fn loudest_through(&self) -> Option<Through> {
+        let sides = &self.wide_now[LEAVES].sides;
+        self.through.iter().zip(sides).max_by(|a, b| a.1.1.total_cmp(&b.1.1)).and_then(|t| *t.0)
+    }
     /// A wide sound's layer, its row, what calls in it.
     fn wide_of(&self, b: usize) -> (Layer, &'static Row, Voice) {
         let drone = |d: &life::DroneOf| match d {
@@ -719,7 +728,7 @@ impl Hearing {
         };
         let (name, (layer, voice)) = match b {
             WIND => ("wind", (Layer::Wind, Voice::None)),
-            LEAVES => ("leaves", (Layer::Leaves, self.through.map_or(Voice::None, Voice::Blown))),
+            LEAVES => ("leaves", (Layer::Leaves, self.loudest_through().map_or(Voice::None, Voice::Blown))),
             SURF => ("surf", (Layer::Water, Voice::None)),
             SEA => ("sea", (Layer::Water, Voice::None)),
             RIVER => ("river", (Layer::Water, Voice::None)),

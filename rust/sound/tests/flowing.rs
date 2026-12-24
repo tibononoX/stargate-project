@@ -1,5 +1,5 @@
-//! Water as proposed (`flowing.rs`, along its `banks.rs`), held to what it is made from: bubbles that ring no longer than their size does, a brook that is followed
-//! along its bank by ear, a great river nearly silent, waves that run along a beach; and none of it in the game.
+//! Water's voices (`flowing.rs`, along its `banks.rs`), held to what it is made from: bubbles that ring no longer than their size does, a brook that is followed
+//! along its bank by ear, a great river nearly silent, waves that run along a beach; all of it in the game.
 use std::sync::Arc;
 
 use base::glam::Vec3;
@@ -122,7 +122,7 @@ fn hearing(own: Own) -> (Hearing, rtrb::Consumer<Order>) {
 fn a_brook_is_followed_by_ear_along_its_bank() {
     // (A brook winding east; the ear walks beside it, some way south, for a hundred metres.)
     let runs = |e: f32| 9.0 * (e / 22.0).sin();
-    let (mut h, mut rx) = hearing(Own::proposed());
+    let (mut h, mut rx) = hearing(Own::game());
     let (mut worst, mut mean, mut n) = (0.0f32, 0.0, 0);
     for k in 0..700 {
         let now = f64::from(k) * 0.1;
@@ -238,7 +238,7 @@ fn shingle_rattles_as_the_wave_draws_back_and_sand_does_not() {
 }
 
 #[test]
-fn the_game_has_none_of_what_is_proposed() {
+fn the_bare_table_has_no_voice_and_the_game_has_them_all() {
     let land = |e: f32, n: f32| {
         if e > 30.0 { Patch { water: Water::Sea, over: 30.0 - e, of: number("beach"), ..BARE } } else { Patch { trees: 0.5, grass: 0.4, ..brook(0.2, 2.0, |_| 10.0)(e, n) } }
     };
@@ -259,16 +259,16 @@ fn the_game_has_none_of_what_is_proposed() {
         all.into_iter().filter(|g| matches!(g, Gen::Flowing(_) | Gen::Blown(_))).count()
     };
     assert_eq!(made(Own::default()), 0);
-    assert!(made(Own::proposed()) >= 7 + 8);
+    assert!(made(Own::game()) >= 7 + 8);
 }
 
 #[test]
 fn what_is_proposed_goes_away_as_it_came() {
     let land = brook(0.15, 2.0, |_| 10.0);
-    let (mut h, mut rx) = hearing(Own::proposed());
+    let (mut h, mut rx) = hearing(Own::game());
     let banks = |h: &Hearing| h.told().iter().filter(|t| t.row.name == "bank").count();
     for k in 0..60 {
-        h.heard_by(&if (20..40).contains(&k) { Own::default() } else { Own::proposed() });
+        h.heard_by(&if (20..40).contains(&k) { Own::default() } else { Own::game() });
         hears(&mut h, f64::from(k) * 0.1, [0.0, 0.0], &Lies(&land, [0.0, 0.0]), BREEZE);
         while rx.pop().is_ok() {}
         if k == 19 || k == 59 {

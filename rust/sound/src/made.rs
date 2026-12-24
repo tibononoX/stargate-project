@@ -83,9 +83,9 @@ impl Gen {
     }
     pub fn drive(&mut self, d: Drive) {
         match self {
-            Gen::Wind(g) => g.speed = d.a,
+            Gen::Wind(g) => (g.speed, g.passing) = (d.a, d.b),
             Gen::Leaves(g) => g.speed = d.a,
-            Gen::Blown(g) => g.speed = d.a,
+            Gen::Blown(g) => (g.speed, g.passing) = (d.a, d.b),
             Gen::Surf(g) => g.heavy = d.a,
             Gen::Flowing(g) => (g.much, g.every) = (d.a, d.b),
             Gen::Caller(g) => (g.pace, g.hushed) = (d.a.max(0.1), d.b > 0.0),
@@ -136,11 +136,14 @@ impl ClipPlay {
     }
 }
 
-/// The wind over the land: low and broad, its body climbing with its speed, a whistle round edges in a strong one. Steady, no gusts (no weather
-/// yet): only the slow swell any wind has.
+/// The wind over the land: low and broad, its body climbing with its speed, a whistle round edges in a strong one; its gusts as they go by, or, told of none,
+/// the slow swell any wind has.
 #[derive(Clone, Copy, Debug)]
 pub struct Wind {
     pub speed: f32,
+    /// The gust now, times that; none told, 0.
+    pub passing: f32,
+    follows: f32,
     noise: Noise,
     body: Biquad,
     edge: Biquad,
@@ -148,13 +151,16 @@ pub struct Wind {
 }
 impl Wind {
     pub fn new(seed: u32, speed: f32) -> Wind {
-        Wind { speed, noise: Noise::new(seed), body: Biquad::default(), edge: Biquad::default(), phase: [0.0, 0.31, 0.67] }
+        Wind { speed, passing: 0.0, follows: 1.0, noise: Noise::new(seed), body: Biquad::default(), edge: Biquad::default(), phase: [0.0, 0.31, 0.67] }
     }
     fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
-        let v = self.speed.max(0.0);
         let per = rate / out.len() as f32;
-        let swell = 0.75 + 0.15 * turn(&mut self.phase[0], 0.07, per) + 0.1 * turn(&mut self.phase[1], 0.19, per);
-        self.body.set(Kind::Band, (110.0 + 30.0 * v) * (0.85 + 0.3 * swell), 0.55, rate);
+        self.follows += (if self.passing > 0.0 { self.passing } else { 1.0 } - self.follows) * (6.0 / per).min(1.0);
+        let v = self.speed.max(0.0) * self.follows;
+        let turns = 0.15 * turn(&mut self.phase[0], 0.07, per) + 0.1 * turn(&mut self.phase[1], 0.19, per);
+        // (Its level is by its mean speed; a gust's own rise is here.)
+        let swell = if self.passing > 0.0 { 0.75 * self.follows.powf(1.6) + 0.4 * turns } else { 0.75 + turns };
+        self.body.set(Kind::Band, (110.0 + 30.0 * v) * (0.85 + 0.3 * swell.min(1.0)), 0.55, rate);
         self.edge.set(Kind::Band, 520.0 + 45.0 * v + 80.0 * turn(&mut self.phase[2], 0.11, per), 9.0, rate);
         let whistle = 0.5 * smooth(9.0, 22.0, v);
         for o in out.iter_mut() {
