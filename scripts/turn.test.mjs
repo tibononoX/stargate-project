@@ -244,7 +244,23 @@ test('two stretches of a turn are told as one, each by how long it was', () => {
   expect(joined(undefined, 0, b, 1)).toBe(b);
 });
 
-test('a turn that leaves a copy open is held until the copy is closed, then written once', { timeout: 40_000 }, async () => {
+/** A turn of the folder `at`, started by Windows itself: the real turn that these tests run in would hold it too, to the mode the owner has picked, and let go
+ *  of what it holds in full mode. Where it writes what it says, and its number. */
+const apart = (at, ...args) => {
+  const [starts, said, own] = ['starts.mjs', 'said.txt', 'pid.txt'].map((f) => path.join(at, f));
+  writeFileSync(starts, `import { spawn } from 'node:child_process';
+import { openSync, writeFileSync } from 'node:fs';
+const to = openSync(${JSON.stringify(said)}, 'w');
+const c = spawn(process.execPath, ${JSON.stringify([path.join(import.meta.dirname, 'turn.mjs'), ...args])}, { env: { ...process.env, STARGATE_TURNS: ${JSON.stringify(at)} }, stdio: ['ignore', to, to], windowsHide: true });
+writeFileSync(${JSON.stringify(own)}, String(c.pid));
+`);
+  const quoted = `"${process.execPath}" "${starts}"`.replaceAll("'", "''");
+  const hidden = 'New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }';
+  execFileSync('powershell', ['-NoProfile', '-Command', `[void](Invoke-CimMethod Win32_Process -MethodName Create -Arguments @{ CommandLine = '${quoted}'; ProcessStartupInformation = (${hidden}) })`]);
+  return [said, own];
+};
+
+test.runIf(process.platform === 'win32')('a turn that leaves a copy open is held until the copy is closed, then written once', { timeout: 40_000 }, async () => {
   const at = mkdtempSync(path.join(os.tmpdir(), 'kept-'));
   const until = async (what) => {
     for (let k = 0; k < 150; k++) {
@@ -259,13 +275,13 @@ test('a turn that leaves a copy open is held until the copy is closed, then writ
     // (A program that stands for the game: it runs on once the turn's command is over.)
     const here = JSON.stringify(new URL('./turn.mjs', import.meta.url).href);
     const opens = `const { spawn } = await import('node:child_process'); const { copyOpened } = await import(${here}); const c = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { detached: true, stdio: 'ignore' }); c.unref(); copyOpened(c.pid); process.exit(0);`;
-    const said = execFileSync(process.execPath, [new URL('./turn.mjs', import.meta.url).pathname.replace(/^\/(?=\w:)/, ''), '--who=sea', '--for=A copy opened', '--', process.execPath, '--input-type=module', '-e', opens], { env: { ...process.env, STARGATE_TURNS: at }, encoding: 'utf8' });
-    expect(said).toContain('keeps this turn until it is closed');
+    const [said] = apart(at, '--who=sea', '--for=A copy opened', '--', process.execPath, '--input-type=module', '-e', opens);
+    await until(() => existsSync(said) && readFileSync(said, 'utf8').includes('keeps this turn until it is closed'));
     const tickets = () => readdirSync(at).filter((f) => f.endsWith('.ticket'));
     const held = JSON.parse(readFileSync(path.join(at, tickets()[0]), 'utf8'));
     [copy] = held.kept;
     expect([held.who, held.kind, held.started > 0, readdirSync(at).includes('done.jsonl')]).toEqual(['sea', 'open', true, false]);
-    if (process.platform === 'win32') expect(execFileSync('powershell', ['-NoProfile', '-Command', `Start-Sleep 2; (Get-Process -Id ${copy}).PriorityClass`], { encoding: 'utf8' }).trim(), 'held still, by what keeps the turn').toBe('BelowNormal');
+    expect(execFileSync('powershell', ['-NoProfile', '-Command', `Start-Sleep 2; (Get-Process -Id ${copy}).PriorityClass`], { encoding: 'utf8' }).trim(), 'held still, by what keeps the turn').toBe('BelowNormal');
     process.kill(copy);
     copy = undefined;
     await until(() => !tickets().length);
@@ -482,18 +498,7 @@ test.runIf(process.platform === 'win32')('for real: what a turn runs is held to 
   const last = "setTimeout(() => {}, 50000)";
   const between = `const c = require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(last)}], { detached: true, stdio: 'ignore' }); c.unref(); console.log('at work ' + c.pid); setTimeout(() => process.exit(0), 1500)`;
   const job = `require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(between)}], { stdio: 'inherit' }); setTimeout(() => {}, 50000)`;
-  // (Started by Windows itself, or the turn this test runs in would hold it too, to the mode the owner has picked.)
-  const [starts, said, own] = ['starts.mjs', 'said.txt', 'pid.txt'].map((f) => path.join(at, f));
-  const args = [path.join(import.meta.dirname, 'turn.mjs'), '--who=load', '--', process.execPath, '-e', job];
-  writeFileSync(starts, `import { spawn } from 'node:child_process';
-import { openSync, writeFileSync } from 'node:fs';
-const to = openSync(${JSON.stringify(said)}, 'w');
-const c = spawn(process.execPath, ${JSON.stringify(args)}, { env: { ...process.env, STARGATE_TURNS: ${JSON.stringify(at)} }, stdio: ['ignore', to, to], windowsHide: true });
-writeFileSync(${JSON.stringify(own)}, String(c.pid));
-`);
-  const quoted = `"${process.execPath}" "${starts}"`.replaceAll("'", "''");
-  const hidden = 'New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }';
-  execFileSync('powershell', ['-NoProfile', '-Command', `[void](Invoke-CimMethod Win32_Process -MethodName Create -Arguments @{ CommandLine = '${quoted}'; ProcessStartupInformation = (${hidden}) })`]);
+  const [said, own] = apart(at, '--who=load', '--', process.execPath, '-e', job);
   const told = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
   const turn = () => Number(told(own)) || undefined;
   const pid = () => Number(/at work (\d+)/.exec(told(said))?.[1]) || undefined;
