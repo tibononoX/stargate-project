@@ -1,4 +1,4 @@
-//! uses: bound, clusters, ground/laid, ground/laid_by, ground/looks, ground/scale, ground/stone, made/ground, made/groundPaint, made/inputs, made/relief, stonesUnder, world
+//! uses: bound, clusters, ground/laid, ground/laid_by, ground/looks, ground/scale, ground/stone, made/crowns, made/ground, made/groundPaint, made/inputs, made/plants, made/relief, stonesUnder, world
 
 // The stones too small to be things, laid on the ground one by one (rust-plan/20, part 16, its fourth piece): as many as the law of its world's stones has there
 // (stonesUnder.wgsl), in the groups its solid ones lie in, of its own stone. Told once a pixel (`stonesTold_`), then laid on its colour (`stonesLaid_`): in the
@@ -89,7 +89,10 @@ fn stonesLaid_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx
   let o: On_ = onSeen(p, dx, dy, kind, own, sole, laidMuch_, laidDeep_, px);
   laidHigh_ = o.high;
   laidBank_ = o.bank;
-  let its: vec3f = onOwn(stone_, *c, kind);
+  // (Stained where it rains much and things live, darker and a little green, as its solid stones are grown over; less where a river washes them, none on snow. Pale as a dry
+  // land's, they were white specks on a wet wood's floor.)
+  let stained: f32 = select(0.0, 0.85, plantsOn_) * smoothstep(0.9, 2.4, own_.y) * select(select(1.0, 0.4, kind == 8), 0.0, kind == 5);
+  let its: vec3f = onOwn(stone_, *c, kind) * mix(vec3f(1.0), vec3f(0.46, 0.51, 0.4), stained);
   let share: f32 = min(laidMean_.x + laidMean_.y + laidMean_.z, 0.4);
   let lost_: vec3f = onLost_(px);
   // (Lighter by as much as the ground is darker at their feet, or near was 4 % darker than far; in sand fewer are seen than told, which makes up for it.)
