@@ -171,9 +171,10 @@ impl Files {
 }
 /// Where the stones' paint goes on to those proposed (`faced.rs`, ascended/shaders/faced.wgsl): their colour, their relief, their edges, their
 /// lichens and their moss in the place of the game's; their stains as the game has them.
-const FACED: [Place; 5] = [
+const FACED: [Place; 6] = [
+    at("pass/stones", "  gl_FragCoord = in.at;\n", "  gl_FragCoord = in.at;\n  facedMiddle_ = 0.5 - floor(in.at.xy) % 2.0;\n"),
     at("stones/paint", "//! uses: ", "//! uses: textures/faced, "),
-    at("stones/paint", "  rockPx_ = px;\n", "  rockPx_ = px;\n  let facedX_: vec3f = dpdx(at);\n  let facedY_: vec3f = dpdy(at);\n  facedBed_ = vec3f(bed, dpdx(bed), dpdy(bed));\n  facedTurnX_ = dpdx(*n);\n  facedTurnY_ = dpdy(*n);\n  facedRim_ = vec2f(dpdx(edge_), dpdy(edge_));\n"),
+    at("stones/paint", "  rockPx_ = px;\n", "  rockPx_ = px;\n  let facedX_: vec3f = dpdx(at);\n  let facedY_: vec3f = dpdy(at);\n  facedBed_ = vec3f(bed, dpdx(bed), dpdy(bed));\n  facedTurnX_ = dpdxCoarse(*n);\n  facedTurnY_ = dpdyCoarse(*n);\n  facedRim_ = vec2f(dpdxCoarse(edge_), dpdyCoarse(edge_));\n"),
     at(
         "stones/paint",
         "  // Its relief: uneven, as the light shows it",
@@ -183,7 +184,7 @@ const FACED: [Place; 5] = [
     at(
         "stones/paint",
         "  // Lichens: round crusts in companies",
-        "  if (facedIs_(kind)) {\n    return facedLife_(c, kind, at, n, n0, stone, moss, vec2f(grows.x * worn.w, grows.y * worn.z), q, vec4f(broad, mid, patches.zw), vec3f(light, up, shade), own, facedX_, facedY_);\n  }\n  // Lichens: round crusts in companies",
+        "  if (facedIs_(kind)) {\n    return facedLife_(c, kind, at, n, n0, stone, vec2f(grows.x * worn.w, grows.y * worn.z), q, vec4f(broad, mid, patches.zw), vec3f(light, up, shade), own, facedX_, facedY_);\n  }\n  // Lichens: round crusts in companies",
     ),
 ];
 impl Files {
@@ -265,7 +266,7 @@ mod tests {
     #[test]
     fn every_rocks_paint_is_a_program() {
         for (worn, beds) in [(0, 0), (1, 1), (0, 2), (1, 3), (0, 4)] {
-            let told = [("FACED_FIRST_", 3), ("FACED_MANY_", 3), ("FACED_WORN_", worn), ("FACED_LAYER_", 22), ("FACED_RIND_", 3), ("FACED_BEDS_", beds), ("FACED_LUMPS_", i32::from(beds == 0))];
+            let told = [("FACED_FIRST_", 3), ("FACED_MANY_", 3), ("FACED_WORN_", worn), ("FACED_LAYER_", 22), ("FACED_RIND_", 3), ("FACED_BEDS_", beds), ("FACED_LUMPS_", i32::from(beds == 0)), ("FACED_MAT_", 0x20_60_40), ("FACED_TUFTS_", 0x20_60_50)];
             for j in Files::read(root()).and_then(|f| f.stones(&told)).unwrap_or_else(|e| panic!("{e}")) {
                 checked("the stones as proposed", &j).unwrap_or_else(|e| panic!("{e}"));
             }

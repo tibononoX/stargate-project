@@ -13,6 +13,9 @@ const FACED_BEDS_: i32 = 0;
 // 1: it breaks in lumps, round all over, no flat face: laid from three sides broken too (by its way out, which turns all along it, the picture folded in on itself);
 // where two sides meet the one that stands higher shows, or two pebbles would show through each other.
 const FACED_LUMPS_: i32 = 0;
+// Its world's two mosses, in mats and in tufts, each its colour in one number (`textures::mossed::moss_of`).
+const FACED_MAT_: i32 = 0;
+const FACED_TUFTS_: i32 = 0;
 // How high the picture last read stands there.
 var<private> facedHigh_: f32 = 0.5;
 // How deep in its beds one is, m, and how that changes from one of the screen's points to the next, across and down.
@@ -21,6 +24,8 @@ var<private> facedBed_: vec3f = vec3f(0.0);
 var<private> facedTurnX_: vec3f = vec3f(0.0);
 var<private> facedTurnY_: vec3f = vec3f(0.0);
 var<private> facedRim_: vec2f = vec2f(0.0);
+// How far the middle of its four points of the screen is, across and down (what changes from one to the next is the same for all four).
+var<private> facedMiddle_: vec2f = vec2f(0.0);
 // The side what grows on it is laid from there, by two ways of the stone's; how far that is from where another side begins, 0 to 1; how much of a chip it is.
 var<private> facedU_: vec3f = vec3f(1.0, 0.0, 0.0);
 var<private> facedV_: vec3f = vec3f(0.0, 1.0, 0.0);
@@ -38,9 +43,9 @@ struct Side_ {
   climb: vec3f,
 }
 // A picture laid on it from one side, along two ways of the stone's: its tone there, how it climbs.
-fn sideOf_(at: vec3f, dx: vec3f, dy: vec3f, u: vec3f, v: vec3f, by: vec2f, layer: i32) -> Side_ {
-  let p: vec2f = vec2f(dot(at, u), dot(at, v)) / FACED_WIDE_ + by;
-  let t: vec4f = lookBy_u_ground(vec3f(p, f32(layer)), vec2f(dot(dx, u), dot(dx, v)) / FACED_WIDE_, vec2f(dot(dy, u), dot(dy, v)) / FACED_WIDE_);
+fn sideOf_(at: vec3f, dx: vec3f, dy: vec3f, u: vec3f, v: vec3f, by: vec2f, layer: i32, wide: f32) -> Side_ {
+  let p: vec2f = vec2f(dot(at, u), dot(at, v)) / wide + by;
+  let t: vec4f = lookBy_u_ground(vec3f(p, f32(layer)), vec2f(dot(dx, u), dot(dx, v)) / wide, vec2f(dot(dy, u), dot(dy, v)) / wide);
   facedHigh_ = t.y;
   return Side_(t.x, 2.0 * (t.z - 0.5) * u + 2.0 * (t.w - 0.5) * v);
 }
@@ -124,7 +129,9 @@ fn layers_(at: vec3f, dx: vec3f, dy: vec3f, f: vec3f, own: f32, paint: i32) -> S
   return Side_(0.09 * wide.x + 0.15 * thin.x, 0.0024 * wide.y * up + 0.0011 * thin.y * up);
 }
 // The rim of a flat side there: that side's own way out, the way out at the edge itself, how far off the edge is and how wide the rim, m (0: it is in none).
-// (Its corners tell only how much of an edge each is and its way out, which turns evenly from the side's to the edge's: how fast both change says the rest.)
+// (Its corners tell only how much of an edge each is and its way out, both laid evenly between the side's and the edge's, then made 1 long: how fast both change
+// says the rest. All read at the middle of the four points these changes are of: at each point's own place, every other line was a little off, and what lay
+// on the rim came out as a comb.)
 struct Rim_ {
   face: vec3f,
   mid: vec3f,
@@ -144,9 +151,14 @@ fn rimOf_(dx: vec3f, dy: vec3f, f: vec3f, n: vec3f, edge_: f32) -> Rim_ {
     return Rim_(n, n, 1e3, 0.0);
   }
   let to: vec3f = up / steep;
-  let turn: vec3f = (dot(to, across) * facedTurnX_ + dot(to, along) * facedTurnY_) / all;
-  let off: f32 = (1.0 - edge_) / steep;
-  return Rim_(normalize(n - edge_ / steep * turn), normalize(n + off * turn), off, 1.0 / steep);
+  let turn: vec3f = (dot(to, across) * facedTurnX_ + dot(to, along) * facedTurnY_) / (all * steep);
+  let m: vec3f = normalize(n + facedMiddle_.x * facedTurnX_ + facedMiddle_.y * facedTurnY_);
+  let e: f32 = clamp(edge_ + dot(facedMiddle_, facedRim_), 0.0, 1.0);
+  // (How long it was before it was made 1: both ends are 1 long.)
+  let k: f32 = 1.0 - 2.0 * e;
+  let t: f32 = dot(turn, turn);
+  let a: f32 = -k * t / (1.0 + sqrt(max(1.0 - k * k * t, 0.0)));
+  return Rim_(normalize(m * (1.0 - e * a) - e * turn), normalize(m * (1.0 + (1.0 - e) * a) + (1.0 - e) * turn), (1.0 - edge_) / steep, 1.0 / steep);
 }
 // Chips off an edge, a cell each of `size` m, so many of them there: how far within one, m, bitten in from the edge as a shell is; how it leans.
 struct Chip_ {
@@ -200,7 +212,7 @@ fn facedStone_(kind: i32, at: vec3f, n: vec3f, stone: vec3f, own: f32, edge_: f3
     let turn: f32 = 2.7 * rim.face.x + 1.9 * rim.face.z + 6.2832 * own;
     facedU_ = cos(turn) * u0 + sin(turn) * cross(rim.face, u0);
     facedV_ = cross(rim.face, facedU_);
-    s = sideOf_(at, dx, dy, facedU_, facedV_, by, layer);
+    s = sideOf_(at, dx, dy, facedU_, facedV_, by, layer, FACED_WIDE_);
     lit = rim.face;
     if (rim.wide > 0.0) {
       var chip: Chip_ = chipsOf_(at, rim, own, 0.12, 0.5);
@@ -221,11 +233,11 @@ fn facedStone_(kind: i32, at: vec3f, n: vec3f, stone: vec3f, own: f32, edge_: f3
     facedV_ = select(vec3f(0.0, 1.0, 0.0), vec3f(-0.6, 0.0, 0.8), w.y == 1.0);
     facedFree_ = 1.0 - smoothstep(0.45, 0.95, w.x + w.y + w.z - 1.0);
     var high: vec3f;
-    let a: Side_ = sideOf_(at, dx, dy, vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0), by, layer);
+    let a: Side_ = sideOf_(at, dx, dy, vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0), by, layer, FACED_WIDE_);
     high.x = facedHigh_;
-    let b: Side_ = sideOf_(at, dx, dy, vec3f(0.8, 0.0, 0.6), vec3f(-0.6, 0.0, 0.8), by.yx, layer);
+    let b: Side_ = sideOf_(at, dx, dy, vec3f(0.8, 0.0, 0.6), vec3f(-0.6, 0.0, 0.8), by.yx, layer, FACED_WIDE_);
     high.y = facedHigh_;
-    let c: Side_ = sideOf_(at, dx, dy, vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), by + 0.37, layer);
+    let c: Side_ = sideOf_(at, dx, dy, vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), by + 0.37, layer, FACED_WIDE_);
     high.z = facedHigh_;
     // (Only from sides that face it well: the others' are drawn out long.)
     if (FACED_LUMPS_ == 1) { w = max(w - 0.2, vec3f(0.0)) * exp(12.0 * (high - 0.5)); }
@@ -255,14 +267,87 @@ fn facedStone_(kind: i32, at: vec3f, n: vec3f, stone: vec3f, own: f32, edge_: f3
   return mix(c, c * 1.14 + 0.02, fresh * nicked);
 }
 
-// How wide the picture of what grows on it is laid, m.
+// How wide the picture of its lichens is laid, m; of its moss: its shoots are seen.
 const FACED_LIFE_WIDE_: f32 = 0.8;
+const FACED_MOSS_WIDE_: f32 = 0.55;
+fn unpacked_(c: i32) -> vec3f { return vec3f(f32(c & 255), f32((c >> 8u) & 255), f32((c >> 16u) & 255)) / 255.0; }
+
+// A moss's picture there: its tone, how high it stands, how it climbs. Laid from above, from its sides where it is steep (`w`), the higher over the lower: it
+// runs on over the stone's edges.
+struct Turf_ {
+  tone: f32,
+  high: f32,
+  climb: vec3f,
+}
+fn turfOf_(at: vec3f, dx: vec3f, dy: vec3f, w_in: vec3f, by: vec2f, layer: i32) -> Turf_ {
+  var w: vec3f = w_in;
+  var all: f32 = 0.0;
+  var t: Turf_ = Turf_(0.0, 0.0, vec3f(0.0));
+  for (var k: i32 = 0; k < 3; k++) {
+    if (w[k] <= 0.0) {
+      continue;
+    }
+    let u: vec3f = select(select(vec3f(1.0, 0.0, 0.0), vec3f(0.8, 0.0, 0.6), k == 1), vec3f(0.0, 0.0, 1.0), k == 0);
+    let v: vec3f = select(vec3f(0.0, 1.0, 0.0), vec3f(-0.6, 0.0, 0.8), k == 1);
+    let s: Side_ = sideOf_(at, dx, dy, u, v, by + 0.37 * f32(k), layer, FACED_MOSS_WIDE_);
+    let g: f32 = w[k] * exp(9.0 * (facedHigh_ - 0.5));
+    all += g;
+    t.tone += g * s.tone;
+    t.high += g * facedHigh_;
+    t.climb += g * s.climb;
+  }
+  return Turf_(t.tone / all, t.high / all, t.climb / all);
+}
+// Moss on it: on its tops, on its shaded side, and first in what is hollow there; its world's two, a few hands wide each, some stones with more of the one, some
+// of the other. A picture's height says which shoot or which tuft comes first, so that at its rim they stand alone on the stone.
+fn facedMoss_(c_in: vec3f, at: vec3f, n: ptr<function, vec3f>, n0: vec3f, much: f32, q: vec3f, told: vec4f, faces: vec3f, own: f32, dx: vec3f, dy: vec3f) -> vec3f {
+  let near: vec4f = rockRelief(q, 15.0);
+  let ready: f32 = 0.82 * faces.y + 0.26 * faces.z + 0.6 * (1.0 - faces.x) + 0.33 * (told.y - 0.5) + 0.22 * (near.x - 0.5) + 0.75 * (told.x - 0.5);
+  // (How much of it is under moss there: 0 none, 1 all.)
+  let share: f32 = min((ready - 0.97 + 0.95 * much + 0.2 * clamp(0.5 - facedHigh_, -0.12, 0.12)) / 0.34, 1.2);
+  if (share <= 0.0) {
+    return c_in;
+  }
+  let layer: i32 = FACED_LAYER_ + 2 * FACED_MANY_ + 2;
+  let by: vec2f = vec2f(fract(own * 19.1), fract(own * 3.3));
+  var w: vec3f = pow(abs(n0), vec3f(4.0));
+  w = max(w / max(w.x, max(w.y, w.z)) - 0.12, vec3f(0.0));
+  // Which of the two: 0 its mat, 1 its tufts; between them the higher.
+  var round_: f32 = clamp(0.5 + 5.0 * (rockRelief(q + 7.0, 4.0).x - 0.5) + 0.9 * (fract(own * 11.3) - 0.5), 0.0, 1.0);
+  var t: Turf_ = Turf_(0.0, 0.0, vec3f(0.0));
+  if (round_ < 1.0) { t = turfOf_(at, dx, dy, w, by, layer); }
+  if (round_ > 0.0) {
+    let o: Turf_ = turfOf_(at, dx, dy, w, by.yx, layer + 1);
+    round_ = clamp((round_ - 0.5 + 1.4 * (o.high - t.high) + 0.5 * (near.x - 0.5)) * 6.0 + 0.5, 0.0, 1.0);
+    t = Turf_(mix(t.tone, o.tone, round_), mix(t.high, o.high, round_), mix(t.climb, o.climb, round_));
+  }
+  let in_: f32 = t.high - 1.0 + 1.12 * share;
+  let soft: f32 = clamp(8.0 * max(length(dx), length(dy)), 0.02, 0.35);
+  let on: f32 = smoothstep(-soft, soft, in_);
+  // (It stands out of the stone: its shade lies round it.)
+  let c: vec3f = c_in * (1.0 - 0.24 * smoothstep(-0.2, 0.0, in_) * (1.0 - on));
+  if (on <= 0.0) {
+    return c;
+  }
+  // Dark and of its own hue between its shoots, paler at their tips; lighter and darker in broad lumps, thinner at its rim; more golden the more sun it has.
+  let moss: vec3f = mix(unpacked_(FACED_MAT_), unpacked_(FACED_TUFTS_), round_) * (0.9 + 0.2 * fract(own * 29.7));
+  let x: f32 = t.tone + 0.12 * (smoothstep(0.0, 0.5, in_) - 0.6) + 0.3 * (near.x - 0.5);
+  let light: f32 = dot(moss, vec3f(0.3, 0.55, 0.15));
+  let sunny: f32 = clamp(faces.x * (0.55 + 0.45 * faces.y) - 0.8 * faces.z, 0.0, 1.0);
+  let deep: vec3f = 0.42 * mix(moss, moss * moss / max(light, 1e-3), 0.7);
+  let pale: vec3f = 1.32 * mix(moss, light * vec3f(1.14, 1.02, 0.6), 0.06 + 0.22 * sunny);
+  let own_: vec3f = mix(mix(deep, 0.95 * moss, smoothstep(0.08, 0.42, x)), pale, smoothstep(0.4, 0.84, x));
+  let aslant: mat3x3f = mat3x3f(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64);
+  let up: vec3f = 1.4 * t.climb + 0.55 * (near.yzw - 0.5) * aslant;
+  *n = normalize(mix((*n), normalize(n0 - up + n0 * dot(n0, up)), on));
+  return mix(c, own_, on);
+}
+
 // What grows on it (`grows`: how much moss, how much of its lichens it bears), on its colour `c` and on its way out `n`, `n0` as it was before its relief. `q` its
 // place in the blocks, `told` its broad and middle swells there and two of its marks; `faces` how open to the sky it is, how much it faces up, how much its shade.
-fn facedLife_(c_in: vec3f, kind: i32, at: vec3f, n: ptr<function, vec3f>, n0: vec3f, stone: vec3f, moss: vec3f, grows: vec2f, q: vec3f, told: vec4f, faces: vec3f, own: f32, dx: vec3f, dy: vec3f) -> vec3f {
+fn facedLife_(c_in: vec3f, kind: i32, at: vec3f, n: ptr<function, vec3f>, n0: vec3f, stone: vec3f, grows: vec2f, q: vec3f, told: vec4f, faces: vec3f, own: f32, dx: vec3f, dy: vec3f) -> vec3f {
   var c: vec3f = c_in;
   let px: f32 = max(length(dx), length(dy));
-  let aslant: mat3x3f = mat3x3f(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64);
   if (grows.y > 0.01) {
     // Lichens: crusts in companies, the biggest in the middle of each, fewer where it chipped and where another side of the picture begins.
     let layer: f32 = f32(FACED_LAYER_ + 2 * FACED_MANY_);
@@ -290,23 +375,6 @@ fn facedLife_(c_in: vec3f, kind: i32, at: vec3f, n: ptr<function, vec3f>, n0: ve
     let climb: vec3f = (k1 * (one.z - 0.5) + k2 * (two.z - 0.5)) * facedU_ + (k1 * (one.w - 0.5) + k2 * (two.w - 0.5)) * facedV_;
     *n = normalize((*n) - climb + (*n) * dot((*n), climb));
   }
-  // Moss: on its tops, on its shaded side, and first in what is hollow there; in cushions, thin and dark at their ragged rims.
-  if (grows.x > 0.01) {
-    let near: vec4f = rockRelief(q, 15.0);
-    let tuft: vec4f = rockRelief(q, 38.0);
-    let fringe: vec4f = rockRelief(q, 95.0);
-    let ready: f32 = 0.82 * faces.y + 0.26 * faces.z + 0.6 * (1.0 - faces.x) + 0.33 * (told.y - 0.5) + 0.22 * (near.x - 0.5) + 0.75 * (told.x - 0.5);
-    let k: f32 = ready - 1.1 + 0.95 * grows.x + 0.2 * (tuft.x - 0.5) + 0.34 * (fringe.x - 0.5) + 0.25 * clamp(0.5 - facedHigh_, -0.12, 0.12);
-    let on: f32 = smoothstep(-0.02, 0.09 + 6.0 * px, k);
-    // (It stands out of the stone: its shade lies round it.)
-    c *= 1.0 - 0.24 * smoothstep(-0.14, 0.02, k) * (1.0 - on);
-    if (on > 0.0) {
-      let thick: f32 = smoothstep(0.0, 0.3, k);
-      let tone: f32 = 0.62 + 0.36 * thick + 0.4 * (tuft.x - 0.5) + 0.5 * (fringe.x - 0.5) + 0.2 * (near.x - 0.5);
-      c = mix(c, moss * tone * mix(vec3f(0.96, 0.95, 1.0), vec3f(1.24, 1.06, 0.9), smoothstep(0.4, 0.7, 0.5 * (tuft.x + fringe.x))), (0.8 + 0.16 * thick) * on);
-      let climb: vec3f = (0.35 * (near.yzw - 0.5) + 0.45 * (tuft.yzw - 0.5) + 0.5 * (fringe.yzw - 0.5)) * aslant;
-      *n = normalize(mix((*n), normalize(n0 - climb + n0 * dot(n0, climb)), on));
-    }
-  }
+  if (grows.x > 0.01) { c = facedMoss_(c, at, n, n0, grows.x, q, told, faces, own, dx, dy); }
   return c;
 }

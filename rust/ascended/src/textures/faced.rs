@@ -26,13 +26,13 @@ pub struct Painted {
     /// It breaks in lumps, round all over, with no flat face.
     lumps: bool,
 }
-/// What grows on a stone, whatever its rock: the picture after its paints'.
-const LIFE: &str = "lichen/a";
+/// What grows on a stone, whatever its rock: its lichens, its moss, the pictures after its paints'.
+const LIFE: [&str; 2] = ["lichen/a", "moss/a"];
 impl Painted {
-    /// Its paints' files, then that of what grows on it.
+    /// Its paints' files, then those of what grows on it.
     pub fn files(&self, root: &Path) -> Vec<PathBuf> {
         let own = self.letters.iter().map(|l| format!("{}/{l}", self.folder));
-        own.chain([LIFE.into()]).map(|f| root.join("ascended/textures/stones").join(f).with_extension("wgsl")).collect()
+        own.chain(LIFE.map(String::from)).map(|f| root.join("ascended/textures/stones").join(f).with_extension("wgsl")).collect()
     }
 }
 const fn painted_as(folder: &'static str, letters: &'static [&'static str], (rind, beds): (usize, usize)) -> Painted {
@@ -56,12 +56,14 @@ const LOOK: Duration = Duration::from_millis(250);
 /// The program the stones near are drawn by.
 const STONES: &str = "stones";
 
-/// What is asked: of which rock (its place in `ROCKS`), the first of the kinds shown (the game's own paint; the next ones each by one proposed), worn or broken.
+/// What is asked: of which rock (its place in `ROCKS`), the first of the kinds shown (the game's own paint; the next ones each by one proposed), worn or broken;
+/// its world's two mosses (`mossed::moss_of`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Want {
     pub rock: usize,
     pub first: usize,
     pub worn: bool,
+    pub moss: [i32; 2],
 }
 /// What it was last read for: so asked, the files as they were, over which of the scene's layers.
 type For = (Want, Option<SystemTime>, wgpu::Texture);
@@ -79,8 +81,9 @@ pub struct Faced {
     reading: Option<Asked<Result<Read, String>>>,
     asked: Vec<Alone>,
     programs: Vec<wgpu::RenderPipeline>,
-    /// What the stones wear now.
+    /// What the stones wear now; whether they are drawn by their own program yet (a worn stone was seen laid as a broken one till it came).
     worn: Option<Want>,
+    drawn: bool,
     /// What is wrong with a file as it was last saved: the stones are shown as they last were.
     pub wrong: Option<String>,
 }
@@ -89,7 +92,8 @@ fn read(root: &Path, w: Want) -> Result<Read, String> {
     let rock = &ROCKS[w.rock];
     let (many, worn) = (rock.letters.len(), usize::from(w.worn));
     let told = [("FACED_FIRST_", w.first), ("FACED_MANY_", many), ("FACED_WORN_", worn), ("FACED_LAYER_", LAYERS), ("FACED_RIND_", rock.rind), ("FACED_BEDS_", rock.beds), ("FACED_LUMPS_", usize::from(rock.lumps))];
-    let [corners, pixels] = Files::read(root)?.stones(&told.map(|(n, v)| (n, v as i32)))?;
+    let told: Vec<(&str, i32)> = told.iter().map(|(n, v)| (*n, *v as i32)).chain(["FACED_MAT_", "FACED_TUFTS_"].into_iter().zip(w.moss)).collect();
+    let [corners, pixels] = Files::read(root)?.stones(&told)?;
     checked("the stones as proposed", &pixels)?;
     let paint = |file: PathBuf| {
         let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
@@ -110,7 +114,7 @@ impl Faced {
     }
     /// The stones do not wear yet what is asked (a file that is wrong, they never will).
     pub fn waits(&self) -> bool {
-        self.reading.is_some() || !self.asked.is_empty() || (self.wrong.is_none() && self.worn != self.want.as_ref().map(|w| w.1))
+        self.reading.is_some() || !self.asked.is_empty() || (self.wrong.is_none() && (self.worn != self.want.as_ref().map(|w| w.1) || (self.worn.is_some() && !self.drawn)))
     }
     /// A lost card met: made again on the new one.
     pub fn again(&mut self) {
@@ -154,6 +158,7 @@ impl Faced {
                 self.asked = r.paints.iter().map(one).collect();
             }
         }
+        self.drawn = !scene.programs.waiting();
         // (In their order: the next is taken once the one before has come.)
         while let Some(a) = self.asked.first_mut() {
             match a.take() {
@@ -164,7 +169,7 @@ impl Faced {
             }
             self.asked.remove(0);
         }
-        if self.programs.len() > ROCKS[want.rock].letters.len() {
+        if self.programs.len() == ROCKS[want.rock].letters.len() + LIFE.len() {
             let to = painted(card, encoder, (scene, &ground, seed), &std::mem::take(&mut self.programs))?;
             scene.ground_lent(&card.device, Some(&to))?;
             self.worn = Some(want);
