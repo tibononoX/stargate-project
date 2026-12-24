@@ -44,4 +44,4 @@ So a rock's three looks stay for every stone: **broken** where ranges are young 
 1. The paint told its stone, the choice in the viewer. 2. Bare rock, its three looks. 3. Scree and gravel; the sheet of stones; stony earth. 4. The grain of soil and sand, if the pictures ask for it.
 **1 to 3 are done in the Texture Viewer, 2026-12-24**, tested and seen there: basalt's columns, limestone's pavement and slate on edge are told apart at a glance; granite is known by its crystals up close; the
 sheets of quartz and sandstone, the third look, are the faintest of the six. 4 is not begun.
-Nothing goes in the game before the owner is happy with the pictures.
+Nothing goes in the game before the owner is happy with the pictures: they are, 2026-12-24 ([part 16](16-into-the-game.md)).

@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 // Its colours by the scale.
 
 // Crumbly: clods of every size, broken and leaning, heaped here and worn down to fine crumbs there, on soft swells, dented where no clod lies, fine cracks where

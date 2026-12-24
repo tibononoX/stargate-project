@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Split clean: smooth faces, thin sheets come off one over another, broken straight at their edges; its leaves are not in it (ascended/shaders/faced.wgsl lays them
 // through the stone). Worn: hardly a step left.
 fn painted(uv: vec2f) -> vec2f {

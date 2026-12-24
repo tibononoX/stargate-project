@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // In its rind: a brown skin as thick as a finger is wide, crazed here and there, flaked off in plates over its dark core. Its tone says which of the two it is
 // (ascended/shaders/faced.wgsl): some 0.64 the skin, some 0.36 the core. Worn: the skin thin, rubbed through where it is proud, no edge to it.
 fn painted(uv: vec2f) -> vec2f {

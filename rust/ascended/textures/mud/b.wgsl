@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 // Its colours by the scale.
 
 // Drying mud: thick plates two hands wide, smooth, their edges rounded over, deep dark cracks between that narrow as they go, thin ones begun across them; its

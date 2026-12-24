@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 // Its colours by the scale.
 
 // Packed and smooth, trodden or washed: shallow swells, fine grit, stones worn level with it, cracked into plates a hand wide where it dried; its second face,

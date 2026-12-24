@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Sharp bits, of every size, that lay where they broke and were bound there, pale stuff between them (a breccia). Worn: rubbed flat, bits and all.
 fn painted(uv: vec2f) -> vec2f {
   let worn: f32 = f32(fr.u_paint_variant);

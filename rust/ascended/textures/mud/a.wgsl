@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting
+//! uses: bound, made/blocks, ground/painting
 // Its colours by the scale.
 
 // Wet mud: soft rounded swells settled by their own weight, flat and dark where water stood in the low places, a few bubbles, small slumps at their edges; its

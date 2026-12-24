@@ -69,7 +69,7 @@ fn main_() {
     }
   }
   if (fine && waterKept()) {
-    o = vec4u(bitcast<u32>(hs[0]), bitcast<u32>(select(hs[0], hs[1], count > 1)), waterPacked(water0.x, water0.y, water0.z, water0.w) | rivers0.z, 0u);
+    o = vec4u(bitcast<u32>(hs[0]), bitcast<u32>(select(hs[0], hs[1], count > 1)), waterOfPiece_(water0) | rivers0.z, 0u);
     rivers_ = vec4u(rivers0.xy, 0u, 0u);
     return;
   }

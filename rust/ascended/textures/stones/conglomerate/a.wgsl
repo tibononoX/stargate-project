@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Pebbles that touch, round, of every rock a river had, sand between: broken, it goes through most and leaves the sockets of a few. Worn: they stand out of the
 // sand, which goes first.
 fn painted(uv: vec2f) -> vec2f {

@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, textures/painting, textures/crystals
+//! uses: bound, made/blocks, ground/painting, textures/crystals
 // Banded: small grains locked together, broken in flat faces; its bands, light and dark, are not in it (ascended/shaders/faced.wgsl lays them through the stone).
 // Worn: smooth, its grains hardly felt.
 fn painted(uv: vec2f) -> vec2f {
