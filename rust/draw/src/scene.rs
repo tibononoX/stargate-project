@@ -110,17 +110,21 @@ struct Moved<'a> {
 
 impl Scene {
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
-        Scene::made(device, queue, pool, given, (screen, trust), false)
+        Scene::made(device, queue, pool, given, (screen, trust), None)
     }
     /// One drawn only to be laid into another's (`beside`) till it is taken over (`take_over`): its colour and its depth, its land and its air
     /// round it; none of its smoothing over frames, what it keeps of them, its sun's rays; an airless world's sky none either (phase 9a a, the
     /// owner, 2026-12-22: "make it cheap"). Nor what of its land cannot reach a pixel from so far: no pages of its finer relief, no grass's lists,
     /// till it is made whole (`whole_land`, the owner, 2026-12-22: "Cut it, with the check").
-    pub fn new_beside(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
-        Scene::made(device, queue, pool, given, (screen, trust), true)
+    pub fn new_beside(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), by: &Scene) -> Result<Scene, String> {
+        Scene::made(device, queue, pool, given, (screen, trust), Some(by))
     }
-    fn made(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), beside_only: bool) -> Result<Scene, String> {
+    fn made(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), beside: Option<&Scene>) -> Result<Scene, String> {
         let mut programs = Programs::new(device, &given.kind, given.has_near(), screen);
+        let beside_only = beside.is_some();
+        if let Some(by) = beside {
+            programs.share(&by.programs);
+        }
         programs.ask(device, pool, &trust, None);
         let mut data = Data::new(device, queue, &given)?;
         if !beside_only {

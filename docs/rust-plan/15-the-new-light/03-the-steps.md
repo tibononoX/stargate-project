@@ -2,7 +2,7 @@
 
 A part of [15, the new light](../15-the-new-light.md). The design they build: [part 02](02-the-design.md). Its steps are L1 to L5 (p7-01 to p7-03, p5-05 and p7-04 in
 older pages); the letters cut them into pieces that each leave the game whole. **One at a time, each begun with the owner's OK**
-(CLAUDE.md). Nothing is begun: this page says so step by step as it is.
+(CLAUDE.md). L1 is begun; this page says how each step stands.
 
 **Hours** are Claude's own, guessed now, the time between sessions not in them. The Rust plan's first phases took 28 % of their guessed hours
 ([part 06](../06-the-phases.md)): at that pace these **108 to 174 h** would take some 30 to 50. **Each step is judged by numbers and by a few aimed
@@ -22,7 +22,7 @@ pictures of Claude's own**; the owner's eyes are asked once, at L5, and whenever
 
 | Step | What it brings | Done when | Hours |
 |---|---|---|---|
-| **L1. A tested point to go back to** | The commit named here and tagged by the session that merges; the 16 views below, their pictures and figures; each pass's time in each; the stillness of each; `compare.mjs` telling all of the above in one run | The table of views is filled in this plan, and a second run of the same commit gives the same figures (worst 0 or 1) | 6 to 10 |
+| **L1. A tested point to go back to**. **Begun**, 2026-12-24 | The commit named here and tagged by the session that merges; the 16 views below, their pictures and figures; each pass's time in each; the stillness of each; `compare.mjs` telling all of the above in one run | The table of views is filled in this plan, and a second run of the same commit gives the same figures (worst 0 or 1) | 6 to 10 |
 | **L2a. The scene in floats, the switch, the pass that tones** | `Colour` in 16-bit floats; `--new-light` and its number; the list's second end (`smooth` in light by weight, `tone`); `asSeen` cut in curve and encoding; every program that only lights (the land, things, stones, the person, grass, trees, the ship, the sky's own light) ending in light with the switch on; the others by `lightOf` | Off: within 1 of 255 in all views. On: the views with nothing mixed (the wood at noon, the land from high up) within 2. Measured: the float picture, the curve gone from the programs, `tone` alone (16.4's items 1 to 3) | 10 to 16 |
 | **L2b. What is mixed, mixed in light** | The land's fade between two airs; the sky's glare and aurora added, and the aurora over the land; the worlds beside; the far trees' dots; the gate's lines; the jumper's glass | Each before and after in this plan with its figures; the glare weaker by what 15.3 says and nothing else; no "screen" left in a shader's text | 8 to 12 |
 | **L2c. What glows gets a true amount** | Chevrons and keys; the horizon, its foam, the kawoosh; the jumper's lamps and glows | The gate by day, at dusk and at night shown; what is drawn and what is cast from one number (a test); nothing added after the curve; the horizon by day glows and reflects, as the owner settled | 12 to 20 |

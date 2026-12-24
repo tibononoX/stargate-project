@@ -119,6 +119,15 @@ fn far_to(r: &Row, n: &Near<'_>) -> (Words, Option<Words>) {
     });
     (w, t)
 }
+/// So much of a fact as there is room for beside its distance: all of it, or its first parts, the most telling first; none if not one fits.
+fn told_in<'a>(fact: &'a str, room: f64, wide: &dyn Fn(&str) -> f64) -> &'a str {
+    let mut said = fact;
+    while wide(said) > room {
+        let Some((first, _)) = said.rsplit_once(" · ") else { return "" };
+        said = first;
+    }
+    said
+}
 /// A row, faint toward an end of the list where there is more; large in hand.
 fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
     let (r, y, many) = (&s.rows[i], s.y(i as f64), s.rows.len() as f64);
@@ -146,17 +155,25 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
             }
             if by > 0.0 {
                 h.alpha(by, |h| {
-                    h.word([x + 25.0, y + 13.0], r.fact.as_str(), &Say::of(11.0, PALE));
-                    let big = Say::of(14.0, gold(WHITE)).to(Align::End);
-                    match t {
+                    // (Its fact has the line under its name: alone there, or as much of it as there is room for beside the distance.)
+                    let (big, small) = (Say::of(14.0, gold(WHITE)).to(Align::End), Say::of(11.0, CYAN).to(Align::End));
+                    let mut room = end - x - 25.0;
+                    match &t {
                         Some(t) => {
                             h.word([end, y - 1.0], t.as_str(), &big);
-                            h.word([end, y + 13.0], far.as_str(), &Say::of(11.0, CYAN).to(Align::End));
+                            h.word([end, y + 13.0], far.as_str(), &small);
+                            // (By its widest figures: as it nears, nothing comes and goes.)
+                            let mut widest = Words::default();
+                            far.as_str().chars().for_each(|c| _ = widest.write_char(if c.is_ascii_digit() { '0' } else { c }));
+                            room -= h.wide(widest.as_str(), &small) + 8.0;
                         }
                         None => {
-                            h.word([end, y + 4.5], far.as_str(), &big);
+                            h.word([end, y + 4.5 - up], far.as_str(), &big);
                         }
                     }
+                    let say = Say::of(11.0, PALE);
+                    let fact = told_in(r.fact.as_str(), room, &|w| h.wide(w, &say));
+                    h.word([x + 25.0, y + 13.0], fact, &say);
                 });
             }
         });
@@ -387,6 +404,14 @@ pub fn on_the_land(h: &mut Hand<'_>, s: &State, n: &Near<'_>) {
 mod tests {
     use super::*;
 
+    /// A fact never runs into the distance beside it: its last part goes first; with no room for one, none of it is said.
+    #[test]
+    fn a_fact_is_cut_by_its_parts() {
+        let wide = |w: &str| 6.0 * w.chars().count() as f64;
+        let fact = "Earth-like air · 1.14 g";
+        assert_eq!([200.0, 130.0, 84.0, 83.0].map(|room| told_in(fact, room, &wide)), [fact, "Earth-like air", "Earth-like air", ""]);
+        assert_eq!(told_in("", 10.0, &wide), "");
+    }
     /// Of marks seen one over another the nearest is named; one apart is, and one out of sight takes no name from another.
     #[test]
     fn names_of_marks_do_not_lie_on_one_another() {

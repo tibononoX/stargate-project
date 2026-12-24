@@ -239,9 +239,7 @@ impl Running {
         scene.smoothing().edges = o.told.edges.unwrap_or_default();
         o.reports.card(&screen.card);
         o.reports.watch(&mut scene);
-        if o.told.full {
-            window.set_fullscreen(Some(Fullscreen::Borderless(None)));
-        }
+        screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
         flown.iter_mut().for_each(|f| f.hud_keeps(&o.told, &o.root));
@@ -476,6 +474,7 @@ impl Running {
         // (At the jumper's controls, the use key held with a display out: the cursor, to pick its rows.)
         let cursor = !a.holds && self.flown.as_ref().is_some_and(Flown::hud_cursor);
         self.caught.keep(&self.window, if tunnel { self.screened.ui.holds() } else { a.holds || dhd || cursor });
+        self.caught.look(&self.window, self.screened.ui.pointer);
         if self.caught.let_go(&self.window) {
             for down in [true, false] {
                 self.keyed(KeyCode::Escape, (down, false), None);
