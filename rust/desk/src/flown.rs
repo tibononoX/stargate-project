@@ -413,7 +413,7 @@ impl Flown {
             let (chart, r, last) = (self.over.under.chart, self.over.radius(), self.over.under.high);
             let (under, squares) = (&mut self.over.under, self.made.squares());
             let land = |x: f64, z: f64| squares.and_then(|q| under.floor(chart.way([x, z], r), q)).unwrap_or(last);
-            if let Some(at) = self.walking.aloft(&body, (&chart, r), land, s) {
+            if let Some(at) = self.walking.aloft((&body, self.seated), (&chart, r), land, s) {
                 self.at = at;
             }
         }
