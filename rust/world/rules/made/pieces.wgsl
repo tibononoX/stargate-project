@@ -340,10 +340,11 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostOf, peatOf, its map's
   // year, summer and rain, globe.ts yearOf; its relief's slopes as reliefOf left them.)
   let wets: f32 = lastMap.z / max(0.02, 0.02 * lastMap.y + year.y);
-  h += (frostOf(own, g, lastMap.y, lastMap.y + year.x) + peatOf(own, g, lastMap.y, lastMap.y + year.x, wets, slopes_)) * clamp(over / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);
+  // (Cut into its ground alone, after its glaciers are laid by it: their ice had the same net of cracks over it.)
+  let cut: f32 = (frostOf(own, g, lastMap.y, lastMap.y + year.x) + peatOf(own, g, lastMap.y, lastMap.y + year.x, wets, slopes_)) * clamp(over / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);
   // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
   h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);
-  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high);
+  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high) + cut;
   h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
   // (Its rivers' beds cut into it, its water: nearWater.ts.)
   let lies: vec2f = threadsOf(own, water);

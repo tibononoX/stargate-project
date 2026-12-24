@@ -128,9 +128,11 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     let iced: f32 = glacierWide(W, along);
     let within: f32 = glacierIn(iced - abs(r.x), reach - 1.0 - summer, thick, px);
     inside = max(inside, within);
-    // (Flat across, falling to its edges; over its ground as worn, below.)
-    let ice: f32 = abs(r.x) / iced;
-    let stands: f32 = thick * max(0.0, 1.0 - ice * ice * ice * ice);
+    // (Flat across, falling to its edges, there level with its ground: with a fold as sharp as its sides are steep, no mesh followed it, and its outline rose and
+    // fell by half a metre from a point to the next, in teeth; over its ground as worn, below.)
+    let in_: f32 = max(iced - abs(r.x), 0.0);
+    let ice: f32 = 1.0 - in_ * in_ / max((in_ + 0.08 * iced) * iced, 1e-3);
+    let stands: f32 = thick * (1.0 - ice * ice * ice * ice);
     // (How far across the one whose ice stands highest there, outside them all the nearest: by which it is the furthest inside, told no further than some cells, it hung on
     // which came first.)
     let own: f32 = stands + min(0.0, iced - abs(r.x));
