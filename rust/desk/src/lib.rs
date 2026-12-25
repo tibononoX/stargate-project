@@ -121,6 +121,7 @@ pub mod turfed;
 pub mod underfoot;
 pub mod views;
 pub mod wading;
+mod wading_water;
 pub mod walking;
 pub mod whereabouts;
 pub mod watched;

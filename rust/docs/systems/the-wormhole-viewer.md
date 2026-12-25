@@ -13,14 +13,14 @@ A tool of the Ascended Editor (the owner, 2026-12-25: "add a wormhole viewer in 
 - `ascended/src/wormhole/bar.rs`
 - `ascended/src/wormhole/map.rs`
 - `ascended/src/wormhole/water.rs`
-- `desk/src/wading.rs`
+- `desk/src/wading.rs`, `desk/src/wading_water.rs`
 - `ascended/src/wormhole/asked.rs`
 - `ascended/src/tools/wormhole.rs`
 - `ascended/tests/wormhole.rs`
 
 **Door**: in the editor, Windows › Tools › Wormhole Viewer: its tab, and "Wormhole" over the View; by orders, `wormhole` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_wormhole`, `Views::trip`, `Wormhole` (`ask`, `said`, `settled`, `trip_at`, `frame`), `View::rides_as`, `View::ridden`; the game's `Tunnelled::trip`, `Tunnelled::goes_to`, `WormholeParams::values`; `Flown::wade` (`wading::Asked`: which way, how long since one set out, seen how, the place's look), `waded`, `wade_long`, `ashore`.
 
-Door sum: `34364519`
+Door sum: `c2d89591`
 
 ## In and out
 

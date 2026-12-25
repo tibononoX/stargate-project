@@ -172,7 +172,8 @@ pub fn coloured(ui: &mut Ui, name: &str, now: [u8; 3], (figure, own, ink): (&str
             ui.painter().rect_filled(r, 0.0, egui::Color32::from_rgb(now[0], now[1], now[2]));
             ui.painter().rect_stroke(r, 0.0, egui::Stroke::new(1.0, if itself.hovered() { look::CYAN } else { look::LINE }), egui::StrokeKind::Inside);
             egui::Popup::menu(&itself).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
-                ui.set_width(20.0 * look::UNIT);
+                // (Its names beside its bars.)
+                ui.set_width((NARROW + 1.0) * look::UNIT);
                 to = hued(ui, itself.id, now);
             });
             ui.label(RichText::new(figure).font(look::strong(0.9)).color(ink)).on_hover_text(own);

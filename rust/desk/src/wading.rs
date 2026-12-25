@@ -5,27 +5,21 @@
 use draw::scene::Scene;
 use draw::through::Look;
 use sim::beat::Asked as Beat;
-use sim::gating::Wormhole;
 use sim::passing::{STEPS_OUT, steps_out, takes};
 use sim::rig::View;
-use sim::vortex::{Kind, Passage};
 use world::moment::{At, Chart};
 use world::other_world::Body;
 use world::worlds::Which;
 
 use crate::beats::BEAT;
-use crate::crossing::{CLOSES, Crossing, Seen};
-use crate::dialled::Dialled;
+use crate::crossing::{CLOSES, Crossing};
 use crate::flown::Flown;
-use crate::gated::{BALL, Doing};
 use crate::walking::{EYES, Stands};
 
 /// So far before the water one sets out to go in, m: the camera behind one is seen to come after.
 const FROM: f64 = 4.0;
 /// No way takes longer, s.
 const MOST: f64 = 8.0;
-/// The gate has been open so long, ms: its water calm.
-const OPEN: f64 = 60_000.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Way {
@@ -49,6 +43,11 @@ pub struct Asked {
     pub turned: [f64; 2],
     pub eye: Option<Stood>,
     pub look: Look,
+}
+impl Wading {
+    pub(crate) fn look(&self) -> Look {
+        self.asked.look
+    }
 }
 impl Asked {
     fn beats(&self) -> u32 {
@@ -97,14 +96,6 @@ pub struct Wading {
     /// Each way's, by this view.
     long: Option<(View, [Long; 2])>,
     drawn: Option<Waded>,
-}
-
-/// The gate's water open and calm, all its chevrons lit.
-pub(crate) fn open(doing: &mut Doing, dialled: &mut Dialled, now: f64) {
-    (doing.lit, doing.lock_lit) = (6, true);
-    if let Some(m) = &mut dialled.moves {
-        m.wormhole = Some(Wormhole { passage: Passage { kind: Kind::Opening, at: now - OPEN }, disc: true, ready: true, vortex: None });
-    }
 }
 
 impl Flown {
@@ -173,7 +164,7 @@ impl Flown {
         self.paced.between.last = None;
         (self.walks, self.seated) = (true, false);
         let g = self.gated.as_mut()?;
-        open(&mut g.doing, g.dialled.as_mut().filter(|d| d.moves.is_some())?, now);
+        crate::wading_water::open(&mut g.doing, g.dialled.as_mut().filter(|d| d.moves.is_some())?, now);
         if w.long.is_none_or(|l| l.0 != a.view) {
             let straight = Asked { turned: [0.0; 2], eye: None, ..a };
             w.long = Some((a.view, [self.long(&Asked { way: Way::In, ..straight })?, self.long(&Asked { way: Way::Out, ..straight })?]));
@@ -261,19 +252,6 @@ impl Flown {
     pub(crate) fn eye_put(&self) -> Option<At> {
         let Stood { at: [x, y, z], yaw, pitch } = self.wading.as_ref()?.asked.eye?;
         Some(At::on_chart(&self.over.under.chart, [x, z], y, yaw, pitch, self.over.radius()))
-    }
-    fn water_seen(&self, eye: [f64; 3]) -> Option<Seen> {
-        let water = Some(self.gated.as_ref()?.horizon.centre());
-        let own = self.walking.feet().map(|[x, y, z]| [x, y + EYES, z]);
-        Some(Seen { water, own, eye, in_view: self.sight.shows(BALL.0, BALL.1), map: false, hidden: false })
-    }
-    /// Told to the card as it stands, the place as it is asked to look: the eye is where the frame is drawn from.
-    pub(crate) fn wade_told(&self, c: &mut Crossing, scene: &mut Scene, queue: &wgpu::Queue) {
-        let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
-        let (Some(w), Some(seen)) = (&self.wading, self.water_seen([x, self.at.y, z])) else { return };
-        let (mut told, shown) = c.told(&seen, 0.0);
-        told.look = w.asked.look;
-        scene.through_told(queue, &told, shown);
     }
 }
 /// Which way one faces, straight ahead.
