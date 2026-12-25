@@ -15,8 +15,12 @@ fn iceKinks_(along: f32, id: vec3i, n: i32) -> f32 {
   return 5.0 * (mix(one3(of_, n), one3(of_ + vec3i(1, 0, 0), n), x - floor(x)) - 0.5);
 }
 
-// Whether a place is in one or at its lip, a step or two of what draws it past it: its walls are painted as ice from their very top (made/pieces.wgsl).
+// Whether a place is in one or at its lip: its walls are painted as ice from their very top (made/pieces.wgsl). Told as far past it as a triangle that hangs down it may reach,
+// nine of its points' steps: a pixel's points are twice as close as its triangles' corners, and those twice as far apart again where one size of piece goes over to the next.
+// (Told less far, the corner left out painted its whole triangle as snow: white panels down the walls. On the finest land `px` is none: its points' true step there.)
 var<private> iceLip_: bool = false;
+// How many of the finest land's points one of the coarsest's steps holds, twice over (nodes.rs LEAF): `spacing_` over it is half how far apart its triangles' corners stand.
+const FINEST_: f32 = 131072.0;
 
 // How much lower they make the land there, m (under 0: a ridge). q: the place, as its relief has it; up: its way up; thick: how thick its glacier's ice is there, m (none: 0);
 // summer: its land's own there, °C; steep: its big forms' slope, squared; px: the spacing what draws it has; gate: how far from the gate, m.
@@ -65,7 +69,7 @@ fn iceOpens_(q: vec3f, up: vec3f, thick: f32, summer: f32, steep: f32, px: f32, 
     // (Each lip broken by itself.)
     let from_: f32 = abs(x) - half_ - 0.16 * iceKinks_(3.1 * along, id, select(6105, 6106, x > 0.0));
     let deep: f32 = min(deepest, mix(12.0, 32.0, one3(id, 6107))) * (1.0 - smoothstep(0.55, 1.0, s));
-    iceLip_ = iceLip_ || (deep > 0.2 && from_ < 0.8 + 3.2 * px);
+    iceLip_ = iceLip_ || (deep > 0.2 && from_ < 0.8 + 9.0 * max(px, world_.spacing_ / FINEST_));
     let in_: f32 = 1.0 - smoothstep(-0.42 * half_ - 0.3 * px, 0.3 * px, from_);
     var here: f32 = deep * in_;
     if (airless) {

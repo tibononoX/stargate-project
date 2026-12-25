@@ -80,6 +80,12 @@ fn the_ground_on_a_glacier_is_its_ice() {
 /// A crack open in a glacier's ice (docs/rust-plan/20, part 15, I7): over 40 m of world 3000's, some 8 m deep at least between its lips, ice from its top to its
 /// floor, never cut into the ground the ice lies on.
 #[test]
+fn a_crack_is_told_by_the_finest_land_s_true_step() {
+    let half = format!("const FINEST_: f32 = {}.0;", 2u64 << world::pieces::nodes::LEAF);
+    assert!(include_str!("../rules/iceOpens.wgsl").contains(&half), "the finest land has changed its depth: {half}");
+}
+
+#[test]
 fn a_crack_is_open_in_the_ice_alone() {
     let pool = Pool::for_this_computer();
     let all = grounds([-6.9, 47.25], [-6.952_465, 47.308_524], 2.5, &pool);
