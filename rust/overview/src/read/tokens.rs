@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
+use super::acts::{Act, act};
 use super::place::Place;
 use super::prices::LARGE;
 use super::{text, whole, yes};
@@ -19,7 +20,7 @@ const LOOK: u64 = 96 << 20;
 const FOLDERS: i64 = 30_000;
 const KEEP: i64 = 10 * MINUTE;
 /// How the sums are kept: by one of another number, they are made anew.
-const MADE: i64 = 2;
+const MADE: i64 = 3;
 /// A record not touched for this long is opened only if its folder says it has grown.
 const QUIET: i64 = HOUR;
 
@@ -38,6 +39,12 @@ impl std::ops::AddAssign for Spent {
     fn add_assign(&mut self, o: Spent) {
         (self.hour, self.five, self.plain) = (self.hour + o.hour, self.five + o.five, self.plain + o.plain);
         (self.again, self.written, self.answers) = (self.again + o.again, self.written + o.written, self.answers + o.answers);
+    }
+}
+impl std::ops::SubAssign for Spent {
+    fn sub_assign(&mut self, o: Spent) {
+        (self.hour, self.five, self.plain) = (self.hour - o.hour, self.five - o.five, self.plain - o.plain);
+        (self.again, self.written, self.answers) = (self.again - o.again, self.written - o.written, self.answers - o.answers);
     }
 }
 impl Spent {
@@ -64,6 +71,8 @@ pub struct Of {
     pub fast: bool,
     pub large: bool,
     pub old: bool,
+    /// What it was at.
+    pub act: Act,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Tokens {
@@ -99,6 +108,7 @@ pub fn answer(line: &str) -> Option<(String, Of, Spent)> {
         fast: text(u, "speed") == "fast",
         large: spent.fresh() + spent.again > LARGE,
         old: false,
+        act: m.get("content").map_or(Act::Talk, act),
     };
     Some((text(m, "id"), of, spent))
 }
@@ -139,6 +149,10 @@ pub struct Reading {
     /// How far each record is read; the answers counted: a conversation copied tells them again.
     read: BTreeMap<String, u64>,
     seen: HashSet<u64>,
+    /// The last answer counted of each record: its next lines may say what else it was at.
+    last: BTreeMap<String, (u64, Of, Spent)>,
+    /// The titles the records themselves tell, of sessions the app no longer lists.
+    titles: BTreeMap<String, String>,
     records: Vec<(PathBuf, String, i64, u64)>,
     begun: bool,
     listed: i64,
@@ -171,6 +185,12 @@ impl Reading {
             }
         }
         self.records = records;
+        for (id, title) in std::mem::take(&mut self.titles) {
+            if !names.contains_key(&id) && self.told.names.get(&id) != Some(&title) {
+                self.told.names.insert(id, title);
+                self.changed = true;
+            }
+        }
         let (all, read) = self.records.iter().fold((0, 0), |(all, read), r| {
             let far = self.read.get(&*r.0.to_string_lossy()).copied().unwrap_or(0);
             (all + r.3, read + far.min(r.3))
@@ -202,7 +222,7 @@ impl Reading {
             if whole == 0 && to == *long {
                 break;
             }
-            self.take(&bytes[..whole], who);
+            self.take(&bytes[..whole], who, &name);
             // (A line longer than a piece holds a picture, no answer: passed over.)
             at = if whole == 0 { to } else { at + whole as u64 };
         }
@@ -212,7 +232,8 @@ impl Reading {
         }
         at.saturating_sub(from)
     }
-    fn take(&mut self, bytes: &[u8], who: &str) {
+    fn take(&mut self, bytes: &[u8], who: &str, record: &str) {
+        self.titled(bytes, who);
         let mut past = 0;
         for h in memchr::memmem::find_iter(bytes, "\"usage\":{") {
             if h < past {
@@ -221,15 +242,38 @@ impl Reading {
             let from = memchr::memrchr(b'\n', &bytes[..h]).map_or(0, |n| n + 1);
             past = memchr::memchr(b'\n', &bytes[h..]).map_or(bytes.len(), |n| h + n);
             let Some((id, of, spent)) = std::str::from_utf8(&bytes[from..past]).ok().and_then(answer) else { continue };
-            // (An answer is a line for each thing it holds, the same figures on each.)
-            if self.seen.insert(short(&id)) {
-                *self.told.by.entry(Of { who: who.into(), ..of }).or_default() += spent;
+            // (An answer is a line for each thing it holds, the same figures on each: counted at the first, and put with the heaviest of what they say it was at.)
+            let id = short(&id);
+            if self.seen.insert(id) {
+                let of = Of { who: who.into(), ..of };
+                *self.told.by.entry(of.clone()).or_default() += spent;
+                self.last.insert(record.into(), (id, of, spent));
+            } else if let Some((_, was, spent)) = self.last.get_mut(record).filter(|l| l.0 == id && l.1.act < of.act) {
+                if let Some(sum) = self.told.by.get_mut(was) {
+                    *sum -= *spent;
+                    if sum.answers <= 0 {
+                        self.told.by.remove(was);
+                    }
+                }
+                was.act = of.act;
+                *self.told.by.entry(was.clone()).or_default() += *spent;
             }
+        }
+    }
+    /// The title a session's own record gives it, the last of them.
+    fn titled(&mut self, bytes: &[u8], who: &str) {
+        let Some(h) = memchr::memmem::rfind(bytes, b"\"customTitle\":\"") else { return };
+        let from = memchr::memrchr(b'\n', &bytes[..h]).map_or(0, |n| n + 1);
+        let to = memchr::memchr(b'\n', &bytes[h..]).map_or(bytes.len(), |n| h + n);
+        // (Such a line is short: the same words within an answer are no title.)
+        let line = (to - from < 2000).then(|| serde_json::from_slice::<Value>(&bytes[from..to]).ok()).flatten();
+        if let Some(v) = line.filter(|v| text(v, "type") == "custom-title" && text(v, "sessionId") == who) {
+            self.titles.insert(who.into(), text(&v, "customTitle"));
         }
     }
 
     fn keep(&self, file: &Path) {
-        let by: Vec<Value> = self.told.by.iter().map(|(o, s)| json!([o.hour, o.who, o.model, o.helper, o.effort, o.fast, o.large, o.old, s.hour, s.five, s.plain, s.again, s.written, s.answers])).collect();
+        let by: Vec<Value> = self.told.by.iter().map(|(o, s)| json!([o.hour, o.who, o.model, o.helper, o.effort, o.fast, o.large, o.old, s.hour, s.five, s.plain, s.again, s.written, s.answers, o.act as i64])).collect();
         let seen: String = self.seen.iter().map(|h| format!("{h:016x}")).collect();
         let page = json!({ "made": MADE, "by": by, "names": self.told.names, "read": self.read, "seen": seen }).to_string();
         let new = file.with_extension("new");
@@ -240,18 +284,23 @@ impl Reading {
         let Some(v) = std::fs::read_to_string(file).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { return };
         let map = |k: &str| v.get(k).and_then(Value::as_object).into_iter().flatten();
         self.told.names = map("names").filter_map(|(k, t)| Some((k.clone(), t.as_str()?.to_string()))).collect();
-        let old = whole(&v, "made") != Some(MADE);
+        // (What an answer was at is told since the third: before it the sums are as good, the second's whole.)
+        let made = whole(&v, "made").unwrap_or(0);
+        let old = made != MADE;
         // (Kept by a version before: every record is read anew. Of a session that has none left, what was known stays, as it was.)
         let there: HashSet<String> = if old { records(place).into_iter().map(|r| r.1).collect() } else { HashSet::new() };
         for one in v.get("by").and_then(Value::as_array).into_iter().flatten() {
             let n = |k: usize| one.get(k).and_then(Value::as_i64).unwrap_or(0);
             let word = |k: usize| one.get(k).and_then(Value::as_str).unwrap_or("").to_string();
             let is = |k: usize| one.get(k).and_then(Value::as_bool).unwrap_or(false);
-            let of = Of { hour: n(0), who: word(1), model: word(2), helper: is(3), old, ..Of::default() };
-            if !old {
-                let of = Of { effort: word(4), fast: is(5), large: is(6), old: is(7), ..of };
+            let of = Of { hour: n(0), who: word(1), model: word(2), helper: is(3), old: true, ..Of::default() };
+            if old && there.contains(&of.who) {
+                continue;
+            }
+            if made >= 2 {
+                let of = Of { effort: word(4), fast: is(5), large: is(6), old: is(7), act: Act::of(n(14)), ..of };
                 self.told.by.insert(of, Spent { hour: n(8), five: n(9), plain: n(10), again: n(11), written: n(12), answers: n(13) });
-            } else if !there.contains(&of.who) {
+            } else {
                 self.told.by.insert(of, Spent { plain: n(4), again: n(5), written: n(6), answers: n(7), ..Spent::default() });
             }
         }

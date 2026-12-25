@@ -10,6 +10,23 @@ pub struct Disk {
     pub free: u64,
     pub whole: u64,
 }
+impl Disk {
+    /// Told to the owner under these, GB, again at each: "Yes, add the notice under 30 GB", "C:'s notice should be at 10GB" (2026-12-25).
+    fn marks(&self) -> [u64; 3] {
+        if self.name == 'C' { [10, 5, 2] } else { [30, 15, 5] }
+    }
+    pub fn few(&self) -> bool {
+        self.free < self.marks()[0]
+    }
+}
+/// Free again by so much more, GB, its notice goes: what a build writes and clears must not have it come and go.
+const CLEAR: u64 = 3;
+/// The disks to tell of, each with the mark it is under, `before` those told till now.
+pub fn low(before: &[(char, u64)], disks: &[Disk]) -> Vec<(char, u64)> {
+    let was = |d: &Disk| before.iter().find(|b| b.0 == d.name).map(|b| b.1);
+    let mark = |d: &Disk| d.marks().into_iter().filter(|m| d.free < *m || was(d).is_some_and(|w| w <= *m && d.free < *m + CLEAR)).min();
+    disks.iter().filter_map(|d| Some((d.name, mark(d)?))).collect()
+}
 /// A game or a tool open: its program's name, the folder it was built in.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Open {
@@ -20,6 +37,8 @@ pub struct Open {
 pub struct Machine {
     pub disks: Vec<Disk>,
     pub open: Vec<Open>,
+    /// The disks with little left (`low`).
+    pub low: Vec<(char, u64)>,
 }
 
 pub fn clock() -> Clock {
@@ -33,8 +52,10 @@ pub fn clock() -> Clock {
 /// The game's copies and its tools', by their programs' names (`desk-0.exe`, a runner's).
 const PROGRAMS: [(&str, &str); 3] = [("desk", "The game"), ("ascended", "The Ascended Editor"), ("frames", "Frame tiles")];
 
-pub fn read() -> Machine {
-    Machine { disks: ['C', 'F'].into_iter().filter_map(disk).collect(), open: open().unwrap_or_default() }
+/// What it is now, `before` what it was at the last look.
+pub fn read(before: &Machine) -> Machine {
+    let disks: Vec<Disk> = ['C', 'F'].into_iter().filter_map(disk).collect();
+    Machine { low: low(&before.low, &disks), disks, open: open().unwrap_or_default() }
 }
 fn disk(name: char) -> Option<Disk> {
     const GB: u64 = 1 << 30;
