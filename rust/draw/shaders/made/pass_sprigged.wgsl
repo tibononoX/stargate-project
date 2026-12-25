@@ -16,7 +16,7 @@ fn main_() {
   let leaf: f32 = select(0.0, 1.0, foliage > 0.5 && is_ == 0);
   let LUMA: vec3f = vec3f(0.3, 0.59, 0.11);
   o = vec4f(col * (1.0 - leaf), 1.0);
-  o1 = vec4f(0.5 + 0.5 * dot(n, pn.u_right), 0.5 + 0.5 * dot(n, pn.u_up), 0.5 * leaf * dot(col, LUMA) / max(0.01, dot(pn.u_meanLeaf, LUMA)), 0.0);
+  o1 = vec4f(0.5 + 0.5 * dot(n, pn.u_right), 0.5 + 0.5 * dot(n, pn.u_up), 0.5 * leaf * dot(col, LUMA) / max(0.01, dot(pn.u_meanLeaf, LUMA)), select(0.0, 0.5 * length(v_normal), length(v_normal) < 0.995));
 }
 
 var<private> o: vec4f;

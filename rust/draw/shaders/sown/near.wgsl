@@ -38,8 +38,8 @@ fn main_() {
   v_air_plant = with_.air;
   v_shine_plant = with_.shine;
   v_lain = select(0.0, snow, sownLeft(i));
-  // (Its leaves in their own colours, made for its star already: not the world's tint over today's green ones, which would be twice.)
-  v_leaf = vec3f(1.0);
+  // (Its leaves in their own colours, made for its star already, each plant's a little its own.)
+  v_leaf = sownHue_(a_how.y);
   // (A mound's: its earth in their place, stones/seated: made/pass_plant.)
   if (sownEarth(i)) {
     v_leaf = earthAt_(cover, south, a_place.xz);
