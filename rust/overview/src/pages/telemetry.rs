@@ -1,60 +1,64 @@
-//! The game's telemetry, from what its runs leave in their own logs: those of the time picked, all of them together (together.rs), a list of them; of the
-//! one opened, its frames, its card, its processor and its memory all along it; what a frame is made of; its late frames. Beside them, the figures
-//! measured, against what is aimed at.
+//! The game's telemetry, from what its runs leave in their own logs: of the time picked, how it all went (together.rs), what changed (trends.rs), what is
+//! aimed at (figures.rs), and a list of the runs; of the one opened, its frames, its card, its processor and its memory all along it; what a frame is
+//! made of; its late frames.
 use egui::text::{LayoutJob, TextFormat};
-use egui::{Align2, Color32, Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Align2, Color32, Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
+use super::turns::choice;
 use super::{Shown, figures, jobs, together, trends};
-use crate::parts::{Shape, bar, clicked, columns, dropdown, heading, laid, lit, none, row, say, scrolled, tip, under};
+use crate::parts::{Shape, clicked, columns, dropdown, heading, laid, lit, none, row, say, scrolled, tip, under};
 use crate::read::kept::MARKS;
 use crate::read::paces::STEPS;
 use crate::read::runs::{MOST, Point, Run};
 use crate::view::runs::{Ran, SPANS, by, named};
 use crate::view::{Job, View};
 
-/// What stands among the runs by these names.
-const MEASURED: &str = "Measured, and what is aimed at";
+/// What stands in a run's place by these names.
+const TARGETS: &str = "Targets";
 pub const TRENDS: &str = "Trends";
-const JOBS: &str = "What a job at the computer takes";
+/// The page's three, side by side, and what each tells; the first, with no run opened.
+const VIEWS: [(&str, &str); 3] = [
+    ("Summary", "How the game ran in that time: yours beside the sessions', run by run, and what slows it."),
+    (TRENDS, "What changed: each place's later runs against its earlier ones."),
+    (TARGETS, "The figures measured, before and now, beside what is aimed at."),
+];
 /// A frame's time at 60 a second, ms.
 const FRAME: f32 = 1000.0 / 60.0;
 /// A rate under 30 a second (the owner, 2026-12-23: "red below 30").
 pub const RED: Color32 = Color32::from_rgb(0xff, 0x4d, 0x3d);
 
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
-    let [left, right] = columns(r, [38.0, 108.0], 3.2);
+    let [left, right] = columns(r, [33.0, 78.0], 3.2);
     ui.painter().vline(right.left() - 1.6 * UNIT, r.y_range(), Stroke::new(1.0, look::faded(look::LINE, 0.4)));
-    let beside = shown.run.as_deref().filter(|n| [TRENDS, MEASURED, JOBS].contains(n)).map(String::from);
     let names = SPANS.map(|s| s.1.to_string());
     let mut span = SPANS.iter().position(|s| s.0 == shown.span).unwrap_or(0);
     dropdown(ui, Rect::from_min_size(left.min, vec2(18.0, 2.0) * UNIT), "span", &names, &mut span);
     shown.span = SPANS[span].0;
-    let left = left.with_min_y(left.top() + 2.9 * UNIT);
-    let (list, foot) = under(left, left.height() / UNIT - 7.4);
     // (Not read yet: nothing is said of them, for a moment.)
     let runs = v.runs.as_ref().filter(|r| r.span == shown.span);
     let each = runs.map_or(&[][..], |r| &r.each);
     let opened = shown.run.as_ref().and_then(|n| each.iter().position(|r| r.run.path.to_string_lossy() == *n));
-    scrolled(ui, list, "runs", |ui| {
-        if let Some(r) = runs.filter(|r| !r.each.is_empty())
-            && line(ui, "All of them together", None, r.all.rates(), &counted(each.len()), &r.long, beside.is_none() && opened.is_none()).clicked()
-        {
-            shown.run = None;
+    let beside = shown.run.as_deref().filter(|n| [TRENDS, TARGETS].contains(n)).map(String::from);
+    let (bar, rest) = under(under(left, 2.7).1, 2.6);
+    ui.scope_builder(UiBuilder::new().max_rect(bar).layout(egui::Layout::left_to_right(egui::Align::Min)), |ui| {
+        ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
+        for (k, (name, tells)) in VIEWS.into_iter().enumerate() {
+            let on = if k == 0 { beside.is_none() && opened.is_none() } else { beside.as_deref() == Some(name) };
+            if choice(ui, name, on, tells) {
+                shown.run = (k > 0).then(|| name.into());
+            }
         }
-        if let Some(r) = runs.filter(|r| !r.each.is_empty())
-            && trends::line(ui, &r.trend, beside.as_deref() == Some(TRENDS))
-        {
-            shown.run = Some(TRENDS.into());
-        }
+    });
+    scrolled(ui, rest, "runs", |ui| {
         let mut part = None;
         for (k, r) in each.iter().enumerate() {
             if part != Some(r.going) {
-                ui.add_space(1.0 * UNIT);
-                look::heading(ui, if r.going { "Running now" } else { "One by one" });
+                ui.add_space(if part.is_none() { 0.0 } else { 1.0 * UNIT });
+                look::heading(ui, &if r.going { "Running now".to_string() } else { format!("Run by run: {}", each.len() - k) });
                 part = Some(r.going);
             }
-            if line(ui, &r.place, Some(r.job), r.run.rates(), &r.who, &format!("{}, {}", r.when, r.long), opened == Some(k)).clicked() {
+            if line(ui, r, opened == Some(k)).clicked() {
                 shown.run = Some(r.run.path.to_string_lossy().into_owned());
             }
         }
@@ -62,26 +66,11 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
             none(ui, "No run of the game in that time.");
         }
     });
-    let foot = heading(ui, Rect::from_min_max(foot.min + vec2(0.0, 0.9 * UNIT), foot.max), "Beside them");
-    scrolled(ui, foot, "beside", |ui| {
-        for (name, many) in [(MEASURED, v.figures.len()), (JOBS, v.jobs.len())] {
-            let (r, seen) = clicked(ui, 2.3, beside.as_deref() == Some(name));
-            ui.painter().text(r.min, Align2::LEFT_TOP, name, look::strong(1.0), look::TEXT);
-            ui.painter().text(r.right_top(), Align2::RIGHT_TOP, many, look::strong(1.0), look::SECOND);
-            if seen.clicked() {
-                shown.run = Some(name.into());
-            }
-        }
-    });
-    match beside.as_deref() {
-        Some(TRENDS) => return if let Some(r) = runs { trends::draw(ui, right, &r.trend, shown) },
-        Some(MEASURED) => return figures::draw(ui, right, v),
-        Some(_) => return took(ui, right, v),
-        None => {}
-    }
-    match (opened.and_then(|k| each.get(k)), runs) {
-        (Some(one), _) => run(ui, right, one),
-        (None, Some(all)) if !each.is_empty() => together::draw(ui, right, all),
+    match (beside.as_deref(), opened.and_then(|k| each.get(k)), runs) {
+        (Some(TARGETS), ..) => figures::draw(ui, right, v),
+        (Some(_), _, Some(all)) => trends::draw(ui, right, &all.trend, shown),
+        (None, Some(one), _) => run(ui, right, one),
+        (None, None, Some(all)) if !each.is_empty() => together::draw(ui, right, all, shown),
         _ => {}
     }
 }
@@ -89,44 +78,27 @@ pub fn counted(runs: usize) -> String {
     if runs == 1 { "1 run".into() } else { format!("{runs} runs") }
 }
 
-fn took(ui: &mut Ui, r: Rect, v: &View) {
-    let place = heading(ui, r.with_max_x(r.left() + 52.0 * UNIT), JOBS);
-    scrolled(ui, place, "jobs", |ui| {
-        if v.jobs.is_empty() {
-            none(ui, "None done yet.");
-        }
-        for j in &v.jobs {
-            row(ui, j, Shape { when: 3.6, end: 5.6, rows: 2, pad: 0.0 }, false);
-        }
-    });
-}
-
-/// A line of the list: a run, or all of them: its name, its frames a second, whose, when and how long; one played by the owner stands out (the owner,
-/// 2026-12-23: "flag it as such and highlight it visually too to differentiate from a session player by human, test etc").
-fn line(ui: &mut Ui, name: &str, job: Option<Job>, of: [Option<f32>; 3], who: &str, when: &str, on: bool) -> Response {
+/// A run in the list: where, its frames a second, whose, when and how long; one played by the owner stands out (the owner, 2026-12-23: "flag it as such and
+/// highlight it visually too to differentiate from a session player by human, test etc").
+fn line(ui: &mut Ui, one: &Ran, on: bool) -> Response {
     let (r, seen) = clicked(ui, 3.7, on);
     // (Up to a thousand of them: those out of the list's view are not written.)
     if !ui.is_rect_visible(r) {
         return seen;
     }
-    let (p, yours, mut r) = (ui.painter(), job == Some(Job::Yours), r);
+    let (p, yours, mut r) = (ui.painter(), one.job == Job::Yours, r);
     if yours {
         p.rect_filled(seen.rect, 0.0, look::faded(look::AMBER, 0.1));
         p.rect_filled(seen.rect.with_max_x(seen.rect.left() + 0.25 * UNIT), 0.0, look::AMBER);
     }
-    if let Some(job) = job {
-        jobs::before(p, job, r.min, 2.7 * UNIT, false);
-        r.min.x += jobs::ROOM * UNIT;
-    }
-    let count = rates(p, r.right_top(), Align2::RIGHT_TOP, of, 0.95);
-    say(p, r.min, laid(p, name, look::strong(1.1), look::WHITE, count.left() - r.left() - UNIT, 1));
+    jobs::before(p, one.job, r.min, 2.7 * UNIT, false);
+    r.min.x += jobs::ROOM * UNIT;
+    let count = rates(p, r.right_top(), Align2::RIGHT_TOP, one.run.rates(), 0.95);
+    say(p, r.min, laid(p, &one.place, look::strong(1.1), look::WHITE, count.left() - r.left() - UNIT, 1));
     let y = r.top() + 1.45 * UNIT;
-    let when = p.text(pos2(r.right(), y), Align2::RIGHT_TOP, when, look::read(0.9), look::SECOND);
-    say(p, pos2(r.left(), y), laid(p, who, look::read(0.9), if yours { look::AMBER } else { look::CYAN }, when.left() - r.left() - UNIT, 1));
-    match job {
-        Some(job) => seen.on_hover_ui(|ui| tip(ui, by(job))),
-        None => seen,
-    }
+    let when = p.text(pos2(r.right(), y), Align2::RIGHT_TOP, format!("{}, {}", one.when, one.long), look::read(0.9), look::SECOND);
+    say(p, pos2(r.left(), y), laid(p, &one.who, look::read(0.9), if yours { look::AMBER } else { look::CYAN }, when.left() - r.left() - UNIT, 1));
+    seen.on_hover_ui(|ui| tip(ui, by(one.job)))
 }
 
 /// The frames a second, "56fps/23fps/4fps": the average, the slowest hundredth, the slowest thousandth (the owner, 2026-12-23: "a quick view of
@@ -228,8 +200,8 @@ fn run(ui: &mut Ui, r: Rect, one: &Ran) {
         }
     });
 }
-/// The six of a run, or of many: what each is, all along it. Gives what is left under them.
-pub fn curves(p: &Painter, rest: Rect, run: &Run, more: String) -> Rect {
+/// The six of a run: what each is, all along it. Gives what is left under them.
+fn curves(p: &Painter, rest: Rect, run: &Run, more: String) -> Rect {
     let took = |v: f32| Figure::Is(ms(v), if v > 0.0 { toned(v) } else { look::SECOND });
     let held = |of: fn(&Point) -> f32| Figure::Is(format!("{:.1} GB", run.most(of)), look::WHITE);
     let all = [
@@ -339,7 +311,7 @@ pub fn part_of(ui: &mut Ui, name: &str, figure: &str, part: f32, colour: Color32
     say(p, r.min + vec2(0.0, 0.25 * UNIT), laid(p, name, look::read(0.98), look::TEXT, end.left() - r.left() - UNIT, 1));
     // (What there is of it is never shown as none.)
     let lit = if part > 0.0 { lit(part).max(1) } else { 0 };
-    bar(p, Rect::from_min_max(pos2(r.left(), r.bottom() - 0.65 * UNIT), pos2(r.right(), r.bottom() - 0.3 * UNIT)), lit, colour);
+    crate::parts::bar(p, Rect::from_min_max(pos2(r.left(), r.bottom() - 0.65 * UNIT), pos2(r.right(), r.bottom() - 0.3 * UNIT)), lit, colour);
 }
 
 fn curve(p: &Painter, r: Rect, c: &Curve, run: &Run) {

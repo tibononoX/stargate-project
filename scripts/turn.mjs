@@ -53,6 +53,22 @@ const LOOK_MS = 3000;
 const waiting = (t) => !t.started;
 const byAsked = (a, b) => a.asked - b.asked || (a.id < b.id ? -1 : 1);
 
+/** Whether `t` may use what `o` makes: an earlier job of its own session, in the same folder, a build before its pictures. It waits until that one is over, and is
+ *  never put before it (the owner, 2026-12-25: "make sure runs that depends on other runs can't be pushed further up than the ones they depend on"). Not a copy
+ *  that is open, beside which its session goes on building; nor a timing, which makes nothing. */
+export const uses = (t, o) => o.id !== t.id && o.who === t.who && o.root === t.root && byAsked(o, t) < 0 && !o.timing && !o.play && !t.play && o.kind !== 'open' && !(o.kept && o.started);
+
+/** Those the owner put first by hand, `ids`, each with what it waits for of its own session just before it. */
+export function lifted(ids, tickets) {
+  const out = [];
+  for (const id of ids) {
+    const me = tickets.find((t) => t.id === id);
+    if (!me) continue;
+    for (const t of [...tickets.filter((o) => waiting(o) && uses(me, o)).sort(byAsked), me]) if (!out.includes(t.id)) out.push(t.id);
+  }
+  return out;
+}
+
 /** How far before the others a turn goes: those the owner put first by hand (`put`, `picked`), in their order; then `--first`; then all the others. */
 const LAST = 1e9;
 const rank = (t) => t.put ?? (t.first ? LAST - 1 : LAST);
@@ -157,7 +173,8 @@ export const gamesNow = (dir = folder()) => MODES[mode(dir)].games;
  *  picked: where it lets no timing start, those that wait hold nobody back; `most`, how many run at once, by the room there is for this one. */
 export function mayStart(all, id, now, { stopped = false, how = 'normal', most = AT_ONCE } = {}) {
   const { games, timings } = MODES[how];
-  const tickets = timings ? all : all.filter((t) => t.started || t.play || !t.timing);
+  // (What waits for its own session's job holds nobody back: a timing would keep out the very build it is of.)
+  const tickets = all.filter((t) => t.started || ((timings || t.play || !t.timing) && !all.some((o) => uses(t, o))));
   const me = tickets.find((t) => t.id === id);
   if (!me || me.started) return false;
   const running = tickets.filter((t) => t.started);
@@ -278,10 +295,12 @@ export function read(dir, now, sweep = true) {
       continue;
     }
     if (favours.includes(t.who)) t.fav = true;
-    if (put.includes(t.id)) t.put = put.indexOf(t.id);
     if (alive(t, now)) out.push(t);
     else if (sweep) rmSync(file, { force: true });
   }
+  lifted(put, out).forEach((id, k) => {
+    out.find((t) => t.id === id).put = k;
+  });
   return out;
 }
 
