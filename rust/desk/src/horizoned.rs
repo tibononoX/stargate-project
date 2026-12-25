@@ -56,7 +56,11 @@ impl Horizoned {
     pub(crate) fn touched_ago(&mut self, ms: f64) {
         self.ripples.iter_mut().last().into_iter().for_each(|w| w.at -= ms);
     }
-    /// The light its surface gives, as far as it shows: the default look's, before anything is measured as today's is (its flicker with it).
+    /// Its water's own clock, s.
+    pub fn clock(&self) -> f64 {
+        self.clock / 1000.0
+    }
+    /// The light its surface gives, as far as it shows: the default look's (its flicker: `sim::gate_light::seen`).
     pub fn glow(&self) -> Option<sim::gate_light::glow::Glow> {
         self.room.shown().then(|| sim::gate_light::glow::Glow { color: sim::gate_light::glow::DEFAULT_GLOW_COLOR, level: self.room.alpha() })
     }

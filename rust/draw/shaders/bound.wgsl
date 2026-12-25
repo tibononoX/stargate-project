@@ -58,7 +58,7 @@ fn look_u_skyView(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_sky
 fn look_u_through(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_through, held, p, lod); }
 fn look_u_manyTimes(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_manyTimes, held, p, lod); }
 fn look_u_skyLight(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_skyLight, held, p, lod); }
-fn look_u_gateWaves(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_gateWaves, held, p, lod); }
+fn look_u_gateWaves(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_gateWaves, turned, p, lod); }
 fn shade_u_landMap(p: vec3f) -> f32 { return textureSampleCompareLevel(u_landMap, shaded, p.xy, p.z); }
 // (The same picture read as it is, a point of it: what a tree's corner asks, forest.ts round_.)
 
