@@ -13,6 +13,8 @@ use crate::times::Times;
 const COARSE: u32 = 0x80;
 /// What the gate marks its own by: no land's mark (their lowest bit is 1), nor what else stands there (0).
 const OF_THE_GATE: u32 = 2;
+/// The person's own: the place behind the gate's water is laid round him, a little of it over him (`through.rs`).
+pub(crate) const OF_HIM: u32 = 64;
 
 /// Which of the land's pieces: the near ones are drawn by a program of their own where an edge crosses.
 #[derive(Clone, Copy, PartialEq)]
@@ -267,23 +269,9 @@ impl Scene {
                 p.set_stencil_reference(OF_THE_GATE);
                 self.gate.draw(p);
             }
-            "beyond" | "beyondHim" => {
-                if self.with(p, base, None).is_some() {
-                    p.set_stencil_reference(crate::through::OF_HIM);
-                    p.draw(0..3, 0..1);
-                }
-            }
-            "imprint" => {
-                if self.with(p, base, None).is_some() {
-                    p.draw(0..4, 0..1);
-                }
-            }
             "dhd" | "person" | "ship" | "shipGlass" | "shipGlow" => match self.with(p, base, None) {
                 Some(_) if base == "dhd" => self.dhd.draw(p),
-                Some(_) if base == "person" => {
-                    p.set_stencil_reference(crate::through::OF_HIM);
-                    self.person.draw(p);
-                }
+                Some(_) if base == "person" => self.person.draw(p),
                 Some(_) => self.ship.draw(p, base),
                 None => {}
             },
@@ -334,9 +322,10 @@ impl Scene {
                     p.set_stencil_reference(match base {
                         "classify" => 2,
                         "coarse" => COARSE,
+                        "beyond" | "beyondHim" => OF_HIM,
                         _ => 1,
                     });
-                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "overLight") { 4 } else { 3 }, 0..1);
+                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "overLight" | "imprint") { 4 } else { 3 }, 0..1);
                 }
             }
         }

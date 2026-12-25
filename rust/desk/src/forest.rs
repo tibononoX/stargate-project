@@ -489,16 +489,19 @@ impl Forest {
         let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, pictured: reach, own: &own, tops, heights, all, grown: !self.grown.grows(), zoom };
         self.afield.beat((card, scene), pool, &asks, sight, &mut self.nearest);
         self.lap(&"the woods: afield");
-        // (Their larger pictures for those standing nearest: one more a beat; drawn by them from the beat after.)
+        self.wants((card, scene), all);
+        self.grown.afar(&card.queue, scene, zoom, trees, (phase, later));
+        self.lap(&"the woods: pictures wanted, afar");
+        self.shade((card, scene), p, chart, suns);
+        self.lap(&"the woods: shade");
+    }
+    /// Their larger pictures for those standing nearest: one more a beat; drawn by them from the beat after.
+    fn wants(&mut self, (card, scene): (&Card, &mut Scene), all: bool) {
         self.wanted.clear();
         self.wanted.extend((0..self.nearest.len()).filter(|w| self.nearest[*w].is_finite()));
         let nearest = &self.nearest;
         self.wanted.sort_unstable_by(|a, b| nearest[*a].total_cmp(&nearest[*b]));
         self.grown.want((&card.device, &card.queue), scene, &self.wanted, all);
-        self.grown.afar(&card.queue, scene, zoom, trees, (phase, later));
-        self.lap(&"the woods: pictures wanted, afar");
-        self.shade((card, scene), p, chart, suns);
-        self.lap(&"the woods: shade");
     }
     /// The near trees listed, sorted, told as the card draws them: each, and the runs of one model.
     fn run(&mut self, lists: &[(usize, bool, Stood)]) {

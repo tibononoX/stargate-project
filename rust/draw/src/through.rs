@@ -3,8 +3,6 @@
 use base::bytemuck::{self, Pod, Zeroable};
 
 pub const BLOCK: &str = "thr";
-/// The mark of the person's own pixels: the place is laid round him, a little of it over him.
-pub(crate) const OF_HIM: u32 = 64;
 
 /// How a thing is cut by the water: it is not in it; it goes in from before it, seen on the eye's side of it alone; it is behind the gate, and nothing
 /// of it comes out of the water's face. One rule for whatever crosses it: whose program asks `cutAway_` with its own is cut so.

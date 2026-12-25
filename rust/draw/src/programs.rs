@@ -556,8 +556,8 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         "gateLines" => marks(C::NotEqual, S::Keep, 3, 0),
         // (Himself: the place behind the gate's water is laid round him, not over him.)
         "person" => marks(C::Always, S::Replace, 0, 0xff),
-        "beyond" => marks(C::NotEqual, S::Keep, crate::through::OF_HIM, 0),
-        "beyondHim" => marks(C::Equal, S::Keep, crate::through::OF_HIM, 0),
+        "beyond" => marks(C::NotEqual, S::Keep, crate::frame::OF_HIM, 0),
+        "beyondHim" => marks(C::Equal, S::Keep, crate::frame::OF_HIM, 0),
         // (Where it is the nearest, no land to work out under it.)
         _ if writes && before_the_land(base) => marks(C::Always, S::Zero, 0, 0xff),
         _ => wgpu::StencilState::default(),

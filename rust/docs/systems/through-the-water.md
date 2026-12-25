@@ -19,7 +19,7 @@ What one meets and sees between the open gate's water and the tunnel, going in a
 
 **Door**: `desk::crossing`: `Crossing` (`within`, `told`, `leaves`), `Seen`, `Limbs`, `CLOSES`; `Flown::crosses`, `Flown::eye_by_the_water`, `Flown::eye_before`, `Flown::beyond_beat`, `Flown::out_of_sight`; `draw::through`: `Block`, `Look`, `LOOK`, `Shown`, `Cut`, `LIMBS`, `Scene::through_told`; `cutAway_` (`through.wgsl`).
 
-Door sum: `00000000`
+Door sum: `64e92916`
 
 ## In and out
 

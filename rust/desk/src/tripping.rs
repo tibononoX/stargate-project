@@ -141,8 +141,16 @@ impl Flown {
         (self.over.place().mapped.facts.which == Which::gate(self.over.place().mapped.facts.which.seed) && chart.at_gate).then(|| chart.flat(self.at.up, self.over.radius()))
     }
     /// How much of the world gone over to is drawn yet, under the tunnel: all of it but for the first beats there.
-    pub(crate) fn drawn_yet(&self) -> Part {
+    fn drawn_yet(&self) -> Part {
         self.trip.going.as_ref().and_then(|g| g.there.as_ref()).map_or(Part::All, |t| part_of(t.beats))
+    }
+    /// Whether its jumper is; whether its woods are, and then whether its trees alone.
+    pub(crate) fn jumper_yet(&self) -> bool {
+        self.drawn_yet() >= Part::Jumper
+    }
+    pub(crate) fn trees_yet(&self) -> Option<bool> {
+        let yet = self.drawn_yet();
+        (yet >= Part::Trees).then_some(yet == Part::Trees)
     }
     /// The same, for whoever tries it from outside.
     pub fn by_the_gate(&self) -> Option<[f64; 2]> {
@@ -301,7 +309,7 @@ impl Flown {
         self.gated = gated;
         self.put_by_gate([-aside, STEPS_OUT.from], core::f64::consts::PI);
         self.walking.view = view;
-        self.crossing = crate::crossing::Crossing::arrived();
+        self.crossing.arrives();
         self.walks = true;
         (self.trip.aimed, self.trip.before) = (None, None);
         if let Some(g) = &mut self.trip.going {

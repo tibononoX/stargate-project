@@ -17,7 +17,6 @@ use crate::fly::WIDE;
 use crate::made::{LONG, Made};
 use crate::open;
 use crate::start::From;
-use crate::tripping::Part;
 
 /// How far the squares reach round an eye, times their own: as far as the finest pieces are drawn (today's reachFor).
 pub(crate) const REACH: f64 = 4.2353;
@@ -521,22 +520,8 @@ impl Flown {
             self.gate_beat(&mut gated, card, scene, &seen, focal);
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.gated = gated;
-            let mut crossing = std::mem::take(&mut self.crossing);
-            self.beyond_beat(&mut crossing, scene, &card.queue, s);
-            self.crossing = crossing;
-            // (Taken out while it is drawn, the rest of the world read meanwhile; made the first time there is a jumper.)
-            let mut shipped = self.shipped.take();
-            let part = (&"the jumper", Instant::now());
-            let yet = self.drawn_yet();
-            let drawn = match (&mut shipped, &self.ship) {
-                _ if yet < Part::Jumper => Ok(()),
-                (Some(s), _) => self.jumper_beat(s, (card, pool), scene, &seen, focal),
-                (None, Some(_)) => self.jumper_beat(shipped.insert(Default::default()), (card, pool), scene, &seen, focal),
-                (None, None) => Ok(()),
-            };
-            self.parts.push((part.0, part.1, part.1.elapsed()));
-            self.shipped = shipped;
-            drawn?;
+            self.beyond_beat(scene, &card.queue, s);
+            self.ships_beat((card, pool), scene, &seen, focal)?;
             let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
             let (here, aboard, behind) = ((self.walks || sits || posed) && !self.trip.going(), self.walking.is_aboard(), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
             // (Seen from behind, never from a seat, and where the eye sees him: his body's ball, 1.3 m round his middle.)
@@ -546,8 +531,8 @@ impl Flown {
             }
             self.uses = false;
             let part = (&"the woods", Instant::now());
-            if yet >= Part::Trees {
-                self.forest.trees_alone = yet == Part::Trees;
+            if let Some(alone) = self.trees_yet() {
+                self.forest.trees_alone = alone;
                 self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), self.over.under.reach.trees), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
             }
             self.parts.push((part.0, part.1, part.1.elapsed()));

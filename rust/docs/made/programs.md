@@ -159,8 +159,8 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | smear | 303 | horizon, made/{blocks, flora, pass_smear}, pass/{smear, triangle_corners} |
 | sheetdeep.living, sheet.living | 1234 | bound, carries, falls, falls/shade, fromHigh, glows, horizon, lattice, made/{air, airFar, airNear, blocks, crowns, flora, globe, inputs, pass_sheet, pass_sheet_corners, sky}, pass/{sheet, sheet_corners}, piece, world |
 | sheetdeep.airless, sheet.airless | 1029 | bound, carries, falls, falls/shade, glows, horizon, made/{blocks, flora, globe, inputs, pass_sheet, pass_sheet_corners, sky}, no_air, pass/{sheet, sheet_corners}, piece |
-| beyond | 395 | beyond/place, horizon, made/{blocks, crowns, globe}, pass/{beyond, beyond_corners}, through |
-| beyondHim | 395 | beyond/him, horizon, made/{blocks, crowns, globe}, pass/{beyond, beyond_corners}, through |
+| beyond | 400 | beyond/place, horizon, made/{blocks, crowns, globe}, pass/{beyond, beyond_corners}, through |
+| beyondHim | 400 | beyond/him, horizon, made/{blocks, crowns, globe}, pass/{beyond, beyond_corners}, through |
 | imprint | 583 | bound, made/{blocks, globe, inputs, turf}, pass/{imprint, imprint_corners}, piece, through |
 | puffs0.living, puffs1.living | 1450 | bound, fromHigh, horizon, lattice, made/{air, airFar, airNear, blocks, crowns, flora, globe, inputs, pass_puffs, pass_puffs_corners, sky}, pass/{puffs, puffs_corners}, piece, world |
 | puffs0.airless, puffs1.airless | 1245 | bound, horizon, made/{blocks, crowns, flora, globe, inputs, pass_puffs, pass_puffs_corners, sky}, no_air, pass/{puffs, puffs_corners}, piece |
