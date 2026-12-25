@@ -60,13 +60,15 @@ impl Data {
             device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: &whole, usage: usage | wgpu::BufferUsages::COPY_DST })
         };
         let uniform = wgpu::BufferUsages::UNIFORM;
-        let blocks: [(&str, &[u8]); 11] = [
+        let blocks: [(&str, &[u8]); 12] = [
             // (None laid in beside: `Scene::beside_airs`.)
             (crate::scene::BESIDES, bytemuck::bytes_of(&[[-1.0f32; 4], [1.0; 4]])),
             // (No ring painted, till those of a whole world are: `Rings`.)
             ("rings", &[0; size_of::<crate::rings::Block>()]),
             ("smoothing", &[0; size_of::<crate::smooth::Block>()]),
             ("shafts", &[0; size_of::<crate::shafts::Block>()]),
+            // (No gate's water gone through.)
+            ("thr", &[0; size_of::<crate::scene::Through>()]),
             ("fr", bytemuck::bytes_of(&*g.frame)),
             ("world_", bytemuck::bytes_of(&g.world)),
             ("gate_", bytemuck::bytes_of(&g.gate)),
@@ -116,17 +118,7 @@ impl Data {
         }
         // (What a mean is taken of: a point, till a tree's pictures are made.)
         for name in crate::pictured::FINE.into_iter().chain(crate::pictured::NAMES).chain(crate::pictured::FAR_NAMES).chain(crate::pictured::SMALL).chain(crate::specks::NAMES).chain([crate::looks::NAME, crate::meadow::PICTURES]) {
-            let t = device.create_texture(&wgpu::TextureDescriptor {
-                label: Some(name),
-                size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: crate::pictured::FORMAT,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
-                texture_binding_view_dimension: None,
-            });
+            let t = point(device, name, 1, crate::pictured::FORMAT);
             let dimension = (!crate::pictured::FINE.contains(&name)).then_some(wgpu::TextureViewDimension::D2Array);
             pictures.insert(name.to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension, ..Default::default() }));
         }
@@ -136,21 +128,26 @@ impl Data {
         }
         // (The rings' pictures: a point each where no whole world has its own.)
         for (k, name) in crate::rings::NAMES.iter().enumerate() {
-            let t = device.create_texture(&wgpu::TextureDescriptor {
-                label: Some(name),
-                size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: crate::rings::RINGS as u32 },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT },
-                usage: wgpu::TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
-                texture_binding_view_dimension: None,
-            });
+            let t = point(device, name, crate::rings::RINGS as u32, if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT });
             pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
         }
         Ok(Data { buffers, pictures, airs, samplers: samplers(device), pieces, grid, index, bytes })
     }
+}
+
+/// A picture of one point, in so many layers, till what it stands for is made.
+fn point(device: &wgpu::Device, name: &str, layers: u32, format: wgpu::TextureFormat) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(name),
+        size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: layers },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    })
 }
 
 /// The shape a picture is read in, as the shaders tell it.

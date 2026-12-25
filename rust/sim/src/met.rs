@@ -179,3 +179,10 @@ pub fn gate_built(shut: bool, out: &mut Vec<Solid>) {
         out.push(Solid::boxed([-2.5, 2.5], [-0.06, 0.06], 99.0));
     }
 }
+/// What stops one in the place behind the gate's water: none leaves it but by the water. Walls to its sides, and one far enough in never to be met.
+pub fn within_built(out: &mut Vec<Solid>) {
+    let [side, end] = [2.35, -5.5];
+    out.push(Solid::boxed([-side - 1.0, -side], [end - 1.0, -0.2], 99.0));
+    out.push(Solid::boxed([side, side + 1.0], [end - 1.0, -0.2], 99.0));
+    out.push(Solid::boxed([-side - 1.0, side + 1.0], [end - 1.0, end], 99.0));
+}
