@@ -82,6 +82,26 @@ fn waterStep_() -> f32 {
   return select(fwidth(pieceWater_.x), 0.0, fwidth(iced) > 0.0);
 }
 
+// The slopes of the face drawn there, as `slopesAt` tells a point's finest (its first two). `ab`: how its place on its piece's grid changes from a pixel to the next, across
+// then down; `high`: how its height does, m; `cell`: how wide its grid's cells are, m.
+fn faceSlopes_(ab: vec4f, high: vec2f, cell: f32) -> vec2f {
+  let det: f32 = ab.x * ab.w - ab.y * ab.z;
+  if (abs(det) < 1e-14) {
+    return vec2f(0.0);
+  }
+  let up: vec2f = vec2f(high.x * ab.w - high.y * ab.y, high.y * ab.x - high.x * ab.z) / (det * cell);
+  return vec2f(-up.x, up.y) / sqrt(1.0 + dot(up, up));
+}
+// The finest slopes there, `s`, or its drawn face's where that stands far steeper, on a glacier's ice: a crack's wall is narrower than the grid's cells, so that the triangles
+// that hang down it do so over ground which lies level by its own points, and snow hung down them in white teeth.
+fn iceFaced_(s: vec2f, ab: vec4f, high: vec2f, cell: f32) -> vec2f {
+  if (pieceWater_.x >= -60.02) {
+    return s;
+  }
+  let face: vec2f = faceSlopes_(ab, high, cell);
+  return mix(s, face, smoothstep(0.2, 0.5, sqrt(max(0.0, 1.0 - dot(s, s))) - sqrt(max(0.0, 1.0 - dot(face, face)))));
+}
+
 fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
   let f: vec2f = clamp(t, vec2f(0.0), vec2f(64.0));

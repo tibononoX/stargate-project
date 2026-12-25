@@ -631,7 +631,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
     c = mix(c, ice, cw0_);
   }
   // (Snow lying in its cold season, where its warmth now is under freezing: less of it seen on its woods' canopy.)
-  let lies_: f32 = snowNow_ * mix(1.0, 0.55, woods);
+  let lies_: f32 = snowNow_ * (1.0 - iceWalled_) * mix(1.0, 0.55, woods);
   c = mix(c, fr.u_snow * 0.97, lies_);
   canopy_ = woods * (1.0 - cw1_) * (1.0 - cw0_) * (1.0 - lies_) * (1.0 - lines_.x) * (1.0 - lines_.y);
   c = mix(c, stone, lines_.x);

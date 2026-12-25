@@ -65,7 +65,7 @@ fn iceOpens_(q: vec3f, up: vec3f, thick: f32, summer: f32, steep: f32, px: f32, 
     // (Each lip broken by itself.)
     let from_: f32 = abs(x) - half_ - 0.16 * iceKinks_(3.1 * along, id, select(6105, 6106, x > 0.0));
     let deep: f32 = min(deepest, mix(12.0, 32.0, one3(id, 6107))) * (1.0 - smoothstep(0.55, 1.0, s));
-    iceLip_ = iceLip_ || (deep > 0.2 && from_ < 0.8 + 1.6 * px);
+    iceLip_ = iceLip_ || (deep > 0.2 && from_ < 0.8 + 3.2 * px);
     let in_: f32 = 1.0 - smoothstep(-0.42 * half_ - 0.3 * px, 0.3 * px, from_);
     var here: f32 = deep * in_;
     if (airless) {

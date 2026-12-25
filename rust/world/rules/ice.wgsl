@@ -17,6 +17,8 @@ const ICE_CLEAR_: vec3f = vec3f(0.16, 0.42, 0.52);
 // How bare its ice is where clear ice begins.
 const ICE_CLEARS_: f32 = 0.12;
 
+// How much of the pixel is a wall of ice, left by iceWall_: no snow of its season lies on one.
+var<private> iceWalled_: f32 = 0.0;
 // How steep the ground itself is there, a slope: its finest known, not its big forms alone.
 var<private> iceFalls_: f32 = 0.0;
 // How high it lies, m, as its wall's beds are told (the near land's: far, no wall is painted).
@@ -25,6 +27,7 @@ fn iceSteep_(n: vec3f) -> f32 { return length(n.xz) / max(n.y, 0.05); }
 // Read from what a point of the land tells of its water (glaciers.wgsl iceTold_); `rain`: its climate's, m a year; `n`: its way up, its finest.
 fn iceRead(rain: f32, n: vec3f) {
   iceFalls_ = iceSteep_(n);
+  iceWalled_ = 0.0;
   iceDry_ = 1.0 - smoothstep(0.2, 0.45, rain);
   let on: bool = pieceWater_.x < -60.02;
   bareIce_ = select(0.0, clamp(0.25 * (-60.0 - pieceWater_.x), 0.0, 1.0), on);
@@ -112,8 +115,7 @@ fn iceLevel_(n: vec3f) -> vec3f {
 // another, straight, the dust of a dry one a thin grey line; blue where it broke lately, white where the sun has eaten it. `c`: what lies on it where it is less steep.
 fn iceWall_(c: vec3f, q: vec3f, p: vec2f, px: f32, falls: f32) -> vec3f {
   // (A glacier's or a crack's alone, which are told; on a world with no water nothing is, and any face so steep is its ice's. By how much steeper than its land's big forms,
-  // `falls`: between a wall's upper points, whose own way is up, and its lower ones its slope grows bit by bit, and its snow hung down it in teeth. A crack's, told as
-  // little bare as can be, from its very lip.)
+  // `falls`; a crack's, told as little bare as can be, from its very lip.)
   let more: f32 = iceFalls_ - falls;
   let own_wall: f32 = mix(smoothstep(0.08, 0.32, more), smoothstep(0.4, 0.85, more), smoothstep(0.024, 0.05, bareIce_));
   let told: f32 = max(smoothstep(0.004, 0.016, bareIce_) * own_wall, isDry() * smoothstep(1.0, 1.6, iceFalls_));
@@ -121,6 +123,7 @@ fn iceWall_(c: vec3f, q: vec3f, p: vec2f, px: f32, falls: f32) -> vec3f {
   if (wall <= 0.0) {
     return c;
   }
+  iceWalled_ = wall;
   // (Cut aslant to all three ways, so that no side of theirs is along one.)
   let at: vec3f = mat3x3f(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64) * vec3f(p.x, 0.62 * iceHigh_, p.y) / 5.0;
   let from_: vec3f = floor(at - 0.5);

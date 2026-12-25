@@ -14,6 +14,7 @@ fn main_() {
   // phase 7, terrain.ts patchSlopes and slopeOf.)
   // (How far along its piece a pixel goes: its rivers' width in it. Taken before any branch.)
   let ab_: vec4f = vec4f(dpdx(v_abk.xy), dpdy(v_abk.xy));
+  let high_: vec2f = vec2f(dpdx(v_at.y), dpdy(v_at.y));
   if (v_slots.x >= 0) {
     var s: vec4f = slopesAt(v_slots.x, 2.0 * v_abk.xy);
     if (v_slots.y >= 0 && v_abk.z > 0.0) {
@@ -39,6 +40,7 @@ fn main_() {
       let bed: vec3f = normalize(vec3f(s.xy / sqrt(max(1e-4, 1.0 - dot(s.xy, s.xy))) + falls, 1.0));
       s = vec4f(bed.xy, bed.xy);
     }
+    s = vec4f(iceFaced_(s.xy, ab_, high_, world_.spacing_ / exp2(v_depth)), s.zw);
     let back_: mat3x3f = transpose(fr.u_origin);
     n = normalize(back_ * carried(s.x * e1 + s.y * e2 + sqrt(max(0.0, 1.0 - dot(s.xy, s.xy))) * d, d, fr.u_origin[1]));
     mesh = normalize(back_ * carried(s.z * e1 + s.w * e2 + sqrt(max(0.0, 1.0 - dot(s.zw, s.zw))) * d, d, fr.u_origin[1]));

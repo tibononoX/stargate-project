@@ -412,7 +412,7 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, 
       ice = iceSeen_(q, p, v_out.xz / max(v_out.y, 0.1), px, stone, snowNow_) * (1.0 + 0.06 * (grain - 0.5));
     }
     c = mix(c, ice, cw0_);
-    c = mix(c, snow * 0.97, snowNow_ * mix(1.0, 0.55, (*wood)));
+    c = mix(c, snow * 0.97, snowNow_ * (1.0 - iceWalled_) * mix(1.0, 0.55, (*wood)));
     c = mix(c, rock, lines.x);
     c = mix(c, ice, lines.y);
   }
