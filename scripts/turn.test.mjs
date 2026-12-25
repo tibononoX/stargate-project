@@ -48,7 +48,7 @@ test('a timing runs alone, and nothing starts beside it', () => {
   const running = [t('a', 'main', 1, { started: 1 }), t('b', 'load', 2, { timing: true })];
   expect(mayStart(running, 'b', 10)).toBe(false);
   expect(mayStart([running[1]], 'b', 10)).toBe(true);
-  const timing = [t('b', 'load', 2, { timing: true, started: 5 }), t('c', 'plants', 6), t('d', 'plants', 7, { timing: true })];
+  const timing = [t('b', 'load', 2, { timing: true, started: 5 }), t('c', 'plants', 6), t('d', 'stones', 7, { timing: true })];
   expect(mayStart(timing, 'c', 10)).toBe(false);
   expect(mayStart(timing, 'd', 10)).toBe(false);
   // (The next timing follows it at once, whoever asked before: the line has it first.)
@@ -61,7 +61,7 @@ test('timings are gathered: heavy jobs go on until two wait, or one has waited l
   expect(doorClosed(one, 10)).toBe(false);
   expect(mayStart(one, 'c', 10)).toBe(true);
   expect(mayStart(one, 'c', 2 + GATHER_MS)).toBe(false);
-  const two = [...one, t('d', 'plants', 4, { timing: true })];
+  const two = [...one, t('d', 'stones', 4, { timing: true })];
   expect(mayStart(two, 'c', 10)).toBe(false);
   // The first done, the second goes before the heavy jobs that wait.
   const next = two.filter((o) => o.id !== 'a' && o.id !== 'b');
@@ -584,7 +584,7 @@ test('what the owner puts first by hand goes before all, the overview\'s merge a
 test('what is put first is read from the file their overview writes, and a spoilt one holds nobody up', () => {
   const at = mkdtempSync(path.join(os.tmpdir(), 'first-'));
   try {
-    for (const id of ['x', 'y']) writeFileSync(path.join(at, `${id}.ticket`), JSON.stringify({ id, who: 'sea', pid: process.pid, asked: 1 }));
+    for (const id of ['x', 'y']) writeFileSync(path.join(at, `${id}.ticket`), JSON.stringify({ id, who: 'sea', root: id, pid: process.pid, asked: 1 }));
     const puts = () => read(at, Date.now(), false).map((o) => o.put);
     const favs = () => read(at, Date.now(), false).map((o) => !!o.fav);
     expect(favs()).toEqual([false, false]);
@@ -592,7 +592,7 @@ test('what is put first is read from the file their overview writes, and a spoil
     expect(favs()).toEqual([true, true]);
     expect(puts()).toEqual([undefined, undefined]);
     writeFileSync(path.join(at, 'first.json'), '{"ids":["gone","y"]}');
-    expect(puts()).toEqual([undefined, 1]);
+    expect(puts()).toEqual([undefined, 0]);
     writeFileSync(path.join(at, 'first.json'), '{"ids"');
     expect(puts()).toEqual([undefined, undefined]);
   } finally {

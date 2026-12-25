@@ -124,11 +124,24 @@ impl Still {
         self.events = events;
     }
 }
-pub fn still(v: &View, shown: &Shown, size: [usize; 2], point: Option<(f32, f32)>) -> Vec<u32> {
+/// `held`: where the mouse took hold of what it carries to `point`.
+pub fn still(v: &View, shown: &Shown, size: [usize; 2], point: Option<(f32, f32)>, held: Option<(f32, f32)>) -> Vec<u32> {
     let (mut s, mut shown) = (Still { point, ..Still::new(size) }, shown.clone());
     // (More than once: egui knows how large some things are only once it has laid them, and a tip comes to a mouse at rest.)
     for _ in 0..if point.is_some() { 5 } else { 2 } {
         s.draw(v, &mut shown);
+    }
+    if let (Some(from), Some(to)) = (held, point) {
+        let at = |(x, y): (f32, f32)| pos2(x, y) / look::pixels_per_point(size.map(|s| s as u32));
+        for events in [
+            vec![Event::PointerMoved(at(from))],
+            vec![Event::PointerButton { pos: at(from), button: PointerButton::Primary, pressed: true, modifiers: egui::Modifiers::NONE }],
+            vec![Event::PointerMoved(at(to))],
+            Vec::new(),
+        ] {
+            s.done(events);
+            s.draw(v, &mut shown);
+        }
     }
     s.pixels
 }
@@ -462,6 +475,10 @@ impl Program {
                 turns::put_first(&self.place.turns, &id).ok();
                 self.look();
             }
+            Asked::Order(ids) => {
+                turns::put_order(&self.place.turns, &ids).ok();
+                self.look();
+            }
             Asked::Goal(goal) => {
                 told::aim(&self.place.told, goal).ok();
                 self.look();
@@ -652,6 +669,7 @@ impl ApplicationHandler<Come> for Program {
 fn cursor(c: egui::CursorIcon) -> winit::window::CursorIcon {
     match c {
         egui::CursorIcon::PointingHand => winit::window::CursorIcon::Pointer,
+        egui::CursorIcon::Grab => winit::window::CursorIcon::Grab,
         egui::CursorIcon::Text => winit::window::CursorIcon::Text,
         _ => winit::window::CursorIcon::Default,
     }

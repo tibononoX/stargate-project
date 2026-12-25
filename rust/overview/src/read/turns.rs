@@ -297,12 +297,13 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     let mut beside: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some()).cloned().collect();
     let running = beside.len();
     let favoured = left.iter().any(|t| t.fav);
-    let short = left.iter().any(|t| t.brief);
+    let short = free.iter().any(|t| t.brief && t.started.is_none() && !t.timing);
     let long = |t: &Ticket| short && !t.brief && now - t.asked < SOON_MS;
     while !left.is_empty() {
         let played = beside.iter().any(plays);
         let late = |t: &Ticket| played && plays(t) && now - t.asked < PASSED_MS;
-        left.sort_by_key(|t| (put(t), !t.first, fair(t, favoured), long(t), late(t), beside.iter().any(|r| r.who == t.who), t.asked, t.id.clone()));
+        let after: Vec<String> = left.iter().filter(|t| left.iter().any(|o| uses(t, o))).map(|t| t.id.clone()).collect();
+        left.sort_by_key(|t| (after.contains(&t.id), put(t), !t.first, fair(t, favoured), long(t), late(t), beside.iter().any(|r| r.who == t.who), t.asked, t.id.clone()));
         let next = left.remove(0);
         if plays(&next) {
             room = room.saturating_sub(1);
@@ -514,6 +515,10 @@ pub fn put_first(dir: &Path, id: &str) -> std::io::Result<()> {
     // (Those that wait no more are let go.)
     let mut ids: Vec<String> = put(dir).into_iter().filter(|o| o != id && dir.join(format!("{o}.ticket")).exists()).collect();
     ids.insert(0, id.into());
+    put_order(dir, &ids)
+}
+/// Those the owner put first by hand, all of them, in the order they laid them in.
+pub fn put_order(dir: &Path, ids: &[String]) -> std::io::Result<()> {
     std::fs::write(dir.join(FIRST), serde_json::json!({ "ids": ids }).to_string())
 }
 

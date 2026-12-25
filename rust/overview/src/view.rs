@@ -165,6 +165,9 @@ pub struct Row {
     pub whole: String,
     /// A turn in line that the owner may put first, or has: its number, and whether they have.
     pub put: Option<(String, bool)>,
+    /// One in line: its number, where the owner may move it, and those it waits for of its own session.
+    pub id: String,
+    pub needs: Vec<String>,
 }
 /// A name, its figure, and a line more under it.
 #[derive(Clone, Debug, PartialEq)]
@@ -632,6 +635,8 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         since: Some(t.asked),
         // (The one that goes next has nobody to pass; a timing in Slower starts for nobody.)
         put: ((k > 0 || t.put.is_some()) && !t.play && (!t.timing || r.turns.mode.timings())).then(|| (t.id.clone(), t.put.is_some())),
+        id: if t.play || (t.timing && !r.turns.mode.timings()) { String::new() } else { t.id.clone() },
+        needs: r.turns.next.iter().filter(|o| turns::uses(t, o)).map(|o| o.id.clone()).collect(),
         starts: start.filter(|_| r.turns.paused.is_none()),
         long: usual(&r.turns.done, t),
         good: true,

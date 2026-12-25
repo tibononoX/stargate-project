@@ -197,12 +197,12 @@ fn one_in_line_is_put_first_by_hand() {
 /// on"): put first, it takes it along. The same cases as in scripts/turn.test.mjs.
 #[test]
 fn a_run_is_never_before_what_it_waits_for() {
-    use overview::read::turns::{lifted, starts, usual};
+    use overview::read::{guess::usual, turns::{lifted, starts}};
     let build = Ticket { kind: "build".into(), purpose: "Built, 10 min".into(), ..ticket("a", "suns", 1) };
     let shots = Ticket { kind: "pictures".into(), purpose: "Ten pictures, 2 min".into(), ..ticket("b", "suns", 2) };
     let other = ticket("c", "editor", 3);
     let ids = |all: &[Ticket]| queue(all, 9, Mode::Normal).into_iter().map(|t| t.id).collect::<String>();
-    assert_eq!(ids(&[build.clone(), Ticket { put: Some(0), brief: true, ..shots.clone() }, other.clone()]).find('a'), Some(0));
+    assert_eq!(ids(&[build.clone(), Ticket { put: Some(0), brief: true, ..shots.clone() }, other.clone()]).replace('c', ""), "ab");
     assert_eq!(ids(&[build.clone(), Ticket { timing: true, put: Some(0), ..shots.clone() }]), "ab");
     let put = |put: &[&str], all: &[Ticket]| lifted(&put.iter().map(|p| p.to_string()).collect::<Vec<_>>(), all).concat();
     let all = [build.clone(), shots.clone(), other];
