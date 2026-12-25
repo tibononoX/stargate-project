@@ -168,6 +168,8 @@ impl Drives for Playing<'_> {
                 }
                 false => self.program.moved(x, y),
             },
+            // (No controller is heard here.)
+            Input::Pad(_) => {}
             Input::Text(t) => {
                 let fields = self.program.ctx.egui_wants_keyboard_input();
                 match self.program.views.as_mut().filter(|vs| !fields && vs.seen().keyed && !vs.apart()) {

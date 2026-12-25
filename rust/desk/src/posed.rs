@@ -52,7 +52,7 @@ impl Flown {
     }
     /// How far it is flown, for its lamps: 1 in flight mode.
     pub(crate) fn ship_flown(&self, b: &Body) -> f64 {
-        self.posed.and_then(|p| p.ship).map_or(if b.flies { 1.0 } else { 0.0 }, |l| l.drive)
+        self.posed.and_then(|p| p.ship).map_or(if b.on && b.flies { 1.0 } else { 0.0 }, |l| l.drive)
     }
     /// The jumper's level of detail drawn now, once it is drawn.
     pub fn ship_level(&self) -> Option<usize> {

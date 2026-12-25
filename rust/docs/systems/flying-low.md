@@ -44,6 +44,9 @@ ahead at 440 m/s). A tree not there yet stands for nothing; one that lies counts
 **How it holds the ship** (`ship::Beat::driven`). The ship is pushed straight up, and up alone, as hard as it takes to go no faster towards its floor than it can stop from (`closing`), or to climb back over it: whatever its nose points at, and however its
 path turns with it. From above, by no more than it bears (`Flight::bear`); under its floor, by whatever it takes. What it is asked keeps its own limits.
 
+**The player's choice** (the owner, 2026-12-25: "make the auto ground avoidance an option on by default in the jumper"): `Flight::avoids`, the options' "Keeps off the ground", a key as one flies (`binds::AVOIDS`, G). Off, no floor is laid and nothing slows it as it closes on the ground: it goes where it points, and what it goes into stops it
+([play](play.md), `struck::grounded`); its mode is amber on the HUD, the glass tells when it meets the ground ahead. It keeps off it all the same with nobody at its controls, and while it brings itself in (`beats.rs`). Hovering, it always comes down gently.
+
 **Not at all** over 3 km above the land; anew when flight mode is entered. The web game's flight (`Flight::stiff`) has the older rule: the highest of five places ahead, each beat.
 
 ## What is modular
@@ -60,6 +63,7 @@ What else must be kept over (a building) is told by `World::stands`; another hei
 - Over woods, their edges, lone trees, on flat land, hills and mountains, at 40 to 430 m/s: never nearer a crown than 2 m, weaving hard, no deeper than its leaves (3 m), and not twice as rough as over the same land bare: `low_over_woods_it_keeps_over_their_crowns`. From among
   their trunks it lifts out in under 6 s, its throttle full in under 4, by no jolt: `it_lifts_out_from_under_the_crowns_calmly`. A tree under a slope's top counts wherever it stands: `a_tree_at_the_foot_of_a_slope_is_not_forgotten`.
 - A tree is found from a line that passes near it, over a tile's edge too: `the_highest_tree_on_the_way_is_found`.
+- Let go of it goes into the ground, down on it and against a hillside, and is stopped by it, never under it; kept off it, it never strikes it: `let_go_into_the_ground_it_is_stopped_by_it` (`sim/tests/momentum.rs`).
 - What it remembers stays where it stands in the world: `a_top_stays_where_it_is`.
 - What it flies like otherwise is as it was: `it_flies_as_today`, `hover_and_flight_change_over_with_no_jolt`.
 - No memory asked, it is kept in the ship's body: `a_frame_at_the_jumper_s_controls_asks_for_no_memory`.

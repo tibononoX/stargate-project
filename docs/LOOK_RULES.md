@@ -64,7 +64,9 @@ Menus, panels, tools and status pages: [UI_STYLE](UI_STYLE.md), the gate room's 
   wormhole one way: `camera-trial-told`). A new hint anywhere in Play in 3D goes in that corner, in that form.
 - **A hint shows only as its key is ready** (the owner, the same day): what that key would do now, not all a place allows at once. Through his eyes at the DHD, "Press
   F to press the symbol" while one that can be pressed is in the middle of the view, "Press F for the address book" on its red button while it is idle, "Hold F for
-  the mouse" on nothing; a key that works anywhere (the address book's) is not hinted.
+  the mouse" on nothing; a key that works anywhere (the address book's) is not hinted. **Few** (the owner, 2026-12-25: "declutter the hints at the bottom right and make
+  them more contextual"): in the Rust game three at the most, four with a display out; what works at any time is told for a few seconds as one comes to where it does,
+  then goes.
 
 ## Redone since the live app
 

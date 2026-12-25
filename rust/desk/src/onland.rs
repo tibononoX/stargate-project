@@ -50,8 +50,7 @@ pub struct Print {
 pub struct OnLand {
     pub much: Much,
     pub(crate) turned: core::cell::Cell<bool>,
-    /// Whether there is any of it to lay where the jumper is, the player having it or not; how many of the dark's ridges and the sweep were laid last.
-    any: bool,
+    /// How many of the dark's ridges and the sweep were laid last.
     laid: u8,
     sent: Option<(f64, Which, (V, f64))>,
 }
@@ -64,10 +63,6 @@ impl OnLand {
             Much::Off => Much::All,
         };
         self.turned.set(true);
-    }
-    /// Where there is any of it to lay, how much of it the player has: for its key's hint.
-    pub fn told(&self) -> Option<Much> {
-        self.any.then_some(self.much)
     }
     /// Whether the names of rivers and ranges are laid too: never more than two of its marks at once.
     pub fn names(&self) -> bool {
@@ -130,7 +125,7 @@ impl crate::flown::Flown {
         if fewer {
             self.hud.onland.next();
         }
-        (self.hud.onland.any, self.hud.onland.laid) = (false, 0);
+        self.hud.onland.laid = 0;
         let lens = self.lens(size);
         let much = self.hud.onland.much;
         let Some(p) = self.ship.as_ref().filter(|_| self.hud.up && !self.hud.hid) else { return none };
@@ -139,7 +134,6 @@ impl crate::flown::Flown {
         // (A white sheet's: what fog gives back is all that falls.)
         let g = self.moment.frame.u_mistFog;
         let dark = if mode == Mode::Space { 0.0 } else { lacks([g.x, g.y, g.z]) * ridges(high) };
-        self.hud.onland.any = strong > 0.0 || dark > 0.05;
         if much == Much::Off {
             return none;
         }

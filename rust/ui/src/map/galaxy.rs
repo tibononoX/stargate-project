@@ -171,7 +171,7 @@ impl Gal {
         };
         self.made(t.galaxy, b, t.here);
         let mut went = None;
-        let typing = ui.ctx().egui_wants_keyboard_input();
+        let typing = ui.ctx().text_edit_focused();
         // (The mouse.)
         let response = ui.interact(whole, egui::Id::NULL.with("galaxy map"), Sense::click_and_drag());
         let by = response.drag_delta();

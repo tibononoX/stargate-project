@@ -82,8 +82,8 @@ pub struct FootKeys {
 pub const AXES: [&str; 6] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll"];
 /// The jumper's buttons, in this order; then, from `DISPLAYS` on, its displays' at the controls (the owner, 2026-12-23: "Dont forget to add proper
 /// bindings for the new functions"): their key (tapped, or held for their ring), the ways in the one in hand, what is done there; each one by itself.
-pub const BUTTONS: [&str; 19] =
-    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land"];
+pub const BUTTONS: [&str; 23] =
+    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back", "tab-left", "tab-right", "avoids"];
 pub const ENGINE: usize = 0;
 pub const MODE: usize = 1;
 pub const REVERSE: usize = 2;
@@ -106,6 +106,14 @@ pub const HUD_OUTSIDE: usize = 16;
 pub const ORBIT: usize = 17;
 /// What its HUD lays on the land itself: all of it, where it may set down alone, none.
 pub const ON_LAND: usize = 18;
+/// The display in hand put away.
+pub const DISPLAY_BACK: usize = 19;
+/// The tabs of what is open, to the left and to the right: a display's, the options' pages, the map's levels (the owner, 2026-12-25: "a left/right binding
+/// dedicated when the menu is open"). What they share with the jumper's own ways is theirs while such a display is out.
+pub const TAB_LEFT: usize = 20;
+pub const TAB_RIGHT: usize = 21;
+/// Whether it keeps itself off the ground in flight mode, or not (the owner, 2026-12-25: "make the auto ground avoidance an option on by default").
+pub const AVOIDS: usize = 22;
 /// The binds: `ramp`, how long a key held takes to give all of its axis, s; `mouse`, how far the mouse as a stick goes, px, from the middle to all
 /// of its way; `recenter`, how soon it comes back to the middle by itself as it rests, s (0: never).
 #[derive(Clone, Debug, PartialEq)]
@@ -120,7 +128,7 @@ pub struct Binds {
 impl Default for Binds {
     /// As they are until the player changes them: the owner's (W/S, A/D, Space/C, Q/E to roll, the mouse to yaw and pitch, U the power, X the
     /// mode, T the lights, K the ramp, Y to leave a seat, Left Alt to look round, from the seat or round the jumper from outside; H the displays, the arrows and Enter in them, O the HUD from outside, L its marks on the land); an Xbox controller's
-    /// left stick to go, its right stick to turn, its bumpers to roll, its triggers down and up, Y to power, X the displays, its cross and A in them, its right stick pressed and pushed to look round the jumper.
+    /// left stick for its nose and to roll, its right stick to yaw and to go up and down, its triggers back and forward, its bumpers aside (the owner, 2026-12-25), Y to leave a seat (and, on foot, to use things), X the displays, its cross, A and B in them, its right stick clicked for free view; with no display out its cross up the lights, down the ramp, right the engine.
     fn default() -> Binds {
         let key = |code: &str| Press::Key(Key::of(code));
         let keys = |minus: Press, plus: Press| AxisBind::Keys(Some(minus), Some(plus));
@@ -130,21 +138,21 @@ impl Default for Binds {
         Binds {
             foot: FootKeys { forward: Key::of("KeyW"), back: Key::of("KeyS"), left: Key::of("KeyA"), right: Key::of("KeyD"), sprint: Key::of("ShiftLeft"), walk: Key::of("AltLeft"), jump: Key::of("Space"), crouch: Key::of("KeyC") },
             axes: [
-                vec![keys(key("KeyS"), key("KeyW")), axis(1, true)],
-                vec![keys(key("KeyA"), key("KeyD")), axis(0, false)],
-                vec![keys(key("KeyC"), key("Space")), keys(button(6), button(7))],
+                vec![keys(key("KeyS"), key("KeyW")), keys(button(6), button(7))],
+                vec![keys(key("KeyA"), key("KeyD")), keys(button(4), button(5))],
+                vec![keys(key("KeyC"), key("Space")), axis(3, true)],
                 vec![mouse(Source::MouseX, false), axis(2, false)],
-                vec![mouse(Source::MouseY, true), axis(3, true)],
-                vec![keys(key("KeyQ"), key("KeyE")), keys(button(4), button(5))],
+                vec![mouse(Source::MouseY, true), axis(1, true)],
+                vec![keys(key("KeyQ"), key("KeyE")), axis(0, false)],
             ],
             buttons: [
-                vec![key("KeyU"), button(3)],
+                vec![key("KeyU"), button(15)],
                 vec![key("KeyX"), button(10)],
                 vec![],
                 vec![key("KeyT"), button(12)],
-                vec![key("KeyK")],
-                vec![key("KeyY"), button(1)],
-                vec![key("AltLeft")],
+                vec![key("KeyK"), button(13)],
+                vec![key("KeyY"), button(3)],
+                vec![key("AltLeft"), button(11)],
                 vec![key("KeyH"), button(2)],
                 vec![key("ArrowUp"), button(12)],
                 vec![key("ArrowDown"), button(13)],
@@ -157,6 +165,10 @@ impl Default for Binds {
                 vec![key("KeyO")],
                 vec![key("AltLeft"), button(11)],
                 vec![key("KeyL")],
+                vec![key("Backspace"), button(1)],
+                vec![key("Comma"), button(4)],
+                vec![key("Period"), button(5)],
+                vec![key("KeyG")],
             ],
             ramp: 0.3,
             mouse: 250.0,
@@ -240,8 +252,8 @@ pub fn held_of(presses: &[Press], now: &Now) -> bool {
     presses.iter().any(|p| press_of(Some(p), now) > 0.5)
 }
 /// Whether a button action is held by a key or a button that is not also one of those actions' (what a display out takes from the jumper's).
-pub fn held_past(presses: &[Press], taken: &[Vec<Press>], now: &Now) -> bool {
-    presses.iter().any(|p| press_of(Some(p), now) > 0.5 && !taken.iter().any(|t| t.contains(p)))
+pub fn held_past(presses: &[Press], taken: &[&[Vec<Press>]], now: &Now) -> bool {
+    presses.iter().any(|p| press_of(Some(p), now) > 0.5 && !taken.iter().copied().flatten().any(|t| t.contains(p)))
 }
 /// Whether a key or a button flies it: one of a pair on any of its ways.
 pub fn flies(b: &Binds, p: &Press) -> bool {
@@ -254,12 +266,17 @@ pub fn ramped(now: f64, to: f64, dt: f64, time: f64) -> f64 {
 /// What each axis of flight asks this beat (-1 to 1): the strongest of its axes, tuned, and of its keys and buttons together, ramped (`ramps`:
 /// the keys' share of each axis, on its way; moved on). `reversed`: a throttle's whole way turned to back.
 pub fn flight_of(b: &Binds, now: &Now, ramps: &mut [f64; 6], dt: f64, reversed: bool) -> [f64; 6] {
+    flight_past(b, &[], now, ramps, dt, reversed)
+}
+/// The same, but for the keys and the buttons that are something else's now (a display's tabs).
+pub fn flight_past(b: &Binds, taken: &[Vec<Press>], now: &Now, ramps: &mut [f64; 6], dt: f64, reversed: bool) -> [f64; 6] {
+    let of = |p: &Option<Press>| p.as_ref().filter(|p| !taken.iter().any(|t| t.contains(p))).map_or(0.0, |p| press_of(Some(p), now));
     let mut asks = [0.0; 6];
     for a in 0..6 {
         let (mut pressed, mut strongest) = (0.0, 0.0f64);
         for bind in &b.axes[a] {
             match bind {
-                AxisBind::Keys(minus, plus) => pressed += press_of(plus.as_ref(), now) - press_of(minus.as_ref(), now),
+                AxisBind::Keys(minus, plus) => pressed += of(plus) - of(minus),
                 AxisBind::Axis(from, tune) if heard(from, now) => {
                     let v = tuned(raw_of(from, now), tune) * if tune.full && reversed { -1.0 } else { 1.0 };
                     if v.abs() > strongest.abs() {
