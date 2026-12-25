@@ -119,3 +119,38 @@ fn the_card_is_told_what_today_s_is() {
         wrong.iter().take(20).cloned().collect::<Vec<_>>().join("; ")
     );
 }
+
+/// The gate's legs, as the shader has them at the ground (`offLegs_`), are the ring's own there: from its inner edge to its outer one, as thin as it is.
+#[test]
+fn the_ground_meets_the_gate_s_legs_by_their_own_outline() {
+    use forms::gate::layout::{BAND, RADIUS, RISE, frame_at, rim_at, ring_at, slope_at, tile_at};
+    let shader = include_str!("../../draw/shaders/made/bulges.wgsl");
+    let told = |name: &str| -> Vec<f64> {
+        let line = shader.lines().find(|l| l.starts_with(&format!("const {name}:"))).and_then(|l| l.split_once(" = ")).expect("its line").1;
+        let line = line.replace("vec2f", "").replace("vec3f", "").replace("array<, 5>", "");
+        line.split(|c: char| !c.is_ascii_digit() && c != '.').filter_map(|n| n.parse().ok()).collect()
+    };
+    let (leg, thick) = (told("LEG_"), told("LEG_THICK_"));
+    assert!(leg.len() == 3 && thick.len() == 10, "{leg:?} {thick:?}");
+    let centre = forms::gate::told::centre_for(forms::gate::told::Footing::Buried);
+    assert!((leg[2] - centre).abs() < 2e-3, "its middle {centre} m over its ground");
+    for (x, r) in [(leg[0], BAND.opening), (leg[1], BAND.outer)] {
+        assert!((x.hypot(leg[2]) - r * RADIUS).abs() < 1e-3, "{x}");
+    }
+    for k in 0..=50 {
+        let r = BAND.opening + (BAND.outer - BAND.opening) * f64::from(k) / 50.0;
+        let true_ = RADIUS
+            * match r {
+                r if r < BAND.tiles[0] => rim_at(r),
+                r if r < BAND.rim => tile_at(r),
+                r if r < BAND.lip => ring_at(r),
+                r if r < BAND.scales[1] => slope_at(r),
+                _ => frame_at(r),
+            };
+        let i = (1..4).find(|i| r * RADIUS < thick[2 * i]).unwrap_or(4);
+        let [x0, y0, x1, y1] = [thick[2 * i - 2], thick[2 * i - 1], thick[2 * i], thick[2 * i + 1]];
+        let its = y0 + (y1 - y0) * (r * RADIUS - x0) / (x1 - x0);
+        assert!((its - true_).abs() < 0.04, "{r}: {its} m, not {true_}");
+    }
+    assert!((thick[1] - RISE.inside * RADIUS).abs() < 2e-3 && (thick[9] - RISE.edge * RADIUS).abs() < 2e-3);
+}
