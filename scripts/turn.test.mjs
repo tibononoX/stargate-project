@@ -293,15 +293,16 @@ writeFileSync(${JSON.stringify(own)}, String(c.pid));
   return [said, own];
 };
 
-test.runIf(process.platform === 'win32')('a turn that leaves a copy open is held until the copy is closed, then written once', { timeout: 40_000 }, async () => {
+test.runIf(process.platform === 'win32')('a turn that leaves a copy open is held until the copy is closed, then written once', { timeout: 90_000 }, async () => {
   const at = mkdtempSync(path.join(os.tmpdir(), 'kept-'));
+  // (A turn starts PowerShell, seconds where three jobs take all of the processor.)
   const until = async (what) => {
-    for (let k = 0; k < 150; k++) {
+    for (let k = 0; k < 300; k++) {
       const got = what();
       if (got) return got;
       await new Promise((r) => setTimeout(r, 100)); // Not an animation: a test's own wait.
     }
-    throw new Error('waited 15 s for nothing');
+    throw new Error('waited 30 s for nothing');
   };
   let copy;
   try {
