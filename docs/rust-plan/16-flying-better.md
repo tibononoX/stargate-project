@@ -39,6 +39,7 @@ The steps of phases 2 to 5 were written on 2026-12-23 (the owner: "Write the ste
 ## Asked for on the way, 2026-12-25
 
 The owner, flying it; each seen in an open copy: out of the seat in flight, the world drawn as from the seat (ticket 158); no crouching by oneself in its cabin (159); it stays dark for who walks round it (160); off the ground, its ramp goes down only as it is asked for twice within 4 s, with a warning (163). How: [play](../../rust/docs/systems/play.md), [a world flown over](../../rust/docs/systems/a-world-flown-over.md).
+- **On a controller** (a friend of the owner's, on an Xbox one; ticket 174): the displays' ring, held with X, is pushed by the left stick as well, no more both by the right thumb; A accepts, as it did, and the hints now say so: they name the controller's buttons while one plays with it; roll on the right stick, yaw on the bumpers. Built.
 
 ## For the owner to say
 

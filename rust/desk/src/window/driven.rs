@@ -132,6 +132,7 @@ impl Drives for Playing<'_> {
                     Input::Text(t) => r.screened.input.text.push_str(&t),
                     Input::Ask(a) => r.screened.input.asks.push(a),
                     Input::Mouse([x, y]) => r.moved(x, y),
+                    Input::Pad(p) => r.pads.list = vec![p.held()],
                     _ => {}
                 }
             }

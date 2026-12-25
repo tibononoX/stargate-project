@@ -36,6 +36,19 @@ pub struct Stored {
     pub curve_y: f64,
     pub curve_walk: f64,
     pub dead: f64,
+    /// Which of the game's own layouts of a controller it was kept with (a file without it: the first).
+    #[serde(default)]
+    pub laid: u8,
+}
+/// The layout now: roll on a controller's right stick, yaw on its bumpers.
+const LAID: u8 = 1;
+/// Kept with the first layout (the right stick across to yaw, the bumpers to roll): those two change places, where the player had left them so.
+fn laid_anew(axes: &mut [Vec<AxisBind>; 6]) {
+    let button = |i| Some(Press::Button(None, i));
+    let (stick, bumpers) = (AxisBind::Axis(Source::Axis(None, 2), sim::binds::TUNING), AxisBind::Keys(button(4), button(5)));
+    if let (Some(y), Some(r)) = (axes[3].iter().position(|b| *b == stick), axes[5].iter().position(|b| *b == bumpers)) {
+        (axes[3][y], axes[5][r]) = (bumpers, stick);
+    }
 }
 impl Default for Stored {
     fn default() -> Stored {
@@ -109,6 +122,7 @@ impl From<&Controls> for Stored {
             curve_y: c.looks.curve_y,
             curve_walk: c.looks.curve_walk,
             dead: c.looks.dead,
+            laid: LAID,
         }
     }
 }
@@ -123,7 +137,7 @@ impl Stored {
         let f = &d.binds.foot;
         let was = [f.forward, f.back, f.left, f.right, f.sprint, f.walk, f.jump, f.crouch];
         let [forward, back, left, right, sprint, walk, jump, crouch] = std::array::from_fn(|i| key(&self.foot[i], was[i]));
-        let axes = std::array::from_fn(|a| {
+        let mut axes = std::array::from_fn(|a| {
             self.axes[a]
                 .iter()
                 .filter_map(|s| match s {
@@ -135,6 +149,9 @@ impl Stored {
                 })
                 .collect()
         });
+        if self.laid < LAID {
+            laid_anew(&mut axes);
+        }
         let buttons = std::array::from_fn(|b| self.buttons.get(b).map_or_else(|| d.binds.buttons[b].clone(), |list| list.iter().filter_map(|w| press_of(w)).collect()));
         let binds = Binds {
             foot: FootKeys { forward, back, left, right, sprint, walk, jump, crouch },
@@ -174,6 +191,25 @@ mod tests {
         assert_eq!(kept.controls().own[4], Key::of("KeyT"));
         kept.own = ["KeyF", "KeyV", "KeyM", "KeyH", "KeyL"].map(String::from).into();
         assert_eq!(kept.controls().own[4], Key::of("KeyL"));
+    }
+
+    /// Controls kept while a controller's right stick yawed and its bumpers rolled: the two change places; not where the player changed one, nor once kept anew.
+    #[test]
+    fn a_controller_s_first_layout_is_laid_anew_where_it_was_left() {
+        let now = Controls::default();
+        let mut first = now.clone();
+        let (yaw, roll) = (first.binds.axes[3].remove(1), first.binds.axes[5].remove(1));
+        first.binds.axes[3].push(roll);
+        first.binds.axes[5].push(yaw);
+        let kept = Stored { laid: 0, ..Stored::from(&first) };
+        assert_eq!(kept.controls().binds, now.binds);
+        assert_eq!(Stored::from(&first).controls().binds, first.binds, "put back so by the player: left so");
+        let mut own = first;
+        own.binds.axes[5].pop();
+        assert_eq!(Stored { laid: 0, ..Stored::from(&own) }.controls().binds, own.binds, "changed by the player: left alone");
+        let mut file = serde_json::to_value(Stored::default()).expect("written");
+        file.as_object_mut().expect("its fields").remove("laid");
+        assert_eq!(serde_json::from_value::<Stored>(file).expect("read").laid, 0, "a file from before");
     }
 
     /// Controls kept before the jumper's displays had bindings of their own (seven buttons): what the player bound is kept, the displays' are the game's.

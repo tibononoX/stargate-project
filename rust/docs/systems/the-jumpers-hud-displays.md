@@ -39,7 +39,7 @@ marks, in `rust/marks.txt`.
 on the glass, and leans and turns with it; from the co-pilot's seat, turned about. Its pillar is the window's own edge as the pilot sees it; by the other seat, whose edge is no mirror of it, the sheet bends to that one (`Rest`'s `bend`). All of them are drawn through `Hand`, whose lines, words, marks and icons are the mockup's (`hand.rs`).
 
 **Called** (`called.rs`): each has one value, 0 to 1, that goes to where it is asked from where it is, 0.2 s all the way. Their key tapped puts all away or brings the last ones back, one that
-tells of something wrong first; held 0.2 s, the ring (`ring.rs`): pushed towards one (mouse, stick, arrows) it is out at once, let go it stays, back to the middle all is as it was. Two out at the
+tells of something wrong first; held 0.2 s, the ring (`ring.rs`): pushed towards one (mouse, stick, arrows; either stick of a controller, so that the thumb on its button need not push: `Controls::pushes`) it is out at once, let go it stays, back to the middle all is as it was; a controller's sticks fly nothing from when it comes till they are let back (`lent`). Two out at the
 most. A binding of its own for each too, unset till the player sets it.
 
 **In light** (`small.rs`, drawn by [the HUD](the-jumpers-hud.md)'s `draw::solids`): the jumper, the gate, a piece of land, a world, drawn by the card into a picture of their own (4 samples, a depth), in three corners of it

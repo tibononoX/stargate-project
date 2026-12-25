@@ -21,6 +21,8 @@ pub struct Hinted {
     uses: Option<&'static str>,
     /// Its ramp waits to be asked for again.
     waits: bool,
+    /// A controller was the last thing touched: its buttons are named, not the keys.
+    pad: bool,
 }
 impl Hinted {
     pub fn of(f: &Flown) -> Hinted {
@@ -33,21 +35,24 @@ impl Hinted {
             land: f.hud.onland.told(),
             uses: f.use_says(),
             waits: f.ramp_waits(),
+            pad: f.controls.by_pad,
         }
     }
     /// On foot, the use key where it does something to what one looks at; seated, leaving; at the controls alone, where they do something, the engine and the view (ticket 95); there
     /// with the HUD up, what its displays' keys do and what the use key held frees the cursor for; a display out, those alone.
     pub fn said(self, c: &ui::controls::Controls) -> Vec<(Verb, String, &'static str)> {
-        let Hinted { seated, pilots, engine, hud, outside, land, uses, waits } = self;
-        // (A key before a controller's button: with the keys moved about, the button would come first, its X taken for the key X.)
-        let key = |p: &[Press]| p.iter().find(|p| matches!(p, Press::Key(_))).or(p.first()).map(name);
+        let Hinted { seated, pilots, engine, hud, outside, land, uses, waits, pad } = self;
+        // (A key before a controller's button, or its X would be taken for the key X; on a controller the button first, the key where it has none.)
+        let first = |p: &Press| if pad { matches!(p, Press::Button(None, _)) } else { matches!(p, Press::Key(_)) };
+        let key = |p: &[Press]| p.iter().find(|p| first(p)).or(p.first()).map(name);
         let b = &c.binds.buttons;
         let own = |k: usize| Some(ui::controls::key_name(&c.own[k]));
         if seated {
             // (The displays' keys as they are bound: two ways' keys said together, "↑↓", or "R / F".)
             let joined = |ways: &[usize]| {
                 let all: Option<Vec<String>> = ways.iter().map(|w| key(&b[*w])).collect();
-                all.map(|k| k.join(if k.iter().all(|k| ARROWS.iter().any(|w| w.1 == k)) { "" } else { " / " }))
+                let cross = |k: &Vec<String>| k.iter().map(|k| CROSS.iter().find(|w| w.0 == k).map(|w| w.1)).collect::<Option<String>>();
+                all.map(|k| cross(&k).map(|c| format!("D-pad {c}")).unwrap_or_else(|| k.join(if k.iter().all(|k| ARROWS.iter().any(|w| w.1 == k)) { "" } else { " / " })))
             };
             // (Their lines are laid from the corner up: the last of them first.)
             let shows = hud.map_or([None; HINTS], |h| h.0).into_iter().rev().flatten().map(|(with, does)| {
@@ -59,12 +64,14 @@ impl Hinted {
                     With::Key => (Verb::Press, key(&b[DISPLAYS])),
                     With::Held => (Verb::Hold, key(&b[DISPLAYS])),
                     With::LetGo => (Verb::LetGo, key(&b[DISPLAYS])),
+                    With::Push if pad => (Verb::Push, Some("Left stick".to_string())),
                     // (The mouse pushes it whatever its keys.)
                     With::Push => (Verb::Push, Some(joined(&[DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_DOWN]).unwrap_or_else(|| "Mouse".to_string()))),
                 };
                 (verb, k, does)
             });
-            let cursor = hud.and_then(|h| h.1.does()).map(|does| (Verb::Hold, own(0), does));
+            // (The cursor is the mouse's: none on a controller.)
+            let cursor = hud.filter(|_| !pad).and_then(|h| h.1.does()).map(|does| (Verb::Hold, own(0), does));
             // (A display out, or their ring, its own hints alone.)
             let out = hud.is_some_and(|h| h.1 == Free::Shown || h.0.iter().flatten().any(|(with, _)| matches!(with, With::Push)));
             let flies = [(Verb::Press, key(&b[ENGINE]), engine_does(engine)), (Verb::Press, own(1), "Change the view")];
@@ -95,6 +102,8 @@ impl Hinted {
 
 /// The arrows' own signs, as the keys have them.
 const ARROWS: [(&str, &str); 4] = [("ArrowUp", "↑"), ("ArrowDown", "↓"), ("ArrowLeft", "←"), ("ArrowRight", "→")];
+/// A controller's cross, two of its ways said together.
+const CROSS: [(&str, &str); 4] = [("D-pad up", "↑"), ("D-pad down", "↓"), ("D-pad left", "←"), ("D-pad right", "→")];
 fn name(p: &Press) -> String {
     let arrow = |k: &sim::binds::Key| ARROWS.iter().find(|w| w.0 == k.code()).map(|w| w.1.to_string());
     match p {
@@ -109,7 +118,22 @@ mod tests {
     use crate::displays::Displays;
 
     fn of(d: &Displays) -> Hinted {
-        Hinted { seated: true, pilots: true, engine: false, hud: Some((d.hints(), d.free())), outside: None, land: None, uses: None, waits: false }
+        Hinted { seated: true, pilots: true, engine: false, hud: Some((d.hints(), d.free())), outside: None, land: None, uses: None, waits: false, pad: false }
+    }
+    /// On a controller its own buttons are named: what accepts is A, and what pushes the ring its left stick; none for the cursor, the mouse's.
+    #[test]
+    fn on_a_controller_its_buttons_are_named() {
+        let c = ui::controls::Controls::default();
+        let mut d = Displays::default();
+        d.called.call(crate::displays::hand::Icon::Ship);
+        let said = Hinted { pad: true, ..of(&d) }.said(&c);
+        let keys: Vec<&str> = said.iter().map(|h| h.1.as_str()).collect();
+        assert_eq!(keys, ["X", "A", "D-pad ←→", "D-pad ↑↓"], "{said:?}");
+        let mut d = Displays::default();
+        d.called.key(true);
+        (0..20).for_each(|_| d.called.step(1.0 / 60.0));
+        let said = Hinted { pad: true, ..of(&d) }.said(&c);
+        assert!(said.iter().any(|h| h.0 == Verb::Push && h.1 == "Left stick") && said.iter().any(|h| h.0 == Verb::LetGo && h.1 == "X"), "{said:?}");
     }
     /// The hints name the keys as they are bound, changed ones too; one with no key is not told; a display out, its own are told alone.
     #[test]

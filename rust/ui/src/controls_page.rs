@@ -391,7 +391,7 @@ const BUTTON_HELP: [&str; 19] = [
     "In either pilot's seat: its ramp raised, or lowered, as looking at it and pressing the use key does. Off the ground, in flight or in space, it asks first: press again within 4 seconds and it goes down.",
     "In any seat of it: held half a second, you stand up, once it has landed.",
     "In either pilot's seat, held while flying: the mouse looks round, through his eyes, its stick left where it is. Let go, the view comes back ahead. In its other seats the mouse always looks round, this key not needed.",
-    "In either pilot's seat. Tapped: the displays put away, or the last ones back; if something is wrong, the display that tells of it. Held: a ring in the middle; push the mouse or the stick that turns the jumper left, right or down to bring one out, and let go to keep it.",
+    "In either pilot's seat. Tapped: the displays put away, or the last ones back; if something is wrong, the display that tells of it. Held: a ring in the middle; push the mouse, either stick of a controller or the stick that turns the jumper left, right or down to bring one out, and let go to keep it.",
     "In the display the keys are for: the row above; in what is under it, nearer. While a display is out, a key or a button that is also one of the jumper's is the display's; one that flies the jumper stays the flight's.",
     "In the display the keys are for: the row below; in what is under it, farther. The mouse's wheel does both.",
     "In the display the keys are for: which places are listed; the jumper turned about; what is under it, back along the way ahead, or the clear place before.",
