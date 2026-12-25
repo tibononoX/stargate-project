@@ -25,6 +25,7 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 - `desk/src/lay.rs`
 - `desk/src/cold.rs`: how warm a place is now, its snow, its ice
 - `desk/examples/land_walk/*`: a walk on a real world with no window, heard by its biome and by its land
+- `desk/src/heard/cued.rs`: the gate's cues, each heard once
 - `desk/src/aloud.rs`
 - `desk/src/aloud/found.rs`: what the device is, and what the player chose over it
 - `desk/src/taped.rs`: what a copy given orders hears, kept and written
@@ -71,6 +72,7 @@ Another line of a cover's voices: its row in `covers.rs`, and what would be fals
 
 ## What must hold
 
+- Each thing the gate does is heard once, though it was told by the frame before's clock (its shutting behind one was not, till 2026-12-25): `a_gate_is_heard_shutting_behind_whoever_came_and_again_when_it_led_nowhere`; what it did before one came is over: `what_was_done_before_one_came_is_over`.
 - A world opened is heard once it is in, and never louder than it stays: `a_world_is_heard_once_it_is_in_and_never_louder_than_it_stays`.
 - The device is taken for what it is, the player's choice wins where the device can, each speaker is given its own channel: `the_device_is_taken_for_what_it_is`, `the_players_choice_wins_where_the_device_can`, `only_what_the_device_can_play_is_offered`, `each_speaker_is_given_its_own_channel`.
 - A river on the left is heard on the left, a land without water has no water's sound: `a_river_on_the_left_is_heard_on_the_left_and_a_dry_land_has_no_water`; no stream slips between the places asked: `a_stream_however_narrow_is_met_from_wherever_it_runs`; a marsh's pools do not break as a shore does: `a_marsh_s_pools_do_not_break_as_a_shore_does`; a great river is not a brook: `a_great_river_is_louder_and_lower_than_a_brook`.
