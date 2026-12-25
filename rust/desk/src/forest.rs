@@ -495,7 +495,7 @@ impl Forest {
         let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, pictured: reach, own: &own, tops, heights, all, grown: !self.grown.grows(), zoom };
         self.afield.beat((card, scene), pool, &asks, sight, &mut self.nearest);
         self.lap(&"the woods: afield");
-        self.wants((card, scene), (all, at.up[1] < 0.0));
+        self.wants((card, scene), (all, world::moment::gate_foot::north_at(p, at.up) < 0.5));
         self.grown.afar(&card.queue, scene, zoom, trees, (phase, later));
         self.lap(&"the woods: pictures wanted, afar");
         self.shade((card, scene), p, chart, suns);

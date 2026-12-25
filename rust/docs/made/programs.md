@@ -126,8 +126,8 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | sprigged | 1802 | chollas, fungi, herbs, lattice, made/{blocks, cover, crowns, flora, painted, pass_sprigged, pass_sprigged_corners}, painted, pass/{sprigged, sprigged_corners}, plants, remains, shrubs, sums_card, trees |
 | shady | 1029 | bound, climbers, made/{blocks, flora, pass_shady, pass_shady_corners}, pass/{shady, shady_corners}, shades, shaped, tables, trees |
 | shadow | 826 | afar, bound, dots, made/{blocks, crowns, flora, globe, pass_shadow, pass_shadow_corners, shadow}, pass/{shadow, shadow_corners}, relief, shades, shaped, tables |
-| bake | 1668 | bake, climbers, culms, lattice, made/{blocks, crowns, flora, globe, pass_bake, pass_bake_corners}, pass/{bake, bake_corners}, trees |
-| bake_twigs | 1668 | bake, climbers, culms, lattice, made/{blocks, crowns, flora, globe, pass_bake, pass_bake_corners}, pass/{bake, bake_twigs_corners}, trees |
+| bake | 1676 | bake, climbers, culms, lattice, made/{blocks, crowns, flora, globe, pass_bake, pass_bake_corners}, pass/{bake, bake_corners}, trees |
+| bake_twigs | 1676 | bake, climbers, culms, lattice, made/{blocks, crowns, flora, globe, pass_bake, pass_bake_corners}, pass/{bake, bake_twigs_corners}, trees |
 | grouper | 39 | bound, groups, pass/{grouper, grouper_corners}, tables |
 | mean4 | 25 | means, pass/{mean4, window} |
 | mean2 | 25 | means, pass/{mean2, window} |
