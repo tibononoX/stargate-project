@@ -23,25 +23,43 @@ fn fineIn_(p: vec2f, wide: f32, k: u32, px: f32) -> f32 {
   }
   return sum + 0.5 * left;
 }
+// A cell's number as ground/clear's `iceMixed_` has it, in two: the next cell's sum is one more of NEXT_X_ or NEXT_Y_ (whole products are slow on a card, and the nets ask some
+// seventy cells a pixel).
+const NEXT_X_: u32 = 374761393u;
+const NEXT_Y_: u32 = 668265263u;
+const NEXT_K_: u32 = 2246822519u;
+fn cellSum_(c: vec2i, k: u32) -> u32 {
+  let v: vec2u = vec2u(c + 1048576) * vec2u(NEXT_X_, NEXT_Y_);
+  return v.x + v.y + k * NEXT_K_;
+}
+fn sumMixed_(s: u32) -> u32 {
+  let e: u32 = (s ^ (s >> 13u)) * 1274126177u;
+  return e ^ (e >> 16u);
+}
 // The middle of a plate, one to a cell; how much more room it takes than its neighbours.
-fn plateOf_(c: vec2i, k: u32) -> vec3f {
-  let e: u32 = iceMixed_(c, k);
+fn plateOf_(c: vec2i, k: u32) -> vec3f { return plateBy_(vec2f(c), sumMixed_(cellSum_(c, k))); }
+fn plateBy_(c: vec2f, e: u32) -> vec3f {
   let r: f32 = highOf_(e, 30011u);
-  return vec3f(vec2f(c) + 0.5 + 0.8 * (vec2f(highOf_(e, 1u), highOf_(e, 40503u)) - 0.5), 0.42 * r * r);
+  return vec3f(c + 0.5 + 0.8 * (vec2f(highOf_(e, 1u), highOf_(e, 40503u)) - 0.5), 0.42 * r * r);
 }
 // The one that place is of.
 fn plateIn_(g: vec2f, salt: u32) -> vec2i {
   let by: vec2i = vec2i(floor(g));
   var a: vec2i = by;
   var best: f32 = 1e9;
-  for (var i: i32 = 0; i < 9; i++) {
-    let k: vec2i = by + vec2i(i % 3 - 1, i / 3 - 1);
-    let its: vec3f = plateOf_(k, salt);
-    let off: f32 = dot(its.xy - g, its.xy - g) - its.z;
-    if (off < best) {
-      best = off;
-      a = k;
+  var row: u32 = cellSum_(by - 1, salt);
+  for (var y: i32 = -1; y < 2; y++) {
+    var sum: u32 = row;
+    for (var x: i32 = -1; x < 2; x++) {
+      let its: vec3f = plateBy_(vec2f(by + vec2i(x, y)), sumMixed_(sum));
+      let off: f32 = dot(its.xy - g, its.xy - g) - its.z;
+      if (off < best) {
+        best = off;
+        a = by + vec2i(x, y);
+      }
+      sum += NEXT_X_;
     }
+    row += NEXT_Y_;
   }
   return a;
 }
@@ -78,10 +96,11 @@ fn kinks_(p: vec2f, k: u32) -> vec2f {
   let i: vec2f = floor(p);
   let t: vec2f = p - i;
   let c: vec2i = vec2i(i);
-  let a: u32 = iceMixed_(c, k);
-  let b: u32 = iceMixed_(c + vec2i(1, 0), k);
-  let d: u32 = iceMixed_(c + vec2i(0, 1), k);
-  let e: u32 = iceMixed_(c + vec2i(1, 1), k);
+  let s: u32 = cellSum_(c, k);
+  let a: u32 = sumMixed_(s);
+  let b: u32 = sumMixed_(s + NEXT_X_);
+  let d: u32 = sumMixed_(s + NEXT_Y_);
+  let e: u32 = sumMixed_(s + NEXT_X_ + NEXT_Y_);
   return mix(mix(vec2f(highOf_(a, 1u), highOf_(a, 40503u)), vec2f(highOf_(b, 1u), highOf_(b, 40503u)), t.x), mix(vec2f(highOf_(d, 1u), highOf_(d, 40503u)), vec2f(highOf_(e, 1u), highOf_(e, 40503u)), t.x), t.y) - 0.5;
 }
 
@@ -120,10 +139,11 @@ fn sitesAt_(p: vec2f, cell: f32, salt: u32) -> Sites_ {
   let by: vec2i = vec2i(floor(g));
   var s: Sites_;
   var far: vec3f = vec3f(1e9);
-  for (var i: i32 = 0; i < 9; i++) {
-    let k: vec2i = by + vec2i(i % 3 - 1, i / 3 - 1);
-    let its: vec3f = plateOf_(k, salt);
-    let id: u32 = iceMixed_(k, salt + 3u);
+  let from_: u32 = cellSum_(by - 1, salt);
+  for (var i: u32 = 0u; i < 9u; i++) {
+    let sum: u32 = from_ + (i % 3u) * NEXT_X_ + (i / 3u) * NEXT_Y_;
+    let its: vec3f = plateBy_(vec2f(by) + vec2f(f32(i % 3u), f32(i / 3u)) - 1.0, sumMixed_(sum));
+    let id: u32 = sumMixed_(sum + 3u * NEXT_K_);
     let d: f32 = dot(its.xy - g, its.xy - g) - its.z;
     if (d < far.x) {
       far = vec3f(d, far.xy);
@@ -239,12 +259,13 @@ fn platesFlat_(c: vec3f, p: vec2f, in_: vec3f, low: f32, to: vec2f, bare: bool, 
   var other: vec2i = a;
   var met: f32 = 0.0;
   var lit: f32 = 0.5;
+  let from_: u32 = cellSum_(by - 1, 931u);
   for (var i: i32 = 0; i < 9; i++) {
     let k: vec2i = by + vec2i(i % 3 - 1, i / 3 - 1);
     if (all(k == a)) {
       continue;
     }
-    let its: vec3f = plateOf_(k, 931u);
+    let its: vec3f = plateBy_(vec2f(k), sumMixed_(from_ + u32(i % 3) * NEXT_X_ + u32(i / 3) * NEXT_Y_));
     let apart: f32 = length(its.xy - mine.xy);
     let m: vec2f = (its.xy - mine.xy) / apart;
     let off: f32 = PLATE_ * (0.5 * (apart + (mine.z - its.z) / apart) - dot(g - mine.xy, m));

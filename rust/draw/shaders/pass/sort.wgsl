@@ -97,8 +97,8 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     // (Or held whole by its pages baked for afar, at this pixel and at the tile's corner on its side, so that no edge of a page crosses it unseen.)
     if (!(plain && (sea || (held >= 0.9995 && pagesHold(wayAt(at.xy + select(vec2u(1u), vec2u(0u), local < vec2u(2u)))))))) { mine |= OTHER; }
     // (An ice's water is told more than 60 m under it, the more the barer: world/rules/glaciers.wgsl iceTold_.)
-    // (A lake's stands over the sea's level, or under it: the sea's ice is not seen into.)
-    if (waterKept() && 0.7 * wide < 0.12 && (deep.x < -60.02 || (deep.x > 0.0 && abs(high - fr.u_land.x) > 1.0 && mayFreeze_(p, high)))) { mine |= ICE; }
+    // (A lake's stands over the sea's level, or under it: the sea's ice is not seen into. Its walls are laid flat sooner: ground/ice_deep.wgsl `lakeIce_`.)
+    if (waterKept() && 0.7 * wide < 0.12 && (deep.x < -60.02 || (0.7 * wide < 0.06 && deep.x > 0.0 && abs(high - fr.u_land.x) > 1.0 && mayFreeze_(p, high)))) { mine |= ICE; }
     var burn = 0u;
     for (var n = 0; n < fr.u_fireCount; n++) {
       let A = fr.u_fires[21 * n];

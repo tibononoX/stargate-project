@@ -12,9 +12,9 @@ struct IceBlock_ { id: vec3i, back: f32, leans: vec3f, mid: vec3f, gap: f32, sid
 // it is broken ice at all, or its level ground again.
 struct Broke_ { by: vec3f, n: vec3f, down: f32, sun: f32, ice: bool }
 
-// Three numbers of a cell's own, 0 to 1.
-fn iceThree_(i: vec3i, n: i32) -> vec3f {
-  var h: u32 = (((u32(i.x) * 374761393u) ^ (u32(i.y) * 668265263u)) ^ (u32(i.z) * 2246822519u)) ^ (u32(n) * 1274126177u);
+// Three numbers of a cell's own, 0 to 1. `cell_`: its products (`iceBlock_`: whole products are slow on a card, and a wall's pixel asks two hundred cells).
+fn iceThree_(cell_: u32, n: i32) -> vec3f {
+  var h: u32 = cell_ ^ (u32(n) * 1274126177u);
   h = (h ^ (h >> 13u)) * 1103515245u;
   h = (h ^ (h >> 16u)) * 2246822519u;
   h = h ^ (h >> 15u);
@@ -25,6 +25,9 @@ fn iceBlock_(at: vec3f, wide: f32, high: f32, n: i32) -> IceBlock_ {
   let size: vec3f = vec3f(wide, high, wide);
   let p: vec3f = at / size;
   let from_: vec3f = floor(p - 0.5);
+  let first: vec3i = vec3i(from_);
+  let low_: vec3u = vec3u(u32(first.x) * 374761393u, u32(first.y) * 668265263u, u32(first.z) * 2246822519u);
+  let high_: vec3u = low_ + vec3u(374761393u, 668265263u, 2246822519u);
   var least: f32 = 9.0;
   var next_: f32 = 9.0;
   var who: vec3i = vec3i(0);
@@ -32,10 +35,11 @@ fn iceBlock_(at: vec3f, wide: f32, high: f32, n: i32) -> IceBlock_ {
   var a: vec3f = vec3f(0.0);
   var b: vec3f = vec3f(0.0);
   for (var k: i32 = 0; k < 8; k++) {
-    let cell: vec3f = from_ + vec3f(f32(k & 1), f32((k >> 1u) & 1), f32(k >> 2u));
-    let id: vec3i = vec3i(cell);
-    let one: vec3f = iceThree_(id, n);
-    let two: vec3f = iceThree_(id, n + 1);
+    let on_: vec3<bool> = vec3<bool>((k & 1) != 0, (k & 2) != 0, (k & 4) != 0);
+    let cell: vec3f = from_ + select(vec3f(0.0), vec3f(1.0), on_);
+    let its: vec3u = select(low_, high_, on_);
+    let one: vec3f = iceThree_((its.x ^ its.y) ^ its.z, n);
+    let two: vec3f = iceThree_((its.x ^ its.y) ^ its.z, n + 1);
     let o: vec3f = p - cell - 0.5 - 0.62 * (one - 0.5);
     let t: f32 = 1.3 * (two.x - 0.5);
     let k_: f32 = 1.0 / sqrt(1.0 + t * t);
@@ -44,7 +48,7 @@ fn iceBlock_(at: vec3f, wide: f32, high: f32, n: i32) -> IceBlock_ {
     if (far < least) {
       next_ = least;
       least = far;
-      who = id;
+      who = vec3i(cell);
       by = d;
       a = one;
       b = two;

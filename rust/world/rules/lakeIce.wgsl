@@ -24,8 +24,9 @@ fn lakeBlown_(w: vec2f, px: f32) -> f32 {
   return 0.42 * lakeForm_(w, vec2f(88.0, 33.0), 4751, px) + 0.27 * lakeForm_(w, vec2f(27.0, 8.2), 4752, px) + 0.17 * lakeForm_(w, vec2f(7.4, 2.3), 4753, px)
     + 0.09 * lakeForm_(w, vec2f(2.3, 0.8), 4756, px) + 0.05 * lakeForm_(w, vec2f(0.7, 0.3), 4757, px);
 }
-// Its height at the pixel, kept for its light.
+// Its height at the pixel, kept for its light, and the pixel's place by the wind.
 var<private> lakeHigh_: f32 = 0.5;
+var<private> lakeAt_: vec2f = vec2f(0.0);
 // How much of it lies under snow there, `some` its share of the whole lake (the owner, 2026-12-25: "What are the white "trails"/"lines" and can you improve them?"): fields of it, thin and
 // ragged at their edges, the ice seen through; and on the lee of each what the wind draws off it, in threads, each its own length. Its mean from far.
 fn lakeCovered_(q: vec3f, p: vec2f, some: f32, px: f32) -> f32 {
@@ -33,6 +34,7 @@ fn lakeCovered_(q: vec3f, p: vec2f, some: f32, px: f32) -> f32 {
   // (More of it here, swept clean there, one lake more than another: by the planet's own place, so that a lake keeps its fields.)
   let from_: f32 = 0.648 - 0.33 * some - 0.28 * (lookAt_(16, LOOK16_, q, 4754) - 0.5) - 0.16 * (lookAt_(15, LOOK15_, q, 4755) - 0.5);
   lakeHigh_ = lakeBlown_(w, px);
+  lakeAt_ = w;
   let thread: f32 = 0.65 * lakeForm_(w, vec2f(41.0, 1.15), 4759, px) + 0.35 * lakeForm_(w, vec2f(15.0, 0.33), 4762, px);
   let thick: f32 = smoothstep(from_ - 0.01, from_ + 0.10, lakeHigh_ + 0.10 * (thread - 0.5));
   var much: f32 = smoothstep(from_ - 0.004, from_ + 0.02 + 0.03 * min(1.0, px), lakeHigh_) * (0.38 + 0.62 * thick);
@@ -56,13 +58,13 @@ fn lakeCracked_(q: vec3f, px: f32) -> vec2f {
   return mix(vec2f(smoothstep(0.30, 0.42, much), smoothstep(0.47, 0.60, much)), vec2f(0.6, 0.45), far);
 }
 // Its light, `lit`, on so much snow (`much`): the drifts' sides, some half a metre high, brighter toward the light (`to`) and darker away from it.
-fn lakeLit_(lit: f32, much: f32, p: vec2f, to: vec3f, px: f32) -> f32 {
+fn lakeLit_(lit: f32, much: f32, to: vec3f, px: f32) -> f32 {
   let left: f32 = much * (1.0 - smoothstep(0.6, 2.4, px));
   if (left <= 0.004 || lit <= 0.0) {
     return lit;
   }
   let by: vec2f = 0.6 * to.xz / max(length(to.xz), 1e-3);
-  return max(lit + 1.5 * left * length(to.xz) * (lakeHigh_ - lakeBlown_(lakeWind_(p + by), px)), 0.35 * lit);
+  return max(lit + 1.5 * left * length(to.xz) * (lakeHigh_ - lakeBlown_(lakeAt_ + vec2f(dot(by, vec2f(0.110, 0.994)), dot(by, vec2f(-0.994, 0.110))), px)), 0.35 * lit);
 }
 // `under`: what its water shows there; `snow`: how much of it is under snow.
 fn lakeIceOf_(under: vec3f, snow: f32) -> vec3f {

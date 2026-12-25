@@ -122,7 +122,7 @@ fn main_() {
   if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
     c = waterOver(c, q_, v_at.xz, v_at.y, px);
     c = lakeFlat_(c, v_at.xz, v_rel, px);
-    lit = lakeLit_(mix(lit, dryLit_, max(waterK_, filmK_)), lakeK_ * lakeSnow_, v_at.xz, from_, px);
+    lit = lakeLit_(mix(lit, dryLit_, max(waterK_, filmK_)), lakeK_ * lakeSnow_, from_, px);
   }
   if (waterKept()) {
     c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));
