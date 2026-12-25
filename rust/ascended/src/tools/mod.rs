@@ -5,3 +5,4 @@ pub mod planet;
 pub mod sound_map;
 pub mod sounds;
 pub mod textures;
+pub mod wormhole;
