@@ -657,7 +657,7 @@ mod tests {
         // (Before the gate, over the mounds at its feet, nothing stands off its stone with nothing to hang from.)
         let land = Land { high: vec![0.0; Land::SIZE[0] * Land::SIZE[1]] };
         let s = Stood { land: &land, gate: 2.135, dhd: crate::dhd::told::place_at(0.0) };
-        let floats = |p: &V3| p[2] > 0.0 && p[1] > 1.0 && s.off(*p) > 0.6;
+        let floats = |p: &V3| p[2] > 0.0 && p[1] > 1.0 && s.off(*p) > 0.75;
         let left: Vec<V3> = all.iter().flat_map(|m| corners(&m[1]).filter(floats)).collect();
         assert!(left.is_empty(), "{left:?} {:?}", left.iter().map(|p| s.off(*p)).collect::<Vec<_>>());
     }

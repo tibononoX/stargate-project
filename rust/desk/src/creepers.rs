@@ -4,8 +4,6 @@ use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use forms::climbers::creep::{Land, Where, crept};
 use forms::mesh::packed::Packed;
-use sim::vortex::own::roomiest;
-use sim::vortex::{VORTEX_DEFAULTS, WHEN};
 use world::worlds::{Placed, Squares};
 
 use crate::card::Card;
@@ -48,10 +46,7 @@ impl crate::flown::Flown {
         if !self.over.under.chart.at_gate {
             return g.creepers.shown();
         }
-        let vortex = g.dialled.as_ref().and_then(|d| d.moves).and_then(|m| m.wormhole);
-        // (While its splash stands before it, or as soon as it is seen open with none.)
-        let since = vortex.and_then(|w| w.vortex).map(|v| self.when.played - v.at);
-        g.creepers.cut |= vortex.is_some() && since.is_none_or(|ms| ms > WHEN.full);
+        g.creepers.cut |= g.splashed(self.when.played);
         if let (false, None) = (g.creepers.done, &g.creepers.asked) {
             g.creepers.asked = self.asked(pool, place, squares, g);
         }
@@ -75,8 +70,7 @@ impl crate::flown::Flown {
         let (gate, told, mapped, seed) = (g.horizon.centre(), self.creepers, place.mapped.clone(), place.mapped.facts.seed);
         Some(pool.ask(Need::Ahead, move |_| {
             let c = world::numbers::creeping::creeping(seed, (&stands.shares, stands.lives), &mapped.trees()?, told.map(|t| t.0))?;
-            let splash = roomiest(&VORTEX_DEFAULTS);
-            let at = Where { land: &Land { high }, gate, dhd: dhd_high, splash: [splash.length, splash.head] };
+            let at = Where { land: &Land { high }, gate, dhd: dhd_high, splash: crate::gated::splash() };
             Some(crept(told.and_then(|t| t.1).unwrap_or(seed), &c, &at).map(|m| m.packed()))
         }))
     }

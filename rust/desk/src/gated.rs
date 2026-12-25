@@ -62,7 +62,17 @@ pub struct Gated {
     /// Its DHD used by hand.
     pub hand: crate::dhd_hand::Hand,
 }
+/// How far out the splash goes and how wide its head is, m.
+pub(crate) fn splash() -> [f64; 2] {
+    let s = sim::vortex::own::roomiest(&sim::vortex::VORTEX_DEFAULTS);
+    [s.length, s.head]
+}
 impl Gated {
+    /// Whether its splash is all out at a moment played, or it is seen open with none.
+    pub(crate) fn splashed(&self, played: f64) -> bool {
+        let open = self.dialled.as_ref().and_then(|d| d.moves).and_then(|m| m.wormhole);
+        open.is_some_and(|w| w.vortex.is_none_or(|v| played - v.at > sim::vortex::WHEN.full))
+    }
     /// How many triangles all of it is.
     pub fn triangles(&self) -> usize {
         self.meshes.iter().zip(ROUND).map(|(m, (_, many))| m.triangles.len() / 3 * many as usize).sum()
