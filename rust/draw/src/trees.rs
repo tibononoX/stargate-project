@@ -92,16 +92,24 @@ fn level(device: &wgpu::Device, (corners, index, twigs): Given<'_>) -> Level {
     }
 }
 
+/// A tree's levels on the card, made on any thread that has it.
+pub struct Levels([Level; LEVELS]);
+impl Levels {
+    pub fn of(device: &wgpu::Device, levels: [Given<'_>; LEVELS]) -> Levels {
+        Levels(levels.map(|l| level(device, l)))
+    }
+}
+
 impl Trees {
     /// One of the pool put on the card: its levels, its own numbers.
-    pub(crate) fn put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), data: &Data, which: usize, levels: [Given<'_>; LEVELS], numbers: &made::Tree) {
+    pub(crate) fn put(&mut self, queue: &wgpu::Queue, data: &Data, which: usize, levels: Levels, numbers: &made::Tree) {
         if which >= MOST {
             return;
         }
         if self.made.len() <= which {
             self.made.resize_with(which + 1, || None);
         }
-        self.made[which] = Some(levels.map(|l| level(device, l)));
+        self.made[which] = Some(levels.0);
         if let Some(list) = data.buffers.get(LIST) {
             queue.write_buffer(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
         }
@@ -256,7 +264,11 @@ impl Trees {
 impl crate::scene::Scene {
     /// One of the pool put on the card: its levels, its own numbers.
     pub fn tree(&mut self, card: (&wgpu::Device, &wgpu::Queue), which: usize, levels: [Given<'_>; LEVELS], numbers: &made::Tree) {
-        self.trees.put(card, &self.data, which, levels, numbers);
+        self.tree_given(card.1, which, Levels::of(card.0, levels), numbers);
+    }
+    /// The same, its levels on the card already.
+    pub fn tree_given(&mut self, queue: &wgpu::Queue, which: usize, levels: Levels, numbers: &made::Tree) {
+        self.trees.put(queue, &self.data, which, levels, numbers);
     }
     /// How many corners those runs of trees draw.
     pub fn trees_corners(&self, runs: &[Run]) -> u64 {

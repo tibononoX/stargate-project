@@ -26,7 +26,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --new-light       said no more, taken still: the game's own light since 2026-12-25 (docs/rust-plan/15-the-new-light)
   --creepers=0.6    how much of its creeping plant a gate wears, 0 to 1, whatever its world drew; 0.6,7: as world 7 has it
   --glow=1          how much of the glow round what is brighter than the screen can show: 0, none; F2 in the window turns it off or on
-  --new-suns        its suns drawn and lighting as they truly are, not as they were, till the owner's yes to them (docs/rust-plan/19-the-suns); Insert in the window turns them
+  --new-suns        said no more, taken still: the game's own suns since 2026-12-25 (docs/rust-plan/19-the-suns)
   --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
   --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
   --spot='3000 5.08N 29.93E ...'  where the developer's panel says a run was, read off a picture of it: world, place, look, moment, on foot or flying
@@ -38,6 +38,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --resume          from where the last run told so was (resume.txt, kept every 2 s and as it closes); none there: as told (--resume=new: as told, and kept)
   --drive=<folder>  given orders by files written there, while open: rust/docs/recipes/driving-an-open-copy.md (a development build's alone); its
                     window behind the others, silent, --size its size; the player's settings read, never written
+  --reads=<file>    a file of such orders read, and no more: each line that is not one said, with why
   --pads            with --drive: the game controllers read too, as in the game played (without it a driven copy hears none)
   --logs=<folder>   where reports of faults are written; without it logs/
   --who=<name>      whose copy it is, in the window's title (a session trying things names its own; <name>, timing if it times)
@@ -178,8 +179,6 @@ pub struct By {
     pub text: bool,
     pub unchecked: bool,
     pub salt: Option<u32>,
-    /// `--new-suns`: the suns as they truly are (Insert).
-    pub new_suns: bool,
 }
 
 /// A world, as it is named: its seed, then its body if it is not its gate's.
@@ -194,6 +193,9 @@ pub fn which(named: &str) -> Option<Which> {
 fn numbers<const N: usize>(value: &str) -> Option<[f64; N]> {
     value.split(',').map(|v| v.parse().ok()).collect::<Option<Vec<f64>>>()?.try_into().ok()
 }
+
+#[cfg(feature = "driven")]
+pub use crate::driven::reads;
 
 /// What a window is called: a session's copy by whose it is and what it was opened for (the owner, 2026-12-24: "more contextual to describe what the
 /// session running it does"), any other by its program's name; then its figures, if there are any.
@@ -220,8 +222,7 @@ impl By {
             "--by-text" => &mut self.text,
             "--unchecked" => &mut self.unchecked,
             // (The game's own since 2026-12-25: it says nothing any more.)
-            "--new-light" => return true,
-            "--new-suns" => &mut self.new_suns,
+            "--new-light" | "--new-suns" => return true,
             _ => return false,
         } = true;
         true
@@ -238,6 +239,12 @@ impl Told {
     pub fn titled(&self, program: &str, figures: &str) -> String {
         let of = self.session();
         title(program, of.as_ref().map(|o| &*o[0]), of.as_ref().map(|o| &*o[1]), figures)
+    }
+    /// The same of a driven copy, what it is at (`Driver::doing`) by whose it is: at the end it was cut off, what it is for being long.
+    pub fn titled_at(&self, program: &str, doing: &str, figures: &str) -> String {
+        let of = self.session();
+        let who = format!("{}, {doing}", of.as_ref().map_or(program, |o| &o[0]));
+        title(program, Some(&who), of.as_ref().map(|o| &*o[1]), figures)
     }
     pub fn of(args: impl Iterator<Item = String>) -> Result<Told, String> {
         let mut t = Told { view: "1km".into(), ..Told::default() };
@@ -353,6 +360,8 @@ mod tests {
         assert_eq!(of(Some("UI - Jumper HUD"), Some("")), "Stargate Galaxy (UI - Jumper HUD) | moon: 10 frames a second");
         assert_eq!(of(None, Some("The sea")), "Stargate Galaxy | moon: 10 frames a second", "the owner's own");
         assert_eq!(title("Ascended Editor", Some("A trial"), None, ""), "Ascended Editor (A trial)");
+        let driven = Told { who: Some("A trial".into()), ..Told::default() }.titled_at("Stargate Galaxy", "wait settled (3 of 9, 0:12)", "3000");
+        assert!(driven.contains("A trial, wait settled (3 of 9, 0:12)") && driven.ends_with(" | 3000"), "before what it was opened for: {driven}");
     }
     #[test]
     fn what_is_not_known_is_refused() {
@@ -364,7 +373,7 @@ mod tests {
         assert!(of("--drive").is_err());
         assert!(of("--world=3000 --new-light").is_ok_and(|t| t.window()) && of("--world=3000 --old-light").is_err());
         assert!(of("--world=3000 --glow=0").is_ok_and(|t| t.glow == Some(0.0)) && of("--world=3000 --glow=-1").is_err() && of("--world=3000 --glow=x").is_err());
-        assert!(of("--world=3000 --new-suns").is_ok_and(|t| t.by.new_suns) && !of("--world=3000").expect("told").by.new_suns);
+        assert!(of("--world=3000 --new-suns").is_ok_and(|t| t.window()));
     }
     /// The game's and the editor's, whose options are read here too (the owner, 2026-12-23: "Sound should be disabled in a driven copy").
     #[test]

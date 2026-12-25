@@ -42,28 +42,55 @@ fn sunCells_(n: vec3f, many: f32, strong: f32, lives: f32, own: u32, fine: f32) 
   if (shows <= 0.0) { return 0.0; }
   return shows * (sunBoil_(n, many, lives, own) - BOILS_AT);
 }
+// Hot patches of every size, 0 on the whole: they churn, each size by itself, the small ones the faster (a twentieth of a life goes by a second).
+fn sunMottled_(at: vec3f, lives: f32, fine: f32) -> f32 {
+  var sum = 0.0;
+  var size = 7.0;
+  var strong = 0.34;
+  var goes = 1.3 * lives;
+  for (var i = 0u; i < 6u; i++) {
+    let shows = 1.0 - smoothstep(0.25, 0.7, fine * size);
+    if (shows <= 0.0) { break; }
+    // (Through the ball, not along it: so it changes where it is, and does not slide.)
+    let way = vec3f(0.62, -0.51, 0.6) * select(1.0, -1.0, (i & 1u) == 1u);
+    sum += strong * shows * (sunSoft_(at.zxy * size + f32(i) * 7.3 + way * goes) - 0.5);
+    size *= 2.3;
+    strong *= 0.86;
+    goes *= 1.35;
+  }
+  return sum;
+}
+// Its ground seen through its own heat, as over a road: where the look meets it, wavering, all the time, by a few thousandths of its radius; not at its edge, which would part from its rim.
+fn sunHaze_(k: i32, n: vec3f, mu: f32, fine: f32) -> vec3f {
+  let much = suns_.sun[k].close.z * smoothstep(0.05, 0.5, mu);
+  if (much <= 0.0) { return n; }
+  let goes = suns_.sun[k].close.x * vec3f(9.0, 13.0, -11.0);
+  var off = vec3f(0.0);
+  var size = 21.0;
+  for (var i = 0; i < 3; i++) {
+    let shows = 1.0 - smoothstep(0.2, 0.6, fine * size);
+    if (shows <= 0.0) { break; }
+    let at = n * size + goes;
+    off += shows * (vec3f(sunSoft_(at), sunSoft_(at.yzx + 31.7), sunSoft_(at.zxy - 17.9)) - 0.5) / size;
+    size *= 2.9;
+  }
+  return normalize(n + 0.34 * much * off);
+}
 // What that makes of its light there, beside its mean: `fine` a pixel's width on its ground, in its radii.
 fn sunGround_(k: i32, n: vec3f, fine: f32) -> vec3f {
   let much = suns_.sun[k].close.z;
-  if (much <= 0.0 || i32(suns_.sun[k].shape.w) != CELLS_) { return vec3f(1.0); }
+  if (much <= 0.0) { return vec3f(1.0); }
   let lives = suns_.sun[k].close.x;
   let own = u32(suns_.sun[k].prime.w);
+  // (One too hot to boil has a faint grain that drifts, no more: its ground is not still either.)
+  if (i32(suns_.sun[k].shape.w) != CELLS_) { return pow(vec3f(1.0 + 0.5 * much * sunMottled_(n + f32(own), lives, fine)), vec3f(1.15, 1.0, 0.85)); }
   // (Three sizes: the wide ones it is always mottled by; a grain; and from very near true cells, a seven-hundredth of it.)
   let g = sunCells_(n, 24.0, 0.09, 0.1 * lives, own, fine) + sunCells_(n, 170.0, 0.45, lives, own + 1u, fine) + sunCells_(n, 700.0, 0.5, 2.0 * lives, own + 2u, fine);
   // (Darker is redder.) From close it is seen as fire, as all that stands on it: mottled at every size, ember in its dark places, its own tone in its bright ones.
   let fire = suns_.sun[k].high.w;
   if (fire <= 0.0) { return pow(vec3f(1.0 + much * g), vec3f(0.8, 1.0, 1.3)); }
-  let at = n + f32(own);
-  var mottled = 0.0;
-  var size = 7.0;
-  var strong = 0.34;
-  for (var i = 0u; i < 6u; i++) {
-    mottled += strong * (1.0 - smoothstep(0.25, 0.7, fine * size)) * (sunSoft_(at.zxy * size + f32(i) * 7.3 + 0.03 * lives) - 0.5);
-    size *= 2.3;
-    strong *= 0.86;
-  }
   // (Its bright places flare up well over the rest, its dark ones are wide and deep.)
-  let heat = max(0.1, 1.0 + much * g * (1.0 - 0.45 * fire) + fire * 2.3 * mottled);
+  let heat = max(0.1, 1.0 + much * g * (1.0 - 0.45 * fire) + fire * 2.3 * sunMottled_(n + f32(own), lives, fine));
   return pow(vec3f(heat), mix(vec3f(0.8, 1.0, 1.3), select(vec3f(1.0, 1.7, 2.6), vec3f(1.0, 1.35, 1.6), heat > 1.0), fire));
 }
 // Its edge from close, `mu` the cosine there: it goes to ember, as the loops that stand on it are at their coolest.
@@ -92,9 +119,12 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
   // (How far the eye's way goes before it meets its ground.)
   let hit = select(1e9, far_ * dot(t, way) - on.mu, on.q < 1.0);
   var sum = 0.0;
-  if (on.q >= 1.0) {
-    let high = max(0.0055, 1.5 * fine);
-    sum += 0.5 * (0.0055 / high) * exp(-(on.q - 1.0) / high);
+  // (Over the disc's own edge too, where that is darkest: else a thin black line ran between the two.)
+  if (on.q >= 0.95) {
+    // (It licks up and down, as flame does.)
+    let lick = suns_.sun[k].close.x * vec3f(6.0, -9.0, 7.0);
+    let high = max(0.0055 * (0.45 + 1.1 * sunSoft_(on.n * 34.0 + lick) + 0.5 * sunSoft_(on.n * 95.0 - 1.7 * lick)), 1.5 * fine);
+    sum += 0.5 * (0.0055 / high) * exp(-abs(on.q - 1.0) / high);
   }
   // (A great one's loops are `sunRain_`'s.)
   let flares = suns_.sun[k].burns.w > 0.5 && suns_.sun[k].loops.w <= 0.0;

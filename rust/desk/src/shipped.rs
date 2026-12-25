@@ -35,10 +35,12 @@ pub struct Shipped {
     cast: Option<Parked>,
     before: Option<Parked>,
     still: f32,
+    /// Told before each beat: in space, where nothing stands between it and its sun but itself, which its own picture has.
+    pub alone: bool,
 }
 impl Default for Shipped {
     fn default() -> Shipped {
-        Shipped { made: Default::default(), given: [false; 4], level: 3, pinned: None, room: Room::new(), asked: Default::default(), brought: Default::default(), cast: None, before: None, still: 0.0 }
+        Shipped { made: Default::default(), given: [false; 4], level: 3, pinned: None, room: Room::new(), asked: Default::default(), brought: Default::default(), cast: None, before: None, still: 0.0, alone: false }
     }
 }
 /// A mesh's own number among the scene's: its level's hundred, then its part.
@@ -171,7 +173,7 @@ impl Shipped {
         }
         // (Drawn into the map as it moves, it stands there for that frame alone: what shades it from near by would blink.)
         let rests = self.before.replace(*parked).is_some_and(|was| as_it_stood(&was, parked, AT_REST));
-        let still = rests && self.cast.as_ref().is_some_and(|was| as_it_stood(was, parked, AS_CAST));
+        let still = rests && !self.alone && self.cast.as_ref().is_some_and(|was| as_it_stood(was, parked, AS_CAST));
         self.still = if !still { 0.0 } else if now { 1.0 } else { (self.still + 1.0 / COMES).min(1.0) };
         scene.ship_stands(ship.holds, self.still);
         let mut failed = None;

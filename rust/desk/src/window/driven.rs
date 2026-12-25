@@ -40,6 +40,10 @@ impl Driving {
         let seen = Seen { folder: driver.folder().into(), shooting: Shooting::default(), screen: Screen::default(), over: Over::default(), began: Instant::now() };
         Ok(Some(Driving { driver, seen, ear: Default::default() }))
     }
+    /// What it is at, for its window's title.
+    pub fn doing(&self) -> String {
+        self.driver.doing()
+    }
     /// A frame about to be shown: its picture kept, if an order asked for it.
     pub fn shown(&mut self, card: &crate::card::Card, picture: &wgpu::Texture) {
         self.seen.shooting.taken(card, picture, None);

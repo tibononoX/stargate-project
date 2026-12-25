@@ -1,23 +1,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
-use base::jobs::{Asked, Need, Pool};
 use winit::window::Window;
 
 use crate::files::dxc;
 use crate::told::By;
-
-/// What makes or lets go of the card's things, done on a job's thread. In a page with threads those things stay with the thread that made them
-/// (docs/systems/the-page.md): done here, at once.
-#[cfg(not(all(target_arch = "wasm32", target_feature = "atomics")))]
-#[track_caller]
-pub fn beside<T: Send + 'static>(pool: &Pool, need: Need, f: impl FnOnce() -> T + Send + 'static) -> Asked<T> {
-    pool.ask(need, move |_| f())
-}
-#[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
-pub fn beside<T>(_: &Pool, _: Need, f: impl FnOnce() -> T) -> Asked<T> {
-    Asked::there(f())
-}
 
 #[derive(Clone)]
 pub struct Card {
@@ -50,6 +37,9 @@ impl Card {
     fn made(by: By, window: Option<Arc<Window>>) -> Result<(Card, Option<wgpu::Surface<'static>>), String> {
         let mut wanted = wgpu::InstanceDescriptor::new_without_display_handle();
         wanted.backends = if by.vulkan { wgpu::Backends::VULKAN } else { wgpu::Backends::DX12 };
+        // (How many tiles of each kind are drawn is written by the game's own shader, `sort`, from the first of each: wgpu would read it again on the card
+        // before it draws them, each frame, in a pass and two buffers of its own.)
+        wanted.flags.remove(wgpu::InstanceFlags::VALIDATION_INDIRECT_CALL);
         wanted.backend_options.dx12.shader_compiler = match dxc().filter(|_| !by.fxc) {
             Some(dxc_path) => wgpu::Dx12Compiler::DynamicDxc { dxc_path },
             None => wgpu::Dx12Compiler::Fxc,

@@ -83,20 +83,25 @@ impl PlanetAir {
     }
 }
 
-/// A place of its face, per light on it: its ground reflecting so much, its sun's cosine `mu0` over it, the eye's `mu`.
-pub fn face_light(air: Option<&PlanetAir>, lambert: bool, ground: V3, mu: f64, mu0: f64, c: f64) -> V3 {
+/// A place of its face, per light on it, whatever its ground: what comes from its air by itself, and what for each share its ground gives back
+/// (`given_back`); its sun's cosine `mu0` over it, the eye's `mu`.
+fn face_parts(air: Option<&PlanetAir>, lambert: bool, mu: f64, mu0: f64, c: f64) -> [V3; 2] {
     let lit = mu0.max(0.0);
-    if lambert {
-        return ground.map(|g| (g * lit) / PI);
-    }
-    let Some(air) = air else { return ground.map(|g| (g * lit) / (lit + mu.max(1e-3)) / (4.0 * PI)) };
+    let Some(air) = air.filter(|_| !lambert) else {
+        return [[0.0; 3], [if lambert { lit / PI } else { lit / (lit + mu.max(1e-3)) / (4.0 * PI) }; 3]];
+    };
     let chap = air.chap();
     let m = chap.min(1.0 / mu.max(1e-3));
-    let light = air.face(mu0, m, c);
-    let (down, up, back) = (air.through(chap.min(1.0 / lit.max(1e-3))), air.through(m), air.back());
+    let (down, up) = (air.through(chap.min(1.0 / lit.max(1e-3))), air.through(m));
+    [air.face(mu0, m, c), each(|k| (lit / PI) * (down[k] * up[k]))]
+}
+/// The share of the light that has come down which leaves its ground upwards: what it reflects, its clouds over it, and what its air sends down again.
+fn given_back(air: Option<&PlanetAir>, lambert: bool, ground: V3) -> V3 {
+    let Some(air) = air.filter(|_| !lambert) else { return ground };
+    let back = air.back();
     each(|k| {
         let under = air.under(ground[k]);
-        ((under * lit) / PI) * (down[k] * up[k]) / (1.0 - back[k] * under) + light[k]
+        under / (1.0 - back[k] * under)
     })
 }
 /// Round its limb, `q` of its radii from its middle.
@@ -106,32 +111,48 @@ pub fn limb_light(air: &PlanetAir, q: f64, e: f64, c: f64) -> V3 {
     air.limb(e, z, 2.0 * air.chap() * exp(-z), c).map(|v| v * fade)
 }
 
-/// All its face's and its limb's light at a phase (`alpha`, radians, 0 full), over pi.
-pub fn spread_of(air: Option<&PlanetAir>, lambert: bool, ground: V3, alpha: f64) -> V3 {
-    const RINGS: usize = 24;
-    const ROUND: usize = 48;
-    const STEPS: usize = 16;
-    let (s, c) = ([sin(alpha), cos(alpha)], -cos(alpha));
-    let round = |j: usize| ((j as f64 + 0.5) / ROUND as f64) * 2.0 * PI;
-    let mut sum = [0.0; 3];
-    for k in 0..RINGS {
-        let q = ((k as f64 + 0.5) / RINGS as f64).sqrt();
-        let mu = (1.0 - q * q).sqrt();
-        for j in 0..ROUND {
-            let (x, y) = (q * cos(round(j)), q * sin(round(j)));
-            let l = face_light(air, lambert, ground, mu, x * s[0] + y * 0.0 + mu * s[1], c);
-            (0..3).for_each(|n| sum[n] += (l[n] * PI) / (RINGS * ROUND) as f64);
-        }
-    }
-    if let Some(air) = air.filter(|_| !lambert) {
-        let reach = reach_of(Some(air));
-        for k in 0..STEPS {
-            let q = 1.0 + ((k as f64 + 0.5) / STEPS as f64) * (reach - 1.0);
-            for j in 0..ROUND {
-                let l = limb_light(air, q, cos(round(j)) * s[0], c);
-                (0..3).for_each(|n| sum[n] += (l[n] * q * ((reach - 1.0) / STEPS as f64) * 2.0 * PI) / ROUND as f64);
+/// All its face's and its limb's light at a phase, whatever its ground: worked out once (some 1,900 places of it, 0.3 ms with air),
+/// then told for any ground at no cost.
+#[derive(Clone, Copy, Debug)]
+pub struct Spread {
+    air: V3,
+    ground: V3,
+}
+impl Spread {
+    /// `alpha`: radians, 0 full.
+    pub fn of(air: Option<&PlanetAir>, lambert: bool, alpha: f64) -> Spread {
+        const RINGS: usize = 24;
+        const ROUND: usize = 48;
+        const STEPS: usize = 16;
+        let (s, c) = ([sin(alpha), cos(alpha)], -cos(alpha));
+        let round: [f64; ROUND] = std::array::from_fn(|j| cos(((j as f64 + 0.5) / ROUND as f64) * 2.0 * PI));
+        let mut sum = Spread { air: [0.0; 3], ground: [0.0; 3] };
+        for k in 0..RINGS {
+            let q = ((k as f64 + 0.5) / RINGS as f64).sqrt();
+            let mu = (1.0 - q * q).sqrt();
+            for way in round {
+                let [own, back] = face_parts(air, lambert, mu, q * way * s[0] + mu * s[1], c);
+                for n in 0..3 {
+                    sum.air[n] += (own[n] * PI) / (RINGS * ROUND) as f64;
+                    sum.ground[n] += (back[n] * PI) / (RINGS * ROUND) as f64;
+                }
             }
         }
+        if let Some(air) = air.filter(|_| !lambert) {
+            let reach = reach_of(Some(air));
+            for k in 0..STEPS {
+                let q = 1.0 + ((k as f64 + 0.5) / STEPS as f64) * (reach - 1.0);
+                for way in round {
+                    let l = limb_light(air, q, way * s[0], c);
+                    (0..3).for_each(|n| sum.air[n] += (l[n] * q * ((reach - 1.0) / STEPS as f64) * 2.0 * PI) / ROUND as f64);
+                }
+            }
+        }
+        sum
     }
-    sum.map(|v| (v / PI).max(1e-12))
+    /// Over a ground that reflects so much, over pi (`air`, `lambert`: those it was worked out for).
+    pub fn over(&self, air: Option<&PlanetAir>, lambert: bool, ground: V3) -> V3 {
+        let back = given_back(air, lambert, ground);
+        each(|k| ((self.air[k] + self.ground[k] * back[k]) / PI).max(1e-12))
+    }
 }

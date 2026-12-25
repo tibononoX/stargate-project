@@ -26,7 +26,7 @@ pub(crate) fn starts(from: &From, day: &rules::environment::Day) -> (When, Pace)
 }
 
 /// A world's hour told by its sky, as seen from far over it: where its sun is there, which way its land lies in the system's ways.
-pub(crate) fn hour_told(over: &mut Over, when: &When) {
+fn hour_told(over: &mut Over, when: &When) {
     let (up, y) = ([0.0, 1.0, 0.0], 10.0 * over.radius());
     let eye = world::sky::Eye { up, frame: over.under.chart.frame(up), y, high: y, aloft: Some(1.0) };
     over.light.sky.at(when.time, when.forced, &eye, &mut over.light.hour);

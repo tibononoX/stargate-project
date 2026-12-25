@@ -33,6 +33,10 @@ impl Creepers {
     fn shown(&self) -> Option<Shown> {
         self.stands.map(|s| s[usize::from(self.cut)])
     }
+    /// Its gate drawn by another scene from now on (its world come back to by ship, a new card), that has none of it: asked for again, cut as it was.
+    pub(crate) fn again(&mut self) {
+        *self = Creepers { cut: self.cut, ..Default::default() };
+    }
 }
 
 impl crate::flown::Flown {

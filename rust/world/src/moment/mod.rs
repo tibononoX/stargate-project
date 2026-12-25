@@ -77,7 +77,7 @@ pub struct Moment {
     pub sun: [f32; 4],
     /// The sun's light through what stands before it: its colour as strong as it is laid, none while it is under the planet's edge (`Sky::shafts`).
     pub shafts: [f32; 3],
-    /// Its suns as they truly are, or none told: they are drawn as they were (`Light::look_at_suns`).
+    /// Its suns, as the card draws them.
     pub faces: SunsTold,
     /// Where the eye stands, in the gate's land's frame: what the frame before is carried by.
     pub stood: Stood,
@@ -93,8 +93,20 @@ pub struct Moment {
 /// land alone is held to it.
 pub struct Crowns(pub Box<Frame>);
 impl Crowns {
-    fn give(&self, f: &mut Frame) {
+    /// Into the frame: a share of them, over what it has (`CROWNS_COME`).
+    fn give(&self, share: f32, f: &mut Frame) {
         let of = &self.0;
+        if share < 1.0 {
+            fn come<T: bytemuck::Pod>(to: &mut T, of: &T, share: f32) {
+                let (to, of): (&mut [f32], &[f32]) = (bytemuck::cast_slice_mut(bytemuck::bytes_of_mut(to)), bytemuck::cast_slice(bytemuck::bytes_of(of)));
+                to.iter_mut().zip(of).for_each(|(a, b)| *a += (b - *a) * share);
+            }
+            come(&mut f.u_crowns, &of.u_crowns, share);
+            come(&mut f.u_crownWays, &of.u_crownWays, share);
+            come(&mut f.u_coverCrowns, &of.u_coverCrowns, share);
+            come(&mut f.u_coverBlooms, &of.u_coverBlooms, share);
+            return come(&mut f.u_coverFirs, &of.u_coverFirs, share);
+        }
         (f.u_crowns, f.u_crownWays, f.u_coverCrowns, f.u_coverBlooms, f.u_coverFirs) = (of.u_crowns, of.u_crownWays, of.u_coverCrowns, of.u_coverBlooms, of.u_coverFirs);
     }
 }

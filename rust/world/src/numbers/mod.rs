@@ -137,6 +137,7 @@ pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
     stones::laid(&mut w, map, &covers, world);
     bushes::laid(&mut w, &bushes::bushes_of(map, &covers, world));
     herbs::laid(&mut w, &herbs::herbs_of(map, &covers, world, grass.as_ref()));
+    creeping::laid(&mut w, world.seed, trees.as_ref());
     w
 }
 /// A block's grass laid anew from a world's grass (none: none grows): how many kinds, their rows, each cover's slots, the kinds under trees. A
@@ -223,6 +224,7 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
         herbHere_: [four([0.0; 4]); herbs::HERE],
         stoneUnder_: [four([0.0; 4]); stones::KINDS.len()],
         stoneIce_: four([0.0; 4]),
+        creepers_: four([0.0; 4]),
     }
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.

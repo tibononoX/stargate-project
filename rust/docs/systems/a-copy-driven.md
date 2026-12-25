@@ -33,9 +33,9 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `tools/drive.mjs`
 - `tools/drive.test.mjs`
 
-**Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `ear::Ear` (`beat`: heard or not, each frame) and `ear::Asked` (what the owner's file says; `may`: whether there is one); `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer).
+**Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `ear::Ear` (`beat`: heard or not, each frame) and `ear::Asked` (what the owner's file says); `Driver::doing` (what it is at, for its window's title); `reads` (`--reads=<file>`: a list read and no more; `may`: whether there is one); `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer; `--do`: opens a copy, has a list done, closes it).
 
-Door sum: `23d6c647`
+Door sum: `87caeb83`
 
 ## In and out
 
@@ -55,6 +55,8 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 
 **Out of its owner's way**: its window opens behind the others and never takes the focus; events from its owner's hands are not heard, but the window's own (its size, its end); the pointer never caught nor hidden, no pad read, no sound; settings, state and where the game was read, never written; ten frames a second while no order is in hand.
 
+**Never left standing** (2026-12-25; the owner: "some session recently seems to just hang and nothing moves even tho the game is open fine"). Three times in one day a copy stood with no order in hand, or waiting five minutes for nothing, while others waited for its turn: a mistyped line had its whole list refused, the `close` at its end too; a `close` sent behind a long `wait` was heard once that was over; a script that was stopped closed nothing. So a list that ends in `close` closes the copy whatever went wrong before (`CLOSED`); `close` alone goes before what is in hand (`Files::closing`, looked for each quarter of a second); with no order for `LEFT` it closes by itself, later if told to `stay`; a wait in seconds has a most (`RESTS`). A page does none of the last two: whoever opened it shuts it. The title says what it is at; the editor's heading does not, as its words would be among those an order waits for.
+
 **Its owner's ear** (`ear.rs`; the owner, 2026-12-25: "a toggle for window sounds too (only the one I focus manually tho, and muted if not focused)"): while "Sound" is lit on the overview's page Turns (`sound.json`, beside the turns, told by `STARGATE_SOUND`; a timing is told none), the copy whose window its owner has clicked plays its world as the game does, till another window is. A hearing of its own, beside what `sound` keeps, so the orders' answers are the same; its device let go of as the focus goes.
 
 ## What is modular
@@ -67,6 +69,7 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 ## What must hold
 
 - Every order read as written, each with its line of help: `every_order_is_read_as_it_is_written`, `each_order_has_its_line_of_help`; one not understood refused with why, and none done: `what_is_not_understood_is_refused_with_why`.
+- Never left standing: `a_list_that_ends_in_close_closes_whatever_goes_wrong_before_it`, `close_sent_alone_is_heard_while_a_list_is_in_hand`, `left_with_no_order_it_closes_by_itself_later_if_told_to_stay`.
 - Keys held as long as asked and let go of, a tap seen by a beat: `keys_are_held_as_long_as_asked_and_let_go_of`.
 - A control by its name; a wrong order stops the rest and says so: `a_control_is_clicked_by_its_name_and_a_wrong_order_stops_the_rest`; what leans away from the pointer pressed where it comes to rest: `what_leans_away_from_the_pointer_is_pressed_where_it_comes_to_rest`.
 - A turn exact: `the_view_turned_ends_where_it_was_asked`; a thing of the world faced: `a_thing_of_the_world_is_faced_by_its_name`; a bar set by its figure: `a_bar_is_moved_till_its_figure_is_the_one_asked`.
@@ -77,7 +80,7 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 - One program alone driven from a folder: `a_folder_drives_one_program_alone`.
 - A control named by its row, two alike told apart: `a_dropdown_and_a_bar_are_named_by_their_row`, `two_alike_are_told_apart_by_their_rows_or_their_number`; one out of sight told so, brought into view: `one_scrolled_out_of_sight_cannot_be_reached_till_it_is_brought_into_view`; figures read in metres: `a_figure_is_read_out_of_its_words_lengths_in_metres`.
 
-And `tools/drive.test.mjs`: orders given whole, answered, told apart when none answers; another session's timing known, begun or waiting for the open copies.
+And `tools/drive.test.mjs`: orders given whole, answered, told apart when none answers; another session's timing known, begun or waiting for the open copies; a list done in a copy opened for it ends with its close, once, and one that does not close is ended.
 
 ## Why so
 

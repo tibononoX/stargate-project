@@ -136,6 +136,8 @@ pub struct Read {
     pub brings: Option<(&'static str, bool)>,
     /// Nothing keeps it off the ground: its mode in amber.
     pub free: bool,
+    /// How much less of its height's figures there is, 0 to 1: just told over another world (`hud::Heights`).
+    pub less: f32,
 }
 /// From how far up to there that is said, and to how far: the end of its bar.
 const CLIMBS: f64 = 0.25;
@@ -152,6 +154,8 @@ impl Read {
         read.asks = m.least.map(|l| [throttle.clamp(0.0, 1.0), sim::binds::NOTCH].map(|t| l + t * (1.0 - l)));
         let _ = match m.by {
             Some(Which::Sun | Which::Star(_)) => read.most.write_str("Sun"),
+            // (Its own world as the others: held back by the one it nears, the name was gone as that one's frame took it.)
+            Some(Which::Home) => read.most.write_str(places.name_of(places.me as u32)),
             Some(by) => read.most.write_str(p.bodies().iter().find(|b| b.key == by).and_then(|b| b.id).map_or("", |i| places.name_of(i))),
             None if m.most < 999.5 => write!(read.most, "{:.0} m/s", m.most),
             None => write!(read.most, "{:.1} km/s", m.most / 1000.0),

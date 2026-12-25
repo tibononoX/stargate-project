@@ -28,8 +28,7 @@ while the splash hides it.
    and "Have a really more overgrown maximum tho": each world's own amount and habit (`forms/src/climbers/creep/habit.rs`), its most a gate buried under it.
    Then: "I think you can tune down the maximum a little bit, the gate now looks a bit too covered at max, chevrons should still see a bit" (they are left clear, `hides_chevron`); "do leaves size vary procedurally/by specie?" and "do these
    creeping plants have different colors too?" (both now each world's own); "Cut leaves by the event horizon shouldn't hang out from nothing or just float" (`cleared`, `borne`); and, seen so, "That looks great!!". Handed over.
-2. The mats on the ground of fitting places: a new form of small plant (`forms/src/flora/herbs`: `Form`, its row in `table.rs`, its maker in `shapes.rs` as `creeper`) for part 20 in `Home::Woods`, `Home::Jungle` and `Home::Wet` (`Home::needs`)
-   and its law `Creeps`; to look at first: whether the jungle's rule asks for part 20 (`world/rules/`, `herbOf_`).
-   The owner, the same day: "those overgrown plants should also show in the normal ground, not only around the gate and DHD, it's a really good looking thing that
-   can be used around the biome": so the same leaves as the gate's, thick, in patches of metres, not small mats of a leaf of their own.
-3. The owner's yes; timed; handed over.
+2. Patches over the ground of woods, jungles and swamps. The owner, the same day: "those overgrown plants should also show in the normal ground, not only around the gate and DHD, it's a really good looking thing that can be used
+   around the biome": the same leaves and colours as at that world's gate, in floors of metres, four flat patches of some fifty triangles (`forms/src/climbers/creep/patch.rs`), laid by `world/rules/creepPlaces.wgsl`, the last kind of
+   small thing (63) rather than a herb. Built the same evening; how: the same page, "Over the ground".
+3. Timed: 0.9 ms in a jungle as thick with it as there is, nothing where a world has none; handed over on 2026-12-25. Left: the gate's own plants not timed apart.

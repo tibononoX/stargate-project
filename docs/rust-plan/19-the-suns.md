@@ -77,9 +77,9 @@ Six, the overview's five names kept, one added first, "from close" moved last ([
 3. **In space**: from a point to a disc, its glare, the corona behind a world. **Done**, 2026-12-25.
 4. **Each kind of star, and two suns**: the kinds' looks, a black hole's disc, dark suns' dusk, two shadows. **Done**, 2026-12-25.
 5. **From close**: its surface, its edge, its flares; a black hole from near. **Done**, 2026-12-25.
-6. **Before and after, for the owner's yes.**
+6. **Before and after, for the owner's yes.** **Done**, 2026-12-25: "make those new suns the default straight away, old ones can be dropped".
 
-All of it behind a switch of its own until that yes: `--new-suns`, or the key Insert in a development build.
+They are the game's only suns since. Left: 5d, [dead stars from close](19-the-suns/06-from-close.md), on the owner's word.
 
 ## What it changes for other plans
 

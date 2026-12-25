@@ -107,6 +107,8 @@ pub struct State {
     rows: Vec<Row>,
     /// The list is to be made again: it was called, another kind is kept, a mark was set.
     anew: bool,
+    /// How many places its land had when the list was last made.
+    lands: usize,
     keep: usize,
     /// The row in hand, how far the hand's band has come to it; the first shown, how far the list has come to it.
     sel: usize,
@@ -143,6 +145,7 @@ impl Default for State {
             known: Vec::new(),
             rows: Vec::new(),
             anew: true,
+            lands: 0,
             keep: 0,
             sel: 0,
             lit: 0.0,
@@ -348,6 +351,8 @@ impl State {
 
     /// Its world's bodies known, once a world; what was picked on another world let go, its own marks taken up.
     pub fn of(&mut self, which: Which, bodies: &SystemBodies, places: &Places) {
+        // (The land's are found a moment after its world is there.)
+        self.anew |= core::mem::replace(&mut self.lands, places.list.len()) != places.list.len();
         if self.of == Some(which) {
             return;
         }

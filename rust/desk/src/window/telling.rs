@@ -43,6 +43,10 @@ impl Running {
             self.fly.speed
         );
         self.title = o.told.titled("Stargate Galaxy", &figures);
+        #[cfg(feature = "driven")]
+        if let Some(d) = &self.driven {
+            self.title = o.told.titled_at("Stargate Galaxy", &d.doing(), &figures);
+        }
         o.reports
             .black
             .say(format_args!("{frames:.0} frames a second, the land {land:.1} ms, {height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));

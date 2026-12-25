@@ -1,14 +1,16 @@
 //! From world to world by ship: the worlds of its system the jumper nears are made ahead, unseen, on the jobs' threads (`sim::near` says
 //! which, and when), the nearest with its sky, its land and its scene ready on the card; when its frame takes the jumper, that world is the
 //! one flown over from this beat on, the jumper where it was from its middle. No cover and no wait: only what is ready takes it.
-use base::jobs::{Need, Pool};
+use web_time::Instant;
+
+use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use rules::bodies::Role;
 use sim::drive::{moon_reach, nose_of};
 use sim::near::{HeldAs, May, Near, Own, SCENES_MOST, Wanted, worlds_near, worlds_wanted};
-use sim::space::{self, Which as Key};
+use sim::space;
 use world::moment::{At, View};
-use world::worlds::Which;
+use world::worlds::{Begun, Body, Facts, Which};
 
 use crate::ahead::{Ahead, Making, WorldId};
 use crate::card::Card;
@@ -29,12 +31,17 @@ pub struct Others {
     /// Those held as the choice is told them: kept from frame to frame, so that none asks for memory.
     told: Vec<HeldAs>,
     wanted: Wanted,
-    /// Which of its system's planets have ground, once asked.
-    lands: Vec<(u8, bool)>,
+    /// Which of its system's planets have ground, once asked; being asked, on a job's thread (every one's facts: 34 ms in a frame).
+    lands: Vec<bool>,
+    asked: Option<Asked<Vec<bool>>>,
+    /// The next one held, what it begins with being made on a job's thread.
+    begins: Option<(u32, Asked<Option<Begun>>)>,
     /// Those got ready to be gone over to, their scenes made: up to `SCENES_MOST`.
     pub(crate) ahead: Making,
     /// Its system's gate, while the jumper is over another of its worlds.
-    gate_left: Option<crate::gated::Gated>,
+    pub(crate) gate_left: Option<crate::gated::Gated>,
+    /// The gate of the world gone over to, being made on a job's thread (`stands.rs`).
+    pub(crate) gate_made: Option<Asked<Option<crate::gated::Gated>>>,
     /// The sky's balls whose ground the card keeps, by their places on the system's map: the coarse one, the finer (`Skyward::tell`); so many
     /// pixels a radian of the view.
     pub(crate) balls: Vec<(u32, bool, bool)>,
@@ -52,6 +59,10 @@ pub struct Others {
     pub(crate) bound: bool,
     /// How many times one went over to another world.
     pub gone: u32,
+    /// The scene that drew the world left, its woods: the card may draw from them yet.
+    pub(crate) leaving: crate::laying::Leaving<(Scene, crate::forest::Forest)>,
+    /// What the ground of the world left sent up to the jumper, for an eye open as by day; how long ago it was left, s (`Flown::in_space`).
+    pub(crate) from_below: Option<([f64; 3], f64)>,
     /// Those drawn beside by their own scenes, the world left at the last switch among them: drawn so however small they are, till out of the
     /// view (`beside.rs`), never let go of meanwhile.
     pub(crate) stays: Vec<u32>,
@@ -59,11 +70,24 @@ pub struct Others {
     pub whole_window: bool,
     /// None drawn beside, each its ball in the sky: to compare the two, a test's.
     pub balls_only: bool,
+    /// No other world's frame takes the jumper, however near: to compare the frames on both sides of a switch, a test's.
+    pub own_kept: bool,
 }
 impl Others {
     /// Whether another world is being made still, ahead of its being gone to.
     pub fn making(&self) -> bool {
         self.ahead.busy()
+    }
+    /// What was drawn beside is this world now; the others laid into this one's frame, the scene that takes them told so anew. The bodies near were
+    /// told in the frame left: told again once the jumper is over.
+    fn gone_over(&mut self, id: u32) {
+        self.beside.clear();
+        for l in &mut self.laid {
+            l.take_if(|l| l.0 == id);
+        }
+        (self.bound, self.airs) = (false, [i32::MIN; SCENES_MOST]);
+        self.stays.retain(|s| *s != id);
+        self.near.clear();
     }
     /// Whether that world is one of those held beside its own (a world opened in place may be the same one: `opening.rs`).
     pub(crate) fn holds(&self, world: WorldId) -> bool {
@@ -76,7 +100,7 @@ impl Flown {
     /// that limit completely").
     pub(crate) fn others(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         let size = scene.size();
-        let Some(aloft) = self.near_now(size) else { return Ok(()) };
+        let Some(aloft) = self.near_now(size, pool) else { return Ok(()) };
         let detail = self.detail();
         let (system, seed) = (&self.over.light.sky.system, self.over.place().mapped.facts.which.seed);
         let (map, o) = (&system.map, &mut self.others);
@@ -93,11 +117,20 @@ impl Flown {
             }
             o.ahead.let_go(*id);
         }
+        o.begins.take_if(|b| Some(b.0) != o.wanted.make);
         if let Some(id) = o.wanted.make
             && let Some(which) = Which::of_map(seed, map, id as usize)
-            && let Some(world) = self.made.ahead(which, pool)
         {
-            o.held.push(Held { id, world });
+            match o.begins.get_or_insert_with(|| (id, self.made.begins(which, pool))).1.take() {
+                State::Waiting => {}
+                State::Done(Some(b)) => {
+                    o.begins = None;
+                    if let Some(world) = self.made.begun(b, pool) {
+                        o.held.push(Held { id, world });
+                    }
+                }
+                _ => o.begins = None,
+            }
         }
         // Its sky, its land and its scene, for the first of those to have them that has none: past the most, the one held ranked last let go
         // of for it, never one drawn beside.
@@ -110,6 +143,9 @@ impl Flown {
             o.ahead.ask((h.id, h.world), place, (detail, need), pool);
         }
         o.ahead.beat(card, pool, (size, self.screen), &self.trust, scene)?;
+        // (The world one is on opened anew to be drawn beside that one, before its frame takes the jumper: not in the switch's own frame.)
+        let nears = o.near.iter().any(|n| aloft && n.over > 0.0 && n.near < WHOLE_FROM * n.over);
+        o.ahead.keeps(card, pool, nears.then_some((self.made.own(), &self.over)), ((size, self.screen), &self.trust), scene);
         // Its land made whole as its frame nears the jumper flown: not in the switch's own frame.
         for n in o.near.iter().filter(|n| aloft && n.over > 0.0 && n.near < WHOLE_FROM * n.over) {
             if let Some(a) = o.ahead.get_mut(n.id) {
@@ -119,17 +155,22 @@ impl Flown {
         // (Or its pages may soon be wanted, `beside.rs`. What it lacks made on a job's thread, then put in its place: no frame of 66 ms.)
         for a in o.ahead.all_mut().filter(|a| a.wants_whole) {
             a.grow(pool);
-            if let Some((began, took)) = a.whole(card, pool)? {
+            if let Some((began, took)) = a.whole(card, pool, scene)? {
                 self.parts.push((&crate::ahead::WHOLE, began, took));
             }
         }
-        // Its frame takes the jumper: only one that is ready, and only in space.
-        let Some((ahead, to)) = o.near.iter().find(|n| n.takes && aloft).and_then(|n| Some((o.ahead.take(n.id)?, n.b))) else { return Ok(()) };
+        for a in o.ahead.all_mut() {
+            a.far_land(card, pool)?;
+        }
+        // Its frame takes the jumper: only one that is ready, with all the switch needs of it made beforehand (some frames later is no matter; made in
+        // that frame, one saw it), and only in space.
+        let Some((ahead, to)) = o.near.iter().find(|n| n.takes && aloft && !o.own_kept && o.ahead.laid(n.id)).and_then(|n| Some((o.ahead.take(n.id)?, n.b))) else { return Ok(()) };
         self.over_to(card, pool, scene, ahead, Some(&to))
     }
     /// The worlds near (`sim::near`), into `Others.near`: from where the jumper is, sat in it in space, else from the eye; whether it is so. None
     /// without a jumper.
-    fn near_now(&mut self, size: [u32; 2]) -> Option<bool> {
+    fn near_now(&mut self, size: [u32; 2], pool: &Pool) -> Option<bool> {
+        let settles = self.settles();
         let Some(s) = self.ship.as_ref() else {
             self.others.near.clear();
             return None;
@@ -154,13 +195,20 @@ impl Flown {
         });
         let own = Own { moon: round.map(|_| system.me as u32), round: round.map(|r| r.key), sphere };
         if o.lands.is_empty() {
-            // (The gate's planet too, the world one came from: its moons' planet.)
-            let gate = |k: u8| map.system.planets.get(usize::from(k)).is_some_and(|p| p.gate);
-            o.lands.extend(bodies.iter().filter_map(|b| if let Key::Planet(k) = b.key { Some((k, gate(k) || world::worlds::Facts::new(Which { seed, body: world::other_world::Body::Planet(k) }).is_some())) } else { None }));
+            // (Asked of every planet there is, the one it is over too: the same after a switch. None is near till it is known, but as a view settles, which
+            // waits for it.)
+            let gates: Vec<bool> = map.system.planets.iter().map(|p| p.gate).collect();
+            let land = move |k: usize| Facts::new(Which { seed, body: Body::Planet(k as u8) }).is_some();
+            let all = move || -> Vec<bool> { gates.iter().enumerate().map(|(k, gate)| *gate || land(k)).collect() };
+            if settles {
+                o.lands = all();
+            } else if let State::Done(lands) = o.asked.get_or_insert_with(|| pool.ask(Need::ThisFrame, move |_| all())).take() {
+                (o.lands, o.asked) = (lands, None);
+            }
         }
         let lands = &o.lands;
         // (Every moon a world, a small one too, taken within as many of its radii as it lets go of the ship at least: phase 9a.)
-        let may = May { land: &|k| lands.iter().any(|l| l.0 == k && l.1), big_as: 0.0, least: sim::drive::MOON_REACH_LEAST, per_radian: f64::from(size[0]) / (2.0 * wide), target: None };
+        let may = May { land: &|k| lands.get(usize::from(k)).is_some_and(|l| *l), big_as: 0.0, least: sim::drive::MOON_REACH_LEAST, per_radian: f64::from(size[0]) / (2.0 * wide), target: None };
         o.per_radian = may.per_radian;
         if o.near.capacity() == 0 {
             o.near.reserve(sim::flying::BODIES);
@@ -168,15 +216,29 @@ impl Flown {
         worlds_near(at, ahead, &own, bodies, &may, &mut o.near);
         Some(aloft.is_some())
     }
+    /// A gate and its DHD stand on their own world alone (ticket 118): kept as they are while the jumper is over another, for its coming back.
+    fn gate_left(&mut self) {
+        let on = self.over.place().mapped.facts.which.body == world::other_world::Body::Gate;
+        let left = self.gated.take();
+        self.gated = if on { self.others.gate_left.take() } else { None };
+        // (What creeps at it stood in the scene left.)
+        self.gated.iter_mut().for_each(|g| g.creepers.again());
+        self.others.gate_made = None;
+        self.others.gate_left = self.others.gate_left.take().or(left);
+    }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
-        let Ahead { id, world, mut over, scene: mut next, forest, .. } = ahead;
+        let began = Instant::now();
+        let Ahead { id, world, mut over, scene: mut next, forest, season, .. } = ahead;
         // (Drawn beside till now, its colour and its depth alone: whole from now on, smoothed on from what was seen.)
         next.take_over(&card.device, &card.queue, scene)?;
         over.land.whole_room();
         over.land.hold_pages(true);
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
+        let from_below = to.and_then(|_| self.sent_up());
         let mut old = std::mem::replace(&mut self.over, over);
+        // (Each with the season its ground was painted by: another's, and all its far land was baked again.)
+        let season = std::mem::replace(&mut self.kept_season, season);
         // (The far air's shade: a scene's own picture, and both have another from now on, or none.)
         (old.air_shade, self.over.air_shade) = Default::default();
         self.fires.clear();
@@ -186,32 +248,27 @@ impl Flown {
         scene.trip_from(&mut was_drawn);
         self.look_from_high(old.light.sky.from_high, card, scene);
         self.tint_levels(old.light.sky.tinted);
+        if to.is_some() {
+            self.over.light.sky.grounds_from(&old.light.sky);
+            self.over.light.eye_from(&old.light);
+            // (What the cabin leaves seen of the sun, till this one's scene has read it: its rays would come on for those beats.)
+            self.over.back.sun_seen = old.back.sun_seen;
+        }
         let galaxy = old.light.galaxy.clone();
         // (The world left stays held, the nearest way back.)
         let left = self.made.enter(world);
         self.others.held.retain(|h| h.id != id);
-        // (A gate and its DHD stand on their own world alone (ticket 118): kept as they are while the jumper is over another, for its coming back.)
         if to.is_some() {
-            let on = self.over.place().mapped.facts.which.body == world::other_world::Body::Gate;
-            let left = self.gated.take();
-            self.gated = if on { self.others.gate_left.take() } else { None };
-            self.others.gate_left = self.others.gate_left.take().or(left);
+            self.gate_left();
         }
-        // (What was drawn beside is this world now; the others laid into this one's frame, the scene that takes them told so anew. The bodies
-        // near were told in the frame left: told again once the jumper is over.)
-        let o = &mut self.others;
-        o.beside.clear();
-        for l in &mut o.laid {
-            l.take_if(|l| l.0 == id);
-        }
-        (o.bound, o.airs) = (false, [i32::MIN; SCENES_MOST]);
-        o.stays.retain(|s| *s != id);
-        o.near.clear();
+        self.others.gone_over(id);
         if to.is_some() {
             self.others.held.push(Held { id: was, world: left });
-            self.others.lands.clear();
             // (Its land drawn beside the new one's from the first frame, from its sky and its land as they were: no pop where its ball would be.)
-            self.others.ahead.keep(card, pool, (was, left, old), ((scene.size(), self.screen), &self.trust), &was_drawn)?;
+            self.others.ahead.keep(card, pool, (was, left, old), ((scene.size(), self.screen), &self.trust), &mut was_drawn)?;
+            if let Some(a) = self.others.ahead.get_mut(was) {
+                a.season = season;
+            }
             crate::beside::stays(&mut self.others.stays, was);
         } else {
             // (Through a gate: another system, none of this one's worlds near it; its own stars asked for, the old ones shown till they come.)
@@ -227,10 +284,11 @@ impl Flown {
         }
         // (Its woods as far as they were grown ahead: `Ahead::grow`. The scene that drew the world left, its pieces' lists copied to the one that draws it
         // beside now: let go of.)
-        // (On a job's thread, its woods with it: the frame does not wait for that.)
-        let new_woods = forest.unwrap_or_else(|| crate::forest::Forest::new(self.over.place(), pool));
+        // (Some frames on, on a job's thread, its woods with it: no frame waits for that.)
+        let mut new_woods = forest.unwrap_or_else(|| crate::forest::Forest::new(self.over.place(), pool));
+        new_woods.room_from(scene, &mut self.forest, &was_drawn);
         let was_woods = std::mem::replace(&mut self.forest, new_woods);
-        drop(crate::card::beside(pool, Need::Ahead, move || drop((was_drawn, was_woods))));
+        self.others.leaving.let_go(pool, (was_drawn, was_woods));
         if let Some(g) = &galaxy {
             scene.stars(&card.device, &card.queue, g)?;
             self.over.light.galaxy = Some(g.clone());
@@ -246,7 +304,7 @@ impl Flown {
         let view = View { walks: false, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         self.at = At { up: [0.0, 1.0, 0.0], y: 10.0 * self.over.radius(), yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let squares = self.made.squares().ok_or("no world")?;
-        self.over.light.look_at_suns(!self.old_suns, self.rays);
+        self.over.light.sky.rays = self.rays;
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         let held = self.clock_held();
         if let (Some(ship), Some(to)) = (&mut self.ship, to)
@@ -255,15 +313,15 @@ impl Flown {
             self.at = ship.eye(&self.over.under.chart, self.over.radius(), [0.0; 2]);
             // (The worlds near as they are from here: those drawn beside before are drawn so from this frame on, none turned to its ball at
             // the switch.)
-            ship.told_again(&self.over);
-            self.near_now(size);
+            self.near_now(size, pool);
             if aboard {
                 self.kept_aboard(&looked);
             }
         }
         self.hud.modes.arriving.over();
+        self.others.from_below = from_below.map(|g| (g, 0.0));
         self.others.gone += 1;
-        println!("over to {:?}", self.over.place().mapped.facts.which.body);
+        println!("over to {:?}, in {:.1} ms", self.over.place().mapped.facts.which.body, began.elapsed().as_secs_f64() * 1000.0);
         Ok(())
     }
 }

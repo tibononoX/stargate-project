@@ -1,8 +1,12 @@
 // Made from the game's shaders by tools/today/modules.mjs.
 //! uses: bound, glaciers, iceOpens, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, sums, world
 
+// The coldest a point keeps its warmth as, °C: nothing is colder. (From -200 on, a moon whose ice begins colder than that had none of it near, all of it from
+// afar: 2026-12-25.)
+const KEPT_COLDEST_: f32 = -273.0;
+
 fn climateKept(k: vec2u) -> vec2f {
-  return vec2f(f32(k.x & 1048575u) / 2048.0 + -200.0, f32(k.y & 1048575u) / 65536.0);
+  return vec2f(f32(k.x & 1048575u) / 2048.0 + KEPT_COLDEST_, f32(k.y & 1048575u) / 65536.0);
 }
 
 fn shapeKept(k: vec2u) -> vec3f {
@@ -449,7 +453,7 @@ fn slopeAt(t: vec2i, big: bool) -> u32 {
 
 // What a point keeps besides its heights (terrain.ts KEPT): its warmth at the sea's level and its rain; a valley's floor, a ridge, a hollow's depth.
 fn keptOf(warmth: f32, rain: f32, shape: vec3f) -> vec2u {
-  let v: vec4f = vec4f((warmth - -200.0) * 2048.0, rain * 65536.0, shape.z * 64.0, (shape.x - shape.y) * 2047.0 + 2048.0);
+  let v: vec4f = vec4f((warmth - KEPT_COLDEST_) * 2048.0, rain * 65536.0, shape.z * 64.0, (shape.x - shape.y) * 2047.0 + 2048.0);
   let i: vec4u = vec4u(clamp(v + 0.5, vec4f(0.0), vec4f(1048575.0, 1048575.0, 4095.0, 4095.0)));
   return vec2u(i.x | (i.z << 20u), i.y | (i.w << 20u));
 }

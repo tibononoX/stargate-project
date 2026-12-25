@@ -92,7 +92,6 @@ impl ByMode {
         self.path = (flight.mode == Mode::Space).then(|| self.path_of(pilot, under, land.radius)).flatten();
         let from = crate::hud_space::From { at, chart: land.chart, radius: land.radius, sea: land.sea };
         // (Its places and destinations, in every mode.)
-        self.places.of(land.place, under, &over.light.sky.system.map);
         // (Its Stargate, where it has one: the bodies beside a gate's world have none, ticket 118.)
         let gate = has_gate(land.place).then(|| land.place.globe.from_map(land.place.gate.place.up));
         let mut here = crate::hud_places::Here {

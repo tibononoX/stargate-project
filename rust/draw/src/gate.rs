@@ -28,12 +28,6 @@ pub struct Told {
     pub which: [[f32; 4]; DRAWN],
 }
 
-/// Room for its block among a scene's numbers.
-fn room(device: &wgpu::Device, data: &mut Data) {
-    let d = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<Told>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
-    data.buffers.insert(BLOCK.into(), device.create_buffer(&d));
-    data.bytes += d.size;
-}
 impl Told {
     /// A uniform's numbers written where a side's block has them, by today's name. (Its place, four columns of three, is a whole matrix here; how deep
     /// it is carved has the name `u_carved`: tools/today/modules.mjs.)
@@ -74,6 +68,7 @@ pub struct Piece<'a> {
     pub first: u32,
     pub many: u32,
 }
+#[derive(Clone)]
 struct Laid {
     corners: wgpu::Buffer,
     triangles: wgpu::Buffer,
@@ -93,6 +88,16 @@ pub struct Cuts {
     pub back: bool,
 }
 
+/// A gate as it is kept on the card: its pieces, the numbers of those drawn, its block, the waves its water throws. Made on any thread, then given to
+/// whichever scene draws its world, as often as one does (`Scene::gate_given`).
+#[derive(Clone)]
+pub struct Kept {
+    pieces: Vec<Laid>,
+    numbers: wgpu::Buffer,
+    block: wgpu::Buffer,
+    waves: wgpu::TextureView,
+}
+
 #[derive(Default)]
 pub struct Gate {
     /// Its pieces, in the order they are drawn: the ninth, its side, the ring, the back.
@@ -108,13 +113,14 @@ pub struct Gate {
     cast: Option<(wgpu::Buffer, wgpu::BindGroup)>,
     cuts: Cuts,
 }
-impl Gate {
-    /// Its pieces given, in the order they are drawn.
-    pub fn put(&mut self, device: &wgpu::Device, pieces: &[Piece]) {
+impl Kept {
+    /// Of these pieces, in the order they are drawn.
+    pub fn of(device: &wgpu::Device, queue: &wgpu::Queue, pieces: &[Piece]) -> Kept {
         let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
         let numbers: Vec<f32> = (0..DRAWN).map(|i| i as f32).collect();
-        self.numbers = Some(buffer("the gate's drawn", bytemuck::cast_slice(&numbers), wgpu::BufferUsages::VERTEX));
-        self.pieces = pieces
+        let numbers = buffer("the gate's drawn", bytemuck::cast_slice(&numbers), wgpu::BufferUsages::VERTEX);
+        debug_assert!(pieces.iter().all(|p| p.corners.len() % CORNER == 0 && (p.first + p.many) as usize <= DRAWN));
+        let pieces = pieces
             .iter()
             .map(|p| {
                 let each = p.lines.chunks_exact(LINE);
@@ -135,8 +141,11 @@ impl Gate {
                 }
             })
             .collect();
-        debug_assert!(pieces.iter().all(|p| p.corners.len() % CORNER == 0 && (p.first + p.many) as usize <= DRAWN));
+        let d = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<Told>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
+        Kept { pieces, numbers, block: device.create_buffer(&d), waves: crate::gate_waves::picture(device, queue) }
     }
+}
+impl Gate {
     /// This frame: what it is told and which of its lines are drawn (none: there is none here); `seen`: whether it is in the view (out of it, it
     /// still casts its shadow).
     pub fn tell(&mut self, queue: &wgpu::Queue, data: &Data, now: Option<(&Told, Cuts)>, seen: bool) {
@@ -184,12 +193,15 @@ impl Gate {
 }
 
 impl crate::scene::Scene {
-    /// The gate's pieces given (`Gate::put`), room made for what it is told, and the waves its water throws: from then on its programs have their block.
-    pub fn gate_put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), pieces: &[Piece]) -> Result<(), String> {
-        self.gate.put(device, pieces);
-        room(device, &mut self.data);
-        self.data.pictures.insert(crate::gate_waves::NAME.into(), crate::gate_waves::picture(device, queue));
-        self.gate.cast = None;
+    /// The gate given, and its DHD if there is one, as they are kept on the card: from then on their programs have their blocks and their pictures.
+    pub fn gate_given(&mut self, device: &wgpu::Device, gate: &Kept, dhd: Option<&crate::dhd::Kept>) -> Result<(), String> {
+        (self.gate.pieces, self.gate.numbers, self.gate.cast) = (gate.pieces.clone(), Some(gate.numbers.clone()), None);
+        self.data.buffers.insert(BLOCK.into(), gate.block.clone());
+        self.data.bytes += gate.block.size();
+        self.data.pictures.insert(crate::gate_waves::NAME.into(), gate.waves.clone());
+        if let Some(dhd) = dhd {
+            self.dhd_kept(dhd);
+        }
         self.regroup(device)
     }
     /// Whether they are, in the numbers it has now.

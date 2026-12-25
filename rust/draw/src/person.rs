@@ -29,6 +29,12 @@ pub struct Person {
     cast: Option<(wgpu::Buffer, wgpu::BindGroup)>,
 }
 impl Person {
+    /// As another scene has him on the card (`carried.rs`).
+    pub(crate) fn hands(&mut self, from: &Person) {
+        if from.corners.is_some() {
+            (self.corners, self.triangles, self.count, self.cast) = (from.corners.clone(), from.triangles.clone(), from.count, None);
+        }
+    }
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
         if self.shown {
             p.set_stencil_reference(crate::frame::OF_HIM);

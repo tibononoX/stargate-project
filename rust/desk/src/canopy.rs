@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use base::bytemuck::Zeroable;
+use base::jobs::{self, Need, Pool, State};
 use base::num::V4;
 use draw::scene::Scene;
 use forms::age::Look;
@@ -13,6 +14,8 @@ use crate::crowns::{Crowns, Now, Read, VIEWS, cover_crowns, crowns_of};
 #[derive(Default)]
 pub struct Canopy {
     asked: Option<Asked>,
+    /// They are all there, their sums being made on a job's thread.
+    summed: Option<jobs::Asked<Result<Crowns, String>>>,
     crowns: Option<Crowns>,
     tell: Option<world::moment::Crowns>,
 }
@@ -21,54 +24,92 @@ pub struct Canopy {
 struct Asked {
     trees: Vec<(usize, f64, u32)>,
     small: HashMap<u32, [draw::pictures::Asked; 2]>,
+    /// The layers not asked back yet.
+    left: Vec<u32>,
 }
+/// Played on, so many layers asked back a beat: all of them in one took 25 ms of it (2026-12-25).
+const ASKED: usize = 3;
 
 /// How many times smaller they are read, in halves: 8 points a side of a picture.
 const SMALLER: u32 = 2;
 
+/// The crowns' sums, off their trees' small pictures by layer.
+fn summed(Asked { trees, small, .. }: Asked) -> Result<Crowns, String> {
+    let mut read = HashMap::new();
+    for (layer, pictures) in &small {
+        let [Some(colours), Some(surfaces)] = pictures.each_ref().map(draw::pictures::Asked::read) else { return Err("not there yet".into()) };
+        read.insert(*layer, (colours?, surfaces?));
+    }
+    let reads: Vec<_> = trees.iter().filter_map(|(kind, radius, layer)| read.get(layer).map(|s| Read { colours: &s.0, surfaces: &s.1, kind: *kind, radius: *radius })).collect();
+    let (frames, px) = (draw::pictured::FRAMES as usize, (draw::pictured::PX >> SMALLER) as usize);
+    let c = crowns_of(&reads, frames, px, |i, j| draw::pictured::frame_at(i as u32, j as u32)[0][1]);
+    let told = |t: [f64; 4]| format!("{:.3} {:.3} {:.3}, light {:.2}", t[0], t[1], t[2], t[3]);
+    println!("its woods from a little up, off their trees' pictures: firs {}; broadleaves {}", told(c.tones[1]), told(c.tones[VIEWS + 1]));
+    Ok(c)
+}
+
 impl Canopy {
     /// The pool's living trees' small pictures asked back of the card, smaller still. `trees`: each one's kind, its ball's radius, its layer of the
-    /// pictures. Waited for here, so that `taken` has them at once; but for a page, which cannot wait: there its frames go on till they come.
-    pub fn ask(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &Scene, trees: Vec<(usize, f64, u32)>) {
-        let Some(far) = scene.trees_pictures() else { return };
-        let mut small = HashMap::new();
-        for (_, _, layer) in &trees {
-            small.entry(*layer).or_insert_with(|| [0, 1].map(|k: usize| draw::pictures::ask_layers_at(device, queue, &far[k], (*layer, 1), SMALLER)));
+    /// pictures. Waited for here (`waits`), so that `taken` has them at once; but played on, a few a beat, its frames going on till they come (the card
+    /// waited for, one frame took 77 ms: 2026-12-25), and for a page, which cannot wait.
+    pub fn ask(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &Scene, trees: Vec<(usize, f64, u32)>, waits: bool) {
+        if scene.trees_pictures().is_none() {
+            return;
         }
-        self.asked = Some(Asked { trees, small });
-        if !cfg!(target_arch = "wasm32") {
-            device.poll(wgpu::PollType::wait_indefinitely()).ok();
+        let mut left: Vec<u32> = trees.iter().map(|t| t.2).collect();
+        left.sort_unstable();
+        left.dedup();
+        self.asked = Some(Asked { trees, small: HashMap::new(), left });
+        if waits {
+            self.asked_back(card, scene, usize::MAX);
+            if !cfg!(target_arch = "wasm32") {
+                card.0.poll(wgpu::PollType::wait_indefinitely()).ok();
+            }
+        }
+    }
+    /// So many more of its layers asked back.
+    fn asked_back(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &Scene, most: usize) {
+        let (Some(a), Some(far)) = (&mut self.asked, scene.trees_pictures()) else { return };
+        for layer in a.left.split_off(a.left.len().saturating_sub(most)) {
+            a.small.insert(layer, [0, 1].map(|k: usize| draw::pictures::ask_layers_at(device, queue, &far[k], (layer, 1), SMALLER)));
         }
     }
     /// Whether they are still to come.
     pub fn waits(&self) -> bool {
-        self.asked.is_some()
+        self.asked.is_some() || self.summed.is_some()
     }
     /// The crowns read off them, once they are all there: whether they were now. (In a page they were never there at once, and its far woods kept the
-    /// colours of before any is read: 2026-12-23.)
-    pub fn taken(&mut self) -> bool {
-        let Some(asked) = &self.asked else { return false };
-        let mut small = HashMap::new();
-        for (layer, [colours, surfaces]) in &asked.small {
-            match (colours.read(), surfaces.read()) {
-                (Some(Ok(c)), Some(Ok(s))) => {
-                    small.insert(*layer, (c, s));
-                }
-                (Some(Err(e)), _) | (_, Some(Err(e))) => {
-                    println!("its woods from a little up keep the colours of before: {e}");
-                    self.asked = None;
-                    return false;
-                }
-                _ => return false,
+    /// colours of before any is read: 2026-12-23.) `played`: they are read and summed on the pool's threads (15 ms).
+    pub fn taken(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &Scene, played: Option<&Pool>) -> bool {
+        match self.summed.as_mut().map(jobs::Asked::take) {
+            Some(State::Done(c)) => {
+                self.summed = None;
+                return self.come(c);
+            }
+            Some(State::Failed) => self.summed = None,
+            Some(State::Waiting) | None => {}
+        }
+        if self.asked.as_ref().is_some_and(|a| !a.left.is_empty()) {
+            self.asked_back(card, scene, if played.is_some() { ASKED } else { usize::MAX });
+            return false;
+        }
+        let Some(asked) = self.asked.take_if(|a| a.small.values().flatten().all(draw::pictures::Asked::there)) else { return false };
+        match played {
+            Some(pool) => {
+                self.summed = Some(crate::laying::beside(pool, Need::Ahead, move || summed(asked)));
+                false
+            }
+            None => self.come(summed(asked)),
+        }
+    }
+    fn come(&mut self, c: Result<Crowns, String>) -> bool {
+        match c {
+            Ok(c) => self.crowns = Some(c),
+            Err(e) => {
+                println!("its woods from a little up keep the colours of before: {e}");
+                return false;
             }
         }
-        let trees = self.asked.take().map(|a| a.trees).unwrap_or_default();
-        let reads: Vec<_> = trees.iter().filter_map(|(kind, radius, layer)| small.get(layer).map(|s| Read { colours: &s.0, surfaces: &s.1, kind: *kind, radius: *radius })).collect();
-        let (frames, px) = (draw::pictured::FRAMES as usize, (draw::pictured::PX >> SMALLER) as usize);
-        let c = crowns_of(&reads, frames, px, |i, j| draw::pictured::frame_at(i as u32, j as u32)[0][1]);
-        let told = |t: [f64; 4]| format!("{:.3} {:.3} {:.3}, light {:.2}", t[0], t[1], t[2], t[3]);
-        println!("its woods from a little up, off their trees' pictures: firs {}; broadleaves {}", told(c.tones[1]), told(c.tones[VIEWS + 1]));
-        self.crowns = Some(c);
         true
     }
     /// A kind's crown's colour on the whole from a little up, and the light left in it: off its own pictures, once read, where its world grows it.

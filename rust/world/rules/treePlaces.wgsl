@@ -1,6 +1,6 @@
 // Where trees and things stand, and what each is: ours since 2026-12-22 (the plant maker's slice 2, docs/plant-maker-plan/04), taken whole
 // from tools/today/modules.mjs's made text (today's treePlaces.glsl), to grow each world's own kinds. Today's lines kept as they were.
-//! uses: bamboo, bound, bushPlaces, fromHigh, herbPlaces, kit, made/blocks, made/cover, made/globe, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, stonePlaces, sums, world
+//! uses: bamboo, bound, bushPlaces, creepPlaces, fromHigh, herbPlaces, kit, made/blocks, made/cover, made/globe, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, stonePlaces, sums, world
 
 // Its way out of the planet where a thing may be (its relief's point q's): its fresh craters' blocks there (relief.ts craterBlocks).
 var<private> thingUp_: vec3f = vec3f(0.0, 1.0, 0.0);
@@ -187,6 +187,7 @@ fn ofCoverToday(kind: i32, cover: i32, k: f32) -> i32 {
 fn keptAt(kind_in: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f32, big: f32, cover: i32, summer: f32, rock: f32, wets: f32, near: f32, clump: f32) -> f32 {
   if (isStone_(kind_in)) { return 1.0; } // (As often as it is already: stonePlaces.wgsl `stoneHere_`.)
   if (kind_in < 0) { return 0.0; }
+  if (kind_in == CREEPER_) { return creepKept_(grows, steep, rock); }
   if (kind_in == SMALL_NEST_) { return smallNestKept_(q, cover, rock); }
   if (isFungus_(kind_in)) { return fungusKept(kind_in, wooded, trees, grows, cover, rock, wets); }
   if (isBush_(kind_in)) { return bushKept_(kind_in, q, wooded, grows, cover, rock, wets, near, clump); }
