@@ -10,7 +10,8 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 - The plan's law since 2026-12-17 ([RUST_PLAN](../RUST_PLAN.md), 7): one light, one scene in linear light, one tone at the end.
 - 2026-12-24, with L1 done: "Continue onto the plan until it's done, you have my green light": the steps follow one another with no question before each; the look itself is still shown for a yes at L5.
 - 2026-12-25, of the open gate by day with the switch on, with a clip of the show: "Gate's chevrons and event horizon itself looks too dim during the day (it should clearly emit light and be stronger than this)"; "Don't touch the color of
-  the event horizon itself tho"; "No shadow should show on the event horizon, it is emitting light, can't be shadowed". **Done the same day** ([part 05](15-the-new-light/05-what-each-step-came-to.md), "The open gate by day").
+  the event horizon itself tho"; "No shadow should show on the event horizon, it is emitting light, can't be shadowed"; of the gate as it came out of it, in the sun and in a wood,
+  calm and at its kawoosh: "Those versions are much better I like it a lot, so stay on that line"; "if you think you can improve it more do it, but it's the right direction". **Done the same day** ([part 07](15-the-new-light/07-the-last-steps.md), "The open gate by day").
 - 2026-12-14, of the web game's light ([the real sky's plan](../real-sky-plan/07-the-light-where-it-began.md)): "I just want REALISTIC light behavior".
 - 2026-12-20, of the gate ([part 06](06-the-phases.md)): its lights "should be much dimmer than the current webgl version"; "Just make its light behave
   realistically, don't make a special rule for the night, just dim it overall".
@@ -28,6 +29,7 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 | [04-what-l2a-needs.md](15-the-new-light/04-what-l2a-needs.md) | What the next step needs, by file and function: the switch, the picture, the list's second end, each program's last line, the true way back from the screen's numbers, the traps |
 | [05-what-each-step-came-to.md](15-the-new-light/05-what-each-step-came-to.md) | What each step came to, from L2a on: what was built otherwise than planned, its figures before and after, what stays open |
 | [06-on-the-yes.md](15-the-new-light/06-on-the-yes.md) | What leaves the game on the owner's yes at L5, by file and function, in two commits |
+| [07-the-last-steps.md](15-the-new-light/07-the-last-steps.md) | What the last steps came to: the air's shade, the open gate by day on the owner's word, what the whole costs |
 | [RENDER_TRICKS, sections 15 and 16](../RENDER_TRICKS.md) | What others do and what it costs, with sources: metering, the curves beside ours, mixing in light, smoothing, bloom, bands, HDR screens; one light with a painter's answer, lamps by squares, shade in the air |
 
 ## What was found, in short

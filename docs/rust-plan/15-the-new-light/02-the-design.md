@@ -73,7 +73,7 @@ and is given exactly what it reads: light, depth, motion, the jitter, the exposu
 | Thing | Today | With the switch on |
 |---|---|---|
 | A chevron, a DHD key | Lit as stone; a glow added after the curve | Lit as it is; **its own light added before**, as it is painted, twice that by day (the owner, 2026-12-25) |
-| The event horizon, its foam | Painted, × a gain | **Its glow, 300 cd/m² × the exposure, plus what it reflects of the sun and sky as water does**: bright to an eye open in the dark, a lit pool at noon. Glow alone would be a dim screen in sunlight (settled so by the owner: [the index](../15-the-new-light.md)). **Not so any more**: seen by day it was too dim for the owner (2026-12-25): its own light alone, as it is painted, twice that by day ([part 05](05-what-each-step-came-to.md)) |
+| The event horizon, its foam | Painted, × a gain | **Its glow, 300 cd/m² × the exposure, plus what it reflects of the sun and sky as water does**: bright to an eye open in the dark, a lit pool at noon. Glow alone would be a dim screen in sunlight (settled so by the owner: [the index](../15-the-new-light.md)). **Not so any more**: seen by day it was too dim for the owner (2026-12-25): its own light alone, as it is painted, twice that by day ([part 07](07-the-last-steps.md#the-open-gate-by-day)) |
 | The kawoosh | Painted, into its own picture | The same rule |
 | The jumper's nozzles, headlight, cabin lamps | **True amounts already** (20,000 cd/m² and less, × the exposure), toned one by one, then laid over | The same amounts, their curve and their blend no more the screen's: done as L2a turns them to light. Left for L2c: that what they cast is the same number |
 | Stars, the aurora, lava, fires, the sun | Light already | Unchanged |

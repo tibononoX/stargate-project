@@ -1,7 +1,7 @@
 # 15, part 05. What each step came to
 
 A part of [15, the new light](../15-the-new-light.md). A section a step, from L2a on: what was built where it differs from what [part 03](03-the-steps.md) or [part 04](04-what-l2a-needs.md) said, its
-figures before and after, what stays open. The views and how two sets are held against each other: [part 03](03-the-steps.md#the-16-views-of-l1). "Before" is the game at `a0d3b188` (2026-12-24) unless said.
+figures before and after, what stays open. From L4a on: [part 07](07-the-last-steps.md). The views and how two sets are held against each other: [part 03](03-the-steps.md#the-16-views-of-l1). "Before" is the game at `a0d3b188` (2026-12-24) unless said.
 
 ## L2a. The scene in floats, the switch, the pass that tones
 
@@ -27,7 +27,7 @@ Built on 2026-12-24.
 
 ## L2c. What glows, in true amounts
 
-Built on 2026-12-24. **Its amounts are changed since, on the owner's word**: "The open gate by day", at the end of this page. What follows is what it was.
+Built on 2026-12-24. **Its amounts are changed since, on the owner's word**: ["The open gate by day"](07-the-last-steps.md#the-open-gate-by-day). What follows is what it was.
 
 - **One table of numbers**: the event horizon (206.9 cd/m² calm), the kawoosh (600), a lamp's glass (38.5) are drawn by what they cast on the land (`draw/shaders/glows.wgsl`; a test in `sim/tests/gate_light.rs`
   holds the two together). The painting still tells the colours and which part is brighter.
@@ -158,45 +158,3 @@ Built on 2026-12-24 (`sim/src/lamps.rs`, `world/rules/falls/lamps.wgsl` `lampsNe
 - **What a fresh reading found**, mended: two axes changed over where the sorting pass asked the boxes; the fires of a world went on into the next; the gate's reach could be told as "off"; with the switch off the
   reach was told a hair otherwise.
 - **Molten rock's lamps** are not of it: the Rust game never fills them (the web game's `lavaLight.ts` was not carried over): ticket 154.
-
-
-## L4a. Shade in the air between peaks
-
-Built on 2026-12-25 ([the land's shadow](../../../rust/docs/systems/the-lands-shadow.md), "The far air's own"), with the switch on, in flight alone.
-
-- **A second picture of the land's shade**, 2,048 points a side, wider and coarser than the ground's (100 to 1,000 km), of the pieces that are there, by the star; drawn again as one goes, as the sun turns, as pieces come.
-- **Each step of the far air's sum** loses the star's own light by as much as the land shades of it, asked at four places along the step (at one for a far tree). What the air scatters a second time stays: a valley's
-  air is never black.
-- **What it does** (2.5 km over the mountains of view 8, the sun lower and lower): nothing by day; 0.2 of 255 on the mean and 11 at the most two hours before the night; 1.3 and 17 as its last
-  light is on the peaks; nothing once it has set for all the air in sight. The valleys go dark and blue under the ridges' haze, softly, by the valleys' own shapes.
-- **How high over the ground it is asked** was chosen of three by picture: the far air's table has a row each 800 m, and a pixel of the land lies between two. Asked as high as the upper one, the shade of a valley was
-  all but lost; at its own height, the lower one is under the ground and shades it by day; half a row up keeps two thirds of it.
-- **None with the sun high** (it goes from 20 degrees up to 45): hills shade little air by then, and the table's ways, some 4 degrees apart, run into the hill beside what they are for, whose inside is all shade.
-- **What it costs**: COST4
-- **What a fresh reading found**, mended: the pieces made last stayed as they were half come, for as long as one hovered; back in a world left, its air could be all shade for a moment; drawn four times a second in fast
-  flight for pieces it does not hold; drawn for nothing where there is no air; a test that no longer compiled.
-- **Held by a test**: once nothing is owed, all its pieces are in their own shape, it is not drawn again while nothing moves, and a scene that had none is given it at once.
-
-
-## The open gate by day
-
-The owner, 2026-12-25, of L2c's gate, with a clip of the show (SG-1 9.03; kept in their references, `clips/gate-opening-by-day_gate.mkv` and three of its frames, for the light and not the colour): "Gate's chevrons and event horizon itself looks too dim during the day (it should clearly emit light and be stronger than this)"; then "Don't touch the
-color of the event horizon itself tho".
-
-- **What was wrong**: by day each lamp was drawn by the little it casts (their dimming of 2026-12-20), so the pool was lit water, a dull blue with grey glints; and that went against [LOOK_RULES](../../LOOK_RULES.md):
-  it gives off its own light, never lit from outside.
-- **Now** (`draw/shaders/glows.wgsl`): as bright as it is painted, by night as before; twice that by day (`BY_DAY_`); nothing from outside on it. The same for the kawoosh, the chevrons, the DHD's keys and dome. What
-  they cast on the land is not touched.
-- **Twice, by their clip**: its sand in the sun is as bright as Chulak's (0.098 of the screen's light and 0.097), so the pools can be held side by side, from the middle to the rim:
-
-  | | Middle | | | Rim |
-  |---|---|---|---|---|
-  | The show | 0.50 | 0.38 | 0.23 | 0.09 |
-  | L2c's | 0.16 | 0.09 | 0.03 | 0.02 |
-  | Today's | 0.56 | 0.30 | 0.11 | 0.05 |
-  | Twice, as built | 0.64 | 0.40 | 0.19 | 0.09 |
-
-- **Its colour**: the eye's curve pales what is bright (twice the light alone moved the blue by 4 of a hundred), so what is made stronger is the light the screen gives, its red, green and blue in the painting's own
-  proportions: within 1.2 of a hundred of today's, ring by ring (L2c's were off by up to 6). Held by a test, with its strength (`desk/tests/light.rs`).
-- **No shadow on it** (the owner, 2026-12-25: "it is emitting light, can't be shadowed"): L2c's took the sun's light, so the ring's shadow fell on it. Its shader asks for no sun, no sky and no shade now, and a test
-  holds that it never does again, nor the kawoosh's (`draw/src/glow.rs`).

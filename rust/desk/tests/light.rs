@@ -60,7 +60,7 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     let from = From { place: [0.0, 4.0, 1.7, 180.0, -14.0], hour: Some(16.3), now: Some(1_765_000_000_000.0), clear: true, dialled: Some(20_000.0), ..From::default() };
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(1_700_000_203), &from, ([640, 360], common::PLAIN), trust).expect("a world");
     scene.smoothing().edges = Edges::Off;
-    // (The open gate at noon, he faces it: it gives off its own light, half as much again as today's painting of it at the least, and its colour stays what it was. The
+    // (The open gate at noon, he faces it: it gives off its own light, a third as much again as today's at the least, which the pool of their clip has in its middle, and its colour stays what it was. The
     // owner, 2026-12-25: "it should clearly emit light"; "Don't touch the color of the event horizon itself tho".)
     let away = f.at;
     (f.at.yaw, f.at.pitch) = (away.yaw + std::f64::consts::PI, 0.0);
@@ -72,8 +72,8 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     turned(&card, &pool, &mut scene, false);
     let [was, is] = [lit(&today, &today), lit(&new, &today)];
     let share = |c: [f64; 3]| c.map(|v| 100.0 * v / c.iter().sum::<f64>());
-    println!("the open gate at noon: {:.2} times today's light, its colours {:.0?} of a hundred for {:.0?}", is[1] / was[1], share(is), share(was));
-    assert!(is[1] > 1.5 * was[1] && was[1] > 1.0, "the open gate by day gives off its light");
+    println!("the open gate at noon: {:.2} times today's light, its colours {:.1?} of a hundred for {:.1?}", is[1] / was[1], share(is), share(was));
+    assert!(is[1] > 1.33 * was[1] && was[1] > 1.0, "the open gate by day gives off its light");
     assert!(share(is).iter().zip(share(was)).all(|(a, b)| (a - b).abs() < 3.0), "the event horizon's colour is not touched");
     f.later(NOON);
     f.at = away;

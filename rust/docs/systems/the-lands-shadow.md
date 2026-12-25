@@ -15,7 +15,7 @@ Hills shading the land, and the air behind them: when their shadow is drawn agai
 
 **Door**: `pieces::shade::Shade` (`beat`, `quarters`, `see`, `draws`, `owes`: whether what is there is yet to be drawn again, for a picture that waits for it; owed, never drawn, while its land's `lacks`), `By`, `SIDE`; `pieces::air_shade::AirShade` (`on`, `beat`, `anew`; the same three), `SIDE`; `draw::shade`: `Shade` (`new`, `draw`), `LAND`, `AIR` (which picture, its side), `AIR_SEES`, `AirSees`; in the shaders `landInAir_`.
 
-Door sum: `0777c23b`
+Door sum: `fd9d0f6e`
 
 ## In and out
 
