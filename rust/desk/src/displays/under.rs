@@ -4,7 +4,7 @@
 //! nearer and farther; a look ahead along the way, by hand. All of it to one scale and as the world is. Nothing here asks the computer for memory once it is begun.
 use core::fmt::Write;
 
-use sim::ship::Body;
+use sim::ship::{Body, FLIGHT};
 use sim::views::ways_in;
 use world::moment::Under;
 use world::worlds::Placed;
@@ -117,18 +117,6 @@ fn strip(long: f64, v: f64, [high, climb]: P2, ground: &dyn Fn(f64) -> f64) -> S
         }
     }
     s
-}
-
-/// How long it takes so far along (m) at so many m/s now, going down so much a metre from so high over the sea: its drive's part of its speed (`Below::drive`,
-/// of `all` it goes) lets go as it comes down, or the ground was told seconds off all the way from space.
-fn takes([d, v]: P2, [high, climb]: P2, all: f64, [drive, from, over]: V3) -> f64 {
-    let counted = |h: f64| sim::drive::counted(h, [from, over]);
-    let (now, own) = (counted(high), all - drive);
-    if drive <= 0.0 || all <= 0.0 || now <= 0.0 {
-        return d / v;
-    }
-    let share = |at: f64| (own.max(0.05 * all) + drive * (counted(high + at * climb) / now).min(1.0)) / all;
-    (0..24).map(|i| d / 24.0 / (v * share(d * (f64::from(i) + 0.5) / 24.0).min(1.0))).sum()
 }
 
 /// Hovering higher over the ground than this, m, its hologram is off (the owner, 2026-12-24: "turn off when above 200meters in hover mode"); on again under
@@ -275,7 +263,8 @@ impl State {
         };
         let mut s = strip(long, v, [b.high, climb], &ground);
         if let Some([d, after]) = &mut s.hits {
-            *after = takes([*d, v], [b.high - b.sea.unwrap_or(0.0), climb], dot(b.going, b.going).sqrt(), b.drive);
+            let (high, all) = (b.high - b.sea.unwrap_or(0.0), dot(b.going, b.going).sqrt());
+            *after *= sim::drive::longer([high, high + *d * climb], [all - b.drive[0], b.drive[0]], [b.drive[1], b.drive[2]], &FLIGHT);
         }
         self.strip = Some(s);
         Some((g, s, climb))
@@ -616,16 +605,6 @@ mod tests {
         assert!(strip(20_000.0, 1.0, [600.0, -0.05], &flat).hits.is_none(), "still");
         // (From 7 m up, level: not met at its first step.)
         assert!(strip(20_000.0, 200.0, [107.0, 0.0], &flat).hits.is_none());
-    }
-    /// Coming down from space, the ground is told as far off as it is: longer than its speed says, its drive letting go of it, sooner than its engines' alone.
-    #[test]
-    fn the_ground_is_told_true_from_space() {
-        let (helps, high, all) = (sim::drive::helps_from(0.0, 6.371e6), 89_000.0, 23_300.0);
-        let v = all / 17f64.sqrt();
-        let told = |drive: f64| takes([high / 4.0, v], [high, -4.0], all, [drive, helps[0], helps[1]]);
-        assert!((told(0.0) - high / 4.0 / v).abs() < 1e-9);
-        // (Flown so by the rules, some 20 s: sim/tests/climb.rs.)
-        assert!((10.0..26.0).contains(&told(20_700.0)), "{}", told(20_700.0));
     }
     /// A hill ahead is met, and what it asks to climb clears it by a hundred metres; one past the strip but within a minute is told too.
     #[test]

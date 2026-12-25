@@ -231,13 +231,18 @@ impl ByMode {
         let g = self.meet.map_or(f64::NEG_INFINITY, |w| under.coarse(w)).max(under.sea().unwrap_or(f64::NEG_INFINITY));
         let g = if g.is_finite() { g } else { 0.0 };
         let mu = p.gravity() * r * r;
-        let path = crate::hud_orbit::path(a.p, v, mu, p.spin(), r + g);
+        let mut path = crate::hud_orbit::path(a.p, v, mu, p.spin(), r + g);
         // (How much faster it must go to stay up: what an orbit from here whose other end is where space begins asks.)
         let top = r + sim::air::space_from(p.air(), sim::air::orbit_of(p.gravity(), r), 0.0);
         let (far, w) = ((a.p[0] * a.p[0] + a.p[1] * a.p[1] + a.p[2] * a.p[2]).sqrt(), p.spin());
         let turning = [w[1] * a.p[2] - w[2] * a.p[1], w[2] * a.p[0] - w[0] * a.p[2], w[0] * a.p[1] - w[1] * a.p[0]];
         let fast = (0..3).map(|k| (v[k] + turning[k]).powi(2)).sum::<f64>().sqrt();
         self.need = (mu * (2.0 / far - 2.0 / (far + far.min(top)))).max(0.0).sqrt() - fast;
+        // (Its drive lets go of it as it comes down: as in flight mode after it, or the ground was 9 s off, then 13.)
+        if let Some(m) = path.as_mut().and_then(|q| q.meets.as_mut()) {
+            let ([drive, from, over], own) = (p.drives(), (a.v[0] * a.v[0] + a.v[1] * a.v[1] + a.v[2] * a.v[2]).sqrt());
+            m.after *= sim::drive::longer([far - r, g], [own, drive], [from, over], &sim::ship::FLIGHT);
+        }
         self.meet = path.and_then(|q| q.meets).map(|m| {
             let l = (m.at[0] * m.at[0] + m.at[1] * m.at[1] + m.at[2] * m.at[2]).sqrt();
             [m.at[0] / l, m.at[1] / l, m.at[2] / l]

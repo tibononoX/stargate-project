@@ -107,6 +107,22 @@ pub fn counted(height: f64, [from, over]: [f64; 2]) -> f64 {
     let x = (height - from).max(0.0);
     x * x / (x + over).max(1.0)
 }
+/// How many times as long as at the speed it has now it takes to come down between two heights, m: its drive (`[its own speed, its drive's]`, m/s) carries it
+/// there no faster than it lets it, and while it does its engines go no faster than they stop from; told by its speed alone, the ground was seconds off all
+/// the way from space.
+pub fn longer([from, to]: [f64; 2], [own, drive]: [f64; 2], helps: [f64; 2], f: &Flight) -> f64 {
+    const PLACES: usize = 48;
+    let (own, drive) = (own.max(0.0), drive.max(0.0));
+    let all = own + drive;
+    if drive <= 0.0 {
+        return 1.0;
+    }
+    // (Its engines alone, near the ground: as fast as it goes, the ground met.)
+    let carried = (drive / own.max(1.0)).min(1.0);
+    let engines = |at: f64| own - carried * (own - closing_at(at - to, guard_of(f))).max(0.0);
+    let goes = |at: f64| (engines(at) + drive.min(counted(at, helps) / f.nears)).max(0.02 * all);
+    (0..PLACES).map(|i| all / goes(from + (to - from) * (i as f64 + 0.5) / PLACES as f64)).sum::<f64>() / PLACES as f64
+}
 /// A body as space mode meets it: where space begins over it, m over its ground; where its drive comes in over that (`helps_from`); that ground over its
 /// radius, m; its own engines' most there; how much longer it holds one back, by its mass (`held_for`).
 #[derive(Clone, Copy, Debug, PartialEq)]

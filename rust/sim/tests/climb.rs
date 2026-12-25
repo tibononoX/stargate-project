@@ -6,6 +6,7 @@ mod by_hand;
 use base::sums::length;
 use by_hand::{Chart, UP, steered};
 use sim::air::Air;
+use sim::drive::{helps_from, longer};
 use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
 use sim::ship::{Body, FLIGHT, V3};
 use sim::space::{self, Which};
@@ -17,7 +18,7 @@ const EARTH: Here =
 const SMALL: Here = Here { gravity: 2.4, radius: 2.0e6, sea: 0.0, air: None, highest: 3000.0, spin: [0.0, 2e-5, 0.0] };
 
 /// A way gone: at each tenth of a second how long it had gone, s, how high it was, m, and how fast it went, its drive's part with it, m/s.
-type Gone = Vec<[f64; 3]>;
+type Gone = Vec<[f64; 4]>;
 
 /// At full throttle straight up from low over the ground to so high, or straight down from there.
 fn gone(here: &Here, mass: f64, up: bool, far: f64) -> Gone {
@@ -42,7 +43,7 @@ fn gone(here: &Here, mass: f64, up: bool, far: f64) -> Gone {
         let high = f.ship.at[1];
         if !turning && k % 12 == 0 {
             let speed = f.goes(here.spin).map_or_else(|| length(by_hand::going(&f)), length);
-            out.push([(k - 720) as f64 * DT, high, speed]);
+            out.push([(k - 720) as f64 * DT, high, speed, f.drive]);
         }
         if !turning && if up { high > far } else { high < 100.0 } {
             break;
@@ -52,7 +53,7 @@ fn gone(here: &Here, mass: f64, up: bool, far: f64) -> Gone {
 }
 /// How long it took between two heights, s; the most its speed changed by in a second, as a share of itself (a natural logarithm), past so fast.
 fn told(way: &Gone, [low, high]: [f64; 2]) -> (f64, f64) {
-    let within: Vec<&[f64; 3]> = way.iter().filter(|w| w[1] >= low && w[1] <= high).collect();
+    let within: Vec<&[f64; 4]> = way.iter().filter(|w| w[1] >= low && w[1] <= high).collect();
     let took = within.last().unwrap()[0] - within[0][0];
     let most = way.windows(11).filter(|w| w[0][2].min(w[10][2]) > 1000.0 && w[0][1].max(w[10][1]) < 4.0e5).map(|w| (w[10][2] / w[0][2]).ln().abs()).fold(0.0, f64::max);
     (took, most)
@@ -77,6 +78,17 @@ fn up_to_space_and_down_its_speed_changes_evenly() {
             println!("  between the ground and 200 km {took:.1} s; its speed times {:.2} in a second at the most", most.exp());
             assert!(took < 35.0 && most.exp() < 1.8, "{took} {most}");
             assert!(way.iter().all(|w| w[1] > 5.0));
+            // (How soon it is down, as the glass tells it: against how long it was, from where it gains no more on the way.)
+            if !up {
+                let (end, mut off) = (way.last().map_or(0.0, |w| w[0]), [f64::INFINITY, 0.0f64]);
+                for w in way.iter().filter(|w| (6_000.0..7.0e5).contains(&w[1])) {
+                    let told = w[1] / w[2] * longer([w[1], 0.0], [w[2] - w[3], w[3]], helps_from(here.highest, here.radius), &FLIGHT);
+                    let is = told / (end - w[0]);
+                    off = [off[0].min(is), off[1].max(is)];
+                }
+                println!("  how soon it is down, told: {:.2} to {:.2} times what it was", off[0], off[1]);
+                assert!(off[0] > 0.6 && off[1] < 1.4, "{off:?}");
+            }
         }
     }
 }
