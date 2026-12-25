@@ -51,11 +51,21 @@ head's shape still told at 3.7 s; all is lines by 4.2 s; from 4.7 s the dark com
 
 | Step | What it brings | How it stands | Hours |
 |---|---|---|---|
-| W3a | **Nothing shows through the water**: of whatever crosses it only the part on the eye's own side is drawn, its shadow with it; one rule, for the jumper to take later | **Begun**, 2026-12-25 | 0.5 |
-| W3b | **The place behind the water**: bright pale cyan, long soft streaks drifting, the water's back with its glints behind one. The same by day and by night: it is lit by itself. The white line and its glow as the eye crosses the water | | 0.5 to 1 |
-| W3c | **Going in**: one walks through the water and may stand there, look round and step back out; only further in does the tunnel take one, by how far in one is. No white flash: the place itself is drawn out into lines, the traveller with it | | 0.5 to 1 |
-| W3d | **Coming out**: the tunnel's white thins into that place, the water ahead; one walks through it by oneself, and stops right outside, 0.7 m from it in place of 1.1. The water ripples, and the outline of one's body closes in it | | 0.5 to 1 |
-| W3e | **Seen and timed**: through one's own eyes and from behind, both sides, by day and by night, the new light off and on, the browser; no freeze; the sound put in step by Game - Sound | | 0.5 to 1 |
+| W3a | **Nothing shows through the water**: of whatever crosses it only the part on the eye's own side is drawn, its shadow with it; one rule, for the jumper to take later | Built and seen, 2026-12-25 | 0.5 |
+| W3b | **The place behind the water**: bright pale cyan, long soft streaks drifting, the water's back with its glints behind one. The same by day and by night: it is lit by itself. The white line and its glow as the eye crosses the water | Built and seen, by day and by night | 0.5 to 1 |
+| W3c | **Going in**: one walks through the water and may stand there, look round and step back out; only further in does the tunnel take one, by how far in one is. No white flash: the place itself is drawn out into lines, the traveller with it | Built and seen, from behind and by one's own eyes | 0.5 to 1 |
+| W3d | **Coming out**: the tunnel's white thins into that place, the water ahead; one walks through it by oneself, and stops right outside, 0.7 m from it in place of 1.1. The water ripples, and the outline of one's body closes in it | Built; the way out seen by one's own eyes, the outline only drawn apart yet | 0.5 to 1 |
+| W3e | **Seen and timed**: through one's own eyes and from behind, both sides, by day and by night, the new light off and on, the browser; no freeze; the sound put in step by Game - Sound | **Begun**, 2026-12-25 | 0.5 to 1 |
+
+**Asked for since** (the owner, 2026-12-25): a Wormhole Viewer in the Ascended Editor, after the web's (`web/src/tuner/wormhole/`), so that all this is judged without a trip each time: Tool - Ascended Editor's, told the same day.
+
+## What was found while building
+
+- **The switch to the world there** was one picture of 574 ms, which the white hid. Cut in four, five pictures apart (`desk/src/tripping.rs`, `Part`): 164, 148, 216 and 139 ms, the machine busy with two builds.
+- **A shader tried without the game**: its text put together by the build's own script, then compiled and drawn by a page of a browser with stand-ins for the water and the world. Each look was judged in seconds, and what
+  a browser refuses is known at once.
+- **The view's way** (`fr.u_way`) is the sky's: its last number to the north, against the land's z.
+- **One's view** (own eyes, from behind) was lost at each trip, and is kept now.
 
 ## What must hold, and where it may go wrong
 

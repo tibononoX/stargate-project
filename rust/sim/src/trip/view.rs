@@ -76,10 +76,10 @@ pub struct Lines {
 pub const LINES: Lines = Lines { begins: -0.3, all: 1.15, thin: 1.0, gone: 1.95 };
 impl View<'_> {
     /// The same begun with no flash (the owner, 2026-12-25): one's last view as it was, drawn out into lines, no white over it.
-    pub fn from_within(self) -> Self {
+    pub fn from_within(self, l: &Lines) -> Self {
         let t = self.time;
-        let picture = if self.picture > 0.0 || t < LINES.gone { 1.0 - smooth(LINES.thin, LINES.gone, t) } else { 0.0 };
-        View { picture, smear: smooth(LINES.begins, LINES.all, t), white: if t < ENTRY.back { 0.0 } else { self.white }, ..self }
+        let picture = if self.picture > 0.0 || t < l.gone { 1.0 - smooth(l.thin, l.gone, t) } else { 0.0 };
+        View { picture, smear: smooth(l.begins, l.all, t), white: if t < ENTRY.back { 0.0 } else { self.white }, ..self }
     }
 }
 

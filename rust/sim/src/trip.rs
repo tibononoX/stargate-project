@@ -23,7 +23,7 @@ use base::stream::Stream;
 use rings::{RINGS, ROWS};
 use tunnel::{Bears, Tunnel, V3, most, place_along, tunnel_of, unit};
 pub use params::{WORMHOLE, WormholeParams};
-pub use view::{LINES, View};
+pub use view::{LINES, Lines, View};
 
 /// Stepping in, s from its first picture, all white: white till when; wholly out of it; one's last view all streaks, gone; the eye turns into the
 /// tunnel, from, to.

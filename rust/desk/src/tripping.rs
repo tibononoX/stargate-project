@@ -128,6 +128,10 @@ impl Trip {
         }
         self.comes.is_some()
     }
+    /// One is put elsewhere, or no longer on foot: stepping out by oneself is over.
+    pub(crate) fn stands(&mut self) {
+        self.comes = None;
+    }
 }
 
 impl Flown {

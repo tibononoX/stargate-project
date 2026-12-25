@@ -215,6 +215,7 @@ impl Flown {
     /// On foot, or flying again from there.
     pub fn walk(&mut self) {
         self.walks = !self.walks;
+        self.trip.stands();
         self.walking.anew();
     }
 }

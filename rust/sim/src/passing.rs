@@ -84,7 +84,7 @@ pub fn eye_held(own: [f64; 3], eye: [f64; 3], centre: f64) -> [f64; 3] {
     }
     let on = |k: f64| [0, 1, 2].map(|i| own[i] + to[i] * k);
     // (Deeper in than one: near from the start. Behind one still, nearer as one goes on.)
-    let deeper = smooth(-0.3, 0.3, -to[2] / far);
+    let deeper = smooth(0.0, 0.3, -to[2] / far);
     let near = 1.0 + deeper * ((FOLLOWS / far).min(1.0) - 1.0);
     if own[2] <= 0.0 {
         return on(near + smooth(0.0, TAKES, -own[2]) * ((FOLLOWS / far).min(1.0) - near));
@@ -94,7 +94,9 @@ pub fn eye_held(own: [f64; 3], eye: [f64; 3], centre: f64) -> [f64; 3] {
     }
     // (None of it for a camera that sees one past the ring, not through it.)
     let (much, out) = (1.0 - smooth(WATER, WATER + ROUND, passes(own, eye, centre)), smooth(0.0, 0.6, own[2]));
-    let k = near + out * (((own[2] - OUTSIDE) / (own[2] - eye[2])).clamp(0.0, 1.0) - near);
+    // (At the plane itself where its free place is there: no jump as it leaves the water behind.)
+    let before = OUTSIDE * smooth(0.0, 1.0, -eye[2]);
+    let k = near + out * (((own[2] - before) / (own[2] - eye[2])).clamp(0.0, 1.0) - near);
     let mut held = on(1.0 + much * (k - 1.0));
     held[1] += much * out * RISES * (1.0 - far * k / NEAR).max(0.0);
     held

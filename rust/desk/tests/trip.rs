@@ -106,7 +106,8 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     // (One's back to it: the view as the arrival left it.)
     let still = Asked { walks: true, yaw: f.at.yaw, ..Asked::default() };
     let mut flash = 0;
-    for k in 1..=150 {
+    // (The white gone, then the way out of the water walked, right to where one stops.)
+    for k in 1..=260 {
         flash += u32::from(f.trip.covers());
         f.step(if f.trip.covers() { &wild } else { &still });
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
@@ -114,8 +115,8 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
             seen(&card, &mut scene, &format!("there-{k}"));
         }
     }
-    let left = white(&seen(&card, &mut scene, "there-150"));
-    println!("white: {arrived:.3} of the view as one arrives, {left:.3} of it 2.5 s later");
+    let left = white(&seen(&card, &mut scene, "there-260"));
+    println!("white: {arrived:.3} of the view as one arrives, {left:.3} of it 4.3 s later");
     assert!((30..110).contains(&flash), "locked out to the end of the flash, and no longer: {flash} frames of it");
     assert!(left < 0.5, "the white is gone from over the world there: {left:.3} of the view still is");
     let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());

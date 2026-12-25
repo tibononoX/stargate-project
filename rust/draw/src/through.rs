@@ -30,8 +30,32 @@ pub struct Block {
     /// Its limbs, each a line in the water, and how thick each is.
     pub limbs: [[f32; 4]; LIMBS],
     pub thick: [f32; LIMBS],
+    pub look: Look,
 }
 pub const LIMBS: usize = 16;
+
+/// How the place looks, as numbers told to its program, none in its text: colours as the screen shows them, 0 to 1.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
+#[bytemuck(crate = "base::bytemuck")]
+pub struct Look {
+    pub pale: [f32; 3],
+    /// How much its streaks deepen it.
+    pub deepens: f32,
+    pub streak: [f32; 3],
+    /// How much its light brightens it.
+    pub brightens: f32,
+    pub bright: [f32; 3],
+    /// How much of the place lies over whoever is in it.
+    pub over_him: f32,
+    /// The water's back.
+    pub back: [f32; 3],
+    /// How bright the water is seen from its edge.
+    pub edge: f32,
+}
+/// The place's (the owner's first clip, 2026-12-25, measured there: docs/wormhole-plan/in-and-out.md).
+pub const LOOK: Look =
+    Look { pale: [0.745, 0.925, 0.969], deepens: 0.62, streak: [0.50, 0.80, 0.915], brightens: 0.55, bright: [0.90, 0.985, 0.998], over_him: 0.66, back: [0.83, 0.955, 0.985], edge: 1.0 };
 
 /// What of it the frame draws.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

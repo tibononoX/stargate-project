@@ -6,10 +6,6 @@
 // through, the water seen from its edge: a thin white line, a soft glow to either side of it.
 var<private> gl_FragCoord: vec4f;
 
-const PALE_ = vec3f(0.745, 0.925, 0.969);
-const STREAK_ = vec3f(0.50, 0.80, 0.915);
-const BRIGHT_ = vec3f(0.90, 0.985, 0.998);
-const BACK_ = vec3f(0.83, 0.955, 0.985);
 
 fn chance_(p: vec2f) -> f32 {
   var q = fract(vec3f(p.xyx) * 0.1031);
@@ -48,9 +44,9 @@ fn placeSeen_(from_: vec2f, z: f32, d: vec3f) -> vec3f {
     deep += far * smoothstep(0.42, 0.95, lined_(turn, 21.0 + 9.0 * f32(k), x));
     light += far * smoothstep(0.55, 1.0, lined_(turn, 34.0 + 13.0 * f32(k), x + 9.0));
   }
-  var c = mix(PALE_, STREAK_, min(0.62 * deep, 0.8));
-  c = mix(c, BRIGHT_, min(0.55 * light, 0.7));
-  return mix(c, BRIGHT_, 0.55 * smoothstep(0.80, 1.0, abs(d.z)));
+  var c = mix(thr.pale.rgb, thr.streak.rgb, min(thr.pale.w * deep, 0.8));
+  c = mix(c, thr.bright.rgb, min(thr.streak.w * light, 0.7));
+  return mix(c, thr.bright.rgb, 0.55 * smoothstep(0.80, 1.0, abs(d.z)));
 }
 
 @fragment
@@ -70,8 +66,8 @@ fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> @location
   var a = 0.0;
   if (HIM_) {
     // (He, in it: nearly as pale as it is, his own shape and colours just told.)
-    c = mix(PALE_, BRIGHT_, 0.5);
-    a = select(0.0, 0.66 * smoothstep(0.0, 0.4, -e.z), within) * thr.eye.y;
+    c = mix(thr.pale.rgb, thr.bright.rgb, 0.5);
+    a = select(0.0, thr.bright.w * smoothstep(0.0, 0.4, -e.z), within) * thr.eye.y;
   } else {
     c = placeSeen_(e.xy, e.z, d);
     a = 1.0;
@@ -80,7 +76,7 @@ fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> @location
       let edge = smoothstep(wide, wide - 0.14, out_);
       let water = look_u_disc_(0.5 + 0.5 * hit / wide, 0.0);
       let glint = smoothstep(0.50, 0.95, dot(water.rgb, vec3f(0.3, 0.45, 0.25)));
-      c = mix(c, mix(BACK_ - 0.10 * (1.0 - water.rgb), vec3f(0.985, 1.0, 1.0), glint), 0.85 * edge);
+      c = mix(c, mix(thr.back.rgb - 0.10 * (1.0 - water.rgb), vec3f(0.985, 1.0, 1.0), glint), 0.85 * edge);
       a = 1.0 - smoothstep(0.40, 0.0, -e.z) * edge;
     }
     if (!within) {
@@ -95,12 +91,17 @@ fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> @location
     let b = dot(e.xy, d.xy) / flat_;
     let ring = sqrt(max(b * b + wide * wide - dot(e.xy, e.xy), 1e-3)) - b;
     let off = abs(d.z / flat_ + e.z / max(ring, 0.05));
-    let line = smoothstep(0.45, 0.04, abs(e.z)) * doorway * thr.eye.w * (exp(-off / 0.010) + 0.60 * exp(-off / 0.17));
+    let line = smoothstep(0.45, 0.04, abs(e.z)) * doorway * thr.eye.w * thr.back.w * (exp(-off / 0.010) + 0.60 * exp(-off / 0.17));
     c = mix(c * a, vec3f(0.985, 1.0, 1.0), min(line, 1.0));
     a = a + (1.0 - a) * min(line, 1.0);
     c = c / max(a, 1e-4);
   }
   if (a <= 0.0) { discard; }
+  if (HIM_ && inLight()) {
+    // (Laid over him by the colours the screen shows, as without it: laid over light, a man in shade is lost in anything so bright.)
+    let shade = vec3f(0.22);
+    return vec4f(max(paintedOn(mix(shade, c, a)) - paintedOn(shade), vec3f(0.0)), 0.0);
+  }
   // (In the scene's light: what shows as that colour, whatever the hour.)
   if (inLight()) { return vec4f(paintedOn(min(c, vec3f(0.98))) * a, a); }
   return vec4f(noised(c) * a, a);

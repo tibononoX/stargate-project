@@ -180,6 +180,7 @@ impl Flown {
         self.at = started(self.start, self.over.radius());
         (self.seated, self.chased, self.walks) = (false, None, true);
         self.unboard();
+        self.trip.stands();
         self.walking.anew();
     }
     /// A world waited for, and the scene it is drawn in.

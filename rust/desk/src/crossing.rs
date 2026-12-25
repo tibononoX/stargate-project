@@ -1,6 +1,6 @@
 //! One in the water of an open gate (`sim::passing`): gone through it into the place behind it, or round the gate to its back; which side of the water
 //! the eye is on; what of one is cut away there; the outline left in it as one comes out. Told to the card each frame (`draw::through`).
-use draw::through::{Block, Cut, LIMBS, Shown};
+use draw::through::{Block, Cut, LIMBS, LOOK, Shown};
 use sim::passing::{STEPS_OUT, WIDE, eye_held, eye_within, goes_through};
 use sim::rig::smooth;
 use world::moment::At;
@@ -9,9 +9,11 @@ use crate::flown::Flown;
 use crate::gated::BALL;
 
 /// How long the outline takes to close in, s (the owner's second clip: some 0.6).
-const CLOSES: f64 = 0.6;
+pub const CLOSES: f64 = 0.6;
 /// How soon the place comes or goes where the eye does not go through the water itself (the camera was behind the gate already), s; this near the water it does.
 const TURNS: f64 = 0.25;
+/// How soon the camera comes round to its side of the water as it opens or shuts, s.
+const COMES_ROUND: f64 = 0.3;
 const AT_IT: f64 = 0.5;
 /// Past the water by this much, m, the eye sees nothing of the world through it (`pass/beyond.wgsl`: 0.4).
 const NOTHING: f64 = 0.45;
@@ -31,8 +33,24 @@ pub struct Crossing {
     eye: bool,
     much: f64,
     drift: f64,
+    /// How much the camera is held on its side of the water, 0 to 1, and how high the water's middle is or last was.
+    held: f64,
+    centre: f64,
     /// The outline of who came out, how long ago, s.
     left: Option<(Limbs, f64)>,
+}
+/// How a gate's water is seen, in the gate's frame, m.
+#[derive(Clone, Copy, Debug)]
+pub struct Seen {
+    /// How high its middle is; none: no water one may go through.
+    pub water: Option<f64>,
+    /// One's own eyes, and the eye the frame is drawn from.
+    pub own: Option<[f64; 3]>,
+    pub eye: [f64; 3],
+    /// The gate in the view; a map open; a trip's white or its tunnel over it all.
+    pub in_view: bool,
+    pub map: bool,
+    pub hidden: bool,
 }
 /// Limbs as lines in the water: from here to there, how thick, m.
 pub type Limbs = ([[f32; 4]; LIMBS], [f32; LIMBS]);
@@ -40,7 +58,47 @@ pub type Limbs = ([[f32; 4]; LIMBS], [f32; LIMBS]);
 impl Crossing {
     /// In the place behind the water of the gate one comes out of, the eye there already.
     pub(crate) fn arrived() -> Crossing {
-        Crossing { within: true, eye: true, much: 1.0, ..Crossing::default() }
+        Crossing { within: true, eye: true, much: 1.0, held: 1.0, ..Crossing::default() }
+    }
+    /// One's outline left in the water, from now on.
+    pub fn leaves(&mut self, limbs: Limbs) {
+        self.left = Some((limbs, 0.0));
+    }
+    /// What the card is told of it, `s` seconds after the last, and which of it is drawn.
+    pub fn told(&mut self, seen: &Seen, s: f64) -> (Block, Shown) {
+        self.left = self.left.take().map(|(l, t)| (l, t + s)).filter(|l| l.1 < CLOSES);
+        let (Some(centre), Some(own)) = (seen.water, seen.own) else {
+            (self.eye, self.much) = (false, 0.0);
+            return Default::default();
+        };
+        let ([ex, ey, ez], wide) = (seen.eye, sim::horizon::told::HORIZON_RADIUS);
+        let within = !seen.map && !self.round && eye_within(own, seen.eye, centre);
+        if within != self.eye {
+            self.eye = within;
+            if ez.abs() < AT_IT {
+                self.much = f64::from(within);
+            }
+        }
+        self.much = (self.much + s / TURNS * if within { 1.0 } else { -1.0 }).clamp(0.0, 1.0);
+        self.drift += s * (DRIFTS + RUSHES * if self.within { smooth(0.7, sim::passing::TAKES, -ez) } else { 0.0 });
+        let by_it = own[0].abs() < WIDE + 0.15;
+        let cut = match (self.round, self.within || by_it) {
+            (false, true) => Cut::Through,
+            (true, true) if own[2] > -1.0 => Cut::Behind,
+            _ => Cut::None,
+        };
+        let mut told = Block {
+            eye: [f64::from(within), self.much, self.drift, f64::from(!self.round)].map(|v| v as f32),
+            ring: [centre as f32, wide as f32, cut as u8 as f32, 0.0],
+            look: LOOK,
+            ..Block::default()
+        };
+        if let Some(((limbs, thick), t)) = &self.left {
+            (told.limbs, told.thick, told.left[0]) = (*limbs, *thick, (t / CLOSES) as f32);
+        }
+        let alone = within && self.much >= 1.0 && ez < -NOTHING && !seen.hidden;
+        let near = !self.round && ez > 0.0 && ez < 0.6 && ex.hypot(ey - centre) < wide + 0.5;
+        (told, Shown { place: within || self.much > 0.0 || near, outline: self.left.is_some() && seen.in_view, alone, within })
     }
 }
 
@@ -57,11 +115,13 @@ impl Flown {
     }
     /// A frame of it, once one has moved: `at`, where one is from the gate, `before`, how far before it one was; `takes`: whether its wormhole takes one.
     pub(crate) fn crosses(&mut self, at: Option<[f64; 2]>, before: Option<f64>, takes: bool) {
-        let water = self.water().is_some();
+        let (water, dt) = (self.water(), self.when.since);
         let c = &mut self.crossing;
+        c.centre = water.unwrap_or(c.centre);
+        c.held = (c.held + dt / COMES_ROUND * if water.is_some() { 1.0 } else { -1.0 }).clamp(0.0, 1.0);
         c.through = c.within;
-        let Some([x, z]) = at else { return (c.within, c.round) = (false, false) };
-        if !water {
+        let Some([x, z]) = at else { return (c.within, c.round, c.held) = (false, false, 0.0) };
+        if water.is_none() {
             // (It shut with one in there: put back out before it.)
             if std::mem::take(&mut c.within) {
                 let yaw = self.at.yaw;
@@ -87,11 +147,14 @@ impl Flown {
     }
     /// The camera's place while the water is open: after one through it, or kept on one's side of it.
     pub(crate) fn eye_by_the_water(&self, at: At) -> At {
-        let (Some(centre), Some(own), false, None) = (self.water(), self.own_eyes(), self.crossing.round, self.walking.map_eye) else { return at };
+        let c = &self.crossing;
+        let (Some(own), false, None, true) = (self.own_eyes(), c.round, self.walking.map_eye, c.held > 0.0) else { return at };
         let (chart, r) = (&self.over.under.chart, self.over.radius());
         let [x, z] = chart.flat(at.up, r);
         let was = [x, at.y, z];
-        let held = eye_held(own, was, centre);
+        let there = eye_held(own, was, self.water().unwrap_or(c.centre));
+        let much = smooth(0.0, 1.0, c.held);
+        let held = [0, 1, 2].map(|k| was[k] + (there[k] - was[k]) * much);
         if held == was { at } else { At { up: chart.way([held[0], held[2]], r), y: held[1], ..at } }
     }
     /// How far before the gate the eye is that the frame is drawn from, m: one's own where one sees through one's own eyes.
@@ -101,39 +164,17 @@ impl Flown {
     }
     /// Told to the card, `s` seconds after the last: the eye is where the frame is drawn from.
     pub(crate) fn beyond_beat(&self, c: &mut Crossing, scene: &mut draw::scene::Scene, queue: &wgpu::Queue, s: f64) {
-        let (water, own) = (self.water(), self.own_eyes());
-        let [ex, ez] = self.over.under.chart.flat(self.at.up, self.over.radius());
-        let eye = [ex, self.at.y, ez];
-        let in_view = self.sight.shows(BALL.0, BALL.1);
-        let (covers, map) = (self.trip.covers(), self.walking.map_eye.is_some());
-        c.left = c.left.take().map(|(l, t)| (l, t + s)).filter(|l| l.1 < CLOSES);
-        let (Some(centre), Some(own)) = (water, own) else {
-            (c.eye, c.much) = (false, 0.0);
-            return scene.through_told(queue, &Block::default(), Shown::default());
-        };
-        let within = !map && !c.round && eye_within(own, eye, centre);
-        if within != c.eye {
-            c.eye = within;
-            if ez.abs() < AT_IT {
-                c.much = f64::from(within);
-            }
-        }
-        c.much = (c.much + s / TURNS * if within { 1.0 } else { -1.0 }).clamp(0.0, 1.0);
-        c.drift += s * (DRIFTS + RUSHES * if c.within { smooth(0.7, sim::passing::TAKES, -ez) } else { 0.0 });
-        let by_it = own[0].abs() < WIDE + 0.15;
-        let cut = match (c.round, c.within || by_it) {
-            (false, true) => Cut::Through,
-            (true, true) if own[2] > -1.0 => Cut::Behind,
-            _ => Cut::None,
-        };
-        let mut told = Block { eye: [f64::from(within), c.much, c.drift, f64::from(!c.round)].map(|v| v as f32), ring: [centre as f32, sim::horizon::told::HORIZON_RADIUS as f32, cut as u8 as f32, 0.0], ..Block::default() };
-        if let Some(((limbs, thick), t)) = &c.left {
-            (told.limbs, told.thick, told.left[0]) = (*limbs, *thick, (t / CLOSES) as f32);
-        }
+        let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         // (The world drawn on under the white of a trip's end: all of it is on the card as the eye comes to the water.)
-        let alone = within && c.much >= 1.0 && ez < -NOTHING && !covers;
-        let near = !c.round && ez > 0.0 && ez < 0.6 && ex.hypot(self.at.y - centre) < sim::horizon::told::HORIZON_RADIUS + 0.5;
-        let shown = Shown { place: within || c.much > 0.0 || near, outline: c.left.is_some() && in_view, alone, within };
+        let (told, shown) = c.told(&Seen {
+            water: self.water(),
+            // (None of the place for a camera still on its way round from behind the gate.)
+            own: self.own_eyes().filter(|_| c.within || c.round || c.held >= 1.0),
+            eye: [x, self.at.y, z],
+            in_view: self.sight.shows(BALL.0, BALL.1),
+            map: self.walking.map_eye.is_some(),
+            hidden: self.trip.covers(),
+        }, s);
         scene.through_told(queue, &told, shown);
     }
     /// Whether all of one is past the water and the eye is not: nothing of him to draw.
