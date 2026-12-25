@@ -137,7 +137,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | mean4 | 25 | means, pass/{mean4, window} |
 | mean2 | 25 | means, pass/{mean2, window} |
 | others | 750 | bound, fromHigh, made/{air, airFar, blocks, globe, pass_sky_corners, sky}, pass/{others, sky_corners}, world |
-| sky | 2120 | bent, bound, close, fromHigh, gullies, hash, kinds, lattice, made/{air, airFar, blocks, cover, crowns, globe, ground, inputs, pass_sky, pass_sky_corners, sky, turf}, northern, pass/{sky, sky_corners}, relief, soils, stream, suns, suns_told, world |
+| sky | 2208 | bent, bound, close, fromHigh, gullies, hash, kinds, lattice, made/{air, airFar, blocks, cover, crowns, globe, ground, inputs, pass_sky, pass_sky_corners, sky, turf}, northern, pass/{sky, sky_corners}, relief, soils, stream, suns, suns_told, world |
 | smooth | 387 | bound, made/blocks, pass/{smooth, window}, piece, smoothing, swift, tables |
 | tone | 506 | bound, falls, kinds, made/{blocks, globe}, pass/{tone, window}, piece, shafts, smoothing, suns, suns_told |
 | glowFrom | 385 | bound, falls, made/blocks, pass/{glowFrom, window}, piece, shafts, smoothing, suns_told |
