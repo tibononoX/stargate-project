@@ -202,7 +202,7 @@ impl Flown {
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         c.stir.goes(&self.cuts(c.round), s);
         // (The world drawn on under the white of a trip's end: all of it is on the card as the eye comes to the water.)
-        let (told, shown) = c.told(&Seen {
+        let (mut told, shown) = c.told(&Seen {
             water: self.water(),
             // (None of the place for a camera still on its way round from behind the gate.)
             own: self.own_eyes().filter(|_| c.within || c.round || c.held >= 1.0),
@@ -211,7 +211,12 @@ impl Flown {
             map: self.walking.map_eye.is_some(),
             hidden: self.trip.covers(),
         }, s);
+        told.ground = self.ground_along();
         scene.through_told(queue, &told, shown);
+    }
+    /// How high the ground is along the gate's water, m (its own level till it is read).
+    pub(crate) fn ground_along(&self) -> [f32; draw::through::GROUND] {
+        self.gated.as_ref().and_then(|g| g.along).unwrap_or_default()
     }
     /// Whether one goes in or comes out by oneself: nothing is taken from the player.
     pub(crate) fn is_led(&self) -> bool {

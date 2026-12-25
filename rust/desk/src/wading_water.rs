@@ -32,7 +32,7 @@ impl Flown {
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         let (Some(look), Some(seen)) = (self.wading.as_ref().map(|w| w.look()), self.water_seen([x, self.at.y, z])) else { return };
         let (mut told, shown) = c.told(&seen, 0.0);
-        told.look = look;
+        (told.look, told.ground) = (look, self.ground_along());
         scene.through_told(queue, &told, shown);
     }
 }
