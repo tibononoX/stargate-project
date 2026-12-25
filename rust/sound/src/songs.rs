@@ -141,22 +141,22 @@ impl Song {
     }
 }
 
-/// Whose song, and which time.
-struct Of {
-    bird: u32,
-    take: u32,
-    p: f32,
+/// Whose song, and which time; at what pitch, Hz.
+pub(crate) struct Of {
+    pub bird: u32,
+    pub take: u32,
+    pub p: f32,
 }
 impl Of {
     /// A number of the kind's own, always the same; and one of this time's.
-    fn it(&self, what: u32, lo: f32, hi: f32) -> f32 {
+    pub fn it(&self, what: u32, lo: f32, hi: f32) -> f32 {
         lo + (hi - lo) * own(self.bird, what)
     }
-    fn now(&self, what: u32, lo: f32, hi: f32) -> f32 {
+    pub fn now(&self, what: u32, lo: f32, hi: f32) -> f32 {
         lo + (hi - lo) * own(self.take, what)
     }
     /// So many, one of `lo` to `hi`, of the kind's own.
-    fn some(&self, what: u32, lo: u32, hi: u32) -> u32 {
+    pub fn some(&self, what: u32, lo: u32, hi: u32) -> u32 {
         lo + ((hi - lo + 1) as f32 * own(self.bird, what)) as u32
     }
     fn note(&self, lasts: f32, [a, b, c]: [f32; 3], gain: f32) -> Note {

@@ -12,7 +12,7 @@ pub struct Seen {
 }
 
 /// The keys told behind the "?" of the view's corner: flying, on foot, in a viewer's view.
-pub const HINTED: [&[Key]; 7] = [FLYING, ON_FOOT, ROUND, MODEL, PLANET, GROUND, HEARD];
+pub const HINTED: [&[Key]; 8] = [FLYING, ON_FOOT, ROUND, MODEL, PLANET, GROUND, HEARD, LIVED];
 
 const FLYING: &[Key] = &[
     Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
@@ -48,8 +48,12 @@ const HEARD: &[Key] = &[
     Key { key: "Right mouse", verb: Verb::Hold, does: "Move one's ear over the land" },
     Key { key: "Wheel", verb: Verb::Turn, does: "How far the map reaches" },
     Key { key: "W A S D", verb: Verb::Press, does: "Walk, where one looks" },
-    Key { key: "X", verb: Verb::Press, does: "Today's, or the other" },
     Key { key: "1 to 4", verb: Verb::Press, does: "Dawn, noon, dusk, midnight" },
+    Key { key: "Space", verb: Verb::Press, does: "Silence it, or hear it again" },
+];
+/// Its map's, beside the world one flies.
+const LIVED: &[Key] = &[
+    Key { key: "Wheel", verb: Verb::Turn, does: "How far the map reaches" },
     Key { key: "Space", verb: Verb::Press, does: "Silence it, or hear it again" },
 ];
 const ON_FOOT: &[Key] = &[
@@ -96,7 +100,6 @@ impl Tab for Seen {
                 does: "The Nature Viewer's view and the Model Viewer's: held, the mouse turns round what is shown; the right held, moves over the ground (slides a model alone) as W A S D; the wheel nearer",
             },
             Key { key: "Space", verb: Verb::Press, does: "The Audio Tuner's place: silenced, or heard again" },
-            Key { key: "X", verb: Verb::Press, does: "The Audio Tuner's place: today's, or the other way beside it" },
             Key { key: "1 to 4", verb: Verb::Press, does: "The Audio Tuner's place: at dawn, noon, dusk, midnight" },
         ],
     };
@@ -139,7 +142,8 @@ impl Tab for Seen {
         }
         if sounds(ui, host.views, whole) {
             if let Some(s) = &mut host.views.sounds {
-                s.ground.taken = vec![hints(ui, s.over(whole), &told(HEARD)), crate::editor::seed::corner(whole)];
+                about(ui, s, whole);
+                s.ground.taken.push(crate::editor::seed::corner(whole));
             }
             let _ = self.seed.ui(ui, (host.views, host.pool), whole);
             return;
@@ -220,11 +224,17 @@ fn sounds(ui: &mut egui::Ui, views: &mut crate::views::Views, whole: Rect) -> bo
     if !shown {
         return false;
     }
-    s.ui(ui, whole, &world.flown);
+    s.ui(ui, whole, (&*world, true));
     if let Some(l) = loading {
         ui::loading::drawn(ui.painter(), &desk::loading::shown(l), whole, (ui.input(|i| i.time), false));
     }
     true
+}
+
+/// Over the tuner's map in `r`: what its keys do, behind its "?", and where else it may be drawn.
+pub fn about(ui: &egui::Ui, s: &mut crate::sounds::Sounds, r: Rect) {
+    let mark = hints(ui, s.over(r), &told(if s.lives() { LIVED } else { HEARD }));
+    s.ground.taken = vec![s.moves(ui, mark)];
 }
 
 /// The View's rectangle: the world's picture over the day bar.

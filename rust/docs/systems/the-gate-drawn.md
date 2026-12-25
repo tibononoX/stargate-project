@@ -9,6 +9,7 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 
 - `draw/src/gate.rs`
 - `draw/shaders/gate.wgsl`
+- `draw/shaders/metal.wgsl`
 - `draw/shaders/pass/gate_corners.wgsl`
 - `draw/shaders/pass/gate.wgsl`
 - `draw/shaders/pass/gateLines_corners.wgsl`
@@ -37,7 +38,9 @@ In: the gate's four pieces ([made](the-gate-made.md)); what it does now (`Doing`
 
 **On the card it is one block** (`gate.wgsl` `Gates`), where today's sets uniforms before each of some thirty draws: all its front is told, all its back is, then for each of the 28 things drawn its turn and its chevron's slide, which it is and how it is lit. A thing drawn bears its number: a piece's corners are drawn once for each time it goes round, each time with the next number (`gate` : four draws in all); a piece's lines are laid on the card once for each time it goes round, each with its number (`gateLines`: four draws at the most). `desk::gated` lays the draw list in the block by the uniforms' names (`made::Gate::PARTS`).
 
-**The two programs are today's, translated** (`tools/today/modules.mjs`, from `worlds/places/gate-faces` and `gate-lines`, written out by `programs.mjs`), but: its place is a whole matrix; it is seen from the eye as all is here; `u_relief` is `u_carved` (the rocks' grain has the name). The lines are blended over the stone and tell no depth.
+**The two programs are today's, translated, but its metal and its light** (`tools/today/modules.mjs`, from `worlds/places/gate-faces` and `gate-lines`, written out by `programs.mjs`), but: its place is a whole matrix; it is seen from the eye as all is here; `u_relief` is `u_carved` (the rocks' grain has the name). The lines are blended over the stone and tell no depth.
+
+**Its metal** (`metal.wgsl`, `metal_`): rubbed paler in soft swipes of three ways and smudges, a cast grain in tone and in slope, as fine as half a millimetre up close, each its mean where a pixel is too wide for it; laid on the gate as it stands, on its ring as that turns, none on its glass. **Its light** (`metalLit_`) is the jumper's (`paint_ship`): the sky's, the lit ground's, the strongest light's, a dull gloss. [The DHD](the-dhd-drawn.md) has the same light and a bronze of its own (`bronze_`).
 
 **Its foot is its ground's** (`world::moment::gate_foot`, today's `groundAtGate`): the colour the land draws for its covers at the gate, how high the land is under its legs, and what its years laid on it (moss and lichens where anything lives, varnish in deserts), read once from its land; the colours follow the season each frame.
 
@@ -59,6 +62,8 @@ Another gate's ring: `Gated::new` with its address and point of origin. Another 
 ## Why so
 
 One block and numbered instances, not thirty small blocks: one write a frame, eight draws.
+
+**Not today's, on purpose, since 2026-12-25** (the owner: "improve the gate's textures and the DHD texture too"; then "the way the jumper reflects light isn't the same as the rest"): its metal and its light. Its engraved lines are round where they curve and cut edge to edge where they meet (`joined`, [its shapes](the-gate-made.md)), a groove's lit side turning with it. In tones alone, no line drawn: a scratch would end in the middle of the stone (docs/GATE_PLAN.md, "Its lines").
 
 ## Cost
 

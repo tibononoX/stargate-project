@@ -12,9 +12,9 @@ use crate::programs::Made;
 /// The block, as the shaders name it; so many things are drawn at the most.
 pub const BLOCK: &str = "gatesOf";
 pub const DRAWN: usize = 28;
-/// A corner's numbers, and a line's (forms::gate).
+/// A corner's numbers, and a line's with its neighbours' (forms::gate `CORNER`, `JOINED`).
 const CORNER: usize = 9;
-const LINE: usize = 9;
+const LINE: usize = 15;
 
 /// What the gate is told: its front's and its back's; each thing drawn's turn (cosine, sine) and its chevron's slide (its V's, its wedge's); which
 /// ninth it is, how its chevron is lit, which side it is of (1 the front, 0 the back).
@@ -66,7 +66,7 @@ pub(crate) fn lay(bytes: &mut [u8], parts: &[base::num::Part], name: &str, v: &[
     }
 }
 
-/// A piece as its model has it: its corners, its triangles, its lines; and as how many of those drawn it stands, the first of them.
+/// A piece as its model has it: its corners, its triangles, its lines (forms::gate `joined`); and as how many of those drawn it stands, the first of them.
 pub struct Piece<'a> {
     pub corners: &'a [f32],
     pub triangles: &'a [u16],

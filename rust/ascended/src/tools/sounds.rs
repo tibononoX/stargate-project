@@ -83,7 +83,7 @@ impl Tab for Sounds {
     const HELP: Page = Page {
         about: "The game's own sound in a place of its own: any cover, any hour, one layer of it alone, each sound drawn where it comes from. The game changes only by what is Saved.",
         parts: &[
-            Part { name: "Place", does: "One of the game's 32 covers, flat ground all round and one's ear 1.7 m over it; or the world opened, where its view's eye was left, by its own hour and air." },
+            Part { name: "Place", does: "One of the game's 32 covers, flat ground all round and one's ear 1.7 m over it; or the world opened, where its view's eye was left, by its own hour and air: in the Sound Map's tab, the world itself, as one flies it." },
             Part { name: "Where to hear it", does: "Places where one thing is what one hears, a brook, pine needles, an owl: the cover, the hour, the wind and the animals that let it out." },
             Part {
                 name: "Water",
@@ -127,7 +127,9 @@ impl Tab for Sounds {
     fn opened(host: &mut Host<'_>, kept: Option<&serde_json::Value>) -> Sounds {
         let s = host.views.want_sounds();
         if let Some(k) = kept.filter(|_| !s.asked) {
-            s.look = heard_as(k);
+            // (Its map beside the world one flies stays there, heard as it is.)
+            let (was, kept) = (s.look, heard_as(k));
+            s.look = if s.lives() { Look { cover: None, alone: was.alone, layers: was.layers, ..kept.listened(&was) } } else { kept };
         }
         Sounds { heard: heard_of(&s.look), recording: 0, one: one::One::default() }
     }
@@ -137,7 +139,7 @@ impl Tab for Sounds {
     }
 
     fn ui(&mut self, ui: &mut Ui, host: &mut Host<'_>) {
-        if host.views.sounds.is_none() || host.views.shown != crate::views::Shown::Sounds {
+        if host.views.sounds.as_ref().is_none_or(|s| !s.aside && host.views.shown != crate::views::Shown::Sounds) {
             look::heading(ui, "The sound");
             if look::button(ui, "Hear the place", true, false).clicked() {
                 host.views.want_sounds();
@@ -157,7 +159,10 @@ impl Tab for Sounds {
             fact(ui, "Played", "by no device", look::AMBER);
         }
         whose(ui, s, looks);
-        place(ui, &mut s.look);
+        // (The world itself has its own hour, wind and air.)
+        if !s.lives() {
+            place(ui, &mut s.look);
+        }
         beyond(ui, s);
         layers(ui, &mut s.look);
         measures(ui, s);
@@ -330,17 +335,9 @@ fn layers(ui: &mut Ui, l: &mut Look) {
 
 impl Sounds {
     fn also(&mut self, ui: &mut Ui, s: &mut Heard) {
-        let l = &mut s.look;
-        ticks(ui, "Also", &mut [("One's steps", Some(&mut l.steps)), ("A gate open", Some(&mut l.gate)), ("A jumper running", Some(&mut l.jumper))], help("Also"));
-        fact(ui, "Voices", &l.seed.map_or("the world's own".into(), |s| format!("others, dealt by {s}")), look::TEXT);
-        buttons(ui, |ui| {
-            if look::button(ui, "Deal others", true, false).on_hover_text(help("Voices")).clicked() {
-                l.seed = Some(base::stream::Stream::new(l.seed.unwrap_or(1), 5).whole() % 100_000);
-            }
-            if l.seed.is_some() && look::button(ui, "The world's own", true, false).clicked() {
-                l.seed = None;
-            }
-        });
+        if !s.lives() {
+            with(ui, &mut s.look);
+        }
         let all: Vec<&'static sound::table::Row> = recorded().collect();
         let names: Vec<String> = all.iter().map(|r| said(r.name)).collect();
         if let Some(k) = pick(ui, ("sounds recording", "Recording"), &names, self.recording, help("Recording")) {
@@ -353,11 +350,25 @@ impl Sounds {
             if look::button(ui, "A kawoosh", true, false).clicked() {
                 s.asks = all.iter().find(|r| r.name == "kawoosh").copied();
             }
-            if look::button(ui, "A jumper overhead", true, false).clicked() {
+            if !s.lives() && look::button(ui, "A jumper overhead", true, false).clicked() {
                 s.overhead = true;
             }
         });
     }
+}
+
+/// What one's own presence adds in a place of the tuner's; whose voices it has.
+fn with(ui: &mut Ui, l: &mut Look) {
+    ticks(ui, "Also", &mut [("One's steps", Some(&mut l.steps)), ("A gate open", Some(&mut l.gate)), ("A jumper running", Some(&mut l.jumper))], help("Also"));
+    fact(ui, "Voices", &l.seed.map_or("the world's own".into(), |s| format!("others, dealt by {s}")), look::TEXT);
+    buttons(ui, |ui| {
+        if look::button(ui, "Deal others", true, false).on_hover_text(help("Voices")).clicked() {
+            l.seed = Some(base::stream::Stream::new(l.seed.unwrap_or(1), 5).whole() % 100_000);
+        }
+        if l.seed.is_some() && look::button(ui, "The world's own", true, false).clicked() {
+            l.seed = None;
+        }
+    });
 }
 
 /// By which ears, how loud.

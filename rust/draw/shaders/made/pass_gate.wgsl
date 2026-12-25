@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/shade, foot, glows, made/blocks, made/flora, made/globe, made/inputs
+//! uses: falls, falls/lamps, falls/shade, foot, glows, made/blocks, made/flora, made/globe, made/inputs, metal
 
 var<private> v_at: vec3f;
 
@@ -74,6 +74,12 @@ fn main_() {
     let w: f32 = length(fwidth(q));
     c *= 1.0 + gt.u_mottle.x * (spangle(q, w) - 0.5) * (1.0 - smoothstep(0.3, 0.9, w));
   }
+  // (Its metal, metal.wgsl: laid on it as it stands, on its ring as that turns. None on its glass.)
+  let ring_: bool = gt.u_sector < -0.5;
+  let metal: Metal_ = metal_(vec3f(select(turned_gate(v_own_gate), v_own_gate, ring_), v_at.z) * 3.3, 0.7 * length(fwidth(v_world)));
+  if (part < 5) {
+    c *= metal.tone;
+  }
   // (Lit, its glass is of its lamp's colours, by the day's light too; what glows is added to it.)
   if (inLight()) {
     c += glow;
@@ -88,7 +94,10 @@ fn main_() {
   let sky: f32 = t1_;
   let hollow_: f32 = gateHollow(v_at, n);
   c = standsIn_(c, v_world, normalize(mat3x3f(gt.u_place[0].xyz, gt.u_place[1].xyz, gt.u_place[2].xyz) * vec3f(n.xy, n.z * gt.u_side)), 0.45, hollow_, 0.7 * length(fwidth(v_world)), gt.u_foot, gt.u_aged, gt.u_moss);
-  let out_: vec3f = vec3f(n.xy, n.z * gt.u_side);
+  var slope_: vec3f = select(vec3f(0.0), metal.slope, part < 5);
+  slope_ = vec3f(select(slope_.xy, turned_gate(slope_.xy), ring_), slope_.z);
+  let bumped_: vec3f = metalOut_(n, slope_);
+  let out_: vec3f = vec3f(bumped_.xy, bumped_.z * gt.u_side);
   // (What it reflects, lit, through the eye's curve: docs/real-sky-plan/05 phase 2.)
   // (The place's lamps with it, on what it reflects, before the eye's curve: lamps.ts, the gate's own light on its stone_gate as on all else; none of it on its
   // chevrons' glass, which glows.)
@@ -98,7 +107,8 @@ fn main_() {
   } else {
     t2_ = vec3f(0.0);
   }
-  let lit: vec3f = stone_gate(fallsHere_(), v_world, fr.u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine_gate.w, sky) + reflects(c) * lampsFall_(v_world - fr.u_eyeAt, out_, 0.0, t2_);
+  let lit: vec3f = metalLit_(fallsHere_(), v_world, fr.u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine_gate.w, sky, select(1.0, mix(0.8, 1.8, metal.rubbed), part < 5))
+    + reflects(c) * lampsFall_(v_world - fr.u_eyeAt, out_, 0.0, t2_);
   let seen_: vec3f = asSeen(lit * v_shine_gate.xyz + v_air_gate.xyz);
   if (inLight()) {
     o = vec4f(dithered(seen_ + select(vec3f(0.0), glows_(glow) * v_shine_gate.xyz, part == 5 || part == 6)), 1.0);

@@ -42,7 +42,7 @@ use hand::{Hand, Held};
 pub use goals::{Goal, to_walk};
 pub use orders::{Button, HELP, Order};
 pub use over::Over;
-pub use pictured::{Picture, Shooting, written};
+pub use pictured::{Picture, Shooting, of_card, written};
 pub use round::State;
 pub use sheet::lettered;
 

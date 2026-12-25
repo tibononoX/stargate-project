@@ -75,7 +75,7 @@ fn a_huge_sound_is_loud_and_then_the_ear_is_used_to_it() {
 fn a_full_scene_plays_with_no_gap_under_a_twentieth_of_a_core() {
     for ears in [Ears::Headphones(HEADS[1]), Ears::Speakers(Layout::Seven1)] {
         let most = if cfg!(debug_assertions) { 30.0 } else { 3.0 };
-        // (The least of five at the most, as `examples/cost.rs`: other sessions share this machine, and it takes 4.8 % by itself.)
+        // (The least of five at the most, as `examples/cost`: other sessions share this machine, and it takes 4.8 % by itself.)
         let mut took = f32::MAX;
         for _ in 0..5 {
             took = took.min(full_minute(ears));
@@ -231,4 +231,64 @@ fn a_voice_taken_from_a_sound_lets_it_die_away() {
     println!("its biggest step humming {hums:.4}, as it is taken {goes:.4}; {:.0} dB before, {:.0} a moment after", level(&one[r / 2..r]), level(&one[r + r / 4..r + r / 2]));
     assert!(goes < 1.2 * hums, "a click");
     assert!(level(&one[r + r / 4..r + r / 2]) < level(&one[r / 2..r]) - 60.0);
+}
+
+/// A wide sound begun again while the one before is still heard (another voice tried, a wood left and come back to): the old one dies away under it, no hole.
+/// Through the gate, the world one left is gone: nothing of it under the other's as its white clears.
+#[test]
+fn nothing_of_the_world_one_left_is_heard_on_the_other_side() {
+    use sound::ride::{Riding, STILL, Told};
+    let sides = Sides { sides: [Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z].map(|d| (d, 0.5)), spread: 0.6, gain: 1.0, cut: 20_000.0, send: 0.0, lfe: 0.0 };
+    // (Loud there; there, nothing but the ride and a bed of silence.)
+    let heard = |left: bool| {
+        let mut m = mixer(Ears::Speakers(Layout::Stereo));
+        if left {
+            bed(0, std::array::from_fn(|k| wind(k as u32 + 1)), sides).for_each(|o| m.order(o));
+        }
+        let mut did = 0;
+        let pcm = render(&mut m, 14.0, |m, t| {
+            if t > 2.0 && did == 0 {
+                did = 1;
+                m.order(Order::Ride(Told::Begins(77, None)));
+            }
+            if t > 6.0 && did == 1 {
+                did = 2;
+                bed(0, std::array::from_fn(|_| Gen::Silent), sides).for_each(|o| m.order(o));
+            }
+            if t > 11.0 && did == 2 {
+                did = 3;
+                m.order(Order::Ride(Told::Over));
+            }
+            if did == 1 || did == 2 {
+                m.order(Order::Ride(Told::Goes(Riding { t: t - 2.0, white: (t > 8.0).then_some(7.0), ..STILL })));
+            }
+        });
+        channel(&pcm, 2, 0)
+    };
+    let (with, without) = (heard(true), heard(false));
+    let of = |x: &[f32], from: f32, to: f32| level(&x[(from * RATE) as usize..(to * RATE) as usize]);
+    let most = (0..60).map(|k| 9.0 + 0.08 * k as f32).map(|a| of(&with, a, a + 0.08) - of(&without, a, a + 0.08).max(-60.0)).fold(f32::MIN, f32::max);
+    println!("before it {:.1} dB, after it at the most {most:.1} dB over a ride from nowhere", of(&with, 0.5, 2.0));
+    assert!(of(&with, 0.5, 2.0) > -40.0 && most < 1.0, "{most}");
+}
+
+#[test]
+fn a_wide_sound_begun_again_leaves_no_hole() {
+    let sides = |gain: f32| Sides { sides: [Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z].map(|d| (d, 0.5)), spread: 0.6, gain, cut: 20_000.0, send: 0.0, lfe: 0.0 };
+    let mut m = mixer(Ears::Speakers(Layout::Stereo));
+    bed(0, std::array::from_fn(|k| wind(k as u32 + 1)), sides(1.0)).for_each(|o| m.order(o));
+    let mut again = false;
+    let pcm = render(&mut m, 6.0, |m, t| {
+        if t > 3.0 && !again {
+            again = true;
+            m.order(Order::BedStop(0));
+            bed(0, std::array::from_fn(|k| wind(k as u32 + 11)), sides(1.0)).for_each(|o| m.order(o));
+        }
+    });
+    let x = channel(&pcm, 2, 0);
+    let of = |from: f32, to: f32| level(&x[(from * RATE) as usize..(to * RATE) as usize]);
+    let usual = of(1.0, 3.0);
+    let least = (0..40).map(|k| of(2.9 + 0.05 * k as f32, 2.95 + 0.05 * k as f32)).fold(f32::MAX, f32::min);
+    println!("{usual:.1} dB, at the least {least:.1} as it is begun again; worst step {:.0} dB", worst_click(&x));
+    assert!(least > usual - 9.0 && worst_click(&x) < 30.0, "{least} of {usual}");
 }
