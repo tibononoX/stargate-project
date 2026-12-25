@@ -69,7 +69,7 @@ fn ringAt_(at: vec2f, of_: vec2f, how: vec4f, fill: f32) -> vec2f {
 @fragment
 fn pixels(in: HudSeen) -> @location(0) vec4f {
   let m1 = hudMarks[4u * in.mark + 1u];
-  let c = hudMarks[4u * in.mark + 2u];
+  var c = hudMarks[4u * in.mark + 2u];
   let m3 = hudMarks[4u * in.mark + 3u];
   // (The light a display throws falls on the cabin by it, never on the view: off the glass alone. Every other mark is on it alone.)
   let thrown = m3.x > 10.5 && m3.x < 11.5;
@@ -106,6 +106,8 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
   } else if (m3.x < 3.5) {
     return holoAt_(in.local) * c.a * hud.bright;
   } else if (m3.x > 11.5) {
+    // (A name on the land: faint, it is its own light still, as it is told dimmed by its faintness already: twice, it would lie dark on the land.)
+    c = vec4f(c.rgb / max(c.a, 1e-3), c.a);
     let t = letterAt_(in.local);
     cover = t.x;
     halo = 0.06 * t.y;

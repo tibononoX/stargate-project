@@ -18,8 +18,8 @@ type V3 = [f64; 3];
 const FROM: P2 = [5_000.0, 8_000.0];
 const TO: P2 = [1_500_000.0, 3_000_000.0];
 /// How strong; how much of that at the very middle of the view, whole so far off it (radians).
-const STRONG: f64 = 0.5;
-const MIDDLE: f64 = 0.35;
+const STRONG: f64 = 0.6;
+const MIDDLE: f64 = 0.45;
 const OFF: f64 = 0.17;
 /// So many at once; so many lines looked over a frame for one more; a line's places one is held at: every so many of its points.
 const AT_ONCE: usize = 3;

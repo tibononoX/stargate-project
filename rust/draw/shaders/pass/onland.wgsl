@@ -65,38 +65,51 @@ fn turned_(p: vec2i, ray: vec2f, d: f32) -> vec3f {
   return -normalize(vec3f(x, y, d - dot(ray, vec2f(x, y))));
 }
 
+// How much of a pixel's place is the land's own or water, no leaf or rock before others: 1 on what lies flat or leans evenly for some pixels about.
+fn even_(p: vec2i, d: f32) -> f32 {
+  let k = 7;
+  let x = abs(near_(p + vec2i(k, 0)) + near_(p - vec2i(k, 0)) - 2.0 * d);
+  let y = abs(near_(p + vec2i(0, k)) + near_(p - vec2i(0, k)) - 2.0 * d);
+  return 1.0 - smoothstep(0.10, 0.35, max(x, y) / (d * f32(k) * onland.per_px));
+}
+
 // What stands behind a ridge is so much farther than it, m: none of a line under the first, all of it past the second.
 const NEXT_ = vec2f(40.0, 140.0);
 const DARK_ = vec3f(0.26, 0.66, 1.0);
 const SWEPT_ = vec3f(0.30, 0.86, 1.0);
 const WATER_ = vec3f(0.16, 0.42, 1.0);
 const GATE_ = vec3f(1.0, 0.745, 0.18);
-// How fast the sweep goes out, m/s, and how far, m; how long what it crossed stays lit, s.
-const GOES_: f32 = 2000.0;
+// How far the sweep goes out, m, and so many times as high as the eye is over where it left from more; in how long, s: slowly first, or the land near by would not be seen lit. How long what it crossed stays lit, s.
 const AS_FAR_: f32 = 3000.0;
+const BY_HIGH_: f32 = 3.5;
+const GOES_: f32 = 1.9;
+const SLOW_: f32 = 0.55;
 const STAYS_: f32 = 2.0;
 
 // The sweep: a ring of light on the ground, and for a while after it what matters of what it crossed: water, what is steep, the gate.
-fn swept_(at: vec3f, out: vec3f, fine: f32) -> vec3f {
+fn swept_(at: vec3f, out: vec3f, fine: f32, even: f32) -> vec3f {
   let d = at - onland.sweep.xyz;
   let high = dot(d, onland.up.xyz);
   let r = length(d - high * onland.up.xyz);
-  let since = onland.sweep.w - r / GOES_;
-  if (since < -0.02 || r > AS_FAR_) {
+  let most = AS_FAR_ - BY_HIGH_ * min(dot(onland.sweep.xyz, onland.up.xyz), 0.0);
+  let along = max(r, 1.0) / most;
+  let since = onland.sweep.w - GOES_ * pow(along, SLOW_);
+  if (since < -0.02 || r > most) {
     return vec3f(0.0);
   }
-  let left = 1.0 - smoothstep(0.55 * AS_FAR_, AS_FAR_, r);
-  let behind = since * GOES_;
+  let left = 1.0 - smoothstep(0.55 * most, most, r);
+  // (m: as fast as it goes there.)
+  let behind = since * most / (GOES_ * SLOW_) * pow(along, 1.0 - SLOW_);
   // (Before it too, a little: `behind` goes under 0 there, no power is taken of it.)
   let edge = behind / (4.0 + 0.012 * r + fine);
-  let ring = exp(-edge * edge) + 0.22 * step(0.0, behind) * exp(-max(behind, 0.0) / (30.0 + 0.10 * r));
+  let ring = exp(-edge * edge) + 0.22 * step(0.0, behind) * exp(-max(behind, 0.0) / (12.0 + 0.12 * r));
   let stays = step(0.0, since) * pow(clamp(1.0 - since / STAYS_, 0.0, 1.0), 1.5);
   let level = dot(out, onland.up.xyz);
   let steep = smoothstep(0.80, 0.60, level);
   let water = smoothstep(0.99985, 0.99997, level);
   let gate = onland.gate.w > 0.0 && distance(at, onland.gate.xyz) < onland.gate.w;
-  let what = select(max(steep * 0.40, 0.0) * SWEPT_ + water * 0.45 * WATER_, 0.9 * GATE_, gate);
-  return (SWEPT_ * ring * 0.8 + what * stays) * left;
+  let what = select(even * (steep * 0.32 * SWEPT_ + water * 0.45 * WATER_), 0.9 * GATE_, gate);
+  return (SWEPT_ * ring * 0.62 + what * stays) * left;
 }
 
 @fragment
@@ -130,7 +143,7 @@ fn pixels(@builtin(position) px: vec4f) -> @location(0) vec4f {
       lit += vec4f(DARK_ * (0.62 * line + 0.055 * steep * (1.0 - smoothstep(6000.0, 20000.0, far))), 0.0) * dark * there;
     }
     if (onland.sweep.w >= 0.0) {
-      lit += vec4f(swept_(at, out, fine), 0.0);
+      lit += vec4f(swept_(at, out, fine, even_(p, d)), 0.0);
     }
   }
   return lit * onland.bright;
