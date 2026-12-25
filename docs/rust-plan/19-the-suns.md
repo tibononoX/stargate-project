@@ -2,7 +2,7 @@
 
 Part of [RUST_PLAN](../RUST_PLAN.md); the plan of the phase "The suns" of [finishing the game](14-finishing-the-game.md), which comes right
 after [the new light](15-the-new-light.md) and sits on it. **Researched and planned on 2026-12-23; step 1 done on 2026-12-24, with [the measures asked for before step 2](19-the-suns/04-the-steps.md#to-measure-first); the owner took every choice
-as recommended, the same day; steps 2 and 3 done on 2026-12-25; the rest, steps 4 to 6, on the owner's word of the same day: "Finish the sun plan, the new light is fully done".** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
+as recommended, the same day; steps 2 and 3 done on 2026-12-25; steps 4 and 5 the same day, with P3W-451 as in its episode, the gas a storm throws and the loops its flare leaves (5e, asked for with NASA's film that day); dead stars from close (5d) added to it that day, not begun; step 6, the owner's yes, waits for their eye. On the owner's word of that day: "Finish the sun plan, the new light is fully done".** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
 into account stargate's lore"; and 2026-12-21 ([06](06-the-phases.md), "To do after phase 9"): rework the sun as it is drawn, its colour and its
 light in space, and how it lights the ground; there realism may give way a little, for worlds that look more of science fiction.
 
@@ -15,6 +15,7 @@ light in space, and how it lights the ground; there realism may give way a littl
 | [03-the-lore.md](19-the-suns/03-the-lore.md) | Every episode and film found where a sun matters, as a table; where the show and the science differ, and which we take |
 | [04-the-steps.md](19-the-suns/04-the-steps.md) | The steps with what done means, hours as guesses, what to measure first, the risks, what is left out |
 | [05-flares-and-ovals.md](19-the-suns/05-flares-and-ovals.md) | The two rules the owner said yes to on 2026-12-24, ready to build: red dwarfs' daily flares, hot stars' oval; what a player will meet of each; a great flare's figure to put right |
+| [06-from-close.md](19-the-suns/06-from-close.md) | Steps 5 to 5e: the suns from close, P3W-451 as in its episode, the gas a storm throws, the loops that rain after it, all built; neutron stars, pulsars and magnetars from close, planned |
 
 ## In short
 
@@ -53,7 +54,7 @@ light in space, and how it lights the ground; there realism may give way a littl
    the stars out, under an ember or a piercing point. Today: as bright as day. **Recommended: the dusk.** It makes those worlds unlike any other,
    and the eye opens as it does at night. One number brings today's back.
 4. **A black hole's sun.** True: from its world a thin bright disc and no hole to see. The show's P3W-451: the hole itself, large.
-   **Recommended: the true disc on seeded worlds, the show's hole for P3W-451 alone**; the shadow, the arch and the bent stars for all of them
+   **Recommended: the true disc on seeded worlds, the show's hole for P3W-451 alone** (since 2026-12-25 beside its sun, as in the episode, no longer in its place); the shadow, the arch and the bent stars for all of them
    from near, in the last step.
 5. **"From close" last, and able to wait.** It is a third of the hours and the sight fewest players will reach. **Recommended: the other steps
    first; then the owner says whether it comes now or after "Ready to play".** It comes now (the owner, 2026-12-25).
@@ -74,8 +75,8 @@ Six, the overview's five names kept, one added first, "from close" moved last ([
 1. **One description of a sun**, in the rules, read by the star map, and by the sky from step 2. **Done**, 2026-12-24.
 2. **From a planet**: its disc, edge, face, corona, glare, dawn and dusk, its light on the land. **Done**, 2026-12-25.
 3. **In space**: from a point to a disc, its glare, the corona behind a world. **Done**, 2026-12-25.
-4. **Each kind of star, and two suns**: the kinds' looks, a black hole's disc, dark suns' dusk, two shadows.
-5. **From close**: its surface, its edge, its flares; a black hole from near.
+4. **Each kind of star, and two suns**: the kinds' looks, a black hole's disc, dark suns' dusk, two shadows. **Done**, 2026-12-25.
+5. **From close**: its surface, its edge, its flares; a black hole from near. **Done**, 2026-12-25.
 6. **Before and after, for the owner's yes.**
 
 All of it behind a switch of its own until that yes: `--new-suns`, or the key Insert in a development build.

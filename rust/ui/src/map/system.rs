@@ -7,6 +7,8 @@ use egui::{Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos
 use packet::map::Draw;
 use rules::bodies::{Role, SystemBodies};
 use rules::moons::AU_KM;
+use rules::sky::SUN_RADIUS_AU;
+use rules::stars::StellarKind;
 
 use super::clock::{self, Clock};
 use super::bodies::{Look, Scene};
@@ -356,7 +358,7 @@ impl Sys {
         let grounds = self.grounds(shown, t);
         let (b, gate) = (self.b.clone(), self.gate());
         let looked = self.looked.get_or_insert_with(|| Looked {
-            looks: b.bodies.iter().map(|x| x.star.as_ref().map_or_else(|| looks::world_look(&b, x, t.now).map_or(Look::Bare, Look::World), |s| Look::Star(looks::star_look(s, b.seed, t.now)))).collect(),
+            looks: b.bodies.iter().map(|x| x.star.as_ref().map_or_else(|| looks::world_look(&b, x, t.now).map_or(Look::Bare, Look::World), |s| Look::Star(looks::star_look(s, rules::oval::oval_of(&b.system, s, b.seed), b.seed, t.now)))).collect(),
             colours: b.bodies.iter().map(|x| looks::mark_colour(&b, x)).collect(),
             lights: looks::lights(&b),
         });
@@ -582,8 +584,14 @@ impl Sys {
         let mut row = |a: &str, b: String| rows.push((a.to_string(), b));
         if let Some(s) = &x.star {
             row("Class", laid::kind(x));
-            row("Its surface", format!("{} K", grouped(s.temperature)));
-            row("Size", format!("{:.2} times the Sun's", s.radius));
+            // (A black hole has no surface: its disc's, where it has one.)
+            match (s.kind, s.disc) {
+                (StellarKind::BlackHole, Some(true)) => row("Its disc", format!("{} K", grouped(s.temperature))),
+                (StellarKind::BlackHole, _) => {}
+                _ => row("Its surface", format!("{} K", grouped(s.temperature))),
+            }
+            // (The dead ones are towns beside it.)
+            row("Size", if s.radius < 0.001 { format!("{:.0} km across", 2.0 * s.radius * SUN_RADIUS_AU * AU_KM) } else { format!("{:.2} times the Sun's", s.radius) });
             row("Mass", format!("{:.2} times the Sun's", s.mass));
             row("Light", format!("{:.3} times the Sun's", s.luminosity));
             row("Age", format!("{:.1} billion years", s.age));

@@ -86,7 +86,7 @@ pub struct Block {
     pub gate_on: [f32; 4],
     /// The disc's light by colour, its radius.
     pub gate_disc: [f32; 4],
-    /// The kawoosh's middle (m out) and size.
+    /// The kawoosh's middle (m out) and size; how bright its light truly is (`brighter`); its water's own clock, s (`seen`: its waves on what it lights run by it).
     pub gate_plume: [f32; 4],
     pub gate_plume_light: [f32; 4],
     /// A chevron's light by colour, how many are lit.

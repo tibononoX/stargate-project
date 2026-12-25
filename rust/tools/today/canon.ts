@@ -9,6 +9,7 @@ import { seedBuiltinPlanets } from '../../../server/src/db/builtins.ts';
 import { openDatabase } from '../../../server/src/db/database.ts';
 import { ensureLorePlanets } from '../../../server/src/db/lore.ts';
 import { createRepositories } from '../../../server/src/db/repositories.ts';
+import { oursOf } from './ours.ts';
 
 const db = openDatabase(':memory:');
 const repos = createRepositories(db);
@@ -20,11 +21,12 @@ db.close();
 const text = (s: string | null) => (s === null ? 'None' : `Some(${JSON.stringify(s)})`);
 const rows = canon.map((p) => {
   const gone = p.lore !== null && p.lore in LORE_GONE ? LORE_GONE[p.lore]! : p.gone ? 'it leads nowhere now.' : null;
-  return `    Canon { name: ${JSON.stringify(p.name)}, seed: ${p.seed}, address: ${JSON.stringify(p.gateAddress)}, poo: ${p.pooGlyphId}, gone: ${text(gone)}, about: ${text(loreAbout(p.lore))} },`;
+  return `    Canon { name: ${JSON.stringify(p.name)}, seed: ${oursOf(p.lore)?.seed ?? p.seed}, address: ${JSON.stringify(p.gateAddress)}, poo: ${p.pooGlyphId}, gone: ${text(gone)}, about: ${text(oursOf(p.lore)?.about ?? loreAbout(p.lore))} },`;
 });
 const out = `//! The address book's worlds as today's game has them: the canon worlds of the series and Earth, as the server's own code gives a new database them
 //! (\`server/src/db/builtins.ts\`, \`lore.ts\`), each with its seed, its address and point of origin (its own, 41, but where the show tells), whether its gate
-//! is gone and why, and what the game says of it. Made by \`rust/tools/today/canon.ts\`: not to be changed by hand.
+//! is gone and why, and what the game says of it. Made by \`rust/tools/today/canon.ts\` (what this game has
+//! otherwise: \`ours.ts\` beside it): not to be changed by hand.
 #![allow(clippy::too_many_lines)]
 
 use crate::glyphs::GlyphId;

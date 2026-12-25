@@ -28,6 +28,9 @@ pub struct PlanetInfo {
     /// Never found before all of its address is in.
     #[serde(default)]
     pub hidden: bool,
+    /// Whatever is dialled from it, it opens for a moment and shuts, and no other gate knows of it (P3W-451's, held by its black hole: `collapsed`).
+    #[serde(default)]
+    pub leads_nowhere: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

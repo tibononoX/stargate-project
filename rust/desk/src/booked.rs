@@ -11,7 +11,7 @@ pub fn book_of(d: &Dialled) -> ui::book::Book {
     let from = d.machine.planet(d.here);
     let entry = |id: u32| {
         let w = d.machine.world(id)?;
-        let p = PlanetInfo { id, address: w.address.clone(), poo: w.poo, dial_mode: DialMode::Dhd, has_iris: false, hidden: false };
+        let p = PlanetInfo { id, address: w.address.clone(), poo: w.poo, dial_mode: DialMode::Dhd, has_iris: false, hidden: false, leads_nowhere: false };
         let route = match from.map(|f| route_kind(f, &p)) {
             Some(RouteKind::OneWay) => ui::book::Route::OneWay,
             Some(RouteKind::Unreachable) => ui::book::Route::Unreachable,

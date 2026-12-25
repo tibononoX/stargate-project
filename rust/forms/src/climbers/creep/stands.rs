@@ -151,6 +151,12 @@ impl Stood<'_> {
         let q = self.on_gate(p);
         (q[2].abs() < 0.095 && length([q[0], q[1]]) < 0.93) || self.on_keys(p)
     }
+    /// Whether a place is before or behind a chevron, however far off the gate's face: what stands off it leaves them seen.
+    pub fn hides_chevron(&self, p: V3) -> bool {
+        let q = self.on_gate(p);
+        let (a, r) = (Stood::from_chevron(q), length([q[0], q[1]]));
+        (r * sin(a)).abs() < 0.1 && (0.85..1.08).contains(&(r * cos(a)))
+    }
     /// Whether nothing may grow there: the ring that turns and the opening, a chevron's face, the DHD's keys.
     pub fn bare(&self, p: V3) -> bool {
         let q = self.on_gate(p);

@@ -34,6 +34,9 @@ impl crate::flown::Flown {
             if let Some(foot) = ground.foot(&place, squares, f, &self.over.light.sky.colors) {
                 gated.foot = foot;
             }
+            if gated.along.is_none() {
+                gated.along = ground.along(&place, squares, world::moment::gate_foot::WATER);
+            }
             if gated.dhd_high.is_none() {
                 gated.dhd_high = ground.high_at(&place, squares, [forms::dhd::told::SPOT[0], forms::dhd::told::SPOT[1]]);
             }
@@ -54,7 +57,7 @@ impl crate::flown::Flown {
             gated.doing = dialled.beat(&dhd.keys, now, &mut dhd.look);
         }
         self.gate_posed((&mut gated.doing, gated.dhd.as_mut()), dialled, now);
-        let its = if chart.at_gate { dialled.light(&gated.doing, gated.horizon.glow(), now, &self.over.light) } else { sim::gate_light::numbers(None, self.over.light.open()[1], &[]) };
+        let its = if chart.at_gate { dialled.light(&gated.doing, gated.horizon.glow(), (now, gated.horizon.clock()), &self.over.light) } else { sim::gate_light::numbers(None, self.over.light.open()[1], &[]) };
         self.lamps_told(card, scene, its, chart.at_gate);
         let wormhole = dialled.moves.and_then(|m| m.wormhole).map(|w| (w.passage, w.vortex));
         gated.horizon.beat(card, scene, wormhole, (now, self.when.since), here.as_ref().filter(|_| in_view));

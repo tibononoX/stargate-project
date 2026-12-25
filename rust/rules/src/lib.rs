@@ -3,6 +3,7 @@ pub mod bodies;
 mod bodies_ahead;
 pub mod calendar;
 pub mod canon;
+pub mod collapsed;
 pub mod color;
 pub mod environment;
 pub mod ephemeris;

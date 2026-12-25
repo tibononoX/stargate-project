@@ -34,26 +34,28 @@ fn climbIn_(shape: i32, p: vec2f) -> bool {
   }
   return abs(p.y) < climbWide_(shape, p.x);
 }
-// A mat's (what creeps, forms::climbers::creep `Flat`): one low flat piece, its leaves all painted, some four dozen of them each its own way, their tips
-// its rim; the dark of those under them between them. Its place says which kind of leaf (its row) and which of three lots of them: under 0 along.
+// A mat's (what creeps, forms::climbers::creep `Flat`): one low flat piece, its leaves all painted, from two dozen to some hundreds of them each its own way, their tips
+// its rim; the dark of those under them between them. Its place says which kind of leaf (its row) and how many of them across
+// it, so that a kind's leaves are as big on any mat (`LOTS`): under 0 along.
 fn climbMat_(uv: vec2f, q: ptr<function, vec4f>) -> i32 {
   let lot: vec2f = round((uv + vec2f(1.5, 0.0)) / 2.5);
   let p: vec2f = uv + vec2f(1.5, 0.0) - 2.5 * lot;
   let shape: i32 = i32(lot.y) + 2;
-  let cell: vec2f = floor(5.0 * p);
+  let many: f32 = select(select(12.0, 7.0, lot.x > -1.5), 4.0, lot.x > -0.5);
+  let cell: vec2f = floor(many * p);
   var top: f32 = 0.0;
   var got: i32 = -1;
   for (var k: i32 = 0; k < 9; k++) {
     let c: vec2f = cell + vec2f(f32(k % 3), f32(k / 3)) - 1.0;
     let own: vec3f = vec3f(climbHash_(c + 17.3 * lot), climbHash_(c + 9.1 * lot + 31.7), climbHash_(c + 5.7 * lot + 63.1));
-    let mid: vec2f = (c + 0.35 + 0.3 * own.xy) / 5.0;
+    let mid: vec2f = (c + 0.35 + 0.3 * own.xy) / many;
     // (Those within its rim, a ragged one; the later one over the others.)
-    if (own.z < top || length(mid) > 0.55 + 0.24 * own.x) {
+    if (own.z < top || length(mid) > min(0.55 + 0.24 * own.x, 0.98 - 1.07 / many)) {
       continue;
     }
     let a: f32 = atan2(mid.y, mid.x) + 2.4 * (own.y - 0.5);
     let way: vec2f = vec2f(cos(a), sin(a));
-    let long_: f32 = 0.33 + 0.1 * own.x;
+    let long_: f32 = (1.65 + 0.5 * own.x) / many;
     let d: vec2f = (p - mid) / long_;
     let l: vec2f = vec2f(dot(d, way) + 0.5, d.y * way.x - d.x * way.y);
     if (climbIn_(shape, l)) {

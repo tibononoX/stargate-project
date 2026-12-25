@@ -24,6 +24,8 @@ use crate::place::{clamp, lerp};
 
 /// The numbers a gate's plant is grown by: a stream of its own.
 const GROWN: u32 = 6145;
+/// Its colours'.
+const COLOURS: u32 = 6148;
 /// How far a stem goes a step, m.
 const STEP: f64 = 0.07;
 /// One loose card of leaves at a place so wide, m, at the most.
@@ -31,6 +33,8 @@ const PLACE: f64 = 0.24;
 /// How far apart its mats lie, of their half-width; the least of these, and the most, m.
 const APART: f64 = 0.85;
 const HALVES: [f64; 2] = [0.21, 0.5];
+/// How many leaves' lengths a mat's half-width is, by how many are painted on it (climbers.wgsl `climbMat_`).
+const LOTS: [f64; 3] = [4.0 / 1.9, 7.0 / 1.9, 12.0 / 1.9];
 
 /// What grows at a world's gate: the climber of its woods it is; how much of it, 0 to 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -49,9 +53,14 @@ pub struct Where<'a> {
 /// A stem as it grew, and a card of its leaves.
 struct Stem {
     pts: Vec<V3>,
+    /// Which of what hangs from high up it is, if it hangs: its leaves tell it too.
+    hung: Option<usize>,
     girth: f64,
 }
 struct Card {
+    hung: Option<usize>,
+    /// How young it is, 0 to 1: at a stem's end, in its shoots' colour.
+    young: f64,
     a: V3,
     to: V3,
     face: V3,
@@ -63,6 +72,7 @@ struct Card {
 /// (draw/shaders/climbers.wgsl `climbMat_`). Which of the painted lots, how light.
 struct Flat {
     at: [(V3, V3); 9],
+    young: f64,
     lot: f64,
     tone: f64,
     light: f64,
@@ -81,7 +91,9 @@ struct Growing<'a> {
     /// How far it buries what it is on (`lush`).
     lush: f64,
     much: f64,
-    /// How big its mats are, by how big its leaves.
+    /// How young what is grown now is.
+    young: f64,
+    /// How long its leaves are, m.
     big: f64,
     r: Stream,
     /// How long a card of its leaves is, m; how thick a stem at its foot.
@@ -111,12 +123,13 @@ fn flat(way: V3, n: V3) -> V3 {
 impl Growing<'_> {
     /// Its leaves at a place of a stem: a mat where none lies yet; a loose card of them now and then, over it and out of its rim.
     fn leafed(&mut self, p: V3, (way, n): (V3, V3), side: f64, bigger: f64) {
+        self.young = clamp((1.0 - bigger) / 0.45) * self.r.share();
         let grown = self.h.grown_at(p);
         if grown < 0.3 {
             return;
         }
         let much = lerp(HALVES[0], HALVES[1], sqrt(self.lush.max(0.1 * self.much)));
-        let half = much * lerp(0.7, 1.0, grown) * (0.35 + 0.65 * bigger) * self.big;
+        let half = self.half(much * lerp(0.7, 1.0, grown) * (0.35 + 0.65 * bigger));
         if !self.near(p, APART * half) {
             // (Smaller where the whole would lie on what is bare.)
             for less in [1.0, 0.72, 0.5] {
@@ -129,6 +142,10 @@ impl Growing<'_> {
             let up = 0.3 * self.lush * self.h.heaped(p);
             self.card(add(p, mul(n, up)), (way, n), side, bigger);
         }
+    }
+    /// The half-width a mat may have nearest to one wanted, its leaves as big as they are.
+    fn half(&self, want: f64) -> f64 {
+        LOTS.map(|n| n * self.big).into_iter().min_by(|a, b| (a / want).max(want / a).total_cmp(&(b / want).max(want / b))).unwrap_or(want).clamp(0.15, 0.6)
     }
     /// Whether a mat lies within so far of a place.
     fn near(&self, p: V3, far: f64) -> bool {
@@ -162,15 +179,19 @@ impl Growing<'_> {
             let q = add(add(p, out), mul(n, -0.5 * droop * (u * u + v * v)));
             ([q[0], q[1].max(self.s.land.at(q[0], q[2]) + 0.03), q[2]], unit(add(n, mul(out, 0.9))))
         });
-        !at.iter().any(|(q, _)| self.s.touches(*q)) && self.lay(p, half, at)
+        // (The chevrons are left to be seen, between its leaves.)
+        let hid = [0, 1, 3, 4, 5, 7].into_iter().any(|k: usize| self.s.hides_chevron(mul(add(at[k].0, at[4].0), 0.5)));
+        !hid && !at.iter().any(|(q, _)| self.s.touches(*q)) && self.lay(p, half, at)
     }
     /// A mat of these places, about `p`. None where the ground was not read.
     fn lay(&mut self, p: V3, half: f64, at: [(V3, V3); 9]) -> bool {
         if at.iter().any(|(q, _)| !self.s.land.holds(*q)) {
             return false;
         }
-        let [lot, tone, light]: [f64; 3] = std::array::from_fn(|_| self.r.share());
-        self.flats.push(Flat { at, lot: (3.0 * lot).floor().min(2.0), tone, light: 0.82 + 0.26 * light });
+        let [tone, light]: [f64; 2] = std::array::from_fn(|_| self.r.share());
+        let n = half / self.big;
+        let lot = if n < sqrt(LOTS[0] * LOTS[1]) { 0.0 } else if n < sqrt(LOTS[1] * LOTS[2]) { 1.0 } else { 2.0 };
+        self.flats.push(Flat { at, young: 0.6 * self.young, lot, tone, light: 0.82 + 0.26 * light });
         self.lie.entry(p.map(|v| v.floor() as i32)).or_default().push((p, half));
         true
     }
@@ -196,7 +217,7 @@ impl Growing<'_> {
         }
         self.held.insert(cell);
         let face = unit(add(sub(n, mul(to, dot(n, to))), [0.0, 0.25, 0.0]));
-        self.cards.push(Card { a, to, face, long, tone, light: 0.8 + 0.3 * light });
+        self.cards.push(Card { hung: None, young: self.young, a, to, face, long, tone, light: 0.8 + 0.3 * light });
     }
     /// A stem grown along the skin, and those that branch from it.
     fn grow(&mut self, first: Shoot) {
@@ -247,7 +268,7 @@ impl Growing<'_> {
                 }
             }
             if pts.len() > 2 {
-                self.stems.push(Stem { pts, girth: self.girth * [1.0, 0.6, 0.4][shoot.from.min(2) as usize] });
+                self.stems.push(Stem { pts, hung: None, girth: self.girth * [1.0, 0.6, 0.4][shoot.from.min(2) as usize] });
             }
         }
     }
@@ -262,6 +283,7 @@ impl Growing<'_> {
         if r < 3.0 || self.s.on_chevron(lip) {
             return;
         }
+        let hung = Some(self.stems.len());
         let (mut p, mut lean, mut side) = (lip, [0.0; 2], 1.0);
         for i in 0..(long / STEP) as usize {
             lean = lean.map(|l| 0.9 * l + 0.1 * (self.r.share() - 0.5));
@@ -277,14 +299,12 @@ impl Growing<'_> {
             let [sway, tone, light, size]: [f64; 4] = std::array::from_fn(|_| self.r.share());
             let to = unit([0.75 * side + 0.4 * (sway - 0.5), -0.8, 0.25 * before]);
             let face = unit([0.3 * (sway - 0.5), 0.3, before]);
-            let card = Card { a: p, to, face, long: self.leaf * (0.75 + 0.35 * size), tone, light: 0.85 + 0.25 * light };
+            let card = Card { hung, young: 0.7 * clamp(i as f64 * STEP / long.max(0.3)) * tone, a: p, to, face, long: self.leaf * (0.75 + 0.35 * size), tone, light: 0.85 + 0.25 * light };
             if !self.s.on_chevron(add(p, mul(to, card.long))) {
                 self.cards.push(card);
             }
         }
-        if pts.len() > 6 {
-            self.stems.push(Stem { pts, girth: 0.35 * self.girth });
-        }
+        self.stems.push(Stem { pts, hung, girth: 0.35 * self.girth });
     }
     /// All of it, as its world's habit has it: what climbs and what creeps at each foot of the gate, under its opening, at the DHD, from the spots
     /// it spread from; then what hangs from high up.
@@ -322,12 +342,13 @@ impl Growing<'_> {
     }
     /// Where it buries the gate, a mound of it over the gate's foot: as high as a man at its most, before the ring and behind it.
     fn mound(&mut self, side: f64, share: f64) {
+        self.young = 0.0;
         let big = self.lush * share;
-        if big < 0.35 {
+        if big < 0.5 {
             return;
         }
         let foot = self.ground([2.35 * side, 0.0, 0.0]);
-        let round = [lerp(0.7, 1.35, big), lerp(0.5, 1.8, big), lerp(0.7, 1.05, big)];
+        let round = [lerp(0.7, 1.35, big), lerp(0.5, 1.45, big), lerp(0.7, 1.0, big)];
         let (all, turn) = (many(40.0 * big, true).max(14), self.r.share());
         for i in 0..all {
             let y = (i as f64 + 0.3) / all as f64;
@@ -336,7 +357,7 @@ impl Growing<'_> {
             let swell = 0.82 + 0.3 * self.h.heaped(to);
             let p: V3 = std::array::from_fn(|k| foot[k] + swell * round[k] * to[k]);
             let n = unit(std::array::from_fn(|k| to[k] / round[k]));
-            let half = 0.46 * self.big * lerp(0.8, 1.0, big);
+            let half = self.half(0.46 * lerp(0.8, 1.0, big));
             let way = flat([0.0, -1.0, 0.0], n);
             self.sheet(p, (way, n), half, 0.3);
         }
@@ -360,18 +381,21 @@ impl Growing<'_> {
                 let p = self.s.onto(p, 0.01);
                 let n = self.s.out(p);
                 let way = flat([side * -cos(a) * 0.3, 1.0, 0.0], n);
-                let half = HALVES[1] * 0.8 * self.big;
+                let half = self.half(HALVES[1] * 0.8);
                 if [1.0, 0.75, 0.5].into_iter().any(|less| self.flat(p, (way, n), less * half)) && high > 1.2 {
                     self.perches.push(p);
                 }
             }
-            // (Before the ring that turns and behind it, standing off it, as high as half-way up at the most.)
+            // (Before the ring that turns and behind it, standing off it, as high as half-way up at the most: one mass, no tuft by itself.)
+            if self.lush * share < 0.6 {
+                continue;
+            }
             for (z, lane) in [(1.0, 2.95), (-1.0, 2.95), (1.0, 2.55), (-1.0, 2.55)] {
                 let [off, by, turn]: [f64; 3] = std::array::from_fn(|_| self.r.share());
                 let p = [side * lane * sin(a), self.s.gate + lane * cos(a), z * (0.42 + 0.12 * off)];
                 let high = p[1] - self.s.land.at(p[0], p[2]);
-                if high > 0.1 && i % 2 == 0 && clamp((0.62 * top - high / 5.6 - if lane < 2.8 { 0.2 } else { 0.0 }) / 0.2) > by {
-                    self.sheet(p, (unit([1.6 * (turn - 0.5), -1.0, 0.0]), [0.0, 0.0, z]), HALVES[1] * 0.85 * self.big, 0.12);
+                if high > 0.1 && i % 2 == 0 && clamp((0.5 * top - high / 5.6 - if lane < 2.8 { 0.2 } else { 0.0 }) / 0.2) > 0.4 + 0.3 * by {
+                    self.sheet(p, (unit([1.6 * (turn - 0.5), -1.0, 0.0]), [0.0, 0.0, z]), self.half(HALVES[1] * 0.85), 0.12);
                 }
             }
         }
@@ -431,15 +455,33 @@ impl Growing<'_> {
         let at = self.ground([foot[0] + wide * off * cos(a), 0.0, foot[1] + wide * off * sin(a) + before * off]);
         self.grow(Shoot { at, way: [cos(a), 0.0, sin(a) + 0.8 * before], long: long * (0.5 + l), goal: None, from: 1 });
     }
+    /// As the gate's first opening leaves it: what hangs ends where it is first cut, all below gone with it; a mat that lost its middle and a card that
+    /// lost its foot are gone whole. So nothing is left hanging from nothing; what is cut at its rim alone, `cut` trims.
+    fn cleared(&mut self, at: &Where<'_>) {
+        let mut ends = std::collections::BTreeMap::new();
+        for s in &mut self.stems {
+            if let (Some(hung), Some(k)) = (s.hung, s.pts.iter().position(|p| spared(*p, at) < 0.0)) {
+                ends.insert(hung, s.pts[k][1]);
+                s.pts.truncate(k);
+            }
+        }
+        self.stems.retain(|s| s.pts.len() > 1);
+        self.cards.retain(|c| spared(c.a, at) >= 0.0 && c.hung.and_then(|h| ends.get(&h)).is_none_or(|end| c.a[1] > *end));
+        self.flats.retain(|f| spared(f.at[4].0, at) >= 0.0);
+    }
     /// Laid as corners at a level: its mats, each a square alone from afar; its loose cards fewer and bigger the farther it is seen from; its stems the
     /// thickest alone, near.
-    fn laid(&self, c: &Climber, level: usize) -> Mesh {
+    fn laid(&self, c: &Climber, (cols, shoot): &([V3; 2], V3), level: usize) -> Mesh {
+        let of = |tone: f64, light: f64, young: f64| {
+            let own = add(mul(cols[0], tone), mul(cols[1], 1.0 - tone));
+            mul(add(mul(own, 1.0 - young), mul(*shoot, young)), light)
+        };
         let mut m = Mesh { out: Vec::new() };
         let (each, bigger) = [(1, 1.0), (4, 1.5), (9, 2.0)][level];
         let seen = [lerp(0.5, 0.9, self.lush), 0.9, 9.0][level];
         // (Under a heap of leaves few of them show.)
         let every = 1 + (3.0 * self.lush) as usize;
-        for s in self.stems.iter().filter(|s| s.girth > seen * self.girth).step_by(every) {
+        for s in self.stems.iter().filter(|s| s.girth > seen * self.girth).step_by(every).chain(self.stems.iter().filter(|s| level == 0 && s.hung.is_some())) {
             let step = 5 + 3 * level;
             let mut pts: Vec<V3> = s.pts.iter().step_by(step).copied().collect();
             if let (false, Some(end)) = ((s.pts.len() - 1).is_multiple_of(step), s.pts.last()) {
@@ -453,7 +495,7 @@ impl Growing<'_> {
         let row = 2.5 * ([0.0, 1.0, 2.0, 1.0, 2.0][c.leaf as usize] - 2.0);
         let squares: &[[usize; 4]] = if level == 0 { &[[0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 7, 6], [4, 5, 8, 7]] } else { &[[0, 2, 8, 6]] };
         for f in &self.flats {
-            let col = mul(add(mul(c.cols[0], f.tone), mul(c.cols[1], 1.0 - f.tone)), f.light);
+            let col = of(f.tone, f.light, f.young);
             let uv = |k: usize| [-1.5 - 2.5 * f.lot + (k % 3) as f64 - 1.0, row + (k / 3) as f64 - 1.0];
             if level == 1 {
                 // (Its four corners about its middle.)
@@ -467,7 +509,7 @@ impl Growing<'_> {
             }
         }
         for q in self.cards.iter().step_by(each) {
-            let col = mul(add(mul(c.cols[0], q.tone), mul(c.cols[1], 1.0 - q.tone)), q.light);
+            let col = of(q.tone, q.light, q.young);
             let (long, from) = (q.long * bigger, m.out.len());
             card(&mut m, [q.a, add(q.a, mul(q.to, long))], HALF * long, q.face, col, mat::CREEPER + 0.449, |_| unit(add(q.face, [0.0, 0.3, 0.0])));
             for corner in m.out[from..].chunks_exact_mut(STRIDE) {
@@ -528,14 +570,17 @@ fn spared(p: V3, at: &Where<'_>) -> f64 {
 pub fn crept(seed: u32, c: &Creep, at: &Where<'_>) -> [Made; 2] {
     let big = c.its.leaf == Leaf::Sail;
     let s = Stood { land: at.land, gate: at.gate, dhd: at.dhd };
-    // (A big leaf's young ones, as they are on what they have not long climbed.)
-    let leaf = if big { (0.42 * c.its.long).clamp(0.16, 0.3) } else { (0.72 * c.its.long).clamp(0.24, 0.34) };
     let h = Habit::of(seed, clamp(c.much), &at.dhd);
-    let leaf = leaf * h.leaf * (1.0 + 0.4 * lush(clamp(c.much)));
-    let mut g = Growing { s, h, lush: lush(clamp(c.much)), much: clamp(c.much), big: (leaf / 0.27).clamp(0.8, 1.25), r: Stream::new(seed, GROWN), leaf, girth: c.its.girth.clamp(0.009, 0.02), stems: Vec::new(), cards: Vec::new(), flats: Vec::new(), lie: Default::default(), held: Default::default(), perches: Vec::new() };
+    // (As long as its kind's, by its world's own draw; a big leaf's young ones, as they are on what they have not long climbed.)
+    let long = if big { (0.4 * c.its.long * h.leaf).clamp(0.12, 0.28) } else { (0.33 * c.its.long * h.leaf).clamp(0.065, 0.2) };
+    // (A loose card holds nine of a small one's, or one big.)
+    let leaf = if big { 1.15 * long } else { (2.8 * long).clamp(0.2, 0.42) };
+    let mut g = Growing { s, h, lush: lush(clamp(c.much)), much: clamp(c.much), young: 0.0, big: long, r: Stream::new(seed, GROWN), leaf, girth: c.its.girth.clamp(0.009, 0.02), stems: Vec::new(), cards: Vec::new(), flats: Vec::new(), lie: Default::default(), held: Default::default(), perches: Vec::new() };
     g.all(clamp(c.much));
-    let whole: [Mesh; 3] = std::array::from_fn(|level| g.laid(&c.its, level));
-    let left: [Mesh; 3] = std::array::from_fn(|level| cut(&whole[level], |p| spared(p, at)));
+    let cols = crate::pigment::crept(c.its.cols, &mut Stream::new(seed, COLOURS));
+    let whole: [Mesh; 3] = std::array::from_fn(|level| g.laid(&c.its, &cols, level));
+    g.cleared(at);
+    let left: [Mesh; 3] = std::array::from_fn(|level| cut(&g.laid(&c.its, &cols, level), |p| spared(p, at)));
     [whole, left].map(|levels| made(levels, c.its.wood))
 }
 fn made([full, mid, far]: [Mesh; 3], bark: V3) -> Made {
@@ -590,5 +635,10 @@ mod tests {
         let all: Vec<[Made; 2]> = (0..12).map(|seed| grown(seed, 1.0)).collect();
         assert!(all.iter().filter(|m| corners(&m[0]).filter(within).count() > 100).count() > 5);
         assert!(all.iter().all(|m| corners(&m[1]).filter(within).count() == 0 && m[1].tree.full.len() * 2 > m[0].tree.full.len()));
+        // (Before the gate, over the ground and off its stone, nothing without what it hangs from: all of it is on the ring or higher, or low.)
+        let land = Land { high: vec![0.0; Land::SIZE[0] * Land::SIZE[1]] };
+        let s = Stood { land: &land, gate: 2.135, dhd: crate::dhd::told::place_at(0.0) };
+        let floats = |p: &V3| p[2] > 0.0 && p[1] > 0.7 && s.off(*p) > 0.75;
+        assert_eq!(all.iter().map(|m| corners(&m[1]).filter(floats).count()).sum::<usize>(), 0);
     }
 }

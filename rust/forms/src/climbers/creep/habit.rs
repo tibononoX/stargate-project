@@ -53,7 +53,7 @@ pub struct Habit {
     pub hangs: [f64; 2],
     /// Which side of the gate it came from: under 0 from behind, over it from before.
     pub from: f64,
-    /// How its stems wander: from nearly straight to all ways; how big its leaves are.
+    /// How its stems wander: from nearly straight to all ways; how big its leaves are among its kind's.
     pub wanders: f64,
     pub leaf: f64,
     /// How bare it is in places, 0 to 1, and where: its patches' own phases.
@@ -95,7 +95,7 @@ impl Habit {
             hangs: [if hangs < 0.2 * (1.0 - lush) { 0.0 } else { (2.4 * hangs * hangs).max(0.9 * lush) }, lerp(0.4, 1.7, long)],
             from: 3.2 * from - 1.9,
             wanders: lerp(0.5, 1.7, wanders),
-            leaf: lerp(0.82, 1.2, leaf),
+            leaf: lerp(0.6, 1.8, leaf * leaf),
             thin: clamp(1.3 * thin - 0.2) * (1.0 - 0.8 * lush),
             waves: std::array::from_fn(|_| TAU * r.share()),
             spots,

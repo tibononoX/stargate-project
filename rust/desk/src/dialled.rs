@@ -104,21 +104,22 @@ impl Dialled {
         self.came.is_some() && self.machine.gate(self.here).as_ref().is_some_and(came_by)
     }
     /// A frame of one who came through and has stepped out: the wormhole he came by shuts by itself `SHUTS_BEHIND` on, once nobody is `close` to it. One that
-    /// another opened stays.
+    /// another opened stays. Where the gate leads nowhere it shuts at once, whoever is close.
     pub fn shuts_behind(&mut self, close: bool, now: f64) {
         if !self.may_shut() || self.phase != Some(GatePhase::Open) {
             return;
         }
-        if now - *self.out.get_or_insert(now) >= SHUTS_BEHIND && !close {
+        let out = now - *self.out.get_or_insert(now);
+        if self.machine.nowhere(self.here) || (out >= SHUTS_BEHIND && !close) {
             self.machine.act(&rules::gate::GateEvent::PressActivate { planet_id: self.here, can_close_inbound: true }, now);
         }
     }
     /// The light the gate gives what is round it, as its block holds it (`Gate_`): today's, dimmed (`sim::gate_light::DIMMED`), as strong and of the colour it is seen (`gate_light::seen`), told for
     /// an eye used to it (`Light::used_to`); `glow`: its surface's own light.
-    pub fn light(&self, doing: &Doing, glow: Option<sim::gate_light::glow::Glow>, now: f64, eye: &world::moment::Light) -> sim::gate_light::Block {
+    pub fn light(&self, doing: &Doing, glow: Option<sim::gate_light::glow::Glow>, (now, clock): (f64, f64), eye: &world::moment::Light) -> sim::gate_light::Block {
         let wormhole = self.moves.and_then(|m| m.wormhole);
         let lit = sim::gate_light::Lit { lit: doing.lit, lock: doing.lock_lit, horizon: wormhole.is_some(), vortex: wormhole.and_then(|w| w.vortex), ms: now, footing: forms::gate::told::Footing::Buried, glow };
-        let told = |open: f64, seen: &Seen| sim::gate_light::block(&lit, open, &[]).dimmed(&sim::gate_light::DIMMED).as_seen(seen);
+        let told = |open: f64, seen: &Seen| sim::gate_light::block(&lit, open, &[]).dimmed(&sim::gate_light::DIMMED).as_seen(seen, clock);
         // (An eye used to its calm water, whatever it does now: used to each moment's light, the ground told next to nothing of a disc five times as bright. The
         // chevrons by their own light: by the horizon's, what they alone light, the ring itself, went dark as the gate opened.)
         let [horizon, chevrons] = told(sim::gate_light::POOL_OPEN, &CALM).on_the_ground().map(|light| eye.used_to(light));
@@ -228,6 +229,48 @@ mod tests {
         assert_ne!(beats(&mut there, 40.0, Some(false)), GatePhase::Open, "he leaves, the time long up: it shuts at once");
         assert_eq!(beats(&mut there, 20_000.0, Some(false)), GatePhase::Idle);
         assert!(there.machine.gate(HERE).is_none_or(|g| g.phase == GatePhase::Idle), "the other end with it");
+    }
+
+    /// P3W-451, as the show has it (A Matter of Time; the owner, 2026-12-25): its gate shuts at once behind whoever came; dialled back it opens, 1.5 s, and leads nowhere:
+    /// the gate dialled never hears of it. One is stranded there.
+    #[test]
+    fn the_black_hole_s_world_strands_whoever_comes() {
+        let mut d = Dialled::new(3000, None);
+        let there = (1..=d.machine.count()).find(|id| d.machine.world(*id).is_some_and(|w| w.name == "P3W-451")).expect("in the book");
+        let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(d.machine.planet(there).expect("its gate").poo, None));
+        let mut look = forms::dhd::look::look_of(&keys, None, "");
+        let mut now = d.machine.dial(HERE, there, 1.0e9, EVERY).expect("it can be dialled");
+        while d.leads().is_none_or(|l| !l.ready) {
+            now += 20.0;
+            d.beat(&keys, now, &mut look);
+            assert!(now < 1.1e9, "one may go there");
+        }
+        let mut d = d.there(there);
+        d.beat(&keys, now, &mut look);
+        d.shuts_behind(true, now);
+        assert_eq!(d.machine.gate(there).map(|g| g.phase), Some(GatePhase::Closing), "shut at once, close as he stands");
+        while d.machine.gate(there).is_some_and(|g| g.phase != GatePhase::Idle) {
+            now += 20.0;
+            d.beat(&keys, now, &mut look);
+        }
+        // (Back where he came from, or anywhere: the same.)
+        for to in [HERE, 2] {
+            now = d.machine.dial(there, to, now + 1000.0, EVERY).expect("its address is known");
+            let (mut open, mut from) = (0.0, now);
+            while d.machine.gate(there).is_some_and(|g| g.phase != GatePhase::Idle) {
+                now += 20.0;
+                d.beat(&keys, now, &mut look);
+                assert!(d.leads().is_none(), "it leads nowhere");
+                assert!(d.machine.gate(to).is_none_or(|g| g.phase == GatePhase::Idle), "the gate there never stirs");
+                if d.machine.gate(there).is_some_and(|g| g.phase == GatePhase::Open) {
+                    open += 20.0;
+                    let goes = d.machine.act(&rules::gate::GateEvent::EnterWormhole { planet_id: there, behind: false, vortex: false }, now);
+                    assert!(matches!(goes, rules::gate::Outcome::Ignored { .. }), "nobody is taken: {goes:?}");
+                    from = now;
+                }
+            }
+            assert!((1400.0..1600.0).contains(&open), "open for {open} ms, till {from}");
+        }
     }
 
     #[test]
