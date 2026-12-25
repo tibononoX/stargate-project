@@ -51,7 +51,7 @@ pub fn made<'a>(kinds: impl IntoIterator<Item = &'a Own>) -> Vec<Made> {
     kinds.into_iter().take(MANY).map(of).collect()
 }
 /// One's model and its numbers: its skin its bark (mats 35 and 36 paint with it); its crown the whole of it, its bounds over its ground (only its
-/// buds are leaves); a bush's leaf and its bark told as a tree's are (`pool::numbers_of`),
+/// buds are leaves; none of what creeps, whose leaves none hides); a bush's leaf and its bark told as a tree's are (`pool::numbers_of`),
 /// a small plant's leaf and head, a cholla's spines and wood as their own shaders read them (draw/shaders/herbs.wgsl, chollas.wgsl).
 fn of(kind: &Own) -> Made {
     let (plants, measured) = kind.plants();
@@ -92,7 +92,7 @@ fn of(kind: &Own) -> Made {
         u_toneBs: [Pad { v: V3::from([1.0; 3]), pad: 0.0 }; 2],
         ..Tree::zeroed()
     };
-    Made { models, numbers, measured }
+    Made { models, numbers: if matches!(kind, Own::Creeper(_)) { Tree { u_crown: three([0.0, -90.0, 0.0]), ..numbers } } else { numbers }, measured }
 }
 
 /// A world's own kinds on the card: the kinds, their numbers in the trees' list, its flowers' colours, their block, when of its year they were told;

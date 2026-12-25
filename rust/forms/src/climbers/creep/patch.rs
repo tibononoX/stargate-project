@@ -59,14 +59,14 @@ impl Patch {
             // (One in the middle over the others' rims, the others round it.)
             let half = half_of(self.long[0], if i == 0 { 0.52 } else { lerp(0.36, 0.55, wide) });
             let (a, off) = (2.0 * PI * ((i as f64 + 0.5 * far) / many as f64 + turn), if i == 0 { 0.0 } else { lerp(0.5, 0.85, far) });
-            let lift = if i == 0 { 0.11 } else { 0.045 + 0.05 * light };
+            let lift = if i == 0 { 0.2 } else { 0.07 + 0.09 * way };
             let (c, s) = (cos(2.0 * PI * way), sin(2.0 * PI * way));
             let at = std::array::from_fn(|k| {
                 let (u, v) = ((k % 3) as f64 - 1.0, (k / 3) as f64 - 1.0);
                 let out = [half * (u * c - v * s), 0.0, half * (u * s + v * c)];
                 let rim = 0.5 * (u * u + v * v);
-                let p = add([off * cos(a), lerp(lift, 0.015, rim), off * sin(a)], out);
-                (p, unit(add([0.0, 1.0, 0.0], mul(out, 0.7 / half))))
+                let p = add([off * cos(a), lerp(lift, 0.012, rim), off * sin(a)], out);
+                (p, unit(add([0.0, 1.0, 0.0], mul(out, 0.85 / half))))
             });
             flats.push(Flat { at, young: if tone > 0.72 { 0.5 } else { 0.0 }, lot: lot_of(half, self.long[0]), tone, light: 0.82 + 0.26 * light });
         }
@@ -76,11 +76,13 @@ impl Patch {
                 let (a, off, way) = (2.0 * PI * a, 0.2 + 0.75 * far, 2.0 * PI * way);
                 let to = unit([cos(way), 0.15 + 0.5 * up * up, sin(way)]);
                 let face = unit([-0.4 * to[0], 1.0, -0.4 * to[2]]);
-                Card { hung: None, young: 0.8 * up, a: [off * cos(a), 0.07 - 0.03 * far, off * sin(a)], to, face, long: self.long[1] * (0.75 + 0.4 * size), tone, light: 0.86 + 0.26 * light }
+                Card { hung: None, young: 0.8 * up, a: [off * cos(a), 0.13 - 0.08 * far, off * sin(a)], to, face, long: self.long[1] * (0.75 + 0.4 * size), tone, light: 0.86 + 0.26 * light }
             })
             .collect();
         let mut m = Mesh { out: Vec::new() };
         leaves(&mut m, (&flats, &cards), &self.its, &self.cols, level);
+        // (Its own number: a patch's, thinner than what is heaped at a gate, draw/shaders/climbers.wgsl `climbPaint_`.)
+        m.out.chunks_exact_mut(flora::STRIDE).for_each(|c| c[9] = crate::mesh::mat::CREEPER + 0.25);
         flora::Mesh { out: m.out, bark: self.its.wood }
     }
     /// The same all year.

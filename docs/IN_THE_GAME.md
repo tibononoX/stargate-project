@@ -27,6 +27,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Forests seen from the ground to orbit**: they hold all the way up
 - **Grass that bends as you walk**: each world's own kinds, bent by the wind and by who walks there
 - **Bushes, reeds, cacti and mushrooms**: forty forms of bush, small plants, climbers, bamboo, each where the climate has it
+- **Creeping plants on the ground, the gate and the DHD**: each world's own amount, leaves and colours; the gate's first opening cuts what is in its way
 - **Leaves that change with the seasons**: spring, summer, autumn and winter by the world's own year
 - **Stumps, fallen trees and driftwood**: and uprooted trees and termite mounds: what lies on the ground
 - To come: richer light (How plants look); glowing trees (Trees from a seed); animals

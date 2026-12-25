@@ -33,7 +33,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 - `desk/src/lying.rs`
 - `desk/src/quarry.rs`
 - `desk/src/specked.rs`
-- `desk/src/sown.rs`
+- `desk/src/sown.rs`, `desk/src/sown/own.rs`
 - `desk/src/stones.rs`, `desk/src/dress.rs`
 - `desk/tests/landing.rs`
 - `desk/src/turfed.rs`
