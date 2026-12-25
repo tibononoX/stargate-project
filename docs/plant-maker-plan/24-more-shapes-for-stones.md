@@ -19,7 +19,7 @@ that day, nothing built yet. The rocks' paint is [part 23](23-rocks-painted-bett
 
 | Step | What | How it is judged |
 |---|---|---|
-| **S1. More bare rock** | The jungle's number alone, brought down to some 0.7: its tops green, about half its sides bare. No other land's | A jungle's boulder near and far, before and after, by day (world 3000) |
+| **S1. More bare rock** (built, 2026-12-25: 0.9 to 0.7, seen near on world 3000) | The jungle's number alone, brought down to some 0.7: its tops green, about half its sides bare. No other land's | A jungle's boulder near and far, before and after, by day (world 3000) |
 | **S2. Each shape's mirror** | Half the stones turned over left to right, by one bit of their own turn: twice the shapes for nothing. In both places that lay a stone (`stoneLaid_`, `rust/draw/shaders/stones/kinds.wgsl`; `laid`, `rust/sim/src/met.rs`), not the bedrock, which lies all one way | One stands on a mirrored stone where it is drawn (a test holds the two alike) |
 | **S3. More shapes** | 6 a kind in place of 3 or 4, 4 on a shore, 80 a world at the most; the far picture from a shape of middling depth that is no heap | Made in under half a second on a job's thread; some 2 MB more on the card; a field of them looked at |
 | **S4. Never beside itself** | The shape dealt so that a stone and those next to it of its kind differ, if S2 and S3 still show twins | Counted: how often a stone's nearest of its kind is its twin |
