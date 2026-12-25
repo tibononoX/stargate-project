@@ -27,7 +27,8 @@ fn lakeDrifts_(p: vec2f, some: f32, px: f32) -> f32 {
 fn lakeIce_(c_in: vec3f, p: vec2f, rel: vec3f, px: f32) -> vec3f {
   let some: f32 = lakeSnow_;
   let c: vec3f = lakeFlat_(c_in, p, rel, px);
-  let much: f32 = select(0.0, lakeK_ * (1.0 - smoothstep(0.02, 0.08, px)), fr.u_parallax > 0.0);
+  // (Beyond, its walls laid flat are as wide, and what lies under it slides the same.)
+  let much: f32 = select(0.0, lakeK_ * (1.0 - smoothstep(0.02, 0.055, px)), fr.u_parallax > 0.0);
   if (much <= 0.004) {
     return c;
   }

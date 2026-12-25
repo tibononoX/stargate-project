@@ -9,13 +9,15 @@ fn lakeSnowed_(summer: f32) -> f32 { return mix(0.85, 0.30, smoothstep(-4.0, 2.0
 fn lakeWind_(p: vec2f) -> vec2f {
   return vec2f(dot(p, vec2f(0.110, 0.994)), dot(p, vec2f(-0.994, 0.110)) + 34.0 * (same(p / 260.0, 4760) - 0.5) + 7.0 * (same(p / 61.0, 4761) - 0.5));
 }
-// One size of its snow's forms, `size` across, m: gone to its mean as a pixel grows too wide for it.
+// One size of its snow's forms, `size` across, m: gone to its mean as a pixel grows too wide for it. Each lies a few degrees off the others (by its number), its cells
+// aslant: all on the same rows, they made a weave of the snow from the air.
 fn lakeForm_(w: vec2f, size: vec2f, n: i32, px: f32) -> f32 {
   let far: f32 = lost(px, size.y);
   if (far >= 1.0) {
     return 0.5;
   }
-  return mix(same(w / size, n), 0.5, far);
+  let turn: f32 = 0.05 * f32(n * 7 % 5 - 2);
+  return mix(same(vec2f(w.x + (0.9 + 6.0 * turn) * w.y, w.y - turn * w.x) / size, n), 0.5, far);
 }
 // How high its snow lies, 0 to 1, at a place by the wind (`lakeWind_`): fields some 30 m wide, tongues, ragged down to a hand.
 fn lakeBlown_(w: vec2f, px: f32) -> f32 {

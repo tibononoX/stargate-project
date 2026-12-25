@@ -57,7 +57,10 @@ fn underPlates_(bed: vec3f, p: vec2f, in_: vec3f, px: f32) -> vec3f {
   let at: vec2f = p + in_.xy * in_.z * 2.2;
   // (Calm from the air: its depths as broad as they are there, the small ones gone to their mean, or it would be spotted all over.)
   let calm: f32 = smoothstep(0.02, 0.16, px);
-  let small: f32 = 0.62 * cloudIn_(at, 3.6, 985u, px) + 0.38 * cloudIn_(at, 0.9, 986u, px);
+  var small: f32 = 0.5;
+  if (calm < 1.0) {
+    small = 0.62 * cloudIn_(at, 3.6, 985u, px) + 0.38 * cloudIn_(at, 0.9, 986u, px);
+  }
   let broad: f32 = 0.5 + 0.55 * (onDrift_(onSpun_(1.1) * at / vec2f(74.0, 41.0), 989u) - 0.5);
   let deep: f32 = mix(smoothstep(0.30, 0.68, small), broad, calm);
   return bed * mix(vec3f(0.26, 0.40, 0.56), vec3f(1.02, 1.10, 1.02), deep);
@@ -164,6 +167,10 @@ fn longSeam_(a: vec2f, b: vec2f) -> bool {
   }
   return nearB_ && wideOf_(whose_(a, sitesB_, LONG_B_.x, SALT_B_), whose_(b, sitesB_, LONG_B_.x, SALT_B_), LONG_B_.yz) > 0.01;
 }
+// Whether a long crack of a net may run by there: no small plate's seam is farther from the wide net's than a plate, and not all of those are open.
+fn longBy_(s: Sites_, half_: vec2f, px: f32) -> bool {
+  return px < 3.0 && s.off < 4.2 + 1.5 * min(px, 1.0) && max(wideOf_(s.ids.x, s.ids.y, half_), max(wideOf_(s.ids.x, s.ids.z, half_), wideOf_(s.ids.y, s.ids.z, half_))) > 0.01;
+}
 // The wide nets there, before the small plates are looked through.
 fn longFind_(p: vec2f, px: f32) {
   nearA_ = false;
@@ -176,12 +183,12 @@ fn longFind_(p: vec2f, px: f32) {
   if (px < 0.8 * LONG_A_.x) {
     sitesA_ = sitesAt_(p, LONG_A_.x, SALT_A_);
     longA_ = Long_(sitesA_.off, wideOf_(sitesA_.ids.x, sitesA_.ids.y, LONG_A_.yz), normalize(sitesA_.b.xy - sitesA_.a.xy));
-    nearA_ = px < 3.0 && sitesA_.off < 7.0;
+    nearA_ = longBy_(sitesA_, LONG_A_.yz, px);
   }
   if (px < 0.8 * LONG_B_.x) {
     sitesB_ = sitesAt_(p, LONG_B_.x, SALT_B_);
     longB_ = Long_(sitesB_.off, wideOf_(sitesB_.ids.x, sitesB_.ids.y, LONG_B_.yz), normalize(sitesB_.b.xy - sitesB_.a.xy));
-    nearB_ = px < 3.0 && sitesB_.off < 7.0;
+    nearB_ = longBy_(sitesB_, LONG_B_.yz, px);
   }
 }
 // One net's nearest crack: along the plates' seams (`on`: how far one lies, its side), or as the net itself has it (`by`) where a pixel is wide.
@@ -194,8 +201,8 @@ fn longFrom_(by: Long_, on: Long_, first: bool, low: f32, px: f32) -> Long_ {
 }
 
 // The plates laid flat over `c`, what is seen under them: the walls as wide as they stand in the ice seen that way, the frost along the seams; and which of the seams are long cracks'.
-// `to`: the way to the sun along the ground.
-fn platesFlat_(c: vec3f, p: vec2f, in_: vec3f, low: f32, to: vec2f, px: f32) -> vec3f {
+// `to`: the way to the sun along the ground; `bare`: whether any of it is seen through the snow.
+fn platesFlat_(c: vec3f, p: vec2f, in_: vec3f, low: f32, to: vec2f, bare: bool, px: f32) -> vec3f {
   let milky: vec3f = mix(c, vec3f(0.42, 0.70, 0.82), 0.08);
   let wall: vec3f = vec3f(0.42, 0.72, 0.83);
   let white: vec3f = vec3f(0.92, 0.96, 0.98);
@@ -203,7 +210,7 @@ fn platesFlat_(c: vec3f, p: vec2f, in_: vec3f, low: f32, to: vec2f, px: f32) -> 
   let mean: vec3f = mix(mix(milky, wall, 0.17 * in_.z * lakeNet_.y), white, 0.075 * lakeNet_.y);
   let far: f32 = smoothstep(1.1, 2.2, px);
   let long_: bool = nearA_ || nearB_;
-  if (!long_ && (far >= 1.0 || lakeNet_.y <= 0.004)) {
+  if (!long_ && (far >= 1.0 || lakeNet_.y <= 0.004 || !bare)) {
     return mean;
   }
   let g: vec2f = platePlace_(p);
@@ -211,7 +218,12 @@ fn platesFlat_(c: vec3f, p: vec2f, in_: vec3f, low: f32, to: vec2f, px: f32) -> 
   let by: vec2i = vec2i(floor(g));
   let mine: vec3f = plateOf_(a, 931u);
   let some: f32 = smoothstep(0.0, 0.3, lakeNet_.y);
-  let parted: f32 = partedAt_(p, px) * some;
+  var parted: f32 = 0.0;
+  if (bare) {
+    parted = partedAt_(p, px) * some;
+  }
+  // (How near a seam has to be for a long crack along it to be painted here; all of them while they go over to the wide net's own.)
+  let reach: vec2f = select(vec2f(4.0), 2.0 * vec2f(LONG_A_.z, LONG_B_.z) + 1.5 * px, px < 0.25);
   var ownA: u32 = 0u;
   var ownB: u32 = 0u;
   if (nearA_) {
@@ -241,8 +253,12 @@ fn platesFlat_(c: vec3f, p: vec2f, in_: vec3f, low: f32, to: vec2f, px: f32) -> 
       across = m;
       other = k;
     }
+    // (The wall one sees is the far side's of the plate one looks into; a pixel over the seam holds some of it too.)
+    let meets: f32 = dot(in_.xy, m);
+    let wall_: f32 = overlap_(select(-off, off, meets > 0.0), 0.0, SLAB_ * in_.z * abs(meets), acrossPx_(m, in_.xy, low, px));
+    let hidden: bool = wall_ <= 0.0 || !bare;
     var open_: f32 = parted;
-    if (nearA_) {
+    if (nearA_ && !(hidden && off > reach.x)) {
       let wide: f32 = wideOf_(ownA, whose_(PLATE_ * its.xy, sitesA_, LONG_A_.x, SALT_A_), LONG_A_.yz);
       if (wide > 0.01) {
         open_ = 1.0;
@@ -251,7 +267,7 @@ fn platesFlat_(c: vec3f, p: vec2f, in_: vec3f, low: f32, to: vec2f, px: f32) -> 
         }
       }
     }
-    if (nearB_) {
+    if (nearB_ && !(hidden && off > reach.y)) {
       let wide: f32 = wideOf_(ownB, whose_(PLATE_ * its.xy, sitesB_, LONG_B_.x, SALT_B_), LONG_B_.yz);
       if (wide > 0.01) {
         open_ = 1.0;
@@ -260,9 +276,7 @@ fn platesFlat_(c: vec3f, p: vec2f, in_: vec3f, low: f32, to: vec2f, px: f32) -> 
         }
       }
     }
-    // (The wall one sees is the far side's of the plate one looks into; a pixel over the seam holds some of it too.)
-    let meets: f32 = dot(in_.xy, m);
-    let here: f32 = open_ * overlap_(select(-off, off, meets > 0.0), 0.0, SLAB_ * in_.z * abs(meets), acrossPx_(m, in_.xy, low, px));
+    let here: f32 = open_ * wall_;
     if (here > met) {
       met = here;
       lit = 0.5 - 0.5 * dot(m, to) * sign(meets);
@@ -320,7 +334,12 @@ fn lakeFlat_(c: vec3f, p: vec2f, rel: vec3f, px: f32) -> vec3f {
   let low: f32 = clamp(-rel.y / max(length(rel), 1e-3), 0.02, 1.0);
   let to: vec2f = fr.u_sunTo.xz / max(length(fr.u_sunTo.xz), 1e-3);
   longFind_(p, px);
-  var seen: vec3f = mix(platesFlat_(underPlates_(underIce_, p, in_, px), p, in_, low, to, px), fr.u_snow * 0.97, lakeSnow_);
+  let bare: bool = lakeSnow_ < 0.99;
+  var seen: vec3f = underIce_;
+  if (bare) {
+    seen = underPlates_(underIce_, p, in_, px);
+  }
+  seen = mix(platesFlat_(seen, p, in_, low, to, bare, px), fr.u_snow * 0.97, lakeSnow_);
   let snow: f32 = lakeSnow_;
   seen = longCracks_(seen, p, in_, low, snow, px);
   // (Its mean is in `c` already, where some of the pixel is no lake's too.)
