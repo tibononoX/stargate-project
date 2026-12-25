@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, carries, chollas, climbers, culms, dhd, falls/lamps, falls/shade, falls/ship, fungi, herbs, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/sky, metal, remains, ship, shrubs, trip, world
+//! uses: afar, bound, carries, chollas, climbers, culms, dhd, falls/lamps, falls/shade, falls/ship, fungi, herbs, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/sky, metal, mirrored, remains, ship, shrubs, trip, world
 
 var<private> p_at: vec4f;
 
@@ -4863,9 +4863,18 @@ fn fbm3_ship(p: vec3f) -> f32 {
   return 0.55 * vn3_ship(p) + 0.3 * vn3_ship(p * 2.03 + 7.1) + 0.15 * vn3_ship(p * 4.1 + 3.3);
 }
 
-// The sky_ship a way looks at, and the ground under the skyline, as bright as each lights level ground (a white ground's radiance: the sky_ship's as even).
-fn sky_ship(d: vec3f) -> vec3f {
-  return mix(fallsShip_().ground, fallsShip_().ambient, smoothstep(-0.04, 0.04, d.y));
+// The sky a way looks at (mirrored.wgsl), the trees round it, and the ground under the skyline, as bright as it lights level ground; as its glass has it (`rough` 0) or its paint (1).
+fn sky_ship(d: vec3f, rough: f32) -> vec3f {
+  var l: Falls_ = fallsShip_();
+  l.to = fr.u_sunTo;
+  let to: vec3f = mat3x3f(shp.u_park[0].xyz, shp.u_park[1].xyz, shp.u_park[2].xyz) * d;
+  var sky: vec3f;
+  if (rough > 0.5) {
+    sky = skyRough_(to, l.ambient);
+  } else {
+    sky = skySeen_(to, l.ambient);
+  }
+  return mix(l.ground, overSeen_(l, v_chart, to, sky), smoothstep(-0.04, 0.04, to.y));
 }
 
 // The light a face open all round takes: the sky_ship's as much as it looks up, the sunlit ground's as much as it looks down.
@@ -4878,7 +4887,7 @@ fn paint_ship(col: vec3f, n: vec3f, sheen: f32) -> vec3f {
   let v: vec3f = normalize(shp.u_shipEye - v_world);
   let nl: f32 = dot(n, fallsShip_().to);
   var lit: vec3f = reflects(col) * (open__ship(n) + besideShip_(n) + fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n));
-  lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * step(0.0, nl) * sunShip_ + sky_ship(reflect(-v, n)) * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
+  lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * step(0.0, nl) * sunShip_ + sky_ship(reflect(-v, n), 1.0) * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
   return seen__ship(lit, 1.0);
 }
 
@@ -5194,7 +5203,7 @@ fn within_ship(col: vec3f, n: vec3f, ramp: bool, sheen: f32, near: vec2f) -> vec
   }
   let v: vec3f = normalize(shp.u_shipEye - v_world);
   var lit: vec3f = reflects(col) * (open__ship(n) * in_.day + fallsShip_().direct * sun + in_.lamp + lamps_(n));
-  lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * sun + sky_ship(reflect(-v, n)) * 0.25 * in_.day * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
+  lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * sun + sky_ship(reflect(-v, n), 1.0) * 0.25 * in_.day * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
   return seen__ship(lit, 1.0);
 }
 

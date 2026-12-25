@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, made/ground, made/inputs, made/sky
+//! uses: bound, made/blocks, made/crowns, made/ground, made/inputs, mirrored
 
 // The sea and the lakes as light leaves them (rust-plan/13, step 5; the owner, 2026-12-21: "make sea look realistic too (not full water work ye)"): the sky and
 // the star off a surface of waves. Each wave is one thing at three sizes, after Bruneton, Neyret and Holzschuch 2010 (without their moved mesh): wider than
@@ -100,6 +100,17 @@ fn wavesAt(p: vec2f, look: vec3f, px: f32, spread: f32, longest: f32) -> vec3f {
   return vec3f(lean, left);
 }
 
+// The trees on its shore that a pixel of water gives back: their light, and how closed they stand that way (0: none; ground/shores.wgsl).
+var<private> shoreTrees_: vec4f = vec4f(0.0);
+// The sky the way `to`, those trees before it.
+fn overShore_(to: vec3f, ambient: vec3f) -> vec3f {
+  let sky: vec3f = skySeen_(to, ambient);
+  if (shoreTrees_.w <= 0.0) {
+    return sky;
+  }
+  return mix(shoreTrees_.xyz, sky, woodGaps(shoreTrees_.w, to.y, 0.95));
+}
+
 // What the water gives back over its own light c, so much of the pixel water; sun, direct: the way to the light there and its light; ambient: the sky's.
 fn seaWaved(c: vec3f, much: f32, d: vec3f, look: vec3f, sun: vec3f, px: f32, lake: f32, ambient: vec3f, direct: vec3f) -> vec3f {
   let wind: f32 = windOver(d, lake);
@@ -116,9 +127,7 @@ fn seaWaved(c: vec3f, much: f32, d: vec3f, look: vec3f, sun: vec3f, px: f32, lak
   let back: f32 = 0.02 + 0.98 * pow(off, 5.0 * exp(-2.69 * rough)) / (1.0 + 22.7 * pow(rough, 1.5));
   var to: vec3f = reflect(-look, n);
   to.y = max(abs(to.y), 0.02);
-  // (The sky that way, as the eye has it: from high up its own is another place's, and the sky over the water there, on the whole, is what lights it.)
-  let sky: vec3f = mix(fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(to)), 0.0).xyz, ambient, smoothstep(0.0003, 0.002, fr.u_globe.y));
-  var o: vec3f = mix(c, sky, back);
+  var o: vec3f = mix(c, overShore_(to, ambient), back);
   if (sun.y > 0.0) {
     // (The slope that throws the star's light at the eye, off those that lean the pixel: as much of it as there is.)
     let half_: vec3f = normalize(look + sun);

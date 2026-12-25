@@ -1,5 +1,5 @@
 //! The woods round an eye, as its wet ground mirrors them (`crowns.wgsl` `woodsMirrored_`): near, the ground is read from its rings, which do not keep whose trees stand there.
-use base::num::V4;
+use base::num::{V2, V4};
 
 use crate::given::Frame;
 use crate::map::covers::QuickBiome as Q;
@@ -32,17 +32,27 @@ fn crowns_beside(k: usize, north: f32, f: &Frame) -> [f32; 4] {
     [c(0), c(1), c(2), share]
 }
 
-/// The crowns of the wood the eye is in, or was in last, seen from beside: their colour and how many are firs (`u_beside`).
+/// How closed the crowns of a cover are over its ground, 0 to 1: a jungle's nearly all, none where no wood stands.
+pub(super) fn closed(cover: Cover) -> f32 {
+    (cover.wooded() * (1.0 - cover.open())) as f32
+}
+
+/// The crowns of the wood the eye is in, or was in last, seen from beside: their colour and how many are firs (`u_beside`); then how closed that
+/// wood is where the eye is now, 0 in the open (`u_wooded`).
 #[derive(Clone, Copy, Debug, Default)]
-pub struct Woods(Option<[f32; 4]>);
+pub struct Woods(Option<[f32; 4]>, f32);
 impl Woods {
     /// From `here`'s cover and what each cover's crowns are now (`f`'s own, by its season); from one wood to the next by and by, in some seconds (`since`: s
-    /// since the last).
-    pub fn give(&mut self, here: &Here, since: f64, f: &mut Frame) {
+    /// since the last). `high`: the ground there, over the gate's, m.
+    pub fn give(&mut self, (here, high): (&Here, f64), since: f64, f: &mut Frame) {
+        let by = (1.0 - (-since / 2.0).exp()) as f32;
+        let closed = closed(here.cover);
+        // (At once in its first frame, nothing having been told yet.)
+        self.1 = if self.0.is_none() { closed } else { self.1 + (closed - self.1) * by };
+        f.u_wooded = V2::new(self.1, high as f32);
         if here.cover.wooded() > 0.0 || self.0.is_none() {
             let k = CROWNED.iter().position(|c| *c == here.cover).unwrap_or(1);
             let to = crowns_beside(k, north_of(here.north) as f32, f);
-            let by = (1.0 - (-since / 2.0).exp()) as f32;
             self.0 = Some(self.0.map_or(to, |was| core::array::from_fn(|i| was[i] + (to[i] - was[i]) * by)));
         }
         f.u_beside = self.0.unwrap_or_default().into();
@@ -51,8 +61,15 @@ impl Woods {
 
 #[cfg(test)]
 mod tests {
-    use super::{CROWNED, crowns_beside};
+    use super::{CROWNED, closed, crowns_beside};
     use crate::numbers::covers::COVERS;
+
+    /// What shines sees trees round it in a wood alone, more of them the closer it is (`mirrored.wgsl` `woodsAbout_`).
+    #[test]
+    fn a_wood_is_closed_round_what_stands_in_it_and_open_land_is_not() {
+        assert_eq!([Cover::Map(Q::Desert), Cover::Map(Q::Meadows), Cover::Map(Q::Ice)].map(closed), [0.0; 3]);
+        assert!(closed(Cover::Map(Q::Jungle)) > closed(Cover::Map(Q::Woods)) && closed(Cover::Map(Q::Woods)) > closed(Cover::Map(Q::Savanna)));
+    }
 
     /// The covers whose crowns wet ground mirrors, in the order the card has them in; a wood of firs is as dark as its firs, and the south has its own season.
     #[test]

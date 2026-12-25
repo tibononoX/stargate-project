@@ -81,7 +81,15 @@ The owner, 2026-12-25: "the wet ground reflects a bit the sky but ignores comple
 - **Its one number**: no lower than 20 degrees up, rough as such ground is. At 13 a slope with a few trees went black at dusk; held to dense woods alone, the jungle's ground was blue again.
 - **Seen**: the jungle by world 3000's gate at 10 h and 14 h, a wood at 15 h, a slope with few trees by day and at dusk, before and now.
 - **Its cost, found and taken out** (2560 x 1440): by the gate 0.7 ms a frame, in a wood 0.4, in the jungle nothing that shows. All of it was one value, the ground's light from below, worked out at the shader's start and held on the card until the crowns' light asked for it; read where the eye is (`u_groundLight`), it takes nothing that can be measured, and its pictures differ from the ones before no more than two of the same build do. To know for the next shader: what looks like many sums may be one value held long; leave out one word at a time (`tools/today/tries.mjs`).
-- **Not begun**: trunks, the gate and the jumper in their place (step two), and still water (step three): on the owner's word.
+- **Not begun**: trunks, the gate and the jumper in their place (step two), and still water (step three): on the owner's word. (Their colours alone, on all that shines: the next section.)
+
+## What else shines: the sky and the trees in it
+
+The owner, 2026-12-25: "Is there any other surfaces that could use the new reflections? I was thinking stuff like jumper's windshield, water, ice etc"; shown the list, "Yes, step one". So the rule alone, no shape of anything:
+
+- **What gives back**: the lakes, rivers and sea (the sky's picture already; the trees on their shores now), clear ice, a salt flat's film of water, wet ground, the jumper's glass and paint, the gate's and the DHD's metal. All read one text, `world/rules/mirrored.wgsl`: the sky in the way they look, through the place's fog; trees where some stand that way.
+- **Left alone**: the windshield from the pilot's seat (the owner, 2026-12-22: the view through it "should be identical to external view"); the event horizon ("Don't touch the color of the event horizon itself").
+- **Being built**, 2026-12-25. Real shapes (the walk over the screen's depth) wait for the owner's word.
 
 ## What the whole of it costs
 
