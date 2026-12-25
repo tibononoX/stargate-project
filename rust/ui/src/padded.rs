@@ -180,7 +180,7 @@ pub fn turned(input: &Input, shown: Option<Shown>, binds: &sim::binds::Binds) ->
     let by = |which: usize| {
         let its = &binds.buttons[which];
         let keyed = input.keys.iter().any(|(k, down)| *down && its.contains(&Press::Key(*k)));
-        keyed || input.pad.iter().any(|(device, b)| its.contains(&Press::Button(device.clone(), *b)))
+        keyed || input.pad.iter().any(|(device, b)| its.iter().any(|p| matches!(p, Press::Button(d, i) if i == b && d.as_deref() == device.as_deref())))
     };
     let on = |i: usize, n: usize| match [by(sim::binds::TAB_LEFT), by(sim::binds::TAB_RIGHT)] {
         [true, false] => i.checked_sub(1),
