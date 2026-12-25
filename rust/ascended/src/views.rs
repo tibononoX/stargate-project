@@ -16,9 +16,10 @@ pub enum Shown {
     Models,
     Textures,
     Sounds,
+    Wormhole,
 }
 impl Shown {
-    pub const ALL: [Shown; 6] = [Shown::World, Shown::Nature, Shown::Planet, Shown::Models, Shown::Textures, Shown::Sounds];
+    pub const ALL: [Shown; 7] = [Shown::World, Shown::Nature, Shown::Planet, Shown::Models, Shown::Textures, Shown::Sounds, Shown::Wormhole];
     /// The viewers with a view of their own, another copy of the world.
     pub const OWN: [Shown; 2] = [Shown::Nature, Shown::Models];
     pub fn name(self) -> &'static str {
@@ -29,6 +30,7 @@ impl Shown {
             Shown::Models => "Models",
             Shown::Textures => "Textures",
             Shown::Sounds => "Sound",
+            Shown::Wormhole => "Wormhole",
         }
     }
 }
@@ -52,6 +54,8 @@ pub struct Views {
     pub textures: Option<Box<crate::textures::Textures>>,
     /// The Audio Tuner's place, once it is asked for: heard, and drawn from above.
     pub sounds: Option<Box<crate::sounds::Sounds>>,
+    /// The Wormhole Viewer's trip, once it is asked for: drawn in the world's picture, that world waiting meanwhile.
+    pub wormhole: Option<Box<crate::wormhole::Wormhole>>,
     /// How they are lit, which of their layers drawn (the Light and layers tab): told to each every frame.
     pub lit: crate::editor::lit::Lit,
 }
@@ -70,6 +74,7 @@ impl Views {
             planet: None,
             textures: None,
             sounds: None,
+            wormhole: None,
             lit: Default::default(),
         }
     }
@@ -96,16 +101,17 @@ impl Views {
     }
     /// Whether what is shown is no world's view: that one hears nothing then.
     pub fn apart(&self) -> bool {
-        matches!(self.shown, Shown::Planet | Shown::Textures | Shown::Sounds)
+        matches!(self.shown, Shown::Planet | Shown::Textures | Shown::Sounds | Shown::Wormhole)
     }
     /// Which can be chosen: the world's, the others once asked for.
     pub fn choices(&self) -> impl Iterator<Item = Shown> + use<> {
-        let (trees, planet, models, textures, sounds) = (
+        let (trees, planet, models, textures, sounds, wormhole) = (
             self.trees.is_some() || self.wanted || self.trees_coming.is_some(),
             self.planet.is_some(),
             self.models.is_some() || self.models_wanted || self.models_coming.is_some(),
             self.textures.is_some(),
             self.sounds.as_ref().is_some_and(|s| !s.aside),
+            self.wormhole.is_some(),
         );
         Shown::ALL.into_iter().filter(move |s| match s {
             Shown::World => true,
@@ -114,6 +120,7 @@ impl Views {
             Shown::Models => models,
             Shown::Textures => textures,
             Shown::Sounds => sounds,
+            Shown::Wormhole => wormhole,
         })
     }
     /// The world a viewer's view is a copy of: the Nature Viewer's, the one the world's view runs now, which the seed's corner or the Worlds tab may
@@ -153,6 +160,7 @@ impl Views {
             let (_, wanted, coming) = self.own(own);
             *wanted |= coming.take().is_some();
         }
+        self.wormhole.iter_mut().for_each(|w| w.again());
     }
     /// What the view shown waits for, if anything, its loading screen over it (`ui::loading`): the world's view's opening; the Nature
     /// Viewer's, while the world is made aside for the world's view (its own still the old one's), while its own copy is made (not begun
@@ -160,7 +168,7 @@ impl Views {
     pub fn loading(&self) -> Option<Loading> {
         let world = self.world.flown.loading();
         let (view, coming) = match self.shown {
-            Shown::World | Shown::Textures => return world,
+            Shown::World | Shown::Textures | Shown::Wormhole => return world,
             // (A place of the tuner's own needs no world.)
             Shown::Sounds => return world.filter(|_| self.sounds.as_ref().is_some_and(|s| s.look.cover.is_none())),
             Shown::Planet => return None,
@@ -216,8 +224,19 @@ impl Views {
             self.shown = Shown::World;
         }
     }
-    /// It drawn, while it is shown, by the numbers of the world's view, and lent to the painter; the Audio Tuner's place heard on.
-    pub fn grounds(&mut self, (card, pool, root): (&desk::card::Card, &base::jobs::Pool, &std::path::Path), encoder: &mut wgpu::CommandEncoder, painter: &mut draw::screens::Screens) {
+    /// The Wormhole Viewer's trip asked for, and shown.
+    pub fn want_wormhole(&mut self) -> &mut crate::wormhole::Wormhole {
+        self.shown = Shown::Wormhole;
+        self.wormhole.get_or_insert_with(Default::default)
+    }
+    /// What is no world's drawn, while it is shown, by the numbers of the world's view, and lent to the painter: the piece of ground; the wormhole, in that
+    /// view's own picture. The Audio Tuner's place heard on.
+    pub fn grounds(
+        &mut self,
+        (card, pool, root): (&desk::card::Card, &base::jobs::Pool, &std::path::Path),
+        encoder: &mut wgpu::CommandEncoder,
+        painter: &mut draw::screens::Screens,
+    ) -> Result<(), String> {
         if let Some(t) = &mut self.textures {
             t.frame((card, pool, root), &self.world, encoder);
             t.lend(painter, &card.device);
@@ -226,6 +245,15 @@ impl Views {
             Some(s) => s.frame(&mut self.world, (pool, root)),
             None => self.world.sounds_as(crate::view::Its::Own),
         }
+        let shown = self.shown == Shown::Wormhole;
+        match &mut self.wormhole {
+            Some(w) => w.frame(&mut self.world, card, encoder, shown),
+            None => self.world.rides_as(card, crate::view::Rides::Not),
+        }
+    }
+    /// The Wormhole Viewer's trip, while it is what is shown.
+    pub fn trip(&mut self) -> Option<&mut crate::wormhole::Wormhole> {
+        self.wormhole.as_deref_mut().filter(|_| self.shown == Shown::Wormhole)
     }
     /// The Texture Viewer's piece of ground, while it is what is shown.
     pub fn ground(&self) -> Option<&crate::textures::Textures> {

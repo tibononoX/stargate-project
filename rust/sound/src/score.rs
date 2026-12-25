@@ -32,7 +32,7 @@ use crate::own::{Own, place_of};
 use crate::place::{Air, Around, EARTH, UNHEARD, Way, room, way};
 use crate::ride::{self, Riding};
 use crate::table::{Family, Row, TABLE, row};
-use crate::wind::{Spot, Wind, crown, gust_at, wind};
+use crate::wind::{Fronts, Spot, Wind, crown, gust_at, wind};
 
 /// Where the ear is: on the planet (m), where the head looks and its top, the air there, how high over the ground (m).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -176,6 +176,8 @@ pub struct Hearing {
     frame: Option<Frame>,
     /// Where the head looks, in it.
     looks: Vec3,
+    /// The gusts seen to go by, told with each beat; none: the wind's own (`gust`), from where the spot has it come.
+    pub fronts: Option<Fronts>,
     here: Vec3,
     air: Air,
     slots: Vec<Slot>,
@@ -236,6 +238,7 @@ impl Hearing {
             clips,
             frame: None,
             looks: Vec3::Z,
+            fronts: None,
             here: Vec3::ZERO,
             air: EARTH,
             slots: Vec::with_capacity(COUNTED),
@@ -510,6 +513,7 @@ impl Hearing {
         (self.here, self.looks) = (frame.local(l.at), frame.turn(l.ahead));
         self.send(Order::Head(frame.head(l.ahead, l.top)));
         self.wind = wind(spot, now);
+        self.wind.from = self.fronts.map_or(self.wind.from, |f| f.from);
         self.crowns = wind(&Spot { high: spot.high.max(crown(spot.rough)), ..*spot }, now).speed;
         if now - self.room_at >= ROOM_EVERY || moved_far {
             self.room_at = now;
@@ -659,7 +663,7 @@ impl Hearing {
             s.1 *= (1.0 + 0.6 * s.0.dot(up)).powi(2) / 1.18;
         }
         wind_h.db = 18.0 + self.spl("wind") + 40.0 * v.max(0.5).log10();
-        let drives = std::array::from_fn(|s| Drive { a: v, b: gust_at(self.now, &self.wind, wind_h.sides[s].0 * WIND_FAR), ..Drive::default() });
+        let drives = std::array::from_fn(|s| Drive { a: v, b: gust_at(self.now, &self.wind, self.fronts, wind_h.sides[s].0 * WIND_FAR), ..Drive::default() });
         self.bed(WIND, wind_h, air, |_, seed| Gen::Wind(WindGen::new(seed, v)), drives);
         self.leaves(&r, air + ground, m.season);
         self.waters(&r, air + ground, v);

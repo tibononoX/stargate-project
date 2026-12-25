@@ -173,6 +173,11 @@ impl<'a> Glass<'a> {
             *count += 1;
         }
     }
+    /// Whether a place (px) is so near one taken.
+    pub fn by_taken(&self, w: [f64; 2], r: f64) -> bool {
+        let taken = self.taken.borrow();
+        taken.0[..taken.1].iter().any(|q| (q[0] - w[0]).hypot(q[1] - w[1]) < r)
+    }
     /// A box of the window (left, top, right, bottom; px) no dock nor its words are to be laid on.
     pub fn keep(&self, b: [f64; 4]) {
         let mut boxes = self.boxes.borrow_mut();

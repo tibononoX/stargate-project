@@ -9,7 +9,7 @@ use super::*;
 /// A turn that begins or ends moves no other: each keeps its place until it is over, and the next takes the first that is free.
 #[test]
 fn a_turn_keeps_its_place_until_it_is_over() {
-    let slot = |since: i64| Slot { job: Job::Build, who: format!("w{since}"), doing: String::new(), about: String::new(), since, usual: None, timing: false, kept: false, play: false };
+    let slot = |since: i64| Slot { job: Job::Build, who: format!("w{since}"), doing: String::new(), about: String::new(), way: None, since, usual: None, timing: false, kept: false, play: false };
     let mut kept = Vec::new();
     let mut now = |running: &[i64]| {
         kept = places(&kept, &running.iter().map(|s| slot(*s)).collect::<Vec<_>>());

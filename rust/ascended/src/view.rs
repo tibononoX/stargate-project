@@ -95,8 +95,8 @@ pub struct View {
     /// The overlays' picture, the view's size.
     pub(crate) over: Option<wgpu::Texture>,
     /// The size last lent to the painter, and the worlds gone over to by then: lent again once the pictures are made anew, or are
-    /// another scene's (a world opened in place, or gone to through the gate).
-    pub lent: Option<([u32; 2], u32)>,
+    /// another scene's (a world opened in place, or gone to through the gate), or the overlays' own is there at last.
+    pub lent: Option<([u32; 2], u32, bool)>,
     /// The keys are the view's (it was clicked last, and no field types).
     pub keyed: bool,
     /// The right button held over it: the mouse looks round while it is.
@@ -108,6 +108,7 @@ pub struct View {
     pub focused: bool,
     /// Its last frame was beaten: what it sent is read back.
     ran: bool,
+    pub(crate) rides: Rides,
     /// Frames drawn since the last count, and when it began; frames a second.
     frames: (u32, Instant),
     pub rate: f64,
@@ -121,6 +122,16 @@ pub enum Its {
     Own,
     Lent,
     Hushed,
+}
+
+/// What of the wormhole is in the world's picture (`crate::wormhole`): none of it; it alone, the world waiting where it is, unseen and unheard; its white, so much
+/// of it, over the world.
+#[derive(Clone, Copy, PartialEq, Default, Debug)]
+pub enum Rides {
+    #[default]
+    Not,
+    Covers,
+    White(f32),
 }
 
 impl View {
@@ -152,6 +163,7 @@ impl View {
     /// turned round a spot.
     pub fn of(card: &Card, (told, root): (&desk::told::Told, &Path), (mut flown, mut scene): (Flown, Scene), orbit: Option<crate::orbit::Aim>) -> Result<View, String> {
         flown.look_from_high(!told.old_look, card, &scene);
+        flown.old_suns = told.by.old_suns;
         let size = scene.size();
         scene.resize(&card.device, &card.queue, size)?;
         let mut screened = Screened::reading(&root.join(desk::screened::FILE));
@@ -205,6 +217,7 @@ impl View {
             pointer: None,
             focused: true,
             ran: false,
+            rides: Rides::Not,
             frames: (0, Instant::now()),
             rate: 0.0,
         })
@@ -218,7 +231,7 @@ impl View {
         self.stood.again();
         self.sown.again();
         (self.bounded, self.kept) = (None, None);
-        (self.over, self.lent, self.grounds) = (None, None, Skyward::default());
+        (self.over, self.lent, self.grounds, self.rides) = (None, None, Skyward::default(), Rides::Not);
         Ok(())
     }
 
@@ -247,7 +260,7 @@ impl View {
         // (One that loads beats whether shown or not, the window looked at or not, or its world would never come: the seed changed with the Nature
         // Viewer in front, another window worked in meanwhile.)
         let loads = self.flown.loading().is_some();
-        let seen = self.rect.is_some() && self.focused;
+        let seen = self.rect.is_some() && self.focused && self.rides != Rides::Covers;
         self.ran = loads || seen;
         // (Silenced where it is while it is not seen: its last beat's sounds would go on for ever.)
         if let Some(h) = &mut self.heard {
@@ -330,6 +343,21 @@ impl View {
         }
     }
 
+    /// The wormhole in its picture from now on, or none of it.
+    pub(crate) fn rides_as(&mut self, card: &Card, to: Rides) -> Result<(), String> {
+        if std::mem::replace(&mut self.rides, to) == Rides::Not && to == Rides::Not {
+            return Ok(());
+        }
+        self.scene.trip_covers(to == Rides::Covers);
+        self.scene.trip_white((&card.device, &card.queue), if let Rides::White(w) = to { Some(w) } else { None })
+    }
+    /// Its picture drawn with the wormhole in it, in a beat's stead, once it is the size its rectangle asks.
+    pub(crate) fn ridden(&mut self, card: &Card, encoder: &mut wgpu::CommandEncoder) -> Result<(), String> {
+        self.scene.draw(&card.queue, encoder, None, None);
+        self.counted();
+        self.sized(card)
+    }
+
     /// The scene sent to the card: what it read back is taken.
     pub fn sent(&mut self) {
         if self.ran {
@@ -339,13 +367,22 @@ impl View {
 
     /// Its two pictures lent to the painter, once they are made anew.
     pub fn lend(&mut self, painter: &mut draw::screens::Screens, device: &wgpu::Device) {
-        let now = (self.scene.size(), self.flown.switches());
-        if self.lent == Some(now) || self.over.is_none() {
+        let now = self.pictured();
+        // (The overlays' is made as the world is beaten: not waited for while the wormhole covers it, or a view of another size would show nothing.)
+        if self.lent == Some(now) || (self.over.is_none() && self.rides != Rides::Covers) {
             return;
         }
         painter.lend(device, self.ids[0], Some(self.scene.picture()), false);
         painter.lend(device, self.ids[1], self.over.as_ref(), false);
         self.lent = Some(now);
+    }
+
+    fn pictured(&self) -> ([u32; 2], u32, bool) {
+        (self.scene.size(), self.flown.switches(), self.over.is_some())
+    }
+    /// Whether what is drawn is what is seen: its picture the size its rectangle asks, and lent.
+    pub(crate) fn seen(&self) -> bool {
+        self.wanted.is_none() && self.lent == Some(self.pictured())
     }
 
     /// The focus of the editor's window: without it the world waits and is silent.

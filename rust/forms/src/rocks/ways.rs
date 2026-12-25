@@ -227,20 +227,26 @@ fn tower(k: &Stone, nth: usize, r: &mut Stream) -> Vec<Piece> {
     }
     out.into_iter().map(|s| whole(s, k, 0, between(r, 0.96, 1.04))).collect()
 }
-/// Blades: three to five thin ones side by side, all leaning one way, as the sun cut them.
+/// Blades: three to five thin ones side by side, all leaning one way, as the sun cut them; the closer together the row must be to stand tall.
 fn blades(k: &Stone, r: &mut Stream) -> Vec<Piece> {
     let (many, lean) = (3 + (r.share() * 3.0).floor() as usize, between(r, 0.1, 0.34));
     let tallest = (r.share() * many as f64).floor() as usize;
-    (0..many)
-        .map(|i| {
-            let high = if i == tallest { 1.0 } else { between(r, 0.3, 0.85) };
-            // (Its broad sides to the sun, all alike within a few degrees.)
-            let one = Spire { high, wide: between(r, 0.2, 0.3) * (0.3 + 0.7 * high), thin: between(r, 2.8, 4.2), about: between(r, -0.12, 0.12), lean: [between(r, -0.05, 0.05), lean] };
-            let at = [between(r, -0.12, 0.12), 0.17 * (i as f64 - 0.5 * (many - 1) as f64) + between(r, -0.03, 0.03)];
-            let solid = spire(r, &one, at);
-            whole(solid, k, 0, between(r, 0.96, 1.04))
-        })
-        .collect()
+    let (draws, mut apart) = (r.clone(), 0.17);
+    loop {
+        let row: Vec<Solid> = (0..many).map(|i| blade(r, (i, many), i == tallest, lean, apart)).collect();
+        if apart < 0.09 || tall(&row) {
+            return row.into_iter().map(|s| whole(s, k, 0, between(r, 0.96, 1.04))).collect();
+        }
+        (apart, *r) = (apart - 0.02, draws.clone());
+    }
+}
+/// One blade of a row, the `i`th of so many.
+fn blade(r: &mut Stream, (i, many): (usize, usize), tallest: bool, lean: f64, apart: f64) -> Solid {
+    let high = if tallest { 1.0 } else { between(r, 0.3, 0.85) };
+    // (Its broad sides to the sun, all alike within a few degrees.)
+    let one = Spire { high, wide: between(r, 0.2, 0.3) * (0.3 + 0.7 * high), thin: between(r, 2.8, 4.2), about: between(r, -0.12, 0.12), lean: [between(r, -0.05, 0.05), lean] };
+    let at = [between(r, -0.12, 0.12), apart * (i as f64 - 0.5 * (many - 1) as f64) + between(r, -0.03, 0.03)];
+    spire(r, &one, at)
 }
 
 /// The bedrock where it shows: granite and gneiss in heaped blocks still in their places (a tor, one to three tiers), basalt in columns of as many sides

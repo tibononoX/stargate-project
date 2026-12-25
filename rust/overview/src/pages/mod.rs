@@ -33,6 +33,7 @@ use crate::read::issues::{Draft, State};
 use crate::reader::Want;
 use crate::view::{Person, View};
 use crate::view::past::OVER;
+use crate::view::tokens::TIMES;
 use crate::view::runs::Span;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -201,7 +202,7 @@ impl Shown {
             folders: if on(Page::Game) { folders } else { 0 },
             runs: if on(Page::Home) || on(Page::Game) { Some(Span::Today) } else { on(Page::Telemetry).then_some(self.span) },
             turns: on(Page::Turns).then(|| OVER[self.over.min(OVER.len() - 1)].0),
-            tokens: on(Page::Tokens).then(|| OVER[self.used.min(OVER.len() - 1)].0),
+            tokens: on(Page::Tokens).then(|| TIMES[self.used.min(TIMES.len() - 1)].0),
         }
     }
     /// Files handed to the window: the ticket being written has them, else the one opened, else a new one is begun with them.
@@ -236,8 +237,9 @@ Slower: 50 % of the processor at most, one game at a time, no timing. Slow: 75 %
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
 Next in line: before the line of now, how long each has waited; after it, when it should run and for how long. Drag one to move it.\n\n\
 Jobs of a minute go before longer ones, until those have waited 15. A timing lets others start for an hour at most.\n\n\
-Finished: point at one for what the computer did. To spare: one waited, the processor under 60 %.\n\n\
-Statistics, further down: a timing counts for two.\n\n\
+Finished: point at one for what the computer did.\n\n\
+Bars: how far a job is, by its steps and its time.\n\n\
+Looking back, below: the usual waits and runs; a timing counts for two.\n\n\
 Task Manager tells more: it counts the raised speed."
         }
         Page::Plans => {
@@ -269,8 +271,8 @@ All is read from the game's logs on this computer, and stays here."
         }
         Page::Tokens => {
             "Your plan's week: a session asks the Claude app about once an hour; between two, it is reckoned by what the sessions cost. Bright: used. Dim: where the pace of now leads. White mark: an even pace. Green: your goal. Amber: it runs out too soon.\n\n\
-The rest: what this project's sessions used, by their records on this computer, at Anthropic's list prices. You are not billed by them; they tell what weighs the most.\n\n\
-Than before: against as long a time before. By what was done: an answer doing several things is under the heaviest.\n\n\
+The rest: what this project's sessions used, by their records on this computer, at Anthropic's list prices. You are not billed by them.\n\n\
+Than before: against as long a time before; This week, against the last one. By what was done: an answer doing several things is under the heaviest.\n\n\
 Written: what the model wrote, its thinking too. New to the model: sent for the first time. Read again: kept from before, sent with each new answer.\n\n\
 Conversation: the tokens it held at an answer, the mean. A merged piece: what a session cost between two merges, to be held against its own earlier ones.\n\nRead for the first time, the records take some ten minutes."
         }
@@ -325,7 +327,7 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the tickets", 0.85);
     }
     if shown.page == Page::Turns && shown.at < 1.0 {
-        look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "to the statistics", 0.85);
+        look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "to look back", 0.85);
     }
     shown.typing = ui.ctx().text_edit_focused();
 }

@@ -206,9 +206,9 @@ impl Own {
     pub fn calls(&self, v: nights::Voice) -> Option<nights::Nature> {
         voiced::of(&self.night, v)
     }
-    /// Whether a chorus has callers of its own near, and so a crowd of its own afar.
+    /// Whether a chorus has a crowd of its own afar: those with callers of their own near, and an alien wood's, with the rest of the night.
     pub fn crowds(&self, kind: ChorusKind) -> bool {
-        nights::Voice::of(kind).is_some_and(|v| self.calls(v).is_some())
+        self.calls(nights::Voice::of(kind).unwrap_or(nights::Voice::Cricket)).is_some()
     }
     /// Every voice there is proposed for the wind.
     pub fn voiced() -> Own {

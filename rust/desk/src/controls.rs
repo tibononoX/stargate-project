@@ -58,6 +58,8 @@ pub enum Act {
     One(usize),
     /// The HUD on or off as one sees the jumper from outside.
     Outside,
+    /// Its marks on the land: all, the outline alone, none.
+    OnLand,
 }
 /// A way held goes on by itself after so long, then so often, s.
 const AGAIN: [f64; 2] = [0.4, 0.07];
@@ -106,6 +108,7 @@ impl Shown {
                 binds::DISPLAY_DO if was && !held => self.act(Act::Done),
                 n @ binds::DISPLAY_ONE..=binds::DISPLAY_LAST if held && !was && up => self.act(Act::One(n - binds::DISPLAY_ONE)),
                 binds::HUD_OUTSIDE if held && !was && pilots => self.act(Act::Outside),
+                binds::ON_LAND if held && !was && up => self.act(Act::OnLand),
                 n @ binds::DISPLAY_UP..=binds::DISPLAY_RIGHT => {
                     let (way, t) = (ways[n - binds::DISPLAY_UP], &mut self.held[n - binds::DISPLAY_UP]);
                     let before = *t;

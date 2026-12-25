@@ -16,7 +16,7 @@ use crate::given::Frame;
 
 /// So many moons, other suns, bands and ringlets at most.
 const MOONS: usize = 4;
-const SUNS: usize = 2;
+pub(super) const SUNS: usize = 2;
 const GIANT_BANDS: usize = 12;
 const RINGLETS: usize = 10;
 /// The aurora's picture holds its light in billionths; it is drawn if its brightest is so much in the eye.
@@ -98,7 +98,18 @@ impl Sky {
     /// What the sky's own pass is given otherwise than the land's, on foot: the eye's height and how open it is; its star as much as what is before it leaves.
     /// Aloft, only its pictures of the sky take the star so.
     pub fn give_own(&self, h: &Hour, eye: &Eye, seen: &Seen, f: &mut Frame) {
-        f.u_star = three(self.star.map(|c| c * (1.0 - 0.98 * h.eclipsed)));
+        f.u_star = three(h.star.map(|c| c * h.left()));
+        if !h.faces.is_empty() && h.eclipsed > 0.0 {
+            // (Its other lights are told a share of that: a second sun, a giant's crescent, still light its sky. And what is left once it is wholly hidden comes
+            // from all round, from the air outside the shadow: no glow round where it is.)
+            let (more, straight) = (1.0 / h.left(), (1.0 - h.eclipsed) / h.left());
+            for (k, b) in h.lights.iter().take(BODIES_LIT).enumerate() {
+                f.u_bodyLight[k] = four(b.light.map(|c| c * more), if b.bright { 2.0 } else { 1.0 });
+            }
+            let a = self.air_now();
+            f.u_dustG = three(a.dust_g.map(|g| g * straight));
+            f.u_airs2.w = (a.haze_g * straight) as f32;
+        }
         f.u_globe = self.globe(eye, eye.aloft.unwrap_or(0.0), self.exposure * seen.adapt);
         f.u_globe.w += if self.from_high { 2.0 + if self.tinted { 8.0 } else { 0.0 } } else { 0.0 };
     }
@@ -125,7 +136,7 @@ impl Sky {
         let dusty = if self.dust.is_some() && eye.aloft.is_some() { smooth(DUST[0] * self.radius, DUST[1] * self.radius, y) } else { 0.0 };
         f.u_dust = three([law[0], law[1], dusty]);
         f.u_seen = two(h.sun.radius, if eye.aloft.is_some() { 1.0 - smooth(3000.0, 9000.0, eye.high) } else { 1.0 });
-        f.u_sunShows = (1.0 - h.eclipsed) as f32;
+        (f.u_sunShows, f.u_skyShows) = ((1.0 - h.eclipsed) as f32, h.over_land() as f32);
         f.u_airs.w = smooth(5000.0, 16_000.0, eye.high) as f32;
     }
     fn give_air(&self, h: &Hour, f: &mut Frame) {
@@ -135,7 +146,7 @@ impl Sky {
         (f.u_gasScatters, f.u_gasTakes, f.u_ozoneTakes) = (three(a.gas_scatters), three(a.gas_takes), three(a.ozone_takes));
         (f.u_dustScatters, f.u_dustTakes, f.u_dustG) = (three(a.dust_scatters), three(a.dust_takes), three(a.dust_g));
         (f.u_hazeScatters, f.u_hazeTakes) = (three(a.haze_scatters), three(a.haze_takes));
-        (f.u_star, f.u_manyOn) = (three(self.star), 1.0);
+        (f.u_star, f.u_manyOn) = (three(h.star), 1.0);
         (f.u_airglow, f.u_night, f.u_glowAt) = (three(self.glow.light), three(self.night), two(self.glow.at[0], self.glow.at[1]));
         f.u_sunAt = three(h.heavens.sun);
         for k in 0..BODIES_LIT {
@@ -156,7 +167,7 @@ impl Sky {
     }
     fn give_suns(&self, h: &Hour, eye: &Eye, seen: &Seen, f: &mut Frame) {
         (f.u_sunway, f.u_glareWay) = (three(h.sun.at), three(h.sun.glare));
-        f.u_sun = four(self.star, h.sun.light);
+        f.u_sun = four(h.star, h.sun.light);
         let mist = mist_at_eye(h.mist, eye.y);
         let veiled = |sine: f64| exp(-(mist[0] * mist[1] + mist[2] * mist[3]) / sine.max(0.05));
         let (high, k) = ((eye.y / self.radius).max(0.0), self.exposure * seen.adapt * GLARE);
@@ -165,12 +176,14 @@ impl Sky {
             f.u_suns[i] = four(s.at, s.radius);
             f.u_sunsLight[i] = four(s.light, if s.behind { 1.0 } else { 0.0 });
             let through = sun_left(self.air_now(), high, s.at[1]);
-            let by = k * (1.0 - h.overcast) * veiled(s.at[1]) * seen.glare_in_view(s.at);
-            f.u_sunsGlare[i] = four(each(|c| through[c] * self.star[c] * s.light[c] * by), 0.0);
+            // (As they were, one gone behind another glared on.)
+            let shows = if h.faces.is_empty() { 1.0 } else { 1.0 - s.hidden };
+            let by = k * shows * (1.0 - h.overcast) * veiled(s.at[1]) * seen.glare_in_view(s.at);
+            f.u_sunsGlare[i] = four(each(|c| through[c] * h.star[c] * s.light[c] * by), 0.0);
         }
         let through = sun_left(self.air_now(), high, dot3(eye.up, h.heavens.sun));
-        let left = (1.0 - h.overcast) * (1.0 - 0.98 * h.eclipsed) * veiled(h.sun.at[1]) * seen.sun_seen * seen.glare_in_view(h.sun.at);
-        f.u_glare = four(each(|c| self.star[c] * through[c] * k * h.sun.light), left);
+        let left = (1.0 - h.overcast) * h.straight() * veiled(h.sun.at[1]) * seen.sun_seen * seen.glare_in_view(h.sun.at);
+        f.u_glare = four(each(|c| h.star[c] * through[c] * k * h.sun.light), left);
     }
     /// The sun's light through what stands before it, as today's sunShafts.ts lays it: its colour through the air to the eye, its brightest 1, as much as
     /// the clouds, an eclipse and the mist leave of it, times today's strength (SHAFTS 2.2, its detail at 100); none while it is under the planet's edge.
@@ -180,10 +193,10 @@ impl Sky {
             return [0.0; 3];
         }
         let through = sun_left(self.air_now(), high, dot3(eye.up, h.heavens.sun));
-        let lit = each(|c| through[c] * self.star[c]);
+        let lit = each(|c| through[c] * h.star[c]);
         let most = lit.into_iter().fold(1e-9, f64::max);
         let mist = mist_at_eye(h.mist, eye.y);
-        let left = (1.0 - h.overcast) * (1.0 - 0.98 * h.eclipsed) * exp(-(mist[0] * mist[1] + mist[2] * mist[3]) / up.max(0.05));
+        let left = (1.0 - h.overcast) * h.left() * exp(-(mist[0] * mist[1] + mist[2] * mist[3]) / up.max(0.05));
         each(|c| lit[c] / most * SHAFTS * left)
     }
     /// From the ground as the sky has them, those over the horizon; from high up where they are from the eye, but those drawn as planets are.
@@ -206,7 +219,7 @@ impl Sky {
             f.u_moons[n] = four(way, wide);
             f.u_tints[n] = fours([0.87, 0.863 - 0.118 * m.tint, 0.839 - 0.29 * m.tint, m.albedo]);
             f.u_laws[n] = fours([m.law[0], m.law[1], 0.0, 0.0]);
-            f.u_shine[n] = pad(each(|k| m.shine[k] * self.star[k]));
+            f.u_shine[n] = pad(each(|k| m.shine[k] * h.star[k]));
             lit[n] = m.lit as f32;
             n += 1;
         }

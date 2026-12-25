@@ -37,12 +37,13 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   sheet a.png       the pictures taken since the last sheet, small, side by side, each with its name
   frames [5]        how many frames a second, and the longest, over so many seconds
   world 3000        another world, opened in place (3000,planet-3000-3-moon-3: another of its bodies)
-  go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying
+  go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying; sat at a jumper's controls, the jumper there with one
   spot \"3000 5.082912N 29.937443E 1.7m h94.2 d12.0 t29561280 foot c47\"   where the developer's panel says a recorded run was: its world opened,
                     the eye put there, turned so, at that moment, on foot or flying; a figure read wrong is told
   be \"the pilot's seat\"   put there at once, not walked: seated, the engine on, its HUD up; any seat; \"the gate\": on foot before it, from
                     wherever one is (to begin one's own work there; the walk, the ramp, the seats, the DHD are tried by the orders by goal)
   hour 14.5         the hour where one is
+  flare 2 [1]       a flare on the sun, that adds so many times its light at its height, so many minutes of life from now (one is a second); 0: none
   state page.json   the editor's: its tabs, its pages and its windows as that file keeps them
   ground \"Sand\" [\"Low sun\" \"10 m\" \"A slope\" B]   the editor's Texture Viewer, that kind, all else as those words of its tab's say (a light, a
                     distance, a shape, what is shown, a kind it meets, propositions by their letters, today's): done once it is drawn
@@ -52,6 +53,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     now. \"Past a jumper\", \"An owl, in a wood\": the places where one thing is heard. A copy given orders is silent
   sounds woods.png [\"Woods\" \"Dawn\" \"30 s\"]   the same, then a minute of it (or so long) written: its sound (.wav), its picture in time and
                     by pitch, its figures (.txt)
+  wormhole \"Earth\" \"Chulak\" \"6.2 s\"   the editor's Wormhole Viewer: that trip held at that moment (or \"the stars\", \"all white\", \"from 3 s to 5 s\" over and over; none:
+                    played), all else as the game has it but for the words of its tab (\"takes 12 s\", \"Half as fast\", \"less motion\", \"Speed 30\"); no words: as it is
   sound             in the game: what is heard now, each sound's loudness and where it is (the first time: it is heard from then on, by no device)
   sounds trip.wav   in the game: all that was heard since the last time, written, and how loud it was
   close             the program closed";
@@ -126,6 +129,8 @@ pub enum Order {
     /// Put at once in a seat, or before the gate.
     Be(String),
     Hour(f64),
+    /// How much a flare made on the sun adds at its height, its light = 1; how many minutes of life till then.
+    Flare(f64, f64),
     State(PathBuf),
     /// The Ascended Editor's Texture Viewer shown, as its dropdowns' words say; its pictures of a kind, in one.
     Ground(Vec<String>),
@@ -134,6 +139,8 @@ pub enum Order {
     Sound(Vec<String>),
     /// So much of it written: its sound, its picture, its figures.
     Sounds(Vec<String>, PathBuf),
+    /// Its Wormhole Viewer's trip shown, as its tab's words say.
+    Wormhole(Vec<String>),
     Close,
 }
 
@@ -299,6 +306,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             Order::Go(pair(&named).ok_or(format!("{named}: a latitude and a longitude, degrees: 25.871,41.296"))?, w.number().unwrap_or(60.0))
         }
         "hour" => Order::Hour(w.needed("which hour")?),
+        "flare" => Order::Flare(w.needed("how many times the sun's light")?, w.number().unwrap_or(1.0)),
         "state" => Order::State(w.text("which file")?.into()),
         "ground" => Order::Ground(w.rest()),
         "grounds" => {
@@ -306,6 +314,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             Order::Grounds([vec![kind], w.rest()].concat(), to.into())
         }
         "sound" => Order::Sound(w.rest()),
+        "wormhole" => Order::Wormhole(w.rest()),
         "sounds" => {
             let to = w.text("into which file")?;
             Order::Sounds(w.rest(), to.into())
@@ -490,10 +499,12 @@ mod tests {
                 Order::Spot(crate::spot::Spot { which: Which::gate(3000), on: [5.5, -29.25], high: 1.7, facing: 94.5, up: -12.5, time: 29_561_280.0, walks: true }),
             ),
             ("hour 14.5", Order::Hour(14.5)),
+            ("flare 2 0.5", Order::Flare(2.0, 0.5)),
             ("state page.json", Order::State("page.json".into())),
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
             ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),
             ("sound Woods \"A wind\"", Order::Sound(["Woods", "A wind"].map(String::from).into())),
+            ("wormhole Earth Chulak \"6.2 s\"", Order::Wormhole(["Earth", "Chulak", "6.2 s"].map(String::from).into())),
             ("sounds w.png Woods Dusk \"30 s\"", Order::Sounds(["Woods", "Dusk", "30 s"].map(String::from).into(), "w.png".into())),
             ("close", Order::Close),
         ] {
@@ -541,7 +552,7 @@ mod tests {
     fn each_order_has_its_line_of_help() {
         for word in [
             "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour",
-            "state", "close",
+            "state", "close", "wormhole",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");
         }

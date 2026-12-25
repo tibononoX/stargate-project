@@ -8,15 +8,19 @@ use forms::jumper::ramp::hinge;
 use forms::jumper::told::Parked;
 
 /// Where they are asked for, m: the aft cabin's once one's feet are within `on` of its way in (along it from the ramp's hinge), out once `off`
-/// further back; within `half` of its middle and `over` over its floor; its side lamps from `sides` forward of the wall between its rooms.
+/// further back; within `half` of its middle, no more than `over` over its floor nor `under` under it (one on the ground outside is), no further than
+/// `ahead` forward of the wall between its rooms (it lit up for who walked before its nose; the owner, 2026-12-25: "it shouldn't"); its side lamps
+/// from `sides` forward of that wall.
 pub struct LampsAt {
     pub on: f64,
     pub off: f64,
     pub half: f64,
     pub over: f64,
+    pub under: f64,
+    pub ahead: f64,
     pub sides: f64,
 }
-pub const LAMPS_AT: LampsAt = LampsAt { on: 0.5, off: 1.0, half: 1.2, over: 1.0, sides: 0.8 };
+pub const LAMPS_AT: LampsAt = LampsAt { on: 0.5, off: 1.0, half: 1.2, over: 1.0, under: 0.35, ahead: 3.6, sides: 0.8 };
 /// Its lamps, stage by stage: its aft cabin's overhead, its cockpit's overhead, its side lamps (both rooms'), its dashboard.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Lamps {
@@ -30,7 +34,7 @@ pub const LAMPS_ALL: Lamps = Lamps { aft: true, cockpit: true, sides: true, dash
 /// Those asked for, from those lit (`was`), one's feet on the chart, whether one sits in a pilot's seat: each only with those before it.
 pub fn lamps_asked(was: Lamps, p: &Parked, feet: V3, seated: bool) -> Lamps {
     let [x, y, z] = into(p, feet);
-    let within = x.abs() < LAMPS_AT.half && y < floor() + LAMPS_AT.over;
+    let within = x.abs() < LAMPS_AT.half && y < floor() + LAMPS_AT.over && y > floor() - LAMPS_AT.under && z < bulkhead_at() + LAMPS_AT.ahead;
     let aft = within && z > hinge()[1] - if was.aft { LAMPS_AT.off } else { LAMPS_AT.on };
     let cockpit = aft && (was.cockpit || z > bulkhead_at() - LAMPS_AT.on);
     let sides = cockpit && (was.sides || z > bulkhead_at() + LAMPS_AT.sides);
@@ -112,7 +116,12 @@ pub const LAMPS_DOWN: f64 = 0.1;
 /// How far its lamps are on their way to what is asked, `dt` seconds on.
 pub fn lamps_on(way: LampsWay, asked: Lamps, dt: f64) -> LampsWay {
     let go = |at: f64, on: bool, up: f64| if on { (at + dt / up).min(1.0) } else { (at - dt / LAMPS_DOWN).max(0.0) };
-    LampsWay { aft: go(way.aft, asked.aft, LAMPS_UP.aft), cockpit: go(way.cockpit, asked.cockpit, LAMPS_UP.cockpit), sides: go(way.sides, asked.sides, LAMPS_UP.sides), dash: go(way.dash, asked.dash, LAMPS_UP.dash) }
+    LampsWay {
+        aft: go(way.aft, asked.aft, LAMPS_UP.aft),
+        cockpit: go(way.cockpit, asked.cockpit, LAMPS_UP.cockpit),
+        sides: go(way.sides, asked.sides, LAMPS_UP.sides),
+        dash: go(way.dash, asked.dash, LAMPS_UP.dash),
+    }
 }
 /// Its lamps as they are asked to be, at the end of their way.
 pub fn lamps_soon(asked: Lamps) -> LampsWay {

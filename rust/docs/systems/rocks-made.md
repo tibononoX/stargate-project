@@ -23,7 +23,7 @@ A world's own rocks and stones: which kinds its grounds call for, each a rock co
 
 **Door**: `rocks::kinds`: `stones` (a world's: from its seed and its `Grounds`: its bedrock, what its crust makes, its ways with each one's `Place`; `stones_in`: from a table of ranges told), `Stone` (`of`: one of any rock and any way, askable by name; `of_in`, its rock's ranges told, as the Ascended Editor saved them; `name`, `size_at`), `WAYS`, `Way`, `Turned`, `Paint`, `whose`, `Stone::room`, `MOST` (16 kinds), `FORMS_MOST`, `ALL_FORMS` (40); `rocks::looks`: `PAINTED` (each rock's looks: how many, its beds, rind and lumps), `Picture`, `Worn` (`Stone::wears`), `worn_by`, `wearing`, `rock_of`, `pictures`; `rocks::families`: `FAMILIES`, `Family`, `Ranges`, `Breaks`, `RANGES` and its type `Rocks`; `rocks::laws`: `Law`, `lots`, `Lot`, `KNOTS`, `FLOOR` (0.3 m), `BIG` (0.6 m), `CAPS`; `rocks::whole`: `form_of` (a kind's form: `Form`, its `full`, `middle` and `rough` `Mesh`, its `shape` for whoever walks), `CORNER`, `ACROSS`, `FULL_MOST`, `MIDDLE_MOST`; `rocks::shape`: `Shape`, `shape_of`, `SIDE`; `rocks::grain`: `grain_blocks` (the two blocks every rock is painted with), `smaller`, `SIDE`.
 
-Door sum: `c0307e79`
+Door sum: `251230b2`
 
 ## In and out
 

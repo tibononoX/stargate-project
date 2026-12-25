@@ -60,13 +60,15 @@ impl Data {
             device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: &whole, usage: usage | wgpu::BufferUsages::COPY_DST })
         };
         let uniform = wgpu::BufferUsages::UNIFORM;
-        let blocks: [(&str, &[u8]); 12] = [
+        let blocks: [(&str, &[u8]); 13] = [
             // (None laid in beside: `Scene::beside_airs`.)
             (crate::scene::BESIDES, bytemuck::bytes_of(&[[-1.0f32; 4], [1.0; 4]])),
             // (No ring painted, till those of a whole world are: `Rings`.)
             ("rings", &[0; size_of::<crate::rings::Block>()]),
             ("smoothing", &[0; size_of::<crate::smooth::Block>()]),
             ("shafts", &[0; size_of::<crate::shafts::Block>()]),
+            // (Its suns drawn as they were, till they are told as they are: `Scene::told`.)
+            ("suns_", &[0; size_of::<made::SunFaces>()]),
             // (No gate's water gone through.)
             ("thr", &[0; size_of::<crate::scene::Through>()]),
             ("fr", bytemuck::bytes_of(&*g.frame)),

@@ -91,6 +91,14 @@ fn percent(readings: &[Limit], last: &Limit, spent: impl Fn(i64, i64) -> f64) ->
     (used >= ENOUGH && cost > 0.0).then(|| used / cost)
 }
 
+/// When the plan's week in hand began, and when it starts again: one that started again since it was told goes on by weeks.
+pub fn begun(r: &Read, now: i64) -> Option<(i64, i64)> {
+    let last = r.told.limits.iter().find(|l| l.of.is_empty())?;
+    let gone = if now >= last.resets { (now - last.resets) / WEEK + 1 } else { 0 };
+    let resets = last.resets + gone * WEEK;
+    Some((resets - WEEK, resets))
+}
+
 pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
     let last = r.told.limits.iter().find(|l| l.of.is_empty())?;
     let goal = r.told.goal.unwrap_or(GOAL);
@@ -106,10 +114,8 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
     let before = spent(last.resets - WEEK, last.at);
     let each = percent(&r.told.readings, last, spent).unwrap_or(if before > 0.0 { last.used / before } else { 0.0 });
     // (Started again since it was told: from nothing, a week each.)
-    let gone = if now >= last.resets { (now - last.resets) / WEEK + 1 } else { 0 };
-    let resets = last.resets + gone * WEEK;
-    let begun = resets - WEEK;
-    let used = if gone > 0 { each * spent(begun, now) } else { last.used + each * spent(last.at, now) }.min(100.0);
+    let (begun, resets) = begun(r, now)?;
+    let used = if resets > last.resets { each * spent(begun, now) } else { last.used + each * spent(last.at, now) }.min(100.0);
     let left = (resets - now) as f64 / DAY as f64;
     let day = each * spent(now - DAY, now);
     let lately = each * spent(now - LATELY, now) * (DAY / LATELY) as f64;

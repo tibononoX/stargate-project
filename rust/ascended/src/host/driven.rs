@@ -197,6 +197,9 @@ impl Drives for Playing<'_> {
             let (way, each) = t.look.eye.facing();
             return Ok(Facing { way, each, by: Some((Button::Left, middle)) });
         }
+        if views.shown == crate::views::Shown::Wormhole {
+            return Err("in the wormhole the eye goes by itself".into());
+        }
         if let Some(s) = views.place() {
             return Ok(Facing { way: [s.look.turned, 0.0], each: [crate::sounds::map::TURN, 1.0], by: Some((Button::Left, middle)) });
         }
@@ -256,6 +259,9 @@ impl Drives for Playing<'_> {
         if let Some(s) = views.place() {
             return shown + &s.said();
         }
+        if let Some(w) = views.trip() {
+            return shown + &w.said();
+        }
         let v = views.seen();
         shown + &self.seen.over.told(&v.flown, p.caught.on, all)
     }
@@ -287,6 +293,13 @@ impl Drives for Playing<'_> {
                 Order::Sounds(_, to) => self.seen.grounds.written(views, (words, self.seen.folder.join(to)), &p.o.pool, first),
                 _ => self.seen.grounds.heard(views, words, first),
             };
+        }
+        if let Order::Wormhole(words) = order {
+            if first {
+                p.layout.dock.show(crate::tabs::Which::Wormhole);
+                p.layout.dock.show(crate::tabs::Which::View);
+            }
+            return self.seen.grounds.ridden(views, words, first);
         }
         let v = if matches!(order, Order::World(_)) { &mut views.world } else { views.shown() };
         if v.orbit.is_some() && matches!(order, Order::Go(..)) {

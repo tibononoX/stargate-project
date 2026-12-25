@@ -16,6 +16,7 @@ pub mod prices;
 pub mod record;
 pub mod runs;
 pub mod sessions;
+pub mod steps;
 pub mod told;
 pub mod tokens;
 pub mod turns;
