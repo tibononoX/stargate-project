@@ -1,5 +1,5 @@
 //! Places by water to stand at in a test or a picture, found anew each time the land's rules move them (ticket 122): warm rivers, from a bank some metres
-//! before one to the other side, by the way across them; and warm sea a few metres deep over an even floor. No game, no card: `waters <threads> <seed>`.
+//! before one to the other side, by the way across them; warm sea a few metres deep over an even floor; and its deepest warm sea, open all round. No game, no card: `waters <threads> <seed>`.
 use std::error::Error;
 use std::time::{Duration, Instant};
 
@@ -58,6 +58,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     // (Its rivers by how much water its map has going through a cell, `GlobeMap::water`'s third; its shallow sea by how near its top its floor is.)
     let rivers = cells(p, seed, |h| (5.0..400.0).contains(&h), |c| p.mapped.map.water[4 * c + 2]);
     let shallows = cells(p, seed, |h| (-60.0..0.0).contains(&h), |c| p.mapped.map.cells[4 * c]);
+    let told = |w: V3| lat_lon_on_planet(seed, w).map(f64::to_degrees);
+    for deep in cells(p, seed, |h| h < -500.0, |c| -p.mapped.map.cells[4 * c]).iter().take(3) {
+        let [a, b] = told(*deep);
+        println!("the open sea, among the deepest: {a:.5},{b:.5}");
+    }
     let mut ground = Ground::new(96);
     // (Along a parallel, so many metres to the east.)
     let aside = |w: V3, x: f64| -> V3 {
@@ -66,7 +71,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         let l = v.iter().map(|c| c * c).sum::<f64>().sqrt();
         v.map(|c| c / l)
     };
-    let told = |w: V3| lat_lon_on_planet(seed, w).map(f64::to_degrees);
     let mut found = 0;
     for middle in rivers.iter().step_by(3).take(60) {
         // (Dry, then water a man's height deep and some tens of metres wide, then dry again.)
