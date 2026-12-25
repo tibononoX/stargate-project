@@ -97,10 +97,6 @@ impl Over {
                 None => wrong("no hour here"),
             },
             Order::Flare(adds, soon) => {
-                // (Drawn as they were, they have none.)
-                if !f.over.light.sky.true_suns {
-                    return Some(wrong("its suns flare as they truly are alone: key Insert first"));
-                }
                 f.over.light.sky.ordered = (*adds > 0.0).then_some(world::sky::faces::Ordered { adds: *adds, at: f.over.light.hour.time + soon * 1000.0 });
                 done()
             }

@@ -35,12 +35,12 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 - **Day and night at their real length**: a day on Earth takes a day, every world its own length, the same moment for all
 - **A sky coloured by its air and its star**: by day and at dusk, each world's own
-- **Suns and moons where they really are**: at that moment, with their phases and eclipses
-- **Every planet and moon can be landed on**: whole star systems, each a world one can fly to
+- **Every kind of sun, from afar and close**: where it really is, its true colour, spots, flares, a corona at an eclipse; near it in space its ground churns, small loops rain fire, storms throw gas; a black hole bends what lies behind it
+- **Every planet and moon can be landed on**: whole star systems, each a world one can fly to, where it really is at that moment, with its phases and eclipses
 - **Stars, Milky Way and northern lights**: as seen from where the world lies in the galaxy; northern lights on the worlds that have them
 - **Shadows from trees, hills and mountains**: cast on the land, from the ground up to orbit
 - **Lamps and lava that light the night**: and the open gate, each by its true amount on all that stands near, the jumper's and the flashlight's too; what is bright glows, and wet ground, the jumper, the gate and its DHD mirror the trees and the sky
-- To come: sun flares (The suns)
+- To come: dead stars seen from close (The suns)
 
 ## 4. The weather
 

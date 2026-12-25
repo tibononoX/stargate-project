@@ -134,7 +134,7 @@ impl Scene {
                 return [0.0; 4];
             }
             let s = m.frame.u_suns[i];
-            let [x, y, z, _] = if m.faces.white[3] > 0.5 { m.faces.sun[i + 1].seen } else { [s.x, s.y, s.z, s.w] };
+            let [x, y, z, _] = m.faces.sun[i + 1].seen;
             [x, y, -z, s.w]
         };
         self.sun_seen.ask(queue, &m.see, [m.sun, other(0), other(1)]);

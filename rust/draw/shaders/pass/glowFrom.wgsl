@@ -6,17 +6,17 @@
 
 // Not of the suns: their glare has all their light already, worked out from what they are (`sunInEye_`). None within a degree of one while it is up, whether or not its
 // glare is laid (as high as the air's bending lifts it).
-fn leftBy_(k: i32, d: vec3f, told: vec3f, wide: f32) -> f32 {
-  let way = select(told, suns_.sun[k].seen.xyz, sunsTold_());
+fn leftBy_(k: i32, d: vec3f, wide: f32) -> f32 {
+  let way = suns_.sun[k].seen.xyz;
   let beside = smoothstep(0.010, 0.016, acos(clamp(dot(d, way), -1.0, 1.0)) - wide);
   // (One hidden leaves out nothing: before a sun risen from behind a planet, the bright air over it had a dark gap in its glow.)
-  return select(beside, mix(1.0, beside, smoothstep(0.0, 0.02, suns_.sun[k].seen.w)), sunsTold_());
+  return mix(1.0, beside, smoothstep(0.0, 0.02, suns_.sun[k].seen.w));
 }
 fn besideSuns_(uv: vec2f) -> f32 {
   if (shafts.glare.w < 0.5 && fr.u_sunway.y < -0.02) { return 1.0; }
   let d = normalize(fr.u_way * vec3f(uv * 2.0 - 1.0, 1.0));
-  var left = leftBy_(0, d, fr.u_sunway, fr.u_seen.x);
-  for (var i = 0; i < min(fr.u_sunCount, 2); i++) { left *= leftBy_(i + 1, d, fr.u_suns[i].xyz, fr.u_suns[i].w); }
+  var left = leftBy_(0, d, fr.u_seen.x);
+  for (var i = 0; i < min(fr.u_sunCount, 2); i++) { left *= leftBy_(i + 1, d, fr.u_suns[i].w); }
   return left;
 }
 
