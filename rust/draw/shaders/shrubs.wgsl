@@ -50,6 +50,21 @@ fn sprayLeaf_(uv: vec2f, k: f32) -> Leaf_ {
   }
   return l;
 }
+// Its way out leant so, along its card and across it: the card's own two ways, from how its place and its uv go over the picture.
+fn leant_(n: ptr<function, vec3f>, lean: vec2f, uv: vec2f, at: vec3f) {
+  let ux: vec2f = dpdx(uv);
+  let uy: vec2f = dpdy(uv);
+  let turned_: f32 = select(1.0, -1.0, ux.x * uy.y < ux.y * uy.x);
+  let along: vec3f = turned_ * (dpdx(at) * uy.y - dpdy(at) * ux.y);
+  let across: vec3f = turned_ * (dpdy(at) * ux.x - dpdx(at) * uy.x);
+  *n = normalize((*n) + lean.x * along / max(length(along), 1e-9) + lean.y * across / max(length(across), 1e-9));
+}
+// A crown's leaves by their place in it: those out in the sun a little paler and yellower, those inside deeper and cooler, as they grow; about its colour as it is.
+fn sunned_(at: vec3f, foliage: f32) -> vec3f {
+  let p: vec3f = (at - tr.u_crown) / tr.u_crownSize;
+  let out_: f32 = smoothstep(0.4, 1.05, length(p) + 0.2 * p.y);
+  return mix(vec3f(1.0), mix(vec3f(0.86, 0.96, 0.98), vec3f(1.06, 1.01, 0.88), out_), step(0.5, foliage));
+}
 // What a browned leaf's colour is, as light as its own.
 fn worn_(col: vec3f, worn: f32) -> vec3f {
   let light: f32 = dot(col, vec3f(0.3, 0.59, 0.11));

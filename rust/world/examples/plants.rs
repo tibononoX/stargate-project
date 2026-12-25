@@ -1,6 +1,7 @@
 //! Places to look at plants and to time them, by what really stands there: a world's land gone over evenly, of each family the places where most of it stands
-//! within 40 m (bushes, small plants, cacti, mushrooms), the land its game's own, as `desk --at --hour` takes them, eleven in the morning there. No game, no
+//! within 40 m (bushes, small plants, cacti, mushrooms), and of each kind of tree its stoutest trunk found, stood before it; the land its game's own, as `desk --at --hour` takes them, eleven in the morning there. No game, no
 //! card: `plants <threads> <seed> [places] [how many told a family]`.
+use std::collections::BTreeMap;
 use std::error::Error;
 use std::time::{Duration, Instant};
 
@@ -11,7 +12,8 @@ use world::numbers::{bushes, cacti, fungi, herbs};
 use world::other_world::lat_lon_on_planet;
 use world::patch::trees::What;
 use world::strewn::Strewn;
-use world::worlds::{Eye, Ground, Which, World, Worlds};
+use world::woods::{AGES, Woods, trunk_of};
+use world::worlds::{Eye, Ground, Placed, Which, World, Worlds};
 
 const FAMILIES: [&str; 4] = ["bushes", "small plants", "cacti", "mushrooms"];
 /// How far round a place its plants are counted, m.
@@ -49,6 +51,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let mut ground = Ground::new(96);
     let mut best: [Vec<(usize, String)>; 4] = Default::default();
+    let mut stout: BTreeMap<String, (f64, String)> = BTreeMap::new();
     for k in 0..many {
         // (Evenly over the globe, a turn of the golden angle a place, from pole to pole.)
         let (y, a) = (1.0 - 2.0 * (k as f64 + 0.5) / many as f64, 2.399_963_229_728_653 * k as f64);
@@ -78,6 +81,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let gate = lat_lon_on_planet(seed, p.gate.place.up)[1].to_degrees();
         let hour = (11.0 - (lon - gate) / 15.0).rem_euclid(24.0);
         let told_ = format!("{lat:.4},{lon:.4} {hour:.1}  {:?}, {stand:?}; {:.0} m high, {:.0} degC in summer, {:.1} m of rain", g.cover, g.bed, g.summer, g.rain);
+        trunks(p, d, (seed, hour), &mut stout);
         for (f, n) in stand.into_iter().enumerate().filter(|(_, n)| *n > 0) {
             best[f].push((n, told_.clone()));
         }
@@ -88,5 +92,28 @@ fn main() -> Result<(), Box<dyn Error>> {
             println!("{name:<13} {n:>4}  {t}");
         }
     }
+    for (kind, (thick, t)) in &stout {
+        println!("{kind:<24} {thick:.2} m thick  {t}");
+    }
     Ok(())
+}
+
+/// The stoutest trunk of each kind of tree within 60 m, if stouter than those told before: how thick, then where to stand to look at it (3 m south of its foot, or
+/// three times as thick as it is), and its bark.
+fn trunks(p: &Placed, d: V3, (seed, hour): (u32, f64), stout: &mut BTreeMap<String, (f64, String)>) {
+    let Some(trees) = p.mapped.trees() else { return };
+    let mut woods = Woods::new(p.mapped.map.size);
+    woods.hold(p, d, 60.0, 9);
+    for t in woods.standing() {
+        let (kind, age) = (t.tree / AGES, t.tree % AGES);
+        let Some(k) = trees.species.iter().position(|(own, _)| *own as usize == kind).filter(|_| age >= 2) else { continue };
+        let (thick, bark) = (trunk_of(&trees.foot, t.tree) * t.size, trees.wholes[k].matter.bark);
+        let name = format!("{:?}", trees.species[k].0);
+        if stout.get(&name).is_some_and(|b| b.0 >= thick) {
+            continue;
+        }
+        let [lat, lon] = lat_lon_on_planet(seed, p.globe.to_map(t.way(p))).map(f64::to_degrees);
+        let off = (3.0f64.max(3.0 * thick) / f64::from(p.numbers.R_)).to_degrees();
+        stout.insert(name, (thick, format!("{:.6},{lon:.6} {hour:.1} 1.7,0,2 on=foot  {:?} {:.2} deep, {:.3} m apart, {:.1} long, {:.2} shed", lat - off, bark.kind, bark.furrow, bark.wide, bark.long, bark.peel)));
+    }
 }

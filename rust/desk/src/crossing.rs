@@ -1,6 +1,6 @@
 //! One in the water of an open gate (`sim::passing`): gone through it into the place behind it, or round the gate to its back; which side of the water
 //! the eye is on; what of one is cut away there; the outline left in it as one comes out. Told to the card each frame (`draw::through`).
-use draw::through::{Block, Cut, LIMBS, LOOK, Shown};
+use draw::through::{Block, Cut, LIMBS, Look, Shown};
 use sim::passing::{STEPS_OUT, THROUGH, WIDE, eye_held, eye_within, goes_through};
 use sim::rig::smooth;
 use world::moment::At;
@@ -42,6 +42,8 @@ pub struct Crossing {
     centre: f64,
     /// The outline of who came out, how long ago, s.
     left: Option<(Limbs, f64)>,
+    /// How the place is made (`crate::saved::way`), once it was read.
+    look: Option<Look>,
 }
 /// How a gate's water is seen, in the gate's frame, m.
 #[derive(Clone, Copy, Debug)]
@@ -100,10 +102,11 @@ impl Crossing {
             (true, true) if own[2] > -1.0 => Cut::Behind,
             _ => Cut::None,
         };
+        let look = *self.look.get_or_insert_with(|| crate::saved::way().look);
         let mut told = Block {
             eye: [f64::from(within), self.much, self.drift, f64::from(!self.round)].map(|v| v as f32),
             ring: [centre as f32, wide as f32, cut as u8 as f32, 0.0],
-            look: LOOK,
+            look,
             ..Block::default()
         };
         if let Some(((limbs, thick), t)) = &self.left {
