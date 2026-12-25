@@ -13,7 +13,6 @@ use ui::look;
 use super::map::{far, hour};
 use super::pictured::shade;
 use super::places::sun;
-use super::strip::{OTHER, TODAYS};
 use crate::families::rows::words;
 
 /// How far it is drawn, m.
@@ -25,18 +24,17 @@ pub fn heard_at(f: &Figures, m: f32, air: &Air) -> f32 {
     way(Vec3::new(0.0, 0.0, m), f.spl, f.width, air, &Nothing).spl
 }
 
-/// Its level by its distance: the game's faint under the one tried.
-pub fn falls(ui: &mut Ui, (game, tried): (&Figures, &Figures), air: &Air) {
+/// Its level by its distance.
+pub fn falls(ui: &mut Ui, f: &Figures, air: &Air) {
     let u = look::UNIT;
     let (all, response) = ui.allocate_exact_size(vec2(ui.available_width(), 9.0 * u), Sense::hover());
     let r = Rect::from_min_max(all.min + vec2(2.6 * u, 0.6 * u), all.max - vec2(0.6 * u, 1.6 * u));
     let p = ui.painter_at(all);
-    if heard_at(tried, 1.0, air) <= UNHEARD {
+    if heard_at(f, 1.0, air) <= UNHEARD {
         p.text(r.center(), Align2::CENTER_CENTER, "Nothing is heard without air", look::read(0.9), look::SECOND);
         return;
     }
-    let most = heard_at(game, NEAR, air).max(heard_at(tried, NEAR, air));
-    let high = (most / 20.0).ceil() * 20.0;
+    let high = (heard_at(f, NEAR, air) / 20.0).ceil() * 20.0;
     let share = |m: f32| (m / NEAR).ln() / (FAR / NEAR).ln();
     let at = |m: f32, db: f32| pos2(r.left() + share(m) * r.width(), egui::remap_clamp(db, 0.0..=high, r.bottom()..=r.top()));
     let grid = Stroke::new(1.0, look::faded(look::LINE, 0.2));
@@ -49,21 +47,12 @@ pub fn falls(ui: &mut Ui, (game, tried): (&Figures, &Figures), air: &Air) {
         p.vline(at(m, 0.0).x, r.y_range(), grid);
         p.text(pos2(at(m, 0.0).x, r.bottom() + 0.2 * u), Align2::CENTER_TOP, if m < 1000.0 { format!("{m:.0} m") } else { "1 km".into() }, look::read(0.75), look::SECOND);
     }
-    let line = |f: &Figures| (0..=60).map(|k| NEAR * (FAR / NEAR).powf(k as f32 / 60.0)).map(|m| at(m, heard_at(f, m, air))).collect::<Vec<_>>();
-    p.add(Shape::line(line(game), Stroke::new(2.0, look::faded(TODAYS, if game == tried { 1.0 } else { 0.6 }))));
-    if game != tried {
-        p.add(Shape::line(line(tried), Stroke::new(2.0, OTHER)));
-        for (k, (name, c)) in [("Today's", TODAYS), ("As tried", OTHER)].into_iter().enumerate() {
-            let at = r.right_top() + vec2(0.0, (0.2 + 1.2 * k as f32) * u);
-            let there = p.text(at, Align2::RIGHT_TOP, name, look::read(0.8), look::TEXT);
-            p.hline(there.left() - 1.1 * u..=there.left() - 0.3 * u, there.center().y, Stroke::new(2.0, c));
-        }
-    }
+    let line = (0..=60).map(|k| NEAR * (FAR / NEAR).powf(k as f32 / 60.0)).map(|m| at(m, heard_at(f, m, air)));
+    p.add(Shape::line(line.collect(), Stroke::new(2.0, look::CYAN)));
     if let Some(q) = response.hover_pos().filter(|q| r.x_range().contains(q.x)) {
         let m = NEAR * (FAR / NEAR).powf((q.x - r.left()) / r.width());
         p.vline(q.x, r.y_range(), Stroke::new(1.0, look::faded(look::TEXT, 0.5)));
-        let said = format!("{}: {:.0} dB", far(m), heard_at(tried, m, air));
-        response.on_hover_text_at_pointer(if game == tried { said } else { format!("{said}; the game's {:.0} dB", heard_at(game, m, air)) });
+        response.on_hover_text_at_pointer(format!("{}: {:.0} dB", far(m), heard_at(f, m, air)));
     }
 }
 

@@ -49,9 +49,9 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   grounds \"Sand\" sand.png [today's B]   that kind by each light, at each distance and shape, today's beside its propositions (or those named), in one
   sound \"Woods\" [\"Dusk\" \"A wind\" \"only Birds\" \"facing 90\"]   the editor's Audio Tuner, on that cover (or \"The world opened\"), all else as those words of
                     its tab's say: what is heard there, layer by layer, and where each sound is, its loudness, its pitches, its checks; no words: as it is
-                    now. \"A\": the leaves' proposition A let out beside today's (\"of Water\": whose). A copy given orders is silent
-  sounds woods.png [\"Woods\" \"Dawn\" A \"30 s\"]   the same, then a minute of it (or so long) written: its sound (.wav), its picture in time and
-                    by pitch, its figures (.txt); today's and the proposition both, at one loudness
+                    now. \"Past a jumper\", \"An owl, in a wood\": the places where one thing is heard. A copy given orders is silent
+  sounds woods.png [\"Woods\" \"Dawn\" \"30 s\"]   the same, then a minute of it (or so long) written: its sound (.wav), its picture in time and
+                    by pitch, its figures (.txt)
   sound             in the game: what is heard now, each sound's loudness and where it is (the first time: it is heard from then on, by no device)
   sounds trip.wav   in the game: all that was heard since the last time, written, and how loud it was
   close             the program closed";
@@ -494,7 +494,7 @@ mod tests {
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
             ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),
             ("sound Woods \"A wind\"", Order::Sound(["Woods", "A wind"].map(String::from).into())),
-            ("sounds w.png Woods A \"30 s\"", Order::Sounds(["Woods", "A", "30 s"].map(String::from).into(), "w.png".into())),
+            ("sounds w.png Woods Dusk \"30 s\"", Order::Sounds(["Woods", "Dusk", "30 s"].map(String::from).into(), "w.png".into())),
             ("close", Order::Close),
         ] {
             assert_eq!(one(line), order, "{line}");
