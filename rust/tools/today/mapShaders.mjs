@@ -63,9 +63,10 @@ for (const [name, texts, vs, fs] of PROGRAMS) {
   const corners = `${head}${shared}var<private> gl_Position: vec4f;\n${v.code}\n\n@vertex\nfn corners(${inputs}) -> Between {\n${v.inputs.map((i) => `  ${i.name} = ${i.name}_in;`).join('\n')}\n  main_();\n  // (Depth as WebGL has it, -1 to 1, as ours: 0 to 1.)\n  return Between(vec4f(gl_Position.xy, (gl_Position.z + gl_Position.w) * 0.5, gl_Position.w)${between.map((o) => `, ${o.name}`).join('')});\n}\n`;
   const pixels = `${head}${shared}var<private> gl_FragCoord: vec4f;\n${looks(f.code)}\n${f.code}\n\n@fragment\nfn pixels(b: Between) -> @location(0) vec4f {\n  gl_FragCoord = b.at;\n${f.inputs.map((i) => `  ${i.name} = b.${i.name};`).join('\n')}\n  main_();\n  return o;\n}\n`;
   writeFileSync(join(made, `${name}_corners.wgsl`), corners);
-  // (The galaxy's glow is taken over by hand, for its colours: draw/shaders/map/glow.wgsl.)
-  if (name !== 'glow') writeFileSync(join(made, `${name}.wgsl`), pixels);
-  rust.push(`/// ${camel(name)}: its block's bytes, each uniform's place (bytes) and how many it holds.\npub const ${name.toUpperCase()}: Block = Block { bytes: ${block.bytes}, rows: &[${block.rows.map((r) => `("${r.name}", ${r.at}, ${r.type in MAT ? MAT[r.type] * MAT[r.type] : sizeOf(r.type)}, ${r.n})`).join(', ')}] };`);
+  // (The galaxy's glow is taken over by hand, for its colours, and the stars, for their ovals: draw/shaders/map/glow.wgsl, star.wgsl.)
+  if (name !== 'glow' && name !== 'star') writeFileSync(join(made, `${name}.wgsl`), pixels);
+  // (A star's block is with its own text: draw/src/map/mod.rs.)
+  if (name !== 'star') rust.push(`/// ${camel(name)}: its block's bytes, each uniform's place (bytes) and how many it holds.\npub const ${name.toUpperCase()}: Block = Block { bytes: ${block.bytes}, rows: &[${block.rows.map((r) => `("${r.name}", ${r.at}, ${r.type in MAT ? MAT[r.type] * MAT[r.type] : sizeOf(r.type)}, ${r.n})`).join(', ')}] };`);
 }
 writeFileSync(
   join(root, 'draw/src/map/blocks.rs'),

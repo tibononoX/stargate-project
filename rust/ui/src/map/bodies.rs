@@ -134,6 +134,10 @@ impl Scene<'_> {
             Look::Star(l) => {
                 told.extend([("u_core", f(&l.core)), ("u_limb", f(&l.limb)), ("u_glow", f(&[l.glow[0], l.glow[1], l.glow[2], l.shine])), ("u_reach", f(&[l.reach]))]);
                 told.push(("u_face", f(&[l.spots, l.cells, l.bands, l.seed])));
+                if let Some(o) = &l.oval {
+                    let [waist, pole] = [(o.waist, o.broad), (o.pole, o.tall)].map(|(c, w)| f(&[c[0], c[1], c[2], w]));
+                    told.extend([("u_waist", waist), ("u_pole", pole), ("u_power", f(&[o.power]))]);
+                }
             }
             Look::World(w) => self.world(i, w, s.r, az, &mut told),
             Look::Bare => {}

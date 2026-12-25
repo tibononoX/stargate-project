@@ -1,4 +1,4 @@
-//! Where a star's dark spots lie on its ball: the same for all that draws it (the sky; the star map's program, `draw/shaders/map/made/star.wgsl`, whose rule
+//! Where a star's dark spots lie on its ball: the same for all that draws it (the sky; the star map's program, `draw/shaders/map/star.wgsl`, whose rule
 //! this is). In pairs along its turn, on both sides of its equator: the more of it they cover, the more there are, the bigger and the nearer its poles.
 use base::sums::{cos, sin};
 
@@ -60,7 +60,7 @@ mod tests {
     /// The star map's program holds the same rule, number for number.
     #[test]
     fn the_map_lays_them_so() {
-        let text = include_str!("../../draw/shaders/map/made/star.wgsl");
+        let text = include_str!("../../draw/shaders/map/star.wgsl");
         for line in [
             "for (var k: i32 = 0; k < 14 + mp.u_zero; k++)",
             "let h: vec3i = vec3i((k / 2) * 5, i32(mp.u_face.w), 11);",

@@ -323,9 +323,9 @@ fn main_() {
         // (As it truly is: suns.wgsl.)
         let its: vec4f = sunDisc_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px);
         let light_: vec3f = its.xyz * its.w + sunCorona_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px);
-        if (any(light_ > vec3f(0.0))) {
+        if (its.w > 0.0 || any(light_ > vec3f(0.0))) {
           let shows: f32 = select(1.0, 1.0 - sunDisc, fr.u_sunsLight[i].w > 0.5) * bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - planetOver);
-          beyond += fr.u_sun.xyz * fr.u_sunsLight[i].xyz * light_ * shows * limb_ / (3.1415927 * rs2 * rs2);
+          beyond = beyond * (1.0 - its.w * shows) + fr.u_sun.xyz * fr.u_sunsLight[i].xyz * light_ * shows * limb_ / (3.1415927 * rs2 * rs2);
         }
         if (fr.u_sunsLight[i].w < 0.5) {
           before = max(before, its.w);
@@ -345,9 +345,9 @@ fn main_() {
     if (sunsTold_()) {
       let its: vec4f = sunDisc_(0, t, fr.u_sunway, off, rs, px);
       let light_: vec3f = its.xyz * its.w + sunCorona_(0, t, fr.u_sunway, off, rs, px);
-      if (any(light_ > vec3f(0.0))) {
+      if (its.w > 0.0 || any(light_ > vec3f(0.0))) {
         let shows: f32 = bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - before) * (1.0 - planetOver);
-        beyond += fr.u_sun.xyz * fr.u_sun.w * light_ * shows * limb_ / (3.1415927 * rs * rs);
+        beyond = beyond * (1.0 - its.w * shows) + fr.u_sun.xyz * fr.u_sun.w * light_ * shows * limb_ / (3.1415927 * rs * rs);
       }
     } else if (off < rs + 2.0 * px) {
       let mu: f32 = sqrt(max(0.0, 1.0 - min(1.0, off / rs) * (off / rs)));

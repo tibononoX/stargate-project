@@ -1,4 +1,4 @@
-// Made by rust/tools/today/mapShaders.mjs from today's glMap.ts (VS_BODY, FS_STAR): not to be changed by hand.
+// A star of the star system map: today's (glMap.ts FS_STAR), taken over by hand for the fast hot stars' oval; a round one as it was. Its corners: made/star_corners.wgsl.
 struct MapStar {
   u_quad: vec4f,
   u_lens: vec4f,
@@ -13,6 +13,11 @@ struct MapStar {
   u_glow: vec4f,
   u_reach: f32,
   u_face: vec4f,
+  // An oval's waist and its poles: their colours beside its core's; its waist's radius; how much wider than tall it is (1 or none: it is round). How its warmth goes from
+  // the one to the other: the power of its latitude's sine.
+  u_waist: vec4f,
+  u_pole: vec4f,
+  u_power: f32,
 }
 @group(0) @binding(0) var<uniform> mp: MapStar;
 struct Between {
@@ -63,14 +68,37 @@ fn cells(s: vec3f) -> f32 {
   return sum / 3.0;
 }
 
+// Where the eye's way through a point meets an oval, on the ball it is pressed from: the way out of it there; how far out on its disc, its edge 1.
+fn pressed_(p: vec2f) -> vec4f {
+  let axis = vec3f(mp.u_frame[0].z, mp.u_frame[1].z, mp.u_frame[2].z);
+  let more = mp.u_pole.w - 1.0;
+  let ray = vec3f(0.0, 0.0, 1.0) + axis * (axis.z * more);
+  let at = (vec3f(p, 0.0) + axis * (dot(axis.xy, p) * more)) / mp.u_waist.w;
+  let off = at - ray * (dot(at, ray) / dot(ray, ray));
+  let len = length(off);
+  let on = min(len, 0.999);
+  return vec4f(off * (on / max(len, 1e-4)) + normalize(ray) * sqrt(1.0 - on * on), len);
+}
+
 fn main_() {
-  let len: f32 = length(v_q);
-  let cover: f32 = clamp((1.0 - len) / mp.u_px + 0.5, 0.0, 1.0);
+  let oval = mp.u_pole.w > 1.0;
+  var len: f32 = length(v_q);
+  var ball: vec3f = vec3f(0.0);
+  if (oval) {
+    let met = pressed_(v_q);
+    ball = met.xyz;
+    len = met.w;
+  }
+  let cover: f32 = clamp((1.0 - len) / select(mp.u_px, max(length(vec2f(dpdx(len), dpdy(len))), 1e-6), oval) + 0.5, 0.0, 1.0);
   var face: vec3f = vec3f(0.0);
   if (cover > 0.0) {
     let p: vec2f = v_q * min(1.0, 0.999 / max(len, 1e-4));
-    let s: vec3f = mp.u_frame * vec3f(p, sqrt(1.0 - dot(p, p)));
+    let s: vec3f = mp.u_frame * select(vec3f(p, sqrt(1.0 - dot(p, p))), ball, oval);
     face = mix(mp.u_core, mp.u_limb, pow(min(len, 1.0), 3.0));
+    if (oval) {
+      let up = abs(s.z) / mp.u_pole.w;
+      face *= mix(mp.u_waist.xyz, mp.u_pole.xyz, pow(up / sqrt(max(1.0 - s.z * s.z + up * up, 1e-9)), mp.u_power));
+    }
     let e: f32 = 0.012 + mp.u_px * 2.0;
     // A swollen star's great cells, a brown dwarf's straight bands: one tone over another.
     if (mp.u_face.y > 0.0) {

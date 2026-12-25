@@ -74,7 +74,7 @@ Six, the overview's five names kept, one added first, "from close" moved last ([
 1. **One description of a sun**, in the rules, read by the star map, and by the sky from step 2. **Done**, 2026-12-24.
 2. **From a planet**: its disc, edge, face, corona, glare, dawn and dusk, its light on the land. **Done**, 2026-12-25.
 3. **In space**: from a point to a disc, its glare, the corona behind a world. **Done**, 2026-12-25.
-4. **Each kind of star, and two suns**: the kinds' looks, a black hole's disc, dark suns' dusk, two shadows.
+4. **Each kind of star, and two suns**: the kinds' looks, a black hole's disc, dark suns' dusk, two shadows. **Done**, 2026-12-25.
 5. **From close**: its surface, its edge, its flares; a black hole from near.
 6. **Before and after, for the owner's yes.**
 

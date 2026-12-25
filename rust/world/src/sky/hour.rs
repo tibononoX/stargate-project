@@ -379,7 +379,7 @@ impl Sky {
             *hides = bodies().fold(much * by(world), |all, b| all.max(by(b)));
             if k == 0 && *hides > 0.0 && *hides < 1.0 {
                 let mut covers = [Cover { way: UP, radius: 0.0 }; 8];
-                let before = Some(world).filter(|_| much > 0.0).into_iter().chain(bodies()).filter(|b| by(*b) > 0.0);
+                let before = (much > 0.0).then_some(world).into_iter().chain(bodies()).filter(|b| by(*b) > 0.0);
                 covers.iter_mut().zip(before).for_each(|(c, (way, radius))| *c = Cover { way, radius });
                 out.sun.glare = in_sky(frame, seen_middle(way, wide, &covers));
             }

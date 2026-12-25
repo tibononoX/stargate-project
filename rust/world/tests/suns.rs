@@ -285,6 +285,9 @@ fn the_air_raises_a_sun_and_its_glare_as_much() {
             sky.give(&hour, &eye, &SEEN, &mut f);
             let sine = |v: V3| v[1].clamp(-1.0, 1.0).asin().to_degrees();
             let (there, seen, bends) = (sine(hour.sun.at), sine(hour.sun.glare), f64::from(f.u_refract));
+            // (Once it is under the planet's edge none of its glare is left: at midnight it shone red through the ground.)
+            let edge = -(sky.radius / (sky.radius + y)).acos().to_degrees();
+            assert!(!truly || there > edge - 2.0 || f.u_glare[3] * f.u_glare[0] < 1e-6 || hour.hides[0] >= 1.0, "{y} m, {there}: {:?}", f.u_glare);
             if hour.eclipsed > 0.0 || hour.hides[0] > 0.0 || there < -20.0 {
                 continue;
             }

@@ -11,6 +11,7 @@ use rules::giant::{GiantKind, giant_colors, ring_colors};
 use rules::light::star_light::{SUN_SURFACE, eye_share, glow_color, surface};
 use rules::light::{V3, written};
 use rules::moons::MoonSurface;
+use rules::oval::Oval;
 use rules::sky::BodyAir;
 use rules::spots::spotted;
 use rules::stars::{Star, StellarKind};
@@ -47,7 +48,27 @@ pub struct StarLook {
     pub cells: f64,
     pub bands: f64,
     pub disc: Option<[C3; 3]>,
+    pub oval: Option<Pressed>,
     pub seed: f64,
+}
+/// A fast hot star's oval: its waist's and its poles' colours beside its core's; its waist's radius, its own round one 1; how much wider than tall; how its warmth goes from
+/// the one to the other (`Oval::power`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pressed {
+    pub waist: C3,
+    pub pole: C3,
+    pub broad: f64,
+    pub tall: f64,
+    pub power: f64,
+}
+/// (Its waist's dark shown by less than its edge's is, a quarter of it: it is a white less blue, not a grey belt.)
+fn pressed(own: f64, o: &Oval) -> Pressed {
+    let core = on_screen(glow_color(own));
+    let tone = |k: f64| {
+        let (light, shade) = (on_screen(glow_color(k)), written((surface(k) / surface(o.pole_k)).powf(0.5 * EDGED)));
+        [0, 1, 2].map(|c| light[c] * shade / core[c].max(1e-6))
+    };
+    Pressed { waist: tone(o.waist_k), pole: tone(o.pole_k), broad: o.waist, tall: o.waist / o.pole, power: o.power() }
 }
 
 /// Where on its disc a star's edge is read (the cosine µ of the angle its ground is seen at): some 3 % of its radius within it.
@@ -92,7 +113,8 @@ fn disc_colours(d: &HoleDisc) -> [C3; 3] {
     })
 }
 
-pub fn star_look(star: &Star, seed: u32, now: f64) -> StarLook {
+/// `oval`: its own, if it is one (`rules::oval::oval_of`).
+pub fn star_look(star: &Star, oval: Option<Oval>, seed: u32, now: f64) -> StarLook {
     let face = face_of(star, seed, now);
     // (Its middle, and its edge as much darker and redder as its own light has it.)
     let shade = ember(face.surface);
@@ -128,6 +150,7 @@ pub fn star_look(star: &Star, seed: u32, now: f64) -> StarLook {
         cells: (BETWEEN.0 * cells).min(1.0),
         bands: face.bands,
         disc,
+        oval: oval.map(|o| pressed(star.temperature, &o)),
         seed: face.own,
     }
 }
@@ -525,16 +548,25 @@ pub fn lights(map: &SystemBodies) -> Vec<(usize, C3)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rules::oval::oval_of;
 
     const NOW: f64 = 1.765e12;
 
     /// One star, one face (docs/rust-plan/19-the-suns/02-the-design.md): the map has no colours of stars of its own.
     #[test]
     fn a_star_is_drawn_by_the_face_the_sky_has_of_it() {
-        let mut met = std::collections::HashSet::new();
+        let (mut met, mut ovals) = (std::collections::HashSet::new(), 0);
         for seed in 0..1500u32 {
-            for star in &rules::system::star_system(&rules::environment::seeded_planet(seed), seed).stars {
-                let (look, face) = (star_look(star, seed, NOW), face_of(star, seed, NOW));
+            let system = rules::system::star_system(&rules::environment::seeded_planet(seed), seed);
+            for star in &system.stars {
+                let oval = oval_of(&system, star, seed);
+                let (look, face) = (star_look(star, oval, seed, NOW), face_of(star, seed, NOW));
+                // (An oval's poles are paler than its waist, and no more than white.)
+                if let Some(o) = look.oval {
+                    let [waist, pole] = [o.waist, o.pole].map(|t| [0, 1, 2].map(|c| t[c] * look.core[c]));
+                    assert!(o.tall > 1.009 && o.broad > 1.0 && (0..3).all(|c| waist[c] < pole[c] + 1e-9 && pole[c] < 1.02), "seed {seed}: {look:?}");
+                    ovals += 1;
+                }
                 assert_eq!((look.seed, look.bands, look.disc.is_some()), (face.own, face.bands, face.disc.is_some()));
                 assert_eq!(look.spots > 0.0, face.spots.is_some());
                 // (Its great cells are paler than what is between them, by the program's own sum: star.wgsl.)
@@ -560,7 +592,7 @@ mod tests {
                 met.insert(star.kind);
             }
         }
-        assert!(met.len() >= 9, "{met:?}");
+        assert!(met.len() >= 9 && ovals > 0, "{met:?}, {ovals} ovals");
         // (Colours by heat are the painted galaxy's own, no system's star's.)
         let old = concat!("heat", "_colour(");
         for (file, text) in [("looks", include_str!("looks.rs")), ("laid", include_str!("laid.rs")), ("galaxy", include_str!("galaxy.rs")), ("system", include_str!("system.rs"))] {
@@ -585,7 +617,7 @@ mod tests {
             for b in &map.bodies {
                 match &b.star {
                     Some(s) => {
-                        let l = star_look(s, seed, NOW);
+                        let l = star_look(s, oval_of(&map.system, s, seed), seed, NOW);
                         let fine = l.reach > 0.0 && [l.core, l.limb, l.glow].iter().flatten().all(|v| (0.0..=1.0).contains(v));
                         assert!(fine && (0.0..=1.0).contains(&l.spots), "{seed}: {l:?}");
                     }
