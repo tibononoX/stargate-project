@@ -4,6 +4,7 @@
 pub mod banks;
 pub mod beasts;
 pub mod beds;
+pub mod beyond;
 pub mod blown;
 pub mod calls;
 pub mod clips;
@@ -16,7 +17,6 @@ pub mod events;
 pub mod flowing;
 pub mod foley;
 pub mod frame;
-pub mod gates;
 pub mod grains;
 pub mod hides;
 pub mod layers;

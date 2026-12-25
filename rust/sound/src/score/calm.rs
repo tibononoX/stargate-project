@@ -2,7 +2,7 @@
 //! minute or more. And what each of a kind has of its hour, its season and its weather (`life::activity`), times that.
 use base::glam::Vec3;
 
-use super::{Hearing, SHUT_OUT};
+use super::Hearing;
 use crate::layers::Layer;
 use crate::life::{self, Active, Class, Moment};
 
@@ -59,7 +59,7 @@ impl Hearing {
     pub(super) fn startles(&mut self, dt: f32) {
         let strange = |l: Layer| matches!(l, Layer::Gate | Layer::Jumper | Layer::Weather);
         let loud = self.slots.iter().filter(|s| s.playing.is_some() && s.how.with.is_none() && strange(s.how.layer)).map(|s| s.heard).fold(f32::MIN, f32::max);
-        if self.fright.on(loud + SHUT_OUT * self.shut, self.now, dt) > CUTS {
+        if self.fright.on(loud + self.shut.out().0, self.now, dt) > CUTS {
             self.birds_stop(|_| true);
         }
     }
