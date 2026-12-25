@@ -4,6 +4,7 @@ use base::glam::Vec3;
 
 use super::{Hearing, How, Ticket, named};
 use crate::banks;
+use crate::beasts::Beast;
 use crate::beds::Ring;
 use crate::calls::{Phrase, SongKind};
 use crate::covers::CROWDS;
@@ -11,7 +12,7 @@ use crate::layers::{Layer, Voice as Named};
 use crate::life::{self, ChorusOf, Moment, Singer};
 use crate::made::{Drive, Gen};
 use crate::nights::{Bird, Caller, Callers, Nature, Voice};
-use crate::place::Around;
+use crate::place::{Around, Trees};
 use crate::songs::Song;
 
 /// So many at once at the most, of all kinds.
@@ -48,6 +49,8 @@ impl Near {
 const HIGH: f32 = 25.0;
 /// Whoever moves faster than so many m/s is heard coming; how long one stays silent, s: at least, and by chance.
 const COMES: f32 = 0.3;
+/// m: one who passes higher over it, or lower, does not frighten it.
+const OVER: f32 = 25.0;
 const SILENT: (f64, f64) = (8.0, 9.0);
 
 impl Hearing {
@@ -79,7 +82,9 @@ impl Hearing {
                 self.stop(one.ticket);
                 continue;
             };
-            if comes && far < callers.hushes {
+            // (By how near its foot one comes, however high it sits.)
+            let near = one.at - self.here;
+            if comes && near.with_y(0.0).length() < callers.hushes && near.y.abs() < OVER {
                 one.hushed = self.now + SILENT.0 + SILENT.1 * self.nears.share();
             }
             self.drive(one.ticket, Drive { a: life::pace(c.warmth, m.celsius), b: f32::from(u8::from(self.now < one.hushed)), ..Drive::default() });
@@ -95,12 +100,22 @@ impl Hearing {
                 let Some(free) = self.nights.kept.iter().position(Option::is_none) else { return };
                 let Some(at) = self.perch(&r, i, of.0, callers, (which, *many)) else { continue };
                 let ground = around.ground(at.x, at.z).unwrap_or(-high.max(0.0));
-                let over = if of.0 == Voice::BushCricket { 1.5 } else { 0.15 };
-                let at = self.here + at + Vec3::Y * (ground + over);
+                let over = match of.0 {
+                    Voice::BushCricket => 1.5,
+                    Voice::Cicada => 5.0,
+                    Voice::Grasshopper => 0.3,
+                    _ => 0.15,
+                };
+                // (A cicada is on a tree that stands there, halfway up.)
+                let at = match if of.0 == Voice::Cicada { around.tree([at.x, at.z], callers.near[0]) } else { Trees::Untold } {
+                    Trees::Tree(foot, tall) => self.here + foot + Vec3::Y * (0.5 * tall),
+                    Trees::Untold => self.here + at + Vec3::Y * (ground + over),
+                    Trees::Later | Trees::None => continue,
+                };
                 let row = named(if of.0 == Voice::Frog { "a frog" } else { "an insect" });
                 let source = Gen::Caller(Caller::new(*of, c.call, (c.seed, which), self.now, life::pace(c.warmth, m.celsius)));
                 let how = How { layer: Layer::sung(c.class), voice: Named::Chorus(c.kind), ..How::of(row, true) };
-                let ticket = self.start(row, Some(at), 0.0, source, how);
+                let ticket = self.start(row, Some(at), of.0.over(), source, how);
                 self.nights.kept[free] = Some(Kept { ticket, of: *of, crowd: i, which, at, hushed: 0.0 });
             }
         }
@@ -159,6 +174,10 @@ impl Hearing {
         if let Some(of) = Voice::bird(kind).and_then(|v| Some((v, self.own.calls(v)?))) {
             return Gen::Bird(Bird::new(of, pitch, (bird, take)));
         }
-        if self.own.songs && Song::is(kind) { Gen::Song(Song::new(kind, pitch, (bird, take))) } else { Gen::Phrase(Phrase::new(kind, pitch, take)) }
+        match kind {
+            _ if self.own.songs && Song::is(kind) => Gen::Song(Song::new(kind, pitch, (bird, take))),
+            _ if self.own.songs && Beast::is(kind) => Gen::Beast(Beast::new(kind, pitch, (bird, take))),
+            _ => Gen::Phrase(Phrase::new(kind, pitch, take)),
+        }
     }
 }
