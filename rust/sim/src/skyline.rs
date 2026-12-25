@@ -39,7 +39,8 @@ impl Skyline {
     /// What is (x, z) off the eye, nowhere under `high` m over the eye within `half` m of that: it hides what is farther, in the ways it fills wholly.
     pub fn stands(&mut self, x: f64, z: f64, half: f64, high: f64) {
         let off = far(x, z);
-        if off <= half * 1.01 {
+        // (Or so narrow so far off that it fills no way: most of a wood's patches past 7 km.)
+        if off <= half * 1.01 || half * TURN < 0.5 * off {
             return;
         }
         // (Where each way through it passes its middle: never farther than that.)

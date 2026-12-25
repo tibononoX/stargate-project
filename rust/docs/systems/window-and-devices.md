@@ -40,7 +40,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 
 **For the Ascended Editor** (2026-12-22, [its page](the-ascended-editor.md)): the window's world beaten through the world's frame door, `desk::played::beat`, the editor's too; `window::Maker` (a world made on a thread of its own: `new`, its `loading` told meanwhile, `there`, `taken`), the game's and the editor's; `Screened::reading` (the game's screens for another program's view, the player's settings read, never written) and `Screened::applied` (the settings in the world and its scene, not the window; `apply` the window's full screen with it); `Told::glow` (`--glow`, F2): [the light shown](the-light-shown.md).
 
-Door sum: `74e16e5e`
+Door sum: `6d8f0b06`
 
 ## In and out
 
@@ -56,6 +56,7 @@ An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pre
 
 ## What must hold
 
+- A run started again where one flew flies on by its throttle: `a_jumper_left_in_flight_flies_on`.
 - The key hints are few, and of the moment (`hinted.rs`; the owner, 2026-12-25: "declutter the hints at the bottom right and make them more contextual"): what the moment calls for stays (standing: the seat left, the engine; off in the air: the engine on; the ramp asking again: that alone); what works at any time (its mode, the displays, the view) is told for 8 s as one sits down, lifts off, changes view or brings a display out (`Fresh`), three at the most, four with a display out: `the_hints_are_few_and_of_the_moment`. They name the keys as they are bound, `the_hints_name_the_keys_as_they_are_bound`; a controller touched last (`Controls::by_pad`), its buttons, `on_a_controller_its_buttons_are_named`.
 - `--full` starts it full screen whatever its settings have, till that setting is changed: `full_screen_by_a_word_holds_till_its_setting_is_changed`.
 - What is told and not known is refused: `what_is_not_known_is_refused`.

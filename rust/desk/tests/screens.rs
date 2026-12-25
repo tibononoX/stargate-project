@@ -91,7 +91,8 @@ fn every_screen_is_drawn() {
     let (texture, read) = target(&card, format);
     let view = texture.create_view(&Default::default());
     let mut painter = draw::screens::Screens::new(&card.device, format);
-    let mut mapper = draw::map::Mapper::new(&card.device, format);
+    let mut mapper = draw::map::Mapper::ready(&card.device, &card.queue, format);
+    let ready = mapper.programs();
     let screens = [
         ("paused", Shown::Paused),
         ("game", Shown::Options(Page::Game)),
@@ -174,4 +175,5 @@ fn every_screen_is_drawn() {
             assert!(*c <= b && f32::from(*c) >= 0.35 * f32::from(b), "{name}: the view's corner, {corner:?}");
         }
     }
+    assert_eq!(mapper.programs(), ready, "every program the maps draw with is made ahead, none in the frame that opens one");
 }

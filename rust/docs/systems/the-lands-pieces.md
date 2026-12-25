@@ -15,7 +15,7 @@ Which pieces of land an eye sees, each as fine as it is near; which are to be ma
 
 **Door**: `Land` (`new`, `beside`: one drawn only beside another world's, room for `BESIDE_ROOM` pieces at first, no pages held; `room`, `whole_room`; `beat`, `lacks`: whether the card cannot make them yet, none asked for till then; `give`, `waiting`, `clear`: how far round the ground under the eye none of its coarsest pieces lies, m, `paged`, `hold_pages`: whether its scene holds its pages, none while it is drawn only beside another's; `pages_soon`: whether an eye may want one soon, within 1.25 times the reach of the coarsest depth that has them; `pages_missed`: the beats it would have wanted one it did not hold; `apart`: how far apart the points of its nearest pieces are, of the planet's radius; `quarters`, `told`: its mesh in words, `pages_of`, `near`, `fine`, `making`, `paging`, `wanted`, `broad`; `share`: to what share of its detail it is drawn for want of room; `share_from`: grown again from one; a picture's alone: `hold_share`: held at one whatever room it wants, `afresh`: made from nothing for the eye there is now, `all_there`: whether it had room for all its eye and its shadow want; `hurried`: a beat nobody sees, behind a loading screen: `PAGING_HURRIED` pages in it, what is made there at once in its own shape); `Seen`; `Detail`; `Node`; `Making`, `Paging`, `Quarter`, `Pages`; `ROOM`, `BESIDE_ROOM`, `PAGES`; `round::give`; `nodes::{GRID, LEAF, across}`; `bounds::Bounds`.
 
-Door sum: `7fc13473`
+Door sum: `854d3760`
 
 ## In and out
 
@@ -41,6 +41,7 @@ How fine: `Detail`. How many are held: `ROOM`, `PAGES` (and a page's number has 
 
 ## What must hold
 
+- The highest land told round a place is no lower than any of it: `the_highest_land_round_a_place_is_no_less_than_any_of_it`.
 - In four of today's views the very same quarters, in the same order, by the same numbers: `the_pieces_seen_are_today_s`.
 - A beat asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory`.
 

@@ -2,7 +2,7 @@
 //! the land's light on it, its ground.
 use draw::scene::Scene;
 use forms::gate::told::Light;
-use base::jobs::{Need, Pool, State};
+use base::jobs::{Pool, State};
 
 use crate::card::Card;
 use crate::gated::{BALL, Gated, Seen};
@@ -24,15 +24,8 @@ impl crate::flown::Flown {
         if gated.is_none() {
             // (Gone over to by ship, so high over its land that none of it would be seen: made on a job's thread, there long before it is.)
             if self.far_over() {
-                let (device, queue, seed, ago) = (card.device.clone(), card.queue.clone(), which.seed, self.dialled);
-                let asked = self.others.gate_made.get_or_insert_with(|| {
-                    crate::laying::beside(pool, Need::Ahead, move || {
-                        let mut g = Gated::of_seed(seed)?;
-                        g.dialled = Some(crate::dialled::Dialled::new(seed, ago));
-                        g.kept_on((&device, &queue));
-                        Some(g)
-                    })
-                });
+                let ago = self.dialled;
+                let asked = self.others.gate_made.get_or_insert_with(|| crate::gate_ahead::made(card, pool, which.seed, Some(ago)));
                 match asked.take() {
                     State::Waiting => return scene.gate_told(&card.queue, None, false),
                     State::Done(g) => (*gated, self.others.gate_made) = (g, None),

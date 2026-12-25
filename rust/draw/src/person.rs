@@ -78,7 +78,7 @@ impl crate::scene::Scene {
         }
     }
     /// His shadow added to the sun's near map, just drawn again as the light sees by `see`: as he was last told.
-    pub fn person_cast(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), onto: usize, see: &[f32; 16]) {
+    pub(crate) fn person_cast(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, onto: usize, see: &[f32; 16]) {
         const NAME: &str = "personshade";
         let (Some(suns), Some(Made::Draws(program)), true) = (&self.suns, self.programs.get(NAME, None), self.person.here && self.person_has()) else { return };
         if self.person.cast.is_none() {
@@ -90,17 +90,13 @@ impl crate::scene::Scene {
         }
         let Some((sees, group)) = &self.person.cast else { return };
         queue.write_buffer(sees, 0, bytemuck::bytes_of(see));
-        let mut encoder = device.create_command_encoder(&Default::default());
-        {
-            let depth = wgpu::RenderPassDepthStencilAttachment { view: &suns.maps[onto], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None };
-            let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("him in the sun's map"), depth_stencil_attachment: Some(depth), ..Default::default() });
-            p.set_pipeline(program);
-            for (g, shared) in self.groups.shared.iter().enumerate() {
-                p.set_bind_group(g as u32, shared, &[]);
-            }
-            p.set_bind_group(3, group, &[0]);
-            self.person.body(&mut p);
+        let depth = wgpu::RenderPassDepthStencilAttachment { view: &suns.maps[onto], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None };
+        let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("him in the sun's map"), depth_stencil_attachment: Some(depth), ..Default::default() });
+        p.set_pipeline(program);
+        for (g, shared) in self.groups.shared.iter().enumerate() {
+            p.set_bind_group(g as u32, shared, &[]);
         }
-        queue.submit([encoder.finish()]);
+        p.set_bind_group(3, group, &[0]);
+        self.person.body(&mut p);
     }
 }

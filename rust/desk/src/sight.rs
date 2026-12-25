@@ -15,6 +15,9 @@ type V3 = [f64; 3];
 /// How much lower or higher the land drawn may be than its ground, in shares of how far apart its points are there (today's glWoods.ts `LOOSE`).
 const LOOSE: f64 = 0.4;
 
+/// How far out of the view what hides is still put in, m: past it, what stands across the view's edge is drawn though it is hidden.
+const ROOM: f64 = 200.0;
+
 pub struct Sight {
     /// The eye on the chart, its axes and the chart's there, the view's sides (`Seen`); none: nothing is looked at (nothing shown).
     eye: V3,
@@ -52,6 +55,11 @@ impl Sight {
         let low = high - self.eye[1] - far * far / (2.0 * self.radius) - self.loose * far;
         self.standing.push((far - half, [dx, dz, half, low]));
     }
+    /// Whether what stands in a ball of the chart may hide something in the view: what is out of the view on all its ways hides nothing there but what is
+    /// out of it too. With some room all round, for what is seen at the view's edge is asked a little past it.
+    pub fn hides_from(&self, c: V3, r: f64) -> bool {
+        self.in_view(c, r + ROOM)
+    }
     /// All that hides put in, the nearest first: from now on it is asked.
     pub fn rise(&mut self) {
         self.standing.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
@@ -73,6 +81,11 @@ impl Sight {
     /// Whether a ball of the chart is wholly behind the land or thick woods: taken as high as the land drawn may lift it, and as not falling away.
     pub fn hidden(&self, c: V3, r: f64) -> bool {
         self.in_view(c, r) && !self.shows(c, r)
+    }
+    /// Whether ground about that way of the eye may be in the view, its own height not known yet: `flat`, how far across the chart it is (m); as high as that
+    /// under the eye, or a third of the way there higher or lower; `r`, how far round its middle it goes.
+    pub fn may_see(&self, [x, z]: [f64; 2], ground: f64, flat: f64, r: f64) -> bool {
+        self.in_view([x, ground, z], r + 0.35 * flat)
     }
     /// Whether a ball of the chart is seen: in the view, and not hidden. What is drawn into the view asks it.
     pub fn shows(&self, c: V3, r: f64) -> bool {
@@ -121,11 +134,11 @@ mod tests {
         (&["person"], include_str!("flown.rs"), "self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3)"),
         (&["ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, REACH).then_some(&eye)"),
         (&["stones", "sown_early", "sown", "under"], include_str!("lying.rs"), "|| !sight.shows(middle, ball.radius * t.size) {"),
-        (&["sownFar", "stoneFar"], include_str!("specked.rs"), "self.round.contains(&h.tile) && sight.shows_under(now(h), h.radius, h.top)"),
+        (&["sownFar", "stoneFar"], include_str!("specked.rs"), "h.near && sight.shows_under(h.now(h.middle), h.radius, h.top)"),
         (&["blades"], include_str!("turfed.rs"), "if !grows(patch) || !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {"),
         (&["cards"], include_str!("meadowed.rs"), "sight.shows([round[0] + by[0], round[1], round[2] + by[1]], round[3])"),
         (&["trees_early", "trees"], include_str!("forest.rs"), "if off > most || !sight.shows(middle, m.radius * SHAPED * t.size) {"),
-        (&["afar", "dots"], include_str!("afield.rs"), "self.round.contains(&h.tile) && sight.shows_under(h.now(h.middle), h.radius, h.top)"),
+        (&["afar", "dots"], include_str!("afield.rs"), "h.spot.near && sight.shows_under(h.spot.now(h.spot.middle), h.spot.radius, h.spot.top)"),
     ];
     /// The land, which leaves out its own pieces out of the view and past the planet's horizon (`world::pieces`), the sky and how much of its sun's
     /// disc is seen (`sunseen`, one small square where the sun is), another world's land laid in from its own scene, whose land leaves out its own

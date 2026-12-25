@@ -38,6 +38,8 @@ In: where the gate's open wormhole leads (`Dialled::leads`), where one on foot i
 
 **The world one is on made again** (`remade.rs`), from what the Ascended Editor saved, read again by a running copy (`Flown::saved_anew`): its grass at once, in its place. Then, on a job's thread, whether anything else of it grows otherwise by it (`Mapped::grows_the_same`: its trees and what climbs them, its cacti, bamboo, bushes, small plants, mushrooms, stones, from the old numbers and from the new); if so, the whole world is made aside as one opened in place is, a second entry of the same world (`Worlds::again`), and gone over to with one where one stands: the eye, the charts what is told on is laid on, who walks, the hour, the gate's machine and the jumper as they were, the loading screen over it till all is in round the eye. A world gone over to since is looked at too: it may have been made ahead before the save.
 
+**The gate there is made ahead too** (`Trip.gate`, `gate_ahead.rs`, 2026-12-25), on a job's thread, as soon as its world is aimed at: made at the switch, it was 25 ms of it.
+
 ## What is modular
 
 What is seen between the two gates: a `Tunnelled`, the arrival held till it is all white.
