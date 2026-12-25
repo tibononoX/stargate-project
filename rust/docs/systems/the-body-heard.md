@@ -2,8 +2,8 @@
 
 ## Job
 
-One's own body: a boot on each of 23 grounds, its heel, its ball, its push, a scuff, a skid, a landing; cloth, gear, a leg through grass; breath.
-**Not its job**: what the body does and when ([the person](the-person.md): `Did`, `Cue`); which ground lies there and how it reaches the ear ([what is heard](what-is-heard.md)).
+One's own body: a boot on each of 23 grounds, its heel, its ball, its push, a scuff, a skid, a landing; cloth, gear, a leg through grass; breath. By rule, but where a real boot was recorded.
+**Not its job**: the real boots, on nine grounds ([real sounds](real-sounds.md)); what the body does and when ([the person](the-person.md): `Did`, `Cue`); which ground lies there and how it reaches the ear ([what is heard](what-is-heard.md)).
 
 ## Owns
 
@@ -20,7 +20,7 @@ Door sum: `977920b6`
 
 ## In and out
 
-In: a ground (`foley::Ground`), an act, a seed. Out: a `Take`, which the mixer plays as any made sound (`Gen::Take`, `Gen::Breath`). `events::body` says which take each thing the body did has, how loud by its force; `events::brushed` a leg through what grows; `events::stride` a whole step, for a tool or a measure where no body says what its feet do.
+In: a ground (`foley::Ground`), an act, a seed. Out: a `Take`, which the mixer plays as any made sound (`Gen::Take`, `Gen::Breath`). `events::body` says which take each thing the body did has, a real one if there is (`Hearing::trod`), how loud by its force; `events::brushed` a leg through what grows; `events::stride` a whole step, for a tool or a measure where no body says what its feet do.
 
 ## How it is built
 

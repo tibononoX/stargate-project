@@ -14,6 +14,7 @@ use crate::made::{Drive, Gen};
 use crate::nights::{Bird, Caller, Callers, Nature, Voice};
 use crate::place::{Around, Trees};
 use crate::songs::Song;
+use crate::sung::Sung;
 
 /// So many at once at the most, of all kinds.
 pub(super) const MOST: usize = 9;
@@ -113,7 +114,8 @@ impl Hearing {
                     Trees::Later | Trees::None => continue,
                 };
                 let row = named(if of.0 == Voice::Frog { "a frog" } else { "an insect" });
-                let source = Gen::Caller(Caller::new(*of, c.call, (c.seed, which), self.now, life::pace(c.warmth, m.celsius)));
+                let one = Caller::new(*of, c.call, (c.seed, which), self.now, life::pace(c.warmth, m.celsius));
+                let source = Gen::Caller(if self.own.songs { one.real(&self.clips) } else { one });
                 let how = How { layer: Layer::sung(c.class), voice: Named::Chorus(c.kind), ..How::of(row, true) };
                 let ticket = self.start(row, Some(at), of.0.over(), source, how);
                 self.nights.kept[free] = Some(Kept { ticket, of: *of, crowd: i, which, at, hushed: 0.0 });
@@ -171,6 +173,9 @@ impl Hearing {
     }
     /// `bird`: what it always is; `take`: this once.
     fn voiced(&self, kind: SongKind, pitch: f32, (bird, take): (u32, u32)) -> Gen {
+        if let Some(real) = Some(()).filter(|()| self.own.songs).and_then(|()| Sung::new(&self.clips, kind, pitch, (bird, take))) {
+            return Gen::Sung(real);
+        }
         if let Some(of) = Voice::bird(kind).and_then(|v| Some((v, self.own.calls(v)?))) {
             return Gen::Bird(Bird::new(of, pitch, (bird, take)));
         }

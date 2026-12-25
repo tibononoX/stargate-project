@@ -3,7 +3,7 @@
 ## Job
 
 Who lives there, one by one, **in the game since 2026-12-24**: the night's callers (crickets, bush crickets, frogs, owls, nightjars), the day's insects, the crowds of insects and of frogs afar, the day's birds in their trees, the far beasts; and the hush a loud sound leaves behind.
-**Not its job**: what lives on a world and in which cover (`life.rs`, `covers.rs`: [what is heard](what-is-heard.md)); the land's own sounds and their numbers by name ([the land's voices](the-lands-voices.md)); the plain choruses and phrases (`calls.rs`: [sounds made](sounds-made.md)).
+**Not its job**: what lives on a world and in which cover (`life.rs`, `covers.rs`: [what is heard](what-is-heard.md)); real birds', owls', beasts' and frogs' notes, which most of them sing by since 2026-12-25 ([real sounds](real-sounds.md): what is told here of their made songs holds where a recording is missing); the land's own sounds and their numbers by name ([the land's voices](the-lands-voices.md)); the plain choruses and phrases (`calls.rs`: [sounds made](sounds-made.md)).
 
 ## Owns
 
@@ -29,7 +29,7 @@ Who lives there, one by one, **in the game since 2026-12-24**: the night's calle
 
 **Door**: `nights`: `Voice` (`of`, `over`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); `swarm`: `Swarm` (`new`, `fill`); `strange`: `Strange` (`is`, `new`, `fill`); `wings`: `Wings` (`new`, `fill`), `FEW`; `flock`: `Flock` (`new`, `fill`), `Kinds`, `KINDS`; `beasts`: `Beast` (`is`, `new`, `throats`, `length`, `fill`), `Knot`; `songs`: `Song` (`is`, `new`, `notes`, `length`, `fill`), `Note`.
 
-Door sum: `f1af1570`
+Door sum: `cb7581d8`
 
 ## In and out
 
