@@ -2,7 +2,9 @@
 //! piece of each session's work cost that came into the game.
 use std::collections::BTreeMap;
 
+use super::past::OVER;
 use super::runs::Span;
+use super::week::begun;
 use super::{Read, branches, first_large, many};
 use crate::clock::{Clock, DAY, HOUR};
 use crate::read::prices::{Cost, cost};
@@ -124,9 +126,13 @@ fn ranked<'a>(of: &[(&'a Of, &Spent, Cost)], before: Option<&[(&'a Of, f64)]>, b
     all
 }
 
+/// The times they are looked at over: the turns' own, and the plan's week (the owner, 2026-12-25: "a "This week" option [...] to see from reset to reset").
+pub const TIMES: [(Span, &str); 7] = [OVER[0], OVER[1], OVER[2], (Span::Plan, "This week"), OVER[3], OVER[4], OVER[5]];
+
 pub fn used(r: &Read, over: Span, clock: Clock, now: i64) -> Used {
     // (All time: from the first hour kept.)
-    let from = over.from(clock, now).max(r.tokens.by.keys().next().map_or(0, |o| o.hour));
+    let plan = (over == Span::Plan).then(|| begun(r, now)).flatten();
+    let from = plan.map_or_else(|| over.from(clock, now), |p| p.0).max(r.tokens.by.keys().next().map_or(0, |o| o.hour));
     let title = |who: &str| r.tokens.names.get(who).cloned();
     // (Kept by the hour: the one a time begins in is whole.)
     let of: Vec<(&Of, &Spent, Cost)> = r.tokens.by.iter().filter(|(o, _)| o.hour > from - HOUR).map(|(o, s)| (o, s, cost(o, s).unwrap_or_default())).collect();
@@ -150,12 +156,12 @@ pub fn used(r: &Read, over: Span, clock: Clock, now: i64) -> Used {
             p.helpers += helped;
         }
     }
-    // (As long a time before, if it is kept whole.)
-    let since = from.saturating_mul(2).saturating_sub(now);
+    // (As long a time before, if it is kept whole; the plan's week against the one before it, up to the same hour.)
+    let (since, until) = if plan.is_some() { (from - 7 * DAY, now - 7 * DAY) } else { (from.saturating_mul(2).saturating_sub(now), from) };
     let whole = over != Span::All && r.tokens.by.keys().next().is_some_and(|o| o.hour <= since);
     let before: Option<Vec<(&Of, f64)>> = whole.then(|| {
         let first = Of { hour: since - HOUR + 1, ..Of::default() };
-        r.tokens.by.range(first..).take_while(|(o, _)| o.hour <= from - HOUR).map(|(o, s)| (o, cost(o, s).unwrap_or_default().all())).collect()
+        r.tokens.by.range(first..).take_while(|(o, _)| o.hour <= until - HOUR).map(|(o, s)| (o, cost(o, s).unwrap_or_default().all())).collect()
     });
     let session = |o: &Of| title(&o.who).unwrap_or_else(|| "Sessions deleted, or long idle".into());
     out.categories = ranked(&of, before.as_deref(), |o| category(r.tokens.names.get(&o.who)).into(), session);

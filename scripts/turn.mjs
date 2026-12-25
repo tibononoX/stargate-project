@@ -17,6 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from './turnLoad.mjs';
 import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
+import { gone, plan, swept } from './turnSteps.mjs';
 import { asked, brief, ended, long, timeTold, what } from './turnTold.mjs';
 
 /** One more, while there is room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
@@ -572,7 +573,8 @@ async function played(dir, me, write, file) {
 /** A turn over, written with those done. */
 function ends(dir, me, code, load) {
   const { pid, id, ...kept } = me;
-  return locked(dir, () => appendFileSync(path.join(dir, 'done.jsonl'), `${JSON.stringify({ ...kept, kept: kept.kept ? true : undefined, ended: Date.now(), code, load })}\n`));
+  const steps = gone(dir, id);
+  return locked(dir, () => appendFileSync(path.join(dir, 'done.jsonl'), `${JSON.stringify({ ...kept, kept: kept.kept ? true : undefined, ended: Date.now(), code, load, steps })}\n`));
 }
 
 /** Whose copies are open, but those of the checkout `own`, whose session times by them if it likes; those closed are forgotten. The owner's own game
@@ -632,6 +634,8 @@ async function main() {
   const text = me.root && textOf(t.command);
   const builder = text && builds(text, me.root);
   if (builder) me.targets = targets(text, builder);
+  if (text) me.plan = plan(text);
+  swept(dir, me.asked);
   const place = t.play ? undefined : placed(dir, me, Date.now());
   const file = path.join(dir, `${me.id}.ticket`);
   const write = () => writeFileSync(file, JSON.stringify(me));

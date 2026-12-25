@@ -1,11 +1,13 @@
 //! The turns at the computer (scripts/turn.mjs, docs/WORKFLOW.md): who has one, who waits and in what order, what was done.
 use std::io::{Read, Seek, SeekFrom};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
 use serde_json::Value;
 
 use super::guess::{over, usual};
+use super::steps::{Step, steps};
 use super::{lines, mark, text, texts, whole, yes};
 
 /// scripts/turn.mjs's own numbers: heavy jobs at once, how long a timing waits for others to join it.
@@ -97,6 +99,10 @@ pub struct Ticket {
     pub what: String,
     pub purpose: String,
     pub root: String,
+    /// The steps it is to go through, by its scripts; those it went through; the crate or the tests it is at (`read/steps.rs`).
+    pub plan: Vec<String>,
+    pub steps: Vec<Step>,
+    pub now: String,
     pub asked: i64,
     pub started: Option<i64>,
     /// What it ran is over, but left a copy of the game or of the editor open: it holds the turn until that is closed.
@@ -147,13 +153,16 @@ pub struct Past {
     pub ended: i64,
     pub good: bool,
     pub load: Option<Load>,
+    /// What it was for, and the kinds of work it did: pictures or a copy driven, tests, a build.
+    pub about: Arc<str>,
+    pub does: [bool; 3],
 }
 impl Done {
     pub fn past(&self) -> Past {
         let t = &self.ticket;
         let kind = if t.timing { String::new() } else if several(t) { SEVERAL.into() } else if t.kind.is_empty() { guessed(t).into() } else { t.kind.clone() };
         let started = t.started.unwrap_or(self.ended);
-        Past { who: t.who.clone(), tree: t.tree().into(), kind, timing: t.timing, play: t.play, asked: t.asked, started, ended: self.ended, good: self.good, load: self.load.clone() }
+        Past { who: t.who.clone(), tree: t.tree().into(), kind, timing: t.timing, play: t.play, asked: t.asked, started, ended: self.ended, good: self.good, load: self.load.clone(), about: plain(t).into(), does: does(t) }
     }
 }
 /// A turn that does more than one kind of work: told apart from those of one kind, or their time would seem that kind's.
@@ -173,13 +182,16 @@ fn guessed(t: &Ticket) -> &'static str {
     let of = |text: &str| kinds(text).iter().zip(["pictures", "tests", "build"]).find(|k| *k.0).map(|k| k.1);
     of(&t.purpose).or_else(|| of(&t.what)).unwrap_or("")
 }
-/// Whether it names more than one kind of work: a copy driven and pictures are one, the game run. By what it is for; its command, where that names none.
-fn several(t: &Ticket) -> bool {
+/// The kinds of work it names, a copy driven and pictures being one, the game run. By what it is for; its command, where that names none.
+fn does(t: &Ticket) -> [bool; 3] {
     let named = kinds(&t.purpose);
     let [pictures, tests, build] = if named.contains(&true) { named } else { kinds(&t.what) };
     let purpose = t.purpose.to_lowercase();
     let driven = t.kind == OPENS || ["driven copy", "copy opened", "opened once"].iter().any(|w| purpose.contains(w));
-    [pictures || driven, tests, build].iter().filter(|k| **k).count() > 1
+    [pictures || driven, tests, build]
+}
+fn several(t: &Ticket) -> bool {
+    does(t).iter().filter(|k| **k).count() > 1
 }
 /// A note left to the session that merges: what is finished is handed over by one.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -232,6 +244,9 @@ fn ticket(v: &Value) -> Ticket {
         what: text(v, "what"),
         purpose: text(v, "purpose"),
         root: text(v, "root"),
+        plan: texts(v, "plan"),
+        steps: steps(v),
+        now: String::new(),
         asked: whole(v, "asked").unwrap_or(0),
         started: whole(v, "started"),
         kept: v.get("kept").is_some(),
@@ -378,7 +393,7 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode
     out
 }
 
-const PARTS: [(&str, &str); 11] = [
+pub const PARTS: [(&str, &str); 11] = [
     ("desk", "the game"),
     ("ascended", "the editor"),
     ("draw", "the drawing"),
@@ -553,6 +568,7 @@ pub struct Reading {
     done: Vec<Done>,
     past: Arc<Vec<Past>>,
     checked: u64,
+    at_work: BTreeMap<String, (Vec<Step>, String)>,
     caught: Arc<Vec<(i64, String)>>,
     names: Vec<String>,
     notes: Vec<Note>,
@@ -569,6 +585,13 @@ impl Reading {
             let one = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).map(|v| ticket(&v));
             tickets.extend(one.filter(|t| t.play || mark(&file).is_some_and(|m| now - m.0 <= DEAD_MS)));
         }
+        for t in tickets.iter_mut().filter(|t| t.started.is_some()) {
+            // (Being written: as it was at the last look, or its bar would leap.)
+            let of = std::fs::read_to_string(dir.join(format!("{}.steps", t.id))).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok());
+            let of = of.map(|v| (steps(&v), text(&v, "now"))).or_else(|| self.at_work.remove(&t.id));
+            (t.steps, t.now) = of.unwrap_or_default();
+        }
+        self.at_work = tickets.iter().filter(|t| !t.steps.is_empty()).map(|t| (t.id.clone(), (t.steps.clone(), t.now.clone()))).collect();
         let first = lifted(&put(dir), &tickets);
         let told = std::fs::read_to_string(dir.join(FAVOUR)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null);
         let pace = std::fs::read_to_string(dir.join(PACE)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|v| Pace::of(&v));

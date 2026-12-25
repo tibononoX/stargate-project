@@ -7,8 +7,8 @@ use super::past::{Curve, curve};
 use crate::parts::{columns, dropdown, heading, laid, none, plaque, say, scrolled, sheet, tip, under};
 use crate::read::prices::Cost;
 use crate::read::tokens::Spent;
-use crate::view::past::OVER;
-use crate::view::tokens::{Part, Stretch, Used, count, money};
+use crate::view::runs::Span;
+use crate::view::tokens::{Part, Stretch, TIMES, Used, count, money};
 use crate::read::turns::Level;
 use crate::view::week::{GOALS, Leads, Week};
 use crate::view::{Tile, View};
@@ -57,8 +57,12 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let read = v.spent.as_ref().and_then(|u| u.part).map_or(String::new(), |p| format!("; the records read so far, {p} %"));
     let rest = heading(ui, r, &format!("Tokens, every session of the project, at list prices{read}"));
-    let names = OVER.map(|o| o.1.to_string());
-    dropdown(ui, Rect::from_min_size(pos2(r.right() - 18.0 * UNIT, r.top() - 0.3 * UNIT), vec2(18.0, 2.0) * UNIT), "tokens over", &names, &mut shown.used);
+    // (The plan's week is one to pick once it is known when it starts again.)
+    let times: Vec<usize> = (0..TIMES.len()).filter(|k| TIMES[*k].0 != Span::Plan || v.week.is_some()).collect();
+    let names: Vec<String> = times.iter().map(|k| TIMES[*k].1.to_string()).collect();
+    let mut picked = times.iter().position(|k| *k == shown.used).unwrap_or(0);
+    dropdown(ui, Rect::from_min_size(pos2(r.right() - 18.0 * UNIT, r.top() - 0.3 * UNIT), vec2(18.0, 2.0) * UNIT), "tokens over", &names, &mut picked);
+    shown.used = times[picked];
     let rest = under(rest, 0.9).1;
     let rest = match &v.week {
         Some(w) => {
