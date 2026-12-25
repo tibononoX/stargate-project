@@ -8,21 +8,14 @@ use sim::horizon::HORIZON_DEFAULTS;
 use sim::horizon::told::picture::{Step, Target};
 use draw::horizon::Step as Drawn;
 use sim::horizon::told::{HORIZON_RADIUS, Now, Room, Start, Way, clear_of, disc, prepare, sheet};
-use sim::gate_light::glow::{DEFAULT_GLOW_COLOR, Glow};
 use sim::vortex::behind::Vortex;
-use sim::vortex::disc::{disc_at, glow_of};
 use sim::vortex::{Passage, VORTEX_DEFAULTS};
 
 use crate::card::Card;
 use crate::gated::Seen;
 
-/// The light its surface gives changes colour over so long, s: the rules tell its white in a few steps.
-const TURNS: f64 = 0.2;
-
 pub struct Horizoned {
     room: Room,
-    /// The light its surface gives now: dark at first, white as it is, then its blue.
-    glow: Option<Glow>,
     picture: Box<made::Horizon>,
     foam: Box<made::Foam>,
     smear: Box<made::Smear>,
@@ -37,7 +30,7 @@ pub struct Horizoned {
 impl Default for Horizoned {
     fn default() -> Horizoned {
         // (Its water's clock begins at 0, where today's begins at a chance's moment; its light is not measured yet.)
-        Horizoned { room: Room::new(Start { clock: 0.0, still: false, measure: false }), glow: None, picture: Box::new(bytemuck::Zeroable::zeroed()), foam: Box::new(bytemuck::Zeroable::zeroed()), smear: Box::new(bytemuck::Zeroable::zeroed()), sheet: Box::new(bytemuck::Zeroable::zeroed()), clock: 0.0, ripples: Vec::with_capacity(sim::horizon::MAX_WAVES + 1), bent: [0.0, 0.0, 1.0] }
+        Horizoned { room: Room::new(Start { clock: 0.0, still: false, measure: false }), picture: Box::new(bytemuck::Zeroable::zeroed()), foam: Box::new(bytemuck::Zeroable::zeroed()), smear: Box::new(bytemuck::Zeroable::zeroed()), sheet: Box::new(bytemuck::Zeroable::zeroed()), clock: 0.0, ripples: Vec::with_capacity(sim::horizon::MAX_WAVES + 1), bent: [0.0, 0.0, 1.0] }
     }
 }
 impl Horizoned {
@@ -60,24 +53,15 @@ impl Horizoned {
     pub(crate) fn touched_ago(&mut self, ms: f64) {
         self.ripples.iter_mut().last().into_iter().for_each(|w| w.at -= ms);
     }
-    /// The light its surface gives, as far as it shows: its calm blue is the default look's, not measured as today's is (nor its flicker).
-    pub fn glow(&self) -> Option<Glow> {
-        self.glow.filter(|_| self.room.shown()).map(|g| Glow { level: g.level * self.room.alpha(), ..g })
-    }
-    /// Its light so long into its passage, `since` seconds after the last: of its own colour then, as strong as it is then.
-    fn glows(&mut self, passage: Option<Passage>, beat: f64, since: f64) {
-        self.glow = passage.map(|p| {
-            let (to, level) = glow_of(&disc_at(p.kind, beat - p.at, &VORTEX_DEFAULTS), DEFAULT_GLOW_COLOR);
-            let (from, k) = self.glow.map_or((to, 1.0), |g| (g.color, 1.0 - (-since / TURNS).exp()));
-            Glow { color: core::array::from_fn(|c| from[c] + (to[c] - from[c]) * k), level }
-        });
+    /// The light its surface gives, as far as it shows: the default look's, before anything is measured as today's is (its flicker with it).
+    pub fn glow(&self) -> Option<sim::gate_light::glow::Glow> {
+        self.room.shown().then(|| sim::gate_light::glow::Glow { color: sim::gate_light::glow::DEFAULT_GLOW_COLOR, level: self.room.alpha() })
     }
     /// A frame at `beat`, the world's clock's ms, `since` seconds after the last: `wormhole`, the gate's passage and what shows of its opening (none: shut); `seen`: how the gate is
     /// seen, none out of the view. Not drawn of today's: the small copy its light is measured on.
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, wormhole: Option<(Passage, Option<Vortex>)>, (beat, since): (f64, f64), seen: Option<&Seen>) {
         self.clock += since * 1000.0;
         let clock = self.clock;
-        self.glows(wormhole.map(|w| w.0), beat, since);
         let now = Now { ms: beat, horizon: &HORIZON_DEFAULTS, look: &VORTEX_DEFAULTS, passage: wormhole.map(|w| w.0), vortex: wormhole.and_then(|w| w.1), ripples: &self.ripples, sea: false, footing: Footing::Buried, sheen: [0.0; 2] };
         let centre = now.centre();
         let across = seen.map_or(0.0, |s| 2.0 * HORIZON_RADIUS * s.px / f64::hypot(f64::hypot(s.eye[0], s.eye[1] - centre), s.eye[2]).max(0.1));
@@ -170,34 +154,6 @@ mod tests {
         // (No smear with the numbers the game runs by: its haze and its motion are too little to show.)
         assert!(seen[0] > 0, "its foam is drawn as it opens: {seen:?}");
         assert!(lost.is_empty(), "told, with no place in a block: {lost:?}");
-    }
-
-    /// What it lights is lit as it is itself: not before its water is there, whitest as it is all white, then its blue; no step in it that shows.
-    #[test]
-    fn its_light_is_of_its_colour_as_it_opens_and_shuts() {
-        let blue = |g: Glow| g.color[2] / g.color[0];
-        for (kind, long) in [(Kind::Opening, 9000.0), (Kind::Closing, 2900.0)] {
-            let (mut h, mut was, mut most) = (Horizoned::default(), None::<Glow>, [f64::INFINITY, 0.0f64]);
-            for k in 0..(long / 16.0) as u32 {
-                h.glows(Some(Passage { kind, at: 0.0 }), f64::from(k) * 16.0, 0.016);
-                let g = h.glow.expect("its light");
-                if let Some(was) = was {
-                    let step = (0..3).map(|c| (g.color[c] - was.color[c]).abs()).fold((g.level - was.level).abs(), f64::max);
-                    assert!(step < 0.09, "{kind:?}, {k}: {was:?}, then {g:?}");
-                }
-                if k == 0 && kind == Kind::Opening {
-                    assert!(g.level < 0.01, "no light before its water: {g:?}");
-                }
-                most = [most[0].min(blue(g)), most[1].max(g.level)];
-                was = Some(g);
-            }
-            assert!(most[0] < 1.5 && most[1] > 1.3, "white, and at its brightest: {most:?}");
-            let last = was.expect("its last");
-            match kind {
-                Kind::Opening => assert!(blue(last) > 2.7 && last.level == 1.0, "calm, its blue: {last:?}"),
-                Kind::Closing => assert!(last.level < 0.1, "gone: {last:?}"),
-            }
-        }
     }
 
     #[test]

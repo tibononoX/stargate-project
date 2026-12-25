@@ -7,9 +7,10 @@
 use forms::gate::told::{Footing, centre_for};
 use sim::gate_light::glow::{FLICKER_GAIN, FLICKER_MIN, GLOW_PEAK, Meter, disc_average, light_color, past_iris, shown};
 use sim::gate_light::{
-    CHEVRON_CD, CHEVRON_CENTERS, DEFAULT_GLOW_COLOR, FLICKER_MAX, GATE_POINTS, GLOWS, Glow, HORIZON_CD, HORIZON_RADIUS, KAWOOSH_CD, Lit, BESIDE_IT, MOST_LAVA, NUMBERS, SUN_LUX, WAVES, as_light, block,
+    CHEVRON_CD, CHEVRON_CENTERS, DEFAULT_GLOW_COLOR, FLICKER_MAX, GATE_POINTS, GLOWS, Glow, HORIZON_CD, HORIZON_RADIUS, KAWOOSH_CD, Lit, MOST_LAVA, NUMBERS, SUN_LUX, WAVES, block,
     horizon_drawn, light_at, pool_at, shines,
 };
+use sim::gate_light::seen::{BESIDE_IT, Seen, seen};
 use sim::vortex::behind::Vortex;
 use sim::vortex::{Kind, Passage};
 use today::Value;
@@ -152,32 +153,62 @@ fn constants(v: &Value) {
     assert_eq!(held(&nums(&v["centres"]), &centres, 0.0, "the gate's middle"), 0);
 }
 
-/// Its light is of the colours of what gives it (the owner, 2026-12-25), each as bright as it was told: the event horizon's and the kawoosh's blue, the chevrons' orange; white stays white.
+fn told(kind: Kind, ms: f64) -> (Seen, sim::gate_light::Block) {
+    let (passage, vortex) = (Passage { kind, at: 0.0 }, Vortex { at: 0.0, clear: true });
+    let lit = Lit { lit: 7, lock: true, horizon: true, vortex: (kind == Kind::Opening).then_some(vortex), ms, footing: Footing::Buried, glow: Some(Glow { color: DEFAULT_GLOW_COLOR, level: 1.0 }) };
+    let seen = seen(&passage, ms);
+    (seen, block(&lit, 1.0, &[]).as_seen(&seen))
+}
+fn bright(c: [f64; 3]) -> f64 {
+    0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+}
+
+/// Its light is of the colours of what gives it (the owner, 2026-12-25): its calm water's blue, white while its disc is, the chevrons' orange.
 #[test]
 fn its_light_is_of_its_sources_colours() {
-    let passage = Vortex { at: 0.0, clear: true };
-    let told = Lit { lit: 7, lock: true, horizon: true, vortex: Some(passage), ms: 2300.0, footing: Footing::Buried, glow: Some(Glow { color: DEFAULT_GLOW_COLOR, level: 1.0 }) };
-    let (was, is) = (block(&told, 1.0, &[]), block(&told, 1.0, &[]).in_their_colours());
-    let bright = |c: [f32; 4]| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-    for (was, is) in [(was.gate_disc, is.gate_disc), (was.gate_plume_light, is.gate_plume_light), (was.gate_chevrons, is.gate_chevrons)] {
-        assert!(bright(was) > 0.0 && (bright(is) / bright(was) - 1.0).abs() < 1e-5 && is[3] == was[3], "{was:?}, {is:?}");
+    let calm = told(Kind::Opening, 60_000.0).1;
+    assert!(calm.gate_disc[2] > 10.0 * calm.gate_disc[0] && calm.gate_disc[2] > 4.0 * calm.gate_disc[1], "blue: {:?}", calm.gate_disc);
+    assert!(calm.gate_chevrons[0] > 2.5 * calm.gate_chevrons[1] && calm.gate_chevrons[1] > 5.0 * calm.gate_chevrons[2], "orange: {:?}", calm.gate_chevrons);
+    for (kind, ms) in [(Kind::Opening, 1500.0), (Kind::Closing, 2150.0)] {
+        let white = told(kind, ms).1.gate_disc;
+        assert!(white[2] < 1.3 * white[0], "white: {white:?}");
     }
-    assert!(is.gate_disc[2] > 8.0 * is.gate_disc[0] && is.gate_disc[2] > 3.0 * is.gate_disc[1], "blue: {:?}", is.gate_disc);
-    assert!(is.gate_plume_light[2] > 7.0 * is.gate_plume_light[0], "blue: {:?}", is.gate_plume_light);
-    assert!(is.gate_chevrons[0] > 2.5 * is.gate_chevrons[1] && is.gate_chevrons[1] > 5.0 * is.gate_chevrons[2], "orange: {:?}", is.gate_chevrons);
-    assert!(as_light([0.7; 3]).iter().all(|v| (v - 0.7).abs() < 1e-9) && as_light([0.0; 3]) == [0.0; 3]);
+}
+
+/// What it casts goes with what is seen of it as it opens and shuts (the owner, 2026-12-25): none before its water is there, strongest as that is; no jump from one frame to
+/// the next; none once it is gone.
+#[test]
+fn its_light_is_in_step_with_what_is_seen() {
+    let there = |ms: f64, kind: Kind| {
+        let (seen, b) = told(kind, ms);
+        // (From far before it: nearer, the kawoosh lights the more for coming closer. None of it is in the ground, as the foot of the disc is.)
+        let cast = bright(light_at(&b, [0.0, 3.0, 45.0], [0.0, 0.0, -1.0]).0);
+        (seen.water + seen.plume, cast)
+    };
+    let calm = there(60_000.0, Kind::Opening).1;
+    for (kind, long) in [(Kind::Opening, 8000.0), (Kind::Closing, 2920.0)] {
+        let mut was = None::<f64>;
+        for ms in (0..(long / 16.0) as u32).map(|k| f64::from(k) * 16.0) {
+            let (seen, cast) = there(ms, kind);
+            let cast = cast / calm;
+            assert!((cast - seen).abs() <= 0.25 * seen + 1e-9, "{kind:?}, {ms} ms: seen {seen:.2}, cast {cast:.2}, of its calm water's");
+            assert!(was.is_none_or(|w| (cast - w).abs() < 0.8), "{kind:?}, {ms} ms: {was:?}, then {cast}");
+            was = Some(cast);
+        }
+    }
+    assert!(there(540.0, Kind::Opening).1 == 0.0 && there(2900.0, Kind::Closing).1 < 1e-9, "none before it, none after");
 }
 
 /// By an open gate its chevrons light what is beside them alone; before it opens, as far as their light shows.
 #[test]
 fn its_chevrons_are_drowned_by_the_open_gates_light() {
-    let told = Lit { lit: 7, lock: true, horizon: true, vortex: None, ms: 0.0, footing: Footing::Buried, glow: Some(Glow { color: DEFAULT_GLOW_COLOR, level: 1.0 }) };
-    let far = |level: f64| block(&told, 100.0, &[]).drowned(level).as_far_as_it_shows().1.iter().map(|l| l.far).fold(0.0, f64::max);
-    let shows = far(0.0);
-    assert!(shows > 4.0 * BESIDE_IT, "as far as their light shows: {shows}");
-    assert!((far(1.0) - BESIDE_IT).abs() < 1e-6, "beside them: {}", far(1.0));
-    let steps: Vec<f64> = (0..=20).map(|k| far(f64::from(k) / 20.0)).collect();
-    assert!(steps.windows(2).all(|w| w[1] <= w[0]), "nearer and nearer as it opens: {steps:?}");
+    let far = |ms: f64| {
+        let mut b = told(Kind::Opening, ms).1;
+        b.gate_chevrons[..3].iter_mut().for_each(|c| *c *= 100.0);
+        b.as_far_as_it_shows().1.iter().map(|l| l.far).fold(0.0, f64::max)
+    };
+    assert!(far(0.0) > 4.0 * BESIDE_IT, "as far as their light shows: {}", far(0.0));
+    assert!((far(60_000.0) - BESIDE_IT).abs() < 1e-6, "beside them: {}", far(60_000.0));
 }
 
 #[test]
