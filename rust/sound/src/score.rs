@@ -738,6 +738,8 @@ impl Hearing {
     fn wide_of(&self, b: usize) -> (Layer, &'static Row, Voice) {
         let drone = |d: &life::DroneOf| match d {
             life::DroneOf::Bees(_) => (Layer::Insects, Voice::Bees),
+            life::DroneOf::Flies(_) => (Layer::Insects, Voice::Flies),
+            life::DroneOf::Flock(..) => (Layer::Birds, Voice::Flock),
             life::DroneOf::Bladders(_) => (Layer::Strange, Voice::Bladders),
             life::DroneOf::Pipes(..) => (Layer::Strange, Voice::Pipes),
         };

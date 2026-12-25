@@ -15,6 +15,7 @@ pub mod ears;
 pub mod echoes;
 pub mod events;
 pub mod flowing;
+pub mod flock;
 pub mod foley;
 pub mod frame;
 pub mod grains;
@@ -45,6 +46,7 @@ pub mod top;
 pub mod treads;
 pub mod voiced;
 pub mod wind;
+pub mod wings;
 pub mod worn;
 
 /// Samples a block.

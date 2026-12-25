@@ -10,6 +10,8 @@ Who lives there, one by one, **in the game since 2026-12-24**: the night's calle
 - `sound/src/nights.rs`: the night's callers
 - `sound/src/swarm.rs`: the crowds of insects afar
 - `sound/src/strange.rs`: an alien wood's own afar
+- `sound/src/wings.rs`: bees, flies and midges on the wing
+- `sound/src/flock.rs`: the birds afar
 - `sound/src/songs.rs`: the day's birds
 - `sound/src/beasts.rs`: the far beasts
 - `sound/src/score/nights.rs`: where the night's stand, and when they fall silent
@@ -25,9 +27,9 @@ Who lives there, one by one, **in the game since 2026-12-24**: the night's calle
 - `sound/examples/songs_heard.rs`: the day's birds', a file a kind
 - `sound/examples/beasts_heard.rs`: the far beasts', a file a kind
 
-**Door**: `nights`: `Voice` (`of`, `over`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); `swarm`: `Swarm` (`new`, `fill`); `strange`: `Strange` (`is`, `new`, `fill`); `beasts`: `Beast` (`is`, `new`, `throats`, `length`, `fill`), `Knot`; `songs`: `Song` (`is`, `new`, `notes`, `length`, `fill`), `Note`.
+**Door**: `nights`: `Voice` (`of`, `over`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); `swarm`: `Swarm` (`new`, `fill`); `strange`: `Strange` (`is`, `new`, `fill`); `wings`: `Wings` (`new`, `fill`), `FEW`; `flock`: `Flock` (`new`, `fill`), `Kinds`, `KINDS`; `beasts`: `Beast` (`is`, `new`, `throats`, `length`, `fill`), `Knot`; `songs`: `Song` (`is`, `new`, `notes`, `length`, `fill`), `Note`.
 
-Door sum: `acfe4c99`
+Door sum: `f1af1570`
 
 ## In and out
 
@@ -40,6 +42,10 @@ The game's hearing has every one of them; without the family `night-callers` (`o
 **The day's insects** (`nights.rs`, 2026-12-24): a cicada halfway up a tree that stands there (`Around::tree`), whose drum buckles in and springs back some hundreds of times a second, never quite evenly, ringing its hollow body; its song, 7 to 16 s, a whine, a rattle that runs together or waves that sink, by its kind (`drummed`); one of the loudest of insects (10 dB over its row, `Voice::over`); met in the middle of its song, and silent as one comes near its tree's foot, however high it sits. A grasshopper in the grass, its leg drawn over its wing, nine pegs a stroke, soft, in short songs that grow; one kind in three goes on and on.
 
 **Their crowds afar** (`swarm.rs`), of every insect that has a caller of its own: a shimmer of all their pitches that never stops, higher in the warmth as they are, the whole swelling by chance; five on each side heard through it in their own time, but for the cicadas, which run together. As loud as the plain chorus was, with neither its beat nor its silences, at a fifth of its cost. **The frogs' of a water** (`pond`, 2026-12-25), by which of the four calls their world gave them (a peep that climbs, a trill, a croak, a snore): each of the few at a pitch of its own; one begins, the others join in till most of them call, then fewer and fewer, some 5 to 17 s each way; a croak's beats struck and ringing, as those near.
+
+**The birds afar** (`flock.rs`, 2026-12-25): beyond those in their trees, on each side one after another of the kinds that live in the land there, faint (some 50 dB at the ear: at 65 they held the leaves down) and dulled by the air, their songs over one another at dawn, one now and then by day (`Lot::flock`; by the same hours and frights as those near). A wood at dawn had one bird in twenty seconds.
+
+**On the wing** (`wings.rs`, 2026-12-25): bees over what flowers; flies or midges, by the world, over tundra, bog, marsh and swamp, from some 6 °C, held down by a wind over 4 m/s. Each flies its own line past the ear, 2 to 7 m off, loud by how near it is, its note bent as it comes and goes and straying a little, then sits a few seconds, a fly longer; a midge's whine is thin, 24 dB under the bees' hum, a fly 12: heard as one comes near, never a drone (at 12 the bog was the loudest place of all); the bees were one hum that never moved.
 
 **An alien wood's own** (`strange.rs`, 2026-12-25), where the plain chorus was a few that each kept a beat: a phrase its world gave its kind, the same for all of them; one begins it, a neighbour takes it up at a pitch of its own, and it runs through the wood till nobody does; then a pause, and it is begun elsewhere; single strokes from farther off. Clickers strike a hollow stem (a hard click over the stem's note), tickers' dry rolls overtake one another in waves, the lantern wood's glass rings on and answers a step up or down its own chord.
 
@@ -65,6 +71,8 @@ The game's hearing has every one of them; without the family `night-callers` (`o
 - It is answered by another, not by itself, and all in all sings as often as its pace has it: `a_bird_is_answered_by_another_of_its_kind`, `they_sing_no_more_nor_less_for_answering`; it flies off as one comes, its song cut, and not as one creeps: `a_bird_flies_off_as_one_walks_up_and_not_as_one_creeps`, `a_bird_s_song_is_cut_as_one_comes_upon_it`; where only a part of the land is its own, none is lost: `a_wood_s_edge_does_not_empty_as_one_lingers_there`.
 - The kawoosh silences the wood, which is back within minutes: `the_kawoosh_silences_the_wood_and_it_comes_back_within_minutes`, `the_night_s_insects_stop_too_are_back_the_first_and_mind_a_lesser_bang_less`.
 - By day cicadas sing from trees that stand there, grasshoppers in the grass, none by night: `cicadas_sing_from_trees_that_stand_there_and_grasshoppers_in_the_grass_by_day`; a crowd afar is as loud as the plain chorus, never stops, keeps no beat: `a_crowd_is_as_loud_as_the_plain_chorus_never_stops_and_keeps_no_beat`, `a_pond_afar_is_as_loud_as_the_plain_chorus_and_swells_on_no_beat`.
+- Birds afar sing over one another at dawn, seldom by day: `birds_afar_sing_over_one_another_at_dawn_and_seldom_by_day`.
+- Insects on the wing come and go, as loud as the plain hum was, flies where it is wet or cold and mild and calm that hour: `insects_on_the_wing_come_and_go_as_loud_as_the_plain_hum`, `flies_are_over_the_bog_and_the_tundra_when_it_is_mild_and_calm`.
 - An alien wood is as loud as before, on no beat, now many and now few: `an_alien_wood_is_as_loud_as_before_keeps_no_beat_and_its_calls_run_through_it`.
 - A far beast calls out of silence and into it, as loud as before, its species known by it, never twice alike, a pack each at a pitch of its own: `sound/tests/beasts.rs`; from afar, one at a time, answered from elsewhere: `they_call_from_afar_one_at_a_time_and_are_answered_from_elsewhere`.
 - One frightened in mid-song comes back no louder, one just come is heard soon: `one_frightened_in_mid_song_comes_back_no_louder_and_one_just_come_is_heard_soon`; a crowd sings at the pitch of those near, whatever the warmth: `a_crowd_sings_at_the_pitch_of_those_near`.
