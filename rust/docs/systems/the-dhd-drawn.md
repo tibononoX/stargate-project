@@ -38,6 +38,8 @@ In: the gate's address and point of origin (which keys it has, which symbol each
 
 **The program is today's, translated** (from `worlds/places/dhd`), but: where it is put is a whole matrix; it is seen from the eye (today's `u_view` is the view's matrix times where it is put); its own sun's way is in its block, not the frame's. One block (`dh`), written each frame by the uniforms' names.
 
+**Its bronze** (`metal.wgsl` `bronze_`, [the gate's](the-gate-drawn.md)): near black, soft golden brown clouds blown over it, a fine grain; on its keys a third of that, in tones alone, their signs to be read. **Its light** is the jumper's (`metalLit_`), its dome polished: no band painted along its rim or its dish, no side in one flat tone. What it is still told of its light (`u_light`, `u_shade`) is read by nothing.
+
 **Its shadow**: its solid corners into the sun's near map, their depth alone (`dhdshade`), its keys not pressed, as today's.
 
 **Left out when unseen**: with the gate (the same ball, its world, its chart).
@@ -54,6 +56,8 @@ Another gate's DHD: `Dhded::new` with its address and point of origin.
 ## Why so
 
 The font read here, not a picture kept: each gate has its own keys and its own point of origin.
+
+**Not today's, on purpose, since 2026-12-25**: its bronze, from the owner's photographs of a prop (the show's references, tag `DHD: its metal close up`), and its light (the owner: "the way the jumper reflects light isn't the same as the rest"). Its stand has no shade of its dish painted on it: today's darkens its upper half by 0.42 with a crisp edge, at any hour (the owner, the same day: "this weird shadow, darker half that shouldn't be here"). Its keys stay brown: the prop's blue, violet and ochre were the owner's "awful" (2026-12-08).
 
 ## Cost
 

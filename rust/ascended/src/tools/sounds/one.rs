@@ -103,7 +103,7 @@ impl One {
     }
     /// How often one of the voices of the world heard calls.
     fn voices(&mut self, ui: &mut Ui, s: &Heard) {
-        let Some((w, cover)) = s.lives() else { return };
+        let Some((w, cover)) = s.life() else { return };
         look::heading(ui, "When a voice calls");
         let all = callers(&w, cover);
         if all.is_empty() {

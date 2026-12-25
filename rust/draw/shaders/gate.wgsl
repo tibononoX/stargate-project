@@ -55,11 +55,14 @@ struct GateLine {
   @location(0) a_ends: vec4f,
   @location(1) a_how: vec4f,
   @location(2) a_far: f32,
+  // Where its neighbour at each end leads (that end itself: it has none).
+  @location(4) a_before: vec3f,
+  @location(5) a_after: vec3f,
   @location(3) drawn: f32,
 }
 struct GateCut {
   @invariant @builtin(position) at: vec4f,
-  @location(0) @interpolate(flat) v_how: vec2f,
+  @location(0) v_how: vec2f,
   @location(1) v_off: f32,
   @location(2) v_half: f32,
   @location(3) v_air: vec4f,

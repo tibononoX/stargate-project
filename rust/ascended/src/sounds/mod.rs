@@ -1,7 +1,8 @@
 //! The audio tuner (docs/ascended-editor-plan/10-the-audio-tuner.md; the owner, 2026-12-23): the game's own sound heard in a place of its own, any cover of the
 //! game's at any hour, one layer of it alone, and drawn from above, each sound where it comes from. Worked out and played by the game's own parts
 //! (`desk::aloud`, the `sound` crate): nothing here sounds by a rule of its own, and nothing of the game is changed but by what is saved. What is tried of a
-//! sound's figures is heard over the game's (`tried`). What comes out is measured (`measured`), and written to a file (`file`).
+//! sound's figures is heard over the game's (`tried`). What comes out is measured (`measured`), and written to a file (`file`). In a tab of its own (`aside`),
+//! beside the world's view, it is the world itself that is heard and drawn, as one flies or walks in it.
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
@@ -9,15 +10,17 @@ use std::time::Instant;
 use base::jobs::{Asked, Need, Pool, State};
 use desk::aloud::{Aloud, recordings};
 use desk::flown::Flown;
+use desk::heard::Heard as Voiced;
 use desk::round::There;
 use sound::clips::Clips;
-use sound::ears::HEADS;
-use sound::layers::Place;
+use sound::ears::{Ears, HEADS};
+use sound::layers::{Place, Told as Heard};
 use sound::loudness::sum;
-use sound::place::UNHEARD;
+use sound::place::{Air, UNHEARD};
 use sound::score::{Hearing, World};
 use sound::table::Row;
 
+pub mod aside;
 pub mod asked;
 pub mod curves;
 pub mod file;
@@ -38,6 +41,8 @@ use places::{STRAYS, Small};
 use there::{By, Doing, TAKEN, Told};
 use tried::Tried;
 
+use crate::view::{Its, View};
+
 /// dB a layer's level falls a second, once it is quieter.
 const FALLS: f32 = 20.0;
 /// s after another place is taken: the time its first calls take.
@@ -51,6 +56,17 @@ pub struct Sounds {
     aloud: Option<Aloud>,
     /// The game's recordings, read on another thread where the game's own sound has not (it is silent).
     reading: Option<Asked<Clips>>,
+    clips: Option<Arc<Clips>>,
+    /// By which ears it was last heard, through what air.
+    ears: Option<Ears>,
+    air: Option<Air>,
+    /// It is in a tab of its own (the Sound Map), beside the world's view or in a window, and no view; laid out there, not behind another tab.
+    pub aside: bool,
+    pub laid: bool,
+    /// Asked for elsewhere, by its icons.
+    pub wants: Option<aside::Where>,
+    /// The world itself is what is heard, as one flies it, by its view's own sound; whether a device plays that.
+    live: Option<bool>,
     /// What it is heard by: the game's numbers, and those tried.
     pub tried: Tried,
     /// What one does there.
@@ -62,6 +78,8 @@ pub struct Sounds {
     /// What is heard now, and since when; which cover the ear is over, where its land says.
     of: Option<(Option<usize>, World)>,
     over: Option<usize>,
+    /// Where the north is on that land, degrees by east of its own up the map: a world's chart leans from it, a place's own does not.
+    north: f64,
     /// (The land's own, by which the ear is used to it at once.)
     land: Option<Small>,
     since: f64,
@@ -86,11 +104,12 @@ pub struct Sounds {
 impl Sounds {
     /// Heard through no device: worked out as ever (a copy given orders, a test).
     pub fn unplayed(clips: Clips) -> Sounds {
-        Sounds { aloud: Some(Aloud::handing_back(Arc::new(clips), true)), ..Sounds::default() }
+        let clips = Arc::new(clips);
+        Sounds { aloud: Some(Aloud::handing_back(clips.clone(), true)), clips: Some(clips), ..Sounds::default() }
     }
     /// Whether a device plays it.
     pub fn played(&self) -> bool {
-        self.aloud.as_ref().is_some_and(Aloud::played)
+        self.live.unwrap_or_else(|| self.aloud.as_ref().is_some_and(Aloud::played))
     }
     /// Whether what was asked for is what is heard, long enough for its first calls.
     pub fn settled(&self) -> bool {
@@ -100,65 +119,85 @@ impl Sounds {
     pub fn again(&mut self) {
         self.since = 0.0;
     }
-    /// The way out: the default device, with the recordings the game's own sound has read; where it is silent, read here and none opened.
-    fn opened(&mut self, world: &crate::view::View, (pool, root): (&Pool, &Path)) {
-        if self.aloud.is_some() {
-            return;
+    /// The recordings: those the game's own sound has read, else read here. None: they are being read.
+    fn reads(&mut self, world: &View, (pool, root): (&Pool, &Path)) -> Option<Arc<Clips>> {
+        if self.clips.is_none() {
+            self.clips = world.sounding().map(|h| h.recorded().clone()).or_else(|| {
+                let root = root.to_path_buf();
+                let reading = self.reading.get_or_insert_with(|| pool.ask(Need::Ahead, move |_| recordings(&root)));
+                match reading.take() {
+                    State::Waiting => None,
+                    State::Done(clips) => Some(Arc::new(clips)),
+                    State::Failed => Some(Arc::default()),
+                }
+            });
         }
-        let game = world.sounding().map(|h| h.recorded().clone());
-        let silent = game.is_none();
-        let clips = game.or_else(|| {
-            let root = root.to_path_buf();
-            let reading = self.reading.get_or_insert_with(|| pool.ask(Need::Ahead, move |_| recordings(&root)));
-            match reading.take() {
-                State::Waiting => None,
-                State::Done(clips) => Some(Arc::new(clips)),
-                State::Failed => Some(Arc::default()),
-            }
-        });
-        self.aloud = clips.map(|c| Aloud::handing_back(c, silent));
+        self.clips.clone()
     }
-    /// A frame of the editor's: heard on while it is shown, silenced where it is while it is not.
-    pub fn frame(&mut self, world: &crate::view::View, with: (&Pool, &Path)) {
-        let shown = self.rect.is_some();
-        if shown {
-            self.tried.begins(with.1);
-            self.opened(world, with);
+    /// A frame of the editor's: heard on while it is shown, silenced where it is while it is not. In a tab of its own beside the world's view, one of the two is
+    /// heard: the world itself, by its own sound lent, or a place in its stead.
+    pub fn frame(&mut self, world: &mut View, with: (&Pool, &Path)) {
+        let shown = if self.aside { self.laid } else { self.rect.is_some() };
+        let live = shown && self.lives();
+        if !live {
+            self.live = None;
+            world.sounds_as(if shown && self.aside { Its::Hushed } else { Its::Own });
         }
-        self.aloud.iter_mut().for_each(|a| a.hearing.silence(!shown));
+        self.aloud.iter_mut().for_each(|a| a.hearing.silence(!shown || live));
         if !shown {
             self.beaten = None;
             return;
         }
+        self.tried.begins(with.1);
+        let Some(clips) = self.reads(world, with) else { return };
         let dt = self.beaten.replace(Instant::now()).map_or(0.0, |b| b.elapsed().as_secs_f64()).min(0.1);
-        self.frames(world.sounded(), with.0, dt);
+        if !live {
+            self.aloud.get_or_insert_with(|| Aloud::handing_back(clips, world.quiet));
+            return self.frames(world.sounded(), with.0, dt);
+        }
+        // (The world not shown, another view before it: it waits where it is.)
+        let (runs, hour) = (world.runs(), world.here().hour);
+        if let Some((f, rises, h)) = world.lends(|| Voiced::unplayed(clips)).filter(|_| runs) {
+            self.look.hour = hour.unwrap_or(self.look.hour);
+            let a = h.lent();
+            self.flown((f, rises), a, dt);
+            measured((&mut self.measured, &mut self.came), a, with.0, dt);
+        }
     }
     /// The same with what is there given: the world opened, whether its sun rises. Heard for `dt` s more, and measured.
     pub fn frames(&mut self, world: Option<(&Flown, bool)>, pool: &Pool, dt: f64) {
         self.beat(world, dt);
-        let Some(a) = &mut self.aloud else { return };
-        a.mixed(dt);
-        let ears = a.hearing.ears;
-        let Some(b) = &mut a.back else { return };
-        self.came.clear();
-        b.came(&mut self.came);
-        if self.measured.as_ref().is_none_or(|m| !m.fits(ears, b.rate)) {
-            self.measured = Some(Measured::new(ears, b.rate));
-        }
-        if let Some(m) = &mut self.measured {
-            m.hear(&self.came);
-            m.check(pool);
+        if let Some(a) = &mut self.aloud {
+            measured((&mut self.measured, &mut self.came), a, pool, dt);
         }
     }
-    /// Heard for `dt` s more; the world opened, if it is there, and whether its sun rises.
-    pub fn beat(&mut self, world: Option<(&Flown, bool)>, dt: f64) {
-        let Some(a) = &mut self.aloud else { return };
+    /// The world itself, where one is and as one looks, by its own sound, beaten already: drawn, and heard as is asked here from its next beat on.
+    pub fn flown(&mut self, (f, rises): (&Flown, bool), a: &mut Aloud, dt: f64) {
+        let t = There::of(f);
         self.now += dt;
         self.since += dt;
-        a.through((self.look.out < HEADS.len()).then_some(self.look.out));
-        if a.keep(self.now) {
-            self.doing = Doing::default();
+        if self.live.replace(a.played()).is_none() {
+            // (What came out before one listened is not told.)
+            (self.of, self.land, self.look.stands, self.look.walks) = (None, None, [0.0; 2], false);
+            a.back.iter_mut().for_each(|b| b.came(&mut self.came));
         }
+        // (The world's own wind, season and voices: what is written to a file, and drawn in the tab, is by them.)
+        (self.look.wind, self.look.season, self.look.seed) = (t.spot.breeze, 0, None);
+        self.look.turned = there::turned(&t);
+        self.north = there::north(f, &t);
+        self.taken((None, t.world));
+        self.asks_of(a);
+        let p = there::opened(&self.look, &t, rises, a.hearing.wind.speed);
+        (self.over, self.air) = (there::cover_at(&p), Some(p.listener.air));
+        if let Some(row) = self.asks.take() {
+            Doing::plays(&mut a.hearing, row, &p, &self.look);
+        }
+        self.marked(&a.hearing.told(), dt);
+        self.figures = Some(figured(&a.hearing, (t.sun, rises)));
+    }
+    /// A hearing told how it is to be heard: by which ears, how loud, which layers of it, by which figures.
+    fn asks_of(&mut self, a: &mut Aloud) {
+        a.through((self.look.out < HEADS.len()).then_some(self.look.out));
         let (h, own) = (&mut a.hearing, self.tried.own());
         h.ear.range = RANGES[self.look.range].1;
         h.levels.whole = if self.look.on { self.look.whole } else { 0.0 };
@@ -168,28 +207,54 @@ impl Sounds {
             h.heard_by(&own);
             self.measured.iter_mut().for_each(|m| m.begins(h.ears));
         }
+        self.ears = Some(h.ears);
+    }
+    /// Another place, or another world: what was told of the last one let go of. True: it is another.
+    fn taken(&mut self, of: (Option<usize>, World)) -> bool {
+        let another = self.of.replace(of) != Some(of);
+        if another {
+            (self.since, self.levels, self.measured) = (0.0, [UNHEARD; LAYERS.len()], None);
+            self.marks.clear();
+        }
+        another
+    }
+    /// Heard for `dt` s more; the world opened, if it is there, and whether its sun rises.
+    pub fn beat(&mut self, world: Option<(&Flown, bool)>, dt: f64) {
+        let Some(mut a) = self.aloud.take() else { return };
+        self.now += dt;
+        self.since += dt;
+        self.asks_of(&mut a);
+        if a.keep(self.now) {
+            self.doing = Doing::default();
+        }
+        self.placed(world, &mut a.hearing, dt);
+        self.aloud = Some(a);
+    }
+    fn placed(&mut self, world: Option<(&Flown, bool)>, h: &mut Hearing, dt: f64) {
         if self.look.walks && self.look.cover.is_some() {
             self.walked += dt;
             self.look.stands = [places::along(self.walked, places::walk(&self.look)), 0.0];
         }
-        let wind = a.hearing.wind.speed;
+        let wind = h.wind.speed;
         match (self.look.cover, world) {
             (None, Some((f, rises))) => {
                 let t = There::of(f);
-                self.heard(dt, &there::opened(&self.look, &t, rises, wind));
-                self.told((t.sun, rises));
+                self.north = there::north(f, &t);
+                self.heard(h, dt, &there::opened(&self.look, &t, rises, wind));
+                self.figures = Some(figured(h, (t.sun, rises)));
             }
             (Some(_), _) => {
+                self.north = 0.0;
                 let l = self.look;
                 let still = Small { from: [0.0; 2], ..places::of(&l, seed(world)).land };
                 if self.land.replace(still) != Some(still) {
                     self.since = 0.0;
                 }
                 let sun = there::placed(&l, seed(world), wind, |p, sun| {
-                    self.heard(dt, p);
+                    self.heard(h, dt, p);
                     sun
                 });
-                self.told(sun);
+                self.figures = Some(figured(h, sun));
             }
             // (The world opened not there yet.)
             _ => {}
@@ -205,33 +270,26 @@ impl Sounds {
         (self.look.walks, self.walked) = (on, 0.0);
     }
     /// Told of the place, and of what one does in it.
-    fn heard(&mut self, dt: f64, p: &Told<'_>) {
-        let Some(a) = &mut self.aloud else { return };
-        let of = (self.look.cover, p.world);
-        self.over = there::cover_at(p);
-        let (h, doing) = (&mut a.hearing, &mut self.doing);
-        if self.of.replace(of) != Some(of) {
-            (self.since, self.levels, self.measured) = (0.0, [UNHEARD; LAYERS.len()], None);
-            self.marks.clear();
-            doing.ends(h);
+    fn heard(&mut self, h: &mut Hearing, dt: f64, p: &Told<'_>) {
+        (self.over, self.air) = (there::cover_at(p), Some(p.listener.air));
+        if self.taken((self.look.cover, p.world)) {
+            self.doing.ends(h);
             h.world(&p.world);
             h.unplayed = 0;
         }
         if std::mem::take(&mut self.overhead) {
-            doing.overhead();
+            self.doing.overhead();
         }
-        doing.beat(h, (self.now, dt, self.since < TAKEN), p, &self.look);
+        self.doing.beat(h, (self.now, dt, self.since < TAKEN), p, &self.look);
         if let Some(row) = self.asks.take() {
             Doing::plays(h, row, p, &self.look);
         }
-        self.marked(dt);
+        self.marked(&h.told(), dt);
     }
     /// What plays now, drawn; each layer's level.
-    fn marked(&mut self, dt: f64) {
-        let Some(h) = self.hearing() else { return };
-        let told = h.told();
+    fn marked(&mut self, told: &[Heard], dt: f64) {
         self.marks.iter_mut().for_each(|m| m.since += dt);
-        for t in &told {
+        for t in told {
             match self.marks.iter_mut().find(|m| m.told.id == t.id) {
                 Some(m) => (m.told, m.since) = (*t, 0.0),
                 None => self.marks.push(Mark { told: *t, since: 0.0 }),
@@ -243,32 +301,48 @@ impl Sounds {
             *level = now.max(*level - FALLS * dt as f32);
         }
     }
-    fn told(&mut self, sun: (f64, bool)) {
-        let Some(h) = self.hearing() else { return };
-        let from = f64::from(h.wind.from.x).atan2(f64::from(h.wind.from.z)).to_degrees().rem_euclid(360.0);
-        self.figures = Some(Figures { lasting: h.lasting, used: h.ear.used, wind: h.wind.speed, from, sun, unplayed: h.unplayed });
-    }
-    /// The game's own hearing, as it is told the place.
+    /// The game's own hearing, as it is told a place of the tuner's.
     pub fn hearing(&self) -> Option<&Hearing> {
         self.aloud.as_ref().map(|a| &a.hearing)
     }
     /// What is heard now, kept whole to be heard again with no device. None: why not, in words.
     pub fn kept(&self, world: Option<(&Flown, bool)>) -> Result<file::Asked, String> {
-        let a = self.aloud.as_ref().ok_or("nothing is heard yet")?;
+        let ears = self.ears.or_else(|| self.aloud.as_ref().map(|a| a.hearing.ears));
+        let (Some(clips), Some(ears)) = (self.clips.clone(), ears) else { return Err("nothing is heard yet".into()) };
         let kept = there::Kept::of(&self.look, world, seed(world)).ok_or("the world opened is not in yet")?;
-        let by = By { ears: a.hearing.ears, range: RANGES[self.look.range].1, layers: self.look.heard() };
-        Ok(file::Asked { kept, by, own: self.tried.own(), clips: a.recorded().clone() })
+        let by = By { ears, range: RANGES[self.look.range].1, layers: self.look.heard() };
+        Ok(file::Asked { kept, by, own: self.tried.own(), clips })
     }
     /// The air it is heard through.
-    pub fn air(&self) -> sound::place::Air {
-        places::of(&self.look, 1).listener.air
+    pub fn air(&self) -> Air {
+        self.air.unwrap_or_else(|| places::of(&self.look, 1).listener.air)
     }
     /// Whose life is heard, once it is, by which the curves are drawn: its world's, on the cover the ear is over (none: its land does not say).
-    pub fn lives(&self) -> Option<(World, Option<usize>)> {
+    pub fn life(&self) -> Option<(World, Option<usize>)> {
         self.of.map(|o| (o.1, self.over))
     }
 }
 /// The voices' seed: the world opened's.
 fn seed(world: Option<(&Flown, bool)>) -> u32 {
     world.map_or(1, |(f, _)| f.over.place().mapped.facts.seed)
+}
+/// What a hearing says of its ear and its wind, the sun there.
+fn figured(h: &Hearing, sun: (f64, bool)) -> Figures {
+    let from = f64::from(h.wind.from.x).atan2(f64::from(h.wind.from.z)).to_degrees().rem_euclid(360.0);
+    Figures { lasting: h.lasting, used: h.ear.used, wind: h.wind.speed, from, sun, unplayed: h.unplayed }
+}
+/// What came out since the last time, `dt` s of it where no device plays it, measured.
+fn measured((of, came): (&mut Option<Measured>, &mut Vec<f32>), a: &mut Aloud, pool: &Pool, dt: f64) {
+    a.mixed(dt);
+    let ears = a.hearing.ears;
+    let Some(b) = &mut a.back else { return };
+    came.clear();
+    b.came(came);
+    if of.as_ref().is_none_or(|m| !m.fits(ears, b.rate)) {
+        *of = Some(Measured::new(ears, b.rate));
+    }
+    if let Some(m) = of {
+        m.hear(came);
+        m.check(pool);
+    }
 }
