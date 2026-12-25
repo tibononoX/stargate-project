@@ -65,7 +65,7 @@ pub(super) struct World<'a> {
 /// its system's other planets' from that system.
 pub fn globe_plan(env: &Environment, seed: u32, body: &PlanetBody, age: f64, size: usize, orbit: &MapOrbit, pool: Option<&Pool>) -> (GlobeMap, MapPlan) {
     let crew = Crew(pool);
-    let w = World { env, seed, body, orbit, kit: kit_of(env, body), crew };
+    let w = World { env, seed, body, orbit, kit: kit_of(env, seed, body), crew };
     let (grid, tides) = (Grid::new(size, crew), tidal_heat(env, seed));
     let crust = Crust::new(globe_land(env, seed, body, age, None), seed, body, age, &grid, crew);
     let land = crust.ground.land;
@@ -97,7 +97,7 @@ pub struct Stages {
 /// and its plan are `globe_plan`'s to the bit (`globe_steps_are_globe_plan_s`): a stage changed in one is changed in the other.
 pub fn globe_steps(env: &Environment, seed: u32, body: &PlanetBody, age: f64, size: usize, orbit: &MapOrbit, pool: Option<&Pool>) -> (GlobeMap, MapPlan, Stages) {
     let crew = Crew(pool);
-    let w = World { env, seed, body, orbit, kit: kit_of(env, body), crew };
+    let w = World { env, seed, body, orbit, kit: kit_of(env, seed, body), crew };
     let (grid, tides) = (Grid::new(size, crew), tidal_heat(env, seed));
     let crust = Crust::new(globe_land(env, seed, body, age, None), seed, body, age, &grid, crew);
     let land = crust.ground.land;

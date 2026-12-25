@@ -16,8 +16,24 @@ struct SunFace {
   // A flare's place on its ball, a way; its radius, in the star's. How bright it is beside the disc's mean; 1 where there is one.
   flare: vec4f,
   burns: vec4f,
+  // The gas a storm throws off it (close.wgsl): the way to where it left, how far its top is over its ground, in radii (0: there is none); the way its arch lies there, how
+  // bright it is.
+  thrown: vec4f,
+  gas: vec4f,
+  // The loops its last great flare left (close.wgsl): the way to where they stand, how high, in radii (0: there are none); the way they lie there, for how many hours of life.
+  loops: vec4f,
+  rain: vec4f,
   // The way to where it is seen, raised by the air: where its glare is; how much of it nothing hides.
   seen: vec4f,
+  // What it has beside (world/src/sky/looks.rs, kinds.wgsl): the way to its zero meridian, its own number; its waist over its pole, how wide it is drawn beside its radius,
+  // the power of its poles' tone, which of them it is; its darker tone and its paler, beside its mean light, and how fine the one is laid over the other.
+  prime: vec4f,
+  shape: vec4f,
+  low: vec4f,
+  high: vec4f,
+  // From close (close.wgsl): the time, in its cells' lives; how many arches stand on it, or a black hole's disc's radius in the hole's own; how much of all this is shown;
+  // how far a black hole is, in its own radii (0: it is none, or too far to bend a star). The hole that stands beside its sun has first how far it is beside that sun, third how much brighter it is drawn.
+  close: vec4f,
   // Its spots' places, ways too, and their radii.
   spots: array<vec4f, 14>,
 }

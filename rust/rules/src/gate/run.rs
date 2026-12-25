@@ -42,6 +42,9 @@ impl<'a> Run<'a> {
     fn earths(&self, id: u32) -> bool {
         self.planet(id).is_some_and(|p| p.dial_mode == DialMode::Earth)
     }
+    fn nowhere(&self, id: u32) -> bool {
+        self.planet(id).is_some_and(|p| p.leads_nowhere)
+    }
     fn read(&self, id: u32) -> Option<GateState> {
         self.gates.get(&id).cloned().or_else(|| self.planet(id).map(resting_gate))
     }
@@ -126,7 +129,8 @@ impl<'a> Run<'a> {
             GatePhase::Opening => {
                 self.set_phase(id, GatePhase::Open, None);
                 if outbound {
-                    self.edit(id, |g| g.timeout_at = Some(now + t.wormhole_max));
+                    let lasts = if self.nowhere(id) { t.nowhere_max } else { t.wormhole_max };
+                    self.edit(id, |g| g.timeout_at = Some(now + lasts));
                 }
             }
             GatePhase::Closing | GatePhase::Failing => self.start_reset(id),
@@ -355,6 +359,9 @@ impl<'a> Run<'a> {
         if planet.dial_mode == DialMode::Dhd {
             self.chevron_cue(id, CueName::DhdChev, chevrons);
         }
+        if planet.leads_nowhere {
+            return;
+        }
         let matches = match_destinations(&g.dialed, self.ctx.planets.values(), id);
         if matches.len() > 1 {
             return;
@@ -382,6 +389,13 @@ impl<'a> Run<'a> {
         let earths = planet.dial_mode == DialMode::Earth;
         let address = glyph_letters(&g.dialed[..ADDRESS_LENGTH.min(g.dialed.len())]);
         let origin = g.dialed.get(ADDRESS_LENGTH) == Some(&planet.poo);
+        let (name, after, there, lasts) = if earths { (CueName::EarthLock, 0.0, t.earth_lock_there, t.earth_lock) } else { (CueName::DhdLock, t.dhd_lock, t.dhd_lock, t.dhd_lock) };
+        // (It locks on any address there is, and nothing there hears of it.)
+        if planet.leads_nowhere && origin && self.ctx.planets.values().any(|p| p.id != id && p.address == address) {
+            self.cue(id, name, after);
+            self.set_phase(id, GatePhase::Sealing, Some(lasts));
+            return self.edit(id, |g| (g.auto, g.timeout_at) = (false, None));
+        }
         let mut to = g.peer.and_then(|p| self.planet(p));
         if to.is_none() && origin && address != planet.address {
             to = self.ctx.find_hidden.and_then(|find| find(&address, id)).and_then(|p| self.planet(p));
@@ -399,7 +413,6 @@ impl<'a> Run<'a> {
             }
             return self.set_phase(id, GatePhase::Failed, earths.then_some(t.earth_lock_fail));
         };
-        let (name, after, there, lasts) = if earths { (CueName::EarthLock, 0.0, t.earth_lock_there, t.earth_lock) } else { (CueName::DhdLock, t.dhd_lock, t.dhd_lock, t.dhd_lock) };
         self.cue(id, name, after);
         self.set_phase(id, GatePhase::Sealing, Some(lasts));
         self.edit(id, |g| g.timeout_at = None);
