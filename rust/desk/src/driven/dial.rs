@@ -86,7 +86,9 @@ fn of_gate(g: &GateState, want: &str, (to, calm): (u32, bool), called: impl Fn(u
         GatePhase::Dialing | GatePhase::Encoding => Ok(Next::Press(Spot::Dome)),
         GatePhase::Failed if dialled == want => Err("dialled whole, and the gate did not lock: the gate there is busy, or is not there".into()),
         GatePhase::Failed if g.until.is_none() => Ok(Next::Press(Spot::Dome)),
-        GatePhase::Locked if g.peer == Some(to) => Ok(Next::Press(Spot::Dome)),
+        GatePhase::Locked if g.peer.is_none_or(|p| p == to) => Ok(Next::Press(Spot::Dome)),
+        // (P3W-451's.)
+        GatePhase::Open | GatePhase::Closing if g.peer.is_none() => Err("it opened for a moment and leads nowhere: no gate is reached from here".into()),
         GatePhase::Locked => Ok(Next::Wait("waiting for the gate to let go of another address", LETS_GO)),
         GatePhase::Open if g.peer == Some(to) => Ok(Next::Wait("waiting for the wormhole to be calm", GATE)),
         // (Open to elsewhere: shut first.)

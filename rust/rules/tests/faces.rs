@@ -176,6 +176,43 @@ fn a_flare_and_the_aurora_s_storm_are_of_one_clock() {
     assert!(met > 1000 && doubled > 20, "{met} storms, {doubled} of them flares that double their star's light");
 }
 
+/// The gas a flare throws is its storm's: it leaves where the flare stands, swells, breaks loose at the flash, only ever rises, and comes to the planet as the storm begins.
+#[test]
+fn a_flare_s_gas_is_the_storm_the_aurora_reads() {
+    let mut met = 0;
+    for (seed, system) in systems(120) {
+        let Some(flares) = Flares::of(&system, seed) else { continue };
+        let winds = SpaceWeather::of(&system, seed);
+        for slot in 0..20 {
+            let Some(storm) = winds.from_its_star(SpaceWeather::slot(NOW) + slot) else { continue };
+            let (flash, takes) = (flares.flash(&storm), storm.begins() - flares.flash(&storm));
+            // (The way to the planet, in the star's radii.)
+            let whole = flares.gone(storm.strength, takes);
+            let far = system.orbit.distance * 215.03 / system.stars[flares.star].radius;
+            assert!(system.stars.len() > 1 || (whole / far - 1.0).abs() < 0.01, "seed {seed}: it is {whole} radii out as its storm begins, of {far}");
+            let (loose, before) = (flares.gone(storm.strength, 0.0), flares.gone(storm.strength, -0.05 * takes.min(20.0 * takes / whole)));
+            assert!((0.2..0.3).contains(&loose) && before < loose, "seed {seed}: {loose} radii high at its flash, {before} before it");
+            let Some(seen) = flares.thrown(flash + 2.0 * takes / whole) else { panic!("seed {seed}: none is seen two radii out") };
+            // (Another storm's may have left since.)
+            if seen.strength == storm.strength {
+                assert!((seen.out - 2.0).abs() < 0.01, "seed {seed}: {} radii out", seen.out);
+                if let Some(burns) = flares.at(flash).filter(|_| flares.of_strength(storm.strength) > 1e-3) {
+                    assert_eq!(burns.at, flares.thrown(flash).unwrap().at, "seed {seed}: it leaves where it burns");
+                }
+                met += 1;
+            }
+            assert!(seen.out < rules::face::THROWN_SEEN);
+            // (And its loops stand where it left, from its flash on, for ten hours of life.)
+            let hours = |h: f64| flares.rained(flash + h * 60.0 * MINUTE).filter(|r| r.strength == storm.strength).map(|r| (r.hours, r.at));
+            if let (Some((h, at)), Some(gas)) = (hours(1.0), flares.thrown(flash).filter(|g| g.strength == storm.strength)) {
+                assert!((h - 1.0).abs() < 1e-6 && at == gas.at, "seed {seed}: {h} h, {at:?}");
+            }
+            assert!(hours(-0.1).is_none() && hours(10.1).is_none(), "seed {seed}");
+        }
+    }
+    assert!(met > 200, "{met} storms' gas");
+}
+
 /// It rises once and falls once, with no step, over minutes of life: never a flicker (docs/LOOK_RULES.md, "Everything").
 #[test]
 fn a_flare_rises_once_and_falls_once() {
@@ -424,7 +461,8 @@ fn a_flare_made_to_order_is_the_rules_own() {
             near(at(-0.5 * lasts).expect("on its way").light, 0.5 * adds, 1e-3, &what);
             near(at(lasts).expect("on its way down").light, adds * (0.69 * (-1.6f64).exp() + 0.31 * (-0.28f64).exp()), 1e-3, &what);
             assert!(at(-1.001 * lasts).is_none() && at(12.001 * lasts).is_none() && at(-0.9 * lasts).is_some() && at(9.0 * lasts).is_some(), "{what}");
-            assert_eq!(top.at, [0.5, 0.0]);
+            // (Near its star's edge, where its gas and its loops stand against the dark.)
+            assert_eq!(top.at, [0.86, 0.15]);
             assert!(top.wide > 0.0 && top.wide <= 0.6 && (lum(top.color) - 1.0).abs() < 1e-9 && top.color[2] > face.color[2], "{what}: {top:?}");
         }
         assert!([0.0, -1.0, f64::NAN].iter().all(|adds| flare_of(&face, *adds, 0.0).is_none()));

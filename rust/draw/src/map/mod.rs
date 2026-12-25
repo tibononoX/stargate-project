@@ -14,6 +14,28 @@ use base::bytemuck;
 use blocks::Block;
 use packet::map::{Draw, Map, Meets, Program, Told, Value};
 
+/// A star's, as star.wgsl has it: what its corners read first (made/star_corners.wgsl).
+const STAR: Block = Block {
+    bytes: 240,
+    rows: &[
+        ("u_quad", 0, 4, 1),
+        ("u_lens", 16, 4, 1),
+        ("u_depth", 32, 1, 1),
+        ("u_zero", 36, 1, 1),
+        ("u_px", 40, 1, 1),
+        ("u_detail", 44, 1, 1),
+        ("u_show", 48, 1, 1),
+        ("u_frame", 64, 9, 1),
+        ("u_core", 112, 3, 1),
+        ("u_limb", 128, 3, 1),
+        ("u_glow", 144, 4, 1),
+        ("u_reach", 160, 1, 1),
+        ("u_face", 176, 4, 1),
+        ("u_waist", 192, 4, 1),
+        ("u_pole", 208, 4, 1),
+        ("u_power", 224, 1, 1),
+    ],
+};
 /// The far stars' block, as points.wgsl has it.
 const POINTS: Block = Block { bytes: 80, rows: &[("u_right", 0, 3, 1), ("u_up", 16, 3, 1), ("u_back", 32, 3, 1), ("u_lens", 48, 4, 1), ("u_dpr", 64, 1, 1), ("u_show", 68, 1, 1)] };
 /// The galaxy's stars' and the systems' blocks, as stars.wgsl and marks.wgsl have them.
@@ -38,7 +60,7 @@ fn block(p: Program) -> &'static Block {
         Program::Space => &blocks::SPACE,
         Program::Points => &POINTS,
         Program::Line => &blocks::LINE,
-        Program::Star => &blocks::STAR,
+        Program::Star => &STAR,
         Program::Hole => &blocks::HOLE,
         Program::World => &blocks::WORLD,
         Program::Disc => &blocks::DISC,
@@ -52,8 +74,8 @@ fn texts(p: Program) -> [&'static str; 2] {
         Program::Space => [include_str!("../../shaders/map/made/space_corners.wgsl"), include_str!("../../shaders/map/made/space.wgsl")],
         Program::Points => [include_str!("../../shaders/map/points.wgsl"); 2],
         Program::Line => [include_str!("../../shaders/map/made/line_corners.wgsl"), include_str!("../../shaders/map/made/line.wgsl")],
-        Program::Star => [include_str!("../../shaders/map/made/star_corners.wgsl"), include_str!("../../shaders/map/made/star.wgsl")],
-        Program::Hole => [include_str!("../../shaders/map/made/hole_corners.wgsl"), include_str!("../../shaders/map/made/hole.wgsl")],
+        Program::Star => [include_str!("../../shaders/map/made/star_corners.wgsl"), include_str!("../../shaders/map/star.wgsl")],
+        Program::Hole => [include_str!("../../shaders/map/made/hole_corners.wgsl"), concat!(include_str!("../../shaders/bent.wgsl"), include_str!("../../shaders/map/hole.wgsl"))],
         Program::World => [include_str!("../../shaders/map/made/world_corners.wgsl"), include_str!("../../shaders/map/made/world.wgsl")],
         Program::Disc => [include_str!("../../shaders/map/made/disc_corners.wgsl"), include_str!("../../shaders/map/made/disc.wgsl")],
         Program::Stars => [include_str!("../../shaders/map/stars.wgsl"); 2],

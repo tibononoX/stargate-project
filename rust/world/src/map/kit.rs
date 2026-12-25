@@ -1,4 +1,5 @@
 use base::stream::Stream;
+use rules::collapsed::collapsed;
 use rules::environment::{ALIEN_BIOMES, Biome, Environment, surface_temperature};
 use rules::geology::{Regime, has_water};
 use rules::system::{Life, PlanetBody};
@@ -89,9 +90,10 @@ pub fn kit_numbers(kit: Kit, cells: &[f32], climate: &[f32], env: &Environment, 
     };
     KitNumbers { no_water: 1.0, no_plants: 1.0, caps, high: at(&heights, low), rust, old_sea }
 }
-pub fn kit_of(env: &Environment, body: &PlanetBody) -> Kit {
+pub fn kit_of(env: &Environment, seed: u32, body: &PlanetBody) -> Kit {
     let water = has_water(env) && body.regime != Regime::Heatpipe;
-    let grows = env.biome != Biome::Crystal && (body.life == Life::Complex || env.atmosphere.gases.o2 >= OXYGEN_FOR_PLANTS);
+    // (The show's world beside its black hole has air still, and nothing alive.)
+    let grows = env.biome != Biome::Crystal && !collapsed(seed) && (body.life == Life::Complex || env.atmosphere.gases.o2 >= OXYGEN_FOR_PLANTS);
     Kit { water, plants: water && grows, alien: ALIEN_BIOMES.contains(&env.biome) }
 }
 
