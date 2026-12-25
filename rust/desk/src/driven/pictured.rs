@@ -38,6 +38,17 @@ impl Shooting {
         self.kept.keep(name, &p);
         written(&p, to)
     }
+    /// The same of a scene's own picture (`Scene::picture`), whose first row is the lowest.
+    pub fn of_scene(&mut self, card: &Card, picture: &wgpu::Texture, name: &str, to: &Path) -> Result<String, String> {
+        let (wide, high, rows) = read(card, picture, None)?;
+        let p = (wide, high, rows.chunks_exact(wide as usize * 3).rev().flatten().copied().collect());
+        self.kept.keep(name, &p);
+        written(&p, to)
+    }
+    /// Those kept put in this order, by their names.
+    pub fn ordered(&mut self, names: &[String]) {
+        self.kept.ordered(names);
+    }
     /// Those kept in one, so wide, px, so many across.
     pub fn sheet(&mut self, to: &Path, [wide, across]: [u32; 2]) -> Result<String, String> {
         let (sheet, _) = self.kept.sheet_of(wide, Some(across)).ok_or("no picture was taken")?;

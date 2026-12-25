@@ -20,7 +20,7 @@ What the way through the wormhole sounds like from inside: the water as one goes
 
 **Door**: `beyond`: `Behind` (`set`), `Water`, `Beyond`, `THROUGH_WATER`; `ride`: `Ride` (`new`, `told`, `run`, `live`, `world`; `out`, `deep`, `alone`), `Told` (`Begins`, `Goes`, `Passes`, `Over`), `Riding`, `STILL`, `Band`, `around_stars`, `parts`.
 
-Door sum: `ee660e2d`
+Door sum: `a82ed94f`
 
 ## In and out
 
@@ -52,5 +52,7 @@ The owner, 2026-12-24: "Bring back the sound of the wormhole (webgl version had 
 Only while one rides, the world's own voices silent meanwhile.
 
 ## State
+
+The times the owner saves for the lines (`all`, `gone`: `rust/saved/wormhole/drawn-out-into-lines.json`, by [the Wormhole Viewer](the-wormhole-viewer.md)) are not followed by the sound yet: they are to be told in `Riding`. `ride::parts::LINES` is held to the code's `sim::trip::LINES`, not to what is saved.
 
 Works, by its tests, and wired to the trip in the game; its parts measured against the web's. **Not yet heard by the owner.** Its beginning made again and the place behind the water made on 2026-12-25, after [the new way in and out](../../../docs/wormhole-plan/in-and-out.md): its sound follows what the trip and the crossing tell, whatever is drawn.

@@ -82,7 +82,13 @@ impl Drives for Page {
             Input::Pointer(at) => self.at = *at,
             Input::Button(_, down) => (self.down, self.free) = (*down, self.free && !*down),
             Input::Key { code: KeyCode::KeyL, down: true, .. } => self.lamp = !self.lamp,
-            Input::Ask(_) => self.screen.controls[3].at = Some([300.0, 300.0, 40.0, 20.0]),
+            Input::Ask(_) => {
+                self.screen.controls[3].at = Some([300.0, 300.0, 40.0, 20.0]);
+                // (Two of its name: the one in sight is told first.)
+                if self.screen.controls[0].name == "Far" {
+                    self.screen.controls.swap(0, 3);
+                }
+            }
             _ => {}
         }
         self.heard.push((self.frame, self.now, i));
@@ -160,6 +166,17 @@ fn keys_are_held_as_long_as_asked_and_let_go_of() {
     let (frames, s) = of(KeyCode::F6);
     assert!(frames >= 2 && (0.06..0.12).contains(&s), "a tap is seen by a beat: {frames} frames, {s} s");
     assert!(of(KeyCode::KeyD).1 >= 0.2);
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+#[test]
+fn the_second_of_two_out_of_sight_is_still_the_one_clicked_once_in_view() {
+    let ((mut d, folder), mut p) = (driver("second"), Page::new());
+    p.screen.controls[0] = control(6, "button", "Far", None);
+    let said = answered_to(&mut p, &mut d, "click \"Far\" 2");
+    assert!(said.starts_with("done 1 of 1\n"), "{said}");
+    assert_eq!(p.buttons(), [(true, [320.0, 310.0]), (false, [320.0, 310.0])]);
     drop(d);
     std::fs::remove_dir_all(folder).expect("its folder let go of");
 }
