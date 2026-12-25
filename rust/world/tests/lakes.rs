@@ -101,7 +101,7 @@ fn its_shores_are_smooth_and_no_river_drains_it() {
 
 /// World 3000's lake district at 53 N, 38 W, as one stands on it, 120 m from point to point over 19 km: the land goes up from its big lakes as hills do. It
 /// stood round each in a wall, straight along the map's cells: 148 of these steps over 40 % and 29 over 60 %, till 2026-12-24. And in the middle of its winter its
-/// lakes' ice holds up what comes down on it, not what is under it already; open in its summer, they hold nobody up.
+/// lakes' ice holds up what comes down on it, not what is under it already; in its summer the cold ones' still does, those open hold nobody up.
 #[test]
 fn no_wall_stands_round_a_lake_and_its_ice_holds_one_up() {
     const SIDE: usize = 160;
@@ -118,7 +118,7 @@ fn no_wall_stands_round_a_lake_and_its_ice_holds_one_up() {
         wait(&mut worlds, &[]);
     }
     let (mut ground, mut high, mut wet) = (Ground::new(96), Vec::new(), 0);
-    let (mut deep, mut held, mut open) = (0, 0, 0);
+    let (mut deep, mut held, mut open, mut summer) = (0, 0, 0, 0);
     let radius = f64::from(worlds.get(id).unwrap().placed().unwrap().numbers.R_);
     for k in 0..SIDE * SIDE {
         let [x, z] = [k % SIDE, k / SIDE].map(|c| (c as f64 - SIDE as f64 / 2.0) * STEP / radius);
@@ -136,7 +136,9 @@ fn no_wall_stands_round_a_lake_and_its_ice_holds_one_up() {
             let stands = |season: f32, from: f64, on: f64| (ground.bottom(p, d, f64::INFINITY, (season, from)) - on).abs() < 0.01;
             deep += 1;
             held += usize::from(ground.iced(p, d, -1.0) && stands(-1.0, top + 1.0, top) && stands(-1.0, top - 2.0, here.bed));
-            open += usize::from(!ground.iced(p, d, 1.0) && stands(1.0, top + 1.0, here.bed));
+            let ice = ground.iced(p, d, 1.0);
+            open += usize::from(!ice);
+            summer += usize::from(stands(1.0, top + 1.0, if ice { top } else { here.bed }));
         }
         wet += usize::from(here.water > 0.05);
     }
@@ -148,5 +150,5 @@ fn no_wall_stands_round_a_lake_and_its_ice_holds_one_up() {
     assert!(steep < 40 && walls < 6, "a wall: {steep} steps over 40 %, {walls} over 60 %");
     assert!((1200..3500).contains(&wet), "its lakes: {wet} points in water");
     println!("of {deep} points in over 1 m of water {held} are ice in winter, {open} open in summer");
-    assert!(deep > 500 && held == deep && open == deep, "of {deep}: {held} ice in winter, {open} open in summer");
+    assert!(deep > 500 && held == deep && summer == deep && open > 100, "of {deep}: {held} held in winter, {summer} right in summer, {open} open then");
 }
