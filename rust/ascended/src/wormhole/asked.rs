@@ -3,6 +3,7 @@ use super::clock::{Clock, PACES};
 use super::numbers::{COLOURS, GROUPS, INTO, PLACE, Row, colour_of, colour_with, lines_of, lines_with, place_of, place_with, with};
 use super::water::{PUT, SEEN, Seen, Water};
 use super::{Asked, TAKES, Wormhole, first};
+use sim::trip::slit::SLIT;
 
 /// A number of light years as it is read, its thousands apart.
 pub fn years(v: f64) -> String {
@@ -76,8 +77,22 @@ pub enum When {
     In,
     Out,
     Stars,
+    Bands,
     White,
     Piece(f64, f64),
+}
+impl When {
+    /// A moment by its words: "6.2 s", "the stars".
+    pub fn of(low: &str) -> Option<When> {
+        Some(match low {
+            "into the water" => When::In,
+            "out of the water" => When::Out,
+            "the stars" => When::Stars,
+            "the blue bands" => When::Bands,
+            "all white" => When::White,
+            _ => When::At(moment(low)?),
+        })
+    }
 }
 
 /// What an order's words ask: the trip and the water, all else as the game has it; when in it; how fast.
@@ -88,8 +103,8 @@ struct Told {
     when: When,
     pace: usize,
 }
-fn told(worlds: &[&str], own: Asked, words: &[String]) -> Result<Told, String> {
-    let (mut a, mut water, mut when, mut pace, mut named) = (own, Water::default(), When::Plays, 0, 0);
+fn told(worlds: &[&str], (own, water): (Asked, Water), words: &[String]) -> Result<Told, String> {
+    let (mut a, mut water, mut when, mut pace, mut named) = (own, water, When::Plays, 0, 0);
     for w in words {
         let low = w.trim().to_lowercase();
         if let Some(k) = worlds.iter().position(|n| n.to_lowercase() == low) {
@@ -106,20 +121,16 @@ fn told(worlds: &[&str], own: Asked, words: &[String]) -> Result<Told, String> {
             when = When::Piece(from, to);
         } else if let Some(k) = PACES.iter().position(|p| p.0.to_lowercase() == low) {
             pace = k;
-        } else if let Some(t) = moment(&low) {
-            when = When::At(t);
+        } else if let Some(at) = When::of(&low) {
+            when = at;
         } else if let Some((r, v)) = row(GROUPS.iter().flat_map(|g| g.1), &low)? {
             a.numbers = with(&a.numbers, r.at, v);
         } else if !wet(&mut water, &low)? {
             match &*low {
                 "less motion" => a.calm = true,
-                "into the water" => when = When::In,
-                "out of the water" => when = When::Out,
-                "the stars" => when = When::Stars,
-                "all white" => when = When::White,
                 _ => {
                     return Err(format!(
-                        "\"{w}\" is none of what the Wormhole Viewer's tab says: two canon worlds with a place in the galaxy, a moment (\"6.2 s\", \"-0.5 s\", \"into the water\", \"the stars\", \"all white\", \
+                        "\"{w}\" is none of what the Wormhole Viewer's tab says: two canon worlds with a place in the galaxy, a moment (\"6.2 s\", \"-0.5 s\", \"into the water\", \"the stars\", \"the blue bands\", \"all white\", \
                          \"out of the water\"), \"from 3 s to 5 s\", \"takes 12 s\", a pace (\"Half as fast\"), \"less motion\", how one is seen at the water (\"from behind\", \"looking -40 5\", \
                          \"the eye at 2.6 1.7 -0.5\"), or one of its numbers (\"Speed 30\", \"its streaks #80ccea\")"
                     ));
@@ -135,12 +146,14 @@ fn told(worlds: &[&str], own: Asked, words: &[String]) -> Result<Told, String> {
 
 /// Nobody takes longer to come out, from all white on, s.
 const OUT: f64 = 6.0;
+/// The blue bands are whole so long after the last of the stars, s.
+const WHOLE: f64 = 0.8;
 
 impl Wormhole {
     /// Asked by an order's words, all else as the game has it: held at a moment told, else played from its start.
     pub fn ask(&mut self, words: &[String]) -> Result<(), String> {
         let names: Vec<&str> = self.worlds.iter().map(|w| w.0.name).collect();
-        let Told { trip, water, when, pace } = told(&names, first(&self.worlds), words)?;
+        let Told { trip, water, when, pace } = told(&names, (first(&self.worlds, &self.game), Water::of(&self.game)), words)?;
         (self.asked, self.water) = (trip, water);
         self.clock = Clock { pace, ..Clock::default() };
         self.taken_to(when)?;
@@ -158,6 +171,11 @@ impl Wormhole {
             When::In => self.clock.goes(into.water - into.all, span),
             When::Out => self.clock.goes(m.white + out.water, span),
             When::Stars => self.clock.goes(m.stars.ok_or("no stars close in on that trip")?, span),
+            When::Bands => {
+                let pace = self.asked.numbers.slit_pace;
+                let at = m.stars.map(|s| s + SLIT.ends / pace + WHOLE).filter(|t| *t < m.white);
+                self.clock.goes(at.ok_or("no blue bands come on that trip")?, span);
+            }
             When::White => self.clock.goes(m.white, span),
             When::Piece(a, b) => self.clock.loops(a, b, span),
         }
@@ -183,16 +201,19 @@ impl Wormhole {
             let [into, back] = self.ways;
             out += &format!("\ninto the water at {:.2} s, taken at 0; out of it at {:.2} s, standing before it at {:.2} s", into.water - into.all, m.white + back.water, m.white + back.all);
         }
+        if let Some(h) = self.to_hour.or(self.hour) {
+            out += &format!("\nthe hour at that gate: {}", crate::editor::day::told(h));
+        }
         if let Some(w) = self.stood {
             let far = |z: f64| format!("{:.2} m {}", z.abs(), if z < 0.0 { "past the water" } else { "before the water" });
             out += &format!("\none is {}, the eye {}, {:.2} m aside, {:.2} m high", far(w.body), far(w.eye.at[2]), w.eye.at[0], w.eye.at[1]);
         }
-        let ((l, p), (own_l, own_p)) = ((lines_of(&self.water.lines), place_of(&self.water.look)), (lines_of(&sim::trip::LINES), place_of(&draw::through::LOOK)));
+        let ((l, p), (own_l, own_p)) = ((lines_of(&self.water.lines), place_of(&self.water.look)), (lines_of(&self.game.lines), place_of(&self.game.look)));
         for (r, now, own) in INTO.1.iter().map(|r| (r, l[r.at], own_l[r.at])).chain(PLACE.1.iter().map(|r| (r, p[r.at], own_p[r.at]))).filter(|(_, now, own)| now != own) {
             out += &format!("\n{}: {}, the game's {}", r.name, r.said(now), r.said(own));
         }
         for (k, name) in COLOURS.iter().enumerate() {
-            let [now, own] = [&self.water.look, &draw::through::LOOK].map(|l| colour_of(l, k));
+            let [now, own] = [&self.water.look, &self.game.look].map(|l| colour_of(l, k));
             if now != own {
                 out += &format!("\n{name}: {}, the game's {}", hex(now), hex(own));
             }
@@ -203,7 +224,7 @@ impl Wormhole {
         if a.calm {
             out += "\nfor who asks for less motion";
         }
-        let (now, own) = (a.numbers.values(), sim::trip::WORMHOLE.values());
+        let (now, own) = (a.numbers.values(), self.game.numbers.values());
         for r in GROUPS.iter().flat_map(|g| g.1).filter(|r| now[r.at] != own[r.at]) {
             out += &format!("\n{}: {}, the game's {}", r.name, r.said(now[r.at]), r.said(own[r.at]));
         }
@@ -219,19 +240,22 @@ mod tests {
 
     const WORLDS: [&str; 3] = ["Abydos", "Chulak", "Earth"];
     const OWN: Asked = Asked { from: 2, to: 1, takes: 8.0, calm: false, numbers: WORMHOLE };
+    fn own() -> Water {
+        Water::of(&desk::saved::WAY)
+    }
     fn of(words: &[&str]) -> Result<Told, String> {
-        told(&WORLDS, OWN, &words.iter().map(|w| w.to_string()).collect::<Vec<_>>())
+        told(&WORLDS, (OWN, own()), &words.iter().map(|w| w.to_string()).collect::<Vec<_>>())
     }
 
     #[test]
     fn a_trip_is_asked_by_the_words_of_its_tab() {
-        assert_eq!(of(&[]), Ok(Told { trip: OWN, water: Water::default(), when: When::Plays, pace: 0 }), "as the game has it");
+        assert_eq!(of(&[]), Ok(Told { trip: OWN, water: own(), when: When::Plays, pace: 0 }), "as the game has it");
         let Told { trip: a, when, pace, water } = of(&["chulak", "Abydos", "6.2 s", "takes 12 s", "less motion", "speed 30", "The first star 0", "A quarter"]).expect("its tab's own words");
         assert_eq!((a.from, a.to, a.takes, a.calm, when, pace), (1, 0, 12.0, true, When::At(6.2), 2));
         assert_eq!((a.numbers.speed, a.numbers.slit_at, a.numbers.least), (30.0, 0.0, WORMHOLE.least));
-        assert_eq!(water, Water::default());
+        assert_eq!(water, own());
         assert_eq!(of(&["from -0.5 s to 5"]).map(|t| t.when), Ok(When::Piece(-0.5, 5.0)));
-        assert_eq!(["the stars", "Into the water", "-2 s"].map(|w| of(&[w]).map(|t| t.when)), [Ok(When::Stars), Ok(When::In), Ok(When::At(-2.0))]);
+        assert_eq!(["the stars", "Into the water", "-2 s", "The blue bands"].map(|w| of(&[w]).map(|t| t.when)), [Ok(When::Stars), Ok(When::In), Ok(When::At(-2.0)), Ok(When::Bands)]);
         let w = of(&["from behind", "looking -40 5", "all is lines at 2", "Its streaks #80CCEA", "over whoever is in it 0.5"]).expect("the water's").water;
         assert_eq!((w.seen, w.way().map(|v| v.round()), w.lines.all, colour_of(&w.look, 1), w.look.over_him), (Seen::Behind, [-40.0, 5.0], 2.0, [128, 204, 234], 0.5));
         let w = of(&["the eye at 2 1.7 -0.5", "looking 90 0"]).expect("an eye put there").water;

@@ -1,5 +1,6 @@
 //! The numbers as its tab has them, each with the ends of its bar: the tunnel's, in today's four groups, by today's names; those of the lines one is drawn out
 //! into, and of the place behind the water.
+use desk::saved::Way;
 use draw::through::Look;
 use sim::trip::{Lines, WormholeParams};
 
@@ -151,11 +152,33 @@ pub fn with(p: &WormholeParams, at: usize, v: f64) -> WormholeParams {
     WormholeParams::from_values(&all).unwrap_or(*p)
 }
 
+/// Each of them between the ends of its bar.
+pub fn within(way: Way) -> Way {
+    let on = |r: &Row, v: f64| v.clamp(r.ends[0], r.ends[1]);
+    let tunnel = GROUPS.iter().flat_map(|g| g.1);
+    Way {
+        numbers: tunnel.fold(way.numbers, |p, r| with(&p, r.at, on(r, p.values()[r.at]))),
+        lines: INTO.1.iter().fold(way.lines, |l, r| lines_with(&l, r.at, on(r, lines_of(&l)[r.at]))),
+        look: PLACE.1.iter().fold(way.look, |l, r| if on(r, place_of(&l)[r.at]) == place_of(&l)[r.at] { l } else { place_with(&l, r.at, on(r, place_of(&l)[r.at])) }),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use sim::trip::WORMHOLE;
 
     use super::*;
+
+    /// What the owner saved is on its bars: a file written by hand past an end is caught here.
+    #[test]
+    fn what_is_saved_is_within_its_bars() {
+        let game = desk::saved::way();
+        assert_eq!(within(game), game);
+        let mut past = game;
+        (past.numbers.speed, past.lines.all, past.look.edge) = (400.0, 0.0, 9.0);
+        let on = within(past);
+        assert_eq!((on.numbers.speed, on.lines.all, on.look.edge, on.look.pale), (40.0, 0.3, 3.0, game.look.pale));
+    }
 
     /// Every number of the trip has its row, once; the game's own lie on its bar.
     #[test]

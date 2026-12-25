@@ -247,7 +247,10 @@ impl Views {
         }
         let shown = self.shown == Shown::Wormhole;
         match &mut self.wormhole {
-            Some(w) => w.frame(&mut self.world, card, encoder, shown),
+            Some(w) => {
+                w.begins(root);
+                w.frame(&mut self.world, card, encoder, shown)
+            }
             None => self.world.rides_as(card, crate::view::Rides::Not),
         }
     }

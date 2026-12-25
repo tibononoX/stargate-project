@@ -2,7 +2,7 @@
 
 **Asked**, the owner, 2026-12-25, to the session on the wormhole's look, which passed it on: "I think you should have [Tool - Ascended Editor] add a wormhole viewer in the AE to speed up the process, we have one of the webgl
 version that worked well, it can inspire itself from it". So that going in, the tunnel and coming out are judged without a trip in the game each time. The web's page ("Wormhole travel", `web/src/tuner/wormhole/WormholeTool.tsx`)
-is the list of what to offer; what is drawn is the Rust game's own ([the tunnel](../../rust/docs/systems/the-tunnel.md), and [in and out of it](../wormhole-plan/in-and-out.md), by Game - Wormhole look). AW1 **done** 2026-12-25 ([how it is built](../../rust/docs/systems/the-wormhole-viewer.md)); AW2 **done** 2026-12-25 (the owner: "Start it"), theirs to try; AW3 waits for their word.
+is the list of what to offer; what is drawn is the Rust game's own ([the tunnel](../../rust/docs/systems/the-tunnel.md), and [in and out of it](../wormhole-plan/in-and-out.md), by Game - Wormhole look). AW1 **done** 2026-12-25 ([how it is built](../../rust/docs/systems/the-wormhole-viewer.md)); AW2 **done** 2026-12-25 (the owner: "Start it"), theirs to try; AW3 **done** that day, on the same words.
 
 ## What it is
 
@@ -14,10 +14,10 @@ is the list of what to offer; what is drawn is the Rust game's own ([the tunnel]
 | **The whole way on one bar** | Going in (the place behind the water, the lines), the tunnel, coming out (the white, the place, through the water, the outline closing), each marked on it; dragged to any moment, played, held, looped between two moments, slower | its bar had the tunnel alone; no loop |
 | **The trip** | From, To, the way back: canon worlds, dropdowns; how long the world there takes; less motion; the way through the galaxy from above, where one is on it | the same |
 | **The eye at the water** | How far before or past its plane, the way it looks, one's own eyes or from behind with the person | new |
-| **The light** | Day, night, the new light on or off; on one sheet side by side, by an order | new |
+| **The light** | Noon, low sun, midnight, on one sheet side by side, by an order; the hour by a bar | new |
 | **Its numbers, live** | The tunnel's 34 in their four groups, the lines', the place's colours and streaks; each back to the game's; Saved, as the other pages have it, by the owner's hand alone | the same, but the lines and the place |
 | **Its sound** | The ride heard as the bar plays, silent while held; its levels stay the Audio Tuner's | its own sliders |
-| **By orders** | `wormhole "Earth" "Chulak" "6.2 s"` and the words of its tab; `wormholes in.png`: several moments, day and night, on one sheet from one start | `?at=` and a script |
+| **By orders** | `wormhole "Earth" "Chulak" "6.2 s"` and the words of its tab; `wormholes in.png`: several moments, by three lights, on one sheet from one start | `?at=` and a script |
 
 ## How it can be made (2026-12-25, from the code, before building)
 
@@ -36,9 +36,13 @@ is the list of what to offer; what is drawn is the Rust game's own ([the tunnel]
 
 **What was found in AW1** (2026-12-25): a trip that leaves Earth begins near the galaxy's middle, in the game as here: Earth alone of the show's 183 worlds has no place of its own by its seed (ticket 161).
 
-**What AW3 takes up, by file**: the hour and the new light are the World view's (`ascended/src/editor/light.rs`; `Flown::light_ready`, `light_turned`): a sheet holds one moment (`Wormhole::ask`, settled), turns them, takes a picture of each, as `grounds` does
-for a kind of ground (`ascended/src/host/grounds.rs`). Saved: the numbers tried are `Wormhole::asked.numbers`, `water.lines` and `water.look`; the game reads `WORMHOLE`, `LINES` and `LOOK` as written, each needs its file in `rust/saved/`. Its sound:
-silent while `Flown::is_waded` (`ascended/src/view.rs`), because a moment gone to is walked again from its start, each step's sound with it: heard only while it is played on, never as it is taken back.
+**AW3, done** 2026-12-25 (the owner: "Start it"):
+
+- **The light**: the new light became the game's only one that day, so there is nothing left to turn on and off; the sheet has three lights in its place, noon, low sun and midnight. `wormholes in.png` (`ascended/src/wormhole/sheet.rs`): eight moments, or those
+  named; those at the water by each light, a moment a row, the tunnel's once, since no hour changes them. The hour is a bar of the tab too.
+- **Saved**: a group of the tab a file, `rust/saved/wormhole/<group>.json` (`desk/src/saved/way.rs`: `Way`, the tunnel's numbers, the lines', the place's), built into the game over the code's `WORMHOLE`, `LINES` and `LOOK`; written by the owner's hand alone.
+- **Its sound**: heard while the bar plays at the game's own pace; silent held, slower, or as it is taken elsewhere (a moment gone to is walked again from its start, each step's sound with it). By the game's own hearing, with the viewer's trip in place of the game's:
+  asked of Game - Sound, whose files `desk/src/heard.rs` and `desk/src/heard/water.rs` are. A copy given orders stays silent, as the owner asked.
 
 ## Its phases
 
@@ -46,4 +50,4 @@ silent while `Flown::is_waded` (`ascended/src/view.rs`), because a moment gone t
 |---|---|---|
 | AW1, **done** 2026-12-25 | The view and the tab; the bar over the tunnel, played, held, looped; the trip and its map; its numbers live; `wormhole` by orders | a moment asked for is the moment the game shows then, by a test and in an open copy |
 | AW2, **done** 2026-12-25 | In and out on the same bar, the eye anywhere round the water, the person in it; the lines' and the place's numbers | the owner has gone through the water both ways with the bar alone |
-| AW3 | Day and night, the new light on and off, on one sheet; Saved; its sound | one start gives all the pictures |
+| AW3, **done** 2026-12-25 | Noon, low sun and midnight on one sheet; Saved; its sound | one start gives all the pictures |
