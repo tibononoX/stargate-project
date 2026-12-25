@@ -178,18 +178,18 @@ struct Slab {
     about: f64,
     lean: [f64; 2],
 }
-/// One: its years' beds, two blocks or three one on another, each a hand's breadth out of line with the one under it, or it was a pile of blocks and no mass; the highest
-/// broken off aslant. (The owner, 2026-12-25,
-/// of the first ones, seven sides leaning in to a point: "Improve them first". They were crystals: thin, sharp, all alike.)
+/// One: a single mass, or one in three of two, the upper set far down into the lower, a hand's breadth narrower, so that a ledge runs round it and no gap; its top broken off
+/// aslant. (The owner, 2026-12-25, of the first ones, seven sides leaning in to a point: "Improve them first". They were crystals: thin, sharp, all alike; then, in beds laid
+/// one on another, boulders balanced on boulders.)
 fn slab(r: &mut Stream, s: &Slab) -> Vec<Solid> {
-    let beds = if s.high > 0.45 { 1 + usize::from(r.share() < 0.7) + usize::from(r.share() < 0.25) } else { 1 + usize::from(r.share() < 0.25) };
+    let beds = 1 + usize::from(r.share() < 0.33 && s.high > 0.45);
     let mut out = Vec::new();
     let mut low = -(SUNK + 0.14);
     for j in 0..beds {
         let last = j + 1 == beds;
-        let top = if last { s.high } else { s.high * (j as f64 + 1.0 + 0.6 * (r.share() - 0.5)) / beds as f64 };
-        let narrower = 1.0 - 0.07 * j as f64 * r.share();
-        let size = [s.half[0] * narrower, 0.5 * (top - low) + 0.025, s.half[1] * narrower];
+        let top = if last { s.high } else { s.high * between(r, 0.42, 0.7) };
+        let narrower = 1.0 - j as f64 * between(r, 0.08, 0.2);
+        let size = [s.half[0] * narrower, 0.5 * (top - low), s.half[1] * narrower];
         let (mut sides, up) = block(r, size, (0.05, u32::from(last), 1), 0.6);
         if last {
             let (a, steep) = (r.share() * ROUND, between(r, 0.8, 2.6));
@@ -200,7 +200,7 @@ fn slab(r: &mut Stream, s: &Slab) -> Vec<Solid> {
         let own = turned((sides, up), UP, s.about + if j == 0 { 0.0 } else { 0.07 * (r.share() - 0.5) });
         let mid = 0.5 * (low + top);
         out.push(moved(own, [s.at[0] + by * (r.share() - 0.5) + s.lean[0] * mid, mid, s.at[1] + by * (r.share() - 0.5) + s.lean[1] * mid]));
-        low = top;
+        low = top - 0.45 * (top - low);
     }
     out
 }

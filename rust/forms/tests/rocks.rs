@@ -98,7 +98,7 @@ fn what_stands_on_ice_is_tall_and_of_its_ice() {
     for way in [Way::Tower, Way::Blade] {
         for seed in 0..16 {
             let k = Stone::of(5200 + seed, (Family::Ice, way), &COLD, (false, true));
-            let mut seen: Vec<[f64; 5]> = Vec::new();
+            let mut seen: Vec<[f64; 8]> = Vec::new();
             for (n, f) in forms(&k).into_iter().enumerate() {
                 let of = |i: usize| f.full.corners.chunks_exact(CORNER).map(move |c| f64::from(c[i])).fold([f64::INFINITY, f64::NEG_INFINITY], |a, v| [a[0].min(v), a[1].max(v)]);
                 let [x, y, z] = [of(0), of(1), of(2)];
@@ -107,8 +107,11 @@ fn what_stands_on_ice_is_tall_and_of_its_ice() {
                 assert!([(x, middle(0)), (z, middle(2))].iter().all(|(a, b)| (a[0] - b[0]).abs() < 0.04 && (a[1] - b[1]).abs() < 0.04), "{} {n}, seed {seed}: {x:?} {z:?}, its middle one {:?} {:?}", k.name(), middle(0), middle(2));
                 println!("{} {n}, seed {seed}: {high:.2} high, {wide:.2} wide, from {:.2}; {} triangles", k.name(), y[0], f.full.triangles.len() / 3);
                 assert!(high > 0.3 && high > 0.85 * wide && y[0] < -0.1, "{} {n}, seed {seed}: {high} high, {wide} wide, from {}", k.name(), y[0]);
-                assert!(seen.iter().all(|s| s.iter().zip([high, x[0], x[1], z[0], z[1]]).map(|(a, b)| (a - b).abs()).sum::<f64>() > 0.02), "{} {n}, seed {seed}: seen before", k.name());
-                seen.push([high, x[0], x[1], z[0], z[1]]);
+                // (By how far it reaches and by where the middle of its corners lies: two single slabs may be as high and as wide, their tops broken off otherwise.)
+                let mean = |i: usize| f.full.corners.chunks_exact(CORNER).map(|c| f64::from(c[i])).sum::<f64>() / (f.full.corners.len() / CORNER) as f64;
+                let its = [high, x[0], x[1], z[0], z[1], mean(0), mean(1), mean(2)];
+                assert!(seen.iter().all(|s| s.iter().zip(its).map(|(a, b)| (a - b).abs()).sum::<f64>() > 0.02), "{} {n}, seed {seed}: seen before", k.name());
+                seen.push(its);
             }
         }
     }

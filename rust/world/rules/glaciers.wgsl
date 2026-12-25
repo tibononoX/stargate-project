@@ -82,8 +82,11 @@ fn glacierEnds_(q: vec3f, px: f32) -> vec3f {
   let whole_: f32 = 1.0 - lost(px, 18.0);
   return vec3f(some * mix(13.0, 48.0, lattice_(5, R5_, q, 6072)), 1.0 - 0.34 * whole_ * one3(c, 6073), 1.8 * whole_ * (one3(c, 6074) - 0.5));
 }
-// How far over its tongue's end a valley's floor is where such a wall stands, m: before it, its ice's own rubble and snow on its floor.
-const APRON_: f32 = 2.2;
+// How far over its tongue's end a valley's floor is where such a wall stands, m: before it, snow and its ice's own rubble on its floor, some ten metres of it however steep that
+// is (on a hillside 2 m of fall were a strip too thin to be seen).
+// How bare that is told, by which it is known (stonePlaces.wgsl), nowhere across it.
+const APRON_BARE_: f32 = 0.12;
+fn glacierApron_() -> f32 { return clamp(10.0 * sqrt(max(slopes_, 0.0)), 3.4, 5.5); }
 
 // How deep its valley is there, m: how far its map's heights 900 m round it stand over its own on the mean (landAt's ring, shapeFrom); and its
 // relief's, by its river: within some 800 m of a river its relief is held to `lowOf` its mean (rivers.wgsl hilly), 0.4 of that mean and 20 m under
@@ -128,10 +131,14 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     ends = glacierEnds_(q, px);
     ends.x *= smoothstep(0.0, 0.35, iceYears_(reach - 1.0));
   }
-  let front: f32 = over - APRON_ - ends.z;
+  let apron: f32 = glacierApron_();
+  let front: f32 = over - apron - ends.z;
   let wall: f32 = ends.x * mix(ends.y, 1.0, smoothstep(1.5, 6.0, front)) * smoothstep(0.0, max(0.5, 0.12 * px), front) * (1.0 - smoothstep(150.0, 400.0, over));
-  // (What lies before such a wall thins out to nothing over that fall: ended at once, it was a step a metre or two high, cut in teeth by the cells of its mesh.)
-  let foot: f32 = mix(1.0, smoothstep(0.0, APRON_ + 0.6, over), smoothstep(0.0, 6.0, ends.x));
+  // (All its ice begins at that wall, what lies before it snow on its floor: thinned out over that fall it was a ramp of ice as steep as the wall, half as high.)
+  let foot: f32 = mix(1.0, smoothstep(0.0, max(0.5, 0.12 * px), front), smoothstep(0.0, 6.0, ends.x));
+  // (Along its sides the same: so far out from such a wall, m, uneven, snow and what broke off it. Straight on its valley's gravel its foot was a row of teeth.)
+  let shed: f32 = (9.0 + 5.0 * ends.z) * smoothstep(2.0, 12.0, ends.x) * (1.0 - smoothstep(150.0, 400.0, over));
+  var before: bool = false;
   var most: f32 = -30000.0;
   for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
     let r: vec4f = w.r[i];
@@ -142,15 +149,15 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     let wide: f32 = glacierWide(W, max(along, worn0));
     let x: f32 = abs(r.x) / wide;
     // (As far as three cells outside, its cold falling as evenly there: the corner of a cell across its edge, left out, was as warm as its land, and its edge in teeth.)
-    if (abs(r.x) >= wide + 3.0 * px) {
+    if (abs(r.x) >= wide + shed + 3.0 * px) {
       continue;
     }
     let held: f32 = r.w * smoothstep(1.0, 3.0, W) * smoothstep(3.0, 8.0, 2.0 * wide / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate);
     worn = max(worn, held * worn0 * (1.0 - smoothstep(0.35, 1.0, x)));
     let most_: f32 = 20.0 + 0.65 * max(0.0, glacierDeep_ + 0.4 * mean_ + 20.0);
-    let thick: f32 = min(max(foot * glacierThick(W, along), wall), most_) * held;
+    let thick: f32 = min(length(vec2f(foot * glacierThick(W, along), wall)), most_) * held;
     let iced: f32 = glacierWide(W, along);
-    let within: f32 = glacierIn(iced - abs(r.x), reach - 1.0 - summer, max(thick, ends.x * held), px);
+    let within: f32 = glacierIn(iced + shed - abs(r.x), reach - 1.0 - summer, max(thick, ends.x * held), px);
     inside = max(inside, within);
     // (Flat across, falling to its edges, there level with its ground: with a fold as sharp as its sides are steep, no mesh followed it, and its outline rose and
     // fell by half a metre from a point to the next, in teeth; over its ground as worn, below.)
@@ -162,7 +169,8 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     let own: f32 = stands + min(0.0, iced - abs(r.x));
     if (own > most) {
       most = own;
-      glacierAcross_ = clamp(r.x / iced, -1.0, 1.0);
+      before = (shed > 0.5 && abs(r.x) > iced) || (ends.x > 6.0 && front <= 0.0);
+      glacierAcross_ = select(clamp(r.x / iced, -1.0, 1.0), 0.0, before);
     }
     glacierTop_ = max(glacierTop_, stands);
   }
@@ -177,7 +185,7 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
   // (Told as far as a cell and a half outside too: worked out between the points of what draws it, the ice had a white rim there.)
   // (One that ends in a wall sheds what it carried there: less of it on its ice, all of it at the wall's foot, where its blocks lie: iceStands.wgsl iceBreaks_.)
   let clean: f32 = 0.3 * smoothstep(0.0, 12.0, ends.x) * smoothstep(-1.0, 1.0, front);
-  glacierBare_ = select(0.0, min(1.0 - along, 1.0 - clean), inside > -1.5);
+  glacierBare_ = select(0.0, select(min(1.0 - along, 1.0 - clean), APRON_BARE_, before), inside > -1.5);
   return out;
 }
 

@@ -432,7 +432,9 @@ fn reflects(c_in: vec3f) -> vec3f {
 // How far past bare rock's slope a slope is whose up is ny, so high over the gate's ground (relief.ts STEEP_ROCK: by its height over the sea, the
 // planet viewer's too, system/surface.ts).
 fn steepOver(ny: f32, high: f32) -> f32 {
-  return 0.81 - ny + 0.00003 * (high - fr.u_sea - 1000.0);
+  // (By its height over its sea alone: a world with none has no such height, and its land, some 7 km and more over what its map counts from, was bare rock all over near,
+  // however flat, its ice under it: an icy moon was white from afar and dark gravel at one's feet.)
+  return 0.81 - ny + 0.00003 * (high - fr.u_sea - 1000.0) * (1.0 - isDry());
 }
 
 // The same for what tints a whole country, sooner (look.ts COUNTRY_GOES): never specks.

@@ -31,6 +31,10 @@ var<private> stoneBy_: vec4f = vec4f(0.0);
 // sheet's at all, told 60 m under it, not cold ground's by a lake (1 where there is no water).
 var<private> stoneBare_: f32 = 0.0;
 var<private> stoneIced_: f32 = 0.0;
+// Whether it is the snow before a wall of ice (glaciers.wgsl, told APRON_BARE_ bare, along no side): what broke off that wall lies there, so many times as much as elsewhere on
+// ice, of the small ones (more of the big would have every cell of a country with ice in it asked for its land).
+var<private> stoneFoot_: bool = false;
+const FOOT_SHEDS_: f32 = 12.0;
 // Its warmest month, °C, as cold as its ice keeps it, and its rain, m a year: told by whoever asks, before `stoneHere_`.
 var<private> stoneYear_: vec2f = vec2f(0.0);
 var<private> stoneAt_: vec3f = vec3f(0.0);
@@ -46,7 +50,7 @@ fn stoneMost_(gravel: f32) -> f32 {
   let t: vec4f = world_.stoneTop_[select(0, 1, fr.u_what == 1)];
   let many: f32 = fr.u_area * select(t.x * stoneBy_.x + t.y + t.z * stoneBy_.y, t.w, gravel > 0.45);
   // (On its ice, no other ground's: the more of the two.)
-  let ice: f32 = fr.u_area * select(world_.stoneIce_.x, world_.stoneIce_.y, fr.u_what == 1) * iceMost_(stoneBy_.z);
+  let ice: f32 = fr.u_area * select(FOOT_SHEDS_ * world_.stoneIce_.x, world_.stoneIce_.y, fr.u_what == 1) * iceMost_(stoneBy_.z);
   return max(max(many, stonesHere_(0.0, many)), ice);
 }
 // Whether anything may lie in a cell: something else, or a stone, on gravel or off it, before its land is read. own: a number of its cell's own; free: no
@@ -76,6 +80,7 @@ fn stoneStill_(gravel: f32) -> bool {
   // (None in an open crack nor at its lip, told as little bare as can be: iceOpens.wgsl, made/pieces.wgsl.)
   let lip: bool = stoneBare_ > 0.002 && stoneBare_ < 0.03;
   stoneIced_ = select(0.0, 1.0, !lip && (lastWater.x < -59.0 || world_.stoneIce_.z > 0.5));
+  stoneFoot_ = lastWater.x < -59.0 && abs(stoneBare_ - APRON_BARE_) < 0.013 && abs(lastWater.z) < 0.01;
   return (stoneElse_ && gravel <= 0.45) || stoneU_ < stoneMost_(gravel);
 }
 
@@ -102,7 +107,12 @@ fn stoneThere_(pattern: i32, cover: i32, c: vec2i, f: vec2f, steep: f32, gravel:
   if (pattern == 5 && cover != 13 && fr.u_what != 1) {
     ring = frostRing_(c, f);
   }
-  return stoneLies_(pattern, cover, steep, gravel, stoneBy_, seaOver, ring);
+  let many: f32 = stoneLies_(pattern, cover, steep, gravel, stoneBy_, seaOver, ring);
+  // (No tower there, before its own wall.)
+  if (stoneFoot_ && pattern > 7) {
+    return many * select(select(FOOT_SHEDS_, 1.0, fr.u_what == 1), 0.0, pattern == 8);
+  }
+  return many;
 }
 // Which stone lies in a cell, by its thing's number; what else would (kind) where none does, none of it on gravel. up: how its big forms and its own
 // ground face the sky.
