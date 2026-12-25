@@ -50,6 +50,10 @@ details up close? It'll need LODs too."
   finer) turning the light a little (0.3); the inside's bronze plating's green and gold patches at a fifth, its brushing at 0.3, grained (0.6), its own
   fine bumps 0.15 (at 0.3 they streaked along the windshield's rim).
 
+- **In the Rust game, since 2026-12-25** (the owner: "the same texture improvements to the jumper too, both inside and out"; the stills of the set are with the show's references, tags `Jumper`,
+  `Set piece`, `Cockpit`): its hull brushed and rubbed as the gate's metal is (`metal.wgsl` `metal_`), at four tenths of its strength, so that it stays uniform and clean, in place of its patches and grain
+  above; its cabin the DHD's bronze (`bronze_`) at four tenths, finer up close. Its edges, its light, its colours as they were.
+
 ## Its levels of detail (`detail.ts`)
 
 - **Made from the same code, coarser** (`makeJumper(shape, level)`, `madeAt`, `detail`): what makes it reads the level it is made at. Level 0 is the model

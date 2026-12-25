@@ -102,15 +102,15 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | stoneFar.airless | 1597 | bound, carries, falls, falls/{lamps, leaves, shade}, foot, made/{blocks, cover, crowns, flora, globe, ground, inputs, look, pass_specks, sky, specked, strewn, turf}, no_air, pass/{specks, stoneFar_corners}, piece, relief, rings, specks, stones/{far, grown, kinds, seated}, tables |
 | stoneShade | 52 | bound, pass/{rockshade, stoneShade_corners}, shades, stones/{kinds, shade} |
 | stonePainter | 557 | bound, lattice, made/{blocks, crowns, inputs, pass_painter_corners, strewn, turf}, painted, pass/{painter_corners, stonePainter}, stones/{dressed, faced, grown, kinds}, things, trees |
-| gate.living | 1574 | bound, carries, falls, falls/{lamps, shade}, foot, fromHigh, gate, glows, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, inputs, pass_gate, pass_gate_corners, sky}, pass/{gate, gate_corners}, piece, relief, rings, world |
-| gate.airless | 1370 | bound, carries, falls, falls/{lamps, shade}, foot, gate, glows, made/{blocks, cover, crowns, flora, globe, inputs, pass_gate, pass_gate_corners, sky}, no_air, pass/{gate, gate_corners}, piece, relief, rings |
-| gateLines.living | 1248 | bound, carries, falls, falls/{lamps, shade}, fromHigh, gate, lattice, made/{air, airFar, airNear, blocks, crowns, flora, globe, ground, inputs, pass_gateLines, pass_gateLines_corners, sky}, pass/{gateLines, gateLines_corners}, piece, relief, soils, world |
-| gateLines.airless | 1043 | bound, carries, falls, falls/{lamps, shade}, gate, made/{blocks, flora, globe, ground, inputs, pass_gateLines, pass_gateLines_corners, sky}, no_air, pass/{gateLines, gateLines_corners}, piece, relief, soils |
+| gate.living | 1743 | bound, carries, falls, falls/{lamps, shade, ship}, foot, fromHigh, gate, glows, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, inputs, pass_gate, pass_gate_corners, sky}, metal, pass/{gate, gate_corners}, piece, relief, rings, ship, world |
+| gate.airless | 1539 | bound, carries, falls, falls/{lamps, shade, ship}, foot, gate, glows, made/{blocks, cover, crowns, flora, globe, inputs, pass_gate, pass_gate_corners, sky}, metal, no_air, pass/{gate, gate_corners}, piece, relief, rings, ship |
+| gateLines.living | 1284 | bound, carries, falls, falls/{lamps, shade}, fromHigh, gate, lattice, made/{air, airFar, airNear, blocks, crowns, flora, globe, ground, inputs, pass_gateLines, pass_gateLines_corners, sky}, pass/{gateLines, gateLines_corners}, piece, relief, soils, world |
+| gateLines.airless | 1079 | bound, carries, falls, falls/{lamps, shade}, gate, made/{blocks, flora, globe, ground, inputs, pass_gateLines, pass_gateLines_corners, sky}, no_air, pass/{gateLines, gateLines_corners}, piece, relief, soils |
 | gateshade | 91 | bound, gate, made/{blocks, flora}, pass/{gateshade_corners, rockshade}, shades |
-| dhd.living | 1512 | bound, carries, dhd, falls/{lamps, shade}, foot, fromHigh, glows, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, inputs, pass_dhd, pass_dhd_corners, sky}, pass/{dhd, dhd_corners}, piece, relief, rings, things, world |
-| dhd.airless | 1307 | bound, carries, dhd, falls/{lamps, shade}, foot, glows, made/{blocks, cover, crowns, flora, globe, inputs, pass_dhd, pass_dhd_corners, sky}, no_air, pass/{dhd, dhd_corners}, piece, relief, rings, things |
+| dhd.living | 1661 | bound, carries, dhd, falls, falls/{lamps, shade, ship}, foot, fromHigh, glows, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, inputs, pass_dhd, pass_dhd_corners, sky}, metal, pass/{dhd, dhd_corners}, piece, relief, rings, ship, things, world |
+| dhd.airless | 1456 | bound, carries, dhd, falls, falls/{lamps, shade, ship}, foot, glows, made/{blocks, cover, crowns, flora, globe, inputs, pass_dhd, pass_dhd_corners, sky}, metal, no_air, pass/{dhd, dhd_corners}, piece, relief, rings, ship, things |
 | dhdshade | 38 | bound, dhd, made/blocks, pass/{dhdshade_corners, rockshade}, shades |
-| ship.living, ship.airless, shipGlass.living, shipGlass.airless, shipGlow.living, shipGlow.airless | 1524 | bound, falls, falls/{lamps, shade, ship}, made/{air, blocks, flora, globe, pass_ship, pass_ship_corners, sky}, pass/{ship, ship_corners}, piece, ship, swift, tables, world |
+| ship.living, ship.airless, shipGlass.living, shipGlass.airless, shipGlow.living, shipGlow.airless | 1621 | bound, falls, falls/{lamps, shade, ship}, made/{air, blocks, cover, flora, globe, pass_ship, pass_ship_corners, sky}, metal, pass/{ship, ship_corners}, piece, ship, swift, tables, world |
 | shipSun | 512 | bound, falls/shade, made/{air, blocks, flora, pass_ship_corners, sky}, pass/{rockshade, shipSun_corners}, ship, tables, world |
 | shipShade | 513 | bound, falls/shade, made/{air, blocks, flora, pass_ship_corners, sky}, pass/{rockshade, shipShade_corners}, shades, ship, tables, world |
 | person.living | 1129 | bound, carries, falls, falls/{lamps, shade}, fromHigh, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, pass/{person, person_corners}, person, piece, swift, world |
@@ -140,9 +140,9 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | glowDown | 18 | bound, glowing, pass/{glowDown, window} |
 | glowUp | 17 | bound, glowing, pass/{glowUp, window} |
 | keep | 9 | pass/{keep, window} |
-| onland | 141 | bound, onland, pass/{onland, window} |
+| onland | 152 | bound, onland, pass/{onland, window} |
 | sped | 78 | pass/{sped, sped_corners}, sped |
-| hud | 307 | bound, hud, pass/{hud, hud_corners} |
+| hud | 309 | bound, hud, pass/{hud, hud_corners} |
 | holoflat | 52 | holo, pass/{holo_flat, holo_flat_corners} |
 | holocards | 155 | afar, bound, holo, made/blocks, pass/{holo_cards, holo_cards_corners} |
 | solid, solidEdges | 103 | pass/{solid, solid_corners}, solids |

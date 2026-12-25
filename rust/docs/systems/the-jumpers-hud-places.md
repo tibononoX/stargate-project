@@ -70,7 +70,7 @@ Some 1,000 places a world (world 3000: 827, half of them calderas and volcanoes)
 
 ## State
 
-The names on rivers and ranges written on 2026-12-25, not flown yet.
+The names on rivers and ranges: flown on 2026-12-25 over world 3000, from 370 to 400 km up, its rivers read, none crossing another.
 Written on 2026-12-22 (the owner: "Finish the HUD plan"). Seen in pictures by `desk/tests/hud.rs`: hovering by world 3000's gate, "Stargate 11 m"
 docked on the pillar; flying at 1,185 m, the gate docked under the sill; in space at 101 km, its moons docked at the top, a planet
 bracketed. Not yet: peaks finer than the map's cells, places hidden by hills past 6.5 km.

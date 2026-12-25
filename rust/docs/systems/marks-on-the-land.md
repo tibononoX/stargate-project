@@ -31,10 +31,10 @@ before it. Left out: the sky, the jumper's own room (a box in its frame), from i
 is not all read yet. By the same rule as the hologram's (`judged`), so the two never disagree; why it does not is said there, once. A second one is the clear place: the one it is guided to (white, green once over it), the one in hand as the display is out (white), the nearest
 where it may not set down (green). It leans as the ground does over 3 m each way, and lies on the ground alone: what stands 1.4 m off that plane has none of it. Down on its legs, gone.
 
-**In the dark**: a line on the edge of land that stands before land farther off or before the sky (how much nearer a pixel is than those beside it: nothing along a slope, however it leans), and a faint shade by how steep it is, out to 20 km. **No lines of equal height**: the
+**In the dark**: a line on the edge of land that stands before land farther off or before the sky (how much nearer a pixel is than those beside it: nothing along a slope, however it leans), and only where what is behind is much farther, from 40 m to 140 m: counted by its share alone, every crown of a wood had its line, and the hills were lost among them, and a faint shade by how steep it is, out to 20 km. **No lines of equal height**: the
 owner wants none. As strong as the eye lacks light: whole under a sheet of 0.04, none over 0.25, so none by day. It fades from 60 m to 20 m up (what one stares at is not what one lands by), and over 12 km.
 
-**The sweep**: as what is under it is called (H, then the land), a ring of light goes out over the ground at 2 km/s, to 3 km; what it crossed stays lit 2 s: what is steep, water, the gate in gold. None from higher than 3 km. Once, then nothing is left.
+**The sweep**: as what is under it is called (H, then the land), a ring of light goes out over the ground in 1.9 s, slowly at first or the land near by is not seen lit, to 3 km and 3.5 times the jumper's height more (from 1 km up, all one sees is farther than 2 km). What it crossed stays lit 2 s: bare ground that is steep, water, the gate in gold; nothing on leaves (`even_`: the depth goes evenly for 7 px about), which lit one by one were marbled. None from higher than 3 km. Once, then nothing is left.
 
 **Never more than two at once**, in this order: the outline, the dark, the sweep, the names on rivers and ranges (`OnLand::names`).
 
@@ -62,4 +62,4 @@ To be timed.
 
 ## State
 
-Written on 2026-12-25; not flown yet.
+Flown by orders on 2026-12-25: the outline from the seat and from above, over woods by the gate of world 3000; the ridges there and on a black plain with calderas on its edge, none by a night that rings light (world 114); the sweep by day and night, over woods and from 0.9 km. Not tried: over water, on a steep slope, on a screen wider than 16:9.
