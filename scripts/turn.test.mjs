@@ -609,7 +609,7 @@ test('a short job goes before the longer ones, but not before one that has waite
   expect(go([...all, t('d', 'sea', 4, { fav: true })])).toEqual(['d']);
   expect(go([...all, t('m', 'merging', 4, { first: true })])).toEqual(['m']);
   // (A timing whose time has come is passed by none.)
-  expect(go([...all, t('z', 'load', 5, { timing: true }), t('y', 'sea', 6, { timing: true })])).toEqual([]);
+  expect(go([...all, t('z', 'load', 5, { timing: true })], 5 + GATHER_MS)).toEqual([]);
 });
 
 test('the sessions the owner favours go before the others that wait, but not before one that has waited long, nor a merge of the overview', () => {
