@@ -37,6 +37,39 @@ fn one_in_line_tells_how_long_it_should_take() {
     assert_eq!(v.next.iter().map(|n| (n.since, n.long)).collect::<Vec<_>>(), [(Some(NOW - 5 * MINUTE), Some(4 * MINUTE)), (Some(NOW - 5 * MINUTE), None)]);
 }
 
+/// Held by the mouse, one in line is let go where the owner wants it (2026-12-25: "drag and drop the next in lines to rearrange them manually").
+#[test]
+fn one_in_line_is_dragged_to_its_place() {
+    let mut all = All::made();
+    all.turns.next = ["b", "c", "d"].map(|id| Ticket { id: id.into(), who: id.into(), asked: NOW, ..Ticket::default() }).into();
+    let v = all.view(NOW);
+    let begin = Shown { page: Page::Turns, ..Shown::default() };
+    // Where the rows are, by their buttons.
+    let on = |id: &str| (40..100).map(|k| 10 * k).find(|y| clicks(&v, &begin, 1565.0, y / 10..y / 10 + 1)[0].asked.contains(&pages::Asked::First(id.into()))).expect("its button") as f32;
+    let [c, d] = [on("c"), on("d")];
+    let row = d - c;
+    let dragged = |from: f32, to: f32| {
+        let (ctx, mut shown) = (egui::Context::default(), begin.clone());
+        ui::look::set(&ctx);
+        let size = [2560.0, 1440.0];
+        let ppp = ui::look::pixels_per_point(size.map(|s| s as u32));
+        let at = |y: f32| Pos2::new(700.0, y) / ppp;
+        let button = |y: f32, pressed| egui::Event::PointerButton { pos: at(y), button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+        let events = [egui::Event::PointerMoved(at(from)), button(from, true), egui::Event::PointerMoved(at((from + to) / 2.0)), egui::Event::PointerMoved(at(to)), button(to, false)];
+        for (k, event) in events.into_iter().enumerate() {
+            let mut raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0], size[1]) / ppp)), time: Some(0.4 * k as f64), ..RawInput::default() };
+            raw.events.push(event);
+            raw.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
+            let _ = ctx.run_ui(raw, |ui| pages::draw(ui, &v, &mut shown, true));
+        }
+        shown.asked
+    };
+    let order = |ids: &[&str]| vec![pages::Asked::Order(ids.iter().map(|s| s.to_string()).collect())];
+    assert_eq!(dragged(d, c - 1.5 * row), order(&["d"]), "to the top");
+    assert_eq!(dragged(c - row, d + row), order(&["c", "d", "b"]), "to the end: those it passed stay before it");
+    assert_eq!(dragged(c, c + 0.2 * row), [], "let go where it was");
+}
+
 fn clicks(v: &View, from: &Shown, x: f32, down: std::ops::Range<usize>) -> Vec<Shown> {
     let (ctx, mut time) = (egui::Context::default(), 0.0);
     ui::look::set(&ctx);

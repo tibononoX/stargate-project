@@ -1,6 +1,6 @@
 //! Those in line, one a row: whose, what, and on one measure of time for all of them how long each has waited, when it should start and how long it should
 //! take; under them, those done, the last first.
-use egui::{Align2, Painter, Rect, Response, Sense, Stroke, Ui, UiBuilder, Vec2, pos2, vec2};
+use egui::{Align2, CursorIcon, LayerId, Order, Painter, Rect, Response, Sense, Stroke, Ui, UiBuilder, Vec2, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use super::turns::{column, kinds, lower};
@@ -15,7 +15,7 @@ const HIGH: f32 = 2.4;
 const PAD: f32 = 0.6;
 const WHO: f32 = 11.4;
 const TRACK: f32 = 16.0;
-const SOON: f32 = 7.0;
+const SOON: f32 = 8.0;
 const TOOK: f32 = 9.4;
 
 /// Draws them from the top of `r`, those done down to `bottom`, three at least: how many of these stand here, and where it all ends.
@@ -41,8 +41,15 @@ pub(super) fn draw(ui: &mut Ui, r: Rect, bottom: f32, v: &View, shown: &mut Show
         if v.next.is_empty() {
             none(ui, "Nobody waits.");
         }
-        for n in &v.next {
-            waits(ui, n, &time, shown);
+        let mut rows = Vec::new();
+        let mut held = None;
+        for (k, n) in v.next.iter().enumerate() {
+            let (r, seen) = waits(ui, n, &time, shown);
+            rows.push(r);
+            held = held.or(seen.filter(|s| s.dragged() || s.drag_stopped()).map(|s| (k, s)));
+        }
+        if let Some((from, seen)) = held {
+            carried(ui, &v.next, &rows, from, &seen, shown);
         }
     });
     let place = lower(heading(ui, Rect::from_min_max(pos2(r.left(), end + 1.4 * UNIT), r.max), &format!("Finished: {}", v.today)), 0.3);
@@ -53,6 +60,59 @@ pub(super) fn draw(ui: &mut Ui, r: Rect, bottom: f32, v: &View, shown: &mut Show
         // (Clear of where the page fades.)
         done(ui, &v.done, bottom - FADES * UNIT)
     })
+}
+
+/// A row held by the mouse (the owner, 2026-12-25: "if I could drag and drop the next in lines to rearrange them manually (while keeping the buttons)"): the others
+/// stay where they are, a line says where it would go, and it goes there once it is let go.
+fn carried(ui: &Ui, all: &[Row], rows: &[Rect], from: usize, seen: &Response, shown: &mut Shown) {
+    let Some(at) = seen.interact_pointer_pos().or(ui.ctx().pointer_latest_pos()) else { return };
+    let to = rows.iter().enumerate().filter(|(k, r)| *k != from && r.center().y < at.y).count();
+    let to = allowed(all, from, to);
+    if seen.drag_stopped() {
+        if let Some(ids) = moved(all, from, to) {
+            shown.asked.push(Asked::Order(ids));
+        }
+        return;
+    }
+    let (r, n) = (rows[from], &all[from]);
+    ui.painter().rect_filled(r, 0.0, look::faded(look::DEEP, 0.7));
+    if to != from {
+        let y = if to < from { rows[to].top() } else { rows[to].bottom() };
+        ui.painter().hline(r.x_range(), y, Stroke::new(0.2 * UNIT, look::CYAN));
+    }
+    let p = ui.ctx().layer_painter(LayerId::new(Order::Tooltip, ui.scope_id().with("carried")));
+    let r = Rect::from_min_size(pos2(r.left() + 2.0 * UNIT, at.y - 0.5 * HIGH * UNIT), vec2(44.0, HIGH) * UNIT);
+    p.rect_filled(r, 0.0, look::DEEP);
+    p.rect_stroke(r, 0.0, Stroke::new(1.0, look::CYAN), egui::StrokeKind::Inside);
+    if let Some(job) = n.job {
+        jobs::icon(&p, job, pos2(r.left() + (PAD + jobs::SIZE) * UNIT, r.center().y), 0.7 * UNIT, false);
+    }
+    let mut x = r.left() + (PAD + jobs::ROOM) * UNIT;
+    for (text, font, colour) in [(&n.who, look::strong(0.95), look::CYAN), (&n.text, look::read(0.95), look::TEXT)] {
+        let words = laid(&p, text, font, colour, r.right() - PAD * UNIT - x, 1);
+        let size = words.size();
+        say(&p, pos2(x, r.center().y - size.y / 2.0), words);
+        x += size.x + 0.8 * UNIT;
+    }
+}
+/// The nearest place to `to` that the one at `from` may go to: after what it waits for of its own session, before what waits for it; those that cannot be
+/// moved, the owner's own game before all, keep theirs.
+fn allowed(all: &[Row], from: usize, to: usize) -> usize {
+    let me = &all[from];
+    let first = (0..from).rev().find(|k| all[*k].id.is_empty() || me.needs.contains(&all[*k].id)).map_or(0, |k| k + 1);
+    let last = (from + 1..all.len()).find(|k| all[*k].id.is_empty() || all[*k].needs.contains(&me.id)).unwrap_or(all.len()) - 1;
+    to.clamp(first, last)
+}
+/// Those then put first by hand, in their order: all down to its new place, or it would not stay there, and those put before.
+fn moved(all: &[Row], from: usize, to: usize) -> Option<Vec<String>> {
+    if from == to {
+        return None;
+    }
+    let mut order: Vec<&Row> = all.iter().collect();
+    let me = order.remove(from);
+    order.insert(to, me);
+    let last = order.iter().rposition(|n| n.put.as_ref().is_some_and(|p| p.1)).map_or(to, |k| k.max(to));
+    Some(order[..=last].iter().filter(|n| !n.id.is_empty()).map(|n| n.id.clone()).collect())
 }
 
 /// Where the measure of time is in a row.
@@ -98,9 +158,12 @@ impl Time {
 }
 
 /// One in line. Its button puts it before all the others, one put there before too (the owner, 2026-12-24: "a button for me to do that manually when needed";
-/// the next day: "This shouldn't put them back to their place, but rather put them on top as well"); lit, it was put forward by hand.
-fn waits(ui: &mut Ui, n: &Row, time: &Time, shown: &mut Shown) {
+/// the next day: "This shouldn't put them back to their place, but rather put them on top as well"); lit, it was put forward by hand. What it waits for of its own session goes with it (`turns::lifted`).
+fn waits(ui: &mut Ui, n: &Row, time: &Time, shown: &mut Shown) -> (Rect, Option<Response>) {
     let (r, seen) = one(ui, n, 1.6, TRACK + SOON + openers::SIDE + 1.6);
+    // (By its number: it is held on to while the line changes.)
+    let held = (!n.id.is_empty()).then(|| ui.interact(r, ui.scope_id().with(("in line", &n.id)), Sense::drag()).on_hover_and_drag_cursor(CursorIcon::Grab));
+    let seen = held.clone().unwrap_or(seen);
     let (p, g) = (ui.painter(), track(r));
     let (y, x) = (r.center().y, time.x(g, time.now));
     let bar = |from: f32, to: f32, colour| p.rect_filled(Rect::from_min_max(pos2(from, y - 0.35 * UNIT), pos2(to.max(from + 2.0), y + 0.35 * UNIT)), 0.0, colour);
@@ -114,7 +177,9 @@ fn waits(ui: &mut Ui, n: &Row, time: &Time, shown: &mut Shown) {
         p.text(pos2(g.right() + (0.8 + SOON) * UNIT, y), Align2::RIGHT_CENTER, left(at - now()), look::read(0.95), look::TEXT);
     }
     p.vline(x, r.y_range(), Stroke::new(1.0, look::faded(look::LIME, 0.6)));
-    seen.on_hover_ui(|ui| tip(ui, &told(n)));
+    if !seen.dragged() {
+        seen.on_hover_ui(|ui| tip(ui, &told(n)));
+    }
     if let Some((id, on)) = &n.put {
         let at = Rect::from_center_size(pos2(r.right() - (PAD + 0.5 * openers::SIDE) * UNIT, y), Vec2::splat(openers::SIDE * UNIT));
         // (Its own place, or every row's would be one and the same button.)
@@ -123,6 +188,7 @@ fn waits(ui: &mut Ui, n: &Row, time: &Time, shown: &mut Shown) {
             shown.asked.push(Asked::First(id.clone()));
         }
     }
+    (r, held)
 }
 /// What it is for, how long it has waited, when it should start and for how long.
 fn told(n: &Row) -> String {
@@ -196,6 +262,20 @@ fn one(ui: &mut Ui, n: &Row, when: f32, end: f32) -> (Rect, Response) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Dragged, one goes where it is let go, but never before what it waits for, nor after what waits for it.
+    #[test]
+    fn one_in_line_is_moved_where_it_may_go() {
+        let of = |id: &str, needs: &[&str], put: bool| Row { id: id.into(), needs: needs.iter().map(|n| n.to_string()).collect(), put: Some((id.into(), put)), ..Row::default() };
+        let all = [of("a", &[], false), of("b", &[], false), of("c", &["b"], false), of("d", &[], false)];
+        let to = |from: usize, to: usize| moved(&all, from, allowed(&all, from, to)).map(|ids| ids.concat());
+        assert_eq!([to(3, 0), to(3, 2), to(0, 1), to(0, 3)], ["d", "abd", "ba", "bcda"].map(|s| Some(s.to_string())));
+        assert_eq!([to(2, 0), to(1, 3), to(1, 1)], [None, None, None], "after what it waits for, before what waits for it");
+        // Those put by hand before stay so; the owner's own game keeps its place, before all.
+        let all = [of("", &[], false), of("b", &[], true), of("c", &[], true), of("d", &[], false)];
+        assert_eq!(moved(&all, 2, allowed(&all, 2, 0)).map(|ids| ids.concat()), Some("cb".into()));
+        assert_eq!(moved(&all, 3, allowed(&all, 3, 1)).map(|ids| ids.concat()), Some("dbc".into()));
+    }
 
     /// One measure for all: from the first that asked to the last that should end; now stands between, and what comes after it is drawn after it.
     #[test]
