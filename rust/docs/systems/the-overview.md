@@ -66,7 +66,7 @@ Out: the window; and there, `away.json`, what the owner took off the list of wha
 
 - **A page**: a file in `pages/`, a name in `PAGES`.
 - **Something read**: a file in `read/`, with its own `Reading` that keeps the marks of its files; its beat in `reader.rs`; its words in `view.rs`.
-- **Something told**: an option in [scripts/tell.mjs](../../../scripts/tell.mjs), its line read in `read/told.rs`. A notice (`--alert`; "it needs to catch my attention no matter which tab I'm on", the owner, 2026-12-24) is a bar over every page (`view/alerts.rs`, `pages/alerts.rs`) and the taskbar's button flashing, until it is put away; `told.jsonl` is watched each 2 s, the window unseen too: `a_notice_stands_over_every_page_until_it_is_put_away`.
+- **Something told**: an option in [scripts/tell.mjs](../../../scripts/tell.mjs), its line read in `read/told.rs`. A notice (`--alert`; "it needs to catch my attention no matter which tab I'm on", the owner, 2026-12-24) is a bar over every page (`view/alerts.rs`, `pages/alerts.rs`) and the taskbar's button flashing, until it is put away; one comes by itself for a disk with little left (`machine::low`: F: under 30 GB, C: under 10); `told.jsonl` is watched each 2 s, the window unseen too: `a_notice_stands_over_every_page_until_it_is_put_away`.
 - **Something a ticket can be**: `State` and `Kind` in `read/issues.rs`, the same names in [scripts/issue.mjs](../../../scripts/issue.mjs), its step in `view/tickets.rs`, the buttons in `pages/ticket.rs`.
 - **Something opened**: a line of `opens::ALL`, its icon in `pages/openers.rs`. **A kind of job at the computer**: `Job` in `view.rs`, its icon in `pages/jobs.rs`, its words in `view::about`.
 

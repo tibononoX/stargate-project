@@ -94,6 +94,7 @@ impl All {
         let machine = Machine {
             disks: vec![Disk { name: 'C', free: 12, whole: 500 }],
             open: vec![Open { name: "The game".into(), path: "x:/repo/.claude/worktrees/b/rust/target/live/desk.exe".into() }],
+            low: Vec::new(),
         };
         let commit = Commit {
             id: "abc".into(),

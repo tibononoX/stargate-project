@@ -93,7 +93,7 @@ function mine(lock) {
 
 /**
  * One folder serves all the checkouts, or each would hold 700 MB: but cargo names our own crates the same in all of them and goes by the files' times, so that one's
- * could pass for another's. What it knows of them is taken away as the checkout changes (some 20 s to look at them all again); the crates of others stay.
+ * could pass for another's. What it knows of them is taken away as the checkout changes (a minute to look at them all again, half of it after a change); the crates of others stay.
  */
 export function anew(into, root) {
   const last = path.join(into, 'last.txt');

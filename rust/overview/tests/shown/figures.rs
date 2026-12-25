@@ -393,6 +393,34 @@ fn what_is_in_the_game_is_read_with_when_it_came() {
     assert_eq!(trunk.map(|c| c.kind), [Kind::Game, Kind::Tool, Kind::Tool, Kind::Docs, Kind::Tool, Kind::Tool]);
 }
 
+/// F: is told of under 30 GB, C: under 10, again at each mark further down; what a build writes and clears again brings none back.
+#[test]
+fn a_disk_with_little_left_is_told() {
+    use overview::read::machine::low;
+    use overview::view::alerts::{alerts, came};
+    let disks = |c: u64, f: u64| [('C', c), ('F', f)].map(|(name, free)| Disk { name, free, whole: 500 }).to_vec();
+    assert_eq!(low(&[], &disks(10, 30)), []);
+    assert_eq!(low(&[], &disks(9, 29)), [('C', 10), ('F', 30)]);
+    let mut was = Vec::new();
+    let marks = [29, 31, 32, 33, 31, 29, 14, 16, 18, 4].map(|f| {
+        was = low(&was, &disks(100, f));
+        was.first().map(|w| w.1)
+    });
+    assert_eq!(marks, [Some(30), Some(30), Some(30), None, None, Some(30), Some(15), Some(15), Some(30), Some(5)]);
+    let mut all = All::made();
+    let mut of = |free: u64, away: &[String], now: i64| {
+        all.machine.disks = disks(100, free);
+        all.machine.low = low(&[], &all.machine.disks);
+        all.told.away = away.to_vec();
+        alerts(&all.read(None), Clock::default(), now)
+    };
+    let first = of(26, &[], NOW);
+    assert_eq!((first.len(), first[0].title.as_str(), first[0].under.as_str()), (1, "F: has 26 GB left", "of 500 GB"));
+    assert!(!came(&first, &of(25, &[], NOW)), "a GB less is the same notice");
+    let away = [first[0].id.clone()];
+    assert_eq!((of(26, &away, NOW).len(), of(14, &away, NOW).len(), of(26, &away, NOW + 24 * HOUR).len()), (0, 1, 1));
+}
+
 /// A notice is over every page until it is put away; told again it is the same one, later a new one; past its time it is said to be too late.
 #[test]
 fn a_notice_stands_over_every_page_until_it_is_put_away() {
