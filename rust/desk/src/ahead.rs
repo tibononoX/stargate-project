@@ -228,6 +228,11 @@ impl Making {
     pub fn has(&self, id: u32) -> bool {
         self.made.iter().any(|a| a.id == id)
     }
+    /// Whether all that a switch to that world needs is made: its land whole, its woods begun, the scene the world left is drawn by from then on
+    /// (`keeps`; what failed there is made in the switch's frame).
+    pub fn laid(&self, id: u32) -> bool {
+        self.get(id).is_some_and(|a| a.whole && a.forest.is_some()) && self.kept.as_ref().is_some_and(|k| k.1.is_there())
+    }
     /// The one ready, if it is that world and all its programs are there.
     pub fn take(&mut self, id: u32) -> Option<Ahead> {
         let k = self.made.iter().position(|a| a.id == id && !a.scene.programs.waiting())?;

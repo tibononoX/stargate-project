@@ -1,6 +1,8 @@
 //! From world to world by ship: the worlds of its system the jumper nears are made ahead, unseen, on the jobs' threads (`sim::near` says
 //! which, and when), the nearest with its sky, its land and its scene ready on the card; when its frame takes the jumper, that world is the
 //! one flown over from this beat on, the jumper where it was from its middle. No cover and no wait: only what is ready takes it.
+use web_time::Instant;
+
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use rules::bodies::Role;
@@ -160,8 +162,9 @@ impl Flown {
         for a in o.ahead.all_mut() {
             a.far_land(card, pool)?;
         }
-        // Its frame takes the jumper: only one that is ready, and only in space.
-        let Some((ahead, to)) = o.near.iter().find(|n| n.takes && aloft && !o.own_kept).and_then(|n| Some((o.ahead.take(n.id)?, n.b))) else { return Ok(()) };
+        // Its frame takes the jumper: only one that is ready, with all the switch needs of it made beforehand (some frames later is no matter; made in
+        // that frame, one saw it), and only in space.
+        let Some((ahead, to)) = o.near.iter().find(|n| n.takes && aloft && !o.own_kept && o.ahead.laid(n.id)).and_then(|n| Some((o.ahead.take(n.id)?, n.b))) else { return Ok(()) };
         self.over_to(card, pool, scene, ahead, Some(&to))
     }
     /// The worlds near (`sim::near`), into `Others.near`: from where the jumper is, sat in it in space, else from the eye; whether it is so. None
@@ -225,6 +228,7 @@ impl Flown {
     }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
+        let began = Instant::now();
         let Ahead { id, world, mut over, scene: mut next, forest, season, .. } = ahead;
         // (Drawn beside till now, its colour and its depth alone: whole from now on, smoothed on from what was seen.)
         next.take_over(&card.device, &card.queue, scene)?;
@@ -317,7 +321,7 @@ impl Flown {
         self.hud.modes.arriving.over();
         self.others.from_below = from_below.map(|g| (g, 0.0));
         self.others.gone += 1;
-        println!("over to {:?}", self.over.place().mapped.facts.which.body);
+        println!("over to {:?}, in {:.1} ms", self.over.place().mapped.facts.which.body, began.elapsed().as_secs_f64() * 1000.0);
         Ok(())
     }
 }

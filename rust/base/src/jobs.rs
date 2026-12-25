@@ -129,6 +129,10 @@ impl<T> Asked<T> {
     pub fn there(value: T) -> Asked<T> {
         Asked { of: Arc::new(Answer { state: AtomicU8::new(DONE), wanted: AtomicBool::new(true), value: Mutex::new(Some(value)) }) }
     }
+    /// Whether it waits no more: it is there, or it failed.
+    pub fn is_there(&self) -> bool {
+        self.of.state.load(Acquire) != WAITING
+    }
     /// Its answer, once.
     pub fn take(&mut self) -> State<T> {
         match self.of.state.load(Acquire) {
