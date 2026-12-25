@@ -23,7 +23,8 @@ fn main_() {
   var clear_: f32 = 0.0;
   if (isIced_(kind)) {
     let ice_: vec4f = icedStone_(kind, on_, &bent_, v_ground.xyz, v_over.y, max(v_over.x, 0.0), v_rocky.z, v_grows.w, spotPx_, n.y);
-    c = ice_.xyz * v_shade_;
+    // (Each its own shade, as near.wgsl gives it.)
+    c = ice_.xyz * (0.82 + 0.34 * v_grows.w);
     clear_ = ice_.w;
   } else if (wears_ >= 0) {
     c = stoneDressed_(kind, wears_, on_, &bent_, v_color, v_grows.xy, v_rocky.z, left_, v_grows.w, spotPx_, n.y, dot(n, fr.u_shady), height_);
