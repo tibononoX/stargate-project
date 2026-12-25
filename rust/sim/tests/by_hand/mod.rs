@@ -53,6 +53,12 @@ impl Chart {
         [[1.0, 0.0, 0.0], UP, [0.0, 0.0, 1.0]].map(|v| self.turned(carried(v), false))
     }
 }
+/// How it goes on the chart, m/s, its drive's part with it.
+#[allow(dead_code)]
+pub fn going(f: &Flying) -> V3 {
+    let path = sim::drive::path_of(f.ship.q, f.ship.lags);
+    [0, 1, 2].map(|i| f.ship.v[i] + path[i] * f.drive)
+}
 /// A hand that steers its nose at a way (the land's frame) and levels its wings when asked.
 pub fn steered(f: &Flying, chart: &Chart, to: V3, level: bool) -> Ask {
     // (Its turn and the way up, both in the frame its turn is told in: the land's high up, the chart's near the ground.)
