@@ -13,7 +13,7 @@ fn lakeBlown_(p: vec2f, px: f32) -> f32 {
 // How much of it lies under snow there, `some` its share of the whole lake: drifts with an edge as sharp as a pixel sees it, their mean from far.
 fn lakeCovered_(p: vec2f, some: f32, px: f32) -> f32 {
   // (More of it here, swept clean there, over some hundred metres: never the same all over.)
-  let from_: f32 = 0.67 - 0.355 * some + 0.17 * (same(p / vec2f(170.0, 105.0), 4754) - 0.5);
+  let from_: f32 = 0.67 - 0.355 * some + 0.36 * (same(p / vec2f(190.0, 120.0), 4754) - 0.5) + 0.16 * (same(p / vec2f(67.0, 41.0), 4755) - 0.5);
   let soft: f32 = 0.02 + 0.09 * smoothstep(0.3, 4.0, px);
   return mix(smoothstep(from_ - soft, from_ + soft, lakeBlown_(p, px)), some, smoothstep(1.2, 6.0, px));
 }

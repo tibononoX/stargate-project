@@ -110,9 +110,13 @@ fn iceLevel_(n: vec3f) -> vec3f {
 }
 // A wall of it, where a glacier ends or a crack is open (I6, I7): broken in blocks some 5 by 8 m, each its own tone, slid a little from the next; the years' snows one bed on
 // another, straight, the dust of a dry one a thin grey line; blue where it broke lately, white where the sun has eaten it. `c`: what lies on it where it is less steep.
-fn iceWall_(c: vec3f, q: vec3f, p: vec2f, px: f32) -> vec3f {
-  // (A glacier's or a crack's alone, which are told; on a world with no water nothing is, and any face so steep is its ice's.)
-  let told: f32 = max(smoothstep(0.004, 0.016, bareIce_) * smoothstep(0.75, 1.35, iceFalls_), isDry() * smoothstep(1.0, 1.6, iceFalls_));
+fn iceWall_(c: vec3f, q: vec3f, p: vec2f, px: f32, falls: f32) -> vec3f {
+  // (A glacier's or a crack's alone, which are told; on a world with no water nothing is, and any face so steep is its ice's. By how much steeper than its land's big forms,
+  // `falls`: between a wall's upper points, whose own way is up, and its lower ones its slope grows bit by bit, and its snow hung down it in teeth. A crack's, told as
+  // little bare as can be, from its very lip.)
+  let more: f32 = iceFalls_ - falls;
+  let own_wall: f32 = mix(smoothstep(0.08, 0.32, more), smoothstep(0.4, 0.85, more), smoothstep(0.024, 0.05, bareIce_));
+  let told: f32 = max(smoothstep(0.004, 0.016, bareIce_) * own_wall, isDry() * smoothstep(1.0, 1.6, iceFalls_));
   let wall: f32 = told * (1.0 - smoothstep(8.0, 14.0, px));
   if (wall <= 0.0) {
     return c;
@@ -170,7 +174,13 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
     crumbs = iceNoise_(3, q, 4708, px);
   }
   // (None by a crack in snow, told as bare as ice is at the least: iceOpens.wgsl.)
-  let open_: f32 = smoothstep(0.04, 0.2, bareIce_ + 0.35 * wide + 0.25 * mid + 0.1 * small + 0.08 * crumbs) * smoothstep(0.021, 0.045, bareIce_) * (1.0 - snowed);
+  // (Near its snow line snow lies on it in drifts along its wind, longer than wide: in patches as wide as long it looked like camouflage from the air.)
+  var drifts: f32 = 0.0;
+  if (bareIce_ >= 0.004 && px < 17.0) {
+    let w: vec2f = vec2f(dot(p, vec2f(0.110, 0.994)), dot(p, vec2f(-0.994, 0.110)));
+    drifts = 0.62 * mix(same(w / vec2f(88.0, 17.0), 4761), 0.5, lost(px, 17.0)) + 0.38 * mix(same(w / vec2f(29.0, 6.5), 4762), 0.5, lost(px, 6.5)) - 0.5;
+  }
+  let open_: f32 = smoothstep(0.04, 0.2, bareIce_ + 0.35 * wide + 0.45 * drifts + 0.05 * crumbs) * smoothstep(0.021, 0.045, bareIce_) * (1.0 - snowed);
   iceGrounds_ = vec3f(0.0, 0.0, swept * (1.0 - open_));
   if (open_ > 0.0) {
     let fine: f32 = iceNoise_(2, q, 4704, px);
@@ -232,7 +242,7 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
     c = mix(c, mix(vec3f(0.26, 0.55, 0.64), vec3f(0.06, 0.28, 0.39), split.y), into);
     iceGrounds_ = mix(iceGrounds_, vec3f(1.0, 0.0, 0.0), into);
   }
-  return iceWall_(c, q, p, px);
+  return iceWall_(c, q, p, px, falls);
 }
 // The same as the globe is painted, from its map: how bare and how dry alone are told.
 fn iceFar_(q: vec3f, bare: f32, rain: f32, px: f32, stone: vec3f) -> vec3f {

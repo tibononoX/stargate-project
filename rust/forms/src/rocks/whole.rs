@@ -238,16 +238,17 @@ impl Lit<'_> {
 }
 /// Made as much narrower as those of its corners need that stand out of its ball (made after it was fitted, between one over its ground and one under
 /// it, by a little, near the ground), its heights as they are.
-fn within_ball(corners: &mut [f64], (high, radius): (f64, f64)) {
+/// Its near mesh and its middle one alike: each by its own, a tower's middle one stood wider than its near one, and it was seen to change.
+fn within_ball(meshes: [&mut [f64]; 2], (high, radius): (f64, f64)) {
     let mut narrow = 1f64;
-    for c in corners.chunks_exact(CORNER) {
+    for c in meshes.iter().flat_map(|m| m.chunks_exact(CORNER)) {
         let (x, y, z) = (c[0], c[1].max(0.0), c[2]);
         if c[1] > -0.01 && length([x, y - high, z]) > radius {
             narrow = narrow.min(sqrt((radius * radius - (y - high) * (y - high)).max(0.0)) / length([x, z]));
         }
     }
     if narrow < 1.0 {
-        for c in corners.chunks_exact_mut(CORNER) {
+        for c in meshes.into_iter().flat_map(|m| m.chunks_exact_mut(CORNER)) {
             c[0] *= narrow;
             c[2] *= narrow;
         }
@@ -284,8 +285,7 @@ pub fn form_of(k: &Stone, nth: usize) -> Form {
     let middle: Vec<Skin> = skins.iter().map(|s| folded(s, (s.triangles.len() / 4).min(MIDDLE_MOST * s.triangles.len() / whole.max(1)))).collect();
     let (mut corners, triangles, starts) = lit.told(&skins, &mut light);
     let (mut fewer, fewer_triangles, _) = lit.told(&middle, &mut vec![Vec::new(); many]);
-    within_ball(&mut corners, ball);
-    within_ball(&mut fewer, ball);
+    within_ball([&mut corners, &mut fewer], ball);
     let shape = super::shape::shape_of(&corners, &triangles, &starts, ball.1);
     let mesh = |c: Vec<f64>, triangles| Mesh { corners: c.into_iter().map(|v| v as f32).collect(), triangles };
     let full = mesh(corners, triangles);
