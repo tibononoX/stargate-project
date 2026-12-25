@@ -53,6 +53,8 @@ their place. The trees (procedural, approved) stay as they are; cacti, bamboo, m
 | [22](plant-maker-plan/22-what-it-costs.md) | **What they cost a frame**: six places before the plants, that morning and now; the wind; what is the land's and not theirs |
 | [23](plant-maker-plan/23-rocks-painted-better.md) | **The rocks' textures, made better** (the owner, 2026-12-24: "like the ground was"): what is wrong today and why; the rocks painted with the tools and the stone of the ground's bare rock; edges, lichens; the steps, pictures of propositions first; how a stone sits in its ground and takes its colour |
 | [24](plant-maker-plan/24-more-shapes-for-stones.md) | **More shapes for stones, more bare rock in a jungle** (the owner, 2026-12-25): what a shape costs, where it is told; four steps |
+| [25](plant-maker-plan/25-termite-mounds.md) | **Termite mounds made anew** (the owner, 2026-12-25): what real ones do; seven builders, a big and a small one a world; three steps |
+| [26](plant-maker-plan/26-a-level-before-the-pictures.md) | **A level before the pictures** (the owner, 2026-12-25), trees first, then everything drawn by a picture afar: where each turns into its picture today; five steps, the far grass out of its rings among them |
 
 Sources: [F148] to [F199] and [F201] to [F227] in [flora/21](flora/21-sources.md), "The plant maker".
 

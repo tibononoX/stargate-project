@@ -1,4 +1,4 @@
-// The tree of a skeleton, in full and at its middle level: its wood, then its leaves within the triangles its age may have, its bounds and its crown.
+// The tree of a skeleton, in full, at its middle level and at its far one: its wood, then its leaves within the triangles its age may have, its bounds and its crown.
 use std::collections::HashMap;
 use std::f64::consts::PI;
 
@@ -17,19 +17,29 @@ use crate::grow::one::grown_in;
 use crate::grow::{Lies, ROUND, Skeleton, V3, add, cross, mul, sub, unit};
 use crate::species::{Build, Matter, Whole};
 
-/// The most triangles a tree may have, whatever grew: young, half-grown, grown, old, ancient, dead, ancient dead, in full and at its middle level. Held to by
+/// The most triangles a tree may have, whatever grew: young, half-grown, grown, old, ancient, dead, ancient dead, in full, at its middle level and at its
+/// far one, the last before its pictures (docs/plant-maker-plan/26). Held to by
 /// its making: its wood, coarser until it fits its share, then as many leaves as are left, each bigger for those missing. Its roots' ends (`root_ends`), 70
 /// and 40 at the most, are over them.
-pub const LIMITS: [[f64; 2]; 7] = [[3600.0, 1300.0], [7200.0, 2500.0], [12000.0, 4000.0], [15000.0, 5000.0], [15000.0, 5000.0], [5000.0, 1800.0], [7000.0, 2400.0]];
+pub const LIMITS: [[f64; 3]; 7] = [
+    [3600.0, 1300.0, 500.0],
+    [7200.0, 2500.0, 950.0],
+    [12000.0, 4000.0, 1500.0],
+    [15000.0, 5000.0, 1900.0],
+    [15000.0, 5000.0, 1900.0],
+    [5000.0, 1800.0, 700.0],
+    [7000.0, 2400.0, 900.0],
+];
 const WOOD_SHARE: f64 = 0.34;
 
-/// A tree: its corners in full and at its middle level (`STRIDE` numbers each), its crown's middle and half-size (for the shade inside it), the sphere round
+/// A tree: its corners in full, at its middle level and at its far one (`STRIDE` numbers each), its crown's middle and half-size (for the shade inside it), the sphere round
 /// all of it; its leaf's and its bark's numbers, as the trees' shader reads them (its bark's colour apart); `ends`: how many corners of each level, its first,
 /// are its roots' ends, which none of its bounds counts.
 pub struct Tree {
     pub full: Vec<f32>,
     pub mid: Vec<f32>,
-    pub ends: [usize; 2],
+    pub far: Vec<f32>,
+    pub ends: [usize; 3],
     pub bark: V3,
     pub crown: V3,
     pub crown_size: V3,
@@ -262,27 +272,27 @@ fn settle(m: &mut Mesh) {
     }
 }
 
-/// A tree being meshed: what both its levels share.
+/// A tree being meshed: what its levels share.
 struct Meshing<'a> {
     t: &'a Skeleton,
     o: &'a Matter,
     seed: f64,
     age: Age,
-    /// Its thick wood, worked out once, for both its levels: full first; and how its roots run.
+    /// Its thick wood, worked out once, for all its levels: full first; and how its roots run.
     wood: Option<Option<Wood>>,
     run: Vec<[f64; 2]>,
 }
 impl Meshing<'_> {
-    fn mesh(&mut self, mid: bool) -> Mesh {
-        let (t, o) = (self.t, self.o);
-        let limit = LIMITS[self.age as usize][usize::from(mid)];
+    fn mesh(&mut self, at: usize) -> Mesh {
+        let (t, o, mid) = (self.t, self.o, at > 0);
+        let limit = LIMITS[self.age as usize][at];
         // Its thin wood, coarser and coarser until it is within its part of the wood's share: at the first try for nearly all. Its thick wood has the rest.
         let share = limit * WOOD_SHARE;
         let long = if t.twigs.is_some() || o.frond.is_some() { 0.0 } else { card_for(t, o) };
         let mut m = Mesh { out: Vec::new() };
-        let mut level = Level::new(mid);
+        let mut level = Level::new(at);
         let (mut coarse, mut laid, mut thin);
-        coarse = 1.0;
+        coarse = if level.far { 2.0 } else { 1.0 };
         loop {
             laid = lay_wood(t, mid, coarse, long);
             thin = laid.tubes.iter().fold(0.0, |s, u| s + 2.0 * (u.pts.len() as f64 - 1.0) * f64::from(u.sides)) + 2.0 * laid.cards.iter().filter(|c| c.bears).count() as f64;
@@ -291,9 +301,9 @@ impl Meshing<'_> {
                 break;
             }
         }
-        self.woody(&mut m, &laid, mid, (share - thin).max(if mid { 60.0 } else { 180.0 }));
+        self.woody(&mut m, &laid, at, (share - thin).max([180.0, 60.0, 40.0][at]));
         if let Some(c) = &o.climbers {
-            climb(&mut m, t, c, (whole(self.seed), self.age), mid, limit * SHARE);
+            climb(&mut m, t, c, (whole(self.seed), self.age), at, limit * SHARE);
         }
         match &o.frond {
             Some(frond) => fronds(&mut m, t, frond, &o.cols, self.seed, &mut level, limit),
@@ -308,7 +318,7 @@ impl Meshing<'_> {
         m
     }
     /// Its trunk, its roots and its boughs, in so many triangles or so for its thick ones.
-    fn woody(&mut self, m: &mut Mesh, laid: &Laid, mid: bool, most: f64) {
+    fn woody(&mut self, m: &mut Mesh, laid: &Laid, at: usize, most: f64) {
         let t = self.t;
         for tube in &laid.tubes {
             limb(m, &tube.pts, &tube.radii, tube.sides, mat::BARK);
@@ -322,19 +332,18 @@ impl Meshing<'_> {
             Wood::of(segs, laid.cell, &t.cuts)
         });
         if let Some(wood) = wood {
-            wood.lay(m, usize::from(mid), most);
+            wood.lay(m, at, most);
         }
         if t.lies.is_none() {
-            props(m, t, &mut Stream::new(seed, 46), mid);
+            props(m, t, &mut Stream::new(seed, 46), at > 0);
         }
     }
 }
 
-/// The tree of a skeleton, in full and at its middle level. `seed`: the tree's own number, as today's makes it (any size).
+/// The tree of a skeleton, at each of its levels. `seed`: the tree's own number, as today's makes it (any size).
 pub fn tree_from(t: &Skeleton, o: &Matter, seed: f64, age: Age) -> Tree {
     let mut meshing = Meshing { t, o, seed, age, wood: None, run: Vec::new() };
-    let full = meshing.mesh(false);
-    let mid = meshing.mesh(true);
+    let [full, mid, far] = [0, 1, 2].map(|at| meshing.mesh(at));
     let [ends, mid_ends] = [false, true].map(|mid| root_ends(&meshing.run, t.joints[0].r, mid));
     let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
     let (mut all_lo, mut all_hi) = (lo, hi);
@@ -350,11 +359,12 @@ pub fn tree_from(t: &Skeleton, o: &Matter, seed: f64, age: Age) -> Tree {
     // (Its foot at the ground: nothing under it is seen.)
     all_lo[1] = all_lo[1].max(0.0);
     let centre = mul(add(all_lo, all_hi), 0.5);
-    // (With what climbs it at its middle level, laid by itself there: a dead tree's ivy passed the full one's ball by a twentieth.)
-    let climbs = mid.out.chunks_exact(STRIDE).filter(|c| round(c[9]) >= mat::ROPE);
+    // (With what climbs it at its other levels, laid by itself there: a dead tree's ivy passed the full one's ball by a twentieth.)
+    let climbs = mid.out.chunks_exact(STRIDE).chain(far.out.chunks_exact(STRIDE)).filter(|c| round(c[9]) >= mat::ROPE);
     let radius = full.out.chunks_exact(STRIDE).chain(climbs).filter(|c| c[1] >= 0.0).fold(0f64, |r, c| r.max(length([c[0] - centre[0], c[1] - centre[1], c[2] - centre[2]])));
     let narrow = |ends: &Mesh, m: &Mesh| ends.out.iter().chain(&m.out).map(|v| *v as f32).collect();
     let leaf = o.frond.as_ref().map_or_else(|| o.leaf.numbers(&spray_of(t, o), card_for(t, o)), |f| f.numbers());
-    let (full, mid, ends) = (narrow(&ends, &full), narrow(&mid_ends, &mid), [&ends, &mid_ends].map(|m| m.out.len() / STRIDE));
-    Tree { full, mid, ends, bark: o.bark.col, crown: mul(add(lo, hi), 0.5), crown_size: mul(sub(hi, lo), 0.5), centre, radius, leaf, barks: o.bark.numbers() }
+    let (full, mid, far) = (narrow(&ends, &full), narrow(&mid_ends, &mid), narrow(&mid_ends, &far));
+    let ends = [&ends, &mid_ends, &mid_ends].map(|m| m.out.len() / STRIDE);
+    Tree { full, mid, far, ends, bark: o.bark.col, crown: mul(add(lo, hi), 0.5), crown_size: mul(sub(hi, lo), 0.5), centre, radius, leaf, barks: o.bark.numbers() }
 }

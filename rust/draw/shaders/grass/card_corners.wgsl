@@ -2,18 +2,27 @@
 
 // A far card's corners: today's things-cards, as it was made into made/pass_cards_corners. Run by pass/cards_corners.wgsl.
 
+const PI_: f32 = 3.14159265;
+
 var<private> v_at: vec3f;
 
 fn main_() {
   let to: vec3f = fr.u_eyeAt - a_tuftRoot.xyz;
   let off: f32 = length(to);
   let flat_: f32 = length(to.xz);
-  let h_: vec2f = to.xz / max(flat_, 0.01);
+  // (Turned its own way, up to an eighth of a turn from facing the eye: all of them square to it stood in rings round it, plain to see from above: the owner,
+  // 2026-12-25. It keeps its way as one goes past, till it would be seen too much from its side: then it comes round from the other.)
+  let off_: f32 = a_form.y - atan2(to.z, to.x);
+  let way_: f32 = off_ - PI_ * round(off_ / PI_);
+  let turn: f32 = select(way_, sign(way_) * 0.5 * PI_ - way_, abs(way_) > 0.25 * PI_);
+  let facing_: vec2f = to.xz / max(flat_, 0.01);
+  let h_: vec2f = vec2f(facing_.x * cos(turn) - facing_.y * sin(turn), facing_.x * sin(turn) + facing_.y * cos(turn));
   let side: vec3f = vec3f(h_.y, 0.0, -h_.x);
   let own: f32 = fract(a_form.z * 7.7);
   v_fade = comes(flat_, crd.u_ring.x, crd.u_ring.y, own) * (1.0 - comes(flat_, crd.u_ring.z, crd.u_ring.w, own)) * (1.0 - smoothstep(0.75 * fr.u_grassReach, fr.u_grassReach, off));
   let tall: f32 = a_form.x * 1.35;
-  let across: f32 = a_corner.x * 0.5 * a_tuftRoot.w * min(1.0, a_tone.w * 2.0);
+  // (A tenth wider than its share: so turned, that much less of it is seen on the mean.)
+  let across: f32 = a_corner.x * 0.55 * a_tuftRoot.w * min(1.0, a_tone.w * 2.0);
   // (The patch it stands for: from its foot, in front, back over its ground to its tips as high as the grass. Twice as wide and as deep a ring farther:
   // as much of the ground under grass at any distance, on a slope that faces the eye too. Upright, as they first were, a hillside 200 m off showed
   // three quarters of its ground: the owner saw it thin out, 2026-12-12. And back from an eye above it, as blades lean: never seen from their edge.)

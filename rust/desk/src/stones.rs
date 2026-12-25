@@ -27,9 +27,12 @@ pub const FELT: f64 = 0.45;
 /// How much a stone's middle level adds to the kind it is told by.
 const MIDDLE: f32 = 64.0;
 
+/// (As many as a kind may have, each with a place on the card: fewer here, and some would be left out with no word.)
+const _: () = assert!(FORMS == forms::rocks::kinds::FORMS_MOST);
+
 /// Each of some kinds' forms made: on a job's thread.
 pub fn made<'a>(kinds: impl IntoIterator<Item = &'a Stone>) -> Vec<Vec<Form>> {
-    kinds.into_iter().map(|k| (0..k.forms.min(FORMS)).map(|n| form_of(k, n)).collect()).collect()
+    kinds.into_iter().map(|k| (0..k.forms).map(|n| form_of(k, n)).collect()).collect()
 }
 /// A world's own kinds, each by its thing's number.
 pub fn of_world(all: Vec<Stone>) -> Vec<(usize, Stone)> {
@@ -141,7 +144,11 @@ impl Stones {
         let k = self.get(kind)?;
         Some((k.3.get(Stones::form(k, chance))?, Lies { turned: k.1.turned, lean: k.1.lean }))
     }
-    /// A kind's own numbers as its pictures are painted, of its first form; its ball.
+    /// The form a kind is painted as for its pictures (`Stone::afar`).
+    pub fn afar(&self, kind: usize) -> usize {
+        self.get(kind).map_or(0, |k| k.1.afar())
+    }
+    /// A kind's own numbers as its pictures are painted; its ball.
     pub fn painted(&self, kind: usize) -> Option<(Painted, ([f64; 3], f64))> {
         let ball = self.get(kind)?.1.ball;
         let mut n = Painted::zeroed();

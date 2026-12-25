@@ -92,26 +92,65 @@ pub fn draw_of(h: u32, k: u32) -> u32 {
     v = (v ^ (v >> 13)).wrapping_mul(0xc2b2_ae35);
     v ^ (v >> 16)
 }
+/// Which of sixteen looks a tree has, by its cell (one tree at most stands in each, 5.6 m across): one never comes back within the three cells beside it, over
+/// tiles and blocks alike, so that no two neighbours are one tree twice (docs/seeded-trees-plan/11-no-two-neighbours-alike.md). Its first two bits are
+/// another's than any of the eight cells' round it.
+pub fn look_of([i, j]: [f64; 2]) -> u32 {
+    let [i, j] = [i, j].map(|v| v.floor() as i64);
+    (((i + 2 * j) & 3) + 4 * (j & 3)) as u32
+}
+/// How much broader and taller than its model a tree of each look stands, by eye (draw/shaders/shaped.wgsl `SHAPES_`, the same); the most any does.
+pub const SHAPES: [[f64; 2]; 16] = [
+    [1.0, 1.0], [1.08, 0.94], [0.93, 1.06], [1.04, 1.08],
+    [0.96, 0.92], [1.1, 1.0], [0.9, 1.0], [1.0, 1.1],
+    [1.06, 1.04], [0.94, 0.97], [1.02, 0.9], [0.97, 1.12],
+    [1.12, 0.96], [0.92, 1.09], [1.0, 0.95], [1.05, 1.02],
+];
+pub const SHAPED: f64 = 1.12;
+/// How a tree of a look is turned, radians, by a share of its own: into its look's quarter of the way round, clear of the next one's.
+fn turned(look: u32, share: f64) -> f64 {
+    (f64::from(look & 3) + 0.15 + 0.7 * share) * PI / 2.0
+}
 impl Standing {
     fn of(c: &Cell, t: Tile) -> Standing {
         let across = |w: u32, tile: i32| (f64::from(tile.div_euclid(BLOCK / TILE)) + ((f64::from(w) + 0.5) / 32768.0 - 1.0 + 1.0) / 2.0) * f64::from(BLOCK);
         let h = draw_of(c.x, 1);
         let climb = |b: u32| (f64::from(b & 255) - CLIMB.1) / CLIMB.0;
+        let cell = [across(c.x & 65535, t.i), across(c.x >> 16, t.j)];
         Standing {
             place: c.x,
             face: t.face,
-            cell: [across(c.x & 65535, t.i), across(c.x >> 16, t.j)],
+            cell,
             foot: f64::from(f32::from_bits(c.y)),
             size: f64::from(c.z & 127) * SIZE_STEP,
             tree: ((c.z >> 7) & 511) as usize,
             south: (c.z >> 19) & 1 == 1,
             climb: [climb(c.w >> 8), climb(c.w >> 16)],
-            turn: f64::from(h & 1023) / 1024.0 * 2.0 * PI,
+            turn: turned(look_of(cell), f64::from(h & 1023) / 1024.0),
             light: 0.82 + 0.34 * f64::from((h >> 10) & 1023) / 1023.0,
             chance: f64::from(h >> 20) / 4096.0,
             thick: f64::from(c.w >> 24) / 255.0,
             grove: ((c.z >> 16) & 7) as u8,
         }
+    }
+    /// Its look: the dead as their models were made (what lies goes by which way its model does).
+    fn look(&self) -> u32 {
+        if self.tree % AGES >= 5 { 0 } else { look_of(self.cell) }
+    }
+    /// Its turn as the card is told it: its look by so many whole turns more, which turn it no further (draw/shaders/shaped.wgsl).
+    pub fn told(&self) -> f64 {
+        self.turn + 2.0 * PI * f64::from(self.look())
+    }
+    /// What a place in its model's frame is times as it stands, before it is turned: across it, up it; under 0 along its x, every other look's mirror image.
+    pub fn shape(&self) -> [f64; 3] {
+        let look = self.look();
+        let [broad, tall] = SHAPES[look as usize];
+        [if (look ^ (look >> 2)) & 1 == 1 { -broad } else { broad }, tall, broad]
+    }
+    /// Where a place in its model's frame is as it stands, from its foot, m.
+    pub fn stood(&self, p: [f64; 3]) -> [f64; 3] {
+        let ([x, y, z], (s, c)) = (core::array::from_fn(|k| p[k] * self.shape()[k] * self.size), self.turn.sin_cos());
+        [x * c - z * s, y, x * s + z * c]
     }
     /// The way to it from its world's middle, the gate's land's frame.
     pub fn way(&self, p: &Placed) -> V3 {
@@ -303,7 +342,7 @@ impl Woods {
         let r = p.globe.radius;
         let keeps = |s: &Standing| {
             let d = s.way(p);
-            let reach = crowns.get(s.tree / AGES).map_or(0.0, |c| c * CROWN_AT[s.tree % AGES].max(1.0)) * s.size;
+            let reach = crowns.get(s.tree / AGES).map_or(0.0, |c| c * CROWN_AT[s.tree % AGES].max(1.0)) * s.shape()[2] * s.size;
             !gated || d[1] <= 0.0 || clear_of_gate(d[0] * r, d[2] * r, reach)
         };
         // (Its room had once: nearly all are kept.)

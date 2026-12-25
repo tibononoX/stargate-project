@@ -28,10 +28,12 @@ const SALTS: [u32; 11] = [6040, 6041, 6042, 6043, 6044, 6045, 6046, 6047, 6048, 
 
 /// Each age's triangles against the grown's: `LIMITS`' own ratio.
 pub const RATIO: [f64; 7] = [0.3, 0.6, 1.0, 1.25, 1.25, 0.42, 0.58];
-/// The most triangles a bamboo may have at an age, in full or at its middle level.
-pub fn most_triangles(g: &Culms, age: Age, mid: bool) -> f64 {
-    let lvl = usize::from(mid);
-    (g.own.aims[lvl] * RATIO[age as usize]).min(LIMITS[age as usize][lvl])
+/// How many of its middle level's triangles its far one has.
+pub const FAR: f64 = 0.4;
+/// The most triangles a bamboo may have at an age, in full (0), at its middle level (1) or at its far one (2).
+pub fn most_triangles(g: &Culms, age: Age, level: usize) -> f64 {
+    let aim = [g.own.aims[0], g.own.aims[1], FAR * g.own.aims[1]][level];
+    (aim * RATIO[age as usize]).min(LIMITS[age as usize][level])
 }
 
 /// What its nodes are painted by, 0 to 1 each: how swollen; how deep the groove over each branch; the white ring of wax under them, the pale hairy band;

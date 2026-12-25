@@ -19,7 +19,9 @@ fn sownBlown(own: f32) -> bool { return (i32(own + 0.5) & 128) != 0; }
 
 // Whether it is what a wood, a shore or termites left (world/src/numbers/remains.rs `kind_of`): a stump, a termites' mound, driftwood, what a tree's roots
 // tore up.
-fn sownLeft(i: i32) -> bool { return i == 9 || i == 23 || i == 28 || i == 32; }
+fn sownLeft(i: i32) -> bool { return i == 9 || i == 28 || sownEarth(i); }
+// Whether that is earth: a mound's, small or big, a tree's roots'.
+fn sownEarth(i: i32) -> bool { return i == 23 || i == 32 || i == 58; }
 
 // As which of today's kinds it goes under the snow and waits for the warmth (`thereNow`): what carpets the ground as the berries (18), what stands over it
 // as the thorns (22), a mushroom by its own (17), a small plant by its part.

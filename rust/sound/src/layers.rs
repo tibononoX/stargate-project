@@ -92,6 +92,8 @@ pub enum Voice {
     Song(SongKind),
     Chorus(ChorusKind),
     Bees,
+    Flies,
+    Flock,
     Bladders,
     Pipes,
     Blown(Through),

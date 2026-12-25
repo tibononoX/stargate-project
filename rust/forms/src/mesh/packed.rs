@@ -23,6 +23,7 @@ pub struct Level {
 pub struct Packed {
     pub full: Level,
     pub mid: Level,
+    pub far: Level,
     pub bark: V3,
     pub crown: V3,
     pub crown_size: V3,
@@ -99,7 +100,8 @@ fn squash_of(corners: &[f32], centre: V3, radius: f64) -> V3 {
 impl Made {
     /// As the game keeps it.
     pub fn packed(&self) -> Packed {
-        let Tree { full, mid, ends, bark, crown, crown_size, centre, radius, leaf, barks } = &self.tree;
+        let Tree { full, mid, far, ends, bark, crown, crown_size, centre, radius, leaf, barks } = &self.tree;
+        // (Its box is its first two levels': a spray of the far one that passes it by a hand's breadth ends at it.)
         let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
         for c in full.chunks_exact(STRIDE).chain(mid.chunks_exact(STRIDE)) {
             for k in 0..3 {
@@ -111,6 +113,7 @@ impl Made {
         Packed {
             full: level(full, fit),
             mid: level(mid, fit),
+            far: level(far, fit),
             bark: *bark,
             crown: *crown,
             crown_size: *crown_size,

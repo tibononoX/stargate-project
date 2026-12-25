@@ -399,12 +399,8 @@ impl Order {
             // (The hologram's trees over what is behind them, as much as they cover: the jumper seen a little through one before it.)
             "holocards" => vec![Some(wgpu::ColorTargetState { format: crate::holo::FORMAT, blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })],
             base if crate::solids::is(base) => vec![Some(crate::solids::target(base))],
-            // (A tree's pictures: its colour and its surface; its twigs added where nothing stands.)
-            "bake" | "mean4" | "mean2" | "grouper" | "stonePainter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
-            "bake_twigs" => {
-                let add = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add };
-                vec![Some(wgpu::ColorTargetState { format: crate::pictured::FORMAT, blend: Some(wgpu::BlendState { color: add, alpha: add }), write_mask: wgpu::ColorWrites::ALL }); 2]
-            }
+            // (A tree's pictures: its colour and its surface; its twigs where nothing stands.)
+            "bake" | "bake_twigs" | "mean4" | "mean2" | "grouper" | "stonePainter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
             "ringed" => vec![Some(crate::rings::FORMAT.into()), Some(crate::rings::FORMAT.into()), Some(crate::rings::MORE.into())],
             "many" | "skylight" | "skyview" => vec![Some(crate::tables::FORMAT.into())],
             // (A line engraved, over the stone it is in: as much of it as it covers, what was told of how far that lies kept.)
@@ -622,6 +618,15 @@ mod tests {
         assert_eq!(deep("sunseen", Res::Depth, Deep::On).stencil, wgpu::StencilState::default(), "the sun's points stand before nothing");
     }
 
+    /// Whatever stands on a world with no air is drawn by a program with none in it: a stone's, made once for all worlds, had each one's air, and the farther
+    /// off a moon's stones stood the blacker they were (ticket 143). Its trees' alone, since it has none.
+    #[test]
+    fn what_stands_with_no_air_has_none_in_its_program() {
+        for base in FRAME.iter().filter(|p| p.name == "things").flat_map(|p| p.programs) {
+            assert!(made::PROGRAMS.iter().any(|p| p.name == format!("{base}.airless")), "{base}: programs.txt has no `world` after it");
+        }
+    }
+
     #[test]
     fn one_being_made_is_told_ever_nearer_its_end() {
         let told: Vec<f64> = (0..400).map(|k| made_of(f64::from(k) * 0.01)).collect();
@@ -655,10 +660,11 @@ mod tests {
     /// has none to give (2026-12-22: `rubbed`, the bamboo's and the ship's: the ship's numbers in every tree's pictures, never made, and no world came).
     #[test]
     fn a_thing_s_numbers_are_asked_by_its_own_programs() {
+        // (The jumper's, who sits in it too: he is lit as its cabin is.)
         let own = [("shp", "ship"), ("prs", "person"), ("dh", "dhd"), ("gatesOf", "gate"), ("trp", "trip"), ("hzn", "horizon"), ("fom", "foam"), ("hud", "hud"), ("sped", "sped"), ("onland", "onland"), ("solidOf", "solid")];
         for p in made::PROGRAMS {
             for (block, of) in own.iter().filter(|(block, _)| p.own.iter().any(|b| b.name == *block)) {
-                assert!(p.name.starts_with(of), "{} asks for {block}", p.name);
+                assert!(p.name.starts_with(of) || (*block == "shp" && p.name.starts_with("person")), "{} asks for {block}", p.name);
             }
             if ["bake", "bake_twigs", "mean4", "mean2", "grouper"].contains(&p.name) {
                 assert!(p.own.iter().all(|b| b.what != What::Numbers), "{}: a tree's pictures are given no numbers", p.name);

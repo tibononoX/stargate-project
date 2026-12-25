@@ -174,6 +174,8 @@ pub struct Land {
     drawn: Vec<Drawn>,
     missing: Vec<(Node, f64)>,
     boxed: Vec<Drawn>,
+    /// All its shadow goes through to come to them, they among them: a piece not held on is made again, and what comes from it.
+    through: Vec<Node>,
     /// What its shadow lacks, out of the eye's sight.
     shading: Vec<(Node, f64)>,
     reads: Vec<TileKey>,
@@ -190,6 +192,8 @@ pub struct Land {
     pub pages_of: Vec<Pages>,
     /// Goes up as a piece is made that its own shadow is drawn from.
     pub broad: u32,
+    /// The same, of those the far air's shadow is drawn from (`in_wide_box`).
+    pub(super) wide: u32,
     /// What is to be made before it is drawn: pieces, then pages.
     pub making: Vec<Making>,
     pub paging: Vec<Paging>,
@@ -267,6 +271,7 @@ impl Land {
             drawn: Vec::with_capacity(ROOM),
             missing: Vec::with_capacity(4 * ROOM),
             boxed: Vec::with_capacity(ROOM),
+            through: Vec::with_capacity(ROOM),
             shading: Vec::with_capacity(ROOM / 4),
             reads: Vec::with_capacity(32),
             sorted: Vec::with_capacity(4 * ROOM),
@@ -281,6 +286,7 @@ impl Land {
             crowded: false,
             now: 0.0,
             broad: 0,
+            wide: 0,
             making: Vec::with_capacity(64),
             wanted: Vec::with_capacity(256),
             afar: super::afar::Afar::default(),
@@ -311,6 +317,7 @@ impl Land {
         (self.held, self.pages) = (Cache::growing("pieces of land", self.held.room(), ROOM), Cache::new("pages", PAGES));
         self.afar.afresh();
         self.boxed.clear();
+        self.through.clear();
         self.shading.clear();
         self.burning = Burning::default();
     }
@@ -346,15 +353,12 @@ impl Land {
     pub(super) fn in_box(&mut self, p: &Placed, eye: &Seen, see: &[f64; 16], out: &mut Vec<Quarter>) -> bool {
         let (g, sea, now) = (&p.globe, p.globe.land[0], self.now);
         let at = eye.up.map(|v| v * (g.radius + eye.high));
-        let row = |r: usize| [0, 1, 2, 3].map(|c| see[4 * c + r]);
-        let sides = [(0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0)].map(|(axis, sign)| {
-            let (w, a) = (row(3), row(axis));
-            side_in(g, &eye.axes, core::array::from_fn(|k| w[k] + sign * a[k]), at)
-        });
+        let sides = sides_of(g, eye, see);
         let bounds = &self.bounds;
         let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
-        let (held, shading, making, hurried) = (&mut self.held, &mut self.shading, &self.making, self.hurried);
+        let (held, shading, through, making, hurried) = (&mut self.held, &mut self.shading, &mut self.through, &self.making, self.hurried);
         shading.clear();
+        through.clear();
         let near_ground = Ranges::new(g.radius + sea, self.detail.nearer(self.share));
         let mut coming = false;
         let mut there = |n: Node, near: f64| {
@@ -362,14 +366,40 @@ impl Land {
             let made = if let Found::Own(piece) = held.get(n) { Some(piece.since < now && !(hurried && making.iter().any(|m| m.node == n))) } else { None };
             if let Some(there) = made {
                 held.want(n, SHADES);
+                if through.len() < through.capacity() {
+                    through.push(n);
+                }
                 coming |= !there;
             } else if near <= near_ground.range[usize::from(n.depth)] && shading.len() < shading.capacity() {
                 shading.push((n, near));
             }
             made == Some(true)
         };
-        chosen((g.to_map(at), g.radius + sea, eye.ground - sea, &self.ranges.1), &hiding, &mut there, &mut self.boxed);
+        chosen((g.to_map(at), g.radius + sea, eye.ground - sea, &self.ranges.1, FINEST), &hiding, &mut there, &mut self.boxed);
         for d in &self.boxed {
+            let (Found::Own(piece), Some(slot)) = (self.held.get(d.node), self.held.slot(d.node)) else { continue };
+            let fade = ((now - piece.since) / FADE).min(1.0);
+            coming |= fade < 1.0;
+            out.extend((0..4).filter(|k| d.quarters & (1 << k) != 0).map(|k| quarter_of(p, piece, d.node, k, [at, [fade, 0.0, slot as f64]])));
+        }
+        coming
+    }
+    /// Its quarters in a box as wide as the far air asks (`air_shade`), no finer than that: those that are made, none asked for, their parents standing in.
+    /// True, if one of them is still to come: made this very beat, or turning from its parent's shape into its own.
+    pub(super) fn in_wide_box(&self, p: &Placed, eye: &Seen, see: &[f64; 16], (finest, boxed): (usize, &mut Vec<Drawn>), out: &mut Vec<Quarter>) -> bool {
+        let (g, sea, now) = (&p.globe, p.globe.land[0], self.now);
+        let at = eye.up.map(|v| v * (g.radius + eye.high));
+        let sides = sides_of(g, eye, see);
+        let hiding = Hiding { heights: &|n| self.bounds.of(n), lowest: self.bounds.lowest + LIFT[0], sides: &sides };
+        let mut coming = false;
+        let mut there = |n: Node, _: f64| {
+            let Found::Own(piece) = self.held.get(n) else { return false };
+            let there = piece.since < now && !self.making.iter().any(|m| m.node == n);
+            coming |= !there;
+            there
+        };
+        chosen((g.to_map(at), g.radius + sea, eye.ground - sea, &self.ranges.1, finest), &hiding, &mut there, boxed);
+        for d in boxed.iter() {
             let (Found::Own(piece), Some(slot)) = (self.held.get(d.node), self.held.slot(d.node)) else { continue };
             let fade = ((now - piece.since) / FADE).min(1.0);
             coming |= fade < 1.0;
@@ -441,12 +471,13 @@ impl Land {
         choice.choose(&mut asked, &mut self.drawn);
         let used = asked.used;
         // (What stands in the light's way out of sight: held on, and what it lacks made once all in sight is, while there is room.)
-        // (Counted once where it is in sight as well: ticket 130.)
+        // (Counted once where it is in sight as well: ticket 130. With what it goes through to come to it: let go between two of its pictures where room was
+        // short, that was made again in the place of what had just been, for ever at some gates: ticket 168.)
         let mut aside = self.shading.len();
-        for d in &self.boxed {
-            aside += usize::from(!self.held.wanted(d.node));
-            if matches!(self.held.get(d.node), Found::Own(_)) {
-                self.held.want(d.node, SHADES);
+        for n in &self.through {
+            aside += usize::from(!self.held.wanted(*n));
+            if matches!(self.held.get(*n), Found::Own(_)) {
+                self.held.want(*n, SHADES);
             }
         }
         self.crowded = self.missing.is_empty() && used + aside >= ROOM;
@@ -487,6 +518,7 @@ impl Land {
             // (Nobody sees it come: its own shape at once.)
             self.held.made(node, Piece::new(&p.globe, node, if self.hurried { now - FADE } else { now }));
             self.broad += u32::from(usize::from(node.depth) <= FINEST);
+            self.wide += u32::from(usize::from(node.depth) <= super::air_shade::FINEST);
         }
         self.making.len() < ready.min(budget)
     }
@@ -627,6 +659,15 @@ impl Burning {
 const PAGING: usize = 4;
 pub const PAGING_HURRIED: usize = 64;
 
+/// The four sides of a box seen from the eye so (`see`), as `Seen::sides` are told.
+fn sides_of(g: &Globe, eye: &Seen, see: &[f64; 16]) -> [[f64; 4]; 4] {
+    let at = eye.up.map(|v| v * (g.radius + eye.high));
+    let row = |r: usize| [0, 1, 2, 3].map(|c| see[4 * c + r]);
+    [(0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0)].map(|(axis, sign)| {
+        let (w, a) = (row(3), row(axis));
+        side_in(g, &eye.axes, core::array::from_fn(|k| w[k] + sign * a[k]), at)
+    })
+}
 /// A quarter as it is drawn (`Quarter`): from where the eye is; how far it has come, which fires lie on it, its slots.
 fn quarter_of(p: &Placed, piece: &Piece, n: Node, quarter: u32, [eye, [fade, fires, slots]]: [V3; 2]) -> Quarter {
     let l = long(piece.middle);

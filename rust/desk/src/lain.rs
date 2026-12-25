@@ -14,6 +14,8 @@ use crate::pool::Grown;
 const EACH_BEAT: usize = 24;
 /// So many kept at the most: forgotten all at once past it, worked out again as they are seen.
 const KEPT: usize = 20_000;
+/// From which age on a tree may lie: dead, ancient dead (`forms::age::Age::dead`).
+const DEAD: usize = forms::age::Age::Dead as usize;
 
 /// Each lying tree's slope as laid, by its face and its cell; the chart they were laid on.
 #[derive(Default)]
@@ -46,7 +48,8 @@ impl Lain {
         }
         self.found.clear();
         for (tile, trees) in woods.tiles() {
-            for t in trees.iter().filter(|t| !self.kept.contains_key(&key(t))) {
+            // (The dead alone may lie: the rest are not looked for.)
+            for t in trees.iter().filter(|t| t.tree % world::woods::AGES >= DEAD && !self.kept.contains_key(&key(t))) {
                 if self.found.len() >= EACH_BEAT {
                     break;
                 }

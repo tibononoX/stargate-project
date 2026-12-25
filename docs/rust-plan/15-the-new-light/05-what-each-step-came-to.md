@@ -1,7 +1,7 @@
 # 15, part 05. What each step came to
 
 A part of [15, the new light](../15-the-new-light.md). A section a step, from L2a on: what was built where it differs from what [part 03](03-the-steps.md) or [part 04](04-what-l2a-needs.md) said, its
-figures before and after, what stays open. The views and how two sets are held against each other: [part 03](03-the-steps.md#the-16-views-of-l1). "Before" is the game at `a0d3b188` (2026-12-24) unless said.
+figures before and after, what stays open. From L4a on: [part 07](07-the-last-steps.md). The views and how two sets are held against each other: [part 03](03-the-steps.md#the-16-views-of-l1). "Before" is the game at `a0d3b188` (2026-12-24) unless said.
 
 ## L2a. The scene in floats, the switch, the pass that tones
 
@@ -27,7 +27,7 @@ Built on 2026-12-24.
 
 ## L2c. What glows, in true amounts
 
-Built on 2026-12-24.
+Built on 2026-12-24. **Its amounts are changed since, on the owner's word**: ["The open gate by day"](07-the-last-steps.md#the-open-gate-by-day). What follows is what it was.
 
 - **One table of numbers**: the event horizon (206.9 cd/m² calm), the kawoosh (600), a lamp's glass (38.5) are drawn by what they cast on the land (`draw/shaders/glows.wgsl`; a test in `sim/tests/gate_light.rs`
   holds the two together). The painting still tells the colours and which part is brighter.
@@ -67,7 +67,7 @@ At `14512fe5` (2026-12-24), against the game at `a0d3b188`. Of 255, on the mean;
 | 01-gate | 0.37 | 59 | +0.32 | 0.260, 0.263 | the chevrons dimmer by day, a halo round what glints |
 | 03-dusk | 0.44 | 47 | +0.38 | 0.264, 0.264 | the glow of the sky by the sun |
 | 05-kawoosh | 0.72 | 136 | +0.51 | 0.092, 0.089 | its rim, which was cut at the screen's white |
-| 06-horizon | 4.39 | 166 | −3.61 | 0.257, 0.246 | a lit pool by day in place of a lamp, as the owner settled |
+| 06-horizon | 4.39 | 166 | −3.61 | 0.257, 0.246 | a lit pool by day in place of a lamp, as the owner had settled (changed since) |
 | 07-wood | 0.55 | 21 | +0.53 | 0.292, 0.292 | the sky's glow between the crowns |
 | 08-mountains | 0.58 | 28 | +0.28 | 0.028, 0.031 | the limb's air over the sky |
 | 13-lava | 1.36 | 45 | +1.33 | 0.435, 0.424 | the glow round it |
@@ -98,7 +98,7 @@ At `14512fe5` (2026-12-24), against the game at `a0d3b188`. Of 255, on the mean;
 - **What a fresh reading found**, mended before it was handed over: what glows was given the night's blue-grey (it is laid past it now), the glow's pictures were read half a pixel aside in a window whose size is no
   multiple of four, the sun's light was counted twice where its glare is not laid, a small window made no picture for the glow.
 - **Found by going to another world with it on** (Chulak, a red sun in an open sky, which no view of L1's has): a pink ring round the sun. What is scattered in the eye was summed with the rest before the curve,
-  which keeps a bright light's hue: more red, and the green went down before all went white. It is laid after the curve now, by the curve's own law, each colour lifting its own (`tone.wgsl`); the test in a world
+  which keeps a bright light's hue: more red, and the green went down before all went white. It is laid after the curve now, by the curve's own law, each colour lifting its own (`tone.wgsl`); a test in that world
   holds it: the sun in the eye and the glow darken nothing.
 - **Left as it is**: a light so small and so bright that it is less than a pixel is held to 60,000 of the eye's units, and in the kept picture to less: its glow is weaker than its true one by night. No view shows it.
 
@@ -118,3 +118,43 @@ Built on 2026-12-24. How it works now: [the light that falls](../../../rust/docs
   rounding of a picture in floats against one of eight bits. **On**: against L2's own pictures, eight views: 0.000 to 0.002 on the mean, but for the mounds' earth as above.
 - **What a fresh reading found**: no pixel of the game's that is other than before; the editor's viewer would have had no woods' shade on its ground, had it ever asked for it (mended); the test let through a text that read
   the shadows' pictures by themselves, and a name changed (it no longer does).
+
+## L3b. The gaps closed
+
+Built on 2026-12-24, all of it with the switch on alone. Before and after: eight views of its own, 2560 x 1440, the mean of 255 between them.
+
+| What | How | Moved |
+|---|---|---|
+| Trees, rocks and the gate shade the jumper | The sun's near picture holds the jumper too, so what stands in its light is asked from where that light leaves the box round it; as it moves, of the wide picture alone | By the gate at dusk its hull was lit whole; the trunks' shade lies across it now, to 138 of 255 |
+| Its lamps light who sits in it, and the day comes in to him by its openings | The cabin's own sum, asked for him; the lamps near by as they fall on the seats, on the mean, held by a test | Not seen from his own eyes |
+| The DHD is lit as the gate | The gate's own sum, its bronze as it is painted | By day to 94 of 255, where the sun does not reach; at night 0.03 on the mean |
+| The land's shadow is asked one way | A thing's corner asks as the ground's pixel does, softened; it was yes or no, 30 m up | With the next line, 0.37 on the mean and 9 at the most over a wood from a low flight |
+| The ground and the still water under a closed wood are no longer blue | Crowns that close leave a quarter of the sky's light and let down a little through their leaves, by their colour: as bright as before, no more blue | Before world 3000's gate 1.3 to 2.4 on the mean by day, 4.3 at dusk: in the trees' shade 19, 28, 35 is 19, 29, 29 |
+
+- **Round the gate the ground was told no wood stood**: its colours have none within 24 m of the gate and all of it from 62, while its trees stand to some 10 m of it. That is where the blue was told of (its first view). How
+  closed the gate's wood is goes with the frame now (`fr.u_shut`, read once of the cover there), and `shutOver_` puts the two together, by the place and not by how far the eye is.
+- **What a fresh reading found**, mended before it was handed over: the jumper's programs kept asking an empty sun's picture after the edges or the size changed; the near shade on a jumper that flies came and went
+  (it is eased in once it stands: a moving one has the wide picture's shade alone); who sits in a shut cabin was lit at his edges by the sun outside; leaves let the sun through in a hill's shade; ice and wet ground
+  still mirrored an open sky under crowns.
+- **The pink ring's test held nothing** (found by putting the old sum back: it passed, as world 3000's sun is not red; then twice more, at a red
+  sun still too high). It looks at that sun an hour later now: with the old sum 4 % of the picture's numbers are darker for the sun in the eye, by 31 at the most; with ours none.
+- **Left as it is**: a parked jumper loses its near shade for some frames when the chart is laid anew under the eye (every 1,500 m).
+- **Not touched**: how many tones grass, people and the gate are lit in. That is their look, not a gap: it changes on the owner's word only.
+
+
+## L3c. The small lamps' own list
+
+Built on 2026-12-24 (`sim/src/lamps.rs`, `world/rules/falls/lamps.wgsl` `lampsNear_`; [the light that falls](../../../rust/docs/systems/the-light-that-falls.md)), with the switch on alone.
+
+- **One list for what is small and burns**: the gate's chevrons, and whatever else is by it, 128 at most, each lighting as far as its light shows (a five-thousandth of white; eased out over its last twentieth) and
+  no further. The gate's disc and its kawoosh stay a sum of their own, asked for as far as theirs shows.
+- **By boxes of the ground, not of the screen** as part 02 had it: things, trees and grass are lit at their corners, which know no pixel; and a box of the ground is the same for every eye, so nothing is sorted a
+  frame. 24 boxes a side over what the lamps reach, each with the lamps that reach it, worked out when the lamps change.
+- **Held by tests**: a place asks every lamp that reaches it, and none that does not is asked for more than its box; where a light ends none is seen to; one that shows nothing asks for nothing.
+- **Thirty fires round the gate** all light (`fires=30` in a list of views): 24,750 of 40,000 places lit, 17 lamps asked of each and not 30. Nothing in the game burns yet but the gate: the fires are for whoever makes some.
+- **Where today's lists sufficed, the same picture**: the kawoosh, the open gate and the cabin by night differ from L3b's by the ground under the crowns alone, which is L3b's.
+- **What it costs** (2560 x 1440, the card's time): by the gate shut, at its kawoosh and open, 10.3, 11.9 and 13.3 ms with L3b, 10.3, 12.2 and 13.0 with it: nothing one can tell from the noise. Thirty fires: 0.7 ms
+  in an open land, 1.9 in a wood.
+- **What a fresh reading found**, mended: two axes changed over where the sorting pass asked the boxes; the fires of a world went on into the next; the gate's reach could be told as "off"; with the switch off the
+  reach was told a hair otherwise.
+- **Molten rock's lamps** are not of it: the Rust game never fills them (the web game's `lavaLight.ts` was not carried over): ticket 154.

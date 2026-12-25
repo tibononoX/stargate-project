@@ -111,7 +111,7 @@ impl Given {
             frame: Box::new(block(files, "frame.bin")?),
             // (What its numbers have that the view was not given is 0.)
             world: as_far(&files.read("World_.bin")?),
-            gate: block(files, "Gate_.bin")?,
+            gate: as_far(&files.read("Gate_.bin")?),
             torch: block(files, "Torch_.bin")?,
             mounds: Box::new(block(files, "Mounds_.bin").unwrap_or_else(|_| Mounds_::zeroed())),
             lattices: block(files, "Lattices.bin")?,

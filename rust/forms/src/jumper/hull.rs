@@ -77,6 +77,8 @@ pub struct Jumper {
     pub glass: Vec<f32>,
     pub centre: V3,
     pub radius: f64,
+    /// The box round it all, in its own frame: its ramp up or down, its pods and weapons in or out, its least corner and its greatest.
+    pub holds: [V3; 2],
 }
 /// A place on the windshield's pane, by its outline's own reckoning (across, and up the face from its lip, m), in the model's frame.
 pub fn on_glass(x: f64, v: f64) -> V3 {
@@ -126,6 +128,7 @@ pub fn make_jumper(s: &Shape, level: Level) -> Jumper {
         glass: pane.data(),
         centre: [0.0; 3],
         radius: 0.0,
+        holds: [[0.0; 3]; 2],
     };
     held(&mut j);
     j
@@ -149,6 +152,7 @@ fn held(j: &mut Jumper) {
         all.extend(corners(&pods_at(&j.pods, &ways, k)).map(|p| ramp_at(p, 0.0)));
     }
     let (lo, hi) = span(all.iter().copied());
+    j.holds = [lo, hi];
     j.centre = mul(add(lo, hi), 0.5);
     j.radius = all.iter().fold(0.0, |r, p| most([r, length(sub(*p, j.centre))]));
     (j.lo, j.hi) = span(corners(&j.outside));

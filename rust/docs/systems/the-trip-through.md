@@ -18,7 +18,7 @@ From world to world through the gate: the world an open wormhole leads to is mad
 
 **Door**: `sim::passing`: `goes_through`, `steps_in_behind`, `takes`, `THROUGH`, `TAKES`, `TAKES_ALONE`, `aside`, `steps_out`, `STEPS_OUT`, `close_by`, `CLOSE` (who keeps a gate from shutting by itself), `WIDE`, `DEEP`, `ASIDE`, `BACK`; for the camera, `eye_within`, `eye_held`; `desk::tripping`: `Trip` (`going`, `covers`, `there`, `steps_out`, `gone`, `holds`, `ridden`: the tunnel one is in, `told`: how long it lasts, and when its world was there); `Flown::trip`, `Flown::by_gate`, `Flown::by_the_gate` (from outside); `desk::opening`: `Opening`, `START`; `Flown::open`, `Flown::opening`, `Flown::loading` (how far a world opened has come: made aside, then till its land, trees and light round the eye are in, `QUIET` beats or `LONGEST`), `Flown::settle_anew`, `Flown::waited` (all a world is waited for round the eye, each by its name: the one rule of "ready", whoever waits), `Flown::haste`, `Flown::which` (a world opened in place, for the Ascended Editor), `Flown::switches` (how many times it went over to another world: its scene another one from each).
 
-Door sum: `a26805b0`
+Door sum: `2ae8cee1`
 
 ## In and out
 

@@ -6,9 +6,11 @@ use rules::environment::Variant;
 use rules::system::Life as Lives;
 
 use crate::calls::{ChorusKind, SongKind};
+use crate::flock::Kinds;
 use crate::foley::Ground;
 use crate::life::{Active, ChorusOf, Class, DroneOf, Life, Singer, chorus_of, singer_of};
 use crate::score::World;
+use crate::songs::Song;
 
 /// One cover, as it is heard.
 #[derive(Clone, Copy, Debug)]
@@ -29,12 +31,13 @@ pub struct Cover {
     beasts: &'static [(SongKind, f32, Active)],
     /// Its insects: the chance of each, and how thick it is, 0 to 1.
     insects: &'static [(ChorusKind, f32, f32)],
-    /// The chance of frogs, at its fresh waters and on its wet ground (1 and more: a second kind as often as not); of bees.
+    /// The chance of frogs, at its fresh waters and on its wet ground (1 and more: a second kind as often as not); of bees; of flies.
     frogs: f32,
     bees: f32,
+    flies: f32,
 }
 const fn still(name: &'static str, trees: f32, grass: f32, ground: Ground) -> Cover {
-    Cover { name, trees, grass, ground, wet: 0.0, birds: (0.0, 0.0), songs: &[], sings: Active::Dawn, night: &[], beasts: &[], insects: &[], frogs: 0.0, bees: 0.0 }
+    Cover { name, trees, grass, ground, wet: 0.0, birds: (0.0, 0.0), songs: &[], sings: Active::Dawn, night: &[], beasts: &[], insects: &[], frogs: 0.0, bees: 0.0, flies: 0.0 }
 }
 use Active::{Dawn, Day, Dusk, Night};
 use ChorusKind::{Cicadas as Ci, Crickets as Cr, Grasshoppers as Gr, Katydids as Ka};
@@ -44,9 +47,23 @@ pub const COVERS: [Cover; 32] = [
     still("ice", 0.0, 0.0, Ground::Snow),
     // (A croak or a thin whistle, far.)
     Cover { birds: (1.0, 1.0), songs: &[Caw, Whistle], ..still("bare rock", 0.0, 0.0, Ground::Rock) },
-    // (Its insects whine, which no voice of today's does: no crickets in their place.)
-    Cover { birds: (2.0, 4.0), songs: &[Pipe, Trill, Whistle], sings: Day, night: &[(Hoot, 0.3)], beasts: &[(Howl, 0.4, Night)], ..still("tundra", 0.0, 0.6, Ground::Moss) },
-    Cover { birds: (1.0, 3.0), songs: &[Whistle, Whistle, Trill, Caw], night: &[(Hoot, 0.8)], beasts: &[(Howl, 0.7, Night), (Bugle, 0.4, Dawn)], ..still("taiga", 0.6, 0.3, Ground::Moss) },
+    // (No crickets: its insects whine.)
+    Cover {
+        birds: (2.0, 4.0),
+        songs: &[Pipe, Trill, Whistle],
+        sings: Day,
+        night: &[(Hoot, 0.3)],
+        beasts: &[(Howl, 0.4, Night)],
+        flies: 1.0,
+        ..still("tundra", 0.0, 0.6, Ground::Moss)
+    },
+    Cover {
+        birds: (1.0, 3.0),
+        songs: &[Whistle, Whistle, Trill, Caw],
+        night: &[(Hoot, 0.8)],
+        beasts: &[(Howl, 0.7, Night), (Bugle, 0.4, Dawn)],
+        ..still("taiga", 0.6, 0.3, Ground::Moss)
+    },
     Cover {
         birds: (3.0, 6.0),
         songs: &[Whistle, Warble, Whistle, Chirps, Coo, Caw],
@@ -67,7 +84,15 @@ pub const COVERS: [Cover; 32] = [
         bees: 0.4,
         ..still("meadows", 0.0, 0.9, Ground::Grass)
     },
-    Cover { birds: (1.0, 3.0), songs: &[Trill, Trill, Whistle], night: &[(Churr, 0.2)], beasts: &[(Howl, 0.4, Night)], insects: &[(Gr, 0.8, 0.7), (Cr, 0.4, 0.4)], bees: 0.1, ..still("steppe", 0.0, 0.8, Ground::Grass) },
+    Cover {
+        birds: (1.0, 3.0),
+        songs: &[Trill, Trill, Whistle],
+        night: &[(Churr, 0.2)],
+        beasts: &[(Howl, 0.4, Night)],
+        insects: &[(Gr, 0.8, 0.7), (Cr, 0.4, 0.4)],
+        bees: 0.1,
+        ..still("steppe", 0.0, 0.8, Ground::Grass)
+    },
     // (Its doves coo through the heat; its night is louder than its day.)
     Cover {
         birds: (3.0, 5.0),
@@ -125,7 +150,15 @@ pub const COVERS: [Cover; 32] = [
         bees: 0.8,
         ..still("Mediterranean scrub", 0.25, 0.5, Ground::Gravel)
     },
-    Cover { birds: (2.0, 3.0), songs: &[Trill, Chirps, Trill], night: &[(Churr, 0.8)], insects: &[(Gr, 0.7, 0.6), (Cr, 0.4, 0.3)], frogs: 0.2, bees: 0.9, ..still("heath and moor", 0.02, 0.8, Ground::Grass) },
+    Cover {
+        birds: (2.0, 3.0),
+        songs: &[Trill, Chirps, Trill],
+        night: &[(Churr, 0.8)],
+        insects: &[(Gr, 0.7, 0.6), (Cr, 0.4, 0.3)],
+        frogs: 0.2,
+        bees: 0.9,
+        ..still("heath and moor", 0.02, 0.8, Ground::Grass)
+    },
     // (Few, loud, pure voices.)
     Cover { birds: (1.0, 3.0), songs: &[Whistle, Whistle, Caw], night: &[(Hoot, 0.4)], frogs: 0.7, wet: 0.2, ..still("temperate rainforest", 0.85, 0.4, Ground::WetLitter) },
     Cover {
@@ -134,6 +167,7 @@ pub const COVERS: [Cover; 32] = [
         beasts: &[(Bellow, 0.5, Dusk)],
         insects: &[(Cr, 0.5, 0.4), (Gr, 0.3, 0.3)],
         frogs: 1.6,
+        flies: 0.7,
         wet: 0.8,
         ..still("marsh", 0.15, 1.0, Ground::Mud)
     },
@@ -144,11 +178,12 @@ pub const COVERS: [Cover; 32] = [
         beasts: &[(Bellow, 0.4, Dusk)],
         insects: &[(Cr, 0.7, 0.6), (Ka, 0.5, 0.6), (Ci, 0.4, 0.5)],
         frogs: 1.6,
+        flies: 0.8,
         wet: 1.0,
         ..still("swamp forest", 0.6, 0.5, Ground::Mud)
     },
     // (The quietest wet place but for its frogs; it does not run.)
-    Cover { birds: (1.0, 2.0), songs: &[Pipe, Trill], beasts: &[(Bellow, 0.4, Dusk)], frogs: 1.0, wet: 0.6, ..still("bog", 0.05, 0.6, Ground::Mud) },
+    Cover { birds: (1.0, 2.0), songs: &[Pipe, Trill], beasts: &[(Bellow, 0.4, Dusk)], frogs: 1.0, wet: 0.6, flies: 1.0, ..still("bog", 0.05, 0.6, Ground::Mud) },
     // (Salt water: no frogs.)
     Cover { birds: (2.0, 3.0), songs: &[Cry, Caw, Churr], sings: Day, insects: &[(Cr, 0.6, 0.6), (Ka, 0.3, 0.4), (Ci, 0.4, 0.5)], ..still("mangrove", 0.6, 0.2, Ground::Mud) },
     Cover { birds: (2.0, 3.0), songs: &[Pipe, Pipe, Cry], sings: Day, insects: &[(Cr, 0.2, 0.3)], ..still("salt marsh", 0.0, 0.8, Ground::Mud) },
@@ -178,17 +213,20 @@ fn slot(kind: ChorusKind) -> usize {
         _ => 4,
     }
 }
-/// What lives in one cover of a world: who sings alone; its choruses, each in its own place and how thick it is there; its bees.
+/// What lives in one cover of a world: who sings alone; its choruses, each in its own place and how thick it is there; its bees; its flies.
 #[derive(Clone, Debug, Default)]
 pub struct Lot {
     pub singers: Vec<Singer>,
     pub crowds: [Option<(ChorusOf, f32)>; CROWDS],
     pub bees: Option<DroneOf>,
+    pub flies: Option<DroneOf>,
+    /// Its day's birds, those too far to be told where they are.
+    pub flock: Option<DroneOf>,
 }
 impl Lot {
     /// A world's one life, told by its biome, as a lot of the whole land.
     pub fn whole(life: &Life) -> Lot {
-        Lot { singers: life.singers.clone(), crowds: core::array::from_fn(|k| life.choruses.get(k).map(|c| (*c, 1.0))), bees: None }
+        Lot { singers: life.singers.clone(), crowds: core::array::from_fn(|k| life.choruses.get(k).map(|c| (*c, 1.0))), bees: None, flies: None, flock: None }
     }
 }
 /// So many kinds of each voice a world has: two of its covers have the same, or not.
@@ -241,5 +279,15 @@ pub fn lot_of(cover: usize, w: &World) -> Lot {
     if r.share() < f64::from(bees) {
         lot.bees = Some(DroneOf::Bees(Stream::new(w.seed, 990).between(180.0, 260.0).round() as f32));
     }
+    if r.share() < f64::from(c.flies) {
+        // (Midges as often as not; flies.)
+        let mut own = Stream::new(w.seed, 991);
+        let hz = if own.share() < 0.55 { own.between(460.0, 620.0) } else { own.between(150.0, 215.0) };
+        lot.flies = Some(DroneOf::Flies(hz.round() as f32));
+    }
+    let mut kinds = Kinds::default();
+    let birds = lot.singers.iter().filter(|s| s.class == Class::Bird && Song::is(s.kind));
+    kinds.iter_mut().zip(birds).for_each(|(k, s)| *k = Some((s.kind, s.pitch, s.seed)));
+    lot.flock = kinds[0].map(|_| DroneOf::Flock(kinds, c.sings));
     lot
 }

@@ -1,6 +1,6 @@
 //! What a wood, a shore and termites leave on the ground (docs/plant-maker-plan/19-what-is-left.md): a world's own old stumps, snapped or rotted, of
-//! its own trees; the driftwood of them on its shores; the mounds of those the wind tore up, each beside its pit; its termites' mounds, one of six
-//! builds by its savanna's rain. No stump is sawn: nobody lives there who could have cut it. Each is four of its kind, so that two side by side are
+//! its own trees; the driftwood of them on its shores; the mounds of those the wind tore up, each beside its pit; its termites' mounds, by how
+//! those of its savanna build (`mounds`; docs/plant-maker-plan/25-termite-mounds.md). No stump is sawn: nobody lives there who could have cut it. Each is four of its kind, so that two side by side are
 //! not one twice, made at their true size in metres as the flora's plants are (`plant_of`); painted by draw/shaders/remains.wgsl.
 use base::stream::Stream;
 use base::sums::{cos, exp, power, round, sin};
@@ -11,6 +11,7 @@ use crate::place::{TreePlace, TreeWorld, clamp, lerp, within};
 use crate::species::seed_in;
 use crate::things::Ball;
 
+mod mounds;
 mod shapes;
 
 /// The plant maker's salts for what is left (docs/plant-maker-plan/01: 6160 to 6179): which termites; a kind's sizes; its colours; its models.
@@ -24,7 +25,7 @@ const NTH: u32 = 6164;
 /// How many of a kind are made.
 pub const EACH: usize = 4;
 /// Triangles one has at most, in full and at its middle level.
-pub const MOST: [usize; 2] = [2000, 700];
+pub const MOST: [usize; 2] = [3200, 1400];
 
 /// What is left.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -37,50 +38,80 @@ pub enum Form {
     Uprooted,
     /// A termites' mound.
     Nest,
+    /// One of those that build small, in the grass.
+    SmallNest,
 }
-pub const FORMS: [(&str, Form); 4] = [("stump", Form::Stump), ("driftwood", Form::Drift), ("uprooted mound", Form::Uprooted), ("termite mound", Form::Nest)];
+pub const FORMS: [(&str, Form); 5] =
+    [("stump", Form::Stump), ("driftwood", Form::Drift), ("uprooted mound", Form::Uprooted), ("termite mound", Form::Nest), ("small termite mound", Form::SmallNest)];
 
-/// How termites build (docs/flora/21-sources.md F238 to F240).
+/// How termites build, each after a real one's (docs/plant-maker-plan/25-termite-mounds.md): five build big, two small.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Nest {
-    /// A great ribbed hall, its spires fused.
+    /// A wide hollow cone, a blunt spire out of it, leaning to the noon sun.
+    Spire,
+    /// Thin walls out from a core, each ending in a blunt turret, gullies between them.
     Cathedral,
-    /// One tall chimney, open at its top, out of a low apron.
-    Chimney,
-    Cone,
-    /// Low, round and smooth, as wide as twice its height.
-    Dome,
-    /// A blade that shows its edge to the noon sun: its faces east and west.
+    /// Blunt columns grown together, bulb on bulb.
+    Columns,
+    /// A thin wall that shows its edge to the noon sun: its faces east and west.
     Blade,
-    /// A small post under a cap that sheds the rain.
+    /// A wide low swell with open shafts, one of them a chimney.
+    Shafts,
+    /// Low, round and lumpy, in the grass.
+    Dome,
+    /// Mushrooms of mud: a small post under a cap that sheds the rain, or one over another.
     Capped,
 }
-pub const NESTS: [(&str, Nest); 6] =
-    [("cathedral", Nest::Cathedral), ("chimney", Nest::Chimney), ("cone", Nest::Cone), ("dome", Nest::Dome), ("blade", Nest::Blade), ("capped", Nest::Capped)];
+pub const NESTS: [(&str, Nest); 7] = [
+    ("spire", Nest::Spire),
+    ("cathedral", Nest::Cathedral),
+    ("columns", Nest::Columns),
+    ("blade", Nest::Blade),
+    ("open shafts", Nest::Shafts),
+    ("dome", Nest::Dome),
+    ("mushrooms", Nest::Capped),
+];
 impl Nest {
-    /// How likely a savanna's termites are to build so, by its rain over what its air could dry up: rain wears a thin wall down, a cap sheds it; a
-    /// blade stands where the ground floods for a season.
+    /// Whether it is one of the small ones.
+    pub fn small(self) -> bool {
+        matches!(self, Nest::Dome | Nest::Capped)
+    }
+    /// How likely a savanna's termites are to build so, by its rain over what its air could dry up: rain wears a thin wall down, a cap sheds it; shafts
+    /// stand open where little falls in; a blade stands where the ground floods for a season.
     fn fits(self, moist: f64) -> f64 {
         let dry = clamp(1.3 - moist);
         match self {
-            Nest::Cathedral => 1.0,
-            Nest::Chimney => 0.35 + 0.6 * dry,
-            Nest::Cone => 0.8,
-            Nest::Dome => 0.45 + 0.4 * dry,
-            Nest::Blade => 0.4 * (1.0 - dry),
+            Nest::Spire => 0.7 + 0.4 * dry,
+            Nest::Cathedral => 1.1 - 0.4 * dry,
+            Nest::Columns => 0.8,
+            Nest::Blade => 0.15 + 0.5 * (1.0 - dry),
+            Nest::Shafts => 0.2 + 0.6 * dry,
+            Nest::Dome => 0.8,
             // (A savanna is dry by its nature: none gets the rain its air could take. The wetter half of them.)
-            Nest::Capped => 0.7 * clamp(2.5 * (moist - 0.45)),
+            Nest::Capped => 1.2 * clamp(2.5 * (moist - 0.45)),
         }
     }
     /// How high one of middling size stands, m, at the Earth's weight.
     fn high(self) -> [f64; 2] {
         match self {
-            Nest::Cathedral => [2.2, 3.4],
-            Nest::Chimney => [2.0, 3.2],
-            Nest::Cone => [1.3, 2.1],
-            Nest::Dome => [0.7, 1.05],
-            Nest::Blade => [1.7, 2.7],
-            Nest::Capped => [0.4, 0.65],
+            Nest::Spire => [2.0, 3.2],
+            Nest::Cathedral => [2.6, 4.2],
+            Nest::Columns => [2.2, 3.6],
+            Nest::Blade => [1.8, 3.0],
+            Nest::Shafts => [1.0, 1.8],
+            Nest::Dome => [0.4, 0.9],
+            Nest::Capped => [0.35, 0.6],
+        }
+    }
+    /// How far from its middle it stops a walker, of its height.
+    fn stops(self) -> f64 {
+        match self {
+            Nest::Spire | Nest::Capped => 0.25,
+            Nest::Cathedral => 0.22,
+            Nest::Columns => 0.28,
+            Nest::Blade => 0.2,
+            Nest::Shafts => 0.5,
+            Nest::Dome => 0.5,
         }
     }
 }
@@ -122,11 +153,15 @@ pub struct Remains {
 
 /// What a world has of them: a kind of each its ground calls for.
 pub fn remains(seed: u32, ground: &Ground, world: &TreeWorld) -> Vec<Remains> {
-    FORMS.into_iter().filter(|(_, f)| if *f == Form::Nest { ground.savanna.is_some() } else { ground.wood.is_some() }).map(|(_, f)| Remains::of(f, None, seed_in(seed_in(seed, NTH), f as u32), ground, world)).collect()
+    FORMS.into_iter().filter(|(_, f)| if f.nest() { ground.savanna.is_some() } else { ground.wood.is_some() }).map(|(_, f)| Remains::of(f, None, seed_in(seed_in(seed, NTH), f as u32), ground, world)).collect()
 }
 impl Form {
     pub fn name(self) -> &'static str {
         FORMS[self as usize].0
+    }
+    /// Whether termites built it.
+    pub fn nest(self) -> bool {
+        matches!(self, Form::Nest | Form::SmallNest)
     }
     /// How big it is, m: its least, how much more at its most (as the rules leave it room: `things::sized`).
     pub fn sized(self) -> [f64; 2] {
@@ -135,6 +170,7 @@ impl Form {
             Form::Drift => [0.4, 0.8],
             Form::Uprooted => [0.5, 0.7],
             Form::Nest => [1.0, 2.5],
+            Form::SmallNest => [0.65, 0.7],
         }
     }
 }
@@ -147,15 +183,16 @@ impl Remains {
     pub fn of(form: Form, nest: Option<Nest>, seed: u32, ground: &Ground, world: &TreeWorld) -> Remains {
         let (mut w, mut s, mut c) = (Stream::new(seed, WORLD), Stream::new(seed, SIZES), Stream::new(seed, COLOURS));
         let moist = ground.savanna.map_or(1.0, |p| p.moist());
-        let all: f64 = NESTS.iter().map(|n| n.1.fits(moist)).sum();
+        let builders = || NESTS.iter().map(|n| n.1).filter(|n| n.small() == (form == Form::SmallNest));
+        let all: f64 = builders().map(|n| n.fits(moist)).sum();
         let mut u = all * w.share();
-        let own = NESTS.iter().map(|n| n.1).find(|n| {
+        let own = builders().find(|n| {
             u -= n.fits(moist);
             u < 0.0
         });
-        let nest = (form == Form::Nest).then(|| nest.or(own).unwrap_or(Nest::Cone));
-        // (Earth stands as high as it holds: the less, the more it weighs.)
-        let high = nest.map_or(0.0, |n| s.between(n.high()[0], n.high()[1]) / within(power(world.gravity.max(0.05), 0.6), 0.6, 1.6));
+        let nest = form.nest().then(|| nest.or(own).unwrap_or(Nest::Spire));
+        // (Lower the more it weighs, but by little: baked mud is some fifty times as strong as it need be.)
+        let high = nest.map_or(0.0, |n| s.between(n.high()[0], n.high()[1]) / within(power(world.gravity.max(0.05), 0.3), 0.6, 1.6));
         let wood = ground.wood.unwrap_or(Wood { thick: 0.25, bark: [0.36, 0.31, 0.26], under: [0.6, 0.5, 0.36] });
         let thick = match form {
             Form::Stump => within(wood.thick * s.between(0.8, 1.05), 0.13, 0.46),
@@ -175,7 +212,9 @@ impl Remains {
             high,
             bark: tone(wood.bark, 0.92),
             wood: bare,
-            earth: tone(ground.earth, light),
+            // (The big are built of what lies deep, the small of the darker soil at the top; both dried pale: as dark as the damp earth, they were lumps of tar
+            // on orange ground, 2026-12-25.)
+            earth: tone(ground.earth, light * if form == Form::SmallNest { 1.3 } else { 1.38 }),
             // (Moss is duller than the grass it is told by, and glows as leaves do.)
             green: tone(core::array::from_fn(|i| lerp(ground.green[i], ground.green.iter().sum::<f64>() / 3.0, 0.25)), 0.62),
             sized,
@@ -189,7 +228,7 @@ impl Remains {
             Form::Stump => core::array::from_fn(|i| 0.55 * k.bark[i] + 0.3 * k.wood[i] + 0.15 * k.green[i]),
             Form::Drift => k.wood,
             Form::Uprooted => core::array::from_fn(|i| 0.55 * k.earth[i] + 0.45 * k.green[i]),
-            Form::Nest => k.earth,
+            Form::Nest | Form::SmallNest => k.earth,
         };
         k
     }
@@ -208,27 +247,24 @@ impl Remains {
                 Form::Stump => shapes::stump(self, nth, l, r),
                 Form::Drift => shapes::drift(self, nth, l, r),
                 Form::Uprooted => shapes::uprooted(self, nth, l, r),
-                Form::Nest => shapes::nest(self, self.nest.unwrap_or(Nest::Cone), nth, l, r),
+                Form::Nest | Form::SmallNest => mounds::nest(self, self.nest.unwrap_or(Nest::Spire), nth, l, r),
             };
             m.bark = if matches!(self.form, Form::Stump | Form::Drift) { self.bark } else { self.earth };
             m
         })
     }
-    /// What stops a walker, its radius at its foot for a model a metre big: a stump's trunk, a mound's body; driftwood and torn earth are stepped over.
+    /// What stops a walker, its radius at its foot for a model a metre big: a stump's trunk, a mound's body; driftwood, torn earth and a small mound are stepped over.
     pub fn foot(&self) -> Option<f64> {
         match (self.form, self.nest) {
             (Form::Stump, _) => Some(1.1 * self.thick * self.scale),
-            (_, Some(Nest::Chimney | Nest::Capped)) => Some(0.13 * self.high * self.scale),
-            (_, Some(Nest::Blade)) => Some(0.2 * self.high * self.scale),
-            (_, Some(Nest::Dome)) => Some(0.8 * self.high * self.scale),
-            (_, Some(_)) => Some(0.24 * self.high * self.scale),
+            (Form::Nest, Some(n)) => Some(n.stops() * self.high * self.scale),
             _ => None,
         }
     }
     /// Its paint's numbers, twelve and twelve (draw/shaders/remains.wgsl): its earth, its moss; its bark, its bare wood, how far its cracks lie apart.
     pub fn painted(&self) -> ([f64; 12], [f64; 12]) {
         let (e, g, b, w) = (self.earth, self.green, self.bark, self.wood);
-        let nest = if self.form == Form::Nest { 1.0 } else { 0.0 };
+        let nest = if self.form.nest() { 1.0 } else { 0.0 };
         ([e[0], e[1], e[2], nest, g[0], g[1], g[2], 0.0, 0.0, 0.0, 0.0, 0.0], [b[0], b[1], b[2], 0.05 + 0.08 * self.thick, w[0], w[1], w[2], 0.0, 0.0, 0.0, 0.0, 0.0])
     }
     /// The same all year.

@@ -216,7 +216,7 @@ impl Scene {
             color_attachments: &into[..n],
             depth_stencil_attachment: deep,
             timestamp_writes: times.map(|t| t.drawing(pass.name)),
-            occlusion_query_set: if pass.name == "dots" { self.sun_seen.counting() } else { None },
+            occlusion_query_set: if pass.name == "through" { self.sun_seen.counting() } else { None },
             multiview_mask: None,
         });
         for (g, group) in self.groups.shared.iter().enumerate() {

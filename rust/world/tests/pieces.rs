@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use base::jobs::{Need, Pool};
 use base::table::Id;
 use today::Value;
+use world::pieces::air_shade::AirShade;
 use world::pieces::shade::{By, Shade};
 use world::pieces::{Detail, Land, Quarter, Seen};
 use world::worlds::{Eye, Placed, Which, World, Worlds};
@@ -151,9 +152,52 @@ fn a_land_made_again_is_the_same_whatever_was_seen_before() {
     let alone = drawn(None);
     assert!(alone.iter().all(|q| !q.is_empty()) && drawn(Some(3_000.0)) == alone);
 }
+/// The far air's shade is of the land as it came: once nothing of it is owed, all its pieces are in their own shape, none left as it was while it turned from its
+/// parent's, and it is drawn no more while nothing moves; and it is drawn at once by a scene that had none.
+#[test]
+fn the_far_air_s_shade_is_of_the_land_as_it_came() {
+    let pool = Pool::for_this_computer();
+    let (mut worlds, id, p) = opened(&pool);
+    let (eye, on) = over(&p, 8_000.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]]);
+    let (mut land, mut air, star) = (Land::new(&p, Detail::default()), AirShade::default(), [0.9, 0.3, 0.316]);
+    air.on = true;
+    let (from, mut now, mut drawn, mut last) = (Instant::now(), 100.0, 0, Vec::new());
+    loop {
+        worlds.beat(&[(id, on)], &pool);
+        now += 1.0 / 60.0;
+        land.beat(&p, &worlds.get(id).unwrap().squares, &eye, now, 16);
+        air.beat(&mut land, &p, &eye, (star, true, now));
+        if air.draws {
+            (drawn, last) = (drawn + 1, air.quarters.clone());
+        }
+        worlds.also(id, &land.wanted);
+        if land.waiting() == 0 && land.all_there() && !air.owes {
+            break;
+        }
+        assert!(from.elapsed() < Duration::from_secs(40), "{}", land.told());
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    println!("drawn {drawn} times in {:.1} s of it, {} quarters", now - 100.0, last.len());
+    assert!(!last.is_empty() && last.iter().all(|q| q[11] == 1.0), "one is as it was while it came");
+    assert!(f64::from(drawn) < 4.0 * (now - 100.0) + 2.0, "drawn {drawn} times");
+    for _ in 0..90 {
+        now += 1.0 / 60.0;
+        land.beat(&p, &worlds.get(id).unwrap().squares, &eye, now, 16);
+        let (_, shows) = air.beat(&mut land, &p, &eye, (star, true, now));
+        assert!(!air.draws && shows == 1.0, "drawn again, nothing moved");
+    }
+    air.on = false;
+    assert_eq!(air.beat(&mut land, &p, &eye, (star, true, now)).1, 0.0);
+    air.on = true;
+    air.beat(&mut land, &p, &eye, (star, true, now));
+    assert!(air.draws && air.quarters.len() == last.len(), "a scene that had none is given it at once");
+}
 fn opened(pool: &Pool) -> (Worlds, Id<World>, std::sync::Arc<Placed>) {
+    opened_of(3000, pool)
+}
+fn opened_of(seed: u32, pool: &Pool) -> (Worlds, Id<World>, std::sync::Arc<Placed>) {
     let mut worlds = Worlds::new(1, 128, pool.threads());
-    let id = worlds.ask(Which::gate(3000), Need::Ahead, pool).unwrap();
+    let id = worlds.ask(Which::gate(seed), Need::Ahead, pool).unwrap();
     while !worlds.get(id).unwrap().ready() {
         worlds.beat(&[], pool);
         std::thread::sleep(Duration::from_millis(1));
@@ -203,4 +247,34 @@ fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
     assert!(land.come().0 <= asked, "{} held as made, {asked} asked for", land.come().0);
     println!("{beats} beats, {} quarters, {} in its shadow, {:?}, {:.1} s", land.quarters.len(), shade.quarters.len(), land.paged(), from.elapsed().as_secs_f64());
     land.quarters.len()
+}
+/// Where room is short no piece is made twice: what its shadow goes through to come to its own was let go between two of its pictures, then made again in the place of
+/// what had just been made (world 59, the sun halfway up: 8,088 made to hold 1,019, 2026-12-25).
+#[test]
+fn a_land_short_of_room_makes_each_piece_once() {
+    let pool = Pool::for_this_computer();
+    let (mut worlds, id, p) = opened_of(59, &pool);
+    let (mut eye, on) = over(&p, 1.7, [[1.0, 0.0, -1.03, 0.0], [-1.0, 0.0, -1.03, 0.0], [0.0, 1.0, -0.58, 0.0], [0.0, -1.0, -0.58, 0.0]]);
+    eye.axes = [[-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0]];
+    let half = 0.5f64.sqrt();
+    for round in [1.0, -1.0] {
+        let (mut land, mut shade) = (Land::new(&p, Detail::default()), Shade::default());
+        land.hurried = true;
+        let (from, mut now, mut made) = (Instant::now(), 100.0, 0);
+        loop {
+            worlds.beat(&[(id, on)], &pool);
+            now += 1.0 / 60.0;
+            land.beat(&p, &worlds.get(id).unwrap().squares, &eye, now, 16);
+            shade.beat(&mut land, &p, &eye, &By { sun: [half * round, half, 0.0], bright: 1.0, pixel: 1.0, now });
+            made += land.making.len();
+            worlds.also(id, &land.wanted);
+            if land.waiting() == 0 && !(shade.owes && land.shade_comes()) {
+                break;
+            }
+            assert!(from.elapsed() < Duration::from_secs(40), "{made} made: {}", land.told());
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        println!("{made} made: {}", land.told());
+        assert!(made <= 1_024, "{made} made: {}", land.told());
+    }
 }

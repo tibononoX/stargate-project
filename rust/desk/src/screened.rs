@@ -300,6 +300,7 @@ impl Screened {
                 near: [near * 130.0 / 235.0, near],
                 grass: g.grass.of([200.0, 500.0, 750.0, 1000.0]),
                 trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
+                models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
                 parallax: g.ground.of([0.0, 6.0, 10.0, 15.0]),
             };
         }

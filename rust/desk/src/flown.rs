@@ -110,6 +110,8 @@ pub struct Flown {
     pub gated: Option<crate::gated::Gated>,
     /// The first world of the book dialled so long ago, ms (`--dialled`).
     pub(crate) dialled: Option<f64>,
+    /// Fires on the gate's chart, m: lamps alone, laid by a view that asks for them (`Flown::camp`).
+    pub(crate) fires: Vec<[f64; 3]>,
     /// The use key was pressed on foot since the last frame, by nothing nearer taken: the DHD's, if one is at it.
     pub(crate) uses: bool,
     /// Every tree near made at once: while all of it is waited for.
@@ -233,7 +235,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, old_suns: false, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, fires: Vec::new(), uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, old_suns: false, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
@@ -251,6 +253,7 @@ impl Flown {
     /// On another card, the last one lost: its land to be made again, its light read again.
     pub fn again(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
         self.over.land = Land::new(self.over.place(), self.detail);
+        self.over.air_shade.anew();
         self.over.back = Back::default();
         self.over.shaded_anew();
         self.trip.lost();
@@ -334,8 +337,9 @@ impl Flown {
     pub fn held_clear(&self) -> bool {
         self.when.held_clear()
     }
-    /// All its near trees drawn in full (false) or at their middle level (true); none, each by its size on the screen (the Ascended Editor's Level).
-    pub fn trees_at(&mut self, level: Option<bool>) {
+    /// All its near trees drawn at one level, in full (0), their middle one (1) or their far one (2); none, each by its size on the screen (the Ascended
+    /// Editor's Level).
+    pub fn trees_at(&mut self, level: Option<u8>) {
         self.forest.drawn_at(level);
     }
     /// Low cacti of any form shown apart, past its world's own (the Ascended Editor's Nature Viewer): made and put on the card with the next beat,
@@ -508,6 +512,7 @@ impl Flown {
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.clocks_on(s);
         self.light_told(scene.new_light());
+        self.over.air_shade.on = scene.new_light();
         let squares = self.made.squares().ok_or("no world")?;
         // (The sun's maps of its trees: drawn again as they come.)
         (self.over.suns.on, self.over.suns.stood, self.over.suns.unmade) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood(), !scene.suns_there());
@@ -519,7 +524,7 @@ impl Flown {
         if chart_laid(&mut self.kept_on, self.over.under.chart) {
             scene.ground_anew();
         }
-        let there = scene.told(&card.queue, encoder, &self.moment, &self.over.shade);
+        let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
         // (The land baked for afar: this beat's pages, its table.)
         scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, (&self.over.land.afar, &place, squares))?;
         if season(&mut self.kept_season, self.over.light.hour.season, scene) {
@@ -564,7 +569,7 @@ impl Flown {
             let part = (&"the woods", Instant::now());
             if let Some(alone) = self.trees_yet() {
                 self.forest.trees_alone = alone;
-                self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), self.over.under.reach.trees), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
+                self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), (self.over.under.reach.trees, self.over.under.reach.models)), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
             }
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.parts.append(&mut self.forest.parts);

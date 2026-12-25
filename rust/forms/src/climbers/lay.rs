@@ -181,6 +181,8 @@ struct Laying<'a> {
     seed: u32,
     age: Age,
     mid: bool,
+    /// Its far level, the one after the middle one.
+    far: bool,
 }
 impl Laying<'_> {
     /// The run of numbers of one thing laid: the same at both levels, whatever the rest of them drew.
@@ -199,6 +201,7 @@ impl Laying<'_> {
         }
         let many = c.many.round() as usize;
         let n = if self.mid { 6 } else { 13 };
+        let enough = 0.5 * (m.triangles() + most);
         for k in 0..many {
             let mut r = self.own(c, k);
             let own = shown(c, (k as f64 / many as f64) * 0.9);
@@ -209,7 +212,8 @@ impl Laying<'_> {
             let top = sub(j.p, [0.0, 0.5 * j.r, 0.0]);
             let loops = r.share() < 0.28 && k > 0;
             let (turn, far, lie) = (r.share() * TAU, r.share(), r.share());
-            if self.mid && thick < THIN {
+            // (At the far one, seen from four times as far, the thick ones alone; and no more of them than leave as much for its leaves.)
+            if self.mid && thick < if self.far { 2.5 * THIN } else { THIN } || self.far && m.triangles() + 48.0 > enough {
                 continue;
             }
             let mut pts = if loops {
@@ -260,7 +264,11 @@ impl Laying<'_> {
             return;
         }
         // (So many that they cover that much of its crown's side, its triangles allowing.)
-        let (a_string, long) = if self.mid { (2, 1.9 * c.long) } else { (4, c.long) };
+        let (a_string, long) = match (self.mid, self.far) {
+            (false, _) => (4, c.long),
+            (_, false) => (2, 1.9 * c.long),
+            _ => (1, 2.9 * c.long),
+        };
         let skin = PI * w.reach * (w.t.top - w.base).max(1.0) * 0.5;
         let room = ((most - m.triangles()).max(0.0) / (2.0 * a_string as f64)).floor();
         let asked = 2.2 * c.cover * skin / (4.0 * c.long * 2.0 * HALF * c.long);
@@ -315,7 +323,7 @@ impl Laying<'_> {
             };
             // (Its line: so much higher each step, turned as its angle and its trunk's girth there ask.)
             let (mut line, mut y, mut a) = (Vec::new(), -0.25, a0);
-            let step = if self.mid { 0.5 } else { 0.16 };
+            let step = if self.far { 1.0 } else if self.mid { 0.5 } else { 0.16 };
             while y < up && line.len() < 90 {
                 line.push((y, a));
                 let rad = w.at(y).1 + c.girth;
@@ -326,7 +334,7 @@ impl Laying<'_> {
                 a -= wound * turn.clamp(-1.3, 1.3) + (1.0 - wound) * 0.5 * (r.share() - 0.5);
                 y += step;
             }
-            if !(self.mid && c.girth < THIN) {
+            if !(self.mid && c.girth < if self.far { 2.5 * THIN } else { THIN }) {
                 let pts: Vec<V3> = line.iter().map(|(y, a)| round(*y, *a, 0.8 * c.girth)).collect();
                 let radii: Vec<f64> = line.iter().map(|(y, _)| c.girth * lerp(1.0, 0.45, clamp(y / up))).collect();
                 rope(m, &Rope { pts: &pts, radii: &radii, sides: 3, flat: 1.0, twist: 0.0, aside: None }, c.wood, mat::ROPE + 0.449 * own);
@@ -560,7 +568,7 @@ impl Laying<'_> {
 }
 
 /// A tree's climbers, at a level, in `most` triangles at the most: none on one that lies, nor on a young one (a half-grown one its ivy and its beards).
-pub(crate) fn lay(m: &mut Mesh, t: &Skeleton, c: &Climbers, (seed, age): (u32, Age), mid: bool, most: f64) {
+pub(crate) fn lay(m: &mut Mesh, t: &Skeleton, c: &Climbers, (seed, age): (u32, Age), level: usize, most: f64) {
     if t.lies.is_some() || t.joints.len() < 4 || age == Age::Young {
         return;
     }
@@ -574,7 +582,7 @@ pub(crate) fn lay(m: &mut Mesh, t: &Skeleton, c: &Climbers, (seed, age): (u32, A
     if its.is_empty() {
         return;
     }
-    let l = Laying { w: Wood::of(t), seed, age, mid };
+    let l = Laying { w: Wood::of(t), seed, age, mid: level > 0, far: level > 1 };
     let (had, mut left) = (m.triangles(), its.len() as f64);
     for c in its {
         // (Each its share of what is left: what one leaves the next has.)

@@ -37,6 +37,11 @@ pub struct Model {
     pub crown_size: [f64; 3],
     numbers: Tree,
 }
+/// Whether a tree's pictures, made while it bore so many of its leaves, are to be made again now that it bears so many: a twentieth of them more or less, or
+/// its first or its last ones.
+fn turned(were: f32, are: f32) -> bool {
+    (were - are).abs() > 0.05 || (were != are && (were.min(are) <= 0.0 || were.max(are) >= 1.0))
+}
 /// A world's pool: each kind's species and the kind whose trees it is drawn as (its own, or another's that has the same); those still being grown; each of
 /// the pool that is there, by its kind times seven and its age.
 pub struct Grown {
@@ -50,8 +55,8 @@ pub struct Grown {
     layers: Vec<Option<u32>>,
     /// What those drawn by their pictures are told: each of the pool's ball, layer and stretch, each kind's year.
     afar: Box<Afar>,
-    /// The larger pictures' layers: which of the pool each holds, and the beat it was last wanted at.
-    near: [(Option<usize>, u64); NEAR_LAYERS as usize],
+    /// The larger pictures' layers: which of the pool each holds, the beat it was last wanted at, and how many of its leaves it bears there.
+    near: [(Option<usize>, u64, f32); NEAR_LAYERS as usize],
     beat: u64,
     /// Which kind each kind's trees are drawn as; none (the most a number holds) where the world has no such kind.
     own: Arc<[usize]>,
@@ -157,7 +162,7 @@ impl Grown {
         afar.u_kindYears.fill(V4::new(1.0, 1.0, 1.0, 0.0));
         let own = species.iter().map(|s| s.as_ref().map_or(usize::MAX, |s| s.1)).collect();
         let blossom = crate::blossom::colour(p);
-        Grown { blossom, species, asked, models, told: None, unpictured: Vec::new(), layers, afar, near: [(None, 0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false, canopy: Default::default(), feet }
+        Grown { blossom, species, asked, models, told: None, unpictured: Vec::new(), layers, afar, near: [(None, 0, 1.0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false, canopy: Default::default(), feet }
     }
     /// Whether some of its trees are still being grown.
     /// Which layer of the trees' pictures one of the pool has, once made.
@@ -197,7 +202,7 @@ impl Grown {
                 State::Done(p) => {
                     self.asked.swap_remove(k);
                     let numbers = numbers_of(&p);
-                    scene.tree(card, which, [(&p.full.corners, &p.full.index, p.full.twigs), (&p.mid.corners, &p.mid.index, p.mid.twigs)], &numbers);
+                    scene.tree(card, which, [&p.full, &p.mid, &p.far].map(|l| (&l.corners[..], &l.index[..], l.twigs)), &numbers);
                     if let Some(Some((whole, _))) = self.species.get(which / AGES.len()) {
                         scene.supple_told(card.1, which, whole.supple(p.top, AGES[which % AGES.len()].dead()));
                     }
@@ -222,7 +227,7 @@ impl Grown {
         {
             let layer = self.layers.iter().flatten().count() as u32;
             self.all = (self.species.iter().flatten().count() * AGES.len()) as u32;
-            if scene.tree_pictured(card, (which, layer, false), self.all + PAGES as u32, (m.centre, m.radius), [1.0; 3]) {
+            if scene.tree_pictured(card, (which, layer, false), self.all + PAGES as u32, (m.centre, m.radius), ([1.0; 3], 1.0)) {
                 self.layers[which] = Some(layer);
                 self.unpictured.pop();
                 if which < self.afar.u_pool.len() {
@@ -293,8 +298,9 @@ impl Grown {
         self.afar.u_pool.get(which).is_some_and(|p| p.y >= 0.0)
     }
     /// Those of the pool standing nearest among the trees past their middle level, nearest first (no more than there are layers): each wanted this beat;
-    /// the first that has no larger pictures given the layer wanted least lately, and made (`all`: every one of them now).
-    pub fn want(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, wanted: &[usize], all: bool) {
+    /// the first that has no larger pictures given the layer wanted least lately, and made (`all`: every one of them now), or made again once it bears
+    /// others of its leaves than they show (`south`: the half of the planet one is on, by whose season they are).
+    pub fn want(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, wanted: &[usize], (all, south): (bool, bool)) {
         self.beat += 1;
         for which in wanted.iter().take(NEAR_LAYERS as usize) {
             if let Some(l) = self.near.iter_mut().find(|l| l.0 == Some(*which)) {
@@ -302,23 +308,35 @@ impl Grown {
             }
         }
         for which in wanted.iter().copied().take(NEAR_LAYERS as usize) {
-            if self.near(which) || self.layers.get(which).copied().flatten().is_none() {
+            let Some(leaves) = self.leaves(which, south).filter(|_| self.layers.get(which).copied().flatten().is_some()) else { continue };
+            let its = self.near.iter().position(|l| l.0 == Some(which));
+            if its.is_some_and(|l| !turned(self.near[l].2, leaves)) {
                 continue;
             }
             let Some(Some(m)) = self.models.get(which) else { continue };
-            let Some(layer) = (0..self.near.len()).min_by_key(|l| self.near[*l].1).filter(|l| self.near[*l].1 < self.beat) else { return };
-            if !scene.tree_pictured(card, (which, layer as u32, true), 0, (m.centre, m.radius), m.squash) {
+            let Some(layer) = its.or_else(|| (0..self.near.len()).min_by_key(|l| self.near[*l].1).filter(|l| self.near[*l].1 < self.beat)) else { return };
+            if !scene.tree_pictured(card, (which, layer as u32, true), 0, (m.centre, m.radius), (m.squash, leaves)) {
                 return;
             }
             if let Some(was) = self.near[layer].0 {
                 self.afar.u_pool[was].y = -1.0;
             }
-            self.near[layer] = (Some(which), self.beat);
+            self.near[layer] = (Some(which), self.beat, leaves);
             self.afar.u_pool[which].y = layer as f32;
             if !all {
                 return;
             }
         }
+    }
+    /// How many of its leaves one of the pool bears now, those that are flowers among them, in the north or the south (a dead one, no leaf); not told yet, none.
+    fn leaves(&self, which: usize, south: bool) -> Option<f32> {
+        if AGES[which % AGES.len()].dead() {
+            return Some(0.0);
+        }
+        let at = which / AGES.len() * 2 + usize::from(south);
+        let look = self.afar.u_looks.get(at).filter(|l| l.x + l.y + l.z > 0.0)?;
+        let years = self.afar.u_kindYears.get(at * 2..at * 2 + 2)?;
+        Some(look.w.max(years[0].w + years[1].w).min(1.0))
     }
     /// How high over its foot each of the pool reaches at the most, in its size's metres (its ball's top); not grown yet, NaN.
     pub fn tops(&self) -> Arc<[f64]> {
@@ -341,10 +359,10 @@ impl Grown {
         }
         scene.trees_dots(queue, &self.dots);
     }
-    /// What those drawn by their pictures are told this beat: `zoom`, how big a tree is seen; `reach`, how far trees are drawn, m; each kind's look at
+    /// What those drawn by their pictures are told this beat: `zoom`, how big a tree is seen; `reach`, how far trees are drawn, `models`, how far as their models, m; each kind's look at
     /// this moment of its year.
-    pub fn afar(&mut self, queue: &wgpu::Queue, scene: &Scene, zoom: f64, reach: f64, (phase, later): (f64, f64)) {
-        (self.afar.u_zoom, self.afar.u_reach) = (zoom as f32, reach as f32);
+    pub fn afar(&mut self, queue: &wgpu::Queue, scene: &Scene, (zoom, reach, models): (f64, f64, f64), (phase, later): (f64, f64)) {
+        (self.afar.u_zoom, self.afar.u_reach, self.afar.u_models) = (zoom as f32, reach as f32, models as f32);
         for (kind, s) in self.species.iter().enumerate() {
             let Some((whole, _)) = s else { continue };
             for (h, at) in [phase, phase + later].into_iter().enumerate() {
@@ -371,5 +389,18 @@ impl Grown {
         let (_, own) = self.species.get(tree / AGES.len())?.as_ref()?;
         let which = own * AGES.len() + tree % AGES.len();
         Some((which, self.models.get(which)?.as_ref()?))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::turned;
+
+    #[test]
+    fn a_trees_pictures_follow_its_leaves() {
+        // (In full leaf all year, or as bare as before, or some hundredth of its leaves fewer: as they are.)
+        assert!([(1.0, 1.0), (0.0, 0.0), (0.5, 0.52)].iter().all(|(a, b)| !turned(*a, *b)));
+        // (Its first leaves turned, a good part of them fallen, the last one gone, the first one out.)
+        assert!([(1.0, 0.99), (0.5, 0.42), (0.03, 0.0), (0.0, 0.01)].iter().all(|(a, b)| turned(*a, *b)));
     }
 }

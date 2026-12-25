@@ -84,7 +84,7 @@ pub fn figures(f: &Facts) -> String {
         out
     };
     let verdict = if f.tries <= 1 { "good".to_string() } else { format!("good at try {}", f.tries) };
-    format!("{:.1} m high, {:.1} across · {} triangles, {} mid · {:.1} s · {verdict}", f.tall, f.across, n(f.triangles[0]), n(f.triangles[1]), f.took / 1000.0)
+    format!("{:.1} m high, {:.1} across · {} triangles, {} mid, {} far · {:.1} s · {verdict}", f.tall, f.across, n(f.triangles[0]), n(f.triangles[1]), n(f.triangles[2]), f.took / 1000.0)
 }
 
 /// The list; gives the one clicked.

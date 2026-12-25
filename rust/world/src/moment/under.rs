@@ -20,11 +20,13 @@ pub struct Reach {
     pub near: [f32; 2],
     pub grass: f32,
     pub trees: f64,
+    /// How far a tree 20 m across is a model before it is a picture, m.
+    pub models: f64,
     pub parallax: f32,
 }
 impl Default for Reach {
     fn default() -> Reach {
-        Reach { near: [130.0, 235.0], grass: 750.0, trees: 6500.0, parallax: 10.0 }
+        Reach { near: [130.0, 235.0], grass: 750.0, trees: 6500.0, models: 150.0, parallax: 10.0 }
     }
 }
 /// Under so high over the ground, m (a world without water: the second), the textures are laid wherever a pixel is under so wide there; over it, a little past
@@ -47,6 +49,9 @@ pub const DEEPEST: f64 = 250.0;
 pub struct Under {
     pub place: Arc<Placed>,
     pub chart: Chart,
+    /// How closed the crowns of the gate's wood are over its ground, 0 to 1 (`falls.wgsl` `shutOver_`).
+    /// None until its squares are there: read once, as the eye first comes near.
+    shut: Option<f32>,
     /// The grass's own chart, which its patches and cells are laid on: kept while the chart is laid anew under the eye (every 1,500 m), so that what
     /// it made is not made again, nor its tufts drawn by other chances; laid anew once the eye is `GRASS_ANEW` from its middle. Then how far its
     /// places are moved onto the chart now, x and z, m, as the eye has it (`grass_by`, a step alone: the turn between the two, some millionths of
@@ -81,6 +86,7 @@ impl Under {
             chart: Chart::default(),
             grass: Chart::default(),
             grass_by: [0.0; 2],
+            shut: None,
             high: 0.0,
             deep: 0.0,
             reader,
@@ -106,6 +112,11 @@ impl Under {
         self.grass_anew(way);
         let middle = self.grass.way([0.0, 0.0], self.radius());
         self.meadow.read(&mut self.reader, &self.place, squares, middle);
+        let gate = [0.0, 1.0, 0.0];
+        if self.shut.is_none() && way[1] > 0.0 && way[0].hypot(way[2]) * self.radius() < 500.0 && self.reader.hold(&self.place, gate, |k| squares.get(k)) {
+            let cover = self.reader.here(&self.place, gate).cover;
+            self.shut = Some((cover.wooded() * (1.0 - cover.open())) as f32);
+        }
         if self.reader.hold(&self.place, way, |k| squares.get(k)) {
             self.high = self.or_sea(self.reader.bed(&self.place, way));
         }
@@ -167,6 +178,7 @@ impl Under {
         self.meadow.give(&self.place, self.time, self.grass_by, f);
         let [x, z] = self.chart.flat([0.0, 1.0, 0.0], r).map(|v| v as f32);
         f.u_gateAt = V2::new(x, z);
+        f.u_shut = self.shut.unwrap_or_default();
         let o = self.reach;
         (f.u_finer, f.u_grassReach, f.u_nearGround, f.u_parallax) = (1.0, o.grass, V2::new(o.near[0], o.near[1]), o.parallax);
         let low = high < LOW[usize::from(self.dry())];

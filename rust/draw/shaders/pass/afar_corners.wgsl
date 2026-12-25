@@ -30,11 +30,11 @@ fn nearest(p: vec4f) -> vec4f {
   }
   let kind: i32 = i32(a_which + 0.5);
   // (How far a pixel's place may be from its middle: across its square, before or behind it by its depth (a fifth more where its pictures' few bits
-  // round a faint pixel's depth up), and down or up its slope at its foot.)
+  // round a faint pixel's depth up; its square an eighth wider by its shape), and down or up its slope at its foot.)
   let foot: f32 = length(fa.u_spheres[kind].xyz) * a_place.w + 1.5 * v_radius;
   let low: f32 = abs(fa.u_pool[kind].w) * length(a_ground.xz) / max(abs(a_ground.y), 0.01) * foot;
   let ahead: vec3f = vec3f(dr.u_see[0].w, dr.u_see[1].w, dr.u_see[2].w);
-  let w: f32 = (dr.u_see * vec4f(v_centre - fr.u_eyeAt, 1.0)).w - (2.75 * v_radius + low + 0.5) * length(ahead);
+  let w: f32 = (dr.u_see * vec4f(v_centre - fr.u_eyeAt, 1.0)).w - (2.95 * v_radius + low + 0.5) * length(ahead);
   // (Never at the nearest depth itself, where the card would cut its square off: no pixel of a tree's pictures is so near.)
   return vec4f(p.xy, NEAREST_ * p.w / max(w, 1.01 * NEAREST_), p.w);
 }

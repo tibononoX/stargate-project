@@ -70,12 +70,12 @@ fn footed_(c: vec3f, ground: vec3f, at: vec3f, over: f32, low: f32, up: f32, f: 
   return vec4f(mix(d, soil, lies), lies);
 }
 
-// A mound's own earth, dug or torn up from under the very ground it stands on: its colour part way to that ground's, as light as it is. Its world's alone,
-// it was a dark red heap on a brown slope (World 53, 2026-12-24).
+// A mound's own earth, dug or torn up from under the very ground it stands on: that ground's colour, a little of its own in it, and nearly as light. Its
+// world's alone, it was a dark red heap on a brown slope (World 53, 2026-12-24); half way there and as dark as it was, a dark brown one on orange earth (27).
 fn earthOf_(c: vec3f, ground: vec3f) -> vec3f {
   let grey: vec3f = vec3f(0.3, 0.55, 0.15);
   let light: f32 = dot(c, grey) / max(dot(ground, grey), 0.02);
-  return mix(c, ground * mix(light, 1.0, 0.35), 0.5);
+  return mix(c, ground * mix(light, 1.0, 0.65), 0.78);
 }
 
 // How low a place lies in a bark or a wood whose own colour is `mean`: its furrows are its dark.
@@ -116,7 +116,7 @@ fn standsIn_(c: vec3f, at: vec3f, out_: vec3f, high: f32, hollow: f32, px: f32, 
   let up: f32 = out_.y;
   var its: vec4f = foot;
   if (over < 2.2 * high) {
-    // (Half a metre out from it, the way it faces: right under it that picture has its own shade on it (bulges contactAt), and its foot came out black.)
+    // (Half a metre out from it, the way it faces: right under it that picture has its own shade on it (made/bulges gateBy_), and its foot came out black.)
     let kept: vec4f = groundKept_(at.xz + 0.5 * out_.xz / max(length(out_.xz), 0.3));
     its = vec4f(mix(foot.xyz, kept.xyz, kept.w * (1.0 - smoothstep(1.2 * high, 2.2 * high, over))), foot.w);
   }
