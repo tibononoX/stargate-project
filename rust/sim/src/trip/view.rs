@@ -67,17 +67,19 @@ pub struct View<'a> {
 /// taken).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Lines {
+    /// (Before one is taken: it is breaking up already in the first picture.)
+    pub begins: f64,
     pub all: f64,
     pub thin: f64,
     pub gone: f64,
 }
-pub const LINES: Lines = Lines { all: 1.15, thin: 1.0, gone: 1.95 };
+pub const LINES: Lines = Lines { begins: -0.3, all: 1.15, thin: 1.0, gone: 1.95 };
 impl View<'_> {
     /// The same begun with no flash (the owner, 2026-12-25): one's last view as it was, drawn out into lines, no white over it.
     pub fn from_within(self) -> Self {
         let t = self.time;
         let picture = if self.picture > 0.0 || t < LINES.gone { 1.0 - smooth(LINES.thin, LINES.gone, t) } else { 0.0 };
-        View { picture, smear: smooth(0.0, LINES.all, t), white: if t < ENTRY.back { 0.0 } else { self.white }, ..self }
+        View { picture, smear: smooth(LINES.begins, LINES.all, t), white: if t < ENTRY.back { 0.0 } else { self.white }, ..self }
     }
 }
 

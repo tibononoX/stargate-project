@@ -4,7 +4,7 @@
 // 2026-12-25: "the outline of the body stays in the water for a moment on the way out").
 var<private> gl_FragCoord: vec4f;
 
-fn off_(p: vec2f, limb: vec4f) -> f32 {
+fn fromLimb_(p: vec2f, limb: vec4f) -> f32 {
   let along = limb.zw - limb.xy;
   return distance(p, limb.xy + along * clamp(dot(p - limb.xy, along) / max(dot(along, along), 1e-6), 0.0, 1.0));
 }
@@ -13,7 +13,7 @@ fn pixels(@builtin(position) at: vec4f, @location(0) p: vec2f) -> @location(0) v
   gl_FragCoord = at;
   var d = 9.0;
   for (var k = 0; k < 16; k++) {
-    let one = off_(p, thr.limbs[k]) - thr.thick[k / 4][k % 4];
+    let one = fromLimb_(p, thr.limbs[k]) - thr.thick[k / 4][k % 4];
     // (One limb going softly into the next.)
     let h = max(0.05 - abs(d - one), 0.0) / 0.05;
     d = min(d, one) - 0.0125 * h * h;

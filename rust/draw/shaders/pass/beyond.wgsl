@@ -11,27 +11,27 @@ const STREAK_ = vec3f(0.50, 0.80, 0.915);
 const BRIGHT_ = vec3f(0.90, 0.985, 0.998);
 const BACK_ = vec3f(0.83, 0.955, 0.985);
 
-fn share_(p: vec2f) -> f32 {
+fn chance_(p: vec2f) -> f32 {
   var q = fract(vec3f(p.xyx) * 0.1031);
   q += dot(q, q.yzx + 33.33);
   return fract((q.x + q.y) * q.z);
 }
 // How strong a line's streaks are at a place along it: each line at its own pace.
-fn along_(line: f32, x: f32) -> f32 {
-  let own = share_(vec2f(line, 7.0));
+fn strewn_(line: f32, x: f32) -> f32 {
+  let own = chance_(vec2f(line, 7.0));
   let run = x * (0.7 + 0.6 * own) + 61.0 * own;
   let cell = floor(run);
   let f = run - cell;
-  return mix(share_(vec2f(cell, line)), share_(vec2f(cell + 1.0, line)), f * f * (3.0 - 2.0 * f));
+  return mix(chance_(vec2f(cell, line)), chance_(vec2f(cell + 1.0, line)), f * f * (3.0 - 2.0 * f));
 }
 // Straight streaks on a tube round the way ahead: so many lines round it, one going softly into the next.
-fn streaks_(turn: f32, lines: f32, x: f32) -> f32 {
+fn lined_(turn: f32, lines: f32, x: f32) -> f32 {
   let y = turn * lines;
   let line = floor(y);
   let f = y - line;
-  return mix(along_(line % lines + lines, x), along_((line + 1.0) % lines + lines, x), f * f * (3.0 - 2.0 * f));
+  return mix(strewn_(line % lines + lines, x), strewn_((line + 1.0) % lines + lines, x), f * f * (3.0 - 2.0 * f));
 }
-fn place_(from_: vec2f, z: f32, d: vec3f) -> vec3f {
+fn placeSeen_(from_: vec2f, z: f32, d: vec3f) -> vec3f {
   let out_ = max(dot(d.xy, d.xy), 1e-6);
   let b = dot(from_, d.xy);
   var deep = 0.0;
@@ -42,11 +42,11 @@ fn place_(from_: vec2f, z: f32, d: vec3f) -> vec3f {
     let t = (sqrt(b * b + out_ * (wide * wide - dot(from_, from_))) - b) / out_;
     let hit = from_ + d.xy * t;
     let turn = atan2(hit.y, hit.x) / 6.2831853 + 0.5;
-    let x = (z + d.z * t + thr.eye.z * (1.0 - 0.2 * f32(k))) / (2.6 + 1.7 * f32(k));
+    let x = (z + d.z * t + thr.eye.z * (1.0 - 0.2 * f32(k))) / (3.4 + 2.2 * f32(k));
     // (Far ahead all of it goes into one light.)
-    let far = exp(-t / (5.5 * wide)) * (1.0 - 0.22 * f32(k));
-    deep += far * smoothstep(0.42, 0.95, streaks_(turn, 46.0 + 22.0 * f32(k), x));
-    light += far * smoothstep(0.55, 1.0, streaks_(turn, 71.0 + 26.0 * f32(k), x + 9.0));
+    let far = exp(-t / (2.6 * wide)) * (1.0 - 0.22 * f32(k));
+    deep += far * smoothstep(0.42, 0.95, lined_(turn, 21.0 + 9.0 * f32(k), x));
+    light += far * smoothstep(0.55, 1.0, lined_(turn, 34.0 + 13.0 * f32(k), x + 9.0));
   }
   var c = mix(PALE_, STREAK_, min(0.62 * deep, 0.8));
   c = mix(c, BRIGHT_, min(0.55 * light, 0.7));
@@ -70,9 +70,9 @@ fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> @location
   if (HIM_) {
     // (He, in it: nearly as pale as it is, his own shape and colours just told.)
     c = mix(PALE_, BRIGHT_, 0.5);
-    a = select(0.0, 0.60 * smoothstep(0.0, 0.4, -e.z), within) * thr.eye.y;
+    a = select(0.0, 0.66 * smoothstep(0.0, 0.4, -e.z), within) * thr.eye.y;
   } else {
-    c = place_(e.xy, e.z, d);
+    c = placeSeen_(e.xy, e.z, d);
     a = 1.0;
     if (within && d.z > 0.0) {
       // The water's back; the world still seen through it by an eye just past it.
@@ -94,7 +94,7 @@ fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> @location
     let b = dot(e.xy, d.xy) / flat_;
     let ring = sqrt(max(b * b + wide * wide - dot(e.xy, e.xy), 1e-3)) - b;
     let off = abs(d.z / flat_ + e.z / max(ring, 0.05));
-    let line = smoothstep(0.45, 0.04, abs(e.z)) * doorway * thr.eye.w * (exp(-off / 0.010) + 0.42 * exp(-off / 0.13));
+    let line = smoothstep(0.45, 0.04, abs(e.z)) * doorway * thr.eye.w * (exp(-off / 0.010) + 0.60 * exp(-off / 0.17));
     c = mix(c * a, vec3f(0.985, 1.0, 1.0), min(line, 1.0));
     a = a + (1.0 - a) * min(line, 1.0);
     c = c / max(a, 1e-4);
