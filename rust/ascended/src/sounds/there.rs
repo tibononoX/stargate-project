@@ -174,6 +174,15 @@ pub fn opened<'a>(l: &Look, t: &'a There<'a>, rises: bool, wind: f32) -> Told<'a
         gate: t.gate,
     }
 }
+/// Where a world's eye looks on its land's own chart, degrees by east of up it.
+pub fn turned(t: &There<'_>) -> f64 {
+    let [east, _, south] = t.listener.ahead;
+    east.atan2(-south).to_degrees().rem_euclid(360.0)
+}
+/// Where the north is on that chart, the same way: by the compass one has on foot, in the jumper and in an order's answer.
+pub fn north(f: &Flown, t: &There<'_>) -> f64 {
+    turned(t) - desk::whereabouts::heading(f, &f.at)
+}
 /// What the boots meet in a place: its cover's own ground, or its snow.
 pub fn underfoot(s: &Set) -> Ground {
     boots(Of::Cover(s.land.cover), s.land.frost.snow, s.world.biome)

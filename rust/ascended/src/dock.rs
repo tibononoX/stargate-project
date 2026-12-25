@@ -192,7 +192,7 @@ impl Dock {
             }
             Some(Tile::Container(Container::Grid(g))) => {
                 let at = g.children().position(|c| *c == view).unwrap_or(0);
-                g.replace_at(at, row);
+                _ = g.replace_at(at, row);
             }
             _ => self.tree.root = Some(row),
         }

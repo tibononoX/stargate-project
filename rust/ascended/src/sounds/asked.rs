@@ -156,7 +156,8 @@ impl Sounds {
             None if l.layers == Layers::ALL => "all of it".into(),
             None => format!("without {}", LAYERS.into_iter().filter(|o| !l.layers.has(*o)).map(|o| format!("{o:?}")).collect::<Vec<_>>().join(", ")),
         };
-        let mut out = format!("{place}\n{when}; facing {:.0}°\n{heard}, {} range; {:.0} dB at the ear, used to {:.0}; {} with no voice", l.turned, RANGES[l.range].0, f.lasting, f.used, f.unplayed);
+        let facing = ((l.turned - self.north).rem_euclid(360.0).round() % 360.0).abs();
+        let mut out = format!("{place}\n{when}; facing {:.0}°\n{heard}, {} range; {:.0} dB at the ear, used to {:.0}; {} with no voice", facing, RANGES[l.range].0, f.lasting, f.used, f.unplayed);
         if !self.played() {
             out += "; no device plays it";
         }

@@ -204,7 +204,8 @@ impl Views {
             Some(s) if map => (s.aside, s.laid) = (false, false),
             Some(s) => {
                 let (aside, laid) = (s.aside, s.laid);
-                *s = crate::sounds::Sounds { laid, ..Default::default() };
+                *s = Default::default();
+                s.laid = laid;
                 if aside {
                     s.goes_aside(&self.world.screened.ui.settings.sound);
                 }

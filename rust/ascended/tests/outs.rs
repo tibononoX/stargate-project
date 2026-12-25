@@ -160,8 +160,12 @@ fn the_editor_s_window_is_where_it_was_left() {
 
 /// The Sound Map, beside the View then in its window: the world's view is shown, and it is the world itself that is heard, as one looks; another place chosen is
 /// heard in its stead; both shut, the world's sound is its own again (none: it was silent).
+/// (On a thread of 8 MB, as the program's own: a world laid out whole asks for more than a test's 2.)
 #[test]
 fn the_sound_map_hears_the_world_one_flies() {
+    std::thread::Builder::new().stack_size(8 << 20).spawn(beside_then_out).expect("a thread").join().expect("passed");
+}
+fn beside_then_out() {
     let (Ok(card), pool) = (Card::new(By::default()), Pool::for_this_computer()) else { return };
     let root = desk::files::root().unwrap();
     let reports = desk::reports::Reports::start(&std::env::temp_dir().join("ascended-tests"), &Told::default());
@@ -204,7 +208,11 @@ fn the_sound_map_hears_the_world_one_flies() {
         let look = vs.world.flown.at.in_sky();
         let turned = look[0].atan2(look[2]).to_degrees().rem_euclid(360.0);
         assert!((s.look.turned - turned).abs() < 0.5, "it looks where one looks: {} and {turned}", s.look.turned);
+        let compass = desk::whereabouts::heading(&vs.world.flown, &vs.world.flown.at);
+        assert!(s.said().contains(&format!("; facing {:.0}\u{b0}", compass.round() % 360.0)), "by the world's own north, {compass}: {}", s.said());
         assert!(vs.world.sounding().is_some(), "heard by the world's own sound");
+        // (Turned, the next time.)
+        vs.world.flown.at.yaw -= 1.0;
     }
     vs.sounds.as_mut().unwrap().look.placed(4);
     frames(&mut layout, &mut vs, 40);

@@ -327,7 +327,7 @@ impl Sounds {
             let at = seen.middle + vec2(0.3 * u, seen.radius * d - 0.1 * u);
             p.text(at, Align2::LEFT_BOTTOM, far(seen.reach * d), look::read(0.75), look::faded(look::SECOND, 0.8));
         }
-        let north = seen.angle(Vec3::Z);
+        let north = (self.north - seen.turned).to_radians() as f32;
         p.line_segment([seen.on(north, seen.radius - 0.5 * u), seen.on(north, seen.radius)], Stroke::new(2.0, look::SECOND));
         p.text(seen.on(north, seen.radius - 1.1 * u), Align2::CENTER_CENTER, "N", look::strong(0.8), look::SECOND);
     }

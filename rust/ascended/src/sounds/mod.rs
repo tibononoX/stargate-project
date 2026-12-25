@@ -78,6 +78,8 @@ pub struct Sounds {
     /// What is heard now, and since when; which cover the ear is over, where its land says.
     of: Option<(Option<usize>, World)>,
     over: Option<usize>,
+    /// Where the north is on that land, degrees by east of its own up the map: a world's chart leans from it, a place's own does not.
+    north: f64,
     /// (The land's own, by which the ear is used to it at once.)
     land: Option<Small>,
     since: f64,
@@ -181,7 +183,8 @@ impl Sounds {
         }
         // (The world's own wind, season and voices: what is written to a file, and drawn in the tab, is by them.)
         (self.look.wind, self.look.season, self.look.seed) = (t.spot.breeze, 0, None);
-        self.look.turned = f64::from(t.listener.ahead[0]).atan2(-f64::from(t.listener.ahead[2])).to_degrees().rem_euclid(360.0);
+        self.look.turned = there::turned(&t);
+        self.north = there::north(f, &t);
         self.taken((None, t.world));
         self.asks_of(a);
         let p = there::opened(&self.look, &t, rises, a.hearing.wind.speed);
@@ -236,10 +239,12 @@ impl Sounds {
         match (self.look.cover, world) {
             (None, Some((f, rises))) => {
                 let t = There::of(f);
+                self.north = there::north(f, &t);
                 self.heard(h, dt, &there::opened(&self.look, &t, rises, wind));
                 self.figures = Some(figured(h, (t.sun, rises)));
             }
             (Some(_), _) => {
+                self.north = 0.0;
                 let l = self.look;
                 let still = Small { from: [0.0; 2], ..places::of(&l, seed(world)).land };
                 if self.land.replace(still) != Some(still) {
@@ -302,7 +307,8 @@ impl Sounds {
     }
     /// What is heard now, kept whole to be heard again with no device. None: why not, in words.
     pub fn kept(&self, world: Option<(&Flown, bool)>) -> Result<file::Asked, String> {
-        let (Some(clips), Some(ears)) = (self.clips.clone(), self.ears) else { return Err("nothing is heard yet".into()) };
+        let ears = self.ears.or_else(|| self.aloud.as_ref().map(|a| a.hearing.ears));
+        let (Some(clips), Some(ears)) = (self.clips.clone(), ears) else { return Err("nothing is heard yet".into()) };
         let kept = there::Kept::of(&self.look, world, seed(world)).ok_or("the world opened is not in yet")?;
         let by = By { ears, range: RANGES[self.look.range].1, layers: self.look.heard() };
         Ok(file::Asked { kept, by, own: self.tried.own(), clips })
