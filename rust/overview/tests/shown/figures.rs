@@ -330,7 +330,7 @@ fn the_sessions_are_told_by_the_plan_s_pace() {
     let long = NOW - 3 * HOUR;
     assert_eq!([of(1.15, was(Level::More, long)), of(1.05, was(Level::More, long)), of(1.15, was(Level::Usual, long))], [Level::More, Level::Usual, Level::Usual]);
     assert_eq!([of(0.85, was(Level::Save, long)), of(0.95, was(Level::Save, long))], [Level::Save; 2]);
-    assert_eq!([of(1.0, was(Level::More, NOW - HOUR / 2)), of(0.7, was(Level::More, NOW - HOUR / 2))], [Level::More, Level::Save], "an hour at least, but to save");
+    assert_eq!([of(1.0, was(Level::Save, NOW - HOUR / 2)), of(1.0, was(Level::More, NOW - HOUR / 2))], [Level::Save, Level::Usual], "an hour at least, but for a tighter one");
     assert_eq!([of(0.6, None), of(0.7, was(Level::Tight, long)), of(0.8, was(Level::Tight, long)), of(1.0, was(Level::Save, long))], [Level::Tight, Level::Tight, Level::Save, Level::Usual]);
 
     let dir = std::env::temp_dir().join(format!("pace-{}", std::process::id()));
