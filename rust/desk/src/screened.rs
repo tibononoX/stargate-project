@@ -12,7 +12,7 @@ use world::pieces::nodes::Detail;
 
 use crate::card::Card;
 use crate::flown::Flown;
-use crate::hinted::Hinted;
+use crate::hinted::{Fresh, Hinted};
 
 /// The settings' file, beside the program's own files (out of git).
 pub const FILE: &str = "settings.json";
@@ -51,6 +51,7 @@ pub struct Screened {
     built: Option<ui::Toast>,
     /// What the hints were last made for.
     hinted: Option<Hinted>,
+    fresh: Fresh,
     /// The world last named for the map, and the body its system's map calls it.
     galaxy: Option<(world::other_world::Which, Option<String>)>,
     /// What the developer's panel is told of the frames and of how fast one goes.
@@ -77,6 +78,7 @@ impl Screened {
             began: Instant::now(),
             here: ui::Here::default(),
             hinted: None,
+            fresh: Fresh::default(),
             built: None,
             galaxy: None,
             watch: Default::default(),
@@ -179,7 +181,7 @@ impl Screened {
                 self.ui.settings.game.on_land = f.hud.onland.much;
                 self.write();
             }
-            let now = Hinted::of(f);
+            let now = self.fresh.told(Hinted::of(f), self.input.time);
             if self.hinted != Some(now) {
                 (self.here.hints, self.hinted) = (now.said(&self.ui.settings.controls.controls()), Some(now));
             }

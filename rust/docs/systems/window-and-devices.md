@@ -56,7 +56,7 @@ An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pre
 
 ## What must hold
 
-- The key hints name the keys as they are bound, `the_hints_name_the_keys_as_they_are_bound`; a controller touched last (`Controls::by_pad`), its buttons, `on_a_controller_its_buttons_are_named`.
+- The key hints are few, and of the moment (`hinted.rs`; the owner, 2026-12-25: "declutter the hints at the bottom right and make them more contextual"): what the moment calls for stays (standing: the seat left, the engine; off in the air: the engine on; the ramp asking again: that alone); what works at any time (its mode, the displays, the view) is told for 8 s as one sits down, lifts off, changes view or brings a display out (`Fresh`), three at the most, four with a display out: `the_hints_are_few_and_of_the_moment`. They name the keys as they are bound, `the_hints_name_the_keys_as_they_are_bound`; a controller touched last (`Controls::by_pad`), its buttons, `on_a_controller_its_buttons_are_named`.
 - `--full` starts it full screen whatever its settings have, till that setting is changed: `full_screen_by_a_word_holds_till_its_setting_is_changed`.
 - What is told and not known is refused: `what_is_not_known_is_refused`.
 - Where a run was is read back as it was written: `a_place_written_is_read_the_same`; no file, or one of another making, starts as told: `no_file_or_an_old_one_starts_as_told`.

@@ -1,14 +1,17 @@
 //! The screens by a controller (rust/docs/systems/screens.md; the owner, 2026-12-25: "make use of D-pad to navigate through menus, and classic X/A to
 //! validate, O to go back"): its cross goes from one control to the nearest that way, A does it, B goes back a step as Esc does, Menu opens and shuts Esc's
-//! menu. The control in hand is lit as one pointed at is: the pointer is told to be on it. On the star map its cross and A are the arrows and Enter.
-use egui::{Context, Event, EventFilter, Id, Modifiers, Order, Popup, Pos2, Rect, Response, Sense, Ui, Vec2, vec2};
+//! menu, its bumpers turn the options' pages and the map's levels. The control in hand is lit as one pointed at is: the pointer is told to be on it. On the star map its cross and A are the arrows and Enter.
+use egui::{Context, Event, EventFilter, Id, Modifiers, Order, Popup, Pos2, Rect, Response, Sense, Ui, Vec2};
 use sim::binds::Key;
 
-use crate::Input;
+use crate::look::{UNIT, WHITE};
+use crate::{Input, MapLevel, Page, Shown};
 
 const A: usize = 0;
 const B: usize = 1;
 const MENU: usize = 9;
+/// Its bumpers: the page, or the map's level, before and after.
+const SIDES: [usize; 2] = [4, 5];
 /// The cross: up, down, left, right, from this one on.
 const CROSS: usize = 12;
 const WAYS: [(Vec2, &str, egui::Key); 4] = [
@@ -158,10 +161,32 @@ impl Padded {
         }
         false
     }
+    /// The control in hand, with a white line round it: a button chosen among others is lit too, and must not pass for it.
+    pub fn outlined(&self, ctx: &Context) {
+        let at = ctx.memory(|m| m.focused()).filter(|_| self.on).and_then(|id| ctx.read_response(id)).map(|r| r.interact_rect).filter(Rect::is_positive);
+        if let Some(r) = at {
+            let over = ctx.layer_painter(egui::LayerId::new(Order::Tooltip, Id::NULL.with("in hand")));
+            over.rect_stroke(r.expand(0.2 * UNIT), 0.0, egui::Stroke::new(2.0, WHITE), egui::StrokeKind::Outside);
+        }
+    }
     /// Where the pointer is said to be: on the control in hand.
     pub fn points(&self, ctx: &Context) -> Option<Pos2> {
         let id = ctx.memory(|m| m.focused())?;
         ctx.viewport(|v| v.prev_pass.widgets.get(id).map(|w| w.interact_rect)).filter(Rect::is_positive).map(|r| r.center())
+    }
+}
+/// Its bumpers: the options' page or the map's level before or after the one shown; the first and the last are ends.
+pub fn turned(input: &Input, shown: Option<Shown>) -> Option<Shown> {
+    let by = |k: usize| input.pad.iter().any(|(device, b)| device.is_none() && *b == k);
+    let on = |i: usize, n: usize| match SIDES.map(by) {
+        [true, false] => i.checked_sub(1),
+        [false, true] => Some(i + 1).filter(|i| *i < n),
+        _ => None,
+    };
+    match shown? {
+        Shown::Options(p) => on(p as usize, Page::ALL.len()).map(|i| Shown::Options(Page::ALL[i])),
+        Shown::Map(l) => on(l as usize, MapLevel::ALL.len()).map(|i| Shown::Map(MapLevel::ALL[i])),
+        Shown::Paused => None,
     }
 }
 /// A key pressed and let go, for the screens.
@@ -176,11 +201,12 @@ fn tap(input: &mut Input, key: egui::Key) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use egui::vec2;
 
     /// Down a list, one at a time; across, to what is on the same row; not to what is behind, nor to what holds it.
     #[test]
     fn the_nearest_that_way_is_next() {
-        let at = |n: u64, x: f32, y: f32, w: f32, h: f32| There { id: Id::new(n), r: Rect::from_min_size(egui::pos2(x, y), vec2(w, h)), cut: false };
+        let at = |n: u64, x: f32, y: f32, w: f32, h: f32| There { id: Id::NULL.with(n), r: Rect::from_min_size(egui::pos2(x, y), vec2(w, h)), cut: false };
         let all = [at(0, 0.0, 0.0, 100.0, 20.0), at(1, 0.0, 30.0, 100.0, 20.0), at(2, 0.0, 60.0, 100.0, 20.0), at(3, 200.0, 32.0, 40.0, 16.0), at(4, -10.0, -10.0, 300.0, 200.0)];
         let to = |from: usize, way: Vec2| next(&all, all[from].r, way).map(|t| all.iter().position(|a| a.id == t.id).unwrap_or(99));
         assert_eq!([to(0, Vec2::DOWN), to(1, Vec2::DOWN), to(2, Vec2::DOWN)], [Some(1), Some(2), None]);

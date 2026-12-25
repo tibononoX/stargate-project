@@ -69,7 +69,7 @@ fn a_controller_goes_about_in_the_menus() {
             idle(s, t);
         }
     };
-    let [a, b, menu, down, left, right] = [0, 1, 9, 13, 14, 15];
+    let [a, b, after, menu, down, left, right] = [0, 1, 5, 9, 13, 14, 15];
     press(&mut s, a);
     assert_eq!(s.shown, None, "in play A is play's");
     press(&mut s, menu);
@@ -90,9 +90,14 @@ fn a_controller_goes_about_in_the_menus() {
     press(&mut s, left);
     assert_ne!(s.settings.interface, was, "from the pages to a bar, and it set lower");
     assert!(matches!(s.shown, Some(Shown::Options(Page::Interface))));
+    press(&mut s, after);
+    assert_eq!(s.shown, Some(Shown::Options(Page::Interface)), "the last page");
     press(&mut s, b);
     press(&mut s, b);
     assert_eq!(s.shown, None);
+    s.show(Some(Shown::Map(ui::MapLevel::Ground)));
+    press(&mut s, after);
+    assert_eq!(s.shown, Some(Shown::Map(ui::MapLevel::Planet)));
 }
 
 #[test]

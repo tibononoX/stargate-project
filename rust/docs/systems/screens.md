@@ -11,6 +11,7 @@ What is laid over the game: the pause menu (Resume; Respawn, back where the run 
 - `ui/src/look.rs`
 - `ui/src/help.rs`
 - `ui/src/menu.rs`
+- `ui/src/padded.rs`
 - `ui/src/pages.rs`
 - `ui/src/settings.rs`
 - `ui/src/controls.rs`
@@ -61,7 +62,7 @@ Door sum: `7a93152e`
 
 ## In and out
 
-In: what the window did (keys, the mouse, the pads' presses and sticks), where one is (`Here`, from the flight: `whereabouts::here_of`). Out: `Shapes` (corners, colours, runs each with its cut and picture, the letters' pictures changed) drawn by `draw` over the frame before it is sent, and under them the star map's (`Shapes.map`: today's programs and what each is told, by name); `Asked` (quit, the settings changed, the hour asked, the developer's keys). Esc opens the pause menu and goes back a step; M the star map; F3 the developer's panel.
+In: what the window did (keys, the mouse, the pads' presses and sticks), where one is (`Here`, from the flight: `whereabouts::here_of`). Out: `Shapes` (corners, colours, runs each with its cut and picture, the letters' pictures changed) drawn by `draw` over the frame before it is sent, and under them the star map's (`Shapes.map`: today's programs and what each is told, by name); `Asked` (quit, the settings changed, the hour asked, the developer's keys). Esc opens the pause menu and goes back a step; M the star map; F3 the developer's panel. By a controller (`padded.rs`; the owner, 2026-12-25): its Menu button is Esc; its cross goes from a control to the nearest that way (held, it goes on), a dropdown that is open first, a bar in hand set left and right; A does it, B goes back; on the star map's levels but the ground they are the arrows, Enter and Esc; its bumpers turn the options' pages and the map's levels. The control in hand is lit as one pointed at is, with a white line round it, till the mouse or a key is touched. What A or B shut a screen with is not play's too (`desk/src/pads.rs`, `to_play`).
 
 ## How it is built
 
@@ -96,9 +97,8 @@ While a screen is open, play hears none of the keys, the mouse or the pads (`Run
 
 ## What must hold
 
-- In the wormhole (`Here::tunnel`) nothing shows over it but Esc's menu, without its Respawn, and its pages: `over_the_tunnel_only_esc_s_menu_shows`.
-- The settings written are read again the same: `settings_are_written_and_read_again`; every slot of the list: `every_slot_is_read_and_set_the_same_way`.
-- A click on Options opens them and draws them: `options_is_opened_by_a_click`; over a system of the star map the pointer is a hand, over nothing as it is: `the_pointer_is_a_hand_over_a_system_of_the_star_map`. Esc opens the menu and shuts it, a step at a time: `esc_opens_the_menu_and_shuts_it`; with no motion, at once: `the_menus_open_at_once_without_motion`.
+- In the wormhole (`Here::tunnel`) nothing shows over it but Esc's menu, without its Respawn, and its pages: `over_the_tunnel_only_esc_s_menu_shows`. A controller goes about in the menus: `a_controller_goes_about_in_the_menus`; to the nearest control that way: `the_nearest_that_way_is_next`.
+- The settings written are read again the same: `settings_are_written_and_read_again`; every slot of the list: `every_slot_is_read_and_set_the_same_way`. A click on Options opens them and draws them: `options_is_opened_by_a_click`; over a system of the star map the pointer is a hand, over nothing as it is: `the_pointer_is_a_hand_over_a_system_of_the_star_map`. Esc opens the menu and shuts it, a step at a time: `esc_opens_the_menu_and_shuts_it`; with no motion, at once: `the_menus_open_at_once_without_motion`.
 - Every screen is drawn on the card, and draws nothing where it is not; the star map's levels but the ground, space over all the view: `every_screen_is_drawn` (its pictures left in `out/screens-*.rgba`).
 - Today's map programs are good WGSL: `today_s_map_programs_are_good_wgsl`; their numbers laid where the blocks have them: `numbers_are_laid_where_the_block_has_them`; today's seeded numbers and star colours: `today_s_seeded_numbers`, `the_galaxy_s_stars_have_the_colours_their_heat_gives`.
 - A star has no colours but its face's: `a_star_is_drawn_by_the_face_the_sky_has_of_it`; the galaxy's have their heat's, its glow its stars': `the_galaxy_s_stars_have_the_colours_their_heat_gives`, `the_galaxy_s_glow_is_its_stars_own_light`. Each system where the rules put its address, its height third, as today's: `each_system_is_where_its_address_puts_it_and_the_galaxy_keeps_them_in`. Earth's picture is today's byte for byte: `earth_s_picture_is_today_s`; Earth seen from elsewhere is the real one, drawn from it: `earth_from_elsewhere_shows_its_own_land`, `earth_s_ball_shows_its_own_land` (its picture left in `out/earth-sol.rgba`).

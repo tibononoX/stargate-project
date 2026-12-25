@@ -349,12 +349,16 @@ impl Screens {
             // (A binding being taken has a controller's buttons itself.)
             if !self.pick.taking() {
                 let of = match self.shown {
-                    Some(Shown::Map(_)) => padded::Of::Map,
+                    // (On the ground's map, its buttons; on the others, what is on them, by the arrows.)
+                    Some(Shown::Map(l)) if l != MapLevel::Ground => padded::Of::Map,
                     Some(_) => padded::Of::Controls,
                     None if here.book.is_some() && !here.tunnel => padded::Of::Controls,
                     None => padded::Of::Nothing,
                 };
                 self.did.pressed |= self.padded.read(input, of, &self.ctx);
+                if let Some(next) = padded::turned(input, self.shown) {
+                    self.show(Some(next));
+                }
             }
             if here.tunnel {
                 self.tunnelled(input);
@@ -427,7 +431,10 @@ impl Screens {
         self.raw_from(input);
         let ctx = self.ctx.clone();
         let before = self.shown;
-        let mut full = ctx.run_ui(std::mem::take(&mut self.raw), |ui| self.drawn_ui(ui, here, &mut asked));
+        let mut full = ctx.run_ui(std::mem::take(&mut self.raw), |ui| {
+            self.drawn_ui(ui, here, &mut asked);
+            self.padded.outlined(ui.ctx());
+        });
         self.pointer = full.platform_output.cursor_icon;
         self.done(&ctx, &full.platform_output.events, asked.changed);
         self.shown_told(&ctx, &mut full, here.compass.is_some());
