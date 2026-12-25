@@ -130,6 +130,12 @@ Waits on: the owner, step by step (the 2D game's worlds change with the last ite
   do. To settle with the owner, if it matters.
 Waits on: its turn (the shadow), the owner (the rest).
 
+### A broken DHD (the owner, 2026-12-25: "the broken DHD model could get in too, for later")
+A DHD whose dial is blown open, as on the photograph they sent (kept with the show's references, the tag `Broken DHD`): a ragged hole where the dome and most of the keys were, the hollow head
+under it, some keys left at its edge; its rim, its arms and its legs whole. In the Rust game: a second head of `rust/forms/src/dhd/` (`head.rs`, `mesh.rs`), its stand and its bronze as they are
+(`rust/draw/shaders/metal.wgsl`). To settle with the owner: on which worlds it stands, and how one leaves a world whose DHD is broken (dialled by hand, by the jumper's own DHD, or not at all).
+Waits on: the owner (later).
+
 ### The gate's light set by hand (the owner, 2026-12-14: "give me sliders to edit the gate's light and color, but later")
 Sliders for Play in 3D's gate light: how bright the event horizon is (camera/lamps.ts HORIZON_CD, 10,000 cd/m²), the kawoosh (KAWOOSH_CD, as the
 horizon) and a lit chevron (CHEVRON_CD, 150 cd), and their colours (now the horizon's own picture's, lib/horizonGlow.ts glowColor; the kawoosh's

@@ -66,6 +66,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 7. The sound
 
+- **Beasts far off**: now and then a pack howls, or something whoops, bugles or roars, up to three kilometres away, and at times another answers
 - **Birds, insects and frogs of each land**: each kind of land its own, by the hour; birds sing from trees that stand there and fall silent at the gate's burst; now and then a branch falls, a stone ticks
 - **Rivers, lakes and surf where they lie**: and the sea, each heard from its place
 - **Footsteps that follow the ground**: twelve grounds, one's clothes and one's breath
@@ -80,7 +81,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **See how a planet is made (Planet Viewer)**: step by step, flat or as a globe
 - **Look at each model (Model Viewer)**: the gate, the DHD, the jumper, the man, rocks and plants, one at a time
 - **Compare grounds (Texture Viewer)**: each kind alone in a good light, beside propositions
-- **Hear the game's sounds (Audio Tuner)**: any kind of land heard at any hour, one layer alone, a sound's figures tried and saved
+- **Hear the game's sounds (Audio Tuner)**: any kind of land heard at any hour, one layer alone, a sound's figures tried and saved; its map beside the world as one flies, or in a window
 - To come: more of the game's numbers to set (The Ascended Editor)
 
 ## 9. Ready to play

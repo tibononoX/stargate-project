@@ -5,6 +5,7 @@ use egui::{Align2, Rect, pos2, vec2};
 use ui::look;
 
 use crate::dock::Dock;
+use crate::sounds::aside::Where;
 use crate::tab::{Group, Host, Over};
 use crate::tabs::{Open, Which};
 use crate::views::{Shown, Views};
@@ -96,7 +97,8 @@ impl Layout {
             return;
         }
         self.dock.remove(which);
-        self.out.push(Out { which, at: None, size: Out::SIZE });
+        // (The Sound Map wide enough for its levels beside it.)
+        self.out.push(Out { which, at: None, size: if which == Which::SoundMap { [1100, 820] } else { Out::SIZE } });
     }
     /// A window out shut: its tab back in the dock, as it was.
     pub fn put_back(&mut self, which: Which) {
@@ -146,6 +148,11 @@ impl Layout {
         for v in over.views().into_iter().flat_map(Views::each) {
             v.rect = None;
         }
+        // (Nor is the Sound Map heard, but in its window.)
+        let windowed = self.out.iter().any(|o| o.which == Which::SoundMap);
+        if let Some(s) = over.views().and_then(|vs| vs.sounds.as_mut()) {
+            s.laid = windowed;
+        }
         let Layout { front, dock, open, kept, made, .. } = self;
         let mut pressed = None;
         let done = child(ui, docked, "dock", |ui| {
@@ -166,6 +173,14 @@ impl Layout {
         if let Some(w) = done.taken {
             self.take_out(w);
         }
+        match over.views().and_then(|vs| vs.sounds.as_mut()).and_then(|s| s.wants.take()) {
+            Some(Where::Window) => self.take_out(Which::SoundMap),
+            Some(Where::Beside) => {
+                self.put_back(Which::SoundMap);
+                self.dock.show(Which::SoundMap);
+            }
+            None => {}
+        }
         crate::strip::ui(ui, strip, over.views().map(|vs| vs.seen()));
     }
 
@@ -183,7 +198,8 @@ impl Layout {
             (Which::Nature, Some(vs)) => vs.shut(Shown::Nature),
             (Which::Models, Some(vs)) => vs.shut(Shown::Models),
             (Which::Textures, Some(vs)) => (vs.textures, vs.shown) = (None, Shown::World),
-            (Which::Sounds, Some(vs)) => (vs.sounds, vs.shown) = (None, Shown::World),
+            (Which::Sounds, Some(vs)) => vs.sounds_shut(false, self.open.iter().any(|o| o.which() == Which::SoundMap)),
+            (Which::SoundMap, Some(vs)) => vs.sounds_shut(true, self.open.iter().any(|o| o.which() == Which::Sounds)),
             _ => {}
         }
         if self.front == which {
@@ -300,6 +316,10 @@ fn pane(ui: &mut egui::Ui, which: Which, (open, kept, made): (&mut Vec<Open>, &s
         }
         child(ui, seen, "view", |ui| laid(ui, over));
         return;
+    }
+    // (The Sound Map takes all of its place, as a view does.)
+    if which == Which::SoundMap && at.is_some() {
+        return child(ui, r, "the sound", |ui| laid(ui, over));
     }
     ui.painter().rect_filled(r, 0.0, look::GLASS[0]);
     if at.is_none() {

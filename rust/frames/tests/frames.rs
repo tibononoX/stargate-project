@@ -231,10 +231,10 @@ fn the_resources_lie_beside_the_main_checkout_from_a_worktree_too() {
 
 #[test]
 fn the_resources_go_to_the_owners_database_where_its_drive_is() {
-    let home = Path::new(r"D:\Stargate\ShowRefs");
-    assert_eq!(HOME, r"D:\Stargate\ShowRefs");
+    let home = Path::new(r"F:\Stargate\shows-refs");
+    assert_eq!(HOME, r"F:\Stargate\shows-refs");
     let (beside, documents) = (Some(PathBuf::from("F:/dev/show-resources")), PathBuf::from("C:/me/Documents/show-resources"));
-    assert_eq!(first_of(None, home, |d| d == Path::new(r"D:\"), beside.clone(), documents.clone()), home);
+    assert_eq!(first_of(None, home, |d| d == Path::new(r"F:\"), beside.clone(), documents.clone()), home);
     assert_eq!(first_of(None, home, |_| false, beside.clone(), documents.clone()), PathBuf::from("F:/dev/show-resources"));
     assert_eq!(first_of(None, home, |_| false, None, documents.clone()), documents);
     let chosen = Some(PathBuf::from("E:/refs"));
@@ -295,7 +295,7 @@ fn the_help_page_says_every_part_and_every_key_of_the_large_view_and_of_the_tile
     assert_eq!(HELP.keys.len(), VIEW_KEYS.len() + TILE_KEYS.len(), "the Helpbook says them all");
     assert!(HELP.keys.iter().all(|k| k.verb == Verb::Press && !k.does.is_empty()));
     assert!(HELP.about.len() < 200, "two lines at most, as the Ascended Editor's Helpbook holds them");
-    assert!(HELP.part("Folder").contains(r"D:\Stargate\ShowRefs"), "where the resources are");
+    assert!(HELP.part("Folder").contains(r"F:\Stargate\shows-refs"), "where the resources are");
 }
 
 #[test]

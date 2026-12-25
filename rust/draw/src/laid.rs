@@ -40,11 +40,11 @@ static CARDS: [Laid; 2] = [laid(8, Vertex, &CARD), laid(64, Instance, &TUFT)];
 const GROUPED: [Attribute; 2] = attributes![0 => Float32x4, 1 => Float32x4];
 static GROUP: [Laid; 1] = [laid(32, Instance, &GROUPED)];
 
-// (A corner of the gate, nine numbers, and which of those drawn it is of; a line engraved in it, nine, and which.)
+// (A corner of the gate, nine numbers, and which of those drawn it is of; a line engraved in it, nine, its neighbours' far ends, and which.)
 const DRAWN: [Attribute; 1] = attributes![3 => Float32];
 static GATE: [Laid; 2] = [laid(36, Vertex, &THING), laid(4, Instance, &DRAWN)];
-const CUT: [Attribute; 4] = attributes![0 => Float32x4, 1 => Float32x4, 2 => Float32, 3 => Float32];
-static CUTS: [Laid; 1] = [laid(40, Instance, &CUT)];
+const CUT: [Attribute; 6] = attributes![0 => Float32x4, 1 => Float32x4, 2 => Float32, 4 => Float32x3, 5 => Float32x3, 3 => Float32];
+static CUTS: [Laid; 1] = [laid(64, Instance, &CUT)];
 // (A corner of the DHD, eight numbers: its place, its way out, its part and its key.)
 const KEYED: [Attribute; 3] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32x2];
 static DHD: [Laid; 1] = [laid(32, Vertex, &KEYED)];

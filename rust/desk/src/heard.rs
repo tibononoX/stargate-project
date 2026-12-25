@@ -52,6 +52,14 @@ impl Heard {
     pub fn of(clips: Clips) -> Heard {
         Heard::with(Aloud::of(Arc::new(clips), false), None)
     }
+    /// The Ascended Editor's: as `open`, what comes out handed back, to be measured.
+    pub fn measured(rust: &Path) -> Heard {
+        Heard::with(Aloud::handing_back(Arc::new(recordings(rust)), false), None)
+    }
+    /// The same by no device.
+    pub fn unplayed(clips: Arc<Clips>) -> Heard {
+        Heard::with(Aloud::handing_back(clips, true), None)
+    }
     /// What a copy given orders hears: played by no device, kept to be written.
     pub fn taped(rust: &Path) -> Heard {
         let clips = Arc::new(recordings(rust));
@@ -64,6 +72,12 @@ impl Heard {
     }
     pub fn said(&self) -> String {
         crate::taped::said(self.aloud.hearing.ear.used, self.aloud.hearing.told())
+    }
+    /// Who sings or calls round the ear, near or far: how many of each kind, how often now, in words.
+    pub fn who(&self, there: &There<'_>) -> String {
+        let all = self.aloud.hearing.singers(&there.moment(self.rises, self.aloud.hearing.wind.speed));
+        let each = |(s, n, often): &(sound::life::Singer, usize, f32)| format!("{:?} {n} of {}, {often:.1} a minute", s.kind, s.many);
+        if all.is_empty() { "nobody sings there".into() } else { format!("who sings there: {}", all.iter().map(each).collect::<Vec<_>>().join(", ")) }
     }
     fn with(aloud: Aloud, taped: Option<(Taped, f64)>) -> Heard {
         let aloud = aloud.as_saved();
@@ -86,6 +100,14 @@ impl Heard {
     /// The player's sound settings, heard from the next beat.
     pub fn set(&mut self, s: &ui::settings::Sound) {
         self.aloud.set(s);
+    }
+    /// Lent to the Ascended Editor's audio tuner: which layers of it, by which figures; what comes out.
+    pub fn lent(&mut self) -> &mut Aloud {
+        &mut self.aloud
+    }
+    /// The game's own again, all of it, once it was lent; its volumes and its ears are the settings' (`set`).
+    pub fn given_back(&mut self) {
+        self.aloud.given_back();
     }
     /// The player's choice of ears.
     pub fn headphones(&self) -> bool {

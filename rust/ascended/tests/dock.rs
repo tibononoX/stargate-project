@@ -64,3 +64,29 @@ fn a_window_sized_otherwise_grows_the_view_alone() {
         assert!(now[1].height() > first[1].height() - 1.5 || size[1] < 960.0, "the tabs beside keep the window's height: {:?}", now[1]);
     }
 }
+
+/// The Sound Map is laid at the right of the View, half of what the View had each, the column as wide as it was; the View has it all again once the map is taken
+/// away. Another tab shown goes to the column, never over the map. A View under another in a column makes a row there.
+#[test]
+fn the_sound_map_lies_beside_the_view() {
+    let shares = |d: &Dock| match d.kept() {
+        Kept::Row(parts) => parts.iter().map(|(k, s)| (k.tabs(), *s)).collect::<Vec<_>>(),
+        k => panic!("a row: {k:?}"),
+    };
+    let mut d = Dock::new(None);
+    let was = shares(&d);
+    d.show(Which::SoundMap);
+    d.show(Which::SoundMap);
+    let now = shares(&d);
+    assert_eq!((&now[0].0[..], &now[1].0[..]), (&[Which::View][..], &[Which::SoundMap][..]), "side by side: {now:?}");
+    assert_eq!((now[0].1, now[1].1, now[2].1), (0.5 * was[0].1, 0.5 * was[0].1, was[1].1), "half each, the column as it was");
+    d.show(Which::Worlds);
+    assert_eq!(shares(&d)[1].0, [Which::SoundMap], "nothing else over it");
+    d.remove(Which::SoundMap);
+    assert_eq!(shares(&d)[0].1, was[0].1, "the View has it all again");
+
+    let tabs = |w: Which| Kept::Tabs(vec![Kept::Tab(w)], 0);
+    let mut d = Dock::new(Some(&Kept::Column(vec![(tabs(Which::View), 3.0), (tabs(Which::Light), 1.0)]).written()));
+    d.show(Which::SoundMap);
+    assert_eq!(d.kept(), Kept::Column(vec![(Kept::Row(vec![(tabs(Which::View), 1.0), (tabs(Which::SoundMap), 1.0)]), 3.0), (tabs(Which::Light), 1.0)]));
+}
