@@ -2,7 +2,7 @@
 
 **Asked**, the owner, 2026-12-25, to the session on the wormhole's look, which passed it on: "I think you should have [Tool - Ascended Editor] add a wormhole viewer in the AE to speed up the process, we have one of the webgl
 version that worked well, it can inspire itself from it". So that going in, the tunnel and coming out are judged without a trip in the game each time. The web's page ("Wormhole travel", `web/src/tuner/wormhole/WormholeTool.tsx`)
-is the list of what to offer; what is drawn is the Rust game's own ([the tunnel](../../rust/docs/systems/the-tunnel.md), and [in and out of it](../wormhole-plan/in-and-out.md), by Game - Wormhole look). AW1 **done** 2026-12-25 ([how it is built](../../rust/docs/systems/the-wormhole-viewer.md)); AW2 **done** 2026-12-25 (the owner: "Start it"), theirs to try; AW3 **begun** that day, on the same words.
+is the list of what to offer; what is drawn is the Rust game's own ([the tunnel](../../rust/docs/systems/the-tunnel.md), and [in and out of it](../wormhole-plan/in-and-out.md), by Game - Wormhole look). AW1 **done** 2026-12-25 ([how it is built](../../rust/docs/systems/the-wormhole-viewer.md)); AW2 **done** 2026-12-25 (the owner: "Start it"), theirs to try; AW3 **done** that day, on the same words.
 
 ## What it is
 
