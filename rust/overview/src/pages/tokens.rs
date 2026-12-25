@@ -117,9 +117,10 @@ fn plan(ui: &mut Ui, r: Rect, w: &Week, shown: &mut Shown) {
     let days = p.text(pos2(inside.left(), low), Align2::LEFT_CENTER, &w.days, look::read(1.0), look::TEXT);
     if let Some(pace) = &w.pace {
         let (words, tone) = match pace.level {
-            Level::More => ("Sessions: told to use more", look::LIME),
-            Level::Usual => ("Sessions: as usual", look::GREEN),
-            Level::Save => ("Sessions: told to go easy", look::AMBER),
+            Level::More => ("Sessions: told to use more".to_string(), look::LIME),
+            Level::Usual => ("Sessions: as usual".to_string(), look::GREEN),
+            // (By tens: it is no finer than that.)
+            Level::Save | Level::Tight => (format!("Sessions: told to use {} % less", ((100 - pace.times + 5) / 10 * 10).max(10)), look::AMBER),
         };
         p.text(pos2(days.right() + 2.4 * UNIT, low), Align2::LEFT_CENTER, words, look::strong(1.0), tone);
     }
