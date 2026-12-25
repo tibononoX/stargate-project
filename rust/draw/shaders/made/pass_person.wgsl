@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/shade, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs
+//! uses: falls, falls/lamps, falls/shade, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, ship
 
 var<private> v_at: vec3f;
 
@@ -14,20 +14,30 @@ fn main_() {
   let n: vec3f = normalize(v_out);
   var c: vec3f = v_color;
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
+  // (In the jumper, what comes in to him there, and its lamps.)
+  let aboard_: bool = inLight() && prs.u_there > 1.5;
   // What stands in the way of the light.
-  var open_: f32 = openAt(v_at, n);
-  // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
-  open_ *= v_shine_person.w;
+  var open_: f32 = 1.0;
+  if (!aboard_) {
+    open_ = openAt(v_at, n);
+    // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
+    open_ *= v_shine_person.w;
+  }
   if (fr.u_albedo > 0.5) {
     o = vec4f(min(c, vec3f(1.0)), 1.0);
     return;
   }
   // (What it reflects, lit by its star and the sky through its air, seen through the eye's curve as the sky is: docs/real-sky-plan/05 phase 2. The 2D's
   // low sun's wash gone with its light.)
-  c = person_person(fallsHere_(), n, -way, open_);
+  var l: Falls_ = fallsHere_();
+  var its_: vec3f = vec3f(0.0);
+  if (aboard_) {
+    l = fallsAboard_(v_at, n, v_shine_person.w, &its_);
+  }
+  c = person_person(l, n, -way, open_);
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
-  c += reflects(mix(v_paint_person.xyz, v_color, tone(v_paint_person.w - 0.5, 0.002))) * lampsFall_(v_at - fr.u_eyeAt, n, 0.0, gateFalls_(v_at, n));
+  c += reflects(mix(v_paint_person.xyz, v_color, tone(v_paint_person.w - 0.5, 0.002))) * (lampsFall_(v_at - fr.u_eyeAt, n, 0.0, gateFalls_(v_at, n)) + its_);
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine_person.xyz + v_air_person.xyz);
   o = vec4f(dithered(c), 1.0);

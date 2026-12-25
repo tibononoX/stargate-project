@@ -233,9 +233,12 @@ impl Flown {
         over.land.whole_room();
         over.land.hold_pages(true);
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
-        let old = std::mem::replace(&mut self.over, over);
+        let mut old = std::mem::replace(&mut self.over, over);
         // (Each with the season its ground was painted by: another's, and all its far land was baked again.)
         let season = std::mem::replace(&mut self.kept_season, season);
+        // (The far air's shade: a scene's own picture, and both have another from now on, or none.)
+        (old.air_shade, self.over.air_shade) = Default::default();
+        self.fires.clear();
         // (The look from high up as it was told, today's kept with --old-look.)
         let mut was_drawn = std::mem::replace(scene, next);
         // (A ride's tunnel goes on over the new one from this very frame.)

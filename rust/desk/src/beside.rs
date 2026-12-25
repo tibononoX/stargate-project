@@ -230,7 +230,7 @@ impl Flown {
         }
         a.over.light.look_at_suns(scene.new_light() && !self.old_suns, self.rays);
         a.over.at(&b.at, view, squares, &self.when, &mut a.moment);
-        if !a.scene.told(&card.queue, encoder, &a.moment, &a.over.shade) {
+        if !a.scene.told(&card.queue, encoder, &a.moment, &a.over) {
             return None;
         }
         a.scene.afar(&card.device, &card.queue, encoder, &a.moment.frame, (&a.over.land.afar, &place, squares)).ok()?;

@@ -124,6 +124,14 @@ mod tests {
         let [by3, by2, least] = LAW;
         assert!(text.contains(&format!("max({least:?}, degrees(")) && text.contains(&format!("light * ({by3:?} / (off * off * off) + {by2:?} / (off * off))")), "shafts.wgsl's glare has other numbers");
     }
+    /// The event horizon and the kawoosh give off their own light: they ask for no sun, no sky and no shade, so no shadow can show on them (the owner, 2026-12-25).
+    #[test]
+    fn no_shadow_falls_on_the_event_horizon() {
+        for (name, text) in [("the pool", include_str!("../shaders/made/pass_sheet.wgsl")), ("the kawoosh", include_str!("../shaders/pass/lay.wgsl"))] {
+            let uses = text.lines().find_map(|l| l.strip_prefix("//! uses: ")).expect("what it uses");
+            assert!(uses.split(", ").any(|u| u == "glows") && !uses.split(", ").any(|u| u.starts_with("falls")), "{name}: {uses}");
+        }
+    }
     /// What is laid of all the pictures is what the law scatters, whatever the window; each wider one is laid less a point.
     #[test]
     fn each_width_is_laid_as_the_law_scatters() {

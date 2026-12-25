@@ -8,6 +8,7 @@ mod ground;
 mod hour;
 pub mod light;
 pub mod neighbours;
+pub mod northern;
 pub mod seasons;
 pub mod shed;
 

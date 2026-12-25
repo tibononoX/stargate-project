@@ -76,6 +76,10 @@ impl Globe {
     pub fn to_map(&self, d: V3) -> V3 {
         on_map(&self.turn, d)
     }
+    /// The planet's axis, in its own frame.
+    pub fn pole(&self) -> V3 {
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|v| self.to_map(v)[1])
+    }
     pub fn from_map(&self, q: V3) -> V3 {
         off_map(&self.turn, q)
     }

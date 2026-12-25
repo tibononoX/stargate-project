@@ -155,6 +155,7 @@ impl Scene {
             programs.share(&by.programs);
         }
         let mut data = Data::new(device, queue, &given)?;
+        data.no_shade_in_the_air(device);
         if !beside_only {
             data.grass(device);
         }
@@ -253,6 +254,7 @@ impl Scene {
         if let Some(a) = self.ground.as_mut().and_then(|g| g.afar.as_mut()) {
             a.bind(device, &self.programs, &self.data, (&self.pictures, &self.draws))?;
         }
+        self.ship_regrouped(device)?;
         // (The sky's own numbers' group with them, as on a new size: else its pass reads the land's from then on.)
         self.sky_group(device)
     }
@@ -303,6 +305,7 @@ impl Scene {
             }
             self.glow_sized(device, from.glows())?;
             self.regroup(device)?;
+            self.air_shade_made(device)?;
             if whole {
                 self.aside.smooth.kept_of(&from.aside.smooth);
                 return Ok(());
@@ -338,6 +341,7 @@ impl Scene {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
         let mut data = Data::new(device, queue, &given)?;
+        data.no_shade_in_the_air(device);
         if self.data.has_grass() {
             data.grass(device);
         }

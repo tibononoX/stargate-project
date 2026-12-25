@@ -63,6 +63,7 @@ pub(super) fn anew(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (
     }
     crate::open::whole(scene, pool)?;
     (f.over.light.still, f.over.suns.reach, f.dialled) = (lights, reach, dialled);
+    f.fires.clear();
     if f.crowns_told {
         f.over.light.crowns = crowns;
     }

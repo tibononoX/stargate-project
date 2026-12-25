@@ -18,6 +18,7 @@ pub mod foot;
 pub mod gate_light;
 pub mod gating;
 pub mod horizon;
+pub mod lamps;
 pub mod low;
 pub mod trail;
 pub mod met;

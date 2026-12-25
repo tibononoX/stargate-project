@@ -57,6 +57,7 @@ impl Scene {
             self.new_light = on;
             self.pictures = Pictures::new(device, queue, self.pictures.size, (self.beside_only, on), Some(&self.pictures.common())).ok_or("no pictures")?;
             self.regroup(device)?;
+            self.air_shade_made(device)?;
             self.smoothing().anew();
         }
         self.light_told(queue);
@@ -120,7 +121,8 @@ mod tests {
     fn one_pass_gives_the_light_to_the_screen() {
         const MIX: [&str; 1] = ["sky"];
         for (base, text) in texts() {
-            let own = ["shown", "curved", "encoded"].iter().map(|f| calls(text, f, &["shown", "asSeen"])).sum::<usize>();
+            let own = ["shown", "curved", "encoded"].iter().map(|f| calls(text, f, &["shown", "asSeen", "northernSeen_"])).sum::<usize>();
+            // (The northern lights are held to their colours before the curve is laid: `northernSeen_`, as `asSeen` a function of its own.)
             // (`raysLight` asks them what the screen shows bright, and lays nothing.)
             assert!(own == 0 || base == "tone" || base == "raysLight" || MIX.contains(&base), "{base} lays the eye's curve by itself, {own} times: it ends in dithered(asSeen(light))");
         }
@@ -168,15 +170,15 @@ mod tests {
         let kept: [(&[&str], &[&str]); 5] = [
             (&["fr.u_direct", "fr.u_ambient", "fr.u_groundLight", "fr.u_around"], &["fallsHere_", "overGround_"]),
             (&["shp.u_direct", "shp.u_ambient", "shp.u_groundLight"], &["fallsShip_"]),
-            (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "hillOpen_", "hillOff_", "landOpen", "seaOpen"]),
+            (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "hillOpen_", "hillOff_", "landOpen", "seaOpen", "standsOpen_"]),
             (
-                &["torch_.torchLight_", "torch_.torchMore_", "gate_.gateDisc_", "gate_.gateLamps_", "gate_.gateChevrons_", "gate_.gatePlumeLight_", "gate_.lavaAt_"],
-                &["gateOn", "torchOn", "lampsSeen", "lavaLit"],
+                &["torch_.torchLight_", "torch_.torchMore_", "gate_.gateDisc_", "gate_.gateLamps_", "gate_.gateChevrons_", "gate_.gatePlumeLight_", "gate_.lavaAt_", "gate_.lampsAre_", "gate_.lampsIn_"],
+                &["gateOn", "torchOn", "lampsSeen", "lavaLit", "lampsNear_"],
             ),
             // (The pictures themselves, by what reads them: whatever a new text sees them by.)
             (
-                &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "look_u_landDepth", "shade_u_landMap"],
-                &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "look_u_landDepth", "shade_u_landMap", "openAt", "hillOpen_", "landOpen", "seaOpen"],
+                &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "look_u_landDepth", "shade_u_landMap", "shade_u_airMap"],
+                &["shade_u_airMap", "landInAir_", "shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "look_u_landDepth", "shade_u_landMap", "openAt", "hillOpen_", "landOpen", "seaOpen", "standsOpen_"],
             ),
         ];
         let mut wrong = Vec::new();

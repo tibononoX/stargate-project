@@ -11,8 +11,9 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --full, --free    full screen; as many frames as the card can
   --shot=<file>     the view drawn once, its colours written there, no window
   --time=200        so many frames timed, no window
-  --tries=out/tries   the view (or the first of --views) again with each version of the shaders in that folder (tools/today/tries.mjs), from this one start: with --time
-                    each timed, with --shot=out/x each one's picture (out/x-<its name>.rgba); those built in first, and last again
+  --tries=out/tries   the view again with each version of the shaders in that folder (tools/today/tries.mjs), from this one start: with --time
+                    each timed, with --shot=out/x each one's picture (out/x-<its name>.rgba); those built in first, and last again;
+                    with --views, so at each view of the list: timed with --time, else its pictures
   --weigh=near.living   what each of its functions costs its compiler, no window
   --quiet           no sound played
   --load            the game opened as it is played, closed once all of it is in round the eye: how long each part of its load took
@@ -60,7 +61,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     there, as they were written before, not drawn again (minutes each)
   --views=out/list.txt  many pictures from one start: each view of a list, a line each, `name latitude,longitude hour metres,left,down` (`gate` for a
                     place: over the gate), written to --shot's name, -<the view's> and .rgba
-                    after these four words, what else is there: on=foot, world=12, worlds=beside, dialled=9000 (ms), jumper=inside or jumper=31 (m), trip=2.5 (s);
+                    after these four words, what else is there: on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s);
                     with --time=200 what each pass takes in each, in the place of its picture
   --alike           with --views and --now, each begun as if alone, its world opened anew: the same picture each time, within 1 of 255, whatever was seen
                     before it, for twice the time; and the frame after each, no time gone by
