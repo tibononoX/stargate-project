@@ -127,6 +127,9 @@ fn waterOver(c_in: vec3f, q: vec3f, p: vec2f, high: f32, px: f32) -> vec3f {
     let some: f32 = max(lakeSnowed_(summer), 0.8 * riverK_);
     lakeSnow_ = select(some, lakeCovered_(p, some, px), lakes > 0.0 && px < 6.0);
     lakeK_ = iceK_ * lakes;
+    if (lakes > 0.0) {
+      lakeNet_ = lakeCracked_(q, px);
+    }
     underIce_ = own;
     own = mix(own, mix(mix(vec3f(0.660, 0.770, 0.820), fr.u_snow * 0.97, clamp(0.3 + 0.9 * blown, 0.0, 1.0)), lakeIceOf_(own, lakeSnow_), lakes), ice);
   }

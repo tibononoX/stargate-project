@@ -103,6 +103,12 @@ What a point tells of a crack or a cliff (how much lower its ice is cut) is kept
 - **Its snow**: thin straight drifts, some three tenths of a lake that thaws in summer, most of one that never does and of a river; from afar the same share and the same mean (`world/rules/lakeIce.wgsl`, read near, by
   the smallest lakes and from space), no line where near ends. Their sides are lit (`lakeLit_`). The sea's ice keeps its look.
 - **Only on level ground**: a steep shore's side showed its water in teeth between two of the mesh's points (`groundByWater`).
+- **Its cracks from far and from the air, and its smooth parts** (the owner, 2026-12-25, shown the lakes: "All are much much better now. Only issue I see is those cracks on frozen lakes: the parallax seems to work well
+  but clearly fades when you look further, to only show nothing. The further texture should still show coherent cracks but without parallax to save perf, so cracks should show up from further away and when flying
+  over too. Also, cracks shouldn't cover ALL lakes or ALL parts of a lake, some lakes can have some of be fully clean and smooth without cracks"; **in hand**). The same plates laid flat (`ground/lake_net.wgsl`
+  `platesFlat_`), in every program of the land: each wall as wide as it stands in the ice seen that way, the frost along each seam, each as much of a pixel as it covers, then their mean. Over them two nets of
+  long cracks, 26 and 130 m apart, near as far, heaped with frost, the widest frozen again between two lips. How cracked it is: `lakeCracked_` (`world/rules/lakeIce.wgsl`), whole lakes smooth, whole lakes in plates,
+  most some of each; a few long cracks run on alone into the smooth parts. What lies under the ice was smeared seen from right above (its slide divided by the slant, not times it): mended.
 - **Its shine**: the sky by its slant, the star small and bright. No trees mirrored: the game mirrors nothing but the sky in its water.
 
 ## How the ice towers are made (I5, begun 2026-12-25)

@@ -1,4 +1,4 @@
-//! uses: bound, ground/clear, ground/drift, ground/ice_tones, ground/laid, ground/plates, made/inputs, made/nearWaterPaint
+//! uses: bound, ground/clear, ground/drift, ground/ice_tones, ground/laid, ground/lake_net, ground/plates, made/inputs, made/nearWaterPaint
 
 // Clear ice near, seen into (rust-plan/20, part 15): in the place of ice_flat.wgsl in the program of the tiles that hold some (pass/sort.wgsl `ICE`), no other land's
 // paying for it. Its ground is painted with the mean of what is seen into it, `ICE_INTO_`; here, that goes out and what is seen into it there comes in.
@@ -21,20 +21,24 @@ fn lakeDrifts_(p: vec2f, some: f32, px: f32) -> f32 {
   let from_: f32 = 0.62 - 0.25 * some;
   return 0.95 * smoothstep(from_ - 0.012, from_ + 0.02 + 0.3 * px, v) + 0.05 * smoothstep(from_ - 0.12, from_, v);
 }
-// A lake's ice near, in the place of its mean (made/nearWaterPaint.wgsl): its plates, over what its water shows of its bed, its snow on them.
-fn lakeIce_(c: vec3f, p: vec2f, rel: vec3f, px: f32) -> vec3f {
-  let much: f32 = select(0.0, lakeK_ * (1.0 - smoothstep(0.02, 0.11, px)), fr.u_parallax > 0.0);
+// A lake's ice near, in the place of the same laid flat (lake_net.wgsl), which it goes to as a pixel grows too wide for its depth: its plates, over what its water shows of its bed, its snow on them.
+fn lakeIce_(c_in: vec3f, p: vec2f, rel: vec3f, px: f32) -> vec3f {
+  let some: f32 = lakeSnow_;
+  let c: vec3f = lakeFlat_(c_in, p, rel, px);
+  let much: f32 = select(0.0, lakeK_ * (1.0 - smoothstep(0.02, 0.08, px)), fr.u_parallax > 0.0);
   if (much <= 0.004) {
     return c;
   }
-  let snow: f32 = lakeDrifts_(p, lakeSnow_, px);
+  let snow: f32 = lakeDrifts_(p, some, px);
   var seen: vec3f = fr.u_snow * 0.97;
   if (snow < 0.995) {
     let sun: vec2f = fr.u_sunTo.xz / max(length(fr.u_sunTo.xz), 1e-3);
     seen = mix(platesOver_(underIce_, p, rel, sun, px), seen, snow);
   }
-  lakeTop_ = much * (1.0 - snow);
-  lakeSnow_ = mix(lakeSnow_, snow, much);
+  seen = longCracks_(seen, p, wayIn_(rel), clamp(-rel.y / max(length(rel), 1e-3), 0.02, 1.0), snow, px);
+  let white: f32 = max(snow, lakeFrost_);
+  lakeTop_ = much * (1.0 - white);
+  lakeSnow_ = mix(lakeSnow_, white, much);
   return mix(c, seen, much);
 }
 // How much of wet ground's own shine it has near: little, or the star stood in it as a lamp in a mist, ten degrees wide.

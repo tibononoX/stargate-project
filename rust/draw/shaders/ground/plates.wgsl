@@ -1,52 +1,10 @@
-//! uses: ground/clear, ground/cracked, ground/drift
+//! uses: ground/clear, ground/cracked, ground/drift, ground/lake_net
 
 // A frozen lake's ice, seen into (rust-plan/20, part 15; the owner's fourth picture, 2026-12-24): a slab half a metre thick, parted into plates that touch.
 // Frost is heaped along each seam, which goes down as a wall, milky and scuffed, as deep as the slab is thick; under its foot, clear water and the lake's bed.
 // A seam is open here and healed there, along the whole net. Found by the way one looks, as ground/clear's cracks: the wall
-// one sees is that of the far side of the plate one looks into.
-const SLAB_: f32 = 0.62;
-const PLATE_: f32 = 2.7;
+// one sees is that of the far side of the plate one looks into. Its plates, and all of it beyond a few steps: ground/lake_net.wgsl.
 
-// A soft cloud, ragged: down to forms of some 2 cm, as many of them as can be seen.
-fn fineIn_(p: vec2f, wide: f32, k: u32, px: f32) -> f32 {
-  var sum: f32 = 0.0;
-  var by: f32 = 0.448;
-  var left: f32 = 1.0;
-  var size: f32 = wide;
-  for (var i: u32 = 0u; i < 5u; i++) {
-    if (px > 0.5 * size) {
-      break;
-    }
-    sum += by * mix(onDrift_(onSpun_(0.4 + 2.2 * f32(i)) * p / size, k + i), 0.5, smoothstep(size / 6.0, size / 2.0, px));
-    left -= by;
-    by *= 0.56;
-    size *= 0.46;
-  }
-  return sum + 0.5 * left;
-}
-// The middle of a plate, one to a cell; how much more room it takes than its neighbours.
-fn plate_(c: vec2i) -> vec3f {
-  let e: u32 = iceMixed_(c, 931u);
-  return vec3f(vec2f(c) + 0.5 + 0.8 * (vec2f(highOf_(e, 1u), highOf_(e, 40503u)) - 0.5), 0.42 * pow(highOf_(e, 30011u), 2.0));
-}
-// The one that place is of.
-fn plateAt_(g: vec2f) -> vec2i {
-  let by: vec2i = vec2i(floor(g));
-  var a: vec2i = by;
-  var best: f32 = 1e9;
-  for (var i: i32 = 0; i < 9; i++) {
-    let k: vec2i = by + vec2i(i % 3 - 1, i / 3 - 1);
-    let its: vec3f = plate_(k);
-    let off: f32 = dot(its.xy - g, its.xy - g) - its.z;
-    if (off < best) {
-      best = off;
-      a = k;
-    }
-  }
-  return a;
-}
-// How open the seams are there.
-fn partedAt_(p: vec2f, px: f32) -> f32 { return smoothstep(0.36, 0.5, cloudIn_(p, 3.1, 977u, px)); }
 // A wall's face, `u` m along it and `d` m down, its foot at `foot`: its colour; how much of it is met. Milky clouds, scuffs straight down, the faint layers it
 // froze in, an edge at its foot that catches the light. `lit`: how much the sun is on it.
 fn wallIn_(u: f32, d: f32, foot: f32, lit: f32, k: u32, px: f32) -> vec4f {
@@ -61,13 +19,6 @@ fn wallIn_(u: f32, d: f32, foot: f32, lit: f32, k: u32, px: f32) -> vec4f {
   let met: f32 = clamp((1.0 - smoothstep(foot - 0.008, foot + 0.008, d)) * (0.34 + 0.62 * white + 0.1 * edge), 0.0, 0.95);
   return vec4f(mix(mix(blue, pale, white), vec3f(0.93, 0.97, 0.98), 0.25 * edge * (0.4 + 0.6 * lit)), met);
 }
-// What the lake shows under its ice, through some two metres of water: dark where it is deep, blue and green where its bed comes near, in soft broad forms that slide under the ice as one
-// goes; its mean the same as `lakeIceOf_` has it (lakeIce.wgsl).
-fn underPlates_(bed: vec3f, p: vec2f, in_: vec3f, px: f32) -> vec3f {
-  let at: vec2f = p + in_.xy / in_.z * 2.2;
-  let deep: f32 = smoothstep(0.30, 0.68, 0.62 * cloudIn_(at, 3.6, 985u, px) + 0.38 * cloudIn_(at, 0.9, 986u, px));
-  return bed * mix(vec3f(0.26, 0.40, 0.56), vec3f(1.02, 1.10, 1.02), deep);
-}
 // The gas its bed gave off, caught as it froze: flat white discs of 1 to 6 cm, one stack over another, some four depths of them, in patches. How much of them is met.
 fn discsIn_(p: vec2f, in_: vec3f, px: f32) -> f32 {
   let near: f32 = 1.0 - smoothstep(0.004, 0.016, px);
@@ -78,7 +29,7 @@ fn discsIn_(p: vec2f, in_: vec3f, px: f32) -> f32 {
   var met: f32 = 0.0;
   for (var i: i32 = 0; i < 4; i++) {
     // (The deeper the wider, a little aside of the one over it.)
-    let q: vec2f = (p + in_.xy / in_.z * (0.05 + 0.11 * f32(i))) / 0.17;
+    let q: vec2f = (p + in_.xy * in_.z * (0.05 + 0.11 * f32(i))) / 0.17;
     let c: vec2i = vec2i(floor(q));
     let e: u32 = iceMixed_(c, 988u);
     if (highOf_(e, 7919u) > 0.62) {
@@ -97,14 +48,15 @@ fn platesOver_(bed: vec3f, p: vec2f, rel: vec3f, to: vec2f, px: f32) -> vec3f {
   let in_: vec3f = wayIn_(rel);
   let h: vec2f = in_.xy;
   var c: vec3f = underPlates_(bed, p, in_, px);
+  // (Smooth ice, no seam in it: its gas alone.)
+  if (lakeNet_.y <= 0.004 && !nearA_ && !nearB_) {
+    return mix(mix(c, vec3f(0.80, 0.92, 0.95), 0.75 * discsIn_(p, in_, px)), vec3f(0.42, 0.70, 0.82), 0.08);
+  }
   let near: f32 = 1.0 - smoothstep(0.02, 0.08, px);
   let white: vec3f = vec3f(0.93, 0.97, 0.98);
-  if (near <= 0.0) {
-    return mix(mix(c, vec3f(0.42, 0.70, 0.82), 0.08), vec3f(0.80, 0.90, 0.94), 0.18);
-  }
-  let q: vec2f = p + 0.09 * (vec2f(onDrift_(p / 0.8, 921u), onDrift_(p / 0.8, 922u)) - 0.5) + 0.014 * (vec2f(onDrift_(p / 0.09, 923u), onDrift_(p / 0.09, 924u)) - 0.5);
-  let g: vec2f = q / PLATE_;
-  var a: vec2i = plateAt_(g);
+  let some: f32 = smoothstep(0.0, 0.3, lakeNet_.y);
+  let g: vec2f = platePlace_(p);
+  var a: vec2i = plateIn_(g, 931u);
   let mist: f32 = 0.03 + 0.16 * pow(highOf_(iceMixed_(a, 932u), 50021u), 2.0);
   var walls: vec3f = vec3f(0.0);
   var left: f32 = 1.0;
@@ -114,7 +66,7 @@ fn platesOver_(bed: vec3f, p: vec2f, rel: vec3f, to: vec2f, px: f32) -> vec3f {
   var v: f32 = 0.0;
   var across: vec2f = vec2f(0.0);
   for (var step_: i32 = 0; step_ < 3; step_++) {
-    let mine: vec3f = plate_(a);
+    let mine: vec3f = plateOf_(a, 931u);
     let own: u32 = iceMixed_(a, 932u);
     var s: f32 = 1e9;
     var on: vec2i = a;
@@ -126,7 +78,7 @@ fn platesOver_(bed: vec3f, p: vec2f, rel: vec3f, to: vec2f, px: f32) -> vec3f {
       if (abs(k.x * k.y) == 4 || i == 12) {
         continue;
       }
-      let its: vec3f = plate_(a + k);
+      let its: vec3f = plateOf_(a + k, 931u);
       let apart: f32 = length(its.xy - mine.xy);
       let m: vec2f = (its.xy - mine.xy) / apart;
       let off: f32 = 0.5 * (apart + (mine.z - its.z) / apart) - dot(g - mine.xy, m);
@@ -154,27 +106,27 @@ fn platesOver_(bed: vec3f, p: vec2f, rel: vec3f, to: vec2f, px: f32) -> vec3f {
       break;
     }
     let face: vec4f = wallIn_(u, d, foot, 0.5 - 0.5 * dot(n, to), k2, px);
-    let met: f32 = face.w * (0.06 + 0.94 * partedAt_(at, px));
+    // (A long crack's wall stands all along it.)
+    let met: f32 = face.w * select(some * (0.06 + 0.94 * partedAt_(at, px)), 1.0, longSeam_(PLATE_ * mine.xy, PLATE_ * plateOf_(on, 931u).xy));
     walls += left * met * face.xyz;
     left *= 1.0 - met;
     from_ = s;
     a = on;
   }
   c = mix(c, vec3f(0.80, 0.92, 0.95), 0.75 * discsIn_(p, in_, px));
-  c = mix(c, c * left + walls, near);
+  c = c * left + walls;
+  let parted: f32 = some * partedAt_(p, px);
   // (The light its walls hold lies in the ice beside them.)
-  c += near * vec3f(0.02, 0.11, 0.13) * exp(-least / 0.16) * partedAt_(p, px);
-  c = mix(c, vec3f(0.42, 0.70, 0.82), mist);
-  c = mix(c, vec3f(0.80, 0.90, 0.94), 0.18 * (1.0 - near));
+  c += near * vec3f(0.02, 0.11, 0.13) * exp(-least / 0.16) * parted;
+  c = mix(c, vec3f(0.42, 0.70, 0.82), mix(0.08, mist, some));
   // The frost heaped along its seams: wide here, thin there, ragged, with crumbs beside it; blue on the side away from the sun.
-  let parted: f32 = partedAt_(p, px);
   let wide: f32 = (0.026 + 0.056 * pow(f32(its_) / 9973.0, 2.0)) * (0.35 + 1.2 * alongIt_(v / 0.5, its_ + 6u));
   let edge: f32 = wide * (1.0 + 2.6 * (fineIn_(vec2f(v, least), 0.09, its_ + 3u, px) - 0.5));
-  let seam: f32 = (1.0 - smoothstep(0.6 * edge, edge + 0.7 * px, least)) * min(1.0, 1.6 * wide / max(px, 1e-4)) * (0.12 + 0.88 * parted);
+  let seam: f32 = (1.0 - smoothstep(0.6 * edge, edge + 0.7 * px, least)) * min(1.0, 1.6 * wide / max(px, 1e-4)) * (0.12 * some + 0.88 * parted);
   if (least < wide + 0.11) {
     let crumbs: f32 = parted * (1.0 - smoothstep(0.0, 0.11, least - wide)) * smoothstep(0.54, 0.68, fineIn_(p, 0.11, 961u, px));
     c = mix(c, white, 0.8 * near * crumbs);
   }
   let shade: f32 = clamp(0.55 - 0.5 * dot(across, to) * smoothstep(0.1, 0.9, least / max(edge, 1e-4)), 0.0, 1.0);
-  return mix(c, mix(vec3f(0.60, 0.76, 0.87), vec3f(0.98, 0.99, 0.99), shade), 0.97 * near * seam);
+  return mix(c, mix(vec3f(0.60, 0.76, 0.87), vec3f(0.98, 0.99, 0.99), shade), 0.97 * seam);
 }
