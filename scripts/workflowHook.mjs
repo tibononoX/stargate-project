@@ -3,7 +3,8 @@
 // "hooks"), as most branches were made before these rules; elsewhere than in this repository it does nothing.
 //   SessionStart   the rules in short, as a session starts, goes on or was summed up
 //   PreToolUse     a build, a test run or a run of pictures outside a turn is refused, with the command to run in its place; a branch that lacks
-//                  what was merged since is told so, once each time the trunk moves ("before starting each steps so they're always up to date")
+//                  what was merged since is told so, once each time the trunk moves ("before starting each steps so they're always up to date");
+//                  and, as it commits or hands over, what is too long in the list of what is in the game, if its branch changed it
 //   Stop           commits left on a branch and told to nobody are told to the session that merges, by a note, once they are finished as far as can
 //                  be seen (the owner, 2026-12-23, of the notes for unfinished work: "Stop those notes"); and the docs are held against their
 //                  check (docsCheck.mjs), once each time the trunk has moved: what is wrong goes in a note to the docs' session
@@ -12,6 +13,9 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+// (Without it, or with one older than its list, all the rest of this goes on.)
+const { GAME, gameList } = await import('./docsCheck.mjs').catch(() => ({}));
 
 /** The session that merges, and the one the owner talks to, by their short names. */
 const MERGER = 'merging';
@@ -234,6 +238,18 @@ function docsHeld(repo, turns) {
   appendFileSync(path.join(turns, 'notes.jsonl'), `${JSON.stringify({ at: Date.now(), from: 'docs-check', to: DOCS, text: `(Left by itself: the docs of ${TRUNK} at ${tip.slice(0, 8)}, by scripts/docsCheck.mjs.)\n${shown.map((l) => `- ${l.slice(0, 220)}`).join('\n')}` })}\n`);
 }
 
+/** What is too long in the folder's list of what is in the game, told to the session that changed it: found later, it fails the overview's tests in
+ * another's hands (twice on 2026-12-25). Undefined for the others, whose list is as the trunk has or had it. */
+export function gameTold(cwd) {
+  if (!gameList) return undefined;
+  const git = (...a) => execFileSync('git', ['-C', cwd, '--no-optional-locks', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  const root = git('rev-parse', '--show-toplevel');
+  const read = (f) => (existsSync(path.join(root, f)) ? readFileSync(path.join(root, f), 'utf8') : undefined);
+  const wrong = gameList(read(GAME) ?? '', read('docs/RUST_PLANS.md')?.replaceAll('\r\n', '\n'));
+  if (!wrong.length || !git('diff', '--name-only', git('merge-base', TRUNK, 'HEAD'), '--', `:/${GAME}`)) return undefined;
+  return `To put right before you hand your piece over, or the overview's tests fail once it is merged (node scripts/docsCheck.mjs says it again):\n${wrong.map((w) => `- ${w}`).join('\n')}`;
+}
+
 /** How often the plan's figures are asked for: between two, the overview reckons them from what the sessions cost. */
 const PLAN_EVERY = 60 * 60_000;
 /** Asks one session, once an hour while any works, to tell the owner's overview what the Claude app alone knows: how much of the plan is used. */
@@ -343,7 +359,8 @@ export function answer(event, repo, turns) {
       const mark = kept && path.join(turns, 'behind', event.session_id);
       // (Not to a helper: its session would never see it.)
       const main = kept && !event.agent_id;
-      const plan = main && [planAsked(repo, turns, own, Date.now()), paceTold(turns, event.session_id, name, Date.now())].filter(Boolean).join('\n\n');
+      const list = main && /\bcommit\b|turn\.mjs/.test(line) && gameTold(event.cwd);
+      const plan = main && [list, planAsked(repo, turns, own, Date.now()), paceTold(turns, event.session_id, name, Date.now())].filter(Boolean).join('\n\n');
       const says = (text) => (text ? { hookSpecificOutput: { hookEventName: kind, additionalContext: text } } : undefined);
       if (!tip || !mark || (existsSync(mark) && readFileSync(mark, 'utf8') === `${tip} ${event.cwd}`)) return says(plan);
       const text = [lacks(), plan].filter(Boolean).join('\n\n');

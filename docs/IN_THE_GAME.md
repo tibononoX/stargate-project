@@ -6,7 +6,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **A piece that gives the player something new, or takes it away, changes its line here in the same commit.** A piece that makes one better changes nothing here, unless its words are no longer true.
 - Only what is in the game as one plays it: nothing proposed, planned, in a tool alone or behind a switch.
 - A line: in bold what one can do or see, clear by itself to one who never read the rest (the owner, 2026-12-24, of "Aboard", "Its glass", "Wind": "those aren't clear"), 40 letters at most; then more of it, shown under
-  the mouse. Five lines an area or so, seven at most: put with a line what belongs to it. The nine areas are the plans' own, in the same words; never a tenth.
+  the mouse. Five lines an area or so, seven at most: put with a line what belongs to it (`node scripts/docsCheck.mjs` says what is too long). The nine areas are the plans' own, in the same words; never a tenth.
 - **"To come"**, one line an area: what is missing, in the player's words, few words each: all of an area's fit in a line of some 48 letters; then its plan in brackets as [the plans](RUST_PLANS.md) name it. The overview says by the plan whether it is
   being built now or comes later, and leaves out what a finished plan brought. Taken off as it comes in, by the piece that brings it.
 - A name kept is a feature kept: the overview marks as new those whose name came in since the owner last played (not where many change at once: the page is then only written again).

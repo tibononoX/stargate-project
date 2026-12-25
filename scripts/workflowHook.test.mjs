@@ -272,6 +272,41 @@ test('the docs are checked once each time the trunk has moved, and what is wrong
   git('reset', '-q', '--hard', 'HEAD~4');
 });
 
+test('a list of the game too long is told as it is committed or handed over, to the session that changed it alone', () => {
+  const git = (at, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: at, stdio: 'ignore' });
+  const page = (at, name) => { mkdirSync(path.join(at, 'docs'), { recursive: true }); writeFileSync(path.join(at, 'docs', 'IN_THE_GAME.md'), `## 1. The land\n\n- **${name}**: x\n`); };
+  const keep = (at) => { git(at, 'add', 'docs'); git(at, 'commit', '-q', '-m', 'The list'); };
+  const does = (command) => JSON.stringify(run({ hook_event_name: 'PreToolUse', session_id: 'list', tool_input: { command } }, tree));
+  const long = 'Go through the wormhole on a bar, as one likes';
+  const tip = (at) => execFileSync('git', ['rev-parse', 'HEAD'], { cwd: at, encoding: 'utf8' }).trim();
+  const were = [repo, tree].map((at) => [at, tip(at)]);
+  const catchUp = () => git(tree, 'merge', '-q', '--no-edit', 'rust-conversion');
+  page(repo, 'Lakes');
+  keep(repo);
+  catchUp();
+  const begun = tip(tree);
+  does('git status');
+  page(tree, long);
+  // (Without its program nothing is said of it, and the rest goes on.)
+  expect(does('git commit -am x')).not.toContain('letters');
+  expect(run({ hook_event_name: 'PreToolUse', session_id: 'list', tool_input: { command: 'cargo build' } }, tree).permissionDecision).toBe('deny');
+  cpSync(path.join(import.meta.dirname, 'docsCheck.mjs'), path.join(repo, 'scripts', 'docsCheck.mjs'));
+  expect(does('git commit -am x')).toContain(`letters, 40 at most, the rest after the colon: ${long}`);
+  expect(does('git status')).not.toContain('letters');
+  keep(tree);
+  expect(does('node F:/x/scripts/turn.mjs --who=list --to=merging --say=done')).toContain(long);
+  page(tree, 'Rivers');
+  expect(does('git commit -am x')).not.toContain('letters');
+  // (Another's, come in with the trunk: not this session's to mend.)
+  git(tree, 'reset', '-q', '--hard', begun);
+  page(repo, long);
+  keep(repo);
+  catchUp();
+  expect(does('git commit -am x')).not.toContain('letters');
+  for (const [at, was] of were) git(at, 'reset', '-q', '--hard', was);
+  rmSync(path.join(repo, 'scripts', 'docsCheck.mjs'));
+});
+
 test('what it cannot read never stops a session', () => {
   expect(run('not json')).toBe('');
 });
