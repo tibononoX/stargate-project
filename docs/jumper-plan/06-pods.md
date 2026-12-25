@@ -17,9 +17,12 @@ Asked by the owner with new pictures of the show, tagged in the frame tiles: "re
 tiles tool", "focus mostly on the pods arms and the weapon bay", "redo the mecanism too with that", then "Engine's two halves nested needs more work, they just
 clip into each others right now". It is in `rust/forms/src/jumper/pods/` and `engine.rs`; the rest of this page is the web game's pod, which is as it was.
 
-- **The arm** (`arm.rs`): level all the way, low, three lengths one out of another: a thin tray out of the well under the bench; on it the knuckle, a faceted
-  block with a pale band round it, open at its outer end; out of that a flat plate, narrow by the knuckle, its edges arched out to a frame along the panel, two
-  white rams lying on it. No carriage, no socket, no slope: the web's piston went down 11 degrees shut.
+- **The arm** (`arm.rs`): level all the way, low, four lengths one out of another (`SLIDES`): a broad casing out of the well under the bench, its inner end still
+  in there when it is out; out of that a flare, as broad at its root, drawn in to the knuckle's section, more forward than aft, where the hull's corner is; out of
+  that the knuckle, a faceted block with a pale band round it, open at its outer end; out of that a flat plate, narrow by the knuckle, its edges arched out to a
+  frame along the panel, two white rams lying on it. No carriage, no socket, no slope: the web's piston went down 11 degrees shut. Till 2026-12-25 only a thin
+  tray stood behind the knuckle, whose inner end was past the hull's side ("the pod's arms base should go IN the casement and go wider at its base"). For it the
+  well (`WELL`) is longer along the ship, out of sight behind the bench, and the knuckle 1.4 cm lower.
 - **How it moves** (`places.rs`): in the frame's outer edge two pinions on one axle run on two toothed racks round the panel's inner curve. As the arm goes out
   they roll up the racks, which carries the panel down round the arm's end and leans its top out; they roll without slipping. How far it goes is one number,
   `REACH`, 1.45 m.
@@ -28,7 +31,10 @@ clip into each others right now". It is in `rust/forms/src/jumper/pods/` and `en
   spare, slides out 24 cm, then comes aft until their ends are level. Out, they make one nozzle: a rim round a slate plate, two upright strips of separate lights.
   Its two bars lie side by side, so that neither goes through the other's pin.
 - **The bay** (`bay.rs`): open at the hull's rear, as on the show; the cabin's rear wall stops short of it.
-- **Asked for on 2026-12-25**, drawn over three pictures of ours, being made: the pod "needs to fully enclose on the back" (shut, the piece at the panel's aft end, `inside.rs` `FAIRING`, fills the bay's mouth in the hull's rear, `bay.rs` `mouth`, to its edge, where one saw in beside it); "the pod's arms base should go IN the casement and go wider at its base" (out, the knuckle ended 1.72 m out, past the hull's side, only the thin tray going in: lengths of its own kind behind it, the last flared, its inner end in the well).
+- **Closed at the back** (`closing.rs`, the owner, 2026-12-25: "needs to fully enclose on the back", then "make the shapes match and fit into themselves
+  properly"): on the panel a block that is the very piece of the rear cut out for the bay's mouth, 8 mm of seam all round: the rear's rim runs on over it, its
+  step and the dark line at that's foot, then what is set back, in the same light (`rear_day`, `rim_inside`). The mouth's upper inner corner is cut off (`CUT`),
+  where the raised engine's foot comes over the block. On its way the block comes as low as 4 mm over the bay's floor: what is laid there is lower.
 - **Checked** by `rust/forms/tests/jumper_ways.rs`: at twelve moments of its way no part goes through the hull or another part, but what is held together.
 
 ## How the film was read (outside the repo)

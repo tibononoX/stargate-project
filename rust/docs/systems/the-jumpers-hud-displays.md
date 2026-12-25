@@ -18,13 +18,13 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 - `forms/src/jumper/lit.rs`
 - `forms/src/gate/lit.rs`
 
-**Door**: `displays::point::met_along`, `Ray`, `FAR` (where a way looked along meets the ground, what is there: [the developer's panel](screens.md) asks it too); `desk::displays`: `Displays` (`asked`, `begun`, `lay`, `hints`, `free`, `takes`, `named`, `point`, `click`, `wheel`, `boxes`, `let_go`, `lost`; `presses`, `hurry`), `Flown` (`of`), `Told`,
+**Door**: `displays::clear::State::on_land` and `prints`, `Displays::swept`, `Displays::fewer` (for [the marks on the land](marks-on-the-land.md)); `displays::point::met_along`, `Ray`, `FAR` (where a way looked along meets the ground, what is there: [the developer's panel](screens.md) asks it too); `desk::displays`: `Displays` (`asked`, `begun`, `lay`, `hints`, `free`, `takes`, `named`, `point`, `click`, `wheel`, `boxes`, `let_go`, `lost`; `presses`, `hurry`), `Flown` (`of`), `Told`,
 `Glass` (`flat`: from outside, the window's own points; `sheet`), `Hints`, `With`, `Free`, `SOON`; on the game (`asked.rs`): `Flown::hud_act`, `hud_takes`, `hud_keys`, `hud_cursor`, `hud_pointer`, `hud_click`, `hud_wheel`, `hud_keeps`, and for the tests
 `hud_hurry`, `hud_list`, `hud_out`. `called::Called` (which are out, the ring), `hand::Hand` (what they are drawn with on the sheet), `hand::rooted` (a strength as the glass's light takes it, which goes by its square), `sheet::Sheet` (`flat`, `moves`), `sheet::Rest`, `small::Small` (their solids),
 `go::State` (`aim`: where the place kept is, for [the arrival](the-arrival.md)), `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `ship::engine_does`, `under::State` (`holo`: how much of the hover's hologram there is, none over 200 m), `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
 `point::Point`. `desk::hud_land`: `cover_name`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`; `forms::gate::lit`: `lit` (the gate as they draw it), `FRAME`, `RING`, `STONES`, `LAMPS`, `PARTS`.
 
-Door sum: `d4bf124a`
+Door sum: `0809b908`
 
 ## In and out
 
@@ -51,7 +51,7 @@ keep a part of them. No more than three of a kind of place where all is listed (
 it is marked gold on the glass and the list goes. One's own marks are kept by world (`marks.rs`), 32 a world, the oldest making room; the key that picks one, held on it, takes it off, the row's foot lit as far as it is held.
 Of marks seen one over another the nearest is named. A mark or a place picked is let go once it is come to (`comes`), its brackets opening from it.
 
-**The jumper** (`ship.rs`): its engine, its lights, its ramp, worked from there; the model as it flies, its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
+**The jumper** (`ship.rs`): its engine, its lights, its ramp, worked from there (off the ground the ramp asks to be pressed again: its row says so, the warning over the glass, the key hints; on foot and from outside, a toast, `Flown::ramp_warned`); the model as it flies, its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
 
 **What is under it** (`under.rs`; the pane behind its words is as wide as they are): in flight the land ahead, 5, 20 or 60 km of it (`ahead.rs`: 256 by 256 heights round it, read on the jobs' threads, a square that goes round as it moves), the way across it,
 what it clears or when it meets the ground; looked ahead along it with left and right, that place marked with Enter. It is read with the display away too, so that the ground within 60 s is warned of (where it is met found between two places read, not by the hundred metres), but not what it goes over by itself, [flying low](flying-low.md): within 80 m of the height it keeps over the land, till it is 120 over it, nor is the land near its way red then (`State::kept`). In space the

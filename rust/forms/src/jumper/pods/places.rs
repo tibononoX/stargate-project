@@ -23,14 +23,15 @@ pub enum PodPart {
     Half,
     AftBar,
     ForeBar,
-    Tray,
+    Casing,
+    Flare,
     Knuckle,
     Arm,
     Pinions,
 }
-pub const PARTS: usize = 9;
+pub const PARTS: usize = 10;
 pub const POD_PARTS: [PodPart; PARTS] =
-    [PodPart::Panel, PodPart::Engine, PodPart::Half, PodPart::AftBar, PodPart::ForeBar, PodPart::Tray, PodPart::Knuckle, PodPart::Arm, PodPart::Pinions];
+    [PodPart::Panel, PodPart::Engine, PodPart::Half, PodPart::AftBar, PodPart::ForeBar, PodPart::Casing, PodPart::Flare, PodPart::Knuckle, PodPart::Arm, PodPart::Pinions];
 /// Where a part is: the ways its three axes point, and where its own origin is.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Place {
@@ -186,5 +187,5 @@ fn posed(climb: &[Axle], out: f64) -> [Place; PARTS] {
     let engine = about(ROLL * swing, [BAR.x, BAR.y], [top[0], top[1]], top[2] - PIVOTS[0] - BAR.long);
     let slid = -APART * soft((swing - SLIDE[0]) / (SLIDE[1] - SLIDE[0]));
     let half = after(&engine, &about(0.0, [0.0; 2], [slid, 0.0], -AFT * soft((swing - SLIDE[1]) / (1.0 - SLIDE[1]))));
-    [panel, engine, half, bar(PIVOTS[0], BESIDE[0]), bar(PIVOTS[1], BESIDE[1]), arm[0], arm[1], arm[2], about(axle.turned - turn, shut, end, 0.0)]
+    [panel, engine, half, bar(PIVOTS[0], BESIDE[0]), bar(PIVOTS[1], BESIDE[1]), arm[0], arm[1], arm[2], arm[3], about(axle.turned - turn, shut, end, 0.0)]
 }

@@ -1,0 +1,65 @@
+# Marks on the land
+
+## Job
+
+What the jumper's HUD lays on the land itself, in place of a figure on its glass: where it may set down, the land's shape in the dark, what a sweep crosses.
+[Plan 16, phase 5](../../../docs/rust-plan/16-flying-better/07-on-the-land.md). **Its rule: what speaks of a place lies on the land; what speaks of the jumper stays on the edge.** **Not its job**: whether it may set
+down ([its displays](the-jumpers-hud-displays.md), `clear.rs`, and `hud_relief.rs`); the places' own marks and the names on rivers and ranges ([places](the-jumpers-hud-places.md)); any way to follow: a path, a ribbon or a line with "until" on it was taken off by the owner (2026-12-23).
+
+## Owns
+
+- `desk/src/onland.rs`
+- `draw/src/onland.rs`
+- `draw/shaders/onland.wgsl`, `draw/shaders/pass/onland.wgsl`
+
+**Door**: `desk::onland`: `OnLand` (`much`, `next`, `told`, `names`), `Print`; `Flown::onland_laid`. `draw::onland`: `Block`, `Print`, `BLOCK`; `Scene::onland_put`, `onland_has`, `onland_told`.
+What others give it: `State::prints` (`displays/clear.rs`); `Displays::swept`, `fewer`.
+
+Door sum: `d0ffebe3`
+
+## In and out
+
+In, each frame: the frame's own eye (`Flown::lens`), the jumper's place and mode, its height over the ground, how bright a white sheet on the land is to the eye as it is open now (`u_mistFog`: about 1 by day), the outlines the hover's own ground gives
+(`State::prints`), whether what is under it was just called. Out: one block of numbers on the card, the pass drawn only where there is something in it.
+
+## How it is built
+
+**One pass over the view's depth** (`pass/onland.wgsl`, in the pass `hud`, before the grains and the HUD's marks): each pixel's place in the eye's frame from how far it is, so that a mark lies on the very ground one sees, over its bumps, hidden by what stands
+before it. Left out: the sky, the jumper's own room (a box in its frame), from its seat all that is behind it. Its light is added as the HUD's is, faded with its power.
+
+**Where it may set down**: hovering under 60 m (whole from 50), its feet's own outline, 3.8 m by 9.4, where it will be in 1 s as it drifts (15 m on at the most): **green** where the ground takes it, **amber with straight bars** where it does not, pale while the ground
+is not all read yet. By the same rule as the hologram's (`judged`), so the two never disagree; why it does not is said there, once. A second one is the clear place: the one it is guided to (white, green once over it), the one in hand as the display is out (white), the nearest
+where it may not set down (green). It leans as the ground does over 3 m each way, and lies on the ground alone: what stands 1.4 m off that plane has none of it. Down on its legs, gone.
+
+**In the dark**: a line on the edge of land that stands before land farther off or before the sky (how much nearer a pixel is than those beside it: nothing along a slope, however it leans), and only where what is behind is much farther, from 40 m to 140 m: counted by its share alone, every crown of a wood had its line, and the hills were lost among them, and a faint shade by how steep it is, out to 20 km. **No lines of equal height**: the
+owner wants none. As strong as the eye lacks light: whole under a sheet of 0.04, none over 0.25, so none by day. It fades from 60 m to 20 m up (what one stares at is not what one lands by), and over 12 km.
+
+**The sweep**: as what is under it is called (H, then the land), a ring of light goes out over the ground in 1.9 s, slowly at first or the land near by is not seen lit, to 3 km and 3.5 times the jumper's height more (from 1 km up, all one sees is farther than 2 km). What it crossed stays lit 2 s: bare ground that is steep, water, the gate in gold; nothing on leaves (`even_`: the depth goes evenly for 7 px about), which lit one by one were marbled. None from higher than 3 km. Once, then nothing is left.
+
+**Never more than two at once**, in this order: the outline, the dark, the sweep, the names on rivers and ranges (`OnLand::names`).
+
+**A key for less** (`binds::ON_LAND`, L at first; the setting "Marks on the land"): all, the outline alone, none; it stays as it is left.
+
+## What is modular
+
+A mark on the land of a new kind is a few numbers in `Block` and a function in the pass, from the pixel's place `at`. 
+
+## What must hold
+
+- Nothing of it by day but the outline and the sweep; the ridges fade low and far up: `it_is_laid_only_where_the_eye_lacks_light_and_low`; the pass is not drawn where its block is empty: `nothing_is_drawn_where_there_is_nothing_to_lay`.
+- An outline lies on the slope under it, to the centimetre: `an_outline_lies_on_the_slope_under_it`. The outline and the hologram agree: `the_outline_on_the_land_is_judged_as_the_hologram_s`.
+- A sweep is seen once and gone, and the key goes round the three: `a_sweep_is_seen_once_and_gone`.
+- A frame of it asks for no memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`.
+
+## Why so
+
+By the depth, not by the land's own meshes: one pass whatever is drawn there, exact to the pixel, and a hill hides what is behind it by itself. The ridges by how depth changes, not by the ground's heights: it works on land of any distance, trees too. For fog and cloud it would serve as well: there is no haze over the land since
+2026-12-22 (the owner, till the weather is worked on), so the light alone is asked for now.
+
+## Cost
+
+To be timed.
+
+## State
+
+Flown by orders on 2026-12-25: the outline from the seat and from above, over woods by the gate of world 3000; the ridges there and on a black plain with calderas on its edge, none by a night that rings light (world 114); the sweep by day and night, over woods and from 0.9 km. River names seen along their rivers from some 370 km up; a range's name looked for twice over world 114, from 45 to 90 km, not seen on the screen yet. Not tried: over water, on a steep slope, on a screen wider than 16:9.

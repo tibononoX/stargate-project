@@ -129,17 +129,18 @@ fn radiance(o: &Optics, e: V3, light_altitude: f64, elevation: f64, cos_theta: f
         e[c] * ((phase / t) * path + multiple)
     })
 }
-fn irradiance(env: &Environment, altitude: f64, o: &Optics) -> V3 {
+/// Of a light of that colour, so strong above the air.
+fn irradiance((color, strong): (V3, f64), altitude: f64, o: &Optics) -> V3 {
     let twilight = if altitude >= 0.0 { 1.0 } else { exp(altitude * 0.55) };
     let diffused = 1.0 - o.thick + o.thick * pow(0.02f64.max(sin(altitude.max(0.0) * RAD)), 0.7);
-    let k = env.star.insolation * twilight * diffused;
-    star_color(env.star.temperature).map(|c| c * k)
+    let k = strong * twilight * diffused;
+    color.map(|c| c * k)
 }
 /// The sky 32° up, 150° round from a sun 60° up: how bright a day is.
-fn noon_sky(env: &Environment) -> f64 {
-    let o = optics(&env.atmosphere);
+fn noon_sky(atmosphere: &Atmosphere, light: (V3, f64)) -> f64 {
+    let o = optics(atmosphere);
     let away = sin(32.0 * RAD) * sin(60.0 * RAD) + cos(32.0 * RAD) * cos(60.0 * RAD) * cos(150.0 * RAD);
-    lum(radiance(&o, irradiance(env, 60.0, &o), 60.0, 32.0, away))
+    lum(radiance(&o, irradiance(light, 60.0, &o), 60.0, 32.0, away))
 }
 const EXPOSURE: f64 = 98.0;
 /// Earth's air as days are measured by: without clouds.
@@ -147,9 +148,11 @@ pub const EARTH_DAY: Atmosphere =
     Atmosphere { pressure: 1.0, gases: Gases { n2: 0.78, o2: 0.209, ar: 0.0093, co2: 0.0004, ch4: 0.0, h2o: 0.01, so2: 0.0 }, dust: 0.05, haze: 0.0, clouds: 0.0 };
 /// How far the eye opens by a world's day.
 pub fn sky_exposure(env: &Environment) -> f64 {
-    let mut earth = env.clone();
-    (earth.atmosphere, earth.star.temperature, earth.star.insolation) = (EARTH_DAY, 5778.0, 1.0);
-    EXPOSURE * clamp(pow(noon_sky(&earth) / noon_sky(env).max(1e-9), 0.8), 0.3, 200.0)
+    exposure_to(&env.atmosphere, (star_color(env.star.temperature), env.star.insolation))
+}
+/// The same, to a light of that colour, so strong above that air (the Sun's from the Earth: white, 1).
+pub fn exposure_to(atmosphere: &Atmosphere, light: (V3, f64)) -> f64 {
+    EXPOSURE * clamp(pow(noon_sky(&EARTH_DAY, (star_color(5778.0), 1.0)) / noon_sky(atmosphere, light).max(1e-9), 0.8), 0.3, 200.0)
 }
 
 /// The sun's radius as drawn, px on a full screen.

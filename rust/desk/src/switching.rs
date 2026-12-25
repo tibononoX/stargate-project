@@ -218,6 +218,13 @@ impl Flown {
         self.others.bound = false;
         Ok(())
     }
+    /// A gate and its DHD stand on their own world alone (ticket 118): kept as they are while the jumper is over another, for its coming back.
+    fn gate_left(&mut self) {
+        let on = self.over.place().mapped.facts.which.body == world::other_world::Body::Gate;
+        let left = self.gated.take();
+        self.gated = if on { self.others.gate_left.take() } else { None };
+        self.others.gate_left = self.others.gate_left.take().or(left);
+    }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
         let Ahead { id, world, mut over, scene: mut next, forest, season, .. } = ahead;
@@ -242,12 +249,8 @@ impl Flown {
         // (The world left stays held, the nearest way back.)
         let left = self.made.enter(world);
         self.others.held.retain(|h| h.id != id);
-        // (A gate and its DHD stand on their own world alone (ticket 118): kept as they are while the jumper is over another, for its coming back.)
         if to.is_some() {
-            let on = self.over.place().mapped.facts.which.body == world::other_world::Body::Gate;
-            let left = self.gated.take();
-            self.gated = if on { self.others.gate_left.take() } else { None };
-            self.others.gate_left = self.others.gate_left.take().or(left);
+            self.gate_left();
         }
         // (What was drawn beside is this world now; the others laid into this one's frame, the scene that takes them told so anew. The bodies
         // near were told in the frame left: told again once the jumper is over.)
@@ -300,6 +303,7 @@ impl Flown {
         let view = View { walks: false, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         self.at = At { up: [0.0, 1.0, 0.0], y: 10.0 * self.over.radius(), yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let squares = self.made.squares().ok_or("no world")?;
+        self.over.light.look_at_suns(scene.new_light() && !self.old_suns, self.rays);
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         let held = self.clock_held();
         if let (Some(ship), Some(to)) = (&mut self.ship, to)

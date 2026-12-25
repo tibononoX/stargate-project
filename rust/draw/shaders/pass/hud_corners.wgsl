@@ -53,6 +53,10 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
   } else if (m3.x < 2.5) {
     px = select(select(m0.xy, m0.zw, v == 1u), m1.xy, v >= 2u);
     local = vec2f(0.0);
+  } else if (m3.x > 11.5) {
+    // (A letter turned along a curve: its top left, its top right, its bottom left on the window; its box in the letters' picture.)
+    px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
+    local = m1.zw + s * m3.zw;
   } else if (m3.x > 10.5) {
     // (The light a display throws: as far across and up as it goes about its middle.)
     local = s * 2.0 - 1.0;
@@ -100,6 +104,6 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
   // (The pictures' first row is their lowest: `placed` in piece.wgsl.)
   let ndc = vec2f(px.x / hud.window.x * 2.0 - 1.0, px.y / hud.window.y * 2.0 - 1.0);
   // (The light thrown on the cabin is over it: nothing is nearer than 6 cm. Its place on the glass's reckoning spreads as the glass's own does all the same.)
-  let near = select(0.05, far * 0.05 / 0.06, m3.x > 10.5);
+  let near = select(0.05, far * 0.05 / 0.06, m3.x > 10.5 && m3.x < 11.5);
   return HudSeen(vec4f(ndc * far, near, far), local, plate, i, darker);
 }

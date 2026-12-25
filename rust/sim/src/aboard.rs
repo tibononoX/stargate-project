@@ -95,12 +95,18 @@ pub fn turned_aboard(v: V3, from: &Parked, to: &Parked) -> V3 {
 
 /// Inside it, what hangs between a step over its floor and a man's height is a wall to the floor, not something to duck under: within its walls
 /// (`half` out from its middle), from `behind` its ramp's hinge to `ahead` forward of the wall between its rooms (today's `INSIDE`).
+/// What clears a man's height there lets him by with `CLEARS` m to spare: the doorway between its rooms, 1.85 m high, brushed his head by a millimetre
+/// at its corners, and he crouched all round it (the owner, 2026-12-25: "Prevent the character from automatically crouching in the jumper").
 pub const INSIDE: [f64; 3] = [1.1, 0.5, 3.6];
+const CLEARS: f64 = 0.1;
 pub fn low_of(b: &Box) -> f64 {
     let [half, behind, ahead] = INSIDE;
     let (fl, h) = (floor(), hinge()[1]);
-    let hangs = b.low > fl + STEP && b.low < fl + TALL;
-    if hangs && b.z0 >= h - behind && b.z1 <= bulkhead_at() + ahead && b.x0 >= -half && b.x1 <= half { fl } else { b.low }
+    let inside = b.z0 >= h - behind && b.z1 <= bulkhead_at() + ahead && b.x0 >= -half && b.x1 <= half;
+    if !inside || b.low <= fl + STEP {
+        return b.low;
+    }
+    if b.low < fl + TALL { fl } else { b.low.max(fl + TALL + CLEARS) }
 }
 /// A box of its own frame where one walks (the chart moved by `shift` for him), its underside and its top on the chart's heights; turned
 /// otherwise than square, its outline on the chart.
