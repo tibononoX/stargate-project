@@ -14,6 +14,8 @@ So: the tunnel stays as it is; only going in and coming out change. **Agreed the
 
 ## What the clips show
 
+(Kept with the show's references, `clips/`: `in-through-the-water`, `out-through-the-water` and `drawn-out-into-lines`, tag Wormhole, with the frames that count: [workflow/10](../workflow/10-show-references.md).)
+
 Two recordings, 60 pictures a second, seen from behind the one walking. Times are the clips' own; colours are of 255, the mean of the view's right side. Distances are guessed by eye from his height.
 
 **Going in** (28.1 s):
