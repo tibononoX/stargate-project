@@ -642,6 +642,10 @@ async function main() {
   let over = !t.play;
   process.on('exit', () => over && rmSync(file, { force: true }));
   await locked(dir, write);
+  if (place) {
+    rmSync(place, { force: true });
+    console.log('[turn] back in the place it had in line');
+  }
   if (t.play) {
     await played(dir, me, write, file);
     return 0;

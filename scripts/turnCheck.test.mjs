@@ -60,9 +60,9 @@ test('what is being mended keeps its place, number and all; what would use it wa
     const place = { id: '5-1', who: 'sea', root: 'r', kind: 'build', asked: 5, at: 1000 };
     writeFileSync(path.join(at, '5-1.place'), JSON.stringify(place));
     const me = (more) => ({ id: '9-2', who: 'sea', root: 'r', kind: 'build', asked: 9, ...more });
-    for (const other of [{ who: 'land' }, { root: 's' }, { kind: 'tests' }, { timing: true }]) expect(placed(at, me(other), 2000)).toBe(false);
+    for (const other of [{ who: 'land' }, { root: 's' }, { kind: 'tests' }, { timing: true }]) expect(placed(at, me(other), 2000)).toBe(undefined);
     const again = me();
-    expect([placed(at, again, 2000), again.id, again.asked, places(at, 2000)]).toEqual([true, '5-1', 5, []]);
+    expect([placed(at, again, 2000), again.id, again.asked, places(at, 2000).length]).toEqual([path.join(at, '5-1.place'), '5-1', 5, 1]);
     writeFileSync(path.join(at, '5-1.place'), JSON.stringify(place));
     expect([places(at, 1000 + MENDS_MS), existsSync(path.join(at, '5-1.place'))]).toEqual([[], false]);
   } finally {
