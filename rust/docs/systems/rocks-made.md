@@ -23,7 +23,7 @@ A world's own rocks and stones: which kinds its grounds call for, each a rock co
 
 **Door**: `rocks::kinds`: `stones` (a world's: from its seed and its `Grounds`: its bedrock, what its crust makes, its ways with each one's `Place`; `stones_in`: from a table of ranges told), `Stone` (`of`: one of any rock and any way, askable by name; `of_in`, its rock's ranges told, as the Ascended Editor saved them; `name`, `size_at`), `WAYS`, `Way`, `Turned`, `Paint`, `whose`, `ROOM`, `MOST` (16 kinds), `FORMS_MOST`, `ALL_FORMS` (40); `rocks::looks`: `PAINTED` (each rock's looks: how many, its beds, rind and lumps), `Picture`, `Worn` (`Stone::wears`), `worn_by`, `wearing`, `rock_of`, `pictures`; `rocks::families`: `FAMILIES`, `Family`, `Ranges`, `Breaks`, `RANGES` and its type `Rocks`; `rocks::laws`: `Law`, `lots`, `Lot`, `KNOTS`, `FLOOR` (0.3 m), `BIG` (0.6 m), `CAPS`; `rocks::whole`: `form_of` (a kind's form: `Form`, its `full`, `middle` and `rough` `Mesh`, its `shape` for whoever walks), `CORNER`, `ACROSS`, `FULL_MOST`, `MIDDLE_MOST`; `rocks::shape`: `Shape`, `shape_of`, `SIDE`; `rocks::grain`: `grain_blocks` (the two blocks every rock is painted with), `smaller`, `SIDE`.
 
-Door sum: `0410a72a`
+Door sum: `8a2dcffd`
 
 ## In and out
 
@@ -49,7 +49,7 @@ A rock: one more of `Family` with its row of `Ranges`. A way: one more of `Way`,
 
 - Every rock come every way is whole, in its ball, within 3,300 triangles, 800 at its middle level and 240 rough, its middle level as high as itself within 5 cm: `every_stone_is_whole_and_in_its_ball`.
 - A river's and a shore's are rounder than what fell or frost split, whatever the rock: `a_stone_is_as_worn_as_the_way_it_came`.
-- A world's kinds are its grounds', 16 at the most, 40 forms, the same seed the same: `a_world_s_kinds_are_as_its_grounds_call_for`; made in time: `a_world_s_stones_are_made_in_time`.
+- A world's kinds are its grounds', 16 at the most, 80 forms, the same seed the same: `a_world_s_kinds_are_as_its_grounds_call_for`; made in time: `a_world_s_stones_are_made_in_time`.
 - Each triangle of a broken stone tells its own side's way out, a worn one's none, at both levels: `a_side_s_way_out_comes_back_as_it_was_told`, `a_broken_stone_s_triangles_know_their_side`.
 - Most lie a third of their height and more in their ground, and no end of a broken one stands clear of it: `stones_lie_well_down_in_their_ground_each_its_own_way`, `no_end_of_a_broken_stone_stands_clear_of_its_ground`.
 - A law's stones as many as the plan's table has them: `a_law_lies_as_the_plan_has_it`; what they cover, each one's disc summed: `a_law_covers_what_its_stones_do`.
