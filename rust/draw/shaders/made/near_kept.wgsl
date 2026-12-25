@@ -24,6 +24,7 @@ fn main_() {
   var m_: vec4f = vec4f(0.0);
   var w_: vec4f = vec4f(0.0);
   var t1_: f32;
+  iceHigh_ = v_at.y;
   if (waterKept()) {
     iceRead(own_.y, n);
     own_.x += iceEdge_(v_q, v_at.xz, px);

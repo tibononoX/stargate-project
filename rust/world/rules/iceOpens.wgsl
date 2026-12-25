@@ -55,7 +55,8 @@ fn iceOpens_(q: vec3f, up: vec3f, thick: f32, summer: f32, steep: f32, px: f32, 
     if (s >= 1.0) {
       continue;
     }
-    let half_: f32 = mix(2.6, 5.5, pow(one3(id, 6103), 1.6)) * sqrt(1.0 - s * s);
+    let broad: f32 = one3(id, 6103);
+    let half_: f32 = mix(2.6, 5.5, broad * sqrt(broad)) * sqrt(1.0 - s * s);
     let x: f32 = dot(off, across) + iceKinks_(along, id, 6104);
     // (Each lip broken by itself.)
     let from_: f32 = abs(x) - half_ - 0.16 * iceKinks_(3.1 * along, id, select(6105, 6106, x > 0.0));

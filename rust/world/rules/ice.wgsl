@@ -19,6 +19,8 @@ const ICE_CLEARS_: f32 = 0.12;
 
 // How steep the ground itself is there, a slope: its finest known, not its big forms alone.
 var<private> iceFalls_: f32 = 0.0;
+// How high it lies, m, as its wall's beds are told (the near land's: far, no wall is painted).
+var<private> iceHigh_: f32 = 0.0;
 fn iceSteep_(n: vec3f) -> f32 { return length(n.xz) / max(n.y, 0.05); }
 // Read from what a point of the land tells of its water (glaciers.wgsl iceTold_); `rain`: its climate's, m a year; `n`: its way up, its finest.
 fn iceRead(rain: f32, n: vec3f) {
@@ -116,8 +118,7 @@ fn iceWall_(c: vec3f, q: vec3f, p: vec2f, px: f32) -> vec3f {
     return c;
   }
   // (Cut aslant to all three ways, so that no side of theirs is along one.)
-  let high: f32 = v_at.y;
-  let at: vec3f = mat3x3f(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64) * vec3f(p.x, 0.62 * high, p.y) / 5.0;
+  let at: vec3f = mat3x3f(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64) * vec3f(p.x, 0.62 * iceHigh_, p.y) / 5.0;
   let from_: vec3f = floor(at - 0.5);
   var least: f32 = 9.0;
   var own: vec3i = vec3i(0);
@@ -133,7 +134,7 @@ fn iceWall_(c: vec3f, q: vec3f, p: vec2f, px: f32) -> vec3f {
   }
   let blocks: f32 = 1.0 - lost(px, 5.0);
   let slid: f32 = blocks * (lookHash_(own, 6085) - 0.5);
-  let bed: f32 = (high + 0.045 * p.x + 0.03 * p.y + 1.1 * slid) / 1.35;
+  let bed: f32 = (iceHigh_ + 0.045 * p.x + 0.03 * p.y + 1.1 * slid) / 1.35;
   let row: i32 = i32(floor(bed));
   let this_: f32 = lookHash_(vec3i(row, 0, 1), 6086);
   let layer: f32 = (mix(this_, lookHash_(vec3i(row + 1, 0, 1), 6086), smoothstep(0.82, 1.0, fract(bed))) - 0.5) * (1.0 - lost(px, 1.35));
