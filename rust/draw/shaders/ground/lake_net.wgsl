@@ -185,8 +185,9 @@ fn longFind_(p: vec2f, px: f32) {
   }
 }
 // One net's nearest crack: along the plates' seams (`on`: how far one lies, its side), or as the net itself has it (`by`) where a pixel is wide.
-fn longFrom_(by: Long_, on: Long_, first: bool, px: f32) -> Long_ {
-  let t: f32 = smoothstep(1.0, 3.0, px);
+fn longFrom_(by: Long_, on: Long_, first: bool, low: f32, px: f32) -> Long_ {
+  // (From some 200 m up its small corners go, or it is a fringe; not far off on foot, where the plates beside it are seen.)
+  let t: f32 = max(smoothstep(0.25, 1.1, px * sqrt(low)), smoothstep(1.5, 3.0, px));
   // (On which side of it: so that it slides from the one to the other, never seen twice.)
   let side: f32 = select(-1.0, 1.0, first);
   return Long_(abs(mix(side * min(on.off, 4.0), by.off, t)), mix(on.wide, by.wide, t), select(by.across, on.across, t < 0.5));
@@ -268,10 +269,10 @@ fn platesFlat_(c: vec3f, p: vec2f, in_: vec3f, low: f32, to: vec2f, px: f32) -> 
     }
   }
   if (nearA_) {
-    longA_ = longFrom_(longA_, onA, ownA == sitesA_.ids.x, px);
+    longA_ = longFrom_(longA_, onA, ownA == sitesA_.ids.x, low, px);
   }
   if (nearB_) {
-    longB_ = longFrom_(longB_, onB, ownB == sitesB_.ids.x, px);
+    longB_ = longFrom_(longB_, onB, ownB == sitesB_.ids.x, low, px);
   }
   let r: f32 = f32((iceMixed_(a, 932u) ^ iceMixed_(other, 932u)) % 9973u) / 9973.0;
   let half_: f32 = 0.026 + 0.056 * r * r;
@@ -287,8 +288,10 @@ fn longCrack_(p: vec2f, its: Long_, net: vec3f, salt: u32, way: vec2f, low: f32,
     return vec2f(0.0);
   }
   // (Ragged near, wide here and narrow there.)
-  let edge: f32 = its.wide * (0.35 + 0.75 * onDrift_(p / (9.0 * net.z), salt + 5u) + 0.55 * onDrift_(p / (2.6 * net.z), salt + 6u) + 0.9 * (fineIn_(p, 0.5 * net.z, salt + 4u, px) - 0.5));
+  let ragged: f32 = its.wide * (0.35 + 0.75 * onDrift_(p / (9.0 * net.z), salt + 5u) + 0.55 * onDrift_(p / (2.6 * net.z), salt + 6u) + 0.9 * (fineIn_(p, 0.5 * net.z, salt + 4u, px) - 0.5));
   let over: f32 = acrossPx_(its.across, way, low, px);
+  // (Thinner than a pixel, up to twice as wide, or it would be lost too soon from the air.)
+  let edge: f32 = max(ragged, min(0.4 * over, 2.2 * ragged));
   let all_: f32 = overlap_(its.off, -edge, edge, over);
   let again: f32 = overlap_(its.off, -0.3 * edge, 0.3 * edge, over) * smoothstep(0.24, 0.40, edge);
   return left * vec2f(max(all_ - again, 0.0), again);
