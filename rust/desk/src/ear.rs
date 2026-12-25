@@ -40,8 +40,23 @@ impl Asked {
     }
 }
 
+/// Whether the window has the focus by its owner's hand: come to it, or clicked in. One that Windows gave it as it opened, for want of another, is not.
+#[derive(Default)]
+struct Front {
+    was: Option<bool>,
+    by_hand: bool,
+}
+impl Front {
+    fn beat(&mut self, focused: bool) -> bool {
+        self.by_hand = focused && (self.by_hand || self.was == Some(false));
+        self.was = Some(focused);
+        self.by_hand
+    }
+}
+
 pub struct Ear {
     asked: Asked,
+    front: Front,
     /// The recordings, once read: beside the frames, the first time it listens.
     clips: Option<Arc<Clips>>,
     coming: Option<JoinHandle<Clips>>,
@@ -50,13 +65,17 @@ pub struct Ear {
 }
 impl Default for Ear {
     fn default() -> Ear {
-        Ear { asked: Asked::told("STARGATE_SOUND"), clips: None, coming: None, heard: None }
+        Ear { asked: Asked::told("STARGATE_SOUND"), front: Front::default(), clips: None, coming: None, heard: None }
     }
 }
 impl Ear {
+    /// Its owner's own click in its window.
+    pub fn clicked(&mut self) {
+        self.front.by_hand = true;
+    }
     /// A frame of the copy, `s` seconds by a clock that only goes on.
     pub fn beat(&mut self, f: &Flown, focused: bool, s: f64, (set, rust): (&Sound, &Path)) {
-        if !(focused && self.asked.on(Instant::now())) {
+        if !(self.front.beat(focused) && self.asked.on(Instant::now())) {
             if self.heard.take().is_some() {
                 println!("its owner's ear: gone");
             }
@@ -90,6 +109,16 @@ impl Ear {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_focus_nobody_gave_is_not_the_owner_s() {
+        let mut f = Front::default();
+        assert!(!f.beat(true) && !f.beat(true), "had as it opened");
+        f.by_hand = true;
+        assert!(f.beat(true), "clicked in");
+        assert!(!f.beat(false) && !f.beat(false), "gone");
+        assert!(f.beat(true) && f.beat(true), "come back to");
+    }
 
     #[test]
     fn a_copy_does_as_the_owner_s_file_says_and_never_told_of_none() {

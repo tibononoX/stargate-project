@@ -67,6 +67,9 @@ impl App {
     /// Before an event is heard: the orders' share of a frame, as it is asked for. True: the game is driven, and that event is its owner's hand, not heard.
     pub(super) fn driven(&mut self, events: &ActiveEventLoop, e: &WindowEvent) -> bool {
         let Some(mut d) = self.running.as_mut().and_then(|r| r.driven.take()) else { return false };
+        if matches!(e, WindowEvent::MouseInput { state: winit::event::ElementState::Pressed, .. }) {
+            d.ear.clicked();
+        }
         if matches!(e, WindowEvent::RedrawRequested) {
             let now = d.seen.began.elapsed().as_secs_f64();
             if let Some(r) = &self.running {

@@ -84,6 +84,9 @@ impl Program {
     /// owner's hand, not heard.
     pub(super) fn driven(&mut self, events: &ActiveEventLoop, e: &WindowEvent) -> bool {
         let Some(mut d) = self.driven.take() else { return false };
+        if matches!(e, WindowEvent::MouseInput { state: ElementState::Pressed, .. }) {
+            d.ear.clicked();
+        }
         if matches!(e, WindowEvent::RedrawRequested) {
             let now = d.seen.began.elapsed().as_secs_f64();
             d.seen.look(self);
