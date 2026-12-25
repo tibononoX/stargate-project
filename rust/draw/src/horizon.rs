@@ -33,8 +33,6 @@ pub fn put_sheet(block: &mut made::Sheet, name: &str, v: &[f32]) {
     crate::gate::lay(bytemuck::bytes_of_mut(block), made::Sheet::PARTS, name, v, false);
 }
 
-/// Its radius, m: the unit of what its sheet is told (`pass_sheet_corners`).
-const RADIUS: f32 = 2.6005;
 /// The kawoosh's own depth; so many samples a pixel of its picture.
 pub const PLUME_DEEP: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 pub const PLUME_SAMPLES: u32 = 4;
