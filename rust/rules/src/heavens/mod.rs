@@ -134,6 +134,10 @@ fn moons_of(map: &SystemBodies, id: &str, but: usize, list: &mut Vec<MapMoon>) -
     from..list.len()
 }
 impl SkySystem {
+    /// The star it goes round, its place in `map.bodies`.
+    pub fn sun(&self) -> usize {
+        self.star
+    }
     /// A planet of its sky's place in `map.bodies`, by its place among the system's planets.
     pub fn body_of(&self, index: usize) -> Option<usize> {
         self.planets.iter().find(|p| p.index == index).map(|p| p.body)

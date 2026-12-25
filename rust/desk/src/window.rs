@@ -35,7 +35,7 @@ const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl t
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
 U its engine, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
-F1: the new light, or today's; F2: its glow, or none; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
+F1: the new light, or today's; F2: its glow, or none; F3: its suns as they truly are, or as they were; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
 F5: the jumper's HUD hidden, or not; F11; Escape.";
 /// What F4's colours tell (farPages.wgsl `levelsTinted`).
 const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
@@ -228,6 +228,7 @@ impl Running {
             f.settle_anew(&o.pool);
             f.look_from_high(!o.told.old_look, &screen.card, &s);
             f.tint_levels(o.told.levels);
+            f.old_suns = o.told.old_suns;
             f.over.suns.every = o.told.suns_timed;
             if o.told.keep.is_some() {
                 f.keep();
@@ -570,6 +571,13 @@ impl Running {
                     let much = if scene.glows() > 0.0 { 0.0 } else { 1.0 };
                     scene.glow_as(much);
                     println!("the new light's glow: {much}{}", if scene.new_light() { "" } else { " (seen with the new light alone: F1)" });
+                }
+            }
+            KeyCode::F3 if self.screened.ui.dev.1 => {
+                if let Some(f) = &mut self.flown {
+                    f.old_suns = !f.old_suns;
+                    let seen = self.scene.as_ref().is_some_and(|s| s.new_light());
+                    println!("the suns as they {}{}", if f.old_suns { "were" } else { "truly are" }, if seen { "" } else { " (seen with the new light alone: F1)" });
                 }
             }
             KeyCode::F4 => {

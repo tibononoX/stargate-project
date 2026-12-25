@@ -3,7 +3,7 @@
 ## Job
 
 Every number the shaders are given of a world's sky, its light and its seasons, at any moment, in any weather, from any eye; how far the eye opens by what it sees.
-**Not its job**: where bodies are ([the bodies of a sky](the-bodies-of-a-sky.md)); what an air does to light ([the air's light](the-airs-light.md)); the land's own numbers and its pieces ([land](land.md), [relief](relief.md)); drawing ([sky and air](sky-and-air.md)).
+**Not its job**: where bodies are ([the bodies of a sky](the-bodies-of-a-sky.md)); what an air does to light ([the air's light](the-airs-light.md)); the land's own numbers and its pieces ([land](land.md), [relief](relief.md)); drawing ([sky and air](sky-and-air.md)); what a sun gives and how it looks ([the suns in a sky](the-suns-in-a-sky.md)).
 
 ## Owns
 
@@ -39,6 +39,7 @@ In a beat: `at`; `wanted` with what was read of the sky's picture; `settled`; `l
 - `Hour` holds what moves. Each body's light is worked out from what it reflects, its phase and what hides it; the six brightest light the land and the air.
 - Within 5 km of the gate the sky is the gate's; farther, the place's under the eye; over 100 km each body is seen from the eye itself (`ORBIT_FROM`).
 - The land's light: the strongest body's comes one way and casts the shadows; the others', the sky's and the night's are the shade's.
+- What a star gives now is `Hour::star`, its flare in it, never `Sky::star` alone, which is its steady light; what a hidden one leaves is `Hour::left`.
 - The eye meters the sky, the land round it, the sun, what is under it; it opens by how much less an eye sees in the dark, not all the way.
 - A cover's colours are four, one a season; the planet's south is half a year behind its north. Its plants' are made of its grass where grass grows on it (`Tones::new` given the world's grass: its kinds' green, dried towards their straw as the land's seasons dry it, by how much of it grass takes; docs/plant-maker-plan/14), never its grass of its ground.
 

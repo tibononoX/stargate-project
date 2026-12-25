@@ -5,6 +5,7 @@ use wgpu::util::DeviceExt;
 
 use crate::bound::{Bind, Shape, What, made};
 use crate::given::{Format, Given, Picture};
+use world::sky::faces::Told;
 
 /// A view's numbers and pictures on the card.
 pub struct Data {
@@ -30,6 +31,9 @@ pub(crate) fn grass_list(device: &wgpu::Device, name: &str, bytes: usize, usage:
     // (Nought in every byte, as wgpu makes it.)
     (device.create_buffer(&wgpu::BufferDescriptor { label: Some(name), size, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false }), size)
 }
+
+/// What a sky's suns are told by is as large as the card has it.
+const _: () = assert!(size_of::<Told>() == size_of::<made::SunFaces>());
 
 /// What another pass draws into besides being read: the air's picture, as the eye climbs.
 const DRAWN: &str = "u_farAirs";
@@ -59,14 +63,16 @@ impl Data {
             bytes += whole.len() as u64;
             device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: &whole, usage: usage | wgpu::BufferUsages::COPY_DST })
         };
-        let uniform = wgpu::BufferUsages::UNIFORM;
-        let blocks: [(&str, &[u8]); 11] = [
+        let (uniform, no_faces) = (wgpu::BufferUsages::UNIFORM, Told::default());
+        let blocks: [(&str, &[u8]); 12] = [
             // (None laid in beside: `Scene::beside_airs`.)
             (crate::scene::BESIDES, bytemuck::bytes_of(&[[-1.0f32; 4], [1.0; 4]])),
             // (No ring painted, till those of a whole world are: `Rings`.)
             ("rings", &[0; size_of::<crate::rings::Block>()]),
             ("smoothing", &[0; size_of::<crate::smooth::Block>()]),
             ("shafts", &[0; size_of::<crate::shafts::Block>()]),
+            // (Its suns drawn as they were, till they are told as they are: `Scene::told`.)
+            ("suns_", bytemuck::bytes_of(&no_faces)),
             ("fr", bytemuck::bytes_of(&*g.frame)),
             ("world_", bytemuck::bytes_of(&g.world)),
             ("gate_", bytemuck::bytes_of(&g.gate)),

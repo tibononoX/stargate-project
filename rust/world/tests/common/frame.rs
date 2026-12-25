@@ -43,7 +43,8 @@ pub fn places() -> BTreeMap<String, Place> {
     let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("rules/made/blocks.wgsl")).unwrap();
     let body = text.split("struct Frame {").nth(1).unwrap().split("\n}").next().unwrap();
     let (mut at, mut out) = (0usize, BTreeMap::new());
-    for line in body.lines().map(str::trim).filter(|l| l.contains(": ")) {
+    // (A line of words may hold one too: taken for a number, all after it were read from beside their places.)
+    for line in body.lines().map(str::trim).filter(|l| !l.starts_with("//") && l.contains(": ")) {
         let (name, kind) = line.trim_end_matches(',').split_once(": ").unwrap();
         let (each, n) = kind.strip_prefix("array<").map_or((kind, 1), |k| {
             let (e, n) = k.trim_end_matches('>').rsplit_once(", ").unwrap();

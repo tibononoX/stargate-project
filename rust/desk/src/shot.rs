@@ -49,7 +49,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
         flown.crowns_told = true;
     }
     (flown.bare, flown.torch.lit) = (t.bare, t.torch);
-    flown.before_air = t.before_air;
+    (flown.before_air, flown.old_suns) = (t.before_air, t.old_suns);
     flown.look_from_high(!t.old_look, &card, &scene);
     flown.tint_levels(t.levels);
     flown.over.suns.reach = t.sunmap;

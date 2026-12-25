@@ -29,6 +29,7 @@ pub fn key_of(d: ui::Do) -> winit::keyboard::KeyCode {
         ui::Do::Edges => KeyCode::F7,
         ui::Do::Light => KeyCode::F1,
         ui::Do::Glow => KeyCode::F2,
+        ui::Do::Suns => KeyCode::F3,
         ui::Do::Waits => KeyCode::F10,
         ui::Do::Times => KeyCode::F8,
         ui::Do::Lose => KeyCode::F9,
@@ -267,7 +268,7 @@ impl Screened {
         let g = &s.graphics;
         if let Some(f) = flown {
             f.widen(s.game.wide);
-            f.motion = f64::from(s.game.motion);
+            (f.motion, f.rays) = (f64::from(s.game.motion), f64::from(s.game.rays));
             f.hud.modes.arriving.bringing.off = !s.game.brings;
             f.hud.outside.on = s.game.hud_outside;
             let c = s.controls.controls();

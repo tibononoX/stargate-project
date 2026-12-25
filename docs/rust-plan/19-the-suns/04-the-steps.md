@@ -51,6 +51,14 @@ colour and spots; the corona and the pink edge at an eclipse; the glare's rays a
 shows one in a driven copy. **Last, each of two suns lighting the land from its own side**: it is written in the light's own files, which the new light's L3b to L4a are changing, so it
 goes in once they are merged. The dark suns' worlds (brown dwarfs, neutron stars, black holes) keep today's day till step 4, by one named line.
 
+**The suns' own switch** (agreed with the new light's session, 2026-12-25): they are told in a block of their own, `suns_`; all noughts, they are drawn as they were. While the new light is
+a switch they come on with it; `--old-suns`, or F3 in a development build, leaves them out. Once the new light is the only one, they stay off till the owner's own yes to them.
+
+**How each sun lights the land from its side** (found on 2026-12-25, to be written once L3b to L4a are in): what a second sun gives is told today as it lights level ground, spread
+in the sky's light (`land_light`, `starLitAt`). It stays there, and a place that faces `n` is given the difference, `light × (max(dot(n, to), 0) − max(to.y, 0))`: nothing on level
+ground, more on the slope turned to it, less on the one turned away, so that no sum is made twice and nothing changes under one sun. One function, `secondFalls_(n)`, in `draw/shaders/falls/suns.wgsl`, off two more
+fields of `suns_`; added where the lamps' light is (`lampsFall_`: grass, trees, plants, stones, the gate, its DHD, people, the jumper) and on the land (`near_kept`, `pass_colour`).
+
 ### What step 1 left, and what step 2 needs
 
 **Built** (2026-12-24; [a sun's face](../../../rust/docs/systems/a-suns-face.md)): `rules::face`: `face_of(star, seed, now)` gives a `Face`; `Flares::of(system, seed)`, `at(now)`, `with_flare`;
