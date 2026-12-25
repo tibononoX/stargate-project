@@ -35,6 +35,15 @@ fn ringFor(p: vec2f, narrow: f32) -> i32 {
   }
   return -1;
 }
+// The ring to read a place's relief from: `k`, or the next, coarser one where what is seen through that relief, or what may shade it, lies past `k`'s edge (`a`, `b`: how
+// far each may reach). Past it comes its other side, a tile kept for eight metres away: read there, a few points in a line by the gate were black
+// (world 66, 2026-12-25).
+fn ringPast_(k: i32, a: vec2f, b: vec2f) -> i32 {
+  if (k < 0 || k > 4 || rings.points[k + 1].x <= 0.0) { return k; }
+  let r = rings.held[k];
+  let in_ = 4.0 * rings.points[k].x;
+  return select(k + 1, k, all(min(a, b) > r.xy + in_) && all(max(a, b) < r.zw - in_));
+}
 // Whether a rock's lip of soil (made/bulges moundAt) may be met from a place of the chart, `off` m from the eye: one of its square's four stands over 1.5 mm
 // somewhere on the way a pixel's ray goes there, from as high as the lip (nearer the eye) down through the ground's depth (farther), or from there up towards the
 // sun (0.5 m each way at the most). None past where they end (stonesEnd_). Where one may, the lip is stood on what is kept (`stoodAt_`) and the covers are asked

@@ -191,9 +191,16 @@ fn main_() {
     var gShadow: f32 = 0.0;
     let gDeep: f32 = select(0.0, 1.0 - smoothstep(0.6 * fr.u_parallax, fr.u_parallax, off), fr.u_parallax > 0.0);
     let gDown: f32 = -dot(way, n);
-    let kDepth: f32 = 0.25 * ringShape(ring_, v_at.xz, kdx_, kdy_).w;
+    var kDepth: f32 = 0.25 * ringShape(ring_, v_at.xz, kdx_, kdy_).w;
     if (gDeep > 0.0 && gDown > 0.05 && kDepth + gStood > 0.0) {
       let gAlong: vec2f = way.xz / gDown;
+      let kSeen: vec2f = v_at.xz + gAlong * min(gDeep * kDepth, 0.50 / max(length(gAlong), 1e-4));
+      let kSun: vec2f = fr.u_sunTo.xz / max(dot(fr.u_sunTo, n), 0.05);
+      let kPast: i32 = ringPast_(ring_, kSeen, kSeen + kSun * min(gDeep * (kDepth + gStood), 0.50 / max(length(kSun), 1e-4)));
+      if (kPast != ring_) {
+        ring_ = kPast;
+        kDepth = 0.25 * ringShape(ring_, v_at.xz, kdx_, kdy_).w;
+      }
       let gAmp: f32 = min(gDeep * kDepth, 0.50 / max(length(gAlong), 1e-4));
       let gTop: f32 = min(gDeep * gStood, 0.50 / max(length(gAlong), 1e-4));
       let gSpan: f32 = gAmp + gTop;
