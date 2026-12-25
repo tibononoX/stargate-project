@@ -150,6 +150,8 @@ pub struct Controls {
     /// The controllers' sticks are the ring's, from when it comes till they are let back to their middle; a controller was the last thing touched.
     lent: bool,
     pub by_pad: bool,
+    /// Seen from outside, a controller's right stick given back to flying by its binding, held or tapped: else it turns the view there.
+    steers: Look,
     zoom: f64,
     reversed: bool,
     reversed_was: bool,
@@ -162,7 +164,7 @@ pub struct Controls {
 }
 impl Default for Controls {
     fn default() -> Controls {
-        Controls { binds: Binds::default(), own: OWN, speed: 1.0, looks: Looks::default(), ramps: [0.0; 6], throttle: Throttle::notched(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, outside: false, lent: false, by_pad: false, zoom: 0.0, reversed: false, reversed_was: false, viewed: false, torched: false, displays: Shown::default(), presses: 0 }
+        Controls { binds: Binds::default(), own: OWN, speed: 1.0, looks: Looks::default(), ramps: [0.0; 6], throttle: Throttle::notched(), feet: Feet::default(), stick: [0.0; 2], was: (0, false), leave: 0.0, look: LOOK_AHEAD, outside: false, lent: false, by_pad: false, steers: LOOK_AHEAD, zoom: 0.0, reversed: false, reversed_was: false, viewed: false, torched: false, displays: Shown::default(), presses: 0 }
     }
 }
 impl Controls {
@@ -207,6 +209,20 @@ impl Controls {
             return [0.0, 0.0, turns[5]];
         }
         [turns[3], turns[4], turns[5]]
+    }
+    /// The view from outside turned round the jumper from where it is: by the mouse, by what looking round has in `now` (the arrows, the right stick).
+    fn turned_round(&mut self, at: [f64; 2], now: &Now<'_>, mouse: [f64; 2], dt: f64) {
+        let ([left, rises], up) = (look_of(now, &self.looks), if self.looks.invert { -1.0 } else { 1.0 });
+        let by = [mouse[0] * HEAD * self.speed - left * self.looks.turn.to_radians() * dt, (mouse[1] * HEAD * self.speed - rises * self.looks.turn_up.to_radians() * dt) * up];
+        [self.look.yaw, self.look.pitch] = sim::outside::orbited(at, by);
+    }
+    /// Seen from outside: whether its binding to turn the view is held (a controller's button apart); and whether a controller's right stick turns the view by
+    /// itself there (the owner, 2026-12-25: "right stick by default should be camera control in external view"), that button giving it back to flying.
+    fn round_asked(&mut self, now: &Now<'_>, dt: f64) -> (bool, bool) {
+        let held = |pads: bool| self.binds.buttons[binds::ORBIT].iter().any(|p| matches!(p, Press::Button(None, _)) == pads && binds::press_of(Some(p), now) > 0.5);
+        let (key, button) = (held(false), held(true));
+        self.steers = self.steers.step(button, dt, false);
+        (key, !self.steers.free() && !self.lent)
     }
     /// What pushes their ring as it stands (right and down +; none: at rest): either stick of a controller, the left one free for the thumb that does not hold
     /// their button; else what turns the jumper's nose. `bare`: the devices without the controllers' sticks.
@@ -260,7 +276,11 @@ impl Controls {
         }
         self.was = (down, uses);
         // (The mouse: the jumper's stick while its engine is on; one's head in free view; out of the seat, the eye's way while its button is held.)
-        let held_look = held_of(&b[if seen.outside.is_some() { binds::ORBIT } else { binds::LOOK }], &now);
+        let held_look = held_of(&b[binds::LOOK], &now);
+        let (held_look, stick_looks) = if seen.outside.is_some() { self.round_asked(&now, dt) } else { (held_look, false) };
+        if seen.outside.is_none() {
+            self.steers = LOOK_AHEAD;
+        }
         let looking = self.looked(&seen, held_look, mouse != [0.0; 2], dt);
         self.zoom = zoom_step(self.zoom, looking && held.right, dt);
         let each = 2.0 * held.wide.1 / f64::from(held.wide.0.max(1)) * self.speed;
@@ -273,9 +293,7 @@ impl Controls {
             self.stick = stick_moved(self.stick, mouse, self.binds.mouse);
         } else if let Some(at) = seen.outside.filter(|_| looking) {
             // (By the mouse; by the right stick and the arrows as the view on foot, but while a display out has the arrows.)
-            let [left, rises] = look_of(&Now { keys: if seen.shows[1] { &[] } else { now.keys }, ..now }, &self.looks);
-            let by = [mouse[0] * HEAD * self.speed - left * self.looks.turn.to_radians() * dt, (mouse[1] * HEAD * self.speed - rises * self.looks.turn_up.to_radians() * dt) * up];
-            [self.look.yaw, self.look.pitch] = sim::outside::orbited(at, by);
+            self.turned_round(at, &Now { keys: if seen.shows[1] { &[] } else { now.keys }, ..now }, mouse, dt);
         } else if looking {
             self.look = self.look.moved([mouse[0], mouse[1] * up], HEAD * self.speed / zoom_by(self.zoom));
         } else if !seen.seated {
@@ -287,9 +305,14 @@ impl Controls {
                 pitch = (pitch + (dragged[1] * each - way * self.looks.turn_up.to_radians() * dt) * up).clamp(-LOOKS, LOOKS);
             }
         }
+        // (A controller's right stick alone: the mouse and the keys go on flying it.)
+        let stick = Now { keys: &[], ..now };
+        if let Some(at) = seen.outside.filter(|_| stick_looks && !looking && look_of(&stick, &self.looks) != [0.0; 2]) {
+            self.turned_round(at, &stick, [0.0; 2], dt);
+        }
         let now = Now { mouse: self.stick, ..now };
-        let bare = sticks_kept(&pads, 0);
-        let flying = if self.lent { Now { pads: &bare[..now.pads.len()], ..now } } else { now };
+        let bare = sticks_kept(&pads, if self.lent { 0 } else { 2 });
+        let flying = if self.lent || stick_looks { Now { pads: &bare[..now.pads.len()], ..now } } else { now };
         let mut fly = flight_of(&self.binds, &flying, &mut self.ramps, dt, self.reversed);
         // (While their ring is out, a controller's sticks and what turns its nose push it, a stick as it stands, the mouse by how far it moved.)
         self.displays.stick = None;
@@ -526,8 +549,17 @@ mod tests {
         let a = read(&mut c, &Held::default(), [0.0; 2], seen);
         assert_eq!(a.head, [0.0; 2], "let go: left where it is");
         let pad = crate::pads::Held { id: "Pad".into(), standard: true, axes: vec![0.0, 0.0, 1.0, 0.0], buttons: (0..crate::pads::BUTTONS).map(|k| (k == 11, f64::from(u8::from(k == 11)))).collect(), ..Default::default() };
+        // (Its right stick alone turns the view, all it does there; that stick pressed in, held or tapped, it flies again.)
+        let mut other = Controls::default();
+        let a = read(&mut other, &Held { pads: vec![pad.clone()], ..Held::default() }, [0.0; 2], seen);
+        assert!(a.head == [0.0; 2] && a.fly[5] > 0.9, "pressed in: it rolls it: {a:?}");
+        let pad = crate::pads::Held { buttons: vec![(false, 0.0); crate::pads::BUTTONS], ..pad };
+        let a = read(&mut other, &Held { pads: vec![pad.clone()], ..Held::default() }, [0.0; 2], seen);
+        assert!(a.head == [0.0; 2] && a.fly[5] > 0.9, "tapped: still: {a:?}");
+        let little = crate::pads::Held { axes: vec![0.0, 0.0, 0.15, 0.0], ..pad.clone() };
+        assert_eq!(read(&mut c, &Held { pads: vec![little], ..Held::default() }, [0.0; 2], seen).fly, [0.0; 6], "hardly pushed: nothing");
         let a = read(&mut c, &Held { pads: vec![pad.clone()], ..Held::default() }, [0.0; 2], seen);
-        assert!(a.head != [0.0; 2] && a.fly[3..] == [0.0; 3], "its right stick pressed and pushed: {a:?}");
+        assert!(a.head != [0.0; 2] && a.fly[3..] == [0.0; 3], "its right stick pushed: {a:?}");
         // (A flight stick of one's own goes on turning the jumper; with a display out, the right stick still turns the view.)
         c.binds.axes[3].push(binds::AxisBind::Axis(binds::Source::Axis(Some("Stick".into()), 0), binds::TUNING));
         let stick = crate::pads::Held { id: "Stick".into(), axes: vec![0.8], ..Default::default() };
@@ -587,7 +619,7 @@ mod tests {
         };
         let a = fly(vec![0.0, 0.0, 1.0, 0.0], 99);
         assert!(a[5] > 0.9 && a[3] == 0.0, "right: its right wing down: {a:?}");
-        assert!(fly(vec![0.0, 0.0, 0.0, 1.0], 99)[4] > 0.9, "pulled: its nose up");
+        assert!(fly(vec![0.0, 0.0, 0.0, -1.0], 99)[4] > 0.9, "up: its nose up");
         let (left, right) = (fly(vec![0.0; 4], 4), fly(vec![0.0; 4], 5));
         assert!(left[3] < -0.9 && right[3] > 0.9 && left[5] == 0.0, "{left:?} {right:?}");
     }

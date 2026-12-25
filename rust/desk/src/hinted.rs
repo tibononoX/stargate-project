@@ -84,11 +84,16 @@ impl Hinted {
                 };
                 (Verb::Press, key(&b[ON_LAND]), does)
             });
-            let round = outside.map(|_| (Verb::Hold, key(&b[ORBIT]), "Look round the jumper"));
+            let gives = b[ORBIT].iter().any(|p| matches!(p, Press::Button(None, _)));
+            let round = match outside {
+                None => [None, None],
+                Some(_) if pad => [gives.then(|| (Verb::Hold, key(&b[ORBIT]), "Fly with that stick")), Some((Verb::Push, Some("Right stick".to_string()), "Look round the jumper"))],
+                Some(_) => [Some((Verb::Hold, key(&b[ORBIT]), "Look round the jumper")), None],
+            };
             let sure = waits.then(|| (Verb::Press, key(&b[RAMP]), crate::boarding::SURE_SAYS));
             [(Verb::Hold, key(&b[LEAVE]), "Leave the seat")]
                 .into_iter()
-                .chain(flies.into_iter().chain(marks).chain(round).chain(from_outside).chain(sure).filter(|_| pilots))
+                .chain(flies.into_iter().chain(marks).chain(round.into_iter().flatten()).chain(from_outside).chain(sure).filter(|_| pilots))
                 .filter(|_| !out)
                 .chain(shows)
                 .chain(cursor)
@@ -129,6 +134,8 @@ mod tests {
         let said = Hinted { pad: true, ..of(&d) }.said(&c);
         let keys: Vec<&str> = said.iter().map(|h| h.1.as_str()).collect();
         assert_eq!(keys, ["X", "A", "D-pad ←→", "D-pad ↑↓"], "{said:?}");
+        let said = Hinted { pad: true, outside: Some(true), ..of(&Displays::default()) }.said(&c);
+        assert!(said.iter().any(|h| h.1 == "Right stick" && h.2 == "Look round the jumper") && said.iter().any(|h| h.1 == "Right stick in"), "{said:?}");
         let mut d = Displays::default();
         d.called.key(true);
         (0..20).for_each(|_| d.called.step(1.0 / 60.0));

@@ -120,7 +120,7 @@ pub struct Binds {
 impl Default for Binds {
     /// As they are until the player changes them: the owner's (W/S, A/D, Space/C, Q/E to roll, the mouse to yaw and pitch, U the power, X the
     /// mode, T the lights, K the ramp, Y to leave a seat, Left Alt to look round, from the seat or round the jumper from outside; H the displays, the arrows and Enter in them, O the HUD from outside, L its marks on the land); an Xbox controller's
-    /// left stick to go, its right stick to roll and for its nose, its bumpers to yaw (a player of theirs, 2026-12-25), its triggers down and up, Y the engine, X the displays, its cross and A in them, its right stick pressed and pushed to look round the jumper.
+    /// left stick to go, its right stick to roll and for its nose, its bumpers to yaw (a player of theirs, 2026-12-25), its triggers down and up, Y the engine, X the displays, its cross and A in them, from outside its right stick to look round the jumper, pressed in to fly with it.
     fn default() -> Binds {
         let key = |code: &str| Press::Key(Key::of(code));
         let keys = |minus: Press, plus: Press| AxisBind::Keys(Some(minus), Some(plus));
