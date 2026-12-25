@@ -89,18 +89,21 @@ in claude.ai, for all their projects at once.
 The owner, 2026-12-24: "can you tie this up so sessions becomes more inclined to used tokens (use workers etc) when we're short of where we should be to hit the target, and slow down a bit when
 we're ahead? Some kind of automatic throttling of each sessions". Agreed between Tool - Overview app and Doc - Research and plans the same day.
 
-The overview reckons a level by what a day may take to reach the owner's goal over what the last 24 hours took (`rust/overview/src/view/week.rs`, `level`), and writes it in `pace.json` beside the
-turns while it is open. `scripts/workflowHook.mjs` tells it to each session as it starts, then once each time it changes; one older than 3 hours counts for nothing.
+The overview reckons a level by what a day may take to reach the owner's goal over what goes now: the last 24 hours, a third of it the last six (`rust/overview/src/view/week.rs`, `level`). Between
+two readings of the Claude app it goes by what the sessions cost, a percent for as many dollars as the readings of the last two days show, not the week as a whole: on 2026-12-25 the week said 8 %
+a thousand dollars and those hours 16, and 29 % a day was told as 17. Checked on that day's 19 readings, six hours ahead it is off by half a percent, by 3.6 before. It writes the level in `pace.json` beside the
+turns while it is open. `scripts/workflowHook.mjs` tells it to each session as it starts, then each time it changes, or what may go has moved by a quarter since (two hours later at least), with how much less or more all are to take and what that session took in the last 24 hours: the four heaviest ease first; one older than 3 hours counts for nothing.
 
 | Level | When | What a session does |
 |---|---|---|
-| **More** | A day may take over 1.2 times as much | One fresh helper reads a risky piece before it is handed over, given the change and not one's opinion; plans, research and tickets' causes looked into ahead; the next step begun at once, inside the phase agreed. Two helpers at once at most, no review by many |
+| **More** | A day may take over 1.15 times as much | One fresh helper reads a risky piece before it is handed over, given the change and not one's opinion; plans, research and tickets' causes looked into ahead; the next step begun at once, inside the phase agreed. Two helpers at once at most, no review by many |
 | **As usual** | Between | Nothing changes |
-| **Save** | Under 0.8 times, or within 2 % of the goal | The piece in hand finished; the next if the owner asked for it or waits for it; helpers only where they save more than they cost. **Never fewer tests, checks or looks in the open copy** |
+| **Save** | Under 0.9 times | The piece in hand finished; the next if the owner asked for it or waits for it; helpers only where they save more than they cost. **Never fewer tests, checks or looks in the open copy** |
+| **Tight** | Under 0.65 times | The piece in hand finished as small as it can be, then only what the owner asked for; no helper, nothing looked into ahead. Never fewer tests here either |
 
 - At every level, reading that stands alone goes to a helper: it never fills the main conversation.
 - "More" is for better work, never padding or what nobody asked for. The computer is shorter than the tokens: it goes to reading, checking and planning, not to builds and pictures.
-- A level holds two hours at least, and goes back only past a margin (1.1, 0.9), so that it does not come and go; "save" begins at once.
+- A level holds an hour at least, and goes back only past a margin (1.05, 1.0, 0.75), so that it does not come and go; a tighter one begins at once.
 - The percent is of the whole account, other projects too, so the level is one for all. Fable's own limit is left out of it.
 - **Nobody's effort setting is touched.** If the trial above says `medium` holds, "save" could be `medium` and the others `high`: the owner's to say, with its result.
 - **Until the trial is read** (2026-12-25, 09:00) its three sessions and the two they are held against are told no level: it would spoil the comparison.

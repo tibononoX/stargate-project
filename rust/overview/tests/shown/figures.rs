@@ -298,13 +298,23 @@ fn the_plan_s_week_is_followed_to_its_end() {
     assert_eq!(w.pace.map(|p| (p.level.word(), p.at, p.figures)), Some(("more", now, [48, 84, 98, 12, 17])));
     let w = of(47.0, now - 2 * HOUR, resets, None);
     assert!((w.used - 48.0).abs() < 1e-6, "two hours since it was told, half a percent each: {}", w.used);
-    assert_eq!(of(96.5, now, now + 6 * HOUR, None).pace.map(|p| p.level.word()), Some("save"), "all but at the goal");
+    assert_eq!(of(96.5, now, now + 6 * HOUR, None).pace.map(|p| p.level.word()), Some("tight"), "all but at the goal");
     let w = of(72.0, now, resets, None);
+    assert_eq!(w.pace.as_ref().map(|p| (p.level.word(), p.times, p.took.clone())), Some(("tight", 48, vec![("a".to_string(), 180)])), "26 of the 98 left, for three days at 18 each");
     assert!(w.leads == Leads::Out && w.warns() && w.says.starts_with("Used up"), "18 a day, 28 left: {w:?}");
     assert_eq!(of(55.0, now, resets, None).leads, Leads::Right);
     assert_eq!((of(48.0, now, resets, Some(100)).leads, of(50.0, now, resets, Some(90)).leads), (Leads::Spare, Leads::Right));
     let w = of(72.0, now - DAY, now - 12 * HOUR, None);
     assert!(w.used < 20.0 && w.used > 1.0, "started again twelve hours ago: {}", w.used);
+    // What was told of these last hours is what a percent costs now, not the week as a whole: 48 % in four days, but 10 in the last ten hours.
+    all.told.limits = vec![Limit { at: now, of: String::new(), used: 48.0, resets }];
+    let told = |hours: i64, used: f64, resets: i64| Limit { at: now - hours * HOUR, of: String::new(), used, resets };
+    all.told.readings = vec![told(12, 99.0, resets - 7 * DAY), told(10, 38.0, resets), told(5, 43.0, resets), told(0, 48.0, resets)];
+    let w = week(&all.read(None), Clock::default(), now).expect("told");
+    assert!(w.days.starts_with("24 % in the last 24 hours") && w.leads == Leads::Out, "{w:?}");
+    all.told.readings.remove(1);
+    all.told.readings[1].used = 44.0;
+    assert!(week(&all.read(None), Clock::default(), now).expect("told").days.starts_with("12 % in"), "four percent are too few to tell by");
     all.told.limits.clear();
     assert!(week(&all.read(None), Clock::default(), now).is_none());
 }
@@ -319,15 +329,16 @@ fn the_sessions_are_told_by_the_plan_s_pace() {
     assert_eq!([of(1.5, None), of(1.0, None), of(0.7, None)], [Level::More, Level::Usual, Level::Save]);
     let long = NOW - 3 * HOUR;
     assert_eq!([of(1.15, was(Level::More, long)), of(1.05, was(Level::More, long)), of(1.15, was(Level::Usual, long))], [Level::More, Level::Usual, Level::Usual]);
-    assert_eq!([of(0.85, was(Level::Save, long)), of(0.95, was(Level::Save, long))], [Level::Save, Level::Usual]);
-    assert_eq!([of(1.0, was(Level::More, NOW - HOUR)), of(0.7, was(Level::More, NOW - HOUR))], [Level::More, Level::Save], "two hours at least, but to save");
+    assert_eq!([of(0.85, was(Level::Save, long)), of(0.95, was(Level::Save, long))], [Level::Save; 2]);
+    assert_eq!([of(1.0, was(Level::Save, NOW - HOUR / 2)), of(1.0, was(Level::More, NOW - HOUR / 2))], [Level::Save, Level::Usual], "an hour at least, but for a tighter one");
+    assert_eq!([of(0.6, None), of(0.7, was(Level::Tight, long)), of(0.8, was(Level::Tight, long)), of(1.0, was(Level::Save, long))], [Level::Tight, Level::Tight, Level::Save, Level::Usual]);
 
     let dir = std::env::temp_dir().join(format!("pace-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("made");
-    let one = Pace { level: Level::More, since: 5, at: 9, figures: [46, 81, 99, 13, 19] };
+    let one = Pace { level: Level::More, since: 5, at: 9, figures: [46, 81, 99, 13, 19], times: 146, took: vec![("a-1".into(), 48)] };
     pace(&dir, &one).expect("written");
     assert_eq!(Reading::default().read(&dir, NOW).pace, Some(one));
-    assert_eq!(std::fs::read_to_string(dir.join("pace.json")).expect("kept"), r#"{"at":9,"day":13,"ends":81,"goal":99,"level":"more","may":19,"since":5,"used":46}"#);
+    assert_eq!(std::fs::read_to_string(dir.join("pace.json")).expect("kept"), r#"{"at":9,"day":13,"ends":81,"goal":99,"level":"more","may":19,"since":5,"times":146,"took":{"a-1":48},"used":46}"#);
     std::fs::remove_dir_all(&dir).ok();
 }
 
