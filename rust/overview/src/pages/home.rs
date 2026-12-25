@@ -11,7 +11,7 @@ use super::{Asked, Page, Shown, computer::trace, jobs, trends, turns};
 use crate::clock::{left, now};
 use crate::gate;
 use crate::live::Point;
-use crate::parts::{clicked, columns, heading, laid, none, say, scrolled, steps, tip, under};
+use crate::parts::{clicked, columns, heading, laid, none, pointed, say, scrolled, steps, tip, under};
 use crate::read::issues::State;
 use crate::read::record::At;
 use crate::read::told::{Plan, percent};
@@ -384,7 +384,7 @@ fn telemetry(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
             p,
             inside,
             changes(t.before, t.after).map(|c| {
-                let (words, colour) = trends::words(c);
+                let (words, colour) = trends::changed(c);
                 k += 1;
                 (words, ["Average, today's trend", "1% low", "0.1% low"][k - 1], colour)
             }),
@@ -441,7 +441,9 @@ fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     for words in [format!("{} done", d.count), d.left.clone()].iter().filter(|w| !w.is_empty()) {
         y += say(p, pos2(x, y), laid(p, words, look::read(1.02), look::TEXT, r.right() - x, 2)) + 0.4 * UNIT;
     }
-    pieces(p, Rect::from_min_size(pos2(r.left(), rest.top() + 0.7 * UNIT), vec2(r.width(), 0.55 * UNIT)), &d.plan);
+    let along = Rect::from_min_size(pos2(r.left(), rest.top() + 0.7 * UNIT), vec2(r.width(), 0.55 * UNIT));
+    let bits = pieces(p, along, &d.plan);
+    pointed(ui, ui.interact(along.expand2(vec2(0.0, 0.3 * UNIT)), ui.scope_id().with("plan's bar"), Sense::hover()), &bits, "");
     let rest = under(rest, 2.0).1;
     let hand: Vec<_> = d.plan.phases.iter().enumerate().filter(|p| p.1.at() == At::Now).take(4).collect();
     rows(ui, rest, |ui| {

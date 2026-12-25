@@ -1,8 +1,10 @@
 //! What a run with no window draws, seen in one all the same while the owner asks for it (2026-12-25: "a switch somewhere to have all sessions show what they
 //! do"): a file their overview writes, named by the turn a session's job runs in (`STARGATE_SHOW`, scripts/turn.mjs; a timing is told none). What was drawn is
-//! only read: a picture written out is the same to the bit, seen or not. Nothing in here ever stops the run it shows.
+//! only read: a picture written out is the same to the bit, seen or not. Nothing in here ever stops the run it shows. Till its first picture, the game's own
+//! loading screen, with the steps the run is at (the owner, the same day, of a window left black for three minutes: "Did it hang?").
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, mpsc};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use draw::scene::Scene;
@@ -14,10 +16,15 @@ use winit::window::{Window, WindowId};
 
 use crate::card::Card;
 use crate::ear::Asked;
+use crate::screened::Screened;
 
 /// Shown so often at the most; the last picture left on so long as a run ends.
 const EACH: Duration = Duration::from_millis(33);
 const RESTS: Duration = Duration::from_secs(3);
+/// The loading screen, drawn so often: its pulse says the run is alive, whatever the run waits for.
+const PULSES: Duration = Duration::from_millis(50);
+/// How large its letters are at the least, pixels: the window is a small one.
+const READ: f32 = 14.0;
 /// One of several worlds drawn at once keeps the window until it has drawn nothing for so long.
 const KEEPS: Duration = Duration::from_secs(2);
 /// The window's first size, Windows' own points.
@@ -38,13 +45,23 @@ struct At { @builtin(position) at: vec4f, @location(0) uv: vec2f }
   return vec4f(c.rgb * 0.25, 1.0);
 }";
 
-/// The owner shut the window: none again in this run.
 /// A run's window, carried by its card; the cards of one program may share it (`desk/tests/common`: Windows gives a program one thread for its windows).
 #[derive(Clone)]
-pub struct Shown(Arc<Mutex<State>>);
+pub struct Shown(Arc<Mutex<State>>, Arc<Mutex<Loads>>);
+/// What a run loads before its first picture, apart from its window: whoever tells it never waits for one to be drawn.
+#[derive(Default)]
+struct Loads {
+    /// Till a picture is drawn, or the run ends.
+    on: bool,
+    /// How far it has come, once told.
+    at: Option<ui::loading::Opening>,
+    /// What it is opened again for, said after its name.
+    again: Option<&'static str>,
+    hand: Option<JoinHandle<()>>,
+}
 impl Default for Shown {
     fn default() -> Shown {
-        Shown(Arc::new(Mutex::new(State { asked: Asked::told("STARGATE_SHOW"), shut: Default::default(), loops: None, seen: None, drew: None })))
+        Shown(Arc::new(Mutex::new(State { asked: Asked::told("STARGATE_SHOW"), shut: Default::default(), loops: None, seen: None, drew: None })), Default::default())
     }
 }
 
@@ -66,6 +83,11 @@ struct Seen {
     device: wgpu::Device,
     window: Arc<Window>,
 }
+/// What it draws.
+enum What<'a> {
+    Picture(&'a wgpu::Texture),
+    Loading(&'a mut Screened),
+}
 type Had = (Arc<Window>, wgpu::Surface<'static>);
 /// A surface of that card's, on the window there is or a new one: Windows gives a window's own handle to its thread alone.
 struct Ask {
@@ -74,16 +96,76 @@ struct Ask {
     to: mpsc::Sender<Option<Had>>,
 }
 
-/// A run begins: its window, dark till something is drawn.
+/// A run begins: its window, its loading screen in it till something is drawn, by a thread of its own.
 pub fn begins(card: &Card) {
-    shows(card, None);
+    let (Ok(s), Ok(mut l)) = (card.shown.0.lock(), card.shown.1.lock()) else { return };
+    if !s.asked.may() || l.on {
+        return;
+    }
+    l.on = true;
+    let card = card.clone();
+    l.hand = std::thread::Builder::new().name("shown".into()).spawn(move || loading(&card)).ok();
+}
+/// How far what it loads has come.
+pub fn loads(card: &Card, at: impl FnOnce() -> ui::loading::Opening) {
+    if let Some(mut l) = card.shown.1.lock().ok().filter(|l| l.on) {
+        l.comes(at());
+    }
+}
+/// Its world opened once more before it is drawn, for this: its bar begins again, and says so.
+pub fn anew(card: &Card, why: &'static str) {
+    if let Some(mut l) = card.shown.1.lock().ok().filter(|l| l.on) {
+        (l.at, l.again) = (None, Some(why));
+    }
+}
+impl Loads {
+    /// Forward only, as the game's: what is waited for once more, near the end, does not take it back.
+    fn comes(&mut self, mut at: ui::loading::Opening) {
+        if self.at.as_ref().is_none_or(|was| at.done() > was.done()) {
+            if let Some(why) = self.again {
+                at.name = format!("{}, {why}", at.name);
+            }
+            self.at = Some(at);
+        }
+    }
+}
+fn loading(card: &Card) {
+    let mut screen = Screened::new(None, false);
+    loop {
+        let at = match card.shown.1.lock() {
+            Ok(l) if l.on => l.at.clone(),
+            _ => return,
+        };
+        screen.opens(at);
+        if let Ok(mut s) = card.shown.0.lock() {
+            // (A picture may have come meanwhile: it stays.)
+            if s.drew.is_none() && s.window(card, Instant::now()) {
+                let _ = s.seen.as_mut().is_some_and(|w| w.draws(card, What::Loading(&mut screen)));
+            }
+        }
+        std::thread::sleep(PULSES);
+    }
+}
+/// The loading screen put away: whether there was one.
+fn loaded(card: &Card) -> bool {
+    card.shown.1.lock().is_ok_and(|mut l| std::mem::take(&mut l.on))
 }
 /// What was just drawn.
 pub fn frame(card: &Card, scene: &Scene) {
-    shows(card, Some(scene.picture()));
+    // (The first of a run waits for the loading screen's last frame, or a run of one picture would never show it. After that, another thread's world being
+    // shown, this frame goes unseen.)
+    let first = loaded(card);
+    let s = if first { card.shown.0.lock().ok() } else { card.shown.0.try_lock().ok() };
+    if let Some(mut s) = s {
+        s.shows(card, scene.picture());
+    }
 }
 /// A run ends: its last picture left on for a moment, then its window shut.
 pub fn ends(card: &Card) {
+    loaded(card);
+    // (Its thread waited for: it holds the card.)
+    let hand = card.shown.1.lock().ok().and_then(|mut l| l.hand.take());
+    hand.map(JoinHandle::join);
     let Ok(mut s) = card.shown.0.lock() else { return };
     while let (Some(_), Some(t)) = (&s.seen, s.drew) {
         if t.elapsed() >= RESTS || s.shut.load(Relaxed) || !s.asked.on(Instant::now()) {
@@ -94,34 +176,33 @@ pub fn ends(card: &Card) {
     s.seen = None;
 }
 
-fn shows(card: &Card, picture: Option<&wgpu::Texture>) {
-    // (Another thread's world is being shown: this frame goes unseen.)
-    let Ok(mut s) = card.shown.0.try_lock() else { return };
-    let now = Instant::now();
-    if s.shut.load(Relaxed) || !s.asked.on(now) {
-        s.seen = None;
-        return;
-    }
-    let since = s.drew.map_or(Duration::MAX, |t| now - t);
-    let own = s.seen.as_ref().is_some_and(|w| w.device == card.device);
-    if card.lost() || since < EACH || (!own && s.seen.is_some() && since < KEEPS) {
-        return;
-    }
-    if !own {
-        let window = s.seen.take().map(|w| w.window);
-        s.seen = s.opened(card, window);
-        if s.seen.is_none() {
-            // (No window to be had: not asked for again.)
-            s.asked.never();
-            return;
+impl State {
+    fn shows(&mut self, card: &Card, picture: &wgpu::Texture) {
+        if self.window(card, Instant::now()) && self.seen.as_mut().is_some_and(|w| w.draws(card, What::Picture(picture))) {
+            self.drew = Some(Instant::now());
         }
     }
-    if s.seen.as_mut().is_some_and(|w| w.draws(card, picture)) {
-        s.drew = Some(Instant::now());
+    /// Whether there is a window to draw in now, on this card: opened if it is asked for and there is none.
+    fn window(&mut self, card: &Card, now: Instant) -> bool {
+        if self.shut.load(Relaxed) || !self.asked.on(now) {
+            self.seen = None;
+            return false;
+        }
+        let since = self.drew.map_or(Duration::MAX, |t| now - t);
+        let own = self.seen.as_ref().is_some_and(|w| w.device == card.device);
+        if card.lost() || since < EACH || (!own && self.seen.is_some() && since < KEEPS) {
+            return false;
+        }
+        if !own {
+            let window = self.seen.take().map(|w| w.window);
+            self.seen = self.opened(card, window);
+            if self.seen.is_none() {
+                // (No window to be had: not asked for again.)
+                self.asked.never();
+            }
+        }
+        self.seen.is_some()
     }
-}
-
-impl State {
     fn opened(&mut self, card: &Card, window: Option<Arc<Window>>) -> Option<Seen> {
         if self.loops.is_none() {
             let (to, from) = mpsc::channel();
@@ -187,8 +268,8 @@ impl Seen {
         let by = device.create_sampler(&wgpu::SamplerDescriptor { label: Some("shown"), mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
         Some(Seen { surface, config, pipeline, by, device, window })
     }
-    /// The picture in the window, whole; none, the window dark. False: it took none this time.
-    fn draws(&mut self, card: &Card, picture: Option<&wgpu::Texture>) -> bool {
+    /// The picture in the window, whole, or the loading screen. False: it took none this time.
+    fn draws(&mut self, card: &Card, what: What) -> bool {
         use wgpu::CurrentSurfaceTexture as T;
         let size = self.window.inner_size();
         if size.width == 0 || size.height == 0 {
@@ -219,7 +300,7 @@ impl Seen {
                 })],
                 ..Default::default()
             });
-            if let Some(t) = picture {
+            if let What::Picture(t) = &what {
                 let view = t.create_view(&Default::default());
                 let entries = [
                     wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) },
@@ -232,6 +313,10 @@ impl Seen {
                 p.set_bind_group(0, &group, &[]);
                 p.draw(0..3, 0..1);
             }
+        }
+        if let What::Loading(screen) = what {
+            screen.input.larger = (READ / (ui::look::UNIT * ui::look::pixels_per_point([size.width, size.height]))).clamp(1.0, 2.0);
+            let _ = screen.draw(card, &mut encoder, &into, [size.width, size.height], self.config.format, None, (Vec::new(), &[]));
         }
         card.queue.submit([encoder.finish()]);
         card.queue.present(frame);
@@ -251,6 +336,22 @@ fn fitted(window: [u32; 2], picture: [u32; 2]) -> [f32; 4] {
 mod tests {
     use super::*;
 
+    /// The owner, 2026-12-23, of the game's: "The loading screen is jumping back and forth".
+    #[test]
+    fn a_run_s_loading_goes_back_only_where_it_says_so() {
+        let at = |step, within| crate::loading::shown_whole(crate::loading::Loading { which: world::worlds::Which::gate(3000), step, within });
+        let mut l = Loads::default();
+        let told = |l: &mut Loads, step, within| {
+            l.comes(at(step, within));
+            l.at.clone().map(|o| (o.name, o.step, o.within))
+        };
+        assert_eq!(told(&mut l, 4, 0.5), Some(("World 3000".into(), 4, 0.5)));
+        assert_eq!(told(&mut l, 4, 0.2), Some(("World 3000".into(), 4, 0.5)));
+        (l.at, l.again) = (None, Some("first picture"));
+        assert_eq!(told(&mut l, 0, 0.0), Some(("World 3000, first picture".into(), 0, 0.0)));
+        assert_eq!(told(&mut l, 6, 1.0), Some(("World 3000, first picture".into(), 6, 1.0)));
+        assert_eq!(told(&mut l, 4, 0.9), Some(("World 3000, first picture".into(), 6, 1.0)));
+    }
     #[test]
     fn a_picture_stands_whole_in_the_middle_of_its_window() {
         assert_eq!(fitted([960, 540], [1920, 1080]), [0.0, 0.0, 960.0, 540.0]);

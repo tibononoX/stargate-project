@@ -4,8 +4,8 @@ Part of [sessions side by side](../WORKFLOW.md); what tokens go to in general is
 "how can you improve and optimize that to make it more efficient and use much less tokens? Is it our doc that needs refactoring? What ways are better for AI agents like this while keeping the info
 available and used".
 
-**State**: researched on 2026-12-25; the ways R1 to R3 **agreed** by the owner the same day ("Yes, build them"), handed to Tool - Overview app, not built yet; the
-summary's lines (R2) are written in CLAUDE.md, "Compact instructions". Tool - Overview app notes here the hour each goes live.
+**State**: researched on 2026-12-25; the ways R1 to R3 **agreed** by the owner the same day ("Yes, build them"), **built** by Tool - Overview app,
+all three live for every session since 2026-12-25, 16:46; the summary's lines (R2) are in CLAUDE.md, "Compact instructions".
 
 ## What the reading is
 
