@@ -1,7 +1,7 @@
 // Made from made/pass_near and made/pass_colour by tools/today/nearPacked.mjs: the near land coloured from what `pack` laid, a pixel once. Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: bound, craters, fires, ground/ice_flat, ground/ice_tones, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, shed, stains, world
+//! uses: bound, craters, fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, shed, stains, world
 
 var<private> v_at: vec3f;
 
@@ -486,7 +486,7 @@ fn main_() {
     o = vec4f(c, 1.0);
     return;
   }
-  c += (1.0 - planet) * iceGlint_(v_at.xz, look_, from_, landAmbient_ * sky, landDirect_ * open_, px);
+  c += (1.0 - planet) * (iceGlint_(v_at.xz, look_, from_, landAmbient_ * sky, landDirect_ * open_, px) + lakeGlint_(v_at.xz, look_, from_, landDirect_ * open_, px));
   if (wetGround_ > 0.0) {
     c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_ * iceDull_(px), wetN_, look_, from_, landAmbient_ * sky, landDirect_ * open_);
   }

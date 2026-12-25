@@ -1,10 +1,8 @@
-//! uses: lattice, made/blocks, made/look, made/turf
+//! uses: lakeMean, lattice, made/blocks, made/look, made/turf
 
 // A frozen lake's ice as a whole (rust-plan/20, part 15, I8): clear, its water dark under it, thin snow in drifts on it. One mean for the near land's lakes, whose
 // plates are seen near (draw/shaders/ground/plates.wgsl), the small ones its pieces leave out, and the far land's.
 
-// How much of it is under snow, by its summer, °C: three tenths of one that thaws, most of one that never does.
-fn lakeSnowed_(summer: f32) -> f32 { return mix(0.85, 0.30, smoothstep(-4.0, 2.0, summer)); }
 // Along the wind and across it there, m: the wind bends a little over some hundred metres, so that no two trails are quite one way.
 fn lakeWind_(p: vec2f) -> vec2f {
   return vec2f(dot(p, vec2f(0.110, 0.994)), dot(p, vec2f(-0.994, 0.110)) + 34.0 * (same(p / 260.0, 4760) - 0.5) + 7.0 * (same(p / 61.0, 4761) - 0.5));
@@ -65,9 +63,4 @@ fn lakeLit_(lit: f32, much: f32, to: vec3f, px: f32) -> f32 {
   }
   let by: vec2f = 0.6 * to.xz / max(length(to.xz), 1e-3);
   return max(lit + 1.5 * left * length(to.xz) * (lakeHigh_ - lakeBlown_(lakeAt_ + vec2f(dot(by, vec2f(0.110, 0.994)), dot(by, vec2f(-0.994, 0.110))), px)), 0.35 * lit);
-}
-// `under`: what its water shows there; `snow`: how much of it is under snow.
-fn lakeIceOf_(under: vec3f, snow: f32) -> vec3f {
-  // (`under` as dark as `underPlates_` has it on the whole.)
-  return mix(mix(mix(under * vec3f(0.67, 0.78, 0.81), vec3f(0.42, 0.70, 0.82), 0.08), vec3f(0.80, 0.90, 0.94), 0.09), fr.u_snow * 0.97, snow);
 }
