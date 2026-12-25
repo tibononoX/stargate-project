@@ -197,7 +197,7 @@ impl Flown {
     }
     /// A world waited for, and the scene it is drawn in.
     pub fn new(card: &Card, pool: &Pool, which: Which, from: &From, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<(Flown, Scene), String> {
-        let (flown, mut scene) = Flown::new_told(card, pool, which, from, window, trust, &mut |_, _| {})?;
+        let (flown, mut scene) = Flown::new_told(card, pool, which, from, window, trust, &mut |step, within| Flown::making_told(card, which, step, within))?;
         open::whole(&mut scene, pool)?;
         Ok((flown, scene))
     }
@@ -635,10 +635,12 @@ impl Flown {
     /// All it wants waited for: its land whole, its light read back, the eye settled.
     pub fn settled(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         let from = Instant::now();
+        let mut come = crate::loading::Forward::default();
         pool.all_hands(true);
         // (Its trees first, grown on the pool's threads.)
         while !self.bare && (self.forest.waits() || self.creepers_wait()) && from.elapsed() < LONG {
             self.forest.taken(card, scene);
+            self.waits_told(card, &mut come);
             std::thread::sleep(Duration::from_millis(1));
         }
         // (The land its own while after the trees: grown slowly, with the processor busy, they had taken all of it, and the land failed at once.)
@@ -656,6 +658,7 @@ impl Flown {
             if !self.bare && self.forest.waits_afield() {
                 std::thread::sleep(Duration::from_millis(5));
             }
+            self.waits_told(card, &mut come);
             let waiting = self.waited();
             still = if waiting.iter().any(|w| w.0) { 0 } else { still + 1 };
             if from.elapsed() > LONG {

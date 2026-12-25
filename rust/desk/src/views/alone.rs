@@ -58,11 +58,13 @@ pub(super) fn anew(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (
     if !f.open(world, None, pool) {
         return Err(format!("{}: no such world, or no room for it", named(world)));
     }
+    crate::shown::anew(card, "first picture");
     while f.loading().is_some() {
         if from.elapsed() > LONG {
             return Err(format!("{}: never made", named(world)));
         }
         f.frame(card, pool, scene, BEAT)?;
+        f.opening_told(card);
     }
     crate::open::whole(scene, pool)?;
     (f.over.light.still, f.over.suns.reach, f.dialled) = (lights, reach, dialled);

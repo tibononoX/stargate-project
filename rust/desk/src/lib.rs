@@ -126,6 +126,8 @@ pub mod shown {
     #[derive(Clone, Default)]
     pub struct Shown;
     pub fn begins(_: &crate::card::Card) {}
+    pub fn anew(_: &crate::card::Card, _: &str) {}
+    pub fn loads(_: &crate::card::Card, _: impl FnOnce() -> ui::loading::Opening) {}
     pub fn frame(_: &crate::card::Card, _: &draw::scene::Scene) {}
     pub fn ends(_: &crate::card::Card) {}
 }
