@@ -98,7 +98,7 @@ impl Program {
             if let Some(w) = &self.window
                 && d.said != doing
             {
-                w.set_title(&self.o.told.titled("Ascended Editor", &doing));
+                w.set_title(&self.o.told.titled_at("Ascended Editor", &doing, ""));
                 d.said = doing;
             }
             if let (Some(w), Some(v)) = (&self.window, self.views.as_ref().map(|v| &v.world)) {

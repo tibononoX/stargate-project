@@ -16,6 +16,8 @@ const MOST = 110;
 /** The same for a list done in a copy opened for it (`--do`), and how long it is given to close at the end, s. */
 const DOES = 900;
 const CLOSES = 15;
+/** One that was closed may take so long to be gone, s: waited for before another is refused its place. */
+const ENDS = 8;
 
 /** What was asked for: the folder, the orders, what is to be opened and its own options. */
 export function asked(args) {
@@ -148,9 +150,13 @@ async function opened(folder, exe, options, most, file) {
   if (who) return { code: 1, answer: `${who} is timing now, and a copy open beside it spoils its figures: open yours once it is over (turn.mjs list)\n` };
   const there = driven(folder);
   if (there) return { code: 1, answer: `one is driven from ${folder} already (process ${there}): drive it, or close it\n` };
-  const others = turn.copies?.(turn.folder()) ?? [];
-  // (Two sessions' at once, one while the owner has the turns in slow mode.)
+  // (Two sessions' at once, one while the owner has the turns in slow mode. One that was just closed is there still a second or two, its window gone.)
   const all = turn.gamesNow?.() ?? 1;
+  let others = turn.copies?.(turn.folder()) ?? [];
+  for (let k = 0; others.length >= all && k < ENDS; k++) {
+    await wait(1000);
+    others = turn.copies(turn.folder());
+  }
   if (others.length >= all) return { code: 1, answer: `open already: a copy of ${others.join(', and of ')}, ${all === 1 ? 'and one is at a time' : 'and two are at once at most'}: ask for yours in a turn of --kind=open, which waits for one to be closed (docs/WORKFLOW.md, 1)\n` };
   mkdirSync(folder, { recursive: true });
   cleared(folder);

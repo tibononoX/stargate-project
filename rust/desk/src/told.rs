@@ -240,6 +240,12 @@ impl Told {
         let of = self.session();
         title(program, of.as_ref().map(|o| &*o[0]), of.as_ref().map(|o| &*o[1]), figures)
     }
+    /// The same of a driven copy, what it is at (`Driver::doing`) by whose it is: at the end it was cut off, what it is for being long.
+    pub fn titled_at(&self, program: &str, doing: &str, figures: &str) -> String {
+        let of = self.session();
+        let who = format!("{}, {doing}", of.as_ref().map_or(program, |o| &o[0]));
+        title(program, Some(&who), of.as_ref().map(|o| &*o[1]), figures)
+    }
     pub fn of(args: impl Iterator<Item = String>) -> Result<Told, String> {
         let mut t = Told { view: "1km".into(), ..Told::default() };
         for a in args {
@@ -353,6 +359,8 @@ mod tests {
         assert_eq!(of(Some("UI - Jumper HUD"), Some("")), "Stargate Galaxy (UI - Jumper HUD) | moon: 10 frames a second");
         assert_eq!(of(None, Some("The sea")), "Stargate Galaxy | moon: 10 frames a second", "the owner's own");
         assert_eq!(title("Ascended Editor", Some("A trial"), None, ""), "Ascended Editor (A trial)");
+        let driven = Told { who: Some("A trial".into()), ..Told::default() }.titled_at("Stargate Galaxy", "wait settled (3 of 9, 0:12)", "3000");
+        assert!(driven.contains("A trial, wait settled (3 of 9, 0:12)") && driven.ends_with(" | 3000"), "before what it was opened for: {driven}");
     }
     #[test]
     fn what_is_not_known_is_refused() {
