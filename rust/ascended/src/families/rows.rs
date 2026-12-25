@@ -41,6 +41,15 @@ pub fn words(name: &str) -> String {
     out
 }
 
+/// A part's heading, its "?" at the far end of it: no wider than where it stands (one after the other, the heading takes all of it, and the "?" goes past,
+/// the figures of every bar under it out of sight).
+pub fn headed(ui: &mut Ui, name: &str, help: &str) {
+    ui.allocate_ui_with_layout(vec2(ui.available_width(), 1.4 * look::UNIT), Layout::right_to_left(Align::Center), |ui| {
+        look::help(ui, help);
+        look::heading(ui, name);
+    });
+}
+
 /// A row: its name at the left, `inside` beside it (under it, in a narrow column), a faint line under it.
 fn row(ui: &mut Ui, name: &str, top: bool, inside: impl FnOnce(&mut Ui)) {
     let w = ui.available_width();

@@ -95,6 +95,8 @@ pub enum Span {
     Day,
     #[default]
     Week,
+    /// The plan's own week, from when it began (`week::begun`); where that is not known, the last seven days.
+    Plan,
     Month,
     All,
 }
@@ -113,7 +115,7 @@ impl Span {
             Span::Hour => now - HOUR,
             Span::Today => clock.midnight(now),
             Span::Day => now - DAY,
-            Span::Week => now - 7 * DAY,
+            Span::Week | Span::Plan => now - 7 * DAY,
             Span::Month => now - 30 * DAY,
             Span::All => i64::MIN,
         }

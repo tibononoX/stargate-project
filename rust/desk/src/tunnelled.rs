@@ -118,6 +118,13 @@ impl Tunnelled {
     pub fn seed(&self) -> u32 {
         self.trip.seed()
     }
+    /// Its trip as it stands; taken to another moment, or another trip put in its place, stepped there by whoever has it (the Ascended Editor's bar).
+    pub fn trip(&self) -> &Trip {
+        &self.trip
+    }
+    pub fn goes_to(&mut self, trip: Trip) {
+        self.trip = trip;
+    }
     /// The world there is ready: the trip may end.
     pub fn ready(&mut self) {
         self.trip.ready();
