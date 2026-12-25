@@ -187,6 +187,11 @@ impl Light {
             self.opened = self.opened.told_anew(was, self.sky.exposure);
         }
     }
+    /// Over to this world from the one left, in one frame: the eye as open as it was, and only then used to what it sees here, slowly. (On its own, it
+    /// was as open as whoever is far off this world: at the switch the cockpit went twice as bright and came back in a second and a half, 2026-12-25.)
+    pub fn eye_from(&mut self, left: &Light) {
+        self.opened = left.opened.handed(left.sky.exposure, self.sky.exposure);
+    }
     /// How far the eye is open, 1 as by day; by how much its light is told then.
     pub fn open(&self) -> [f64; 2] {
         [self.opened.adapt, self.sky.exposure * self.opened.adapt]

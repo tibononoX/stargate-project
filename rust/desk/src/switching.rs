@@ -223,6 +223,7 @@ impl Flown {
         self.tint_levels(old.light.sky.tinted);
         if to.is_some() {
             self.over.light.sky.grounds_from(&old.light.sky);
+            self.over.light.eye_from(&old.light);
         }
         let galaxy = old.light.galaxy.clone();
         // (The world left stays held, the nearest way back.)

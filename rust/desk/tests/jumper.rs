@@ -235,6 +235,8 @@ struct Watch {
     whole: Option<(f64, f64)>,
     /// The pages of its land baked for afar the world left had before the switch, and has beside after it.
     far: Option<(usize, usize)>,
+    /// How far the eye is open in the switch's frame, by the one before it.
+    eye: Option<f64>,
 }
 
 /// Two pictures apart over the pixels lit in either (a colour over 16 of 255 on the mean): the mean, and the most.
@@ -382,7 +384,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
         if k % 8 == 0 {
             // (A beat as the window has it: the sky told the grounds kept, the world's beat, then the grounds the sky asks for made.)
             let (gone, timed) = (f.others.gone, std::time::Instant::now());
-            let (left, far) = (f.over.light.sky.system.me as u32, f.over.land.afar.pages());
+            let (left, far, open) = (f.over.light.sky.system.me as u32, f.over.land.afar.pages(), f.over.light.open()[1]);
             let mut encoder = card.device.create_command_encoder(&Default::default());
             sky.tell(&mut f);
             let there = f.beat(card, pool, &mut scene, &mut encoder, 8.0 / 120.0).expect("a beat");
@@ -398,6 +400,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
             in_its_time(&f, timed);
             if gone < f.others.gone {
                 seen.far = f.far_beside(left).map(|(kept, _)| (far, kept));
+                seen.eye = Some(f.over.light.open()[1] / open);
             }
             seen.drawn(&f, card, &scene, gone, down);
         }
@@ -458,7 +461,7 @@ fn it_flies_to_a_moon_and_lands_on_it() {
 #[test]
 fn a_small_moon_s_land_is_drawn_beside_and_taken_over_unchanged() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
-    let Flight { f, seen: Watch { beside, steps, switch, shown, after, to_ball, far, .. }, .. } = to_a_moon(&card, &pool, 107, true, false);
+    let Flight { f, seen: Watch { beside, steps, switch, shown, after, to_ball, far, eye, .. }, .. } = to_a_moon(&card, &pool, 107, true, false);
     assert_eq!(f.others.gone, 1, "its moon's frame took it once");
     // (The planet left, with its air, drawn beside the moon's by the scene that drew it till then: from the first frame after.)
     assert!(after.0 > 4 && after.1 == after.0, "the world left drawn beside in {} frames of {}", after.1, after.0);
@@ -473,6 +476,8 @@ fn a_small_moon_s_land_is_drawn_beside_and_taken_over_unchanged() {
     let switch = switch.expect("drawn beside till the switch");
     let most = steps.iter().rev().take(8).copied().fold(0.0, f64::max);
     assert!(switch <= 1.5 * most + 0.5, "the switch {switch:.2} against the last frames' {most:.2}");
+    // (The eye goes over as open as it was: else all that is near it, the cockpit, went brighter or darker at once.)
+    assert!(eye.is_some_and(|by| (0.9..1.1).contains(&by)), "the eye open {eye:?} times what it was at the switch");
     // (Its scene and the planet's left, each drawn beside without the pages of its relief, held them before any was wanted.)
     assert_eq!(f.pages_missed(), 0, "pages wanted before its scene held them");
 }

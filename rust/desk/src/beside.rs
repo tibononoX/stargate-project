@@ -229,6 +229,8 @@ impl Flown {
             return None;
         }
         a.over.light.look_at_suns(!self.old_suns, self.rays);
+        // (One eye sees both: as open there as it is here, or its colours were those of another eye's, and changed at the switch.)
+        a.over.light.eye_from(&self.over.light);
         a.over.at(&b.at, view, squares, &self.when, &mut a.moment);
         if !a.scene.told(&card.queue, encoder, &a.moment, &a.over) {
             return None;
