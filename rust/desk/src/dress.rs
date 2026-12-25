@@ -8,6 +8,8 @@ use world::worlds::Facts;
 
 /// What grows on them, whatever their rock: their lichens' common crust, the rarer one; their moss in mats, in tufts (draw/shaders/stones/grown.wgsl reads them there).
 const LIFE: [((&str, &str), i32); 4] = [(("lichen", "a"), 0), (("lichen", "a"), 1), (("moss", "a"), 0), (("moss", "a"), 1)];
+/// Then its trees' and its bushes' barks, in ridges, in plates, peeling, smooth, in strings (draw/shaders/bark.wgsl reads them there).
+const BARKS: [(&str, &str); 5] = [("bark", "a"), ("bark", "b"), ("bark", "c"), ("bark", "d"), ("bark", "e")];
 const LETTERS: [&str; 3] = ["a", "b", "c"];
 
 #[derive(Default)]
@@ -19,6 +21,8 @@ pub struct Dress {
     /// Their pictures as last asked, in their layers' order after what grows; those painted.
     asked: Vec<Picture>,
     there: Vec<Picture>,
+    /// What grows was asked already, on a world with no stone too.
+    begun: bool,
 }
 impl Dress {
     pub fn of(f: &Facts) -> Dress {
@@ -29,11 +33,12 @@ impl Dress {
     pub fn wear(&mut self, own: impl Iterator<Item = Worn>, shown: impl Iterator<Item = Worn>) -> Option<Vec<Look>> {
         let mut all = pictures(own);
         all.extend(pictures(shown).into_iter().filter(|p| !all.contains(p)).collect::<Vec<_>>());
-        if all.iter().all(|p| self.asked.contains(p)) {
+        if all.iter().all(|p| self.asked.contains(p)) && (self.begun || !self.grows) {
             return None;
         }
+        self.begun = true;
         self.asked = all;
-        let life = LIFE.iter().filter(|_| self.grows).map(|(by, face)| Look { by: *by, face: *face, seed: self.seed });
+        let life = LIFE.into_iter().chain(BARKS.map(|by| (by, 0))).filter(|_| self.grows).map(|(by, face)| Look { by, face, seed: self.seed });
         let rocks = self.asked.iter().map(|p| Look { by: (PAINTED[p.rock].folder, LETTERS[p.look]), face: i32::from(p.worn), seed: self.seed.wrapping_add(p.look as u32) });
         Some(life.chain(rocks).collect())
     }
@@ -44,7 +49,7 @@ impl Dress {
     /// What a kind is told of what it wears (draw/shaders/stones/faced.wgsl `faceOf_`, `rockOf_`): its picture's layer (none yet: under 0); its other one's, and how many of
     /// its stones wear that; how it is laid on it.
     pub fn row(&self, w: &Worn) -> [f64; 4] {
-        let first = if self.grows { LIFE.len() } else { 0 };
+        let first = if self.grows { LIFE.len() + BARKS.len() } else { 0 };
         let layer = |p: Picture| self.there.iter().position(|o| *o == p).map_or(-1.0, |k| (first + k) as f64);
         let (own, rock) = (w.own, &PAINTED[w.own.rock]);
         // (A gneiss's two looks lie in layers of two kinds.)
@@ -74,13 +79,13 @@ mod tests {
         let mut d = Dress { seed: 7, grows: true, ..Dress::default() };
         let own = [worn(7, Family::Foliated, Way::Fallen), worn(7, Family::Volcanic, Way::Field), worn(7, Family::Foliated, Way::Frost)];
         let looks = d.wear(own.iter().copied(), core::iter::empty()).expect("to be painted");
-        assert_eq!(looks.len(), 4 + 3, "a slate's two, once, and a basalt's: {looks:?}");
+        assert_eq!(looks.len(), 9 + 3, "a slate's two, once, and a basalt's: {looks:?}");
         assert!(d.row(&own[0])[0] < 0.0 && d.wear(own.iter().copied(), core::iter::empty()).is_none());
         d.painted();
         let before: Vec<[f64; 4]> = own.iter().map(|w| d.row(w)).collect();
         for (w, r) in own.iter().zip(&before) {
             let by = |layer: f64| (looks[layer as usize].by.0, looks[layer as usize].face);
-            assert!(r[0] >= 4.0 && by(r[0]) == (PAINTED[w.own.rock].folder, i32::from(w.own.worn)));
+            assert!(r[0] >= 9.0 && by(r[0]) == (PAINTED[w.own.rock].folder, i32::from(w.own.worn)));
             assert_eq!(r[2] > 0.0, w.other.is_some());
         }
         assert!(before[0][3] as usize == 8 * 3 && before[1][3] as usize & 4 == 4, "a slate in leaves, a weathered basalt with its rind: {before:?}");
