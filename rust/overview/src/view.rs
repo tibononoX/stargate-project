@@ -198,6 +198,10 @@ pub struct View {
     pub mode: turns::Mode,
     /// The owner has them paused; what a free one is told to be.
     pub paused: bool,
+    /// The game's hidden runs are seen in a window.
+    pub seen: bool,
+    /// A session's open copy is heard while its window has the focus.
+    pub heard: bool,
     pub idle: &'static str,
     /// Nothing can start in a turn that is free: it has its padlock, as the third has (the owner, 2026-12-24).
     pub shut: bool,
@@ -666,6 +670,8 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         kinds,
         favour,
         paused: r.turns.paused.is_some(),
+        seen: r.turns.shown,
+        heard: r.turns.heard,
         idle: if r.turns.next.first().is_some_and(|t| t.play) { "Kept for your game" } else if r.turns.paused.is_some() { "Paused: nothing starts here" } else if third::timing_next(r.turns) { "Locked: a timing is next, alone" } else { "Free: the next heavy job starts at once" },
         shut: r.turns.next.first().is_some_and(|t| t.play) || r.turns.paused.is_some() || third::timing_next(r.turns),
         gather: match r.turns.gather {

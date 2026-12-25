@@ -29,7 +29,7 @@ The orders, all of them: `--help` of either program ends with them (`desk/src/dr
 
 - **The game's own sound**: `sound` begins to keep what is heard, and from then on tells it: what the ear is used to, each sound, its level, how far it is and where; what lies round, the season, and who sings or calls there, how many of each kind and how often now. `sounds trip.wav` writes in the folder what was heard since the last time, and tells how loud it was in each ear, second by second and by octave.
 
-A driven copy is silent, always (the owner, 2026-12-23: "Sound should be disabled in a driven copy"): nothing turns its sound on; what would be heard is told by `sound` and written by `sounds`.
+A driven copy is silent, always (the owner, 2026-12-23: "Sound should be disabled in a driven copy"): no order turns its sound on (its owner may hear the one they click, by "Sound" in their overview: nothing for you to do); what would be heard is told by `sound` and written by `sounds`.
 
 Not for a timing: a driven copy rests at ten frames a second between orders (`frames 5` counts them while an order runs), and what goes by the clock, a load, takes longer in it than in the game played. What it cannot do yet, a note to `ascended-editor`:
 

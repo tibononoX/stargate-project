@@ -29,6 +29,8 @@ pub struct Card {
     pub driver: String,
     /// What it was found through: more windows' surfaces are made of it (the Ascended Editor's windows out).
     pub instance: wgpu::Instance,
+    /// What is drawn with no window, seen in one while the owner asks for it.
+    pub shown: crate::shown::Shown,
     lost: Arc<AtomicBool>,
 }
 
@@ -90,7 +92,7 @@ impl Card {
         let lost = Arc::new(AtomicBool::new(false));
         let told = lost.clone();
         device.set_device_lost_callback(move |_, _| told.store(true, Relaxed));
-        Card { name: format!("{}, {:?}", of.name, of.backend), driver: format!("{} {}", of.driver, of.driver_info), adapter, device, queue, instance, lost }
+        Card { name: format!("{}, {:?}", of.name, of.backend), driver: format!("{} {}", of.driver, of.driver_info), adapter, device, queue, instance, shown: Default::default(), lost }
     }
 
     /// Gone for good, by its own fault, its driver's, or on purpose: another is to be asked for.

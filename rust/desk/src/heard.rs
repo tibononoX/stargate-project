@@ -50,8 +50,8 @@ impl Heard {
         Heard::of(recordings(rust))
     }
     /// The clips given (a page fetches them), the default device opened.
-    pub fn of(clips: Clips) -> Heard {
-        Heard::with(Aloud::of(Arc::new(clips), false), None)
+    pub fn of(clips: impl Into<Arc<Clips>>) -> Heard {
+        Heard::with(Aloud::of(clips.into(), false), None)
     }
     /// The Ascended Editor's: as `open`, what comes out handed back, to be measured.
     pub fn measured(rust: &Path) -> Heard {

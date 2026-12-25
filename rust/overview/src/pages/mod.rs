@@ -98,6 +98,10 @@ pub enum Asked {
     Goal(i64),
     /// The turns at the computer paused, or started again.
     Pause(bool),
+    /// The game's hidden runs seen in a window, or not.
+    Seen(bool),
+    /// The sessions' open copies heard while one's window has the focus, or not.
+    Heard(bool),
     /// How much of the computer they may take.
     Mode(crate::read::turns::Mode),
     /// A file or a picture, in the program Windows opens it with.
@@ -232,15 +236,16 @@ Today: over the line, the tokens it wrote each hour, the highest its busiest; un
 Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
         }
         Page::Turns => {
-            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most; an open copy holds its turn until it is closed.\n\n\
-Slower: 50 % of the processor at most, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already too.\n\n\
+            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most; an open copy holds its turn until closed.\n\n\
+Slower: 50 % of the processor at most, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
+Show runs, Sound: point at them.\n\n\
 Next in line: before the line of now, how long each has waited; after it, when it should run and for how long. Drag one to move it.\n\n\
 Jobs of a minute go before longer ones, until those have waited 15. A timing lets others start for an hour at most.\n\n\
 Finished: point at one for what the computer did.\n\n\
 Bars: how far a job is, by its steps and its time.\n\n\
-Looking back, below: the usual waits and runs; a timing counts for two.\n\n\
-Task Manager tells more: it counts the raised speed."
+Looking back, below: usual waits and runs; a timing counts for two.\n\n\
+Task Manager tells more: it counts raised speed."
         }
         Page::Plans => {
             "Finishing the game is the sum of every plan left, in nine categories. Shares and bars go by hours; a step nobody guessed counts as the mean of its plan's. A lamp: a session at work on a plan of it.\n\n\
