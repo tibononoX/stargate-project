@@ -75,7 +75,7 @@ estimates from the figures above, and overlap.
 
 | | What | Brings | State |
 |---|---|---|---|
-| T1 | **`medium` effort where the work allows, higher by itself where it is needed** (how: below). A trial first, a day: Tool - Overview app, Debug - Tickets and Game - Browser version, each against its own day before: cost a merged piece, and what comes back to be mended | up to 8 % | **Begun** on 2026-12-24, about 08:35: the trial, below |
+| T1 | **`medium` effort where the work allows, higher by itself where it is needed** (how: below). A trial first, a day: Tool - Overview app, Debug - Tickets and Game - Browser version, each against its own day before: cost a merged piece, and what comes back to be mended | up to 8 % | The trial is over (2026-12-25): **no clear saving**, no clear harm; whether to keep `medium` is the owner's to say (its result, below) |
 | T2 | **Off for this project: what its sessions do not use** (how: below) | some 1 to 3 %, not the 5 first said | **In place** since 2026-12-24, 08:37; little seen so far (below) |
 | T3 | **Look at all one needs in one go**: the commands and the files none of which waits for another's result go in one answer | some 4 % | Agreed; in the short rules (7) |
 | T4 | **Look narrowly**: `grep -n` first, then the lines round it; `cut -c1-200` where lines are long; a long result to a file and searched there. In code, read the whole of what one is about to change | some 3 % | Agreed; in the short rules |
@@ -108,6 +108,31 @@ At its end: the same figures; how often `think-hard` was called and for what; an
 so a merge's cost alone settles nothing: it is kept if the three cost clearly less while the two left alone do not, and nothing more came back. Any of the three may ask for its effort back
 at once.
 
+**Its result** (read on 2026-12-25, 08:45). Both days counted again from 08:35 to 08:35, records of the same title together and the merges of `rust-conversion` into a branch left out, so the day
+before differs a little from the table above (Overview app had 16 merges, not 23):
+
+| | Effort | Cost | Answers | Written an answer | Merges | A merge |
+|---|---|---|---|---|---|---|
+| Tool - Overview app | `high` → `medium` | $118 → $78 | 876 → 623 | 1,613 → 1,330 (-18 %) | 16 → 20 | $7.40 → $3.90 |
+| Debug - Tickets | `high` → `medium` | $78 → $80 | 628 → 669 | 1,193 → 1,100 (-8 %) | 7 → 11 | $11.10 → $7.20 |
+| Game - Browser version | `xhigh` → `medium` | $90 → $4 | 803 → 56 | hardly worked: says nothing | 13 → 3 | - |
+| Left as it is: Tool - Ascended Editor | `xhigh` | $147 → $53 | 1,043 → 429 | 1,549 → 1,232 (-20 %) | 11 → 8 | $13.40 → $6.70 |
+| Left as it is: Debug - Optimization | `xhigh` | $125 → $95 | 982 → 746 | 1,257 → 1,116 (-11 %) | 11 → 4 | $11.40 → $23.70 |
+
+- **No saving to be seen.** The two at `medium` wrote 18 and 8 % less an answer; the two left alone wrote 20 and 11 % less with nothing changed. A merge's cost halved in one of each pair and
+  doubled in the other left alone: it follows the day's work, not the effort. The rule set beforehand (the three clearly less, the two not) is not met.
+- **Why it could not be much**: without the `think-hard` turns the two wrote 26 and 16 % less, but writing is a fifth of the cost; what an answer reads again stayed at 250,000 tokens. Beyond what
+  the two others show, a percent or two at best [a sum], which one day cannot tell from chance.
+- **`think-hard` works by itself**: called three times in some 1,350 answers, none asked for. Tickets twice, for the lakes with straight shores and cliffs (tickets 42 and 148: 72 answers, then 5);
+  Overview app once, to rethink three of its pages (22). Each time `xhigh` to the end of that turn, then `medium` again. Those 99 answers cost $20 of the two's $158.
+- **What came back: about as much as the day before.** No ticket opened again on either day (38 fixed by Tickets, 64 the day before). Tickets: one piece refused at the merge, for its pages; the
+  lakes took five merges to be right, where three mends of the day before (97, 99, 105) had also needed a second. Overview app put right three of its own pieces of the day: the watch that stops
+  hung jobs stopped working ones (mended twice), the plan's pace told 17 % for 29, the line's times. The day before: every timing failed at once, and two tests that came and went.
+- **What it cannot say**: one day, two sessions that worked, other work each day. It shows no harm; it does not prove there is none.
+
+Advised: back to what each had (`high`, `high`, `xhigh`), and "save" not made to mean `medium`. The gain is too small to see, and quality comes first. `think-hard` stays, for all. What
+saves is fewer answers and less read (T3, T4, T6).
+
 **What is switched off, and where** (T2). The app reads a worktree session's settings and skills from the main folder's `.claude/` alone, which git does not keep; tried in a worktree's own, the
 skill was not seen (2026-12-24). There: `disableClaudeAiConnectors`, and `skillOverrides` for the skills never called here (in all the records, eight were: dataviz, built-in-browser,
 workflow-authoring, plugin-authoring, deep-research, update-config, claude-api, code-review). Whether they reach what the app itself hands over (the claude.ai skills, the artifacts' tools) its docs do
@@ -138,7 +163,7 @@ turns while it is open. `scripts/workflowHook.mjs` tells it to each session as i
 - "More" is for better work, never padding or what nobody asked for. The computer is shorter than the tokens: it goes to reading, checking and planning, not to builds and pictures.
 - A level holds an hour at least, and goes back only past a margin (1.05, 1.0, 0.75), so that it does not come and go; a tighter one begins at once.
 - The percent is of the whole account, other projects too, so the level is one for all. Fable's own limit is left out of it.
-- **Nobody's effort setting is touched.** If the trial above says `medium` holds, "save" could be `medium` and the others `high`: the owner's to say, with its result.
+- **Nobody's effort setting is touched.** The trial above showed no saving at `medium`, so "save" is not advised to mean `medium`: the owner's to say.
 - **Until the trial is read** (2026-12-25, 09:00) its three sessions and the two they are held against are told no level: it would spoil the comparison.
 - It wakes no session that rests or waits for the owner.
 
