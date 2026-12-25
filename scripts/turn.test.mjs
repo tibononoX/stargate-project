@@ -6,6 +6,9 @@ import { afterAll, expect, test, vi } from 'vitest';
 import { AT_ONCE, FAIR_MS, GATHER_MS, PASSED_MS, SOON_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, lifted, longest, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, summed, takes } from './turnLoad.mjs';
 
+// (Several start PowerShell or Node: seconds each, where three jobs take all of the processor.)
+vi.setConfig({ testTimeout: 30_000 });
+
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
 
 test('two heavy jobs run at once, the third waits for a turn', () => {
@@ -283,9 +286,6 @@ const apart = (at, ...args) => {
   const [starts, said, own] = ['starts.mjs', 'said.txt', 'pid.txt'].map((f) => path.join(at, f));
   writeFileSync(starts, `import { spawn } from 'node:child_process';
 import { openSync, writeFileSync } from 'node:fs';
-
-// (Several start PowerShell or Node: seconds each, where three jobs take all of the processor.)
-vi.setConfig({ testTimeout: 30_000 });
 const to = openSync(${JSON.stringify(said)}, 'w');
 const c = spawn(process.execPath, ${JSON.stringify([path.join(import.meta.dirname, 'turn.mjs'), ...args])}, { env: { ...process.env, STARGATE_TURNS: ${JSON.stringify(at)} }, stdio: ['ignore', to, to], windowsHide: true });
 writeFileSync(${JSON.stringify(own)}, String(c.pid));
