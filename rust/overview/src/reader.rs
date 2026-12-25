@@ -207,7 +207,7 @@ impl Reader {
         if self.beside && seen.favour != self.turns.1.favour {
             turns::favour(&place.turns, &seen.favour).ok();
         }
-        if let Some(pace) = seen.week.as_ref().and_then(|w| w.pace).filter(|p| self.beside && self.turns.1.pace.as_ref() != Some(p)) {
+        if let Some(pace) = seen.week.as_ref().and_then(|w| w.pace.clone()).filter(|p| self.beside && self.turns.1.pace.as_ref() != Some(p)) {
             turns::pace(&place.turns, &pace).ok();
         }
         Some(seen)
