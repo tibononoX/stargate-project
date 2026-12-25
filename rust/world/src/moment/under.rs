@@ -8,11 +8,8 @@ use rules::light::V3;
 use super::View;
 use super::place::{At, Chart};
 use crate::given::Frame;
-use crate::map::covers::QuickBiome as Q;
 use crate::map::ways::{aside, face_way, way_face};
-use crate::numbers::covers::Cover;
 use crate::pieces::nodes::{GRID, LEAF, across};
-use crate::sky::light::north_of;
 use crate::tiles::{LEVELS, TileKey, finest};
 use crate::worlds::{Ground, Here, NONE, Placed, Squares, reach_of};
 
@@ -47,39 +44,12 @@ const GRASS_ANEW: f64 = 6000.0;
 /// down to 256 m.
 pub const DEEPEST: f64 = 250.0;
 
-/// The covers with crowns of their own, in the order of their tables (`crowns.wgsl` `crownShare`): the others' are the broad woods'.
-const CROWNED: [Cover; 10] = [
-    Cover::Map(Q::Taiga),
-    Cover::Map(Q::Woods),
-    Cover::Map(Q::Savanna),
-    Cover::Map(Q::Jungle),
-    Cover::Map(Q::EvergreenForest),
-    Cover::Map(Q::Mediterranean),
-    Cover::Map(Q::HeathAndMoor),
-    Cover::Map(Q::TemperateRainforest),
-    Cover::SwampForest,
-    Cover::GreenRibbon,
-];
-/// The `k`th of them from beside, its broad leaves, its firs and its flowers together, as `crownsHere` has them from over: their light's mean.
-fn crowns_beside(k: usize, north: f32, f: &Frame) -> [f32; 4] {
-    // (The south's, then the north's: so much of the north's.)
-    let mean = |a: V4<f32>, b: V4<f32>| [a.x + (b.x - a.x) * north, a.y + (b.y - a.y) * north, a.z + (b.z - a.z) * north, a.w + (b.w - a.w) * north];
-    let of = |g: usize| mean(f.u_coverCrowns[(k * 2 + g) * 4 + 80], f.u_coverCrowns[(k * 2 + g) * 4]);
-    let (leaves, firs, bloom) = (of(0), of(1), mean(f.u_coverBlooms[k + 10], f.u_coverBlooms[k]));
-    let share = f.u_coverFirs[k].x;
-    let light = |i: usize| (1.0 - share) * leaves[i] * leaves[i] + share * firs[i] * firs[i];
-    let c = |i: usize| (light(i) + (bloom[i] * bloom[i] - light(i)) * bloom[3]).max(0.0).sqrt();
-    [c(0), c(1), c(2), share]
-}
-
 pub struct Under {
     pub place: Arc<Placed>,
     pub chart: Chart,
     /// How closed the crowns of the gate's wood are over its ground, 0 to 1 (`falls.wgsl` `shutOver_`).
     /// None until its squares are there: read once, as the eye first comes near.
     shut: Option<f32>,
-    /// The crowns of the wood the eye is in, or was in last, seen from beside: their colour and how many are firs (`u_beside`).
-    beside: Option<[f32; 4]>,
     /// The grass's own chart, which its patches and cells are laid on: kept while the chart is laid anew under the eye (every 1,500 m), so that what
     /// it made is not made again, nor its tufts drawn by other chances; laid anew once the eye is `GRASS_ANEW` from its middle. Then how far its
     /// places are moved onto the chart now, x and z, m, as the eye has it (`grass_by`, a step alone: the turn between the two, some millionths of
@@ -115,7 +85,6 @@ impl Under {
             grass: Chart::default(),
             grass_by: [0.0; 2],
             shut: None,
-            beside: None,
             high: 0.0,
             deep: 0.0,
             reader,
@@ -134,18 +103,6 @@ impl Under {
     }
     fn or_sea(&self, h: f64) -> f64 {
         if self.dry() { h } else { h.max(self.place.globe.land[0]) }
-    }
-    /// The colour of the woods round the eye, from `here`'s cover and what each cover's crowns are now (`f`'s own, by its season): what its wet ground mirrors.
-    /// From one wood to the next by and by, in some seconds (`since`: s since the last).
-    pub fn crowns_round(&mut self, here: &Here, since: f64, f: &mut Frame) {
-        let trees = here.cover.wooded() > 0.0;
-        if trees || self.beside.is_none() {
-            let k = CROWNED.iter().position(|c| *c == here.cover).unwrap_or(1);
-            let to = crowns_beside(k, north_of(here.north) as f32, f);
-            let by = (1.0 - (-since / 2.0).exp()) as f32;
-            self.beside = Some(self.beside.map_or(to, |was| core::array::from_fn(|i| was[i] + (to[i] - was[i]) * by)));
-        }
-        f.u_beside = self.beside.unwrap_or_default().into();
     }
     /// The ground under the eye read again, if its squares are there; the grass's chart laid anew if the eye is far enough from its middle, and its
     /// climate read there.
@@ -280,27 +237,7 @@ fn three(v: V3) -> Three<f32> {
 
 #[cfg(test)]
 mod tests {
-    use super::{CROWNED, SEA_SIDE, SEA_TIME, crowns_beside, on_triangles};
-    use crate::numbers::covers::COVERS;
-
-    /// The covers whose crowns wet ground mirrors, in the order the card has them in; a wood of firs is as dark as its firs, and the south has its own season.
-    #[test]
-    fn the_woods_beside_are_those_the_card_has() {
-        let text = include_str!("../../rules/made/crowns.wgsl");
-        for (k, cover) in CROWNED.iter().enumerate() {
-            let at = COVERS.iter().position(|c| c == cover).expect("a cover");
-            assert!(text.contains(&format!("case {k}: {{ return cw{at}_; }}")), "{cover:?}");
-            assert!(cover.wooded() > 0.0, "{cover:?} has trees");
-        }
-        let mut f: Box<crate::given::Frame> = Box::new(base::bytemuck::Zeroable::zeroed());
-        crate::sky::given::give_first_crowns(&mut f);
-        let leaves = crowns_beside(0, 1.0, &f);
-        f.u_coverFirs[0].x = 1.0;
-        let firs = crowns_beside(0, 1.0, &f);
-        assert!((0..3).all(|c| firs[c] < leaves[c]) && (leaves[3], firs[3]) == (0.0, 1.0), "{leaves:?}, {firs:?}");
-        f.u_coverCrowns[84].x = 1.0;
-        assert!(crowns_beside(0, 0.0, &f)[0] > 0.99 && crowns_beside(0, 1.0, &f) == firs, "the south's own");
-    }
+    use super::{SEA_SIDE, SEA_TIME, on_triangles};
 
     #[test]
     fn the_sea_s_waves_come_round_where_the_eye_does() {

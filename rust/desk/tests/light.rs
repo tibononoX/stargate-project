@@ -82,15 +82,21 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     f.at.pitch = 0.2;
     for (light, water) in [(false, true), (true, true), (true, false)] {
         turned(&card, &pool, &mut scene, light);
-        let [with, without] = [true, false].map(|glare| {
-            scene.hide(Layers::ALL.with(Layer::SunInTheEye, !glare).with(Layer::Wormhole, !water));
-            f.settled(&card, &pool, &mut scene).expect("settled");
-            desk::bench::picture(&card, &mut scene).expect("behind the gate")
-        });
+        // (Its water moves: the second of the two at the same moment as the first, no time gone by.)
+        let shown = |glare: bool| Layers::ALL.with(Layer::SunInTheEye, !glare).with(Layer::Wormhole, !water);
+        scene.hide(shown(true));
+        f.settled(&card, &pool, &mut scene).expect("settled");
+        let with = desk::bench::picture(&card, &mut scene).expect("behind the gate");
+        scene.hide(shown(false));
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        f.beat(&card, &pool, &mut scene, &mut encoder, 0.0).expect("a beat");
+        card.queue.submit([encoder.finish()]);
+        f.sent(&mut scene);
+        let without = desk::bench::picture(&card, &mut scene).expect("behind the gate, no glare");
         // (On the water alone: its middle, whatever is seen beside it.)
         let middle = |p: &[u8]| p.chunks_exact(4 * 640).skip(60).take(200).flat_map(|r| r[4 * 220..4 * 460].to_vec()).collect::<Vec<u8>>();
         let (mean, most) = apart(&middle(&with), &middle(&without));
-        println!("the suns behind the open gate, the new light {light}, its water {water}: {mean:.3} of 255 for their glare, {most} at the most");
+        println!("the suns behind the open gate, the new light {light}, its water {water}, so much of each seen {:?}: {mean:.3} of 255 for their glare, {most} at the most", f.over.back.sun_seen);
         assert!(if water { most < 12 } else { most > 60 }, "the suns do not shine through the event horizon");
     }
     scene.hide(Layers::ALL);
