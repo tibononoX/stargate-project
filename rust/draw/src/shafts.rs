@@ -1,4 +1,4 @@
-//! The sun in the eye, laid over the view once all is drawn (`pass/shafts.wgsl`, screen).
+//! The sun in the eye, laid over the view once all is drawn, by the pass that gives the light to the screen (`pass/tone.wgsl`).
 //! Its glare (the owner, 2026-12-21: "Some weird glare still happens, make its light behave realistically"): the light scattered in the eye itself, so over
 //! all that is before it alike, at each point by its own way. The frame's `glareAt` was worked out by every pass made from today's, the trees' and things' at
 //! their corners, and spread over each triangle: near the sun it climbs as 10/θ³, so a leaf's card was lit whole where a corner was near it (pale patches in
@@ -12,12 +12,6 @@ use crate::bound::made;
 
 /// How far out of the window the sun may be, a share of the window.
 const OUT: f64 = 0.6;
-
-/// How it is laid: as light, a screen (today's ONE, ONE_MINUS_SRC_COLOR), what the view holds besides kept.
-pub const SCREEN: wgpu::BlendState = wgpu::BlendState {
-    color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrc, operation: wgpu::BlendOperation::Add },
-    alpha: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::Zero, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add },
-};
 
 /// What a program draws: the points over the sun's disc (sunseen.rs) as points; triangles, in a strip or not.
 pub fn topology(base: &str, strip: bool) -> wgpu::PrimitiveTopology {
@@ -69,15 +63,15 @@ pub fn none_laid(queue: &wgpu::Queue, into: &wgpu::Buffer) {
 
 /// What they are told for a view `see` (column after column) of a window so large: the sun's way `sun` in the land's frame (its fourth: its radius, 0 none),
 /// the colour of its light through what stands as strong as it is laid (`Moment.shafts`), the suns' glare (`made_blind`). Whether the light through what
-/// stands is drawn, and whether anything is laid.
-pub fn told(see: &[f32; 16], sun: [f32; 4], colour: [f32; 3], (glare, suns): ([f32; 4], [[f32; 4]; 2]), [w, h]: [u32; 2]) -> (Block, [bool; 2]) {
+/// stands is drawn.
+pub fn told(see: &[f32; 16], sun: [f32; 4], colour: [f32; 3], (glare, suns): ([f32; 4], [[f32; 4]; 2]), [w, h]: [u32; 2]) -> (Block, bool) {
     let mut b = Block { glare, suns, window: [w as f32, h as f32], aspect: w as f32 / h.max(1) as f32, ..Block::default() };
     b.glare[3] = if glare[..3].iter().chain(suns.iter().flat_map(|s| &s[..3])).any(|c| *c > 0.0) { 1.0 } else { 0.0 };
     let rays = through(see, sun, colour, [w, h]);
     if let Some((at, per_rad)) = rays {
         (b.sun, b.per_rad, b.colour, b.on) = (at, per_rad, colour, 1.0);
     }
-    (b, [rays.is_some(), rays.is_some() || b.glare[3] > 0.0])
+    (b, rays.is_some())
 }
 
 /// Where the sun falls on the window and how many window heights a radian is, where its light through what stands is drawn.
@@ -107,9 +101,10 @@ mod tests {
         let see = packet::eye::see(&packet::Eye { yaw: 0.0, pitch: 0.0, roll: 0.0, at: [0.0; 3], wide: 1.0 }, 1.0);
         let none = ([0.0; 4], [[0.0; 4]; 2]);
         let (b, on) = told(&see, [0.0, 0.0, -1.0, 0.005], [1.0; 3], none, [800, 800]);
-        assert_eq!((b.sun, b.aspect, on), ([0.5, 0.5], 1.0, [true; 2]));
-        assert_eq!(told(&see, [0.0, 0.0, 1.0, 0.005], [1.0; 3], none, [800, 800]).1, [false; 2], "behind");
-        assert_eq!(told(&see, [0.0, 0.0, -1.0, 0.005], [0.0; 3], none, [800, 800]).1, [false; 2], "no light");
-        assert_eq!(told(&see, [0.0, 0.0, 1.0, 0.005], [1.0; 3], ([0.0, 0.0, 2.0, 0.0], [[0.0; 4]; 2]), [800, 800]).1, [false, true], "its glare alone");
+        assert_eq!((b.sun, b.aspect, on), ([0.5, 0.5], 1.0, true));
+        assert!(!told(&see, [0.0, 0.0, 1.0, 0.005], [1.0; 3], none, [800, 800]).1, "behind");
+        assert!(!told(&see, [0.0, 0.0, -1.0, 0.005], [0.0; 3], none, [800, 800]).1, "no light");
+        let (b, on) = told(&see, [0.0, 0.0, 1.0, 0.005], [1.0; 3], ([0.0, 0.0, 2.0, 0.0], [[0.0; 4]; 2]), [800, 800]);
+        assert!(!on && b.glare[3] == 1.0, "its glare alone");
     }
 }

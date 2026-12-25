@@ -1,7 +1,6 @@
 //! uses: bound, falls, made/blocks, made/globe, piece, swift
 
-// Edges smoothed over frames: what its pass is told (draw/src/smooth.rs), and what its two ends share, today's (pass/smooth.wgsl) and the one in light
-// (pass/smoothLight.wgsl).
+// Edges smoothed over frames: what its pass is told (draw/src/smooth.rs), and how it is done (pass/smooth.wgsl).
 struct Smoothing {
   // From this frame's eye to the last one's: its turn, and how far it went, m, as the last eye had its right, up and back.
   turn: mat3x3f,
@@ -19,7 +18,7 @@ struct Smoothing {
   ridesTurn: mat3x3f,
   ridesWent: vec3f,
   ridden: f32,
-  // How much more open the eye is than at the last frame: what was kept of it is told so (1 where the picture holds the screen's numbers).
+  // How much more open the eye is than at the last frame: what was kept of it is told so.
   exposed: f32,
 }
 @group(3) @binding(40) var<uniform> smoothing: Smoothing;
@@ -129,11 +128,10 @@ fn throughWater(light: vec3f, d: f32, g: vec2f) -> vec3f {
   return x * exp(-LOST_ * way) + day * exp(-LOST_ * under) * LOST_ * (1.0 - exp(-by * way)) / by;
 }
 
-// The scene's picture there, 0 to 1: the screen's numbers (held so: the picture is of floats, and what is laid over it may pass white), or its light `evened`.
+// The scene's picture there, 0 to 1: its light `evened`.
 fn here(p: vec2i, last: vec2i) -> vec3f {
   let c = textureLoad(u_onceColor, clamp(p, vec2i(0), last), 0).rgb;
-  if (inLight()) { return evened(c); }
-  return clamp(c, vec3f(0.0), vec3f(1.0));
+  return evened(c);
 }
 // A pixel with its edges smoothed. Over several frames: this frame, seen a hair aside from the last, is laid over the picture before, read where each thing was
 // then (from the eye alone: the land and the sky do not move); what the past shows that no neighbour here does is not taken, which keeps trails away. In this

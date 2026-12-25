@@ -38,6 +38,5 @@ fn pixels(@builtin(position) at: vec4f, @location(0) p: vec2f) -> @location(0) v
   let a = light + deep * (1.0 - light);
   if (a < 0.004) { discard; }
   let c = mix(vec3f(0.07, 0.27, 0.58), vec3f(0.86, 0.96, 0.99), light / a);
-  if (inLight()) { return vec4f(paintedOn(c) * a, a); }
-  return vec4f(noised(c) * a, a);
+  return vec4f(paintedOn(c) * a, a);
 }

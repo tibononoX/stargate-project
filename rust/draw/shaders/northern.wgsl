@@ -6,10 +6,9 @@
 // Never past so much light in the eye's units: a strong one keeps its colour, where the eye's curve would pale it.
 const RICHEST_: f32 = 0.9;
 
-// Their light in the eye, for the scene's picture: laid over what is there by `lightOver`, after its night sight.
+// Their light in the eye, for the scene's picture: laid over what is there by a sum, after its night sight.
 fn northernSeen_(light: vec3f) -> vec3f {
   let much_: vec3f = max(light, vec3f(0.0));
   let held_: vec3f = much_ / (1.0 + max(much_.x, max(much_.y, much_.z)) / RICHEST_);
-  if (inLight()) { return held_; }
-  return encoded(curved(held_));
+  return held_;
 }

@@ -44,7 +44,7 @@ fn main_() {
   // (Melting into its flat colour over the last half of how far they are drawn, as its ground takes it on (glTrial.ts basesAt): no line where they end.)
   v_grain = 1.0 - smoothstep(0.5, 0.95, off / fr.u_grassReach);
   v_card = vec3f(0.5 + 0.5 * a_corner.x * select(1.0, -1.0, fract(a_form.z * 29.3) < 0.5), a_corner.y, f32(kind * 32) + crd.u_picture + floor(fract(a_form.z * 13.7) * 8.0));
-  let with_: Carries_ = carries_(v_at, 30.0);
+  let with_: Carries_ = carries_(v_at);
   v_air_cards = with_.air;
   v_shine_cards = with_.shine;
   // (Blades stand: they turn a side to the gate.)
