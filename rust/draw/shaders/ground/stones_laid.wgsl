@@ -43,7 +43,7 @@ fn stonesTold_(q: vec3f, p: vec2f, way: vec3f, up: f32, clear: f32, snow: f32, g
     by.z = iceCrowd_(q);
     // (Fallen since the snow: they lie on it.)
     if (iceMost_(by.z) > 0.0) {
-      by.w = iceBreaks_(q, steep, bareIce_);
+      by.w = select(0.0, iceBreaks_(q, steep, bareIce_), pieceWater_.x < -59.0 || world_.stoneIce_.z > 0.5);
       laidDeep_ *= 1.0 - 0.8 * by.w * iceMost_(by.z);
     }
   }

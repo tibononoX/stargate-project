@@ -15,9 +15,13 @@ fn iceKinks_(along: f32, id: vec3i, n: i32) -> f32 {
   return 5.0 * (mix(one3(of_, n), one3(of_ + vec3i(1, 0, 0), n), x - floor(x)) - 0.5);
 }
 
+// Whether a place is in one or at its lip, a step or two of what draws it past it: its walls are painted as ice from their very top (made/pieces.wgsl).
+var<private> iceLip_: bool = false;
+
 // How much lower they make the land there, m (under 0: a ridge). q: the place, as its relief has it; up: its way up; thick: how thick its glacier's ice is there, m (none: 0);
 // summer: its land's own there, °C; steep: its big forms' slope, squared; px: the spacing what draws it has; gate: how far from the gate, m.
 fn iceOpens_(q: vec3f, up: vec3f, thick: f32, summer: f32, steep: f32, px: f32, gate: f32) -> f32 {
+  iceLip_ = false;
   let left_: f32 = (1.0 - lost(px, 14.0)) * smoothstep(120.0, 220.0, gate);
   if (left_ <= 0.0 || (world_.glaciers_ <= 0.0 && world_.stoneIce_.z < 0.5)) {
     return 0.0;
@@ -61,6 +65,7 @@ fn iceOpens_(q: vec3f, up: vec3f, thick: f32, summer: f32, steep: f32, px: f32, 
     // (Each lip broken by itself.)
     let from_: f32 = abs(x) - half_ - 0.16 * iceKinks_(3.1 * along, id, select(6105, 6106, x > 0.0));
     let deep: f32 = min(deepest, mix(12.0, 32.0, one3(id, 6107))) * (1.0 - smoothstep(0.55, 1.0, s));
+    iceLip_ = iceLip_ || (deep > 0.2 && from_ < 0.8 + 1.6 * px);
     let in_: f32 = 1.0 - smoothstep(-0.42 * half_ - 0.3 * px, 0.3 * px, from_);
     var here: f32 = deep * in_;
     if (airless) {

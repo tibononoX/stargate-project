@@ -358,8 +358,8 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   // (Its ice's open cracks: iceOpens.wgsl.)
   let opens: f32 = iceOpens_(own, d, h - wet.x, lastMap.y + year.x + glacierCold_ - fr.u_land.z * (h + fr.u_high - lastMap.x), slopes_, px, gate);
   h -= opens;
-  // (Told, so that its walls are painted as its ice's: ice.wgsl iceWall_; as little bare as is told.)
-  if (abs(opens) > 0.2 && lastWater.x < -5.0 && lastWater.x > -60.08) {
+  // (Told, so that its walls are painted as its ice's, from their very lip: ice.wgsl iceWall_; as little bare as is told.)
+  if (iceLip_ && lastWater.x < -5.0 && lastWater.x > -60.08) {
     lastWater = iceTold_(0.02, 0.0, 0.0);
   }
   // (The gate on its own ground from any distance: round it, as far as the piece is coarse, its land at the gate's height, so that the triangles

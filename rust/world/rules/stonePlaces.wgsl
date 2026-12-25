@@ -27,8 +27,10 @@ fn stoneRow_(nth: i32, k: i32) -> vec4f {
 // something else may lie in it.
 var<private> stoneU_: f32 = 2.0;
 var<private> stoneBy_: vec4f = vec4f(0.0);
-// How near it is to what stands on its ice; how bare that ice is, from what its land tells of its water (ice.wgsl `iceRead`).
+// How near it is to what stands on its ice; how bare that ice is, from what its land tells of its water (ice.wgsl `iceRead`); whether it is a glacier's or a
+// sheet's at all, told 60 m under it, not cold ground's by a lake (1 where there is no water).
 var<private> stoneBare_: f32 = 0.0;
+var<private> stoneIced_: f32 = 0.0;
 var<private> stoneAt_: vec3f = vec3f(0.0);
 var<private> stoneGroup_: f32 = 1.0;
 var<private> stoneElse_: bool = true;
@@ -69,6 +71,7 @@ fn stoneMay_(else_: bool, own: u32, free: bool, q: vec3f, up: vec3f) -> bool {
 // The same, its gravel known: what else lies there is none on gravel.
 fn stoneStill_(gravel: f32) -> bool {
   stoneBare_ = clamp(0.25 * (-60.0 - lastWater.x), 0.0, 1.0);
+  stoneIced_ = select(0.0, 1.0, lastWater.x < -59.0 || world_.stoneIce_.z > 0.5);
   return (stoneElse_ && gravel <= 0.45) || stoneU_ < stoneMost_(gravel);
 }
 
@@ -107,7 +110,7 @@ fn stoneHere_(kind: i32, cover: i32, c: vec2i, f: vec2f, up: vec2f, gravel: f32,
   let steep: vec2f = sqrt(max(vec2f(0.0), 1.0 - up * up)) / max(up, vec2f(1e-3));
   let hold: f32 = fr.u_area * (1.0 - smoothstep(0.9, 1.25, steep.y));
   if (cover == 0 && stoneBy_.z > 0.0) {
-    stoneBy_.w = iceBreaks_(stoneAt_, steep.x, stoneBare_);
+    stoneBy_.w = stoneIced_ * iceBreaks_(stoneAt_, steep.x, stoneBare_);
   }
   // (Each kind's by its law, then those that gather as their groups have them.)
   var own: array<f32, 16>;

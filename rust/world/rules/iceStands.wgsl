@@ -9,15 +9,15 @@ fn iceCrowd_(q: vec3f) -> f32 {
   return 0.78 * lookAt_(14, LOOK14_, q, 6061) + 0.22 * lookAt_(28, LOOK28_, q, 6062);
 }
 // How many stand there, of as many as their law has in a crowd; how many of their blocks lie: round them too, fewer among them.
-fn iceStood_(crowd: f32) -> f32 { return smoothstep(0.54, 0.72, crowd); }
-fn iceShed_(crowd: f32) -> f32 { return smoothstep(0.42, 0.62, crowd) * (1.0 - 0.35 * iceStood_(crowd)); }
+fn iceStood_(crowd: f32) -> f32 { return smoothstep(0.60, 0.74, crowd); }
+fn iceShed_(crowd: f32) -> f32 { return smoothstep(0.50, 0.68, crowd) * (1.0 - 0.35 * iceStood_(crowd)); }
 // The most of either.
-fn iceMost_(crowd: f32) -> f32 { return smoothstep(0.42, 0.62, crowd); }
+fn iceMost_(crowd: f32) -> f32 { return smoothstep(0.50, 0.68, crowd); }
 // How far the land there breaks its ice, 0 to 1: `steep` its big forms' slope, `bare` how bare its ice is (ice.wgsl `bareIce_`: 1 at a tongue's snout).
 fn iceBreaks_(q: vec3f, steep: f32, bare: f32) -> f32 {
   let wide: f32 = lookAt_(24, LOOK24_, q, 6063);
   if (world_.stoneIce_.z > 0.5) {
     return smoothstep(0.5, 0.64, wide);
   }
-  return max(max(smoothstep(0.1, 0.22, steep), smoothstep(0.78, 0.94, bare)), smoothstep(0.7, 0.8, wide));
+  return max(max(smoothstep(0.15, 0.3, steep), smoothstep(0.78, 0.94, bare)), smoothstep(0.74, 0.84, wide));
 }

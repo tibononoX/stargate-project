@@ -169,7 +169,8 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
   if (bareIce_ >= 0.004) {
     crumbs = iceNoise_(3, q, 4708, px);
   }
-  let open_: f32 = smoothstep(0.04, 0.2, bareIce_ + 0.35 * wide + 0.25 * mid + 0.1 * small + 0.08 * crumbs) * step(0.004, bareIce_) * (1.0 - snowed);
+  // (None by a crack in snow, told as bare as ice is at the least: iceOpens.wgsl.)
+  let open_: f32 = smoothstep(0.04, 0.2, bareIce_ + 0.35 * wide + 0.25 * mid + 0.1 * small + 0.08 * crumbs) * smoothstep(0.021, 0.045, bareIce_) * (1.0 - snowed);
   iceGrounds_ = vec3f(0.0, 0.0, swept * (1.0 - open_));
   if (open_ > 0.0) {
     let fine: f32 = iceNoise_(2, q, 4704, px);
