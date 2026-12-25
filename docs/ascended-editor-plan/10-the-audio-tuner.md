@@ -42,7 +42,7 @@ the gate's own tuning stays with the gate.
 |---|---|---|---|
 | AS1, **built** 2026-12-23; the owner has not listened with it yet | **Hear and see.** The view and the tab; the 32 covers as places with today's sound; the hour, the season, the wind, the world; each layer alone; the map of where each sound comes from; play, stop, the output | The owner has heard today's sound of every cover at four hours, and each layer alone; what is drawn on the map is what is heard, and from where (a test: a sound to the left is drawn to the left) | 8 to 12 |
 | AS2, **built** 2026-12-24, all there but the comparison, taken out on the 25th; not heard yet by the owner: the game's new voices | **Measure, keep.** The walk; levels and curves; loudness in LUFS, the spectrum and its picture in time, the checks; Saved; a minute to a file by an order | A figure moved is heard at once; the meter reads a known test tone right (a test); a session reads a cover's figures and picture with no window | 6 to 9 |
-| AS3, **begun** 2026-12-25 | **Beside the world.** The sound's map in a tab of its own, Sound Map: beside the world's view, or in a window of its own; there it is what the world itself plays, as one flies or walks | Flying in the World's view, the map beside it turns and changes with what is heard, frame by frame; taken out, the same in its window; one sound at a time is ever heard | 1 to 2 |
+| AS3, **done** 2026-12-25 | **Beside the world.** The sound's map in a tab of its own, Sound Map: beside the world's view, or in a window of its own; there it is what the world itself plays, as one flies or walks | Flying in the World's view, the map beside it turns and changes with what is heard, frame by frame; taken out, the same in its window; one sound at a time is ever heard | 1 to 2 |
 
 Guesses. AS1 is what the sound's steps wait for; AS2 came before the first family of new voices (S3).
 
@@ -110,6 +110,8 @@ The owner: "It'd be great to be able to pop out the sound time, or at least have
   by the bars of "One sound". The gate's cues, the jumper, one's steps are in it, and the map turns with one's eye.
 - **Another place chosen** (a wood, a brook) is heard in its stead, the world silent: one sound at a time.
 - **Shut**, the world's sound is the game's own again.
+- **Seen in an open copy**, the same day, on world 3000: over the gate, on foot by it, in the jumper's seat (its cabin's hum then), in its window, a wood in the world's stead and back,
+  insects alone; the map's N, first some 30° off, now by the compass. No device played it there: what it is to hear while flying is for the owner's ear.
 
 ## What it needs of the game
 

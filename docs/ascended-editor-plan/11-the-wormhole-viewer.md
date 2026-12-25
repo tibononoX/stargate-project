@@ -2,7 +2,7 @@
 
 **Asked**, the owner, 2026-12-25, to the session on the wormhole's look, which passed it on: "I think you should have [Tool - Ascended Editor] add a wormhole viewer in the AE to speed up the process, we have one of the webgl
 version that worked well, it can inspire itself from it". So that going in, the tunnel and coming out are judged without a trip in the game each time. The web's page ("Wormhole travel", `web/src/tuner/wormhole/WormholeTool.tsx`)
-is the list of what to offer; what is drawn is the Rust game's own ([the tunnel](../../rust/docs/systems/the-tunnel.md), and [in and out of it](../wormhole-plan/in-and-out.md), by Game - Wormhole look). **Not begun**: it comes after the Sound Map ([10](10-the-audio-tuner.md), AS3).
+is the list of what to offer; what is drawn is the Rust game's own ([the tunnel](../../rust/docs/systems/the-tunnel.md), and [in and out of it](../wormhole-plan/in-and-out.md), by Game - Wormhole look). AW1 **begun** 2026-12-25: its clock (played, held, looped, any moment gone to) and its numbers' rows are written, not built; the rest waits for that session's piece to be merged.
 
 ## What it is
 

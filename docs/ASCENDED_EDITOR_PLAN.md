@@ -124,8 +124,8 @@ window like the others, and a "?" shown while hovered. **Saved** writes one thin
 | AT1 | The Texture Viewer (part 09), **done** 2026-12-24: the grounds chosen from its pictures are in the game | the owner has looked at the eleven kinds |
 | AS1 | The Audio Tuner (part 10): the game's sound anywhere, a layer alone, its map; **built** 2026-12-23, the owner's ear still to come | the owner has heard today's sound of every cover at four hours, and each layer alone |
 | AS2 | The Audio Tuner: the walk, its measures, Saved, a minute to a file; **built** 2026-12-24, less the comparison, taken out on the 25th as the owner asked; the owner's ear still to come | a figure moved is heard at once |
-| AS3 | The Audio Tuner's map beside the world, live, or in a window of its own (part 10); **begun** 2026-12-25, asked by the owner that day | one flies, and sees on the map what one hears |
-| AW1 to AW3 | The Wormhole Viewer (part 11): the tunnel on a bar, then in and out, then day and night on one sheet; asked 2026-12-25, not begun: after AS3 | the owner judges the wormhole with no trip in the game |
+| AS3 | The Audio Tuner's map beside the world, live, or in a window of its own (part 10); **done** 2026-12-25, asked by the owner that day | one flies, and sees on the map what one hears |
+| AW1 to AW3 | The Wormhole Viewer (part 11): the tunnel on a bar, then in and out, then day and night on one sheet; asked 2026-12-25, AW1 **begun** that day | the owner judges the wormhole with no trip in the game |
 | AP | A planet edited (W2, later): a plan of its own | |
 
 Each shown to the owner and agreed before the next, then merged into `rust-conversion`; each checked in AE itself by the dev runner
