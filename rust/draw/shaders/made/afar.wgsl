@@ -12,6 +12,20 @@ var<private> v_shine_afar: vec4f;
 
 var<private> cover__afar: f32 = 1.0;
 
+// How wide a spray of its leaves is, m, and how far they are told apart: not where one is less than a pixel.
+var<private> spray_afar: f32;
+var<private> sprigs_afar: f32 = 0.0;
+
+// How many of its leaves it bears, those that are flowers among them: its pictures were made with as many (desk/src/pool.rs `want`).
+var<private> leaved_afar: f32 = 1.0;
+
+// What its pictures say is covered there, as it is.
+var<private> whole_afar: f32 = 1.0;
+
+// How far the next pixel across, and the next down, are on its square, in its tree's frame.
+var<private> along_afar: vec3f;
+var<private> down_afar: vec3f;
+
 fn yearColour(at: i32, is: i32, k: f32) -> vec3f {
   return select(fa.u_kindYears[at * 2].xyz * (0.86 + 0.2 * fract(k * 61.7)), fa.u_kindYears[at * 2 + 1].xyz * (0.82 + 0.36 * fract(k * 97.3)), is == 2);
 }
@@ -25,6 +39,8 @@ fn octOf_afar(d_in: vec3f) -> vec2f {
 
 fn impostorAt_colours_surfaces(layer: f32, radius: f32, p: vec3f, toward: vec3f, col: ptr<function, vec3f>, n: ptr<function, vec3f>, depth: ptr<function, f32>, foliage: ptr<function, f32>, ao: ptr<function, f32>) -> bool {
   let N: f32 = 12.0;
+  along_afar = dpdx(p);
+  down_afar = dpdy(p);
   let g: vec2f = (octOf_afar(toward) * 0.5 + 0.5) * (N - 1.0);
   let cell: vec2f = min(floor(g), vec2f(N - 2.0));
   let f: vec2f = g - cell;
@@ -37,6 +53,11 @@ fn impostorAt_colours_surfaces(layer: f32, radius: f32, p: vec3f, toward: vec3f,
   var w: vec3f = select(vec3f(f.x + f.y - 1.0, 1.0 - f.y, 1.0 - f.x), vec3f(1.0 - f.x - f.y, f.x, f.y), lower);
   w = w * w * w;
   w /= max(w.x + w.y + w.z, 1e-6);
+  // (Near, each spray of its leaves read off one of the three, by how near each is: blended, they were a soft lump where they tell a bough a little apart.)
+  if (sprigs_afar > 0.0) {
+    let pick: f32 = fract(sin(dot(floor(p / spray_afar), vec3f(12.9898, 78.233, 37.719)) + layer * 7.13) * 43758.5453);
+    w = mix(w, select(select(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0), pick < w.x + w.y), vec3f(1.0, 0.0, 0.0), pick < w.x), sprigs_afar);
+  }
   if (lower) {
     take_colours_surfaces(layer, radius, cell, w.x, p, toward, &colour, &way, &rest);
     take_colours_surfaces(layer, radius, cell + vec2f(f32(1), f32(0)), w.y, p, toward, &colour, &way, &rest);
@@ -52,7 +73,8 @@ fn impostorAt_colours_surfaces(layer: f32, radius: f32, p: vec3f, toward: vec3f,
   *foliage = 0.0;
   *ao = 1.0;
   let bareness: f32 = rest.y / max(colour.w, 1e-4);
-  cover__afar = mix(min(1.0, colour.w * 1.15), smoothstep(0.42, 0.62, colour.w), smoothstep(0.12, 0.3, bareness));
+  cover__afar = mix(min(1.0, colour.w * 1.15), smoothstep(0.42, 0.62, colour.w), smoothstep(0.12, 0.3, bareness) * smoothstep(0.5, 1.0, leaved_afar));
+  whole_afar = colour.w;
   if (cover__afar < 0.04) {
     return false;
   }
@@ -79,10 +101,13 @@ fn take_colours_surfaces(layer: f32, radius: f32, cell: vec2f, w: f32, p: vec3f,
   var up: vec3f;
   frameOf(d, &right, &up);
   var f: vec2f = vec2f(dot(p, right), dot(p, up)) / radius;
+  // (By its square's own steps, not by where each pixel is read: from one bough to the next that jumps, and the card would take a coarser picture there.)
+  let x: vec2f = 0.5 * vec2f(dot(along_afar, right), dot(along_afar, up)) / (radius * N);
+  let y: vec2f = 0.5 * vec2f(dot(down_afar, right), dot(down_afar, up)) / (radius * N);
   let a0: vec2f = (cell + 0.5 + 0.5 * clamp(f, vec2f(-0.995), vec2f(0.995))) / N;
-  let c0: f32 = lookHere_u_colours(vec3f(a0, layer)).w;
+  let c0: f32 = lookFine_u_colours(vec3f(a0, layer), x, y).w;
   if (c0 > 0.05) {
-    let z: f32 = lookHere_u_surfaces(vec3f(a0, layer)).z / c0 * 2.0 - 1.0;
+    let z: f32 = lookFine_u_surfaces(vec3f(a0, layer), x, y).z / c0 * 2.0 - 1.0;
     let q: vec3f = p + toward * ((z * radius - dot(p, d)) / max(dot(toward, d), 0.3));
     f = vec2f(dot(q, right), dot(q, up)) / radius;
   }
@@ -90,8 +115,8 @@ fn take_colours_surfaces(layer: f32, radius: f32, cell: vec2f, w: f32, p: vec3f,
     return;
   }
   let at: vec2f = (cell + 0.5 + 0.5 * f) / N;
-  let c: vec4f = lookHere_u_colours(vec3f(at, layer));
-  let s: vec4f = lookHere_u_surfaces(vec3f(at, layer));
+  let c: vec4f = lookFine_u_colours(vec3f(at, layer), x, y);
+  let s: vec4f = lookFine_u_surfaces(vec3f(at, layer), x, y);
   if (c.w < 0.004) {
     return;
   }
