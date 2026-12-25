@@ -45,9 +45,10 @@ color of the event horizon itself tho".
   the same day, to come nearer the clip's flatter pool: what is dark 2.6 to 3 times, what is brightest 1 to 1.2. The middle came down from 0.64 to 0.61 alone, and the rim lost its deep blue: left as it was.
 - **No shadow on it** (the owner, 2026-12-25: "it is emitting light, can't be shadowed"): L2c's took the sun's light, so the ring's shadow fell on it. Its shader asks for no sun, no sky and no shade now, and a test
   holds that it never does again, nor the kawoosh's (`draw/src/glow.rs`).
-- **No sun shines through it**, in either light: seen in an open copy at 8 h on Chulak, the sun behind the gate made a white ball over its water, and its second sun a red one. It was their glare in the eye: how much of the
-  sun is seen was counted before that water was drawn, and another sun's was held by nothing at all, not by a hill. All the suns are counted now, once the water's place is there (`draw/src/sunseen.rs`). (A first mend, of the
-  water's cover, did nothing: its test passed with the fault put back, and it is out.) The burst of the kawoosh itself still hides none.
+- **No sun shines through it**, in either light: seen in an open copy at 8 h on Chulak, the sun behind the gate made a white ball over its water, and its second sun a red one. Two causes. How much of the sun is seen was
+  counted before that water was drawn, and another sun's was held by nothing at all, not by a hill: all the suns are counted now, once the water's place is there (`draw/src/sunseen.rs`). And the sun's rays, spread from what is
+  bright round it in the view, took the water's white glints for a bright sky: none come from its disc now (`offPool_`, `draw/shaders/shafts.wgsl`). (A first mend, of the water's cover, did nothing: its test passed with
+  the fault put back, and it is out.) The burst of the kawoosh itself still hides none.
 
 
 ## The northern lights

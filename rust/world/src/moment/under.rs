@@ -8,6 +8,7 @@ use rules::light::V3;
 use super::View;
 use super::place::{At, Chart};
 use crate::given::Frame;
+use crate::map::covers::QuickBiome as Q;
 use crate::map::ways::{aside, face_way, way_face};
 use crate::numbers::covers::Cover;
 use crate::pieces::nodes::{GRID, LEAF, across};
@@ -61,9 +62,10 @@ const CROWNED: [Cover; 10] = [
 ];
 /// The `k`th of them from beside, its broad leaves, its firs and its flowers together, as `crownsHere` has them from over: their light's mean.
 fn crowns_beside(k: usize, north: f32, f: &Frame) -> [f32; 4] {
-    let mean = |a: [f32; 4], b: [f32; 4], by: f32| core::array::from_fn::<f32, 4, _>(|i| a[i] + (b[i] - a[i]) * by);
-    let of = |g: usize| mean(f.u_coverCrowns[(k * 2 + g) * 4 + 80].into(), f.u_coverCrowns[(k * 2 + g) * 4].into(), north);
-    let (leaves, firs, bloom) = (of(0), of(1), mean(f.u_coverBlooms[k + 10].into(), f.u_coverBlooms[k].into(), north));
+    // (The south's, then the north's: so much of the north's.)
+    let mean = |a: V4<f32>, b: V4<f32>| [a.x + (b.x - a.x) * north, a.y + (b.y - a.y) * north, a.z + (b.z - a.z) * north, a.w + (b.w - a.w) * north];
+    let of = |g: usize| mean(f.u_coverCrowns[(k * 2 + g) * 4 + 80], f.u_coverCrowns[(k * 2 + g) * 4]);
+    let (leaves, firs, bloom) = (of(0), of(1), mean(f.u_coverBlooms[k + 10], f.u_coverBlooms[k]));
     let share = f.u_coverFirs[k].x;
     let light = |i: usize| (1.0 - share) * leaves[i] * leaves[i] + share * firs[i] * firs[i];
     let c = |i: usize| (light(i) + (bloom[i] * bloom[i] - light(i)) * bloom[3]).max(0.0).sqrt();
@@ -278,7 +280,27 @@ fn three(v: V3) -> Three<f32> {
 
 #[cfg(test)]
 mod tests {
-    use super::{SEA_SIDE, SEA_TIME, on_triangles};
+    use super::{CROWNED, SEA_SIDE, SEA_TIME, crowns_beside, on_triangles};
+    use crate::numbers::covers::COVERS;
+
+    /// The covers whose crowns wet ground mirrors, in the order the card has them in; a wood of firs is as dark as its firs, and the south has its own season.
+    #[test]
+    fn the_woods_beside_are_those_the_card_has() {
+        let text = include_str!("../../rules/made/crowns.wgsl");
+        for (k, cover) in CROWNED.iter().enumerate() {
+            let at = COVERS.iter().position(|c| c == cover).expect("a cover");
+            assert!(text.contains(&format!("case {k}: {{ return cw{at}_; }}")), "{cover:?}");
+            assert!(cover.wooded() > 0.0, "{cover:?} has trees");
+        }
+        let mut f: Box<crate::given::Frame> = Box::new(base::bytemuck::Zeroable::zeroed());
+        crate::sky::given::give_first_crowns(&mut f);
+        let leaves = crowns_beside(0, 1.0, &f);
+        f.u_coverFirs[0].x = 1.0;
+        let firs = crowns_beside(0, 1.0, &f);
+        assert!((0..3).all(|c| firs[c] < leaves[c]) && (leaves[3], firs[3]) == (0.0, 1.0), "{leaves:?}, {firs:?}");
+        f.u_coverCrowns[84].x = 1.0;
+        assert!(crowns_beside(0, 0.0, &f)[0] > 0.99 && crowns_beside(0, 1.0, &f) == firs, "the south's own");
+    }
 
     #[test]
     fn the_sea_s_waves_come_round_where_the_eye_does() {

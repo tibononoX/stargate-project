@@ -205,14 +205,12 @@ It ends "one's jumper is found by the gate one walks through". Waits on: the own
 
 Waits on: the owner.
 
-## Reflections, wet ground first
+## Reflections in wet ground, water and metal
 
 The owner, 2026-12-25: "look into how we could add in reflection that'd be cheap [...] right now the wet ground reflects a bit the sky but ignores completely the trees, making it look weird". Researched the same day:
-[render tricks, 23](../render-tricks/15-reflections.md). Proposed to the owner by `World - New light`, each step by itself:
+[render tricks, 15](../render-tricks/15-reflections.md). The first step, the woods' own colour in wet ground, was asked for and begun the same day (`World - New light`; [the sea seen](../../rust/docs/systems/the-sea-seen.md)). What waits:
 
-1. **The woods' own colour in wet ground**: `wetShine` (`rust/world/rules/sea.wgsl`) gives one colour for the whole sky, under trees too; there it is to give the crowns' colour, and the sky only as much as `woodGaps` lets
-   through. A few sums a point.
-2. **What stands behind, in its place** (trunks, the gate and its light, the jumper): a short walk over the screen's depth, wet ground alone, the frame before read (`Res::History`); 0.2 to 0.5 ms guessed, timed before it is kept.
-3. **The same for puddles, rivers and lakes.** No second drawing of the world upside down.
+1. **What stands behind, in its place** (trunks, the open gate's light, the jumper): a short walk over the screen's depth, wet ground alone, the frame before read (`Res::History`); 0.2 to 0.5 ms guessed, timed before it is kept.
+2. **The same for puddles, rivers and lakes.** No second drawing of the world upside down.
 
 Waits on: the owner's word.
