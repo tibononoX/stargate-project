@@ -9,6 +9,11 @@ struct PersonCorner {
   @location(5) a_joints: vec4u,
   @location(6) a_shares: vec4f,
 }
+// The same in the sun's map, and where it is.
+struct PersonShaded {
+  @invariant @builtin(position) at: vec4f,
+  @location(0) p: vec3f,
+}
 struct PersonSeen {
   @invariant @builtin(position) at: vec4f,
   @location(0) v_at: vec3f,

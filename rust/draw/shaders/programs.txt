@@ -117,7 +117,7 @@ draw shipSun pass/shipSun_corners pass/rockshade
 draw shipShade pass/shipShade_corners pass/rockshade
 # The person one plays, and his shadow: draw/src/person.rs.
 draw person pass/person_corners pass/person world
-draw personshade pass/personShade_corners pass/rockshade
+draw personshade pass/personShade_corners pass/personShade
 # The grass near: its tufts' numbers worked out, then their blades: draw/src/grass.rs.
 run tufts pass/tufts.work world
 draw blades pass/blades_corners pass/blades world
@@ -175,19 +175,23 @@ draw foam pass/square_corners pass/foam
 draw smear pass/triangle_corners pass/smear
 draw sheetdeep pass/sheet_corners pass/sheet world
 draw sheet pass/sheet_corners pass/sheet world
+# The place behind that water, once the eye is past it, and one seen in it; the outline left in the water: draw/src/through.rs.
+draw beyond pass/beyond_corners pass/beyond
+draw beyondHim pass/beyond_corners pass/beyond beyond/place=beyond/him
+draw imprint pass/imprint_corners pass/imprint
 # The kawoosh, into its own picture (draw/src/kawoosh.rs): its depth and how much it covers, then its colour there; its picture laid over the view.
 draw puffs0 pass/puffs_corners pass/puffs world
 draw puffs1 pass/puffs_corners pass/puffs world
 draw lay pass/unit_corners pass/lay
 # The tunnel of a trip through the gate (draw/src/trip.rs): its wall, the streaks of the view left, the stars closing to a slit, its picture
-# lit and shown, and the last view of the world left breaking up.
+# lit and shown, and one's last view drawn out into lines.
 draw tripTube pass/tripTube_corners pass/tripTube
 draw tripStreak pass/tripStreak_corners pass/tripStreak
 draw tripSlit pass/tripSlit_corners pass/tripSlit
 draw tripStar pass/tripStar_corners pass/tripStar
 draw tripLight pass/tripWhole_corners pass/tripLight
 draw tripShown pass/tripWhole_corners pass/tripShown
-draw tripPicture pass/tripWhole_corners pass/tripPicture
+draw tripLines pass/tripWhole_corners pass/tripLines
 draw tripSlitOver pass/tripSlit_corners pass/tripSlit
 draw tripStreakOver pass/tripStreak_corners pass/tripStreak
 draw tripHalf pass/tripWhole_corners pass/tripHalf

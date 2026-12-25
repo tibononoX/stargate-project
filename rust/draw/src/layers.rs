@@ -41,7 +41,7 @@ pub const LAYERS: [(Layer, &str, &[&str]); 16] = [
     (Layer::TreesFar, "Trees far", &["afar", "dots"]),
     (Layer::WorldBeside, "World beside", &["others"]),
     (Layer::Sky, "Sky", &["sky"]),
-    (Layer::Wormhole, "Wormhole", &["sheetdeep", "sheet", "lay"]),
+    (Layer::Wormhole, "Wormhole", &["sheetdeep", "sheet", "lay", "beyond", "beyondHim", "imprint"]),
     (Layer::SunInTheEye, "Sun in the eye", &["rays", "shafts", "raysLight"]),
 ];
 

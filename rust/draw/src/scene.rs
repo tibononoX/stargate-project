@@ -85,6 +85,8 @@ pub struct Scene {
     pub horizon: crate::horizon::Horizon,
     pub kawoosh: crate::kawoosh::Kawoosh,
     pub(crate) trip: crate::trip::Trip,
+    /// Whether the eye is past a gate's water, in the place behind it.
+    pub(crate) through: crate::through::Shown,
     /// Whether the tunnel covers the frame: only the view's picture is put on the screen then.
     pub(crate) covered: bool,
     /// The sun's maps of the trees, once they are drawn.
@@ -196,6 +198,7 @@ impl Scene {
             horizon: Default::default(),
             kawoosh: Default::default(),
             trip: Default::default(),
+            through: Default::default(),
             covered: false,
             land_whole: true,
             land_clear: f64::INFINITY,
@@ -443,6 +446,9 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
     };
     Moved { see, pieces: climbed.then(|| &*arena.list(g.pieces.len(), one)) }
 }
+
+/// What the programs of a gate's water gone through are told: nothing, till one is by it.
+pub(crate) type Through = crate::through::Block;
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
 const WAITED: [&str; 42] = [

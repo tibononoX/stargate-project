@@ -21,9 +21,9 @@ const TO: P2 = [1_500_000.0, 3_000_000.0];
 const STRONG: f64 = 0.6;
 const MIDDLE: f64 = 0.45;
 const OFF: f64 = 0.17;
-/// So many at once; so many lines looked over a frame for one more; a line's places one is held at: every so many of its points.
+/// So many at once; a line looked over for one more, so often, s; a line's places one is held at: every so many of its points.
 const AT_ONCE: usize = 3;
-const A_FRAME: usize = 2;
+const LOOKS: f64 = 0.05;
 const EVERY: usize = 3;
 /// They come and go in so long, s.
 const COMES: f64 = 0.5;
@@ -69,8 +69,9 @@ struct Laid {
 pub struct Names {
     lines: Vec<Line>,
     laid: [Option<Laid>; AT_ONCE],
-    /// The next line looked over; when it was last laid.
+    /// The next line looked over, how long since the last was; when it was last laid.
     next: usize,
+    since: f64,
     last: Option<Instant>,
 }
 /// Where names' letters are this frame, px.
@@ -127,7 +128,8 @@ impl Names {
         for slot in &mut laid {
             let Some(n) = slot else { continue };
             let seen = self.seen(h, n.line, n.at.saturating_sub(EACH_WAY)..n.at + EACH_WAY + 1);
-            let Some((c, by)) = self.fitted(p, h, (n.line, n.at), &seen).filter(|c| c.1 < LOOSE) else {
+            let half = self.half(p, n.line);
+            let Some((c, by)) = self.fitted(p, (n.line, n.at, half), &seen).filter(|c| c.1 < LOOSE && h.glass.clear_at(c.0.mid)) else {
                 *slot = None;
                 continue;
             };
@@ -144,24 +146,40 @@ impl Names {
             (0..=ALONG).for_each(|k| taken.take(c.at(k as f64 / ALONG as f64)));
         }
         // (One more, where there is room for it: the one held the nearest to what one looks at.)
-        if let Some(slot) = laid.iter_mut().find(|s| s.is_none()).filter(|_| wanted && !self.lines.is_empty()) {
-            for _ in 0..A_FRAME.min(self.lines.len()) {
+        self.since += dt;
+        let room = wanted && !self.lines.is_empty() && self.since >= LOOKS;
+        if let Some(slot) = laid.iter_mut().find(|s| s.is_none()).filter(|_| room) {
+            self.since = 0.0;
+            // (The next in reach: those that are not cost nothing.)
+            for _ in 0..self.lines.len() {
                 let line = self.next % self.lines.len();
                 self.next = line + 1;
-                if self.laid.iter().flatten().any(|n| n.line == line) || !self.in_reach(line, h) {
-                    continue;
-                }
-                let seen = self.seen(h, line, 0..POINTS);
-                let from_middle = |c: &Curve| (c.mid[0] - 0.5 * h.glass.lens.size[0]).hypot(c.mid[1] - 0.5 * h.glass.lens.size[1]);
-                let of = (0..self.lines[line].along.len()).step_by(EVERY).filter_map(|at| self.fitted(p, h, (line, at), &seen).map(|(c, by)| (at, c, by)));
-                let of = of.filter(|(_, c, by)| *by < 0.8 && free(p, h, c, (&taken, CLEAR + NEW), opened));
-                if let Some((at, c, _)) = of.min_by(|a, b| from_middle(&a.1).total_cmp(&from_middle(&b.1))) {
-                    *slot = Some(Laid { line, at, back: c.b[0] < c.a[0], shown: 0.0 });
+                if self.in_reach(line, h) && !self.laid.iter().flatten().any(|n| n.line == line) {
+                    *slot = self.found(p, h, line, (&taken, opened));
                     break;
                 }
             }
         }
         self.laid = laid;
+    }
+    /// Where a name of that line may be held now: the nearest to the middle of the view of its places where it lies well, on nothing.
+    fn found(&self, p: &Painter, h: &Here<'_>, line: usize, (taken, opened): (&Taken, &[[f64; 4]])) -> Option<Laid> {
+        let (seen, half) = (self.seen(h, line, 0..POINTS), self.half(p, line));
+        // (Nearest first, so that what costs is asked of few: one is taken as soon as it does.)
+        let mut near = [(f64::INFINITY, 0); POINTS / EVERY + 1];
+        for (n, at) in near.iter_mut().zip((0..self.lines[line].along.len()).step_by(EVERY)) {
+            let from_middle = |w: P2| (w[0] - 0.5 * h.glass.lens.size[0]).hypot(w[1] - 0.5 * h.glass.lens.size[1]);
+            *n = (seen[at].map_or(f64::INFINITY, from_middle), at);
+        }
+        near.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        near.iter().take_while(|n| n.0.is_finite()).find_map(|&(_, at)| {
+            let (c, _) = self.fitted(p, (line, at, half), &seen).filter(|(_, by)| *by < 0.8)?;
+            free(p, h, &c, (taken, CLEAR + NEW), opened).then_some(Laid { line, at, back: c.b[0] < c.a[0], shown: 0.0 })
+        })
+    }
+    /// Half as long as a line's word is, px, a little room with it.
+    fn half(&self, p: &Painter, line: usize) -> f64 {
+        0.5 * p.wide(self.lines[line].word.as_str(), &ink(1.0)) + 6.0 * p.unit
     }
     /// Whether any of a line is this side of the planet's edge.
     fn in_reach(&self, line: usize, h: &Here<'_>) -> bool {
@@ -182,13 +200,11 @@ impl Names {
         }
         out
     }
-    /// The curve a line's name lies on, held at one of its points, as long as its word; and how near it is to bending or leaving its course too much (1: as
+    /// The curve a line's name lies on, held at one of its points, `half` as long as its word; and how near it is to bending or leaving its course too much (1: as
     /// much as it may). None where the line does not go so far.
-    fn fitted(&self, p: &Painter, h: &Here<'_>, (line, at): (usize, usize), seen: &[Option<P2>; POINTS]) -> Option<(Curve, f64)> {
-        let l = &self.lines[line];
-        let mid = seen[at].filter(|w| h.glass.clear_at(*w))?;
-        let half = 0.5 * p.wide(l.word.as_str(), &ink(1.0)) + 6.0 * p.unit;
-        let last = l.along.len() - 1;
+    fn fitted(&self, p: &Painter, (line, at, half): (usize, usize, f64), seen: &[Option<P2>; POINTS]) -> Option<(Curve, f64)> {
+        let mid = seen[at]?;
+        let last = self.lines[line].along.len() - 1;
         let one = walked(mid, half, (1..=EACH_WAY.min(at)).map(|k| seen[at - k]))?;
         let other = walked(mid, half, (1..=EACH_WAY.min(last - at)).map(|k| seen[at + k]))?;
         let c = Curve { a: one.0, mid, b: other.0 };

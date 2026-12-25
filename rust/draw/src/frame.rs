@@ -13,6 +13,8 @@ use crate::times::Times;
 const COARSE: u32 = 0x80;
 /// What the gate marks its own by: no land's mark (their lowest bit is 1), nor what else stands there (0).
 const OF_THE_GATE: u32 = 2;
+/// The person's own: the place behind the gate's water is laid round him, a little of it over him (`through.rs`).
+pub(crate) const OF_HIM: u32 = 64;
 
 /// Which of the land's pieces: the near ones are drawn by a program of their own where an edge crosses.
 #[derive(Clone, Copy, PartialEq)]
@@ -51,6 +53,8 @@ pub struct Aside {
     /// The glow round what is brighter than the screen can show; none for one drawn beside.
     pub(crate) glow: Option<crate::glow::Glow>,
     pub(crate) standing: Option<Standing>,
+    /// Whether anything was told of a gate's water a frame ago (`through.rs`).
+    pub(crate) through: bool,
 }
 
 impl Scene {
@@ -129,6 +133,8 @@ impl Scene {
                 g.draw(encoder, &self.programs, &self.groups, times.as_deref_mut());
             }
             match pass.into {
+                // (Nothing of the land to list: the place behind the gate's water is all there is.)
+                Into::Lists(_) if self.through.alone => {}
                 Into::Lists(_) => self.lists(encoder, pass, times.as_deref_mut()),
                 Into::Colours { .. } => self.colours(encoder, k, pass, screen, times.as_deref_mut()),
             }
@@ -221,7 +227,7 @@ impl Scene {
             p.set_scissor_rect(left, self.pictures.size[1] - top - tall, wide, tall);
         }
         // (A layer hidden draws nothing: its pass is begun and ended all the same.)
-        for base in pass.programs.iter().filter(|b| !self.hidden.hides(b)) {
+        for base in pass.programs.iter().filter(|b| !self.hidden.hides(b) && self.through.draws(b)) {
             self.drawn(&mut p, base);
         }
     }
@@ -317,9 +323,10 @@ impl Scene {
                     p.set_stencil_reference(match base {
                         "classify" => 2,
                         "coarse" => COARSE,
+                        "beyond" | "beyondHim" => OF_HIM,
                         _ => 1,
                     });
-                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "overLight") { 4 } else { 3 }, 0..1);
+                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "overLight" | "imprint") { 4 } else { 3 }, 0..1);
                 }
             }
         }
