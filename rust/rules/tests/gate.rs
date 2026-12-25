@@ -47,6 +47,7 @@ fn the_trips_are_today_s() {
         dial_mode: DialMode::Dhd,
         has_iris: false,
         hidden: false,
+        leads_nowhere: false,
     };
     let mut trips = [(3000, 114), (41, 6), (86, 86)].into_iter();
     let mut apart = Apart::default();

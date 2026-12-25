@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use rules::address::{DialMode, PlanetInfo, seeded_address};
 use rules::canon::{CANON, canon_of};
+use rules::collapsed::collapsed;
 use rules::gate::{GateEvent, GateState, GateWorld, Outcome, StepContext, gate_of, next_wake_at, resting_gate, step};
 use rules::glyphs::{GlyphId, glyph_by_letter};
 use rules::timings::TIMINGS;
@@ -61,7 +62,7 @@ impl Dialling {
         let planets = (1..)
             .zip(&worlds)
             .filter(|(id, w)| *id == HERE || w.gone.is_none())
-            .map(|(id, w)| (id, PlanetInfo { id, address: w.address.clone(), poo: w.poo, dial_mode: DialMode::Dhd, has_iris: false, hidden: false }))
+            .map(|(id, w)| (id, PlanetInfo { id, address: w.address.clone(), poo: w.poo, dial_mode: DialMode::Dhd, has_iris: false, hidden: false, leads_nowhere: collapsed(w.seed) }))
             .collect();
         Dialling { world: GateWorld::default(), planets, worlds, outcome: None, cues: Vec::with_capacity(CUES * 2) }
     }
@@ -79,6 +80,10 @@ impl Dialling {
     }
     pub fn planet(&self, id: u32) -> Option<&PlanetInfo> {
         self.planets.get(&id)
+    }
+    /// Whether that planet's gate leads nowhere (`PlanetInfo`).
+    pub fn nowhere(&self, id: u32) -> bool {
+        self.planet(id).is_some_and(|p| p.leads_nowhere)
     }
     /// The gate here, as it is now: at rest where nothing was done to it.
     pub fn gate(&self, planet: u32) -> Option<GateState> {

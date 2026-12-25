@@ -1,10 +1,11 @@
 use std::f64::consts::PI;
 
 use base::stream::Stream;
-use base::sums::{acos, atan2, cos, length, pow, power, precise, round, sin};
+use base::sums::{acos, atan2, cos, length, pow, power, precise, round, sin, sin_cos};
 use serde::{Serialize, Serializer};
 
 use crate::calendar::year_of;
+use crate::collapsed::{BEHIND, collapsed};
 use crate::color::rgb;
 use crate::environment::{Day, Environment, day_phase, surface_temperature};
 use crate::ephemeris::{gate_time, of_sky, solar_time};
@@ -455,6 +456,14 @@ impl Making<'_> {
                 q: [-sin(a), cos(a), 0.0],
                 way: Way::Still,
             };
+            let gate = system.planets.iter().position(|p| p.gate).filter(|_| collapsed(seed));
+            let orbit = gate.map_or(orbit, |k| {
+                // (Round with the gate's world, on its own way turned so far back.)
+                let its = self.planets_way(&system.planets[k], k);
+                let (s, c) = sin_cos(BEHIND * RAD);
+                let turned = |a: f64, b: f64| add3(scale3(its.p, a), scale3(its.q, b));
+                BodyOrbit { distance: far.distance, p: turned(c, -s), q: turned(s, c), ..its }
+            });
             let order = self.bodies.len() + 1;
             self.bodies.push(SystemBody { orbit: Some(orbit), ..star(&far.star, order, hole_axis(seed.wrapping_add(1))) });
         }

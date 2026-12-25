@@ -180,12 +180,14 @@ impl Sky {
             f.u_sunsLight[i] = four(s.light, if s.behind { 1.0 } else { 0.0 });
             let through = sun_left(self.air_now(), high, seen_at(s.at[1], s.at[1], s.radius));
             // (As they were, one gone behind another glared on.)
-            let shows = if h.faces.is_empty() { 1.0 } else { 1.0 - h.hides[i + 1] };
+            let shows = if h.faces.is_empty() { 1.0 } else { (1.0 - h.hides[i + 1]) * self.over_edge(s.at[1], s.radius, eye.y) };
             let by = k * shows * (1.0 - h.overcast) * veiled(s.at[1]) * seen.suns_seen[i + 1] * seen.glare_in_view(s.at);
             f.u_sunsGlare[i] = four(each(|c| through[c] * h.star[c] * s.light[c] * by), 0.0);
         }
         let through = sun_left(self.air_now(), high, seen_at(dot3(eye.up, h.heavens.sun), h.sun.at[1], h.sun.radius));
-        let left = (1.0 - h.overcast) * h.straight() * veiled(h.sun.at[1]) * seen.suns_seen[0] * seen.glare_in_view(h.sun.at);
+        // (Once it has set, none: it shone red through the ground at midnight.)
+        let shows = if h.faces.is_empty() { 1.0 } else { self.over_edge(h.sun.at[1], h.sun.radius, eye.y) };
+        let left = shows * (1.0 - h.overcast) * h.straight() * veiled(h.sun.at[1]) * seen.suns_seen[0] * seen.glare_in_view(h.sun.at);
         f.u_glare = four(each(|c| h.star[c] * through[c] * k * h.sun.light), left);
     }
     /// The sun's light through what stands before it, as today's sunShafts.ts lays it: its colour through the air to the eye, its brightest 1, as much as
