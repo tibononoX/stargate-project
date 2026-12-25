@@ -15,7 +15,7 @@ use crate::given::Frame;
 /// How many times stronger than they are they are shown, as a camera left open has them; how many times stronger again they light their land, so that it is
 /// seen: curtains so thin fill a small part of the sky, and a land under them gives back little.
 pub const STRONGER: f64 = 7.0;
-const CAST: f64 = 24.0;
+const CAST: f64 = 30.0;
 /// The most of it, in the eye's units: by a strong one snow is green, never white.
 const RICHEST: f64 = 0.35;
 /// Their light on the land goes from none to all over so far each way of their ring's edge, km: they stand some 100 km up.
@@ -27,7 +27,7 @@ const TAU: f64 = 1.5;
 const CLOUDED: f64 = 0.7;
 /// An eye under them sees colours as by so many times the light they cast there: their land would be the night's blue-grey (`rodded`). From so high to so
 /// high over the land, m, it is the whole ring it sees, wherever it is itself.
-const COLOURS: f64 = 2.0;
+const COLOURS: f64 = 12.0;
 const HIGH: [f64; 2] = [5_000.0, 60_000.0];
 
 /// Their light on level ground under the middle of their ring at midnight, a share of the Sun's by colour.
