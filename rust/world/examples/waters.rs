@@ -7,8 +7,7 @@ use base::jobs::{Need, Pool};
 use base::table::Id;
 use world::map::ways::{V3, face_way};
 use world::other_world::lat_lon_on_planet;
-use world::worlds::{Eye, Ground, Placed, Which, World, Worlds};
-use world::worlds::Here;
+use world::worlds::{Eye, Ground, Here, Placed, Which, World, Worlds};
 
 /// How far from the line warm water is looked for, degrees; how far each way from a cell's middle, m, a step at a time.
 const WARM: f64 = 14.0;
@@ -56,9 +55,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let p = worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?;
     let radius = f64::from(p.numbers.R_);
-    // (Its rivers by how much water its map has going through a cell, `GlobeMap::water`'s third; its shallows any that are.)
+    // (Its rivers by how much water its map has going through a cell, `GlobeMap::water`'s third; its shallow sea by how near its top its floor is.)
     let rivers = cells(p, seed, |h| (5.0..400.0).contains(&h), |c| p.mapped.map.water[4 * c + 2]);
-    let shallows = cells(p, seed, |h| (-9.0..-2.0).contains(&h), |_| 0.0);
+    let shallows = cells(p, seed, |h| (-60.0..0.0).contains(&h), |c| p.mapped.map.cells[4 * c]);
     let mut ground = Ground::new(96);
     // (Along a parallel, so many metres to the east.)
     let aside = |w: V3, x: f64| -> V3 {
@@ -94,17 +93,28 @@ fn main() -> Result<(), Box<dyn Error>> {
             break;
         }
     }
+    // (The sea along a parallel through each, by hundreds of metres.)
     let mut found = 0;
-    for middle in shallows.iter().step_by(5).take(400) {
-        let all = [0.0, -40.0, 40.0, 80.0].map(|x| here(&mut worlds, &mut ground, id, aside(*middle, x), &pool).ok());
-        let deep: Vec<f64> = all.iter().flatten().filter(|g| g.sea).map(|g| g.water).collect();
-        let (least, most) = deep.iter().fold((f64::MAX, 0f64), |(a, b), d| (a.min(*d), b.max(*d)));
-        if deep.len() == 4 && least > 2.5 && most < 7.0 && most - least < 0.8 {
-            let [a, b] = told(*middle);
-            println!("the sea {least:.1} to {most:.1} m deep over 120 m: {a:.5},{b:.5}");
-            found += 1;
-            if found >= TOLD {
-                break;
+    'cells: for middle in shallows.iter().step_by(3).take(400) {
+        for k in -30..=30 {
+            let x = f64::from(k) * 100.0;
+            let mut deep = Vec::with_capacity(3);
+            for off in [0.0, -30.0, 30.0] {
+                let g = here(&mut worlds, &mut ground, id, aside(*middle, x + off), &pool)?;
+                if !g.sea {
+                    break;
+                }
+                deep.push(g.water);
+            }
+            let (least, most) = deep.iter().fold((f64::MAX, 0f64), |(a, b), d| (a.min(*d), b.max(*d)));
+            if deep.len() == 3 && least > 2.5 && most < 8.0 && most - least < 1.0 {
+                let [a, b] = told(aside(*middle, x));
+                println!("the sea {least:.1} to {most:.1} m deep over 60 m: {a:.5},{b:.5}");
+                found += 1;
+                if found >= TOLD {
+                    break 'cells;
+                }
+                continue 'cells;
             }
         }
     }
