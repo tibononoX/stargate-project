@@ -335,9 +335,8 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
         let high = (at[0] * at[0] + at[1] * at[1] + at[2] * at[2]).sqrt() - r;
         let up = at.map(|c| c / (r + high));
         let ahead = [up[1] * 0.9 - up[2] * 0.1, up[2] * 0.3 - up[0] * 0.9, up[0] * 0.1 - up[1] * 0.3];
-        let over = s.high;
         let kept = if fl.far.is_some() { "among the stars" } else if fl.aloft.is_some() { "from its middle" } else { "on the chart" };
-        let mut a = sat;
+        let (mut a, over) = (sat, s.high);
         if f.others.gone == 0 {
             // (Up, into flight mode, then at the moon.)
             let moons = s.bodies().iter().filter(|o| matches!(o.key, sim::space::Which::Moon(_)));

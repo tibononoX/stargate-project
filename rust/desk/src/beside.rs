@@ -274,6 +274,10 @@ impl Flown {
         let comes = |a: &crate::ahead::Ahead| a.scene.programs.waiting() || a.over.land.waiting() > 0 || a.over.land.afar.waits() || self.far_beside(a.id).is_some_and(|(_, comes)| comes);
         lands.any(|n| o.ahead.get(n.id).map_or(n.make, |a| !unseen(n.id) && comes(a)))
     }
+    /// What the scene of that world beside was last told: to compare with what one's own is once over it, a test's.
+    pub fn moment_beside(&self, id: u32) -> Option<&world::moment::Moment> {
+        Some(&self.others.ahead.get(id)?.moment)
+    }
     /// Whether a world beside was left undrawn this beat, out of the view.
     pub fn beside_unseen(&self) -> bool {
         self.others.beside.iter().any(|b| !b.shown)

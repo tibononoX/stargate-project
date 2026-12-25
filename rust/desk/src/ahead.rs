@@ -50,8 +50,8 @@ impl Ahead {
     }
     /// Its land made whole (`Scene::whole_land`): all its relief's pages held from now on, room for all its pieces. What it lacks for it (some
     /// 400 MB of the card's: 66 ms made in a frame) made on a job's thread first (`Scene::whole_asked`), asked the first time; then put in its
-    /// place. When that was now, when it began and how long it took in this frame (the frame's parts, the developer's panel).
-    pub fn whole(&mut self, card: &Card, pool: &Pool) -> Result<Option<(Instant, Duration)>, String> {
+    /// place; with it the jumper, the person and the HUD, as the scene drawn `now` has them. When that was now, when it began and how long it took in this frame (the frame's parts, the developer's panel).
+    pub fn whole(&mut self, card: &Card, pool: &Pool, now: &Scene) -> Result<Option<(Instant, Duration)>, String> {
         if self.whole {
             return Ok(None);
         }
@@ -72,6 +72,8 @@ impl Ahead {
         self.making_whole = None;
         let began = Instant::now();
         self.over.land.whole_room();
+        // (And all that goes with the one who plays, as the scene that draws them now has it: its groups are made again here, not at the switch.)
+        self.scene.hands(now);
         match made {
             Some(made) => self.scene.whole_given(&card.device, &card.queue, made)?,
             None => self.scene.whole_land(&card.device, &card.queue)?,

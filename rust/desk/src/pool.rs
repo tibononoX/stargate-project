@@ -210,6 +210,10 @@ impl Grown {
                     self.models[which] = Some(Model { centre, radius, lies: end.is_some(), end, perch, top: p.top, squash: p.squash, foot: p.foot, feet: p.feet, crown, crown_size, numbers });
                     self.told = None;
                     self.unpictured.push(which);
+                    // (Played on, one a beat: a whole pool grown ahead, a world gone over to by ship's, took 40 ms put there in one.)
+                    if !all {
+                        break;
+                    }
                 }
             }
         }

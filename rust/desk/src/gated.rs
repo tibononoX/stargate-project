@@ -57,6 +57,8 @@ pub struct Gated {
     pub(crate) kawoosh: crate::kawooshed::Kawooshed,
     /// Its DHD used by hand.
     pub hand: crate::dhd_hand::Hand,
+    /// Its pieces on the card, once put there: given again, not made again, to each scene that draws its world.
+    kept: Option<draw::gate::Kept>,
 }
 impl Gated {
     /// How many triangles all of it is.
@@ -68,7 +70,7 @@ impl Gated {
         let dhd = crate::dhded::Dhded::new(gate.address, gate.poo);
         let meshes: [Mesh; 4] = [forms::gate::sector_mesh(), forms::gate::side_mesh(), forms::gate::ring_mesh(&signs::ring_signs(gate)), forms::gate::back_mesh()];
         let [sector, side, ring, back] = [0, 1, 2, 3].map(|k| Count::of(&meshes[k]));
-        Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), doing: Doing::default(), footing: Footing::Buried, foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default(), dhd, dhd_high: None, dialled: None, horizon: Default::default(), kawoosh: Default::default(), hand: Default::default() }
+        Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), doing: Doing::default(), footing: Footing::Buried, foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default(), dhd, dhd_high: None, dialled: None, horizon: Default::default(), kawoosh: Default::default(), hand: Default::default(), kept: None }
     }
     /// The gate of a seed's world: a canon world's has canon's address and point of origin, as the book has them (`dialling::World::of`).
     pub fn of_seed(seed: u32) -> Option<Gated> {
@@ -81,6 +83,20 @@ impl Gated {
         let open = d.moves.is_some_and(|m| m.wormhole.is_some());
         let left = d.machine.gate(d.here).and_then(|g| g.until).filter(|_| open).map(|t| ((t - now) / 1000.0).max(0.0));
         crate::displays::go::Dial { lit: (self.doing.lit.max(0) as usize + usize::from(self.doing.lock_lit)).min(7), open, left, ring: self.doing.ring.to_radians() }
+    }
+    /// It and its DHD put on the card, on any thread, if they are not: given to a scene the first time that draws them.
+    pub(crate) fn kept_on(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue)) {
+        if self.kept.is_none() {
+            let lines: Vec<Vec<f32>> = self.meshes.iter().map(|m| forms::gate::joined(&m.lines)).collect();
+            let pieces: Vec<Laid> = self.meshes.iter().zip(&lines).zip(ROUND).map(|((m, lines), (first, many))| Laid { corners: &m.corners, triangles: &m.triangles, lines, first, many }).collect();
+            self.kept = Some(draw::gate::Kept::of(device, queue, &pieces));
+        }
+        self.dhd.iter_mut().for_each(|d| d.kept_on((device, queue)));
+    }
+    /// The card lost: put on the new one as it is next drawn.
+    pub(crate) fn lost(&mut self) {
+        self.kept = None;
+        self.dhd.iter_mut().for_each(crate::dhded::Dhded::lost);
     }
     /// What goes on from frame to frame as it is the first time: its lamps, lit or dark at once, its horizon's water and its kawoosh from their beginnings, whatever
     /// was seen of it before (a picture's: `views.rs`).
@@ -96,9 +112,9 @@ impl Gated {
         let Some(s) = seen else { return scene.gate_told(&card.queue, None, false) };
         // (A scene that has not its pieces yet: another card's, or its world's come back to.)
         if !scene.gate_has() {
-            let lines: Vec<Vec<f32>> = self.meshes.iter().map(|m| forms::gate::joined(&m.lines)).collect();
-            let pieces: Vec<Laid> = self.meshes.iter().zip(&lines).zip(ROUND).map(|((m, lines), (first, many))| Laid { corners: &m.corners, triangles: &m.triangles, lines, first, many }).collect();
-            if let Err(e) = scene.gate_put((&card.device, &card.queue), &pieces) {
+            self.kept_on((&card.device, &card.queue));
+            let dhd = self.dhd.as_ref().and_then(crate::dhded::Dhded::kept);
+            if let Some(Err(e)) = self.kept.as_ref().map(|k| scene.gate_given(&card.device, k, dhd)) {
                 println!("the gate's pieces: {e}");
                 return;
             }

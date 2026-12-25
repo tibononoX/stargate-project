@@ -37,7 +37,9 @@ pub struct Others {
     /// Those got ready to be gone over to, their scenes made: up to `SCENES_MOST`.
     pub(crate) ahead: Making,
     /// Its system's gate, while the jumper is over another of its worlds.
-    gate_left: Option<crate::gated::Gated>,
+    pub(crate) gate_left: Option<crate::gated::Gated>,
+    /// The gate of the world gone over to, being made on a job's thread (`stands.rs`).
+    pub(crate) gate_made: Option<Asked<Option<crate::gated::Gated>>>,
     /// The sky's balls whose ground the card keeps, by their places on the system's map: the coarse one, the finer (`Skyward::tell`); so many
     /// pixels a radian of the view.
     pub(crate) balls: Vec<(u32, bool, bool)>,
@@ -62,11 +64,24 @@ pub struct Others {
     pub whole_window: bool,
     /// None drawn beside, each its ball in the sky: to compare the two, a test's.
     pub balls_only: bool,
+    /// No other world's frame takes the jumper, however near: to compare the frames on both sides of a switch, a test's.
+    pub own_kept: bool,
 }
 impl Others {
     /// Whether another world is being made still, ahead of its being gone to.
     pub fn making(&self) -> bool {
         self.ahead.busy()
+    }
+    /// What was drawn beside is this world now; the others laid into this one's frame, the scene that takes them told so anew. The bodies near were
+    /// told in the frame left: told again once the jumper is over.
+    fn gone_over(&mut self, id: u32) {
+        self.beside.clear();
+        for l in &mut self.laid {
+            l.take_if(|l| l.0 == id);
+        }
+        (self.bound, self.airs) = (false, [i32::MIN; SCENES_MOST]);
+        self.stays.retain(|s| *s != id);
+        self.near.clear();
     }
     /// Whether that world is one of those held beside its own (a world opened in place may be the same one: `opening.rs`).
     pub(crate) fn holds(&self, world: WorldId) -> bool {
@@ -134,7 +149,7 @@ impl Flown {
         // (Or its pages may soon be wanted, `beside.rs`. What it lacks made on a job's thread, then put in its place: no frame of 66 ms.)
         for a in o.ahead.all_mut().filter(|a| a.wants_whole) {
             a.grow(pool);
-            if let Some((began, took)) = a.whole(card, pool)? {
+            if let Some((began, took)) = a.whole(card, pool, scene)? {
                 self.parts.push((&crate::ahead::WHOLE, began, took));
             }
         }
@@ -142,7 +157,7 @@ impl Flown {
             a.far_land(card, pool)?;
         }
         // Its frame takes the jumper: only one that is ready, and only in space.
-        let Some((ahead, to)) = o.near.iter().find(|n| n.takes && aloft).and_then(|n| Some((o.ahead.take(n.id)?, n.b))) else { return Ok(()) };
+        let Some((ahead, to)) = o.near.iter().find(|n| n.takes && aloft && !o.own_kept).and_then(|n| Some((o.ahead.take(n.id)?, n.b))) else { return Ok(()) };
         self.over_to(card, pool, scene, ahead, Some(&to))
     }
     /// The worlds near (`sim::near`), into `Others.near`: from where the jumper is, sat in it in space, else from the eye; whether it is so. None
@@ -199,6 +214,7 @@ impl Flown {
         let on = self.over.place().mapped.facts.which.body == world::other_world::Body::Gate;
         let left = self.gated.take();
         self.gated = if on { self.others.gate_left.take() } else { None };
+        self.others.gate_made = None;
         self.others.gate_left = self.others.gate_left.take().or(left);
     }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
@@ -232,16 +248,7 @@ impl Flown {
         if to.is_some() {
             self.gate_left();
         }
-        // (What was drawn beside is this world now; the others laid into this one's frame, the scene that takes them told so anew. The bodies
-        // near were told in the frame left: told again once the jumper is over.)
-        let o = &mut self.others;
-        o.beside.clear();
-        for l in &mut o.laid {
-            l.take_if(|l| l.0 == id);
-        }
-        (o.bound, o.airs) = (false, [i32::MIN; SCENES_MOST]);
-        o.stays.retain(|s| *s != id);
-        o.near.clear();
+        self.others.gone_over(id);
         if to.is_some() {
             self.others.held.push(Held { id: was, world: left });
             // (Its land drawn beside the new one's from the first frame, from its sky and its land as they were: no pop where its ball would be.)

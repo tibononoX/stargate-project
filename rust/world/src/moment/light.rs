@@ -46,6 +46,8 @@ pub struct Light {
     pub hour: Hour,
     pub galaxy: Option<Arc<GalaxySky>>,
     pub crowns: Option<Crowns>,
+    /// How far they have come over the first ones, 0 to 1: all at once as a world opens, in `CROWNS_COME` s where it is seen already (`crowns_come`).
+    crowned: f64,
     /// The star's light through its air, by its height and the place's: what the card reads.
     pub through: Vec<V4<f32>>,
     /// The northern lights held where they are told, their time and their flow, s.
@@ -140,7 +142,17 @@ impl When {
     }
 }
 
+/// A world seen already as its woods' own crowns are read: they come over the first ones in so many seconds, no wood of it changing colour at once.
+const CROWNS_COME: f64 = 8.0;
+
 impl Light {
+    /// Its woods' crowns told, as their trees' pictures have them now; `seen`: the world is on show, its land from afar by the first ones till now.
+    pub fn crowns_come(&mut self, crowns: Crowns, seen: bool) {
+        if seen && self.crowns.is_none() {
+            self.crowned = 0.0;
+        }
+        self.crowns = Some(crowns);
+    }
     /// None: its system cannot say where it is.
     pub fn new(p: &Placed) -> Option<Light> {
         let sky = Sky::new(p)?;
@@ -148,6 +160,7 @@ impl Light {
             hour: Hour::default(),
             galaxy: None,
             crowns: None,
+            crowned: 1.0,
             through: air_mass_table(sky.air_now()),
             still: None,
             room: None,
@@ -257,8 +270,14 @@ impl Light {
         self.sky.give_seasons(&self.hour, &self.tones, f);
         give_galaxy(self.galaxy.as_deref(), f);
         match &self.crowns {
-            Some(c) => c.give(f),
-            None => give_first_crowns(f),
+            Some(c) if self.crowned >= 1.0 => c.give(1.0, f),
+            crowns => {
+                give_first_crowns(f);
+                if let Some(c) = crowns {
+                    self.crowned = (self.crowned + when.since / CROWNS_COME).min(1.0);
+                    c.give(self.crowned as f32, f);
+                }
+            }
         }
         let mut land = back.light.as_ref().map(|t| self.sky.land_light(&self.hour, e, t, over_sea, open));
         if let Some(l) = &mut land {

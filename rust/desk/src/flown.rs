@@ -261,6 +261,8 @@ impl Flown {
         self.trip.lost();
         self.others.ahead.lost();
         self.opening.ahead.lost();
+        self.gated.iter_mut().chain(&mut self.others.gate_left).for_each(crate::gated::Gated::lost);
+        self.others.gate_made = None;
         let mut scene = scene_of(card, pool, &self.over, window, trust)?;
         open::waited_told(&mut scene, pool, &mut |_| {})?;
         if let Some(g) = &self.over.light.galaxy {
@@ -556,7 +558,7 @@ impl Flown {
             // (Its gate first: what it casts is in the sun's map its trees are drawn into.)
             let mut gated = self.gated.take();
             let part = (&"the gate", Instant::now());
-            self.gate_beat(&mut gated, card, scene, &seen, focal);
+            self.gate_beat(&mut gated, (card, pool), scene, focal);
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.gated = gated;
             let mut crossing = std::mem::take(&mut self.crossing);
@@ -577,6 +579,7 @@ impl Flown {
             self.uses = false;
             let part = (&"the woods", Instant::now());
             if let Some(alone) = self.trees_yet() {
+                let squares = self.made.squares().ok_or("no world")?;
                 self.forest.trees_alone = alone;
                 self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), (self.over.under.reach.trees, self.over.under.reach.models)), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
             }
@@ -584,7 +587,7 @@ impl Flown {
             self.parts.append(&mut self.forest.parts);
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
-                self.over.light.crowns = Some(c);
+                self.over.light.crowns_come(c, self.far_over());
             }
         }
         let part = (&"the HUD", Instant::now());

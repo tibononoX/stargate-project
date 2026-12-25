@@ -295,6 +295,7 @@ impl Scene {
                 self.pictures = Pictures::new(device, queue, from.pictures.size, false, Some(&from.pictures.common())).ok_or("no pictures")?;
             }
             self.glow_sized(device, from.glows())?;
+            self.hands(from);
             self.regroup(device)?;
             self.air_shade_made(device)?;
             if whole {
@@ -302,6 +303,8 @@ impl Scene {
                 return Ok(());
             }
         }
+        // (Handed already as it was made whole, `Ahead::whole`: its groups made again only for what is new since.)
+        self.handed(device, from)?;
         if let (Some(kept), Some(into)) = (from.pictures.view(Res::History), self.pictures.view(Res::History))
             && from.pictures.size == self.pictures.size
         {
