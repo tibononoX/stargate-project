@@ -15,9 +15,9 @@ impl Views {
     pub fn waits(&self) -> bool {
         self.loading().is_some() || self.seen().flown.loading().is_some()
     }
-    /// The view shown, if it hears what is asked of it: not while it waits for its world.
+    /// The view shown, if it hears what is asked of it: not while it waits for its world, nor while the wormhole is what its picture shows.
     pub fn hears(&mut self) -> Option<&mut View> {
-        if self.waits() { None } else { Some(self.shown()) }
+        if self.waits() || self.shown == crate::views::Shown::Wormhole { None } else { Some(self.shown()) }
     }
     /// Each frame: what was held as a loading screen came up let go of, its release unheard.
     pub fn hushed(&mut self) {

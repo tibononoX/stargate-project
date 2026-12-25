@@ -67,18 +67,13 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 7. The sound
 
-- **Beasts far off**: now and then a pack howls, or something whoops, bugles or roars, up to three kilometres away, and at times another answers
-- **Birds, insects and frogs of each land**: each kind of land its own, by the hour; birds sing from trees that stand there and fall silent at the gate's burst; now and then a branch falls, a stone ticks
-- **Rivers, lakes and surf where they lie**: and the sea, each heard from its place
+- **Birds, insects and frogs of each land**: each kind of land its own, by the hour; birds sing from trees that stand there and fall silent at the gate's burst; now and then a branch falls, a stone ticks; far off, up to three kilometres away, a pack howls or something whoops, bugles or roars, and at times another answers; in alien woods a call begun by one is taken up by its neighbours and runs through the wood, each world its own
+- **Rivers, lakes and surf where they lie**: and the sea, each heard from its place; the wind too, its gusts those one sees cross the grass and sway the trees
 - **Footsteps that follow the ground**: twenty-two grounds, one's clothes and one's breath
 - **Echoes, and hills that hide a sound**: woods too; the place round you sends its echo back
-- **Muffled under water, silent in space**: thinner in thin air; in space nothing but through the hull
+- **Muffled under water, silent in space**: thinner in thin air; in space nothing but through the hull; behind the gate's water the world is all but gone, one's own steps close, then a rush as the wormhole takes one
 - **The gate and the jumper**: the show's own sounds for dialling, the kawoosh, the open wormhole and going through; the jumper's engines, ramp and cabin
-- **Headphones or speakers, found by itself**: stereo, 2.1, 5.1 or 7.1 as your computer has them; or as one chooses
-- **Hushed behind the gate's water**: the world all but gone in there, one's own steps close; a rush as the wormhole takes one
-- **The wind one sees**: the gusts heard are those that cross the grass and sway the trees
-- **Alien woods that answer**: a call begun by one, taken up by its neighbours, run through the wood; each world its own
-- **Menus one hears**: a soft press, a tick along a bar, a quiet note as a screen opens or shuts
+- **Headphones or speakers, found by itself**: stereo, 2.1, 5.1 or 7.1 as your computer has them; or as one chooses; the menus are heard too, a soft press, a tick along a bar, a quiet note as a screen opens or shuts
 - To come: the last animal voices (The sound)
 
 ## 8. The editor and its tools
@@ -88,6 +83,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Look at each model (Model Viewer)**: the gate, the DHD, the jumper, the man, rocks and plants, one at a time
 - **Compare grounds (Texture Viewer)**: each kind alone in a good light, beside propositions
 - **Hear the game's sounds (Audio Tuner)**: any kind of land heard at any hour, one layer alone, a sound's figures tried and saved; its map beside the world as one flies, or in a window
+- **Go through the wormhole on a bar**: the Wormhole Viewer; played, held, slower or over and over, between any two worlds, its numbers tried
 - To come: more of the game's numbers to set (The Ascended Editor)
 
 ## 9. Ready to play

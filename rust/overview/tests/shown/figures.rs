@@ -187,6 +187,15 @@ fn tokens_are_told_by_category_and_by_what_was_done() {
     assert_eq!(said(&u.acts), [("Reading files".into(), 100, Some(20.0)), ("Builds and tests".into(), 20, Some(0.0))]);
     assert!(u.categories[0].tip.contains("World - Suns: $60.00\nWorld - Plants: $20.00") && u.categories[0].tip.ends_with("before: $20.00"), "{}", u.categories[0].tip);
     assert_eq!((of(Span::All).categories[0].was, of(Span::Week).categories[0].was), (None, None), "not kept that far back");
+    // The plan's week, 40 hours old: against the one before it, up to the same hour; not known when it began, the last seven days.
+    assert_eq!(said(&of(Span::Plan).categories), said(&of(Span::Week).categories));
+    for (hours, millions) in [(168 + 20, 5), (168 - 10, 7), (300, 1)] {
+        let of = Of { hour: (NOW - hours * HOUR).div_euclid(HOUR) * HOUR, who: "a".into(), model: "claude-opus-5-6".into(), act: Act::Look, ..Of::default() };
+        all.tokens.by.insert(of, Spent { written: millions * 1_000_000, answers: 1, ..Spent::default() });
+    }
+    all.told.limits = vec![overview::read::told::Limit { at: NOW, of: String::new(), used: 20.0, resets: NOW + 128 * HOUR }];
+    let u = used(&all.read(None), Span::Plan, Clock::default(), NOW);
+    assert_eq!(said(&u.categories), [("World".into(), 100, Some(100.0)), ("No category".into(), 40, Some(0.0))]);
 }
 
 /// A trend is told like for like: the same world, size and way of going; a place run once, a short run and one that goes on count for nothing.

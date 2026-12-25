@@ -198,6 +198,7 @@ impl Layout {
             (Which::Nature, Some(vs)) => vs.shut(Shown::Nature),
             (Which::Models, Some(vs)) => vs.shut(Shown::Models),
             (Which::Textures, Some(vs)) => (vs.textures, vs.shown) = (None, Shown::World),
+            (Which::Wormhole, Some(vs)) => (vs.wormhole, vs.shown) = (None, Shown::World),
             (Which::Sounds, Some(vs)) => vs.sounds_shut(false, self.open.iter().any(|o| o.which() == Which::SoundMap)),
             (Which::SoundMap, Some(vs)) => vs.sounds_shut(true, self.open.iter().any(|o| o.which() == Which::Sounds)),
             _ => {}
@@ -240,6 +241,7 @@ impl Layout {
                                 (Which::Models, Some(vs)) => vs.want_models(),
                                 (Which::Textures, Some(vs)) => _ = vs.want_textures(),
                                 (Which::Sounds, Some(vs)) => _ = vs.want_sounds(),
+                                (Which::Wormhole, Some(vs)) => _ = vs.want_wormhole(),
                                 _ => {}
                             }
                             ui.close();
