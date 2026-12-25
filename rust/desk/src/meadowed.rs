@@ -15,7 +15,8 @@ use world::numbers::grass::{Forms, WorldGrass, grass_with};
 use world::turf::{Turf, ring};
 use world::worlds::{Placed, Squares};
 
-use crate::card::{Card, Laying};
+use crate::card::Card;
+use crate::laying::Laying;
 use crate::loading::Haste;
 use crate::sight::Sight;
 

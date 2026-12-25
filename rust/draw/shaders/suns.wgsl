@@ -68,7 +68,7 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
   // out as in, takes no more light than it has: so it gives all its light however wide it is, or one flown away from grew brighter by half as it became a point.)
   let rim = sqrt(0.4 * min(soft, 1.0));
   var c = mix(pow(vec3f(max(mu, rim)), powers) * (powers + 2.0) * 0.5, vec3f(1.0), smoothstep(0.15, 0.4, fine)) / (1.0 + 0.2 * soft * soft);
-  c *= sunTones_(k, n, fine);
+  c *= sunTones_(k, n, fine) * sunLimb_(k, mu);
   // (A pixel's width on it where it is met: from close, its middle is far nearer than its edge.)
   var ground = sunGround_(k, n, px * max(0.0, dot(t, way) / sin(rs) - mu) / max(mu, 0.35));
   // (Its spots once its disc is wide enough in the view for one to be seen.)

@@ -15,10 +15,10 @@ pub const LEAN: f64 = 0.54;
 pub const STANDS: f64 = 0.82;
 /// The legs on one side, front to back: where each leaves the dish and where it stands, radians round from the front. In pairs, as on the prop: two
 /// feet together, then two tops.
-const LEGS: [[f64; 2]; 3] = [[0.6, 0.33], [1.2, 1.62], [2.72, 2.3]];
+pub(crate) const LEGS: [[f64; 2]; 3] = [[0.6, 0.33], [1.2, 1.62], [2.72, 2.3]];
 /// The ovals their middles are on: under the dish, on the ground.
-const STANCE_TOP: Oval = Oval { across: 0.35, front: 0.23, back: 0.25 };
-const STANCE_FOOT: Oval = Oval { across: 0.39, front: 0.25, back: 0.26 };
+pub(crate) const STANCE_TOP: Oval = Oval { across: 0.35, front: 0.23, back: 0.25 };
+pub(crate) const STANCE_FOOT: Oval = Oval { across: 0.39, front: 0.25, back: 0.26 };
 /// Down a leg (0 its top, 1 the ground): half its width, half its depth, m.
 const LEG: [[f64; 3]; 6] = [[0.0, 0.1, 0.09], [0.35, 0.1, 0.092], [0.7, 0.112, 0.1], [0.95, 0.128, 0.112], [0.985, 0.127, 0.111], [1.0, 0.12, 0.104]];
 /// How far round the ground its shade reaches past its feet, m.

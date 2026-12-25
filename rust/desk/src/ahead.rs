@@ -59,7 +59,7 @@ impl Ahead {
             None => {
                 if let Some(asked) = self.scene.whole_asked() {
                     let device = card.device.clone();
-                    self.making_whole = Some(crate::card::beside(pool, Need::Ahead, move || asked.make(&device)));
+                    self.making_whole = Some(crate::laying::beside(pool, Need::Ahead, move || asked.make(&device)));
                     return Ok(None);
                 }
                 None
@@ -137,7 +137,7 @@ impl Making {
             return;
         }
         if let Some(k) = self.kept.take() {
-            drop(crate::card::beside(pool, Need::Idle, move || drop(k)));
+            drop(crate::laying::beside(pool, Need::Idle, move || drop(k)));
         }
         self.kept = left.map(|(world, over)| (world, Opens::of(card, over, by_what, by).asked(pool)));
     }

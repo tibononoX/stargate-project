@@ -214,6 +214,7 @@ impl Piloting {
             return Some(Most { most: limits_of(&FLIGHT, over, altitude, 0.0).0.forward, least: None, by: None });
         }
         let [least, most] = Rules::of(here, self.bodies(), 1.0, &FLIGHT).level(altitude);
+        let most = self.flying.helped.map_or(most, |m| m.max(most));
         Some(Most { most, least: Some((least / most.max(1.0)).min(1.0)), by: None })
     }
 }

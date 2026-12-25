@@ -25,7 +25,7 @@ impl Ahead {
         let made = match self.far.0.as_mut().map(Asked::take) {
             None => {
                 let (device, queue) = (card.device.clone(), card.queue.clone());
-                self.far.0 = Some(crate::card::beside(pool, Need::Ahead, move || Afar::made(&device, &queue)));
+                self.far.0 = Some(crate::laying::beside(pool, Need::Ahead, move || Afar::made(&device, &queue)));
                 return Ok(());
             }
             Some(State::Waiting) => return Ok(()),

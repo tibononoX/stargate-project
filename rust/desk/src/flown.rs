@@ -128,6 +128,8 @@ pub struct Flown {
     pub rays: f64,
     /// Its suns drawn and lighting as they were, not as they truly are: so till the owner's yes to them (Insert, `--new-suns`).
     pub old_suns: bool,
+    /// How much of its creeping plant a gate wears, whatever its world's draw (`--creepers`).
+    pub creepers: Option<(f64, Option<u32>)>,
     /// How fine the land is drawn, as the player's graphics set it.
     detail: Detail,
     /// Where its year stood when the near ground kept was last painted whole again.
@@ -237,7 +239,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, fires: Vec::new(), uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, old_suns: true, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, fires: Vec::new(), uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, old_suns: true, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
@@ -261,7 +263,7 @@ impl Flown {
         self.trip.lost();
         self.others.ahead.lost();
         self.opening.ahead.lost();
-        self.gated.iter_mut().chain(&mut self.others.gate_left).for_each(crate::gated::Gated::lost);
+        self.gated.iter_mut().chain(&mut self.others.gate_left).for_each(|g| g.lost());
         self.others.gate_made = None;
         let mut scene = scene_of(card, pool, &self.over, window, trust)?;
         open::waited_told(&mut scene, pool, &mut |_| {})?;
@@ -494,13 +496,18 @@ impl Flown {
         }
         there
     }
-    /// The frame's beat, as seen from where `at` is now.
-    fn seen_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
-        self.others.from_below = self.others.from_below.map(|(was, age)| (was, age + s)).filter(|f| f.1 < crate::jumpered::GIVES_WAY);
+    /// Another sky's stars, once they are there.
+    fn stars_come(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
         if let Some(g) = self.made.stars() {
             scene.stars(&card.device, &card.queue, &g)?;
             self.over.light.galaxy = Some(g);
         }
+        Ok(())
+    }
+    /// The frame's beat, as seen from where `at` is now.
+    fn seen_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
+        self.others.left_since(s);
+        self.stars_come(card, scene)?;
         let (size, place, r) = (scene.size(), self.over.place().clone(), self.over.radius());
         let view = View { walks: self.on_the_land(), wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let on = self.eye_over(&place);
@@ -561,6 +568,8 @@ impl Flown {
             let part = (&"the gate", Instant::now());
             self.gate_beat(&mut gated, (card, pool), scene, focal);
             self.parts.push((part.0, part.1, part.1.elapsed()));
+            let squares = self.made.squares().ok_or("no world")?;
+            self.forest.creep(self.creepers_beat((card, scene, pool), &place, squares, &mut gated));
             self.gated = gated;
             let mut crossing = std::mem::take(&mut self.crossing);
             if self.wading.is_some() { self.wade_told(&mut crossing, scene, &card.queue) } else { self.beyond_beat(&mut crossing, scene, &card.queue, s) }
@@ -627,7 +636,7 @@ impl Flown {
         let from = Instant::now();
         pool.all_hands(true);
         // (Its trees first, grown on the pool's threads.)
-        while !self.bare && self.forest.waits() && from.elapsed() < LONG {
+        while !self.bare && (self.forest.waits() || self.creepers_wait()) && from.elapsed() < LONG {
             self.forest.taken(card, scene);
             std::thread::sleep(Duration::from_millis(1));
         }

@@ -39,7 +39,7 @@ impl Opens {
         Ok(scene)
     }
     pub fn asked(self, pool: &Pool) -> Asked<Result<Scene, String>> {
-        crate::card::beside(pool, Need::UnderTheFeet, move || self.open())
+        crate::laying::beside(pool, Need::UnderTheFeet, move || self.open())
     }
 }
 
@@ -52,7 +52,7 @@ pub(crate) struct Baking {
 }
 pub(crate) fn baking((device, queue): (&wgpu::Device, &wgpu::Queue), pool: &Pool, (place, side): (&Arc<Placed>, u32), by: Option<&Halver>) -> Asked<Baking> {
     let (device, queue, place, by) = (device.clone(), queue.clone(), place.clone(), by.cloned());
-    crate::card::beside(pool, Need::Ahead, move || {
+    crate::laying::beside(pool, Need::Ahead, move || {
         let [a, b, c] = draw::ground::map_cubes(&device, &queue, &place);
         let [x, y, z] = draw::ground::MAPS;
         let by = by.unwrap_or_else(|| Halver::new(&device));

@@ -9,7 +9,8 @@ use forms::rocks::grain::{SIDE, grain_blocks, smaller};
 use forms::rocks::whole::Form;
 use world::worlds::Placed;
 
-use crate::card::{Card, Laying, beside};
+use crate::card::Card;
+use crate::laying::{Laying, beside};
 use crate::sown::Own;
 use crate::stones::Stone;
 

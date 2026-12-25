@@ -128,6 +128,23 @@ pub fn part_of(at: &At, (far, reach): (f64, f64), half: [f64; 2], size: [u32; 2]
 /// So many pixels more: a frame is seen a hair aside from the last (`Smooth`).
 const PART_MORE: f64 = 4.0;
 
+/// So long what one world's ground sends up into its cabin takes to give way to another's, once that one's frame took it, s.
+const GIVES_WAY: f64 = 8.0;
+impl crate::switching::Others {
+    /// What its ground sends up into the jumper's cabin in space (`ground`), the eye so open: just come from another world's frame, whose ground lit
+    /// it till then, this one's comes in as that one's goes, no step in its cabin's walls.
+    pub(crate) fn lit_below(&self, ground: [f64; 3], open: f64) -> [f64; 3] {
+        let Some((was, age)) = self.from_below else { return ground };
+        // (Slowly at both ends.)
+        let k = age / GIVES_WAY;
+        let k = k * k * (3.0 - 2.0 * k);
+        [0, 1, 2].map(|c| was[c] * open * (1.0 - k) + ground[c] * k)
+    }
+    /// So many seconds more since the world left was left.
+    pub(crate) fn left_since(&mut self, s: f64) {
+        self.from_below = self.from_below.map(|(was, age)| (was, age + s)).filter(|f| f.1 < GIVES_WAY);
+    }
+}
 impl Flown {
     /// The worlds whose lands are drawn beside one's own this beat, up to `SCENES_MOST`, and the eye over each, for its squares: the moons and
     /// planets the ship nears whose scenes are ready, the nearest first, their relief seen, or drawn beside already, the world left at the switch

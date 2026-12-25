@@ -96,7 +96,7 @@ impl Canopy {
         let Some(asked) = self.asked.take_if(|a| a.small.values().flatten().all(draw::pictures::Asked::there)) else { return false };
         match played {
             Some(pool) => {
-                self.summed = Some(crate::card::beside(pool, Need::Ahead, move || summed(asked)));
+                self.summed = Some(crate::laying::beside(pool, Need::Ahead, move || summed(asked)));
                 false
             }
             None => self.come(summed(asked)),

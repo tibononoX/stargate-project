@@ -6,7 +6,6 @@ mod common;
 
 use std::path::PathBuf;
 
-use base::bytemuck;
 use base::jobs::Pool;
 use desk::flown::Flown;
 use desk::open;
@@ -15,7 +14,6 @@ use desk::told::By;
 use sim::aloft::{Aloft, quat_of};
 use sim::beat::{Asked, ENGINE};
 use sim::space::Which as Key;
-use world::given::Frame;
 use world::worlds::Which;
 
 type V3 = [f64; 3];
@@ -43,19 +41,6 @@ fn apart(was: &[u8], now: &[u8]) -> (f64, f64, [usize; 2]) {
     let each = (PART * PART * 3) as f64;
     let (k, most) = parts.iter().enumerate().max_by_key(|p| p.1).map(|(k, m)| (k, f64::from(*m))).unwrap();
     (parts.iter().map(|p| f64::from(*p)).sum::<f64>() / each / parts.len() as f64, most / each, [k % across * PART, k / across * PART])
-}
-/// The numbers two frames are told apart, each by its name: the most one of them is, and both.
-fn told_apart(was: &Frame, now: &Frame) -> Vec<String> {
-    let (a, b): (&[f32], &[f32]) = (bytemuck::cast_slice(bytemuck::bytes_of(was)), bytemuck::cast_slice(bytemuck::bytes_of(now)));
-    let mut said = Vec::new();
-    for (k, p) in Frame::PARTS.iter().enumerate() {
-        let (from, to) = (p.at / 4, Frame::PARTS.get(k + 1).map_or(a.len(), |n| n.at / 4));
-        let worst = (from..to).map(|i| (i, (a[i] - b[i]).abs() / a[i].abs().max(b[i].abs()).max(1e-6))).max_by(|x, y| x.1.total_cmp(&y.1));
-        if let Some((i, off)) = worst.filter(|w| w.1 > 0.02) {
-            said.push(format!("{:<18} [{:>3}] {off:.3}: {:>12.6} {:>12.6}", p.name, i - from, a[i], b[i]));
-        }
-    }
-    said
 }
 
 /// What a job lays on the card for the world gone over to.
@@ -96,30 +81,33 @@ fn no_one_can_tell_when_a_planet_takes_the_jumper() {
     assert!(seen.is_empty(), "it is seen: {seen:#?}");
 }
 
+/// The jumper put out by the other world, its largest moon or its planet, on its day side, its nose down to it, in an orbit: that world, on the system's
+/// map.
+fn put(f: &mut Flown, to_moon: bool) -> u32 {
+    let s = f.ship.as_mut().unwrap();
+    let near = |k: fn(&Key) -> bool| s.bodies().iter().filter(|o| k(&o.key)).copied().min_by(|a, b| length(a.at).total_cmp(&length(b.at)));
+    let largest = s.bodies().iter().filter(|o| matches!(o.key, Key::Moon(_))).copied().max_by(|a, b| a.radius.total_cmp(&b.radius));
+    let (p, sun) = (if to_moon { largest } else { near(|k| matches!(k, Key::Planet(_))) }.expect("the other world"), near(|k| matches!(k, Key::Sun)).expect("its sun"));
+    let (sunward, out) = (unit([0, 1, 2].map(|i| sun.at[i] - p.at[i])), unit(p.at));
+    let from = unit([0, 1, 2].map(|i| 0.8 * sunward[i] - 0.6 * out[i]));
+    let ahead = unit([0, 1, 2].map(|i| 0.35 * cross(from, out)[i] - from[i]));
+    let right = unit(cross(ahead, from));
+    // (Its nose its own third way.)
+    let q = quat_of([right.map(|c| -c), cross(ahead, right).map(|c| -c), ahead]);
+    s.flying.far = None;
+    s.flying.aloft = Some(Aloft { p: [0, 1, 2].map(|i| p.at[i] + from[i] * (p.radius + if to_moon { 1.5 * p.radius } else { 9.0e6 })), v: right.map(|c| c * (3.986e14 * p.mass / (p.radius * if to_moon { 2.5 } else { 1.0 } + if to_moon { 0.0 } else { 9.0e6 })).sqrt()), q, w: [0.0; 3] });
+    p.id.expect("on the system's map")
+}
+
 /// One world's frame taking the jumper from another's: what of it is seen.
 fn taken((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut draw::scene::Scene), (way, to_moon): (&str, bool)) -> Vec<String> {
     println!("== {way}");
     let sat = Asked { walks: true, ..Asked::default() };
     let gone = f.others.gone;
-    let put = |f: &mut Flown| {
-        let s = f.ship.as_mut().unwrap();
-        let near = |k: fn(&Key) -> bool| s.bodies().iter().filter(|o| k(&o.key)).copied().min_by(|a, b| length(a.at).total_cmp(&length(b.at)));
-        let largest = s.bodies().iter().filter(|o| matches!(o.key, Key::Moon(_))).copied().max_by(|a, b| a.radius.total_cmp(&b.radius));
-        let (p, sun) = (if to_moon { largest } else { near(|k| matches!(k, Key::Planet(_))) }.expect("the other world"), near(|k| matches!(k, Key::Sun)).expect("its sun"));
-        let (sunward, out) = (unit([0, 1, 2].map(|i| sun.at[i] - p.at[i])), unit(p.at));
-        let from = unit([0, 1, 2].map(|i| 0.8 * sunward[i] - 0.6 * out[i]));
-        let ahead = unit([0, 1, 2].map(|i| 0.35 * cross(from, out)[i] - from[i]));
-        let right = unit(cross(ahead, from));
-        // (Its nose its own third way.)
-        let q = quat_of([right.map(|c| -c), cross(ahead, right).map(|c| -c), ahead]);
-        s.flying.far = None;
-        s.flying.aloft = Some(Aloft { p: [0, 1, 2].map(|i| p.at[i] + from[i] * (p.radius + if to_moon { 1.5 * p.radius } else { 9.0e6 })), v: right.map(|c| c * (3.986e14 * p.mass / (p.radius * if to_moon { 2.5 } else { 1.0 } + if to_moon { 0.0 } else { 9.0e6 })).sqrt()), q, w: [0.0; 3] });
-        p.id.expect("on the system's map")
-    };
     f.others.own_kept = true;
-    put(f);
+    put(f, to_moon);
     f.step(&sat);
-    let planet = put(f);
+    let planet = put(f, to_moon);
     f.step(&sat);
     assert!(f.ship.as_ref().unwrap().flying.aloft.is_some(), "in space");
     let mut sky = desk::skyward::Skyward::default();
@@ -160,8 +148,6 @@ fn taken((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut
         (usual, before) = ((usual.0.max(mean), usual.1.max(most)), now);
     }
     kept("before", &before);
-    let was = *f.moment_beside(planet).expect("told").frame;
-    let own = *f.moment.frame;
     f.others.own_kept = false;
     let took = drawn(f, scene);
     assert_eq!(f.others.gone, gone + 1, "the planet's frame took it");
@@ -174,10 +160,6 @@ fn taken((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut
     println!("the frames before, the most apart: {:.2} on the mean, {:.2} a part; the slowest {slowest:.1} ms", usual.0, usual.1);
     println!("the switch: {:.2} on the mean, {:.2} the part at {:?}; it took {took:.1} ms", switch.0, switch.1, switch.2);
     parts.iter().take_while(|p| p.0 > 0.5).for_each(|(ms, name)| println!("  {ms:7.1} ms  {name}"));
-    let told = |f: &Frame| (f.u_stars, f.u_starLight, f.u_eye, f.u_adapted.x, f.u_groundLight.x, f.u_groundLight.y, f.u_groundLight.z);
-    println!("the stars, their light, how open the eye is, what its ground sends up: {:?}, then {:?}", told(&own), told(&f.moment.frame));
-    println!("held back by {:?}", f.ship.as_ref().unwrap().flying.space);
-    println!("told apart, beside and over it:\n  {}", told_apart(&was, &f.moment.frame).join("\n  "));
     // (Ten seconds more: what comes late shows.)
     let (mut last, mut later) = (first, Vec::new());
     for k in 1..=600 {

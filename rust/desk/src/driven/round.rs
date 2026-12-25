@@ -47,7 +47,7 @@ pub fn told(f: &Flown, caught: bool) -> String {
     if let Some(ship) = &f.ship {
         let b = &ship.flying.ship;
         let far = match (f.seated, off_ship(f)) {
-            (true, _) => Some(format!("{}{:.1} m/s", ship.high.map_or(String::new(), |h| format!("{h:.1} m up, ")), b.v[0].hypot(b.v[1]).hypot(b.v[2]))),
+            (true, _) => Some(format!("{}{:.1} m/s", ship.high.map_or(String::new(), |h| format!("{h:.1} m up, ")), ship.speed(f.over.radius()))),
             (_, Some((far, side))) if far > 0.0 => Some(format!("{far:.1} m {side}, {}", turned(right_of(f, [b.at[0], b.at[2]])))),
             _ => None,
         };

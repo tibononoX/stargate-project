@@ -21,6 +21,18 @@ The whole frame that day: a heath 17.3, a jungle 19.8, a wood 18.4, most of it t
 spray card a loop tries up to four pairs of leaves, each with a turn of its own (a sine, a cosine, two chances), in the depth pass, again in the lit pass, and in the sun's maps
 (`draw/shaders/made/flora.wgsl`, `sprayOf`). Bark likewise works out a net of cells in three dimensions and some ten noises a pixel (`grownBark`).
 
+## What the built pieces cost (timed)
+
+On 2026-12-25, on the same card at 2560 × 1440, ms a frame, the same open copy with each piece taken out in turn, world 3000:
+
+| View | The trees' light, before the painted bark | With it | With the leaves' folds taken out | The whole frame, before and with it |
+|---|---|---|---|---|
+| Inside the jungle | 3.21 | 2.60 | 2.61 | 10.14, 9.56 |
+| Before a giant's trunk | 3.68 | 2.04 | 2.06 | 7.59, 5.94 |
+| Under a big-leaved climber | 2.86 | 2.40 | 2.41 | 7.66, 7.09 |
+
+**The painted bark gives back 0.5 to 1.6 ms; the leaves' folds, creases and wear cost nothing that can be told.** Left to win: the trees' depth pass, 1.0 to 2.1 ms in the same views (piece 6, PL7).
+
 ## What each piece would cost (guesses)
 
 | Piece | In a frame | When a world is made | Memory on the card |

@@ -12,6 +12,7 @@ use crate::flown::Flown;
 use crate::round::There;
 use crate::taped::Taped;
 
+mod cued;
 mod ship;
 mod water;
 
@@ -27,8 +28,8 @@ pub struct Heard {
     /// How many times its mode had changed as it was last heard; how far up its engine is wound, 0 to 1, as last told at such a time, s.
     changes: u32,
     wound: (f64, f64),
-    /// The gate's cues heard up to this time of the world's clock, ms.
-    heard_to: f64,
+    /// Which of the gate's cues were heard.
+    cued: cued::Cued,
     world: Option<u32>,
     /// The way through the gate.
     way: water::Way,
@@ -91,7 +92,7 @@ impl Heard {
             jumper: Jumper::default(),
             changes: 0,
             wound: (0.0, f64::INFINITY),
-            heard_to: f64::INFINITY,
+            cued: cued::Cued::default(),
             world: None,
             way: water::Way::default(),
             did: u64::MAX,
@@ -164,6 +165,8 @@ impl Heard {
         self.waits = f.loading().is_some();
         if self.waits {
             self.aloud.hearing.waits();
+            // (What its gate did meanwhile is over.)
+            self.cued = cued::Cued::default();
         } else {
             self.all_heard(f, s, ride);
         }
@@ -178,7 +181,7 @@ impl Heard {
         if self.world != Some(there.world.seed) {
             self.world = Some(there.world.seed);
             self.aloud.hearing.world(&there.world);
-            self.heard_to = f64::INFINITY;
+            self.cued = cued::Cued::default();
             self.gate.stop(&mut self.aloud.hearing);
             // (Flown there in it, it goes on; else what stands there is another.)
             if !f.seated {
@@ -206,15 +209,11 @@ impl Heard {
         let gate = [0.0, g.horizon.centre(), 0.0];
         let dhd = [forms::dhd::told::SPOT[0], g.dhd_high.unwrap_or(0.0) + 1.0, forms::dhd::told::SPOT[1]];
         let stands = Stands::upright(gate, dhd);
-        if self.heard_to.is_infinite() {
-            self.heard_to = now;
-        }
         // (One who goes through is heard at the water itself: `water_heard`.)
-        let ours = |c: &&rules::gate::Cue| c.planet_id == d.here && c.name != rules::gate::CueName::TravelWormhole;
-        for c in d.machine.cues.iter().filter(ours).filter(|c| c.at > self.heard_to && c.at <= now) {
+        let due = self.cued.due(&d.machine, d.here, now);
+        for c in due.iter().filter(|c| c.name != rules::gate::CueName::TravelWormhole) {
             events::cue(&mut self.aloud.hearing, c.name, c.n, (c.at as u32).wrapping_mul(2_654_435_761), &stands);
         }
-        self.heard_to = now;
         let state = d.machine.gate(d.here);
         let ring = state.as_ref().and_then(|s| {
             let left = s.ring.started_at + s.ring.duration_ms - now;

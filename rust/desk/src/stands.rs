@@ -26,7 +26,7 @@ impl crate::flown::Flown {
             if self.far_over() {
                 let (device, queue, seed, ago) = (card.device.clone(), card.queue.clone(), which.seed, self.dialled);
                 let asked = self.others.gate_made.get_or_insert_with(|| {
-                    crate::card::beside(pool, Need::Ahead, move || {
+                    crate::laying::beside(pool, Need::Ahead, move || {
                         let mut g = Gated::of_seed(seed)?;
                         g.dialled = Some(crate::dialled::Dialled::new(seed, ago));
                         g.kept_on((&device, &queue));

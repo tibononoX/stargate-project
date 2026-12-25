@@ -10,8 +10,6 @@ use crate::shipped::Seen;
 
 /// How far from its foot any of it reaches, m, ramp, pods and weapons out: some 11 m long, 4.6 m high.
 const REACH: f64 = 12.0;
-/// So long what one world's ground sends up into its cabin takes to give way to another's, once that one's frame took it, s.
-pub(crate) const GIVES_WAY: f64 = 8.0;
 
 impl crate::flown::Flown {
     /// The light on the jumper kept from its planet's middle, out of the air, and the sun's way there on the chart; none under that, where it has
@@ -22,11 +20,7 @@ impl crate::flown::Flown {
         let open = f64::from(f.u_eye);
         let (sun, g) = (&light.hour.sun, f.u_groundLight);
         let mut lit = space_lit(light.hour.star, [sun.light, fl.sun], open, [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
-        // (Just come from another world's frame, whose ground lit it till then: this one's comes in as that one's goes, no step in its cabin's walls.)
-        if let Some((was, age)) = self.others.from_below {
-            let k = base::sums::smooth(0.0, GIVES_WAY, age);
-            lit.ground = [0, 1, 2].map(|c| was[c] * open * (1.0 - k) + lit.ground[c] * k);
-        }
+        lit.ground = self.others.lit_below(lit.ground, open);
         Some((lit, [sun.at[0], sun.at[1], -sun.at[2]]))
     }
     /// What the ground under it sends up to the jumper in space, for an eye open as by day.

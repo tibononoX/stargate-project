@@ -22,9 +22,9 @@ The DHD where it stands beside its gate, drawn as today's Play in 3D draws it (`
 - `forms/tests/dhd_picture.rs`
 - `tools/today/symbols.mjs`
 
-**Door**: `draw::dhd`: `Dhd` (`tell`), `put` (a uniform laid by today's name), `BLOCK`, `SYMBOLS`; `Scene::dhd_put` (its model, its symbols' picture, room for its block), `dhd_has`, `dhd_told`, `dhd_cast` (onto one of the suns' maps). `desk::dhded`: `Dhded` (`new`, `beat`, `keys`, `look`, `triangles`). `forms::dhd::told`: `told` and `draws` (`Now`, `Light`, `Foot`, `Ranges`, `Kind`, `Draw`, `Room`, `Sink`, `Table`), `DhdLights` (`step`, `shine`), `Look`, `Spot`, `key_places`, `place_at`, `SPOT`, `put`, `put_whole`, `view`, `strong_of`. `forms::dhd::picture`: `symbol_picture`, `smaller`, `Picture`, `letter_outline`, `letter_turned`, `origin_lines`, `fitted`, `told_box`.
+**Door**: `draw::dhd`: `Dhd` (`tell`), `put` (a uniform laid by today's name), `BLOCK`, `SYMBOLS`; `Kept::of` (its model, its symbols' picture, room for its block: made on any thread), `Scene::dhd_given` (to the scene that draws it), `dhd_has`, `dhd_told`, `dhd_cast` (onto one of the suns' maps). `desk::dhded`: `Dhded` (`new`, `beat`, `keys`, `look`, `triangles`). `forms::dhd::told`: `told` and `draws` (`Now`, `Light`, `Foot`, `Ranges`, `Kind`, `Draw`, `Room`, `Sink`, `Table`), `DhdLights` (`step`, `shine`), `Look`, `Spot`, `key_places`, `place_at`, `SPOT`, `put`, `put_whole`, `view`, `strong_of`. `forms::dhd::picture`: `symbol_picture`, `smaller`, `Picture`, `letter_outline`, `letter_turned`, `origin_lines`, `fitted`, `told_box`.
 
-Door sum: `d16d6dae`
+Door sum: `2ddab3df`
 
 ## In and out
 
@@ -38,7 +38,7 @@ In: the gate's address and point of origin (which keys it has, which symbol each
 
 **The program is today's, translated** (from `worlds/places/dhd`), but: where it is put is a whole matrix; it is seen from the eye (today's `u_view` is the view's matrix times where it is put); its own sun's way is in its block, not the frame's. One block (`dh`), written each frame by the uniforms' names.
 
-**Its bronze** (`metal.wgsl` `bronze_`, [the gate's](the-gate-drawn.md)): near black, soft golden brown clouds blown over it, a fine grain; on its keys a third of that, in tones alone, their signs to be read. **Its light** is the jumper's (`metalLit_`), its dome polished: no band painted along its rim or its dish, no side in one flat tone. What it is still told of its light (`u_light`, `u_shade`) is read by nothing.
+**Its bronze** (`metal.wgsl` `bronze_`, [the gate's](the-gate-drawn.md)): near black, soft golden brown clouds blown over it, a fine grain; on its keys a third of that, in tones alone, their signs to be read. **Its light** is the jumper's (`metalLit_`; its gloss, the sky that way and the trees round it: [mirrored.wgsl](the-sea-seen.md)), its dome polished: no band painted along its rim or its dish, no side in one flat tone. What it is still told of its light (`u_light`, `u_shade`) is read by nothing.
 
 **Its shadow**: its solid corners into the sun's near map, their depth alone (`dhdshade`), its keys not pressed, as today's.
 

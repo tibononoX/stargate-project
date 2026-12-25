@@ -216,6 +216,8 @@ impl Flown {
         let on = self.over.place().mapped.facts.which.body == world::other_world::Body::Gate;
         let left = self.gated.take();
         self.gated = if on { self.others.gate_left.take() } else { None };
+        // (What creeps at it stood in the scene left.)
+        self.gated.iter_mut().for_each(|g| g.creepers.again());
         self.others.gate_made = None;
         self.others.gate_left = self.others.gate_left.take().or(left);
     }
@@ -280,7 +282,7 @@ impl Flown {
         let mut new_woods = forest.unwrap_or_else(|| crate::forest::Forest::new(self.over.place(), pool));
         new_woods.room_from(scene, &mut self.forest, &was_drawn);
         let was_woods = std::mem::replace(&mut self.forest, new_woods);
-        drop(crate::card::beside(pool, Need::Ahead, move || drop((was_drawn, was_woods))));
+        drop(crate::laying::beside(pool, Need::Ahead, move || drop((was_drawn, was_woods))));
         if let Some(g) = &galaxy {
             scene.stars(&card.device, &card.queue, g)?;
             self.over.light.galaxy = Some(g.clone());

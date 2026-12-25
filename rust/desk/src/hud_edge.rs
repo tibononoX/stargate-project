@@ -491,7 +491,7 @@ fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Optio
     };
     let said = speed(f.speed, &mut words);
     let ends = say(p, said, &words, (&of_speed, if f.read.left.is_some() { &of_speed } else { &unit }));
-    let mut x = if f.read.left.is_some() { ends + 4.0 * u } else { start[0] + HEIGHT * u };
+    let mut x = if f.read.left.is_some() { ends + 4.0 * u } else { ends.max(start[0] + HEIGHT * u) };
     p.less = f.read.less;
     if let Some(what) = f.height.0 {
         x += p.word([x, line], what, &Ink { colour: CYAN, ..unit }, Align::Start) + gap;
@@ -567,6 +567,8 @@ mod tests {
             (Mode::Hover, 1.0, 88.8, (Some("R"), 9_888.0), Some(("alt", 9_888.0))),
             (Mode::Flight, 1.0, 888.8, (None, 9_888.0), Some(("R", 9_888.0))),
             (Mode::Flight, -1.0, 999.9, (None, 88_800.0), Some(("R", 88_800.0))),
+            (Mode::Flight, 1.0, 88_880.0, (None, 98_800.0), Some(("R", 98_800.0))),
+            (Mode::Flight, 1.0, 8_880.0, (None, 28_800.0), Some(("R", 28_800.0))),
             (Mode::Space, 1.0, 3_870.0, (None, 888_800.0), Some(("AP", 888_800.0))),
             (Mode::Space, 1.0, 888_000.0, (None, 8.888e7), Some(("AP", 8.888e7))),
             (Mode::Space, 1.0, 8.8e7, (None, 2.88e8), Some(("AP", f64::INFINITY))),

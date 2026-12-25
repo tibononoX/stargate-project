@@ -16,6 +16,7 @@ use crate::pigment::{Colours, green_of};
 use crate::place::{TreePlace, TreeWorld, clamp, lerp, within};
 use crate::year::Habit;
 
+pub mod creep;
 pub(crate) mod lay;
 
 /// The salts of its draws: 6140 to 6159 (`world/tests/salts.rs`).
