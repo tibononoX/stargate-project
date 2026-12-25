@@ -57,6 +57,8 @@ pub struct Others {
     pub(crate) bound: bool,
     /// How many times one went over to another world.
     pub gone: u32,
+    /// The scene that drew the world left, its woods: the card may draw from them yet.
+    pub(crate) leaving: crate::laying::Leaving<(Scene, crate::forest::Forest)>,
     /// What the ground of the world left sent up to the jumper, for an eye open as by day; how long ago it was left, s (`Flown::in_space`).
     pub(crate) from_below: Option<([f64; 3], f64)>,
     /// Those drawn beside by their own scenes, the world left at the last switch among them: drawn so however small they are, till out of the
@@ -278,11 +280,11 @@ impl Flown {
         }
         // (Its woods as far as they were grown ahead: `Ahead::grow`. The scene that drew the world left, its pieces' lists copied to the one that draws it
         // beside now: let go of.)
-        // (On a job's thread, its woods with it: the frame does not wait for that.)
+        // (Some frames on, on a job's thread, its woods with it: no frame waits for that.)
         let mut new_woods = forest.unwrap_or_else(|| crate::forest::Forest::new(self.over.place(), pool));
         new_woods.room_from(scene, &mut self.forest, &was_drawn);
         let was_woods = std::mem::replace(&mut self.forest, new_woods);
-        drop(crate::laying::beside(pool, Need::Ahead, move || drop((was_drawn, was_woods))));
+        self.others.leaving.let_go(pool, (was_drawn, was_woods));
         if let Some(g) = &galaxy {
             scene.stars(&card.device, &card.queue, g)?;
             self.over.light.galaxy = Some(g.clone());
@@ -307,7 +309,6 @@ impl Flown {
             self.at = ship.eye(&self.over.under.chart, self.over.radius(), [0.0; 2]);
             // (The worlds near as they are from here: those drawn beside before are drawn so from this frame on, none turned to its ball at
             // the switch.)
-            ship.told_again(&self.over);
             self.near_now(size, pool);
             if aboard {
                 self.kept_aboard(&looked);

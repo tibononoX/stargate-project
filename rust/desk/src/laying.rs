@@ -46,3 +46,44 @@ impl<A: Send + 'static, B: Send + 'static> Laying<A, B> {
         State::Waiting
     }
 }
+/// What the card may still draw from in the frames sent already, let go of on a job's thread once none of them does: let go of at once, its last holder
+/// was the card's list of those frames, and the frame that next looked there gave back a world's gigabyte itself (456 ms, 2026-12-25).
+pub struct Leaving<T>(Option<(T, u32)>);
+/// So many frames after its last: more than are ever on their way to the window.
+const GONE: u32 = 12;
+impl<T> Default for Leaving<T> {
+    fn default() -> Self {
+        Leaving(None)
+    }
+}
+#[cfg(not(all(target_arch = "wasm32", target_feature = "atomics")))]
+impl<T: Send + 'static> Leaving<T> {
+    pub fn let_go(&mut self, pool: &Pool, what: T) {
+        let before = self.0.replace((what, 0));
+        if before.is_some() {
+            drop(beside(pool, Need::Ahead, move || drop(before)));
+        }
+    }
+    /// A frame more.
+    pub fn beat(&mut self, pool: &Pool) {
+        if let Some((_, frames)) = &mut self.0 {
+            *frames += 1;
+        }
+        let gone = self.0.take_if(|w| w.1 > GONE);
+        if gone.is_some() {
+            drop(beside(pool, Need::Ahead, move || drop(gone)));
+        }
+    }
+}
+#[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
+impl<T> Leaving<T> {
+    pub fn let_go(&mut self, _: &Pool, what: T) {
+        self.0 = Some((what, 0));
+    }
+    pub fn beat(&mut self, _: &Pool) {
+        if let Some((_, frames)) = &mut self.0 {
+            *frames += 1;
+        }
+        self.0.take_if(|w| w.1 > GONE);
+    }
+}

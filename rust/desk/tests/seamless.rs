@@ -125,8 +125,10 @@ fn taken((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut
         card.queue.submit([encoder.finish()]);
         f.sent(scene);
         let took = began.elapsed().as_secs_f64() * 1000.0;
+        // (Then the card waited for: what it had done with is given back here, or in the next frame's sending as it is played.)
+        let began = std::time::Instant::now();
         card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
-        took
+        (took, began.elapsed().as_secs_f64() * 1000.0)
     };
     // (Till the planet's land is drawn beside, all of it, and nothing of it comes any more.)
     let (began, mut quiet) = (std::time::Instant::now(), 0);
@@ -149,21 +151,25 @@ fn taken((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut
     }
     kept("before", &before);
     f.others.own_kept = false;
-    let took = drawn(f, scene);
+    let (took, waited) = drawn(f, scene);
     assert_eq!(f.others.gone, gone + 1, "the planet's frame took it");
     let mut parts: Vec<_> = f.parts.iter().map(|p| (p.2.as_secs_f64() * 1000.0, *p.0)).collect();
     parts.sort_by(|a, b| b.0.total_cmp(&a.0));
     let first = seen(scene);
     kept("after", &first);
     let switch = apart(&before, &first);
-    let slowest = slow.iter().copied().fold(0.0, f64::max);
+    let slowest = slow.iter().map(|s| s.0).fold(0.0, f64::max);
+    println!("the card waited for, the longest before {:.1} ms, at the switch {waited:.1}", slow.iter().map(|s| s.1).fold(0.0, f64::max));
     println!("the frames before, the most apart: {:.2} on the mean, {:.2} a part; the slowest {slowest:.1} ms", usual.0, usual.1);
     println!("the switch: {:.2} on the mean, {:.2} the part at {:?}; it took {took:.1} ms", switch.0, switch.1, switch.2);
     parts.iter().take_while(|p| p.0 > 0.5).for_each(|(ms, name)| println!("  {ms:7.1} ms  {name}"));
     // (Ten seconds more: what comes late shows.)
     let (mut last, mut later) = (first, Vec::new());
     for k in 1..=600 {
-        let took = drawn(f, scene);
+        let (took, waited) = drawn(f, scene);
+        if waited > 25.0 {
+            println!("  frame {k} after it, the card waited for {waited:.1} ms");
+        }
         if took > 14.0 {
             let mut parts: Vec<_> = f.parts.iter().map(|p| (p.2.as_secs_f64() * 1000.0, *p.0)).filter(|p| p.0 > 1.5).collect();
             parts.sort_by(|a, b| b.0.total_cmp(&a.0));

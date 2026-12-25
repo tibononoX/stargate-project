@@ -437,6 +437,7 @@ impl Flown {
     }
     /// A beat of it: what was made taken in, its moment told, the frame before it begun. False: something it is drawn with is not there yet.
     pub fn beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
+        self.others.leaving.beat(pool);
         // (Its parts told and let go by whoever shows them; kept no longer where none does.)
         if self.parts.len() > 512 {
             self.parts.clear();

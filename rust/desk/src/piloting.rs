@@ -196,14 +196,24 @@ impl Piloting {
         let long = |v: [f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
         long(self.flying.goes(self.spin()).unwrap_or_else(|| self.goes(radius)))
     }
-    /// The sky's bodies told again as they are from its world now: the switch's beat, over to another (`Flown::over_to`).
-    pub fn told_again(&mut self, over: &Over) {
+    /// How it goes as another world sees it (`to`, among the bodies it was last told; `axes`: its sky's), from that one's middle; none on the chart.
+    pub(crate) fn seen_from(&self, to: &space::Body, axes: [[f64; 3]; 3]) -> Option<sim::aloft::Aloft> {
+        self.here.and_then(|here| self.flying.seen_from(to, &Sky { bodies: &self.bodies, axes, grounds: &[] }, &here))
+    }
+    /// The sky's bodies told again as they are from its world now, over to another: what held it back holds it still, by its place in that sky. (Under
+    /// its old one the display had no name for it, that one frame.)
+    fn told_again(&mut self, over: &Over) {
+        let of = |bodies: &[space::Body], is: &dyn Fn(&space::Body) -> bool| bodies.iter().find(|b| is(b)).map(|b| (b.key, b.id));
+        let held = self.flying.space.and_then(|(_, by)| of(&self.bodies, &|b| Some(b.key) == by)).and_then(|(_, id)| id);
         told(&over.light.sky.system, &over.light.hour.heavens, over.radius(), &mut self.bodies, &mut self.grounds);
+        if let (Some((_, by)), Some(id)) = (&mut self.flying.space, held) {
+            *by = of(&self.bodies, &|b| b.id == Some(id)).map(|(key, _)| key);
+        }
     }
     /// Over to another world of its system (`to`, among the bodies it was last told; `axes`: the sky's it leaves), whose frame is its own from
     /// now on: `over`, that world's, its hour told already. False: it is not in space, where alone another world takes it.
     pub fn over_to(&mut self, to: &space::Body, axes: [[f64; 3]; 3], over: &mut Over, squares: &Squares, still: bool) -> bool {
-        let Some(jumper) = self.here.and_then(|here| self.flying.seen_from(to, &Sky { bodies: &self.bodies, axes, grounds: &[] }, &here)) else { return false };
+        let Some(jumper) = self.seen_from(to, axes) else { return false };
         let (chart, r, here) = (over.under.chart, over.radius(), here_of(over, still));
         let under = RefCell::new(&mut over.under);
         let ground = |x: f64, z: f64| {
@@ -216,6 +226,7 @@ impl Piloting {
         let at = self.flying.ship.at;
         // (How one is carried in its seats is in its own frame: as it was.)
         (self.chart, self.up, self.here) = (chart, chart.way([at[0], at[2]], r), Some(here));
+        self.told_again(over);
         true
     }
     /// The chart laid anew under it: where it is on the new one, its turn and its speed told there.
@@ -255,6 +266,10 @@ impl Piloting {
         At { up: chart.way([at[0], at[2]], r), y: at[1], yaw, pitch, roll }
     }
 }
+/// A world's pull at its ground, m/s².
+pub(crate) fn pull_of(over: &Over) -> f64 {
+    over.place().mapped.facts.body.gravity * G
+}
 /// The world it is by, as play is told it: its pull, its radius, its sea, its air, its highest land, its turning (none while its clock is held).
 fn here_of(over: &Over, still: bool) -> Here {
     let place = over.place();
@@ -264,7 +279,7 @@ fn here_of(over: &Over, still: bool) -> Here {
     let turns = if still { 0.0 } else { way * core::f64::consts::TAU / day };
     let axis = rules::heavens::gate_basis(place.gate.place.latitude, place.gate.place.facing)[2];
     let air = sim::air::air_of(&env.atmosphere, rules::environment::surface_temperature(env), facts.body.scale_height);
-    Here { gravity: facts.body.gravity * G, radius: place.globe.radius, sea: place.globe.land[0], air, highest: over.land.bounds.highest.max(0.0), spin: axis.map(|c| c * turns) }
+    Here { gravity: pull_of(over), radius: place.globe.radius, sea: place.globe.land[0], air, highest: over.land.bounds.highest.max(0.0), spin: axis.map(|c| c * turns) }
 }
 /// The sky's bodies as play meets them (today's `bodiesOf`), the planet first, and each moon's ground as it lies (`moonGroundsOf`): its axis
 /// and its face to what it goes round.
