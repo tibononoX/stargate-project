@@ -34,6 +34,10 @@ impl Asked {
         }
         self.on
     }
+    /// Whether it may ever be asked for in this run.
+    pub fn may(&self) -> bool {
+        self.file.is_some()
+    }
     /// Not asked for again in this run.
     pub fn never(&mut self) {
         (self.file, self.on) = (None, false);
