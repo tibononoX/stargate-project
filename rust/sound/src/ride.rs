@@ -1,21 +1,20 @@
 //! What the wormhole sounds like from inside (docs/systems/the-ride-heard.md): the web's trip (`web/src/lib/wormhole/sound.ts`, `tunnelSound.ts`), made from what
 //! was measured in the films, by the levels the owner saved there; here all round one, made as it is heard, never the same twice however long the world there
 //! takes. Its tunnel's roar from four sides, each its own; a whoosh for each band of light, come from ahead, by on every side of one, gone behind (or the other
-//! way); far voices given back by a great space; the stars closing in; the blow of its end as all turns white, with the gate's own sound as one steps through.
+//! way); far voices given back by a great space; the stars closing in; the blow of its end as all turns white. What is before and after it, by the gate's water: `beyond.rs`.
 //! In the view's frame: x to its right, y up, z ahead. All of it follows the trip's own time as it is told, so that nothing drifts from what is seen.
 use base::glam::Vec3;
 
 use crate::dsp::{Biquad, Delay, Kind, Noise, Swell, Swept, db, even, gain, smooth};
 use crate::ears::encode;
 use crate::echoes::{Echoes, OPEN, Room};
-use crate::made::{ClipPlay, Gen};
-use crate::{BLOCK, clips::Clips};
+use crate::BLOCK;
 
 mod now_and_then;
 pub mod parts;
 mod whoosh;
 use now_and_then::{Sweep, Tone};
-use parts::{CLOSE_LONG, COMES, DRAWN, END_LONG, ENTRY_LONG, LEAD, MOUTH, PARTS, Playing, STARS, STARS_LONG, TURNS, When};
+use parts::{CLOSE_LONG, COMES, END_LONG, ENTRY_LONG, LEAD, LINES, MOUTH, PARTS, Playing, STARS, STARS_LONG, TURNS, When};
 use whoosh::Whoosh;
 
 /// A band of light in the tunnel's wall: when it passes the eye (the trip's s), which way and how fast (radii a second, over 0 going ahead), how long, how bright.
@@ -43,8 +42,8 @@ pub struct Riding {
 pub const STILL: Riding = Riding { t: 0.0, leans: 0.0, bend: 0.0, white: None, stars: None, closes: None, pace: 1.3, loud: 1.0 };
 #[derive(Clone, Copy, Debug)]
 pub enum Told {
-    /// One has stepped in: the trip's seed; the gate's sound as one steps through, and how far into it its burst is, s.
-    Begins(u32, Option<(ClipPlay, f32)>),
+    /// The wormhole has taken one: the trip's seed.
+    Begins(u32),
     Goes(Riding),
     Passes(Band),
     /// No more trip: its end is heard out where it came, else it dies away at once.
@@ -71,15 +70,15 @@ const DB: Levels = Levels { rumble: 11.0, body: 6.0, air: 4.0, glints: 4.0, band
 const INTO: f32 = 0.63;
 const HELD: [f32; 3] = [-10.0, 10.0, 2.5];
 const OUT: f32 = 0.7;
-/// How loud its roar is on the way in, by the trip's s: half of it at once, as the gate's hum stops then.
-const COMES_UP: [[f32; 2]; 5] = [[0.0, 0.0], [0.03, 0.75], [0.5, 0.85], [1.2, 0.95], [TURNS[1], 1.0]];
+/// How loud its roar is on the way in, by the trip's s: up under the tearing of the place behind the water, there as all of that is lines.
+const COMES_UP: [[f32; 2]; 5] = [[0.0, 0.0], [0.3, 0.3], [0.7, 0.6], [LINES[0], 0.92], [TURNS[1], 1.0]];
 /// Drawn up as the end comes, then gone in so long, s.
 const DRAWN_UP: f32 = 1.5;
 const DIES: f32 = 0.16;
 /// Told nothing of the trip for so long, s (its picture stands still), it goes on no more.
 const WAITS: f32 = 0.5;
 /// The world one leaves is gone in so long; the one there comes up out of the white from and to so long after it, s.
-const LEAVES: f32 = 0.1;
+const LEAVES: f32 = 0.4;
 const THERE: [f32; 2] = [0.05, 0.9];
 /// The far voices' space, 3.2 s long; how much of them comes straight.
 const SPACE: Room = Room { tail: 3.2, tail_gain: 0.5, bright: 4200.0, pre: 0.05, ..OPEN };
@@ -156,7 +155,6 @@ pub struct Ride {
     parts: Vec<Vec<Playing>>,
     bands: [Option<Band>; AHEAD],
     whooshes: Vec<Whoosh>,
-    surface: Option<(ClipPlay, f32)>,
     space: Echoes,
     far: [f32; BLOCK],
     /// How hard it is held in, dB; how loud it is let be; dying away, once dropped.
@@ -210,7 +208,6 @@ impl Ride {
             parts: PARTS.iter().map(|p| p.layers.iter().map(|l| Playing::new(&mut noise, l)).collect()).collect(),
             bands: [None; AHEAD],
             whooshes: (0..WHOOSHES).map(|_| Whoosh::new(rate, &mut noise)).collect(),
-            surface: None,
             space,
             far: [0.0; BLOCK],
             peak: 0.0,
@@ -237,10 +234,10 @@ impl Ride {
     }
     pub fn told(&mut self, told: Told) {
         match told {
-            Told::Begins(seed, surface) => {
+            Told::Begins(seed) => {
                 self.noise = Noise::new(seed | 1);
                 (self.live, self.dropped, self.t, self.told, self.now) = (true, false, 0.0, 0.0, STILL);
-                (self.starred, self.surface, self.bands, self.levels, self.loud) = (None, surface, [None; AHEAD], [0.0; 6], 1.0);
+                (self.starred, self.bands, self.levels, self.loud) = (None, [None; AHEAD], [0.0; 6], 1.0);
                 self.sweeps.fill(None);
                 self.tones.fill(None);
                 self.whooshes.iter_mut().for_each(|w| w.live = false);
@@ -253,7 +250,7 @@ impl Ride {
                     self.t = self.told;
                 }
                 // (Not where another device takes it up on its way.)
-                if std::mem::take(&mut self.fresh) && now.t < DRAWN {
+                if std::mem::take(&mut self.fresh) && now.t < 0.5 * LINES[0] {
                     self.zip();
                 }
                 // (The trip has done with its closing before it is heard out.)
@@ -271,7 +268,7 @@ impl Ride {
         self.alone.is_none_or(|a| a == part)
     }
     /// A block of it, into `out` (round one, in the view's frame) and `deep`.
-    pub fn run(&mut self, clips: &Clips) {
+    pub fn run(&mut self) {
         self.out.iter_mut().for_each(|c| c.fill(0.0));
         self.deep.fill(0.0);
         if !self.live {
@@ -301,7 +298,6 @@ impl Ride {
         self.swept(dt);
         self.sung(dt);
         self.once();
-        self.through(clips);
         let far = self.far;
         self.space.run(&far, &mut self.out);
         self.hold([was, self.loud]);
@@ -398,25 +394,6 @@ impl Ride {
             }
         }
     }
-    /// Out through the gate there as all turns white: the gate's own sound as one steps through, its burst on the white.
-    fn through(&mut self, clips: &Clips) {
-        let Some((clip, burst)) = self.surface.filter(|_| self.alone.is_none()) else { return };
-        let Some(white) = self.now.white.filter(|w| self.t >= w - burst) else { return };
-        // (Told late: from as far in as it should be by now.)
-        let mut g = Gen::Clip(clip);
-        if clip.at == 0.0 && self.t - (white - burst) > 0.02 {
-            let rate = clips.rates.get(clip.clip).copied().unwrap_or(self.rate);
-            g = Gen::Clip(ClipPlay { at: f64::from((self.t - white + burst) * rate), ..clip });
-        }
-        let goes_on = g.fill(&mut self.two[0], clips, self.rate);
-        let e = encode(Vec3::Z, 0.6);
-        for n in 0..BLOCK {
-            for (o, e) in self.out.iter_mut().zip(e) {
-                o[n] += e * self.two[0][n] * SURFACE;
-            }
-        }
-        self.surface = if let (true, Gen::Clip(c)) = (goes_on, g) { Some((c, burst)) } else { None };
-    }
     /// All of it held in together: its blows punchy, nothing over the top.
     fn hold(&mut self, loud: [f32; 2]) {
         if self.alone.is_some() {
@@ -449,8 +426,6 @@ impl Ride {
         }
     }
 }
-/// The gate's sound as one comes out, of its nominal level.
-const SURFACE: f32 = 1.0;
 /// How loud each depth of the roar is as made (`Noise::pink` through its filters), RMS.
 const DEPTH_RAW: [f32; 3] = [0.0867, 0.1003, 0.1024];
 

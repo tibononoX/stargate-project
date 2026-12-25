@@ -1,6 +1,6 @@
 //! What comes now and then in the ride, never twice alike: the body's swoops, the clouds' whooshes and their glass between the bands, the glints, the far voices; the
-//! film's zip as one steps in, the stars' metallic swell. Sweeps of noise and tones, each its own, set as its time comes.
-use super::parts::{LEAD, PARTS};
+//! film's zip as the tunnel has one, the stars' metallic swell. Sweeps of noise and tones, each its own, set as its time comes.
+use super::parts::{LEAD, LINES, PARTS};
 use super::{DB, Ride, STRAIGHT, way};
 use crate::BLOCK;
 use crate::dsp::{Swept, even, gain, smooth, turn};
@@ -272,7 +272,7 @@ impl Ride {
         };
         self.tone(t);
     }
-    /// The film's zip as one is through: a buzz on 780 Hz, its harmonics plunging to their pitch, the high ones first and gone first.
+    /// The film's zip as one is in the tunnel, the place one left all lines: a buzz on 780 Hz, its harmonics plunging to their pitch, the high ones first and gone first.
     pub(super) fn zip(&mut self) {
         for h in 3..=13 {
             let mut r = || self.noise.share();
@@ -280,7 +280,7 @@ impl Ride {
             let lasts = 0.22 * (1.0 - 0.6 * high);
             let t = Tone {
                 of: Of::Entry,
-                t: -0.01 - 0.03 * (1.0 - high),
+                t: 0.25 - LINES[0] - 0.03 * (1.0 - high),
                 lasts,
                 hz: h as f32 * 780.0 * (0.998 + 0.004 * r()),
                 from: 1.12,
