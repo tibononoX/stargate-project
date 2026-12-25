@@ -1,7 +1,7 @@
 //! uses: bound, falls, made/air, made/blocks, made/crowns, made/sky
 
 // What shines gives back, one text for all of it (docs/rust-plan/15-the-new-light/07-the-last-steps.md; the owner, 2026-12-25: "stuff like jumper's windshield, water,
-// ice etc"): water, ice, wet ground, the jumper's glass and paint, the gate's and the DHD's metal. Its colours in their right place, no shape of anything.
+// ice etc"): ice, wet ground, the jumper's glass and paint, the gate's and the DHD's metal; the water once it is made anew. Its colours in their right place, no shape of anything.
 
 // The sky the way `d` looks, as light: its own there, through the place's fog and dust; no lower than just over the skyline. From high up the eye's sky is another
 // place's: `ambient` then, the sky's there on the whole.

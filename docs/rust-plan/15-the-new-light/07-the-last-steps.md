@@ -87,10 +87,12 @@ The owner, 2026-12-25: "the wet ground reflects a bit the sky but ignores comple
 
 The owner, 2026-12-25: "Is there any other surfaces that could use the new reflections? I was thinking stuff like jumper's windshield, water, ice etc"; shown the list, "Yes, step one". So the rule alone, no shape of anything:
 
-- **What gives back**: clear ice, a salt flat's film of water, a bog's pools, wet ground, the jumper's glass and paint, the gate's and the DHD's metal. All read one text, `world/rules/mirrored.wgsl`: the sky in the way they look, through the place's fog; round the jumper, the gate and its DHD the trees of the wood they stand in. Lakes, rivers and the sea as before: the sky.
+- **What gives back**: clear ice, wet ground, the jumper's glass and paint, the gate's and the DHD's metal. All read one text, `world/rules/mirrored.wgsl`: the sky in the way they look, through the place's fog; round the jumper, the gate and its DHD the trees of the wood they stand in. All water as before.
 - **Left alone**: the windshield from the pilot's seat (the owner, 2026-12-22: the view through it "should be identical to external view"); the event horizon ("Don't touch the color of the event horizon itself").
-- **Water as it is now gets no more work** (the owner, 2026-12-25: "don't bother too much with water, as we'll fully rework it later anyway, you can turn of reflections if it's too costly for our current water"). The trees on its shores, looked for along the way from each pixel, cost 2.2 ms of a frame before a river: taken out; it keeps the sky it had. Whoever reworks the water: the look was right, the looking for them was dear.
-- **Being built**, 2026-12-25. Real shapes (the walk over the screen's depth) wait for the owner's word.
+- **Water as it is now gets no more work** (the owner, 2026-12-25: "don't bother too much with water, as we'll fully rework it later anyway, you can turn of reflections if it's too costly for our current water"). The trees on its shores, looked for along the way from each pixel, cost 2.2 ms of a frame before a river: taken out; it keeps the sky it had. A salt flat's film and a bog's pools too are as they were: with the sky low over the land in them, a pale line ran along a river's wooded bank. Whoever reworks the water: the look was right, the looking for them was dear.
+- **Done**, 2026-12-25. Seen before and after, and in an open copy: the gate's and the DHD's rims less blue in a wood, the jumper's back taking the trees' colour at dusk; the pilot is still seen through the windshield, and the view from the seat is as it was (`through_the_windshield_the_land_is_as_outside`).
+- **What it costs**, the card's time for the land a frame, 2560 x 1440, alone, before and after: the gate 11.15 and 11.20 ms, the jumper from behind 11.32 and 11.43, clear ice near 13.88 and 14.02.
+- Real shapes (the walk over the screen's depth) wait for the owner's word.
 
 ## What the whole of it costs
 
