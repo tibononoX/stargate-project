@@ -11,6 +11,8 @@ and bottom "bluish bands" as in season 1 (3rd example), but keep the modern look
 **State: made (2026-12-12 and 13), for the owner to try.** A gate dialled to a canon world is walked into; the tunnel, the stars that close in half way; one steps out of that
 world's gate, which closes behind one six seconds later, and dials on from there. To try the tunnel alone: "Wormhole travel" on the hub, `/tools/wormhole` (`web/wormhole.html`).
 
+**In the Rust game**, going in and coming out made better (2026-12-25, two more clips): [in and out of the wormhole](wormhole-plan/in-and-out.md).
+
 ## 1. What the clips show
 
 "The Ark of Truth", 22.6 seconds, measured picture by picture:
