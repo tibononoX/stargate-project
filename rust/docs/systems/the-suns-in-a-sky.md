@@ -100,7 +100,7 @@ A thing more on a disc: its numbers in `SunTold` and in `SunFace` of suns.wgsl (
 
 ## Cost
 
-On the card, at 2560 × 1440, timed alone twice, against the suns as they were till that day (2026-12-25, `noon-3517` and `dusk-5046`): the rays and the dark glass 0.017 ms more in the last pass on a world like the Earth, 0.026 under a wide red sun; the disc 0.02 to 0.03 ms more in the sky's pass at noon, 0.01 less at dusk. From space on, step 3's build, twice each: under one sun nothing over 0.03 ms in any pass; under world 182's two, 0.10 to 0.18 ms more in the land's and what stands' own colour pass, 0.03 in the last. An eclipse is not timed.
+On the card, at 2560 × 1440, timed alone twice, against the suns as they were till that day (2026-12-25, `noon-3517` and `dusk-5046`): the rays and the dark glass 0.017 ms more in the last pass on a world like the Earth, 0.026 under a wide red sun; the disc 0.02 to 0.03 ms more in the sky's pass at noon, 0.01 less at dusk. From space on, step 3's build, twice each: under one sun nothing over 0.03 ms in any pass; under world 182's two, 0.10 to 0.18 ms more in the land's and what stands' own colour pass, 0.03 in the last. From close, with all that moves on it, 1.1 ms in the sky's pass, of a frame of 2 ms. An eclipse is not timed.
 
 ## State
 
