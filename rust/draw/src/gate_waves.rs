@@ -3,7 +3,6 @@
 //! that the shader has them at any moment, running, by one look at it.
 use std::f64::consts::TAU;
 
-use wgpu::util::DeviceExt;
 
 pub const NAME: &str = "u_gateWaves";
 /// Its side, px.
@@ -47,7 +46,7 @@ pub(crate) fn picture(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::Textu
         view_formats: &[],
         texture_binding_view_dimension: None,
     };
-    device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, &made()).create_view(&Default::default())
+    crate::pictures::laid(device, queue, &d, &made()).create_view(&Default::default())
 }
 
 #[cfg(test)]

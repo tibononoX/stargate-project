@@ -46,7 +46,7 @@ impl Kept {
             view_formats: &[],
             texture_binding_view_dimension: None,
         };
-        let t = device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, &bytes);
+        let t = crate::pictures::laid(device, queue, &d, &bytes);
         let block = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<made::Dhd>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
         Kept { laid, symbols: t.create_view(&Default::default()), block: device.create_buffer(&block), bytes: bytes.len() as u64 }
     }

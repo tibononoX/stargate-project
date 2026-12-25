@@ -89,10 +89,15 @@ pub struct Room {
     deep: wgpu::TextureView,
 }
 impl Room {
-    /// For so many trees' pictures.
-    pub fn of(device: &wgpu::Device, layers: u32) -> Room {
+    /// Whether so many trees' pictures have room in it.
+    pub fn holds(&self, layers: u32) -> bool {
+        self.far[0].depth_or_array_layers() >= layers
+    }
+    /// For so many trees' pictures; `between`: done after each of its parts.
+    pub fn of(device: &wgpu::Device, layers: u32, between: impl Fn()) -> Room {
         use wgpu::TextureUsages as U;
         let picture = |label, side: u32, layers: u32, sizes: u32, format, usage| {
+            between();
             device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(label),
                 size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: layers },
@@ -237,7 +242,7 @@ impl crate::scene::Scene {
             return false;
         }
         if self.pictured.is_none() {
-            self.trees_room(card.0, Room::of(card.0, layers));
+            self.trees_room(card.0, Room::of(card.0, layers, || {}));
         }
         let Some(p) = &self.pictured else { return false };
         let mut encoder = card.0.create_command_encoder(&Default::default());
@@ -248,6 +253,10 @@ impl crate::scene::Scene {
     /// Whether there is room for the trees' pictures; the room for them given, made aside: from then on they are what the trees drawn by them read.
     pub fn has_trees_room(&self) -> bool {
         self.pictured.is_some()
+    }
+    /// Its room for them, for another world's trees once this scene draws no more (the jumper gone over to that one).
+    pub fn trees_room_left(&self) -> Option<Room> {
+        self.pictured.as_ref().map(|p| Room { far: p.far.clone(), near: p.near.clone(), fine: p.fine.clone(), deep: p.deep.clone() })
     }
     pub fn trees_room(&mut self, device: &wgpu::Device, room: Room) {
         self.pictured = Pictured::new(device, &self.data, &self.programs, room).ok();

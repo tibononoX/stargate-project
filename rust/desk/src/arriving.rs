@@ -154,6 +154,8 @@ impl Read {
         read.asks = m.least.map(|l| [throttle.clamp(0.0, 1.0), sim::binds::NOTCH].map(|t| l + t * (1.0 - l)));
         let _ = match m.by {
             Some(Which::Sun | Which::Star(_)) => read.most.write_str("Sun"),
+            // (Its own world as the others: held back by the one it nears, the name was gone as that one's frame took it.)
+            Some(Which::Home) => read.most.write_str(places.name_of(places.me as u32)),
             Some(by) => read.most.write_str(p.bodies().iter().find(|b| b.key == by).and_then(|b| b.id).map_or("", |i| places.name_of(i))),
             None if m.most < 999.5 => write!(read.most, "{:.0} m/s", m.most),
             None => write!(read.most, "{:.1} km/s", m.most / 1000.0),

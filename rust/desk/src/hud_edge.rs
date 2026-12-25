@@ -422,14 +422,14 @@ fn tab_words(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Opt
     };
     let wide = p.word([from, start[1]], mode, &ink, Align::Start);
     if let Some(goes) = f.read.goes {
-        bar(p, [from + wide + 12.0 * u, end[0] - 12.0 * u], start[1], (goes, f.read.asks), f.read.most.as_str());
+        bar(p, [from + wide + 12.0 * u, end[0] - 12.0 * u], start[1], (goes, f.read.asks), (f.read.most.as_str(), f.read.less));
     }
     Some([start[0], start[1] - 22.0 * u, end[0], start[1] + 6.0 * u])
 }
 
 /// How much of the most it may go here it goes (docs/rust-plan/16-flying-better/05): a bar, gold so far along; under it the throttle's mark, where that
 /// throttle takes it, and across it the notch its keys stop at; over its end who holds it back in space, else that most.
-fn bar(p: &mut Painter, [x0, x1]: [f64; 2], line: f64, (goes, asks): (f64, Option<[f64; 2]>), said: &str) {
+fn bar(p: &mut Painter, [x0, x1]: [f64; 2], line: f64, (goes, asks): (f64, Option<[f64; 2]>), (said, less): (&str, f32)) {
     let u = p.unit;
     let (y, at) = (line - 1.5 * u, |k: f64| x0 + k * (x1 - x0));
     p.line([x0, y], [x1, y], &Pen::of(LIGHT, 0.4, 3.0));
@@ -448,7 +448,9 @@ fn bar(p: &mut Painter, [x0, x1]: [f64; 2], line: f64, (goes, asks): (f64, Optio
         let Some((_, rest)) = said.split_once(' ') else { break };
         said = rest;
     }
+    p.less = p.less.max(less);
     p.word([x1, line - 6.5 * u], said, &ink, Align::End);
+    p.less = 0.0;
 }
 
 /// Where it goes, at infinity: a small gold point between two brackets, not the ringed mark of today's aircraft (the owner, 2026-12-22: "the vector
@@ -504,7 +506,7 @@ fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Optio
         let mut told = Words::default();
         let _ = core::fmt::Write::write_fmt(&mut told, format_args!("{} {} {said}", if f.mode == Mode::Space { "FLIGHT" } else { "SPACE" }, words.as_str()));
         let (x0, x1) = ((x + 12.0 * u).max(end[0] - 100.0 * u), end[0] - 12.0 * u);
-        bar(p, [x0, x1], line, (up / CLIMB, None), told.as_str());
+        bar(p, [x0, x1], line, (up / CLIMB, None), (told.as_str(), 0.0));
         let there = x0 + (x1 - x0) / CLIMB;
         p.line([there, line - 4.5 * u], [there, line + 1.5 * u], &Pen::of(WHITE, 1.0, 1.4));
     }

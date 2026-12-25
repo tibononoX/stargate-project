@@ -18,6 +18,13 @@ pub fn beside<T: Send + 'static>(pool: &Pool, need: Need, f: impl FnOnce() -> T 
 pub fn beside<T>(_: &Pool, _: Need, f: impl FnOnce() -> T) -> Asked<T> {
     Asked::there(f())
 }
+/// Between two large things a job makes on the card: the card's memory is one thread's at a time, and the frame has its turn at it (400 MB asked for at
+/// once held it up for 35 ms: 2026-12-25).
+pub fn gives_way() {
+    if !cfg!(target_arch = "wasm32") {
+        std::thread::sleep(std::time::Duration::from_millis(3));
+    }
+}
 /// What a job makes (`A`), then as it is on the card (`B`: its buffers, its pictures): played on, put there on a job's thread too, and no frame waits
 /// for it (the woods' own took 200 ms of the frame another world's frame takes the jumper in, 2026-12-25).
 pub enum Laying<A, B> {
@@ -25,6 +32,10 @@ pub enum Laying<A, B> {
     Laid(Asked<B>),
 }
 impl<A: Send + 'static, B: Send + 'static> Laying<A, B> {
+    /// Whether it was made, and is on its way to the card or there.
+    pub fn is_laid(&self) -> bool {
+        matches!(self, Laying::Laid(_))
+    }
     /// It, once it is on the card: `lay` puts it there, on the pool's threads where there is a frame to keep (`played`); else here, at once.
     pub fn take(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), played: Option<&Pool>, lay: fn(&wgpu::Device, &wgpu::Queue, A) -> B) -> State<B> {
         let made = match self {

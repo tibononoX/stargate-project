@@ -57,6 +57,8 @@ pub struct Others {
     pub(crate) bound: bool,
     /// How many times one went over to another world.
     pub gone: u32,
+    /// What the ground of the world left sent up to the jumper, for an eye open as by day; how long ago it was left, s (`Flown::in_space`).
+    pub(crate) from_below: Option<([f64; 3], f64)>,
     /// Those drawn beside by their own scenes, the world left at the last switch among them: drawn so however small they are, till out of the
     /// view (`beside.rs`), never let go of meanwhile.
     pub(crate) stays: Vec<u32>,
@@ -225,6 +227,7 @@ impl Flown {
         over.land.whole_room();
         over.land.hold_pages(true);
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
+        let from_below = to.and_then(|_| self.sent_up());
         let mut old = std::mem::replace(&mut self.over, over);
         // (Each with the season its ground was painted by: another's, and all its far land was baked again.)
         let season = std::mem::replace(&mut self.kept_season, season);
@@ -274,7 +277,8 @@ impl Flown {
         // (Its woods as far as they were grown ahead: `Ahead::grow`. The scene that drew the world left, its pieces' lists copied to the one that draws it
         // beside now: let go of.)
         // (On a job's thread, its woods with it: the frame does not wait for that.)
-        let new_woods = forest.unwrap_or_else(|| crate::forest::Forest::new(self.over.place(), pool));
+        let mut new_woods = forest.unwrap_or_else(|| crate::forest::Forest::new(self.over.place(), pool));
+        new_woods.room_from(scene, &mut self.forest, &was_drawn);
         let was_woods = std::mem::replace(&mut self.forest, new_woods);
         drop(crate::card::beside(pool, Need::Ahead, move || drop((was_drawn, was_woods))));
         if let Some(g) = &galaxy {
@@ -308,6 +312,7 @@ impl Flown {
             }
         }
         self.hud.modes.arriving.over();
+        self.others.from_below = from_below.map(|g| (g, 0.0));
         self.others.gone += 1;
         println!("over to {:?}", self.over.place().mapped.facts.which.body);
         Ok(())

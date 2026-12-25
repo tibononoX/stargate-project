@@ -130,7 +130,7 @@ impl Pictures {
             view_formats: &[],
             texture_binding_view_dimension: None,
         };
-        let t = device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, &bytes);
+        let t = crate::pictures::laid(device, queue, &d, &bytes);
         Pictures(t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }), layers)
     }
 }

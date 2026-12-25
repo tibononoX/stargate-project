@@ -10,6 +10,8 @@ use crate::shipped::Seen;
 
 /// How far from its foot any of it reaches, m, ramp, pods and weapons out: some 11 m long, 4.6 m high.
 const REACH: f64 = 12.0;
+/// So long what one world's ground sends up into its cabin takes to give way to another's, once that one's frame took it, s.
+pub(crate) const GIVES_WAY: f64 = 8.0;
 
 impl crate::flown::Flown {
     /// The light on the jumper kept from its planet's middle, out of the air, and the sun's way there on the chart; none under that, where it has
@@ -17,9 +19,20 @@ impl crate::flown::Flown {
     fn in_space(&self) -> Option<(SpaceLit, [f64; 3])> {
         let (fl, light, f) = (&self.ship.as_ref()?.flying, &self.over.light, &self.moment.frame);
         fl.aloft.as_ref()?;
+        let open = f64::from(f.u_eye);
         let (sun, g) = (&light.hour.sun, f.u_groundLight);
-        let lit = space_lit(light.hour.star, [sun.light, fl.sun], f64::from(f.u_eye), [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
+        let mut lit = space_lit(light.hour.star, [sun.light, fl.sun], open, [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
+        // (Just come from another world's frame, whose ground lit it till then: this one's comes in as that one's goes, no step in its cabin's walls.)
+        if let Some((was, age)) = self.others.from_below {
+            let k = base::sums::smooth(0.0, GIVES_WAY, age);
+            lit.ground = [0, 1, 2].map(|c| was[c] * open * (1.0 - k) + lit.ground[c] * k);
+        }
         Some((lit, [sun.at[0], sun.at[1], -sun.at[2]]))
+    }
+    /// What the ground under it sends up to the jumper in space, for an eye open as by day.
+    pub(crate) fn sent_up(&self) -> Option<[f64; 3]> {
+        let open = f64::from(self.moment.frame.u_eye);
+        self.in_space().filter(|_| open > 0.0).map(|(lit, _)| lit.ground.map(|c| c / open))
     }
     /// The light outside where the eye is, lux on level ground (out of the air, on a face turned to the sun), as the frame before was told it; high up
     /// no less than what is in view there closes the eye for.
@@ -94,6 +107,8 @@ impl crate::flown::Flown {
         // (Drawn into the view only where the eye sees it: its ball, whichever way it is turned, out of the view or behind hills and thick woods, and it
         // only casts. From inside it, always.)
         let seen = self.sight.shows(parked.at, REACH).then_some(&eye);
+        // (It stood still on its chart there, and the near map's own grain speckled its rim, till another world's frame took it: 2026-12-25.)
+        shipped.alone = space.is_some();
         shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref().map(|(k, see)| (*k, see)), seen)
     }
 }

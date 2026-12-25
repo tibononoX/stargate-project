@@ -63,29 +63,32 @@ pub struct Hud {
     pub(crate) hid: bool,
     heights: Heights,
 }
-/// Its height's figures as they give way to those over another world, softly: 231,208 km over a moon was 9,001 km over its planet from one frame to the
-/// next, and told which one its frame had taken the jumper in (2026-12-25).
+/// Its height's figures, and who holds it back, as they give way to those over another world, softly: 231,208 km over a moon was 9,001 km over its planet
+/// from one frame to the next, and told which one its frame had taken the jumper in (2026-12-25).
 #[derive(Default)]
 struct Heights {
-    /// How many worlds were gone over to; when they were last told; since when they give way.
+    /// How many worlds were gone over to; when they were last told; for how long they give way, s.
     gone: usize,
     laid: Option<Instant>,
-    since: Option<Instant>,
+    since: Option<f64>,
     now: HeightTold,
     was: HeightTold,
 }
-type HeightTold = ((Option<&'static str>, f64), Option<(&'static str, f64)>);
+type HeightTold = ((Option<&'static str>, f64), Option<(&'static str, f64)>, crate::hud_painter::Words);
 /// So long the old ones take to go, then the new ones to come, s.
 const GIVES_WAY: f64 = 0.4;
+/// Those not laid for so long, s, give way to nothing: they were not seen.
+pub(crate) const SHOWN: f64 = 2.0;
 impl Heights {
-    /// What of them is shown this frame, how much less of it.
-    fn told(&mut self, f: &mut Flight, gone: usize) {
-        if core::mem::replace(&mut self.gone, gone) != gone && self.laid.is_some_and(|l| l.elapsed().as_secs_f64() < 0.5) {
-            (self.was, self.since) = (self.now, Some(Instant::now()));
+    /// What of them is shown this frame, `s` after the last, how much less of it.
+    fn told(&mut self, f: &mut Flight, gone: usize, s: f64) {
+        if core::mem::replace(&mut self.gone, gone) != gone && self.laid.is_some_and(|l| l.elapsed().as_secs_f64() < SHOWN) {
+            (self.was, self.since) = (self.now, Some(-s));
         }
-        (self.now, self.laid) = ((f.height, f.under), Some(Instant::now()));
-        match self.since.map(|s| s.elapsed().as_secs_f64() / GIVES_WAY) {
-            Some(t) if t < 1.0 => ((f.height, f.under), f.read.less) = (self.was, t as f32),
+        (self.now, self.laid) = ((f.height, f.under, f.read.most), Some(Instant::now()));
+        self.since = self.since.map(|t| t + s);
+        match self.since.map(|t| t / GIVES_WAY) {
+            Some(t) if t < 1.0 => ((f.height, f.under, f.read.most), f.read.less) = (self.was, t as f32),
             Some(t) if t < 2.0 => f.read.less = (2.0 - t) as f32,
             _ => self.since = None,
         }
@@ -200,7 +203,7 @@ impl crate::flown::Flown {
         let across = if outside { 0.0 } else { dot(sub(lens.eye, b.at), [turn[0], turn[1], turn[2]]) };
         let set = (self.controls.throttle(), self.over.radius());
         let mut flight = Flight { engine: Engine::of(&power, !b.touching), read: h.modes.read(p, set, !h.avoids.on), ..flight_of(p, set.0, set.1, self.over.under.sea()) };
-        h.heights.told(&mut flight, self.others.gone as usize);
+        h.heights.told(&mut flight, self.others.gone as usize, self.when.since);
         let rail = if outside { &h.outside.rail } else { &h.rails[usize::from(across < 0.0)] };
         let outline = if outside { &h.outside.edge[..] } else { &h.outline[..] };
         h.painter.begin(unit);

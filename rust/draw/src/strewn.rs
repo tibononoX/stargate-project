@@ -18,7 +18,7 @@ pub(crate) fn block(device: &wgpu::Device, queue: &wgpu::Queue, label: &str, sid
         view_formats: &[],
         texture_binding_view_dimension: None,
     };
-    device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, &bytes).create_view(&Default::default())
+    crate::pictures::laid(device, queue, &d, &bytes).create_view(&Default::default())
 }
 
 /// The rocks' grain on the card, made on any thread that has it: each block with its smaller ones, the first `side` a side.

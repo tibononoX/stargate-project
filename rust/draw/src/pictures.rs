@@ -197,6 +197,10 @@ pub struct Asked {
     came: Arc<AtomicU8>,
 }
 impl Asked {
+    /// Whether they are there, or never will be: to be read now, on any thread that has the card.
+    pub fn there(&self) -> bool {
+        self.came.load(Ordering::Acquire) != 0
+    }
     /// Its pixels once there; none, still waited for.
     pub fn read(&self) -> Option<Result<Vec<u8>, String>> {
         match self.came.load(Ordering::Acquire) {
@@ -208,6 +212,38 @@ impl Asked {
             _ => Some(Err("the card gave nothing back".into())),
         }
     }
+}
+/// A picture made and what it holds laid in, size after size, each layer after layer (or, of a block, slice after slice). By a buffer of its own, not the
+/// queue's `write_texture`: that one keeps every other thread from the queue while it copies, and what a job laid so held the frame up for 14 ms
+/// (2026-12-25).
+pub fn laid(device: &wgpu::Device, queue: &wgpu::Queue, d: &wgpu::TextureDescriptor<'_>, bytes: &[u8]) -> wgpu::Texture {
+    use wgpu::util::DeviceExt;
+    let t = device.create_texture(&wgpu::TextureDescriptor { usage: d.usage | wgpu::TextureUsages::COPY_DST, ..d.clone() });
+    let each = d.format.block_copy_size(None).unwrap_or(4);
+    let (mut held, mut rest, mut parts) = (Vec::with_capacity(bytes.len() * 2), bytes, Vec::new());
+    for level in 0..d.mip_level_count {
+        let size = d.size.mip_level_size(level, d.dimension);
+        let (wide, row) = ((size.width * each) as usize, (size.width * each).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT));
+        let from = held.len();
+        parts.push((level, size, from as u64, row));
+        for k in 1..=(size.height * size.depth_or_array_layers) as usize {
+            let (own, after) = rest.split_at(wide.min(rest.len()));
+            held.extend_from_slice(own);
+            held.resize(from + k * row as usize, 0);
+            rest = after;
+        }
+    }
+    let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("a picture laid"), contents: &held, usage: wgpu::BufferUsages::COPY_SRC });
+    let mut encoder = device.create_command_encoder(&Default::default());
+    for (level, size, offset, row) in parts {
+        encoder.copy_buffer_to_texture(
+            wgpu::TexelCopyBufferInfo { buffer: &buffer, layout: wgpu::TexelCopyBufferLayout { offset, bytes_per_row: Some(row), rows_per_image: Some(size.height) } },
+            wgpu::TexelCopyTextureInfo { mip_level: level, ..t.as_image_copy() },
+            size,
+        );
+    }
+    queue.submit([encoder.finish()]);
+    t
 }
 /// Several of a picture's layers asked back at one of its sizes: from the first, how many.
 pub fn ask_layers_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu::Texture, (layer, many): (u32, u32), size: u32) -> Asked {

@@ -496,6 +496,7 @@ impl Flown {
     }
     /// The frame's beat, as seen from where `at` is now.
     fn seen_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
+        self.others.from_below = self.others.from_below.map(|(was, age)| (was, age + s)).filter(|f| f.1 < crate::jumpered::GIVES_WAY);
         if let Some(g) = self.made.stars() {
             scene.stars(&card.device, &card.queue, &g)?;
             self.over.light.galaxy = Some(g);

@@ -172,6 +172,11 @@ impl Forest {
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
         Forest { shown: Vec::new(), trees_alone: false, cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::with_capacity(NEAR), runs: Vec::new(), lists: Vec::with_capacity(NEAR), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), crowd: 0, made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::new(), from: Instant::now() }
     }
+    /// The room for its trees' pictures handed on from the world left, and on to the next.
+    pub fn room_from(&mut self, scene: &Scene, was: &mut Forest, left: &Scene) {
+        let room = left.trees_room_left().or_else(|| was.grown.room_spare());
+        self.grown.room_given(room.filter(|_| !scene.has_trees_room()));
+    }
     /// Whether some of its trees are still being grown; those grown since, onto the card.
     pub fn waits(&self) -> bool {
         self.grown.waits() || self.things.waits()
@@ -426,7 +431,7 @@ impl Forest {
         self.from = Instant::now();
         let (all, zoom) = (haste != Haste::Played, SEEN_AT / focal.max(1.0));
         self.grown.taken((&card.device, &card.queue), scene, (!all).then_some(pool));
-        self.grown.looks(&card.queue, scene, phase, later);
+        self.grown.looks(&card.queue, scene, (phase, later), all);
         let to = &level_at(models);
         let most = (models + FADE_OVER[LEVELS - 1] / 2.0) * BIGGEST * SEEN_BIG[2] / zoom;
         // (By their pictures as far as these are drawn, or as trees are: the nearer of the two.)

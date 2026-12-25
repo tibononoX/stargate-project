@@ -24,6 +24,8 @@ pub const BODIES_LIT: usize = 6;
 const COPPER: V3 = [0.11, 0.035, 0.012];
 /// All the light of a corona beside its disc's, by how bright it is at the disc's edge (its law, draw/shaders/suns.wgsl, summed out to twelve radii).
 const CORONA: f64 = 0.34;
+/// How high the highest clouds are left behind, m over the sea: from none of them to all.
+const OVER_CLOUDS: [f64; 2] = [12_000.0, 30_000.0];
 
 /// In the sky's ways: right, up, ahead.
 #[derive(Clone, Copy, Debug, Default)]
@@ -183,6 +185,8 @@ impl Sky {
         self.suns_now(&frame, out);
         self.discs(from, &frame, out);
         self.weather(time, forced, out);
+        // (Over its clouds none of them hides the sky: out in space the stars went dim over a world whose weather was dark under one, 2026-12-25.)
+        out.overcast *= 1.0 - smooth(OVER_CLOUDS[0], OVER_CLOUDS[1], eye.high);
         self.aurora(time, out);
         self.lights(out);
         let space = eye.aloft.is_some() && eye.y > ORBIT_FROM;
