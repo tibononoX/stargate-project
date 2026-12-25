@@ -7,6 +7,7 @@ use crate::life::{self, Active, Class, Moment};
 use crate::living::HUMS;
 use crate::made::{Drive, Drone, DroneKind, Gen};
 use crate::mixer::STREAMS;
+use crate::strange::Strange;
 use crate::swarm::Swarm;
 
 impl Hearing {
@@ -30,7 +31,9 @@ impl Hearing {
             let own = self.own.crowds(c.kind);
             let made = |_, seed| {
                 let seed = seed ^ c.seed;
-                if own {
+                if own && Strange::is(c.kind) {
+                    Gen::Strange(Strange::new(c.kind, c.call, seed))
+                } else if own {
                     Gen::Swarm(Swarm::new(c.kind, c.call, seed, crate::RATE))
                 } else {
                     Gen::Chorus(Chorus::new(c.call, (c.many as usize).div_ceil(STREAMS).max(1), seed, crate::RATE))
