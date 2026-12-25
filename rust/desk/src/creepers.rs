@@ -68,10 +68,10 @@ impl crate::flown::Flown {
         let high = Land::places().map(|at| ground.high_at(place, squares, at)).collect::<Option<Vec<f64>>>()?;
         let (gate, told, mapped, seed) = (g.horizon.centre(), self.creepers, place.mapped.clone(), place.mapped.facts.seed);
         Some(pool.ask(Need::Ahead, move |_| {
-            let c = world::numbers::creeping::creeping(seed, (&stands.shares, stands.lives), &mapped.trees()?, told)?;
+            let c = world::numbers::creeping::creeping(seed, (&stands.shares, stands.lives), &mapped.trees()?, told.map(|t| t.0))?;
             let splash = roomiest(&VORTEX_DEFAULTS);
             let at = Where { land: &Land { high }, gate, dhd: forms::dhd::told::place_at(dhd_high), splash: [splash.length, splash.head] };
-            Some(crept(seed, &c, &at).map(|m| m.packed()))
+            Some(crept(told.and_then(|t| t.1).unwrap_or(seed), &c, &at).map(|m| m.packed()))
         }))
     }
 }

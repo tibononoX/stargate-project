@@ -18,11 +18,16 @@ the event horizon itself shows, or if so show it cut by the EH)", then "Yes, sta
 
 ## How it is drawn
 
-As a tree that stands still, by the trees' own programs (near pixels, depth, the sun's maps), in a place of its own in the pool: no program more, no block more. The cut is by the mesh's own frame, which is the gate's, by a number of its
-own that the game raises as the splash goes out.
+As a tree that stands still, by the trees' own programs (near pixels, depth, the sun's maps), in a place of its own in the pool: no program more, no block more. The cut is made in the mesh itself, on the processor: two of them, whole and cut, the one changed for the other
+while the splash hides it.
 
 ## The steps
 
-1. The gate and the DHD (made, drawn, cut), looked at bare, a little and overgrown.
-2. The mats on the ground of fitting places.
+1. The gate and the DHD (made, drawn, cut): built on 2026-12-25, looked at a little, much, overgrown, and dialled; how: [what creeps at a gate](../../../rust/docs/systems/what-creeps-at-a-gate.md).
+   The owner, the same day, once he had seen it: "Yes, put them in, but also make the amount and distribution procedural so it's not the same for every gates",
+   and "Have a really more overgrown maximum tho": each world's own amount and habit (`forms/src/climbers/creep/habit.rs`), its most a gate buried under it.
+2. The mats on the ground of fitting places: a new form of small plant (`forms/src/flora/herbs`: `Form`, its row in `table.rs`, its maker in `shapes.rs` as `creeper`) for part 20 in `Home::Woods`, `Home::Jungle` and `Home::Wet` (`Home::needs`)
+   and its law `Creeps`; to look at first: whether the jungle's rule asks for part 20 (`world/rules/`, `herbOf_`).
+   The owner, the same day: "those overgrown plants should also show in the normal ground, not only around the gate and DHD, it's a really good looking thing that
+   can be used around the biome": so the same leaves as the gate's, thick, in patches of metres, not small mats of a leaf of their own.
 3. The owner's yes; timed; handed over.

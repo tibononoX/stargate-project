@@ -34,9 +34,42 @@ fn climbIn_(shape: i32, p: vec2f) -> bool {
   }
   return abs(p.y) < climbWide_(shape, p.x);
 }
+// A mat's (what creeps, forms::climbers::creep `Flat`): one low flat piece, its leaves all painted, some four dozen of them each its own way, their tips
+// its rim; the dark of those under them between them. Its place says which kind of leaf (its row) and which of three lots of them: under 0 along.
+fn climbMat_(uv: vec2f, q: ptr<function, vec4f>) -> i32 {
+  let lot: vec2f = round((uv + vec2f(1.5, 0.0)) / 2.5);
+  let p: vec2f = uv + vec2f(1.5, 0.0) - 2.5 * lot;
+  let shape: i32 = i32(lot.y) + 2;
+  let cell: vec2f = floor(5.0 * p);
+  var top: f32 = 0.0;
+  var got: i32 = -1;
+  for (var k: i32 = 0; k < 9; k++) {
+    let c: vec2f = cell + vec2f(f32(k % 3), f32(k / 3)) - 1.0;
+    let own: vec3f = vec3f(climbHash_(c + 17.3 * lot), climbHash_(c + 9.1 * lot + 31.7), climbHash_(c + 5.7 * lot + 63.1));
+    let mid: vec2f = (c + 0.35 + 0.3 * own.xy) / 5.0;
+    // (Those within its rim, a ragged one; the later one over the others.)
+    if (own.z < top || length(mid) > 0.55 + 0.24 * own.x) {
+      continue;
+    }
+    let a: f32 = atan2(mid.y, mid.x) + 2.4 * (own.y - 0.5);
+    let way: vec2f = vec2f(cos(a), sin(a));
+    let long_: f32 = 0.33 + 0.1 * own.x;
+    let d: vec2f = (p - mid) / long_;
+    let l: vec2f = vec2f(dot(d, way) + 0.5, d.y * way.x - d.x * way.y);
+    if (climbIn_(shape, l)) {
+      top = own.z;
+      got = 100 + i32(c.x) + 16 * i32(c.y);
+      *q = vec4f(l.x, abs(l.y), select(1.0, -1.0, l.y < 0.0), a);
+    }
+  }
+  return select(got, 20, got < 0 && length(p) < 0.56);
+}
 // Which leaf of its card a point is in, 0 to 8, 20 its stem, under 0 none; `q` its place in it, along and across, which side of its rib, how it is turned on its card. The card: 1 long, 0.35 to each side; its leaf's shape told
 // by twos along it (forms::climbers `Leaf`): nine to a card, or one, a big leaf's sail or a rosette's strap.
 fn climbLeaf_(uv: vec2f, q: ptr<function, vec4f>) -> i32 {
+  if (uv.x < -0.2) {
+    return climbMat_(uv, q);
+  }
   let shape: i32 = i32(floor(0.5 * uv.x + 0.02));
   let x: f32 = uv.x - 2.0 * f32(shape);
   *q = vec4f(x, abs(uv.y), select(1.0, -1.0, uv.y < 0.0), 0.0);

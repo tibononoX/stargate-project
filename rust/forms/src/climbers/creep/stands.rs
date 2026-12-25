@@ -146,6 +146,11 @@ impl Stood<'_> {
         // (Its wedge's top shows from the edge as well.)
         q[2].abs() < 0.16 && ((q[2].abs() > 0.045 && y > 0.86 && y < 1.03 && x < through(&CHEVRON, y.min(0.985))) || (q[2].abs() > 0.03 && y >= 1.0 && y < 1.06 && x < 0.062))
     }
+    /// Whether what stands before the gate, off it, would touch what of it turns, or lie on the DHD's keys.
+    pub fn touches(&self, p: V3) -> bool {
+        let q = self.on_gate(p);
+        (q[2].abs() < 0.095 && length([q[0], q[1]]) < 0.93) || self.on_keys(p)
+    }
     /// Whether nothing may grow there: the ring that turns and the opening, a chevron's face, the DHD's keys.
     pub fn bare(&self, p: V3) -> bool {
         let q = self.on_gate(p);
@@ -154,9 +159,9 @@ impl Stood<'_> {
         if q[2].abs() < 0.14 && length([q[0], q[1]]) < 0.93 && !low {
             return true;
         }
-        if self.on_chevron(p) {
-            return true;
-        }
+        self.on_chevron(p) || self.on_keys(p)
+    }
+    fn on_keys(&self, p: V3) -> bool {
         let d = &self.dhd;
         let h = to_head(d.turn, [p[0] - d.x, p[1] - d.y - STANDS, p[2] - d.z]);
         h[1] > -0.03 && h[1] < 0.4 && length([h[0] / OVAL_RIM.across, h[2] / 0.55]) < 1.02

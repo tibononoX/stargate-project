@@ -24,7 +24,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --gate=0.1,0.9,0.2,4.7  its gate said to stand there (the way to it from its planet's middle, how it faces, radians): where today's game has it
   --edges=frames    how edges are smoothed: off, simple (in each frame alone), frames (over several frames, as it is without this); F7 in the window
   --new-light       said no more, taken still: the game's own light since 2026-12-25 (docs/rust-plan/15-the-new-light)
-  --creepers=0.6    how much of its creeping plant a gate wears, 0 to 1, whatever its world drew
+  --creepers=0.6    how much of its creeping plant a gate wears, 0 to 1, whatever its world drew; 0.6,7: as world 7 has it
   --glow=1          how much of the glow round what is brighter than the screen can show: 0, none; F2 in the window turns it off or on
   --new-suns        its suns drawn and lighting as they truly are, not as they were, till the owner's yes to them (docs/rust-plan/19-the-suns); Insert in the window turns them
   --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
@@ -105,8 +105,8 @@ pub struct Told {
     pub edges: Option<Edges>,
     /// `--glow`: how much of the glow round what is brighter than the screen can show is laid with it (none: the eye's own, 1; F2).
     pub glow: Option<f64>,
-    /// `--creepers`: how much of its creeping plant a gate wears (0 to 1), whatever its world's own draw; none: its own.
-    pub creepers: Option<f64>,
+    /// `--creepers`: how much of its creeping plant a gate wears (0 to 1), whatever its world's own draw, and the seed its habit is drawn from (its world's); none: its own.
+    pub creepers: Option<(f64, Option<u32>)>,
     /// Where the rings of the near ground, as they are kept, are written.
     pub rings: Option<String>,
     pub world: Option<Which>,
@@ -268,7 +268,11 @@ impl Told {
                 "--drive" if cfg!(feature = "driven") && !value.is_empty() => t.drive = Some(value.into()),
                 "--rings" => t.rings = Some(value.into()),
                 "--edges" => t.edges = Some([("off", Edges::Off), ("simple", Edges::Simple), ("frames", Edges::Frames)].into_iter().find(|e| e.0 == value).ok_or_else(wrong)?.1),
-                "--creepers" => t.creepers = Some(value.parse().ok().filter(|v| (0.0..=1.0).contains(v)).ok_or_else(wrong)?),
+                "--creepers" => {
+                    let (much, seed) = value.split_once(',').map_or((value, None), |(m, s)| (m, Some(s)));
+                    let much = much.parse().ok().filter(|v| (0.0..=1.0).contains(v)).ok_or_else(wrong)?;
+                    t.creepers = Some((much, seed.map(|s| s.parse().map_err(|_| wrong())).transpose()?));
+                }
                 "--glow" => t.glow = Some(value.parse().ok().filter(|v| (0.0..=10.0).contains(v)).ok_or_else(wrong)?),
                 "--fault" => t.fault = Some(value.into()),
                 "--from-report" => {

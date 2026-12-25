@@ -129,7 +129,7 @@ pub struct Flown {
     /// Its suns drawn and lighting as they were, not as they truly are: so till the owner's yes to them (Insert, `--new-suns`).
     pub old_suns: bool,
     /// How much of its creeping plant a gate wears, whatever its world's draw (`--creepers`).
-    pub creepers: Option<f64>,
+    pub creepers: Option<(f64, Option<u32>)>,
     /// How fine the land is drawn, as the player's graphics set it.
     detail: Detail,
     /// Where its year stood when the near ground kept was last painted whole again.
