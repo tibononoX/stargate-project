@@ -101,6 +101,25 @@ pub fn does_to(part: ShipPart, [ramp, door]: [f64; 2]) -> &'static str {
         }
     }
 }
+/// Its ramp lowered off the ground is asked for twice (the owner, 2026-12-25: "you have to confirm to open the ramp when in flight or in space"): the
+/// second time within so long, s.
+pub const SURE: f64 = 4.0;
+/// How long yet it waits to be asked again, s; none: it waits for nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Twice(f64);
+impl Twice {
+    /// `dt` s on; on the ground it waits for nothing.
+    pub fn beat(self, aloft: bool, dt: f64) -> Twice {
+        Twice(if aloft { (self.0 - dt).max(0.0) } else { 0.0 })
+    }
+    pub fn waits(self) -> bool {
+        self.0 > 0.0
+    }
+    /// Asked to go (`lowers`: down), off the ground or not: and whether it goes. Raised, or on the ground, at once.
+    pub fn asked(self, lowers: bool, aloft: bool) -> (Twice, bool) {
+        if lowers && aloft && !self.waits() { (Twice(SURE), false) } else { (Twice::default(), true) }
+    }
+}
 /// Whether he stands (`him`: x, z on the chart) where it would close on him: on the ramp or under its way; in the doorway between its rooms.
 pub fn in_its_way(part: ShipPart, solid: &ShipSolid, p: &Parked, him: [f64; 2]) -> bool {
     let [x, _, z] = into_ship(p, [him[0], 0.0, him[1]], false);

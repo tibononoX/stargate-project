@@ -29,6 +29,14 @@ pub fn world_at(which: Which, pool: &Pool, gate: Option<([f64; 3], f64)>) -> (Pl
     (p, sky)
 }
 
+/// A gate's world's sky as the game has it.
+#[allow(dead_code)]
+pub fn sky_of(seed: u32) -> Sky {
+    let pool = Pool::for_this_computer();
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
+    Sky::new(&p).unwrap()
+}
+
 /// A world of these facts with its gate placed as drawn, and its sky.
 #[allow(dead_code)]
 pub fn drawn_with(facts: Facts, pool: &Pool) -> (Placed, Sky) {
@@ -43,7 +51,8 @@ pub fn places() -> BTreeMap<String, Place> {
     let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("rules/made/blocks.wgsl")).unwrap();
     let body = text.split("struct Frame {").nth(1).unwrap().split("\n}").next().unwrap();
     let (mut at, mut out) = (0usize, BTreeMap::new());
-    for line in body.lines().map(str::trim).filter(|l| l.contains(": ")) {
+    // (A line of words may hold one too: taken for a number, all after it were read from beside their places.)
+    for line in body.lines().map(str::trim).filter(|l| !l.starts_with("//") && l.contains(": ")) {
         let (name, kind) = line.trim_end_matches(',').split_once(": ").unwrap();
         let (each, n) = kind.strip_prefix("array<").map_or((kind, 1), |k| {
             let (e, n) = k.trim_end_matches('>').rsplit_once(", ").unwrap();

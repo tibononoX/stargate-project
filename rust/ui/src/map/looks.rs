@@ -6,12 +6,13 @@
 use rules::bodies::{Role, SystemBodies, SystemBody};
 use rules::color::{Hex, Rgb, rgb};
 use rules::environment::Biome;
-use rules::face::{HoleDisc, SPOTS_MOST, color_of, face_of};
+use rules::face::{HoleDisc, color_of, face_of};
 use rules::giant::{GiantKind, giant_colors, ring_colors};
 use rules::light::star_light::{SUN_SURFACE, eye_share, glow_color, surface};
 use rules::light::{V3, written};
 use rules::moons::MoonSurface;
 use rules::sky::BodyAir;
+use rules::spots::spotted;
 use rules::stars::{Star, StellarKind};
 
 use super::painted::{C3, Random, on_screen};
@@ -57,8 +58,6 @@ const DAZZLES: f64 = 1e5;
 const DIMS: (f64, f64) = (0.12, 0.45);
 /// How much of its edge's darkening is shown (in tens to the power): all of it, a white star would be a grey ball, lit and not light.
 const EDGED: f64 = 0.4;
-/// The most spotted star the map's program is told of (1: a spot past the pole, which is nowhere).
-const SPOTTED: f64 = 0.9;
 /// The most cells across a face that are seen on it, and the faintest; how much stronger than their own they are drawn; how much cooler and darker
 /// the star is between them, where its gas sinks: redder, never grey.
 const CELLS: (f64, f64) = (20.0, 0.3);
@@ -125,7 +124,7 @@ pub fn star_look(star: &Star, seed: u32, now: f64) -> StarLook {
         glow,
         shine,
         reach,
-        spots: face.spots.map_or(0.0, |s| SPOTTED * (s.cover / SPOTS_MOST).sqrt()),
+        spots: face.spots.map_or(0.0, |s| spotted(&s)),
         cells: (BETWEEN.0 * cells).min(1.0),
         bands: face.bands,
         disc,

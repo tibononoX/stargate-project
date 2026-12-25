@@ -46,6 +46,8 @@ pub struct Hud {
     pub(crate) modes: ByMode,
     /// What is seen of its speed (`sped.rs`), laid beside it.
     pub(crate) sped: crate::sped::Sped,
+    /// What it lays on the land itself (`onland.rs`).
+    pub onland: crate::onland::OnLand,
     /// The displays called out of the rail (`displays.rs`).
     pub displays: crate::displays::Displays,
     took: std::time::Duration,
@@ -79,6 +81,7 @@ impl Default for Hud {
             fades: Vec::with_capacity(most),
             modes: ByMode::default(),
             sped: Default::default(),
+            onland: Default::default(),
             displays: Default::default(),
             outside: Default::default(),
             took: std::time::Duration::ZERO,
@@ -156,12 +159,12 @@ impl crate::flown::Flown {
         h.painter.own = own;
         // (The displays: what was asked of them, and what they darken, before all else is laid.)
         let day = dot(self.at.up, self.over.light.hour.heavens.sun) > DUSK;
-        let ramp = self.boarding.as_ref().map_or([0.0; 2], |b| b.goes()[0]);
+        let (ramp, waits) = self.boarding.as_ref().map_or(([0.0; 2], false), |b| (b.goes()[0], b.waits()));
         let dial = self.gated.as_ref().map_or_else(Default::default, |g| g.dial(self.when.played));
         // (Not warned of the ground it is brought down to: the hand that has it slows for it.)
         let own = !h.modes.arriving.bringing.has_it();
         let meets = [h.displays.under.meets(), h.modes.path.and_then(|p| p.meets).map(|m| m.after)].map(|m| m.filter(|_| own));
-        let told = crate::displays::Flown::of(p, (flight.mode, flight.throttle), (self.torch.head, ramp), (self.over.under.sea(), day), meets, dial);
+        let told = crate::displays::Flown::of(p, (flight.mode, flight.throttle), (self.torch.head, ramp, waits), (self.over.under.sea(), day), meets, dial);
         let glass = crate::displays::Glass { lens: &lens, rim: &rim, rail, flat: outside.then_some(unit) };
         h.displays.begun(&mut h.painter, &glass, h.rim, &h.rails, &told, &asked);
         self.controls.presses |= core::mem::take(&mut h.displays.presses);
@@ -173,6 +176,7 @@ impl crate::flown::Flown {
         let under = &self.over.under;
         let land = Land { place: &under.place, chart: &under.chart, squares: self.made.squares(), radius: self.over.radius(), sea: under.sea() };
         let world = h.painter.marks.len();
+        h.modes.places.named = h.onland.names();
         h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (outline, p, &self.over), (&mut h.displays, &glass, &told, [from, world]));
         if h.displays.ready && h.displays.small.any() {
             scene.solids_sized(&card.device, h.displays.small.size())?;

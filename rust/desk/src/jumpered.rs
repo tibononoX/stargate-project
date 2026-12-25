@@ -18,7 +18,7 @@ impl crate::flown::Flown {
         let (fl, light, f) = (&self.ship.as_ref()?.flying, &self.over.light, &self.moment.frame);
         fl.aloft.as_ref()?;
         let (sun, g) = (&light.hour.sun, f.u_groundLight);
-        let lit = space_lit(light.sky.star, [sun.light, fl.sun], f64::from(f.u_eye), [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
+        let lit = space_lit(light.hour.star, [sun.light, fl.sun], f64::from(f.u_eye), [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
         Some((lit, [sun.at[0], sun.at[1], -sun.at[2]]))
     }
     /// The light outside where the eye is, lux on level ground (out of the air, on a face turned to the sun), as the frame before was told it; high up

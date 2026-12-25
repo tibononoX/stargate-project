@@ -56,15 +56,15 @@ impl Sky {
         // (Two lights nearer than 3° cast one shadow.)
         let (k, together) = (open / PI, cos((3.0 * PI) / 180.0));
         let sun = h.sun.at;
-        let sunlight = self.star.map(|c| c * ((1.0 - h.eclipsed) * k));
-        let mut ambient = times(sunlight, table.on(high, sun[1]));
+        let sunlight = h.star.map(|c| c * ((1.0 - h.eclipsed) * k));
+        let mut ambient = times(h.star.map(|c| c * (h.over_land() * k)), table.on(high, sun[1]));
         let (mut direct, mut from) = (times(sunlight, through(sun[1])), sun);
         for (i, body) in h.lights.iter().enumerate() {
             let at = self.seen_at(h, i);
             if at[1] <= -0.1 {
                 continue;
             }
-            let light = times(self.star.map(|c| c * k), body.light);
+            let light = times(h.star.map(|c| c * k), body.light);
             let its = times(light, through(at[1]));
             ambient = plus(ambient, times(light, table.on(high, at[1])), 1.0);
             if lum(direct) > 0.0 && at[0] * from[0] + at[1] * from[1] + at[2] * from[2] > together {

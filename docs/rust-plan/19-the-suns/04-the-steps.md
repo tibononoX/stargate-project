@@ -44,6 +44,36 @@ Each is behind the new light's switch; each ends with the tests held to today's 
 
 **In all 31 to 53 hours**, where the overview has 8 to 20 for the phase. Without "from close": 23 to 39.
 
+### Step 2, in hand
+
+**Begun on 2026-12-25** (the owner: "Start step 2"), the new light's L2a to L3a being in the game. Its pieces: each sun's light and face told to the sky; the disc by its own edge,
+colour and spots; the corona and the pink edge at an eclipse; the glare's rays and their slider; the eye's white; the daily flares and the great ones' figure, with an order that
+shows one in a driven copy. **Last, each of two suns lighting the land from its own side**: it is written in the light's own files, which the new light's L3b to L4a are changing, so it
+goes in once they are merged. The dark suns' worlds (brown dwarfs, neutron stars, black holes) keep today's day till step 4, by one named line.
+
+**Built, and seen** (2026-12-25, in seventeen views of eleven worlds, `rust/tools/today/suns.views`, and in an open copy): all of it but that last piece. How it is made:
+[the suns in a sky](../../../rust/docs/systems/the-suns-in-a-sky.md). **Found by looking**, each now a rule of that page:
+
+- **A wide red sun drowned in the air's glow**: its red taken for white, the air round it was as white as the disc, and there was no edge and no spot. The dark glass holds the glow and the
+  sunbeams too, not the disc and its glare alone.
+- **An eclipse had a black land under a dusky sky**, a glow round a sun that was hidden, a white sun shining through the moon, a grey moon. What is left of its light is now one figure, the same
+  for the sky and the land, from all round; the glare is the corona's alone.
+- **A giant's crescent blazed** once the sun was behind it, the eye being open for the dusk: it is held, each colour by itself.
+- **The rays cost 0.017 ms** on a world like the Earth at 2560 × 1440, 0.026 under a wide red sun: far under the 0.1 they were to be cut at, so they stay.
+- **Our air lifts a sun, and did not lift what stands before it**: low in the sky a hidden sun showed over its moon. The sun is hidden where it is, not where it is seen.
+
+**The suns' own switch** (agreed with the new light's session, 2026-12-25): they are told in a block of their own, `suns_`; all noughts, they are drawn as they were. While the new light is
+a switch they come on with it; `--old-suns`, or the key Insert in a development build, leaves them out. Once the new light is the only one, they stay off till the owner's own yes to them.
+
+**How each sun lights the land from its side** (found on 2026-12-25, to be written once L3b to L4a are in): what a second sun gives is told today as it lights level ground, spread
+in the sky's light (`land_light`, `starLitAt`). It stays there, and a place that faces `n` is given the difference, `light × (max(dot(n, to), 0) − max(to.y, 0))`: nothing on level
+ground, more on the slope turned to it, less on the one turned away, so that no sum is made twice and nothing changes under one sun. One function, `secondFalls_(n)`, in `draw/shaders/falls/suns.wgsl`, off two more
+fields of `suns_`; added where the lamps' light is (`lampsFall_`: grass, trees, plants, stones, the gate, its DHD, people, the jumper) and on the land (`near_kept`, `pass_colour`).
+
+**What step 3 starts from** (on the owner's word alone): `Sky::give_faces` (`world/src/sky/faces.rs`) tells every sun of the sky for any eye, in space too, but nothing out there has been looked
+at yet. The disc is never narrower than a pixel (`sunDisc_`, `draw/shaders/suns.wgsl`), the rays fade as it widens (`WASHED`), the dark glass is by width alone (`GLASS`). For the corona behind a world:
+`bodiesLeave_` cuts a sun by its giant and its moons, not by the world one flies over; how much the sky's other bodies hide of it is `Hour::eclipsed`.
+
 ### What step 1 left, and what step 2 needs
 
 **Built** (2026-12-24; [a sun's face](../../../rust/docs/systems/a-suns-face.md)): `rules::face`: `face_of(star, seed, now)` gives a `Face`; `Flares::of(system, seed)`, `at(now)`, `with_flare`;
@@ -69,8 +99,8 @@ show on its true pale colour; the edge's darkening is shown by less than half, o
 | The eye's white | The new light's three numbers before the curve (L2a) | Set from the light's colour, part of the way (choice 2) |
 | The daily flares, and the great ones' figure | `rules/src/face.rs`: a `SmallFlares` beside `Flares`; `ADDS`, 1.83 to 1.4; the metering told the steady light (`sky/eye.rs` `metered`) | [Part 05](05-flares-and-ovals.md): the rule, its table, its tests |
 
-**It waits on the new light's L2a** (the floats and `tone`: the streaks, the eye's white), **L2d** (the ceiling) **and L3a** (`falls`: each sun from its side). L1 is done, L2a waits for the owner's
-word (2026-12-24). Its names: `fr.u_light.x` is the switch, `.y` is left free for the suns.
+**It waited on the new light's L2a** (the floats and `tone`: the streaks, the eye's white), **L2d** (the ceiling) **and L3a** (`falls`: each sun from its side), all in the game since 2026-12-24.
+`fr.u_light.x` is the switch; what the suns are told has a block of its own, `suns_`.
 
 **Three pieces need nothing of it, and wait for it all the same** (the owner, 2026-12-24: "Wait for the light"): built before, each would be judged a second time once the new
 light changes the tones. The first goes in with step 2, the two others with step 4:

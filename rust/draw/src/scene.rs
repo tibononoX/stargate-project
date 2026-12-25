@@ -73,7 +73,8 @@ pub struct Scene {
     pub ship: crate::ship::Ship,
     /// The person one plays.
     pub person: crate::person::Person,
-    /// What is seen of the jumper's speed, and its HUD.
+    /// What the jumper's HUD lays on the land; what is seen of its speed, and its HUD.
+    pub(crate) onland: crate::onland::OnLand,
     pub(crate) sped: crate::sped::Sped,
     pub(crate) hud: crate::hud::Hud,
     /// Its hologram in hover, the picture the HUD lays on the glass.
@@ -187,6 +188,7 @@ impl Scene {
             meadow: Default::default(),
             gate: Default::default(),
             person: Default::default(),
+            onland: Default::default(),
             sped: Default::default(),
             hud: Default::default(),
             holo: Default::default(),
@@ -449,11 +451,13 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 pub(crate) type Through = crate::through::Block;
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-const WAITED: [&str; 41] = [
+const WAITED: [&str; 42] = [
     "gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was",
     "u_halved", "u_glowFrom", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", OTHERS[0][0], OTHERS[0][1], OTHERS[1][0], OTHERS[1][1], OTHERS[2][0], OTHERS[2][1],
-    // (The jumper's HUD's block, its lists and letters made as it is first put: `Scene::hud_put`; what is seen of its speed: `Scene::sped_put`.)
+    // (The jumper's HUD's block, its lists and letters made as it is first put: `Scene::hud_put`; what is seen of its speed: `Scene::sped_put`; what it lays on the
+    // land: `Scene::onland_put`.)
     "hud",
+    "onland",
     "sped",
     "spedMarks",
     // (Its hologram's block and picture, made as the HUD is first put: `Scene::holo_sized`.)

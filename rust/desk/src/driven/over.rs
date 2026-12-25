@@ -41,7 +41,13 @@ impl Over {
             Order::World(which) if first && !f.open(*which, None, pool) => wrong("no such world, or no room for it now"),
             Order::World(_) if f.loading().is_some() => Poll::Pending,
             Order::World(_) => done(),
-            Order::Go(..) | Order::Spot(_) if f.seated => wrong("out of the jumper first: its own flight takes it"),
+            Order::Go(on, high) if f.seated => {
+                let place = f.over.place();
+                let up = place.globe.from_map(world::other_world::way_on_planet(place.mapped.facts.seed, on[0], on[1]));
+                put_flown(f, up, *high);
+                done()
+            }
+            Order::Spot(_) if f.seated => wrong("out of the jumper first: its own flight takes it"),
             Order::Go(on, high) => {
                 if first {
                     put(f, *on, *high);
@@ -74,6 +80,14 @@ impl Over {
                 }
                 None => wrong("no hour here"),
             },
+            Order::Flare(adds, soon) => {
+                // (Its suns are drawn as they are with the new light alone.)
+                if !f.over.light.sky.true_suns {
+                    return Some(wrong("its suns flare with the new light alone: key F1 first"));
+                }
+                f.over.light.sky.ordered = (*adds > 0.0).then_some(world::sky::faces::Ordered { adds: *adds, at: f.over.light.hour.time + soon * 1000.0 });
+                done()
+            }
             _ => return None,
         })
     }
@@ -154,4 +168,21 @@ fn put(f: &mut Flown, on: [f64; 2], high: f64) {
         f.landing = Some(y);
         f.over.follow(&mut f.at);
     }
+}
+/// The jumper one sits in put over a place, the way there from the planet's middle, so high over its ground as its map has it, m: level, its nose and its
+/// speed as they were by the chart laid there.
+fn put_flown(f: &mut Flown, up: [f64; 3], high: f64) {
+    let r = f.over.radius();
+    let mut at = world::moment::At { up, y: high, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+    f.over.follow(&mut at);
+    let under = &f.over.under;
+    let ground = under.coarse(up).max(under.sea().unwrap_or(f64::NEG_INFINITY));
+    let Some(p) = f.ship.as_mut() else { return };
+    let was = p.flying.ship;
+    let ([x, z], nose) = (under.chart.flat(up, r), sim::drive::nose_of(was.q));
+    let mut b = sim::ship::Body::parked([x, ground + high, z], nose[0].atan2(nose[2]));
+    (b.on, b.flies, b.drive, b.touching, b.asleep) = (was.on, was.flies, was.drive, false, false);
+    b.v = sim::drive::nose_of(b.q).map(|n| n * was.v[0].hypot(was.v[1]).hypot(was.v[2]));
+    // (Its flight begun anew: out in space it is kept from the planet's middle, not by its chart.)
+    (p.up, p.chart, p.flying) = (up, under.chart, sim::flying::Flying::new(b));
 }

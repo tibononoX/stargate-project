@@ -28,6 +28,13 @@ impl Lens {
         self.on_window(self.turned(d))
     }
 }
+impl crate::flown::Flown {
+    /// The frame's own eye, on a window of that size (px).
+    pub(crate) fn lens(&self, size: [u32; 2]) -> Lens {
+        let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
+        Lens::of([x, self.at.y, z], &self.at, f64::from(size[0]) / (2.0 * f64::from(self.wide())), size.map(f64::from))
+    }
+}
 /// The pane's plane in the eye's frame (m): where the glass's reckoning begins, its ways across and up it.
 #[derive(Clone, Copy, Debug)]
 pub struct Pane {
