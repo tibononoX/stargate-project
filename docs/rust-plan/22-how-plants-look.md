@@ -38,7 +38,7 @@ tone inside a clean outline, made stronger in colour by terms the ground never g
 |---|---|---|---|
 | 1 | **Nothing inside an outline**: a blade, a leaf, a frond is one tone, with at most a pale line for a rib; no leaf has a relief | `grass/blade_corners.wgsl`; `shrubs.wgsl` `sprayTone_`; `made/flora.wgsl` `paintedFlora` | Sheets (4), a blade's crease by sums |
 | 2 | **Lit by another rule, and perhaps painted too light**: a soft wrap, a yellow-green glow, colours a tenth stronger, none of which the ground has. By the formulas that makes plants stronger in colour (a mid green from 0.70 to 0.82) and hardly brighter (1.07 times); where a bush is much brighter than its ground at midday it is likely its own colours, which the first step measures | `world/rules/made/crowns.wgsl` `litLight`, `richer`, one rule and six copies of it; `forms/src/pigment.rs` `MOST` | One scale (1); the leaves less light if measured so |
-| 3 | **No shade where a plant stands, little inside it**: the ground darkens against the gate alone; a bush's heart keeps 0.71 of the sky's light; grass throws no shadow | `made/pass_near.wgsl` `contactAt`; `made/flora.wgsl` `crownShade` | Shade kept and painted (2) |
+| 3 | **No shade where a plant stands, little inside it**: the ground darkens against the gate and the stones alone; a bush's heart keeps 0.71 of the sky's light; grass throws no shadow | `made/bulges.wgsl` `gateBy_`, `stonesBy`; `made/flora.wgsl` `crownShade` | Shade kept and painted (2) |
 
 The six others (the grass's turn to cards at 32 m, one colour a plant, bark drawn with lines, edges in steps, no gloss, no mark on the ground) are in [part 1](22-how-plants-look/01-the-causes.md).
 

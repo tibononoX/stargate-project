@@ -30,9 +30,11 @@ A rule the owner replaced is taken out of here, not left beside the new one.
 - A biome shown in one season is shown in all of its seasons.
 - What stands on the ground takes its ground at its foot (the owner, 2026-12-13; camera/foot.ts): its colour and grain, most at the very base, less and less up
   it, ragged; a rock's up to some 45 cm, the gate's a metre, the DHD's half that, wholly its ground at the base. Rocks lie sunk in it, the worn ones the deepest.
-- The ground is pushed up round the gate's legs and the DHD's feet, and round each rock sunk in (the owner, 2026-12-13; camera/bulges.ts, mounds.ts): a low,
-  narrow, ragged berm, a few centimetres high and a decimetre or so wide, little of it inside the ring; each world its own; darker where it meets them, on
-  the ground and the stone. Never a wide mound ("it shouldn't be that wide"), never the mesh moved ("pure displacement ... tanks framerate"): seen in depth.
+- The ground is pushed up round each rock sunk in, and as little round the gate's legs and the DHD's feet (the owner, 2026-12-13): a low, narrow, ragged lip, a few
+  centimetres high and a decimetre or so wide; each world its own; a little darker where it meets them, on the ground and the stone, softly. Round the gate it is the rocks'
+  own, by the true outline of its legs, which are thin inside the ring (the owner, 2026-12-25, ticket 155: "it looks black and squary because of an old parallax bulged
+  I asked in the webgl version, but it doesn't look right"; the Rust game). Never a wide mound ("it shouldn't be that wide"), never the mesh moved ("pure displacement
+  ... tanks framerate"): seen in depth.
 - The ground's relief is seen in depth near (the owner, 2026-12-13; glTrial.ts GROUND_LAY, detail.ts parallax): its painted stones, grit and ripples stand out,
   hide what lies behind them as one moves and shade themselves from the sun, a decimetre or so deep at most (groundPaint.ts DEPTHS), where they are painted.
 - No small debris scattered as things on the ground near (twigs, branches, pebbles, sprigs): the owner's no, 2026-12-13 ("not individual branches"). In
