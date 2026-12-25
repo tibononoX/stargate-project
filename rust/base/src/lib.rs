@@ -2,6 +2,7 @@ pub use bytemuck;
 pub use glam;
 
 pub mod arena;
+pub mod aside;
 pub mod cache;
 pub mod held;
 pub mod jobs;

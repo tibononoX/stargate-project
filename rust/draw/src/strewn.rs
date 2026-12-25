@@ -130,7 +130,7 @@ impl Things {
         if self.lying.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
             self.lying = Some(device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("the things lying"),
-                size: (bytes.len() as u64).next_power_of_two().max(1 << 14),
+                size: (bytes.len() as u64).next_power_of_two().max(1 << 18),
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }));

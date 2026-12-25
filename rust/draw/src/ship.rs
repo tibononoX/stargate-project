@@ -202,6 +202,12 @@ impl crate::scene::Scene {
     }
     /// What was drawn into its own picture from the sun (`clear`: that picture emptied first), or into the sun's near map, sent to the card.
     pub fn ship_sent(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), onto: Onto, clear: bool) {
+        let mut encoder = device.create_command_encoder(&Default::default());
+        self.ship_laid(&mut encoder, onto, clear);
+        queue.submit([encoder.finish()]);
+    }
+    /// The same into a sending begun.
+    pub(crate) fn ship_laid(&mut self, encoder: &mut wgpu::CommandEncoder, onto: Onto, clear: bool) {
         let mut pending = core::mem::take(&mut self.ship.sent);
         pending.clear();
         pending.extend(self.ship.pending.iter().filter(|(o, _)| *o == onto).map(|(_, d)| *d));
@@ -216,7 +222,6 @@ impl crate::scene::Scene {
             self.ship.sent = pending;
             return;
         };
-        let mut encoder = device.create_command_encoder(&Default::default());
         {
             let load = if clear { wgpu::LoadOp::Clear(1.0) } else { wgpu::LoadOp::Load };
             let depth = wgpu::RenderPassDepthStencilAttachment { view: &target, depth_ops: Some(wgpu::Operations { load, store: wgpu::StoreOp::Store }), stencil_ops: None };
@@ -229,7 +234,6 @@ impl crate::scene::Scene {
                 self.ship.laid(&mut p, &Drawn { program, ..*d });
             }
         }
-        queue.submit([encoder.finish()]);
         self.ship.sent = pending;
     }
 }

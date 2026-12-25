@@ -6,8 +6,9 @@ use std::sync::Arc;
 use crate::kept::kept;
 use crate::map::ways::V3;
 use crate::moment::Chart;
+use crate::patch::around::Around;
 use crate::patch::stand::{Cell, Maker};
-use crate::patch::trees::{BLOCK, CELL, TILE, Tile, What, tile_at};
+use crate::patch::trees::{BLOCK, TILE, Tile, What};
 use crate::tiles::{Lists, TileKey, TileNumbers};
 use crate::worlds::{Ground, Placed};
 
@@ -265,22 +266,7 @@ impl Woods {
     }
     /// The tiles within `reach` of a place, the nearest first.
     pub fn round(p: &Placed, d: V3, reach: f64, near: &mut Vec<Tile>) {
-        let (tile, [ci, cj]) = tile_at(p.lattice, p.globe.to_map(d));
-        let (half, by, tiles) = (f64::from(TILE) / 2.0, reach / (0.9 * CELL) + 1.0, p.lattice.cells / TILE);
-        near.clear();
-        // (Its own face's alone: across a face's edge none is listed yet.)
-        let out = (by / f64::from(TILE)).ceil() as i32;
-        for dj in -out..=out {
-            for di in -out..=out {
-                let far = |c: f64, d: i32| if d == 0 { 0.0 } else { f64::from((d.abs() - 1) * TILE) + half - c * f64::from(d.signum()) };
-                let t = Tile { i: tile.i + di, j: tile.j + dj, ..tile };
-                let (a, b) = (far(ci, di), far(cj, dj));
-                if a * a + b * b < by * by && (0..tiles).contains(&t.i) && (0..tiles).contains(&t.j) {
-                    near.push(t);
-                }
-            }
-        }
-        near.sort_unstable_by_key(|t| (t.i - tile.i).pow(2) + (t.j - tile.j).pow(2));
+        Around::of(p, d, reach, What::Trees).list(near);
     }
     /// The squares a tile reads, into `read`: those another tile read before it as they are.
     fn squares(&mut self, p: &Placed, t: Tile) {

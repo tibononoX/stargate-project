@@ -9,8 +9,9 @@ use crate::kept::kept;
 use crate::map::ways::V3;
 use crate::moment::Chart;
 use crate::numbers::sown;
+use crate::patch::around::Around;
 use crate::patch::stand::{Cell, Maker};
-use crate::patch::trees::{BLOCK, CELL, TILE, Tile, What};
+use crate::patch::trees::{BLOCK, TILE, Tile, What};
 use crate::tiles::{Lists, TileKey, TileNumbers};
 use crate::woods::{clear_by, draw_of};
 use crate::worlds::{Ground, Placed};
@@ -122,28 +123,7 @@ impl Strewn {
     }
     /// The tiles within `reach` of a place, the nearest first: of big things or of small ones.
     pub fn round(p: &Placed, d: V3, reach: f64, what: What, near: &mut Vec<Tile>) {
-        let (face, i, j) = p.lattice.cell(p.globe.to_map(d));
-        let fine = what.fine();
-        let (cells, wide) = (p.lattice.cells * fine, f64::from(fine));
-        // (Its own tile, and where it is in it, in its lattice's cells from its middle.)
-        let of = |v: f64| ((v * wide) as i32).clamp(0, cells - 1) / TILE;
-        let tile = Tile { face, i: of(i), j: of(j), what };
-        let from = |v: f64, t: i32| v * wide - (f64::from(t) + 0.5) * f64::from(TILE);
-        let (ci, cj) = (from(i, tile.i), from(j, tile.j));
-        let (half, by, tiles) = (f64::from(TILE) / 2.0, reach / (0.9 * CELL / wide) + 1.0, cells / TILE);
-        near.clear();
-        let out = (by / f64::from(TILE)).ceil() as i32;
-        for dj in -out..=out {
-            for di in -out..=out {
-                let far = |c: f64, d: i32| if d == 0 { 0.0 } else { f64::from((d.abs() - 1) * TILE) + half - c * f64::from(d.signum()) };
-                let t = Tile { i: tile.i + di, j: tile.j + dj, ..tile };
-                let (a, b) = (far(ci, di), far(cj, dj));
-                if a * a + b * b < by * by && (0..tiles).contains(&t.i) && (0..tiles).contains(&t.j) {
-                    near.push(t);
-                }
-            }
-        }
-        near.sort_unstable_by_key(|t| (t.i - tile.i).pow(2) + (t.j - tile.j).pow(2));
+        Around::of(p, d, reach, what).list(near);
     }
     /// The tiles within `reach` (m) of the way d held: at most `most` made this time, the nearest first. False: more are to be made.
     pub fn hold(&mut self, p: &Placed, d: V3, reach: f64, most: usize) -> bool {

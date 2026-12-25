@@ -17,7 +17,7 @@ use crate::hinted::{Fresh, Hinted};
 /// The settings' file, beside the program's own files (out of git).
 pub const FILE: &str = "settings.json";
 /// What the screens ask of the program.
-pub type Asked = ui::Asked;
+pub type Wishes = ui::Asked;
 
 /// The key of the window a button of the developer's panel stands for.
 pub fn key_of(d: ui::Do) -> winit::keyboard::KeyCode {
@@ -42,6 +42,8 @@ pub struct Screened {
     painter: Option<draw::screens::Screens>,
     /// The star map's own drawing, under the screens.
     mapper: Option<draw::map::Mapper>,
+    /// The same being made ahead.
+    pub(crate) mapping: crate::maps_ahead::MapsAhead,
     pub input: ui::Input,
     file: Option<PathBuf>,
     began: Instant,
@@ -72,6 +74,7 @@ impl Screened {
             ui: ui::Screens::new(settings, dev),
             painter: None,
             mapper: None,
+            mapping: Default::default(),
             input: ui::Input::default(),
             file,
             began: Instant::now(),
@@ -150,12 +153,10 @@ impl Screened {
 
     /// The card was lost: what was on it is made again on the next.
     pub fn lost(&mut self) {
-        (self.painter, self.mapper) = (None, None);
+        (self.painter, self.mapper, self.mapping) = Default::default();
         self.ui.again();
     }
 
-    /// The screens drawn over `into`, a window `size` px, as `flown` is now; `grounds`, the worlds' grounds on the card's cubes (the star map's: what it
-    /// is told of them, and the cubes by the number it names them by). Gives what they ask.
     #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &mut self,
@@ -216,6 +217,7 @@ impl Screened {
         // (The compass at the top of the view on foot, no screen open; none in the place behind a gate's water, which has no north.)
         self.here.compass = flown.filter(|f| self.ui.shown.is_none() && !loading && !f.crossing.within).and_then(crate::whereabouts::compass_of);
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
+        self.mapper = self.mapper.take().or_else(|| self.mapping.take());
         if let Some(map) = &shapes.map {
             let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));
             mapper.draw(&card.device, &card.queue, encoder, into, size, map, cubes);

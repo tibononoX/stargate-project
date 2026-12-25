@@ -53,6 +53,7 @@ pub mod sown;
 pub mod stones;
 pub mod tables;
 pub mod times;
+pub mod moves;
 pub mod trees;
 pub mod person;
 pub mod ship;

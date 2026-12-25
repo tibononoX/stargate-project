@@ -9,6 +9,7 @@ use base::num::V3;
 use crate::bound::made;
 use crate::data::Data;
 use crate::groups::Source;
+use crate::moves::Moves;
 use crate::pictured::{FINE, FORMAT, frame_of, onto, smaller};
 use crate::programs::{Made, Programs};
 use crate::strewn::Things;
@@ -60,11 +61,13 @@ pub struct Specks {
 /// The things far off, by the tile: each tile's, kept; the tiles shown this frame.
 #[derive(Default)]
 pub struct Tiles {
-    tiles: HashMap<u64, (wgpu::Buffer, u32)>,
+    tiles: HashMap<u64, (wgpu::Buffer, u32, u32)>,
+    /// Where each tile stands on the chart now: its place among these is the last of its three.
+    moves: Moves,
     shown: Vec<u64>,
 }
 impl Tiles {
-    /// A tile's things, kept under its number, after its move onto the chart now (trees.rs `MOVE`); moved again; let go; those shown.
+    /// A tile's things, kept under its number, after its move onto the chart now (moves.rs); moved again; let go; those shown.
     pub fn put(&mut self, device: &wgpu::Device, key: u64, all: &[Far], moved: [f32; 4]) {
         if all.is_empty() {
             return;
@@ -72,29 +75,32 @@ impl Tiles {
         if self.tiles.capacity() == 0 {
             self.tiles.reserve(TILES);
             self.shown.reserve(TILES);
+            self.moves.room(TILES);
         }
-        // (Written where it is mapped: its move, then its own; nothing asked for on the way.)
+        // (Written where it is mapped: nothing asked for on the way.)
         let (count, all) = (all.len() as u32, bytemuck::cast_slice::<_, u8>(all));
         let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST;
-        let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some("a tile's things"), size: crate::trees::MOVE + all.len() as u64, usage, mapped_at_creation: true });
-        if let Ok(mut into) = b.slice(..crate::trees::MOVE).get_mapped_range_mut() {
-            into.copy_from_slice(bytemuck::bytes_of(&moved));
-        }
-        if let Ok(mut into) = b.slice(crate::trees::MOVE..).get_mapped_range_mut() {
+        let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some("a tile's things"), size: all.len() as u64, usage, mapped_at_creation: true });
+        if let Ok(mut into) = b.slice(..).get_mapped_range_mut() {
             into.copy_from_slice(all);
         }
         b.unmap();
-        self.tiles.insert(key, (b, count));
+        self.gone(key);
+        let at = self.moves.put(moved);
+        self.tiles.insert(key, (b, count, at));
     }
-    pub fn moved(&self, queue: &wgpu::Queue, key: u64, moved: [f32; 4]) {
-        if let Some((b, _)) = self.tiles.get(&key) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&moved));
+    pub fn moved(&mut self, key: u64, moved: [f32; 4]) {
+        if let Some((_, _, at)) = self.tiles.get(&key) {
+            self.moves.set(*at, moved);
         }
     }
     pub fn gone(&mut self, key: u64) {
-        self.tiles.remove(&key);
+        if let Some((_, _, at)) = self.tiles.remove(&key) {
+            self.moves.gone(at);
+        }
     }
-    pub fn show(&mut self, keys: &[u64]) {
+    pub fn show(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, keys: &[u64]) {
+        self.moves.tell(device, queue);
         self.shown.clear();
         self.shown.extend(keys.iter().filter(|k| self.tiles.contains_key(k)));
     }
@@ -103,9 +109,10 @@ impl Tiles {
         (self.shown.iter().filter_map(|k| self.tiles.get(k)).map(|t| t.1).sum(), self.shown.len())
     }
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
-        for (b, count) in self.shown.iter().filter_map(|k| self.tiles.get(k)) {
-            p.set_vertex_buffer(0, b.slice(crate::trees::MOVE..));
-            p.set_vertex_buffer(1, b.slice(..crate::trees::MOVE));
+        for (b, count, at) in self.shown.iter().filter_map(|k| self.tiles.get(k)) {
+            let Some(moved) = self.moves.of(*at) else { continue };
+            p.set_vertex_buffer(0, b.slice(..));
+            p.set_vertex_buffer(1, moved);
             p.draw(0..4, 0..*count);
         }
     }

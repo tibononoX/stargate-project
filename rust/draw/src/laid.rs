@@ -14,7 +14,7 @@ static PIECES: [Laid; 2] = [laid(8, Vertex, &GRID), laid(64, Instance, &PIECE)];
 const CORNER: [Attribute; 4] = attributes![0 => Snorm16x4, 1 => Snorm8x4, 2 => Unorm10_10_10_2, 3 => Float16x2];
 const STOOD: [Attribute; 5] = attributes![4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Uint32, 9 => Float32x4];
 static TREES: [Laid; 2] = [laid(crate::trees::CORNER, Vertex, &CORNER), laid(size_of::<crate::trees::Stood>() as u64, Instance, &STOOD)];
-// (A far tree of a tile, then the tile's move onto the chart now, one for all, read again by each: trees.rs `MOVE`.)
+// (A far tree of a tile, then the tile's move onto the chart now, one for all, read again by each: moves.rs.)
 const MOVED: [Attribute; 1] = attributes![8 => Float32x4];
 static TILED: [Laid; 2] = [laid(size_of::<crate::trees::Stood>() as u64, Instance, &STOOD), laid(0, Instance, &MOVED)];
 // (A thing's corner, nine numbers; a thing lying, twelve: strewn.rs.)
