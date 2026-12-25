@@ -203,6 +203,11 @@ impl Making {
     pub fn get_mut(&mut self, id: u32) -> Option<&mut Ahead> {
         self.made.iter_mut().find(|a| a.id == id)
     }
+    /// The card lost: every scene made was on it. Each world still wanted has another made, on the next card (its sky and its land, which a job may be
+    /// making, are not the card's).
+    pub fn lost(&mut self) {
+        self.made.clear();
+    }
     /// A world let go of: what was made for it too.
     pub fn let_go(&mut self, id: u32) {
         if let Some(k) = self.made.iter().position(|a| a.id == id) {
