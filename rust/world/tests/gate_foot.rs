@@ -130,7 +130,11 @@ fn a_world_reads_its_own_gate_s_foot() {
         let w = worlds.get(id).unwrap();
         let place = w.placed().unwrap();
         place.globe.from_high.store(false, std::sync::atomic::Ordering::Relaxed);
-        let stands = GateFoot::new(place).stands(place, &w.squares).expect("its gate's squares are there");
+        let mut foot = GateFoot::new(place);
+        let stands = foot.stands(place, &w.squares).expect("its gate's squares are there");
+        // (The same ground along its water, from its left to its right: its two ends where its legs stand.)
+        let along: [f32; 16] = foot.along(place, &w.squares, LEGS).expect("read as its legs' is");
+        assert!((f64::from(along[0] + along[15]) / 2.0 - stands.high).abs() < 1e-5, "seed {seed}: {along:?}, {}", stands.high);
         let light = Light::new(place).expect("its system says where it is");
         let (ours, theirs) = (light.sky.colors, colors(&first));
         most(&mut apart.colors, &[ours.grass, ours.rock, ours.floor].concat(), &[theirs.grass, theirs.rock, theirs.floor].concat());
