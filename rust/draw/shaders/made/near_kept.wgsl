@@ -127,6 +127,8 @@ fn main_() {
   var sky: f32 = select(1.0, 0.92 + 0.14 * n.y, v_kind == 1);
   // (How closed the crowns are over it, with the new light: `underCrowns_`.)
   var under_: f32 = 0.0;
+  // (The same in either light, for what its wet ground mirrors: `woodsMirrored_`.)
+  var shut_: f32 = 0.0;
   // (The ground: its fine colours near, the far land's beyond, their mean the same (R1), by its big forms' normal (mesh).)
   {
     let nrm: vec3f = mesh;
@@ -147,9 +149,10 @@ fn main_() {
       canopy_ *= far_;
       floor_ *= far_;
     }
+    // (Past his feet, the floor between the trees that are drawn: `farLand`.)
+    shut_ = shutOver_(v_at.xz, wood, 1.0 - pastFeet(off), floor_);
     if (inLight()) {
-      // (Past his feet, the floor between the trees that are drawn: `farLand`.)
-      under_ = shutOver_(v_at.xz, wood, 1.0 - pastFeet(off), floor_);
+      under_ = shut_;
     } else {
       sky *= 1.0 - 0.28 * wood;
     }
@@ -574,7 +577,8 @@ fn main_() {
   }
   c += (1.0 - planet) * iceGlint_(v_at.xz, look_, from_, under.ambient * sky, falls_.direct * open_, px);
   if (wetGround_ > 0.0) {
-    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_ * iceDull_(px), wetN_, look_, from_, under.ambient * sky, falls_.direct * open_);
+    let over_: vec3f = woodsMirrored_(falls_, shut_, wetN_, look_, falls_.ambient * sky, hills_);
+    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_ * iceDull_(px), wetN_, look_, from_, over_, falls_.direct * open_);
   }
   // (The star in its water, as in the sea: globeGlsl.ts litGround.)
   // (And a salt flat's film of still water, as much of the sky as its slant gives back: its light all round, no air being dead calm.)

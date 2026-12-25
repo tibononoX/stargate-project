@@ -221,6 +221,8 @@ struct Frame {
   u_wideIn: array<vec3f, 5>,
   u_wind: vec4f,
   u_zero: i32,
+  // (The woods he stands in or came by last: their crowns' colour seen from beside, as many firs among them. Last, so that nothing moves: `woodsMirrored_`.)
+  u_beside: vec4f,
 }
 
 struct Tree {

@@ -9,7 +9,9 @@ use super::View;
 use super::place::{At, Chart};
 use crate::given::Frame;
 use crate::map::ways::{aside, face_way, way_face};
+use crate::numbers::covers::Cover;
 use crate::pieces::nodes::{GRID, LEAF, across};
+use crate::sky::light::north_of;
 use crate::tiles::{LEVELS, TileKey, finest};
 use crate::worlds::{Ground, Here, NONE, Placed, Squares, reach_of};
 
@@ -44,12 +46,38 @@ const GRASS_ANEW: f64 = 6000.0;
 /// down to 256 m.
 pub const DEEPEST: f64 = 250.0;
 
+/// The covers with crowns of their own, in the order of their tables (`crowns.wgsl` `crownShare`): the others' are the broad woods'.
+const CROWNED: [Cover; 10] = [
+    Cover::Map(Q::Taiga),
+    Cover::Map(Q::Woods),
+    Cover::Map(Q::Savanna),
+    Cover::Map(Q::Jungle),
+    Cover::Map(Q::EvergreenForest),
+    Cover::Map(Q::Mediterranean),
+    Cover::Map(Q::HeathAndMoor),
+    Cover::Map(Q::TemperateRainforest),
+    Cover::SwampForest,
+    Cover::GreenRibbon,
+];
+/// The `k`th of them from beside, its broad leaves, its firs and its flowers together, as `crownsHere` has them from over: their light's mean.
+fn crowns_beside(k: usize, north: f32, f: &Frame) -> [f32; 4] {
+    let mean = |a: [f32; 4], b: [f32; 4], by: f32| core::array::from_fn::<f32, 4, _>(|i| a[i] + (b[i] - a[i]) * by);
+    let of = |g: usize| mean(f.u_coverCrowns[(k * 2 + g) * 4 + 80].into(), f.u_coverCrowns[(k * 2 + g) * 4].into(), north);
+    let (leaves, firs, bloom) = (of(0), of(1), mean(f.u_coverBlooms[k + 10].into(), f.u_coverBlooms[k].into(), north));
+    let share = f.u_coverFirs[k].x;
+    let light = |i: usize| (1.0 - share) * leaves[i] * leaves[i] + share * firs[i] * firs[i];
+    let c = |i: usize| (light(i) + (bloom[i] * bloom[i] - light(i)) * bloom[3]).max(0.0).sqrt();
+    [c(0), c(1), c(2), share]
+}
+
 pub struct Under {
     pub place: Arc<Placed>,
     pub chart: Chart,
     /// How closed the crowns of the gate's wood are over its ground, 0 to 1 (`falls.wgsl` `shutOver_`).
     /// None until its squares are there: read once, as the eye first comes near.
     shut: Option<f32>,
+    /// The crowns of the wood the eye is in, or was in last, seen from beside: their colour and how many are firs (`u_beside`).
+    beside: Option<[f32; 4]>,
     /// The grass's own chart, which its patches and cells are laid on: kept while the chart is laid anew under the eye (every 1,500 m), so that what
     /// it made is not made again, nor its tufts drawn by other chances; laid anew once the eye is `GRASS_ANEW` from its middle. Then how far its
     /// places are moved onto the chart now, x and z, m, as the eye has it (`grass_by`, a step alone: the turn between the two, some millionths of
@@ -85,6 +113,7 @@ impl Under {
             grass: Chart::default(),
             grass_by: [0.0; 2],
             shut: None,
+            beside: None,
             high: 0.0,
             deep: 0.0,
             reader,
@@ -103,6 +132,18 @@ impl Under {
     }
     fn or_sea(&self, h: f64) -> f64 {
         if self.dry() { h } else { h.max(self.place.globe.land[0]) }
+    }
+    /// The colour of the woods round the eye, from `here`'s cover and what each cover's crowns are now (`f`'s own, by its season): what its wet ground mirrors.
+    /// From one wood to the next by and by, in some seconds (`since`: s since the last).
+    pub fn crowns_round(&mut self, here: &Here, since: f64, f: &mut Frame) {
+        let trees = here.cover.wooded() > 0.0;
+        if trees || self.beside.is_none() {
+            let k = CROWNED.iter().position(|c| *c == here.cover).unwrap_or(1);
+            let to = crowns_beside(k, north_of(here.north) as f32, f);
+            let by = (1.0 - (-since / 2.0).exp()) as f32;
+            self.beside = Some(self.beside.map_or(to, |was| core::array::from_fn(|i| was[i] + (to[i] - was[i]) * by)));
+        }
+        f.u_beside = self.beside.unwrap_or_default().into();
     }
     /// The ground under the eye read again, if its squares are there; the grass's chart laid anew if the eye is far enough from its middle, and its
     /// climate read there.
