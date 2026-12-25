@@ -41,10 +41,10 @@ broken and worn round.
 | Step | What | State |
 |---|---|---|
 | M1 | The seven shapes (`forms/src/flora/remains/mounds.rs`), their skins' lobes, gullies and fresh patches in the light (`draw/shaders/remains.wgsl`) | built, 2026-12-25 |
-| M2 | The small ones in the savanna's grass, a kind of their own (number 58), some 100 a hectare in groups ~ | next: written, to be put in and counted |
+| M2 | The small ones in the savanna's grass, a kind of their own (number 58), some 100 a hectare in groups ~ | built, 2026-12-25 |
 | M3 | An old hill with trees on it: the land's own relief, not a thing | only if the owner asks |
 
-## What M2 needs (read in the code, 2026-12-25)
+## How M2 is built
 
 - **Where they come from**: the small cells' draw of kind 18 keeps nothing in a savanna (`shrubsOf_`, `BUSHES_LOW_[7]`): 58 takes it, and nothing else moves.
   `world/rules/treePlaces.wgsl`: `ofCoverOwn_` gives 58 for 18 in cover 7, behind the world's own block (the tests of today's placing use none); `keptAt` answers

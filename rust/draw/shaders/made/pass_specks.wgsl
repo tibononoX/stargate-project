@@ -86,7 +86,7 @@ fn main_() {
     let high_: f32 = clamp(0.17 * max(min(under_ + v_ball.x, 2.0 * under_), 0.01), 0.02, 0.35);
     let from_: vec3f = v_at - v_centre;
     let over_: f32 = dot(from_, v_to[1]) + under_ - dot(v_much, from_.xz);
-    if (kind == 23 || kind == 32) {
+    if (kind == 23 || kind == 32 || kind == 58) {
       v_color = mix(v_color, earthOf_(v_color, v_soil.xyz), (1.0 - v_snow) * (1.0 - smoothstep(0.1, 0.5, 2.0 * t_.x / c_.w)));
     }
     let foot_: vec3f = footed_(v_color, v_soil.xyz, v_at, over_, 0.5, normalize(v_out).y, Foot_(high_, 0.15 * (1.0 - smoothstep(1.0, 2.2, over_ / high_)), 0.6, 1.4 * v_ball.x * exp2(v_cell.w) / 32.0)).xyz;

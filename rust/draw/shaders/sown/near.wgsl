@@ -41,7 +41,7 @@ fn main_() {
   // (Its leaves in their own colours, made for its star already: not the world's tint over today's green ones, which would be twice.)
   v_leaf = vec3f(1.0);
   // (A mound's: its earth in their place, stones/seated: made/pass_plant.)
-  if (i == 23 || i == 32) {
+  if (sownEarth(i)) {
     v_leaf = earthAt_(cover, south, a_place.xz);
   }
   // (Its chance its light's: each its own, 0.82 to 1.16. None of a kind its world has not.)

@@ -31,11 +31,12 @@ fn less(a: P, b: P) -> P {
 /// Every form, and each way termites build, at so many seeds.
 fn each(seeds: u32, world: &TreeWorld, check: impl Fn(&Remains, &str)) {
     for seed in 1..=seeds {
-        for (name, form) in FORMS.into_iter().filter(|f| f.1 != Form::Nest) {
+        for (name, form) in FORMS.into_iter().filter(|f| !f.1.nest()) {
             check(&Remains::of(form, None, seed, &ground(), world), &format!("{name} {seed}"));
         }
         for (name, nest) in NESTS {
-            check(&Remains::of(Form::Nest, Some(nest), seed, &ground(), world), &format!("{name} {seed}"));
+            let form = if nest.small() { Form::SmallNest } else { Form::Nest };
+            check(&Remains::of(form, Some(nest), seed, &ground(), world), &format!("{name} {seed}"));
         }
     }
 }
@@ -97,27 +98,30 @@ fn no_stump_is_sawn() {
 }
 
 /// A world has what its ground calls for: no tree, no wood; no savanna, no termites; each its own place in the list. No small builder in
-/// the place of a big one; every big one on some world, open shafts more where it is dry, a blade where it is wet.
+/// the place of a big one, nor a big one in a small one's; every one on some world, open shafts more where it is dry, a blade and mushrooms where it is wet.
 #[test]
 fn a_world_has_what_its_ground_calls_for() {
     let (w, all) = (earth(1.0), ground());
     let forms = |g: &Ground| remains(7, g, &w).iter().map(|k| k.form).collect::<Vec<_>>();
-    assert_eq!(forms(&all), [Form::Stump, Form::Drift, Form::Uprooted, Form::Nest]);
+    assert_eq!(forms(&all), [Form::Stump, Form::Drift, Form::Uprooted, Form::Nest, Form::SmallNest]);
     assert_eq!(forms(&Ground { savanna: None, ..all }), [Form::Stump, Form::Drift, Form::Uprooted]);
-    assert_eq!(forms(&Ground { wood: None, ..all }), [Form::Nest]);
+    assert_eq!(forms(&Ground { wood: None, ..all }), [Form::Nest, Form::SmallNest]);
     assert!(forms(&Ground { savanna: None, wood: None, ..all }).is_empty());
     let builds = |wet: f64| {
         let mut n = [0usize; 7];
         for seed in 1..=300 {
             let g = Ground { savanna: Some(savanna(wet)), ..ground() };
-            let k = remains(seed, &g, &w).into_iter().find(|k| k.form == Form::Nest).and_then(|k| k.nest).expect("termites");
-            n[k as usize] += 1;
+            for k in remains(seed, &g, &w).into_iter().filter(|k| k.form.nest()) {
+                let nest = k.nest.expect("termites");
+                assert_eq!(nest.small(), k.form == Form::SmallNest, "{seed}");
+                n[nest as usize] += 1;
+            }
         }
         n
     };
     let (dry, wet) = (builds(0.6), builds(2.4));
     println!("of 300 worlds, spire, cathedral, columns, blade, shafts, dome, mushrooms: dry {dry:?}, wet {wet:?}");
-    assert!(NESTS.iter().all(|(_, n)| if n.small() { dry[*n as usize] + wet[*n as usize] == 0 } else { dry[*n as usize] + wet[*n as usize] > 30 }), "{dry:?} {wet:?}");
+    assert!(NESTS.iter().all(|(_, n)| dry[*n as usize] + wet[*n as usize] > 30) && dry[Nest::Capped as usize] < wet[Nest::Capped as usize], "{dry:?} {wet:?}");
     assert!(dry[Nest::Shafts as usize] > wet[Nest::Shafts as usize] && dry[Nest::Blade as usize] < wet[Nest::Blade as usize], "{dry:?} {wet:?}");
 }
 

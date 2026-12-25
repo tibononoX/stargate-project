@@ -219,7 +219,8 @@ impl Own {
     /// Whether it lies in the small things' cells, looked for no farther than they are.
     fn small(&self) -> bool {
         match self {
-            Own::Cactus(_) | Own::Left(_) => false,
+            Own::Cactus(_) => false,
+            Own::Left(k) => k.form == forms::flora::remains::Form::SmallNest,
             Own::Mushroom(_) => true,
             Own::Bush(k) => k.low(),
             Own::Herb(k) => k.low(),
@@ -471,9 +472,13 @@ impl Sown {
             scene.sown_told(queue, &self.block);
         }
     }
-    /// Whether a kind throws a shadow near though it is small: a fern, a reed.
+    /// Whether a kind throws a shadow near though it is small: a fern, a reed, a small termites' mound.
     pub fn casts(&self, kind: usize) -> bool {
-        matches!(self.get(kind), Some(Own::Herb(k)) if k.casts())
+        match self.get(kind) {
+            Some(Own::Herb(k)) => k.casts(),
+            Some(Own::Left(k)) => k.form == forms::flora::remains::Form::SmallNest,
+            _ => false,
+        }
     }
     /// What stops a walker of a kind, its radius at its foot for a model a metre high: a barrel's body, a stump's trunk, a termites' mound's; none of the others, walked through as plants are.
     pub fn foot(&self, kind: usize) -> Option<f64> {
@@ -602,8 +607,8 @@ mod tests {
         use forms::flora::shrubs::Form as F;
         [F::Stool, F::Hedge, F::Holly, F::Bilberry, F::Heather, F::ThornBush, F::Broom, F::Understorey].map(|f| Shrub::of(f, 9, &WOOD, &EARTH)).to_vec()
     }
-    /// What is left on a world's ground: a stump, driftwood, an uprooted mound, a termites' mound.
-    fn four_left() -> Vec<(usize, Remains)> {
+    /// What is left on a world's ground: a stump, driftwood, an uprooted mound, a termites' mound, a small one.
+    fn five_left() -> Vec<(usize, Remains)> {
         use forms::flora::remains::{FORMS, Ground, Wood};
         let wood = Wood { thick: 0.4, bark: [0.3, 0.25, 0.2], under: [0.5, 0.42, 0.3] };
         let ground = Ground { savanna: Some(WOOD), wood: Some(wood), earth: [0.5, 0.3, 0.2], green: [0.28, 0.36, 0.15] };
@@ -625,8 +630,8 @@ mod tests {
     /// a picture's layer.
     #[test]
     fn a_world_s_own_kinds_are_put_as_its_rules_write_them() {
-        let kinds = of_world(four_low(), four_fungi(), eight_bushes(), four_herbs(), four_left());
-        assert_eq!(kinds.iter().map(|k| k.0).collect::<Vec<_>>(), [43, 44, 45, 46, 17, 47, 48, 49, 0, 18, 22, 24, 34, 35, 56, 57, 10, 14, 38, 33, 9, 28, 32, 23]);
+        let kinds = of_world(four_low(), four_fungi(), eight_bushes(), four_herbs(), five_left());
+        assert_eq!(kinds.iter().map(|k| k.0).collect::<Vec<_>>(), [43, 44, 45, 46, 17, 47, 48, 49, 0, 18, 22, 24, 34, 35, 56, 57, 10, 14, 38, 33, 9, 28, 32, 23, 58]);
         assert!(kinds.iter().all(|k| stone_of(k.0).is_none() && k.0 < crate::quarry::LAYERS && k.0 < SHOWN));
         let made = made(kinds.iter().map(|k| &k.1));
         let mut s = sown();
@@ -724,7 +729,7 @@ mod tests {
     /// A sort left out has no ball on the card, near or far, one shown apart keeps its own; back as they were once no longer left out; the wind the same all along.
     #[test]
     fn a_sort_left_out_is_none_of_it_on_the_card() {
-        let own = || of_world(four_low(), four_fungi(), eight_bushes(), four_herbs(), four_left());
+        let own = || of_world(four_low(), four_fungi(), eight_bushes(), four_herbs(), five_left());
         let kinds: Vec<Own> = own().into_iter().map(|k| k.1).collect();
         let models = made(&kinds);
         let mut s = sown();

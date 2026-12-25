@@ -34,6 +34,7 @@ The plants that grow among the trees and the stones, and what is left on the gro
 - `forms/src/flora/herbs/shapes.rs`
 - `forms/src/flora/herbs/bursts.rs`
 - `forms/src/flora/remains/mod.rs`
+- `forms/src/flora/remains/mounds.rs`
 - `forms/src/flora/remains/shapes.rs`
 - `forms/tests/remains.rs`
 - `forms/src/flora/herbs/table.rs`

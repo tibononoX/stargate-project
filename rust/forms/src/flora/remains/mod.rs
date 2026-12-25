@@ -38,8 +38,11 @@ pub enum Form {
     Uprooted,
     /// A termites' mound.
     Nest,
+    /// One of those that build small, in the grass.
+    SmallNest,
 }
-pub const FORMS: [(&str, Form); 4] = [("stump", Form::Stump), ("driftwood", Form::Drift), ("uprooted mound", Form::Uprooted), ("termite mound", Form::Nest)];
+pub const FORMS: [(&str, Form); 5] =
+    [("stump", Form::Stump), ("driftwood", Form::Drift), ("uprooted mound", Form::Uprooted), ("termite mound", Form::Nest), ("small termite mound", Form::SmallNest)];
 
 /// How termites build, each after a real one's (docs/plant-maker-plan/25-termite-mounds.md): five build big, two small.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -150,11 +153,15 @@ pub struct Remains {
 
 /// What a world has of them: a kind of each its ground calls for.
 pub fn remains(seed: u32, ground: &Ground, world: &TreeWorld) -> Vec<Remains> {
-    FORMS.into_iter().filter(|(_, f)| if *f == Form::Nest { ground.savanna.is_some() } else { ground.wood.is_some() }).map(|(_, f)| Remains::of(f, None, seed_in(seed_in(seed, NTH), f as u32), ground, world)).collect()
+    FORMS.into_iter().filter(|(_, f)| if f.nest() { ground.savanna.is_some() } else { ground.wood.is_some() }).map(|(_, f)| Remains::of(f, None, seed_in(seed_in(seed, NTH), f as u32), ground, world)).collect()
 }
 impl Form {
     pub fn name(self) -> &'static str {
         FORMS[self as usize].0
+    }
+    /// Whether termites built it.
+    pub fn nest(self) -> bool {
+        matches!(self, Form::Nest | Form::SmallNest)
     }
     /// How big it is, m: its least, how much more at its most (as the rules leave it room: `things::sized`).
     pub fn sized(self) -> [f64; 2] {
@@ -163,6 +170,7 @@ impl Form {
             Form::Drift => [0.4, 0.8],
             Form::Uprooted => [0.5, 0.7],
             Form::Nest => [1.0, 2.5],
+            Form::SmallNest => [0.65, 0.7],
         }
     }
 }
@@ -175,14 +183,14 @@ impl Remains {
     pub fn of(form: Form, nest: Option<Nest>, seed: u32, ground: &Ground, world: &TreeWorld) -> Remains {
         let (mut w, mut s, mut c) = (Stream::new(seed, WORLD), Stream::new(seed, SIZES), Stream::new(seed, COLOURS));
         let moist = ground.savanna.map_or(1.0, |p| p.moist());
-        let builders = || NESTS.iter().map(|n| n.1).filter(|n| !n.small());
+        let builders = || NESTS.iter().map(|n| n.1).filter(|n| n.small() == (form == Form::SmallNest));
         let all: f64 = builders().map(|n| n.fits(moist)).sum();
         let mut u = all * w.share();
         let own = builders().find(|n| {
             u -= n.fits(moist);
             u < 0.0
         });
-        let nest = (form == Form::Nest).then(|| nest.or(own).unwrap_or(Nest::Spire));
+        let nest = form.nest().then(|| nest.or(own).unwrap_or(Nest::Spire));
         // (Lower the more it weighs, but by little: baked mud is some fifty times as strong as it need be.)
         let high = nest.map_or(0.0, |n| s.between(n.high()[0], n.high()[1]) / within(power(world.gravity.max(0.05), 0.3), 0.6, 1.6));
         let wood = ground.wood.unwrap_or(Wood { thick: 0.25, bark: [0.36, 0.31, 0.26], under: [0.6, 0.5, 0.36] });
@@ -204,7 +212,8 @@ impl Remains {
             high,
             bark: tone(wood.bark, 0.92),
             wood: bare,
-            earth: tone(ground.earth, light),
+            // (The big are built of what lies deep, the small of the dark soil at the top.)
+            earth: tone(ground.earth, light * if form == Form::SmallNest { 0.84 } else { 1.0 }),
             // (Moss is duller than the grass it is told by, and glows as leaves do.)
             green: tone(core::array::from_fn(|i| lerp(ground.green[i], ground.green.iter().sum::<f64>() / 3.0, 0.25)), 0.62),
             sized,
@@ -218,7 +227,7 @@ impl Remains {
             Form::Stump => core::array::from_fn(|i| 0.55 * k.bark[i] + 0.3 * k.wood[i] + 0.15 * k.green[i]),
             Form::Drift => k.wood,
             Form::Uprooted => core::array::from_fn(|i| 0.55 * k.earth[i] + 0.45 * k.green[i]),
-            Form::Nest => k.earth,
+            Form::Nest | Form::SmallNest => k.earth,
         };
         k
     }
@@ -237,24 +246,24 @@ impl Remains {
                 Form::Stump => shapes::stump(self, nth, l, r),
                 Form::Drift => shapes::drift(self, nth, l, r),
                 Form::Uprooted => shapes::uprooted(self, nth, l, r),
-                Form::Nest => mounds::nest(self, self.nest.unwrap_or(Nest::Spire), nth, l, r),
+                Form::Nest | Form::SmallNest => mounds::nest(self, self.nest.unwrap_or(Nest::Spire), nth, l, r),
             };
             m.bark = if matches!(self.form, Form::Stump | Form::Drift) { self.bark } else { self.earth };
             m
         })
     }
-    /// What stops a walker, its radius at its foot for a model a metre big: a stump's trunk, a mound's body; driftwood and torn earth are stepped over.
+    /// What stops a walker, its radius at its foot for a model a metre big: a stump's trunk, a mound's body; driftwood, torn earth and a small mound are stepped over.
     pub fn foot(&self) -> Option<f64> {
         match (self.form, self.nest) {
             (Form::Stump, _) => Some(1.1 * self.thick * self.scale),
-            (_, Some(n)) => Some(n.stops() * self.high * self.scale),
+            (Form::Nest, Some(n)) => Some(n.stops() * self.high * self.scale),
             _ => None,
         }
     }
     /// Its paint's numbers, twelve and twelve (draw/shaders/remains.wgsl): its earth, its moss; its bark, its bare wood, how far its cracks lie apart.
     pub fn painted(&self) -> ([f64; 12], [f64; 12]) {
         let (e, g, b, w) = (self.earth, self.green, self.bark, self.wood);
-        let nest = if self.form == Form::Nest { 1.0 } else { 0.0 };
+        let nest = if self.form.nest() { 1.0 } else { 0.0 };
         ([e[0], e[1], e[2], nest, g[0], g[1], g[2], 0.0, 0.0, 0.0, 0.0, 0.0], [b[0], b[1], b[2], 0.05 + 0.08 * self.thick, w[0], w[1], w[2], 0.0, 0.0, 0.0, 0.0, 0.0])
     }
     /// The same all year.
