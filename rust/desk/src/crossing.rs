@@ -35,6 +35,8 @@ pub struct Crossing {
     eye: bool,
     much: f64,
     drift: f64,
+    /// How near the wormhole is to taking one, 0 to 1: the streaks rush by as much.
+    near: f64,
     /// How much the camera is held on its side of the water, 0 to 1, and how high the water's middle is or last was.
     held: f64,
     centre: f64,
@@ -70,11 +72,15 @@ impl Crossing {
     pub fn leaves(&mut self, limbs: Limbs) {
         self.left = Some((limbs, 0.0));
     }
+    /// What it is heard by: how much of what the eye has round it is the place behind the water; how near the wormhole is to taking one; each 0 to 1.
+    pub fn heard(&self) -> (f64, f64) {
+        (self.much, self.near)
+    }
     /// What the card is told of it, `s` seconds after the last, and which of it is drawn.
     pub fn told(&mut self, seen: &Seen, s: f64) -> (Block, Shown) {
         self.left = self.left.take().map(|(l, t)| (l, t + s)).filter(|l| l.1 < CLOSES);
         let (Some(centre), Some(own)) = (seen.water, seen.own) else {
-            (self.eye, self.much) = (false, 0.0);
+            (self.eye, self.much, self.near) = (false, 0.0, 0.0);
             return Default::default();
         };
         let ([ex, ey, ez], wide) = (seen.eye, sim::horizon::told::HORIZON_RADIUS);
@@ -86,7 +92,8 @@ impl Crossing {
             }
         }
         self.much = (self.much + s / TURNS * if within { 1.0 } else { -1.0 }).clamp(0.0, 1.0);
-        self.drift += s * (DRIFTS + RUSHES * if self.within { smooth(0.7, sim::passing::TAKES, -ez) } else { 0.0 });
+        self.near = if self.within { smooth(0.7, sim::passing::TAKES, -ez) } else { 0.0 };
+        self.drift += s * (DRIFTS + RUSHES * self.near);
         let by_it = own[0].abs() < WIDE + 0.15;
         let cut = match (self.round, self.within || by_it) {
             (false, true) => Cut::Through,

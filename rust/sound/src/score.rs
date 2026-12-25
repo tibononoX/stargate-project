@@ -6,6 +6,7 @@ mod near;
 mod nights;
 mod rare;
 mod sent;
+mod shut;
 
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -114,9 +115,6 @@ const WITHIN: f32 = 1.5;
 /// heard all the time it flies. The same of one beside one, by less.
 const ONE_S_SHIP: f32 = 16.0;
 const A_SHIP: f32 = 16.0;
-/// Shut in a cabin, what is outside is so much quieter, dB, and keeps its highs to so many Hz.
-const SHUT_OUT: f32 = 20.0;
-const THROUGH: f32 = 700.0;
 /// So many sounds counted at once (those without a voice wait for one).
 const COUNTED: usize = 64;
 
@@ -176,6 +174,8 @@ pub struct Hearing {
     pub ears: Ears,
     clips: Arc<Clips>,
     frame: Option<Frame>,
+    /// Where the head looks, in it.
+    looks: Vec3,
     here: Vec3,
     air: Air,
     slots: Vec<Slot>,
@@ -189,8 +189,8 @@ pub struct Hearing {
     /// All of it silenced (`silent`): what the mixer was last told.
     silent: bool,
     living: Living,
-    /// How shut in one is, 0 to 1 (`shut_in`).
-    shut: f32,
+    /// What keeps the world out of the ear (`shut_in`, `beyond`).
+    shut: shut::Shut,
     /// Those who call this beat.
     due: Vec<(Singer, Vec3)>,
     ring: Option<Ring>,
@@ -235,6 +235,7 @@ impl Hearing {
             ears,
             clips,
             frame: None,
+            looks: Vec3::Z,
             here: Vec3::ZERO,
             air: EARTH,
             slots: Vec::with_capacity(COUNTED),
@@ -245,7 +246,7 @@ impl Hearing {
             lasting: UNHEARD,
             silent: false,
             living: Living::default(),
-            shut: 0.0,
+            shut: shut::Shut::default(),
             due: Vec::new(),
             ring: None,
             beats: 0,
@@ -349,20 +350,18 @@ impl Hearing {
         let at = self.frame.map(|f| f.turn(way));
         self.start(row, at, db, source, How { with: Some(cut), ..How::of(row, looped) })
     }
+    /// The way to what is so far to the right of one, up, and ahead of where one looks (level), on the planet's axes: for `with_one`.
+    pub fn about(&self, v: Vec3) -> [f64; 3] {
+        let ahead = Vec3::new(self.looks.x, 0.0, self.looks.z).normalize_or(Vec3::Z);
+        let to = Vec3::new(ahead.z, 0.0, -ahead.x) * v.x + Vec3::Y * v.y + ahead * v.z;
+        self.frame.map_or([0.0, 0.0, 1.0], |f| f.planet_way(to))
+    }
     /// The way to one of those now.
     pub fn turned(&mut self, t: Ticket, way: [f64; 3]) {
         let at = self.frame.map(|f| f.turn(way));
         if let Some(s) = self.slots.iter_mut().find(|s| s.ticket == t.0) {
             s.at = at;
         }
-    }
-    /// Shut in a cabin, 0 (in the open) to 1: what is outside is kept out, but what is one's own or with one (`with_one`).
-    pub fn shut_in(&mut self, by: f32) {
-        self.shut = by.clamp(0.0, 1.0);
-    }
-    /// How much quieter what is outside is by it, dB; the highs it lets in, Hz.
-    fn kept_out(&self) -> (f32, f32) {
-        (SHUT_OUT * self.shut, if self.shut > 0.0 { 20_000.0 * (THROUGH / 20_000.0).powf(self.shut) } else { 20_000.0 })
     }
     /// The ear's place on the planet, as it was last told.
     pub fn ear_at(&self) -> [f64; 3] {
@@ -376,7 +375,6 @@ impl Hearing {
             Gen::Phrase(p) => f64::from(p.length()),
             Gen::Bird(b) => f64::from(b.length()),
             Gen::Song(s) => f64::from(s.length()),
-            Gen::Great(g) => f64::from(g.length()),
             Gen::Rare(r) => f64::from(r.length()),
             Gen::Beast(b) => f64::from(b.length()),
             Gen::Hit(_) => 2.0,
@@ -489,6 +487,7 @@ impl Hearing {
         let dt = (now - self.now).clamp(0.0, 0.5) as f32;
         self.now = now;
         self.pay();
+        self.shut.on(dt);
         self.air = l.air;
         let moved_far = self.frame.is_none_or(|f| f.local(l.at).length() > KEPT as f32);
         if moved_far {
@@ -508,13 +507,13 @@ impl Hearing {
             self.frame = Some(new);
         }
         let Some(frame) = self.frame else { return };
-        self.here = frame.local(l.at);
+        (self.here, self.looks) = (frame.local(l.at), frame.turn(l.ahead));
         self.send(Order::Head(frame.head(l.ahead, l.top)));
         self.wind = wind(spot, now);
         self.crowns = wind(&Spot { high: spot.high.max(crown(spot.rough)), ..*spot }, now).speed;
         if now - self.room_at >= ROOM_EVERY || moved_far {
             self.room_at = now;
-            let r: Room = room(&self.air, around);
+            let r: Room = self.shut.room().unwrap_or_else(|| room(&self.air, around));
             self.send(Order::Room(r));
         }
         if now - self.ring_at >= RING_EVERY || self.ring.is_none() {
@@ -589,7 +588,7 @@ impl Hearing {
         }
         s.way = match s.at {
             Some(at) => {
-                let (less, cut) = self.kept_out();
+                let (less, cut) = self.kept_from(s);
                 let w = self.veiled(at - self.here, way(at - self.here, spl, f.width, &self.air, around));
                 Way { spl: w.spl - less, cut: w.cut.min(cut), ..w }
             }
@@ -630,7 +629,7 @@ impl Hearing {
             let gain = ear.gain(s.way.spl);
             let body = if f.body > 0.0 { ear.gain(s.way.spl - 12.0) * f.body } else { 0.0 };
             let wide = (0.5 * f.width / WITHIN).atan();
-            return Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late: 0.0, wide, send: 0.0, bloom: gain * f.bloom, lfe: gain * f.low, own: true };
+            return Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late: 0.0, wide, send: 0.0, bloom: gain * f.bloom, lfe: gain * f.low, own: true, as_is: s.row.as_is() };
         }
         let gain = if f.air > 0.0 { ear.gain(s.way.spl) * f.air } else { 0.0 };
         let body = if f.body > 0.0 { ear.gain(f.spl + s.db - 12.0) * f.body } else { 0.0 };
@@ -638,7 +637,7 @@ impl Hearing {
         // (How wide it looks from here, by where it is: at one's hand a thing of a metre is as wide as a gate from ten.)
         let wide = if f.width > 0.0 { (0.5 * f.width / (s.way.late * self.air.speed()).max(0.3)).atan().min(1.2) } else { 0.0 };
         let bloom = if f.bloom > 0.0 && f.air > 0.0 && self.air.carries() { ear.gain(s.way.spl) * f.bloom } else { 0.0 };
-        Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late: s.way.late.min(LATEST), wide, send: echo, bloom, lfe: gain * f.low, own: f.air <= 0.0 }
+        Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late: s.way.late.min(LATEST), wide, send: echo, bloom, lfe: gain * f.low, own: f.air <= 0.0, as_is: s.row.as_is() }
     }
     /// What a sound of a layer is multiplied by: whether it is heard at all.
     fn let_out(&self, l: Layer) -> f32 {
@@ -668,7 +667,7 @@ impl Hearing {
     }
     /// One wide sound: begun where it is heard, its sides and level kept, let go where it is not.
     fn bed(&mut self, b: usize, h: Heard, db: f32, make: impl Fn(usize, u32) -> Gen, drives: [Drive; STREAMS]) {
-        let (less, cut) = self.kept_out();
+        let (less, cut) = self.shut.out();
         let spl = h.db + db - less;
         let heard = spl > 0.0 && self.air.carries();
         self.bed_db[b] = if heard { spl } else { UNHEARD };

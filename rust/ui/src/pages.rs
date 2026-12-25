@@ -6,7 +6,7 @@ use crate::controls::Controls;
 use crate::look::{self, CYAN, LINE, TEXT, UNIT};
 
 use crate::pick::Pick;
-use crate::settings::{Api, Edges, Game, Graphics, Interface, LIMITS, Level, Range, SOUNDS, Settings, Sound, Units, WIDES};
+use crate::settings::{Api, Edges, Game, Graphics, Interface, LIMITS, Level, Range, SOUNDS, Settings, Sound, Through, Units, WIDES};
 use crate::stored::Stored;
 use crate::Page;
 
@@ -194,6 +194,19 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
     changed
 }
 
+/// What it is heard through, a dropdown: found by itself, or one of them.
+fn through(ui: &mut Ui, s: &mut Sound) -> bool {
+    let was = s.through;
+    let said = |t: String| egui::RichText::new(t).font(look::read(1.0));
+    look::dropped(ui, egui::ComboBox::from_id_salt("heard through").selected_text(said(s.told())).width(20.0 * UNIT).height(16.0 * UNIT), |ui| {
+        for (t, _) in Through::ALL.into_iter().zip(s.offered).filter(|(_, can)| *can) {
+            if ui.selectable_label(t == s.through, said(t.name().to_string())).clicked() {
+                s.through = t;
+            }
+        }
+    });
+    s.through != was
+}
 fn sound(ui: &mut Ui, s: &mut Sound) -> bool {
     let mut changed = false;
     look::heading(ui, "Volume");
@@ -210,9 +223,8 @@ fn sound(ui: &mut Ui, s: &mut Sound) -> bool {
         changed |= row(ui, name, help, |ui| bar(ui, v, [0.0, 1.0, 0.01], |v| format!("{:.0} %", v * 100.0)));
     }
     look::heading(ui, "Heard through");
-    changed |= row(ui, "Heard through", "Headphones: each sound placed round one as it would reach each ear. Speakers: left and right alone, for sound in a room.", |ui| {
-        choices(ui, &mut s.headphones, &[(true, "Headphones"), (false, "Speakers")])
-    });
+    let help = "Automatic: as your computer says the device is, and again when another is plugged in. Headphones: each sound placed round one as it would reach each ear. Speakers: each sound from where they stand in the room.";
+    changed |= row(ui, "Heard through", help, |ui| through(ui, s));
     changed |= row(ui, "Loud and quiet", "Night: the loud brought nearer the quiet. Cinema: as far apart as in a film.", |ui| {
         choices(ui, &mut s.range, &[(Range::Night, "Night"), (Range::Normal, "Normal"), (Range::Cinema, "Cinema")])
     });

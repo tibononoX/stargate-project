@@ -22,6 +22,8 @@ pub enum Mode {
     Slow,
     Normal,
 }
+/// No limit for a third turn: the memory alone counts.
+pub const FREE: i64 = i64::MAX;
 impl Mode {
     pub const ALL: [Mode; 3] = [Mode::Slower, Mode::Slow, Mode::Normal];
     pub fn name(self) -> &'static str {
@@ -43,9 +45,9 @@ impl Mode {
     pub fn timings(self) -> bool {
         self != Mode::Slower
     }
-    /// A third turn may start while the processor stays under this, percent; never, 0.
+    /// A third turn may start while the processor stays under this, percent; never, 0; whatever it does, `FREE`.
     pub fn third(self) -> i64 {
-        [0, 70, 120][self as usize]
+        [0, 120, FREE][self as usize]
     }
 }
 /// The session that merges every branch (scripts/workflowHook.mjs), by its short name; those that did before it, whose notes still stand.
@@ -53,7 +55,7 @@ pub const MERGES: &str = "merging";
 /// Who the owner is there, when they play: no session.
 pub const OWNER: &str = "owner";
 const MERGED: [&str; 2] = ["stargate-game", "optimization"];
-pub const GATHER_MS: i64 = 15 * 60_000;
+pub const GATHER_MS: i64 = 60 * 60_000;
 /// How long a run of pictures lets others go before it while another one runs.
 pub const PASSED_MS: i64 = 5 * 60_000;
 /// A ticket is written again every 2 s as it waits, every 30 s as it runs: one older than this is a dead one's.
@@ -208,6 +210,8 @@ pub struct Turns {
     pub done: Vec<Done>,
     /// All those of a month, from the oldest.
     pub past: Arc<Vec<Past>>,
+    /// The jobs of a month found not to compile while they waited (scripts/turnCheck.mjs): when, whose.
+    pub caught: Arc<Vec<(i64, String)>>,
     /// The short names met in the turns and the notes: the sessions that work by them.
     pub names: Vec<String>,
     /// From the oldest.
@@ -261,7 +265,7 @@ pub fn lifted(ids: &[String], tickets: &[Ticket]) -> Vec<String> {
 pub fn door_closed(tickets: &[Ticket], now: i64, opening: bool) -> bool {
     let timings: Vec<&Ticket> = tickets.iter().filter(|t| t.timing && t.started.is_none() && (opening || t.copies.is_empty())).collect();
     let Some(first) = timings.iter().map(|t| t.asked).min() else { return false };
-    timings.len() >= 2 || timings.iter().any(|t| t.put.is_some()) || tickets.iter().all(|t| t.started.is_none() || t.timing) || now - first >= GATHER_MS
+    timings.iter().any(|t| t.put.is_some()) || tickets.iter().all(|t| t.started.is_none() || t.timing) || now - first >= GATHER_MS
 }
 
 /// Those that run the game, the owner's own apart.
@@ -327,13 +331,14 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
 }
 
 /// When each of those that wait should start, by how long those before it should still take (`guess`); none where that is not known.
-/// (A third beside two is not foreseen: it starts by what the processor does.)
+/// (A third beside two is foreseen where the processor has no say in it.)
 pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode: Mode) -> Vec<Option<i64>> {
+    let most = if mode.third() == FREE { WITH_ROOM } else { AT_ONCE };
     let mut slots: Vec<Option<i64>> = running.iter().map(|t| over(done, t, now)).collect();
     if let Some(alone) = running.iter().position(|t| t.timing) {
-        slots = vec![slots[alone]; AT_ONCE];
+        slots = vec![slots[alone]; most];
     }
-    slots.resize(slots.len().max(AT_ONCE), Some(now));
+    slots.resize(slots.len().max(most), Some(now));
     // When each of those that run the game should be over: with as many as may, another starts after the first of them only.
     let mut played: Vec<Option<i64>> = games(running).map(|t| over(done, t, now)).collect();
     played.resize(played.len().max(mode.games()), Some(now));
@@ -547,6 +552,8 @@ pub struct Reading {
     at: u64,
     done: Vec<Done>,
     past: Arc<Vec<Past>>,
+    checked: u64,
+    caught: Arc<Vec<(i64, String)>>,
     names: Vec<String>,
     notes: Vec<Note>,
 }
@@ -595,6 +602,13 @@ impl Reading {
             self.names.sort();
             self.names.dedup();
         }
+        let (anew, added) = fresh(&dir.join("checks.jsonl"), &mut self.checked);
+        let wrong: Vec<(i64, String)> = added.iter().filter(|v| whole(v, "wrong").is_some_and(|n| n > 0)).map(|v| (whole(v, "at").unwrap_or(0), text(v, "who"))).collect();
+        if anew || !wrong.is_empty() {
+            let caught = Arc::make_mut(&mut self.caught);
+            caught.retain(|c| !anew && now - c.0 < PAST);
+            caught.extend(wrong);
+        }
         let told = std::fs::read_to_string(dir.join(MODE)).ok().and_then(|t| serde_json::from_str(&t).ok()).map_or(String::new(), |v| text(&v, "mode"));
         let mode = Mode::ALL.into_iter().find(|m| m.word() == told).unwrap_or_default();
         let next = queue(&tickets, now, mode);
@@ -603,6 +617,6 @@ impl Reading {
         let gather = timings.filter(|_| mode.timings() && !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
-        Turns { running, next, paused, mode, favour, pace, gather, done: self.done.clone(), past: self.past.clone(), names: self.names.clone(), notes: self.notes.clone() }
+        Turns { running, next, paused, mode, favour, pace, gather, done: self.done.clone(), past: self.past.clone(), caught: self.caught.clone(), names: self.names.clone(), notes: self.notes.clone() }
     }
 }

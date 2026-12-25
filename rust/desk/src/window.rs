@@ -370,7 +370,7 @@ impl Running {
         // (Right after the beats this picture shows: before the next one's, a step was heard a picture late.)
         if let (Some(h), Some(f)) = (&mut self.heard, &self.flown) {
             let _heard = self.profiler.span(Lane::Frame, &"what is heard");
-            h.beat(f, o.began.elapsed().as_secs_f64());
+            self.screened.heard_by(h.beat(f, o.began.elapsed().as_secs_f64()));
         }
         asked
     }
