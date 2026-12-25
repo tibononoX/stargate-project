@@ -16,7 +16,7 @@ What a star looks like, whatever draws it: the colour of its light, how much of 
 
 **Door**: `face_of` (a star's `Face` at a moment), `color_of` (its light's colour alone), `Flares` (`of` a system, once; `at` a moment, a `Flare` or none; `flash`, when a storm's was; `of_strength`; `thrown`, the gas its last storm threw, a `Thrown` or none; `gone`, how far a storm's is so long after; `rained`, the loops its flare left, a `Rained` or none, for `RAINS` hours of life), `showers::showers_on` (the small rains no flare begins, up to `SHOWERS` of them, a `Shower` each, for `SHOWER_LASTS` hours of life), `SmallFlares` (`of` a star, once; `at` a moment, all that burn as one `Flare`, or none; `slot`, `of_slot`, a `SmallFlare`), `both` (the great one and the small ones as one), `with_flare`, `flare_of` (one made to order, for an order and for pictures); `Edge`, `SUN_EDGE`, `Spots`, `SPOTS_MOST`, `Cells`, `Corona`, `HoleDisc`; `oval::oval_of` (a hot star's `Oval`, or none: its two radii, its two warmths, `warmth` between them, `bright`, `wider`, `power`), `Oval::of_share`; `star_light`: `surface`, `eye_share`, `glow_color`, `dwarf_color`, `SUN_SURFACE`, `SUN_K`.
 
-Door sum: `50dfed24`
+Door sum: `04d13cc4`
 
 ## In and out
 

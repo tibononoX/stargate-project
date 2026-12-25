@@ -23,8 +23,8 @@ struct SunFace {
   // The loops its last great flare left (close.wgsl): the way to where they stand, how high, in radii (0: there are none); the way they lie there, for how many hours of life.
   loops: vec4f,
   rain: vec4f,
-  // The small ones no flare begins, two rows each, as `loops` and `rain`; the first not there has no height.
-  showers: array<vec4f, 16>,
+  // The small ones no flare begins, four rows each: as `loops` and `rain`, then their shape and how they are made (`sunLoops_`); the first not there has no height.
+  showers: array<vec4f, 40>,
   // The way to where it is seen, raised by the air: where its glare is; how much of it nothing hides.
   seen: vec4f,
   // What it has beside (world/src/sky/looks.rs, kinds.wgsl): the way to its zero meridian, its own number; its waist over its pole, how wide it is drawn beside its radius,
@@ -34,7 +34,7 @@ struct SunFace {
   low: vec4f,
   high: vec4f,
   // From close (close.wgsl): the time, in its cells' lives; how many arches stand on it, or a black hole's disc's radius in the hole's own; how much of all this is shown;
-  // how far a black hole is, in its own radii (0: it is none, or too far to bend a star). The hole that stands beside its sun has first how far it is beside that sun, third how much brighter it is drawn.
+  // how much of it burns (`fire`, faces.rs), or how far a black hole is, in its own radii (0: it is none, or too far to bend a star). The hole that stands beside its sun has first how far it is beside that sun, third how much brighter it is drawn.
   close: vec4f,
   // Its spots' places, ways too, and their radii.
   spots: array<vec4f, 14>,

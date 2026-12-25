@@ -483,12 +483,17 @@ fn small_rains_come_and_go() {
     let hour = HOUR / EARTH_PACE;
     let many = |star: &Star| (0..400).map(|k| at(star, NOW + f64::from(k) * 7.0 * hour).len() as f64).sum::<f64>() / 400.0;
     let (quiet, stormy) = (many(&restless(5800.0, 0.5)), many(&restless(3000.0, 20.0)));
-    assert!((2.0..4.0).contains(&quiet) && (4.5..7.5).contains(&stormy), "{quiet} on a quiet one, {stormy} on a restless one");
+    assert!((2.5..5.0).contains(&quiet) && (5.5..9.0).contains(&stormy), "{quiet} on a quiet one, {stormy} on a restless one");
     let star = restless(5800.0, 2.0);
+    // (Of every kind in a week or two: some far wider than they are high, some of a few strands, some thick.)
+    let seen: Vec<Shower> = (0..60).flat_map(|k| at(&star, NOW + f64::from(k) * 11.0 * hour)).collect();
+    let share = |is: fn(&Shower) -> bool| seen.iter().filter(|s| is(s)).count() as f64 / seen.len() as f64;
+    let kinds = [share(|s| s.shape[0] > 3.5), share(|s| s.shape[1] > 2.5), share(|s| s.shape[2] < 9.0), share(|s| s.shape[3] > 2.4), share(|s| s.made[1] < 0.55)];
+    assert!(kinds.iter().all(|k| (0.05..0.5).contains(k)), "{kinds:?}");
     for k in 0..2000 {
         let now = NOW + f64::from(k) * 0.37 * hour;
         for one in at(&star, now) {
-            assert!((lum_of(one.way) - 1.0).abs() < 1e-9 && (0.04..0.2).contains(&one.high) && (0.0..SHOWER_LASTS).contains(&one.hours), "{one:?}");
+            assert!((lum_of(one.way) - 1.0).abs() < 1e-9 && (0.03..0.27).contains(&one.high) && one.shape[0] * one.high < 0.86 && (4.0..=24.0).contains(&one.shape[2]) && (0.0..SHOWER_LASTS).contains(&one.hours), "{one:?}");
             // (A tenth of an hour on it is the same one, so much older, or it is over.)
             let later = at(&star, now + 0.1 * hour);
             let same = later.iter().find(|l| l.way == one.way && l.high == one.high && l.lies == one.lies);
