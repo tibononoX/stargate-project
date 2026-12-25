@@ -235,7 +235,7 @@ Its answer is its last one whole, under what you last told it. A line of its wor
 Slower: 50 % of the processor at most, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already too.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
 Next in line: before the line of now, how long each has waited; after it, when it should run and for how long. Drag one to move it.\n\n\
-Jobs of a minute go before longer ones, until those have waited 15. A timing lets others start for 15 minutes at most, or until a second one waits.\n\n\
+Jobs of a minute go before longer ones, until those have waited 15. A timing lets others start for an hour at most.\n\n\
 Finished: point at one for what the computer did. To spare: one waited, the processor under 60 %.\n\n\
 Statistics, further down: a timing counts for two.\n\n\
 Task Manager tells more: it counts the raised speed."

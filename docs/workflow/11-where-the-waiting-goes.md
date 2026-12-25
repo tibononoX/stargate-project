@@ -4,6 +4,8 @@ Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-25: "Find wa
 turns' own record (`done.jsonl`) of the last 24 hours. Tokens are in [part 9](9-tokens.md); this is the other half, the computer.
 
 **State: both changes agreed by the owner on 2026-12-25 ("Yes, make both"), handed to Tool - Overview app; not built yet.**
+**W1 and W2 built by Tool - Overview app on 2026-12-25** (`MODES`, `roomy`, `GATHER_MS`, `doorClosed`), with the overview's own words and its estimates, which now count on the third place in Normal.
+**Live since: not yet** (the hour goes here as the scripts reach the main folder; commands that wait at that moment keep the old rules until they end).
 
 ## What a day looks like
 
@@ -26,8 +28,8 @@ The model leaves out the owner's own game and the memory, and takes each job to 
 
 | | What | Why | By the model |
 |---|---|---|---|
-| **W1** | **In Normal, the third place is always open** while the memory and the graphics card have room. Slow and Slower stay as they are | Today it is given by a guess of what the processor will take (`roomy`, `scripts/turnLoad.mjs`). Since it was eased on the 24th at 12:20 it still said no for 4.3 hours: more than half of that within 30 seconds of another job's start, when a new job is counted by its guess beside a mean that may still hold the one that ended. Yet turns that had two others beside them saw the processor at 69 % on the whole | 120 h to 42 |
-| **W2** | **Timings gathered for up to an hour**, not 15 minutes; two waiting no longer close the door by themselves. One the owner puts first still goes at once | Each time the door closes, two or three jobs run out with nothing taking their place | 42 h to 34; the longest wait 68 minutes, from 47 |
+| **W1**, built | **In Normal, the third place is always open** while the memory and the graphics card have room. Slow and Slower stay as they are | Today it is given by a guess of what the processor will take (`roomy`, `scripts/turnLoad.mjs`). Since it was eased on the 24th at 12:20 it still said no for 4.3 hours: more than half of that within 30 seconds of another job's start, when a new job is counted by its guess beside a mean that may still hold the one that ended. Yet turns that had two others beside them saw the processor at 69 % on the whole | 120 h to 42 |
+| **W2**, built | **Timings gathered for up to an hour**, not 15 minutes; two waiting no longer close the door by themselves. One the owner puts first still goes at once | Each time the door closes, two or three jobs run out with nothing taking their place | 42 h to 34; the longest wait 68 minutes, from 47 |
 
 Both are in `scripts/turn.mjs` and `scripts/turnLoad.mjs`, which Tool - Overview app keeps. To measure after a day: hours waited over hours run (2.6 now), and the processor's mean.
 If jobs beside one another turn out slower, their run time says so.

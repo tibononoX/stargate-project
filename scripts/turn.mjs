@@ -19,14 +19,15 @@ import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
 import { asked, brief, ended, long, timeTold, what } from './turnTold.mjs';
 
-/** One more, while the processor has room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
+/** One more, while there is room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
 export const WITH_ROOM = 3;
 /** Heavy jobs at once, and the threads each is told to take: together half of this computer's 16. (A crate's own compiler, a test that shares out its
  *  work and the game itself take more: scripts/turnLoad.mjs measures it.) */
 export const AT_ONCE = 2;
 export const THREADS = 4;
-/** A timing waits this long for others to join it; two of them waiting, or nothing running, and it goes at once. */
-export const GATHER_MS = 15 * 60_000;
+/** The timings wait this long for others to join them, or until nothing runs (the owner, 2026-12-25: "Yes, make both"; 15 minutes, or two of them, before it: each time
+ *  they hold back the others, the jobs that run end with nothing in their place; docs/workflow/11, W2). */
+export const GATHER_MS = 60 * 60_000;
 /** A run of pictures lets others go before it, while another one runs, for this long at most. */
 export const PASSED_MS = 5 * 60_000;
 /** Who may ask to go first: `merging`, for the owner's overview (the owner, 2026-12-23: "it needs to be up to date fast"); and a session whose feature the owner
@@ -94,7 +95,7 @@ export function doorClosed(tickets, now, opening = false) {
   const timings = tickets.filter((t) => t.timing && waiting(t) && (opening || !t.copies?.length));
   if (!timings.length) return false;
   // (One the owner put first waits for no other to join it.)
-  return timings.length >= 2 || timings.some((t) => t.put !== undefined) || !tickets.some((t) => t.started && !t.timing) || now - Math.min(...timings.map((t) => t.asked)) >= GATHER_MS;
+  return timings.some((t) => t.put !== undefined) || !tickets.some((t) => t.started && !t.timing) || now - Math.min(...timings.map((t) => t.asked)) >= GATHER_MS;
 }
 
 /** Whether the turn `me`, which runs the game, waits for another that does to end: `games` of them run, its session has a copy open or being opened already,

@@ -23,7 +23,7 @@ fn takes(mode: Mode) -> &'static str {
     match mode {
         Mode::Slower => "Half of the processor for the sessions, the rest yours. One game at a time, no timing.",
         Mode::Slow => "Three quarters of the processor for the sessions. A third job while there is room.",
-        Mode::Normal => "All of the processor for the sessions. A third job nearly always.",
+        Mode::Normal => "All of the processor for the sessions. A third job while the memory has room.",
     }
 }
 

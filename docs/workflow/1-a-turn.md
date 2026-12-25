@@ -18,13 +18,13 @@ A build, a test run, a run of pictures, a full check:
 - **What the computer did meanwhile** is written with each turn that ends (`load` in `done.jsonl`, `scripts/turnLoad.mjs`): the processor's mean and height, the same with no other
   turn beside, the memory left, the graphics card, and how long somebody waited while the processor was under 60 %.
 - **A third job** (the owner, 2026-12-24: "make turns more dynamic to have computer loaded more often on average") starts beside two while the processor, by its last half
-  minute and what such a job takes, stays under the mode's limit. Nothing to do for it. From the day's 880 turns: 88 h waited for 35 h of work, 42 % of it for the one copy then allowed.
+  minute and what such a job takes, stays under the mode's limit (in Normal there is none). Nothing to do for it. From the day's 880 turns: 88 h waited for 35 h of work, 42 % of it for the one copy then allowed.
 - **Short jobs first** (the owner's yes, 2026-12-24): one told a minute or less goes before the longer ones, until one of those has waited 15 minutes. By what you tell in `--for`, put right by
   how your last ones turned out: told a minute and taking four, they are short no more. That morning 89 turns under a minute had run 51 minutes and waited 8 hours.
 - **Three modes** (the same day: "there'll be 3 modes "Slow, normal, full" to cap how much the sessions can use from the computer"), which the owner picks beside the pause, theirs alone
   (`mode.json`, beside the turns: never write it). Windows holds all that the turns run, what runs already too, to that share of the processor's threads (`scripts/turnCap.ps1`), the
   others left free for the owner, never their own game. **Slower**: 50 %, two jobs, one of them running the game, no timing until it is over (one that was running says that its figures don't count). **Slow**: 75 %, a
-  third job under 70. **Normal**: no limit, a third under 120: nearly always, a job taking less beside others than it did alone (95 until 2026-12-24). A timing is not held in the last two. The figures: `MODES` in `scripts/turnLoad.mjs`, where they keep their first
+  third job under 70. **Normal**: no limit, a third whatever the processor does, while 12 GB of memory are free (the owner's yes, 2026-12-25: [part 11](11-where-the-waiting-goes.md), W1). A timing is not held in the last two. The figures: `MODES` in `scripts/turnLoad.mjs`, where they keep their first
   names (slow, normal, full; "Rename those in Slower, Slow, Normal", 2026-12-24).
 - **Say last in `--for` how long it should take** ("..., two minutes"): the owner's overview tells by it when it ends and when the next ones start, put right by how your last ones
   turned out. Two in three are then within twice of it; with nothing told, one in two. **Go by how long your last ones like it took**, the wait for its world and its build with it, not by what
@@ -63,7 +63,7 @@ A build, a test run, a run of pictures, a full check:
   sessions ("UI", "Debug", by their titles' tags): those go before the others, but not before one that has waited 20 minutes (`favour.json`, the same). A job whose command waited since before this was merged does not know of it.
 
 **A timing**: the same with `--timing`. It runs with nothing beside it, and waits until the other sessions' driven copies are closed; builds and
-tests go on meanwhile. Timings are gathered: they start once two wait, once nothing runs, or after 15 minutes. So prepare
+tests go on meanwhile. Timings are gathered: they start once nothing runs, or after an hour (15 minutes, or two of them, until 2026-12-25: part 11, W2). So prepare
 all you want to time in one command, built beforehand. It names the games still open: close your own; figures taken beside one don't count.
 
 `... turn.mjs list` says who runs and who waits.
