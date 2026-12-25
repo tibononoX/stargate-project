@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 use base::jobs::{Asked, Need, Pool, State};
+use draw::globed::Halver;
 pub use draw::globed::{SIDE as FINE, SMALL, mean_of};
 use draw::scene::Scene;
 use world::other_world::Body;
@@ -15,7 +16,7 @@ use world::pieces::{Detail, Land};
 use world::other_world::Which;
 use world::worlds::{Begun, Placed, Worlds};
 
-use crate::opens::Maps;
+use crate::opens::Baking;
 
 /// So many kept at most (some 500 kB of the card's each), so many finer (some 8 MB each).
 pub const MOST: usize = 24;
@@ -47,10 +48,10 @@ enum Making {
     /// (Its world the one its `Worlds` holds.)
     Mapped(Ask),
     Over(Ask, Arc<Placed>, Asked<Option<Over>>),
-    /// Its sky and land there, its map being put on the card.
-    Maps(Ask, Arc<Placed>, Box<Over>, Asked<Maps>),
+    /// Its sky and land there, its map being put on the card, and what its ground is baked in.
+    Baking(Ask, Arc<Placed>, Box<Over>, Asked<Baking>),
     /// All of it there, waiting for the program that bakes.
-    Made(Ask, Arc<Placed>, Box<Over>, Box<Maps>),
+    Made(Ask, Arc<Placed>, Box<Over>, Box<Baking>),
 }
 
 pub struct Afar {
@@ -59,13 +60,14 @@ pub struct Afar {
     pub kept: Vec<Kept>,
     /// Those that cannot be made (no such world, or no land came of it): not asked again.
     never: Vec<Ask>,
+    halver: Option<Halver>,
     /// The next number to name one by (0 is the world one is on's own); beats.
     key: i32,
     beats: u64,
 }
 impl Default for Afar {
     fn default() -> Afar {
-        Afar { worlds: None, making: None, kept: Vec::new(), never: Vec::new(), key: 1, beats: 0 }
+        Afar { worlds: None, making: None, kept: Vec::new(), never: Vec::new(), halver: None, key: 1, beats: 0 }
     }
 }
 
@@ -154,20 +156,23 @@ impl Afar {
             Some(Making::Over(w, place, mut job)) => match job.take() {
                 State::Waiting => Some(Making::Over(w, place, job)),
                 State::Done(Some(over)) => {
-                    let maps = crate::opens::maps((device, queue), pool, &place);
-                    Some(Making::Maps(w, place, Box::new(over), maps))
+                    let baking = crate::opens::baking((device, queue), pool, (&place, w.1), self.halver.as_ref());
+                    Some(Making::Baking(w, place, Box::new(over), baking))
                 }
                 _ => {
                     self.never.push(w);
                     None
                 }
             },
-            Some(Making::Maps(w, place, over, mut job)) => match job.take() {
-                State::Waiting => Some(Making::Maps(w, place, over, job)),
-                State::Done(maps) => Some(Making::Made(w, place, over, Box::new(maps))),
+            Some(Making::Baking(w, place, over, mut job)) => match job.take() {
+                State::Waiting => Some(Making::Baking(w, place, over, job)),
+                State::Done(with) => {
+                    self.halver.get_or_insert_with(|| with.by.clone());
+                    Some(Making::Made(w, place, over, Box::new(with)))
+                }
                 State::Failed => None,
             },
-            Some(Making::Made(w, place, mut over, maps)) => (!self.baked((device, queue), scene, (w, &place, &mut over, &maps), time)).then_some(Making::Made(w, place, over, maps)),
+            Some(Making::Made(w, place, mut over, mut with)) => (!self.baked((device, queue), scene, (w, &place, &mut over, &mut with), time)).then_some(Making::Made(w, place, over, with)),
             None => None,
         };
         if self.making.is_none()
@@ -186,14 +191,14 @@ impl Afar {
         self.making = Some(Making::Begins(w, pool.ask(Need::Ahead, move |_| begins())));
     }
     /// Its ground baked and kept, its moment told as at its gate, far over it; false, the program not there yet.
-    fn baked(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &Scene, (w, place, over, maps): (Ask, &Arc<Placed>, &mut Over, &Maps), time: f64) -> bool {
+    fn baked(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &Scene, (w, place, over, with): (Ask, &Arc<Placed>, &mut Over, &mut Baking), time: f64) -> bool {
         let Some(worlds) = &self.worlds else { return false };
         let Some(squares) = worlds.ids().find_map(|id| worlds.get(id)).map(|x| &x.squares) else { return false };
         let mut moment = Moment::default();
         let at = At { up: [0.0, 1.0, 0.0], y: 10.0 * over.radius(), yaw: 0.0, pitch: 0.0, roll: 0.0 };
         over.at(&at, &View { walks: false, wide: 1.0, tall: 1.0, across: 128 }, squares, &When { time, played: time, since: 0.0, forced: None }, &mut moment);
-        let maps: Vec<(&str, &wgpu::TextureView)> = maps.iter().map(|(name, view)| (*name, view)).collect();
-        let Some(cube) = scene.bake_elsewhere(device, queue, (&place.numbers, &maps), &moment, w.1) else { return false };
+        let maps: Vec<(&str, &wgpu::TextureView)> = with.maps.iter().map(|(name, view)| (*name, view)).collect();
+        let Some(cube) = scene.bake_elsewhere(device, queue, (&place.numbers, &maps), &moment, &mut with.into) else { return false };
         let (fine, most) = if w.1 > SMALL { (true, MOST_FINE) } else { (false, MOST) };
         if self.kept.iter().filter(|k| (k.ask.1 > SMALL) == fine).count() >= most
             && let Some(old) = self.kept.iter().enumerate().filter(|(_, k)| (k.ask.1 > SMALL) == fine).min_by_key(|(_, k)| k.wanted).map(|(i, _)| i)

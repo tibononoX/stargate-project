@@ -9,7 +9,7 @@ use world::sky::given::AIR_TEXELS;
 use crate::aurora::Aurora;
 use crate::bound::{What, made};
 use crate::data::Data;
-use crate::globed::{Globed, SkyGrounds};
+use crate::globed::{Elsewhere, Globed, SkyGrounds};
 use crate::groups::Source;
 use crate::opened::Of;
 use crate::paint::Paint;
@@ -223,8 +223,8 @@ impl Scene {
     /// Another world's ground from afar, baked by this scene's own program from that world's map (`maps`, `ground::map_cubes`), its numbers
     /// (`world`, its `world_`) and its frame (its moment as it would be told there: `m`), kept `side` points a face (`Globed::kept`):
     /// the very colours it would have on its ball were one on it. None till the program is there. None of this world's finer tiles are read (its
-    /// frame's `u_levelReach` none): they are not that world's.
-    pub fn bake_elsewhere<N: bytemuck::Pod>(&self, device: &wgpu::Device, queue: &wgpu::Queue, (world, maps): (&N, &[(&str, &wgpu::TextureView)]), m: &Moment, side: u32) -> Option<wgpu::Texture> {
+    /// frame's `u_levelReach` none): they are not that world's. What it is baked in and kept from (`into`) is made beforehand, on any thread.
+    pub fn bake_elsewhere<N: bytemuck::Pod>(&self, device: &wgpu::Device, queue: &wgpu::Queue, (world, maps): (&N, &[(&str, &wgpu::TextureView)]), m: &Moment, into: &mut Elsewhere) -> Option<wgpu::Texture> {
         let (Some(_), Some(layout), Some(binds)) = (&self.whole, self.programs.own.get("globed"), self.programs.binds.get("globed")) else { return None };
         let numbers = |label: &str, bytes: &[u8]| {
             let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: bytes.len() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
@@ -238,11 +238,10 @@ impl Scene {
         let shared = [0, 1, 2].map(|g| source.group(device, "another world's", &self.programs.shared[g], made::SHARED[g]));
         let [Ok(a), Ok(b), Ok(c)] = shared else { return None };
         let own = (source.group(device, "another world's", layout, binds).ok()?, binds.iter().any(|b| b.what == What::Draw));
-        let mut g = Globed::new(device);
         let mut encoder = device.create_command_encoder(&Default::default());
-        g.bake(&mut encoder, &self.programs, &[a, b, c], Some(&own));
+        let kept = into.bake(&mut encoder, &self.programs, &[a, b, c], &own)?;
         queue.submit([encoder.finish()]);
-        g.kept(device, queue, side)
+        Some(kept)
     }
     /// Its ground's faces, one under the other, once baked: for tools and tests.
     pub fn globe_read(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Vec<u8>, String> {

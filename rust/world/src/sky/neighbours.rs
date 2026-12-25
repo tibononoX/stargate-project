@@ -12,7 +12,7 @@ use rules::moons::{MoonSurface, World, neighbour_world};
 use rules::sky::system_motion;
 use rules::system::{PlanetBody, PlanetKind};
 use std::f64::consts::PI;
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
 use super::colors::of;
 use super::ground::ground_of;
@@ -43,17 +43,9 @@ pub struct Glow {
     pub light: V3,
     pub at: [f64; 2],
 }
-/// How a body's light lies over its disc from full to new, whatever its ground: its air's, some milliseconds to work out; a bare one's, a plain ball's, the
-/// same for all.
+/// How a body's light lies over its disc from full to new, whatever its ground: with air, some milliseconds to work out.
 type Spreads = Arc<[Spread]>;
 fn spreads(air: Option<&PlanetAir>, lambert: bool) -> Spreads {
-    static BARE: LazyLock<[Spreads; 2]> = LazyLock::new(|| [false, true].map(|lambert| by_phase(None, lambert)));
-    match air {
-        Some(air) if !lambert => by_phase(Some(air), false),
-        _ => BARE[usize::from(lambert)].clone(),
-    }
-}
-fn by_phase(air: Option<&PlanetAir>, lambert: bool) -> Spreads {
     (0..=SPREADS).map(|k| Spread::of(air, lambert, (k as f64 / SPREADS as f64) * PI)).collect()
 }
 /// `index`: its place among the system's planets.

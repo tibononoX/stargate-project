@@ -48,6 +48,9 @@ impl Card {
     fn made(by: By, window: Option<Arc<Window>>) -> Result<(Card, Option<wgpu::Surface<'static>>), String> {
         let mut wanted = wgpu::InstanceDescriptor::new_without_display_handle();
         wanted.backends = if by.vulkan { wgpu::Backends::VULKAN } else { wgpu::Backends::DX12 };
+        // (How many tiles of each kind are drawn is written by the game's own shader, `sort`, from the first of each: wgpu would read it again on the card
+        // before it draws them, each frame, in a pass and two buffers of its own.)
+        wanted.flags.remove(wgpu::InstanceFlags::VALIDATION_INDIRECT_CALL);
         wanted.backend_options.dx12.shader_compiler = match dxc().filter(|_| !by.fxc) {
             Some(dxc_path) => wgpu::Dx12Compiler::DynamicDxc { dxc_path },
             None => wgpu::Dx12Compiler::Fxc,

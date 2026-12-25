@@ -1,9 +1,10 @@
 //! What is put on the card on a job's thread: a world's scene drawn beside one's own (`ahead.rs`), 40 ms and more of one frame on the card's own
-//! thread; the map of one whose ground is baked for the sky (`afar.rs`).
+//! thread; the map of one whose ground is baked for the sky, and what it is baked in (`afar.rs`).
 use std::sync::Arc;
 
 use base::jobs::{Asked, Need, Pool};
 use draw::given::Given;
+use draw::globed::{Elsewhere, Halver};
 use draw::programs::Trust;
 use draw::scene::{Lends, Scene};
 use draw::opened::Of;
@@ -42,13 +43,19 @@ impl Opens {
     }
 }
 
-/// A world's map on the card, each part by its name (`draw::ground::map_cubes`).
-pub(crate) type Maps = [(&'static str, wgpu::TextureView); 3];
-pub(crate) fn maps((device, queue): (&wgpu::Device, &wgpu::Queue), pool: &Pool, place: &Arc<Placed>) -> Asked<Maps> {
-    let (device, queue, place) = (device.clone(), queue.clone(), place.clone());
+/// What a world's ground is baked for the sky with: its map on the card, each part by its name (`draw::ground::map_cubes`); what it is baked in and kept
+/// from, `side` points a face; what halves it, one for all of them (`by`, made here the first time).
+pub(crate) struct Baking {
+    pub maps: [(&'static str, wgpu::TextureView); 3],
+    pub into: Elsewhere,
+    pub by: Halver,
+}
+pub(crate) fn baking((device, queue): (&wgpu::Device, &wgpu::Queue), pool: &Pool, (place, side): (&Arc<Placed>, u32), by: Option<&Halver>) -> Asked<Baking> {
+    let (device, queue, place, by) = (device.clone(), queue.clone(), place.clone(), by.cloned());
     crate::card::beside(pool, Need::Ahead, move || {
         let [a, b, c] = draw::ground::map_cubes(&device, &queue, &place);
         let [x, y, z] = draw::ground::MAPS;
-        [(x, a), (y, b), (z, c)]
+        let by = by.unwrap_or_else(|| Halver::new(&device));
+        Baking { maps: [(x, a), (y, b), (z, c)], into: Elsewhere::new(&device, &by, side), by }
     })
 }

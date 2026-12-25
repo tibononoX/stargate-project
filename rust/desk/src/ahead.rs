@@ -33,7 +33,7 @@ pub struct Ahead {
     /// being made on a job's thread.
     pub(crate) whole: bool,
     pub(crate) wants_whole: bool,
-    making_whole: Option<base::jobs::Asked<draw::ground::WholeMade>>,
+    pub(crate) making_whole: Option<base::jobs::Asked<draw::ground::WholeMade>>,
     /// What its land seen from afar is kept in, being made on a job's thread (`far_land.rs`); the season it was last baked by.
     pub(crate) far: crate::far_land::FarLand,
     pub(crate) season: Option<f64>,
