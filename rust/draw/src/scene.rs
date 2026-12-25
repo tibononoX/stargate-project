@@ -16,8 +16,8 @@ use crate::ground::Ground;
 use crate::groups::{Groups, Source};
 use crate::list::{FRAME, Res, needed};
 use crate::pages::Pages;
-use crate::pictures::Pictures;
-use crate::programs::{Programs, Trust};
+use crate::pictures::{Common, Pictures};
+use crate::programs::{Lent, Programs, Trust};
 use crate::whole::Whole;
 
 /// What a frame's own lists take, bytes: the pieces moved, and a little.
@@ -108,6 +108,15 @@ pub struct Scene {
     pub(crate) other_end: Option<Programs>,
 }
 
+/// What a scene lends one drawn beside it, to be opened with on any thread (`Scene::new_beside`): its programs, what their pictures have in common,
+/// whether its picture holds light.
+#[derive(Clone)]
+pub struct Lends {
+    programs: Lent,
+    pictures: Common,
+    light: bool,
+}
+
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
 struct Moved<'a> {
     see: [f32; 16],
@@ -116,29 +125,39 @@ struct Moved<'a> {
 
 impl Scene {
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, screen: wgpu::TextureFormat, trust: Trust) -> Result<Scene, String> {
-        Scene::made(device, queue, pool, given, (screen, trust), None)
+        let mut s = Scene::made(device, queue, given, (screen, trust), None)?;
+        s.asks(device, pool);
+        Ok(s)
     }
     /// One drawn only to be laid into another's (`beside`) till it is taken over (`take_over`): its colour and its depth, its land and its air
     /// round it; none of its smoothing over frames, what it keeps of them, its sun's rays; an airless world's sky none either (phase 9a a, the
     /// owner, 2026-12-22: "make it cheap"). Nor what of its land cannot reach a pixel from so far: no pages of its finer relief, no grass's lists,
     /// till it is made whole (`whole_land`, the owner, 2026-12-22: "Cut it, with the check").
-    pub fn new_beside(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), by: &Scene) -> Result<Scene, String> {
-        Scene::made(device, queue, pool, given, (screen, trust), Some(by))
+    /// Made on any thread, of what the one it is drawn beside lends it (`lends`); those of its programs that one has not are then to be asked for (`asks`).
+    pub fn new_beside(device: &wgpu::Device, queue: &wgpu::Queue, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), by: &Lends) -> Result<Scene, String> {
+        Scene::made(device, queue, given, (screen, trust), Some(by))
     }
-    fn made(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), beside: Option<&Scene>) -> Result<Scene, String> {
-        let (beside_only, new_light) = (beside.is_some(), beside.map_or(trust.light, |by| by.new_light));
+    /// What it lends one drawn beside it.
+    pub fn lends(&self) -> Lends {
+        Lends { programs: self.programs.lent(), pictures: self.pictures.common(), light: self.new_light }
+    }
+    /// Its programs asked for, those it has not.
+    pub fn asks(&mut self, device: &wgpu::Device, pool: &Pool) {
+        self.programs.ask(device, pool, &self.trust, None);
+    }
+    fn made(device: &wgpu::Device, queue: &wgpu::Queue, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), beside: Option<&Lends>) -> Result<Scene, String> {
+        let (beside_only, new_light) = (beside.is_some(), beside.map_or(trust.light, |by| by.light));
         let mut programs = Programs::new(device, &given.kind, given.has_near(), (screen, new_light));
         if let Some(by) = beside {
             programs.share(&by.programs);
         }
-        programs.ask(device, pool, &trust, None);
         let mut data = Data::new(device, queue, &given)?;
         if !beside_only {
             data.grass(device);
         }
         // (None but where a world's land is made: `live`.)
         Pages::new(device, &mut data, 1, false);
-        let pictures = Pictures::new(device, queue, given.size, (beside_only, new_light)).ok_or("no pictures")?;
+        let pictures = Pictures::new(device, queue, given.size, (beside_only, new_light), beside.map(|by| &by.pictures)).ok_or("no pictures")?;
         let draws = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("draws"),
             size: size_of::<made::Draw>() as u64,
@@ -266,13 +285,23 @@ impl Scene {
     /// One drawn beside taken over as the one drawn (`from`, the one it takes the place of, at its size): its land made whole (`whole_land`), its
     /// pictures too, and what that one kept of its frames handed to it, so that its first frame is smoothed as that one's next would have been,
     /// from what was seen.
-    pub fn take_over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &Scene) -> Result<(), String> {
+    pub fn take_over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &mut Scene) -> Result<(), String> {
         if self.beside_only {
             self.beside_only = false;
             self.made_whole(device, queue);
-            self.pictures = Pictures::new(device, queue, from.pictures.size, (false, self.new_light)).ok_or("no pictures")?;
+            // (That one's own, which it draws in no more: none made in the switch's frame, some 370 MB of the card's at 2560 x 1440, nothing copied.)
+            let whole = !from.beside_only && from.new_light == self.new_light;
+            if whole {
+                std::mem::swap(&mut self.pictures, &mut from.pictures);
+            } else {
+                self.pictures = Pictures::new(device, queue, from.pictures.size, (false, self.new_light), Some(&from.pictures.common())).ok_or("no pictures")?;
+            }
             self.glow_sized(device, from.glows())?;
             self.regroup(device)?;
+            if whole {
+                self.aside.smooth.kept_of(&from.aside.smooth);
+                return Ok(());
+            }
         }
         if let (Some(kept), Some(into)) = (from.pictures.view(Res::History), self.pictures.view(Res::History))
             && from.pictures.size == self.pictures.size
@@ -329,8 +358,12 @@ impl Scene {
     }
 
     pub fn resize(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2]) -> Result<(), String> {
+        self.resize_by(device, queue, size, None)
+    }
+    /// The same of one drawn beside another's (`by`): what they share of their pictures, that one's (`pictures::SHARED`).
+    pub fn resize_by(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], by: Option<&Scene>) -> Result<(), String> {
         if size != self.pictures.size && size[0] > 0 && size[1] > 0 {
-            self.pictures = Pictures::new(device, queue, size, (self.beside_only, self.new_light)).ok_or("no pictures")?;
+            self.pictures = Pictures::new(device, queue, size, (self.beside_only, self.new_light), by.map(|b| b.pictures.common()).as_ref()).ok_or("no pictures")?;
             if let Some(w) = &mut self.whole {
                 w.sized(device, &mut self.data, size);
             }

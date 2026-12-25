@@ -84,6 +84,10 @@ struct Timer {
     armed: bool,
 }
 
+/// So many squares put on the card a beat while no page waits for them (some 430 kB each): a moon's, held since it was first seen, all 128 at once as
+/// its pages came, were a frame of 126 ms.
+const FED: usize = 4;
+
 pub struct Afar {
     kept: [wgpu::Texture; KEPT],
     /// A page as it is baked, before it is put in its place: the pictures the land is read from are bound while it is, its pages with them.
@@ -99,6 +103,8 @@ pub struct Afar {
     halve: wgpu::RenderPipeline,
     /// By size, from the second: the size before it, of all its pages.
     halving: Vec<wgpu::BindGroup>,
+    /// Whether all the squares its world holds for it are on the card: no page is baked till then (`Scene::afar_able`).
+    fed: bool,
     timer: Option<RefCell<Timer>>,
 }
 
@@ -192,7 +198,7 @@ impl Afar {
                 armed: false,
             })
         });
-        Afar { kept, baking, frames, lattices: Lattices::zeroed(), squares, places, bound: None, halve, halving, timer }
+        Afar { kept, baking, frames, lattices: Lattices::zeroed(), squares, places, bound: None, halve, halving, fed: false, timer }
     }
     /// Its pages put where a scene's shaders read them.
     fn put(&self, data: &mut Data) {
@@ -287,7 +293,7 @@ impl Afar {
     /// A beat's: its pages baked, then halved; the finer laid into the coarser, those halved again; its table told. False: its program is not there yet.
     pub fn beat(&mut self, by: &By<'_>, encoder: &mut wgpu::CommandEncoder, frame: &Frame, (told, place, squares): (&Told, &Placed, &Squares)) -> bool {
         tell(by.queue, by.data, told);
-        self.squares.hold(by.queue, squares.baked_held());
+        self.fed = self.squares.hold(by.queue, squares.baked_held(), if told.bakes.is_empty() { FED } else { usize::MAX });
         if told.bakes.is_empty() {
             return true;
         }
@@ -424,9 +430,10 @@ pub(crate) fn stand_ins(device: &wgpu::Device, data: &mut Data) {
 }
 
 impl crate::scene::Scene {
-    /// Whether its land may be baked for afar: its land is made, its program is there (`world::pieces::afar::Afar::able`).
+    /// Whether its land may be baked for afar: its land is made, the squares held for it are on the card, its program is there
+    /// (`world::pieces::afar::Afar::able`).
     pub fn afar_able(&self) -> bool {
-        self.whole.is_some() && self.ground.is_some() && matches!(self.programs.get("baked", None), Some(Made::Draws(_)))
+        self.whole.is_some() && self.ground.as_ref().is_some_and(|g| g.afar.as_ref().is_none_or(|a| a.fed)) && matches!(self.programs.get("baked", None), Some(Made::Draws(_)))
     }
     /// Whether its pages are there to be baked into.
     pub fn afar_there(&self) -> bool {

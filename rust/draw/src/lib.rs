@@ -26,6 +26,7 @@ pub mod looks;
 mod making;
 pub mod map;
 pub mod meadow;
+pub mod opened;
 pub mod pages;
 pub mod paint;
 pub mod pictured;

@@ -61,6 +61,16 @@ fn made_of(times: f64) -> f64 {
 /// stands there and how much of it is seen; its woods' numbers. The first two's colours kept as they are shown, the dark ones finely.
 pub const BAKED: [wgpu::TextureFormat; 3] = [wgpu::TextureFormat::Rgba8UnormSrgb, wgpu::TextureFormat::Rgba8UnormSrgb, wgpu::TextureFormat::Rgba8Unorm];
 
+/// What a scene's programs lend another's (`Programs::share`): those made, each by its name and the texts it was made from, and what they bind. Its own to
+/// keep, on any thread; taking it copies none of them.
+#[derive(Clone)]
+pub struct Lent {
+    screen: wgpu::TextureFormat,
+    light: bool,
+    binds: HashMap<&'static str, Arc<[Bind]>>,
+    made: Vec<(&'static str, Texts, Made)>,
+}
+
 pub struct Programs {
     pub slots: Vec<Slot>,
     pub shared: [wgpu::BindGroupLayout; 3],
@@ -146,16 +156,20 @@ impl Programs {
 
     /// Those another scene has made from the same texts, bound the same, drawn with here too, none of them made again (ticket 34: the world left at a
     /// switch was not drawn beside the new one till all of its own were, some 9 s after a new build): before the rest are asked for.
-    pub fn share(&mut self, of: &Programs) {
+    pub fn share(&mut self, of: &Lent) {
         if of.screen != self.screen {
             return;
         }
         let alike = |base: &str| self.light == of.light || !into_the_picture(base);
         for s in self.slots.iter_mut().filter(|s| s.ready.is_none() && alike(s.base) && of.binds.get(s.base) == self.binds.get(s.base)) {
-            // (One asked for again still has the one before it, of another text than its own.)
-            let own = of.slots.iter().find(|o| o.program.name == s.program.name && o.texts == s.texts && o.asked.is_none());
-            s.ready = own.and_then(|o| o.ready.clone());
+            s.ready = of.made.iter().find(|(name, texts, _)| *name == s.program.name && *texts == s.texts).map(|o| o.2.clone());
         }
+    }
+    /// What they lend another's.
+    pub fn lent(&self) -> Lent {
+        // (One asked for again still has the one before it, of another text than its own.)
+        let made = self.slots.iter().filter(|s| s.asked.is_none()).filter_map(|s| Some((s.program.name, s.texts.clone(), s.ready.clone()?))).collect();
+        Lent { screen: self.screen, light: self.light, binds: self.binds.clone(), made }
     }
     /// The same for the switch's other end (`light.rs`), of the same texts: those that do not draw into the scene's picture are there, the others to be asked for.
     pub fn other_end(&self, device: &wgpu::Device, kind: &str, near: bool) -> Programs {
@@ -165,7 +179,7 @@ impl Programs {
                 s.texts = o.texts.clone();
             }
         }
-        p.share(self);
+        p.share(&self.lent());
         p
     }
     /// Whether two are made from the same texts (none was changed since the other was made).

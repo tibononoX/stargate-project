@@ -7,7 +7,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use base::table::Id;
 use rules::galaxy::{Galaxy, GalaxySky, galaxy_sky};
 use world::kept::Keeper;
-use world::worlds::{Eye, Placed, Squares, Stand, Which, World, Worlds};
+use world::worlds::{Begun, Eye, Placed, Squares, Stand, Which, World, Worlds};
 
 /// What the Ascended Editor saved, as each world made is given it (`desk::saved`), and the grass's forms its grass is made from.
 pub type Saved = std::sync::Arc<world::saved::Saved>;
@@ -79,6 +79,14 @@ impl Made {
     pub fn ahead(&mut self, which: Which, pool: &Pool) -> Option<Id<World>> {
         self.worlds.ask(which, Need::Ahead, pool)
     }
+    /// The same, what it begins with made on a job's thread first (`Worlds::begins`): then `begun`.
+    pub(crate) fn begins(&self, which: Which, pool: &Pool) -> Asked<Option<Begun>> {
+        let begins = self.worlds.begins(which);
+        pool.ask(Need::UnderTheFeet, move |_| begins())
+    }
+    pub(crate) fn begun(&mut self, b: Begun, pool: &Pool) -> Option<Id<World>> {
+        self.worlds.begun(b, Need::Ahead, pool)
+    }
     /// What the Ascended Editor saved, read again: laid over the code's for every world made from now.
     pub(crate) fn saved_anew(&mut self, saved: Saved) {
         self.worlds.saved = saved;
@@ -94,6 +102,10 @@ impl Made {
     /// Whether one of them has its map yet.
     pub(crate) fn mapped(&self, id: Id<World>) -> bool {
         self.worlds.get(id).is_some_and(|w| !matches!(w.stage, world::worlds::Stage::Facts(_)))
+    }
+    /// Its own, among those held.
+    pub(crate) fn own(&self) -> Id<World> {
+        self.id
     }
     /// One of them, once it is placed.
     pub fn placed(&self, id: Id<World>) -> Option<Arc<Placed>> {

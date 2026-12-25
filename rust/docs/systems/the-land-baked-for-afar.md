@@ -44,7 +44,8 @@ table the shaders read the pages by (each place's page, how far each page has co
   longest ago given to another. So a place has one level's page, but where a page reaches past the next level's.
 - Baked once the squares its map is read in are held (read aside by up to some 38 km on world 3000, `asideOf`: found by following it at 5 by 5 places of the page,
   `Leaf::from`; 24 squares at the most), in a room of their own (`Squares::baked`, 128 of them, `draw::squares::OnCard`), so that the land's own squares are never
-  pushed out by them; a band of its rows at a time, as much a beat as one page of the three finest levels' (`A_BEAT`, `Leaf::reads`), shown and come in once
+  pushed out by them, put on the card four a beat at most while no page waits for them, none baked till all are there (`Scene::afar_able`; a moon's 128, held since it was
+  first seen, all at once as its pages came: a frame of 126 ms till 2026-12-25); a band of its rows at a time, as much a beat as one page of the three finest levels' (`A_BEAT`, `Leaf::reads`), shown and come in once
   whole. Each point the mean of 2 by 2 places on the three finest levels', 4 by 4 on the others'.
   What it reflects is averaged (`reflects`), and undone when it is read.
 - A point keeps three colours of four bytes (`Page_`, farPages.wgsl; rust-plan/13, step 2): what lies there, its ground, its snow, its water, what of it is

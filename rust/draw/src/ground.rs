@@ -87,7 +87,7 @@ impl Ground {
 
     /// Its squares as they are now held.
     pub fn squares(&mut self, queue: &wgpu::Queue, now: &Squares) {
-        self.squares.hold(queue, now.held());
+        self.squares.hold(queue, now.held(), usize::MAX);
     }
 
     /// Pieces made, each into its slot. False: their programs are not there yet, and nothing was.

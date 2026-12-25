@@ -207,7 +207,7 @@ impl Flown {
         let squares = self.made.squares_of(b.world)?;
         let size = scene.size();
         if a.scene.size() != size {
-            a.scene.resize(&card.device, &card.queue, size).ok()?;
+            a.scene.resize_by(&card.device, &card.queue, size, Some(scene)).ok()?;
         }
         let place = a.over.place().clone();
         let seen = a.over.seen(&b.at, view);

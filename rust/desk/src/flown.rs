@@ -157,7 +157,7 @@ pub struct Flown {
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
     let kind = if over.light.sky.airless() { "airless" } else { "living" };
     let mut scene = Scene::new(&card.device, &card.queue, pool, Given::empty(window.0, kind), window.1, trust)?;
-    scene.over(&card.device, &card.queue, over)?;
+    scene.over(&card.device, &card.queue, &(&*over).into())?;
     Ok(scene)
 }
 

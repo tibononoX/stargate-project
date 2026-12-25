@@ -51,6 +51,20 @@ const PICTURES: [Res; 8] = [Res::Packed, Res::Normal, Res::Depth, Res::Colour, R
 /// sun's rays.
 pub const NOT_BESIDE: [Res; 3] = [Res::Smoothed, Res::History, Res::Shafts];
 
+/// What scenes drawn one after the other in a frame have one of between them: each begins it anew in its own frame, and nobody reads it after that (what a
+/// scene drawn beside is laid in by is its colour and its depth, `Scene::as_drawn`). Some 280 MB of the card's a world beside at 2560 x 1440, 120 at 1600 x 900.
+/// (The view, a scene beside draws nothing in: it is only there to be bound.)
+pub const SHARED: [Res; 3] = [Res::Packed, Res::Normal, Res::View];
+
+/// Those of one scene's, and its lists of tiles, begun anew each frame too: for another's to be made with, on any thread.
+#[derive(Clone)]
+pub struct Common {
+    size: [u32; 2],
+    pictures: Vec<(Res, wgpu::Texture)>,
+    fresh: wgpu::Buffer,
+    lists: HashMap<Res, wgpu::Buffer>,
+}
+
 /// Which memory each thing lies in: two that are never in use at once, and alike, share one.
 pub fn places(list: &[Pass]) -> Vec<(Res, usize)> {
     let mut out: Vec<(Res, usize)> = Vec::new();
@@ -85,8 +99,10 @@ pub struct Pictures {
 }
 
 impl Pictures {
-    /// `lean`: none of `NOT_BESIDE`; `light`: what its colour holds (`colour`).
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], (lean, light): (bool, bool)) -> Option<Pictures> {
+    /// `lean`: none of `NOT_BESIDE`; `light`: what its colour holds (`colour`); `by`: what another scene drawn in the same
+    /// frames has in common with it (`common`), if it is as large.
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], (lean, light): (bool, bool), by: Option<&Common>) -> Option<Pictures> {
+        let by = by.filter(|b| b.size == size);
         let [width, height] = size;
         let mut all: Vec<(usize, wgpu::Texture)> = Vec::new();
         let mut bytes = 0;
@@ -96,6 +112,10 @@ impl Pictures {
         }
         for (r, k) in &placed {
             if all.iter().any(|(j, _)| j == k) {
+                continue;
+            }
+            if let Some((_, theirs)) = by.and_then(|b| b.pictures.iter().find(|p| p.0 == *r)) {
+                all.push((*k, theirs.clone()));
                 continue;
             }
             let mut m = made(*r)?;
@@ -125,8 +145,17 @@ impl Pictures {
         let tiles = u64::from(width.div_ceil(8)) * u64::from(height.div_ceil(8));
         let list = |label, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage, mapped_at_creation: false });
         use wgpu::BufferUsages as U;
-        let fresh = list("the squares, none yet", 16 * u64::from(KINDS), U::COPY_SRC | U::COPY_DST);
-        queue.write_buffer(&fresh, 0, base::bytemuck::bytes_of(&[[4u32, 0, 0, 0]; KINDS as usize]));
+        // (The lists the tiles are sorted into: begun anew each frame too.)
+        let (fresh, lists) = by.map(|b| (b.fresh.clone(), b.lists.clone())).unwrap_or_else(|| {
+            let fresh = list("the squares, none yet", 16 * u64::from(KINDS), U::COPY_SRC | U::COPY_DST);
+            queue.write_buffer(&fresh, 0, base::bytemuck::bytes_of(&[[4u32, 0, 0, 0]; KINDS as usize]));
+            bytes += 36 * tiles;
+            (fresh, HashMap::from([
+                (Res::Tiles, list("the tiles", 8 * tiles * u64::from(KINDS), U::STORAGE)),
+                (Res::Burning, list("each tile's volcanoes", 4 * tiles, U::STORAGE)),
+                (Res::Drawn, list("how the squares are drawn", 16 * u64::from(KINDS), U::STORAGE | U::INDIRECT | U::COPY_DST)),
+            ]))
+        });
         Some(Pictures {
             size,
             layers: core::array::from_fn(|k| layer(packed, k as u32)),
@@ -134,16 +163,17 @@ impl Pictures {
             marks: part(depth, wgpu::TextureAspect::StencilOnly),
             views: PICTURES.into_iter().filter_map(|r| Some((r, of(r)?.create_view(&Default::default())))).collect(),
             view: of(Res::View)?.clone(),
-            lists: HashMap::from([
-                (Res::Tiles, list("the tiles", 8 * tiles * u64::from(KINDS), U::STORAGE)),
-                (Res::Burning, list("each tile's volcanoes", 4 * tiles, U::STORAGE)),
-                (Res::Drawn, list("how the squares are drawn", 16 * u64::from(KINDS), U::STORAGE | U::INDIRECT | U::COPY_DST)),
-            ]),
+            lists,
             fresh,
-            bytes: bytes + 36 * tiles,
+            bytes,
         })
     }
 
+    /// What another scene drawn in the same frames has in common with it.
+    pub fn common(&self) -> Common {
+        let pictures = SHARED.into_iter().filter_map(|r| Some((r, self.view(r)?.texture().clone()))).collect();
+        Common { size: self.size, pictures, fresh: self.fresh.clone(), lists: self.lists.clone() }
+    }
     pub fn view(&self, r: Res) -> Option<&wgpu::TextureView> {
         self.views.get(&r)
     }
@@ -214,6 +244,16 @@ pub fn ask_layers_at(device: &wgpu::Device, queue: &wgpu::Queue, picture: &wgpu:
 mod tests {
     use super::*;
 
+    #[test]
+    fn what_scenes_share_is_begun_anew_and_lies_apart_from_what_is_laid_in() {
+        let placed = places(FRAME);
+        let of = |r: Res| placed.iter().find(|p| p.0 == r).expect("placed").1;
+        for r in SHARED {
+            let new = FRAME.iter().find(|p| p.writes().any(|o| o == r)).expect("made");
+            assert!(matches!(new.into, crate::list::Into::Colours { colours, .. } if colours.contains(&(r, true))), "{r:?} is gone on with");
+            assert!([Res::Colour, Res::Depth, Res::Smoothed, Res::History].iter().all(|o| of(*o) != of(r)), "{r:?} lies with what is kept");
+        }
+    }
     #[test]
     fn what_is_never_in_use_at_once_shares_its_memory() {
         let placed = places(FRAME);

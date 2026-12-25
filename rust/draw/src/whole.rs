@@ -11,6 +11,7 @@ use crate::bound::{What, made};
 use crate::data::Data;
 use crate::globed::{Globed, SkyGrounds};
 use crate::groups::Source;
+use crate::opened::Of;
 use crate::paint::Paint;
 use crate::rings::{self, Rings};
 use crate::scene::{Scene, Standing, grouped};
@@ -43,11 +44,11 @@ impl Whole {
 
 impl Scene {
     /// A world drawn whole: its land, its sky, its light, all by what each moment tells (`told`).
-    pub fn over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, o: &Over) -> Result<(), String> {
+    pub fn over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, o: &Of) -> Result<(), String> {
         use wgpu::TextureFormat as F;
         let [wide, high] = TABLE;
         let mut put = |name: &str, t: &wgpu::Texture| self.data.pictures.insert(name.into(), t.create_view(&Default::default()));
-        let through = picture(device, queue, "u_through", [wide as u32, high as u32], F::Rgba32Float, bytemuck::cast_slice(&o.light.through));
+        let through = picture(device, queue, "u_through", [wide as u32, high as u32], F::Rgba32Float, bytemuck::cast_slice(&o.through));
         put("u_through", &through);
         let airs = picture(device, queue, "u_planetAirs", [AIR_TEXELS as u32, PLANETS as u32], F::Rgba32Float, bytemuck::bytes_of(&Moment::default().airs));
         put("u_planetAirs", &airs);
@@ -57,11 +58,11 @@ impl Scene {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let tables = Tables::new(device, &self.programs, &mut self.data, o.light.sky.air.top)?;
-        let paint = Paint::new(device, queue, &self.programs, &mut self.data, (o.light.sky.seed, o.stuff))?;
+        let tables = Tables::new(device, &self.programs, &mut self.data, o.top)?;
+        let paint = Paint::new(device, queue, &self.programs, &mut self.data, (o.seed, o.stuff))?;
         let shade = Shade::new(device, &self.programs, &mut self.data)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
-        self.live_for(device, queue, o.place(), o.land.room())?;
+        self.live_for(device, queue, &o.place, o.room)?;
         self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, aurora, globed: Globed::new(device), grounds: None });
         self.sky_group(device)
     }

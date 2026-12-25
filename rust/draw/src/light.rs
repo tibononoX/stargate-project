@@ -36,7 +36,7 @@ impl Scene {
         let p = self.other_end.get_or_insert_with(|| {
             let mut p = self.programs.other_end(device, &self.given.kind, self.given.has_near());
             if let Some(theirs) = of.and_then(|s| s.other_end.as_ref()) {
-                p.share(theirs);
+                p.share(&theirs.lent());
             }
             p.ask(device, pool, &self.trust, None);
             p
@@ -55,7 +55,7 @@ impl Scene {
             let other = self.other_end.take().filter(|p| !p.waiting()).ok_or("the light's other end: its programs are not there")?;
             self.other_end = Some(core::mem::replace(&mut self.programs, other));
             self.new_light = on;
-            self.pictures = Pictures::new(device, queue, self.pictures.size, (self.beside_only, on)).ok_or("no pictures")?;
+            self.pictures = Pictures::new(device, queue, self.pictures.size, (self.beside_only, on), Some(&self.pictures.common())).ok_or("no pictures")?;
             self.regroup(device)?;
             self.smoothing().anew();
         }
