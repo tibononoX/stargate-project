@@ -24,7 +24,7 @@ fn a_ground_is_painted_with_the_stones_too_small_to_be_things() {
         let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit_as_today(&env, seed), None).0;
         let whose = Whose { seed, env: &env, system: &system, body: &system.planet, saved: &world::numbers::UNSAVED };
         let (block, all, on) = (world::numbers::of(&whose, &map), stones::of_map(&map, &whose), covers_of(&map));
-        let by = |cover: usize, steep: f32, gravel: f32, by: V4| {
+        let by = |cover: usize, steep: f32, gravel: f32, by: V4<f32>| {
             let v = State::new(&block).stonesUnder_(cover as i32, steep, gravel, by, FAR, 0.4).mean;
             assert!([v.x, v.y, v.z, v.w].iter().all(|v| (0.0..=1.0).contains(v)), "{seed} {cover}: {v:?}");
             (f64::from(v.x + v.y + v.z), v)

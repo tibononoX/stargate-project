@@ -241,6 +241,8 @@ pub fn moot(family: &str, thing: usize, key: &str) -> bool {
         "mushrooms" => key == "boss" && matches!(fungi::FORMS[thing].1, fungi::Form::Puffball),
         "small-plants" => herb_moot(herbs::FORMS[thing].1, thing, key),
         "bushes" => bush_moot(&shrubs::RANGES[thing], key),
+        // (Ice shines by itself, by how the light goes into it.)
+        "stones" if key == "sheen" && ::forms::rocks::families::FAMILIES[thing].1 == ::forms::rocks::families::Family::Ice => true,
         "stones" => match RANGES[thing].breaks {
             Breaks::Beds | Breaks::Plates => false,
             Breaks::Lumps => matches!(key, "bed" | "askew" | "chips" | "corners"),
