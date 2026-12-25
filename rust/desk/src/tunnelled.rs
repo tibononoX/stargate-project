@@ -5,7 +5,7 @@ use draw::bound::made;
 use draw::scene::Scene;
 use draw::trip::{Onto, Shape};
 use sim::trip::told::{self, By, Mesh, Room, Step, Target};
-use sim::trip::{LINES, Lines, Trip, WORMHOLE, WormholeParams};
+use sim::trip::{Lines, Trip, WormholeParams};
 
 use crate::card::Card;
 
@@ -56,14 +56,14 @@ pub struct Tunnelled {
 impl Tunnelled {
     /// A trip along this way through the galaxy (light years), the same for the same two addresses (`sim::trip::seed_of`).
     pub fn new(way: &[[f64; 3]], seed: u32) -> Tunnelled {
-        Tunnelled::with(way, seed, WORMHOLE, EXPECTED, false)
+        Tunnelled::with(way, seed, crate::saved::way().numbers, EXPECTED, false)
     }
     /// The same by other numbers, a world that takes so long to come, s, and less motion where asked for (`calm`).
     pub fn with(way: &[[f64; 3]], seed: u32, numbers: WormholeParams, expected: f64, calm: bool) -> Tunnelled {
         Tunnelled {
             trip: Trip::new(way, seed, expected, &numbers, calm),
             numbers,
-            lines: LINES,
+            lines: crate::saved::way().lines,
             room: Room::new(true),
             block: Box::new(bytemuck::Zeroable::zeroed()),
             wall: None,

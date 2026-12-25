@@ -4,6 +4,10 @@ use sound::beyond::{Behind, Water};
 use sound::ride::Told;
 
 use crate::flown::Flown;
+use crate::tunnelled::Tunnelled;
+
+/// A ride through the wormhole, and whether one is still in it.
+pub type Ride<'a> = Option<(&'a Tunnelled, bool)>;
 
 /// s: the ride's bands of light are told so far ahead, longer than a frame ever takes.
 const TOLD_AHEAD: f64 = 10.0;
@@ -15,17 +19,17 @@ pub(super) struct Way {
     ride: Option<usize>,
 }
 impl super::Heard {
-    pub(super) fn water_heard(&mut self, f: &Flown) {
+    /// `taken`: how long the wormhole has had one, s, while it still has.
+    /// (On the way out of the tunnel one stands in there already, unseen: it is heard as the tunnel's white thins.)
+    pub(super) fn water_heard(&mut self, f: &Flown, taken: Option<f32>) {
         let (ear, near) = f.crossing.heard();
-        // (On the way out of the tunnel one stands in there already, unseen: it is heard as the tunnel's white thins.)
-        let taken = f.trip.ridden().filter(|_| f.trip.going()).map(|t| t.riding().t);
         let water = Water { ear: ear as f32, body: f.crossing.within, near: near as f32, taken };
         self.way.behind.set(&mut self.aloud.hearing, &water, self.beats.wrapping_mul(2_654_435_761));
     }
     /// The ride through the wormhole: its moments told as they stand, its bands of light some seconds ahead.
-    pub(super) fn ride_heard(&mut self, f: &Flown) {
+    pub(super) fn ride_heard(&mut self, ride: Option<&Tunnelled>) {
         let h = &mut self.aloud.hearing;
-        let Some(t) = f.trip.ridden() else {
+        let Some(t) = ride else {
             if self.way.ride.take().is_some() {
                 h.ride(Told::Over);
             }
@@ -45,5 +49,16 @@ impl super::Heard {
             told += 1;
         }
         self.way.ride = Some(told);
+    }
+    /// The Ascended Editor's bar was taken to another moment: what goes on there is let go of, to be begun again as it is there; what was done on the way is not heard,
+    /// neither the steps nor the water gone through.
+    pub fn taken_elsewhere(&mut self) {
+        let h = &mut self.aloud.hearing;
+        // (By no ear in there, its sounds that go round are stopped; `taken`: with no sound of going through. Let go of as they are, they would never end.)
+        self.way.behind.set(h, &Water { ear: 0.0, body: false, near: 0.0, taken: Some(0.0) }, 0);
+        if self.way.ride.take().is_some() {
+            h.ride(Told::Over);
+        }
+        (self.way, self.did, self.heard_to) = (Way::default(), u64::MAX, f64::INFINITY);
     }
 }
