@@ -57,15 +57,33 @@ fn main_() {
   let rayRun: f32 = f * (0.4 + 0.6 * act);
   let span: f32 = min(to - from_, 5000.0);
   let steps: i32 = clamp(i32(span / 10.0) + 16, 16, fr.u_aurora_steps);
-  let du: f32 = span / f32(steps);
+  let whole: f32 = span / f32(steps);
   let jitter: f32 = fract(sin(dot(gl_FragCoord.xy, vec2f(12.9898, 78.233))) * 43758.5453);
   // (Its green per km along a curtain at its brightest: kilorayleighs over its green's thickness, its rays' mean.)
   let greenThick: f32 = (45.0 + 65.0 * act) * k_;
   let redThick: f32 = (65.0 + 110.0 + 170.0 * act) * k_;
   let ringKm: f32 = R * cos(fr.u_aurora_oval.x);
   var light: vec3f = vec3f(0.0);
-  for (var i: i32 = 0; i < steps; i++) {
-    let u: f32 = from_ + (f32(i) + jitter) * du;
+  // A step that may pass through a curtain is gone through again in five, of the others none: its foot in one line, its rays sharp, as six times the steps have them.
+  // (The owner's northern lights, 2026-12-25: their feet were shelves, a step each.)
+  var i: i32 = 0;
+  var fifth: i32 = -1;
+  while (i < steps) {
+    let first: bool = fifth < 0;
+    let du: f32 = select(whole / 5.0, whole, first);
+    let u: f32 = from_ + (f32(i) + select((f32(fifth) + jitter) / 5.0, 0.5, first)) * whole;
+    // (The next one: the same step's next fifth, or the next step; a first look that finds a curtain takes it back.)
+    let at: i32 = i;
+    if (first) {
+      i++;
+    } else {
+      fifth++;
+      if (fifth > 4) {
+        fifth = -1;
+        i++;
+      }
+    }
+    var near: bool = false;
     let p: vec3f = fr.u_aurora_eye + d * u;
     let r: f32 = length(p);
     let w: vec3f = p / r;
@@ -92,6 +110,10 @@ fn main_() {
       let m: f32 = path(along, kf, act, t, f, dance);
       let slope: f32 = (path(along + 2.0, kf, act, t, f, dance) - m) / 2.0;
       let dist: f32 = (rho - r0 - m) / sqrt(1.0 + slope * slope);
+      if (first && abs(dist) < 0.5 * whole + 3.0 * (5.0 + 0.21 * whole)) {
+        near = true;
+        break;
+      }
       let sheet: f32 = exp(-(dist * dist) / (thick * thick));
       let glow: f32 = exp(-(dist * dist) / (120.0 * 120.0)) * 0.006;
       if (sheet + glow < 0.002) {
@@ -118,6 +140,11 @@ fn main_() {
       let weight: f32 = 1.0 / (1.0 + 0.6 * kf);
       let emit: vec3f = fr.u_aurora_main * green + fr.u_aurora_top * red + fr.u_aurora_low * fringe;
       here += emit * ceiling * stretch * weight * (sheet * rays + glow);
+    }
+    if (near) {
+      i = at;
+      fifth = 0;
+      continue;
     }
     light += here * side * du;
   }

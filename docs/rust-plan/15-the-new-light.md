@@ -12,10 +12,12 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 - 2026-12-25, of the open gate by day with the switch on, with a clip of the show: "Gate's chevrons and event horizon itself looks too dim during the day (it should clearly emit light and be stronger than this)"; "Don't touch the color of
   the event horizon itself tho"; "No shadow should show on the event horizon, it is emitting light, can't be shadowed"; of the gate as it came out of it, in the sun and in a wood,
   calm and at its kawoosh: "Those versions are much better I like it a lot, so stay on that line"; "if you think you can improve it more do it, but it's the right direction". **Done the same day** ([part 07](15-the-new-light/07-the-last-steps.md), "The open gate by day").
+- **2026-12-25, the yes** (L5), with the before and after of 36 views and their costs in hand: "Finish the light plan all of it looks amazing, you have my go". So the new light is the game's own, the sun's glare at its
+  true strength, the glow kept; the old way leaves the game ([part 06](15-the-new-light/06-on-the-yes.md)). L4b (rays between peaks) left out, as proposed with it: the weather's own rays will do that.
 - 2026-12-14, of the web game's light ([the real sky's plan](../real-sky-plan/07-the-light-where-it-began.md)): "I just want REALISTIC light behavior".
 - 2026-12-20, of the gate ([part 06](06-the-phases.md)): its lights "should be much dimmer than the current webgl version"; "Just make its light behave
   realistically, don't make a special rule for the night, just dim it overall".
-- The plan followed now ([14](14-finishing-the-game.md)): the light stays behind a switch until the owner's yes, today's look kept meanwhile.
+- The plan followed now ([14](14-finishing-the-game.md)): the light stays behind a switch until the owner's yes, today's look kept meanwhile (given on 2026-12-25).
 - What holds whatever is built: the game as it is now is the reference; a painterly look, warm light and cool tinted shade, crowns lit as one mass,
   never a photograph ([LOOK_RULES](../LOOK_RULES.md)); light only from real sources.
 

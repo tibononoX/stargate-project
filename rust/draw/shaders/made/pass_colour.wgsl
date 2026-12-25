@@ -231,7 +231,7 @@ fn main_() {
     c = mix(c, asSeen(lin_ * through + fr.u_globe.z * inAir), fr.u_globe.x);
   }
   if (fr.u_tintLevels > 0.0) {
-    c = mix(c, clamp(abs(fract(v_depth / 6.0 + vec3f(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, vec3f(0.0), vec3f(1.0)), 0.5);
+    c = mix(c, painted(clamp(abs(fract(v_depth / 6.0 + vec3f(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, vec3f(0.0), vec3f(0.98))), 0.5);
   }
   o = vec4f(dithered(c), 1.0);
 }

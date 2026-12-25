@@ -13,7 +13,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | many | 306 | bound, made/{blocks, globe, pass_many}, pass/{many, window} |
 | skylight | 567 | bound, fromHigh, made/{airFar, blocks, globe, pass_skylight}, pass/{skylight, window}, world |
 | skyview | 611 | bound, fromHigh, made/{airFar, blocks, globe, pass_skyview}, pass/{skyview, window}, world |
-| aurora | 415 | lattice, made/{blocks, crowns, pass_aurora, pass_sky_corners, sky}, pass/{aurora, sky_corners} |
+| aurora | 442 | lattice, made/{blocks, crowns, pass_aurora, pass_sky_corners, sky}, pass/{aurora, sky_corners} |
 | over, overLight | 287 | bound, made/{blocks, globe, pass_sky_corners}, northern, pass/{over, sky_corners}, relief |
 | shade | 585 | bound, kit, made/{blocks, globe, ground, inputs, pass_copy_corners, pieces}, pass/shade_corners, piece, world |
 | paint.0 | 638 | ground/{broad_faces, earth_faces, laid_by, painting}, ground/parts/earth, ground/stone, lattice, made/{blocks, crowns, groundPaint, inputs, pass_paint, turf}, pass/{paint, window} |

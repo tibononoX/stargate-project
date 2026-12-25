@@ -14,8 +14,8 @@ use crate::given::Frame;
 
 /// How many times stronger than they are they are shown, as a camera left open has them; how many times stronger again they light their land, so that it is
 /// seen: curtains so thin fill a small part of the sky, and a land under them gives back little.
-pub const STRONGER: f64 = 7.0;
-const CAST: f64 = 170.0;
+pub const STRONGER: f64 = 13.0;
+const CAST: f64 = 91.5;
 /// The most of it, in the eye's units: by a strong one the land is plainly green, never as bright as by day.
 const RICHEST: f64 = 0.9;
 /// Their light on the land goes from none to all over so far each way of their ring's edge, km: they stand some 100 km up.

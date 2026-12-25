@@ -109,7 +109,7 @@ fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
 #[test]
 fn the_light_is_given_to_the_screen_at_the_end() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
-    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let trust = open::trust(&card, By { old_light: true, ..By::default() }, &PathBuf::from("../cache"));
     let from = From { place: [0.0, 4.0, 1.7, 180.0, -14.0], hour: Some(16.3), now: Some(1_765_000_000_000.0), clear: true, dialled: Some(20_000.0), ..From::default() };
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(1_700_000_203), &from, ([640, 360], common::PLAIN), trust).expect("a world");
     scene.smoothing().edges = Edges::Off;

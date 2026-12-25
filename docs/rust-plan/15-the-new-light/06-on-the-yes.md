@@ -1,9 +1,11 @@
 # 15, part 06. On the owner's yes: what leaves the game, by file and function
 
-A part of [15, the new light](../15-the-new-light.md), for whoever does the end of L5. Written on 2026-12-25 from the code, nothing of it done: **nothing here is touched before the owner's yes on the look.**
+A part of [15, the new light](../15-the-new-light.md), for whoever does the end of L5. Written on 2026-12-25 from the code, before **the yes, given on 2026-12-25** ("Finish the light plan all of it looks amazing, you have my go").
 Two commits, each leaving the game whole.
 
-## First: on by default
+## First: on by default. Done, 2026-12-25
+
+(`--before-air` and `--levels` are refused no more: they draw their colours as light. The tests open the new light; `desk/tests/light.rs` alone the old one, to turn it.)
 
 | Where | What |
 |---|---|
@@ -12,7 +14,7 @@ Two commits, each leaving the game whole.
 | Tests held to today's pictures (`worlds`, the `whole_worlds_are_drawn_as_today` kind; `desk/tests`) | With `light: false` told, till the second commit |
 | `rust/docs/systems/the-light-shown.md`, `docs/LOOK_RULES.md` | The look's reference is the new one from that day: said, with the date |
 
-Then it lives so for a while, F1 turning it back.
+The second follows at once, on the same word.
 
 ## Then: the old way out
 

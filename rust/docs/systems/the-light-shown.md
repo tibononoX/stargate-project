@@ -26,12 +26,12 @@ Door sum: `e791b14e`
 
 ## In and out
 
-In: light, in the eye's own units (1: what an eye so open sees near white), from every program that draws into the scene. Out: `View`, the screen's numbers. The switch: `--new-light`, F1 in a development build (and `--glow`, F2: how much of the glow); one number of the frame's block, `fr.u_light.x`, written by the scene over what each moment tells.
+In: light, in the eye's own units (1: what an eye so open sees near white), from every program that draws into the scene. Out: `View`, the screen's numbers. The switch: `--old-light`, F1 in a development build (and `--glow`, F2: how much of the glow); one number of the frame's block, `fr.u_light.x`, written by the scene over what each moment tells.
 
 ## How it is built
 
-- **Off** (the game's own, till the owner's yes): each program ends in the screen's numbers (`asSeen` is `shown`), the scene's picture holds them, `smooth`, `rays` and `shafts` go on as they did.
-- **On**: `asSeen` gives the light back, `dithered` holds it between 0 and 60,000 (16-bit floats end at 65,504); `smoothLight` smooths the edges, `raysLight` spreads the sun's light, `tone` gives it all to the screen: the sea it is seen through, the curve, the encoding, the sun in the eye, the noise.
+- **Off** (`--old-light`, the game's own till the owner's yes of 2026-12-25; it leaves the game next): each program ends in the screen's numbers (`asSeen` is `shown`), the scene's picture holds them, `smooth`, `rays` and `shafts` go on as they did.
+- **On** (the game's own since): `asSeen` gives the light back, `dithered` holds it between 0 and 60,000 (16-bit floats end at 65,504); `smoothLight` smooths the edges, `raysLight` spreads the sun's light, `tone` gives it all to the screen: the sea it is seen through, the curve, the encoding, the sun in the eye, the noise.
 - **The night's blue-grey (`rodded`) is each program's in both**: it is a light for a light, and a program alone knows how much more light a lamp-lit pixel truly holds (`lampSeen_`).
 - **What is mixed is mixed in light** (since L2b): the planet's air over the sky (`globeOver`, `throughAir`), the aurora from above (`overLight`, added), the sun's glare and rays (`tone`, added), the worlds beside (each turned to this eye's opening: `Besides`), the far trees' dots, the gate's lines. `lightOver` and `letThrough` are the two ways in one text: added and its true colours in light, a screen and mostly grey as today.
 - **What glows is laid past the eye's night sight**: added after `asSeen`, with its colours, for it is seen as it is painted.

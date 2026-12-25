@@ -310,7 +310,7 @@ impl Running {
         let format = self.screen.config.format;
         self.scene = Some(match &mut self.flown {
             Some(f) => {
-                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, crate::told::By { light: scene.new_light(), ..o.told.by }, &o.root.join("cache")))?;
+                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, crate::told::By { old_light: !scene.new_light(), ..o.told.by }, &o.root.join("cache")))?;
                 next.glow_as(scene.glows());
                 next
             }
