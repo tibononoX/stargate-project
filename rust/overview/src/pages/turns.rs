@@ -164,6 +164,9 @@ pub(super) fn kinds(ui: &mut Ui, v: &View, shown: &mut Shown) {
     if choice(ui, "Auto", auto, "No kind of session goes before another.") && !auto {
         shown.asked.push(Asked::Favour(Vec::new()));
     }
+    let words = laid(ui.painter(), "Priority:", look::read(1.0), look::SECOND, 12.0 * UNIT, 1);
+    let (r, _) = ui.allocate_exact_size(vec2(words.size().x + 0.5 * UNIT, 1.8 * UNIT), Sense::hover());
+    say(ui.painter(), pos2(r.left(), r.center().y - words.size().y / 2.0), words);
 }
 
 /// The place of a third turn: its padlock, shut or open, and by what.
