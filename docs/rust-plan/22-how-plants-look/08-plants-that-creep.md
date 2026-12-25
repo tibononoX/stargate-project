@@ -31,4 +31,4 @@ while the splash hides it.
 2. Patches over the ground of woods, jungles and swamps. The owner, the same day: "those overgrown plants should also show in the normal ground, not only around the gate and DHD, it's a really good looking thing that can be used
    around the biome": the same leaves and colours as at that world's gate, in floors of metres, four flat patches of some fifty triangles (`forms/src/climbers/creep/patch.rs`), laid by `world/rules/creepPlaces.wgsl`, the last kind of
    small thing (63) rather than a herb. Built the same evening; how: the same page, "Over the ground".
-3. The owner's yes; timed; handed over.
+3. Timed: 0.9 ms in a jungle as thick with it as there is, nothing where a world has none; handed over on 2026-12-25. Left: the gate's own plants not timed apart.

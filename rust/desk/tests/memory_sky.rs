@@ -19,12 +19,11 @@ use world::worlds::{Facts, Mapped, Placed, Stand, Which};
 fn a_sky_asks_for_no_memory() {
     let pool = Pool::new(4);
     let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(114)).expect("a gate's")), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
-    let mut sky = Sky::new(&p).expect("its sky");
+    let sky = Sky::new(&p).expect("its sky");
     let table = world::sky::light::SkyLight { values: vec![[0.1; 3]; 1024], top: sky.air.top };
     let (mut hour, mut frame, mut tones) = (Hour::default(), Box::new(<Frame as base::bytemuck::Zeroable>::zeroed()), Box::new([[0.0; 3]; 192]));
-    // (Beats at life's pace; then each hours after the last; and with its suns as they truly are: their faces made again, their flares looked for.)
-    for (step, truly) in [(16.0, false), (8e6, false), (16.0, true), (8e6, true)] {
-        sky.look_at_suns(truly);
+    // (Beats at life's pace; then each hours after the last: its suns' faces made again, their flares looked for.)
+    for step in [16.0, 8e6] {
         let mut took = Vec::new();
         for k in 0..400 {
             let eye = if k % 2 == 0 { Eye::GATE } else { Eye { y: 4e5 * f64::from(k), high: 4e5 * f64::from(k), aloft: Some(1.0), ..Eye::GATE } };

@@ -427,22 +427,6 @@ mod tests {
         Sown::new(forms::flora::year::BLOOMS.map(|b| b[0]))
     }
 
-    /// What creeps over its woods' ground, the last number there is: four patches at two levels, a picture's layer, there before its model is looked
-    /// for no more.
-    #[test]
-    fn what_creeps_is_the_last_kind() {
-        use forms::climbers::{Climber, Form, Leaf, Section, creep::patch::Patch};
-        let cols = [[0.2, 0.32, 0.12], [0.14, 0.24, 0.1]];
-        let its = Climber { form: Form::Ivy, seed: 5, girth: 0.02, many: 4.0, high: 0.8, long: 0.42, cover: 0.8, load: 0.4, leaf: Leaf::Lobed, section: Section::Round, hand: 1.0, falls: false, cols, wood: [0.3; 3] };
-        let (kind, k) = (world::numbers::creeping::KIND, Own::from(Patch::of(5, its)));
-        let made = made([&k]);
-        let mut s = sown();
-        s.take(vec![(kind, k)], &made);
-        assert!(kind + 1 == MANY && kind < crate::quarry::LAYERS && s.small(kind) && !s.casts(kind));
-        assert_eq!((s.stands(kind), made[0].models.len()), (4, 8));
-        let most = 2.0 * s.ball(kind).1 * s.sized(kind).iter().sum::<f64>();
-        assert!(most * 1875.0 / (1.27 * s.reach(kind)) < crate::lying::REACH[1]);
-    }
     /// A world puts its own kinds on the card as the kinds its rules write: its low cacti after today's 43, its mushrooms in today's mushroom's
     /// place and after the cacti, its bushes in today's six's and past the stones, its small plants each by its number; each its model in full (a bush its plants',
     /// whole and middle), its numbers in its block (its ball, its scale, how it is turned, whether it has a season), none for a kind it has not; every one

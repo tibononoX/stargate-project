@@ -178,15 +178,6 @@ impl Light {
         self.through = air_mass_table(self.sky.air_now());
         true
     }
-    /// Its suns as they truly are, their light told and drawn so, or as they were (`Sky::look_at_suns`); the eye sees no less and no more for it. `rays`:
-    /// how strong their rays in the eye and their flares are, 1 as they are.
-    pub fn look_at_suns(&mut self, truly: bool, rays: f64) {
-        let was = self.sky.exposure;
-        self.sky.rays = rays;
-        if self.sky.look_at_suns(truly) {
-            self.opened = self.opened.told_anew(was, self.sky.exposure);
-        }
-    }
     /// How far the eye is open, 1 as by day; by how much its light is told then.
     pub fn open(&self) -> [f64; 2] {
         [self.opened.adapt, self.sky.exposure * self.opened.adapt]

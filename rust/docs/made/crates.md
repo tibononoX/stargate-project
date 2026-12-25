@@ -4,10 +4,10 @@ Made from the code by `tools docs`, never by hand.
 
 | Crate | Stands on | Built or tried with | Files | Lines |
 |---|---|---|---|---|
-| `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 177 | 25706 |
+| `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 177 | 25705 |
 | `base` |  |  | 19 | 3556 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 224 | 49252 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 376 | 26972 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 224 | 49259 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 376 | 27000 |
 | `forms` | `base`, `rules` | `today` | 225 | 43462 |
 | `frames` | `draw`, `packet`, `ui` |  | 25 | 6315 |
 | `make` |  |  | 13 | 2163 |
@@ -19,5 +19,5 @@ Made from the code by `tools docs`, never by hand.
 | `sound` | `base`, `rules` |  | 102 | 21292 |
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 98 | 11442 |
-| `ui` | `base`, `packet`, `rules`, `sim` |  | 33 | 10092 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 240 | 41896 |
+| `ui` | `base`, `packet`, `rules`, `sim` |  | 33 | 10089 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 240 | 41844 |

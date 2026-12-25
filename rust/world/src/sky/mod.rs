@@ -23,7 +23,7 @@ use rules::calendar::{Year, year_of};
 use rules::environment::{Environment, Made};
 use rules::heavens::{PhaseLaw, Seat, SkySystem, law_of};
 use rules::light::air::{AirLayers, air_layers, air_layers_everywhere, sun_left};
-use rules::light::atmosphere::{EARTH_DAY, exposure_to, optics, sky_exposure, star_color};
+use rules::light::atmosphere::{EARTH_DAY, exposure_to, optics, star_color};
 use rules::light::{SUN_CD, V3, each};
 use rules::moons::MoonSurface;
 use rules::system::{SpaceWeather, planet_body};
@@ -112,11 +112,8 @@ pub struct Sky {
     /// differenciate"; the developer's panel, F4, or `--levels`; `farPages.wgsl` `levelsTinted`): told the card as `u_globe.w` raised by 8 more, from
     /// high up alone. The globe's own the same (`patch::Globe::tinted`).
     pub tinted: bool,
-    /// Its star's light there, by colour, the Sun's from Earth 1, no flare in it (`Hour::star`); its colour alone. As it was, or as an eye has it (`true_suns`).
+    /// Its star's light there, by colour, the Sun's from Earth 1, no flare in it (`Hour::star`). As an eye has it.
     pub star: V3,
-    star_color: V3,
-    /// Its suns drawn, and their light told, as they truly are: while the new light is on (`look_at_suns`).
-    pub true_suns: bool,
     suns: faces::Suns,
     /// How strong their rays in the eye and their flares are, the player's comfort: 1 as they are, 0 none.
     pub rays: f64,
@@ -186,12 +183,9 @@ impl Sky {
             earthly.atmosphere = EARTH_DAY;
         }
         let system = SkySystem::of(map, seat)?;
-        let was = faces::Lit { star: hue.map(|c| c * env.star.insolation), color: hue, exposure: sky_exposure(&earthly) * EXPOSED };
-        let suns = faces::Suns::of(&system, home_bodies.system.clone(), seed, env.star.insolation, was, |light| exposure_to(&earthly.atmosphere, light) * EXPOSED);
+        let suns = faces::Suns::of(&system, home_bodies.system.clone(), seed, env.star.insolation, hue, |light| exposure_to(&earthly.atmosphere, light) * EXPOSED);
         Some(Sky {
             system,
-            true_suns: false,
-            suns,
             rays: 1.0,
             ordered: None,
             seed: facts.seed,
@@ -201,11 +195,11 @@ impl Sky {
             longitude: if gated { 0.0 } else { lat_lon_on_planet(facts.seed, place.up)[1] },
             night: night_light(&air, &glow),
             refract: sqrt((optics(&env.atmosphere).rayleigh[1] / 0.097) * env.atmosphere.pressure).min(2.5),
-            exposure: was.exposure,
+            exposure: suns.lit.exposure,
             from_high: true,
             tinted: false,
-            star: was.star,
-            star_color: was.color,
+            star: suns.lit.star,
+            suns,
             reflects: reflected(&p.mapped.map, env, &colors, air),
             home: home_drawn(&home_bodies, index, surface),
             home_seen: home_seen(&home_bodies, index, surface),

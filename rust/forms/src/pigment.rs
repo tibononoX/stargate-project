@@ -117,7 +117,7 @@ pub fn crept(cols: Tones, r: &mut Stream) -> (Tones, V3) {
     let own = cols.map(|c| {
         let t = times(turned(c, 34.0 * (hue - 0.5)), 0.78 + 0.5 * light);
         held(match which {
-            w if w < 0.1 => mix(times([1.42, 0.62, 0.62], bright(t)), t, 0.28),
+            w if w < 0.1 => mix(times([1.42, 0.62, 0.62], 1.35 * bright(t)), t, 0.28),
             w if w < 0.2 => mix(t, times(SILVER, 0.75), 0.5),
             w if w < 0.34 => std::array::from_fn(|k| t[k] * [1.5, 1.2, 0.95][k]),
             _ => t,

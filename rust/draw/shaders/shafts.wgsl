@@ -32,11 +32,10 @@ fn offPool_(uv: vec2f) -> f32 {
   let at = fr.u_eyeAt.xy + far * d.xy - vec2f(0.0, shafts.pool);
   return select(1.0, 0.0, far > 0.0 && dot(at, at) < 2.6005 * 2.6005);
 }
-// (`k`: which of the suns. With the suns as they truly are, in rays and held as `sunVeil_` has it.)
+// (`k`: which of the suns; in rays and held as `sunVeil_` has it.)
 fn glareFrom_(k: i32, d: vec3f, way: vec3f, light: vec3f) -> vec3f {
   let off = max(0.3, degrees(acos(clamp(dot(d, way), -1.0, 1.0))));
   let g = light * (10.0 / (off * off * off) + 0.6 / (off * off));
-  if (!sunsTold_()) { return g; }
   let px = degrees(2.0 * length(fr.u_way[1]) / shafts.window.y);
   return g * sunVeil_(k, d, way, off, dot(g, vec3f(0.2126, 0.7152, 0.0722)), normalize(fr.u_way[0]), normalize(fr.u_way[1]), px);
 }
@@ -49,7 +48,7 @@ fn sunInEye_(uv: vec2f) -> vec3f {
     let d = normalize(fr.u_way * vec3f(uv * 2.0 - 1.0, 1.0));
     g = glareFrom_(0, d, fr.u_glareWay, shafts.glare.xyz);
     for (var i = 0; i < min(fr.u_sunCount, 2); i++) {
-      g += glareFrom_(i + 1, d, select(fr.u_suns[i].xyz, suns_.sun[i + 1].seen.xyz, sunsTold_()), shafts.suns[i].xyz);
+      g += glareFrom_(i + 1, d, suns_.sun[i + 1].seen.xyz, shafts.suns[i].xyz);
     }
     g = whitened_(asSeen(g));
   }
