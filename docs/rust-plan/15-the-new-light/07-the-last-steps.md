@@ -87,8 +87,9 @@ The owner, 2026-12-25: "the wet ground reflects a bit the sky but ignores comple
 
 The owner, 2026-12-25: "Is there any other surfaces that could use the new reflections? I was thinking stuff like jumper's windshield, water, ice etc"; shown the list, "Yes, step one". So the rule alone, no shape of anything:
 
-- **What gives back**: the lakes, rivers and sea (the sky's picture already; the trees on their shores now), clear ice, a salt flat's film of water, wet ground, the jumper's glass and paint, the gate's and the DHD's metal. All read one text, `world/rules/mirrored.wgsl`: the sky in the way they look, through the place's fog; trees where some stand that way.
+- **What gives back**: clear ice, a salt flat's film of water, a bog's pools, wet ground, the jumper's glass and paint, the gate's and the DHD's metal. All read one text, `world/rules/mirrored.wgsl`: the sky in the way they look, through the place's fog; round the jumper, the gate and its DHD the trees of the wood they stand in. Lakes, rivers and the sea as before: the sky.
 - **Left alone**: the windshield from the pilot's seat (the owner, 2026-12-22: the view through it "should be identical to external view"); the event horizon ("Don't touch the color of the event horizon itself").
+- **Water as it is now gets no more work** (the owner, 2026-12-25: "don't bother too much with water, as we'll fully rework it later anyway, you can turn of reflections if it's too costly for our current water"). The trees on its shores, looked for along the way from each pixel, cost 2.2 ms of a frame before a river: taken out; it keeps the sky it had. Whoever reworks the water: the look was right, the looking for them was dear.
 - **Being built**, 2026-12-25. Real shapes (the walk over the screen's depth) wait for the owner's word.
 
 ## What the whole of it costs

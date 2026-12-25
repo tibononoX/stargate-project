@@ -1,4 +1,4 @@
-//! uses: bound, falls, ground/clear, ground/drift, ground/ice_tones, ground/shores, made/crowns, made/inputs, mirrored
+//! uses: bound, falls, ground/clear, ground/drift, ground/ice_tones, made/inputs, mirrored
 
 // Clear ice near, seen into (rust-plan/20, part 15): in the place of ice_flat.wgsl in the program of the tiles that hold some (pass/sort.wgsl `ICE`), no other land's
 // paying for it. Its ground is painted with the mean of what is seen into it, `ICE_INTO_`; here, that goes out and what is seen into it there comes in.
@@ -26,10 +26,6 @@ fn iceGlint_(p: vec2f, look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f, p
   let glint: f32 = pow(max(dot(n, normalize(look + sun)), 0.0), 5000.0);
   let to: vec3f = reflect(-look, n);
   // (As off what is rough: the sky low down, in a valley, is behind its slopes.)
-  var over_: vec3f = skyRough_(to, ambient);
-  let shore_: f32 = woodsBeyond_(p, vec3f(-look.x, look.y, -look.z));
-  if (shore_ > 0.01) {
-    over_ = mix(crownsBeside_(Falls_(sun, direct, ambient, vec3f(0.0)), shore_, to, 1.0), over_, woodGaps(shore_, max(to.y, 0.35), 0.95));
-  }
+  let over_: vec3f = skyRough_(to, ambient);
   return 0.85 * much * (0.55 * low * over_ + 2.6 * glint * direct);
 }
