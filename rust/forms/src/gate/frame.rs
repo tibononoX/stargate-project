@@ -63,9 +63,10 @@ pub(crate) fn ring([x, y]: V2, r: f64, steps: usize) -> Vec<V2> {
     (0..=steps).map(|i| [x + r * sin(around(i)), y + r * cos(around(i))]).collect()
 }
 
-/// A scale's crest, across and up: from its top left, level, down to its foot's right, level again.
+/// A small scale's crest, across and up: from its top left, level, down to its foot's right, level again.
 const CREST: [V2; 5] = [[0.2, 0.965], [0.38, 0.79], [0.54, 0.5], [0.7, 0.2], [0.85, 0.04]];
-/// A scale between its corners (left and right at its top, then at its foot), parted by its crest: one half looks up and right, the other down and left.
+/// One of the rim's small scales between its corners (left and right at its top, then at its foot), parted by its crest: one half looks up and right, the other
+/// down and left.
 pub(crate) fn scale(b: &mut Build, [tl, tr, br, bl]: [V3; 4], up: f64, stone: f64) {
     let crest: Vec<V3> = CREST
         .iter()
@@ -79,6 +80,45 @@ pub(crate) fn scale(b: &mut Build, [tl, tr, br, bl]: [V3; 4], up: f64, stone: f6
     b.face(&back, stone);
     b.face(&front, stone);
     b.line(&front[1..], -0.0004, 1.4, 0.2);
+}
+
+/// How many pieces a scale of the frame is made of, across and up.
+const PILLOW: [usize; 2] = [8, 6];
+/// How far up a scale's crest is, so far across: level at its top left, level at its foot's right.
+fn crest_at(u: f64) -> f64 {
+    (1.0 - u * u * (3.0 - 2.0 * u)).clamp(0.02, 0.98)
+}
+/// How high a scale swells there, of 1: most along its crest's middle, round over it, nothing at its edges.
+fn swell(u: f64, v: f64) -> f64 {
+    let crest = crest_at(u);
+    let off = if v > crest { (v - crest) / (1.0 - crest) } else { (crest - v) / crest };
+    sin(PI * u) * (1.0 - off * off)
+}
+/// A scale of the frame, between its corners (left and right at its top, then at its foot): one smooth pillow, its light turning over its crest with no ridge
+/// (the owner, 2026-12-25: "these rectangles split in two shouldn't be ridgy"; the replica's photographs have them so).
+fn pillow(b: &mut Build, [tl, tr, br, bl]: [V3; 4], up: f64, stone: f64) {
+    let place = |u: f64, v: f64| -> V3 {
+        let at = |i: usize| mix(mix(bl[i], br[i], u), mix(tl[i], tr[i], u), v);
+        [at(0), at(1), at(2) + up * swell(u, v)]
+    };
+    // Its way out there, towards the viewer.
+    let out = |u: f64, v: f64| -> V3 {
+        const NEAR: f64 = 0.02;
+        let along = |from: V3, to: V3| [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+        let a = along(place((u - NEAR).max(0.0), v), place((u + NEAR).min(1.0), v));
+        let c = along(place(u, (v - NEAR).max(0.0)), place(u, (v + NEAR).min(1.0)));
+        let n = [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]];
+        let size = length(n).max(1e-12) * if n[2] < 0.0 { -1.0 } else { 1.0 };
+        n.map(|x| x / size)
+    };
+    let [wide, tall] = PILLOW;
+    let (across, upward) = (|i: usize| i as f64 / wide as f64, |j: usize| j as f64 / tall as f64);
+    for i in 0..wide {
+        for j in 0..tall {
+            let four = [(across(i), upward(j)), (across(i + 1), upward(j)), (across(i + 1), upward(j + 1)), (across(i), upward(j + 1))];
+            b.plate_each(&four.map(|(u, v)| place(u, v)), &four.map(|(u, v)| out(u, v)), stone, part::STONE, 0.0);
+        }
+    }
 }
 
 /// How far round a cut of the frame's plain edge is (degrees) once over the rounding behind it, where the gate's outer side begins.
@@ -191,7 +231,7 @@ pub fn scales(b: &mut Build, side: f64) {
             let angle = (a + way * (STEP_SCALES / 2.0 - 0.13)) * DEG;
             raised(r, side * (side * angle).max(cut_angle(r) + 0.0008), slope_at(r))
         };
-        scale(b, [at(s1 - 0.0004, -1.0), at(s1 - 0.0004, 1.0), at(s0 + 0.0004, 1.0), at(s0 + 0.0004, -1.0)], 0.0042, stone::RIDGE);
+        pillow(b, [at(s1 - 0.0004, -1.0), at(s1 - 0.0004, 1.0), at(s0 + 0.0004, 1.0), at(s0 + 0.0004, -1.0)], 0.0042, stone::RIDGE);
         // The rib past it, between two grooves (the middle one's is the next ninth's).
         if i == 0 {
             continue;

@@ -7,7 +7,7 @@ use forms::gate::carving::{PLATES_LEFT, PLATES_RIGHT};
 use forms::gate::layout::{maze_at, rim_at, swing_for};
 use forms::gate::ring::Relief;
 use forms::gate::signs::{Edge, origin_sign, sign_box, sign_of};
-use forms::gate::{Build, CORNER, Mesh, V2, blade_edges, blade_mesh, chevron, cut_angle, frame, maze, past_edge, raise, rim, ring_mesh, sector_mesh};
+use forms::gate::{Build, CORNER, Mesh, V2, blade_edges, blade_mesh, chevron, cut_angle, frame, maze, past_edge, raise, rim, ring_mesh, sector_mesh, stone};
 use serde_json::{Value, json};
 use today::{Within, apart, lines, list};
 
@@ -76,6 +76,10 @@ fn the_gate_s_meshes_are_today_s() {
     let (mut wrong, mut same) = (Vec::new(), 0);
     for line in &all {
         let (name, began) = (line["name"].as_str().unwrap(), std::time::Instant::now());
+        // (Its ninth of the frame has its scales smooth since 2026-12-25, today's have a ridge: `a_scale_has_no_ridge`; the rest of it is held with "pieces".)
+        if name == "sector" {
+            continue;
+        }
         let mesh = match name {
             "sector" => sector_mesh(),
             "blade" => blade_mesh(),
@@ -129,6 +133,34 @@ fn tally(today: &Value, ours: &Value, sum: &mut (usize, usize, f64)) {
 }
 fn edges(pieces: &[Vec<Edge>]) -> Value {
     json!(pieces.iter().map(|p| p.iter().map(|e| json!({ "at": e.at, "hole": e.hole })).collect::<Vec<_>>()).collect::<Vec<_>>())
+}
+
+/// Over the frame's scales the way out turns little by little, never by a jump: two corners at one place look one way, a piece's corners nearly one way.
+#[test]
+fn a_scale_has_no_ridge() {
+    let mesh = sector_mesh();
+    let corners: Vec<&[f32]> = mesh.corners.chunks_exact(CORNER).collect();
+    println!("{} corners, {} triangles, {} lines", corners.len(), mesh.triangles.len() / 3, mesh.count);
+    assert!(corners.len() < usize::from(u16::MAX), "each corner has a number");
+    let dot = |a: &[f32], b: &[f32]| a[3] * b[3] + a[4] * b[4] + a[5] * b[5];
+    // (A scale's pieces: plain stone of the ridges' colour, between the lip and the bands, of two triangles each.)
+    let scale = |c: &[f32]| c[6] == stone::RIDGE as f32 && c[7] == 0.0 && (0.9130..0.9252).contains(&c[0].hypot(c[1]));
+    let mut placed = std::collections::HashMap::new();
+    let (mut pieces, mut most) = (0, 1f32);
+    for t in mesh.triangles.chunks_exact(3) {
+        let three = [0, 1, 2].map(|k| corners[usize::from(t[k])]);
+        if !three.iter().all(|c| scale(c)) {
+            continue;
+        }
+        pieces += 1;
+        for (k, c) in three.iter().enumerate() {
+            most = most.min(dot(c, three[(k + 1) % 3]));
+            let first = *placed.entry([c[0].to_bits(), c[1].to_bits()]).or_insert(*c);
+            assert!(dot(first, c) > 0.999, "one way out at one place");
+        }
+    }
+    println!("{pieces} triangles of scales, their corners {:.0} degrees apart at most", most.min(1.0).acos().to_degrees());
+    assert!(pieces > 500 && most > 0.8, "{pieces} pieces, {most}");
 }
 
 /// Each sign as it lies on the ring, and three gates' own points of origin: every number of their edges, in 64 bits.
