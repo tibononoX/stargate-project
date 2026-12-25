@@ -116,6 +116,12 @@ fn game(ui: &mut Ui, g: &mut Game) -> bool {
         "For comfort: how much the view moves with what one does: one's head with one's steps; in the jumper, the seat as it turns and is pushed (in space, only as one steers), its tremble as the air presses on it, the view widening with speed. 100 % as the game has it; at 0 % the view is still, and the screens open and shut at once.",
         |ui| bar(ui, &mut g.motion, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0)),
     );
+    changed |= row(
+        ui,
+        "Sun's rays and flares",
+        "For comfort: the fine rays an eye sees round a bright sun; how much a red sun brightens the day as it flares, for some minutes. 100 % as they are, 0 % none. Seen with the new light alone (F1).",
+        |ui| bar(ui, &mut g.rays, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0)),
+    );
     look::heading(ui, "The jumper");
     changed |= row(
         ui,

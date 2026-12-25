@@ -4,7 +4,7 @@
 use rules::bodies::{Role, system_bodies};
 use rules::environment::seeded_planet;
 use rules::ephemeris::EARTH_PACE;
-use rules::face::{Flares, SUN_EDGE, face_of, with_flare};
+use rules::face::{Flare, Flares, SUN_EDGE, SmallFlare, SmallFlares, both, face_of, flare_of, with_flare};
 use rules::light::star_light::{SUN_SURFACE, dwarf_color, eye_share, glow_color, surface};
 use rules::light::{V3, lum};
 use rules::sky::system_sky;
@@ -14,6 +14,8 @@ use rules::system::{SpaceWeather, StarSystem, star_system};
 
 const NOW: f64 = 1.766e12;
 const HOUR: f64 = 3_600_000.0;
+/// Of life, by the rules' clock, ms.
+const MINUTE: f64 = 60_000.0 / EARTH_PACE;
 
 fn near(ours: f64, theirs: f64, within: f64, what: &str) {
     assert!((ours - theirs).abs() <= within * theirs.abs(), "{what}: {ours} where the table has {theirs}");
@@ -25,6 +27,9 @@ fn full(c: V3) -> V3 {
 }
 fn dwarf(kelvin: f64) -> Star {
     main_star("star-1-a".into(), kelvin, &mut base::stream::Stream::new(1, 120))
+}
+fn restless(kelvin: f64, activity: f64) -> Star {
+    Star { activity, ..dwarf(kelvin) }
 }
 fn systems(count: u32) -> impl Iterator<Item = (u32, StarSystem)> {
     (0..count).map(|seed| (seed, star_system(&seeded_planet(seed), seed)))
@@ -224,4 +229,206 @@ fn a_flare_whitens_its_star_s_light() {
         }
     }
     assert!(met > 100, "{met} met");
+}
+
+/// The greatest flare a red dwarf's own light has added to it, to an eye: some 25 times.
+#[test]
+fn the_greatest_flare_is_some_twenty_five_times_a_red_dwarf_s_light() {
+    let mut met = 0;
+    for (seed, system) in systems(400) {
+        let Some(flares) = Flares::of(&system, seed).filter(|f| system.stars[f.star].temperature <= 3000.0) else { continue };
+        near(flares.of_strength(1.0), 25.0, 0.02, &format!("seed {seed}'s greatest"));
+        met += 1;
+    }
+    assert!(met > 5, "{met} met");
+}
+
+/// The plan's table (docs/rust-plan/19-the-suns/05-flares-and-ovals.md): how long one waits for a small flare that adds over so much, days of life; over a
+/// thousand years, and of a dozen stars where so few come. (The small ones end at 3, where the storms' begin: the table is of these alone.)
+#[test]
+fn small_flares_are_as_many_as_the_table_says() {
+    const SIZES: [f64; 4] = [0.05, 0.1, 0.3, 1.0];
+    let year = 365.25;
+    for (kelvin, activity, a_day, stars, waits) in [
+        (3100.0, 1.2, 0.065 * 0.004, 12, [106.0, 8.0 * year / 12.0, 2.65 * year, 14.4 * year]),
+        (3100.0, 3.5, 0.065 * (3.5f64 / 5.4).powi(5), 1, [3.7, 8.5, 34.0, 182.0]),
+        (3000.0, 4.7, (0.45f64 * 0.065).sqrt() * (4.7f64 / 5.4).powi(5), 1, [8.0 / 24.0, 18.0 / 24.0, 3.0, 16.0]),
+        (3250.0, 15.0, 0.03 * (0.028f64 / 0.03).powf(0.25), 1, [22.0 / 24.0, 2.1, 8.5, 46.0]),
+        (2950.0, 15.0, 0.45 * (0.065f64 / 0.45).powf(0.25), 1, [2.4 / 24.0, 5.5 / 24.0, 21.5 / 24.0, 4.9]),
+    ] {
+        let (first, slots) = (SmallFlares::slot(NOW), (1000.0 * year * 288.0) as i64);
+        let mut over = [0u32; 4];
+        for seed in 0..stars {
+            let small = SmallFlares::of(&restless(kelvin, activity), seed).expect("a red dwarf's");
+            for f in (first..first + slots).filter_map(|slot| small.of_slot(slot)) {
+                assert!((0.02..=3.0).contains(&f.adds), "{f:?}");
+                for (count, size) in over.iter_mut().zip(SIZES) {
+                    *count += u32::from(f.adds > size);
+                }
+            }
+        }
+        let more = |a: f64| a.powf(-1.2) - 3f64.powf(-1.2);
+        for ((count, size), table) in over.into_iter().zip(SIZES).zip(waits) {
+            let wait = f64::from(stars) * 1000.0 * year / f64::from(count);
+            let what = format!("{kelvin} K, activity {activity}, over {size}: {count} met, days between two");
+            near(wait, table, 0.1, &what);
+            // (By the rule's own sums, within what chance leaves of so many.)
+            near(wait, 1.0 / (a_day * more(size)), 0.005 + 3.5 / f64::from(count).sqrt(), &what);
+        }
+    }
+}
+
+/// Neither its neighbour's slot nor its neighbour star's says when a star flares: no more meet than by chance.
+#[test]
+fn small_flares_of_neighbours_have_nothing_in_common() {
+    let named = |id: &str| Star { id: id.into(), ..restless(2800.0, 15.0) };
+    let of = |id: &str, seed: u32| SmallFlares::of(&named(id), seed).expect("a red dwarf's");
+    let first = SmallFlares::slot(NOW);
+    let has = |small: &SmallFlares| -> Vec<Option<SmallFlare>> { (first..first + 200_000).map(|slot| small.of_slot(slot)).collect() };
+    for seed in [0, 1, 2, 3000, 0x7fff_ffff] {
+        let own = has(&of("star-1-a", seed));
+        let share = |list: &[Option<SmallFlare>]| list.iter().flatten().count() as f64 / list.len() as f64;
+        for (other, whose) in [(own.clone(), "its own"), (has(&of("star-1-b", seed)), "its companion's"), (has(&of("star-1-a", seed + 1)), "the next world's")] {
+            for later in 0..6 {
+                if whose == "its own" && later == 0 {
+                    continue;
+                }
+                let met: Vec<_> = own.iter().zip(&other[later..]).filter_map(|(a, b)| (*a).zip(*b)).collect();
+                let by_chance = share(&own) * share(&other) * (own.len() - later) as f64;
+                near(met.len() as f64, by_chance, 0.06, &format!("seed {seed}, {whose}, {later} slots later"));
+                assert!(met.iter().all(|(a, b)| a.adds != b.adds), "seed {seed}, {whose}: the same flare twice");
+                // (Nor how great it is.)
+                let greater = met.iter().filter(|(a, b)| a.adds > b.adds).count() as f64;
+                near(greater, 0.5 * met.len() as f64, 0.06, &format!("seed {seed}, {whose}, {later} slots later, the greater"));
+            }
+        }
+    }
+}
+
+#[test]
+fn only_red_dwarfs_flare_by_the_day() {
+    assert!(SmallFlares::of(&restless(3900.0, 5.0), 1).is_some() && SmallFlares::of(&restless(3901.0, 5.0), 1).is_none());
+    let mut met = 0;
+    for (seed, system) in systems(2000) {
+        for star in &system.stars {
+            let red = star.kind == StellarKind::Main && star.temperature <= 3900.0;
+            assert_eq!(SmallFlares::of(star, seed).is_some(), red, "seed {seed}: {star:?}");
+            met += i32::from(red);
+        }
+    }
+    assert!(met > 400, "{met} red dwarfs");
+}
+
+/// What burns at a moment is one answer, forwards, backwards or by leaps, and it leaves out none that burns still, however long ago it began.
+#[test]
+fn small_flares_are_the_same_in_any_order() {
+    let same = |a: Option<Flare>, b: Option<Flare>, when: f64| assert_eq!(a, b, "at {when}");
+    for (kelvin, seed) in [(2400.0, 3), (2900.0, 4), (3850.0, 5)] {
+        let star = restless(kelvin, 15.0);
+        let fresh = SmallFlares::of(&star, seed).expect("a red dwarf's");
+        // (Every seven seconds of life for five days; each asked of one that was asked nothing before.)
+        let when: Vec<f64> = (0..61_700).map(|k| NOW + f64::from(k) * 7000.0 / EARTH_PACE).collect();
+        let alone: Vec<Option<Flare>> = when.iter().step_by(11).map(|t| fresh.clone().at(*t)).collect();
+        let mut kept = fresh.clone();
+        let forwards: Vec<Option<Flare>> = when.iter().map(|t| kept.at(*t)).collect();
+        for (k, a) in alone.iter().enumerate() {
+            same(*a, forwards[k * 11], when[k * 11]);
+        }
+        for k in (0..when.len()).rev() {
+            same(kept.at(when[k]), forwards[k], when[k]);
+        }
+        let mut leaps = base::stream::Stream::new(9, 9);
+        for _ in 0..20_000 {
+            let k = leaps.whole() as usize % when.len();
+            same(kept.at(when[k]), forwards[k], when[k]);
+        }
+        // (Beside all the slots of a day and a night, and some to come.)
+        let mut most = 0;
+        for t in when.iter().step_by(61) {
+            let slot = SmallFlares::slot(*t);
+            let lights: Vec<f64> = (slot - 300..slot + 10).filter_map(|k| fresh.of_slot(k)).map(|f| f.light(*t)).filter(|l| *l > 0.0).collect();
+            let sum: f64 = lights.iter().sum();
+            assert_eq!(kept.at(*t).map_or(0.0, |f| f.light), if sum < 1e-6 { 0.0 } else { sum }, "at {t}");
+            most = most.max(lights.len());
+        }
+        assert!(most >= 3 || kelvin > 3000.0, "{kelvin} K: {most} at once at the most");
+    }
+}
+
+/// Several at once are as one: they add up with no step, second by second of life, by no more of the star's light than a great one's
+/// (`a_flare_rises_once_and_falls_once`), though the least star's are the shortest; whiter than the star, their patch on its face, as long as the plan says.
+#[test]
+fn small_flares_add_up_with_no_step() {
+    let blues = [8999.0, 10_001.0].map(|kelvin| glow_color(kelvin)[2]);
+    for (kelvin, days) in [(2400.0, 40), (2950.0, 20), (3850.0, 40)] {
+        let star = restless(kelvin, 15.0);
+        let mut small = SmallFlares::of(&star, 11).expect("a red dwarf's");
+        let (mut before, mut steepest, mut brightest) = (small.at(NOW).map_or(0.0, |f| f.light), 0f64, 0f64);
+        for second in 1..days * 86_400 {
+            let flare = small.at(NOW + f64::from(second) * 1000.0 / EARTH_PACE);
+            let light = flare.map_or(0.0, |f| f.light);
+            steepest = steepest.max(((1.0 + light) / (1.0 + before)).ln().abs());
+            brightest = brightest.max(light);
+            before = light;
+            if let Some(f) = flare {
+                assert!(f.wide > 0.0 && f.at[0].hypot(f.at[1]) + f.wide < 1.0 + 1e-9 && f.light >= 1e-6, "{f:?}");
+                assert!((lum(f.color) - 1.0).abs() < 1e-9 && f.color[2] > blues[0] && f.color[2] < blues[1], "{f:?}");
+            }
+        }
+        assert!(steepest < 0.06 && steepest > 0.0, "{kelvin} K: {steepest} in a second");
+        for f in (0..40_000).filter_map(|k| small.of_slot(SmallFlares::slot(NOW) + k)) {
+            let share = f.lasts / MINUTE / (55.0 * (f.adds * star.luminosity).cbrt()).min(15.0);
+            assert!((0.6..=1.6).contains(&share), "{share} of its length: {f:?}");
+            assert!((f.light(f.flash) - f.adds).abs() < 1e-9 && f.light(f.flash - f.lasts) < 1e-9 && f.light(f.flash + 12.0 * f.lasts) < 1e-9, "{f:?}");
+        }
+    }
+}
+
+#[test]
+fn a_great_flare_and_the_small_ones_are_told_as_one() {
+    let flare = |at, wide, light, kelvin| Flare { at, wide, light, color: glow_color(kelvin) };
+    let (great, small) = (flare([0.3, -0.2], 0.2, 3.0, 14_000.0), flare([-0.5, 0.1], 0.1, 1.0, 9000.0));
+    assert_eq!([both(None, None), both(Some(great), None), both(None, Some(small))], [None, Some(great), Some(small)]);
+    for (a, b) in [(great, small), (small, great)] {
+        let one = both(Some(a), Some(b)).expect("one of two");
+        assert_eq!((one.light, one.at, one.wide), (4.0, great.at, great.wide));
+        for c in 0..3 {
+            near(one.color[c], 0.75 * great.color[c] + 0.25 * small.color[c], 1e-9, "its color");
+        }
+        assert!((lum(one.color) - 1.0).abs() < 1e-9);
+    }
+    // (The star's light with both in it is the same as with one, then the other.)
+    let face = face_of(&dwarf(3000.0), 1, NOW);
+    let (color, brighter) = with_flare(&face, both(Some(great), Some(small)).as_ref());
+    let (with_great, times) = with_flare(&face, Some(&great));
+    for c in 0..3 {
+        near(color[c] * brighter, with_great[c] * times + small.color[c] * small.light, 1e-9, "the star's light");
+    }
+}
+
+/// One made to order adds what is asked at its height, is half of it half its length before, and is over after twelve.
+#[test]
+fn a_flare_made_to_order_is_the_rules_own() {
+    for kelvin in [2400.0, 3000.0, 3850.0, 5800.0] {
+        let star = dwarf(kelvin);
+        let face = face_of(&star, 1, NOW);
+        let most = 10f64.powf(1.4 - 5.4 * (star.temperature.max(3000.0) - 3000.0) / 2778.0);
+        for adds in [0.02, 0.3, 1.0, 3.0, 3.1, 10.0, 25.0, 60.0] {
+            // (Minutes of life: the small ones' length up to 3, a storm's over it.)
+            let strength = (1.0 + (adds / most).log10() * 0.65 / 3.0).clamp(0.35, 1.0);
+            let lasts = if adds <= 3.0 { (55.0 * (adds * star.luminosity).cbrt()).min(15.0) } else { 1.5 + 4.5 * strength };
+            let what = format!("{kelvin} K, one of {adds}");
+            let at = |minutes: f64| flare_of(&face, adds, minutes);
+            let top = at(0.0).expect("at its height");
+            near(top.light, adds, 1e-9, &what);
+            near(at(-0.5 * lasts).expect("on its way").light, 0.5 * adds, 1e-3, &what);
+            near(at(lasts).expect("on its way down").light, adds * (0.69 * (-1.6f64).exp() + 0.31 * (-0.28f64).exp()), 1e-3, &what);
+            assert!(at(-1.001 * lasts).is_none() && at(12.001 * lasts).is_none() && at(-0.9 * lasts).is_some() && at(9.0 * lasts).is_some(), "{what}");
+            assert_eq!(top.at, [0.5, 0.0]);
+            assert!(top.wide > 0.0 && top.wide <= 0.6 && (lum(top.color) - 1.0).abs() < 1e-9 && top.color[2] > face.color[2], "{what}: {top:?}");
+        }
+        assert!([0.0, -1.0, f64::NAN].iter().all(|adds| flare_of(&face, *adds, 0.0).is_none()));
+    }
+    let dark = Star { temperature: 0.0, kind: StellarKind::BlackHole, ..dwarf(3000.0) };
+    assert!(flare_of(&face_of(&dark, 1, NOW), 1.0, 0.0).is_none(), "none on a hole");
 }

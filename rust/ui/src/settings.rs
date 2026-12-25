@@ -28,6 +28,8 @@ pub struct Game {
     /// How much the view moves with what one does (the jumper's inertia, one's head with one's steps), 0 to 1; 1 as the game has it, 0 still.
     /// At 0 the screens open and shut at once too.
     pub motion: f32,
+    /// How strong the fine rays round a bright sun and a sun's flares are, 0 to 1; 1 as they are, 0 none.
+    pub rays: f32,
     /// The jumper brings itself in to the place picked, the stick left alone.
     pub brings: bool,
     /// Its HUD is shown as one sees it from outside too.
@@ -41,7 +43,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { wide: WIDE, motion: 1.0, brings: true, hud_outside: true, on_land: OnLand::All, units: Units::Metres }
+        Game { wide: WIDE, motion: 1.0, rays: 1.0, brings: true, hud_outside: true, on_land: OnLand::All, units: Units::Metres }
     }
 }
 
@@ -237,6 +239,7 @@ impl Settings {
         let mut s: Settings = serde_json::from_str(words).unwrap_or_default();
         s.game.wide = s.game.wide.clamp(WIDES[0], WIDES[1]);
         s.game.motion = s.game.motion.clamp(0.0, 1.0);
+        s.game.rays = s.game.rays.clamp(0.0, 1.0);
         s.interface.glass = s.interface.glass.clamp(0.0, 1.0);
         s.interface.reticle = s.interface.reticle.clamp(0.0, 1.0);
         s

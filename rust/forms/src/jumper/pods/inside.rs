@@ -1,5 +1,5 @@
 //! A pod's panel, its inner side, after the show's: two toothed racks round its curve that the arm's pinions run on; at its aft end, set in from its
-//! skin, a curved band, then a broad fairing, thick under the engine's foot, thinning down along the panel's cut edge to nothing; forward a tray of
+//! skin, a curved band, then a fairing, thick under what closes the bay's mouth (`closing.rs`), thinning down along the panel's cut edge to nothing; forward a tray of
 //! frames and boxes and, at its fore end, a plate standing in from it; the bars' pins in their lugs.
 use super::arm::{AXLE, PINION_WIDE, PINIONS_Z, PITCH, TEETH};
 use super::places::{BESIDE, CLIMB};
@@ -68,19 +68,12 @@ pub const RACK_HIGH: f64 = BED + TEETH_HIGH;
 const _: () = assert!(RACK_HIGH < AXLE && AXLE - PITCH < RACK_HIGH);
 
 /// The fairing: so far round the panel, how far in from its inner face it stands there, from where to where along it.
-const FAIRING: [[f64; 4]; 12] = [
+const FAIRING: [[f64; 4]; 5] = [
     [1.86, 0.026, 2.62, 2.66],
     [1.94, 0.05, 2.5, 2.66],
     [2.03, 0.07, 2.39, 2.6],
     [2.12, 0.088, 2.24, 2.58],
     [2.225, 0.1, 2.11, 2.42],
-    [2.265, 0.115, 1.46, 2.06],
-    [2.33, 0.155, 1.43, 2.04],
-    [2.43, 0.2, 1.39, 2.0],
-    [2.53, 0.24, 1.35, 1.95],
-    [2.63, 0.27, 1.31, 1.89],
-    [2.73, 0.29, 1.275, 1.81],
-    [2.8, 0.295, 1.25, 1.75],
 ];
 /// The band between it and the panel: how far off the inner face its two sides are; how much further aft than the fairing it runs.
 const BAND: [f64; 3] = [0.02, 0.05, 0.05];
