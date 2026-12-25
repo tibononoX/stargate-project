@@ -82,8 +82,8 @@ pub struct FootKeys {
 pub const AXES: [&str; 6] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll"];
 /// The jumper's buttons, in this order; then, from `DISPLAYS` on, its displays' at the controls (the owner, 2026-12-23: "Dont forget to add proper
 /// bindings for the new functions"): their key (tapped, or held for their ring), the ways in the one in hand, what is done there; each one by itself.
-pub const BUTTONS: [&str; 22] =
-    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back", "tab-left", "tab-right"];
+pub const BUTTONS: [&str; 23] =
+    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back", "tab-left", "tab-right", "avoids"];
 pub const ENGINE: usize = 0;
 pub const MODE: usize = 1;
 pub const REVERSE: usize = 2;
@@ -112,6 +112,8 @@ pub const DISPLAY_BACK: usize = 19;
 /// dedicated when the menu is open"). What they share with the jumper's own ways is theirs while such a display is out.
 pub const TAB_LEFT: usize = 20;
 pub const TAB_RIGHT: usize = 21;
+/// Whether it keeps itself off the ground in flight mode, or not (the owner, 2026-12-25: "make the auto ground avoidance an option on by default").
+pub const AVOIDS: usize = 22;
 /// The binds: `ramp`, how long a key held takes to give all of its axis, s; `mouse`, how far the mouse as a stick goes, px, from the middle to all
 /// of its way; `recenter`, how soon it comes back to the middle by itself as it rests, s (0: never).
 #[derive(Clone, Debug, PartialEq)]
@@ -166,6 +168,7 @@ impl Default for Binds {
                 vec![key("Backspace"), button(1)],
                 vec![key("Comma"), button(4)],
                 vec![key("Period"), button(5)],
+                vec![key("KeyG")],
             ],
             ramp: 0.3,
             mouse: 250.0,

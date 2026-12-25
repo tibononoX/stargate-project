@@ -181,6 +181,10 @@ impl Screened {
                 self.ui.settings.game.on_land = f.hud.onland.much;
                 self.write();
             }
+            if f.hud.avoids.turned.take() {
+                self.ui.settings.game.avoids = f.hud.avoids.on;
+                self.write();
+            }
             let now = self.fresh.told(Hinted::of(f), self.input.time);
             if self.hinted != Some(now) {
                 (self.here.hints, self.hinted) = (now.said(&self.ui.settings.controls.controls()), Some(now));
@@ -286,7 +290,7 @@ impl Screened {
             f.widen(s.game.wide);
             (f.motion, f.rays) = (f64::from(s.game.motion), f64::from(s.game.rays));
             f.hud.modes.arriving.bringing.off = !s.game.brings;
-            (f.hud.outside.on, f.hud.onland.much) = (s.game.hud_outside, s.game.on_land);
+            (f.hud.outside.on, f.hud.onland.much, f.hud.avoids.on) = (s.game.hud_outside, s.game.on_land, s.game.avoids);
             let c = s.controls.controls();
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
             f.hud.displays.named(&f.controls.binds);

@@ -9,6 +9,7 @@ use forms::jumper::windshield::{PANE, glass};
 use sim::ship::{matrix_of, out_of};
 use sim::views::ways_in;
 
+use crate::arriving::Read;
 use crate::card::Card;
 use crate::hud_edge::{Engine, Flight, Laid, Mode, Rail, edge, runs};
 pub use crate::hud_lens::{Lens, Pane};
@@ -53,6 +54,8 @@ pub struct Hud {
     took: std::time::Duration,
     /// As one sees the jumper from outside (`hud_outside.rs`).
     pub(crate) outside: crate::hud_outside::Outside,
+    /// Whether the jumper keeps itself off the ground, as the player has it.
+    pub(crate) avoids: crate::piloting::Avoids,
     /// Laid this frame: at the controls, its power up.
     pub(crate) up: bool,
     /// Laid and not shown (F5): to feel its speed by all the rest.
@@ -84,6 +87,7 @@ impl Default for Hud {
             onland: Default::default(),
             displays: Default::default(),
             outside: Default::default(),
+            avoids: Default::default(),
             took: std::time::Duration::ZERO,
             up: false,
             hid: false,
@@ -117,6 +121,10 @@ impl crate::flown::Flown {
         if self.chased.is_some() && asked.acts().any(|a| a == crate::controls::Act::Outside) {
             self.hud.outside.on = !self.hud.outside.on;
             self.hud.outside.turned.set(true);
+        }
+        if asked.acts().filter(|a| *a == crate::controls::Act::Avoids).count() % 2 == 1 {
+            self.hud.avoids.on = !self.hud.avoids.on;
+            self.hud.avoids.turned.set(true);
         }
         let shown = !self.bare && self.seated && self.walking.map.is_none() && self.pilots() && (!outside || self.hud.outside.on);
         let power = self.power;
@@ -152,7 +160,7 @@ impl crate::flown::Flown {
         // (The eye's place across the glass: its own frame's port way, from the jumper's middle.)
         let across = if outside { 0.0 } else { dot(sub(lens.eye, b.at), [turn[0], turn[1], turn[2]]) };
         let set = (self.controls.throttle(), self.over.radius());
-        let flight = Flight { engine: Engine::of(&power, !b.touching), read: h.modes.read(p, set), ..flight_of(p, set.0, set.1, self.over.under.sea()) };
+        let flight = Flight { engine: Engine::of(&power, !b.touching), read: Read { free: !h.avoids.on, ..h.modes.read(p, set) }, ..flight_of(p, set.0, set.1, self.over.under.sea()) };
         let rail = if outside { &h.outside.rail } else { &h.rails[usize::from(across < 0.0)] };
         let outline = if outside { &h.outside.edge[..] } else { &h.outline[..] };
         h.painter.begin(unit);

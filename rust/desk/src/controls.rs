@@ -62,6 +62,8 @@ pub enum Act {
     Outside,
     /// Its marks on the land: all, the outline alone, none.
     OnLand,
+    /// Whether it keeps itself off the ground.
+    Avoids,
     /// The one in hand put away.
     Back,
     /// The tab before (-1), or after (1).
@@ -104,7 +106,7 @@ impl Shown {
         let mut rung = false;
         for k in 0..self.was.len() {
             // (What flies it stays the flight's, but for the tabs', which are theirs while there are some.)
-            let own = tabs && binds::DISPLAYS + k >= binds::TAB_LEFT;
+            let own = tabs && (binds::TAB_LEFT..=binds::TAB_RIGHT).contains(&(binds::DISPLAYS + k));
             let presses = &b.buttons[binds::DISPLAYS + k];
             let held = presses.iter().any(|p| binds::press_of(Some(p), now) > 0.5 && (own || !binds::flies(b, p)));
             let was = core::mem::replace(&mut self.was[k], held);
@@ -116,6 +118,7 @@ impl Shown {
                 n @ binds::DISPLAY_ONE..=binds::DISPLAY_LAST if held && !was && up => self.act(Act::One(n - binds::DISPLAY_ONE)),
                 binds::HUD_OUTSIDE if held && !was && pilots => self.act(Act::Outside),
                 binds::ON_LAND if held && !was && up => self.act(Act::OnLand),
+                binds::AVOIDS if held && !was && pilots => self.act(Act::Avoids),
                 binds::DISPLAY_BACK if held && !was && takes => self.act(Act::Back),
                 binds::TAB_LEFT if held && !was && tabs => self.act(Act::Tab(-1)),
                 binds::TAB_RIGHT if held && !was && tabs => self.act(Act::Tab(1)),
@@ -286,8 +289,8 @@ impl Controls {
         let b = &self.binds.buttons;
         // (While a display is out, or their key held for the ring, a key that is also one of its own is the display's.)
         let taken = if seen.shows[1] || seen.shows[2] || pilots && held_of(&b[binds::DISPLAYS], &now) { &b[binds::DISPLAYS..binds::DISPLAY_ONE] } else { &[] };
-        let past = if pilots && seen.tabs { binds::DISPLAY_BACK } else { b.len() };
-        let taken = &[taken, &b[past..]][..];
+        let tabbed = if pilots && seen.tabs { binds::DISPLAY_BACK..binds::TAB_RIGHT + 1 } else { 0..0 };
+        let taken = &[taken, &b[tabbed.clone()]][..];
         let down = [binds::ENGINE, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(pilots && held_past(&b[*which], taken, &now)) << k);
         let [up, takes, rings] = seen.shows.map(|s| s && pilots);
         self.displays.read(&self.binds, &now, [up, takes, rings, pilots, pilots && seen.tabs], dt);
@@ -345,7 +348,7 @@ impl Controls {
         let bare = sticks_kept(&pads, if self.lent { 0 } else { 2 });
         // (A controller's right stick is the view's in free view.)
         let flying = if self.lent || looking { Now { pads: &bare[..now.pads.len()], ..now } } else { now };
-        let mut fly = flight_past(&self.binds, &self.binds.buttons[past..], &flying, &mut self.ramps, dt, self.reversed);
+        let mut fly = flight_past(&self.binds, &self.binds.buttons[tabbed], &flying, &mut self.ramps, dt, self.reversed);
         // (While their ring is out, a controller's sticks and what turns its nose push it, a stick as it stands, the mouse by how far it moved.)
         self.displays.stick = None;
         if seen.shows[2] {
@@ -680,7 +683,7 @@ mod tests {
     #[test]
     fn the_bumpers_are_the_tabs_while_there_are_some() {
         let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
-        let mut does = |tabs: bool| {
+        let does = |tabs: bool| {
             let mut c = Controls::default();
             let buttons = (0..crate::pads::BUTTONS).map(|k| (k == 5, f64::from(u8::from(k == 5)))).collect();
             let pad = crate::pads::Held { id: "Pad".into(), standard: true, axes: vec![0.0; 4], buttons, ..Default::default() };

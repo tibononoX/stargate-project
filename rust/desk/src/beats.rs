@@ -84,6 +84,8 @@ impl Flown {
             // (Left in flight mode, it holds the throttle it was set.)
             let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
             ship.motion = self.motion;
+            // (With nobody at its controls, or bringing itself in, it keeps off the ground whatever the player has.)
+            ship.avoids = self.hud.avoids.on || !pilots || self.hud.modes.arriving.bringing.has();
             let from = web_time::Instant::now();
             ship.beat(&mut self.over, (squares, self.forest.crests()), (if pilots { ask } else { alone }, a.throttle), held, BEAT);
             self.parts.push((&"play: the jumper's flight", from, from.elapsed()));

@@ -43,6 +43,9 @@ The owner, flying it; each seen in an open copy: out of the seat in flight, the 
 - **Fewer hints** (the owner, the same day: "declutter the hints at the bottom right and make them more contextual"): eight at once at the controls before; now what the moment calls for, three at the most, the rest told for 8 s as one comes there. Built.
 - **The map opens on what fits** (the owner, the same day: "flying jumper should open planet map, on foot the ground map, flying in space the system map"): by where one is, no more by height; Esc or B shuts it from the level it opened on. Built.
 - **Tabs** (the owner, the same day: "navigated either by direct click OR a left/right binding dedicated when the menu is open (would be left/right bumper on gamepad, bindable freely ofc)"): a pair of bindings of their own, the bumpers, comma and period, for Where to go's lists, the options' pages, the map's levels; the arrows turn them no more. Built.
+- **Keeps off the ground, an option** (the owner, the same day: "make the auto ground avoidance an option on by default in the jumper"): on as it was; off, it goes where it is pointed and the ground stops it. In the options, and a key (G). Built.
+- **Its mode remembered** (the owner, the same day: "when shutting off engines and back on, the jumper should remember its state"): hover or flight, kept while its engine is off; hover once it has come to rest on the ground. Built.
+- **Slowing at once for hover** (the owner, the same day: "the speed change should happen as soon as possible and not only when the pods are fully retracted"): built.
 
 ## For the owner to say
 

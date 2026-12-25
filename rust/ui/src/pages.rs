@@ -135,6 +135,12 @@ fn game(ui: &mut Ui, g: &mut Game) -> bool {
     );
     changed |= row(
         ui,
+        "Keeps off the ground",
+        "In flight mode, the jumper climbs over the hills and the treetops ahead by itself, 7 m over them at the least. Off, it goes where you point it: into the trees, along a river, and into the ground, which stops it. Its mode is then amber on its HUD. With nobody at its controls, or as it brings itself in, it keeps off the ground all the same; hovering, it always comes down gently. As you fly, a key turns it on or off (Controls, In the jumper).",
+        |ui| choices(ui, &mut g.avoids, &[(true, "On"), (false, "Off")]),
+    );
+    changed |= row(
+        ui,
         "HUD from outside",
         "Seeing the jumper from outside, what its windshield shows is laid on the window: its mode, speed and heights along the foot, where you go and your places over the view, its displays at the sides with the same keys. As you fly, a key turns it on or off (Controls, The jumper's displays).",
         |ui| choices(ui, &mut g.hud_outside, &[(true, "On"), (false, "Off")]),

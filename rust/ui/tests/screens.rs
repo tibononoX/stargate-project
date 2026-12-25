@@ -81,6 +81,9 @@ fn a_controller_goes_about_in_the_menus() {
     press(&mut s, down);
     press(&mut s, a);
     assert!(matches!(s.shown, Some(Shown::Options(_))), "two down: Options: {:?}", s.shown);
+    press(&mut s, down);
+    press(&mut s, after);
+    assert_eq!(s.shown, Some(Shown::Options(Page::Graphics)), "a control in hand is no typing");
     press(&mut s, b);
     assert_eq!(s.shown, Some(Shown::Paused));
     s.show(Some(Shown::Options(Page::Interface)));

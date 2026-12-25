@@ -1,7 +1,7 @@
 //! The key hints at the bottom right (rust/docs/systems/window-and-devices.md): what they are made for, and what they say, each key as the player has it.
 //! Few, and of the moment (the owner, 2026-12-25: "declutter the hints at the bottom right and make them more contextual"): what the moment calls for stays;
 //! what works at any time is told for a few seconds as one comes to where it does, then goes.
-use sim::binds::{DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, Press, RAMP, TAB_LEFT, TAB_RIGHT};
+use sim::binds::{AVOIDS, DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, Press, RAMP, TAB_LEFT, TAB_RIGHT};
 use ui::help::Verb;
 
 use crate::displays::hand::Icon;
@@ -18,6 +18,8 @@ pub struct Hinted {
     /// Off the ground; in flight mode.
     air: bool,
     flies: bool,
+    /// Nothing keeps it off the ground, as the player has it.
+    free: bool,
     hud: Option<(Hints, Free)>,
     /// The display that is out and has the keys.
     hand: Option<Icon>,
@@ -40,12 +42,12 @@ const MOST: [usize; 2] = [3, 4];
 /// Where one is, as the hints have it, and since when, s: sat down, lifted off or set down, its mode changed, seen from outside or not, another display out.
 #[derive(Default)]
 pub struct Fresh {
-    of: Option<(bool, bool, bool, bool, Option<Icon>)>,
+    of: Option<([bool; 5], Option<Icon>)>,
     since: f64,
 }
 impl Fresh {
     pub fn told(&mut self, h: Hinted, now: f64) -> Hinted {
-        let of = Some((h.pilots, h.air, h.flies, h.outside.is_some(), h.hand));
+        let of = Some(([h.pilots, h.air, h.flies, h.free, h.outside.is_some()], h.hand));
         if self.of != of {
             (self.of, self.since) = (of, now);
         }
@@ -62,6 +64,7 @@ impl Hinted {
             engine: ship.is_some_and(|s| s.on),
             air: ship.is_some_and(|s| !s.touching),
             flies: ship.is_some_and(|s| s.flies),
+            free: !f.hud.avoids.on,
             hand: (f.hud.up && called.any()).then_some(called.hand),
             hud: f.hud_keys(),
             outside: f.chased.is_some().then_some(f.hud.outside.on),
@@ -76,7 +79,7 @@ impl Hinted {
     /// in the air; its ramp asking again, that alone; what is wrong, the key that tells of it; as one comes there, its mode, the displays, the view. A display out,
     /// what does the thing in hand and puts it away; as it comes, its other keys too.
     pub fn said(self, c: &ui::controls::Controls) -> Vec<(Verb, String, &'static str)> {
-        let Hinted { seated, pilots, engine, air, flies, hud, outside, uses, waits, pad, cam, new, .. } = self;
+        let Hinted { seated, pilots, engine, air, flies, free: loose, hud, outside, uses, waits, pad, cam, new, .. } = self;
         // (A key before a controller's button, or its X would be taken for the key X; on a controller the button first, the key where it has none.)
         let first = |p: &Press| if pad { matches!(p, Press::Button(None, _)) } else { matches!(p, Press::Key(_)) };
         let key = |p: &[Press]| p.iter().find(|p| first(p)).or(p.first()).map(name);
@@ -139,6 +142,7 @@ impl Hinted {
                 (pilots && !(air && engine)).then(|| (Verb::Press, key(&b[ENGINE]), engine_does(engine))),
                 wrong.filter(|_| pilots).map(|h| shown(*h)),
                 round.clone().filter(|_| pilots && cam),
+                (loose && flies && engine && pilots && new).then(|| (Verb::Press, key(&b[AVOIDS]), "Keep off the ground")),
             ];
             let mode = (air && engine).then(|| (Verb::Press, key(&b[MODE]), if flies { "Hover" } else { "Flight mode" }));
             let view = Some((Verb::Press, own(1), "Change the view"));
@@ -214,6 +218,9 @@ mod tests {
         assert_eq!(says(fresh.told(up, 121.0))[..2], ["Flight mode", "The displays"], "lifted off");
         assert_eq!(says(fresh.told(up, 140.0)), Vec::<&str>::new());
         assert_eq!(says(fresh.told(Hinted { flies: true, ..up }, 141.0)), ["Change the view", "Hover", "The displays"]);
+        let free = says(fresh.told(Hinted { flies: true, free: true, ..up }, 300.0));
+        assert_eq!(free[0], "Keep off the ground", "just let go of the ground");
+        assert!(!says(fresh.told(Hinted { flies: true, free: true, ..up }, 320.0)).contains(&"Keep off the ground"));
         assert_eq!(says(Hinted { waits: true, ..up }), [crate::boarding::SURE_SAYS]);
         assert_eq!(says(Hinted { engine: false, new: false, ..up }), ["Engine on"]);
         assert_eq!(says(Hinted { pilots: false, air: true, ..sat }), ["Leave the seat"], "in the other seats");
