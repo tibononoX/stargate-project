@@ -2,7 +2,7 @@
 
 **Asked**, the owner, 2026-12-25, to the session on the wormhole's look, which passed it on: "I think you should have [Tool - Ascended Editor] add a wormhole viewer in the AE to speed up the process, we have one of the webgl
 version that worked well, it can inspire itself from it". So that going in, the tunnel and coming out are judged without a trip in the game each time. The web's page ("Wormhole travel", `web/src/tuner/wormhole/WormholeTool.tsx`)
-is the list of what to offer; what is drawn is the Rust game's own ([the tunnel](../../rust/docs/systems/the-tunnel.md), and [in and out of it](../wormhole-plan/in-and-out.md), by Game - Wormhole look). AW1 **begun** 2026-12-25: its clock (played, held, looped, any moment gone to) and its numbers' rows are written, not built; the rest waits for that session's piece to be merged.
+is the list of what to offer; what is drawn is the Rust game's own ([the tunnel](../../rust/docs/systems/the-tunnel.md), and [in and out of it](../wormhole-plan/in-and-out.md), by Game - Wormhole look). AW1 **begun** 2026-12-25: all of it is written ([how it is built](../../rust/docs/systems/the-wormhole-viewer.md)), and wired into the View, the tabs and the orders; not built yet nor seen, since it needs the doors of that session's piece, still to be merged.
 
 ## What it is
 
@@ -29,7 +29,7 @@ is the list of what to offer; what is drawn is the Rust game's own ([the tunnel]
 
 **The doors its piece brings** (Game - Wormhole look, 2026-12-25: written, neither built nor merged that day):
 
-- `Tunnelled::with(way, seed, numbers, expected, calm)`, its `numbers` and `lines` read each frame. Going to a moment is ours to add.
+- `Tunnelled::with(way, seed, numbers, expected, calm)`, its `numbers` and `lines` read each frame. Going to a moment is ours to add once it is in: `Tunnelled::trip` and `Tunnelled::goes_to`, two short functions beside `seed`.
 - `draw::through::Look` in the block told to the card (`LOOK` today's): the place's four colours and four strengths. Its streaks' sizes and counts are still in `pass/beyond.wgsl`: asked for if bars are wanted for them. `sim::trip::Lines` (`LINES`).
 - `desk::crossing::Crossing::told(&Seen, s)` gives the `Block` and the `Shown` from plain figures in the gate's frame (the water's height, one's own eyes, the eye); `within` set while the body is past the water, `leaves(limbs)` begins the outline; then `Scene::through_told`.
 - The bar's marks: `sim::passing::TAKES` (1.3 m past the water, the tunnel takes one) and `STEPS_OUT`; `sim::trip::{LINES, ENTRY, ARRIVAL}`; `desk::crossing::CLOSES` (the outline, 0.6 s). A player goes in at 3.5 m/s: the bar's pace there.

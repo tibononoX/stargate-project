@@ -327,7 +327,7 @@ impl Program {
             v.frame((&s.card, &self.o.pool, &self.o.reports), &mut encoder)?;
             v.lend(&mut s.painter, &s.card.device);
         }
-        self.views.iter_mut().for_each(|vs| vs.grounds((&s.card, &self.o.pool, &self.o.root), &mut encoder, &mut s.painter));
+        self.views.as_mut().map_or(Ok(()), |vs| vs.grounds((&s.card, &self.o.pool, &self.o.root), &mut encoder, &mut s.painter))?;
         let into = frame.texture.create_view(&Default::default());
         cleared(&mut encoder, &into);
         s.painter.draw(&s.card.device, &s.card.queue, &mut encoder, &into, size, &self.out);

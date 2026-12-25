@@ -52,6 +52,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     now. \"Past a jumper\", \"An owl, in a wood\": the places where one thing is heard. A copy given orders is silent
   sounds woods.png [\"Woods\" \"Dawn\" \"30 s\"]   the same, then a minute of it (or so long) written: its sound (.wav), its picture in time and
                     by pitch, its figures (.txt)
+  wormhole \"Earth\" \"Chulak\" \"6.2 s\"   the editor's Wormhole Viewer: that trip held at that moment (or \"the stars\", \"all white\", \"from 3 s to 5 s\" over and over; none:
+                    played), all else as the game has it but for the words of its tab (\"takes 12 s\", \"Half as fast\", \"less motion\", \"Speed 30\"); no words: as it is
   sound             in the game: what is heard now, each sound's loudness and where it is (the first time: it is heard from then on, by no device)
   sounds trip.wav   in the game: all that was heard since the last time, written, and how loud it was
   close             the program closed";
@@ -134,6 +136,8 @@ pub enum Order {
     Sound(Vec<String>),
     /// So much of it written: its sound, its picture, its figures.
     Sounds(Vec<String>, PathBuf),
+    /// Its Wormhole Viewer's trip shown, as its tab's words say.
+    Wormhole(Vec<String>),
     Close,
 }
 
@@ -306,6 +310,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             Order::Grounds([vec![kind], w.rest()].concat(), to.into())
         }
         "sound" => Order::Sound(w.rest()),
+        "wormhole" => Order::Wormhole(w.rest()),
         "sounds" => {
             let to = w.text("into which file")?;
             Order::Sounds(w.rest(), to.into())
@@ -494,6 +499,7 @@ mod tests {
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
             ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),
             ("sound Woods \"A wind\"", Order::Sound(["Woods", "A wind"].map(String::from).into())),
+            ("wormhole Earth Chulak \"6.2 s\"", Order::Wormhole(["Earth", "Chulak", "6.2 s"].map(String::from).into())),
             ("sounds w.png Woods Dusk \"30 s\"", Order::Sounds(["Woods", "Dusk", "30 s"].map(String::from).into(), "w.png".into())),
             ("close", Order::Close),
         ] {
@@ -541,7 +547,7 @@ mod tests {
     fn each_order_has_its_line_of_help() {
         for word in [
             "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour",
-            "state", "close",
+            "state", "close", "wormhole",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");
         }

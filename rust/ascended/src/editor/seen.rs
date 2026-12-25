@@ -12,7 +12,7 @@ pub struct Seen {
 }
 
 /// The keys told behind the "?" of the view's corner: flying, on foot, in a viewer's view.
-pub const HINTED: [&[Key]; 8] = [FLYING, ON_FOOT, ROUND, MODEL, PLANET, GROUND, HEARD, LIVED];
+pub const HINTED: [&[Key]; 9] = [FLYING, ON_FOOT, ROUND, MODEL, PLANET, GROUND, HEARD, LIVED, RIDDEN];
 
 const FLYING: &[Key] = &[
     Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
@@ -41,6 +41,14 @@ const GROUND: &[Key] = &[
     Key { key: "Left mouse", verb: Verb::Hold, does: "Turn round" },
     Key { key: "Right mouse", verb: Verb::Hold, does: "Slide" },
     Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" },
+];
+/// The Wormhole Viewer's trip's.
+const RIDDEN: &[Key] = &[
+    Key { key: "Space", verb: Verb::Press, does: "Play it, or hold it" },
+    Key { key: "Left, Right", verb: Verb::Press, does: "A frame back, or on" },
+    Key { key: "Home", verb: Verb::Press, does: "From its start" },
+    Key { key: "Left mouse", verb: Verb::Hold, does: "On its bar: to any moment" },
+    Key { key: "Right mouse", verb: Verb::Hold, does: "On its bar: that piece, over and over" },
 ];
 /// The Audio Tuner's place's.
 const HEARD: &[Key] = &[
@@ -71,7 +79,7 @@ impl Tab for Seen {
         parts: &[
             Part {
                 name: "Its views",
-                does: "The world's; the Nature Viewer's and the Model Viewer's own once each is open, another copy of the world: round a patch of its woods, round what stands by its gate; the Planet Viewer's planet; the Texture Viewer's piece of ground; the Audio Tuner's place, heard, seen from above. The one shown alone runs.",
+                does: "The world's; the Nature Viewer's and the Model Viewer's own once each is open, another copy of the world: round a patch of its woods, round what stands by its gate; the Planet Viewer's planet; the Texture Viewer's piece of ground; the Audio Tuner's place, heard, seen from above; the Wormhole Viewer's trip, what it breaks up the world's view as it was left. The one shown alone runs.",
             },
             Part {
                 name: "Its seed",
@@ -101,6 +109,8 @@ impl Tab for Seen {
             },
             Key { key: "Space", verb: Verb::Press, does: "The Audio Tuner's place: silenced, or heard again" },
             Key { key: "1 to 4", verb: Verb::Press, does: "The Audio Tuner's place: at dawn, noon, dusk, midnight" },
+            Key { key: "Left, Right", verb: Verb::Press, does: "The Wormhole Viewer's trip, that Space plays or holds: a frame back, or on" },
+            Key { key: "Home", verb: Verb::Press, does: "The Wormhole Viewer's trip: from its start" },
         ],
     };
 
@@ -146,6 +156,10 @@ impl Tab for Seen {
                 s.ground.taken.push(crate::editor::seed::corner(whole));
             }
             let _ = self.seed.ui(ui, (host.views, host.pool), whole);
+            return;
+        }
+        if wormhole(ui, host.views, (r, strip), px) {
+            let _ = self.seed.ui(ui, (host.views, host.pool), r);
             return;
         }
         let view = host.views.shown();
@@ -211,6 +225,36 @@ fn textures(ui: &mut egui::Ui, views: &mut crate::views::Views, whole: Rect, loa
     if let Some(l) = loading {
         ui::loading::drawn(ui.painter(), &desk::loading::shown(l), whole, (ui.input(|i| i.time), false));
     }
+    true
+}
+
+/// The Wormhole Viewer's trip, in the world's own picture and nothing of the game's over it, its bar in the day's place. True: it is shown.
+fn wormhole(ui: &mut egui::Ui, views: &mut crate::views::Views, (r, strip): (Rect, Rect), px: impl Fn(f32) -> u32) -> bool {
+    let (loading, making) = (views.loading(), views.making());
+    let shown = views.shown == crate::views::Shown::Wormhole;
+    let crate::views::Views { wormhole, world, .. } = views;
+    let Some(w) = wormhole else { return false };
+    w.rect = None;
+    if !shown {
+        return false;
+    }
+    world.rect = (!making).then_some([px(r.left()), px(r.top()), px(r.width()), px(r.height())]);
+    w.rect = world.rect;
+    let p = ui.painter_at(r);
+    p.rect_filled(r, 0.0, look::GROUND);
+    if world.lent.is_some() && !making {
+        p.image(egui::TextureId::User(world.ids[0]), r, Rect::from_min_max(pos2(0.0, 1.0), pos2(1.0, 0.0)), Color32::WHITE);
+    }
+    match loading {
+        Some(l) => ui::loading::drawn(ui.painter(), &desk::loading::shown(l), r, (ui.input(|i| i.time), false)),
+        None => {
+            if !ui.ctx().egui_wants_keyboard_input() {
+                crate::wormhole::bar::keys(ui, w);
+            }
+            hints(ui, r, &told(RIDDEN));
+        }
+    }
+    crate::wormhole::bar::ui(ui, strip, w, loading.is_some());
     true
 }
 

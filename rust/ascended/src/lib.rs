@@ -27,6 +27,7 @@ pub mod tools;
 pub mod view;
 pub mod views;
 pub mod whose;
+pub mod wormhole;
 
 pub const HELP: &str = "ascended [told]: the Ascended Editor, the game's world in a view, flying first (F6 on foot)
   --world=3000      the world opened (3000 if none, and no --resume)
