@@ -1,11 +1,13 @@
 //! The pages, and what is round them: the heading that moves the window, the pages' names, the keys.
 mod alerts;
+mod computer;
 pub mod game;
 mod figures;
 mod home;
 pub mod issues;
 pub mod jobs;
 pub mod large;
+mod line;
 pub mod openers;
 mod past;
 mod plans;
@@ -38,8 +40,8 @@ pub enum Page {
     #[default]
     Home,
     Turns,
-    Sessions,
     Game,
+    Sessions,
     Plans,
     Telemetry,
     Issues,
@@ -59,8 +61,8 @@ impl Page {
 pub const PAGES: [(Page, &str, Key); 8] = [
     (Page::Home, "Overview", Key::Num1),
     (Page::Turns, "Turns", Key::Num2),
-    (Page::Sessions, "Sessions", Key::Num3),
-    (Page::Game, "Game", Key::Num4),
+    (Page::Game, "Game", Key::Num3),
+    (Page::Sessions, "Sessions", Key::Num4),
     (Page::Plans, "Plans", Key::Num5),
     (Page::Telemetry, "Telemetry", Key::Num6),
     (Page::Issues, "Issues", Key::Num7),
@@ -87,8 +89,10 @@ pub enum Asked {
     Pin(Option<String>),
     /// The kinds of sessions whose jobs go sooner; none, all alike.
     Favour(Vec<String>),
-    /// The turn of that number is put before all that wait, or back in its place.
-    First(String, bool),
+    /// The turn of that number is put before all that wait.
+    First(String),
+    /// Those numbers are put before all that wait, in that order.
+    Order(Vec<String>),
     /// How much of the plan is to be used by its end, percent.
     Goal(i64),
     /// The turns at the computer paused, or started again.
@@ -178,6 +182,8 @@ pub struct Shown {
     pub used: usize,
     pub at: f32,
     pub down: Option<f32>,
+    /// The places of the turns that run, side by side: since when each does, and whose.
+    pub places: Vec<Option<(i64, String)>>,
     /// The session picked, by its name in the Claude app.
     pub session: Option<String>,
     /// The computer's last two minutes.
@@ -228,16 +234,18 @@ Its answer is its last one whole, under what you last told it. A line of its wor
             "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most; an open copy holds its turn until it is closed.\n\n\
 Slower: 50 % of the processor at most, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already too.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
-Jobs of a minute go before longer ones, until those have waited 15.\n\n\
-A timing lets others start for 15 minutes at most, or until a second one waits.\n\n\
-Estimated: by what its session told, put right by how its last ones went.\n\n\
-Finished: the mouse on one tells what the computer did. To spare: one waited, the processor under 60 %.\n\n\
-Statistics, further down: a timing counts for two; several in one: more than one kind of work.\n\n\
-Task Manager tells more of the processor: it counts its raised speed."
+Next in line: before the line of now, how long each has waited; after it, when it should run and for how long. Drag one to move it.\n\n\
+Jobs of a minute go before longer ones, until those have waited 15. A timing lets others start for 15 minutes at most, or until a second one waits.\n\n\
+Finished: point at one for what the computer did. To spare: one waited, the processor under 60 %.\n\n\
+Statistics, further down: a timing counts for two.\n\n\
+Task Manager tells more: it counts the raised speed."
         }
         Page::Plans => {
-            "Finishing the game is the sum of every plan left, in nine categories: green once all its plans are done, amber while one is in hand. Part done: some of it is, nobody is on it now. A new plan joins its \
-category by itself. Bars and shares go by hours; a step nobody guessed counts as the mean of its plan's.\n\nThe gate: a chevron locks at each ninth of the whole that is done, not one a category.\n\nIn a bar, a piece a phase: green once done, amber in hand. Moved, dropped: it counts no more. The pin puts a plan on the first page.\n\nThe names are the sessions each is given to, by the docs: blue at work now, grey not.\n\nAll is read from the plans' own pages, seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet."
+            "Finishing the game is the sum of every plan left, in nine categories. Shares and bars go by hours; a step nobody guessed counts as the mean of its plan's. A lamp: a session at work on a plan of it.\n\n\
+The gate shows what is in hand and what comes next, of every plan; a chevron locks at each ninth of the whole that is done, not one a category. A category shows its plans; a new plan joins it by itself.\n\n\
+In a plan's bar, a piece a phase: green once done, amber in hand. Moved, dropped: it counts no more. The pin puts a plan on the first page.\n\n\
+The names are the sessions each is given to, by the docs: blue at work now, grey not.\n\n\
+All is read from the plans' own pages, seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet."
         }
         Page::Game => {
             "The game you play, the branch rust-conversion.\n\n\
@@ -253,10 +261,11 @@ The bar: the way of a ticket, green for what is done, amber for where it is. A s
 Words you leave unsent stay with their ticket. Its pictures, videos and logs are copied beside it, on this computer alone."
         }
         Page::Telemetry => {
-            "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: not known.\n\nPlay alone counts: \
-a world's load and its first 10 s are left out, each time one is gone to; so is a session's copy that waits for an order.\n\nAmber, with your icon: played by you. The others are the sessions': a copy driven, a timing, pictures, tests.\n\nTrends: each place's later \
-runs against its earlier ones, like for like, yours apart. Under 3 % is steady; runs under 20 s are left out. Heavy jobs beside a run slow it too.\n\nThe green line: 60 frames a second. A part of a frame \
-can hold those under it. All is read from the game's logs on this computer, and stays here."
+            "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: not known.\n\n\
+Play alone counts: a world's load and its first 10 s are left out, each time one is gone to; so is a session's copy that waits for an order.\n\n\
+Amber: played by you. The others are the sessions': a copy driven, a timing, pictures, tests. In the chart a bar is a run, from its 1% low up to its average; a click opens it.\n\n\
+Now against before: each place's later runs against its earlier ones, like for like, yours apart. Under 3 % is steady; runs under 20 s are left out. Heavy jobs beside a run slow it too.\n\n\
+All is read from the game's logs on this computer, and stays here."
         }
         Page::Tokens => {
             "Your plan's week: a session asks the Claude app about once an hour; between two, it is reckoned by what the sessions cost. Bright: used. Dim: where the last 24 hours lead. White mark: an even pace. Green: your goal. Amber: it runs out too soon.\n\n\

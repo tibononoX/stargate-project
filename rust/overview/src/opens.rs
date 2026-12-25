@@ -94,13 +94,14 @@ pub fn open(repo: &Path, what: What) {
 
 /// The Claude app, at its sessions that wait.
 pub fn claude() {
-    start("explorer.exe", &["claude://code/needs-input"], Path::new("."));
+    apart("claude://code/needs-input", &[], Path::new("."), true);
 }
 
-/// The Claude app, at one session: the link its own menu on the taskbar has for each.
+/// The Claude app, at one session: the link its own menu on the taskbar has for each. Given to Windows itself, never to its file browser: that one takes
+/// what follows a "=" for a word of its own, and shows the folder of documents (the owner, 2026-12-25: "the file browser of windows").
 pub fn session(id: &str) {
     if let Some(link) = link(id) {
-        start("explorer.exe", &[&link], Path::new("."));
+        apart(&link, &[], Path::new("."), true);
     }
 }
 pub fn link(id: &str) -> Option<String> {
@@ -121,7 +122,8 @@ pub fn page(what: &str) {
 
 /// A file, in the program Windows opens it with.
 pub fn show(file: &Path) {
-    start("explorer.exe", &[&file.to_string_lossy()], Path::new("."));
+    // (Always between quotes: a "=" or a comma in a name is no word of the file browser's then.)
+    shell("explorer.exe", &format!("\"{}\"", file.to_string_lossy().replace('/', "\\")), Path::new("."), true);
 }
 /// A note left to a session, by its short name (scripts/turn.mjs).
 pub fn note(repo: &Path, to: &str, words: &str) {
@@ -147,12 +149,14 @@ fn start(program: &str, args: &[&str], at: &Path) {
 /// one renewed (`renew`) says its first word into a pipe that is closed once the old one is gone, and what `std` starts takes that pipe for its own
 /// words. The turns' script fell at it, then the game ("The pipe is being closed", the owner, 2026-12-23).
 pub fn apart(program: &str, args: &[&str], at: &Path, seen: bool) {
-    let parameters = args.iter().map(|a| quoted(a)).collect::<Vec<_>>().join(" ");
+    shell(program, &args.iter().map(|a| quoted(a)).collect::<Vec<_>>().join(" "), at, seen);
+}
+fn shell(program: &str, parameters: &str, at: &Path, seen: bool) {
     let at = at.to_string_lossy().replace('/', "\\");
     winsafe::ShellExecuteEx(&winsafe::SHELLEXECUTEINFO {
         mask: co::SEE_MASK::NOASYNC | co::SEE_MASK::FLAG_NO_UI,
         file: program,
-        parameters: Some(&parameters),
+        parameters: Some(parameters),
         directory: Some(&at),
         show: if seen { co::SW::SHOWNORMAL } else { co::SW::HIDE },
         ..Default::default()

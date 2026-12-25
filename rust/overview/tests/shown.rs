@@ -30,6 +30,8 @@ mod gate;
 mod issues;
 #[path = "shown/modes.rs"]
 mod modes;
+#[path = "shown/pages.rs"]
+mod pages_of;
 #[path = "shown/sessions.rs"]
 mod sessions;
 
@@ -166,6 +168,7 @@ fn what_stops_a_session_waits_first_then_questions_then_things_to_try_then_the_s
         v.waits.iter().map(|w| (w.kind, w.who.as_str())).collect::<Vec<_>>(),
         [(Kind::Blocked, "Load time"), (Kind::Question, "Plants"), (Kind::Try, "Sea waves"), (Kind::Stopped, "Old moons")]
     );
+    assert_eq!(v.waits.iter().map(|w| w.session.as_deref()).collect::<Vec<_>>(), ["c", "b", "a", "d"].map(Some), "each opens its own");
     all.told.away = vec!["t1".into(), v.waits[3].id.clone()];
     assert_eq!(all.view(NOW).waits.len(), 2, "what the owner put away stays away");
     all.sessions[3].record.listed = 5;
@@ -655,7 +658,7 @@ fn each_page_is_opened_by_its_tab_from_every_other() {
     }
     // (Down the plan opened: its sessions, and nothing else there, open their page.)
     let sessions = (10..60).filter(|k| {
-        let mut shown = Shown { page: Page::Plans, ..Shown::default() };
+        let mut shown = Shown { page: Page::Plans, plan: Some("Now".into()), ..Shown::default() };
         click(&ctx, &v, &mut shown, false, Pos2::new(1100.0, *k as f32 * 20.0), &mut time);
         shown.page == Page::Sessions
     });

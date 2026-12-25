@@ -31,6 +31,9 @@ A build, a test run, a run of pictures, a full check:
   it should take at best (the owner, 2026-12-24: "Make sure the sessions give a more accurate estimate too"): the turn says how long it took beside what you told, and, as you ask for
   one, by how much your last eight were off (`scripts/turnTold.mjs`).
 - Run it in the background, and write the next piece or its test meanwhile.
+- **A job waits for those your session asked for before it in the same folder** (the owner, 2026-12-25: "make sure runs that depends on other runs can't be pushed further up than the ones they depend on"): your
+  build's pictures may be asked for with it, they start once it is over, wherever the owner puts them; put first, they take the build along. Not for a copy that is open: you go on building beside it. Whether
+  the build went well is still for your command to see.
 - One command a turn: what you type between two commands is not a turn. Several in one: `-- bash -c "a && b"`.
 - Without a turn: reading, git, formatting, one quick test already built, the orders to a copy that is open.
 - **A copy of the game or of the editor holds a turn until it is closed** (the owner, 2026-12-23: "a game run or AE run needs a slot until it's done"), since it loads again at each change of world or place:
@@ -48,8 +51,8 @@ A build, a test run, a run of pictures, a full check:
 - **What hangs is stopped** (2026-12-24: "Prevent sessions from having hanging stuff like this, make them check on their turn"; a timing had hung for thirteen minutes, seven jobs waiting): where nothing of a turn used
   the processor for 3 minutes, or it goes on past four times what you told (15 minutes at least, 30 where nothing was told), all it runs is ended, and your command ends with 124 and the words "STOPPED". Find out why before
   you ask again; whatever may wait without end (a test on the card, a page to load, a loop until a file is there) gets a time limit of its own. Past the time you told, look at its log.
-- **The owner may put a job in line first** (2026-12-24: "a button for me to do that manually when needed"), by the arrow on its card: before a merge of the overview and the timings too; a timing put first waits
-  for no other to join it. `first.json`, beside the turns, is theirs alone as well. By the buttons beside "Next in line" they favour kinds of
+- **The owner may put a job in line first** (2026-12-24: "a button for me to do that manually when needed"), by the arrow on its row, or lay the line in the order they want by dragging: before a merge of the overview and the timings too; a timing put first waits
+  for no other to join it; what a job waits for of its own session goes with it, just before it. `first.json`, beside the turns, is theirs alone as well. By the buttons beside "Next in line" they favour kinds of
   sessions ("UI", "Debug", by their titles' tags): those go before the others, but not before one that has waited 20 minutes (`favour.json`, the same). A job whose command waited since before this was merged does not know of it.
 
 **A timing**: the same with `--timing`. It runs with nothing beside it, and waits until the other sessions' driven copies are closed; builds and

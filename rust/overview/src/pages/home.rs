@@ -7,7 +7,7 @@ use super::issues::at_right;
 use super::openers::pin;
 use super::plans::pieces;
 use super::telemetry::rates;
-use super::{Asked, Page, Shown, jobs, trends, turns};
+use super::{Asked, Page, Shown, computer::trace, jobs, trends, turns};
 use crate::clock::{left, now};
 use crate::gate;
 use crate::live::Point;
@@ -188,7 +188,7 @@ fn wait(ui: &mut Ui, r: Rect, v: &View, w: &Wait, shown: &mut Shown) {
             Some(n) => {
                 super::issues::show(shown, v, n);
             }
-            None => shown.asked.push(Asked::Claude),
+            None => shown.asked.push(w.session.clone().map_or(Asked::Claude, Asked::Session)),
         }
     }
     if shut.hovered() {
@@ -347,7 +347,7 @@ fn computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         let last = live.points.last().filter(|_| k < 2 || live.card.is_some()).map(of);
         let colour = if last.is_some_and(|l| l > 0.9) { look::AMBER } else { look::WHITE };
         p.text(inside.min + vec2(0.0, 1.15 * UNIT), Align2::LEFT_TOP, last.map_or("\u{2013}".into(), |l| format!("{:.0} %", 100.0 * l)), look::strong(1.4), colour);
-        turns::trace(p, Rect::from_min_max(pos2(inside.left(), inside.top() + 3.1 * UNIT), inside.max), &live.points, of);
+        trace(p, Rect::from_min_max(pos2(inside.left(), inside.top() + 3.1 * UNIT), inside.max), &live.points, of);
     }
     let mut x = rest.left();
     for d in &v.machine.disks {

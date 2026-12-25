@@ -1,6 +1,6 @@
 //! What is round the ear in a world flown over, for what is heard (docs/systems/what-is-heard.md): its land as `lay` has asked it (its covers, its waters,
 //! the ground underfoot), what a ray meets of its ground, its air, where the wind is asked. A world heard by its biome alone, as the game was until its
-//! land was asked: `cover`, `ground_of`, `spot_over` (the Ascended Editor's Audio Tuner has it beside the land's own).
+//! land was asked: `cover`, `ground_of`, `spot_over`.
 use base::glam::Vec3;
 use rules::environment::{Biome, Season};
 use sound::beds::{BARE, Land, Of, Patch, Ring, Water};
