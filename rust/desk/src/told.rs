@@ -23,9 +23,9 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
   --gate=0.1,0.9,0.2,4.7  its gate said to stand there (the way to it from its planet's middle, how it faces, radians): where today's game has it
   --edges=frames    how edges are smoothed: off, simple (in each frame alone), frames (over several frames, as it is without this); F7 in the window
-  --old-light       its light as it was before the owner's yes of 2026-12-25 to the new one (docs/rust-plan/15-the-new-light); F1 in the window turns it (--new-light: said no more, taken still)
-  --glow=1          without it, how much of the glow round what is brighter than the screen can show: 0, none; F2 in the window turns it off or on
-  --old-suns        without it too, its suns drawn and lighting as they were, not as they truly are (docs/rust-plan/19-the-suns); Insert in the window turns them
+  --new-light       said no more, taken still: the game's own light since 2026-12-25 (docs/rust-plan/15-the-new-light)
+  --glow=1          how much of the glow round what is brighter than the screen can show: 0, none; F2 in the window turns it off or on
+  --new-suns        its suns drawn and lighting as they truly are, not as they were, till the owner's yes to them (docs/rust-plan/19-the-suns); Insert in the window turns them
   --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
   --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
   --spot='3000 5.08N 29.93E ...'  where the developer's panel says a run was, read off a picture of it: world, place, look, moment, on foot or flying
@@ -175,11 +175,8 @@ pub struct By {
     pub text: bool,
     pub unchecked: bool,
     pub salt: Option<u32>,
-    /// `--old-light`: as before the new light, each program giving the screen's numbers by itself; else a scene's picture holds light, which one pass gives to the
-    /// screen at the end (F1).
-    pub old_light: bool,
-    /// `--old-suns`: without it, the suns as they were (Insert).
-    pub old_suns: bool,
+    /// `--new-suns`: the suns as they truly are (Insert).
+    pub new_suns: bool,
 }
 
 /// A world, as it is named: its seed, then its body if it is not its gate's.
@@ -219,10 +216,9 @@ impl By {
             "--fxc" => &mut self.fxc,
             "--by-text" => &mut self.text,
             "--unchecked" => &mut self.unchecked,
-            "--old-light" => &mut self.old_light,
             // (The game's own since 2026-12-25: it says nothing any more.)
             "--new-light" => return true,
-            "--old-suns" => &mut self.old_suns,
+            "--new-suns" => &mut self.new_suns,
             _ => return false,
         } = true;
         true
@@ -362,9 +358,9 @@ mod tests {
         assert!(of("--vulcan").is_err() && of("--size=12").is_err() && of("--time=").is_err());
         assert!(of("--world=3000 --suns-timed").is_ok_and(|t| t.suns_timed && t.window()));
         assert!(of("--drive").is_err());
-        assert!(of("--world=3000 --new-light").is_ok_and(|t| !t.by.old_light && t.window()) && of("--world=3000 --old-light").is_ok_and(|t| t.by.old_light));
+        assert!(of("--world=3000 --new-light").is_ok_and(|t| t.window()) && of("--world=3000 --old-light").is_err());
         assert!(of("--world=3000 --glow=0").is_ok_and(|t| t.glow == Some(0.0)) && of("--world=3000 --glow=-1").is_err() && of("--world=3000 --glow=x").is_err());
-        assert!(of("--world=3000 --old-suns").is_ok_and(|t| t.by.old_suns) && !of("--world=3000").expect("told").by.old_suns);
+        assert!(of("--world=3000 --new-suns").is_ok_and(|t| t.by.new_suns) && !of("--world=3000").expect("told").by.new_suns);
     }
     /// The game's and the editor's, whose options are read here too (the owner, 2026-12-23: "Sound should be disabled in a driven copy").
     #[test]

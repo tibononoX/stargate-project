@@ -151,11 +151,7 @@ fn main_() {
     }
     // (Past his feet, the floor between the trees that are drawn: `farLand`.)
     shut_ = shutOver_(v_at.xz, wood, 1.0 - pastFeet(off), floor_);
-    if (inLight()) {
-      under_ = shut_;
-    } else {
-      sky *= 1.0 - 0.28 * wood;
-    }
+    under_ = shut_;
     // (Its fresh craters' ground, as bright as it is young: relief.ts craterFresh.)
     c *= 1.0 + 0.50 * craterFresh_;
     if (ring_ < 0) {

@@ -1,5 +1,5 @@
-//! The new light's switch (`draw/src/light.rs`) in a world: the picture is the same by either way but for what is mixed in light, what is told turns with it,
-//! and nothing the scene's picture holds is without end, below nought or no number.
+//! The light given to the screen at the end (`draw/shaders/pass/tone.wgsl`) in a world: what glows by day, the sun in the eye, the glow round what is bright; and
+//! nothing the scene's picture holds is without end, below nought or no number.
 #![allow(clippy::unwrap_used)]
 mod common;
 
@@ -22,6 +22,9 @@ fn apart(a: &[u8], b: &[u8]) -> (f64, u8) {
     (each().map(f64::from).sum::<f64>() / a.len() as f64, each().max().unwrap_or(0))
 }
 
+/// How much light the open gate's middle gives at the least by day, in green (`lit`); its colours, of a hundred: as they were when the owner said yes to them (2026-12-25).
+const GLOWS: f64 = 0.31;
+const ITS_COLOURS: [f64; 3] = [15.6, 27.7, 56.7];
 /// How many hours before that dusk it is noon.
 const NOON: f64 = 4.3;
 /// How many hours after that dusk the sun is at its reddest: the ring was plain then (4 % of the picture's numbers darker for the sun in the eye, by 31 at the most).
@@ -32,24 +35,18 @@ fn darker(a: &[u8], than: &[u8]) -> usize {
     a.iter().zip(than).filter(|(x, y)| x.saturating_add(3) < **y).count()
 }
 
-/// The light the screen gives in the middle of a picture, red, green and blue, where `by` is not near white there: the open gate's pool, its glints left out.
-fn lit(p: &[u8], by: &[u8]) -> [f64; 3] {
-    let mut sum = [0.0; 3];
-    for i in (120..240).flat_map(|y| (240..400).map(move |x| 4 * (640 * y + x))).filter(|i| by[*i] < 150) {
+/// The light the screen gives in the middle of a picture, red, green and blue, 1 the most, on the mean of what is not near white there: the open gate's pool, its glints
+/// left out.
+fn lit(p: &[u8]) -> [f64; 3] {
+    let (mut sum, mut n) = ([0.0; 3], 0.0);
+    for i in (120..240).flat_map(|y| (240..400).map(move |x| 4 * (640 * y + x))).filter(|i| p[*i] < 200) {
+        n += 1.0;
         sum.iter_mut().zip(&p[i..]).for_each(|(s, v)| *s += (f64::from(*v) / 255.0).powf(2.2));
     }
-    sum
+    sum.map(|s| s / f64::max(n, 1.0))
 }
 
-/// Turned as a window turns it: once the programs of that end are made.
-fn turned(card: &Card, pool: &Pool, scene: &mut Scene, on: bool) {
-    while !scene.light_ready(&card.device, pool, on, None).expect("its programs") {
-        pool.rest(2);
-    }
-    scene.light_turned((&card.device, &card.queue), on).expect("turned");
-}
-
-/// In the morning, two of its suns right behind it: no glare of theirs over its water. There was, in either light, till 2026-12-25: how much of a sun is seen was
+/// In the morning, two of its suns right behind it: no glare of theirs over its water. There was till 2026-12-25: how much of a sun is seen was
 /// counted before that water was drawn, and another sun's glare was held by nothing. With the water away, the same view is full of it.
 fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
     // (Back from noon till its sun is low, then he stands where the gate is before it.)
@@ -70,8 +67,7 @@ fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
     let long = right.hypot(ahead);
     f.stand([-4.0 * right / long, 4.0 * ahead / long, 1.7, (-right).atan2(ahead).to_degrees(), -up.asin().to_degrees()]);
     println!("the sun behind the gate, {back} hours before noon, right, up, ahead: {:.2?}", [right, up, ahead]);
-    for (light, water) in [(false, true), (true, true), (true, false)] {
-        turned(card, pool, scene, light);
+    for water in [true, false] {
         // (Its water moves: the second of the two at the same moment as the first, no time gone by.)
         let shown = |glare: bool| Layers::ALL.with(Layer::SunInTheEye, !glare).with(Layer::Wormhole, !water);
         scene.hide(shown(true));
@@ -95,7 +91,7 @@ fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
         // (On the water alone: its middle, whatever is seen beside it.)
         let middle = |p: &[u8]| p.chunks_exact(4 * 640).skip(60).take(200).flat_map(|r| r[4 * 220..4 * 460].to_vec()).collect::<Vec<u8>>();
         let (mean, most) = apart(&middle(&with), &middle(&without));
-        println!("the suns behind the open gate, the new light {light}, its water {water}, so much of each seen {:?}: {mean:.3} of 255 for their glare, {most} at the most", f.over.back.sun_seen);
+        println!("the suns behind the open gate, its water {water}, so much of each seen {:?}: {mean:.3} of 255 for their glare, {most} at the most", f.over.back.sun_seen);
         assert!(f.over.back.sun_seen.is_some(), "the suns are in the view, and counted");
         assert!(if water { mean < 0.1 } else { mean > 2.0 }, "the suns do not shine through the event horizon");
     }
@@ -103,48 +99,39 @@ fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
 }
 
 /// A red sun low in an open sky (Chulak), by its gate, then the night by his flashlight: the eye wide open before a lamp, the most light there is in its units. (Where
-/// no wood stands: the ground under one has another light of its own with the new light, step L3b.)
-/// The sun in the eye is added as the light it is, no more laid as a screen: never more than today's. And it lies over all the eye sees and takes no colour from it: summed
+/// no wood stands: the ground under one has another light of its own.)
+/// The sun in the eye is added as the light it is, no more laid as a screen. And it lies over all the eye sees and takes no colour from it: summed
 /// before the eye's curve, this sun's made a pink ring in the sky round it (2026-12-24).
 #[test]
 fn the_light_is_given_to_the_screen_at_the_end() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
-    let trust = open::trust(&card, By { old_light: true, ..By::default() }, &PathBuf::from("../cache"));
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
     let from = From { place: [0.0, 4.0, 1.7, 180.0, -14.0], hour: Some(16.3), now: Some(1_765_000_000_000.0), clear: true, dialled: Some(20_000.0), ..From::default() };
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(1_700_000_203), &from, ([640, 360], common::PLAIN), trust).expect("a world");
     scene.smoothing().edges = Edges::Off;
-    // (The open gate at noon, he faces it: it gives off its own light, a third as much again as today's at the least, which the pool of their clip has in its middle, and its colour stays what it was. The
-    // owner, 2026-12-25: "it should clearly emit light"; "Don't touch the color of the event horizon itself tho".)
+    // (The open gate at noon, he faces it: it gives off its own light, which the pool of their clip has in its middle, and its colour is its painting's (the owner,
+    // 2026-12-25: "it should clearly emit light"; "Don't touch the color of the event horizon itself tho").)
     let away = f.at;
     (f.at.yaw, f.at.pitch) = (away.yaw + std::f64::consts::PI, 0.0);
     f.later(-NOON);
     f.settled(&card, &pool, &mut scene).expect("settled");
-    let today = desk::bench::picture(&card, &mut scene).expect("today's");
-    turned(&card, &pool, &mut scene, true);
-    let new = desk::bench::picture(&card, &mut scene).expect("the new light's");
-    turned(&card, &pool, &mut scene, false);
-    let [was, is] = [lit(&today, &today), lit(&new, &today)];
-    let share = |c: [f64; 3]| c.map(|v| 100.0 * v / c.iter().sum::<f64>());
-    println!("the open gate at noon: {:.2} times today's light, its colours {:.1?} of a hundred for {:.1?}", is[1] / was[1], share(is), share(was));
-    assert!(is[1] > 1.33 * was[1] && was[1] > 1.0, "the open gate by day gives off its light");
-    assert!(share(is).iter().zip(share(was)).all(|(a, b)| (a - b).abs() < 3.0), "the event horizon's colour is not touched");
+    let open = desk::bench::picture(&card, &mut scene).expect("the open gate");
+    let is = lit(&open);
+    let share = is.map(|v| 100.0 * v / is.iter().sum::<f64>());
+    println!("the open gate at noon: {is:.3?} of the most a pixel gives, its colours {share:.1?} of a hundred");
+    assert!(is[1] > GLOWS, "the open gate by day gives off its light");
+    assert!(share.iter().zip(ITS_COLOURS).all(|(a, b)| (a - b).abs() < 3.0), "the event horizon's colour is not touched");
     behind_the_gate(&card, &pool, &mut f, &mut scene);
     scene.hide(Layers::ALL);
-    turned(&card, &pool, &mut scene, false);
     f.later(NOON);
     f.at = away;
-    // (With the whole sun in the view, its glare is what differs: 2.7 of 255.)
-    // (The eye's own glow round what is brighter than the screen shows is what the new light adds: by itself, below.)
+    // (The eye's own glow round what is brighter than the screen shows: by itself, below.)
     scene.glow_as(0.0);
-    for (name, later, lit, glare, most) in [("dusk but for the sun in the eye", 0.0, false, false, 0.25), ("dusk", 0.0, false, true, 4.0), ("night", 5.0 - LOW, true, true, 0.1)] {
+    for (name, later, lit) in [("dusk", 0.0, false), ("night", 5.0 - LOW, true)] {
         f.later(later);
-        scene.hide(Layers::ALL.with(Layer::SunInTheEye, !glare));
         f.torch.lit = lit;
         f.settled(&card, &pool, &mut scene).expect("settled");
-        let today = desk::bench::picture(&card, &mut scene).expect("today's");
-        turned(&card, &pool, &mut scene, true);
-        assert!(!scene.lacks(false), "its programs are there");
-        let new = desk::bench::picture(&card, &mut scene).expect("the new light's");
+        let new = desk::bench::picture(&card, &mut scene).expect("its picture");
         let [colour, _] = scene.as_drawn().expect("its colour");
         let light = draw::pictures::read(&card.device, &card.queue, colour.texture()).expect("read back");
         assert_eq!(light.len(), 8 * 640 * 360, "sixteen bits a colour");
@@ -154,19 +141,11 @@ fn the_light_is_given_to_the_screen_at_the_end() {
             wrong += usize::from(n & 0x7c00 == 0x7c00 || (n & 0x8000 != 0 && n != 0x8000));
             brightest = if k % 4 < 3 { brightest.max(n & 0x7fff) } else { brightest };
         }
-        let (mean, worst) = apart(&today, &new);
-        println!("{name}: {mean:.3} of 255 from today's, {worst} at the most; its brightest number's bits {brightest:#06x}");
+        println!("{name}: its brightest number's bits {brightest:#06x}");
         assert_eq!(wrong, 0, "{name}: numbers without end, below nought or none at all");
         assert!(lit || brightest > 0x3c00, "{name}: it holds light, which passes 1");
-        assert!(mean < most, "{name}: {mean} of 255 from today's");
         let sum = |p: &[u8]| p.iter().map(|v| u64::from(*v)).sum::<u64>();
-        let brighter = (sum(&new) as f64 - sum(&today) as f64) / new.len() as f64;
-        assert!(brighter < 0.05, "{name}: {brighter} of 255 brighter: the sun's glare is its own light, never more than a screen's");
-        // (And back: today's to the last bit.)
-        turned(&card, &pool, &mut scene, false);
-        assert_eq!(apart(&today, &desk::bench::picture(&card, &mut scene).expect("today's again")), (0.0, 0), "{name}: turned back");
         // (Then the glow, told with the next frame: a little more light round what shines, no less anywhere.)
-        turned(&card, &pool, &mut scene, true);
         // (Both a beat later with no time gone by, but for it.)
         let mut told = |glow: f64| {
             scene.glow_as(glow);
@@ -183,7 +162,7 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         assert!(more > 0.0 && more < 1.5 && sum(&glowing) > sum(&new), "{name}: its glow {more} of 255");
         assert_eq!(darker(&glowing, &new), 0, "{name}: darker for its glow");
         scene.glow_as(0.0);
-        if later == 0.0 && glare {
+        if later == 0.0 {
             f.later(LOW);
             f.settled(&card, &pool, &mut scene).expect("settled");
             let new = desk::bench::picture(&card, &mut scene).expect("the sun in the eye");
@@ -196,6 +175,5 @@ fn the_light_is_given_to_the_screen_at_the_end() {
             assert_eq!(darker(&new, &without), 0, "darker for the sun in the eye");
             scene.hide(Layers::ALL);
         }
-        turned(&card, &pool, &mut scene, false);
     }
 }

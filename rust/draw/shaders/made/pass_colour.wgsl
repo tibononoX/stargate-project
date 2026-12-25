@@ -109,11 +109,7 @@ fn main_() {
       canopy_ *= far_;
       floor_ *= far_;
     }
-    if (inLight()) {
-      under_ = shutOver_(v_at.xz, 0.0, 0.0, floor_);
-    } else {
-      sky *= 1.0 - 0.28 * wood;
-    }
+    under_ = shutOver_(v_at.xz, 0.0, 0.0, floor_);
     // (Its fresh craters' ground, as bright as it is young: relief.ts craterFresh.)
     c *= 1.0 + 0.50 * craterFresh_;
     c = farMosaic(c, nearWay_, px, max(wood, woods_g));

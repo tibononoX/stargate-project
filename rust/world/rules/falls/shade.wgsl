@@ -34,26 +34,8 @@ fn openAt(at: vec3f, n: vec3f) -> f32 {
   return open_;
 }
 
-// The land's shadow at a corner. With the new light, as the land's own pixels have it (`landOpen`): a tree at the edge of a hill's shade is as far in it as its ground.
-// Without, today's: yes or no at four of its points, `off` m straight up from it.
-fn hillOpen_(rel: vec3f, off: f32) -> f32 {
-  if (inLight()) {
-    return landOpen(rel, vec3f(0.0, 1.0, 0.0));
-  }
-  if (fr.u_landShaded <= 0.0) {
-    return 1.0;
-  }
-  let q: vec3f = (fr.u_landSee * vec4f(rel + vec3f(0.0, off, 0.0), 1.0)).xyz * 0.5 + 0.5;
-  let inside: f32 = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
-  if (inside <= 0.0 || q.z >= 1.0) {
-    return 1.0;
-  }
-  var sum: f32 = 0.0;
-  for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * step(q.z - 0.0002, look_u_landDepth(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, 0.0).x);
-  }
-  return mix(1.0, sum, inside * fr.u_landShaded);
-}
+// The land's shadow at a corner, as the land's own pixels have it: a tree at the edge of a hill's shade is as far in it as its ground.
+fn hillOpen_(rel: vec3f) -> f32 { return landOpen(rel, vec3f(0.0, 1.0, 0.0)); }
 // Some three quarters of a point of its picture, m: 30 where it reaches 40 km (its points are as wide as its height asks).
 fn hillOff_() -> f32 {
   return 0.00075 / length(vec3f(fr.u_landSee[0].x, fr.u_landSee[1].x, fr.u_landSee[2].x));

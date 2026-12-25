@@ -16,7 +16,7 @@ use crate::told::By;
 pub fn trust(card: &Card, by: By, folder: &Path) -> Trust {
     let kept = card.adapter.get_info().backend == wgpu::Backend::Dx12 && !by.text && !by.fxc;
     let dxil = kept.then(|| Kept::new(folder.join("dxil"))).flatten().map(|k| Arc::new(k) as Arc<dyn Dxil>);
-    Trust { dxil, unchecked: by.unchecked, salt: by.salt, light: !by.old_light }
+    Trust { dxil, unchecked: by.unchecked, salt: by.salt }
 }
 
 /// A view with all its programs, waited for: how long each took is told.
