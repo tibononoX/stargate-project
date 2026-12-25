@@ -6,7 +6,11 @@ Part of [the wormhole's plan](../WORMHOLE_PLAN.md): step W3 of [Through the gate
 that eerie effect on the other side first, then [it kicks in] (we'll keep ours, this is just work for entry and exit). Same for the exit, you can see the character move through the event horizon on arrival, then stop right on its
 outside and not too far like today, this should help [with] the transitions smoothness".
 
-So: the tunnel stays as it is; only going in and coming out change. **Proposed, waiting for the owner's OK: nothing is built.**
+So: the tunnel stays as it is; only going in and coming out change. **Agreed the same day** ("Build it"), with three things more:
+
+- **His outline left in the water** as he comes out, and **the traveller drawn out into lines** as the tunnel takes him (with a clip of "The Ark of Truth": "it shows the effect clearly").
+- **Room to step back**: "user should be able to get right through the event horizon a little bit without triggering the actual trip, giving him the opportunity to step back". So it goes by how far in one is, never by the time.
+- **Nothing shows through**: "anything that crosses the event horizon shouldn't show on the other side (that'll be good groundwork for the jumper later on for example)".
 
 ## What the clips show
 
@@ -33,21 +37,23 @@ Two recordings, 60 pictures a second, seen from behind the one walking. Times ar
 | 3.15 to 3.8 s | He comes out of the water after the camera, a limb at a time, in one or two steps. His outline stays in the water behind him, and closes within some 0.6 s |
 | from 3.8 s | He stands right outside it, some 0.7 m from its plane |
 
+**Drawn out into lines** ("The Ark of Truth", 22.6 s, the clip [the plan](../WORMHOLE_PLAN.md) began with): from 2.5 s on what is ahead breaks up first, into fine level lines, each keeping the colour of the picture it came from, a
+head's shape still told at 3.7 s; all is lines by 4.2 s; from 4.7 s the dark comes between them, and they thin out and close in ahead as the tunnel's mouth comes into sight, gone at 5.4 s.
+
 ## What the game does today (read in the code, not looked at beside the clips)
 
 - **In** (`sim/src/passing.rs`, `DEEP` and `EYES`): one is taken 0.47 m **before** the water, never through it. All white in one picture, half a second of it, then one's last view comes back bleached and breaks up into streaks (`ENTRY`).
 - **Out**: the white fades straight over the world, 0.3 s held and 0.85 s going (`ARRIVAL`); one starts 0.3 m **outside** the water already, so never comes through it, and stops 1.1 m from it (`STEPS_OUT`).
 
-## The steps proposed
+## The steps
 
-| Step | What it brings | Hours |
-|---|---|---|
-| W3a | **The place behind the water**: bright pale cyan, long soft streaks drifting, the water's back with its glints behind one. The same by day and by night: it is lit by itself. Seen as soon as the eye is past the water; the white line and its glow as the eye crosses it | 0.5 to 1 |
-| W3b | **Going in**: one walks through the water instead of being taken before it, and goes on walking in that place for about a second; then its streaks rush, and our tunnel begins. No white flash and no last view of the world left | 0.5 to 1 |
-| W3c | **Coming out**: the tunnel's white thins into that place, the water ahead; one walks through it by oneself, and stops right outside, 0.7 m from it in place of 1.1. The water ripples where one came through | 0.5 to 1 |
-| W3d | **Seen and timed**: through one's own eyes and from behind, both sides, by day and by night, the new light off and on, the browser; no freeze; the sound put in step by Game - Sound | 0.5 to 1 |
-
-Left out unless the owner asks: his body's outline left in the water; he himself drawn out into lines.
+| Step | What it brings | How it stands | Hours |
+|---|---|---|---|
+| W3a | **Nothing shows through the water**: of whatever crosses it only the part on the eye's own side is drawn, its shadow with it; one rule, for the jumper to take later | **Begun**, 2026-12-25 | 0.5 |
+| W3b | **The place behind the water**: bright pale cyan, long soft streaks drifting, the water's back with its glints behind one. The same by day and by night: it is lit by itself. The white line and its glow as the eye crosses the water | | 0.5 to 1 |
+| W3c | **Going in**: one walks through the water and may stand there, look round and step back out; only further in does the tunnel take one, by how far in one is. No white flash: the place itself is drawn out into lines, the traveller with it | | 0.5 to 1 |
+| W3d | **Coming out**: the tunnel's white thins into that place, the water ahead; one walks through it by oneself, and stops right outside, 0.7 m from it in place of 1.1. The water ripples, and the outline of one's body closes in it | | 0.5 to 1 |
+| W3e | **Seen and timed**: through one's own eyes and from behind, both sides, by day and by night, the new light off and on, the browser; no freeze; the sound put in step by Game - Sound | | 0.5 to 1 |
 
 ## What must hold, and where it may go wrong
 
