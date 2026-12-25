@@ -6,6 +6,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::calendar::{Year, year_of};
 use crate::color::{Hex, Rgb, rgb, to_hsl};
+use crate::geology::moon_days;
+use crate::moons::{HILL_SHARE, round_days, round_km};
+use crate::system::giant_year;
 use crate::environment::{Body, Day, Environment, GiantChoice, Made, OrNone, body_at, day_phase, days_at, west_is_right};
 use crate::{log_at, whole};
 
@@ -66,7 +69,7 @@ pub enum GiantOrbit {
     #[serde(rename = "very close")]
     VeryClose,
 }
-/// Its radius in the sky, px of a full-size screen.
+/// Its radius in the sky as today's game has it, px of a full-size screen: a hand's size tells how near it is.
 const fn orbit_sizes(orbit: GiantOrbit) -> (f64, f64) {
     match orbit {
         GiantOrbit::Far => (45.0, 120.0),
@@ -89,7 +92,7 @@ pub fn orbit_of_size(size: f64) -> GiantOrbit {
 pub struct GasGiant {
     pub kind: GiantKind,
     pub orbit: GiantOrbit,
-    /// Its radius in the sky, px of a full-size screen.
+    /// Its radius in the sky, px of a full-size screen: its real one, by how far its moon goes round it (`real_size`).
     pub size: f64,
     /// Where it hangs: degrees, and as a `Body`'s.
     pub altitude: f64,
@@ -146,10 +149,31 @@ pub struct Ringlet {
     pub shade: f64,
 }
 
-/// The one this planet goes round; mostly none.
-pub fn gas_giant(seed: u32) -> Option<GasGiant> {
+/// How near its giant a seed's world goes round; none: it goes round none, as most.
+pub fn rolled_orbit(seed: u32) -> Option<GiantOrbit> {
     let mut random = Stream::new(seed, 72);
-    (random.share() < GIANT_ODDS).then(|| roll_giant(random, None))
+    (random.share() < GIANT_ODDS).then(|| roll_giant(random, None).orbit)
+}
+
+/// How far a giant's moon goes round it, km, and in how many days: as many as its seed says (`moon_days`), no more than its giant can hold it for so near its star, whose
+/// round takes it `year` days; never within `NEAREST`. By Kepler's third law.
+pub fn moon_round(giant: &GasGiant, seed: u32, year: f64) -> (f64, f64) {
+    // (Its hold over so much of its Hill radius is so much of its year, whatever its mass: the two laws are one.)
+    let held = year * (pow(HILL_SHARE, 3.0) / 3.0).sqrt();
+    let (mass, radius) = bulk(giant.kind, &mut Stream::new(seed, 75));
+    // (Both as `giant_atmosphere` tells them.)
+    let (mass, radius) = (round3(mass) * JUPITER_EARTHS, round(round3(radius) * JUPITER_KM));
+    let km = round_km(moon_days(seed, giant.orbit).min(0.98 * held), mass).max(NEAREST * radius);
+    (km, round_days(km, mass))
+}
+/// As wide in its moon's sky as it is from there (the owner, 2026-12-25: "the planets drawn in the sky should be their real size based on orbits"): its radius over how far
+/// its moon goes round it. One a hand gave a size: that, no nearer than `NEAREST`. (Rolled before, up to 80 degrees from its middle to its edge, and its moon
+/// put where that is so: inside it, one time in sixty.)
+fn real_size(mut giant: GasGiant, env: &Environment, seed: u32, by_hand: Option<f64>) -> GasGiant {
+    let radius = round(round3(bulk(giant.kind, &mut Stream::new(seed, 75)).1) * JUPITER_KM);
+    let real = || SKY_PX_PER_RADIAN * asin(radius / moon_round(&giant, seed, giant_year(env, seed)).0);
+    giant.size = by_hand.map_or_else(real, |size| size.min(SKY_PX_PER_RADIAN * asin(1.0 / NEAREST)));
+    giant
 }
 
 /// Where a seed's is hung, by how near it is.
@@ -193,6 +217,7 @@ fn roll_giant(mut stream: Stream, forced: Option<&GiantChoice>) -> GasGiant {
     let by_hand = forced.and_then(|f| f.size);
     let orbit = by_hand.map_or(rolled, orbit_of_size);
     let (lo, hi) = orbit_sizes(orbit);
+    // (Drawn as today's, for the draws after it: `real_size` tells the real one.)
     let size = random.between(lo, hi);
     let (low, span) = hung(orbit);
     let altitude = low + random.share() * span;
@@ -262,18 +287,22 @@ fn tinted(band: Hex, to: Hex) -> Hex {
 }
 
 /// The one its sky shows: a hand's, or none, else its seed's.
-pub fn planet_giant(seed: u32, environment: Option<&Environment>) -> Option<GasGiant> {
-    match environment {
-        Some(e) if e.world == Some(Made::Earth) => None,
-        Some(Environment { world: Some(Made::Chosen), giant: Some(choice), .. }) => match choice {
+pub fn planet_giant(seed: u32, env: &Environment) -> Option<GasGiant> {
+    match env {
+        e if e.world == Some(Made::Earth) => None,
+        Environment { world: Some(Made::Chosen), giant: Some(choice), .. } => match choice {
             OrNone::No(_) => None,
             OrNone::So(choice) => {
                 let mut random = Stream::new(seed, 72);
                 random.share();
-                Some(chosen_parts(roll_giant(random, Some(choice)), choice, seed))
+                let giant = chosen_parts(roll_giant(random, Some(choice)), choice, seed);
+                Some(real_size(giant, env, seed, choice.size))
             }
         },
-        _ => gas_giant(seed),
+        _ => {
+            let mut random = Stream::new(seed, 72);
+            (random.share() < GIANT_ODDS).then(|| real_size(roll_giant(random, None), env, seed, None))
+        }
     }
 }
 
@@ -463,6 +492,9 @@ const fn kind_air(kind: GiantKind) -> ((f64, f64), f64, f64, f64, f64) {
 /// km; m/s².
 const JUPITER_KM: f64 = 71_492.0;
 const JUPITER_G: f64 = 24.79;
+/// Its mass, Earths; how near a giant a moon may be put by hand, its radii: outside the tides that would tear it apart, and any ring.
+const JUPITER_EARTHS: f64 = 317.8;
+const NEAREST: f64 = 3.0;
 const R_GAS: f64 = 8.314;
 /// What ultraviolet makes of methane.
 const THOLIN: Rgb = rgb(222.0, 160.0, 96.0);
@@ -475,18 +507,24 @@ fn giant_radius(kind: GiantKind, mass: f64) -> f64 {
     }
 }
 
+/// Its mass and its radius, Jupiter's = 1: the first draw of its stream (75).
+fn bulk(kind: GiantKind, random: &mut Stream) -> (f64, f64) {
+    let (lo, hi) = kind_air(kind).0;
+    let mass = log_at(random.share(), lo, hi);
+    (mass, giant_radius(kind, mass))
+}
+
 /// `temperature`: its sun's, K; `starlight`: what it gets, Earth's = 1.
 pub fn giant_atmosphere(giant: &GasGiant, seed: u32, temperature: f64, starlight: f64) -> GiantAtmosphere {
     let sun = temperature;
     let mut random = Stream::new(seed, 75);
-    let ((lo, hi), told_at, methane, molar, heat) = kind_air(giant.kind);
-    let mass = log_at(random.share(), lo, hi);
+    let (_, told_at, methane, molar, heat) = kind_air(giant.kind);
+    let (mass, radius) = bulk(giant.kind, &mut random);
     let metal = random.share();
     let heat = heat * pow(mass / told_at, 0.3) * (0.8 + 0.4 * random.share());
     let haze_roll = random.share();
     let fine = 0.25 + 0.5 * random.share();
     let [layer_roll, layer_at, layer_width, layer_depth] = std::array::from_fn(|_| random.share());
-    let radius = giant_radius(giant.kind, mass);
     let gravity = (JUPITER_G * mass) / (radius * radius);
     let light = 0f64.max(starlight);
     let lit = |albedo: f64| 278.3 * pow(light, 0.25) * pow(1.0 - albedo, 0.25);
@@ -633,7 +671,7 @@ pub struct Eclipses {
 impl Eclipses {
     /// None: it goes round no giant.
     pub fn of(env: &Environment, seed: u32) -> Option<Eclipses> {
-        let giant = planet_giant(seed, Some(env))?;
+        let giant = planet_giant(seed, env)?;
         let px = 90f64.min(5f64.max(16.0 * env.star.insolation.sqrt() * pow(5778.0 / env.star.temperature, 2.0)));
         Some(Eclipses { by: giant_angular_radius(&giant), giant, year: year_of(env, seed), day: env.day, sun: px / SKY_PX_PER_RADIAN })
     }
