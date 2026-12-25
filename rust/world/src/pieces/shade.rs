@@ -164,7 +164,7 @@ impl Held for There<'_> {
 /// The pieces in a box, as an eye there has them, whatever it sees of them itself.
 pub(super) fn chosen(choice: (V3, f64, f64, &Ranges, usize), hiding: &Hiding<'_>, there: &mut dyn FnMut(Node, f64) -> bool, out: &mut Vec<super::nodes::Drawn>) {
     let (eye, radius, ground, ranges, finest) = choice;
-    Choice { eye, radius, ground, ranges, finest, hiding: Some(hiding) }.choose(&mut There(there), out);
+    Choice { eye, radius, ground, ranges, finest, hiding: Some(hiding) }.choose(&mut Default::default(), &mut There(there), out);
 }
 
 #[cfg(test)]

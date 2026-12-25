@@ -1,5 +1,6 @@
 use core::hash::Hash;
-use std::collections::HashMap;
+
+use crate::quick::QuickMap;
 
 /// What a cache keeps by: a place, and the larger one that stands for it meanwhile.
 pub trait Place: Copy + Eq + Hash {
@@ -40,7 +41,7 @@ pub struct Cache<K, V> {
     slots: Vec<Option<Slot<K, V>>>,
     /// The most slots it may grow to (`growing`): as many as it has, else.
     most: usize,
-    at: HashMap<K, u32>,
+    at: QuickMap<K, u32>,
     free: Vec<u32>,
     beat: u64,
     let_go: u64,
@@ -58,7 +59,7 @@ impl<K: Place, V> Cache<K, V> {
             name,
             most: room,
             slots: (0..room).map(|_| None).collect(),
-            at: HashMap::with_capacity(2 * room),
+            at: QuickMap::with_capacity_and_hasher(2 * room, Default::default()),
             free: (0..room as u32).rev().collect(),
             beat: 0,
             let_go: 0,
@@ -111,6 +112,10 @@ impl<K: Place, V> Cache<K, V> {
 
     /// All this beat wants is told: the most useful of what is new takes the place of what is the least so; none that is being made, none more useful.
     pub fn settle(&mut self) {
+        // (Nothing new: nothing takes any place.)
+        if self.asked.is_empty() {
+            return;
+        }
         let (slots, beat) = (&self.slots, self.beat);
         self.asked.sort_unstable_by(|a, b| b.1.total_cmp(&a.1));
         self.going.clear();
@@ -191,15 +196,20 @@ impl<K: Place, V> Cache<K, V> {
         }
     }
 
+    /// Which of its slots a thing that is made has, itself, and the thing: one look for both.
+    pub fn there(&self, key: K) -> Option<(usize, &V)> {
+        let k = *self.at.get(&key)? as usize;
+        match &self.slots[k].as_ref()?.state {
+            State::Ready(v) => Some((k, v)),
+            _ => None,
+        }
+    }
     /// Whether it is made, itself.
     pub fn has_made(&self, key: K) -> bool {
         self.ready(key).is_some()
     }
     fn ready(&self, key: K) -> Option<&V> {
-        match &self.slots[*self.at.get(&key)? as usize].as_ref()?.state {
-            State::Ready(v) => Some(v),
-            _ => None,
-        }
+        self.there(key).map(|t| t.1)
     }
     pub fn get(&self, key: K) -> Found<'_, K, V> {
         if let Some(v) = self.ready(key) {

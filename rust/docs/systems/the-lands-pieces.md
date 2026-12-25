@@ -15,7 +15,7 @@ Which pieces of land an eye sees, each as fine as it is near; which are to be ma
 
 **Door**: `Land` (`new`, `beside`: one drawn only beside another world's, room for `BESIDE_ROOM` pieces at first, no pages held; `room`, `whole_room`; `beat`, `lacks`: whether the card cannot make them yet, none asked for till then; `give`, `waiting`, `clear`: how far round the ground under the eye none of its coarsest pieces lies, m, `paged`, `hold_pages`: whether its scene holds its pages, none while it is drawn only beside another's; `pages_soon`: whether an eye may want one soon, within 1.25 times the reach of the coarsest depth that has them; `pages_missed`: the beats it would have wanted one it did not hold; `apart`: how far apart the points of its nearest pieces are, of the planet's radius; `quarters`, `told`: its mesh in words, `pages_of`, `near`, `fine`, `making`, `paging`, `wanted`, `broad`; `share`: to what share of its detail it is drawn for want of room; `share_from`: grown again from one; a picture's alone: `hold_share`: held at one whatever room it wants, `afresh`: made from nothing for the eye there is now, `all_there`: whether it had room for all its eye and its shadow want; `hurried`: a beat nobody sees, behind a loading screen: `PAGING_HURRIED` pages in it, what is made there at once in its own shape); `Seen`; `Detail`; `Node`; `Making`, `Paging`, `Quarter`, `Pages`; `ROOM`, `BESIDE_ROOM`, `PAGES`; `round::give`; `nodes::{GRID, LEAF, across}`; `bounds::Bounds`.
 
-Door sum: `854d3760`
+Door sum: `62fe055a`
 
 ## In and out
 
@@ -52,7 +52,7 @@ How fine: `Detail`. How many are held: `ROOM`, `PAGES` (and a page's number has 
 
 ## Cost
 
-2026-12-17, one core: a beat 0.6 ms over 1,110 quarters. Pages wanted, 2026-12-24, of the 1,024: some 720 on a moor of world 3000, 880 from 1.5 km up, 930 from 12.
+2026-12-17, one core: a beat 0.6 ms over 1,110 quarters. Its share on a wood's ground and from high up, all there, 2026-12-25: 1.0 to 0.6 ms and 2.5 to 1.4, the same pieces chosen: each piece's shape (its corners, its edges' circles, its ball) kept from beat to beat (`nodes.rs` `Shapes`), the pieces put in order in place of their quarters, a page looked up once for those that read it. Pages wanted, 2026-12-24, of the 1,024: some 720 on a moor of world 3000, 880 from 1.5 km up, 930 from 12.
 
 ## State
 

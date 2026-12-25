@@ -38,6 +38,7 @@ pub mod groups;
 pub mod heard;
 pub mod taped;
 pub mod hinted;
+pub(crate) mod in_step;
 pub mod kept;
 pub mod lips;
 pub mod live;

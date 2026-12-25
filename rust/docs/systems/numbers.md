@@ -13,7 +13,7 @@ The numbers rules are worked out in: one, or eight at once, by the same words; v
 
 **Door**: `F8`, `I8`, `U8`, `M8`; `V2`, `V3`, `V4`, `M3`, `Pad`; the traits `Real`, `Whole`, `Mask`, `Pick`, `Wide`; `Part` and `told`: a block's numbers put in by name. (`lib.rs` names `base`'s modules, two of them for the page: [the page](the-page.md).)
 
-Door sum: `484b0808`
+Door sum: `97c311c7`
 
 ## In and out
 

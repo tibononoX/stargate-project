@@ -64,7 +64,7 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     let (began, mut going) = (std::time::Instant::now(), 0);
     // (The world there held back till one has ridden 20 s: the ride goes on as long, and ends only once all that world shows is in, 9c v.)
     f.trip.holds = true;
-    let (mut arrived, mut frames) = (None, Vec::new());
+    let (mut arrived, mut frames, mut let_go, mut ended) = (None, Vec::new(), began, began);
     while f.trip.gone == 0 && began.elapsed().as_secs() < 180 {
         f.step(if f.trip.covers() { &wild } else { &walking });
         let from = std::time::Instant::now();
@@ -82,6 +82,9 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
             assert!(f.at.y.abs() < 50.0 && (f.at.yaw - std::f64::consts::PI).abs() < 1e-9, "{} m up, turned {}", f.at.y, f.at.yaw);
         }
         f.trip.holds = going < 1200;
+        // (From when it may end to when it does, in seconds: the jobs that make what is there take as many whatever the frames take.)
+        let now = std::time::Instant::now();
+        (let_go, ended) = (if f.trip.holds { now } else { let_go }, if f.trip.going() { now } else { ended });
         if f.trip.going() {
             std::thread::sleep(std::time::Duration::from_millis(2));
             going += 1;
@@ -94,7 +97,8 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     let which = f.over.place().mapped.facts.which;
     let there = f.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.machine.seed_of(d.here));
     assert_eq!((f.trip.gone, Some(which.seed), which.seed == 3000), (1, there, false), "there in {:.1} s", began.elapsed().as_secs_f64());
-    assert!(going > 1200 && going < 1200 + 60 * 20, "it ended once let go of, not before: {going} frames");
+    let after = ended.saturating_duration_since(let_go).as_secs_f64();
+    assert!(going > 1200 && after < 20.0, "it ended once let go of, not before: {going} frames, {after:.1} s after");
     let waits: Vec<&str> = f.waited().into_iter().filter(|w| w.0).map(|w| w.1).collect();
     assert!(waits.is_empty(), "all of it in as one comes out: {waits:?}");
     frames.sort_by(|a, b| a.0.total_cmp(&b.0));

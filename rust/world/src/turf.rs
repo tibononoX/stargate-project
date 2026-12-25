@@ -3,15 +3,14 @@
 //! those heights (the corners of the finest pieces' grid round it, so that its grass stands on the very triangles the land is drawn by; where
 //! those are too many, or on two faces of the map's cube, the ground itself every fifth of its side); its covers at its four corners, packed in
 //! two numbers.
-use std::collections::HashMap;
-
+use base::quick::QuickMap;
 use rules::light::V3;
 
 use crate::map::ways::{face_way, way_face};
 use crate::moment::Chart;
 use crate::numbers::grass::GRASSY;
 use crate::pieces::nodes::{GRID, LEAF, across};
-use crate::worlds::{Covered, Ground, Placed, Squares};
+use crate::worlds::{Covered, Ground, Own, Placed, Squares};
 
 /// A patch's side, m; how many corners of the ground's grid it holds each way; how many numbers it is told in.
 pub const PATCH: f64 = 4.0;
@@ -22,14 +21,16 @@ const KEPT: usize = 4000;
 
 pub struct Turf {
     reader: Ground,
+    /// The squares its far cells read.
+    own: Own,
     /// The covers at the patches' corners, by their place in the grid of patches: read once a chart.
-    corners: HashMap<(i32, i32), Covered>,
+    corners: QuickMap<(i32, i32), Covered>,
     chart: Option<Chart>,
 }
 impl Turf {
     /// For maps of so many cells along a face's side.
     pub fn new(size: usize) -> Turf {
-        Turf { reader: Ground::new(size), corners: HashMap::with_capacity(KEPT + 4), chart: None }
+        Turf { reader: Ground::new(size), own: Own::default(), corners: QuickMap::with_capacity_and_hasher(KEPT + 4, Default::default()), chart: None }
     }
     /// The ground's height at a place of the chart, m over the gate's; none while its squares are not there.
     fn bed(&mut self, p: &Placed, way: V3, squares: &Squares) -> Option<f64> {
@@ -129,8 +130,8 @@ impl Ring {
 impl Turf {
     /// A cell of a ring of far grass, (i, j) cells from the chart's middle: its cards written into `cards` (emptied first; `CARD` numbers each),
     /// each anywhere in its share of the cell, on its ground, with its covers there; its middle (x, y, z on the chart) and how far round it its
-    /// cards reach, m. None: its ground's squares are not there yet. Today's `FarGrass.make`.
-    pub fn cell(&mut self, p: &Placed, chart: &Chart, squares: &Squares, r: usize, (i, j): (i32, i32), cards: &mut Vec<f32>) -> Option<[f64; 4]> {
+    /// cards reach, m. It reads squares of its own (`Ground::hold_own`): for a job's thread. Today's `FarGrass.make`.
+    pub fn cell(&mut self, p: &Placed, chart: &Chart, r: usize, (i, j): (i32, i32), cards: &mut Vec<f32>) -> Option<[f64; 4]> {
         let of = ring(r);
         let (cell, radius) = (of.cell, p.globe.radius);
         let (x0, z0) = (f64::from(i) * cell, f64::from(j) * cell);
@@ -140,7 +141,11 @@ impl Turf {
         let mut high = [0f32; 81];
         for b in 0..n {
             for a in 0..n {
-                high[b * n + a] = self.bed(p, chart.way([x0 + a as f64 * step, z0 + b as f64 * step], radius), squares)? as f32;
+                let way = chart.way([x0 + a as f64 * step, z0 + b as f64 * step], radius);
+                if !self.reader.hold_own(p, way, &mut self.own) {
+                    return None;
+                }
+                high[b * n + a] = self.reader.bed(p, way) as f32;
             }
         }
         // (The height at a place in it, shares of its side, and its slope there along x and z.)
@@ -159,7 +164,7 @@ impl Turf {
             let k = b * (m + 1) + a;
             if read[k].is_none() {
                 let way = chart.way([x0 + a as f64 * cell / m as f64, z0 + b as f64 * cell / m as f64], radius);
-                if !turf.reader.hold(p, way, |k| squares.get(k)) {
+                if !turf.reader.hold_own(p, way, &mut turf.own) {
                     return None;
                 }
                 read[k] = Some(turf.reader.covers(p, way, cell / m as f64));

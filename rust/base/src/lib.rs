@@ -11,6 +11,7 @@ pub mod memory;
 pub mod num;
 pub mod place;
 pub mod profile;
+pub mod quick;
 pub mod report;
 pub mod stream;
 pub mod sums;
