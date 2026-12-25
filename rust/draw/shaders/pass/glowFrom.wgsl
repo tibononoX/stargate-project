@@ -1,4 +1,4 @@
-//! uses: bound, shafts, smoothing, made/blocks
+//! uses: bound, shafts, smoothing, suns_told, made/blocks
 
 // What is scattered in the eye round what is brighter than the screen can show (draw/src/glow.rs), its first picture, a quarter as wide: of each pixel's light, what the
 // screen gives none of. (What a screen does show, the player's own eye scatters.) x less the eye's curve of it, 1 - e^-x, near enough: x * x / (2 + x).
@@ -6,11 +6,17 @@
 
 // Not of the suns: their glare has all their light already, worked out from what they are (`sunInEye_`). None within a degree of one while it is up, whether or not its
 // glare is laid (as high as the air's bending lifts it).
+fn leftBy_(k: i32, d: vec3f, told: vec3f, wide: f32) -> f32 {
+  let way = select(told, suns_.sun[k].seen.xyz, sunsTold_());
+  let beside = smoothstep(0.010, 0.016, acos(clamp(dot(d, way), -1.0, 1.0)) - wide);
+  // (One hidden leaves out nothing: before a sun risen from behind a planet, the bright air over it had a dark gap in its glow.)
+  return select(beside, mix(1.0, beside, smoothstep(0.0, 0.02, suns_.sun[k].seen.w)), sunsTold_());
+}
 fn besideSuns_(uv: vec2f) -> f32 {
   if (shafts.glare.w < 0.5 && fr.u_sunway.y < -0.02) { return 1.0; }
   let d = normalize(fr.u_way * vec3f(uv * 2.0 - 1.0, 1.0));
-  var left = smoothstep(0.010, 0.016, acos(clamp(dot(d, fr.u_sunway), -1.0, 1.0)) - fr.u_seen.x);
-  for (var i = 0; i < min(fr.u_sunCount, 2); i++) { left *= smoothstep(0.010, 0.016, acos(clamp(dot(d, fr.u_suns[i].xyz), -1.0, 1.0)) - fr.u_suns[i].w); }
+  var left = leftBy_(0, d, fr.u_sunway, fr.u_seen.x);
+  for (var i = 0; i < min(fr.u_sunCount, 2); i++) { left *= leftBy_(i + 1, d, fr.u_suns[i].xyz, fr.u_suns[i].w); }
   return left;
 }
 

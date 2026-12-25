@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/shade, made/blocks, made/flora, made/globe, relief
+//! uses: falls, falls/lamps, falls/shade, falls/suns, made/blocks, made/flora, made/globe, relief
 
 fn main_() {
   // Engraved: the stone under it darker; a worn edge: paler.
@@ -9,7 +9,7 @@ fn main_() {
   let open_: f32 = openAt(v_world, n_) * v_shine_gateLines.w;
   let falls_: Falls_ = fallsHere_();
   let whole_: f32 = dot(falls_.ambient + falls_.direct, vec3f(0.2126, 0.7152, 0.0722));
-  let here_: vec3f = falls_.ambient + falls_.direct * open_ + lampsFall_(v_world - fr.u_eyeAt, n_, 0.0, gateFalls_(v_world, n_));
+  let here_: vec3f = falls_.ambient + falls_.direct * open_ + besideFalls_(v_world, n_) + lampsFall_(v_world - fr.u_eyeAt, n_, 0.0, gateFalls_(v_world, n_));
   let lit_: f32 = dot(here_, vec3f(0.2126, 0.7152, 0.0722));
   let over_: f32 = lit_ / max(whole_, 1e-4);
   // (The light it was told, out of what a mid-grey is seen as under it (`seen_grey`); what is worn reflects of it, by the light that is here; its air.)

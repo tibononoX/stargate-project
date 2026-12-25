@@ -6,7 +6,7 @@ make of each. How the show may be used: [the show and its sources](../../knowled
 How each line is known: **[ours]** our own pages ([lore-planets](../../lore-planets/02-milky-way-183.md), [scenarios](../../scenarios/01-the-patterns.md),
 [the story study](../../story-study/03-the-68-one-by-one.md)); **[W]** Wikipedia's page of that season or film, read on 2026-12-23; **[S]** a
 search's summary of fan guides; **[M]** from memory, to be checked against the episode. GateWorld's guides refuse to be read by a program: none
-was opened. **How a sun looked on screen is not in any of these**: it needs the owner's pictures ([for the owner](#what-is-missing)).
+was opened. **How each sun looked on screen** was looked for in the episodes: [below](#how-they-looked-on-screen).
 
 ## Stargate SG-1 and the films
 
@@ -70,8 +70,21 @@ was opened. **How a sun looked on screen is not in any of these**: it needs the 
 5. **A black hole in the sky** (P3W-451, the great gate): its disc; its shadow from near.
 6. **A flight by a sun** (the race, the Destiny): the last step, from close.
 
-## What is missing
+## How they looked on screen
 
-How each of these suns looked on screen. The owner's tagged pictures of the show are out of the repository (`F:\Stargate\shows-refs`); pictures
-of Chulak's sky, P9Q-281's second sunrise, K'Tau's red sky, P3W-451's hole, the Destiny in a star and Lantea's sun would settle the look where
-the show has one. Asked for by seven tags in the frame tiles (2026-12-23).
+Looked for on 2026-12-25 in the episodes themselves; fourteen frames kept in the owner's folder of the show (`showRef.mjs`), under the tags named. Widths are shares of the
+picture's, a tenth being some 4.5° if its view is 45° wide. **Common to all of them but the Destiny's**: a middle near white or pale yellow, the colour in the edge and the
+glow alone; the edge gone in a hundredth of the picture; the glow brown-orange, down to a quarter of the disc's light by one and a half to two radii. So the show looks at its suns as the dark glass does.
+
+| Sun | Tag, file | What is seen | What we take |
+|---|---|---|---|
+| Chulak | "Chulak: the sky and its two suns"; `sg1-s01e01_1-09-12.480.png` | In one shot only: two white glares of one size through broken cloud, 14° apart, no clean disc, the same colour. No second shadow on the land in the rest, mostly overcast | Two suns up together. Ours gives its second 0.2 % of the light, by the rules: it is seen, and casts nothing |
+| P9Q-281 | none | **Never shown**: spoken of alone (2.15) | Ours |
+| K'Tau | "K'Tau: the red sky"; `sg1-s05e05_06-05.000.png`, `_14-21.800`, `_26-01.000` | A flat pale disc some 4° wide, **paler than its sky**; the sky red-orange above, cream at the ground; grass gone orange. The red is in the sky and the light, not in the sun | For the story that moves its sun: redden the light and the air, not the disc |
+| P3W-451 | "P3W-451: the black hole"; `sg1-s02e16_00-20.000.png`, `_00-45.000`, `_09-44.680` | From space: a stream of gas drawn off a star, yellow to violet, ending in a blue-white point, then a tilted knot of violet threads. From its world, on a screen: a great spiral like a storm's, lying over, its arms pale violet, its middle dark and a tenth of its width | From its world: a wide tilted disc, violet-white, its arms wound in, dark in the middle |
+| Hanka | "An eclipse in the show"; `sg1-s01e15_24-43.480.png` | Only on a telescope's blue screen: a black round disc, a thin ring stronger at its two sides. No streamers, no beads | Our corona, truer than theirs |
+| The Pegasus Project's hole | "Black hole"; `sg1-s10e03_38-19.000`, `_37-23.000` | A dark funnel's mouth a tenth to a seventh of the picture wide, in a disc wider than it; white-blue near it, blue, then violet, then brown at the rim; fine long streaks wound in. No bent light, no jets | The colours by distance, for P3W-451's own; the shadow and the bent stars stay the true ones |
+| Vorash's sun (Exodus) | "Sun"; `sg1-s04e22_37-24.480`, `_39-13.400` | From near: a pale middle with small cells, a hundredth of the picture each; orange at its edge with brown patches; **flames at its edge a seventh of its radius high, tongues and not loops** | The cells' size against the disc; the fringe's colour; true arches in place of flames |
+| The Destiny's star | "The Destiny in a star"; `sgu-s01e05_24-40.270`, `_31-22.964` | From very near: dark red plates with thin bright seams, as lava cooling; a thin bright line at the edge, a wide red haze over it. Inside: orange, then flat pale yellow | A cool star from near may be darker between its cells; no plates: they are not a star's |
+
+**Still not looked for**: Lantea's sun and its great flare (Atlantis 3.12), the blue supergiant of 2.19 Blockade (Universe).

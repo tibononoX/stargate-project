@@ -47,7 +47,7 @@ fn main_() {
     // (The sky_ship and the ground in it as bright as they light level ground; the star's glint as a mirror's, a rough one's; its own tint lit by the sky_ship.)
     let seen_ship: vec3f = sky_ship(r) + fallsShip_().direct * pow(max(dot(r, fallsShip_().to), 0.0), 400.0) * 64.0 * sunShip_;
     let shows: f32 = mirror + tint * (1.0 - mirror);
-    o = vec4f(seen__ship(seen_ship * mirror + reflects(col) * (open__ship(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
+    o = vec4f(seen__ship(seen_ship * mirror + reflects(col) * (open__ship(n) + besideShip_(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
     return;
   }
   if (mat == 20) {

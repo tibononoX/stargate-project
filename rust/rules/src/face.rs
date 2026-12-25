@@ -92,7 +92,7 @@ const DISC_SIZE: f64 = 1.6;
 const RIM: f64 = 1800.0;
 
 /// A star's place in its system, as a number, by its id: how long it is, and its last letter.
-fn by_id(star: &Star) -> u32 {
+pub(crate) fn by_id(star: &Star) -> u32 {
     let (count, last) = star.id.encode_utf16().fold((0, 0), |(n, _), c| (n + 1, u32::from(c)));
     count + last
 }

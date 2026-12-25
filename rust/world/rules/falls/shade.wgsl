@@ -27,10 +27,6 @@ fn openAt(at: vec3f, n: vec3f) -> f32 {
   if (in1 > 0.0) {
     open_ = mix(open_, shadowAt_sunMap(q, 1.0 / 4096.0, 0.00012), in1);
   }
-  let q3: vec3f = (fr.u_sunsee3 * vec4f(at + n * 0.02, 1.0)).xyz * 0.5 + 0.5;
-  if (all((q3 > vec3f(0.01))) && all((q3 < vec3f(0.99)))) {
-    open_ = min(open_, shadowAt_sunMap3(q3, 1.0 / 1024.0, 0.0003));
-  }
   return open_;
 }
 
