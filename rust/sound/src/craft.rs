@@ -95,8 +95,8 @@ impl Engine {
         self.rate = rate;
         self.eased.iter_mut().zip(EASES).for_each(|(e, hz)| e.k = OnePole::new(hz, rate / BLOCK as f32).k);
         self.walls[2].set(Kind::Low, HULL, 0.6, rate);
-        self.vent[0].set(Kind::High, 380.0, 0.6, rate);
-        self.vent[1].set(Kind::Low, 3200.0, 0.5, rate);
+        self.vent[0].set(Kind::High, 90.0, 0.6, rate);
+        self.vent[1].set(Kind::Low, 450.0, 0.5, rate);
     }
     /// The same, as it is when it is first heard: at a hatch, it is not started again.
     pub fn as_it_is(mut self, d: Drive) -> Engine {
@@ -121,8 +121,8 @@ impl Engine {
             [
                 up2 * (1.0 - (1.0 - HUM_OUT) * pods) * (1.0 + HOVERING[1] * moves) * (1.0 + PUSHED * strain) * 0.62,
                 up2 * (COASTS + (1.0 - COASTS) * strain.powf(0.8)) * (0.5 + 0.5 * pods),
-                0.5 * up * (1.0 - up) + 0.05 * up * strain,
-                2.6 * smooth(0.02, 0.95, over) * (0.4 + 0.6 * over),
+                0.24 * up * (1.0 - up) + 0.025 * up * strain,
+                2.85 * smooth(0.02, 0.95, over) * (0.4 + 0.6 * over),
                 if self.aboard { 0.14 } else { 0.0 },
             ]
         };
@@ -142,7 +142,7 @@ impl Engine {
             self.walls[0].set(Kind::Low, hz, 0.6, rate);
             self.walls[1].set(Kind::Low, 1.4 * hz, 0.6, rate);
         }
-        self.whine.set(Kind::Band, (2200.0 + 1500.0 * strain) * (0.2 + 0.8 * up), 9.0, rate);
+        self.whine.set(Kind::Band, (2200.0 + 1500.0 * strain) * (0.2 + 0.8 * up), 2.5, rate);
         self.rush[0].set(Kind::Low, 260.0 + 4200.0 * over, 0.6, rate);
         self.rush[1].set(Kind::Band, 420.0 + 900.0 * over, 0.8, rate);
         for (k, o) in out[..n].iter_mut().enumerate() {
