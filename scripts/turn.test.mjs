@@ -447,7 +447,7 @@ test('a third job starts beside two only where there is room for it, in its turn
   expect(['c', 'd'].filter((id) => mayStart(all, id, 10))).toEqual([]);
   expect(['c', 'd'].filter((id) => mayStart(all, id, 10, room))).toEqual(['c']);
   expect(mayStart([...all.slice(0, 2), { ...all[2], started: 5 }, all[3]], 'd', 10, room)).toBe(false);
-  // Never beside a timing, nor while two of those wait, nor paused.
+  // Never beside a timing, nor once those have waited long enough, nor paused.
   expect(mayStart([t('z', 'load', 1, { timing: true, started: 1 }), all[2]], 'c', 10, room)).toBe(false);
   expect([10, 5 + GATHER_MS].map((now) => mayStart([...all, t('y', 'load', 5, { timing: true }), t('z', 'sea', 6, { timing: true })], 'c', now, room))).toEqual([true, false]);
   expect(mayStart(all, 'c', 10, { ...room, stopped: true })).toBe(false);

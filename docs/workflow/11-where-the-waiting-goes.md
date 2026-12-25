@@ -3,8 +3,7 @@
 Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-25: "Find ways to improve and make our workflow even more efficient". Measured that morning by Doc - Research and plans on the
 turns' own record (`done.jsonl`) of the last 24 hours. Tokens are in [part 9](9-tokens.md); this is the other half, the computer.
 
-**State: both changes agreed by the owner on 2026-12-25 ("Yes, make both"), handed to Tool - Overview app; not built yet.**
-**W1 and W2 built by Tool - Overview app on 2026-12-25** (`MODES`, `roomy`, `GATHER_MS`, `doorClosed`), with the overview's own words and its estimates, which now count on the third place in Normal.
+**State: both changes agreed by the owner on 2026-12-25 ("Yes, make both"), built that day by Tool - Overview app** (`MODES`, `roomy`, `GATHER_MS`, `doorClosed`), with the overview's own words and its estimates, which now count on the third place in Normal.
 **Live since: not yet** (the hour goes here as the scripts reach the main folder; commands that wait at that moment keep the old rules until they end).
 
 ## What a day looks like
