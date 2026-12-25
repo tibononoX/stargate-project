@@ -68,7 +68,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 
 **Shown as a viewer asks** (`posed.rs`, 2026-12-22): `Flown::posed` (`Posed`: the jumper's look and level, the gate's ring, chevrons and footing (`gate_high`), the DHD lit, the man at a spot; the eye then not kept over the ground), none in the game: [the Model Viewer](the-model-viewer.md); `Flown::ship_level`, `dhd_foot`; `Flown::light_ready`, `Flown::light_turned` (the new light's switch in the scenes of the worlds made ahead: [the light shown](the-light-shown.md)).
 
-Door sum: `2add05a8`
+Door sum: `d2400e3e`
 
 ## In and out
 
