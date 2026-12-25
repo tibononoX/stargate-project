@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { AT_ONCE, FAIR_MS, GATHER_MS, PASSED_MS, SOON_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, longest, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
+import { AT_ONCE, FAIR_MS, GATHER_MS, PASSED_MS, SOON_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, lifted, longest, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, summed, takes } from './turnLoad.mjs';
 
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
@@ -22,11 +22,33 @@ test('a session with a job running lets one with none go first', () => {
   expect(mayStart(all, 'c', 10)).toBe(true);
 });
 
+test('a job waits for what its own session asked before it, however it is put forward', () => {
+  const build = t('a', 'suns', 1, { kind: 'build', root: 'x' });
+  const shots = t('b', 'suns', 2, { kind: 'pictures', root: 'x' });
+  const other = t('c', 'editor', 3);
+  const may = (all) => all.filter((o) => mayStart(all, o.id, 10)).map((o) => o.id).join('');
+  expect(may([build, { ...shots, put: 0 }, other])).toBe('ac');
+  // While the build runs too, with a turn free; not once it is over.
+  expect(may([{ ...build, started: 1 }, { ...shots, put: 0, brief: true }])).toBe('');
+  expect(may([shots])).toBe('b');
+  // In another folder it uses nothing of it; beside a copy that is open its session goes on.
+  expect(may([build, { ...shots, root: 'y' }])).toBe('ab');
+  expect(may([{ ...build, kind: 'open', started: 1 }, { ...shots, kind: 'tests' }])).toBe('b');
+  // A timing that waits for its own build holds nobody back, that build least of all.
+  const timing = { ...shots, kind: undefined, timing: true, put: 0 };
+  expect(may([build, timing, other])).toBe('ac');
+  expect(may([timing, other])).toBe('b');
+  // Put first, it brings what it waits for along, just before it; the last one put is before them still.
+  expect(lifted(['b'], [build, shots, other])).toEqual(['a', 'b']);
+  expect(lifted(['c', 'b', 'a', 'gone'], [build, shots, other])).toEqual(['c', 'a', 'b']);
+  expect(lifted(['b'], [{ ...build, started: 1 }, shots])).toEqual(['b']);
+});
+
 test('a timing runs alone, and nothing starts beside it', () => {
   const running = [t('a', 'main', 1, { started: 1 }), t('b', 'load', 2, { timing: true })];
   expect(mayStart(running, 'b', 10)).toBe(false);
   expect(mayStart([running[1]], 'b', 10)).toBe(true);
-  const timing = [t('b', 'load', 2, { timing: true, started: 5 }), t('c', 'plants', 6), t('d', 'plants', 7, { timing: true })];
+  const timing = [t('b', 'load', 2, { timing: true, started: 5 }), t('c', 'plants', 6), t('d', 'stones', 7, { timing: true })];
   expect(mayStart(timing, 'c', 10)).toBe(false);
   expect(mayStart(timing, 'd', 10)).toBe(false);
   // (The next timing follows it at once, whoever asked before: the line has it first.)
@@ -39,7 +61,7 @@ test('timings are gathered: heavy jobs go on until two wait, or one has waited l
   expect(doorClosed(one, 10)).toBe(false);
   expect(mayStart(one, 'c', 10)).toBe(true);
   expect(mayStart(one, 'c', 2 + GATHER_MS)).toBe(false);
-  const two = [...one, t('d', 'plants', 4, { timing: true })];
+  const two = [...one, t('d', 'stones', 4, { timing: true })];
   expect(mayStart(two, 'c', 10)).toBe(false);
   // The first done, the second goes before the heavy jobs that wait.
   const next = two.filter((o) => o.id !== 'a' && o.id !== 'b');
@@ -562,7 +584,7 @@ test('what the owner puts first by hand goes before all, the overview\'s merge a
 test('what is put first is read from the file their overview writes, and a spoilt one holds nobody up', () => {
   const at = mkdtempSync(path.join(os.tmpdir(), 'first-'));
   try {
-    for (const id of ['x', 'y']) writeFileSync(path.join(at, `${id}.ticket`), JSON.stringify({ id, who: 'sea', pid: process.pid, asked: 1 }));
+    for (const id of ['x', 'y']) writeFileSync(path.join(at, `${id}.ticket`), JSON.stringify({ id, who: 'sea', root: id, pid: process.pid, asked: 1 }));
     const puts = () => read(at, Date.now(), false).map((o) => o.put);
     const favs = () => read(at, Date.now(), false).map((o) => !!o.fav);
     expect(favs()).toEqual([false, false]);
@@ -570,7 +592,7 @@ test('what is put first is read from the file their overview writes, and a spoil
     expect(favs()).toEqual([true, true]);
     expect(puts()).toEqual([undefined, undefined]);
     writeFileSync(path.join(at, 'first.json'), '{"ids":["gone","y"]}');
-    expect(puts()).toEqual([undefined, 1]);
+    expect(puts()).toEqual([undefined, 0]);
     writeFileSync(path.join(at, 'first.json'), '{"ids"');
     expect(puts()).toEqual([undefined, undefined]);
   } finally {
