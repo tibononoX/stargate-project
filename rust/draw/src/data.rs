@@ -124,9 +124,6 @@ impl Data {
             let dimension = (!crate::pictured::FINE.contains(&name)).then_some(wgpu::TextureViewDimension::D2Array);
             pictures.insert(name.to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension, ..Default::default() }));
         }
-        // (The waves the gate's water throws: made once.)
-        let waves = Picture { name: crate::gate_waves::NAME.into(), format: Format::Colour(wgpu::TextureFormat::Rgba8Unorm, 4), size: [crate::gate_waves::SIDE, crate::gate_waves::SIDE, 1], levels: vec![crate::gate_waves::made()] };
-        pictures.insert(waves.name.clone(), picture(device, queue, &waves, wgpu::TextureFormat::Rgba8Unorm, 4)?.0);
         // (The rocks' grain: a point each, till it is given, `Scene::grain`.)
         for name in crate::strewn::GRAIN {
             pictures.insert(name.to_string(), crate::strewn::block(device, queue, name, 1, &[&[0; 4]]));

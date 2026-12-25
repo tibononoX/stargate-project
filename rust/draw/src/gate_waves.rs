@@ -3,6 +3,8 @@
 //! that the shader has them at any moment, running, by one look at it.
 use std::f64::consts::TAU;
 
+use wgpu::util::DeviceExt;
+
 pub const NAME: &str = "u_gateWaves";
 /// Its side, px.
 pub const SIDE: u32 = 64;
@@ -30,6 +32,22 @@ pub fn made() -> Vec<u8> {
         }
     }
     out
+}
+
+/// It, on the card.
+pub(crate) fn picture(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::TextureView {
+    let d = wgpu::TextureDescriptor {
+        label: Some(NAME),
+        size: wgpu::Extent3d { width: SIDE, height: SIDE, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    };
+    device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, &made()).create_view(&Default::default())
 }
 
 #[cfg(test)]

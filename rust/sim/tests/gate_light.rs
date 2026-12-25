@@ -10,7 +10,7 @@ use sim::gate_light::{
     CHEVRON_CD, CHEVRON_CENTERS, DEFAULT_GLOW_COLOR, FLICKER_MAX, GATE_POINTS, GLOWS, Glow, HORIZON_CD, HORIZON_RADIUS, KAWOOSH_CD, Lit, MOST_LAVA, NUMBERS, SUN_LUX, WAVES, block,
     horizon_drawn, light_at, pool_at, shines,
 };
-use sim::gate_light::seen::{BESIDE_IT, Seen, seen};
+use sim::gate_light::seen::{BESIDE_IT, PATCHES, Seen, flicker, seen};
 use sim::vortex::behind::Vortex;
 use sim::vortex::{Kind, Passage};
 use today::Value;
@@ -154,10 +154,13 @@ fn constants(v: &Value) {
 }
 
 fn told(kind: Kind, ms: f64) -> (Seen, sim::gate_light::Block) {
+    told_at(kind, ms, 0.0)
+}
+fn told_at(kind: Kind, ms: f64, clock: f64) -> (Seen, sim::gate_light::Block) {
     let (passage, vortex) = (Passage { kind, at: 0.0 }, Vortex { at: 0.0, clear: true });
     let lit = Lit { lit: 7, lock: true, horizon: true, vortex: (kind == Kind::Opening).then_some(vortex), ms, footing: Footing::Buried, glow: Some(Glow { color: DEFAULT_GLOW_COLOR, level: 1.0 }) };
     let seen = seen(&passage, ms);
-    (seen, block(&lit, 1.0, &[]).as_seen(&seen, 0.0))
+    (seen, block(&lit, 1.0, &[]).as_seen(&seen, clock))
 }
 fn bright(c: [f64; 3]) -> f64 {
     0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
@@ -208,12 +211,10 @@ fn its_calm_light_flickers_a_little() {
     assert!(most - least > 0.04 && most - least < 0.1 * least, "{least} to {most}");
     assert!((all.iter().sum::<f64>() / all.len() as f64 - 1.0).abs() < 1e-3);
     assert!((flicker(599.999) - flicker(600.001)).abs() < 1e-3);
-    let at = |ms: f64, kind: Kind, clock: f64| {
-        let lit = lit(kind, ms);
-        block(&lit, 1.0, &[]).as_seen(&seen(&Passage { kind, at: 0.0 }, ms), clock)
-    };
-    assert!(at(60_000.0, Kind::Opening, 1.0).gate_disc[2] != at(60_000.0, Kind::Opening, 1.3).gate_disc[2] && at(60_000.0, Kind::Opening, 1.0).gate_on[1] == PATCHES as f32);
-    let white = [1.0, 1.3].map(|clock| at(2000.0, Kind::Closing, clock));
+    let two = |kind: Kind, ms: f64| [1.0, 1.3].map(|clock| told_at(kind, ms, clock).1);
+    let calm = two(Kind::Opening, 60_000.0);
+    assert!(calm[0].gate_disc != calm[1].gate_disc && (f64::from(calm[0].gate_on[1]) - PATCHES).abs() < 1e-6, "calm, it flickers");
+    let white = two(Kind::Closing, 2000.0);
     assert!(white[0].gate_disc == white[1].gate_disc && white[0].gate_on[1] == 0.0, "white, it is steady");
 }
 
