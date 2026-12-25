@@ -20,7 +20,7 @@ fn main_() {
   let off: f32 = length(fr.u_eyeAt - centre);
   let big_: f32 = size * seenBig(sphere.w);
   // Its share of the dither: as its middle level gives way, by its size on the screen; as its block came; gone where trees end, each a little its own.
-  var k: f32 = pictured_(off * fa.u_zoom / big_);
+  var k: f32 = pictured_(off * fa.u_zoom / big_, fa.u_models);
   k *= 1.0 - clamp((off / fa.u_reach - 0.84 - 0.12 * own.z) / 0.04, 0.0, 1.0);
   // (And how far it has given way to a dot: from there on, the other pixels.)
   var gone: f32 = clamp((off * fa.u_zoom / big_ - 400.0) / 80.0, 0.0, 1.0);

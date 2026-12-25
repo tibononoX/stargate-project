@@ -359,10 +359,10 @@ impl Grown {
         }
         scene.trees_dots(queue, &self.dots);
     }
-    /// What those drawn by their pictures are told this beat: `zoom`, how big a tree is seen; `reach`, how far trees are drawn, m; each kind's look at
+    /// What those drawn by their pictures are told this beat: `zoom`, how big a tree is seen; `reach`, how far trees are drawn, `models`, how far as their models, m; each kind's look at
     /// this moment of its year.
-    pub fn afar(&mut self, queue: &wgpu::Queue, scene: &Scene, zoom: f64, reach: f64, (phase, later): (f64, f64)) {
-        (self.afar.u_zoom, self.afar.u_reach) = (zoom as f32, reach as f32);
+    pub fn afar(&mut self, queue: &wgpu::Queue, scene: &Scene, (zoom, reach, models): (f64, f64, f64), (phase, later): (f64, f64)) {
+        (self.afar.u_zoom, self.afar.u_reach, self.afar.u_models) = (zoom as f32, reach as f32, models as f32);
         for (kind, s) in self.species.iter().enumerate() {
             let Some((whole, _)) = s else { continue };
             for (h, at) in [phase, phase + later].into_iter().enumerate() {

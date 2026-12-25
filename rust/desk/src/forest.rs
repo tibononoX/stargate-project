@@ -21,9 +21,13 @@ use crate::sight::Sight;
 /// A tree's level goes by its size on the screen: these are a grown tree's own, some 10 m from its middle to its ends, seen so many pixels to a metre a
 /// metre away: in full to so far, m, then its middle level, then its far one, each fading into the next over so much, the last into its pictures. (The middle
 /// one was the last, to 60 m, till the owner, 2026-12-25: "Right now the impostor are very obvious since they show close": 300 points high there, its picture
-/// 64; 120 now. The card has where its pictures begin: `shaped.wgsl`.)
+/// 64; 120 now. By the Graphics setting, `Reach::models`: it cost up to a millisecond a frame, so Low keeps the 60 m. The card is told it: `shaped.wgsl`.)
 const SEEN_AT: f64 = 900.0;
-const LEVEL_AT: [f64; LEVELS] = [18.0, 70.0, 150.0];
+fn level_at(models: f64) -> [f64; LEVELS] {
+    [18.0, (0.75 * models).min(70.0), models]
+}
+/// Where they are models no farther than this, the bushes and what lies among them are pictures sooner too (`Sown::sooner`).
+const SOONER: f64 = 60.0;
 const FADE_OVER: [f64; LEVELS] = [6.0, 12.0, 16.0];
 /// How big a tree is seen at its own size: of so many m, no less and no more than these.
 const SEEN_BIG: [f64; 3] = [10.0, 0.4, 1.1];
@@ -403,13 +407,14 @@ impl Forest {
     /// `detail.trees`, by the Graphics setting: `Reach::trees`, Low 3 km, Medium 5, High 6.5, Ultra 8; it was 6.5 at every quality till 2026-12-22); `phase`, its north's year from its spring's
     /// equinox, the south's `later` more; `haste`: a little more of it made a beat, as much as is ready, or every tile near now; `grass`: the grass's own chart and its step onto the
     /// chart now (world::moment `Under::grass`).
-    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), sight): (&At, (&Chart, (&Chart, [f64; 2])), &Sight), (focal, high, trees): (f64, f64, f64), (phase, later): (f64, f64), (haste, suns, painted): (Haste, &[Option<Draws>; 2], bool)) {
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), sight): (&At, (&Chart, (&Chart, [f64; 2])), &Sight), (focal, high, (trees, models)): (f64, f64, (f64, f64)), (phase, later): (f64, f64), (haste, suns, painted): (Haste, &[Option<Draws>; 2], bool)) {
         self.parts.clear();
         self.from = Instant::now();
         let (all, zoom) = (haste != Haste::Played, SEEN_AT / focal.max(1.0));
         self.grown.taken((&card.device, &card.queue), scene, all);
         self.grown.looks(&card.queue, scene, phase, later);
-        let most = (LEVEL_AT[LEVELS - 1] + FADE_OVER[LEVELS - 1] / 2.0) * BIGGEST * SEEN_BIG[2] / zoom;
+        let to = &level_at(models);
+        let most = (models + FADE_OVER[LEVELS - 1] / 2.0) * BIGGEST * SEEN_BIG[2] / zoom;
         // (By their pictures as far as these are drawn, or as trees are: the nearer of the two.)
         let reach = trees.min((PICTURED[0] + PICTURED[1]) * BIGGEST * SEEN_BIG[2] / zoom);
         self.lap(&"the woods: grown taken, their looks");
@@ -450,7 +455,7 @@ impl Forest {
                 if off > most || !sight.shows(middle, m.radius * SHAPED * t.size) {
                     continue;
                 }
-                let far = forced(self.level, off * zoom / (t.size * (m.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2])));
+                let far = forced(to, self.level, off * zoom / (t.size * (m.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2])));
                 let stood = |from: f64, to: f64| Stood {
                     place: [x as f32, t.foot as f32, z as f32, t.size as f32],
                     how: [t.told() as f32, t.light as f32, from as f32, to as f32],
@@ -458,16 +463,16 @@ impl Forest {
                     which: which as u32,
                     bend,
                 };
-                levelled(&mut lists, which, far, stood);
+                levelled(&mut lists, which, (to, far), stood);
                 // (Its young one, if it bears one, as far as a tree of a common size is a model: past that, under a pixel or two of its picture.)
                 if let Some((young, at, big)) = crate::lain::nursed(&self.grown, t, [x, z], lean) {
-                    let far = forced(self.level, (0..3).map(|k| (at[k] - eye[k]) * (at[k] - eye[k])).sum::<f64>().sqrt() * zoom);
-                    levelled(&mut lists, young, far, |from, to| nursling(t, (young, at, big), from, to));
+                    let far = forced(to, self.level, (0..3).map(|k| (at[k] - eye[k]) * (at[k] - eye[k])).sum::<f64>().sqrt() * zoom);
+                    levelled(&mut lists, young, (to, far), |from, to| nursling(t, (young, at, big), from, to));
                 }
             }
         }
         // (Those stood from outside, near the gate: listed as the world's, culled by the same sight.)
-        listed(&self.shown, &mut lists, (chart, sight), eye, (zoom, self.level));
+        listed(&self.shown, &mut lists, (chart, sight), eye, (zoom, to, self.level));
         // (The nearest first, of one model and of all: a leaf behind another tree's is then left out before it is cut out. 2.7 to 2.3 ms in a wet forest.)
         lists.sort_unstable_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then_with(|| off_from(eye, &a.2.place).total_cmp(&off_from(eye, &b.2.place))));
         self.run(&lists);
@@ -481,6 +486,7 @@ impl Forest {
         }
         // (What lies among them, near enough for its model.)
         let window = scene.size().map(|v| v as f32);
+        self.things.sooner(models <= SOONER);
         self.things.beat((card, scene, pool), (p, squares), (at, (chart, grass), eye), (focal, high, window), sight, (haste, phase, later, painted));
         self.lap(&"the woods: what lies among them");
         self.parts.append(&mut self.things.parts);
@@ -496,7 +502,7 @@ impl Forest {
         self.afield.beat((card, scene), pool, &asks, sight, &mut self.nearest);
         self.lap(&"the woods: afield");
         self.wants((card, scene), (all, world::moment::gate_foot::north_at(p, at.up) < 0.5));
-        self.grown.afar(&card.queue, scene, zoom, trees, (phase, later));
+        self.grown.afar(&card.queue, scene, (zoom, trees, models), (phase, later));
         self.lap(&"the woods: pictures wanted, afar");
         self.shade((card, scene), p, chart, suns);
         self.lap(&"the woods: shade");
@@ -556,7 +562,7 @@ impl Forest {
 
 /// Those stood from outside (the Ascended Editor's), near the gate: listed as the world's, culled by the same sight; past their far level they
 /// stay at it, having no pictures.
-fn listed(shown: &[Shown], lists: &mut Vec<(usize, u8, Stood)>, (chart, sight): (&Chart, &Sight), eye: [f64; 3], (zoom, level): (f64, Option<u8>)) {
+fn listed(shown: &[Shown], lists: &mut Vec<(usize, u8, Stood)>, (chart, sight): (&Chart, &Sight), eye: [f64; 3], (zoom, to, level): (f64, &[f64; LEVELS], Option<u8>)) {
     for s in shown.iter().filter(|_| chart.at_gate) {
         let (c, sn) = (s.turn.cos(), s.turn.sin());
         let middle = [s.at[0] + (s.centre[0] * c - s.centre[2] * sn) * s.size, s.foot + s.centre[1] * s.size, s.at[1] + (s.centre[0] * sn + s.centre[2] * c) * s.size];
@@ -565,7 +571,7 @@ fn listed(shown: &[Shown], lists: &mut Vec<(usize, u8, Stood)>, (chart, sight): 
             continue;
         }
         // (They have no pictures: past their far level they stay at it.)
-        let far = forced(level, (off * zoom / (s.size * (s.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]))).min(LEVEL_AT[LEVELS - 1] - FADE_OVER[LEVELS - 1]));
+        let far = forced(to, level, (off * zoom / (s.size * (s.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]))).min(to[LEVELS - 1] - FADE_OVER[LEVELS - 1]));
         let how2 = [if s.lies { 1.0 } else { 0.0 }, if s.south { 1.0 } else { 0.0 }, 0.0, 0.0];
         let stood = |from: f64, to: f64| Stood {
             place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32],
@@ -574,22 +580,22 @@ fn listed(shown: &[Shown], lists: &mut Vec<(usize, u8, Stood)>, (chart, sight): 
             which: s.slot as u32,
             bend: draw::trees::BEND,
         };
-        levelled(lists, s.slot, far, stood);
+        levelled(lists, s.slot, (to, far), stood);
     }
 }
-/// How far a tree is taken to be, in its own sizes: as it is, or where a level told is all of it (`Forest::drawn_at`).
-pub(crate) fn forced(level: Option<u8>, far: f64) -> f64 {
+/// How far a tree is taken to be, in its own sizes: as it is, or where a level told is all of it (`Forest::drawn_at`), each going on to `to`.
+fn forced(to: &[f64; LEVELS], level: Option<u8>, far: f64) -> f64 {
     // (Half way through it, from where the one before it has wholly given way to where it begins to.)
     level.map_or(far, |k| {
         let k = usize::from(k).min(LEVELS - 1);
-        let from = if k > 0 { LEVEL_AT[k - 1] + FADE_OVER[k - 1] / 2.0 } else { 0.0 };
-        (from + LEVEL_AT[k] - FADE_OVER[k] / 2.0) / 2.0
+        let from = if k > 0 { to[k - 1] + FADE_OVER[k - 1] / 2.0 } else { 0.0 };
+        (from + to[k] - FADE_OVER[k] / 2.0) / 2.0
     })
 }
 /// A standing tree listed at one level, or two through a fade (the one going and the one coming take the other's pixels): `far`, how far it is
-/// in its own sizes.
-fn levelled(lists: &mut Vec<(usize, u8, Stood)>, which: usize, far: f64, stood: impl Fn(f64, f64) -> Stood) {
-    let fades = |k: usize| ((far - (LEVEL_AT[k] - FADE_OVER[k] / 2.0)) / FADE_OVER[k]).clamp(0.0, 1.0);
+/// in its own sizes, each level going on `to` there.
+fn levelled(lists: &mut Vec<(usize, u8, Stood)>, which: usize, (to, far): (&[f64; LEVELS], f64), stood: impl Fn(f64, f64) -> Stood) {
+    let fades = |k: usize| ((far - (to[k] - FADE_OVER[k] / 2.0)) / FADE_OVER[k]).clamp(0.0, 1.0);
     // (How far the one before it has given way to it: wholly, before the first.)
     let mut came = 1.0;
     for level in 0..LEVELS {
@@ -627,8 +633,12 @@ mod tests {
     #[test]
     fn a_tree_s_pictures_begin_where_its_models_end() {
         let text = include_str!("../../draw/shaders/shaped.wgsl");
-        for (name, v) in [("PICTURED_FROM_", LEVEL_AT[LEVELS - 1] - FADE_OVER[LEVELS - 1] / 2.0), ("PICTURED_OVER_", FADE_OVER[LEVELS - 1])] {
-            assert!(text.contains(&format!("const {name}: f32 = {v:.1};")), "{name}");
+        assert!(text.contains(&format!("const PICTURED_OVER_: f32 = {:.1};", FADE_OVER[LEVELS - 1])) && text.contains("(seen - models) / PICTURED_OVER_ + 0.5"));
+        // (Each level whole for a while before the next comes, at every quality.)
+        for models in [60.0, 100.0, 150.0] {
+            let to = level_at(models);
+            assert_eq!(to[LEVELS - 1], models);
+            assert!((1..LEVELS).all(|k| to[k - 1] + FADE_OVER[k - 1] / 2.0 < to[k] - FADE_OVER[k] / 2.0), "{to:?}");
         }
     }
     /// A tree is shaped by the card as it is met: its looks' shapes the shader's, none more than told; its turn told is its turn, its look in it.
@@ -660,9 +670,10 @@ mod tests {
     /// pictures past that), two of them as one gives way to the next, the one going and the one coming the other's pixels.
     #[test]
     fn a_level_told_is_all_of_a_tree() {
+        let to = &level_at(150.0);
         let at = |level: Option<u8>, far: f64| {
             let mut lists = Vec::new();
-            levelled(&mut lists, 0, forced(level, far), |from, to| Stood { place: [0.0; 4], how: [0.0, 0.0, from as f32, to as f32], how2: [0.0; 4], which: 0, bend: draw::trees::BEND });
+            levelled(&mut lists, 0, (to, forced(to, level, far)), |from, to| Stood { place: [0.0; 4], how: [0.0, 0.0, from as f32, to as f32], how2: [0.0; 4], which: 0, bend: draw::trees::BEND });
             lists.iter().map(|l| (l.1, l.2.how[2], l.2.how[3])).collect::<Vec<(u8, f32, f32)>>()
         };
         for far in [0.0, 19.0, 40.0, 58.0, 300.0] {
@@ -673,7 +684,7 @@ mod tests {
         let whole = |level: u8| vec![(level, 0.0, 1.0)];
         assert_eq!([0.0, 40.0, 110.0, 300.0].map(|far| at(None, far)), [whole(0), whole(1), whole(2), vec![]]);
         for k in 0..LEVELS {
-            let two = at(None, LEVEL_AT[k]);
+            let two = at(None, to[k]);
             assert_eq!(two[0], (k as u8, 0.5, 1.0));
             assert_eq!(two.get(1), (k + 1 < LEVELS).then_some(&(k as u8 + 1, 0.0, 0.5)));
         }

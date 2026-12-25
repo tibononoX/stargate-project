@@ -189,14 +189,15 @@ impl Own {
     }
     /// How many pixels wide its model is still drawn, its picture from there on (what carpets the ground sooner, what is thin farther): its middle level
     /// is some hundreds of triangles, and the change is seen the less the smaller it comes (the owner, 2026-12-25: "do it for everything using impostors";
-    /// docs/plant-maker-plan/26). None by a picture larger than its own 32 points; one of the big cells, few on the ground, to near half as wide as it was.
-    fn reach(&self) -> f64 {
+    /// docs/plant-maker-plan/26). None by a picture larger than its own 32 points; one of the big cells, few on the ground, to near half as wide as it was;
+    /// at the lowest quality (`soon`) as wide as it was till then.
+    fn reach(&self, soon: bool) -> f64 {
         let was = match self {
             Own::Bush(k) if k.low() => 48.0,
             Own::Cactus(_) | Own::Bush(_) | Own::Mushroom(_) | Own::Left(_) => 22.0,
             Own::Herb(k) => k.ranges.reach,
         };
-        let kept = if was > PICTURED { PICTURED } else if self.small() || matches!(self, Own::Left(_)) { was } else { 0.55 * was };
+        let kept = if !soon && was > PICTURED { PICTURED } else if soon || self.small() || matches!(self, Own::Left(_)) { was } else { 0.55 * was };
         // (A wide one is a picture sooner, before it is farther than anything near is looked for, `lying::REACH`, in a window as high as there are.)
         let widest = 2.0 * self.ball().radius * self.sized().iter().sum::<f64>();
         kept.max(widest * 1875.0 / (1.27 * 0.95 * crate::lying::REACH[usize::from(self.small())]))
@@ -323,11 +324,13 @@ pub struct Sown {
     left: Left,
     /// The one of the world's own kinds shown where it is asked, whatever is left out.
     asked: Option<usize>,
+    /// Whether they are pictures sooner (`sooner`).
+    soon: bool,
 }
 impl Sown {
     /// Its world's flowers' colours given.
     pub fn new(blooms: Blooms) -> Sown {
-        Sown { kinds: Vec::new(), numbers: Vec::new(), shown: Vec::new(), shown_numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None, left: [false; 6], asked: None }
+        Sown { kinds: Vec::new(), numbers: Vec::new(), shown: Vec::new(), shown_numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None, left: [false; 6], asked: None, soon: false }
     }
     /// The things' kinds they are.
     pub fn kinds(&self) -> impl Iterator<Item = usize> + Clone + '_ {
@@ -354,10 +357,17 @@ impl Sown {
             self.laid_out();
         }
     }
+    /// Whether they are pictures sooner, as at the lowest quality (`Own::reach`), told the card with the next beat.
+    pub fn sooner(&mut self, soon: bool) {
+        if self.soon != soon {
+            self.soon = soon;
+            self.laid_out();
+        }
+    }
     /// Their block made again, but for the way the wind blows, which is the world's; told with the next beat.
     fn laid_out(&mut self) {
         let lee = self.block.lee;
-        *self.block = Kinds { lee, ..block_of(self.kinds.iter().chain(&self.shown), (self.left, self.asked)) };
+        *self.block = Kinds { lee, ..block_of(self.kinds.iter().chain(&self.shown), (self.left, self.asked, self.soon)) };
         self.told = None;
     }
     fn get(&self, kind: usize) -> Option<&Own> {
@@ -444,7 +454,7 @@ impl Sown {
     }
     /// How many pixels wide a kind's model is still drawn.
     pub fn reach(&self, kind: usize) -> f64 {
-        self.get(kind).map_or(22.0, Own::reach)
+        self.get(kind).map_or(22.0, |k| k.reach(self.soon))
     }
     /// How many plants a kind is; none: one model, its kind's own.
     pub fn stands(&self, kind: usize) -> usize {
@@ -536,7 +546,7 @@ fn measured(kinds: Vec<(usize, Own)>, made: &[Made]) -> Vec<(usize, Own)> {
 
 /// Their block, but for their looks: each one's ball, its scale, how it is turned and by how much it strays, how many stand all year
 /// (none told for one shown apart: it is always there). A world's own kind left out has no ball, as one its world has not: none of it is drawn.
-fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>, (left, asked): (Left, Option<usize>)) -> Kinds {
+fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>, (left, asked, soon): (Left, Option<usize>, bool)) -> Kinds {
     let mut b = Kinds::zeroed();
     for (kind, k) in kinds.filter(|k| k.0 < MANY) {
         let (turned, spread) = k.turned();
@@ -544,7 +554,7 @@ fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>, (left, asked): (L
         let out = *kind < SHOWN && left[k.lies() as usize] && asked != Some(*kind);
         b.balls[*kind] = [c[0], c[1], c[2], if out { 0.0 } else { k.ball().radius }].map(|v| v as f32);
         b.own[*kind] = [k.scale() as f32, f32::from(turned as u8), spread as f32, if *kind < SHOWN { k.steady() as f32 } else { 0.0 }];
-        b.ways[*kind] = [k.reach() as f32, f32::from(k.follows()), f32::from(u8::from(k.stands() > 0)), 0.0];
+        b.ways[*kind] = [k.reach(soon) as f32, f32::from(k.follows()), f32::from(u8::from(k.stands() > 0)), 0.0];
         b.looks[2 * kind] = [t[0] as f32, t[1] as f32, t[2] as f32, 1.0];
         b.looks[2 * kind + 1] = b.looks[2 * kind];
     }
@@ -680,6 +690,10 @@ mod tests {
         }
         let has = |i: usize| kinds.iter().any(|k| k.0 == i);
         assert!((0..MANY).all(|i| has(i) == (s.block.balls[i][3] > 0.0)), "none of a kind it has not");
+        // (At the lowest quality none is a model farther than at the others, on the card as here.)
+        let far = kinds.iter().map(|k| s.reach(k.0)).collect::<Vec<_>>();
+        s.sooner(true);
+        assert!(kinds.iter().zip(far).all(|(k, was)| s.reach(k.0) >= was && s.block.ways[k.0][0] == s.reach(k.0) as f32));
         // (A world with none: its block empty, nothing drawn in their place.)
         s.take(Vec::new(), &[]);
         assert_eq!(*s.block, Kinds::zeroed());

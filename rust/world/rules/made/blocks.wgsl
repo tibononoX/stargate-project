@@ -253,6 +253,7 @@ struct Afar {
   u_albedo: f32,
   u_kindYears: array<vec4f, 124>,
   u_looks: array<vec4f, 62>,
+  u_models: f32,
   u_pool: array<vec4f, 217>,
   u_reach: f32,
   u_spheres: array<vec4f, 217>,

@@ -147,6 +147,10 @@ impl Lying {
         }
         changed
     }
+    /// Whether its plants are pictures sooner, at the lowest quality: from the next beat.
+    pub fn sooner(&mut self, soon: bool) {
+        self.quarry.sown.sooner(soon);
+    }
     /// Whether a kind of the world's own is drawn: what draws it is on the card, and its sort is not left out.
     fn draws(&self, scene: &Scene, kind: usize) -> bool {
         let sort = || if things::stone_of(kind).is_some() { Lies::Stones } else { self.quarry.sown.lies(kind).unwrap_or(Lies::Wood) };
