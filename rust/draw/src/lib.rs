@@ -8,6 +8,7 @@ pub mod dxil;
 pub use packet::eye;
 mod frame;
 pub mod gate;
+mod gate_waves;
 pub mod given;
 pub mod globed;
 pub mod horizon;

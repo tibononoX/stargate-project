@@ -157,7 +157,7 @@ fn told(kind: Kind, ms: f64) -> (Seen, sim::gate_light::Block) {
     let (passage, vortex) = (Passage { kind, at: 0.0 }, Vortex { at: 0.0, clear: true });
     let lit = Lit { lit: 7, lock: true, horizon: true, vortex: (kind == Kind::Opening).then_some(vortex), ms, footing: Footing::Buried, glow: Some(Glow { color: DEFAULT_GLOW_COLOR, level: 1.0 }) };
     let seen = seen(&passage, ms);
-    (seen, block(&lit, 1.0, &[]).as_seen(&seen))
+    (seen, block(&lit, 1.0, &[]).as_seen(&seen, 0.0))
 }
 fn bright(c: [f64; 3]) -> f64 {
     0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
@@ -197,6 +197,24 @@ fn its_light_is_in_step_with_what_is_seen() {
         }
     }
     assert!(there(540.0, Kind::Opening).1 == 0.0 && there(2900.0, Kind::Closing).1 < 1e-9, "none before it, none after");
+}
+
+/// Its calm water's light flickers a little (the owner, 2026-12-25), all of it by less than a tenth from its least to its most (docs/LOOK_RULES.md: nothing makes the whole
+/// view flicker), in patches by more; its disc all white does not; and its clock comes round with no jump.
+#[test]
+fn its_calm_light_flickers_a_little() {
+    let all: Vec<f64> = (0..60_000).map(|k| flicker(f64::from(k) * 0.01)).collect();
+    let [least, most] = [all.iter().copied().fold(f64::MAX, f64::min), all.iter().copied().fold(0.0, f64::max)];
+    assert!(most - least > 0.04 && most - least < 0.1 * least, "{least} to {most}");
+    assert!((all.iter().sum::<f64>() / all.len() as f64 - 1.0).abs() < 1e-3);
+    assert!((flicker(599.999) - flicker(600.001)).abs() < 1e-3);
+    let at = |ms: f64, kind: Kind, clock: f64| {
+        let lit = lit(kind, ms);
+        block(&lit, 1.0, &[]).as_seen(&seen(&Passage { kind, at: 0.0 }, ms), clock)
+    };
+    assert!(at(60_000.0, Kind::Opening, 1.0).gate_disc[2] != at(60_000.0, Kind::Opening, 1.3).gate_disc[2] && at(60_000.0, Kind::Opening, 1.0).gate_on[1] == PATCHES as f32);
+    let white = [1.0, 1.3].map(|clock| at(2000.0, Kind::Closing, clock));
+    assert!(white[0].gate_disc == white[1].gate_disc && white[0].gate_on[1] == 0.0, "white, it is steady");
 }
 
 /// By an open gate its chevrons light what is beside them alone; before it opens, as far as their light shows.
