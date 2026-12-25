@@ -182,7 +182,7 @@ fn put_flown(f: &mut Flown, up: [f64; 3], high: f64) {
     let ([x, z], nose) = (under.chart.flat(up, r), sim::drive::nose_of(was.q));
     let mut b = sim::ship::Body::parked([x, ground + high, z], nose[0].atan2(nose[2]));
     (b.on, b.flies, b.drive, b.touching, b.asleep) = (was.on, was.flies, was.drive, false, false);
-    b.v = sim::drive::nose_of(b.q).map(|n| n * base::sums::length(was.v));
+    b.v = sim::drive::nose_of(b.q).map(|n| n * was.v[0].hypot(was.v[1]).hypot(was.v[2]));
     // (Its flight begun anew: out in space it is kept from the planet's middle, not by its chart.)
     (p.up, p.chart, p.flying) = (up, under.chart, sim::flying::Flying::new(b));
 }
