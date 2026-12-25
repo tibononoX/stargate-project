@@ -61,8 +61,8 @@ shows one in a driven copy. **Last, each of two suns lighting the land from its 
 - **The rays cost 0.017 ms** on a world like the Earth at 2560 × 1440, 0.026 under a wide red sun: far under the 0.1 they were to be cut at, so they stay.
 - **Our air lifts a sun, and did not lift what stands before it**: low in the sky a hidden sun showed over its moon. The sun is hidden where it is, not where it is seen.
 
-**The suns' own switch** (agreed with the new light's session, 2026-12-25): they are told in a block of their own, `suns_`; all noughts, they are drawn as they were. While the new light is
-a switch they come on with it; `--old-suns`, or the key Insert in a development build, leaves them out. Once the new light is the only one, they stay off till the owner's own yes to them.
+**The suns' own switch** (agreed with the new light's session, 2026-12-25): they are told in a block of their own, `suns_`; all noughts, they are drawn as they were. The new light being the only one
+since that day, they are off till the owner's own yes to them: `--new-suns`, or the key Insert in a development build, shows them.
 
 **How each sun lights the land from its side** (built on 2026-12-25): what a second sun gives stays in the sky's light, as it falls on level ground (`land_light`), and a place that faces `n` is given
 the difference, `light × (max(dot(n, to), 0) × open − max(to.y, 0))`: no sum is made twice, and nothing changes under one sun (`draw/shaders/falls/suns.wgsl`, told by `suns_`). Under a tenth of the light it casts no
@@ -109,7 +109,7 @@ show on its true pale colour; the edge's darkening is shown by less than half, o
 | The daily flares, and the great ones' figure | `rules/src/face.rs`: a `SmallFlares` beside `Flares`; `ADDS`, 1.83 to 1.4; the metering told the steady light (`sky/eye.rs` `metered`) | [Part 05](05-flares-and-ovals.md): the rule, its table, its tests |
 
 **It waited on the new light's L2a** (the floats and `tone`: the streaks, the eye's white), **L2d** (the ceiling) **and L3a** (`falls`: each sun from its side), all in the game since 2026-12-24.
-`fr.u_light.x` is the switch; what the suns are told has a block of its own, `suns_`.
+The new light has no switch any more (`fr.u_light.x` is free); what the suns are told has a block of its own, `suns_`.
 
 **Three pieces need nothing of it, and wait for it all the same** (the owner, 2026-12-24: "Wait for the light"): built before, each would be judged a second time once the new
 light changes the tones. The first goes in with step 2, the two others with step 4:

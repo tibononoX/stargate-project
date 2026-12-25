@@ -54,14 +54,18 @@ color of the event horizon itself tho".
 ## The northern lights
 
 The owner, 2026-12-25, of their pictures: "Aurora borealis can be bumped visually and follow their colors, on your screen it looks too faint and not pretty enough". This takes the place of the plan's "aurora at its true
-amount". With the switch off too.
+amount".
 
 - **What was wrong**: they were drawn as bright as they are, a few hundredths of what a screen shows, then greyed with the whole sky by the eye's night sight.
-- **Their strength**: twelve times what they are at first; the owner, the same day, of its pictures: "They're a bit too strong now I think, and also they should light up their ground". Seven times now
+- **Their strength**: twelve times what they are at first; the owner, the same day, of its pictures: "They're a bit too strong now I think, and also they should light up their ground". Seven times then, and thirteen since their curtains are summed as they are (below), which is as bright in the picture
   (`STRONGER`, `world/src/sky/northern.rs`, one number for them and their light on the land), held under `RICHEST_` (`draw/shaders/northern.wgsl`) so that a strong one keeps its colour, laid after the night sight. Their colours are still their world's gases' (`rules/src/light/aurora.rs`).
 - **Their light on the land**: it was told as weak as it is, by the gate's own place for the whole planet, and greyed by the night sight. Now it is worked out under the middle of their ring, every two seconds, and falls on each
   pixel of the land by how far under the ring it stands (`northernOn_`, `world/rules/northernOn.wgsl`; `share`, the same for what stands by the eye), from the ground or from orbit alike; as the sky's light: no sharp shadow, for they
   are half a sky wide. As true as they are shown it was not to be seen: `CAST` times that, held under `RICHEST` (four strengths looked at side by side, from the ground and from 300 km up; at more, the land glares from orbit). The eye sees its colours by it (`COLOURS`), and is not closed by it, or the stars would go out. Thick cloud keeps `CLOUDED` of it.
+- **Their curtains, sharp and at less cost** (`draw/shaders/made/pass_aurora.wgsl`): in steps as wide as a curtain, each with its light, their feet were shelves and their rays a smear. Steps cut in five mended half of it for
+  more than twice the cost, and the owner's card felt it ("Your current new northern lights test is putting my GPU to hard times lol"). Now the way of the look is gone along in long steps, and only where it goes through a curtain
+  is that one's light worked out, once, times how much of the way is within it (`through_`). At 2560 × 1440, the card at rest between frames, three views: **6.8, 4.8 and 4.4 ms**, against 8.7, 6.8 and 9.0 as they were and 20.9,
+  12.6 and 14.2 cut in five. As bright from the ground as before; from 300 km up a quarter less, for the wide steps had counted a curtain seen from above too much.
 - **Not touched**: where and when there are any.
 
 ## Bands in the soft skies

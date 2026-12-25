@@ -66,9 +66,9 @@ The program's own use of all this: a world made from its seed, flown over from i
 
 **The jumper's own, kept by the flight** (2026-12-24): `Flown::power` (its power, up and down by itself: [play](play.md)); `Flown::wide`, the view's width this frame, by its speed too, and `own_wide`, the player's ([the feel of speed](the-feel-of-speed.md)); `outside_far` and `beats::Chased`, `beats::Far` ([the outside view](the-outside-view.md)).
 
-**Shown as a viewer asks** (`posed.rs`, 2026-12-22): `Flown::posed` (`Posed`: the jumper's look and level, the gate's ring, chevrons and footing (`gate_high`), the DHD lit, the man at a spot; the eye then not kept over the ground), none in the game: [the Model Viewer](the-model-viewer.md); `Flown::ship_level`, `dhd_foot`; `Flown::light_ready`, `Flown::light_turned` (the new light's switch in the scenes of the worlds made ahead: [the light shown](the-light-shown.md)).
+**Shown as a viewer asks** (`posed.rs`, 2026-12-22): `Flown::posed` (`Posed`: the jumper's look and level, the gate's ring, chevrons and footing (`gate_high`), the DHD lit, the man at a spot; the eye then not kept over the ground), none in the game: [the Model Viewer](the-model-viewer.md); `Flown::ship_level`, `dhd_foot`.
 
-Door sum: `227909c4`
+Door sum: `3c04df3c`
 
 ## In and out
 

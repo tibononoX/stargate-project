@@ -6,8 +6,8 @@ Made from the code by `tools docs`, never by hand.
 |---|---|---|---|---|
 | `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 175 | 24524 |
 | `base` |  |  | 19 | 3556 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 214 | 46980 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 360 | 25384 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 215 | 46986 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 357 | 25186 |
 | `forms` | `base`, `rules` | `today` | 220 | 42042 |
 | `frames` | `draw`, `packet`, `ui` |  | 25 | 6315 |
 | `make` |  |  | 13 | 2163 |
@@ -19,5 +19,5 @@ Made from the code by `tools docs`, never by hand.
 | `sound` | `base`, `rules` |  | 93 | 20025 |
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 96 | 11210 |
-| `ui` | `base`, `packet`, `rules`, `sim` |  | 32 | 9561 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 235 | 41088 |
+| `ui` | `base`, `packet`, `rules`, `sim` |  | 32 | 9559 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 235 | 41172 |

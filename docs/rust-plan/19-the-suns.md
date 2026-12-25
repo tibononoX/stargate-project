@@ -78,7 +78,7 @@ Six, the overview's five names kept, one added first, "from close" moved last ([
 5. **From close**: its surface, its edge, its flares; a black hole from near.
 6. **Before and after, for the owner's yes.**
 
-All of it behind the new light's switch until that yes.
+All of it behind a switch of its own until that yes: `--new-suns`, or the key Insert in a development build.
 
 ## What it changes for other plans
 

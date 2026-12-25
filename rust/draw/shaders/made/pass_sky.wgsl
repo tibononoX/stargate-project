@@ -368,7 +368,6 @@ fn main_() {
     moons = heldEach_(moons * fr.u_globe.z, suns_.glow.z, suns_.glow.w) / fr.u_globe.z;
   }
   beyond += moons;
-  let glare: vec3f = glareAt(d);
   // Seen through all of the air that way (as much as the sun's light comes down that way: the same air), with the sky's own light, as the eye takes them.
   var c: vec3f;
   // (Far out, where the planet is a disc among the others, nothing of its air round the eye: its own air is on its disc, space.ts HOME_DISC.)
@@ -399,12 +398,9 @@ fn main_() {
     c = mix(c, globeOver(asSeen(fr.u_globe.z * beyond), normalize(way), px), fr.u_globe.x);
   }
   if (fr.u_auroraOn.x > 0.0) {
-    c = lightOver(c, northernSeen_(fr.u_globe.z * aurora * mix(through * veiled_, vec3f(1.0), fr.u_auroraOn.y)));
+    c += northernSeen_(fr.u_globe.z * aurora * mix(through * veiled_, vec3f(1.0), fr.u_auroraOn.y));
   }
-  // The sun's glare in the eye, over all. (In light, the last pass lays it: pass/tone.wgsl.)
-  if (!inLight()) {
-    c = lightOver(c, asSeen(glare));
-  }
+  // (The sun's glare in the eye, over all: the last pass lays it, pass/tone.wgsl.)
   o = vec4f(dithered(c), 1.0);
 }
 

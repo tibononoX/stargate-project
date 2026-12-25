@@ -1,6 +1,6 @@
 //! uses: bound, shafts, suns, smoothing, made/blocks, made/globe
 
-// The one pass that gives the scene's light to the screen (list.rs `When::NewLight`; docs/rust-plan/15-the-new-light, rust/docs/systems/the-light-shown.md): the sea it
+// The one pass that gives the scene's light to the screen (docs/rust-plan/15-the-new-light, rust/docs/systems/the-light-shown.md): the sea it
 // is seen through, the sun in the eye, the eye's curve and the screen's encoding, then the noise that keeps soft skies from bands. (The night's
 // blue-grey was laid by each program: `rodded`.)
 @group(3) @binding(1) var u_smoothed: texture_2d<f32>;

@@ -3664,7 +3664,7 @@ fn placed_gateLines(p: vec3f) -> vec4f {
 
 fn lined(world: vec3f) {
   v_world = world;
-  let with_: Carries_ = carries_(world, 30.0);
+  let with_: Carries_ = carries_(world);
   v_air_gateLines = with_.air;
   v_shine_gateLines = with_.shine;
 }
@@ -4796,7 +4796,7 @@ fn round__ship(at: vec3f) {
   way /= max(off, 0.001);
   var through_ship: vec3f;
   v_air_ship = airAt_ship(at, way, off, 1.0, &through_ship);
-  v_shine_ship = vec4f(through_ship, hillOpen_(at - fr.u_eyeAt, 30.0));
+  v_shine_ship = vec4f(through_ship, hillOpen_(at - fr.u_eyeAt));
 }
 
 fn turned_ship(d: vec3f) -> vec3f {

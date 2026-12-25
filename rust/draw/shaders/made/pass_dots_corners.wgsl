@@ -102,7 +102,7 @@ fn main_() {
   }
   v_its = vec4u(((select((u32(cell.x) | (u32(cell.y) << 4u)) | (u32(layer_) << 8u), index_, group_ >= 0) | (u32(small * 25.4 + 0.5) << 16u)) | (u32(min(from_, to) * 255.0 + 0.5) << 23u)) | select(0u, 1u << 31u, sun.z < 0.0), pack2x16snorm(lies), pack2x16snorm(sun.xy), in30(look_.xyz));
   // Its light, a white leaf's whose face is turned a little up: wholly in the shade, then in the sun, turned from it and to it.
-  let with_: Carries_ = carries_(centre, hillOff_());
+  let with_: Carries_ = carries_(centre);
   v_air_dots = with_.air;
   v_shine_dots = with_.shine;
   let behind: f32 = max(-dot(toward, fr.u_sunTo), 0.0);
