@@ -14,6 +14,7 @@ use desk::told::By;
 use draw::layers::{Layer, Layers};
 use draw::scene::Scene;
 use draw::smooth::Edges;
+use world::moment::{At, Chart};
 use world::worlds::Which;
 
 /// The mean difference, of 255, and the most.
@@ -22,9 +23,8 @@ fn apart(a: &[u8], b: &[u8]) -> (f64, u8) {
     (each().map(f64::from).sum::<f64>() / a.len() as f64, each().max().unwrap_or(0))
 }
 
-/// How many hours before that dusk it is noon; and before noon, that the sun is right behind the gate.
+/// How many hours before that dusk it is noon.
 const NOON: f64 = 4.3;
-const MORNING: f64 = 4.0;
 /// How many hours after that dusk the sun is at its reddest: the ring was plain then (4 % of the picture's numbers darker for the sun in the eye, by 31 at the most).
 const LOW: f64 = 0.9;
 
@@ -53,10 +53,25 @@ fn turned(card: &Card, pool: &Pool, scene: &mut Scene, on: bool) {
 /// In the morning, two of its suns right behind it: no glare of theirs over its water. There was, in either light, till 2026-12-25: how much of a sun is seen was
 /// counted before that water was drawn, and another sun's glare was held by nothing. With the water away, the same view is full of it.
 fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
-    f.later(-MORNING);
-    f.at.pitch = -0.14;
-    let (sun, others) = (f.over.light.hour.sun.at, &f.over.light.hour.suns);
-    println!("its suns, right, up, ahead: {sun:.2?}, {:.2?}; he looks {:.2}, {:.2}", others.iter().map(|s| s.at).collect::<Vec<_>>(), f.at.yaw, f.at.pitch);
+    // (Back from noon till its sun is low, then he stands where the gate is before it.)
+    let mut back = 0.0;
+    let [right, up, ahead] = loop {
+        f.later(-0.25);
+        back += 0.25;
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        f.beat(card, pool, scene, &mut encoder, 0.0).expect("a beat");
+        card.queue.submit([encoder.finish()]);
+        f.sent(scene);
+        let at = f.over.light.hour.sun.at;
+        if (0.15..0.5).contains(&at[1]) && at[2].abs() > 0.4 {
+            break at;
+        }
+        assert!(back < 24.0, "its sun is never low, before or behind the gate");
+    };
+    let long = right.hypot(ahead);
+    let radius = f.over.place().globe.radius;
+    f.at = At::on_chart(&Chart::default(), [-4.0 * right / long, 4.0 * ahead / long], 1.7, (-right).atan2(ahead), -up.asin(), radius);
+    println!("the sun behind the gate, {back} hours before noon, right, up, ahead: {:.2?}", [right, up, ahead]);
     for (light, water) in [(false, true), (true, true), (true, false)] {
         turned(card, pool, scene, light);
         // (Its water moves: the second of the two at the same moment as the first, no time gone by.)
@@ -77,6 +92,7 @@ fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
         assert!(f.over.back.sun_seen.is_some(), "the suns are in the view, and counted");
         assert!(if water { most < 12 } else { most > 60 }, "the suns do not shine through the event horizon");
     }
+    f.later(back);
 }
 
 /// A red sun low in an open sky (Chulak), by its gate, then the night by his flashlight: the eye wide open before a lamp, the most light there is in its units. (Where
@@ -108,7 +124,7 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     behind_the_gate(&card, &pool, &mut f, &mut scene);
     scene.hide(Layers::ALL);
     turned(&card, &pool, &mut scene, false);
-    f.later(MORNING + NOON);
+    f.later(NOON);
     f.at = away;
     // (With the whole sun in the view, its glare is what differs: 2.7 of 255.)
     // (The eye's own glow round what is brighter than the screen shows is what the new light adds: by itself, below.)
