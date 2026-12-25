@@ -52,6 +52,10 @@ pub struct Squeeze {
     pub to: f64,
 }
 pub const SQUEEZE: Squeeze = Squeeze { aside: 0.55, up: 0.35, from: 1.0, to: 2.3 };
+/// The way is straight ahead from the first star on; its bends come back, and what is left of the stars goes, from so long after it to so long, s at the
+/// show's pace (the 1994 film's: the last star gone at 5, its bands swinging from 6 on).
+pub const BENDS: [f64; 2] = [3.9, 6.4];
+pub const GOES: [f64; 2] = [3.9, 6.0];
 pub const STARS_LIT: usize = 10_000;
 /// How deep in the tube the hole's edge is, as it looks in the view: the tube the stars are lit round is so many of its radii wide; they follow its
 /// bends so far ahead at most, radii.

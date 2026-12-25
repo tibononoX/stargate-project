@@ -33,7 +33,7 @@ const EACH: [(&str, Of); 6] = [
     ("the place behind the water", Of::Place),
     ("the tube", Of::Trip([0, 11])),
     ("the bands of light", Of::Trip([11, 17])),
-    ("the stars and the blue bands", Of::Trip([23, 34])),
+    ("the stars and the blue bands", Of::Trip([23, 35])),
     ("the wall", Of::Trip([17, 23])),
 ];
 const INTO: [&str; 4] = ["begins", "all", "thin", "gone"];

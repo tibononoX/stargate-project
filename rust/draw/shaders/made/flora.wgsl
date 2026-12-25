@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bark, bound, carries, chollas, climbers, culms, dhd, falls/lamps, falls/shade, falls/ship, fungi, herbs, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/sky, metal, remains, ship, shrubs, trip, world, stirred
+//! uses: afar, bark, bound, carries, chollas, climbers, culms, dhd, falls/lamps, falls/shade, falls/ship, fungi, herbs, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/sky, metal, remains, ship, shrubs, trip, world
 
 var<private> p_at: vec4f;
 
@@ -4025,9 +4025,7 @@ fn waved(p: vec2f, bend: ptr<function, vec2f>) -> f32 {
   let high: f32 = t1_;
   // (The very ripples its picture shows, where they show: the same function.)
   var touched: f32;
-  var risen_: f32;
-  *bend = touchedAt_sheet(p, &touched).xy + stirredAt_(p, vec4f(sht.u_waveSpeed, sht.u_waveLength, sht.u_waveStrength, sht.u_waveTurb), &risen_).xy;
-  touched += risen_;
+  *bend = touchedAt_sheet(p, &touched).xy;
   return sht.u_ripple.x * (high + touched) * (1.0 - smoothstep(0.86, 1.0, r));
 }
 

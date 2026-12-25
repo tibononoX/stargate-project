@@ -1,6 +1,6 @@
 //! The tube as drawn round the eye (today's `tunnel.ts`, its second half): its own sway, and its rings from a little behind the eye to far ahead,
 //! closer together the nearer, as the card reads them from a picture (`told`: `u_rings`).
-use super::tunnel::{Tunnel, V3, least, most, place_along};
+use super::tunnel::{Tunnel, V3, least, most, place_along, unit};
 use base::sums::{exp, log, sin};
 use std::f64::consts::PI;
 
@@ -47,6 +47,27 @@ pub struct Along {
     pub u: f64,
     pub left: f64,
     pub gone: f64,
+    /// How straight it is drawn ahead, 0 (its own bends) to 1.
+    pub straight: f64,
+}
+impl Along {
+    /// A place of it so far ahead, straightened: on from here the way it goes here, its two sides as here.
+    fn drawn(&self, far: f64, here: &[f64; 12], (mut middle, mut held): (V3, [f64; 12])) -> (V3, [f64; 12]) {
+        if self.straight > 0.0 {
+            let on = |a: f64, b: f64| a + (b - a) * self.straight;
+            for j in 0..3 {
+                middle[j] = on(middle[j], here[3 + j] * far);
+            }
+            for j in 3..12 {
+                held[j] = on(held[j], here[j]);
+            }
+            for k in [6, 9] {
+                let one = unit([held[k], held[k + 1], held[k + 2]]);
+                held[k..k + 3].copy_from_slice(&one);
+            }
+        }
+        (middle, held)
+    }
 }
 
 /// A place so far ahead as seen from the tube's middle where the eye is (`here`, swayed by `hx`, `hy`): its middle, and the place itself.
@@ -61,14 +82,16 @@ fn ahead(tunnel: &Tunnel, at: (f64, f64), here: &[f64; 12], [hx, hy]: [f64; 2], 
 }
 
 /// Where the tube's middle is so far ahead (its radii), from its middle where the eye is.
-pub fn ahead_of(tunnel: &Tunnel, Along { u, left, gone }: Along, sway: Sway, seed: u32, far: f64) -> V3 {
+pub fn ahead_of(tunnel: &Tunnel, along: Along, sway: Sway, seed: u32, far: f64) -> V3 {
+    let Along { u, left, gone, .. } = along;
     let big = left / most(1e-6, 1.0 - u);
     let here = place_along(tunnel, u);
-    ahead(tunnel, (u + far / big, big), &here, sway_at(sway, gone, seed), sway_at(sway, gone + far, seed)).0
+    along.drawn(far, &here, ahead(tunnel, (u + far / big, big), &here, sway_at(sway, gone, seed), sway_at(sway, gone + far, seed))).0
 }
 /// Its rings, as seen from the tube's middle where the eye is: each one's middle and how far ahead it is, its side and its over, into `out` (`ROWS`
 /// rows of `RINGS.many`, 4 numbers each; the fourth of the last two rows is left as it was, 0).
-pub fn rings_of(tunnel: &Tunnel, Along { u, left, gone }: Along, sway: Sway, seed: u32, out: &mut [f32]) {
+pub fn rings_of(tunnel: &Tunnel, along: Along, sway: Sway, seed: u32, out: &mut [f32]) {
+    let Along { u, left, gone, .. } = along;
     // (What is left of the way, as long as it is to be: a copy of it, so many radii long.)
     let share = most(1e-6, 1.0 - u);
     let big = left / share;
@@ -77,7 +100,7 @@ pub fn rings_of(tunnel: &Tunnel, Along { u, left, gone }: Along, sway: Sway, see
     let n = RINGS.many;
     for i in 0..n {
         let far = ring_far(i as f64);
-        let (middle, held) = ahead(tunnel, (u + far / big, big), &here, swayed, sway_at(sway, gone + far, seed));
+        let (middle, held) = along.drawn(far, &here, ahead(tunnel, (u + far / big, big), &here, swayed, sway_at(sway, gone + far, seed)));
         for j in 0..3 {
             out[4 * i + j] = middle[j] as f32;
             out[4 * (n + i) + j] = held[6 + j] as f32;

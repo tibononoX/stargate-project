@@ -1,7 +1,7 @@
 //! How a trip goes on (today's `Trip.step` and what it stands on): how long is left of its way, the stars that close in and when, the eye turned
 //! after the tube.
 use super::rings::{Along, Sway, ahead_of};
-use super::slit::SLIT;
+use super::slit::{BENDS, SLIT};
 use super::tunnel::{V3, cross, dot, least, less, most, place_along, scaled, smooth, unit};
 use super::{ARRIVAL, ENTRY, FOLLOWED, FOLLOWS, HOLDS, LEANS, LOOKS, MOUTH, STARS_PACE, STRETCHES, Trip};
 use base::sums::{exp, length};
@@ -9,7 +9,7 @@ use std::f64::consts::PI;
 
 impl Trip {
     pub(super) fn place(&self) -> Along {
-        Along { u: self.along, left: most(0.5, self.left * self.widens()), gone: self.gone }
+        Along { u: self.along, left: most(0.5, self.left * self.widens()), gone: self.gone, straight: self.straight() }
     }
     pub(super) fn sway(&self) -> Sway {
         Sway { far: self.p.sway_far, long: self.p.sway_long }
@@ -100,6 +100,13 @@ impl Trip {
     /// How far the tube has closed round one again after them, 0 to 1.
     pub(super) fn closed(&self) -> f64 {
         self.closes.map_or(0.0, |closes| smooth(0.0, MOUTH.closes, self.time - closes))
+    }
+    /// How straight the way is drawn ahead now, 0 to 1: from the first star till the bands stand above and below, then less and less.
+    pub(super) fn straight(&self) -> f64 {
+        if self.p.straight <= 0.0 {
+            return 0.0;
+        }
+        self.since().map_or(0.0, |since| self.p.straight * smooth(-1.6, 0.4, since) * (1.0 - smooth(BENDS[0], BENDS[1], since)))
     }
     /// How many times wider the way's bends are drawn now (1: their own width): round the stars and the bands; still the way's own.
     pub(super) fn widens(&self) -> f64 {

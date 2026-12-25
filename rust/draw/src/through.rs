@@ -28,7 +28,7 @@ pub struct Block {
     /// Its limbs, each a line in the water, and how thick each is.
     pub limbs: [[f32; 4]; LIMBS],
     pub thick: [f32; LIMBS],
-    /// The water stirred by what is in it: how much; since when, s; how far out its waves are by now, m; how wide the water is, from its middle, m.
+    /// The water stirred by what is in it: how much; since when, s; how wide the water is, from its middle, m.
     pub stir: [f32; 4],
     /// Each limb's cut in the water, a line and how thick, and how much it stirs it.
     pub across: [[f32; 4]; LIMBS],

@@ -12,7 +12,7 @@ struct Through {
   // Its limbs, each a line from here to there in the water; how thick each is, m.
   limbs: array<vec4f, 16>,
   thick: array<vec4f, 4>,
-  // The water stirred by what is in it: how much; since when, s; how far out its waves are by now, m; its radius, m (`stirred.wgsl`). Each limb's cut in it, a line; how thick each is; how
+  // The water stirred by what is in it: how much; since when, s; `w`: its radius, m (`stirred.wgsl`). Each limb's cut in it, a line; how thick each is; how
   // much each stirs it.
   stir: vec4f,
   across: array<vec4f, 16>,

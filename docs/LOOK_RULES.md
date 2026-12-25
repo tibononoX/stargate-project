@@ -151,8 +151,8 @@ used to that lamp sees it; the land and the stars outside its light stay as they
 - **The water has no rim seen from in there** (the owner, the same day: "The way the event horizon blend with what's behind should be improved"): whole in its middle, thinner and thinner outwards, the
   place's streaks showing through it more and more, its glints finer, then gone, its light going on into the place. Never a disc with an edge.
 - **The water ripples round whatever is in it for as long as it is** (the owner, the same day: "a constant ripple effect playing, visible in 1st and 3rd person, shaping like what is getting
-  inside"): the water's own waves, those a touch sends over it, tilting its glints and its blue and lifting it, from the body's own cut in it, limb by limb; seen from both its sides; standing
-  still in it too. Never rings drawn over it (the same day: "use the one that actually affects the event horizon, not fake ripples on top").
+  inside"): small waves of the water itself, tilting its glints and its blue, close round the body's own cut in it, a rim or two a hand wide and none 0.3 m away, as in the owner's clip; seen from
+  both its sides; standing still in it too. Never rings drawn over it ("not fake ripples on top"), never waves over the whole of it ("WAAAY too strong").
 - **Coming out, the water's splash is heard as the body goes through it** (the same day: "perfectly synced"), not after.
 - **One may step back out of it as long as one's body is not all through the water** (the owner, 2026-12-25): one is one's own master to 0.5 m past it, for as long as one likes; from there one goes
   on by oneself, and the tunnel takes one 1.3 m in. By how far in one is, never at the touch nor by the time. No white flash going in.
@@ -166,8 +166,9 @@ used to that lamp sees it; the land and the stars outside its light stay as they
   day: "make it feel faster overall"): 25 radii a second, specks of light rushing past one, a slight tremble.
 - **Half way, the stars close in to a slit**, as in the 1994 movie and season 1 (slit.ts): a black hole ringed with stars, squeezed flat (its width stays, its height goes), then a band of
   bluish cloud above and one below, a paler steel blue than the tunnel but as crisp as it; the light at the end comes between them, or the tunnel closes round one again.
-  **All of it follows the way's bends** (the owner: "The star effect needs movement too, it should continue after the stars are gone and curve to follow the path"), and
-  stars go on streaming out of the slit between the bands: never a straight stretch drawn where the way turns, never a still moment.
+  **Straight, then bending, as in the film** (the owner, 2026-12-25: "stars appear, spread as the top and bottom bands go straight, then the stars disappear gradually as the bands starts
+  bending"): the way runs straight ahead from the first star till the slit has spread and the bands stand above and below; then its own bends come back while the stars go out one after
+  another, in some 2 s, and none is left between the bands. Never a jump from the one to the other, never a still moment.
 - It hides that world's loading: its end never comes before that world is there, and nothing holds its drawing up (a thread of its own).
 - Its bands of light, each lighting the whole view, pass one at a time, never more than 1.5 a second whatever the sliders say (trip.ts `FLASHES`).
 
