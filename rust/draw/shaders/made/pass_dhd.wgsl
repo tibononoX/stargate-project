@@ -92,9 +92,6 @@ fn main_() {
     var lines: f32 = max(max(arc(p, vec2f(-0.575, -0.03), 0.085), arc(p, vec2f(-0.3, 0.62), 0.6)), max(arc(p, vec2f(-0.98, 0.42), 0.56), arc(p, vec2f(-0.2, -0.95), 0.62)));
     lines = max(lines, max(max(arc(p, vec2f(0.18, 0.78), 0.82), arc(p, vec2f(1.22, 0.62), 0.86)), max(arc(p, vec2f(0.31, 0.02), 0.215), arc(p, vec2f(0.9, -0.5), 0.6))));
     c = mix(c, vec3f(0.573, 0.522, 0.449), 0.8 * lines);
-    // The shade the dial and the rim make on it.
-    let r: f32 = length(p);
-    c *= 1.0 - 0.45 * (1.0 - past_dhd(r, 0.438));
   } else if (v_part_dhd == 1) {
     c = vec3f(0.214, 0.195, 0.18) * grained;
     // Strokes cut across it, in pairs, a little aslant.
@@ -127,8 +124,7 @@ fn main_() {
     lines = max(lines, line_dhd(tall - 0.656 - 0.9 * lean2 + 0.06, 0.0024));
     c = vec3f(0.215, 0.194, 0.178) * grained;
     c = mix(c, vec3f(0.607, 0.551, 0.47), 0.75 * lines);
-    // (No shade of the dish painted on it: what the light does there is the sun's maps' to say.)
-    c *= 1.0 - 0.45 * past_dhd(tall, 0.808);
+    // (No shade painted on it, nor on the dish: what the light does there is the sun's maps' to say.)
   } else if (v_part_dhd == 8) {
     let tall: f32 = -dot(v_at, UP);
     c = mix(vec3f(0.049, 0.046, 0.043), vec3f(0.106, 0.097, 0.091), line_dhd(fract(tall * 26.0) - 0.5, 0.18));
