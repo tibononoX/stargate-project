@@ -75,7 +75,8 @@ The owner, 2026-12-25: "the wet ground reflects a bit the sky but ignores comple
 
 - **What it does**: where crowns close over wet ground it gives back their own colour in the light they have, and of the sky no more than their gaps let through (`woodsMirrored_`, `world/rules/made/crowns.wgsl`; the crowns' colour round the eye: `world/src/moment/woods.rs`). In the open, the sky alone, as before.
 - **Its one number**: no lower than 20 degrees up, rough as such ground is. At 13 a slope with a few trees went black at dusk; held to dense woods alone, the jungle's ground was blue again.
-- **Seen**: the jungle by world 3000's gate at 10 h and 14 h, a wood at 15 h, a slope with few trees by day and at dusk, before and now. Not timed by itself.
+- **Seen**: the jungle by world 3000's gate at 10 h and 14 h, a wood at 15 h, a slope with few trees by day and at dusk, before and now.
+- **Its cost, found and taken out** (2560 x 1440): by the gate 0.7 ms a frame, in a wood 0.4, in the jungle nothing that shows. All of it was one value, the ground's light from below, worked out at the shader's start and held on the card until the crowns' light asked for it; read where the eye is (`u_groundLight`), it takes nothing that can be measured, and its pictures differ from the ones before no more than two of the same build do. To know for the next shader: what looks like many sums may be one value held long; leave out one word at a time (`tools/today/tries.mjs`).
 - **Not begun**: trunks, the gate and the jumper in their place (step two), and still water (step three): on the owner's word.
 
 ## What the whole of it costs
