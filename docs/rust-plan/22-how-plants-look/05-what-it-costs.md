@@ -83,4 +83,18 @@ two others had snow on their ground, and three were not reached (ticket 172).
 - **So leaves are not painted too light, and stay as they are**: the third of PL2's propositions falls. What stands out as "much brighter than the ground" is the grass, its dry tips first: 1.7 times its own sward.
 - **The grass's is PL4's to mend**: its foot darker by its sward, its ground in the blades' own colour. Its straw against its green is its kind's.
 
-Until its costs are timed this page is a list of guesses, in order.
+**What the parts cost, timed on 2026-12-25** (the same machine, 2560 x 1440, 60 frames a version, one start; the whole frame's ms on the card, and what each part taken out or done twice moved). Before and after agreed within 0.02.
+
+| | Heath 43.0001, -57.1645 | Tall grass 7.4696, 46.7641 | Jungle 0.1146, -33.4844 |
+|---|---|---|---|
+| The whole frame | 8.4 | 6.5 | 10.2 |
+| Its plants (depth, light) | 0.5, 1.3 | 0.7, 0.7 | 2.2, 3.1 |
+| A leaf's outline worked out twice | +0.25 | +0.4 | **+1.3** |
+| Leaves as plain ovals | -0.2 | -0.1 | **-0.8** |
+| One more picture read a lit leaf | +0.07 | +0.03 | +0.1 |
+| **Bark with none of its noises** | **-0.4** | -0.1 | **-0.8** |
+| The new shade on the ground taken out | -0.05 | 0 | 0 |
+
+- **Bark by sheets pays for itself** (PL5): its noises take as much as the leaves' whole outline in a jungle; one or two reads would give back most of 0.8 ms.
+- **The outline read from a picture may pay** (PL7): 0.8 ms at the very most in a jungle, less its read (0.1 in each pass), nothing to speak of elsewhere. After the bark.
+- The rings' paint with things laid a tile (5) was not timed: the shade is laid each frame, not in the rings.
