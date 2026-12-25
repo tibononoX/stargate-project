@@ -23,8 +23,12 @@ impl Sounds {
         let p = ui.painter_at(r.expand(2.0));
         p.hline(r.x_range(), r.top(), Stroke::new(1.0, look::faded(look::LINE, 0.3)));
         let inside = Rect::from_min_max(r.min + vec2(0.0, 0.6 * u), r.max);
-        let (figures, rest) = inside.split_left_right_at_x(inside.left() + 14.0 * u);
-        self.loudness(&p, figures);
+        // (Narrow, its figures give way: one is said with the levels.)
+        let narrow = r.width() < (super::map::NARROW - 2.0) * u;
+        let (figures, rest) = inside.split_left_right_at_x(inside.left() + if narrow { 0.0 } else { 14.0 * u });
+        if !narrow {
+            self.loudness(&p, figures);
+        }
         let (held, time) = rest.split_left_right_at_x(rest.left() + 0.42 * rest.width());
         self.spectrum(ui, &p, Rect::from_min_max(held.min + vec2(3.4 * u, 1.5 * u), held.max - vec2(1.6 * u, 1.3 * u)));
         self.in_time(ui, &p, Rect::from_min_max(time.min + vec2(2.6 * u, 1.5 * u), time.max - vec2(0.0, 1.3 * u)));

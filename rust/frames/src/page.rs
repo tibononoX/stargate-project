@@ -43,7 +43,7 @@ pub const HELP: Page = Page {
         },
         Part {
             name: "Folder",
-            does: "The show's resources: D:\\Stargate\\ShowRefs, or the folder chosen, out of the repository (it is public). Paste a picture: \
+            does: "The show's resources: F:\\Stargate\\shows-refs, or the folder chosen, out of the repository (it is public). Paste a picture: \
                    a screen taken (Win+Shift+S) or picture files copied, kept with the tags picked. Choose another: the pictures kept and \
                    tagged move there with their tags (none written over), the frames given their short names; the same folder again: its \
                    frames renamed. Read it again: the pictures put in by hand since.",

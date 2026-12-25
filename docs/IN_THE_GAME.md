@@ -81,7 +81,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **See how a planet is made (Planet Viewer)**: step by step, flat or as a globe
 - **Look at each model (Model Viewer)**: the gate, the DHD, the jumper, the man, rocks and plants, one at a time
 - **Compare grounds (Texture Viewer)**: each kind alone in a good light, beside propositions
-- **Hear the game's sounds (Audio Tuner)**: any kind of land heard at any hour, one layer alone, a sound's figures tried and saved
+- **Hear the game's sounds (Audio Tuner)**: any kind of land heard at any hour, one layer alone, a sound's figures tried and saved; its map beside the world as one flies, or in a window
 - To come: more of the game's numbers to set (The Ascended Editor)
 
 ## 9. Ready to play
