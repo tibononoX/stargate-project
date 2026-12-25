@@ -143,11 +143,13 @@ impl Files {
             self.cut(&at("made/pass_paint", "select(0.012, 0.16, fr.u_paint_material >= LAID_)", "0.16"))?;
         }
         if let Some(text) = proposed {
-            self.cut(&at("made/pass_paint", "groundFace_(fr.u_paint_material, ", "painted("))?;
+            self.cut(&at("made/pass_paint", "groundFace_(fr.u_paint_material, ", "proposed_("))?;
             self.cut(&at("made/pass_paint", "//! uses: ", "//! uses: textures/proposed, "))?;
             // (What the game's rules are made of may be used in it, whether it says so or not: after its own lines, which keep their numbers.)
             let uses = if text.contains("//! uses:") { "" } else { "\n//! uses: bound, ground/faces, ground/painting, made/blocks\n" };
-            self.0.push((PROPOSED.into(), format!("{}{uses}", text.replace("\r\n", "\n"))));
+            // (Its rule under a name of the viewer's: the game may have a `painted` of its own, as the new light's is.)
+            let own = text.replace("\r\n", "\n").replace("fn painted(", "fn proposed_(");
+            self.0.push((PROPOSED.into(), format!("{own}{uses}")));
         }
         let l = self.whole()?;
         let sums = [("sums".to_string(), "sums_card".to_string())];

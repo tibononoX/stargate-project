@@ -1,5 +1,5 @@
-//! A stretch of sound as a picture, for whoever cannot hear it: pitch upward, time across, the louder the lighter, beside it its mean by pitch; the ways it was
-//! heard one under another, by one scale. The same colours as the tuner's own picture (`strip`).
+//! A stretch of sound as a picture, for whoever cannot hear it: pitch upward, time across, the louder the lighter, beside it its
+//! mean by pitch. The same colours as the tuner's own picture (`strip`).
 use desk::driven::{Picture, lettered};
 use sound::spectrum::{BANDS, at_hz, columns, held, level};
 
@@ -37,47 +37,43 @@ const BACK: [u8; 3] = [1, 7, 13];
 const GRID: [u8; 3] = [40, 62, 78];
 const INK: [u8; 3] = [150, 215, 235];
 
-/// Each way's name and what was heard, its channels one after another.
-pub fn picture(ways: &[(String, Vec<f32>)], ch: usize, rate: f32) -> Picture {
-    let one = OVER + BANDS * BAND + UNDER;
-    let (w, h) = (LEFT + WIDE + GAP + MEAN + GAP, one * ways.len());
+/// What was heard, its channels one after another, under its name.
+pub fn picture(name: &str, pcm: &[f32], ch: usize, rate: f32) -> Picture {
+    let (w, h) = (LEFT + WIDE + GAP + MEAN + GAP, OVER + BANDS * BAND + UNDER);
     let mut p: Picture = (w as u32, h as u32, BACK.repeat(w * h));
     let letters = ui::letters::made(&[LETTERS]);
-    let all: Vec<Vec<[f32; BANDS]>> = ways.iter().map(|(_, pcm)| columns(pcm, ch, rate, WIDE)).collect();
-    let top = top(all.iter().flatten());
-    for (n, ((name, pcm), cols)) in ways.iter().zip(&all).enumerate() {
-        let (y0, foot) = (n * one + OVER, n * one + OVER + BANDS * BAND);
-        let mut put = |x: usize, y: usize, c: [u8; 3]| p.2[(y * w + x) * 3..][..3].copy_from_slice(&c);
-        for (x, c) in cols.iter().enumerate() {
-            for (b, power) in c.iter().enumerate() {
-                let c = shade((level(*power) - top) / DEEP + 1.0);
-                (0..BAND).for_each(|k| put(LEFT + x, foot - 1 - b * BAND - k, c));
-            }
+    let cols: Vec<[f32; BANDS]> = columns(pcm, ch, rate, WIDE);
+    let (top, foot) = (top(cols.iter()), OVER + BANDS * BAND);
+    let mut put = |x: usize, y: usize, c: [u8; 3]| p.2[(y * w + x) * 3..][..3].copy_from_slice(&c);
+    for (x, c) in cols.iter().enumerate() {
+        for (b, power) in c.iter().enumerate() {
+            let c = shade((level(*power) - top) / DEEP + 1.0);
+            (0..BAND).for_each(|k| put(LEFT + x, foot - 1 - b * BAND - k, c));
         }
-        let (mean, right) = (held(cols), LEFT + WIDE + GAP);
-        for f in PITCHES {
-            let y = foot - (at_hz(f) * BAND as f32) as usize;
-            (0..MEAN).for_each(|x| put(right + x, y, GRID));
-            (0..6).for_each(|x| put(LEFT - 1 - x, y, GRID));
-        }
-        for (b, l) in mean.iter().enumerate() {
-            let long = (((l - top) / DEEP + 1.0).clamp(0.0, 1.0) * MEAN as f32) as usize;
-            for x in 0..long {
-                (1..BAND).for_each(|k| put(right + x, foot - 1 - b * BAND - k + 1, INK));
-            }
-        }
-        let seconds = pcm.len() as f32 / ch as f32 / rate;
-        let every = if seconds > 30.0 { 10.0 } else if seconds > 12.0 { 5.0 } else { 1.0 };
-        let marks: Vec<f32> = (0..).map(|k| k as f32 * every).take_while(|t| *t < seconds).collect();
-        for t in &marks {
-            (0..5).for_each(|k| put(LEFT + (t / seconds * WIDE as f32) as usize, foot + k, GRID));
-        }
-        let mut say = |text: &str, at: [usize; 2]| lettered(&mut p, &letters, text, at.map(|v| v as u32));
-        say(name, [LEFT, y0 - 10]);
-        say(&format!("mean by pitch, {:.0} to {top:.0} dBFS", top - DEEP), [right, y0 - 10]);
-        PITCHES.iter().for_each(|f| say(&pitch(*f), [6, foot - (at_hz(*f) * BAND as f32) as usize + 6]));
-        marks.iter().for_each(|t| say(&format!("{t:.0} s"), [LEFT + (t / seconds * WIDE as f32) as usize, foot + 22]));
     }
+    let (mean, right) = (held(&cols), LEFT + WIDE + GAP);
+    for f in PITCHES {
+        let y = foot - (at_hz(f) * BAND as f32) as usize;
+        (0..MEAN).for_each(|x| put(right + x, y, GRID));
+        (0..6).for_each(|x| put(LEFT - 1 - x, y, GRID));
+    }
+    for (b, l) in mean.iter().enumerate() {
+        let long = (((l - top) / DEEP + 1.0).clamp(0.0, 1.0) * MEAN as f32) as usize;
+        for x in 0..long {
+            (1..BAND).for_each(|k| put(right + x, foot - 1 - b * BAND - k + 1, INK));
+        }
+    }
+    let seconds = pcm.len() as f32 / ch as f32 / rate;
+    let every = if seconds > 30.0 { 10.0 } else if seconds > 12.0 { 5.0 } else { 1.0 };
+    let marks: Vec<f32> = (0..).map(|k| k as f32 * every).take_while(|t| *t < seconds).collect();
+    for t in &marks {
+        (0..5).for_each(|k| put(LEFT + (t / seconds * WIDE as f32) as usize, foot + k, GRID));
+    }
+    let mut say = |text: &str, at: [usize; 2]| lettered(&mut p, &letters, text, at.map(|v| v as u32));
+    say(name, [LEFT, OVER - 10]);
+    say(&format!("mean by pitch, {:.0} to {top:.0} dBFS", top - DEEP), [right, OVER - 10]);
+    PITCHES.iter().for_each(|f| say(&pitch(*f), [6, foot - (at_hz(*f) * BAND as f32) as usize + 6]));
+    marks.iter().for_each(|t| say(&format!("{t:.0} s"), [LEFT + (t / seconds * WIDE as f32) as usize, foot + 22]));
     p
 }
 
@@ -95,7 +91,7 @@ mod tests {
     #[test]
     fn a_tone_is_a_line_at_its_pitch() {
         let x: Vec<f32> = (0..96_000).map(|k| 0.3 * (std::f32::consts::TAU * 1000.0 * k as f32 / 48_000.0).sin()).collect();
-        let (w, h, rgb) = picture(&[("A tone".into(), x)], 1, 48_000.0);
+        let (w, h, rgb) = picture("A tone", &x, 1, 48_000.0);
         assert_eq!((w as usize * h as usize * 3, h as usize), (rgb.len(), OVER + BANDS * BAND + UNDER));
         let at = |x: usize, band: usize| rgb[((OVER + (BANDS - band) * BAND - BAND / 2) * w as usize + x) * 3 + 1];
         let own = at_hz(1000.0) as usize;

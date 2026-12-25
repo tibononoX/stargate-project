@@ -95,19 +95,14 @@ pub fn hour(h: f64) -> String {
     let m = (h * 60.0).round() as i64;
     format!("{:02}:{:02}", m.div_euclid(60).rem_euclid(24), m.rem_euclid(60))
 }
-/// What is heard, in a line: the cover, what it is heard as, the hour, the wind.
+/// What is heard, in a line: the cover, the hour, the wind.
 pub fn title(l: &Look, f: &Figures) -> [String; 2] {
     let mut place = l.cover.map_or("The world opened, where its eye is".into(), |k| names().swap_remove(k));
     place.extend(l.beyond.filter(|_| l.cover.is_some()).map(|k| format!(" and {}", names().swap_remove(k).to_lowercase())));
     let (sun, wind) = (f.sun, f.wind);
     let when = if l.cover.is_some() { format!("{}, ", hour(l.hour)) } else { String::new() };
     let sun = format!("the sun {:.0}° {}, {}", sun.0.abs(), if sun.0 < 0.0 { "under the horizon" } else { "up" }, if sun.1 { "rising" } else { "going down" });
-    let by = match f.biome {
-        Some(b) => format!("as {}", words(&format!("{b:?}")).to_lowercase()),
-        None if l.cover.is_some() => "by its cover".into(),
-        None => "by its land".into(),
-    };
-    [format!("{place}, heard {by}"), format!("{when}{sun}; wind {wind:.1} m/s at the ear")]
+    [place, format!("{when}{sun}; wind {wind:.1} m/s at the ear")]
 }
 
 /// Where the map is and how much of the land it shows: from ways of the head to places of the window.
@@ -243,9 +238,6 @@ impl Sounds {
         }
         if ui.input(|i| i.key_pressed(Key::Space)) {
             l.on = !l.on;
-        }
-        if ui.input(|i| i.key_pressed(Key::X)) {
-            l.other = !l.other;
         }
         // (Walked where one looks, at a walking pace.)
         let on = |k| f32::from(u8::from(ui.input(|i| i.key_down(k))));
