@@ -326,13 +326,12 @@ export function places(dir, now) {
   }
   return out;
 }
-/** Asked again, it has the place it had: its number too, by which the owner's overview knows it. */
+/** Asked again, it has the place it had: its number too, by which the owner's overview knows it. Gives the place's file, to be taken away once its ticket is there: between the two, what waits for it would start. */
 export function placed(dir, me, now) {
   const mine = places(dir, now).filter((p) => p.who === me.who && p.root === me.root && p.kind === me.kind && !me.timing).sort(byAsked)[0];
-  if (!mine) return false;
-  rmSync(path.join(dir, `${mine.id}.place`), { force: true });
+  if (!mine) return undefined;
   [me.id, me.asked] = [mine.id, mine.asked];
-  return true;
+  return path.join(dir, `${mine.id}.place`);
 }
 /** Looks at the Rust code of a job that waits, in a program of its own; what it answers is asked for at each beat: the errors, once it is done. */
 function checks(dir, me, command) {
@@ -632,7 +631,7 @@ async function main() {
   const text = me.root && textOf(t.command);
   const builder = text && builds(text, me.root);
   if (builder) me.targets = targets(text, builder);
-  if (!t.play && placed(dir, me, Date.now())) console.log('[turn] back in the place it had in line');
+  const place = t.play ? undefined : placed(dir, me, Date.now());
   const file = path.join(dir, `${me.id}.ticket`);
   const write = () => writeFileSync(file, JSON.stringify(me));
   const past = doneOf(dir);
