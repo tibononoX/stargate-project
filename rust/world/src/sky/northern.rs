@@ -91,7 +91,7 @@ mod tests {
         let oval = OvalNow { equatorward: 66.0, poleward: 71.0, shift: 8.0 };
         let heights = Heights { k: 1.0, floor: 80.0, base: 105.0, top: 400.0 };
         let now = AuroraNow { oval, activity: 0.5, dance: 0.0, kr: 60.0, heights, light, seed: 1 };
-        Aurora { now, pole: [0.0, 1.0, 0.0], night: [1.0, 0.0, 0.0], land: [0.0; 3], from: [0.0, 1.0, 0.0], sky: [0.0; 3] }
+        Aurora { now, pole: [0.0, 1.0, 0.0], night: [1.0, 0.0, 0.0], land: [0.0; 3], sent: [0.0; 3], from: [0.0, 1.0, 0.0], sky: [0.0; 3] }
     }
 
     #[test]

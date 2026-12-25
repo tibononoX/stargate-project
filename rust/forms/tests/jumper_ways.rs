@@ -4,7 +4,7 @@
 #![allow(clippy::unwrap_used)]
 use forms::jumper::V3;
 use forms::jumper::hull::{Jumper, in_one, make_jumper};
-use forms::jumper::mesh::{add, cross, dot, mul, sub};
+use forms::jumper::mesh::{add, cross, dot, mat, mul, sub};
 use forms::jumper::pods::{PARTS, POD_PARTS, Place, PodPart, Ways, arm, mouth, put};
 use forms::jumper::shape::{SHAPE, ends, section};
 use forms::jumper::side::flank_of;
