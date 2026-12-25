@@ -154,8 +154,9 @@ pub struct Row {
     pub end: String,
     /// In the place of `end`: how long since then, counted as it is drawn.
     pub since: Option<i64>,
-    /// Under it, for one in line: when it should start, how long is left counted as it is drawn.
+    /// Under it, for one in line: when it should start, how long is left counted as it is drawn; how long it should take, ms.
     pub starts: Option<i64>,
+    pub long: Option<i64>,
     /// A timing: it takes all turns, and stands out.
     pub timing: bool,
     /// The owner's own game: the same.
@@ -486,6 +487,26 @@ fn cards(r: &Read, now: i64) -> Vec<Card> {
     cards
 }
 
+/// The places of those that run, side by side, by when each began and whose it is: one keeps its place until it is over, and a new one takes the first that
+/// is free, so that none moves while it is read.
+pub fn places(before: &[Option<(i64, String)>], slots: &[Slot]) -> Vec<Option<(i64, String)>> {
+    let of = |s: &Slot| (s.since, s.who.clone());
+    let mut out: Vec<_> = before.iter().map(|p| p.clone().filter(|p| slots.iter().any(|s| of(s) == *p))).collect();
+    while out.len() > turns::WITH_ROOM && out.last() == Some(&None) {
+        out.pop();
+    }
+    out.resize(out.len().max(turns::WITH_ROOM), None);
+    for s in slots.iter().map(of) {
+        if out.contains(&Some(s.clone())) {
+            continue;
+        }
+        match out.iter_mut().find(|p| p.is_none()) {
+            Some(p) => *p = Some(s),
+            None => out.push(Some(s)),
+        }
+    }
+    out
+}
 fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
     let usual = usual(&r.turns.done, t);
     Slot { job: job(t), who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing, kept: t.kept && !t.play, play: t.play }
@@ -612,6 +633,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         // (The one that goes next has nobody to pass; a timing in Slower starts for nobody.)
         put: ((k > 0 || t.put.is_some()) && !t.play && (!t.timing || r.turns.mode.timings())).then(|| (t.id.clone(), t.put.is_some())),
         starts: start.filter(|_| r.turns.paused.is_none()),
+        long: usual(&r.turns.done, t),
         good: true,
         whole: about(t),
         ..Row::default()

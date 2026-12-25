@@ -458,8 +458,8 @@ impl Program {
                 turns::favour(&self.place.turns, &turns::Favour { tags, whos: Vec::new() }).ok();
                 self.look();
             }
-            Asked::First(id, on) => {
-                turns::put_first(&self.place.turns, &id, on).ok();
+            Asked::First(id) => {
+                turns::put_first(&self.place.turns, &id).ok();
                 self.look();
             }
             Asked::Goal(goal) => {
