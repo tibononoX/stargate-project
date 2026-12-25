@@ -285,6 +285,7 @@ fn the_owner_s_own_game_is_told_as_theirs() {
     assert_eq!((v.slots[0].who.as_str(), v.slots[0].play, v.slots[0].kept, v.slots[0].usual, v.free), ("You", true, false, None, 0));
     let b = v.past.expect("asked for");
     assert_eq!((b.tiles[0].figure.as_str(), b.kinds[0].name.as_str(), b.sessions[0].name.as_str()), ("1", "Your game", "You"));
+    assert!(b.longest.iter().all(|r| r.who != "You"));
 }
 
 /// Of an hour: one alone for 20 minutes, then a timing for 20, then nothing; what each waited stands where it was waited, and what was not read is not told.
@@ -299,19 +300,19 @@ fn the_turns_looked_back_on_add_up() {
     let b = all.view(NOW).past.expect("asked for");
     let figures: Vec<_> = b.tiles.iter().map(|t| (t.figure.as_str(), t.under.as_str())).collect();
     assert_eq!(figures[0], ("2", "1 failed"));
-    assert_eq!(figures[1], ("2", "0 failed within a minute"));
+    assert_eq!(figures[4], ("20 min", "0 within a minute, 2 caught in line"));
     assert_eq!(b.sessions.iter().map(|s| s.caught).collect::<Vec<_>>(), [1, 0]);
-    assert_eq!(figures[2], ("10 min", "10 min longest"));
+    assert_eq!(figures[1], ("10 min", "1 in 10 over 10 min"));
     // (A third of the hour by one of the two, a third by both.)
-    assert_eq!(figures[4], ("1.0", "a timing for two"));
-    assert_eq!(figures[5], ("60 %", "read for 1 of them"));
-    assert_eq!(figures[6].0, "2 min");
+    assert_eq!(figures[3], ("1.0", "of 3, the processor at 60 %"));
     let taken: Vec<i64> = b.stretches.iter().map(|s| (s.taken * 100.0).round() as i64).collect();
     assert_eq!(taken, [50, 50, 50, 50, 100, 100, 100, 100, 0, 0, 0, 0], "five minutes each");
-    assert_eq!(b.stretches.iter().map(|s| s.waited / MINUTE).collect::<Vec<_>>(), [0, 0, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0]);
+    // (Where it began, what it had waited.)
+    assert_eq!(b.stretches.iter().filter_map(|s| s.waited).map(|w| w / MINUTE).collect::<Vec<_>>(), [0, 10]);
+    assert_eq!(b.failed.iter().chain(&b.longest).map(|r| (r.who.as_str(), r.end.as_str())).collect::<Vec<_>>(), [("Plants", "20 min"), ("Plants", "20 min"), ("Sea waves", "20 min")]);
     assert_eq!((b.stretches[0].processor, b.stretches[5].processor), (Some(0.6), None));
     assert_eq!(b.sessions.iter().map(|s| (s.name.as_str(), s.turns, s.failed)).collect::<Vec<_>>(), [("Plants", 1, 1), ("Sea waves", 1, 0)]);
-    assert_eq!(b.kinds.iter().map(|k| (k.name.as_str(), k.usual)).collect::<Vec<_>>(), [("Tests and checks", Some(20 * MINUTE)), ("Timings", None)]);
+    assert_eq!(b.kinds.iter().map(|k| (k.name.as_str(), k.usual)).collect::<Vec<_>>(), [("Timings", None), ("Tests and checks", Some(20 * MINUTE))]);
     all.turns.past = Arc::default();
     assert!(all.view(NOW).past.is_some_and(|b| b.tiles.is_empty() && b.stretches.is_empty()));
 }

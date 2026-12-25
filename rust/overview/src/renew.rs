@@ -8,6 +8,7 @@ use crate::pages::{PAGES, Page, Shown};
 use crate::read::issues::Draft;
 use crate::read::mark;
 use crate::view::past::OVER;
+use crate::view::tokens::TIMES;
 use crate::view::runs::SPANS;
 
 /// How often its own file is looked at: its date and its size alone.
@@ -100,7 +101,7 @@ pub fn shown(args: &[String]) -> Shown {
         run: told("opened"),
         span: told("span").and_then(|k| SPANS.get(k.parse::<usize>().ok()?)).map(|s| s.0).unwrap_or_default(),
         over: told("over").and_then(|k| k.parse().ok()).filter(|k| *k < OVER.len()).unwrap_or(0),
-        used: told("used").and_then(|k| k.parse().ok()).filter(|k| *k < OVER.len()).unwrap_or(0),
+        used: told("used").and_then(|k| k.parse().ok()).filter(|k| *k < TIMES.len()).unwrap_or(0),
         place: told("place"),
         down: told("down").and_then(|d| d.parse().ok()),
         ..Shown::default()

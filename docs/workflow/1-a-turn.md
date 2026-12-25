@@ -30,6 +30,8 @@ A build, a test run, a run of pictures, a full check:
   turned out. Two in three are then within twice of it; with nothing told, one in two. **Go by how long your last ones like it took**, the wait for its world and its build with it, not by what
   it should take at best (the owner, 2026-12-24: "Make sure the sessions give a more accurate estimate too"): the turn says how long it took beside what you told, and, as you ask for
   one, by how much your last eight were off (`scripts/turnTold.mjs`).
+- **The bar of your turn follows what it does** (the owner, 2026-12-25: "to actually show the progression of the current thing being done"): seen by the programs that run, a check, a build crate by crate, the
+  programs of tests, the game open; what is to come is read from your script's words (`scripts/turnSteps.mjs`). Nothing to tell: write `cargo`, `vitest` and `drive.mjs --open` plainly in it, in the order they run.
 - Run it in the background, and write the next piece or its test meanwhile.
 - **A job waits for those your session asked for before it in the same folder** (the owner, 2026-12-25: "make sure runs that depends on other runs can't be pushed further up than the ones they depend on"): your
   build's pictures may be asked for with it, they start once it is over, wherever the owner puts them; put first, they take the build along. Not for a copy that is open: you go on building beside it. Whether

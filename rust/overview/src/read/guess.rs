@@ -102,7 +102,7 @@ pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
 
 /// How much longer than they had run already those went on for that were past their guess: of 739 turns the 380 past theirs ended at 1.48 times it, the
 /// middle one of them, the 189 past that at 1.43 times that, the 94 past that one at 1.41 times it again.
-const MORE: f64 = 1.45;
+pub(super) const MORE: f64 = 1.45;
 /// How long one is reckoned to take in all once it has run for `ran`: its guess, and past that the next, by as much more as it goes on for.
 pub fn whole(guess: i64, ran: i64) -> i64 {
     let mut all = guess.max(1000);

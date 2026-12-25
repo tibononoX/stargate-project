@@ -180,9 +180,9 @@ pub fn steps(p: &Painter, r: Rect, done: usize, of: usize) {
 pub fn lit(part: f32) -> usize {
     (part.clamp(0.0, 1.0) * SEGMENTS as f32).round() as usize
 }
-/// The same of a time: all of it lit only once it is reached.
-pub fn filled(ran: i64, of: i64) -> usize {
-    (ran.clamp(0, of) * SEGMENTS as i64 / of.max(1)) as usize
+/// The same of what goes on: all of it lit only once it is over.
+pub fn filled(part: f32) -> usize {
+    (part.clamp(0.0, 1.0) * SEGMENTS as f32) as usize
 }
 
 /// A row one clicks: lit where pointed at, marked once chosen; where its words begin.
