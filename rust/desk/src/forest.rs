@@ -508,8 +508,7 @@ impl Forest {
         if self.tops.0 != self.grown.there() {
             self.tops = (self.grown.there(), self.grown.tops(), self.grown.heights());
         }
-        let size = scene.size();
-        self.grown.dots(&card.queue, scene, [size[0] as f32, size[1] as f32]);
+        self.grown.dots(&card.queue, scene, window);
         self.lap(&"the woods: tops, dots");
         let (own, (_, tops, heights)) = (self.grown.own(), &self.tops);
         let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, pictured: reach, own: &own, tops, heights, all, grown: !self.grown.grows(), zoom };
