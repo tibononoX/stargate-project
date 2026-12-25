@@ -21,13 +21,14 @@ Each sun of a sky as it truly is, in [the light shown](the-light-shown.md): how 
 - `draw/shaders/close.wgsl`
 - `draw/shaders/bent.wgsl`
 - `draw/shaders/stream.wgsl`
+- `draw/shaders/dead.wgsl`
 - `draw/shaders/map/star.wgsl`
 - `draw/shaders/map/hole.wgsl`
 - `draw/shaders/falls/suns.wgsl`
 
 **Door**: `Sky::rays` (the player's comfort), `Sky::ordered` (`Ordered`: a flare made for a driven copy, `flare`); `Hour::star` (its light now, its flare in it), `Hour::faces` (`SunFace`), `Hour::left`, `Hour::hides` (how much of each sun is hidden from the eye where it is), `Hour::left_there`; `Sky::give_faces` (`Told`, `SunTold`: the block `suns_`); `spots_on`, `spotted`, `Spot`, `SPOTS`. `LandLight::beside` and `Told::lit_beside` (the strongest other sun, for what it lights from its own side). `SunTold::seen_whole` (a star's own, for what measures its disc). In shaders: `whitened_`, `sunWide_`, `sunOff_`, `onSun_`, `sunDisc_`, `sunCorona_`, `sunVeil_`; `besideFalls_` (on what stands), `besideLand_` (on the land).
 
-Door sum: `a8bdd523`
+Door sum: `71239ecc`
 
 ## In and out
 
@@ -65,11 +66,14 @@ In: a sky, told each beat how strong the player wants their rays (Settings, Game
   to boil, a dead one, a swollen one throw none; nor do a red dwarf's small flares, which bring no storm.
 - **The loops a great flare leaves** (`Flares::rained`, `sunRain_`) stand on two rows of feet where it stood, for ten hours of life (ten minutes of play): each a flat ring met once by the look, white hot and full at first, then two layers of threads that cross (`sunThreads_`), each with drops of its own that run faster and faster, white at the head, deep red behind (`sunEmber_`), and clots of three sizes among them, the greatest wider than a bundle (`sunClots_`). **Small ones no flare begins** (`rules/src/showers.rs`) come and go all round a star that boils, some four at once on a quiet one, seven on a restless one, drawn by the same `sunLoops_`, each told its shape and how it is made (five `KINDS`: arches, long rows, wide low ones bent round the ball, a few tall strands, dense knots); under a few pixels none.
 - **One tone from close** (`DEEP`, `deepened`): with `near` a star and all that stands on it is seen in its own colour deepened, crimson orange on the coolest, gold on a sun as ours, white, then blue; one that boils burns (`SunFace::fire`, `high.w`): its ground mottled from ember to gold (`sunGround_`), its edge ember (`sunLimb_`), its rim and gas of that hue (`sunPink_`), its ground wavers and churns as one looks (`sunHaze_`, `sunMottled_`), on a hot star a faint grain; the rain's embers (`sunEmber_`) laid on the same `disc`. From afar, at an eclipse, on the map: its true colours. Only the looks near them reckon them.
+- **What it lights there is of the same fire** (`Hour::cast`, `Cast::on`): the jumper, its cabin, the glare and the rays take the deepened tone with `near`, and the light is held as the disc is, by degrees from a disc 0.7 degrees wide on: a cabin beside an orange star was one burnt white.
 - **A flare stands on the ball where its world sees it** (`give_faces`, `stands`), wherever the eye is: it went round the star with the eye.
 - **Light past a black hole takes its true path** (`bent.wgsl`), near it, in P3W-451's sky and on the star map: it stays in one plane, so it is one number by its angle round the hole, a pendulum's swing, exact in one turn, with the hole's pull laid on between.
   Sixteen turns take it half round. So its disc's far side shows over it and once more under it, the stars run round its shadow, and what is bent by under a fifth of a pixel is not summed at all. The ring in which light went round is thinner than a pixel: it is told, not met.
 - **Its disc** is brighter and bluer on the side that comes, redder on the other; a hole with none (`HOLE_BARE`) only bends. Its axes are held in space, so that it lies as it was told from its world; its glass is set for what is round the eye (`Look::bright_at`).
 - **A disc's colours go by one over their warmth** (`holeWarm_`), as a body's light does, a coal's blue told as little, not none: gone through evenly from white to orange, it was yellow, then green.
+- **A dead star from close** (`dead.wgsl`, `Look`'s `DEAD`): from its world a steady point. It has its true twelve kilometres there (`Sky::sun_across`; the rules' own is a hundred times that, kept for flight). From 400,000 of its radii in (4.7 million km) what stands round it is told: a pulsar's beams, 12,000 radii long, which sweep as on the map, two jets where it turns, two rings about its waist; a magnetar's field, a dipole's lines in ten half planes,
+  each met once by the look, with a flash that runs out from line to line. None is marched through. The glass is on by how near one is, not by how wide it is, or the point's glare drowned them all; and that glare is held to a small halo (`Cast::glares`), or it was a fog. Its light swells as a beam goes by (`Sky::swells`), by the player's comfort. Its ball has two hot caps, its ground bent into view round its edge (`sunBent_`).
 - **Dark suns' worlds have a dusk at noon**: a brown dwarf's light is nearly all heat, a pulsar's far past violet, and an eye gets what is left. The eye opens for it as far as it can, the stars are out, and lamps are white (`DARK`).
 - **A sun that has set has no glare** (`Sky::over_edge`): its colour is told by what is seen of it, never none, and at midnight it shone red through the ground.
 - **The rays** are an eye's own, fixed in its ways, as bright on the whole as with none; washed out by a wide disc.
@@ -87,6 +91,8 @@ A thing more on a disc: its numbers in `SunTold` and in `SunFace` of suns.wgsl (
 - However wide it is drawn, a disc has all its light: `a_disc_gives_all_its_light_however_wide`; whatever its kind has on its face: `each_kind_gives_its_own_light` (on the card).
 - A boiling sun gives as much light as a still one: `a_boiling_sun_gives_its_own_light`. A look past a hole ends where the exact sum has it, its shadow is 2.6 of its radii: `a_hole_bends_light_as_it_truly_does`.
 - From orbit the corona is told before the disc, which comes by degrees: `from_orbit_the_corona_rises_first`; the glare is where the disc is seen, at every height, and none is left once it has set: `the_air_raises_a_sun_and_its_glare_as_much`.
+- What a near sun lights has its colour and is no brighter than its disc: `what_a_near_sun_lights_is_of_its_fire`.
+- A dead star is a steady point from its world, wakes from close, and never flickers: `a_dead_star_wakes_from_close`, `a_dead_star_never_flickers` (on the card).
 - A corona at an eclipse, no sun's glare through what hides it, the same dusk on the land as in the sky: `an_eclipse_shows_a_corona`.
 - A flare is seen, a great one does not blind: `a_flare_is_seen`, `the_eye_is_told_little_of_a_flare`.
 - A star's spots lie where the map has them: `the_map_lays_them_so`; more and bigger the stormier: `a_stormier_star_has_more_and_bigger`.
@@ -104,4 +110,4 @@ On the card, at 2560 × 1440, timed alone twice, against the suns as they were t
 
 ## State
 
-The game's own, the only ones, since 2026-12-25 (the owner: "make those new suns the default straight away, old ones can be dropped"). Left: dead stars from close (docs/rust-plan/19-the-suns/06-from-close.md at the root).
+The game's own, the only ones, since 2026-12-25 (the owner: "make those new suns the default straight away, old ones can be dropped"). Every step of its plan is built.

@@ -26,6 +26,7 @@ fn asked(told: &Told, run: &str) -> Option<Vec<[f32; 4]>> {
         include_str!("../../draw/shaders/kinds.wgsl"),
         include_str!("../../draw/shaders/bent.wgsl"),
         include_str!("../../draw/shaders/close.wgsl"),
+        include_str!("../../draw/shaders/dead.wgsl"),
         of("sunWide_"),
         of("OnSun_"),
         of("onSun_"),
@@ -110,7 +111,7 @@ fn each_kind_gives_its_own_light() {
     let way = unit([0.3, 0.5, -0.8]);
     let over_waist = { let north = unit(cross(way, [0.2, 0.9, 0.1])); [way, cross(north, way), north] };
     let any_way = [[0.8, 0.0, -0.6], [0.36, 0.8, 0.48], [0.48, -0.6, 0.64]];
-    let stars = [("small cells", 2, 1, 0.02), ("great cells", 40, 1, 0.02), ("bands", 15, 2, 0.08), ("an oval", 6, 3, 0.03), ("a hole's face", 271, 4, 0.03), ("a hole's edge", 1043, 4, 0.1)];
+    let stars = [("small cells", 2, 1, 0.02), ("great cells", 40, 1, 0.02), ("bands", 15, 2, 0.08), ("an oval", 6, 3, 0.03), ("a hole's face", 271, 5, 0.03), ("a hole's edge", 1043, 5, 0.1)];
     let mut met = Vec::new();
     for (what, seed, kind, most) in stars {
         let system = rules::system::star_system(&rules::environment::seeded_planet(seed), seed);
@@ -123,7 +124,7 @@ fn each_kind_gives_its_own_light() {
         (told.white[3], told.sun[0]) = (1.0, its);
         let Some(all) = summed(&told, 0.05) else { return println!("no card") };
         // (A hole's disc is as bright as its star, its middle of its star's colour, its rim redder.)
-        let all: Vec<_> = if kind == 4 { all.into_iter().map(|(w, [r, g, b])| (w, [0.2126 * r + 0.7152 * g + 0.0722 * b; 3])).collect() } else { all };
+        let all: Vec<_> = if kind == 5 { all.into_iter().map(|(w, [r, g, b])| (w, [0.2126 * r + 0.7152 * g + 0.0722 * b; 3])).collect() } else { all };
         let far = |l: &[f32; 3]| l.iter().fold(0f32, |m, c| if c.is_nan() { f32::INFINITY } else { m.max((c - 1.0).abs()) });
         let worst = all.iter().fold((0.0, 0.0), |m, (wide, l)| if far(l) > m.1 { (*wide, far(l)) } else { m });
         println!("{what}, seed {seed}: off by {} at {} pixels; {:?}", worst.1, worst.0, all[all.len() - 1]);
@@ -161,7 +162,7 @@ fn a_boiling_sun_gives_its_own_light() {
 fn a_hole_bends_light_as_it_truly_does() {
     let mut told = Told::default();
     told.white[3] = 1.0;
-    (told.sun[0].shape[3], told.sun[0].north, told.sun[0].close) = (6.0, [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 20000.0]);
+    (told.sun[0].shape[3], told.sun[0].north, told.sun[0].close) = (7.0, [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 20000.0]);
     // (How far beside it the look would pass, in its radii; how much it is bent, radians.)
     let exact = [(2.8f32, 2.2991), (3.0, 1.7194), (4.0, 0.8587), (6.0, 0.4526), (10.0, 0.2361), (20.0, 0.1081), (39.0, 0.0533), (41.0, 0.0506), (80.0, 0.0255)];
     let beside = exact.iter().map(|e| e.0).chain([2.5, 2.59, 2.605]).map(|b| format!("{b:?}")).collect::<Vec<_>>().join(", ");
@@ -184,4 +185,52 @@ fn a_hole_bends_light_as_it_truly_does() {
         assert!((its[0] / bend - 1.0).abs() < 0.006 && its[1] == 0.0 && its[2] > 0.0, "{beside}: {its:?}, not {bend}");
     }
     assert!(all[9][1] == 1.0 && all[10][1] == 1.0 && all[11][1] == 0.0, "its shadow's edge: {:?}", &all[9..12]);
+}
+
+/// What stands round a dead star is there to see from thousands of its radii off to within them, is never brighter than an eye can bear, and never jumps: the whole of a view of it
+/// changes by little in a sixtieth of a second, a pulsar's turning as fast as it is ever shown to, a magnetar's flashing.
+#[test]
+fn a_dead_star_never_flickers() {
+    let unit = |v: [f64; 3]| { let l = v.iter().map(|c| c * c).sum::<f64>().sqrt(); v.map(|c| c / l) };
+    let (north, way) = (unit([0.2, 0.96, 0.1]), unit([0.3, 0.1, -0.95]));
+    for (what, strong) in [("a pulsar", 1.0f32), ("a magnetar", 0.3)] {
+        for (far, wide) in [(170_000.0f32, 0.1f32), (30_000.0, 0.5), (4000.0, 0.9), (220.0, 0.9), (6.0, 0.9)] {
+            let mut seen: Vec<[f32; 2]> = Vec::new();
+            for beat in 0..8 {
+                let mut told = Told::default();
+                told.white[3] = 1.0;
+                let its = &mut told.sun[0];
+                let time = 100.0 + f64::from(beat) / 60.0;
+                its.shape = [1.0, 1.0, 1.5, 4.0];
+                its.north = [north[0] as f32, north[1] as f32, north[2] as f32, 0.0];
+                let b = rules::dead::beam(north, time / 2.4);
+                (its.beam, its.turns) = ([b[0] as f32, b[1] as f32, b[2] as f32, 1.0], [far, strong, 0.4 + beat as f32 / 60.0, 1.0]);
+                its.close = [(time / 20.0) as f32, 0.0, 1.0, 0.0];
+                let run = format!(
+                    "
+@compute @workgroup_size(1) fn run(@builtin(global_invocation_id) id: vec3u) {{
+  let way = vec3f({:?}, {:?}, {:?});
+  let right = normalize(cross(way, vec3f(0.0, 1.0, 0.0)));
+  let up = cross(right, way);
+  var sum = 0.0;
+  var most = 0.0;
+  for (var i = 0; i < 2000; i++) {{
+    let at = vec2f(f32(i % 50) - 24.5, f32(i32(id.x) * 40 + i / 50) - 799.5) / vec2f(25.0, 800.0);
+    let c = sunDead_(0, normalize(way + (right * at.x + up * at.y) * {wide:?}), way, 1.0, {wide:?} / 25.0);
+    let l = dot(c, vec3f(0.2126, 0.7152, 0.0722));
+    sum += select(l, 1e9, l != l || l < 0.0);
+    most = max(most, max(c.x, max(c.y, c.z)));
+  }}
+  out_[id.x] = vec4f(sum / 2000.0, most, 0.0, 0.0);
+}}",
+                    way[0] as f32, way[1] as f32, way[2] as f32
+                );
+                let Some(all) = asked(&told, &run) else { return println!("no card") };
+                seen.push([all.iter().map(|a| a[0]).sum::<f32>() / MANY as f32, all.iter().fold(0.0, |m, a| m.max(a[1]))]);
+            }
+            println!("{what} from {far}: {seen:?}");
+            assert!(seen.iter().all(|s| s[0] > 1e-4 && s[1] < 14.0), "{what} from {far}: {seen:?}");
+            assert!(seen.windows(2).all(|w| (w[1][0] / w[0][0] - 1.0).abs() < 0.08), "{what} from {far} jumps: {seen:?}");
+        }
+    }
 }

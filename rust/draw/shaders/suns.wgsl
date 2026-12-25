@@ -1,4 +1,4 @@
-//! uses: bound, kinds, close, stream, suns_told, made/blocks
+//! uses: bound, kinds, close, stream, dead, suns_told, made/blocks
 
 // How each sun is drawn in the sky, and in the eye, by what it is told of (suns_told.wgsl).
 
@@ -62,7 +62,7 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
   let takes = 1.0 - smoothstep(1.0 - soft, 1.0 + soft, on.q);
   if (takes <= 0.0) { return vec4f(0.0); }
   let mu = on.mu;
-  let n = sunHaze_(k, on.n, mu, fine);
+  let n = sunHaze_(k, select(on.n, sunBent_(k, on.n, t, mu), kind == DEAD_), mu, fine);
   let powers = suns_.sun[k].edge.xyz;
   // (A pixel over its edge has the mean of what is in it, not its rim's dark; hardly wider than a pixel, it is of one light; and its soft edge, which reaches as far
   // out as in, takes no more light than it has: so it gives all its light however wide it is, or one flown away from grew brighter by half as it became a point.)
