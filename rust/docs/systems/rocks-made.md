@@ -63,8 +63,8 @@ Today's game has ten forms in its bedrock alone, whatever its ground. The owner,
 
 ## Cost
 
-A world's 40 forms with their levels: 126 to 214 ms of one thread by its rock (beside other tests; sandstone and slate, many beds, the longest), on a job's thread as the world is opened; the grain 35 ms, once.
+A world's forms with their levels, 76 to 80 since 2026-12-25: 243 to 380 ms of one thread by its rock (beside other tests; sandstone and slate, many beds, the longest), on a job's thread as the world is opened; the grain 35 ms, once.
 
 ## State
 
-2026-12-22, the plant maker's slice 5. Seen in the engine: some thirty of the 99 pairs of rock and way close, and three grounds of two worlds. Not timed on the card.
+2026-12-22, the plant maker's slice 5. Seen in the engine: some thirty of the 99 pairs of rock and way close, and three grounds of two worlds. Not timed on the card. 2026-12-25: six forms a kind, four on a shore, each its mirror image too; a thin plate lies flat where, tipped, an end of it would stand clear of its ground, and one broken so aslant that its edge does even then is broken again (`ways.rs` `one`).
