@@ -30,6 +30,7 @@ costs and trying to keep it low".
 | [17-seen-from-above.md](20-the-ground/17-seen-from-above.md) | **Asked for and begun on 2026-12-24**: every ground seen from 14 to 250 m, blotchy as it was; what is seen of each from there; denser real grass |
 | [18-the-lands-own-shapes.md](20-the-ground/18-the-lands-own-shapes.md) | **Asked for and begun on 2026-12-25**: the shapes of 5 to 200 m that bend the ground, in every biome: what is wrong with today's two, seven rules for all, the forms biome by biome, drawn first |
 | [19-frozen-shapes.md](20-the-ground/19-frozen-shapes.md) | **Researched on 2026-12-25**, for the land's own shapes (part 18, being drawn by Game - Rust conversion): frozen ground from 5 to 200 m, its polygons, lakes, peat mounds and lobes in figures, how such a plain looks under snow, what was wrong in the first drawings, five plains to choose from, rules that work at one point |
+| [20-the-other-shapes.md](20-the-ground/20-the-other-shapes.md) | **Researched on 2026-12-25**, with part 19: moors, stony deserts, sand seas, badlands, lava and savannas from 5 to 200 m, what each drawing needs first; woods' floors, meadows, beaches and bare rock; rules that work at one point |
 | [render tricks 21](../render-tricks/13-where-things-meet-the-ground.md) | The techniques for it, each with its cost and whether it holds from near to far |
 
 ## In short

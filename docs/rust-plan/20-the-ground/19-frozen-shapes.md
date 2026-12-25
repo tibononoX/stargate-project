@@ -1,7 +1,7 @@
 # The ground, 19: the shapes of frozen ground, 5 to 200 m
 
 Part of [the ground](../20-the-ground.md). Researched on 2026-12-25 by Doc - Research and plans, for part 18 (the land's own shapes, by Game - Rust conversion), on the owner's word of its eight drawings: "They're much much better already, but I'm not a
-fan of the frozen ones still". The other grounds are in part 20.
+fan of the frozen ones still". The other grounds are in [part 20](20-the-other-shapes.md).
 
 **How sure**: a letter in brackets is a source, at the end. **[c]** is common knowledge, not checked against a paper. **[p]** is my own proposal or judgement. Nothing here was tried in the game.
 
