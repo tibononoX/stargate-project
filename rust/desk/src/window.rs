@@ -403,15 +403,13 @@ impl Running {
             self.screened.input.may_ask = self.pads.may_ask();
         }
         drop(pads);
-        if self.holding {
-            self.held.pads.clear();
-        } else {
-            self.held.pads.clone_from(&self.pads.list);
-        }
+        self.pads.to_play(&mut self.held.pads, self.holding);
         let there = if let Some(f) = &mut self.flown {
             self.held.map = matches!(self.screened.ui.shown(), Some(ui::Shown::Map(_)));
             let with = crate::played::With { card: &s.card, pool: &o.pool, reports: &o.reports, profiler: &self.profiler };
-            crate::played::beat(f, scene, (&self.fly, &mut self.held, &mut self.grounds), with, &mut encoder, s.config.width)?
+            let there = crate::played::beat(f, scene, (&self.fly, &mut self.held, &mut self.grounds), with, &mut encoder, s.config.width)?;
+            self.screened.input.map |= core::mem::take(&mut f.controls.maps);
+            there
         } else {
             scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
             true

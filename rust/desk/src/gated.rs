@@ -49,6 +49,8 @@ pub struct Gated {
     /// Its DHD, and the land's height where that stands, once read.
     pub dhd: Option<crate::dhded::Dhded>,
     pub(crate) dhd_high: Option<f64>,
+    /// How high its ground is along its water, from its left to its right, m.
+    pub(crate) along: Option<[f32; draw::through::GROUND]>,
     /// Its machine, once it stands on a world of a seed.
     pub dialled: Option<crate::dialled::Dialled>,
     /// Its event horizon.
@@ -68,7 +70,7 @@ impl Gated {
         let dhd = crate::dhded::Dhded::new(gate.address, gate.poo);
         let meshes: [Mesh; 4] = [forms::gate::sector_mesh(), forms::gate::side_mesh(), forms::gate::ring_mesh(&signs::ring_signs(gate)), forms::gate::back_mesh()];
         let [sector, side, ring, back] = [0, 1, 2, 3].map(|k| Count::of(&meshes[k]));
-        Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), doing: Doing::default(), footing: Footing::Buried, foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default(), dhd, dhd_high: None, dialled: None, horizon: Default::default(), kawoosh: Default::default(), hand: Default::default() }
+        Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), doing: Doing::default(), footing: Footing::Buried, foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default(), dhd, dhd_high: None, along: None, dialled: None, horizon: Default::default(), kawoosh: Default::default(), hand: Default::default() }
     }
     /// The gate of a seed's world: a canon world's has canon's address and point of origin, as the book has them (`dialling::World::of`).
     pub fn of_seed(seed: u32) -> Option<Gated> {
@@ -98,7 +100,7 @@ impl Gated {
         if !scene.gate_has() {
             let lines: Vec<Vec<f32>> = self.meshes.iter().map(|m| forms::gate::joined(&m.lines)).collect();
             let pieces: Vec<Laid> = self.meshes.iter().zip(&lines).zip(ROUND).map(|((m, lines), (first, many))| Laid { corners: &m.corners, triangles: &m.triangles, lines, first, many }).collect();
-            if let Err(e) = scene.gate_put(&card.device, &pieces) {
+            if let Err(e) = scene.gate_put((&card.device, &card.queue), &pieces) {
                 println!("the gate's pieces: {e}");
                 return;
             }

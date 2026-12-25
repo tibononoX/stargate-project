@@ -69,7 +69,22 @@ pub enum Input {
     Wheel(f32),
     /// The mouse moved, right and down, as the device counts.
     Mouse([f64; 2]),
+    /// A standard controller as it is held from now on.
+    Pad(Pad),
     Ask(Ask),
+}
+/// A standard controller held so: its two sticks (each right and down +), which of its buttons are down.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Pad {
+    pub sticks: [f64; 4],
+    pub down: Vec<usize>,
+}
+impl Pad {
+    /// As a device plugged in is read.
+    pub fn held(&self) -> crate::pads::Held {
+        let buttons = (0..crate::pads::BUTTONS).map(|k| if self.down.contains(&k) { (true, 1.0) } else { (false, 0.0) }).collect();
+        crate::pads::Held { id: "A driven controller".into(), standard: true, axes: self.sticks.to_vec(), seen: vec![true; 4], buttons, ..Default::default() }
+    }
 }
 
 /// Where the view looks, degrees to the right (round from its own north) and up; how much a pixel of the mouse, right and down, turns each; the button

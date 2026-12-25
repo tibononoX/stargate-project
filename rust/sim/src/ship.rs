@@ -17,7 +17,7 @@ pub type Q = [f64; 4];
 /// a speed, eases its push, reaches a turning, s; how long its power takes to come up; the most its drive pushes, g; in space mode, how long straight at a
 /// body takes at the most it allows, s (`space::WELL_TIME`); its inertia (the owner, 2026-12-24): how fast it goes as half of what it may lose of its turning
 /// is lost, m/s, and what is left of it at the fastest; how long its path trails its nose, s of its turning; while its pods move, how much its push ahead
-/// changes a second at the most, m/s³.
+/// changes a second at the most, m/s³; whether in flight mode it keeps itself off the ground, or goes into it if it is flown there.
 #[derive(Clone, Copy, Debug)]
 pub struct Flight {
     pub mass: f64,
@@ -38,6 +38,7 @@ pub struct Flight {
     pub turns: [f64; 2],
     pub trails: f64,
     pub shifts: f64,
+    pub avoids: bool,
 }
 impl Flight {
     /// The same without its inertia nor its gentle change of mode: as the web game's flies.
@@ -75,6 +76,7 @@ pub const FLIGHT: Flight = Flight {
     turns: [600.0, 0.5],
     trails: 0.14,
     shifts: 40.0,
+    avoids: true,
 };
 /// How big it is, its pods in: long, wide; how far its belly hangs under its floor, m (today's `ships/shape.ts` `JUMPER`).
 pub const LONG: f64 = 9.11;
@@ -96,6 +98,8 @@ pub const GUARD: f64 = 0.4;
 const LOOKS_AHEAD: [f64; 5] = [0.25, 0.5, 1.0, 2.0, 3.0];
 /// Its pods on their way out or in: how long it takes, s, and how much of that to get under way and to come to rest.
 const PODS: [f64; 2] = [2.4, 0.5];
+/// Going to hover, its push comes so many times as fast as going to flight (`Flight::shifts`): it slows down from the moment it is asked.
+const SLOWS: f64 = 2.5;
 
 /// On its way: how much of it is done (0 in, 1 out), how fast it goes.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -266,9 +270,10 @@ impl Body {
             floor: None,
         }
     }
-    /// Its engine on or off: on, it comes up and takes hold where it is; off, at once, anywhere.
+    /// Its engine on or off: on, it comes up and takes hold where it is, in the mode it had (the owner, 2026-12-25: "the jumper should remember its state");
+    /// off, at once, anywhere. Come to rest on the ground with it off, it is in hover again (`flown`).
     pub fn running(&self, on: bool) -> Body {
-        Body { on, drive: if on { self.drive } else { 0.0 }, flies: on && self.flies, ..*self }
+        Body { on, drive: if on { self.drive } else { 0.0 }, asleep: self.asleep && !(on && self.flies), ..*self }
     }
     /// Its flight mode, its pods out, or hover, pods in: flight only powered, at any height, set down too (the owner, 2026-12-24: "remove the minimum height
     /// limitation too to enter flight mode"): nearer the land than flight keeps (`Flight::high`), it climbs there by itself.
@@ -472,9 +477,11 @@ impl Beat<'_> {
         // (As its mode changes, its push comes gently, and goes in time to be gone as it has the speed it goes for; but where the ground holds it.)
         let mut eased = false;
         if self.shifts && !guarded {
-            let most = (2.0 * f.shifts * (want[2] - own[2]).abs()).sqrt().min(f.bear * G0);
-            let soft = ahead + (a[2].min(most).max(-most) - ahead).min(f.shifts * h).max(-f.shifts * h);
-            eased = (soft - a[2]).abs() > 0.01;
+            let shifts = if self.flies { f.shifts } else { f.shifts * SLOWS };
+            let most = (2.0 * shifts * (want[2] - own[2]).abs()).sqrt().min(f.bear * G0);
+            let soft = ahead + (a[2].min(most).max(-most) - ahead).min(shifts * h).max(-shifts * h);
+            // (Slowing for hover, till it is there: its last metres a second went with a jolt.)
+            eased = (soft - a[2]).abs() > 0.01 || !self.flies && (want[2] - own[2]).abs() > 0.5;
             a[2] = soft;
         }
         // (Its path turned with its nose, or trailing it: as fast as it catches it up.)
@@ -512,7 +519,13 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
     let clear = b.height_over(radio);
     let high = clear.max(0.0);
     let altitude = world.sea.map_or(high, |sea| (b.at[1] - STANDS - sea).max(0.0));
-    let mut lim = limits_at(f, high, altitude.min(world.top.unwrap_or(INF)), pods.at.max(0.0).min(1.0), world.fastest.unwrap_or(INF), world.air.map_or(INF, |a| a(altitude)));
+    let limits = |open: f64| limits_at(f, high, altitude.min(world.top.unwrap_or(INF)), open, world.fastest.unwrap_or(INF), world.air.map_or(INF, |a| a(altitude)));
+    let mut lim = limits(pods.at.max(0.0).min(1.0));
+    // (Going to hover, its speeds are hover's at once, its pods still on their way in; its turning goes with them.)
+    if !b.flies && f.shifts < INF && pods.at > 0.0 {
+        let (now, Limits { yaw, pitch, roll, .. }) = (limits(0.0), lim.l);
+        lim = Now { l: Limits { yaw, pitch, roll, ..now.l }, ..now };
+    }
     // (The faster it goes, its drive's part with it, the less it turns and the longer its path trails.)
     let goes = add(add(b.v, world.still.unwrap_or([0.0; 3]), -1.0), world.drift.unwrap_or([0.0; 3]), 1.0);
     let turns = turns_at(length(goes), f);
@@ -524,9 +537,9 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
     let keeps = if f.shifts < INF { f.high[0] * pods.at } else { f.high[0] };
     let belly = b.at[1] - STANDS;
     let over = Over { land: radio, under: belly - clear, stands: world.stands, belly, keeps };
-    let mut floor = if b.flies && f.shifts < INF { Floor::beat(b.floor, b.at, b.v, &over, dt) } else { None };
-    // (What it closes on: the ground; in flight, its floor and the height it keeps over that, and it climbs back over it.)
-    let (mut rise, mut lifts, mut over) = (-INF, 0.0, if b.flies { high - keeps } else { high });
+    let mut floor = if b.on && b.flies && f.avoids && f.shifts < INF { Floor::beat(b.floor, b.at, b.v, &over, dt) } else { None };
+    // (What it closes on: the ground; in flight, its floor and the height it keeps over that, and it climbs back over it; nothing, let go into it.)
+    let (mut rise, mut lifts, mut over) = (-INF, 0.0, if !b.flies { high } else if f.avoids { high - keeps } else { INF });
     if let Some(l) = floor {
         (lifts, over) = (l.climbs_in(FIRM), b.at[1] - STANDS - keeps - l.high);
         rise = if over < 0.0 { lifts - over / 0.6 } else { -INF };
@@ -585,7 +598,8 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
         touching,
         felt: Some(felt),
         drove,
-        flies: b.flies,
+        // (Set down for good with its engine off, it is to be lifted off again, not to fly off along the ground.)
+        flies: b.flies && (b.on || !still),
         pods,
         ahead: if drive > 0.0 && !still { ahead } else { 0.0 },
         lags: rest(now.lags),

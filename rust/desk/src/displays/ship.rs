@@ -134,7 +134,7 @@ pub fn behind(h: &mut Hand<'_>, v: f64) {
 fn why(k: usize, t: &Told<'_>) -> Words {
     let mut w = Words::default();
     let _ = match (k, t.mode) {
-        (ENGINE, _) if !t.parts.engine => write!(w, "pods folded"),
+        (ENGINE, _) if !t.parts.engine => write!(w, "{}", if t.body.pods.at > 0.5 { "pods out" } else { "pods folded" }),
         (ENGINE, Mode::Hover) => write!(w, "pods folded · hovering"),
         (ENGINE, _) => write!(w, "pods out · {:.0} %", t.throttle * 100.0),
         (LIGHTS, Mode::Space) => write!(w, "nothing near to light"),

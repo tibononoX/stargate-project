@@ -64,7 +64,9 @@ Menus, panels, tools and status pages: [UI_STYLE](UI_STYLE.md), the gate room's 
   wormhole one way: `camera-trial-told`). A new hint anywhere in Play in 3D goes in that corner, in that form.
 - **A hint shows only as its key is ready** (the owner, the same day): what that key would do now, not all a place allows at once. Through his eyes at the DHD, "Press
   F to press the symbol" while one that can be pressed is in the middle of the view, "Press F for the address book" on its red button while it is idle, "Hold F for
-  the mouse" on nothing; a key that works anywhere (the address book's) is not hinted.
+  the mouse" on nothing; a key that works anywhere (the address book's) is not hinted. **Few** (the owner, 2026-12-25: "declutter the hints at the bottom right and make
+  them more contextual"): in the Rust game three at the most, four with a display out; what works at any time is told for a few seconds as one comes to where it does,
+  then goes.
 
 ## Redone since the live app
 
@@ -135,7 +137,9 @@ Players whose graphics card doesn't draw the scene keep the SVG gate and its fla
 It lights what is round it: the event horizon both ways, throwing its own waves out of focus, soft drifting patches, the whole evenly lit; the kawoosh floods the place blue, once
 up and once down; the chevrons warm what is by them. Violet-blue, strong at night, faint by day.
 
-In the Rust game, in the colour of what gives it (the owner, 2026-12-25: "should light up based on the color of the light source, right now it's only white/pale"): the water's own blue, white while the disc is white, the chevrons' orange; and in step with how big and how bright the disc and the kawoosh are seen, as it opens and as it shuts ("really in synch with the volume and brightness").
+In the Rust game, in the colour of what gives it (the owner, 2026-12-25: "should light up based on the color of the light source, right now it's only white/pale"): the water's own blue, white while the disc is white, the chevrons' orange; and in step with how big and how bright the disc and the kawoosh are seen, as it opens and as it shuts ("really in synch with the volume and brightness"). The calm water's light flickers a little (the owner, the same day: "following the actual normal ripples and flecks of the event horizon"): in soft patches, each at its own moments, never the whole view at once.
+
+In the Rust game, **the ground right at the water's foot is lit the most by it**, by night above all (the owner, 2026-12-25: "that dark 'shadow' shouldn't happen as the EH still emits light").
 
 In the Rust game, by night (the owner, 2026-12-24: "fix the gate's overly bright issue and the flashlight at night too", then the jumper's headlight): what a lamp lights is never washed to white, its colours kept, as an eye
 used to that lamp sees it; the land and the stars outside its light stay as they are without it (2026-12-22: "not make anything outside the beam dark"); by day nothing of it changes.
@@ -152,6 +156,8 @@ used to that lamp sees it; the land and the stars outside its light stay as they
   through the water; a thin white line and a soft pale glow as it goes through.
 - **The water has no rim seen from in there** (the owner, the same day: "The way the event horizon blend with what's behind should be improved"): whole in its middle, thinner and thinner outwards, the
   place's streaks showing through it more and more, its glints finer, then gone, its light going on into the place. Never a disc with an edge.
+- **Its foot goes softly into the ground** (the owner, the same day: "a little 'blending' effect at the bottom of the EH where it meets the ground"): it goes down into it ("more 'in the ground'", never cut over it) and thins out there over 7 cm (13 were "a bit too soft"), a little unevenly, along the ground
+  as it lies, that ground seen through it; no line, no foam, nothing painted on either.
 - **The water ripples round whatever is in it for as long as it is** (the owner, the same day: "a constant ripple effect playing, visible in 1st and 3rd person, shaping like what is getting
   inside"): small waves of the water itself, tilting its glints and its blue, close round the body's own cut in it, a rim or two a hand wide and none 0.3 m away, as in the owner's clip; seen from
   both its sides; standing still in it too. Never rings drawn over it ("not fake ripples on top"), never waves over the whole of it ("WAAAY too strong").

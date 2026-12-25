@@ -53,9 +53,13 @@ pub(crate) fn bar_sized(ui: &mut Ui, v: &mut f32, [lo, hi, step]: [f32; 3], (siz
     let (r, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
     let was = *v;
     response.widget_info(|| egui::WidgetInfo::slider(true, f64::from(was), ""));
-    if let Some(p) = response.interact_pointer_pos().filter(|_| response.dragged() || response.clicked()) {
+    if let Some(p) = response.interact_pointer_pos().filter(|_| response.dragged() || response.clicked_by(egui::PointerButton::Primary)) {
         let t = ((p.x - r.left()) / r.width()).clamp(0.0, 1.0);
         *v = (lo + ((t * (hi - lo)) / step).round() * step).clamp(lo, hi);
+    }
+    let steps = crate::padded::stepped(ui, &response);
+    if steps != 0.0 {
+        *v = (lo + ((*v - lo) / step).round() * step + steps * step).clamp(lo, hi);
     }
     let share = (*v - lo) / (hi - lo);
     let w = r.width() / SEGMENTS as f32;
@@ -128,6 +132,12 @@ fn game(ui: &mut Ui, g: &mut Game) -> bool {
         "Brings itself in",
         "Flying, with a place picked to go to and the nose near it, leave the stick alone for 2 seconds: the jumper goes there by itself, never faster than your throttle, slows down and stops, level: 30 m over the ground beside it, or over a planet or a moon, 100 km up at least. Touch the stick, the throttle or a key of its flight and it is yours again.",
         |ui| choices(ui, &mut g.brings, &[(true, "On"), (false, "Off")]),
+    );
+    changed |= row(
+        ui,
+        "Keeps off the ground",
+        "In flight mode, the jumper climbs over the hills and the treetops ahead by itself, 7 m over them at the least. Off, it goes where you point it: into the trees, along a river, and into the ground, which stops it. Its mode is then amber on its HUD. With nobody at its controls, or as it brings itself in, it keeps off the ground all the same; hovering, it always comes down gently. As you fly, a key turns it on or off (Controls, In the jumper).",
+        |ui| choices(ui, &mut g.avoids, &[(true, "On"), (false, "Off")]),
     );
     changed |= row(
         ui,

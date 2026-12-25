@@ -55,6 +55,60 @@ fn every_slot_is_read_and_set_the_same_way() {
     assert_eq!(controls::key_name(&Key::of("KeyW")), "W");
 }
 
+/// A controller's Menu opens Esc's menu; its cross goes down it, A does what is in hand, B goes back; a bar in hand is set left and right.
+#[test]
+fn a_controller_goes_about_in_the_menus() {
+    let mut s = Screens::new(Settings::default(), false);
+    let mut t = 1.0;
+    // (A button pressed, then half a second for what it opens to be there.)
+    let mut press = |s: &mut Screens, k: usize| {
+        let mut i = Input { size: [1920, 1080], time: t, pad: vec![(None, k)], ..Input::default() };
+        s.frame(&mut i, &Here::default());
+        for _ in 0..10 {
+            t += 0.05;
+            idle(s, t);
+        }
+    };
+    let [a, b, after, menu, down, left, right] = [0, 1, 5, 9, 13, 14, 15];
+    press(&mut s, a);
+    assert_eq!(s.shown, None, "in play A is play's");
+    press(&mut s, menu);
+    assert_eq!(s.shown, Some(Shown::Paused));
+    press(&mut s, a);
+    assert_eq!(s.shown, None, "the first in hand: Resume");
+    press(&mut s, menu);
+    press(&mut s, down);
+    press(&mut s, down);
+    press(&mut s, a);
+    assert!(matches!(s.shown, Some(Shown::Options(_))), "two down: Options: {:?}", s.shown);
+    press(&mut s, down);
+    press(&mut s, after);
+    assert_eq!(s.shown, Some(Shown::Options(Page::Graphics)), "a control in hand is no typing");
+    press(&mut s, b);
+    assert_eq!(s.shown, Some(Shown::Paused));
+    s.show(Some(Shown::Options(Page::Interface)));
+    press(&mut s, down);
+    let was = s.settings.interface.clone();
+    press(&mut s, right);
+    press(&mut s, left);
+    assert_ne!(s.settings.interface, was, "from the pages to a bar, and it set lower");
+    assert!(matches!(s.shown, Some(Shown::Options(Page::Interface))));
+    press(&mut s, after);
+    assert_eq!(s.shown, Some(Shown::Options(Page::Interface)), "the last page");
+    press(&mut s, b);
+    press(&mut s, b);
+    assert_eq!(s.shown, None);
+    s.show(Some(Shown::Map(ui::MapLevel::Ground)));
+    press(&mut s, after);
+    assert_eq!(s.shown, Some(Shown::Map(ui::MapLevel::Planet)));
+    press(&mut s, 8);
+    assert_eq!(s.shown, None, "View shuts the map");
+    press(&mut s, 8);
+    assert_eq!(s.shown, None, "in play it is play's, which asks for the map as it is held");
+    s.frame(&mut Input { size: [1920, 1080], time: 60.0, map: true, ..Input::default() }, &Here::default());
+    assert!(matches!(s.shown, Some(Shown::Map(_))), "{:?}", s.shown);
+}
+
 #[test]
 fn esc_opens_the_menu_and_shuts_it() {
     let mut s = Screens::new(Settings::default(), false);

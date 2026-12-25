@@ -62,6 +62,8 @@ pub struct Pads {
     #[cfg(not(target_arch = "wasm32"))]
     gilrs: Option<Gilrs>,
     pub list: Vec<Held>,
+    /// A screen had them: a controller's buttons are play's again once all are let go.
+    lent: bool,
     /// Each device's name as play and the binds know it, given once it is plugged in.
     #[cfg(not(target_arch = "wasm32"))]
     named: Vec<(GamepadId, String)>,
@@ -77,6 +79,7 @@ impl Default for Pads {
         Pads {
             gilrs: Gilrs::new().ok(),
             list: Vec::with_capacity(MOST),
+            lent: false,
             named: Vec::new(),
             #[cfg(windows)]
             asked: None,
@@ -231,6 +234,18 @@ impl Pads {
     }
 }
 impl Pads {
+    /// The pads as play has them: none while a screen holds them; what shut it (A, B) not play's too, till a controller's buttons are all let go.
+    pub fn to_play(&mut self, held: &mut Vec<Held>, holding: bool) {
+        if holding {
+            self.lent = true;
+            return held.clear();
+        }
+        held.clone_from(&self.list);
+        self.lent &= held.iter().any(|h| h.standard && h.buttons.iter().any(|b| b.0));
+        if self.lent {
+            held.iter_mut().filter(|h| h.standard).for_each(|h| h.buttons.fill((false, 0.0)));
+        }
+    }
     /// The pads as the screens show them: kept as they are while nothing moved.
     pub fn shown(&self, into: &mut Vec<ui::PadShown>) {
         into.resize_with(self.list.len(), Default::default);
