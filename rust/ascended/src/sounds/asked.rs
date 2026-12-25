@@ -149,7 +149,7 @@ impl Sounds {
     pub fn said(&self) -> String {
         let Some(f) = self.figures else { return "nothing heard yet".into() };
         let l = &self.look;
-        let [place, when] = title(l, &f);
+        let [place, when] = title(l, &f, self.lives());
         let heard = match l.alone {
             _ if !l.on => "silenced".to_string(),
             Some(o) => format!("{o:?} alone"),

@@ -52,6 +52,14 @@ impl Heard {
     pub fn of(clips: Clips) -> Heard {
         Heard::with(Aloud::of(Arc::new(clips), false), None)
     }
+    /// The Ascended Editor's: as `open`, what comes out handed back, to be measured.
+    pub fn measured(rust: &Path) -> Heard {
+        Heard::with(Aloud::handing_back(Arc::new(recordings(rust)), false), None)
+    }
+    /// The same by no device.
+    pub fn unplayed(clips: Arc<Clips>) -> Heard {
+        Heard::with(Aloud::handing_back(clips, true), None)
+    }
     /// What a copy given orders hears: played by no device, kept to be written.
     pub fn taped(rust: &Path) -> Heard {
         let clips = Arc::new(recordings(rust));
@@ -86,6 +94,14 @@ impl Heard {
     /// The player's sound settings, heard from the next beat.
     pub fn set(&mut self, s: &ui::settings::Sound) {
         self.aloud.set(s);
+    }
+    /// Lent to the Ascended Editor's audio tuner: which layers of it, by which figures; what comes out.
+    pub fn lent(&mut self) -> &mut Aloud {
+        &mut self.aloud
+    }
+    /// The game's own again, all of it, once it was lent; its volumes and its ears are the settings' (`set`).
+    pub fn given_back(&mut self) {
+        self.aloud.given_back();
     }
     /// The player's choice of ears.
     pub fn headphones(&self) -> bool {

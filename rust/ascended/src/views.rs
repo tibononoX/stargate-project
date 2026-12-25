@@ -105,7 +105,7 @@ impl Views {
             self.planet.is_some(),
             self.models.is_some() || self.models_wanted || self.models_coming.is_some(),
             self.textures.is_some(),
-            self.sounds.is_some(),
+            self.sounds.as_ref().is_some_and(|s| !s.aside),
         );
         Shown::ALL.into_iter().filter(move |s| match s {
             Shown::World => true,
@@ -183,10 +183,37 @@ impl Views {
         self.shown = Shown::Textures;
         self.textures.get_or_insert_with(Default::default)
     }
-    /// The Audio Tuner's place asked for, and shown.
+    /// The Audio Tuner's place asked for, and shown: over the View, where its map has no tab of its own.
     pub fn want_sounds(&mut self) -> &mut crate::sounds::Sounds {
-        self.shown = Shown::Sounds;
-        self.sounds.get_or_insert_with(Default::default)
+        let s = self.sounds.get_or_insert_with(Default::default);
+        if !s.aside {
+            self.shown = Shown::Sounds;
+        }
+        s
+    }
+    /// Its map in a tab of its own: no view any more, the world's shown.
+    pub fn sounds_aside(&mut self) {
+        self.sounds.get_or_insert_with(Default::default).goes_aside(&self.world.screened.ui.settings.sound);
+        if self.shown == Shown::Sounds {
+            self.shown = Shown::World;
+        }
+    }
+    /// The tuner's tab or its map's shut (`map`), the other open or not: with neither, nothing is heard but the world; its map alone, the world as it is.
+    pub fn sounds_shut(&mut self, map: bool, other: bool) {
+        match self.sounds.as_deref_mut().filter(|_| other) {
+            Some(s) if map => (s.aside, s.laid) = (false, false),
+            Some(s) => {
+                let (aside, laid) = (s.aside, s.laid);
+                *s = crate::sounds::Sounds { laid, ..Default::default() };
+                if aside {
+                    s.goes_aside(&self.world.screened.ui.settings.sound);
+                }
+            }
+            None => self.sounds = None,
+        }
+        if self.shown == Shown::Sounds {
+            self.shown = Shown::World;
+        }
     }
     /// It drawn, while it is shown, by the numbers of the world's view, and lent to the painter; the Audio Tuner's place heard on.
     pub fn grounds(&mut self, (card, pool, root): (&desk::card::Card, &base::jobs::Pool, &std::path::Path), encoder: &mut wgpu::CommandEncoder, painter: &mut draw::screens::Screens) {
@@ -194,8 +221,9 @@ impl Views {
             t.frame((card, pool, root), &self.world, encoder);
             t.lend(painter, &card.device);
         }
-        if let Some(s) = &mut self.sounds {
-            s.frame(&self.world, (pool, root));
+        match &mut self.sounds {
+            Some(s) => s.frame(&mut self.world, (pool, root)),
+            None => self.world.sounds_as(crate::view::Its::Own),
         }
     }
     /// The Texture Viewer's piece of ground, while it is what is shown.

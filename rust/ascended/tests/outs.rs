@@ -5,9 +5,10 @@ use std::sync::{Arc, Mutex};
 
 use ascended::layout::{Layout, Out};
 use ascended::outs::redraws;
+use ascended::sounds::aside::Where;
 use ascended::tab::Host;
 use ascended::tabs::Which;
-use ascended::views::Views;
+use ascended::views::{Shown, Views};
 use base::jobs::Pool;
 use desk::card::Card;
 use desk::told::{By, Told};
@@ -155,4 +156,63 @@ fn the_editor_s_window_is_where_it_was_left() {
     let small = Placed::read(&serde_json::json!({ "size": [10, 10] })).expect("a size");
     assert!(small.size[0] >= 640 && small.size[1] >= 400 && small.at.is_none() && !small.whole, "{small:?}");
     assert_eq!(Placed::read(&serde_json::json!({ "at": [0, 0] })), None);
+}
+
+/// The Sound Map, beside the View then in its window: the world's view is shown, and it is the world itself that is heard, as one looks; another place chosen is
+/// heard in its stead; both shut, the world's sound is its own again (none: it was silent).
+#[test]
+fn the_sound_map_hears_the_world_one_flies() {
+    let (Ok(card), pool) = (Card::new(By::default()), Pool::for_this_computer()) else { return };
+    let root = desk::files::root().unwrap();
+    let reports = desk::reports::Reports::start(&std::env::temp_dir().join("ascended-tests"), &Told::default());
+    let mut vs = views(&card, &pool, &root);
+    let ctx = context();
+    let mut layout = Layout::new(Which::View, serde_json::Map::new(), (None, &[]));
+    // (Some frames, the map's pass with them where it is out.)
+    let frames = |layout: &mut Layout, vs: &mut Views, n: usize| {
+        for _ in 0..n {
+            pass(&ctx, layout, vs, (&pool, &root), None);
+            if layout.out.iter().any(|o| o.which == Which::SoundMap) {
+                pass(&ctx, layout, vs, (&pool, &root), Some(Which::SoundMap));
+            }
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            vs.world.frame((&card, &pool, &reports), &mut encoder).unwrap();
+            card.queue.submit([encoder.finish()]);
+            vs.world.sent();
+            let Views { sounds, world, .. } = &mut *vs;
+            match sounds {
+                Some(s) => s.frame(world, (&pool, &root)),
+                None => world.sounds_as(ascended::view::Its::Own),
+            }
+        }
+    };
+    vs.want_sounds();
+    frames(&mut layout, &mut vs, 1);
+    assert_eq!((vs.shown, layout.dock.has(Which::SoundMap)), (Shown::Sounds, false), "a view to begin with");
+    for by in [Where::Beside, Where::Window] {
+        vs.sounds.as_mut().unwrap().wants = Some(by);
+        frames(&mut layout, &mut vs, 5);
+        // (The world in, the recordings read, then a while.)
+        let began = std::time::Instant::now();
+        while began.elapsed().as_secs() < 90 && vs.sounds.as_ref().is_none_or(|s| !(s.lives() && s.settled() && s.figures.is_some())) {
+            frames(&mut layout, &mut vs, 1);
+        }
+        assert_eq!((layout.dock.has(Which::SoundMap), layout.out.len()), (by == Where::Beside, usize::from(by == Where::Window)), "{by:?}");
+        assert!(vs.shown == Shown::World && vs.world.rect.is_some() && vs.choices().all(|s| s != Shown::Sounds), "the world's view, seen beside it");
+        let s = vs.sounds.as_ref().unwrap();
+        assert!(s.lives() && s.figures.is_some_and(|f| f.lasting > 0.0) && !s.marks.is_empty(), "{}", s.said());
+        let look = vs.world.flown.at.in_sky();
+        let turned = look[0].atan2(look[2]).to_degrees().rem_euclid(360.0);
+        assert!((s.look.turned - turned).abs() < 0.5, "it looks where one looks: {} and {turned}", s.look.turned);
+        assert!(vs.world.sounding().is_some(), "heard by the world's own sound");
+    }
+    vs.sounds.as_mut().unwrap().look.placed(4);
+    frames(&mut layout, &mut vs, 40);
+    let s = vs.sounds.as_ref().unwrap();
+    assert!(!s.lives() && s.said().starts_with("Woods") && vs.world.sounding().is_none(), "a wood in its stead: {}", s.said());
+    layout.put_back(Which::SoundMap);
+    vs.sounds_shut(true, false);
+    layout.dock.remove(Which::SoundMap);
+    frames(&mut layout, &mut vs, 1);
+    assert!(vs.sounds.is_none() && vs.world.sounding().is_none() && vs.shown == Shown::World);
 }

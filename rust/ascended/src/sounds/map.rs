@@ -24,6 +24,12 @@ pub const TURN: f64 = -0.3;
 const SIDE: f32 = 0.72;
 /// A side of less of a wide sound than this is not drawn.
 const LEAST: f32 = 0.03;
+/// Narrower than this, units, its levels lie under the map, not at its left (docked by the View).
+pub const NARROW: f32 = 46.0;
+/// A layer's level and one of the ear's figures: how high each is drawn, how wide at the least, units.
+const LEVEL: f32 = 2.3;
+const FIGURE: f32 = 1.35;
+const COLUMN: f32 = 11.0;
 /// So much of a wide sound comes from one way, for it to be said to.
 pub const LEANS: f32 = 0.35;
 
@@ -95,9 +101,10 @@ pub fn hour(h: f64) -> String {
     let m = (h * 60.0).round() as i64;
     format!("{:02}:{:02}", m.div_euclid(60).rem_euclid(24), m.rem_euclid(60))
 }
-/// What is heard, in a line: the cover, the hour, the wind.
-pub fn title(l: &Look, f: &Figures) -> [String; 2] {
-    let mut place = l.cover.map_or("The world opened, where its eye is".into(), |k| names().swap_remove(k));
+/// What is heard, in a line: the cover, the hour, the wind; `lives`: the world itself, as one flies it.
+pub fn title(l: &Look, f: &Figures, lives: bool) -> [String; 2] {
+    let opened = if lives { "The world, where one is" } else { "The world opened, where its eye is" };
+    let mut place = l.cover.map_or(opened.into(), |k| names().swap_remove(k));
     place.extend(l.beyond.filter(|_| l.cover.is_some()).map(|k| format!(" and {}", names().swap_remove(k).to_lowercase())));
     let (sun, wind) = (f.sun, f.wind);
     let when = if l.cover.is_some() { format!("{}, ", hour(l.hour)) } else { String::new() };
@@ -172,40 +179,53 @@ impl Sounds {
         self.ground.of = of;
     }
 
-    /// In the View: the map, each layer's level at its left; the mouse turns the head, the wheel says how far it reaches.
-    pub fn ui(&mut self, ui: &mut egui::Ui, r: Rect, world: &desk::flown::Flown) {
+    /// The map, each layer's level at its left, or under it where it is narrow; the mouse turns the head, the wheel says how far it reaches. `keyed`: the keys are
+    /// its own.
+    pub fn ui(&mut self, ui: &mut egui::Ui, r: Rect, (world, keyed): (&crate::view::View, bool)) {
         let (u, ppp) = (look::UNIT, ui.ctx().pixels_per_point());
         let px = |v: f32| (v * ppp).round().max(0.0) as u32;
-        self.rect = Some([px(r.left()), px(r.top()), px(r.width()), px(r.height())]);
+        // (In a tab of its own, it is no view's rectangle.)
+        self.rect = (!self.aside).then(|| [px(r.left()), px(r.top()), px(r.width()), px(r.height())]);
         let p = ui.painter_at(r);
         p.rect_filled(r, 0.0, look::GROUND);
         let held = ui.interact(r, ui.scope_id().with("the place heard"), Sense::click_and_drag());
-        self.used(ui, &held, ppp);
-        let Some(f) = self.figures else {
-            p.text(r.center(), Align2::CENTER_CENTER, "LISTENING…", look::titled(0.9), look::SECOND);
+        self.used(ui, &held, ppp, keyed);
+        let waits = self.lives() && world.focused && !world.runs();
+        let Some(f) = self.figures.filter(|_| !waits) else {
+            p.text(r.center(), Align2::CENTER_CENTER, if waits { "THE WORLD IS NOT SHOWN" } else { "LISTENING…" }, look::titled(0.9), look::SECOND);
             return;
         };
-        if self.look.cover.is_some() || world.loading().is_none() {
-            self.grounded(world);
+        if self.look.cover.is_some() || world.flown.loading().is_none() {
+            self.grounded(&world.flown);
         }
-        let column = 15.0 * u;
         let strip = r.bottom() - self.over(r).bottom();
-        let map = Rect::from_min_max(pos2(r.left() + column, r.top() + 3.0 * u), pos2(r.right(), r.bottom() - 1.0 * u - strip));
-        let seen = Seen { middle: map.center(), radius: (0.5 * map.width().min(map.height()) - 5.5 * u).max(3.0 * u), reach: self.look.reach as f32, turned: self.look.turned };
+        let narrow = r.width() < NARROW * u;
+        let across = if narrow { ((r.width() / u - 2.0) / COLUMN).floor().max(1.0) as usize } else { 1 };
+        let (levels, map) = if narrow {
+            let y = r.bottom() - strip - self.high(across);
+            (Rect::from_min_max(pos2(r.left() + u, y), pos2(r.right() - u, r.bottom() - strip)), Rect::from_min_max(pos2(r.left(), r.top() + 4.6 * u), pos2(r.right(), y)))
+        } else {
+            let x = r.left() + 15.0 * u;
+            (Rect::from_min_max(r.min + vec2(u, 5.0 * u), pos2(x, r.bottom() - u - strip)), Rect::from_min_max(pos2(x, r.top() + 3.0 * u), pos2(r.right(), r.bottom() - u - strip)))
+        };
+        // (Room for the names round it: at its sides, and less over and under it.)
+        let radius = (0.5 * map.width() - 5.5 * u).min(0.5 * map.height() - if narrow { 3.0 } else { 5.5 } * u).max(3.0 * u);
+        let seen = Seen { middle: map.center(), radius, reach: self.look.reach as f32, turned: self.look.turned };
         self.drawn = Some(seen.radius);
         self.drawn_land(&p, &seen);
         // (No name over the ear, over a sound, nor under what lies over the map.)
         let mut said = self.ground.taken.clone();
         said.push(Rect::from_center_size(seen.middle, vec2(1.4 * u, 1.8 * u)));
         let pointer = held.hover_pos();
-        let mut told = arcs(&p, (&seen, r), &self.marks, &mut said, pointer);
-        told = points(&p, (&seen, r), &self.marks, &mut said, pointer).or(told);
-        self.standing(&p, (&seen, r), &mut said);
+        let over = Rect::from_min_max(r.min, pos2(r.right(), map.bottom()));
+        let mut told = arcs(&p, (&seen, over), &self.marks, &mut said, pointer);
+        told = points(&p, (&seen, over), &self.marks, &mut said, pointer).or(told);
+        self.standing(&p, (&seen, over), &mut said);
         ear(&p, seen.middle);
-        let [place, when] = title(&self.look, &f);
+        let [place, when] = title(&self.look, &f, self.lives());
         p.text(r.min + vec2(u, u), Align2::LEFT_TOP, place, look::titled(0.8), look::TEXT);
         p.text(r.min + vec2(u, 2.6 * u), Align2::LEFT_TOP, when, look::read(0.9), look::SECOND);
-        self.layered(ui, Rect::from_min_size(r.min + vec2(u, 5.0 * u), vec2(column - u, r.height() - 6.0 * u - strip)), &f);
+        self.layered(ui, levels, &f, across);
         if strip > 0.0 {
             self.strip(ui, Rect::from_min_max(pos2(r.left() + u, r.bottom() - strip), pos2(r.right() - u, r.bottom() - 0.6 * u)));
         }
@@ -218,22 +238,24 @@ impl Sounds {
     }
 
     /// The mouse and the keys over it.
-    fn used(&mut self, ui: &egui::Ui, held: &egui::Response, ppp: f32) {
+    fn used(&mut self, ui: &egui::Ui, held: &egui::Response, ppp: f32, keyed: bool) {
         if held.dragged_by(PointerButton::Secondary) && self.look.cover.is_some() && !self.look.walks {
             // (The land slid under one's head: what is drawn at the left comes nearer as it is drawn to the right.)
             let by = self.look.reach as f32 / self.radius(held.rect).max(1.0) * held.drag_delta();
             let to = in_head(Vec3::new(-by.x, 0.0, by.y), -self.look.turned);
             self.moved([to.x, to.z]);
         }
+        // (The world's own is turned by one's eye.)
+        let lives = self.lives();
         let l = &mut self.look;
-        if held.dragged_by(PointerButton::Primary) {
+        if held.dragged_by(PointerButton::Primary) && !lives {
             l.turned = (l.turned + TURN * f64::from(held.drag_delta().x * ppp)).rem_euclid(360.0);
         }
         if held.hovered() {
             let wheel = ui.input(|i| f64::from(i.smooth_scroll_delta.y));
             l.reach = (l.reach * (-0.002 * wheel).exp()).clamp(REACH[0], REACH[1]);
         }
-        if ui.ctx().egui_wants_keyboard_input() {
+        if !keyed || ui.ctx().egui_wants_keyboard_input() {
             return;
         }
         if ui.input(|i| i.key_pressed(Key::Space)) {
@@ -258,7 +280,8 @@ impl Sounds {
     /// The map's part of the view, over its measures, where there is room for them.
     pub fn over(&self, r: Rect) -> Rect {
         let strip = super::strip::HIGH * look::UNIT;
-        let there = self.look.measured && r.height() > 3.2 * strip;
+        let least = if r.width() < NARROW * look::UNIT { 4.4 } else { 3.2 };
+        let there = self.look.measured && r.height() > least * strip;
         Rect::from_min_max(r.min, pos2(r.right(), r.bottom() - if there { strip } else { 0.0 }))
     }
     /// How large the map is drawn in the view, px of the interface: as `ui` has it.
@@ -311,6 +334,10 @@ impl Sounds {
 
     /// What was put there that stands: its outline from above, its name.
     fn standing(&self, p: &egui::Painter, (seen, r): (&Seen, Rect), said: &mut Vec<Rect>) {
+        // (What stands in the world itself, its sounds say.)
+        if self.lives() {
+            return;
+        }
         let u = look::UNIT;
         let line = Stroke::new(1.5, look::SECOND);
         let own = self.look.cover.is_some();
@@ -345,17 +372,25 @@ impl Sounds {
         }
     }
 
-    /// Each layer that is there, its level in segments; one clicked is heard alone, and again all of them. Under them the ear.
-    fn layered(&mut self, ui: &mut egui::Ui, r: Rect, f: &Figures) {
+    /// The layers that are there, or heard alone.
+    fn there(&self) -> impl Iterator<Item = usize> + use<'_> {
+        (0..LAYERS.len()).filter(move |k| self.levels[*k] > 0.0 || self.look.alone == Some(LAYERS[*k]))
+    }
+    /// How high `layered` is, so many across.
+    fn high(&self, across: usize) -> f32 {
+        (LEVEL * self.there().count().div_ceil(across) as f32 + FIGURE * 4usize.div_ceil(across) as f32 + 1.0) * look::UNIT
+    }
+    /// Each layer that is there, its level in segments; one clicked is heard alone, and again all of them. Under them the ear. So many `across`.
+    fn layered(&mut self, ui: &mut egui::Ui, r: Rect, f: &Figures, across: usize) {
         let u = look::UNIT;
         let p = ui.painter_at(r.expand(2.0));
-        let mut y = r.top();
-        for (k, l) in LAYERS.into_iter().enumerate() {
-            let (level, on) = (self.levels[k], self.look.heard().has(l));
-            if level <= 0.0 && self.look.alone != Some(l) {
-                continue;
-            }
-            let row = Rect::from_min_size(pos2(r.left(), y), vec2(r.width(), 2.3 * u));
+        let wide = (r.width() + 1.5 * u) / across as f32;
+        let cell = |n: usize, top: f32, high: f32| Rect::from_min_size(pos2(r.left() + (n % across) as f32 * wide, top + (n / across) as f32 * high), vec2(wide - 1.5 * u, high));
+        let there: Vec<usize> = self.there().collect();
+        for (n, k) in there.iter().copied().enumerate() {
+            let (l, level) = (LAYERS[k], self.levels[k]);
+            let on = self.look.heard().has(l);
+            let row = cell(n, r.top(), LEVEL * u);
             let response = ui.interact(row, ui.scope_id().with(("a layer heard", k)), Sense::click());
             if response.clicked() {
                 self.look.alone = (self.look.alone != Some(l)).then_some(l);
@@ -364,16 +399,18 @@ impl Sounds {
             let by = if on { 1.0 } else { 0.3 };
             p.text(row.left_top(), Align2::LEFT_TOP, words(&format!("{l:?}")), look::read(0.9), ink);
             p.text(row.right_top(), Align2::RIGHT_TOP, if level > 0.0 { format!("{level:.0} dB") } else { "–".into() }, look::strong(0.85), ink);
-            bar(&p, Rect::from_min_size(pos2(row.left(), y + 1.25 * u), vec2(r.width(), 0.5 * u)), level / 110.0, look::faded(colour(l), by));
-            y += row.height();
+            bar(&p, Rect::from_min_size(row.min + vec2(0.0, 1.25 * u), vec2(row.width(), 0.5 * u)), level / 110.0, look::faded(colour(l), by));
             response.on_hover_text(if self.look.alone == Some(l) { "Heard alone: click for all of them" } else { "Click to hear it alone" });
         }
-        y += 0.6 * u;
+        let top = r.top() + (LEVEL * there.len().div_ceil(across) as f32 + 0.6) * u;
         let ear = if f.lasting > 0.0 { format!("{:.0} dB", f.lasting) } else { "nothing".into() };
-        for (name, what) in [("All that lasts", ear), ("The ear is used to", format!("{:.0} dB", f.used)), ("With no voice", f.unplayed.to_string())] {
-            p.text(pos2(r.left(), y), Align2::LEFT_TOP, name, look::read(0.85), look::SECOND);
-            p.text(pos2(r.right(), y), Align2::RIGHT_TOP, what, look::strong(0.85), look::TEXT);
-            y += 1.35 * u;
+        // (Narrow, what comes out in one figure: its others have no room under the map.)
+        let out = self.measured.as_ref().and_then(|m| m.loud.as_ref()).filter(|_| across > 1).map(|l| ("Comes out", format!("{} LUFS", super::measured::figure(l.1))));
+        let all = [("All that lasts", ear), ("The ear is used to", format!("{:.0} dB", f.used)), ("With no voice", f.unplayed.to_string())];
+        for (n, (name, what)) in all.into_iter().chain(out).enumerate() {
+            let row = cell(n, top, FIGURE * u);
+            p.text(row.left_top(), Align2::LEFT_TOP, name, look::read(0.85), look::SECOND);
+            p.text(row.right_top(), Align2::RIGHT_TOP, what, look::strong(0.85), look::TEXT);
         }
     }
 }
