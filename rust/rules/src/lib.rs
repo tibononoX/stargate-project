@@ -21,6 +21,7 @@ pub mod limits;
 pub mod moons;
 pub mod orbits;
 pub mod origin;
+pub mod oval;
 pub mod palette;
 pub mod ring;
 pub mod sky;

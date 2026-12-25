@@ -1,4 +1,4 @@
-//! uses: falls, falls/lamps, falls/shade, grass/grasses, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, tufts
+//! uses: falls, falls/lamps, falls/shade, falls/suns, grass/grasses, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, tufts
 
 // A far card's pixels, lit: today's things-cards, as it was made into made/pass_cards. Run by pass/cards.wgsl.
 
@@ -55,7 +55,7 @@ fn main_() {
   open_ *= v_shine_cards.w;
   // (The sunlit ground lights what is turned to it, by its own colour there: docs/land-up-close-plan/10 R1.)
   let falls_: Falls_ = fallsHere_();
-  let light: vec3f = plainLit_(falls_, sky, lit, open_, reflects(c) * levelLit_(falls_), n.y) + thinLit_(falls_, v_thin_cards, way, open_);
+  let light: vec3f = besideFalls_(v_at, n) * sky + plainLit_(falls_, sky, lit, open_, reflects(c) * levelLit_(falls_), n.y) + thinLit_(falls_, v_thin_cards, way, open_);
   let own_: vec3f = c;
   if (fr.u_albedo > 0.5) {
     o = vec4f(min(own_, vec3f(1.0)), 1.0);

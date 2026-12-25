@@ -18,6 +18,7 @@ use std::f64::consts::PI;
 use super::eye::Room;
 use super::given::{SUNS, Seen};
 use super::hour::{Hour, in_sky};
+use super::light::LandLight;
 use super::{Eye, Sky};
 
 /// How much of the way to white the eye takes its suns' light: at 0 the land is as red as its sun, at 1 white under any (the owner's to set at step 6).
@@ -137,7 +138,20 @@ pub struct Told {
     pub white: [f32; 4],
     pub held: [f32; 4],
     pub glow: [f32; 4],
+    pub beside_to: [f32; 4],
+    pub beside: [f32; 4],
     pub sun: [SunTold; SUNS + 1],
+}
+impl Told {
+    /// The strongest other sun lighting what stands from its own side (`LandLight::beside`); whether its own picture of what stands is there. Out in
+    /// space, where none of it is spread in a sky's light, by its whole light there (`out_there`: its way, its light).
+    pub fn lit_beside(&mut self, l: &LandLight, pictured: bool, out_there: Option<[V3; 2]>) {
+        if self.white[3] == 0.0 {
+            return;
+        }
+        let ([way, light], spread) = out_there.map_or((l.beside, 1.0), |b| (b, 0.0));
+        (self.beside_to, self.beside) = (four(way, if pictured { 1.0 } else { 0.0 }), four(light, spread));
+    }
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, base::bytemuck::Pod, base::bytemuck::Zeroable)]

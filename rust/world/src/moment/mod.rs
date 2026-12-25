@@ -218,6 +218,7 @@ impl Over {
             let hills = !self.light.no_hills && self.light.casts();
             (f.u_landSee, f.u_landShaded) = (bytemuck::cast(see), if hills { shows } else { 0.0 });
             self.suns.beat(l.from, bright, [x, at.y, z], at.yaw, v.walks);
+            self.suns.beat_beside(l.beside, bright, [x, at.y, z], v.walks);
             self.suns.give(f);
         }
         *out.sky = *out.frame;
@@ -225,6 +226,9 @@ impl Over {
         [out.adapt, out.opened] = self.light.open();
         out.airs = planet_airs(&self.light.hour.planets);
         out.faces = self.light.sky.give_faces(&self.light.hour, &eye, &seen, self.light.room);
+        if let Some(l) = light {
+            out.faces.lit_beside(&l, self.suns.beside_there(), look.and_then(|_| self.light.beside_out_there()));
+        }
     }
 }
 impl Moment {

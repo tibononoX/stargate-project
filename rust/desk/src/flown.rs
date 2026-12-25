@@ -297,6 +297,11 @@ impl Flown {
         self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });
         self.over.light.look_at_suns(new_light && !self.old_suns, self.rays);
     }
+    /// The suns' maps of what stands: drawn again as its trees come, or not at all.
+    fn suns_told(&mut self, unmade: bool) {
+        let s = &mut self.over.suns;
+        (s.on, s.stood, s.unmade, s.crowded) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood(), unmade, self.forest.crowded(s.crowded));
+    }
     /// Its view so wide, from its left edge to its right, degrees.
     pub fn widen(&mut self, degrees: f32) {
         self.wide = (degrees / 2.0).to_radians().tan();
@@ -512,10 +517,9 @@ impl Flown {
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.clocks_on(s);
         self.light_told(scene.new_light());
+        self.suns_told(!scene.suns_there());
         self.over.air_shade.on = scene.new_light();
         let squares = self.made.squares().ok_or("no world")?;
-        // (The sun's maps of its trees: drawn again as they come.)
-        (self.over.suns.on, self.over.suns.stood, self.over.suns.unmade) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood(), !scene.suns_there());
         let part = (&"the moment, its light and air", Instant::now());
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));

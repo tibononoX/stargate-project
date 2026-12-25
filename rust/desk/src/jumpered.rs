@@ -90,10 +90,10 @@ impl crate::flown::Flown {
         let [ex, ez] = chart.flat(at.up, self.over.radius());
         let size = scene.size();
         let eye = Seen { eye: [ex, at.y, ez], axes: crate::dhd_hand::view_axes(at), px: focal, size: (f64::from(size[0]), f64::from(size[1])) };
-        let map = self.over.suns.draws[0].as_ref().filter(|d| d.shines).map(|d| d.see);
+        let map = self.over.suns.cast();
         // (Drawn into the view only where the eye sees it: its ball, whichever way it is turned, out of the view or behind hills and thick woods, and it
         // only casts. From inside it, always.)
         let seen = self.sight.shows(parked.at, REACH).then_some(&eye);
-        shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref(), seen)
+        shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref().map(|(k, see)| (*k, see)), seen)
     }
 }

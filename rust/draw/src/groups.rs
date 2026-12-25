@@ -5,14 +5,24 @@ use crate::data::Data;
 use crate::list::{Res, made_by_a_pass};
 use crate::pictures::Pictures;
 
+/// Which stages of a program are given it. A card promises twelve blocks a stage, and the things seen far off have thirteen: these two are read in one alone.
+fn stages(b: &Bind) -> wgpu::ShaderStages {
+    use wgpu::ShaderStages as At;
+    match b.name {
+        _ if b.what == What::List(true) => At::COMPUTE,
+        crate::sway::LIST => At::VERTEX,
+        "suns_" => At::FRAGMENT,
+        _ => At::VERTEX_FRAGMENT | At::COMPUTE,
+    }
+}
 pub fn layout(device: &wgpu::Device, label: &str, binds: &[Bind]) -> wgpu::BindGroupLayout {
-    use wgpu::{BindingType as T, BufferBindingType as B, SamplerBindingType as S, ShaderStages as At, TextureSampleType as Sample, TextureViewDimension as D};
+    use wgpu::{BindingType as T, BufferBindingType as B, SamplerBindingType as S, TextureSampleType as Sample, TextureViewDimension as D};
     let block = |ty, has_dynamic_offset, size| T::Buffer { ty, has_dynamic_offset, min_binding_size: wgpu::BufferSize::new(size) };
     let entries: Vec<wgpu::BindGroupLayoutEntry> = binds
         .iter()
         .map(|b| wgpu::BindGroupLayoutEntry {
             binding: b.at,
-            visibility: if b.what == What::List(true) { At::COMPUTE } else { At::VERTEX_FRAGMENT | At::COMPUTE },
+            visibility: stages(b),
             ty: match b.what {
                 What::Numbers => block(B::Uniform, false, 0),
                 What::Draw => block(B::Uniform, true, size_of::<made::Draw>() as u64),
@@ -116,4 +126,29 @@ pub struct Groups {
     /// The sky's pass's own numbers, where it is not told the land's.
     pub sky: Option<wgpu::BindGroup>,
     pub own: HashMap<&'static str, (wgpu::BindGroup, bool)>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use wgpu::ShaderStages as At;
+
+    /// No program has more blocks in a stage than a card promises (one that had stopped the game as it opened, 2026-12-25); and what is given to one stage
+    /// alone is read in that one alone.
+    #[test]
+    fn a_program_has_room_for_its_blocks() {
+        let most = crate::limits(&wgpu::Limits::default()).max_uniform_buffers_per_shader_stage;
+        let shared: Vec<&Bind> = made::SHARED.iter().copied().flatten().collect();
+        for p in made::PROGRAMS {
+            for (stage, text) in [(At::VERTEX, p.corners), (At::FRAGMENT, p.pixels), (At::COMPUTE, p.run)] {
+                let Some(text) = text else { continue };
+                let given = shared.iter().copied().chain(p.own).filter(|b| matches!(b.what, What::Numbers | What::Draw) && stages(b).contains(stage)).count();
+                assert!(given <= most as usize, "{}: {given} blocks in {stage:?}, of {most}", p.name);
+                for b in p.own.iter().filter(|b| !stages(b).contains(stage)) {
+                    let reads = text.lines().any(|l| !l.contains("var<") && l.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|w| w == b.name));
+                    assert!(!reads, "{}: {} is read in {stage:?}, where it is not given", p.name, b.name);
+                }
+            }
+        }
+    }
 }

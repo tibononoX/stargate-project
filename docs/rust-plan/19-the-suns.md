@@ -2,7 +2,7 @@
 
 Part of [RUST_PLAN](../RUST_PLAN.md); the plan of the phase "The suns" of [finishing the game](14-finishing-the-game.md), which comes right
 after [the new light](15-the-new-light.md) and sits on it. **Researched and planned on 2026-12-23; step 1 done on 2026-12-24, with [the measures asked for before step 2](19-the-suns/04-the-steps.md#to-measure-first); the owner took every choice
-as recommended, the same day; step 2 begun on 2026-12-25 and built but for one piece, two suns each lighting their own side.** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
+as recommended, the same day; step 2 done on 2026-12-25; the rest, steps 3 to 6, on the owner's word of the same day: "Finish the sun plan, the new light is fully done".** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
 into account stargate's lore"; and 2026-12-21 ([06](06-the-phases.md), "To do after phase 9"): rework the sun as it is drawn, its colour and its
 light in space, and how it lights the ground; there realism may give way a little, for worlds that look more of science fiction.
 
@@ -56,10 +56,10 @@ light in space, and how it lights the ground; there realism may give way a littl
    **Recommended: the true disc on seeded worlds, the show's hole for P3W-451 alone**; the shadow, the arch and the bent stars for all of them
    from near, in the last step.
 5. **"From close" last, and able to wait.** It is a third of the hours and the sight fewest players will reach. **Recommended: the other steps
-   first; then the owner says whether it comes now or after "Ready to play".**
+   first; then the owner says whether it comes now or after "Ready to play".** It comes now (the owner, 2026-12-25).
 6. **The show's pictures.** How Chulak's sky, P9Q-281's dawn, K'Tau's red sky, P3W-451 and the Destiny in a star looked was not looked at: no
    site that shows them could be read, and none of the owner's pictures was asked for. **Recommended: a dozen pictures tagged by the owner
-   before step 4**, so the show's worlds are drawn with them at hand. Asked for on 2026-12-23 by seven tags in the frame tiles (amber until a picture has them).
+   before step 4**, so the show's worlds are drawn with them at hand. Asked for on 2026-12-23 by seven tags in the frame tiles (amber until a picture has them). **Looked for in the episodes on 2026-12-25**: [what they show](19-the-suns/03-the-lore.md#how-they-looked-on-screen).
 
 Two smaller, both **yes** (the owner, 2026-12-24: "yes to the daily flares and the oval hot stars"): **red dwarfs have small flares by the day**, the great ones being too rare
 to meet (step 2), and **hot stars that spin fast are oval, their poles brighter** (step 4; one seeded number more, no world moves).
@@ -72,7 +72,7 @@ Both rules are ready to build from: [part 05](19-the-suns/05-flares-and-ovals.md
 Six, the overview's five names kept, one added first, "from close" moved last ([why](19-the-suns/04-the-steps.md#the-cut)):
 
 1. **One description of a sun**, in the rules, read by the star map, and by the sky from step 2. **Done**, 2026-12-24.
-2. **From a planet**: its disc, edge, face, corona, glare, dawn and dusk, its light on the land. **Begun**, 2026-12-25.
+2. **From a planet**: its disc, edge, face, corona, glare, dawn and dusk, its light on the land. **Done**, 2026-12-25.
 3. **In space**: from a point to a disc, its glare, the corona behind a world.
 4. **Each kind of star, and two suns**: the kinds' looks, a black hole's disc, dark suns' dusk, two shadows.
 5. **From close**: its surface, its edge, its flares; a black hole from near.

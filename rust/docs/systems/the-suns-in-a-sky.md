@@ -11,10 +11,12 @@ Each sun of a sky as it truly is, once [the new light](the-light-shown.md) is on
 - `world/tests/suns.rs`
 - `rules/src/spots.rs`
 - `draw/shaders/suns.wgsl`
+- `draw/shaders/suns_told.wgsl`
+- `draw/shaders/falls/suns.wgsl`
 
-**Door**: `Sky::look_at_suns` (its suns so, or as they were: its star's light, its colour, how far the eye opens by day), `Sky::rays` (the player's comfort), `Sky::ordered` (`Ordered`: a flare made for a driven copy, `flare`); `Hour::star` (its light now, its flare in it), `Hour::faces` (`SunFace`), `Hour::left`; `Sky::give_faces` (`Told`, `SunTold`: the block `suns_`); `Light::look_at_suns`; `spots_on`, `spotted`, `Spot`, `SPOTS`. In shaders: `sunsTold_`, `whitened_`, `sunDisc_`, `sunCorona_`, `sunVeil_`.
+**Door**: `Sky::look_at_suns` (its suns so, or as they were: its star's light, its colour, how far the eye opens by day), `Sky::rays` (the player's comfort), `Sky::ordered` (`Ordered`: a flare made for a driven copy, `flare`); `Hour::star` (its light now, its flare in it), `Hour::faces` (`SunFace`), `Hour::left`; `Sky::give_faces` (`Told`, `SunTold`: the block `suns_`); `Light::look_at_suns`; `spots_on`, `spotted`, `Spot`, `SPOTS`. `LandLight::beside` and `Told::lit_beside` (the strongest other sun, for what it lights from its own side). In shaders: `sunsTold_`, `whitened_`, `sunDisc_`, `sunCorona_`, `sunVeil_`; `besideFalls_` (on what stands), `besideLand_` (on the land).
 
-Door sum: `91ff1b0b`
+Door sum: `eaf2c483`
 
 ## In and out
 
@@ -30,6 +32,8 @@ In: a sky, told each beat whether its suns are so (`Scene::new_light`, and not `
 - **The dark glass** (the plan's one liberty): a disc from 0.7 to 1.5 degrees wide is held to one and a half to two of the eye's units (`HELD`), and with it its glare (`VEILED`) and the sky's own glow round it (`GLOW`), so that its edge and its spots are seen. The glow is the part that is easy to forget: a red sun's red taken for white, the air round it is as white as the disc, and drowns it. A sun like ours is never touched.
 - **The corona** and the thin pink edge are told once nine tenths of a sun are hidden, and are cut by whatever stands before it. The glare is then the corona's alone (`Hour::straight`), and none of it lies over what hides the sun: a hole in so bright a ring is black to an eye.
 - **An eclipse's dusk**: a wholly hidden sun leaves its sky `LEFT` of its light, the same everywhere round (no glow is left where the sun is), and leaves its land as much (`Hour::over_land`, `u_skyShows`); a second sun still up lights both as before. The eye opens for that dusk, so what is still in the sun out there, a giant's crescent, its rings, is held (`LIT`), each colour by itself: brighter is whiter. A sun setting behind a giant is seen through that giant's air.
+- **Two suns each light the land from their own side.** What the second gives stays in the sky's light, as it falls on level ground; what faces it is given the difference, `light × (faces × open − up)`: more on a slope turned to it, less on one turned away, nothing on level ground in the open. So no sum is made twice, and under one sun nothing changes. Nearer than 3° they are one light with one shadow (`Sky::land_light`).
+- **The second sun's shadows** are a third map of what stands, coarser and wider, drawn at a beat neither of the first's is, only past a tenth of the light (`CASTS`) and never where the trees round the eye are too many (`Forest::crowded`): there it lights with none.
 - **The rays** are an eye's own, fixed in its ways, as bright on the whole as with none; washed out by a wide disc.
 
 ## What is modular
@@ -40,6 +44,7 @@ A thing more on a disc: its numbers in `SunTold` and in `SunFace` of suns.wgsl (
 
 - Nothing changes under a sun like ours; a red dwarf's day is its own light; turned back, all is as it was: `a_sun_gives_an_eye_its_own_light`.
 - Two suns give what both do, and the one hidden, the sky and the land still have the other's: `two_suns_give_what_both_do`.
+- The lesser of two suns has its own side, and level ground has no more for it: `the_other_sun_lights_from_its_own_side`; its shadows are drawn apart from the first's: `the_other_suns_is_drawn_apart`.
 - A wide sun's edge and spots are seen, its glow held well under it: `a_wide_sun_is_seen_down_to_the_edge`.
 - A corona at an eclipse, no sun's glare through what hides it, the same dusk on the land as in the sky: `an_eclipse_shows_a_corona`.
 - A flare is seen, a great one does not blind: `a_flare_is_seen`, `the_eye_is_told_little_of_a_flare`.
@@ -59,4 +64,4 @@ On the card, at 2560 × 1440, timed alone twice with the suns so and as they wer
 
 ## State
 
-Built, the plan's step 2, but for one piece: a second sun lights the land from all round, not yet from its own side. It waits for the new light's own files (docs/rust-plan/19-the-suns/04-the-steps.md at the root, "How each sun lights the land from its side").
+Built, the plan's step 2. Steps 3 to 6 are in hand (docs/rust-plan/19-the-suns/04-the-steps.md at the root).

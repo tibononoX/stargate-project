@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, foot, made/blocks, made/flora, made/globe, shaped
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, made/blocks, made/flora, made/globe, shaped
 
 var<private> v_at: vec3f;
 
@@ -49,7 +49,7 @@ fn main_() {
     o = vec4f(min(col, vec3f(1.0)), 1.0);
     return;
   }
-  o = vec4f(dithered(aired(litTree(fallsHere_(), reflects(col), world, foliage, ao, vec4f(0.0), way, open_) + reflects(col) * ao * lampsFall_(v_at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(v_at, world)), v_air_trees, v_shine_trees)), 1.0);
+  o = vec4f(dithered(aired(litTree(fallsHere_(), reflects(col), world, foliage, ao, vec4f(0.0), way, open_) + reflects(col) * ao * (lampsFall_(v_at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(v_at, world) + besideFalls_(v_at, world))), v_air_trees, v_shine_trees)), 1.0);
 }
 
 var<private> o: vec4f;

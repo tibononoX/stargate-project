@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: dhd, falls, falls/lamps, falls/shade, foot, glows, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, metal, things
+//! uses: dhd, falls, falls/lamps, falls/shade, falls/suns, foot, glows, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, metal, things
 
 var<private> v_at: vec3f;
 
@@ -188,6 +188,7 @@ fn main_() {
   }
   // (Its lights come through the air better than it does.)
   o = vec4f(min(mix(seen, dh.u_veil.xyz, dh.u_veil.w) + glow * (1.0 - 0.5 * dh.u_veil.w), vec3f(1.0)), 1.0);
+  seen += c * besideFalls_(v_world, faces_) * (1.0 - 0.6 * hollow_);
   seen += c * lampsFall_(v_world - fr.u_eyeAt, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.0, gateFalls_(v_world, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n)));
   let seen_: vec3f = asSeen(seen * v_shine_dhd.xyz + v_air_dhd.xyz);
   if (inLight()) {

@@ -128,6 +128,55 @@ fn two_suns_give_what_both_do() {
     assert_eq!(f.u_skyShows, f.u_sunShows);
 }
 
+/// Of two suns that light the days, the lesser has its own way: what is told of it apart is what level ground has of it already, so that only what is
+/// turned to it or from it changes. None under one sun, none as the suns were.
+#[test]
+fn the_other_sun_lights_from_its_own_side() {
+    // (World 182, whose suns go some 20° apart: nearer than 3° they cast one shadow, and are one light.)
+    let seed = 182;
+    let (mut sky, mut hour) = (sky_of(seed), Hour::default());
+    let table = SkyLight { values: vec![[0.05; 3]; 1024], top: sky.air.top };
+    sky.look_at_suns(true);
+    let day = sky.env.day.minutes * 60_000.0;
+    let (l, second) = (0..4000)
+        .find_map(|k| {
+            sky.at(NOW + day * f64::from(k) / 24.0, None, &Eye::GATE, &mut hour);
+            let (first, second) = (hour.sun.at, hour.suns.first()?.at);
+            let clear = first[1] > 0.3 && second[1] > 0.3 && hour.eclipsed == 0.0 && hour.suns[0].hidden == 0.0;
+            let near = (0..3).map(|c| first[c] * second[c]).sum::<f64>();
+            let l = clear.then(|| sky.land_light(&hour, &Eye::GATE, &table, 0.0, 1.0))?;
+            if near > 0.9987 {
+                assert_eq!(l.beside, [[0.0; 3]; 2], "one light, one shadow");
+            }
+            (near < 0.98).then_some((l, second))
+        })
+        .unwrap();
+    let [way, light] = l.beside;
+    assert!(lum(light) > 0.0 && lum(light) < lum(l.direct), "{seed}: {light:?} beside {:?}", l.direct);
+    assert!((way[0] * second[0] + way[1] * second[1] - way[2] * second[2] - 1.0).abs() < 1e-3, "{seed}: {way:?} for {second:?}");
+    // (Level ground: the same as when it was all in the sky's light. A slope that faces it has more of it, one turned away none.)
+    let more = |n: V3| (0..3).map(|c| way[c] * n[c]).sum::<f64>().max(0.0) - way[1].max(0.0);
+    assert!(more([0.0, 1.0, 0.0]).abs() < 1e-12 && more(way) > 0.0 && more(way.map(|c| -c)) < 0.0);
+    // (And the sky's light has at least that much, or a slope turned away would be darker than dark.)
+    assert!((0..3).all(|c| l.ambient[c] >= light[c] * way[1] * 0.999), "{seed}: {:?} for {light:?}", l.ambient);
+    let mut told = sky.give_faces(&hour, &Eye::GATE, &SEEN, None);
+    told.lit_beside(&l, true, None);
+    assert_eq!((told.beside_to[3], told.beside[3]), (1.0, 1.0));
+    assert!(told.beside[1] > 0.0);
+
+    let one = first(|f| alone(f, StellarKind::Main, 5000.0..6500.0));
+    let mut sky = sky_of(one);
+    sky.look_at_suns(true);
+    for k in 0..24 {
+        sky.at(NOW + day * f64::from(k) / 24.0, None, &Eye::GATE, &mut hour);
+        assert_eq!(sky.land_light(&hour, &Eye::GATE, &table, 0.0, 1.0).beside, [[0.0; 3]; 2], "{one}: under one sun");
+    }
+    let mut was = sky.give_faces(&hour, &Eye::GATE, &SEEN, None);
+    was.white[3] = 0.0;
+    was.lit_beside(&l, true, None);
+    assert_eq!((was.beside_to, was.beside), ([0.0; 4], [0.0; 4]), "none as the suns were");
+}
+
 fn opened(sky: &Sky, hour: &Hour) -> Wanted {
     let table = SkyLight { values: vec![[0.05; 3]; 1024], top: sky.air.top };
     let read = Read { sky: 0.3 * lum(hour.star), below: 0.1 * lum(hour.star) };

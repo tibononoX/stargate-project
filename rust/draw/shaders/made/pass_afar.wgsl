@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, falls, falls/lamps, falls/leaves, falls/shade, made/afar, made/blocks, made/crowns, made/flora, made/globe, shaped
+//! uses: afar, bound, falls, falls/lamps, falls/leaves, falls/shade, falls/suns, made/afar, made/blocks, made/crowns, made/flora, made/globe, shaped
 
 fn main_() {
   // (How wide a pixel is there, m.)
@@ -72,7 +72,7 @@ fn main_() {
     o = vec4f(min(own_, vec3f(1.0)), 1.0);
     return;
   }
-  o = vec4f(dithered(aired(litTree(fallsHere_(), reflects(own_), world, foliage, ao, vec4f(0.0), normalize(at - fr.u_eyeAt), open_) + reflects(own_) * ao * lampsFall_(at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(at, world)), v_air_afar, v_shine_afar)), 1.0);
+  o = vec4f(dithered(aired(litTree(fallsHere_(), reflects(own_), world, foliage, ao, vec4f(0.0), normalize(at - fr.u_eyeAt), open_) + reflects(own_) * ao * (lampsFall_(at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(at, world) + besideFalls_(at, world))), v_air_afar, v_shine_afar)), 1.0);
 }
 
 var<private> o: vec4f;
