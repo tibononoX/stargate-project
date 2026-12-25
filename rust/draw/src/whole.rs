@@ -3,7 +3,7 @@ use base::bytemuck;
 use rules::galaxy::{GalaxySky, STAR_CELLS};
 use rules::light::air::TABLE;
 use world::moment::{Back, Moment, Over};
-use world::sky::PLANETS;
+use world::sky::{PLANETS, SunsTold};
 use world::sky::given::AIR_TEXELS;
 
 use crate::aurora::Aurora;
@@ -16,6 +16,9 @@ use crate::rings::{self, Rings};
 use crate::scene::{Scene, Standing, grouped};
 use crate::shade::{self, Shade};
 use crate::tables::Tables;
+
+/// What a sky's suns are told by is as large as the card has it.
+const _: () = assert!(size_of::<SunsTold>() == size_of::<made::SunFaces>());
 
 /// What else a world drawn whole has on the card: its air's tables, the other planets' airs, its sky's own numbers.
 pub(crate) struct Whole {
@@ -129,7 +132,7 @@ impl Scene {
         let other = |i: usize| Some(m.frame.u_suns[i]).filter(|_| (i as i32) < m.frame.u_sunCount).map_or([0.0; 4], |s| [s.x, s.y, -s.z, s.w]);
         self.sun_seen.ask(queue, &m.see, [m.sun, other(0), other(1)]);
         let Some(w) = &self.whole else { return false };
-        for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices))] {
+        for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices)), ("suns_", bytemuck::bytes_of(&m.faces))] {
             if let Some(b) = self.data.buffers.get(name) {
                 queue.write_buffer(b, 0, data);
             }

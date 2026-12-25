@@ -5158,7 +5158,15 @@ fn shutIn_(n: vec3f, ramp: bool, near: vec2f) -> ShutIn_ {
   } else {
     day += max(faced(through_ship(0, v_hull), n) - faced(through_ship(3, v_hull), n), 0.0) * across_ship(v_hull, n, vec3f(0.0, 1.436, -3.332));
   }
-  let lamp: vec3f = vec3f(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + SIDE_WARM * (1.5 * near.x) * panels(v_hull, n).x + paleOf(v_hull, n) * near.y * panels(v_hull, n).y;
+  // (The ramp shut, none of its lamps' gets past where it seats on the rear: its edge stands in the gap round it, seen from outside. There only what faces in
+  // is lit, or the edge's last millimetre was a row of dots.)
+  var kept: f32 = 1.0;
+  if (ramp) {
+    let out: f32 = onRear(v_hull).z;
+    let facing: f32 = smoothstep(0.5, 0.8, dot(n, vec3f(0.0, 0.4886, 0.8725)));
+    kept = mix(max(smoothstep(-0.0605, -0.0615, out), facing * smoothstep(-0.055, -0.0595, out)), 1.0, smoothstep(0.02, 0.3, shp.u_turn.w));
+  }
+  let lamp: vec3f = kept * (vec3f(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + SIDE_WARM * (1.5 * near.x) * panels(v_hull, n).x + paleOf(v_hull, n) * near.y * panels(v_hull, n).y);
   return ShutIn_(min(day, 1.0), lamp * 318.3098861837907 * shp.u_cd);
 }
 

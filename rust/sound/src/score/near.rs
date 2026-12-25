@@ -101,7 +101,8 @@ impl Hearing {
         }
         self.through = through;
         let db = base + self.spl("leaves") + 20.0 + 30.0 * v.max(0.5).log10();
-        let drives = std::array::from_fn(|s| Drive { a: v, b: if own { gust_at(self.now, &self.wind, from.sides[s].0 * LEAVES_FAR) } else { 0.0 }, ..Drive::default() });
+        let drives =
+            std::array::from_fn(|s| Drive { a: v, b: if own { gust_at(self.now, &self.wind, self.fronts, from.sides[s].0 * LEAVES_FAR) } else { 0.0 }, ..Drive::default() });
         self.bed(LEAVES, from, db, make, drives);
     }
     /// The waters' wide sounds, `base` dB over their rows' levels in a wind of `v` m/s: the surf, the sea, the rivers; less where their banks have voices of their own.

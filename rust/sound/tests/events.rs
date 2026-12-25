@@ -8,7 +8,7 @@ use sound::beds::{BARE, Land, Patch};
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS};
 use sound::events::{self, Alarm, Body, From, GateLoops, GateNow, Jumper, JumperNow, Stands, of_cue};
-use sound::foley::Ground;
+use sound::foley::{Ground, HitKind};
 use sound::frame::Frame;
 use sound::life::Moment;
 use sound::loudness::Range;
@@ -309,4 +309,24 @@ fn no_step_is_lost_where_much_is_heard() {
         lost.1 = h.unplayed;
     });
     assert_eq!(lost.0, lost.1, "steps with no voice");
+}
+
+/// The screens' own: a press, a bar's tick, a screen opened and shut: soft, the tick the softest, each over within half a second, heard with no air at all.
+#[test]
+fn the_screens_are_heard_softly_and_briefly() {
+    let clips = todays();
+    let mut most = Vec::new();
+    for did in [HitKind::Tick, HitKind::Press, HitKind::Opens, HitKind::Shuts] {
+        let pcm = heard(&clips, NO_AIR, 1.2, |h, _, t| {
+            if t == 0.0 {
+                events::on_screen(h, did, 3);
+            }
+        });
+        let one = channel(&pcm, 2, 0);
+        let after = level(&one[(0.6 * RATE) as usize..]);
+        println!("{did:?}: its loudest tenth {:.1} dB, after half a second {after:.0}", loudest(&pcm, 0));
+        assert!(after < -75.0, "{did:?} lasts");
+        most.push(loudest(&pcm, 0));
+    }
+    assert!(most[1..].iter().all(|l| (-42.0..-24.0).contains(l) && *l > most[0]) && most[0] > -58.0, "{most:.1?}");
 }

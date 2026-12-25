@@ -3,7 +3,7 @@
 ## Job
 
 Every number the shaders are given of a world's sky, its light and its seasons, at any moment, in any weather, from any eye; how far the eye opens by what it sees.
-**Not its job**: where bodies are ([the bodies of a sky](the-bodies-of-a-sky.md)); what an air does to light ([the air's light](the-airs-light.md)); the land's own numbers and its pieces ([land](land.md), [relief](relief.md)); drawing ([sky and air](sky-and-air.md)).
+**Not its job**: where bodies are ([the bodies of a sky](the-bodies-of-a-sky.md)); what an air does to light ([the air's light](the-airs-light.md)); the land's own numbers and its pieces ([land](land.md), [relief](relief.md)); drawing ([sky and air](sky-and-air.md)); what a sun gives and how it looks ([the suns in a sky](the-suns-in-a-sky.md)).
 
 ## Owns
 
@@ -28,7 +28,7 @@ Every number the shaders are given of a world's sky, its light and its seasons, 
 
 **Door**: `sky::northern` (`Northern`, `share`, `STRONGER`: what the northern lights cast on their land); `Tones::later` (how much later the south's year is); the cold of a place (`Year`, `warmth`, `snowed`, `snow_on`, `SNOWS`: whether snow lies, for what is heard and for a lamp's light by night); `Sky` (`new`, `look_from_high` (that look, or today's: its air, its planets' balls), `at`, `land_light`, `wanted`, `opened_by_lamp` (how far the eye opens to a land lit by the Ascended Editor's lamp alone, as a room's walls are metered: [a moment](a-moment.md)), `shafts` (the sun's light through what stands, as it is laid: [a world on the card](a-world-on-the-card.md)), `give`, `give_own`, `give_seasons`, `give_aurora`; `tinted`: the far land coloured by its levels, F4), `Eye`, `frame_at`; `Hour`; `LandLight`, `land_around`, `north_of` (how much of the north's season a place has, by its latitude's sine: ticket 102); `Opened`, `Read`, `Round`, `Room`, `Wanted`, `eye_for`; `Seen`, `give_light`, `give_galaxy`, `give_first_crowns`, `planet_airs`; `Tones`; `Neighbour` (`grounded`); `Grounds` (the grounds the card keeps, as `Sky::grounds` is told them each frame), `SkyPlanet` (its `body`, its `ground`: its place among the sky's grounds and its turn, `near`: the finer one's turn), `PLANET_SLOTS`, `Turn`, `ground_turn`, `moon_face`, `turned`; `horizon_dip`, `under` (a body wholly under the horizon), `Sky::culls`, `Sky::tell_grounds` (the grounds told, each kept one's mean and the finer one's highest land), `Close::relief`.
 
-Door sum: `33c8843c`
+Door sum: `399080a4`
 
 ## In and out
 
@@ -41,6 +41,7 @@ In a beat: `at`; `wanted` with what was read of the sky's picture; `settled`; `l
 - `Hour` holds what moves. Each body's light is worked out from what it reflects, its phase and what hides it; the six brightest light the land and the air.
 - Within 5 km of the gate the sky is the gate's; farther, the place's under the eye; over 100 km each body is seen from the eye itself (`ORBIT_FROM`).
 - The land's light: the strongest body's comes one way and casts the shadows; the others', the sky's and the night's are the shade's.
+- What a star gives now is `Hour::star`, its flare in it, never `Sky::star` alone, which is its steady light; what a hidden one leaves is `Hour::left`.
 - The eye meters the sky, the land round it, the sun, what is under it; it opens by how much less an eye sees in the dark, not all the way.
 - A cover's colours are four, one a season; the planet's south is half a year behind its north. Its plants' are made of its grass where grass grows on it (`Tones::new` given the world's grass: its kinds' green, dried towards their straw as the land's seasons dry it, by how much of it grass takes; docs/plant-maker-plan/14), never its grass of its ground.
 

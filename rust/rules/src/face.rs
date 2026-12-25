@@ -1,13 +1,13 @@
 //! What a star looks like: its face, for all that draws one (the sky, the star map, a card), by what the star is and the moment; and its flares, by the
 //! clock its storms keep (`SpaceWeather`), which the aurora reads. The science, its figures and where each comes from:
-//! docs/render-tricks/09-what-a-sun-looks-like.md, 17.1 to 17.5; the design: docs/rust-plan/19-the-suns/02-the-design.md, 1.
+//! docs/render-tricks/09-what-a-sun-looks-like.md, 17.1 to 17.5 and 17.8; the design: docs/rust-plan/19-the-suns/02-the-design.md, 1, and 05-flares-and-ovals.md.
 use base::stream::Stream;
-use base::sums::{exp, log, mix, pow, sin, smooth};
+use base::sums::{cbrt, exp, log, log10, mix, pow, sin, sin_cos, smooth};
 
 use crate::ephemeris::EARTH_PACE;
 use crate::light::star_light::{SUN_K, dwarf_color, eye_share, glow_color, surface};
 use crate::light::{V3, each};
-use crate::stars::{HoleView, Star, StarLayout, StellarKind};
+use crate::stars::{HoleView, Star, StarLayout, StellarKind, main_sequence};
 use crate::system::{SpaceWeather, StarSystem, Storm, star_winds};
 use crate::{HOUR, MINUTE, TURN, clamp};
 
@@ -91,10 +91,14 @@ const DISC_SIZE: f64 = 1.6;
 /// Its rim's warmth, K: past it the disc is dust, and dark.
 const RIM: f64 = 1800.0;
 
+/// A star's place in its system, as a number, by its id: how long it is, and its last letter.
+fn by_id(star: &Star) -> u32 {
+    let (count, last) = star.id.encode_utf16().fold((0, 0), |(n, _), c| (n + 1, u32::from(c)));
+    count + last
+}
 /// A star's own number, where nothing else says how its face lies: the star map's own since it was today's.
 fn own_number(star: &Star, seed: u32) -> f64 {
-    let (count, last) = star.id.encode_utf16().fold((0, 0), |(n, _), c| (n + 1, u32::from(c)));
-    (Stream::new(seed, 900 + count + last).share() * 997.0).round()
+    (Stream::new(seed, 900 + by_id(star)).share() * 997.0).round()
 }
 /// Where in its storms' cycle a star is: 0 quiet, 1 at its stormiest (`SpaceWeather::at`'s own).
 fn stirred(star: &Star, now: f64) -> f64 {
@@ -212,10 +216,13 @@ const LIFE: f64 = 1.0 / EARTH_PACE;
 const CROSSES: [f64; 2] = [24.0 * HOUR * LIFE, 72.0 * HOUR * LIFE];
 /// Farther than this no wind of a star's brings a storm worth a flash, AU.
 const FARTHEST: f64 = 40.0;
-/// The most a flare adds, by the star's warmth, in tens to the power: 68 times its own light (Proxima, 2016) at 3,000 K, under a ten-thousandth on the Sun.
-const ADDS: [(f64, f64); 2] = [(3000.0, 1.83), (SUN_K, -4.0)];
+/// The most a flare adds, by the star's warmth, in tens to the power: some 25 times its own light to an eye at 3,000 K (Proxima, 2016: the 68 times told of it
+/// were in blue-green light, where a red dwarf is darkest), a ten-thousandth on the Sun.
+const ADDS: [(f64, f64); 2] = [(3000.0, 1.4), (SUN_K, -4.0)];
 /// How many times ten less the least storm's adds than the greatest's.
 const LESSER: f64 = 3.0;
+/// The least storm's strength (`SpaceWeather`'s own); the greatest's is 1.
+const LEAST: f64 = 0.35;
 /// Under this share of its star's light a flare is told as none.
 const FAINTEST: f64 = 1e-6;
 /// The numbers of where a flare stands: a stream of its own.
@@ -230,6 +237,19 @@ fn burst(t: f64) -> f64 {
 fn lasts(strength: f64) -> f64 {
     (1.5 + 4.5 * strength) * MINUTE * LIFE
 }
+/// The most a flare adds on a star so warm, its own light = 1. (As its warmth goes, not its logarithm: from 3,000 K up.)
+fn most_of(kelvin: f64) -> f64 {
+    let ((cool, top), (warm, low)) = (ADDS[0], ADDS[1]);
+    pow(10.0, mix(top, low, (kelvin.max(cool) - cool) / (warm - cool)))
+}
+/// How warm the patch of a storm's flare, K: 9,000, the greatest's 14,000.
+fn burns_at(strength: f64) -> f64 {
+    mix(9000.0, 14_000.0, smooth(LEAST, 1.0, strength))
+}
+/// How wide a patch, in the star's radii: as what it adds asks, by how bright the star's surface is and its own.
+fn patch(light: f64, star: f64, burning: f64) -> f64 {
+    (light * star / burning).sqrt().min(0.6)
+}
 
 impl Flares {
     /// None where the star that stirs its field does not flare to an eye.
@@ -241,9 +261,7 @@ impl Flares {
         if star.kind != StellarKind::Main || star.temperature >= BOILS_UNDER || distance > FARTHEST {
             return None;
         }
-        // (As its warmth goes, not its logarithm: from 3,000 K up.)
-        let ((cool, top), (warm, low)) = (ADDS[0], ADDS[1]);
-        let most = pow(10.0, mix(top, low, (star.temperature.max(cool) - cool) / (warm - cool)));
+        let most = most_of(star.temperature);
         let at = system.stars.iter().position(|s| s.id == star.id)?;
         Some(Flares { weather: SpaceWeather::of(system, seed), star: at, distance, most, surface: surface(star.temperature), seed })
     }
@@ -257,7 +275,7 @@ impl Flares {
     }
     /// How much light the flare of a storm so strong adds at its flash, the star's own = 1.
     pub fn of_strength(&self, strength: f64) -> f64 {
-        self.most * pow(10.0, -LESSER * (1.0 - strength) / 0.65)
+        self.most * pow(10.0, -LESSER * (1.0 - strength) / (1.0 - LEAST))
     }
     /// The brightest of its flares at `now`, ms: each the flash of a storm that comes later, the very one the aurora will read. (Two at once: once in some
     /// hundreds, and the lesser is not told.)
@@ -277,11 +295,186 @@ impl Flares {
         // (On the side the planet sees, or its storm would go elsewhere; in the spots' belts.)
         let along = random.between(-0.6, 0.6);
         let north = random.between(0.1, 0.45) * if random.share() < 0.5 { -1.0 } else { 1.0 };
-        // (A patch of 9,000 K, the greatest's 14,000: as wide as what it adds asks.)
-        let kelvin = mix(9000.0, 14_000.0, smooth(0.35, 1.0, strength));
-        let wide = (light * self.surface / surface(kelvin)).sqrt().min(0.6);
-        Some(Flare { at: [along, north], wide, light, color: glow_color(kelvin) })
+        let kelvin = burns_at(strength);
+        Some(Flare { at: [along, north], wide: patch(light, self.surface, surface(kelvin)), light, color: glow_color(kelvin) })
     }
+}
+
+/// A red dwarf's daily flares: small ones, by chance alone, with no storm after them; the great ones are `Flares`. Of any star of a system, by its own id.
+/// Made once a star, asked each beat. The rule, and what it was held to: docs/rust-plan/19-the-suns/05-flares-and-ovals.md.
+#[derive(Clone, Debug)]
+pub struct SmallFlares {
+    /// The star's own stream, off which each slot's is taken.
+    own: u32,
+    /// How likely a slot is to have one.
+    chance: f64,
+    /// The star's light, in Suns; its surface, the Sun's = 1.
+    luminosity: f64,
+    surface: f64,
+    /// The coolest patch's colour and surface, and the warmest's.
+    burning: [(V3, f64); 2],
+    /// The slot it was last asked in, and all that burn at some moment of it, from the first begun.
+    slot: Option<i64>,
+    alive: Vec<SmallFlare>,
+}
+/// One of them, whole.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SmallFlare {
+    /// When it is at its height, and how long it stays over half of it, ms.
+    pub flash: f64,
+    pub lasts: f64,
+    /// How much light it adds at its height, the star's own = 1.
+    pub adds: f64,
+    /// Where on the disc, as `Flare::at`.
+    at: [f64; 2],
+    /// How warm it burns: 0 the coolest, 1 the warmest.
+    warm: f64,
+}
+/// The warmest star that has them, K.
+const DAILY_UNDER: f64 = 3900.0;
+/// How many flares a day of life double the light of the most active, by the star's warmth, K: straight lines in its logarithm.
+const DOUBLINGS: [(f64, f64); 5] = [(2900.0, 0.45), (3100.0, 0.065), (3200.0, 0.030), (3400.0, 0.028), (3850.0, 0.0055)];
+/// How many more there are the smaller they are: as what they add to this power, under 1.
+const STEEP: f64 = 1.2;
+/// The least and the most of them that are drawn, by what they add: under the first none is seen; over the last they are the storms' own.
+const SMALL: [f64; 2] = [0.02, 3.0];
+/// The quietest star's share of the most active's flares.
+const QUIETEST: f64 = 0.004;
+/// A slot, which has one of them at the most: 5 minutes of life, ms.
+const SLOT: f64 = 5.0 * MINUTE * LIFE;
+/// How long one stays over half its height, minutes of life: at the most, before its own draw, which is between these two.
+const LONGEST: f64 = 15.0;
+const LONGER: [f64; 2] = [0.6, 1.6];
+/// How many slots back one that still burns may have begun: it rises for once that time, and is over 12 of them after its height.
+const LOOKED_BACK: i64 = (13.0 * LONGEST * LONGER[1] / 5.0) as i64 + 1;
+/// How warm their patches, K.
+const SMALL_BURN: [f64; 2] = [9000.0, 10_000.0];
+/// The numbers of the small ones: a stream of their own.
+const DAILY: u32 = 2032;
+
+/// How many a day of life add over once a star's own light, were there no end to how great they are: by its warmth, and by how often it storms.
+fn doublings(star: &Star) -> f64 {
+    let last = DOUBLINGS.len() - 1;
+    let k = DOUBLINGS.iter().position(|(t, _)| star.temperature < *t).unwrap_or(last).clamp(1, last);
+    let ((from, a), (to, b)) = (DOUBLINGS[k - 1], DOUBLINGS[k]);
+    let most = exp(mix(log(a), log(b), clamp((star.temperature - from) / (to - from), 0.0, 1.0)));
+    // (Old quiet stars flare hundreds of times less.)
+    let active = 5.4 + 5.5 * clamp((star.temperature - 3100.0) / 750.0, 0.0, 1.0);
+    most * clamp(pow(star.activity / active, 5.0), QUIETEST, 1.0)
+}
+/// How long one that adds so much stays over half its height on a star of so much light, in Suns, ms: before its own draw.
+fn small_lasts(adds: f64, luminosity: f64) -> f64 {
+    LONGEST.min(55.0 * cbrt(adds * luminosity)) * MINUTE * LIFE
+}
+
+impl SmallFlare {
+    /// How much light it adds at `now`, ms, the star's own = 1.
+    pub fn light(&self, now: f64) -> f64 {
+        self.adds * burst((now - self.flash) / self.lasts)
+    }
+}
+impl SmallFlares {
+    /// None on a star that is no red dwarf.
+    pub fn of(star: &Star, seed: u32) -> Option<SmallFlares> {
+        if star.kind != StellarKind::Main || star.temperature > DAILY_UNDER {
+            return None;
+        }
+        let a_day = doublings(star) * (pow(SMALL[0], -STEEP) - pow(SMALL[1], -STEEP));
+        // (Mixed twice, or the stars of one system, and of worlds whose seeds are neighbours, would have each other's.)
+        let own = Stream::new(Stream::new(seed, DAILY).whole() ^ by_id(star), DAILY).whole();
+        Some(SmallFlares {
+            own,
+            // (Two in one slot are never drawn, one in six has one at the most: as likely as the law has them come, so none is lost.)
+            chance: (a_day * SLOT / (24.0 * HOUR * LIFE)).min(1.0),
+            luminosity: star.luminosity,
+            surface: surface(star.temperature),
+            burning: SMALL_BURN.map(|k| (glow_color(k), surface(k))),
+            slot: None,
+            // (Room for one a slot: nothing is asked of the memory later.)
+            alive: Vec::with_capacity(LOOKED_BACK as usize + 1),
+        })
+    }
+    /// What a moment's may begin in.
+    pub fn slot(now: f64) -> i64 {
+        (now / SLOT).floor() as i64
+    }
+    /// How bright a patch burns, the Sun's surface = 1. (Between its two ends by a straight line, as its colour: half a hundredth off at the most.)
+    fn burns(&self, warm: f64) -> f64 {
+        mix(self.burning[0].1, self.burning[1].1, warm)
+    }
+    /// The one that begins in a slot.
+    #[inline]
+    pub fn of_slot(&self, slot: i64) -> Option<SmallFlare> {
+        let mut random = Stream::new(self.own ^ (slot as u32).wrapping_mul(40503), DAILY);
+        (random.share() < self.chance).then(|| self.drawn(slot, random))
+    }
+    /// What it is, once its slot has one. (Apart: nearly every slot has none, and is told so in a few sums.)
+    #[inline(never)]
+    fn drawn(&self, slot: i64, mut random: Stream) -> SmallFlare {
+        let [least, most] = SMALL.map(|a| pow(a, -STEEP));
+        let adds = pow(least - random.share() * (least - most), -1.0 / STEEP);
+        let lasts = small_lasts(adds, self.luminosity) * exp(random.between(log(LONGER[0]), log(LONGER[1])));
+        let flash = (slot as f64 + random.share()) * SLOT + lasts;
+        let warm = random.share();
+        // (Anywhere on the disc, even over it, its patch whole within the edge.)
+        let out = random.share().sqrt() * (1.0 - patch(adds, self.surface, self.burns(warm)));
+        let (north, along) = sin_cos(random.share() * TURN);
+        SmallFlare { flash, lasts, adds, at: [along * out, north * out], warm }
+    }
+    /// All of them that burn at `now`, ms, as one: their light together and its colour, the brightest one's place and width. The same whatever was asked
+    /// before; those that burn are looked for again only as a slot ends.
+    pub fn at(&mut self, now: f64) -> Option<Flare> {
+        let slot = Self::slot(now);
+        if self.slot != Some(slot) {
+            self.alive.clear();
+            let begins = slot as f64 * SLOT;
+            for k in slot - LOOKED_BACK..=slot {
+                if let Some(f) = self.of_slot(k).filter(|f| f.flash + 12.0 * f.lasts > begins) {
+                    self.alive.push(f);
+                }
+            }
+            self.slot = Some(slot);
+        }
+        let (mut light, mut warm, mut best) = (0.0, 0.0, None);
+        for f in &self.alive {
+            let adds = f.light(now);
+            light += adds;
+            warm += adds * f.warm;
+            if adds > best.map_or(0.0, |b: (f64, &SmallFlare)| b.0) {
+                best = Some((adds, f));
+            }
+        }
+        let (adds, f) = best.filter(|_| light >= FAINTEST)?;
+        let [cool, hot] = self.burning.map(|b| b.0);
+        // (Each one's colour lies on one line between two as bright as 1: so does what they give together.)
+        Some(Flare { at: f.at, wide: patch(adds, self.surface, self.burns(f.warm)), light, color: each(|c| mix(cool[c], hot[c], warm / light)) })
+    }
+}
+/// A star's great flare and its small ones, as one: their light together, its colour theirs by how much each gives; the brighter one's place and width.
+pub fn both(great: Option<Flare>, small: Option<Flare>) -> Option<Flare> {
+    let (Some(a), Some(b)) = (great, small) else { return great.or(small) };
+    let light = a.light + b.light;
+    let brighter = if a.light >= b.light { a } else { b };
+    Some(Flare { light, color: each(|c| (a.color[c] * a.light + b.color[c] * b.light) / light), ..brighter })
+}
+/// A flare made to order, for an order in a driven copy and for pictures: one that adds so much at its height, the star's own light = 1, so many minutes of
+/// life after it (under 0, before it), in the middle of the disc's right half. It lasts as a small one does up to 3, as a storm's over it. None before it
+/// begins, once it is over, and on a star that gives no light. (A face does not tell the star's whole light: a dwarf's as warm is taken.)
+pub fn flare_of(face: &Face, adds: f64, minutes: f64) -> Option<Flare> {
+    if !(face.surface > 0.0 && face.seen > 0.0) {
+        return None;
+    }
+    // (`eye_share` read backwards.)
+    let star = SUN_K * pow(face.surface / face.seen, 0.25);
+    let (lasts, kelvin) = if adds <= SMALL[1] {
+        (small_lasts(adds.max(0.0), main_sequence(star).luminosity), mix(SMALL_BURN[0], SMALL_BURN[1], 0.5))
+    } else {
+        // (`of_strength` read backwards.)
+        let strength = clamp(1.0 + log10(adds / most_of(star)) * (1.0 - LEAST) / LESSER, LEAST, 1.0);
+        (lasts(strength), burns_at(strength))
+    };
+    let light = adds * burst(minutes * MINUTE * LIFE / lasts);
+    (light >= FAINTEST).then(|| Flare { at: [0.5, 0.0], wide: patch(light, face.surface, surface(kelvin)), light, color: glow_color(kelvin) })
 }
 /// A star's light with its flare's in it: its colour, as bright as 1; how many times brighter it is.
 pub fn with_flare(face: &Face, flare: Option<&Flare>) -> (V3, f64) {

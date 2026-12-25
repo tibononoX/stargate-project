@@ -14,6 +14,7 @@ use crate::nights::{Bird, Caller};
 use crate::rare::Rare;
 use crate::shore::{Open, Shore};
 use crate::songs::Song;
+use crate::strange::Strange;
 use crate::swarm::Swarm;
 use crate::worn::Breath;
 
@@ -50,6 +51,8 @@ pub enum Gen {
     Beast(Beast),
     /// A crowd of insects afar (`swarm.rs`).
     Swarm(Swarm),
+    /// An alien wood's, afar (`strange.rs`).
+    Strange(Strange),
     /// The sea from afar: a shore, the open water (`shore.rs`).
     Shore(Shore),
     Open(Open),
@@ -105,6 +108,7 @@ impl Gen {
             Gen::Beast(g) => g.fill(out, rate),
             Gen::Shore(g) => g.fill(out, rate),
             Gen::Swarm(g) => g.fill(out, rate),
+            Gen::Strange(g) => g.fill(out, rate),
             Gen::Open(g) => g.fill(out, rate),
         }
     }
@@ -122,6 +126,7 @@ impl Gen {
             Gen::Drone(g) => g.wind = d.a,
             Gen::Chorus(g) => g.pace = d.a.max(0.1),
             Gen::Swarm(g) => g.pace = d.a.max(0.1),
+            Gen::Strange(g) => g.pace = d.a.max(0.1),
             Gen::Beyond(g) => g.to = [d.a, d.b],
             Gen::Engine(g) => [g.strain, g.press, g.up, g.pods, g.moves, g.open] = [d.a, d.b, d.c, d.d, d.e, d.f],
             _ => {}

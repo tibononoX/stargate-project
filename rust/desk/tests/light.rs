@@ -78,6 +78,15 @@ fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
         let shown = |glare: bool| Layers::ALL.with(Layer::SunInTheEye, !glare).with(Layer::Wormhole, !water);
         scene.hide(shown(true));
         f.settled(card, pool, scene).expect("settled");
+        // (How much of each sun is seen is counted in a picture, read a picture later, and told in the one after.)
+        for _ in 0..5 {
+            desk::bench::picture(card, scene).expect("counted");
+            f.sent(scene);
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            f.beat(card, pool, scene, &mut encoder, 0.0).expect("a beat");
+            card.queue.submit([encoder.finish()]);
+            f.sent(scene);
+        }
         let with = desk::bench::picture(card, scene).expect("behind the gate");
         scene.hide(shown(false));
         let mut encoder = card.device.create_command_encoder(&Default::default());

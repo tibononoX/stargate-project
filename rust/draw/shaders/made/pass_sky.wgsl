@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/air, made/blocks, made/globe, made/inputs, made/sky, northern, relief
+//! uses: bound, suns, northern, made/air, made/blocks, made/globe, made/inputs, made/sky, relief
 
 var<private> v_at: vec2f;
 
@@ -143,6 +143,9 @@ fn main_() {
   var cover: f32 = 0.0;
   var moons: vec3f = vec3f(0.0);
   var moonsOld: vec4f = vec4f(0.0);
+  // (What its air lets through of a sun setting behind it.)
+  var limb_: vec3f = vec3f(1.0);
+  var ringed_: f32 = 0.0;
   // The giant it goes round: its clouds lit by the sun as a Lambert ball's, its bands by latitude, its storm, its rings' shadow and the planet's on it; its
   // rings round it in its equator's plane, lit or seen from their dark side, its shadow on them, hidden behind it; hiding what is beyond, the moons before it.
   if (fr.u_giant.w > 0.0) {
@@ -217,6 +220,9 @@ fn main_() {
       let z: f32 = (qq - 1.0) / fr.u_giantAir.x;
       var th: vec3f;
       moons += giantAirAt(p, z, 2.0 * chap * exp(-z), d, &th) * (1.0 - smoothstep(7.0, 9.0, z)) * (1.0 - disc);
+      if (sunsTold_()) {
+        limb_ = mix(th, vec3f(1.0), smoothstep(7.0, 9.0, z));
+      }
     }
     // (Its rings: where the way meets its equator's plane, before it or beside it, not behind it; never near the eye: seen edge on from its equator, a line.)
     let dn: f32 = dot(d, fr.u_giantAxis);
@@ -238,6 +244,7 @@ fn main_() {
         let shade: f32 = select(1.0, smoothstep(r * 0.98, r * 1.02, length(h + fr.u_sunway * tg - m)), tg > 0.0);
         let own: vec3f = fr.u_sun.xyz * fr.u_ringAlbedo * ring.y / 3.1415927 * 2.0 * mu0 / max(mu0 + abs(dn), 1e-4) * side * shade;
         moons = mix(moons, own, ring.x);
+        ringed_ = ring.x;
         cover = 1.0 - (1.0 - cover) * (1.0 - ring.x);
         moonsOld = vec4f(mix(moonsOld.xyz, fr.u_ringAlbedo * ring.y, ring.x), 1.0 - (1.0 - moonsOld.w) * (1.0 - ring.x * mix(fr.u_moonShows, 1.0, fr.u_globe.x)));
       }
@@ -285,7 +292,7 @@ fn main_() {
     lit *= pow(10.0, -0.4 * (fr.u_laws[i].xy.x * deg_ + fr.u_laws[i].xy.y * deg_ * deg_ * deg_ * deg_)) / max(dust_, 1e-4);
     // (And the planet's light on all the face the eye sees (planetshine: earthshine on our Moon), its dark side's glow: lit from where the eye nearly is,
     // its face as bright to its rim, at its brightest by its phase law.)
-    let own: vec3f = ground * fr.u_tints[i].w / 3.1415927 * (fr.u_sun.xyz * (lit * fr.u_moonLit[i] + fr.u_umbra * (1.0 - fr.u_moonLit[i]) * smoothstep(-0.2, 0.3, facing + 0.3) * 1e-3) + fr.u_shine[i]);
+    let own: vec3f = ground * fr.u_tints[i].w / 3.1415927 * (fr.u_sun.xyz * (lit * fr.u_moonLit[i] + fr.u_umbra * (1.0 - fr.u_moonLit[i]) * smoothstep(-0.2, 0.3, facing + 0.3) * 1e-3) + fr.u_shine[i] * shineSeen_(m, r));
     moons = mix(moons, own, disc);
     cover = 1.0 - (1.0 - cover) * (1.0 - disc);
     // (Without the sky's light as it is (an old card): as it was drawn, its dark side the sky's by day.)
@@ -312,6 +319,19 @@ fn main_() {
       }
       let rs2: f32 = max(fr.u_suns[i].w, 0.7 * px);
       let off2: f32 = acos(clamp(dot(t, fr.u_suns[i].xyz), -1.0, 1.0));
+      if (sunsTold_()) {
+        // (As it truly is: suns.wgsl.)
+        let its: vec4f = sunDisc_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px);
+        let light_: vec3f = its.xyz * its.w + sunCorona_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px);
+        if (any(light_ > vec3f(0.0))) {
+          let shows: f32 = select(1.0, 1.0 - sunDisc, fr.u_sunsLight[i].w > 0.5) * bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - planetOver);
+          beyond += fr.u_sun.xyz * fr.u_sunsLight[i].xyz * light_ * shows * limb_ / (3.1415927 * rs2 * rs2);
+        }
+        if (fr.u_sunsLight[i].w < 0.5) {
+          before = max(before, its.w);
+        }
+        continue;
+      }
       if (off2 < rs2 + 2.0 * px) {
         let mu2: f32 = sqrt(max(0.0, 1.0 - min(1.0, off2 / rs2) * (off2 / rs2)));
         let dim2: vec3f = pow(vec3f(max(mu2, 1e-3)), vec3f(0.397, 0.503, 0.652)) * (vec3f(0.397, 0.503, 0.652) + 2.0) * 0.5;
@@ -322,7 +342,14 @@ fn main_() {
         }
       }
     }
-    if (off < rs + 2.0 * px) {
+    if (sunsTold_()) {
+      let its: vec4f = sunDisc_(0, t, fr.u_sunway, off, rs, px);
+      let light_: vec3f = its.xyz * its.w + sunCorona_(0, t, fr.u_sunway, off, rs, px);
+      if (any(light_ > vec3f(0.0))) {
+        let shows: f32 = bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - before) * (1.0 - planetOver);
+        beyond += fr.u_sun.xyz * fr.u_sun.w * light_ * shows * limb_ / (3.1415927 * rs * rs);
+      }
+    } else if (off < rs + 2.0 * px) {
       let mu: f32 = sqrt(max(0.0, 1.0 - min(1.0, off / rs) * (off / rs)));
       let dim: vec3f = pow(vec3f(max(mu, 1e-3)), vec3f(0.397, 0.503, 0.652)) * (vec3f(0.397, 0.503, 0.652) + 2.0) * 0.5;
       beyond += fr.u_sun.xyz * fr.u_sun.w * dim * sunDisc * (1.0 - cover) * (1.0 - before) * (1.0 - planetOver) / (3.1415927 * rs * rs);
@@ -336,6 +363,10 @@ fn main_() {
     t3_ = vec3f(0.0);
   }
   let aurora: vec3f = t3_;
+  if (sunsTold_()) {
+    // (What is still in the sun over an eclipse's dusk: suns.wgsl.)
+    moons = heldEach_(moons * fr.u_globe.z, suns_.glow.z, suns_.glow.w) / fr.u_globe.z;
+  }
   beyond += moons;
   let glare: vec3f = glareAt(d);
   // Seen through all of the air that way (as much as the sun's light comes down that way: the same air), with the sky's own light, as the eye takes them.
@@ -353,7 +384,7 @@ fn main_() {
   let veiled_: f32 = exp(-mist_.x - mist_.y);
   let mistLight_: vec3f = (fr.u_mistFog * mist_.x + fr.u_mistDust * mist_.y) / max(mist_.x + mist_.y, 1e-7) * (1.0 - veiled_);
   if (fr.u_skyHdr.x > 0.5) {
-    let light_: vec3f = (fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(up)), 0.0).xyz + fr.u_globe.z * through * beyond) * veiled_ + mistLight_;
+    let light_: vec3f = (heldPast_(fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(up)), 0.0).xyz, suns_.glow.x, suns_.glow.y) + fr.u_globe.z * through * beyond) * veiled_ + mistLight_;
     c = asSeen(light_);
   } else {
     // (An old card: the sky as the eye sees it already, the bodies as they were drawn over it.)

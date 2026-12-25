@@ -21,6 +21,7 @@ use sound::own::{NIGHT, Own};
 use sound::place::{Around, EARTH, Met, Trees};
 use sound::render::{level, longest_gap, worst_click};
 use sound::score::{Hearing, Listener, World};
+use sound::strange::Strange;
 use sound::swarm::Swarm;
 use sound::wind::Spot;
 
@@ -73,6 +74,37 @@ fn a_crowd_is_as_loud_as_the_plain_chorus_never_stops_and_keeps_no_beat() {
         let (plain, own) = (10.0 * plain.log10(), 10.0 * own.log10());
         println!("{kind:?}: {own:.1} dBFS, the plain chorus {plain:.1}; on a beat {:.2}, the plain one {:.2}", on_beat[1], on_beat[0]);
         if (own - plain).abs() > 1.5 || on_beat[1] > 0.45 {
+            off.push(kind);
+        }
+    }
+    assert!(off.is_empty(), "{off:?}");
+}
+
+/// An alien wood's own: as loud as the plain chorus was, whichever world's; on no beat; now many of them, now few; two worlds' never alike.
+#[test]
+fn an_alien_wood_is_as_loud_as_before_keeps_no_beat_and_its_calls_run_through_it() {
+    let mut off = Vec::new();
+    for kind in [ChorusKind::Clicks, ChorusKind::Ticks, ChorusKind::Glass] {
+        let (mut plain, mut own, mut beat, mut goes_by, mut its) = (0.0, 0.0, [0.0f32; 2], 0.0, [f32::MAX, f32::MIN]);
+        for seed in 1..9 {
+            let call = call_of(kind, &mut Stream::new(seed, 1));
+            let was = round(|k| Gen::Chorus(Chorus::new(call, 2, k ^ seed, RATE)), 60.0);
+            let x = round(|k| Gen::Strange(Strange::new(kind, call, k ^ seed)), 60.0);
+            plain += 10f32.powf(0.1 * level(&was)) / 8.0;
+            own += 10f32.powf(0.1 * level(&x)) / 8.0;
+            beat = [beat[0] + beats(&was) / 8.0, beat[1] + beats(&x) / 8.0];
+            let mut by: Vec<f32> = x.chunks(RATE as usize).map(level).collect();
+            by.sort_by(f32::total_cmp);
+            goes_by += (by[by.len() * 9 / 10] - by[by.len() / 10]) / 8.0;
+            its = [its[0].min(level(&x)), its[1].max(level(&x))];
+            assert!(x.iter().all(|v| v.is_finite() && v.abs() < 3.0) && longest_gap(&x, RATE) < 3.0, "{kind:?} {seed}: silent for {}", longest_gap(&x, RATE));
+        }
+        let (plain, own) = (10.0 * plain.log10(), 10.0 * own.log10());
+        println!(
+            "{kind:?}: {own:.1} dBFS ({:.1} to {:.1}), the plain chorus {plain:.1}; on a beat {:.2}, the plain one {:.2}; over {goes_by:.1} dB",
+            its[0], its[1], beat[1], beat[0]
+        );
+        if (own - plain).abs() > 1.5 || beat[1] > 0.35 || goes_by < 3.0 || its[1] - its[0] > 7.0 {
             off.push(kind);
         }
     }

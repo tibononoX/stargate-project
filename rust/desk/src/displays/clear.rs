@@ -16,6 +16,7 @@ use crate::hud_land::cover_name;
 use crate::hud_painter::{AMBER, Align, GOLD, GREEN, Ink, PALE, Painter, Pen, WHITE};
 use crate::hud_relief::{Landing, Relief, STEEP};
 use crate::hud_stands::{Room, Stands};
+use crate::onland::Print;
 
 /// The places tried: so far apart, so many each way round where it is.
 const CELL: f64 = 2.2;
@@ -35,6 +36,10 @@ const DOWN: f64 = 0.05;
 /// Down so near the place it was guided to, m, it is reached; up again so high, it is guided there no more.
 const REACHED: f64 = 2.0;
 const UP: f64 = 3.0;
+/// Its own outline on the land is where it will be in so long, s, no farther on than so far, m; drifting slower, m/s, it is where it is.
+const SOON: f64 = 1.0;
+const LEADS: f64 = 15.0;
+const DRIFTS: f64 = 0.3;
 /// The outline of its feet on the ground, right and ahead of its middle, m.
 const PRINT: [P2; 5] = [[-1.9, -4.7], [1.9, -4.7], [1.9, 2.8], [0.0, 4.7], [-1.9, 2.8]];
 
@@ -63,6 +68,8 @@ pub struct State {
     high: f64,
     landing: Option<Landing>,
     now: f64,
+    /// The outlines it has on the land this frame (`on_land`, read by `onland.rs`): its own, a clear place's.
+    pub(crate) prints: [Option<Print>; 2],
 }
 impl Default for State {
     fn default() -> State {
@@ -79,6 +86,7 @@ impl Default for State {
             room: Room { at: [0.0; 2], ahead: [0.0, -1.0] },
             high: 0.0,
             landing: None,
+            prints: [None; 2],
             now: 0.0,
         }
     }
@@ -172,6 +180,29 @@ impl State {
     /// Whether it stands where it was guided to, near enough, and may.
     fn down(&self) -> bool {
         self.high < DOWN && self.landing == Some(Landing::Clear) && self.guided().is_some_and(|(o, _)| o[0].hypot(o[1]) < REACHED)
+    }
+
+    /// What of it lies on the land itself (`onland.rs`), its going over the land (m/s, on the chart), the display so far out: its own outline, where it will be in a
+    /// second, by the rule the landing is told by; the clear place the hologram has: the one it is guided to, the one in hand, the nearest where it may not set down.
+    pub fn on_land(&self, r: &Relief, going: P2, out: f64) -> [Option<Print>; 2] {
+        let fast = going[0].hypot(going[1]);
+        let lead = if fast > DRIFTS { SOON.min(LEADS / fast) } else { 0.0 };
+        let there = Room { at: [self.room.at[0] + lead * going[0], self.room.at[1] + lead * going[1]], ..self.room };
+        let landing = if lead > 0.0 { judged(r, &self.near, &there) } else { self.landing };
+        let refused = |l: Option<Landing>| matches!(l, Some(Landing::Refused(_)));
+        let of = |at: P2, colour: [f32; 3], refused: bool, strong: f64| Print { at, ahead: self.room.ahead, colour, refused, strong };
+        let own = match landing {
+            Some(Landing::Clear) => of(there.at, GREEN, false, 1.0),
+            Some(Landing::Refused(_)) => of(there.at, AMBER, true, 1.0),
+            None => of(there.at, PALE, false, 0.4),
+        };
+        let shown = |k: Key, colour, strong| of(at(k), colour, false, strong);
+        let place = match (self.guide.zip(self.guided()), out > 0.3) {
+            (Some((k, (_, ok))), _) => Some(shown(k, if ok { GREEN } else { WHITE }, 0.9)),
+            (None, true) => self.list().get(self.index()).map(|s| shown(s.1, WHITE, 0.7)),
+            (None, false) => self.list().first().filter(|_| refused(self.landing)).map(|s| shown(s.1, GREEN, 0.7)),
+        };
+        [Some(own), place]
     }
 
     /// On the hologram of its ground (`v`), the display so far out: the clear places, the one in hand white; or the one it is guided to, the way over to it.
@@ -313,15 +344,22 @@ fn side([right, ahead]: P2) -> &'static str {
 }
 /// Whether it may set down there: nothing stands in its room, its ground dry and level enough; none, not all of its ground known.
 fn fits(r: &Relief, near: &[Stands], room: &Room) -> Option<bool> {
-    if near.iter().any(|s| room.holds(s)) {
-        return Some(false);
+    judged(r, near, room).map(|l| l == Landing::Clear)
+}
+/// The same, and what refuses it (`Relief::landing`'s words).
+fn judged(r: &Relief, near: &[Stands], room: &Room) -> Option<Landing> {
+    if let Some(s) = near.iter().find(|s| room.holds(s)) {
+        return Some(Landing::Refused(s.what));
     }
     for q in room.points() {
-        if r.wet(q)? || r.slope(q)? > STEEP {
-            return Some(false);
+        if r.wet(q)? {
+            return Some(Landing::Refused("WATER"));
+        }
+        if r.slope(q)? > STEEP {
+            return Some(Landing::Refused("TOO STEEP"));
         }
     }
-    Some(true)
+    Some(Landing::Clear)
 }
 /// How large the hologram's block is at each of the three reaches, m: about what its height asks for (`auto`, a place among the relief's radii); and which of the relief's radii
 /// is read for it.
@@ -344,6 +382,9 @@ mod tests {
     }
     /// Over level ground with these trees, at `spot`, facing -z: the state after enough frames.
     fn over(trees: &[P2], spot: P2) -> State {
+        seen(trees, spot).1
+    }
+    fn seen(trees: &[P2], spot: P2) -> (Relief, State) {
         let of = (Which::gate(3000), Chart::default());
         let (mut r, mut s) = (Relief::default(), State::default());
         while r.beat((of.0, of.1, 0), spot, &mut |_| Some((0.0, false))) > 0 {}
@@ -355,7 +396,28 @@ mod tests {
         for _ in 0..=SIDE * SIDE / TRIED {
             s.beat(&r, &room, (of, 3.0, landing));
         }
-        s
+        (r, s)
+    }
+
+    /// Its outline on the land says what the hologram does: refused over a trunk, the nearest clear place beside it green; clear where it drifts to in a second,
+    /// out of the trees; the one in hand as the display is out, the one it is guided to till it is let go.
+    #[test]
+    fn the_outline_on_the_land_is_judged_as_the_hologram_s() {
+        let (r, mut s) = seen(&[[3.0, -7.0], [1.0, -4.0]], [3.0, -7.0]);
+        let told = |s: &State, going: P2, out: f64| s.on_land(&r, going, out).map(|q| q.expect("both"));
+        let [own, place] = told(&s, [0.0; 2], 0.0);
+        assert!(s.landing.is_some_and(|l| l != Landing::Clear) && own.refused && own.colour == AMBER && own.at == [3.0, -7.0]);
+        assert!(!place.refused && place.colour == GREEN && place.at == at(s.spots[0].1));
+        let [own, _] = told(&s, [9.0, 0.0], 0.0);
+        assert!(!own.refused && own.colour == GREEN && own.at == [12.0, -7.0]);
+        s.aside(1);
+        assert_eq!(told(&s, [0.0; 2], 1.0)[1].at, at(s.spots[s.index()].1));
+        s.done();
+        assert_eq!(told(&s, [0.0; 2], 0.0)[1].colour, WHITE);
+        // (In the open it is clear, and no other place is shown for it.)
+        let (r, s) = seen(&[], [3.0, -7.0]);
+        let [own, place] = s.on_land(&r, [0.0; 2], 0.0);
+        assert!(own.is_some_and(|q| !q.refused) && place.is_none());
     }
 
     /// In the open the nearest is right under it, none within a jumper's length of another, five at the most; every one is where it may set down.

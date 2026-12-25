@@ -6,7 +6,16 @@ use base::sums::length;
 impl Ground<'_> {
     /// The underside of the lowest thing over someone whose feet are at `y`, if it hangs over any of the room he takes.
     pub(super) fn ceiling(&self, x: f64, z: f64, y: f64, room: f64) -> f64 {
-        self.blocks.iter().filter_map(|s| s.low.filter(|low| *low > y + DUCK * 0.75 && x > s.x0 - room && x < s.x1 + room && z > s.z0 - room && z < s.z1 + room)).fold(f64::INFINITY, f64::min)
+        // (What has an outline hangs over what is within that, not over the square round it: in a jumper turned any way but square, those squares lay over
+        // its whole cabin, and he crouched there by himself; the owner, 2026-12-25.)
+        let hangs = |s: &Solid| {
+            let near = x > s.x0 - room && x < s.x1 + room && z > s.z0 - room && z < s.z1 + room;
+            near && (s.poly.is_none() || {
+                let e = s.edge(x, z);
+                e.within || length([x - e.x, z - e.z]) < room
+            })
+        };
+        self.blocks.iter().filter_map(|s| s.low.filter(|low| *low > y + DUCK * 0.75 && *low < y + TALL * 2.0 && hangs(s))).fold(f64::INFINITY, f64::min)
     }
     /// Kept out of what is too high to get up onto and too low to go under: a wall stops him; already within its reach as he was (`from`), he goes
     /// no further into it, and out of it gently, `most` m at a time.
@@ -61,7 +70,9 @@ impl Ground<'_> {
     }
     /// Whether he would be in something there.
     pub(super) fn inside(&self, x: f64, z: f64, y: f64, tall: f64) -> bool {
-        self.blocks.iter().any(|s| if s.poly.is_some() { s.edge(x, z).within && s.in_way_at(x, z, y, tall, BUMP) } else { x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && s.in_way(z, y, tall, BUMP) })
+        self.blocks.iter().any(|s| {
+            if s.poly.is_some() { s.edge(x, z).within && s.in_way_at(x, z, y, tall, BUMP) } else { x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && s.in_way(z, y, tall, BUMP) }
+        })
     }
 }
 /// The same against what has an outline of its own (a rock's: its sides as they are, its top where he meets it).

@@ -1,4 +1,4 @@
-//! uses: bound, shafts, smoothing, made/globe
+//! uses: bound, shafts, suns, smoothing, made/globe
 
 // As pass/rays.wgsl, out of the scene's light: what counts as bright is what the screen is given of it, as there (by its light, the orange sky of a low sun would count
 // as much as a white one).
@@ -23,7 +23,7 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
     var x = unevened(textureSampleLevel(u_smoothed, held, p, 0.0).rgb);
     // (Under water, what is left of it there: the last pass alone lays the sea over the view.)
     if (fr.u_seaWaves.w > 0.0) { x = throughWater(x, deep(vec2i(p * size), vec2i(size) - 1), 2.0 * p - 1.0); }
-    sum += inside * offPool_(p) * bright_(x) * exp(-offSun_(p) / 16.0);
+    sum += inside * offPool_(p) * bright_(whitened_(x)) * exp(-offSun_(p) / 16.0);
   }
   return vec4f(sum / f32(STEPS_) * exp(-offSun_(uv) / 18.0), 0.0, 0.0, 1.0);
 }

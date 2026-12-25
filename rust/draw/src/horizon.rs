@@ -192,7 +192,7 @@ impl crate::scene::Scene {
     /// This frame's sheet: what it is told (none: no wormhole, or out of the view); `solid`: calm water, what lies behind it hidden.
     pub fn horizon_told(&mut self, queue: &wgpu::Queue, now: Option<&made::Sheet>, solid: bool) {
         (self.horizon.shown, self.horizon.solid) = (now.is_some(), solid);
-        self.horizon.middle = now.map_or(0.0, |s| s.u_centre * RADIUS);
+        self.horizon.middle = now.map_or(0.0, |s| s.u_centre);
         if let (Some(told), Some(b)) = (now, self.data.buffers.get(SHEET)) {
             queue.write_buffer(b, 0, bytemuck::bytes_of(told));
         }

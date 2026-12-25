@@ -6,7 +6,7 @@ use crate::controls::Controls;
 use crate::look::{self, CYAN, LINE, TEXT, UNIT};
 
 use crate::pick::Pick;
-use crate::settings::{Api, Edges, Game, Graphics, Interface, LIMITS, Level, Range, SOUNDS, Settings, Sound, Through, Units, WIDES};
+use crate::settings::{Api, Edges, Game, Graphics, Interface, LIMITS, Level, OnLand, Range, SOUNDS, Settings, Sound, Through, Units, WIDES};
 use crate::stored::Stored;
 use crate::Page;
 
@@ -116,6 +116,12 @@ fn game(ui: &mut Ui, g: &mut Game) -> bool {
         "For comfort: how much the view moves with what one does: one's head with one's steps; in the jumper, the seat as it turns and is pushed (in space, only as one steers), its tremble as the air presses on it, the view widening with speed. 100 % as the game has it; at 0 % the view is still, and the screens open and shut at once.",
         |ui| bar(ui, &mut g.motion, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0)),
     );
+    changed |= row(
+        ui,
+        "Sun's rays and flares",
+        "For comfort: the fine rays an eye sees round a bright sun; how much a red sun brightens the day as it flares, for some minutes. 100 % as they are, 0 % none. Seen with the new light alone (F1).",
+        |ui| bar(ui, &mut g.rays, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0)),
+    );
     look::heading(ui, "The jumper");
     changed |= row(
         ui,
@@ -128,6 +134,12 @@ fn game(ui: &mut Ui, g: &mut Game) -> bool {
         "HUD from outside",
         "Seeing the jumper from outside, what its windshield shows is laid on the window: its mode, speed and heights along the foot, where you go and your places over the view, its displays at the sides with the same keys. As you fly, a key turns it on or off (Controls, The jumper's displays).",
         |ui| choices(ui, &mut g.hud_outside, &[(true, "On"), (false, "Off")]),
+    );
+    changed |= row(
+        ui,
+        "Marks on the land",
+        "What the jumper's HUD lays on the ground itself. Hovering under 60 m, its own outline, where it will be in a second: green where it may set down, amber and barred where it may not. In the dark, from 20 m up, a line on each ridge. As you call what is under it, a ring of light goes 3 km out over the ground, and water, cliffs and the gate stay lit for 2 seconds. From 5 km up, great rivers and ranges have their length or their height written along them. Landing: the outline alone. As you fly, a key does it too (L at first): the controls have it, with the jumper's displays.",
+        |ui| choices(ui, &mut g.on_land, &[(OnLand::All, "All"), (OnLand::Outline, "Landing"), (OnLand::Off, "Off")]),
     );
     look::heading(ui, "Units");
     changed |=

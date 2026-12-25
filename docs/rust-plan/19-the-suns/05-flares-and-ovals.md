@@ -1,7 +1,7 @@
 # The suns: red dwarfs' daily flares, and oval hot stars
 
-Part of [19, the suns](../19-the-suns.md). The owner, 2026-12-24: "yes to the daily flares and the oval hot stars". **Neither is built**: the flares go in with step 2, the
-ovals with step 4, both after the new light. The science behind, with its sources: [17.8 and 17.9](../../render-tricks/09-what-a-sun-looks-like.md#178-a-red-dwarfs-small-flares).
+Part of [19, the suns](../19-the-suns.md). The owner, 2026-12-24: "yes to the daily flares and the oval hot stars". **The flares are written** with step 2 (2026-12-25, in hand: [04](04-the-steps.md)); **the ovals are not**:
+they go in with step 4. The science behind, with its sources: [17.8 and 17.9](../../render-tricks/09-what-a-sun-looks-like.md#178-a-red-dwarfs-small-flares).
 Both rules are fits made here to published counts, not published laws: looked up by one reader, taken apart by a second (which put four of the first's figures right), then
 tried on the game's own first 6,000 worlds.
 
@@ -21,20 +21,20 @@ with the star in the sky.
   - `R1`, doublings a day of the most active: 0.45 up to 2,900 K; 0.065 at 3,100; 0.030 at 3,200; 0.028 at 3,400; 0.0055 from 3,850 (straight lines in its logarithm between).
   - `S = clamp((activity / a)^5, 0.004, 1)`, `a = 5.4 + 5.5 × clamp((T - 3100) / 750, 0, 1)`: old quiet stars flare hundreds of times less.
 - **Drawn** from A = 0.02 (under 0.05 none is seen) to 3 (over it, the great ones, the storms' own, which stay as they are). By chance alone, never by the star's turning.
-  Slots of 5 minutes of life; in each, one with the chance `1 - exp(-R (0.02^-1.2 - 3^-1.2) × 5 / 1440)`; its size, `u` a share: `A = (0.02^-1.2 - u (0.02^-1.2 - 3^-1.2))^(-1/1.2)`.
+  Slots of 5 minutes of life; in each, one with the chance `R (0.02^-1.2 - 3^-1.2) × 5 / 1440` (one in six at the most; drawn so and not by `1 - exp`, which lost one in twenty of them, a slot having one flare at the most); its size, `u` a share: `A = (0.02^-1.2 - u (0.02^-1.2 - 3^-1.2))^(-1/1.2)`.
   Two at once add up.
 - **How long** over half its height, minutes of life: `min(15, 55 (A L)^(1/3))`, L the star's light in Suns, times a draw of 0.6 to 1.6 even in its logarithm. Its shape: `burst`, as now.
 - **Its colour**: 9,000 to 10,000 K. **Where**: anywhere on the face seen.
 
 | Red dwarf | Over 5 % | Over 10 % | Over 30 % | Over 100 % |
 |---|---|---|---|---|
-| Quiet, 3,100 K, activity 1.2 | 106 days | 8 months | 2.5 years | 11 years |
-| The game's middle one, 3,100 K, 3.5 | 3.7 days | 8.5 days | 32 days | 134 days |
-| As Proxima, 3,000 K, 4.7 | 8 hours | 18 hours | 2.8 days | 12 days |
-| Very active, 3,250 K, 15 | 22 hours | 2.1 days | 8 days | 34 days |
-| Very active and cool, 2,950 K, 15 | 2.4 hours | 5.5 hours | 20 hours | 3.6 days |
+| Quiet, 3,100 K, activity 1.2 | 106 days | 8 months | 2.7 years | 14 years |
+| The game's middle one, 3,100 K, 3.5 | 3.7 days | 8.5 days | 34 days | 184 days |
+| As Proxima, 3,000 K, 4.7 | 8 hours | 18 hours | 3 days | 16 days |
+| Very active, 3,250 K, 15 | 22 hours | 2.1 days | 8.5 days | 46 days |
+| Very active and cool, 2,950 K, 15 | 2.4 hours | 5.5 hours | 22 hours | 4.9 days |
 
-The mean wait, in time with the star in the sky: where it sets, about twice that by the clock. Held to what was counted on Proxima, AD Leonis, GJ 1243
+The mean wait for a small one (up to 3; the great ones come on top), in time with the star in the sky: where it sets, about twice that by the clock. Held to what was counted on Proxima, AD Leonis, GJ 1243
 and active red dwarfs type by type: within about three times, most within one and a half. Real stars of one kind differ by ten.
 
 **Where it sits**: `rules/src/face.rs`: a `SmallFlares` beside `Flares`, made once a star (`of(star, seed)`), asked each beat (`at(now)`), its draws on stream **2032** (free on
@@ -45,7 +45,7 @@ a tenth over a thousand years; none on a star over 3,900 K; the sum never jumps 
 **What would spoil it**: the eye. If the metering follows the light, it closes as the flare rises, and nobody ever sees one. It must be told the star's steady light, and the flare come
 on top.
 
-## The great ones are too bright: to put right in the same step
+## The great ones were too bright: put right with it
 
 `ADDS` in `face.rs` says 68 times the star's light at 3,000 K, for an eye. **Howard and others' 68 is in blue-green light** (the g' band, 400 to 550 nm), where a red dwarf is darkest.
 To an eye that flare was **some 25 times** (our sums, 22 to 27 by the flare's warmth): `ADDS` goes from 1.83 to **1.4**. Nothing reads it yet, so no player has seen it wrong. The counts of

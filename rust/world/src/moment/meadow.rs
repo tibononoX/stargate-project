@@ -9,6 +9,13 @@ use crate::worlds::{Ground, Placed, Squares};
 /// The wind while a world has no weather of its own yet (plan, phase 7): its way on the chart, and how hard it blows (today's lightest: 0.12 still,
 /// 0.9 a gale).
 const WIND: [f32; 3] = [1.0, 0.0, 0.2];
+/// The gusts at a place on the chart now, for who hears them: how many fronts along it is (as the grass's and the trees' shaders have it), and the way they come from
+/// on the chart. `now`, `by`: as `Meadow::give` is told them.
+pub fn fronts(at: [f64; 2], now: f64, by: [f64; 2]) -> (f64, [f64; 2]) {
+    let to = [f64::from(WIND[0]), f64::from(WIND[1])];
+    let along = (at[0] - by[0]) * to[0] + (at[1] - by[1]) * to[1];
+    (along * 0.045 - (now % 100_000.0) * 0.16, [-to[0], -to[1]])
+}
 /// Where nobody is: the ship parked by the gate, which this game has not yet.
 const NOWHERE: f32 = 1e6;
 

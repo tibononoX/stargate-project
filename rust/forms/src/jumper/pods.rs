@@ -1,9 +1,10 @@
 //! The puddle jumper's drive pods: each a panel of its side that goes out and round its arm's end, then an engine (`engine`) that swings up onto
 //! its top edge on two bars. Here the panel's skin and how its parts are put together; what its inner side carries is in `pods/inside.rs`, its arm in
-//! `pods/arm.rs`, the bay it comes out of in `pods/bay.rs`, where each part is on its way in `pods/places.rs`. Made shut, in the hull's own frame,
+//! `pods/arm.rs`, the bay it comes out of in `pods/bay.rs`, what closes that at the hull's rear in `pods/closing.rs`, where each part is on its way in `pods/places.rs`. Made shut, in the hull's own frame,
 //! its port side; the starboard one the same the other way round. How they go on their way is `sim::ship::way_on` in `SECONDS` and `EASE`.
 pub mod arm;
 pub mod bay;
+pub mod closing;
 pub mod inside;
 pub mod places;
 
@@ -73,6 +74,7 @@ fn panel(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     cut_in(mesh, &surf, &floor, &RECESS, hull, 0.3, &[SLOT.to_vec()], true);
     cut_in(mesh, &floor, &tilted(&surf, slant([4.723, 1.959, -0.092], [4.723, 2.034, -0.088], [3.075, 1.959, -0.052])), &SLOT, hull, 0.12, &[], false);
     inside::dressed(mesh, &surf);
+    closing::closing(mesh, s, flank);
 }
 
 /// How its parts are held, in the hull's own frame, shut (across, up; along): the bars' pins on the panel, how long they are, how far in from the
@@ -88,15 +90,24 @@ pub(crate) const PIVOTS: [f64; 2] = [-1.91, -1.51];
 /// Along the ship, the arm's middle.
 pub const SLIDE_Z: f64 = -1.06;
 /// Under the bench by the bay, behind a hole in its back: the dark well the arm slides out of, its back so far out from the hull's
-/// middle, its floor, its head, its ends along the ship.
+/// middle, its floor, its head, its ends along the ship; its aft end comes forward to its foot, as the bay's does, from so high (`knee`) to there
+/// (`foot`). Wider since 2026-12-25 than what slides out of it was, for the arm's root.
 pub struct Well {
     pub back: f64,
     pub low: f64,
     pub high: f64,
     pub aft: f64,
     pub fore: f64,
+    pub knee: f64,
+    pub foot: f64,
 }
-pub const WELL: Well = Well { back: 0.665, low: 0.12, high: 0.385, aft: SLIDE_Z - 0.525, fore: SLIDE_Z + 0.525 };
+pub const WELL: Well = Well { back: 0.665, low: 0.12, high: 0.385, aft: SLIDE_Z - 0.83, fore: SLIDE_Z + 0.95, knee: 0.3, foot: SLIDE_Z - 0.55 };
+impl Well {
+    /// Its section, along the ship and up.
+    pub fn section(&self) -> [P2; 5] {
+        [[self.foot, self.low], [self.fore, self.low], [self.fore, self.high], [self.aft, self.high], [self.aft, self.knee]]
+    }
+}
 pub const PIN: V3 = [0.78, 0.8, 0.82];
 /// On its way out or in: how long it takes, s, and how much of that to get under way and to come to rest (today's `PODS`).
 pub const SECONDS: f64 = 2.4;
@@ -137,7 +148,8 @@ pub fn pods(s: &Shape, flank: &[Round], level: Level) -> Vec<Pod> {
                 PodPart::Engine => engine::engine(&made(&to, FOLD), &engine_pins()),
                 PodPart::Half => engine::half(&made(&to, FOLD)),
                 PodPart::AftBar | PodPart::ForeBar => engine::strut(&made(&to, ways.shut(part)), BAR.long),
-                PodPart::Tray => arm::tray(&to),
+                PodPart::Casing => arm::casing(&to),
+                PodPart::Flare => arm::flare(&to),
                 PodPart::Knuckle => arm::knuckle(&to),
                 PodPart::Arm => arm::plate(&to),
                 PodPart::Pinions => arm::pinions(&to, ways.axle(), ways.faces()),
