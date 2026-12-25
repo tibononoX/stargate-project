@@ -18,6 +18,7 @@ pub mod chased;
 pub mod clocked;
 pub mod cold;
 pub mod controls;
+pub mod crossing;
 pub mod crowns;
 pub mod files;
 pub mod ending;
