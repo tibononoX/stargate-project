@@ -19,7 +19,7 @@ From the light the scene's programs work out to the screen's numbers: the eye's 
 - `draw/shaders/glows.wgsl`
 - `desk/tests/light.rs`
 
-**Door**: `Scene::new_light`, `Scene::light_ready`, `Scene::light_turned`, `Scene::glow_as`, `Scene::glows`; in the shaders, `made/globe.wgsl`: `inLight`, `asSeen`, `dithered`, `shown`, `painted`, `paintedOn`, `paintedOver`; `glows.wgsl`: `glows_`, `lampStrong_`.
+**Door**: `Scene::new_light`, `Scene::light_ready`, `Scene::light_turned`, `Scene::glow_as`, `Scene::glows`; in the shaders, `made/globe.wgsl`: `inLight`, `asSeen`, `dithered`, `shown`, `painted`, `paintedOn`, `paintedOver`; `glows.wgsl`: `glows_`, `lampStrong_`, `wholly_`.
 
 Door sum: `e791b14e`
 

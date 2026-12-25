@@ -26,7 +26,7 @@ fn main_() {
   if (inLight()) {
     // (Its own light, never lit from outside (docs/LOOK_RULES.md); past the rods: it is far brighter than they see by, whatever the night's own light.)
     let its_: vec3f = clamp(c.xyz / c.w, vec3f(0.0), vec3f(1.0));
-    let much_: f32 = clamp(c.w * sht.u_gain * sht.u_solid, 0.0, 1.0);
+    let much_: f32 = wholly_(clamp(c.w * sht.u_gain * sht.u_solid, 0.0, 1.0));
     o = vec4f(dithered(asSeen(v_air_sheet.xyz) + glows_(its_) * v_shine_sheet.xyz) * much_, much_);
     return;
   }

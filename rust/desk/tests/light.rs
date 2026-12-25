@@ -22,8 +22,9 @@ fn apart(a: &[u8], b: &[u8]) -> (f64, u8) {
     (each().map(f64::from).sum::<f64>() / a.len() as f64, each().max().unwrap_or(0))
 }
 
-/// How many hours before that dusk it is noon.
+/// How many hours before that dusk it is noon; and before noon, that the sun is right behind the gate.
 const NOON: f64 = 4.3;
+const MORNING: f64 = 4.0;
 /// How many hours after that dusk the sun is at its reddest: the ring was plain then (4 % of the picture's numbers darker for the sun in the eye, by 31 at the most).
 const LOW: f64 = 0.9;
 
@@ -75,7 +76,18 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     println!("the open gate at noon: {:.2} times today's light, its colours {:.1?} of a hundred for {:.1?}", is[1] / was[1], share(is), share(was));
     assert!(is[1] > 1.33 * was[1] && was[1] > 1.0, "the open gate by day gives off its light");
     assert!(share(is).iter().zip(share(was)).all(|(a, b)| (a - b).abs() < 3.0), "the event horizon's colour is not touched");
-    f.later(NOON);
+    // (And in the morning, the sun right behind it: nothing shows through its water, however bright. It did, a hair of it, 2026-12-25.)
+    f.later(-MORNING);
+    f.at.pitch = 0.2;
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    let today = desk::bench::picture(&card, &mut scene).expect("today's");
+    turned(&card, &pool, &mut scene, true);
+    let new = desk::bench::picture(&card, &mut scene).expect("the new light's");
+    turned(&card, &pool, &mut scene, false);
+    let through = today.chunks_exact(4).zip(new.chunks_exact(4)).filter(|(a, b)| a[2] > 100 && a[0] < 80 && b[0] > 225).count();
+    println!("the sun behind the open gate: {through} dark blue pixels of it turned white");
+    assert!(through < 40, "the sun does not shine through the event horizon");
+    f.later(MORNING + NOON);
     f.at = away;
     // (With the whole sun in the view, its glare is what differs: 2.7 of 255.)
     // (The eye's own glow round what is brighter than the screen shows is what the new light adds: by itself, below.)
