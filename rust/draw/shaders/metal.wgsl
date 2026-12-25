@@ -1,4 +1,4 @@
-//! uses: falls, made/flora
+//! uses: falls
 
 // The metal the gate and its DHD are cast in (the owner, 2026-12-25: "improve the gate's textures and the DHD texture too"), as the show's stills and the replica's
 // photographs have it: rubbed paler in soft swipes that go each its own way and fade out, a cast grain that catches the light, and the jumper's dull gloss. In tones alone, never a colour of its own; no line is drawn: a scratch would end in the middle of the stone. All of it is its mean
@@ -41,7 +41,7 @@ struct Metal_ {
   slope: vec3f,
 }
 
-// One way it was rubbed: broad swipes along `way` (on its face), a little bent, in streaks two fingers wide and finer ones, each fading out.
+// One way it was rubbed: broad swipes along `way` (on its face), a little bent, in streaks two fingers wide, finer ones, ones a millimetre wide, each fading out.
 fn swiped_(p: vec3f, way: vec2f, px: f32) -> f32 {
   let bent: f32 = 0.16 * metalNoise_(p * 1.9 + 40.0).w;
   let q: vec3f = vec3f(dot(p.xy, way), dot(p.xy, vec2f(-way.y, way.x)) + bent, p.z);
@@ -49,16 +49,20 @@ fn swiped_(p: vec3f, way: vec2f, px: f32) -> f32 {
   if (where_ <= 0.0) {
     return 0.0;
   }
-  let broad: f32 = mix(0.5, metalNoise_(q * vec3f(10.0, 46.0, 46.0) + 7.3).w, smoothstep(0.012, 0.004, px));
+  let broad: f32 = mix(0.5, metalNoise_(q * vec3f(10.0, 46.0, 46.0) + 7.3).w, smoothstep(0.014, 0.007, px));
   var fine: f32 = 0.5;
   if (px < 0.0035) {
-    fine = mix(0.5, metalNoise_(q * vec3f(24.0, 230.0, 230.0) + 3.1).w, smoothstep(0.0035, 0.0012, px));
+    fine = mix(0.5, metalNoise_(q * vec3f(24.0, 230.0, 230.0) + 3.1).w, smoothstep(0.0035, 0.0016, px));
   }
-  return where_ * smoothstep(0.22, 0.85, 0.6 * broad + 0.4 * fine);
+  var hair: f32 = 0.5;
+  if (px < 0.0011) {
+    hair = mix(0.5, metalNoise_(q * vec3f(60.0, 820.0, 820.0) + 5.9).w, smoothstep(0.0011, 0.0005, px));
+  }
+  return where_ * smoothstep(0.30, 0.72, 0.42 * broad + 0.34 * fine + 0.24 * hair);
 }
 
 // How much of it is rubbed on the whole: what its tone is told against, so that it is as light as it was.
-const RUBBED_: f32 = 0.19;
+const RUBBED_: f32 = 0.18;
 // At `p`, m, in a frame its texture keeps to; a pixel there `px` m wide.
 fn metal_(p: vec3f, px: f32) -> Metal_ {
   // (Three ways, none square to another: crossed at right angles they were a weave.)
@@ -67,22 +71,29 @@ fn metal_(p: vec3f, px: f32) -> Metal_ {
   swipes = max(swipes, 0.8 * swiped_(p + 23.9, vec2f(0.6018, -0.7986), px));
   // (Smudges, where it was gone over again and again.)
   let small: f32 = mix(0.5, metalNoise_(p * 37.0 + 8.0).w, smoothstep(0.02, 0.008, px));
-  let smudge: f32 = smoothstep(0.5, 0.78, 0.4 * metalNoise_(p * 6.1 + 31.0).w + 0.3 * metalNoise_(p * 15.7 + 3.0).w + 0.3 * small);
-  let rubbed: f32 = 1.0 - (1.0 - 0.85 * swipes) * (1.0 - 0.65 * smudge);
-  let cloud: f32 = 0.6 * metalNoise_(p * 3.4 + 5.7).w + 0.4 * metalNoise_(p * 8.9 + 1.3).w;
-  // (Its cast grain: a centimetre and a half, then some millimetres.)
-  let there: f32 = smoothstep(0.014, 0.005, px);
+  // (Its cast grain: a centimetre and a half, some millimetres, one, half a one: as fine as one can come near.)
+  let there: f32 = smoothstep(0.014, 0.006, px);
   var coarse: vec4f = vec4f(0.0, 0.0, 0.0, 0.5);
   if (there > 0.0) {
     coarse = metalNoise_(p * 61.0 + 2.9);
   }
-  let near: f32 = smoothstep(0.006, 0.002, px);
+  let near: f32 = smoothstep(0.004, 0.0018, px);
   var grain: vec4f = vec4f(0.0, 0.0, 0.0, 0.5);
   if (near > 0.0) {
     grain = 0.6 * metalNoise_(p * 190.0) + 0.4 * metalNoise_(p.yzx * 410.0 + 9.0).zxyw;
   }
-  let tone: f32 = 1.0 + 0.30 * (cloud - 0.5) + 0.52 * (rubbed - RUBBED_) + 0.12 * (coarse.w - 0.5) * there + 0.16 * (grain.w - 0.5) * near;
-  return Metal_(tone, rubbed, 0.04 * coarse.xyz * there + 0.07 * grain.xyz * near);
+  let close: f32 = smoothstep(0.0012, 0.0005, px);
+  var pores: vec4f = vec4f(0.0, 0.0, 0.0, 0.5);
+  if (close > 0.0) {
+    pores = 0.6 * metalNoise_(p * 900.0 + 4.0) + 0.4 * metalNoise_(p.zxy * 1900.0 + 6.0).yzxw;
+  }
+  // (Their edges worn by that grain, not blurred.)
+  let worn: f32 = 0.10 * (coarse.w - 0.5) * there + 0.14 * (grain.w - 0.5) * near + 0.10 * (pores.w - 0.5) * close;
+  let smudge: f32 = smoothstep(0.50, 0.74, 0.4 * metalNoise_(p * 6.1 + 31.0).w + 0.3 * metalNoise_(p * 15.7 + 3.0).w + 0.3 * small + worn);
+  let rubbed: f32 = 1.0 - (1.0 - 0.85 * swipes) * (1.0 - 0.5 * smudge);
+  let cloud: f32 = 0.6 * metalNoise_(p * 3.4 + 5.7).w + 0.4 * metalNoise_(p * 8.9 + 1.3).w;
+  let tone: f32 = 1.0 + 0.22 * (cloud - 0.5) + 0.52 * (rubbed - RUBBED_) + 0.12 * (coarse.w - 0.5) * there + 0.22 * (grain.w - 0.5) * near + 0.26 * (pores.w - 0.5) * close;
+  return Metal_(tone, rubbed, 0.04 * coarse.xyz * there + 0.07 * grain.xyz * near + 0.09 * pores.xyz * close);
 }
 
 // The DHD's bronze, as on the photographs of the owner's of 2026-12-25: near black, with soft golden brown clouds a hand or two wide blown over it, hardly rubbed,
@@ -106,10 +117,15 @@ fn bronze_(p: vec3f, px: f32) -> Bronze_ {
   if (near > 0.0) {
     grain = metalNoise_(p * 240.0);
   }
-  let golden: f32 = smoothstep(0.24, 0.84, blown + 0.10 * (coarse.w - 0.5) * there + 0.05 * (grain.w - 0.5) * near);
+  let close: f32 = smoothstep(0.0012, 0.0005, px);
+  var pores: vec4f = vec4f(0.0, 0.0, 0.0, 0.5);
+  if (close > 0.0) {
+    pores = 0.6 * metalNoise_(p * 900.0 + 4.0) + 0.4 * metalNoise_(p.zxy * 1900.0 + 6.0).yzxw;
+  }
+  let golden: f32 = smoothstep(0.24, 0.84, blown + 0.14 * (coarse.w - 0.5) * there + 0.14 * (grain.w - 0.5) * near + 0.10 * (pores.w - 0.5) * close);
   let rubbed: f32 = 0.6 * swiped_(p + 5.1, vec2f(0.8829, 0.4695), px);
-  let tone: f32 = 1.0 + 0.16 * (rubbed - 0.06) + 0.08 * (coarse.w - 0.5) * there + 0.12 * (grain.w - 0.5) * near;
-  return Bronze_(mix(vec3f(0.66, 0.65, 0.65), vec3f(1.46, 1.26, 1.02), golden) * tone, 0.05 * coarse.xyz * there + 0.08 * grain.xyz * near);
+  let tone: f32 = 1.0 + 0.16 * (rubbed - 0.06) + 0.08 * (coarse.w - 0.5) * there + 0.16 * (grain.w - 0.5) * near + 0.20 * (pores.w - 0.5) * close;
+  return Bronze_(mix(vec3f(0.66, 0.65, 0.65), vec3f(1.46, 1.26, 1.02), golden) * tone, 0.05 * coarse.xyz * there + 0.08 * grain.xyz * near + 0.08 * pores.xyz * close);
 }
 
 // The way out of it with its grain (`slope` in the same frame as `n`).

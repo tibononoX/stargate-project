@@ -54,7 +54,7 @@ The Stargate's own shape and the DHD's, as today's game makes them: the gate's n
 
 **Door**: `gate` (its `lit`: [the displays'](the-jumpers-hud-displays.md)): `sector_mesh`, `side_mesh`, `back_mesh` (`back`: `EDGE_CUTS`, `edge_cut`), `ring_mesh` (its signs: `signs::ring_signs` a gate's, from `sign_of` a letter's and `origin_sign` a point of origin's), `rules::ring` (`ring_of`, `ring_slot_of`, `ring_angle_of`, `origin_key`, `GateSymbols`), `rules::origin` (`origin_of`, `turned_origin`, `address_seed`), `blade_mesh`, `blade_edges`, `raise`, `Build`, `Mesh`, `cut_angle`, `past_edge`, `SIGN`, `part`, `moves`, `stone`, `CORNER`, `LINE`, `LIT`, `joined`, `JOINED`; its pieces for the gate's back (`frame`, `chevron`, `maze`, `rim`). `dhd`: `mesh::dhd_mesh` (its keys given: `layout::dhd_keys`, `symbols::dhd_glyphs`), `DhdMesh`, `PART`; `look`, `place`, `pose`, `rise`.
 
-Door sum: `873ae13b`
+Door sum: `56b075f5`
 
 ## In and out
 
@@ -73,7 +73,7 @@ A gate's own ring: other signs given to `ring_mesh`. A DHD's own keys: other gly
 ## What must hold
 
 - Its engraved lines as drawn (`joined.rs`): a hole's six pieces go round a circle, a corner stays one, every piece knows what it meets: `engraved_curves_are_smooth_and_meet`.
-- The frame's scales are smooth: one way out at one place, a piece's corners nearly one way: `a_scale_has_no_ridge`.
+- A scale is smooth on both sides of its fold, and sharp at it: `a_scale_is_smooth_but_for_its_fold`.
 - The gate's nine meshes but its sector (a blade, its pieces as the back calls them, six rings: Earth's, one of a shared point of origin, Abydos's, three of their own) are today's to the bit, corners, triangles and lines: `the_gate_s_meshes_are_today_s`; its forty signs and its measures: `the_ring_s_signs_are_today_s`, `the_gate_s_measures_are_today_s`.
 - Which signs a ring bears, their slots and angles, and the origins' keys over 202 gates are today's to the bit, and twenty rings' meshes made through them: `rings_and_points_of_origin_are_today_s`, `the_rings_of_gates_are_today_s`. A point of origin's outline over 4,202 addresses has today's shapes, holes and corners every time; 399 have numbers one to three last places off (1,651 of 151,172, 3.6e-14 at the most: V8's sine and cosine and ours part on some 0.9 % of what they are asked; with V8's own swapped in all were to the bit). None tipped a choice here; one could: `more_points_of_origin_are_today_s`.
 - Its side and its back (today's `tuner/models/gateBack.ts`: `side_mesh`, 3,565 triangles and 176 lines; `back_mesh`, 4,070 and 3,278) are today's to the bit, but three of the side's 70,911 corner numbers, 4.7e-14 off: `the_gate_s_side_and_back_are_today_s`.
@@ -81,7 +81,7 @@ A gate's own ring: other signs given to `ring_mesh`. A DHD's own keys: other gly
 
 ## Why so
 
-To the bit, as the rocks and the trees: the gate is the same gate in both games. **But its frame's scales** (`frame.rs` `pillow`), since 2026-12-25: today's are two flat halves parted by a ridge, with a pale line along it; here one smooth pillow, as on the replica's photographs (the owner: "these rectangles split in two shouldn't be ridgy"). The rim's small ones keep their edge: they have one there.
+To the bit, as the rocks and the trees: the gate is the same gate in both games. **But its scales** (`frame.rs` `scale`, the frame's and the rim's small ones), since 2026-12-25: today's are two flat halves parted by a crest of five straight bits; here the crest is one clean bend, a sharp fold worn pale, and each side of it a smooth hollow, as on the replica's photographs (the owner: "these rectangles split in two shouldn't be ridgy"; of a first try as one pillow: "the middle line crossing it isn't sharp anymore like it should").
 
 **Its lines drawn finer than its meshes have them** (`joined`), the meshes staying today's: today's arch of the comb is six straight strokes, each laid by itself, and where two overlapped the light was laid on twice (the owner, 2026-12-25: "less jagged"). Curved is what its builder marked so (half its width below 0) and turns by less than 63 degrees.
 
