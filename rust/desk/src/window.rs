@@ -226,7 +226,7 @@ impl Running {
             f.settle_anew(&o.pool);
             f.look_from_high(!o.told.old_look, &screen.card, &s);
             f.tint_levels(o.told.levels);
-            (f.old_suns, f.over.suns.every) = (!o.told.by.new_suns, o.told.suns_timed);
+            (f.old_suns, f.over.suns.every, f.creepers) = (!o.told.by.new_suns, o.told.suns_timed, o.told.creepers);
             if o.told.keep.is_some() {
                 f.keep();
             }

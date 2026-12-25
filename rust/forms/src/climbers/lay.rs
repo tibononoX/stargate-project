@@ -17,7 +17,7 @@ pub const SHARE: f64 = 0.17;
 /// A rope thinner than this is not drawn at the middle level, m (its radius): under a third of a pixel there.
 const THIN: f64 = 0.018;
 /// A creeper's card is so wide to each side against its length, as its shader cuts it.
-const HALF: f64 = 0.35;
+pub(super) const HALF: f64 = 0.35;
 /// How far under the ground a rope's foot goes, m, and more the farther out it stands: its tree's ground may slope.
 const UNDER: [f64; 2] = [0.35, 0.3];
 
@@ -80,15 +80,15 @@ fn shown(c: &Climber, part: f64) -> f64 {
 
 /// A rope along points: `flat` how thin across it is against its width, turning `twist` times a metre; `aside`: its own line round them (a cable's
 /// strand's distance and its share of a turn).
-struct Rope<'a> {
-    pts: &'a [V3],
-    radii: &'a [f64],
-    sides: u32,
-    flat: f64,
-    twist: f64,
-    aside: Option<[f64; 2]>,
+pub(super) struct Rope<'a> {
+    pub pts: &'a [V3],
+    pub radii: &'a [f64],
+    pub sides: u32,
+    pub flat: f64,
+    pub twist: f64,
+    pub aside: Option<[f64; 2]>,
 }
-fn rope(m: &mut Mesh, l: &Rope<'_>, col: V3, stuff: f64) {
+pub(super) fn rope(m: &mut Mesh, l: &Rope<'_>, col: V3, stuff: f64) {
     let n = l.pts.len();
     if n < 2 {
         return;

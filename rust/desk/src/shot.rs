@@ -56,7 +56,7 @@ fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, report
         flown.crowns_told = true;
     }
     (flown.bare, flown.torch.lit) = (t.bare, t.torch);
-    (flown.before_air, flown.old_suns) = (t.before_air, !t.by.new_suns);
+    (flown.before_air, flown.old_suns, flown.creepers) = (t.before_air, !t.by.new_suns, t.creepers);
     flown.look_from_high(!t.old_look, card, &scene);
     flown.tint_levels(t.levels);
     flown.over.suns.reach = t.sunmap;

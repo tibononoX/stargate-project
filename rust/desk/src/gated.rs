@@ -57,10 +57,22 @@ pub struct Gated {
     pub(crate) horizon: crate::horizoned::Horizoned,
     /// Its kawoosh.
     pub(crate) kawoosh: crate::kawooshed::Kawooshed,
+    /// What creeps up it.
+    pub(crate) creepers: crate::creepers::Creepers,
     /// Its DHD used by hand.
     pub hand: crate::dhd_hand::Hand,
 }
+/// How far out the splash goes and how wide its head is, m.
+pub(crate) fn splash() -> [f64; 2] {
+    let s = sim::vortex::own::roomiest(&sim::vortex::VORTEX_DEFAULTS);
+    [s.length, s.head]
+}
 impl Gated {
+    /// Whether its splash is all out at a moment played, or it is seen open with none.
+    pub(crate) fn splashed(&self, played: f64) -> bool {
+        let open = self.dialled.as_ref().and_then(|d| d.moves).and_then(|m| m.wormhole);
+        open.is_some_and(|w| w.vortex.is_none_or(|v| played - v.at > sim::vortex::WHEN.full))
+    }
     /// How many triangles all of it is.
     pub fn triangles(&self) -> usize {
         self.meshes.iter().zip(ROUND).map(|(m, (_, many))| m.triangles.len() / 3 * many as usize).sum()
@@ -70,7 +82,7 @@ impl Gated {
         let dhd = crate::dhded::Dhded::new(gate.address, gate.poo);
         let meshes: [Mesh; 4] = [forms::gate::sector_mesh(), forms::gate::side_mesh(), forms::gate::ring_mesh(&signs::ring_signs(gate)), forms::gate::back_mesh()];
         let [sector, side, ring, back] = [0, 1, 2, 3].map(|k| Count::of(&meshes[k]));
-        Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), doing: Doing::default(), footing: Footing::Buried, foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default(), dhd, dhd_high: None, along: None, dialled: None, horizon: Default::default(), kawoosh: Default::default(), hand: Default::default() }
+        Gated { meshes, counts: Counts { sector, ring, side, back }, lamps: Lamps::default(), doing: Doing::default(), footing: Footing::Buried, foot: Foot { foot: [0.36, 0.33, 0.24], high: 0.0, aged: [0.0; 3], moss: [0.3, 0.36, 0.18] }, ground: None, told: Box::new(bytemuck::Zeroable::zeroed()), room: Room::default(), dhd, dhd_high: None, along: None, dialled: None, horizon: Default::default(), kawoosh: Default::default(), hand: Default::default(), creepers: Default::default() }
     }
     /// The gate of a seed's world: a canon world's has canon's address and point of origin, as the book has them (`dialling::World::of`).
     pub fn of_seed(seed: u32) -> Option<Gated> {
