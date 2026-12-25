@@ -15,7 +15,7 @@ const HIGH: f32 = 2.4;
 const PAD: f32 = 0.6;
 const WHO: f32 = 11.4;
 const TRACK: f32 = 16.0;
-const SOON: f32 = 7.0;
+const SOON: f32 = 8.0;
 const TOOK: f32 = 9.4;
 
 /// Draws them from the top of `r`, those done down to `bottom`, three at least: how many of these stand here, and where it all ends.
