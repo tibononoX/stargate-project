@@ -164,7 +164,8 @@ fn climbPaint_(mat: i32, uv: vec2f, colour: vec3f, k: f32, year: vec3f, foliage:
   var q: vec4f;
   let i: i32 = climbLeaf_(uv, &q);
   if (i == 20) {
-    return colour * 0.5;
+    // (The dark between a mat's leaves: less so in a patch over the ground, thin there, told by its own number, forms::climbers::creep::patch.)
+    return colour * select(0.78, 0.5, k > 0.9);
   }
   // (Each leaf a little lighter or darker, paler along its midrib.)
   let c: vec3f = colour * (0.8 + 0.3 * climbHash_(vec2f(f32(i), 3.0 + 40.0 * k)) + 0.1 * q.x + 0.16 * smoothstep(0.035, 0.0, q.y));

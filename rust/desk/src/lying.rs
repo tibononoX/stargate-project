@@ -154,7 +154,7 @@ impl Lying {
     /// Whether a kind of the world's own is drawn: what draws it is on the card, and its sort is not left out.
     fn draws(&self, scene: &Scene, kind: usize) -> bool {
         let sort = || if things::stone_of(kind).is_some() { Lies::Stones } else { self.quarry.sown.lies(kind).unwrap_or(Lies::Wood) };
-        self.has(scene, kind) && (self.left == [false; 6] || !self.left[sort() as usize])
+        self.has(scene, kind) && !self.shown_kinds().contains(&kind) && (self.left == [false; 6] || !self.left[sort() as usize])
     }
     /// Its grass made again from these forms, and on another card (`Meadowed::regrow`, `again`).
     pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Option<crate::made::Forms>) {

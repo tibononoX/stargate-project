@@ -42,6 +42,10 @@ fn main_() {
   let edged_: f32 = clamp((c_.w - 0.5) / clamp(fwidth(c_.w), 0.05, 1.0) + 0.5, 0.0, 1.0);
   let sharp_: f32 = select(0.0, 1.0 - smoothstep(1.2, 2.4, v_cell.w), rocky(i32(v_cell.z + 0.5)));
   filled_ = mix(c_.w, edged_, sharp_) * v_ball.z;
+  // (What creeps, seen along the ground, is thin in its pictures: whole where it is, not a veil of dots over its ground.)
+  if (i32(v_cell.z + 0.5) == 63) {
+    filled_ = clamp((c_.w - 0.3) / clamp(fwidth(c_.w), 0.12, 1.0) + 0.5, 0.0, 1.0) * v_ball.z;
+  }
   var t1_: f32;
   if (sp.u_smooth > 0.5) {
     t1_ = 0.02;
@@ -55,6 +59,13 @@ fn main_() {
   // (A flower in its head's light: its stalks' ways, mixed with it, turned it from the sun.)
   v_out = v_to * select(n_, vec3f(0.0, 1.0, 0.0), kind == 14 || kind == 15 || kind == 16 || kind == 21);
   v_at = v_centre + v_to * spot_ * v_ball.x;
+  // (What creeps lies flat: its places are where the eye meets its ground, not on a picture standing there, across which the shadows ran as streaks.)
+  if (kind == 63) {
+    let ray_: vec3f = v_at - fr.u_eyeAt;
+    let deep_: f32 = v_ball.x / max(length(ray_), v_ball.x);
+    let meets_: f32 = dot(v_centre - fr.u_eyeAt, v_to[1]) / min(dot(ray_, v_to[1]), -1e-3);
+    v_at = fr.u_eyeAt + ray_ * clamp(meets_, 1.0 - deep_, 1.0 + deep_);
+  }
   v_color = (c_.xyz + 2.0 * (t_.x * v_tintA + t_.y * v_tintB)) / c_.w;
   if (rocky(kind)) {
     // (A rock: its stone_specks painted, times its colour here; how much light is left; how ready it is for moss there, its place in the world moved by how it lies.)
@@ -134,7 +145,8 @@ fn main_() {
   // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
   open_ *= v_shine_specks.w;
   // (Bushes, ferns and rocks in the trees' light, canopy.ts, a rock as their wood; the rest in the land's, its tufts as the grass round them.)
-  let as_: bool = v_thin_specks > 0.5 || rock_;
+  // (What creeps over the ground, all of it leaves seen from over them, as its model.)
+  let as_: bool = v_thin_specks > 0.5 || rock_ || kind == 63;
   var t4_: vec3f;
   if (as_) {
     t4_ = litTree(falls_, reflects(c), n, select(1.0, 0.0, rock_), left_, vec4f(0.0), way, open_);

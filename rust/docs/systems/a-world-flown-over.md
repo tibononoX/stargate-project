@@ -20,20 +20,16 @@ The program's own use of all this: a world made from its seed, flown over from i
 - `desk/src/reference.rs`
 - `desk/src/live.rs`
 - `desk/src/pool.rs`
-- `desk/src/forest.rs`
-- `desk/src/lain.rs`
-- `desk/src/bent.rs`
+- `desk/src/forest.rs`, `desk/src/lain.rs`, `desk/src/bent.rs`
 - `desk/src/afield.rs`
 - `desk/src/sight.rs`
-- `desk/src/groups.rs`
-- `desk/src/crowns.rs`
-- `desk/src/canopy.rs`
+- `desk/src/groups.rs`, `desk/src/crowns.rs`, `desk/src/canopy.rs`
 - `desk/src/blossom.rs`
 - `desk/src/lips.rs`
 - `desk/src/lying.rs`
 - `desk/src/quarry.rs`
 - `desk/src/specked.rs`
-- `desk/src/sown.rs`
+- `desk/src/sown.rs`, `desk/src/sown/own.rs`
 - `desk/src/stones.rs`, `desk/src/dress.rs`
 - `desk/tests/landing.rs`
 - `desk/src/turfed.rs`
@@ -70,7 +66,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 
 **Shown as a viewer asks** (`posed.rs`, 2026-12-22): `Flown::posed` (`Posed`: the jumper's look and level, the gate's ring, chevrons and footing (`gate_high`), the DHD lit, the man at a spot; the eye then not kept over the ground), none in the game: [the Model Viewer](the-model-viewer.md); `Flown::ship_level`, `dhd_foot`.
 
-Door sum: `89cbd40d`
+Door sum: `227c9583`
 
 ## In and out
 

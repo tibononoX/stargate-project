@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treeStands, made/turf, made/wetGround, soils, stonePlaces, sums, treePlaces, world
+//! uses: bound, creepPlaces, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treeStands, made/turf, made/wetGround, soils, stonePlaces, sums, treePlaces, world
 
 fn main_() {
   o = vec4u(0u);
@@ -32,7 +32,7 @@ fn main_() {
   thingUp_ = normalize(fr.u_middle + stepIn(e));
   var kind_: i32 = -1;
   // (What lies there: none where none would be in full woods, before its land is read; which, once it is known how its trees stand: thingPlaces.ts.)
-  if (fr.u_what > 0 && !stoneMay_(site_ || ringed_(mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0) >= 0, drawOf(h, 12u), !site_, q, thingUp_)) {
+  if (fr.u_what > 0 && !stoneMay_(site_ || ringed_(mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0) >= 0 || creepAt_(q), drawOf(h, 12u), !site_, q, thingUp_)) {
     return;
   }
   // (What lies there, on the finest land's triangle under it, the one walked on: its three corners, how much of each. A tree: its own place alone.)
@@ -161,7 +161,7 @@ fn main_() {
       t3_ = ringed_(mayBe(q, wood, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0);
     }
     kind_ = t3_;
-    if (kind_ < 0 && !stoneStill_(water0.w)) {
+    if (kind_ < 0 && creeps_ <= 0.0 && !stoneStill_(water0.w)) {
       return;
     }
   }
@@ -309,6 +309,7 @@ fn main_() {
   if (fr.u_what > 0) {
     stonyBy(upBig_, steepOver(upBig_, y), shape0.y, 0.0);
     kind_ = stoneHere_(kind_, top, c, (vec2f(in_) + 0.5) / 256.0, vec2f(upBig_, abs(dot(normalize(cross(own3[1] - own3[0], own3[2] - own3[0])), d))), water0.w, seaOver_);
+    kind_ = creepsHere_(kind_, top, f32(drawOf(h, 13u) >> 8u) / 16777216.0);
     if (kind_ < 0) {
       return;
     }
@@ -320,7 +321,7 @@ fn main_() {
     }
   } else {
     let tide_: bool = top == 27 || top == 28;
-    let grownLow_: bool = wet_ && fr.u_what == 2 && kind_ != 11 && !isStone_(kind_);
+    let grownLow_: bool = wet_ && fr.u_what == 2 && kind_ != 11 && kind_ != CREEPER_ && !isStone_(kind_);
     if (!select(seaOver_ >= 0.5 && sunk_ <= select(-0.4, 0.5, top == 25 && kind_ == 9), tide_ || seaOver_ >= 0.5 || sunk_ > -60.0, grownLow_)) {
       return;
     }
