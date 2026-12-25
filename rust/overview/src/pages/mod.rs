@@ -219,7 +219,7 @@ pub fn help(page: Page) -> &'static str {
     match page {
         Page::Home => {
             "The essentials of every page; a heading opens its page, a line opens what it tells of. All of it is read from what is on this computer; the overview stops and deletes nothing.\n\n\
-A bar in amber over every page: a notice, something to act on soon. It stays, and flashes on the taskbar, until you come; its cross takes it away. One comes by itself under 30 GB free on F:, 10 on C:.\n\n\
+A bar in amber over every page: something to act on soon; under 30 GB free on F:, 10 on C:, too. Its cross takes it away.\n\n\
 Waits for you: questions left open, tickets to review, things to try, sessions stopped with steps left. The cross takes one away from here and changes nothing for its session.\n\n\
 The gate: the sum of every plan left, or the plan you pinned on the page Plans. A chevron locks at each ninth of it that is done, by its hours, in the order of the show; the ninth once all of it is.\n\n\
 Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the front."
