@@ -140,6 +140,7 @@ fn birds_afar_sing_over_one_another_at_dawn_and_seldom_by_day() {
 #[test]
 fn insects_on_the_wing_come_and_go_as_loud_as_the_plain_hum() {
     let plain = level(&round(|k| Gen::Drone(Drone::new(DroneKind::Bees(220.0), k, RATE)), 20.0));
+    let mut off = Vec::new();
     for hz in [170.0, 220.0, 550.0] {
         let sides: Vec<_> = (0..6).map(|k| round(|s| Gen::Wings(Wings::new(hz, FEW, s ^ (k * 77))), 60.0)).collect();
         let own = 10.0 * (sides.iter().map(|x| 10f32.powf(0.1 * level(x))).sum::<f32>() / 6.0).log10();
@@ -149,8 +150,11 @@ fn insects_on_the_wing_come_and_go_as_loud_as_the_plain_hum() {
         let goes_by = by[by.len() * 9 / 10] - by[by.len() / 10];
         let (peak, click) = (sides.iter().flatten().fold(0.0f32, |m, v| m.max(v.abs())), worst_click(&one));
         println!("wings at {hz}: {own:.1} dBFS, the plain hum {plain:.1}; over {goes_by:.1} dB; its peak {peak:.2}, its worst step {click:.0}");
-        assert!((own - plain).abs() < 1.5 && goes_by > 4.0 && peak < 3.0 && click < 45.0, "{hz}");
+        if (own - plain).abs() > 1.5 || goes_by < 4.0 || peak > 3.0 || click > 45.0 {
+            off.push(hz);
+        }
     }
+    assert!(off.is_empty(), "{off:?}");
 }
 
 /// The frogs of a water afar, whichever of their four calls they have: as loud as the plain chorus was, never silent, on no beat, more of them and then fewer.

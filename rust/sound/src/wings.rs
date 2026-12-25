@@ -7,7 +7,7 @@ pub const FEW: usize = 5;
 /// m: from farther than this one is not heard.
 const REACH: f32 = 9.0;
 /// What brings them to the level the bees' plain hum had (`tests/days.rs`).
-const K: f32 = 3.163;
+const K: f32 = 4.267;
 /// Above this a wing whines (a midge's), below it buzzes, Hz.
 const WHINES: f32 = 350.0;
 /// One of them: how long since it was nearest (before that, less than nothing), s; how near it comes, m; how fast it goes, m/s; its own pitch, how it strays from it;
@@ -38,7 +38,7 @@ impl Wings {
     pub fn new(hz: f32, many: usize, seed: u32) -> Wings {
         let mut noise = Noise::new(seed);
         noise.white();
-        let mut w = Wings { hz, rich: if hz > WHINES { 0.45 } else { 0.54 }, few: [One::default(); FEW], many: many.min(FEW), sits: 3.0 * FEW as f32 / many.max(1) as f32, noise };
+        let mut w = Wings { hz, rich: if hz > WHINES { 0.45 } else { 0.6 }, few: [One::default(); FEW], many: many.min(FEW), sits: 3.0 * FEW as f32 / many.max(1) as f32, noise };
         for k in 0..w.many {
             w.few[k] = w.sets_off();
             // (Met in the middle of what they do.)
@@ -73,7 +73,7 @@ impl Wings {
             one.strays += (self.noise.white() - one.strays) * (4.0 * step).min(1.0);
             let flutters = 1.0 + 0.12 * self.noise.white();
             // (It comes out of nothing and goes into it: at its reach it is as faint as what is round it.)
-            let now = if one.t.abs() < span { (1.0 / (far + 1.0) - 1.0 / (REACH + 1.0)) * smooth(0.0, 0.25, span - one.t.abs()) * flutters } else { 0.0 };
+            let now = if one.t.abs() < span { (1.0 / (far + 2.0) - 1.0 / (REACH + 2.0)) * smooth(0.0, 0.25, span - one.t.abs()) * flutters } else { 0.0 };
             if now > 0.0 || one.was > 0.0 {
                 let hz = one.hz * (1.0 + 0.25 * one.strays) * (1.0 - one.speed * along / (far * 340.0));
                 let (s, c) = (std::f32::consts::TAU * hz / rate).sin_cos();
