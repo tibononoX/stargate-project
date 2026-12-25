@@ -47,10 +47,21 @@ fn views(card: &Card, pool: &Pool, root: &std::path::Path) -> Views {
     Views::new(ascended::view::View::open(card, pool, (&told, root), ([320, 184], wgpu::TextureFormat::Rgba8Unorm), None).expect("a world"))
 }
 
+/// On as much stack as the editor's own thread has (`build.rs`): a test's has a quarter, which a world's view and the tabs have outgrown.
+fn roomy(run: fn()) {
+    let ran = std::thread::Builder::new().stack_size(8 << 20).spawn(run).expect("a thread");
+    if let Err(e) = ran.join() {
+        std::panic::resume_unwind(e);
+    }
+}
+
 /// The Worlds tab taken out of the dock: in a window of its own, laid out there by that window's pass, and back in the dock as it shuts,
 /// never made again (what it holds goes with it); where its window was, kept for the next run and read again; the View never taken out.
 #[test]
 fn a_tab_taken_out_keeps_what_it_holds() {
+    roomy(out_and_back);
+}
+fn out_and_back() {
     let (Ok(card), pool) = (Card::new(By::default()), Pool::for_this_computer()) else { return };
     let root = desk::files::root().unwrap();
     let mut vs = views(&card, &pool, &root);
@@ -116,6 +127,9 @@ fn a_tab_taken_out_redraws_when_its_thread_asks() {
 /// The card lost with a window out: every tab made again from what it kept, the one out still out and laid out in its window.
 #[test]
 fn ae_meets_a_lost_card() {
+    roomy(lost);
+}
+fn lost() {
     let (Ok(card), pool) = (Card::new(By::default()), Pool::for_this_computer()) else { return };
     let root = desk::files::root().unwrap();
     let mut vs = views(&card, &pool, &root);
@@ -160,10 +174,9 @@ fn the_editor_s_window_is_where_it_was_left() {
 
 /// The Sound Map, beside the View then in its window: the world's view is shown, and it is the world itself that is heard, as one looks; another place chosen is
 /// heard in its stead; both shut, the world's sound is its own again (none: it was silent).
-/// (On a thread of 8 MB, as the program's own: a world laid out whole asks for more than a test's 2.)
 #[test]
 fn the_sound_map_hears_the_world_one_flies() {
-    std::thread::Builder::new().stack_size(8 << 20).spawn(beside_then_out).expect("a thread").join().expect("passed");
+    roomy(beside_then_out);
 }
 fn beside_then_out() {
     let (Ok(card), pool) = (Card::new(By::default()), Pool::for_this_computer()) else { return };
