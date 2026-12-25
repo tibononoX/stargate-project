@@ -59,6 +59,6 @@ impl super::Heard {
         if self.way.ride.take().is_some() {
             h.ride(Told::Over);
         }
-        (self.way, self.did, self.heard_to) = (Way::default(), u64::MAX, f64::INFINITY);
+        (self.way, self.did, self.cued) = (Way::default(), u64::MAX, super::cued::Cued::default());
     }
 }

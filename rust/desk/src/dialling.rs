@@ -51,6 +51,8 @@ pub struct Dialling {
     pub outcome: Option<Outcome>,
     /// What its rules cued last, to be heard (`heard.rs`): the latest `CUES`, some still to come.
     pub cues: Vec<rules::gate::Cue>,
+    /// How many it cued in all.
+    pub cued: u64,
 }
 /// So many cues kept.
 const CUES: usize = 64;
@@ -62,9 +64,11 @@ impl Dialling {
         let planets = (1..)
             .zip(&worlds)
             .filter(|(id, w)| *id == HERE || w.gone.is_none())
-            .map(|(id, w)| (id, PlanetInfo { id, address: w.address.clone(), poo: w.poo, dial_mode: DialMode::Dhd, has_iris: false, hidden: false, leads_nowhere: collapsed(w.seed) }))
+            .map(|(id, w)| {
+                (id, PlanetInfo { id, address: w.address.clone(), poo: w.poo, dial_mode: DialMode::Dhd, has_iris: false, hidden: false, leads_nowhere: collapsed(w.seed) })
+            })
             .collect();
-        Dialling { world: GateWorld::default(), planets, worlds, outcome: None, cues: Vec::with_capacity(CUES * 2) }
+        Dialling { world: GateWorld::default(), planets, worlds, outcome: None, cues: Vec::with_capacity(CUES * 2), cued: 0 }
     }
     /// How many worlds the book has.
     pub fn count(&self) -> u32 {
@@ -94,12 +98,18 @@ impl Dialling {
         let ctx = StepContext { now, planets: &self.planets, timings: &TIMINGS, find_hidden: None };
         let result = step(&self.world, event, &ctx);
         self.world = result.world;
+        self.cued += result.cues.len() as u64;
         self.cues.extend(result.cues);
         if self.cues.len() > CUES {
             self.cues.drain(..self.cues.len() - CUES);
         }
         self.outcome = Some(result.outcome);
         result.outcome
+    }
+    /// Those cued since it had cued so many in all.
+    pub fn cued_since(&self, taken: u64) -> &[rules::gate::Cue] {
+        let new = usize::try_from(self.cued.saturating_sub(taken)).unwrap_or(usize::MAX).min(self.cues.len());
+        &self.cues[self.cues.len() - new..]
     }
     /// The clock gone on to `now`: every moment its gates were to wake at by then, in order.
     pub fn tick(&mut self, now: f64) {

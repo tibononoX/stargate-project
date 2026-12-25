@@ -164,4 +164,6 @@ measured from what comes out, and there to be made better as they hear it.
   torn into lines, where its flash and its bang were.
 - **The jumper's wind** (2026-12-25, the owner: "Improve the wind sound of the flying jumper, and make it audible only from outside, and only very lightly from inside, if at all"): made
   anew, a wake, a roar, torn air and a hiss that climb with its speed and gust each by itself ([how](../../../rust/docs/systems/the-jumper-heard.md)); in the cabin a trace, where it had drowned the engine.
+- **The gate heard shutting behind one** (2026-12-25, the owner: "the gate's closing sound didn't play"): it never was, on any world; what one's way through made the gate do was told a frame
+  late to the ear, which took it for heard already. So was the cry of one who goes in by the wrong side.
 - **To judge**: is the wind right from outside, and little enough inside; is the gate right now, one by one; is the jumper dry enough; is the place behind the water too quiet or too loud.
