@@ -1,6 +1,6 @@
-//! What comes out, measured, drawn under the tuner's map: its loudness in figures, its spectrum held (today's and the other way's, one over the other), and the
-//! same as a picture in time, where a loop shows as a pattern and a click as a line.
-use egui::{Align2, Color32, ColorImage, Pos2, Rect, Shape, Stroke, TextureHandle, TextureOptions, pos2, vec2};
+//! What comes out, measured, drawn under the tuner's map: its loudness in figures, its spectrum held, and the same as a picture in time, where a loop shows as a
+//! pattern and a click as a line.
+use egui::{Align2, Color32, ColorImage, Rect, Shape, Stroke, TextureHandle, TextureOptions, pos2, vec2};
 use sound::spectrum::{BANDS, at_hz, hz_of, level};
 use ui::look;
 
@@ -10,14 +10,10 @@ use super::pictured::{DEEP, pitch, shade, top};
 
 /// How high it is, units.
 pub const HIGH: f32 = 12.0;
-/// The two ways' colours, wherever they are drawn one over the other: today's, the other's (apart for every eye, each named beside it too).
-pub const TODAYS: Color32 = look::CYAN;
-pub const OTHER: Color32 = look::LIME;
-
-/// The picture in time as it was last laid: whose, how many columns there were.
+/// The picture in time as it was last laid, how many columns there were.
 #[derive(Default)]
 pub struct Picture {
-    laid: Option<(bool, usize, TextureHandle)>,
+    laid: Option<(usize, TextureHandle)>,
     top: f32,
 }
 
@@ -37,7 +33,7 @@ impl Sounds {
     fn loudness(&self, p: &egui::Painter, r: Rect) {
         let u = look::UNIT;
         p.text(r.min, Align2::LEFT_TOP, "What comes out", look::titled(0.75), look::TEXT);
-        let loud = self.measured[usize::from(self.other)].as_ref().and_then(|m| m.loud);
+        let loud = self.measured.as_ref().and_then(|m| m.loud);
         let of = |f: fn(&(f32, f32, sound::meter::Loud)) -> f32| loud.as_ref().map_or("–".into(), |l| figure(f(l)));
         let rows = [("Over 0.4 s", of(|l| l.0), "LUFS"), ("Over 3 s", of(|l| l.1), "LUFS"), ("Since it began", of(|l| l.2.whole), "LUFS"), ("Quiet to loud", of(|l| l.2.range), "LU"), ("True peak", of(|l| l.2.peak), "dBFS")];
         for (k, (name, what, unit)) in rows.into_iter().enumerate() {
@@ -48,12 +44,12 @@ impl Sounds {
         }
     }
 
-    /// Level by pitch, both ways' where both were heard: the one let out over the other.
+    /// Level by pitch.
     fn spectrum(&self, ui: &egui::Ui, p: &egui::Painter, r: Rect) {
         let u = look::UNIT;
         p.text(pos2(r.left(), r.top() - 1.5 * u), Align2::LEFT_TOP, format!("By pitch, held {:.0} s", self.look.held), look::titled(0.75), look::TEXT);
-        let held: Vec<Option<[f32; BANDS]>> = self.measured.iter().map(|m| m.as_ref().and_then(|m| m.held(self.look.held))).collect();
-        let most = held.iter().flatten().flat_map(|h| h.iter()).fold(f32::MIN, |a, l| a.max(*l));
+        let held = self.measured.as_ref().and_then(|m| m.held(self.look.held)).unwrap_or([f32::MIN; BANDS]);
+        let most = held.iter().fold(f32::MIN, |a, l| a.max(*l));
         if most < -130.0 {
             p.text(r.center(), Align2::CENTER_CENTER, "–", look::read(0.9), look::SECOND);
             return;
@@ -71,26 +67,13 @@ impl Sounds {
             p.vline(x, r.y_range(), grid);
             p.text(pos2(x, r.bottom() + 0.2 * u), Align2::CENTER_TOP, pitch(f), look::read(0.7), look::SECOND);
         }
-        let own = usize::from(self.other);
-        let mut said = r.right() - 0.2 * u;
-        for k in [1 - own, own] {
-            let Some(h) = &held[k] else { continue };
-            let c = look::faded([TODAYS, OTHER][k], if k == own { 1.0 } else { 0.6 });
-            let line: Vec<Pos2> = h.iter().enumerate().map(|(b, l)| at(b as f32 + 0.5, *l)).collect();
-            p.add(Shape::line(line, Stroke::new(if k == own { 2.0 } else { 1.5 }, c)));
-            let name = if k == 0 { "Today's".to_string() } else { self.look.proposed.map_or("As tried".into(), String::from) };
-            let words = p.text(pos2(said, r.top() - 1.4 * u), Align2::RIGHT_TOP, name, if k == own { look::strong(0.85) } else { look::read(0.85) }, look::TEXT);
-            p.hline(words.left() - 1.1 * u..=words.left() - 0.3 * u, words.center().y, Stroke::new(2.0, c));
-            said = words.left() - 1.8 * u;
-        }
-        if let Some(q) = ui.input(|i| i.pointer.hover_pos()).filter(|q| r.contains(*q))
-            && let Some(h) = &held[own]
-        {
+        p.add(Shape::line(held.iter().enumerate().map(|(b, l)| at(b as f32 + 0.5, *l)).collect(), Stroke::new(2.0, look::CYAN)));
+        if let Some(q) = ui.input(|i| i.pointer.hover_pos()).filter(|q| r.contains(*q)) {
             let b = (((q.x - r.left()) / r.width() * BANDS as f32) as usize).min(BANDS - 1);
             p.vline(q.x, r.y_range(), Stroke::new(1.0, look::faded(look::TEXT, 0.5)));
             let left = q.x > r.center().x;
             let (align, by) = if left { (Align2::RIGHT_TOP, -0.4 * u) } else { (Align2::LEFT_TOP, 0.4 * u) };
-            p.text(pos2(q.x + by, r.top() + 0.1 * u), align, format!("{:.0} Hz, {:.0} dBFS", hz_of(b), h[b]), look::strong(0.8), look::TEXT);
+            p.text(pos2(q.x + by, r.top() + 0.1 * u), align, format!("{:.0} Hz, {:.0} dBFS", hz_of(b), held[b]), look::strong(0.8), look::TEXT);
         }
     }
 
@@ -99,12 +82,11 @@ impl Sounds {
         let u = look::UNIT;
         p.text(pos2(r.left(), r.top() - 1.5 * u), Align2::LEFT_TOP, format!("The last {KEPT} s"), look::titled(0.75), look::TEXT);
         p.rect_filled(r, 0.0, look::DEEP);
-        let own = self.other;
-        if let Some(m) = &self.measured[usize::from(own)]
+        if let Some(m) = &self.measured
             && !m.columns.is_empty()
         {
             let wide = KEPT * COLUMNS;
-            if self.picture.laid.as_ref().is_none_or(|(of, n, _)| (*of, *n) != (own, m.drawn)) {
+            if self.picture.laid.as_ref().is_none_or(|(n, _)| *n != m.drawn) {
                 // (Its lightest follows the loudest of it, slowly down.)
                 let now = top(m.columns.iter());
                 self.picture.top = if now > self.picture.top || self.picture.laid.is_none() { now } else { self.picture.top.max(now) - 0.02 * (self.picture.top - now) };
@@ -117,14 +99,14 @@ impl Sounds {
                 }
                 let (image, options) = (ColorImage::new([wide, BANDS], pixels), TextureOptions::LINEAR);
                 match &mut self.picture.laid {
-                    Some((of, n, t)) => {
+                    Some((n, t)) => {
                         t.set(image, options);
-                        (*of, *n) = (own, m.drawn);
+                        *n = m.drawn;
                     }
-                    None => self.picture.laid = Some((own, m.drawn, ui.ctx().load_texture("the sound in time", image, options))),
+                    None => self.picture.laid = Some((m.drawn, ui.ctx().load_texture("the sound in time", image, options))),
                 }
             }
-            if let Some((_, _, t)) = &self.picture.laid {
+            if let Some((_, t)) = &self.picture.laid {
                 p.image(t.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
             }
         }
