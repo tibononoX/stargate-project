@@ -16,7 +16,9 @@ use crate::rare::Rare;
 use crate::shore::{Open, Shore};
 use crate::songs::Song;
 use crate::strange::Strange;
+use crate::sung::Sung;
 use crate::swarm::Swarm;
+use crate::takes::Cut;
 use crate::wings::Wings;
 use crate::worn::Breath;
 
@@ -26,6 +28,8 @@ pub enum Gen {
     #[default]
     Silent,
     Clip(ClipPlay),
+    /// One take of a recording that holds several (`takes.rs`).
+    Cut(Cut),
     Wind(Wind),
     Leaves(Leaves),
     Sea(Sea),
@@ -46,6 +50,8 @@ pub enum Gen {
     Bird(Bird),
     /// A day bird's own song (`songs.rs`).
     Song(Song),
+    /// The same, or a far beast's call, by a real one's notes (`sung.rs`).
+    Sung(Sung),
     Flowing(Flowing),
     /// One side of the place behind an open gate's water (`beyond.rs`).
     Beyond(Beyond),
@@ -80,7 +86,7 @@ impl Gen {
     pub fn lasts(&self) -> bool {
         match self {
             Gen::Clip(c) => c.looped,
-            Gen::Silent | Gen::Hit(_) | Gen::Take(_) | Gen::Breath(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Song(_) | Gen::Rare(_) | Gen::Beast(_) => false,
+            Gen::Silent | Gen::Cut(_) | Gen::Hit(_) | Gen::Take(_) | Gen::Breath(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Song(_) | Gen::Sung(_) | Gen::Rare(_) | Gen::Beast(_) => false,
             _ => true,
         }
     }
@@ -92,6 +98,7 @@ impl Gen {
                 false
             }
             Gen::Clip(c) => c.fill(out, clips, rate),
+            Gen::Cut(c) => c.fill(out, clips, rate),
             Gen::Wind(g) => g.fill(out, rate),
             Gen::Leaves(g) => g.fill(out, rate),
             Gen::Sea(g) => g.fill(out, rate),
@@ -106,9 +113,10 @@ impl Gen {
             Gen::Breath(g) => g.fill(out, rate),
             Gen::Blown(g) => g.fill(out, rate),
             Gen::Flowing(g) => g.fill(out, rate),
-            Gen::Caller(g) => g.fill(out, rate),
+            Gen::Caller(g) => g.fill(out, clips, rate),
             Gen::Bird(g) => g.fill(out, rate),
             Gen::Song(g) => g.fill(out, rate),
+            Gen::Sung(g) => g.fill(out, clips, rate),
             Gen::Beyond(g) => g.fill(out, rate),
             Gen::Rare(g) => g.fill(out, rate),
             Gen::Beast(g) => g.fill(out, rate),
@@ -116,7 +124,7 @@ impl Gen {
             Gen::Swarm(g) => g.fill(out, rate),
             Gen::Strange(g) => g.fill(out, rate),
             Gen::Wings(g) => g.fill(out, rate),
-            Gen::Flock(g) => g.fill(out, rate),
+            Gen::Flock(g) => g.fill(out, clips, rate),
             Gen::Open(g) => g.fill(out, rate),
         }
     }

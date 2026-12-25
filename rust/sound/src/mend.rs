@@ -6,6 +6,8 @@ use crate::dsp::{Biquad, Kind};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Heard {
     Once,
+    /// Cut into takes already, clean (`takes.rs`): let be.
+    Takes,
     Round(f32),
 }
 /// Those the game lets go round.
@@ -13,6 +15,7 @@ pub fn heard(name: &str) -> Heard {
     match name {
         "stargate/wormholeLoop" => Heard::Round(1.5),
         "alarms/sgc_alarm" | "alarms/sgc_offworld-alarm" => Heard::Round(0.012),
+        _ if name.starts_with(crate::takes::TAKES) => Heard::Takes,
         _ => Heard::Once,
     }
 }
@@ -35,7 +38,7 @@ pub fn mended(channels: Vec<Vec<f32>>, rate: f32, heard: Heard) -> (Vec<f32>, Fo
     let many = channels.len().max(1) as f32;
     let n = channels.iter().map(Vec::len).min().unwrap_or(0);
     let mut x: Vec<f32> = (0..n).map(|k| channels.iter().map(|c| c[k]).sum::<f32>() / many).collect();
-    if n < 64 {
+    if n < 64 || heard == Heard::Takes {
         return (x, found);
     }
     found.off = x.iter().sum::<f32>() / n as f32;
@@ -53,6 +56,7 @@ pub fn mended(channels: Vec<Vec<f32>>, rate: f32, heard: Heard) -> (Vec<f32>, Fo
     }
     match heard {
         Heard::Once => once(&mut x, rate, &mut found),
+        Heard::Takes => {}
         Heard::Round(s) => round(&mut x, rate, s, &mut found),
     }
     (x, found)
