@@ -60,3 +60,15 @@ And the other biomes have no shape of their own at all: a savanna, a wood, a des
 | **F1. The forms drawn** | The frozen plain, its lobes, the moor, the stony desert, the sand sea, the badlands, the lava, a meadow, a savanna: each drawn as a piece of land from the air and near, outside the game, beside today's | **In hand**, 2026-12-25 |
 | **F2. The rule they share** | How low, how high, how sheltered, how wet a place is by its form; read by the ground's kinds, the grass, the stones, the snow | |
 | **F3. Into the game**, a biome at a time, whole each time: the frozen plain and the moor first (the picture's) | The land's heights, its light and colour, what grows and lies on it, near and far; timed | On the owner's word on F1 |
+
+## How they go in the game [read in the code, 2026-12-25; nothing of it built]
+
+- **Where the heights are made**: `world/rules/made/pieces.wgsl` `landAt`, its one line `let cut = frostOf(...) + peatOf(...)` (`made/relief.wgsl`): one rule for the card and for what one walks on. There the new rule stands in the place of both, as `iceOpens_` was
+  added (`world/rules/iceOpens.wgsl`: the pattern to follow): it is given the place, its way up, its slope and which way it falls (`slopes_`), its climate, the pixel's width, how far the gate is.
+- **Cracks and polygons**: the lattice's cells as today, but told by how far from the nearest crack in metres (the plane between two cells' middles, along the ground), then each cell cut again by one straight crack or two, which end on the older ones. That gives the crack's own age and
+  the piece's own height, so a rim, a dome, a wet middle, for the cost of the cells read once more.
+- **What water cuts** (peat, badlands, a desert's washes): in the pictures each place looks at 81 points round it and at how high they lie, which the game cannot do for every point. There, the gullies' own rule (`gullies.wgsl`: waves lying across the slope, each size running down the
+  sides the larger one left, so that they branch and join) with a flat floor and steep sides in the place of a wave.
+- **Lobes, crescents, flows, mounds**: one thing a cell, or none, the highest of those round a place; turned by the slope or by the wind of the place.
+- **What tells its low and its high to the paint**: a value beside the height, kept as `scree_` and `cliff_` are for the ledges, and worked out again by the pixel near, where a side is sharper than the mesh.
+- **What else must know**: the grass and its kinds, the stones' places, the leaves, the snow (deeper low, thin high), the wet ground. A saved world's land moves: its stored copies made again.
