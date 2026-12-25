@@ -19,12 +19,12 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 - `forms/src/gate/lit.rs`
 
 **Door**: `displays::clear::State::on_land` and `prints`, `Displays::swept`, `Displays::fewer` (for [the marks on the land](marks-on-the-land.md)); `displays::point::met_along`, `Ray`, `FAR` (where a way looked along meets the ground, what is there: [the developer's panel](screens.md) asks it too); `desk::displays`: `Displays` (`asked`, `begun`, `lay`, `hints`, `free`, `takes`, `named`, `point`, `click`, `wheel`, `boxes`, `let_go`, `lost`; `presses`, `hurry`), `Flown` (`of`), `Told`,
-`Glass` (`flat`: from outside, the window's own points; `sheet`), `Hints`, `With`, `Free`, `SOON`; on the game (`asked.rs`): `Flown::hud_act`, `hud_takes`, `hud_keys`, `hud_cursor`, `hud_pointer`, `hud_click`, `hud_wheel`, `hud_keeps`, and for the tests
+`Glass` (`flat`: from outside, the window's own points; `sheet`), `Hints`, `With`, `Free`, `SOON`; on the game (`asked.rs`): `Flown::hud_act`, `hud_takes`, `hud_keys`, `hud_cursor`, `hud_pointer`, `hud_click`, `hud_wheel`, `hud_keeps`, `hud_tabs` (whether one that is out has tabs), and for the tests
 `hud_hurry`, `hud_list`, `hud_out`. `called::Called` (which are out, the ring), `hand::Hand` (what they are drawn with on the sheet), `hand::rooted` (a strength as the glass's light takes it, which goes by its square), `sheet::Sheet` (`flat`, `moves`), `sheet::Rest`, `small::Small` (their solids),
 `go::State` (`aim`: where the place kept is, for [the arrival](the-arrival.md)), `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `ship::engine_does`, `under::State` (`holo`: how much of the hover's hologram there is, none over 200 m), `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
 `point::Point`. `desk::hud_land`: `cover_name`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`; `forms::gate::lit`: `lit` (the gate as they draw it), `FRAME`, `RING`, `STONES`, `LAMPS`, `PARTS`.
 
-Door sum: `0809b908`
+Door sum: `0acdfa07`
 
 ## In and out
 
@@ -39,7 +39,7 @@ marks, in `rust/marks.txt`.
 on the glass, and leans and turns with it; from the co-pilot's seat, turned about. Its pillar is the window's own edge as the pilot sees it; by the other seat, whose edge is no mirror of it, the sheet bends to that one (`Rest`'s `bend`). All of them are drawn through `Hand`, whose lines, words, marks and icons are the mockup's (`hand.rs`).
 
 **Called** (`called.rs`): each has one value, 0 to 1, that goes to where it is asked from where it is, 0.2 s all the way. Their key tapped puts all away or brings the last ones back, one that
-tells of something wrong first; held 0.2 s, the ring (`ring.rs`): pushed towards one (mouse, stick, arrows) it is out at once, let go it stays, back to the middle all is as it was. Two out at the
+tells of something wrong first; held 0.2 s, the ring (`ring.rs`): pushed towards one (mouse, stick, arrows; either stick of a controller, so that the thumb on its button need not push: `Controls::pushes`) it is out at once, let go it stays, back to the middle all is as it was; a controller's sticks fly nothing from when it comes till they are let back (`lent`), and its cross is the ring's. The one in hand is put away by `DISPLAY_BACK` (a controller's B, Backspace). Its tabs (which places are listed) are clicked, or turned by keys of their own, not the arrows (`TAB_LEFT`, `TAB_RIGHT`: comma, period, the bumpers; the owner, 2026-12-25), which are theirs and slide the jumper no more while Where to go has the keys, no other display (`Flown::hud_tabs`, `flight_past`): `the_bumpers_are_the_tabs_while_there_are_some`. Two out at the
 most. A binding of its own for each too, unset till the player sets it.
 
 **In light** (`small.rs`, drawn by [the HUD](the-jumpers-hud.md)'s `draw::solids`): the jumper, the gate, a piece of land, a world, drawn by the card into a picture of their own (4 samples, a depth), in three corners of it

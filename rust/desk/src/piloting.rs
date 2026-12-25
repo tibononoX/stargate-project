@@ -7,7 +7,7 @@ use rules::heavens::Round;
 use sim::drive::{GroundFrame, ground_frame_of};
 use sim::felt::{self, Feeling, Going, Mode, Moves, Seat};
 use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
-use sim::ship::{Ask, Body, FLIGHT, LONG, WIDE, out_of, times};
+use sim::ship::{Ask, Body, FLIGHT, Flight, LONG, WIDE, out_of, times};
 use sim::space::{self, Which};
 use sim::views::{eye_turn, foot_of, ways_in};
 use world::moment::{At, Chart, Over};
@@ -47,6 +47,18 @@ pub struct Piloting {
     pub feeling: Feeling,
     /// What it may strike.
     pub stops: crate::stops::Stops,
+    /// Whether it keeps itself off the ground in flight mode, this beat.
+    pub avoids: bool,
+}
+/// Whether it keeps itself off the ground in flight mode, as the player has it; its key pressed since the screens last looked, which keep the choice.
+pub struct Avoids {
+    pub on: bool,
+    pub turned: core::cell::Cell<bool>,
+}
+impl Default for Avoids {
+    fn default() -> Avoids {
+        Avoids { on: true, turned: core::cell::Cell::new(false) }
+    }
 }
 impl Piloting {
     /// Parked there, its foot on the highest ground under its hull (`ground`: the land's height on the chart).
@@ -61,7 +73,7 @@ impl Piloting {
             }
         }
         let flying = Flying::new(Body::parked([x, high, z], yaw));
-        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default() }
+        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true }
     }
     /// How its world turns, as the stars see it (radians a second about its axis, in its land's frame): none while its clock is held.
     pub(crate) fn spin(&self) -> [f64; 3] {
@@ -115,7 +127,7 @@ impl Piloting {
         let land = Land { ground: &ground, radio: &radio, stands: Some(&stands), way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
         let sky = Sky { bodies: &self.bodies, axes: over.light.hour.heavens.axes, grounds: &self.grounds };
         let was = self.flying.ship.at;
-        beat(&mut self.flying, &Beat { ask, throttle, here: &here, land: &land, sky: &sky, step, flight: &FLIGHT });
+        beat(&mut self.flying, &Beat { ask, throttle, here: &here, land: &land, sky: &sky, step, flight: &Flight { avoids: self.avoids, ..FLIGHT } });
         // (What is hard near it stops it: trunks, rocks, the gate's ring and its DHD.)
         if self.flying.aloft.is_none() {
             let hit;
@@ -124,7 +136,17 @@ impl Piloting {
                 self.stops.struck = hit;
             }
         }
+        let was = self.high;
         self.high = self.flying.aloft.is_none().then(|| self.flying.ship.height_over(&radio));
+        // (Gone into the ground: a sea too, for one that flies and was over it.)
+        if self.high.is_some_and(|h| h < 0.0) {
+            let sea = self.flying.ship.on && was.is_some_and(|w| w > -0.1);
+            let (ship, hit) = sim::struck::grounded(&self.flying.ship, if sea { &radio } else { &ground });
+            if hit > 0.0 {
+                (self.flying.ship, self.stops.struck) = (ship, hit.max(self.stops.struck));
+                self.high = Some(self.flying.ship.height_over(&radio));
+            }
+        }
         let at = self.flying.ship.at;
         self.up = chart.way([at[0], at[2]], r);
         self.feels(r, sea, &ask, step);

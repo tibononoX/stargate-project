@@ -61,6 +61,10 @@ impl Bringing {
     pub fn says(&self) -> Option<(&'static str, bool)> {
         if self.by().is_some() { Some(("BRINGING IN", false)) } else { (self.lost > 0.0).then_some(("NO WAY IN", true)) }
     }
+    /// Whether it has the hand.
+    pub fn has(&self) -> bool {
+        self.hand.is_some()
+    }
     /// How long ago it took the hand or gave it back, s.
     pub fn since(&self) -> Option<f64> {
         (self.of.is_some() || self.lost > 0.0).then_some(self.since)

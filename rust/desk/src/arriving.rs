@@ -134,6 +134,8 @@ pub struct Read {
     pub climb: Option<[f64; 2]>,
     /// What it says of bringing itself in, in the mode's place (true: a warning).
     pub brings: Option<(&'static str, bool)>,
+    /// Nothing keeps it off the ground: its mode in amber.
+    pub free: bool,
 }
 /// From how far up to there that is said, and to how far: the end of its bar.
 const CLIMBS: f64 = 0.25;

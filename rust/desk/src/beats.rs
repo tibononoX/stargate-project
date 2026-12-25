@@ -34,7 +34,7 @@ impl Flown {
         let beats = self.paced.beats.due(s);
         for _ in 0..if self.wading.is_some() { 0 } else { beats } {
             let ship = self.ship.as_ref().map(|p| p.flying.ship);
-            let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies), shows: self.hud_takes(), outside: self.chased.as_ref().and_then(Chased::orbit) };
+            let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies), shows: self.hud_takes(), tabs: self.hud_tabs(), outside: self.chased.as_ref().and_then(Chased::orbit) };
             let mouse = core::mem::take(&mut held.mouse);
             let mut a = self.controls.read(held, mouse, seen, &self.at, (h, speed), BEAT);
             self.brought(&mut a, BEAT);
@@ -84,6 +84,8 @@ impl Flown {
             // (Left in flight mode, it holds the throttle it was set.)
             let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
             ship.motion = self.motion;
+            // (With nobody at its controls, or bringing itself in, it keeps off the ground whatever the player has.)
+            ship.avoids = self.hud.avoids.on || !pilots || self.hud.modes.arriving.bringing.has();
             let from = web_time::Instant::now();
             ship.beat(&mut self.over, (squares, self.forest.crests()), (if pilots { ask } else { alone }, a.throttle), held, BEAT);
             self.parts.push((&"play: the jumper's flight", from, from.elapsed()));
