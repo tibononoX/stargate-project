@@ -116,13 +116,13 @@ window like the others, and a "?" shown while hovered. **Saved** writes one thin
 | A3 | Worlds opened in place; tabs docked by the library chosen (Q1); our frame; windows taken out | any world opens in place; tabs snap, are kept, taken out and put back |
 | A4 | Layers and the lamp | each layer goes and comes; the lamp lights from any way (**done** 2026-12-22) |
 | A5 to A12 | Grass, cacti, bamboo, mushrooms, stones; bushes, small plants, vines and lianas: each with the plant maker's slice that builds it; Saved with grass | each in AE as the game makes it; a thing Saved is the game's |
-| AT | The frame tiles in Tools, by their session (part 03 §5), any time after A1 | opened, used and shut in AE as alone |
+| AT | The frame tiles in Tools, by their session (part 03 §5), any time after A1: **done** 2026-12-22, with A3 | opened, used and shut in AE as alone |
 | AV1 to AV3 | The Planet Viewer (part 05): its view and its steps from the world's own map (AV1, done 2026-12-22); its rivers, marks and finer levels (AV2, done 2026-12-22); its numbers by hand and its stages' own states (AV3, done 2026-12-22) | each step shows the world as the game made it |
 | AD1 | **Done** 2026-12-23. Driven while open (part 07): the editor and the game given orders and asked what they show, by files (AD2, by a page: dropped) | a session walks, dials, flies and turns through the pages in one open copy |
 | DG1 to DG4 | Driven by goals (part 08): DG1 to DG3 **done** 2026-12-23; DG4, flying by one order, the owner's to say | a jumper boarded, a world dialled and gone through, each by one command |
-| AT1 | The Texture Viewer (part 09), **begun** 2026-12-23, all of it there | the owner has looked at the eleven kinds |
-| AS1 | The Audio Tuner (part 10): today's sound anywhere, a layer alone, its map; **begun** 2026-12-23, all of it there | the owner has heard today's sound of every cover at four hours, and each layer alone |
-| AS2 | The Audio Tuner: propositions at matched loudness, the walk, its measures, Saved, a minute to a file; **begun** 2026-12-24, all of it there: left, the owner's choice | a proposition's file saved is heard within a second or two |
+| AT1 | The Texture Viewer (part 09), **done** 2026-12-24: the grounds chosen from its pictures are in the game | the owner has looked at the eleven kinds |
+| AS1 | The Audio Tuner (part 10): today's sound anywhere, a layer alone, its map; **built** 2026-12-23, the owner's ear still to come | the owner has heard today's sound of every cover at four hours, and each layer alone |
+| AS2 | The Audio Tuner: propositions at matched loudness, the walk, its measures, Saved, a minute to a file; **built** 2026-12-24, the owner's ear still to come | a proposition's file saved is heard within a second or two |
 | AP | A planet edited (W2, later): a plan of its own | |
 
 Each shown to the owner and agreed before the next, then merged into `rust-conversion`; each checked in AE itself by the dev runner

@@ -166,6 +166,7 @@ fn what_stops_a_session_waits_first_then_questions_then_things_to_try_then_the_s
         v.waits.iter().map(|w| (w.kind, w.who.as_str())).collect::<Vec<_>>(),
         [(Kind::Blocked, "Load time"), (Kind::Question, "Plants"), (Kind::Try, "Sea waves"), (Kind::Stopped, "Old moons")]
     );
+    assert_eq!(v.waits.iter().map(|w| w.session.as_deref()).collect::<Vec<_>>(), ["c", "b", "a", "d"].map(Some), "each opens its own");
     all.told.away = vec!["t1".into(), v.waits[3].id.clone()];
     assert_eq!(all.view(NOW).waits.len(), 2, "what the owner put away stays away");
     all.sessions[3].record.listed = 5;

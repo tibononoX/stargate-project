@@ -38,8 +38,8 @@ pub enum Page {
     #[default]
     Home,
     Turns,
-    Sessions,
     Game,
+    Sessions,
     Plans,
     Telemetry,
     Issues,
@@ -59,8 +59,8 @@ impl Page {
 pub const PAGES: [(Page, &str, Key); 8] = [
     (Page::Home, "Overview", Key::Num1),
     (Page::Turns, "Turns", Key::Num2),
-    (Page::Sessions, "Sessions", Key::Num3),
-    (Page::Game, "Game", Key::Num4),
+    (Page::Game, "Game", Key::Num3),
+    (Page::Sessions, "Sessions", Key::Num4),
     (Page::Plans, "Plans", Key::Num5),
     (Page::Telemetry, "Telemetry", Key::Num6),
     (Page::Issues, "Issues", Key::Num7),
