@@ -3,6 +3,7 @@ use std::sync::Arc;
 use base::glam::Vec3;
 use rules::environment::{BIOMES, Biome};
 use rules::system::Life as Lives;
+use sound::RATE;
 use sound::beds::{BARE, Land, Patch, Water};
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS};
@@ -14,7 +15,6 @@ use sound::place::{EARTH, Nothing};
 use sound::render::{band, channel, render};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::{BREEZE, Spot, rough_of, wind};
-use sound::RATE;
 
 /// Sea everywhere east of 40 m, grass on the land.
 struct Coast;
@@ -213,4 +213,27 @@ fn a_call_is_told_as_near_and_as_loud_as_it_is() {
         let Place::At(at) = t.place else { panic!("a bird is somewhere: {t:?}") };
         assert!((4.0..=130.0).contains(&at.length()) && t.spl <= t.open + 0.5 && t.spl > 0.0, "{t:?}");
     }
+}
+
+/// From high over a beach the surf is as far off as one is high, not at one's feet: flown over, it is no roar.
+#[test]
+fn the_surf_is_as_far_off_as_one_is_high_over_it() {
+    struct Beach;
+    impl Land for Beach {
+        fn at(&self, _: f32, _: f32) -> Patch {
+            Patch { water: Water::Sea, ..BARE }
+        }
+    }
+    let of = |high: f32| {
+        let (tx, _rx) = rtrb::RingBuffer::<Order>::new(4096);
+        let mut h = Hearing::new(tx, Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()));
+        let at = [6.4e6 + f64::from(high), 0.0, 0.0];
+        let f = Frame::at(at, [1.0, 0.0, 0.0]);
+        let l = Listener { at, ahead: f.planet_way(Vec3::Z), top: f.planet_way(Vec3::Y), up: [1.0, 0.0, 0.0], air: EARTH };
+        (0..20).for_each(|k| h.beat(0.1 * f64::from(k), &l, &Nothing, &Beach, &NOON, &Spot { high, ..STILL }));
+        h.bed_db[2]
+    };
+    let (stood, over) = (of(1.7), of(55.0));
+    println!("the surf: stood in it {stood:.1} dB, 55 m over it {over:.1}");
+    assert!(stood > 60.0 && (15.0..20.0).contains(&(stood - over)), "{stood} {over}");
 }
