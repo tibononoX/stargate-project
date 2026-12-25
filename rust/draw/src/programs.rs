@@ -198,7 +198,8 @@ impl Programs {
     /// Those left for later asked for, no more than `most` being made at a time. False: none is left, nor being made.
     pub fn more(&mut self, pool: &Pool, most: usize) -> bool {
         let mut busy = self.slots.iter().filter(|s| s.asked.is_some()).count();
-        for s in self.slots.iter_mut().filter(|s| s.asked.is_none()) {
+        // (The last first: clear ice's, the only one whose stand-in is seen to be one, came after eight others, two minutes on.)
+        for s in self.slots.iter_mut().rev().filter(|s| s.asked.is_none()) {
             if busy >= most {
                 break;
             }

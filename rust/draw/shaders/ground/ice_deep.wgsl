@@ -17,8 +17,11 @@ var<private> lakeTop_: f32 = 0.0;
 // The snow on a lake near, 0 to 1, where so much of it lies (`some`, lakeIce.wgsl `lakeCovered_`): the same, its thin parts broken into threads and grains.
 fn lakeDrifts_(p: vec2f, some: f32, px: f32) -> f32 {
   let w: vec2f = lakeWind_(p);
-  let grain: f32 = 0.5 * onDrift_(w / vec2f(1.7, 0.09), 982u) + 0.5 * fineIn_(p, 0.19, 983u, px) - 0.5;
-  return clamp(some + 5.0 * some * (1.0 - some) * grain, 0.0, 1.0);
+  // (Thin snow is not a mist: it lies in threads and grains, as many as make up its share, with bare ice between.)
+  let grain: f32 = 0.34 * onDrift_(w / vec2f(1.9, 0.11), 982u) + 0.26 * onDrift_(w / vec2f(0.55, 0.035), 984u) + 0.40 * fineIn_(p, 0.21, 983u, px);
+  let from_: f32 = clamp(0.5 + 1.7 * (grain - 0.5), 0.05, 0.95);
+  let soft: f32 = 0.05 + 4.0 * px;
+  return mix(smoothstep(from_ - soft, from_ + soft, some), some, smoothstep(0.03, 0.08, px));
 }
 // A lake's ice near, in the place of the same laid flat (lake_net.wgsl), which it goes to as a pixel grows too wide for its depth: its plates, over what its water shows of its bed, its snow on them.
 fn lakeIce_(c_in: vec3f, p: vec2f, rel: vec3f, px: f32) -> vec3f {
