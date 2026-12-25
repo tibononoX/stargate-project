@@ -13,11 +13,11 @@ fn shipOut_(p: vec3f) -> f32 {
   let far: vec3f = max((shp.u_holds[0].xyz - p) / way, (shp.u_holds[1].xyz - p) / way);
   return clamp(min(far.x, min(far.y, far.z)), 0.0, 30.0);
 }
-// How much of that light no hill (`hills`, asked at its corners) and, with the new light, no tree, rock nor gate keeps from a place of it; `at`: the same on the chart.
+// How much of that light no hill (`hills`, asked at its corners) and no tree, rock nor gate keeps from a place of it; `at`: the same on the chart.
 fn shipOpen_(p: vec3f, at: vec3f, hills: f32) -> f32 {
   // (In space the sun's own way, which those pictures may not be drawn by.)
   let to: vec3f = mat3x3f(shp.u_park[0].xyz, shp.u_park[1].xyz, shp.u_park[2].xyz) * fallsShip_().to;
-  if (!inLight() || hills <= 0.0 || dot(to, fr.u_sunTo) < 0.9998) {
+  if (hills <= 0.0 || dot(to, fr.u_sunTo) < 0.9998) {
     return hills;
   }
   return hills * standsOpen_(at, shipOut_(p) + 0.05, shp.u_holds[0].w);

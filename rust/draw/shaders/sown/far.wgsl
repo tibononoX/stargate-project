@@ -90,7 +90,7 @@ fn main_() {
   // (A plant's model wears no snow, as the trees' don't; what is left on the ground does, as a stone.)
   v_snow = select(0.0, snow, sownLeft(i));
   v_shown = vec2f(0.0, shown);
-  let with_: Carries_ = carries_(centre, hillOff_());
+  let with_: Carries_ = carries_(centre);
   v_air_specks = with_.air;
   v_shine_specks = with_.shine;
   var t3_: vec3f;

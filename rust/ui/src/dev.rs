@@ -18,7 +18,6 @@ pub enum Do {
     /// Edges smoothed the next way (F7).
     Edges,
     /// The new light, or today's (F1).
-    Light,
     /// The new light's glow, or none (F2).
     Glow,
     /// The new light's suns as they truly are, or as they were (F3).
@@ -47,13 +46,12 @@ pub enum DevLine {
 }
 
 /// Its buttons, short, with their keys.
-const BUTTONS: [(Do, &str); 13] = [
+const BUTTONS: [(Do, &str); 12] = [
     (Do::Mark, "F12 mark"),
     (Do::Walk, "F6 foot/fly"),
     (Do::Later, "PgUp +1 h"),
     (Do::Sooner, "PgDn -1 h"),
     (Do::Edges, "F7 edges"),
-    (Do::Light, "F1 light"),
     (Do::Glow, "F2 glow"),
     (Do::Suns, "Ins suns"),
     (Do::Waits, "F10 wait"),

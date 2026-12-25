@@ -74,8 +74,8 @@ impl Shown {
             "beyond" => self.place,
             "beyondHim" => self.place && self.within,
             "imprint" => self.outline,
-            "rays" | "raysLight" | "shafts" => !self.within,
-            "person" | "smooth" | "smoothLight" | "tone" | "keep" | "show" => true,
+            "rays" => !self.within,
+            "person" | "smooth" | "tone" | "keep" | "show" => true,
             _ => !self.alone,
         }
     }

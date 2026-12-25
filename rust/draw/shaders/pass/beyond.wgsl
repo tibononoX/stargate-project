@@ -97,12 +97,11 @@ fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> @location
     c = c / max(a, 1e-4);
   }
   if (a <= 0.0) { discard; }
-  if (HIM_ && inLight()) {
+  if (HIM_) {
     // (Laid over him by the colours the screen shows, as without it: laid over light, a man in shade is lost in anything so bright.)
     let shade = vec3f(0.22);
     return vec4f(max(paintedOn(mix(shade, c, a)) - paintedOn(shade), vec3f(0.0)), 0.0);
   }
   // (In the scene's light: what shows as that colour, whatever the hour.)
-  if (inLight()) { return vec4f(paintedOn(min(c, vec3f(0.98))) * a, a); }
-  return vec4f(noised(c) * a, a);
+  return vec4f(paintedOn(min(c, vec3f(0.98))) * a, a);
 }

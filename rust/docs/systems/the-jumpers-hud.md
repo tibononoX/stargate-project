@@ -67,7 +67,7 @@ picture of its own (`hud_pictured.rs`; the owner: "only for near trees anyway, n
 (cards; past 35 m the taller the farther, up to 30 m, the small fading), fading from 40 m up to gone at 80, their height eased as a whole; all else within 35 m and the gate's ring as lit solids of their form; hidden by the ground before them, cut at its sides. The jumper, as big as
 it is, a lit solid among them; each tree 80 % over what is behind it.
 
-**On the card** (pass `hud`, after `shafts`, onto the view, reading the depth; its lists and letters made as it is first put, `Scene::hud_put`): one
+**On the card** (pass `hud`, after `tone`, onto the view, reading the depth; its lists and letters made as it is first put, `Scene::hud_put`): one
 instance a mark, four corners (`pass/hud_corners.wgsl`): a line widened by its half width and the light round it, mitred where a path's pieces meet; a
 letter its box; a triangle its three. Each corner is put back onto the pane's plane for its depth and its place on the glass; a pixel off the glass's
 outline is dropped (`hud.wgsl`), the cockpit's depth hides it where the frame is nearer. Letters: Chakra Petch semi-bold by egui's rasteriser, their 2 px edge the light round them. No dark edge: each mark lit in its own colour, its core laid over what is behind, the light round it added (the owner, 2026-12-22, of Elite Dangerous's). A line's core ends round at its corners: where two pieces turn back on each other their mitre is long, and would shine as a spike.
