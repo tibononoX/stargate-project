@@ -30,7 +30,7 @@ A tool of the Ascended Editor (the owner, 2026-12-23: "that'll bring the audio t
 
 **Door**: in the editor, Windows › Tools › Audio Tuner: its tab, and "Sound" over the View; Windows › Tools › Sound Map, or the two icons by that view's "?": its map beside the View, or in a window; by orders, `sound` and `sounds` ([a copy driven](a-copy-driven.md)); with no window, `ascended --hear=<file>`. In the crates: `Views::want_sounds`, `Views::sounds_aside`, `Views::sounds_shut`, `Views::place`; `View::lends`, `View::sounds_as` (`Its`), `View::runs`; `ascended::sounds::Sounds` (`frame`, `frames`, `beat`, `ui`, `ask`, `said`, `settled`, `kept`, `walk`, `moved`, `unplayed`), `sounds::look` (`Look`, `Mark`, `Figures`, `LAYERS`), `sounds::places` (`Small`, `Set`, `set`, `of`, `biome_of`, `sun`, `hour_of`, its lists), `sounds::map` (`Seen`, `in_head`, `lean`, `side`), `sounds::there` (`Told`, `Doing`, `Kept`, `By`), `sounds::tried` (`Tried`), `sounds::measured` (`Measured`, `Checks`), `sounds::file` (`Asked`, `alone`).
 
-Door sum: `1e3c02d6`
+Door sum: `0847d81c`
 
 ## In and out
 
