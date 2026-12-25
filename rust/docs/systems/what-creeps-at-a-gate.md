@@ -20,7 +20,7 @@ Door sum: `3127e2c0`
 
 ## In and out
 
-In: the world's seed, the climbers of its trees, its covers at the gate and how far it bears life (`GateFoot::stands`), its ground read on a grid of 0.4 m, where the DHD stands, how far the splash may go (`vortex::own::roomiest`). Out: two models among the trees' (`SLOTS`), one of them stood.
+In: the world's seed, the climbers of its trees, its covers at the gate and how far it bears life (`GateFoot::stands`), its ground read on a grid of 0.4 m, where the DHD stands, how far the splash may go (`vortex::own::roomiest`). Out: two models among the trees' (`SLOTS`), one of them stood; made again where another scene draws its gate from now on (its world come back to by ship, a new card: `Creepers::again`), cut as it was.
 
 ## How it is built
 

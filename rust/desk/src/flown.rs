@@ -40,7 +40,7 @@ fn chart_laid(kept: &mut Option<Chart>, chart: Chart) -> bool {
 }
 /// As the season turns (`kept`, the season last kept), the near ground kept painted again (the owner, 2026-12-21, "Phase 4 leftover (repainted as
 /// seasons), needs to be done"). Whether it turned: what else is made again with it.
-fn season(kept: &mut Option<f64>, season: f64, scene: &mut Scene) -> bool {
+pub(crate) fn season(kept: &mut Option<f64>, season: f64, scene: &mut Scene) -> bool {
     let turned = season_turned(*kept, season);
     if turned {
         scene.ground_anew();
@@ -131,7 +131,7 @@ pub struct Flown {
     /// How fine the land is drawn, as the player's graphics set it.
     detail: Detail,
     /// Where its year stood when the near ground kept was last painted whole again.
-    kept_season: Option<f64>,
+    pub(crate) kept_season: Option<f64>,
     kept_on: Option<Chart>,
     /// Its map's levels asked for from so many times as high as they are (1; more, to compare with a finer drawing: `pops::finer`).
     pub(crate) finer: f64,
@@ -170,7 +170,7 @@ pub struct Flown {
 fn scene_of(card: &Card, pool: &Pool, over: &Over, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
     let kind = if over.light.sky.airless() { "airless" } else { "living" };
     let mut scene = Scene::new(&card.device, &card.queue, pool, Given::empty(window.0, kind), window.1, trust)?;
-    scene.over(&card.device, &card.queue, over)?;
+    scene.over(&card.device, &card.queue, &(&*over).into())?;
     Ok(scene)
 }
 
@@ -261,6 +261,8 @@ impl Flown {
         self.trip.lost();
         self.others.ahead.lost();
         self.opening.ahead.lost();
+        self.gated.iter_mut().chain(&mut self.others.gate_left).for_each(|g| g.lost());
+        self.others.gate_made = None;
         let mut scene = scene_of(card, pool, &self.over, window, trust)?;
         open::waited_told(&mut scene, pool, &mut |_| {})?;
         if let Some(g) = &self.over.light.galaxy {
@@ -428,6 +430,7 @@ impl Flown {
     }
     /// A beat of it: what was made taken in, its moment told, the frame before it begun. False: something it is drawn with is not there yet.
     pub fn beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
+        self.others.leaving.beat(pool);
         // (Its parts told and let go by whoever shows them; kept no longer where none does.)
         if self.parts.len() > 512 {
             self.parts.clear();
@@ -487,21 +490,25 @@ impl Flown {
         }
         there
     }
-    /// The frame's beat, as seen from where `at` is now.
-    fn seen_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
+    /// Another sky's stars, once they are there.
+    fn stars_come(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
         if let Some(g) = self.made.stars() {
             scene.stars(&card.device, &card.queue, &g)?;
             self.over.light.galaxy = Some(g);
         }
+        Ok(())
+    }
+    /// The frame's beat, as seen from where `at` is now.
+    fn seen_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
+        self.others.left_since(s);
+        self.stars_come(card, scene)?;
         let (size, place, r) = (scene.size(), self.over.place().clone(), self.over.radius());
         let view = View { walks: self.on_the_land(), wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let on = self.eye_over(&place);
         let part = (&"the world's making", Instant::now());
         // (Other worlds' squares round the same eye with its own, if their lands are drawn beside: `beside.rs`.)
         self.beside_at();
-        let ahead = &self.others.ahead;
-        let its = self.others.beside.iter().filter_map(|b| Some((b.world, b.on, &ahead.get(b.id)?.over.land.wanted[..])));
-        self.made.beat(on, (&self.over.land.wanted, &self.over.land.afar.asks), its, pool);
+        self.made.beat(on, (&self.over.land.wanted, &self.over.land.afar.asks), self.others.asks(), pool);
         self.parts.push((part.0, part.1, part.1.elapsed()));
         let squares = self.made.squares().ok_or("no world")?;
         let part = (&"the land chosen", Instant::now());
@@ -511,7 +518,9 @@ impl Flown {
         self.parts.push((part.0, part.1, part.1.elapsed()));
         let part = (&"the land told the card", Instant::now());
         scene.afar_before(encoder);
-        if !scene.land(&card.queue, encoder, &place, squares, &self.over.land) {
+        // (What its land baked for afar told this beat, not taken: all of it the next.)
+        self.over.land.afar.all = !scene.land(&card.queue, encoder, &place, squares, &self.over.land);
+        if self.over.land.afar.all {
             return Ok(false);
         }
         self.parts.push((part.0, part.1, part.1.elapsed()));
@@ -551,8 +560,9 @@ impl Flown {
             // (Its gate first: what it casts is in the sun's map its trees are drawn into.)
             let mut gated = self.gated.take();
             let part = (&"the gate", Instant::now());
-            self.gate_beat(&mut gated, card, scene, &seen, focal);
+            self.gate_beat(&mut gated, (card, pool), scene, focal);
             self.parts.push((part.0, part.1, part.1.elapsed()));
+            let squares = self.made.squares().ok_or("no world")?;
             self.forest.creep(self.creepers_beat((card, scene, pool), &place, squares, &mut gated));
             self.gated = gated;
             let mut crossing = std::mem::take(&mut self.crossing);
@@ -573,6 +583,7 @@ impl Flown {
             self.uses = false;
             let part = (&"the woods", Instant::now());
             if let Some(alone) = self.trees_yet() {
+                let squares = self.made.squares().ok_or("no world")?;
                 self.forest.trees_alone = alone;
                 self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), (self.over.under.reach.trees, self.over.under.reach.models)), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
             }
@@ -580,7 +591,7 @@ impl Flown {
             self.parts.append(&mut self.forest.parts);
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
-                self.over.light.crowns = Some(c);
+                self.over.light.crowns_come(c, self.far_over());
             }
         }
         let part = (&"the HUD", Instant::now());

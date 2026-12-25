@@ -128,6 +128,23 @@ pub fn part_of(at: &At, (far, reach): (f64, f64), half: [f64; 2], size: [u32; 2]
 /// So many pixels more: a frame is seen a hair aside from the last (`Smooth`).
 const PART_MORE: f64 = 4.0;
 
+/// So long what one world's ground sends up into its cabin takes to give way to another's, once that one's frame took it, s.
+const GIVES_WAY: f64 = 8.0;
+impl crate::switching::Others {
+    /// What its ground sends up into the jumper's cabin in space (`ground`), the eye so open: just come from another world's frame, whose ground lit
+    /// it till then, this one's comes in as that one's goes, no step in its cabin's walls.
+    pub(crate) fn lit_below(&self, ground: [f64; 3], open: f64) -> [f64; 3] {
+        let Some((was, age)) = self.from_below else { return ground };
+        // (Slowly at both ends.)
+        let k = age / GIVES_WAY;
+        let k = k * k * (3.0 - 2.0 * k);
+        [0, 1, 2].map(|c| was[c] * open * (1.0 - k) + ground[c] * k)
+    }
+    /// So many seconds more since the world left was left.
+    pub(crate) fn left_since(&mut self, s: f64) {
+        self.from_below = self.from_below.map(|(was, age)| (was, age + s)).filter(|f| f.1 < GIVES_WAY);
+    }
+}
 impl Flown {
     /// The worlds whose lands are drawn beside one's own this beat, up to `SCENES_MOST`, and the eye over each, for its squares: the moons and
     /// planets the ship nears whose scenes are ready, the nearest first, their relief seen, or drawn beside already, the world left at the switch
@@ -140,7 +157,7 @@ impl Flown {
     /// view: a ball and its world's own scene are not lit alike yet (a crescent with air, BUGS.md), so that it changes where none sees it.
     pub(crate) fn beside_at(&mut self) {
         let (chart, r, axes) = (self.over.under.chart, self.over.radius(), self.over.light.hour.heavens.axes);
-        let wide = f64::from(self.wide());
+        let (wide, time) = (f64::from(self.wide()), self.over.light.hour.time);
         let o = &mut self.others;
         if o.beside.capacity() == 0 {
             o.beside.reserve(SCENES_MOST);
@@ -152,10 +169,9 @@ impl Flown {
         let lands = !o.balls_only;
         for n in o.near.iter().filter(|n| lands && matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && (n.px >= LAND_PX || o.stays.contains(&n.id))) {
             let Some(a) = o.ahead.ready(n.id).filter(|_| o.beside.len() < SCENES_MOST) else { continue };
-            // (Its sky never asked yet: its hour told first, or on its first beat beside, the eye over it stood at its middle: ticket 30.)
-            if a.over.light.hour.heavens.axes == [[0.0; 3]; 3] {
-                crate::clocked::hour_told(&mut a.over, &self.when);
-            }
+            // (Turned as it is at this land's own moment: told before its first beat, whose eye was nowhere, all the planet's land looked through for
+            // its far land's pages, a frame of 200 ms; and out of the view, where its own moment is not told, it is turned on: ticket 30 too.)
+            a.over.light.sky.turned(time, &mut a.over.light.hour);
             let (r_there, axes_there) = (a.over.radius(), a.over.light.hour.heavens.axes);
             let at = seen_there(&self.at, (&chart, r, &axes), (n.b.at, &a.over.under.chart, r_there, &axes_there));
             let high = (at.y - a.over.under.high).max(0.0) / self.finer;
@@ -168,12 +184,14 @@ impl Flown {
     /// frame, and laid into this one's: told to it as that changes, the ring of each one's air each beat.
     pub(crate) fn beside_beat(&mut self, card: &Card, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, view: &View) -> Result<(), String> {
         let (mut laid, mut n) = ([None; SCENES_MOST], 0);
+        // (One world's land baked for afar a beat, its own before those beside: no beat has two worlds' bakes to do.)
+        let mut baking = !self.over.land.afar.bakes.is_empty();
         for k in 0..self.others.beside.len() {
             let b = self.others.beside[k];
             if !b.shown {
                 continue;
             }
-            let drawn = self.beside_drawn(card, scene, encoder, view, b);
+            let drawn = self.beside_drawn(card, scene, encoder, view, (b, &mut baking));
             // (A beat it could not draw, its last frame kept rather than a hole where its ball was: `Moment::apart` follows what was laid.)
             let drawn = drawn.or_else(|| self.others.laid.iter().flatten().find(|l| l.0 == b.id && l.2 == scene.size()).copied());
             if let Some(l) = drawn {
@@ -201,12 +219,12 @@ impl Flown {
         Ok(())
     }
     /// Which of those made was drawn, and at what size; none, if its land or its programs are not there.
-    fn beside_drawn(&mut self, card: &Card, scene: &Scene, encoder: &mut wgpu::CommandEncoder, view: &View, b: Beside) -> Option<Laid> {
+    fn beside_drawn(&mut self, card: &Card, scene: &Scene, encoder: &mut wgpu::CommandEncoder, view: &View, (b, baking): (Beside, &mut bool)) -> Option<Laid> {
         let a = self.others.ahead.ready(b.id)?;
         let squares = self.made.squares_of(b.world)?;
         let size = scene.size();
         if a.scene.size() != size {
-            a.scene.resize(&card.device, &card.queue, size).ok()?;
+            a.scene.resize_by(&card.device, &card.queue, size, Some(scene)).ok()?;
         }
         let place = a.over.place().clone();
         let seen = a.over.seen(&b.at, view);
@@ -216,16 +234,28 @@ impl Flown {
             a.wants_whole = true;
         }
         a.over.land.lacks = a.scene.lacks_land();
+        a.over.land.afar.able = !*baking && !a.over.land.lacks && a.scene.afar_there() && a.scene.afar_able();
         a.over.land.beat(&place, squares, &seen, self.began.elapsed().as_secs_f64(), MOST);
+        // (What its land baked for afar tells, taken further down: all of it the next beat, if this one ends before.)
+        a.over.land.afar.all = true;
+        *baking |= !a.over.land.afar.bakes.is_empty();
         // (Its land's room grown this beat, one more piece wanted than it had: the card's for them too, before they are made.)
         a.scene.room_for(&card.device, encoder, a.over.land.room()).ok()?;
+        a.scene.afar_before(encoder);
         if !a.scene.land(&card.queue, encoder, &place, squares, &a.over.land) {
             return None;
         }
         a.over.light.sky.rays = self.rays;
+        // (One eye sees both: as open there as it is here, or its colours were those of another eye's, and changed at the switch.)
+        a.over.light.eye_from(&self.over.light);
         a.over.at(&b.at, view, squares, &self.when, &mut a.moment);
         if !a.scene.told(&card.queue, encoder, &a.moment, &a.over) {
             return None;
+        }
+        a.scene.afar(&card.device, &card.queue, encoder, &a.moment.frame, (&a.over.land.afar, &place, squares)).ok()?;
+        a.over.land.afar.all = false;
+        if crate::flown::season(&mut a.season, a.over.light.hour.season, &mut a.scene) {
+            a.over.land.afar.anew();
         }
         a.scene.aside_as(scene);
         // (Only the part of the window its ball and its air take: what the player cannot see is not drawn.)
@@ -242,14 +272,28 @@ impl Flown {
         let o = &self.others;
         self.over.land.pages_missed() + o.ahead.held().filter_map(|id| o.ahead.get(id)).map(|a| a.over.land.pages_missed()).sum::<u32>()
     }
+    /// How many pages of its land baked for afar the scene beside of that world holds (its place on the system's map), and whether more are on their way.
+    pub fn far_beside(&self, id: u32) -> Option<(usize, bool)> {
+        let a = self.others.ahead.get(id)?;
+        let far = &a.over.land.afar;
+        Some((far.pages(), a.wants_far() && (!a.scene.afar_there() || far.waits() || !far.asks.is_empty())))
+    }
+    /// The eye over each of the worlds beside, as their lands have it.
+    pub fn eyes_beside(&self) -> impl Iterator<Item = &At> {
+        self.others.beside.iter().map(|b| &b.at)
+    }
     /// Whether a world near enough for its own land to be drawn beside is still to come: its scene, its land's pieces. (Not one to the side: it is made
     /// only once one looks its way (`sim::near`, `make`), and its land comes only while it is in the view: a picture of world 272 waited for good for one.)
     pub(crate) fn waits_beside(&self) -> bool {
         let o = &self.others;
         let mut lands = o.near.iter().filter(|n| matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && n.px >= LAND_PX).take(SCENES_MOST);
         let unseen = |id: u32| o.beside.iter().any(|b| b.id == id && !b.shown);
-        let comes = |a: &crate::ahead::Ahead| a.scene.programs.waiting() || a.over.land.waiting() > 0 || a.over.land.afar.waits();
+        let comes = |a: &crate::ahead::Ahead| a.scene.programs.waiting() || a.over.land.waiting() > 0 || a.over.land.afar.waits() || self.far_beside(a.id).is_some_and(|(_, comes)| comes);
         lands.any(|n| o.ahead.get(n.id).map_or(n.make, |a| !unseen(n.id) && comes(a)))
+    }
+    /// What the scene of that world beside was last told: to compare with what one's own is once over it, a test's.
+    pub fn moment_beside(&self, id: u32) -> Option<&world::moment::Moment> {
+        Some(&self.others.ahead.get(id)?.moment)
     }
     /// Whether a world beside was left undrawn this beat, out of the view.
     pub fn beside_unseen(&self) -> bool {

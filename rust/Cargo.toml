@@ -38,3 +38,8 @@ opt-level = 2
 [profile.live]
 inherits = "release"
 incremental = true
+# (A crate used by a build step is not optimised there unless it is named: the shaders' texts, checked in the build, took ten times as long.)
+[profile.live.package.naga]
+opt-level = 3
+[profile.live.package.make]
+opt-level = 3

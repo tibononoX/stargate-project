@@ -120,6 +120,21 @@ fn a_sky_at_any_hour_is_today_s() {
     let told: Vec<String> = wrong.iter().map(|(n, (many, first))| format!("{n}: {many}; {first}")).collect();
     assert!(told.is_empty(), "\n{}", told.join("\n"));
 }
+/// Under the darkest weather the sky is overcast; over its clouds none of them hides it any more, from none of it at 12 km to all of it at 30.
+#[test]
+fn its_clouds_are_left_below() {
+    let pool = Pool::for_this_computer();
+    let (_, sky) = world_at(Which::gate(3000), &pool, None);
+    let mut hour = Hour::default();
+    let mut at = |high: f64| {
+        sky.at(27.15e6, Some(WeatherKind::Storm), &Eye { y: high, high, ..Eye::GATE }, &mut hour);
+        hour.overcast
+    };
+    let low = at(2.0);
+    assert!(low > 0.5 && at(12_000.0) == low, "{low}");
+    assert!(at(20_000.0) < low && at(20_000.0) > 0.0);
+    assert!(at(30_000.0) == 0.0 && at(9.0e6) == 0.0);
+}
 /// Bodies wholly under the horizon are left out (the owner's rule: nothing drawn that cannot be seen; then no ground is baked for them, the game asking
 /// only for those its sky lists): the world's own ball between the eye and them, its top edge too, on foot, high and far out; all others kept, as
 /// today's are, the moons kept the widest of those over it.

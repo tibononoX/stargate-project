@@ -51,6 +51,17 @@ impl Files {
             }
         }
     }
+    /// While orders are in hand: a later file that says `close` and no more, taken; its name. (Behind a list that stood still, it was heard once that was over.)
+    pub fn closing(&mut self, now: f64) -> Option<String> {
+        if now - self.looked < 6.0 * LOOKS {
+            return None;
+        }
+        self.looked = now;
+        let all = std::fs::read_dir(&self.folder).ok()?.flatten().map(|f| f.path()).filter(|p| p.extension().is_some_and(|e| e == "orders"));
+        let one = all.filter(|p| std::fs::read_to_string(p).is_ok_and(|t| t.trim() == "close")).min()?;
+        std::fs::rename(&one, one.with_extension("taken")).ok()?;
+        Some(one.file_stem()?.to_string_lossy().into_owned())
+    }
     /// Its answer, there whole or not at all.
     pub fn answer(&self, name: &str, text: &str) {
         let (to, beside) = (self.folder.join(format!("{name}.answer")), self.folder.join(format!("{name}.answer.new")));

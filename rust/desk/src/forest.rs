@@ -174,6 +174,11 @@ impl Forest {
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
         Forest { shown: Vec::new(), crept: None, trees_alone: false, cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::with_capacity(NEAR), runs: Vec::new(), lists: Vec::with_capacity(NEAR), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), crowd: 0, made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::new(), from: Instant::now() }
     }
+    /// The room for its trees' pictures handed on from the world left, and on to the next.
+    pub fn room_from(&mut self, scene: &Scene, was: &mut Forest, left: &Scene) {
+        let room = left.trees_room_left().or_else(|| was.grown.room_spare());
+        self.grown.room_given(room.filter(|_| !scene.has_trees_room()));
+    }
     /// Whether some of its trees are still being grown; those grown since, onto the card.
     pub fn waits(&self) -> bool {
         self.grown.waits() || self.things.waits()
@@ -422,8 +427,8 @@ impl Forest {
         self.grown.layer(which)
     }
     pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
-        self.things.taken(card, scene);
-        self.grown.taken((&card.device, &card.queue), scene, true);
+        self.things.taken(card, scene, None);
+        self.grown.taken((&card.device, &card.queue), scene, None);
     }
 
     /// A beat: `eye`, where it is on the chart (x, its height, z); `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `trees`, how far trees are drawn, m (today's
@@ -434,8 +439,8 @@ impl Forest {
         self.parts.clear();
         self.from = Instant::now();
         let (all, zoom) = (haste != Haste::Played, SEEN_AT / focal.max(1.0));
-        self.grown.taken((&card.device, &card.queue), scene, all);
-        self.grown.looks(&card.queue, scene, phase, later);
+        self.grown.taken((&card.device, &card.queue), scene, (!all).then_some(pool));
+        self.grown.looks(&card.queue, scene, (phase, later), all);
         let to = &level_at(models);
         let most = (models + FADE_OVER[LEVELS - 1] / 2.0) * BIGGEST * SEEN_BIG[2] / zoom;
         // (By their pictures as far as these are drawn, or as trees are: the nearer of the two.)
@@ -556,7 +561,7 @@ impl Forest {
     /// What needs none of the card's programs, made while they are compiled (`Flown::meanwhile`): its trees onto the card as they are grown, then its
     /// tiles far off and its things', as many at once as in a loading screen's beat; what the eye sees of them is not asked yet.
     pub fn meanwhile(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart): (&At, &Chart), (high, trees): (f64, f64)) {
-        self.grown.taken((&card.device, &card.queue), scene, true);
+        self.grown.taken((&card.device, &card.queue), scene, None);
         let (own, tops, heights) = (self.grown.own(), self.grown.tops(), self.grown.heights());
         let asks = crate::afield::Asks {
             place: p,

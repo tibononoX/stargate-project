@@ -24,6 +24,8 @@ pub const BODIES_LIT: usize = 6;
 const COPPER: V3 = [0.11, 0.035, 0.012];
 /// All the light of a corona beside its disc's, by how bright it is at the disc's edge (its law, draw/shaders/suns.wgsl, summed out to twelve radii).
 const CORONA: f64 = 0.34;
+/// How high the highest clouds are left behind, m over the sea: from none of them to all.
+const OVER_CLOUDS: [f64; 2] = [12_000.0, 30_000.0];
 
 /// In the sky's ways: right, up, ahead.
 #[derive(Clone, Copy, Debug, Default)]
@@ -183,6 +185,8 @@ impl Sky {
         self.suns_now(&frame, out);
         self.discs(from, &frame, out);
         self.weather(time, forced, out);
+        // (Over its clouds none of them hides the sky: out in space the stars went dim over a world whose weather was dark under one, 2026-12-25.)
+        out.overcast *= 1.0 - smooth(OVER_CLOUDS[0], OVER_CLOUDS[1], eye.high);
         self.aurora(time, out);
         self.lights(out);
         let space = eye.aloft.is_some() && eye.y > ORBIT_FROM;
@@ -196,6 +200,14 @@ impl Sky {
             self.hidden_in_space(at, smooth(ORBIT_FROM, 2.0 * ORBIT_FROM, eye.y), &frame, out);
         }
         out.sun.glare = self.raised(out.sun.glare, eye.y);
+    }
+    /// How its world is turned at a time and where its sky's bodies are, alone, before the rest of its hour is told (`at`): an eye over another
+    /// world is carried over to it by them.
+    pub fn turned(&self, time: f64, out: &mut Hour) {
+        if out.time != time {
+            out.time = time;
+            self.system.at(time, self.latitude, self.facing, self.longitude, &mut out.heavens);
+        }
     }
     /// An other sun's light, unhidden, a share of the sun's; `k`, its place among them; `now`: their faces, the sun's light with its flare.
     fn sun_tint(&self, (k, s): (usize, &SunNow), share: f64, now: (&[SunFace], V3)) -> V3 {

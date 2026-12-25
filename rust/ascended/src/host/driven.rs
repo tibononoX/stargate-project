@@ -28,6 +28,8 @@ pub(super) struct Driving {
     outs: Vec<(Which, PathBuf)>,
     /// The owner's ear at its world, while they ask for it.
     ear: desk::ear::Ear,
+    /// What its window's title says it is at.
+    said: String,
 }
 /// What it is asked from one frame to the next.
 struct Seen {
@@ -48,7 +50,7 @@ impl Driving {
         let driver = Driver::new(folder, t.who.as_deref())?;
         let folder = driver.folder().into();
         let seen = Seen { folder, shooting: Shooting::default(), main: Screen::default(), screen: Screen::default(), over: Over::default(), grounds: Default::default(), began: Instant::now() };
-        Ok(Some(Driving { driver, seen, outs: Vec::new(), ear: Default::default() }))
+        Ok(Some(Driving { driver, seen, outs: Vec::new(), ear: Default::default(), said: String::new() }))
     }
     /// A pass of the editor's window, as it was laid out.
     pub fn laid(&mut self, ctx: &egui::Context, full: &egui::FullOutput) {
@@ -90,6 +92,14 @@ impl Program {
             d.driver.beat(&mut Playing { program: self, events, seen: &mut d.seen }, now);
             if d.driver.closes && d.driver.rests().is_some() {
                 events.exit();
+            }
+            // (In its title alone: in its heading its own words would be among those an order waits for.)
+            let doing = d.driver.doing();
+            if let Some(w) = &self.window
+                && d.said != doing
+            {
+                w.set_title(&self.o.told.titled_at("Ascended Editor", &doing, ""));
+                d.said = doing;
             }
             if let (Some(w), Some(v)) = (&self.window, self.views.as_ref().map(|v| &v.world)) {
                 d.ear.beat(&v.flown, w.has_focus() && v.rect.is_some(), now, (&v.screened.ui.settings.sound, &self.o.root));

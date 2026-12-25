@@ -81,11 +81,23 @@ fn three(v: [f64; 3]) -> V3<f32> {
     V3::from(v.map(|c| c as f32))
 }
 
-impl Pictured {
-    /// Room for so many trees' pictures.
-    pub fn new(device: &wgpu::Device, data: &Data, programs: &Programs, layers: u32) -> Result<Pictured, String> {
+/// The pictures themselves, nothing in them yet, made on any thread that has the card: some 400 MB.
+pub struct Room {
+    far: [wgpu::Texture; 2],
+    near: [wgpu::Texture; 2],
+    fine: [wgpu::Texture; 2],
+    deep: wgpu::TextureView,
+}
+impl Room {
+    /// Whether so many trees' pictures have room in it.
+    pub fn holds(&self, layers: u32) -> bool {
+        self.far[0].depth_or_array_layers() >= layers
+    }
+    /// For so many trees' pictures; `between`: done after each of its parts.
+    pub fn of(device: &wgpu::Device, layers: u32, between: impl Fn()) -> Room {
         use wgpu::TextureUsages as U;
         let picture = |label, side: u32, layers: u32, sizes: u32, format, usage| {
+            between();
             device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(label),
                 size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: layers },
@@ -103,6 +115,12 @@ impl Pictured {
         let near = ["the near trees' colours", "the near trees' surfaces"].map(|n| picture(n, FRAMES * NEAR_PX, NEAR_LAYERS, NEAR_SIZES, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING));
         let fine = ["a tree drawn fine", "its surface drawn fine"].map(|n| picture(n, drawn, 1, 1, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC));
         let deep = picture("a tree's depth", drawn, 1, 1, DEEP, U::RENDER_ATTACHMENT).create_view(&Default::default());
+        Room { far, near, fine, deep }
+    }
+}
+impl Pictured {
+    /// The trees' pictures, made in that room.
+    fn new(device: &wgpu::Device, data: &Data, programs: &Programs, Room { far, near, fine, deep }: Room) -> Result<Pictured, String> {
         let own = |name: &str| made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"));
         let lists = Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &[] }.group(device, "a tree's sides", &programs.own["bake"], own("bake")?)?;
         let views = [fine[0].create_view(&Default::default()), fine[1].create_view(&Default::default())];
@@ -224,17 +242,27 @@ impl crate::scene::Scene {
             return false;
         }
         if self.pictured.is_none() {
-            self.pictured = Pictured::new(card.0, &self.data, &self.programs, layers).ok();
-            // (From now on they are what the trees drawn by them read.)
-            if self.pictured.is_some() && self.pictures_named(card.0).is_err() {
-                self.pictured = None;
-            }
+            self.trees_room(card.0, Room::of(card.0, layers, || {}));
         }
         let Some(p) = &self.pictured else { return false };
         let mut encoder = card.0.create_command_encoder(&Default::default());
         p.bake(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.trees), of, ball, worn);
         card.1.submit([encoder.finish()]);
         true
+    }
+    /// Whether there is room for the trees' pictures; the room for them given, made aside: from then on they are what the trees drawn by them read.
+    pub fn has_trees_room(&self) -> bool {
+        self.pictured.is_some()
+    }
+    /// Its room for them, for another world's trees once this scene draws no more (the jumper gone over to that one).
+    pub fn trees_room_left(&self) -> Option<Room> {
+        self.pictured.as_ref().map(|p| Room { far: p.far.clone(), near: p.near.clone(), fine: p.fine.clone(), deep: p.deep.clone() })
+    }
+    pub fn trees_room(&mut self, device: &wgpu::Device, room: Room) {
+        self.pictured = Pictured::new(device, &self.data, &self.programs, room).ok();
+        if self.pictured.is_some() && self.pictures_named(device).is_err() {
+            self.pictured = None;
+        }
     }
     /// The pictures under the names the shaders read them by, and the groups made again with them.
     pub(crate) fn pictures_named(&mut self, device: &wgpu::Device) -> Result<(), String> {

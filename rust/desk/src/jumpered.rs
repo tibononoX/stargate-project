@@ -17,9 +17,16 @@ impl crate::flown::Flown {
     fn in_space(&self) -> Option<(SpaceLit, [f64; 3])> {
         let (fl, light, f) = (&self.ship.as_ref()?.flying, &self.over.light, &self.moment.frame);
         fl.aloft.as_ref()?;
+        let open = f64::from(f.u_eye);
         let (sun, g) = (&light.hour.sun, f.u_groundLight);
-        let lit = space_lit(light.hour.star, [sun.light, fl.sun], f64::from(f.u_eye), [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
+        let mut lit = space_lit(light.hour.star, [sun.light, fl.sun], open, [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
+        lit.ground = self.others.lit_below(lit.ground, open);
         Some((lit, [sun.at[0], sun.at[1], -sun.at[2]]))
+    }
+    /// What the ground under it sends up to the jumper in space, for an eye open as by day.
+    pub(crate) fn sent_up(&self) -> Option<[f64; 3]> {
+        let open = f64::from(self.moment.frame.u_eye);
+        self.in_space().filter(|_| open > 0.0).map(|(lit, _)| lit.ground.map(|c| c / open))
     }
     /// The light outside where the eye is, lux on level ground (out of the air, on a face turned to the sun), as the frame before was told it; high up
     /// no less than what is in view there closes the eye for.
@@ -94,6 +101,8 @@ impl crate::flown::Flown {
         // (Drawn into the view only where the eye sees it: its ball, whichever way it is turned, out of the view or behind hills and thick woods, and it
         // only casts. From inside it, always.)
         let seen = self.sight.shows(parked.at, REACH).then_some(&eye);
+        // (It stood still on its chart there, and the near map's own grain speckled its rim, till another world's frame took it: 2026-12-25.)
+        shipped.alone = space.is_some();
         shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref().map(|(k, see)| (*k, see)), seen)
     }
 }

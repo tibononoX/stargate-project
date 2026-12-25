@@ -16,14 +16,15 @@ pub const fn levels(side: u32) -> u32 {
 }
 
 /// What faces reflect on the mean over the ball (today's groundWorker.ts lightOf): each texel's colour made light, by how much of the ball it covers.
+/// (A byte's light and a texel's share worked out once each, the same on its six faces: for every texel they were 15 to 23 ms of a frame.)
 pub fn mean_of(faces: &[u8], side: usize) -> [f64; 3] {
+    let light: [f64; 256] = core::array::from_fn(|c| rules::light::reflects(c as f64 / 255.0));
+    let at = |i: usize| (2.0 * (i as f64 + 0.5)) / side as f64 - 1.0;
+    let share: Vec<f64> = (0..side * side).map(|t| 1.0 / (1.0 + at(t % side) * at(t % side) + at(t / side) * at(t / side)).powf(1.5)).collect();
     let mut sum = [0.0; 4];
-    for (t, px) in faces.chunks_exact(4).enumerate() {
-        let (i, j) = (t % side, (t / side) % side);
-        let (a, b) = ((2.0 * (i as f64 + 0.5)) / side as f64 - 1.0, (2.0 * (j as f64 + 0.5)) / side as f64 - 1.0);
-        let w = 1.0 / (1.0 + a * a + b * b).powf(1.5);
+    for (px, w) in faces.chunks_exact(4).zip(share.iter().cycle()) {
         for c in 0..3 {
-            sum[c] += w * rules::light::reflects(f64::from(px[c]) / 255.0);
+            sum[c] += w * light[usize::from(px[c])];
         }
         sum[3] += w;
     }
@@ -99,13 +100,31 @@ impl Globed {
     pub fn cube(&self) -> Option<&wgpu::TextureView> {
         self.baked.then_some(&self.view)
     }
-    /// The ground as another world's is kept, `side` points a face (today's NEIGHBOUR_SIDE, 128, or as fine as the gate's world's, 512), with its
-    /// smaller copies down to `LEAST` (today's surfaceTexture.ts mipsOf): its faces halved, each point the mean of the four under it, put on a cube
-    /// of its own. None till it is baked.
+    /// The ground as another world's is kept, `side` points a face: `Keeping`, made and drawn at once. None till it is baked.
     pub fn kept(&self, device: &wgpu::Device, queue: &wgpu::Queue, side: u32) -> Option<wgpu::Texture> {
         if !self.baked || side > SIDE || !side.is_power_of_two() || side < LEAST {
             return None;
         }
+        let keeping = Keeping::of(device, &Halver::new(device), &self.flat, side);
+        let mut encoder = device.create_command_encoder(&Default::default());
+        let cube = keeping.keep(&mut encoder, &self.flat);
+        queue.submit([encoder.finish()]);
+        Some(cube)
+    }
+    /// The faces read back, one under the other, waited for: for tools and tests.
+    pub fn read(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Vec<u8>, String> {
+        crate::pictures::read_layer(device, queue, &self.flat, 0)
+    }
+}
+
+/// What halves a ground's faces, made once for all of them: made for each, some milliseconds of a frame, till 2026-12-25.
+#[derive(Clone)]
+pub struct Halver {
+    pipeline: wgpu::RenderPipeline,
+    sampler: wgpu::Sampler,
+}
+impl Halver {
+    pub fn new(device: &wgpu::Device) -> Halver {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("the ground halved"), source: wgpu::ShaderSource::Wgsl(HALVE.into()) });
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("the ground halved"),
@@ -119,69 +138,86 @@ impl Globed {
             cache: None,
         });
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor { mag_filter: wgpu::FilterMode::Linear, min_filter: wgpu::FilterMode::Linear, ..Default::default() });
+        Halver { pipeline, sampler }
+    }
+}
+/// A ground as another world's is kept, `side` points a face (today's NEIGHBOUR_SIDE, 128, or as fine as the gate's world's, 512), with its smaller copies
+/// down to `LEAST` (today's surfaceTexture.ts mipsOf): its faces halved, each point the mean of the four under it, put on a cube of its own. All it is drawn
+/// in made on any thread; drawn in a frame.
+pub struct Keeping {
+    side: u32,
+    cube: wgpu::Texture,
+    pipeline: wgpu::RenderPipeline,
+    /// Each size under `SIDE`, one after the other: its faces, and what halves the size before it into them.
+    halves: Vec<(wgpu::Texture, wgpu::TextureView, wgpu::BindGroup)>,
+}
+impl Keeping {
+    fn of(device: &wgpu::Device, by: &Halver, flat: &wgpu::Texture, side: u32) -> Keeping {
         use wgpu::TextureUsages as U;
-        let levels = levels(side);
-        let cube = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("a world's ground kept"),
-            size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 },
-            mip_level_count: levels,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: FORMAT,
-            usage: U::TEXTURE_BINDING | U::COPY_DST | U::COPY_SRC,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        });
-        let mut encoder = device.create_command_encoder(&Default::default());
-        let (mut from, mut size) = (None::<wgpu::Texture>, SIDE);
-        loop {
-            // (This size's faces into the cube, once it is as small as it keeps.)
-            if size <= side {
-                let flat = from.as_ref().unwrap_or(&self.flat);
-                for face in 0..6 {
-                    let at = wgpu::TexelCopyTextureInfo { origin: wgpu::Origin3d { x: 0, y: face * size, z: 0 }, ..flat.as_image_copy() };
-                    let to = wgpu::TexelCopyTextureInfo { mip_level: (side / size).ilog2(), origin: wgpu::Origin3d { x: 0, y: 0, z: face }, ..cube.as_image_copy() };
-                    encoder.copy_texture_to_texture(at, to, wgpu::Extent3d { width: size, height: size, depth_or_array_layers: 1 });
-                }
-            }
-            if size <= LEAST {
-                break;
-            }
-            size /= 2;
-            let into = device.create_texture(&wgpu::TextureDescriptor {
-                label: Some("the ground halved"),
-                size: wgpu::Extent3d { width: size, height: 6 * size, depth_or_array_layers: 1 },
-                mip_level_count: 1,
+        let made = |label: &str, size: [u32; 2], layers: u32, sizes: u32, usage| {
+            device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(label),
+                size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: layers },
+                mip_level_count: sizes,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
                 format: FORMAT,
-                usage: U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC,
+                usage,
                 view_formats: &[],
                 texture_binding_view_dimension: None,
-            });
-            let read = from.as_ref().unwrap_or(&self.flat).create_view(&Default::default());
-            let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("the ground halved"),
-                layout: &pipeline.get_bind_group_layout(0),
-                entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&read) }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&sampler) }],
-            });
-            {
-                let view = into.create_view(&Default::default());
-                let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store };
-                let colours = [Some(wgpu::RenderPassColorAttachment { view: &view, depth_slice: None, resolve_target: None, ops })];
-                let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("the ground halved"), color_attachments: &colours, ..Default::default() });
-                p.set_pipeline(&pipeline);
-                p.set_bind_group(0, &group, &[]);
-                p.draw(0..3, 0..1);
-            }
-            from = Some(into);
+            })
+        };
+        let cube = made("a world's ground kept", [side; 2], 6, levels(side), U::TEXTURE_BINDING | U::COPY_DST | U::COPY_SRC);
+        let layout = by.pipeline.get_bind_group_layout(0);
+        let mut halves: Vec<(wgpu::Texture, wgpu::TextureView, wgpu::BindGroup)> = Vec::new();
+        for k in 1..levels(SIDE) {
+            let size = SIDE >> k;
+            let read = halves.last().map_or(flat, |h| &h.0).create_view(&Default::default());
+            let entries = [wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&read) }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&by.sampler) }];
+            let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("the ground halved"), layout: &layout, entries: &entries });
+            let into = made("the ground halved", [size, 6 * size], 1, 1, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC);
+            let view = into.create_view(&Default::default());
+            halves.push((into, view, group));
         }
-        queue.submit([encoder.finish()]);
-        Some(cube)
+        Keeping { side, cube, pipeline: by.pipeline.clone(), halves }
     }
-    /// The faces read back, one under the other, waited for: for tools and tests.
-    pub fn read(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Vec<u8>, String> {
-        crate::pictures::read_layer(device, queue, &self.flat, 0)
+    /// Its cube, drawn from the faces as they are baked (`flat`, before it in the same `encoder`, or sent already).
+    fn keep(&self, encoder: &mut wgpu::CommandEncoder, flat: &wgpu::Texture) -> wgpu::Texture {
+        for (_, view, group) in &self.halves {
+            let ops = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store };
+            let colours = [Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops })];
+            let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("the ground halved"), color_attachments: &colours, ..Default::default() });
+            p.set_pipeline(&self.pipeline);
+            p.set_bind_group(0, group, &[]);
+            p.draw(0..3, 0..1);
+        }
+        // (Each size's faces into the cube, from the finest it keeps.)
+        for (k, flat) in std::iter::once(flat).chain(self.halves.iter().map(|h| &h.0)).enumerate().filter(|(k, _)| SIDE >> k <= self.side) {
+            let size = SIDE >> k;
+            for face in 0..6 {
+                let at = wgpu::TexelCopyTextureInfo { origin: wgpu::Origin3d { x: 0, y: face * size, z: 0 }, ..flat.as_image_copy() };
+                let to = wgpu::TexelCopyTextureInfo { mip_level: (self.side / size).ilog2(), origin: wgpu::Origin3d { x: 0, y: 0, z: face }, ..self.cube.as_image_copy() };
+                encoder.copy_texture_to_texture(at, to, wgpu::Extent3d { width: size, height: size, depth_or_array_layers: 1 });
+            }
+        }
+        self.cube.clone()
+    }
+}
+/// What another world's ground is baked in and kept from, made on any thread (`Scene::bake_elsewhere`).
+pub struct Elsewhere {
+    globed: Globed,
+    keeping: Keeping,
+}
+impl Elsewhere {
+    pub fn new(device: &wgpu::Device, by: &Halver, side: u32) -> Elsewhere {
+        let globed = Globed::new(device);
+        let keeping = Keeping::of(device, by, &globed.flat, side);
+        Elsewhere { globed, keeping }
+    }
+    /// Baked and kept. None: the program that bakes is not there yet.
+    pub(crate) fn bake(&mut self, encoder: &mut wgpu::CommandEncoder, programs: &Programs, shared: &[wgpu::BindGroup; 3], own: &(wgpu::BindGroup, bool)) -> Option<wgpu::Texture> {
+        self.globed.bake(encoder, programs, shared, Some(own));
+        self.globed.baked.then(|| self.keeping.keep(encoder, &self.globed.flat))
     }
 }
 

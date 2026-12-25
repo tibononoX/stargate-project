@@ -46,6 +46,8 @@ pub struct Light {
     pub hour: Hour,
     pub galaxy: Option<Arc<GalaxySky>>,
     pub crowns: Option<Crowns>,
+    /// How far they have come over the first ones, 0 to 1: all at once as a world opens, in `CROWNS_COME` s where it is seen already (`crowns_come`).
+    crowned: f64,
     /// The star's light through its air, by its height and the place's: what the card reads.
     pub through: Vec<V4<f32>>,
     /// The northern lights held where they are told, their time and their flow, s.
@@ -140,7 +142,17 @@ impl When {
     }
 }
 
+/// A world seen already as its woods' own crowns are read: they come over the first ones in so many seconds, no wood of it changing colour at once.
+const CROWNS_COME: f64 = 8.0;
+
 impl Light {
+    /// Its woods' crowns told, as their trees' pictures have them now; `seen`: the world is on show, its land from afar by the first ones till now.
+    pub fn crowns_come(&mut self, crowns: Crowns, seen: bool) {
+        if seen && self.crowns.is_none() {
+            self.crowned = 0.0;
+        }
+        self.crowns = Some(crowns);
+    }
     /// None: its system cannot say where it is.
     pub fn new(p: &Placed) -> Option<Light> {
         let sky = Sky::new(p)?;
@@ -148,6 +160,7 @@ impl Light {
             hour: Hour::default(),
             galaxy: None,
             crowns: None,
+            crowned: 1.0,
             through: air_mass_table(sky.air_now()),
             still: None,
             room: None,
@@ -177,6 +190,13 @@ impl Light {
         self.sky.look_from_high(on);
         self.through = air_mass_table(self.sky.air_now());
         true
+    }
+    /// Over to this world from the one left, in one frame: the eye as open as it was, and only then used to what it sees here, slowly. (On its own, it
+    /// was as open as whoever is far off this world: at the switch the cockpit went twice as bright and came back in a second and a half, 2026-12-25;
+    /// and the stars went out for the beats its sky's light was not read back yet.)
+    pub fn eye_from(&mut self, left: &Light) {
+        self.opened = left.opened.handed(left.sky.exposure, self.sky.exposure);
+        self.stars = left.stars;
     }
     /// How far the eye is open, 1 as by day; by how much its light is told then.
     pub fn open(&self) -> [f64; 2] {
@@ -224,8 +244,11 @@ impl Light {
                 let least = want.open.min(self.sky.opened_by_lamp(l.round(self.sky.star), e.high));
                 least * (want.open / least).powf(self.room.map_or(0.0, |r| r.share.clamp(0.0, 1.0)))
             });
-            self.opened = self.opened.settled(open, self.room, when.since);
-            self.stars = want.stars;
+            // (Just come from another world, whose sky's light is not read back yet: held as it was.)
+            if back.read.is_some() || !self.opened.from_another() {
+                self.stars = self.opened.stars(self.stars, want.stars, when.since);
+                self.opened = self.opened.settled(open, self.room, when.since);
+            }
         }
         let [adapt, open] = self.open();
         let seen = Seen { adapt, drawn_at: adapt, stars: self.stars, suns_seen: back.sun_seen.unwrap_or([1.0; 3]), look };
@@ -243,8 +266,14 @@ impl Light {
         self.sky.give_seasons(&self.hour, &self.tones, f);
         give_galaxy(self.galaxy.as_deref(), f);
         match &self.crowns {
-            Some(c) => c.give(f),
-            None => give_first_crowns(f),
+            Some(c) if self.crowned >= 1.0 => c.give(1.0, f),
+            crowns => {
+                give_first_crowns(f);
+                if let Some(c) = crowns {
+                    self.crowned = (self.crowned + when.since / CROWNS_COME).min(1.0);
+                    c.give(self.crowned as f32, f);
+                }
+            }
         }
         let mut land = back.light.as_ref().map(|t| self.sky.land_light(&self.hour, e, t, over_sea, open));
         if let Some(l) = &mut land {

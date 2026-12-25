@@ -77,6 +77,7 @@ pub struct Drawn {
     pub corner: [u32; 4],
 }
 
+#[derive(Clone)]
 struct Laid {
     corners: wgpu::Buffer,
     by: [Option<(wgpu::Buffer, u32)>; 2],
@@ -91,6 +92,15 @@ pub struct Solids {
     lands: Vec<Laid>,
     which: Option<wgpu::Buffer>,
     told: Vec<Drawn>,
+}
+
+impl Solids {
+    /// As another scene has them on the card (`carried.rs`).
+    pub(crate) fn hands(&mut self, from: &Solids) {
+        if from.which.is_some() {
+            *self = Solids { size: from.size, picture: from.picture.clone(), many: from.many.clone(), forms: from.forms.clone(), lands: from.lands.clone(), which: from.which.clone(), told: Vec::with_capacity(from.told.capacity()) };
+        }
+    }
 }
 
 /// The programs that draw them; what each draws into; how each meets the depth.

@@ -45,7 +45,7 @@ impl Sown {
         if let Some((kinds, sizes)) = self.pictures.take() {
             let sizes: Vec<&[u8]> = sizes.iter().map(Vec::as_slice).collect();
             let layers = kinds * PER_KIND as u32;
-            if scene.meadow_pictured(&card.device, &card.queue, (WIDE as u32, HIGH as u32, layers), &sizes).is_err() {
+            if scene.meadow_pictured(&card.device, draw::meadow::Pictures::of(&card.device, &card.queue, (WIDE as u32, HIGH as u32, layers), &sizes)).is_err() {
                 self.changed = true;
             }
         }

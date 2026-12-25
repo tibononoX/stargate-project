@@ -2,19 +2,46 @@
 //! the land's light on it, its ground.
 use draw::scene::Scene;
 use forms::gate::told::Light;
+use base::jobs::{Need, Pool, State};
 
 use crate::card::Card;
 use crate::gated::{BALL, Gated, Seen};
 
+/// Over a world by ship from so high, m, nothing that stands on it is seen: a gate and its DHD, some 9 m round, are under a pixel.
+const FAR_OVER: f64 = 20_000.0;
+
 impl crate::flown::Flown {
+    /// Whether it is flown over so high that nothing standing on its land is seen, played: what stands there is made ready aside, a part at a time.
+    pub(crate) fn far_over(&self) -> bool {
+        !self.settles() && !self.trip.going() && self.high() > FAR_OVER
+    }
     /// The gate this frame: told as it is seen where the chart is its own and the eye sees it (`sight.rs`), left out anywhere else and on any other world.
-    pub(crate) fn gate_beat(&self, gated: &mut Option<Gated>, card: &Card, scene: &mut Scene, _: &world::pieces::Seen, focal: f64) {
+    pub(crate) fn gate_beat(&mut self, gated: &mut Option<Gated>, (card, pool): (&Card, &Pool), scene: &mut Scene, focal: f64) {
         let which = self.over.place().mapped.facts.which;
         if which.body != world::other_world::Body::Gate {
             return scene.gate_told(&card.queue, None, false);
         }
         if gated.is_none() {
-            *gated = Gated::of_seed(which.seed);
+            // (Gone over to by ship, so high over its land that none of it would be seen: made on a job's thread, there long before it is.)
+            if self.far_over() {
+                let (device, queue, seed, ago) = (card.device.clone(), card.queue.clone(), which.seed, self.dialled);
+                let asked = self.others.gate_made.get_or_insert_with(|| {
+                    crate::laying::beside(pool, Need::Ahead, move || {
+                        let mut g = Gated::of_seed(seed)?;
+                        g.dialled = Some(crate::dialled::Dialled::new(seed, ago));
+                        g.kept_on((&device, &queue));
+                        Some(g)
+                    })
+                });
+                match asked.take() {
+                    State::Waiting => return scene.gate_told(&card.queue, None, false),
+                    State::Done(g) => (*gated, self.others.gate_made) = (g, None),
+                    State::Failed => self.others.gate_made = None,
+                }
+            }
+            if gated.is_none() {
+                *gated = Gated::of_seed(which.seed);
+            }
         }
         let (chart, at) = (&self.over.under.chart, &self.at);
         let [ex, ez] = chart.flat(at.up, self.over.radius());

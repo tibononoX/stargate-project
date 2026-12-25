@@ -229,7 +229,7 @@ impl Flown {
         }
         // (Its land made whole aside as soon as it is made, as a ship's is: some 400 MB of the card's, or the tunnel stood still for them.)
         if let Some(a) = self.trip.ahead.ready(ID)
-            && let Some((began, took)) = a.whole(card, pool)?
+            && let Some((began, took)) = a.whole(card, pool, scene)?
         {
             self.parts.push((&crate::ahead::WHOLE, began, took));
         }

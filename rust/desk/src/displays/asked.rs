@@ -11,6 +11,11 @@ impl crate::flown::Flown {
     /// The HUD this frame: what its displays are drawn by made ready, then all of it laid (`hud.rs`).
     pub(crate) fn hud_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         self.displays_beat(card, pool, scene);
+        if self.hud.up || self.seated {
+            let (places, system) = (&mut self.hud.modes.places, &self.over.light.sky.system);
+            (places.since, places.me) = (self.when.since, system.me);
+            places.of(self.over.place(), (!self.whole).then_some(pool), &system.map);
+        }
         self.hud_laid(card, scene)?;
         self.onland_laid(card, scene)?;
         self.sped_laid(card, scene)

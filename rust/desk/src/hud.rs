@@ -1,12 +1,15 @@
 //! The jumper's HUD (rust/docs/systems/the-jumpers-hud.md) as desk lays it each frame: from the seat it is flown from, its power up or going, out of
 //! the eye the frame is drawn from (not from the chase view); the pane as that eye sees it, the flight's figures; laid by `hud_edge.rs` with
 //! `hud_painter.rs`, told the scene, which draws it on the glass (`draw::hud`). Its letters made where the window or the view's width changes.
+use web_time::Instant;
+
 use draw::hud::Block;
 use draw::scene::Scene;
 use forms::jumper::hull::measures::{SUNK, face_surface};
 use forms::jumper::shape::SHAPE;
 use forms::jumper::windshield::{PANE, glass};
 use sim::ship::{matrix_of, out_of};
+use sim::space::Which as By;
 use sim::views::ways_in;
 
 use crate::card::Card;
@@ -59,6 +62,38 @@ pub struct Hud {
     pub(crate) up: bool,
     /// Laid and not shown (F5): to feel its speed by all the rest.
     pub(crate) hid: bool,
+    heights: Heights,
+}
+/// Its height's figures, and who holds it back, as they give way to those over another world, softly: 231,208 km over a moon was 9,001 km over its planet
+/// from one frame to the next, and told which one its frame had taken the jumper in (2026-12-25).
+#[derive(Default)]
+struct Heights {
+    /// Which world they are over, by its place on the system's map; when they were last told; for how long they give way, s.
+    over: u32,
+    laid: Option<Instant>,
+    since: Option<f64>,
+    now: HeightTold,
+    was: HeightTold,
+}
+type HeightTold = ((Option<&'static str>, f64), Option<(&'static str, f64)>, crate::hud_painter::Words);
+/// So long the old ones take to go, then the new ones to come, s.
+const GIVES_WAY: f64 = 0.4;
+/// Those not laid for so long, s, give way to nothing: they were not seen.
+pub(crate) const SHOWN: f64 = 2.0;
+impl Heights {
+    /// What of them is shown this frame, `s` after the last, how much less of it.
+    fn told(&mut self, f: &mut Flight, over: u32, s: f64) {
+        if core::mem::replace(&mut self.over, over) != over && self.laid.is_some_and(|l| l.elapsed().as_secs_f64() < SHOWN) {
+            (self.was, self.since) = (self.now, Some(-s));
+        }
+        (self.now, self.laid) = ((f.height, f.under, f.read.most), Some(Instant::now()));
+        self.since = self.since.map(|t| t + s);
+        match self.since.map(|t| t / GIVES_WAY) {
+            Some(t) if t < 1.0 => ((f.height, f.under, f.read.most), f.read.less) = (self.was, t as f32),
+            Some(t) if t < 2.0 => f.read.less = (2.0 - t) as f32,
+            _ => self.since = None,
+        }
+    }
 }
 impl Default for Hud {
     fn default() -> Hud {
@@ -90,6 +125,7 @@ impl Default for Hud {
             took: std::time::Duration::ZERO,
             up: false,
             hid: false,
+            heights: Default::default(),
         }
     }
 }
@@ -126,7 +162,7 @@ impl crate::flown::Flown {
     /// The HUD this frame, told the scene: none but from the seat the jumper is flown from, its power up or going down (its engine
     /// on or off); seen from outside it, the window's own, as the player has it.
     pub(crate) fn hud_laid(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
-        let started = web_time::Instant::now();
+        let started = Instant::now();
         // (None on a bare world's frames, as no jumper is drawn there: the land and the sky alone, compared frame to frame.)
         let asked = self.controls.displays.take();
         let (outside, much) = self.chased.as_ref().map_or((false, 1.0), |c| c.hud());
@@ -167,7 +203,9 @@ impl crate::flown::Flown {
         // (The eye's place across the glass: its own frame's port way, from the jumper's middle.)
         let across = if outside { 0.0 } else { dot(sub(lens.eye, b.at), [turn[0], turn[1], turn[2]]) };
         let set = (self.controls.throttle(), self.over.radius());
-        let flight = Flight { engine: Engine::of(&power, !b.touching), read: h.modes.read(p, set, !h.avoids.on), ..flight_of(p, set.0, set.1, self.over.under.sea()) };
+        let mut flight = Flight { engine: Engine::of(&power, !b.touching), read: h.modes.read(p, set, !h.avoids.on), ..flight_of(p, set.0, set.1, self.over.under.sea()) };
+        let over = height_over(p, (&self.others, self.over.light.hour.heavens.axes), &mut flight).unwrap_or(h.modes.places.me as u32);
+        h.heights.told(&mut flight, over, self.when.since);
         let rail = if outside { &h.outside.rail } else { &h.rails[usize::from(across < 0.0)] };
         let outline = if outside { &h.outside.edge[..] } else { &h.outline[..] };
         h.painter.begin(unit);
@@ -271,6 +309,23 @@ fn flight_of(p: &crate::piloting::Piloting, throttle: f64, radius: f64, sea: Opt
         Mode::Space => ((None, high), f.aloft.as_ref().map(|a| ("AP", apoapsis(p, a, drive, radius) - sea.unwrap_or(0.0)))),
     };
     Flight { mode, throttle: if b.flies { throttle } else { 0.0 }, nose, going, speed, height, under, engine: Engine::RUNS, read: Default::default() }
+}
+/// In space, held back by another world than the one its frame is of: its height told over that one, whose name the tab says, as it will be once that
+/// one's frame has taken it (`switching.rs`), so that nothing of it says when: which one, by its place on the system's map. (Hovering 113 km over its
+/// planet it said 232,048 km, those over the moon it came from, till the planet's frame took it: 2026-12-25.)
+fn height_over(p: &crate::piloting::Piloting, (others, axes): (&crate::switching::Others, [[f64; 3]; 3]), flight: &mut Flight) -> Option<u32> {
+    let by = p.flying.space?.1?;
+    let o = p.bodies().iter().find(|b| b.key == by && !matches!(by, By::Home | By::Sun | By::Star(_)))?;
+    let a = p.seen_from(o, axes)?;
+    // (By its own numbers once it is made, those its frame will go by.)
+    let its = others.ahead.get(o.id?).map(|w| &w.over);
+    let (radius, sea) = its.map_or((o.radius, 0.0), |w| (w.radius(), w.under.sea().unwrap_or(0.0)));
+    let pull = its.map_or(sim::drive::GM_EARTH * o.mass / (o.radius * o.radius), crate::piloting::pull_of);
+    let high = dot(a.p, a.p).sqrt() - radius - sea;
+    let v = add(a.v, scale(ways_in(a.q)[2], p.driven()));
+    let under = if flight.mode == Mode::Space { ("AP", sim::aloft::apses_of(a.p, v, pull, radius)[0] - sea) } else { ("alt", high) };
+    (flight.height, flight.under) = ((None, high), Some(under));
+    o.id
 }
 /// How high its orbit takes it over the planet's radius, m (endless: falling off for good): as the stars see it go, the planet's turning added.
 fn apoapsis(p: &crate::piloting::Piloting, a: &sim::aloft::Aloft, drive: f64, radius: f64) -> f64 {

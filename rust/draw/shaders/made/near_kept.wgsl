@@ -50,7 +50,7 @@ fn main_() {
       craterFresh_ = bitcast<f32>(select(fetch_u_g(vec3i(vec2i(gl_FragCoord.xy), 1), 0).y, far_.y, far_.x != 0u));
     }
   }
-  // (Kept: where a ring holds the place, on ground that lies flat enough to be seen from above, away from what stands up from it near the gate. Its
+  // (Kept: where a ring holds the place, on ground that lies flat enough to be seen from above. Its
   // covers are in what is kept: they are worked out only where no ring is read.)
   kdx_ = dpdx(v_at.xz);
   kdy_ = dpdy(v_at.xz);
@@ -60,13 +60,17 @@ fn main_() {
   let kFine: f32 = max(0.7 * kNarrow, 0.125 * px);
   let kGate: vec2f = v_at.xz - fr.u_gateAt;
   let kTop: f32 = groundPlanes(mesh).x;
-  if (atFeet() && fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && kTop > 0.5 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && !lipMet(v_at.xz, off) && !(drowned() && pieceWater_.x > 0.0)) {
+  // (Round the gate's legs and the DHD's feet their berm stands on what is kept, round a rock its lip, met on the way down as where the ground is worked out.
+  // Worked out there too, as it was, those few square metres cost 10 ms of a frame to whoever stood at the DHD: 2026-12-25.)
+  let kBerm: bool = length(kGate) < 3.31 || length(kGate - vec2f(-4.10, 4.60)) < 1.19;
+  if (atFeet() && fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && kTop > 0.5 && !(drowned() && pieceWater_.x > 0.0)) {
     ring_ = ringFor(v_at.xz, kNarrow);
   }
   // (Where a ring holds its ground, its water still asks for its season's warmth, which says whether it and its meres are frozen; and for its covers, where
   // wet ground's reach under water (cover.wgsl deep_): some 0.3 m of a river, 2 m of still water, and of any in cool rainy country, where peat stains it.)
   let dDeep_: f32 = waterStep_();
-  var asks_: bool = ring_ < 0;
+  let kLips: bool = ring_ >= 0 && lipMet(v_at.xz, off);
+  var asks_: bool = ring_ < 0 || kLips;
   if (!asks_ && waterKept()) {
     north_ = smoothstep(-0.05, 0.05, v_north.z);
     fieldC_ = 0.0;
@@ -76,9 +80,13 @@ fn main_() {
     asks_ = pieceWater_.x < reach_ && (pieceWater_.x > -0.5 * dDeep_ - 1e-3 || pieceWater_.y > 0.0236);
   }
   if (asks_) {
-    tonesToo_ = ring_ < 0 || off > fr.u_nearGround.x;
+    tonesToo_ = ring_ < 0 || kLips || off > fr.u_nearGround.x;
     finerHere(v_q, px, mesh, n);
   coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
+    // (Sand alone is worked out by a rock: its wind's ripples die down there, `stonesBy`, and what is kept has them.)
+    if (kLips && cw9_ + cw15_ + cw16_ > 0.02) {
+      ring_ = -1;
+    }
   }
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken above, where every pixel takes it.)
   if (waterKept()) {
@@ -166,19 +174,37 @@ fn main_() {
   if (ring_ >= 0) {
     // Its depth, stepped through the height it is kept with: as below, one reading a step.
     var gAt: vec2f = v_at.xz;
+    var gN: vec3f = n;
+    // (What stands on it there: the gate's berm, the rocks' lips, gone where the list of them ends.)
+    var gLips: vec4i = vec4i(0);
+    if (kLips) {
+      gLips = moundsNear(v_at.xz);
+    }
+    let gLipsNear_: f32 = clamp(2.0 * stonesNear(off), 0.0, 1.0);
+    // (Its highest there, m; none, and it is the kept relief alone.)
+    let gStood: f32 = max(select(0.0, bermTop_(), kBerm), lipTop_(gLips) * gLipsNear_);
     var gHollow: f32 = 0.0;
     var gShadow: f32 = 0.0;
     let gDeep: f32 = select(0.0, 1.0 - smoothstep(0.6 * fr.u_parallax, fr.u_parallax, off), fr.u_parallax > 0.0);
     let gDown: f32 = -dot(way, n);
-    let kDepth: f32 = 0.25 * ringShape(ring_, v_at.xz, kdx_, kdy_).w;
-    if (gDeep > 0.0 && gDown > 0.05 && kDepth > 0.0) {
+    var kDepth: f32 = 0.25 * ringShape(ring_, v_at.xz, kdx_, kdy_).w;
+    if (gDeep > 0.0 && gDown > 0.05 && kDepth + gStood > 0.0) {
       let gAlong: vec2f = way.xz / gDown;
+      let kSeen: vec2f = v_at.xz + gAlong * min(gDeep * kDepth, 0.50 / max(length(gAlong), 1e-4));
+      let kSun: vec2f = fr.u_sunTo.xz / max(dot(fr.u_sunTo, n), 0.05);
+      let kPast: i32 = ringPast_(ring_, kSeen, kSeen + kSun * min(gDeep * (kDepth + gStood), 0.50 / max(length(kSun), 1e-4)));
+      if (kPast != ring_) {
+        ring_ = kPast;
+        kDepth = 0.25 * ringShape(ring_, v_at.xz, kdx_, kdy_).w;
+      }
       let gAmp: f32 = min(gDeep * kDepth, 0.50 / max(length(gAlong), 1e-4));
-      let gSteps: i32 = min(i32(mix(14.0, 6.0, gDown)), 2 + i32(length(gAlong) * gAmp / px));
-      let gStep: f32 = gAmp / f32(gSteps);
+      let gTop: f32 = min(gDeep * gStood, 0.50 / max(length(gAlong), 1e-4));
+      let gSpan: f32 = gAmp + gTop;
+      let gSteps: i32 = min(i32(mix(14.0, 6.0, gDown)), 2 + i32(length(gAlong) * gSpan / px));
+      let gStep: f32 = gSpan / f32(gSteps);
       let gSunUp: f32 = dot(fr.u_sunTo, n);
       let gSunAlong: vec2f = fr.u_sunTo.xz / max(gSunUp, 0.05);
-      let gLong: f32 = min(gAmp, 0.50 / max(length(gSunAlong), 1e-4));
+      let gLong: f32 = min(gSpan, 0.50 / max(length(gSunAlong), 1e-4));
       let gSun: i32 = select(0, min(6, 1 + i32(length(gSunAlong) * gLong / px)), gSunUp > 0.05);
       let gRise: f32 = gLong / f32(max(gSun, 1));
       var gWas: f32 = 0.0;
@@ -186,9 +212,13 @@ fn main_() {
       var gI: i32 = 0;
       var gLooking: bool = true;
       for (var j: i32 = 0; j <= gSteps + gSun + fr.u_zero; j++) {
-        let t: f32 = select(-gHit + f32(j - gI) * gRise, f32(gI) * gStep, gLooking);
+        let t: f32 = select(-gHit + f32(j - gI) * gRise, f32(gI) * gStep - gTop, gLooking);
         let o: vec2f = select(gAt + gSunAlong * (f32(j - gI) * gRise), v_at.xz + gAlong * t, gLooking);
-        let surface: f32 = -gAmp * (1.0 - ringHigh(ring_, o));
+        var up: f32 = 0.0;
+        if (gTop > 0.0) {
+          up = gDeep * stoodAt_(o, kBerm, gLips, gLipsNear_);
+        }
+        let surface: f32 = up - gAmp * (1.0 - ringHigh(ring_, o));
         if (gLooking) {
           let gap: f32 = t + surface;
           if (gap >= 0.0 || gI == gSteps) {
@@ -203,15 +233,25 @@ fn main_() {
             gI++;
           }
         } else {
-          gShadow = max(gShadow, clamp((surface - t) / max(0.25 * gAmp, 1e-4), 0.0, 1.0));
+          gShadow = max(gShadow, clamp((surface - t) / max(0.25 * gSpan, 1e-4), 0.0, 1.0));
         }
       }
       gHollow = select(0.0, max(0.0, gHit) / gAmp, gAmp > 0.0);
       gShadow *= gDeep;
+      // (What stands up there lit by its slopes.)
+      if (gTop > 0.0) {
+        let u0: f32 = stoodAt_(gAt, kBerm, gLips, gLipsNear_);
+        let u1: vec2f = vec2f(stoodAt_(gAt + vec2f(0.02, 0.0), kBerm, gLips, gLipsNear_), stoodAt_(gAt + vec2f(0.0, 0.02), kBerm, gLips, gLipsNear_));
+        gN = normalize(n - gDeep * vec3f(u1.x - u0, 0.0, u1.y - u0) / 0.02);
+      }
     }
     let kColour: vec4f = ringColour(ring_, gAt, kdx_, kdy_);
     let kShape: vec4f = ringShape(ring_, gAt, kdx_, kdy_);
     c = 2.0 * kColour.xyz * kColour.xyz * (1.0 - 0.15 * gHollow * gDeep);
+    // (Shut in against the stones near.)
+    if (kLips) {
+      c *= 1.0 - 0.3 * stonesBy(gAt).x * stonesNear(off);
+    }
     var gWet: f32 = ringMore(ring_, gAt).x;
     if (iceKeeps_()) {
       iceKept_(ringMoreSeen(ring_, gAt, kdx_, kdy_).x);
@@ -219,15 +259,15 @@ fn main_() {
     }
     let kLean: vec3f = 4.0 * vec3f(kShape.x - 0.5, select(kColour.w - 0.5, 0.0, kTop > 0.9), kShape.y - 0.5);
     // (Their bumps: the light as on its finer slopes, R2.)
-    let gFacing: f32 = dot(normalize(n - kLean), fr.u_sunTo);
+    let gFacing: f32 = dot(normalize(gN - kLean), fr.u_sunTo);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
     if (fr.u_globe.w >= 1.5) {
       wetGround_ = gWet * (1.0 - gShadow);
-      wetN_ = normalize(n - kLean);
+      wetN_ = normalize(gN - kLean);
       sky *= ringOpen(ring_, gAt, kDepth, px);
     } else {
-      lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, n), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
+      lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
     }
   } else if (fr.u_groundOn > 0.5 && px < 2.58) {
     let gNear: f32 = 1.0 - pastFeet(off);

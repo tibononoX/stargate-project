@@ -24,6 +24,7 @@ pub enum Onto {
     Cast(usize),
     View,
 }
+#[derive(Clone)]
 struct Laid {
     corners: wgpu::Buffer,
     triangles: wgpu::Buffer,
@@ -54,6 +55,12 @@ pub struct Ship {
     stands: ([[f32; 3]; 2], f32),
 }
 impl Ship {
+    /// As another scene has it on the card: its meshes, its picture from the sun, its block (`carried.rs`).
+    pub(crate) fn hands(&mut self, from: &Ship) {
+        if from.sun.is_some() {
+            (self.meshes, self.sun, self.aboard) = (from.meshes.clone(), from.sun.clone(), from.aboard.clone());
+        }
+    }
     fn laid(&self, p: &mut wgpu::RenderPass<'_>, d: &Drawn) {
         let (Some(m), Some((group, draw))) = (self.meshes.get(&d.mesh), self.groups.get(&(d.program, d.slot))) else { return };
         p.set_bind_group(3, group, if *draw { &[0] } else { &[] });

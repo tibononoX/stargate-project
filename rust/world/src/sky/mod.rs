@@ -174,6 +174,7 @@ impl Sky {
             around.giant = None;
         }
         let neighbours = neighbours_from(&home_bodies, moon.is_none().then_some(index));
+        let home_seen = home_seen(&home_bodies, index, surface);
         let radius = facts.body.radius_km * 1000.0;
         let air = air_layers(env, facts.body.scale_height * 1000.0, radius);
         let (colors, hue) = (colors_of(env, facts.seed), star_color(env.star.temperature));
@@ -201,8 +202,8 @@ impl Sky {
             star: suns.lit.star,
             suns,
             reflects: reflected(&p.mapped.map, env, &colors, air),
-            home: home_drawn(&home_bodies, index, surface),
-            home_seen: home_seen(&home_bodies, index, surface),
+            home: home_drawn(home_seen.as_ref(), surface),
+            home_seen,
             neighbours,
             grounds: Grounds::default(),
             culls: true,
@@ -236,6 +237,22 @@ impl Sky {
             }
         }
         self.grounds = g;
+    }
+    /// The grounds told to the sky left, as this one's at once, one going over to this world from that: told the next frame alone, the balls of all the
+    /// others were bare in the first one. The world left is one of its bodies now, this one no more.
+    pub fn grounds_from(&mut self, left: &Sky) {
+        let (was, me) = (left.system.me, self.system.me);
+        let now = |body: Option<usize>| match body {
+            None => Some(was),
+            Some(b) if b == me => None,
+            other => other,
+        };
+        let g = &left.grounds;
+        self.tell_grounds(Grounds {
+            kept: g.kept.iter().map(|&(body, frame)| (now(body), frame)).collect(),
+            fine: g.fine.map(|(body, frame, top)| (now(body), frame, top)),
+            means: g.means.iter().map(|&(body, mean)| (now(body), mean)).collect(),
+        });
     }
     /// The look from high up, or today's: its air, and the balls of its planets in it (`Neighbour::seen_through`).
     pub fn look_from_high(&mut self, on: bool) {

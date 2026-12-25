@@ -75,6 +75,9 @@ var<private> tonesToo_: bool = true;
 // Whether rock or snow hides all of its covers there.
 var<private> bareAll_: bool = false;
 
+// Under so much of radius, m, a moon is a rock, lumpy (world/src/map/rock.rs): most of its ground stands kilometres over its sphere, none of it mountains.
+const ROCK_UNDER_: f32 = 300000.0;
+
 fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   nearWay_ = way;
   toneQ_ = q;
@@ -114,6 +117,11 @@ fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
   }
   wetTide_ = t1_;
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);
+  // (Such a moon's ice lies over its rock, as from afar (globe.wgsl groundAt): by how high it stands all its ground was bare rock's (steepOver), and a moon
+  // of ice, pale from afar, went dark as one came near.)
+  if (world_.R_ < ROCK_UNDER_) {
+    lines_.x *= 1.0 - cw0_;
+  }
   // (What fire laid over them, by its live volcanoes: fire.ts.)
   if (burns()) {
     fireAt(v_q, px);

@@ -115,9 +115,15 @@ impl Tiles {
 fn own_of(name: &str) -> Result<&'static [crate::bound::Bind], String> {
     made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"))
 }
-impl Specks {
-    /// Room for so many kinds' pictures.
-    pub fn new(device: &wgpu::Device, data: &Data, programs: &Programs, layers: u32) -> Result<Specks, String> {
+/// The things' pictures themselves, nothing in them yet, made on any thread that has the card.
+pub struct Room {
+    pictures: [wgpu::Texture; 2],
+    fine: [wgpu::Texture; 2],
+    deep: wgpu::TextureView,
+}
+impl Room {
+    /// For so many kinds' pictures.
+    pub fn of(device: &wgpu::Device, layers: u32) -> Room {
         use wgpu::TextureUsages as U;
         let picture = |label, side: u32, layers: u32, sizes: u32, format, usage| {
             device.create_texture(&wgpu::TextureDescriptor {
@@ -136,6 +142,12 @@ impl Specks {
         let pictures = ["the things' colours", "the things' ways"].map(|n| picture(n, side, layers.max(2), SIZES, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC));
         let fine = ["a thing drawn fine", "its ways drawn fine"].map(|n| picture(n, drawn, 1, 1, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING));
         let deep = picture("a thing's depth", drawn, 1, 1, wgpu::TextureFormat::Depth32Float, U::RENDER_ATTACHMENT).create_view(&Default::default());
+        Room { pictures, fine, deep }
+    }
+}
+impl Specks {
+    /// The things' pictures, made in that room.
+    fn new(device: &wgpu::Device, data: &Data, programs: &Programs, Room { pictures, fine, deep }: Room) -> Result<Specks, String> {
         let lists = Specks::lists(device, data, programs)?;
         let views = [fine[0].create_view(&Default::default()), fine[1].create_view(&Default::default())];
         let but = [(FINE[0], &views[0]), (FINE[1], &views[1])];
@@ -211,22 +223,27 @@ impl crate::scene::Scene {
             return false;
         }
         if self.specks.is_none() {
-            self.specks = Specks::new(card.0, &self.data, &self.programs, layers).ok();
-            // (From now on they are what the things seen by them read.)
-            if let Some(s) = &self.specks {
-                for (name, t) in NAMES.iter().zip(&s.pictures) {
-                    self.data.pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
-                }
-                if self.regroup(card.0).is_err() {
-                    self.specks = None;
-                }
-            }
+            self.things_room(card.0, Room::of(card.0, layers));
         }
         let Some(s) = &self.specks else { return false };
         let mut encoder = card.0.create_command_encoder(&Default::default());
         s.paint(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.things), (kind, slot, by_what), of, ball);
         card.1.submit([encoder.finish()]);
         true
+    }
+    /// Whether there is room for the things' pictures; the room for them given, made aside: from then on they are what the things seen by them read.
+    pub fn has_things_room(&self) -> bool {
+        self.specks.is_some()
+    }
+    pub fn things_room(&mut self, device: &wgpu::Device, room: Room) {
+        self.specks = Specks::new(device, &self.data, &self.programs, room).ok();
+        let Some(s) = &self.specks else { return };
+        for (name, t) in NAMES.iter().zip(&s.pictures) {
+            self.data.pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
+        }
+        if self.regroup(device).is_err() {
+            self.specks = None;
+        }
     }
     /// What the things seen by their pictures are told of the window: its size, px.
     pub fn things_specks(&self, queue: &wgpu::Queue, window: [f32; 2]) {

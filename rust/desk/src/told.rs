@@ -38,6 +38,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --resume          from where the last run told so was (resume.txt, kept every 2 s and as it closes); none there: as told (--resume=new: as told, and kept)
   --drive=<folder>  given orders by files written there, while open: rust/docs/recipes/driving-an-open-copy.md (a development build's alone); its
                     window behind the others, silent, --size its size; the player's settings read, never written
+  --reads=<file>    a file of such orders read, and no more: each line that is not one said, with why
   --pads            with --drive: the game controllers read too, as in the game played (without it a driven copy hears none)
   --logs=<folder>   where reports of faults are written; without it logs/
   --who=<name>      whose copy it is, in the window's title (a session trying things names its own; <name>, timing if it times)
@@ -193,6 +194,9 @@ fn numbers<const N: usize>(value: &str) -> Option<[f64; N]> {
     value.split(',').map(|v| v.parse().ok()).collect::<Option<Vec<f64>>>()?.try_into().ok()
 }
 
+#[cfg(feature = "driven")]
+pub use crate::driven::reads;
+
 /// What a window is called: a session's copy by whose it is and what it was opened for (the owner, 2026-12-24: "more contextual to describe what the
 /// session running it does"), any other by its program's name; then its figures, if there are any.
 pub fn title(program: &str, who: Option<&str>, what: Option<&str>, figures: &str) -> String {
@@ -235,6 +239,12 @@ impl Told {
     pub fn titled(&self, program: &str, figures: &str) -> String {
         let of = self.session();
         title(program, of.as_ref().map(|o| &*o[0]), of.as_ref().map(|o| &*o[1]), figures)
+    }
+    /// The same of a driven copy, what it is at (`Driver::doing`) by whose it is: at the end it was cut off, what it is for being long.
+    pub fn titled_at(&self, program: &str, doing: &str, figures: &str) -> String {
+        let of = self.session();
+        let who = format!("{}, {doing}", of.as_ref().map_or(program, |o| &o[0]));
+        title(program, Some(&who), of.as_ref().map(|o| &*o[1]), figures)
     }
     pub fn of(args: impl Iterator<Item = String>) -> Result<Told, String> {
         let mut t = Told { view: "1km".into(), ..Told::default() };
@@ -350,6 +360,8 @@ mod tests {
         assert_eq!(of(Some("UI - Jumper HUD"), Some("")), "Stargate Galaxy (UI - Jumper HUD) | moon: 10 frames a second");
         assert_eq!(of(None, Some("The sea")), "Stargate Galaxy | moon: 10 frames a second", "the owner's own");
         assert_eq!(title("Ascended Editor", Some("A trial"), None, ""), "Ascended Editor (A trial)");
+        let driven = Told { who: Some("A trial".into()), ..Told::default() }.titled_at("Stargate Galaxy", "wait settled (3 of 9, 0:12)", "3000");
+        assert!(driven.contains("A trial, wait settled (3 of 9, 0:12)") && driven.ends_with(" | 3000"), "before what it was opened for: {driven}");
     }
     #[test]
     fn what_is_not_known_is_refused() {

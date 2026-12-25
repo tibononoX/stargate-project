@@ -49,16 +49,13 @@ pub(crate) struct Painting {
     none: wgpu::BindGroup,
     painted: usize,
 }
-impl Scene {
-    /// The pictures its world's stones wear from now on, in their layers' order: painted some at a time (`looks_painted`).
-    pub fn looks_asked(&mut self, device: &wgpu::Device, pool: &Pool, all: Vec<Look>) {
-        self.looks = None;
-        if all.is_empty() {
-            return;
-        }
-        let into = device.create_texture(&wgpu::TextureDescriptor {
+/// The picture they are painted in, nothing in it yet, made on any thread that has the card: so many layers.
+pub struct Room(wgpu::Texture);
+impl Room {
+    pub fn of(device: &wgpu::Device, layers: usize) -> Room {
+        Room(device.create_texture(&wgpu::TextureDescriptor {
             label: Some(NAME),
-            size: wgpu::Extent3d { width: SIDE, height: SIDE, depth_or_array_layers: all.len().max(2) as u32 },
+            size: wgpu::Extent3d { width: SIDE, height: SIDE, depth_or_array_layers: layers.max(2) as u32 },
             mip_level_count: SIZES,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
@@ -66,7 +63,16 @@ impl Scene {
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::RENDER_ATTACHMENT,
             view_formats: &[],
             texture_binding_view_dimension: None,
-        });
+        }))
+    }
+}
+impl Scene {
+    /// The pictures its world's stones wear from now on, in their layers' order, in that room: painted some at a time (`looks_painted`).
+    pub fn looks_asked(&mut self, device: &wgpu::Device, pool: &Pool, all: Vec<Look>, Room(into): Room) {
+        self.looks = None;
+        if all.is_empty() {
+            return;
+        }
         let nothing = layout(device, "nothing", &[]);
         let none = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("nothing"), layout: &nothing, entries: &[] });
         let mut programs: Vec<((&str, &str), Its)> = Vec::new();

@@ -121,6 +121,8 @@ struct Now {
     last_way: Option<[f64; 2]>,
     longest: f64,
     last: f64,
+    /// What was waited for last.
+    lacked: String,
 }
 
 /// An order as acts in a row.
@@ -168,7 +170,7 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         Order::Goal(Goal::Engine(_) | Goal::Leave) => vec![Act::Goal],
         Order::Goal(_) => vec![Act::Catch(true), Act::Goal],
         Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Go(..) | Order::Near(_) | Order::Spot(_) | Order::Be(_) | Order::Hour(_) | Order::Flare(..) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) | Order::Sounds(..) | Order::Wormhole(_) | Order::Wormholes(..) => vec![Act::Own],
-        Order::Close => Vec::new(),
+        Order::Stay(_) | Order::Close => Vec::new(),
     }
 }
 
@@ -519,7 +521,10 @@ impl Hand {
             For::Settled => {
                 let waits = p.waits();
                 match (&waits, self.now.quiet) {
-                    (Some(_), _) => self.now.quiet = None,
+                    (Some(w), _) => {
+                        self.now.quiet = None;
+                        self.now.lacked.clone_from(w);
+                    }
                     (None, None) => self.now.quiet = Some((self.now.frames, now)),
                     _ => {}
                 }
@@ -529,7 +534,8 @@ impl Hand {
         };
         match there {
             true => {
-                self.said.push(format!("after {gone:.1} s"));
+                let last = if self.now.lacked.is_empty() { String::new() } else { format!(", the last of it {}", self.now.lacked) };
+                self.said.push(format!("after {gone:.1} s{last}"));
                 Poll::Ready(Ok(()))
             }
             false if gone >= most => Poll::Ready(Err(format!("{lacks}, after {gone:.1} s"))),

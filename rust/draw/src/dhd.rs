@@ -17,6 +17,41 @@ pub fn put(block: &mut made::Dhd, name: &str, v: &[f32]) {
     crate::gate::lay(bytemuck::bytes_of_mut(block), made::Dhd::PARTS, name, v, name == "u_put");
 }
 
+/// A DHD as it is kept on the card: its corners and triangles (so many of the triangles' corners are its solid parts), the picture of its keys' symbols,
+/// its block. Made on any thread, then given to whichever scene draws its world (`Scene::dhd_given`).
+#[derive(Clone)]
+pub struct Kept {
+    laid: (wgpu::Buffer, wgpu::Buffer, u32),
+    symbols: wgpu::TextureView,
+    block: wgpu::Buffer,
+    bytes: u64,
+}
+impl Kept {
+    /// Of its corners (eight numbers each), its triangles, how many of their corners are its solid parts; the picture of its keys' symbols, a byte a
+    /// pixel, with its smaller sizes (the first `wide` by `high`).
+    pub fn of((device, queue): (&wgpu::Device, &wgpu::Queue), (corners, triangles, solid): (&[f32], &[u16], u32), (wide, high): (u32, u32), sizes: &[&[u8]]) -> Kept {
+        let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
+        let mut even: Vec<u16> = triangles.to_vec();
+        even.resize(even.len().next_multiple_of(2), 0);
+        let laid = (buffer("the DHD's corners", bytemuck::cast_slice(corners), wgpu::BufferUsages::VERTEX), buffer("the DHD's triangles", bytemuck::cast_slice(&even), wgpu::BufferUsages::INDEX), solid.min(triangles.len() as u32));
+        let bytes: Vec<u8> = sizes.iter().flat_map(|s| s.iter().copied()).collect();
+        let d = wgpu::TextureDescriptor {
+            label: Some(SYMBOLS),
+            size: wgpu::Extent3d { width: wide, height: high, depth_or_array_layers: 1 },
+            mip_level_count: sizes.len() as u32,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::R8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        };
+        let t = crate::pictures::laid(device, queue, &d, &bytes);
+        let block = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<made::Dhd>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
+        Kept { laid, symbols: t.create_view(&Default::default()), block: device.create_buffer(&block), bytes: bytes.len() as u64 }
+    }
+}
+
 #[derive(Default)]
 pub struct Dhd {
     /// Its corners and triangles; so many of the triangles' corners are its solid parts.
@@ -49,32 +84,17 @@ impl Dhd {
 }
 
 impl crate::scene::Scene {
-    /// The DHD given: its corners (eight numbers each), its triangles, how many of their corners are its solid parts; the picture of its keys'
-    /// symbols, a byte a pixel, with its smaller sizes (the first `wide` by `high`). From then on its programs have their block and their picture.
-    pub fn dhd_put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), (corners, triangles, solid): (&[f32], &[u16], u32), (wide, high): (u32, u32), sizes: &[&[u8]]) -> Result<(), String> {
-        let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
-        let mut even: Vec<u16> = triangles.to_vec();
-        even.resize(even.len().next_multiple_of(2), 0);
-        self.dhd.laid = Some((buffer("the DHD's corners", bytemuck::cast_slice(corners), wgpu::BufferUsages::VERTEX), buffer("the DHD's triangles", bytemuck::cast_slice(&even), wgpu::BufferUsages::INDEX), solid.min(triangles.len() as u32)));
-        let bytes: Vec<u8> = sizes.iter().flat_map(|s| s.iter().copied()).collect();
-        let d = wgpu::TextureDescriptor {
-            label: Some(SYMBOLS),
-            size: wgpu::Extent3d { width: wide, height: high, depth_or_array_layers: 1 },
-            mip_level_count: sizes.len() as u32,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::R8Unorm,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        };
-        let t = device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, &bytes);
-        self.data.pictures.insert(SYMBOLS.to_string(), t.create_view(&Default::default()));
-        let block = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<made::Dhd>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
-        self.data.buffers.insert(BLOCK.into(), device.create_buffer(&block));
-        self.data.bytes += block.size + bytes.len() as u64;
-        self.dhd.cast = None;
+    /// The DHD given, as it is kept on the card: from then on its programs have their block and their picture.
+    pub fn dhd_given(&mut self, device: &wgpu::Device, dhd: &Kept) -> Result<(), String> {
+        self.dhd_kept(dhd);
         self.regroup(device)
+    }
+    /// The same, its groups not made again.
+    pub(crate) fn dhd_kept(&mut self, dhd: &Kept) {
+        (self.dhd.laid, self.dhd.cast) = (Some(dhd.laid.clone()), None);
+        self.data.pictures.insert(SYMBOLS.to_string(), dhd.symbols.clone());
+        self.data.buffers.insert(BLOCK.into(), dhd.block.clone());
+        self.data.bytes += dhd.block.size() + dhd.bytes;
     }
     /// Whether it is, in the numbers the scene has now.
     pub fn dhd_has(&self) -> bool {

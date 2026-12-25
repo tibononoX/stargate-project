@@ -9,7 +9,7 @@ use draw::bound::made::Painted;
 use draw::scene::Scene;
 use draw::sown::MANY;
 use draw::stones::{FORMS, Kinds, Level, ROWS, slot};
-use draw::strewn::{Drawn, Triangles};
+use draw::strewn::{Drawn, Model, Triangles};
 pub use forms::rocks::kinds::Stone;
 use forms::rocks::shape::Shape;
 use forms::rocks::whole::{Form, form_of};
@@ -40,7 +40,7 @@ pub fn of_world(all: Vec<Stone>) -> Vec<(usize, Stone)> {
 }
 
 /// A kind kept: its number, itself, its forms' shapes, what each covers of its ground.
-type Kept = (usize, Stone, Vec<Arc<Shape>>, Vec<Footing>);
+pub(crate) type Kept = (usize, Stone, Vec<Arc<Shape>>, Vec<Footing>);
 /// A world's own stones on the card; those shown apart (the Ascended Editor's).
 pub struct Stones {
     kinds: Vec<Kept>,
@@ -82,16 +82,18 @@ impl Stones {
     pub fn shown_kinds(&self) -> core::ops::Range<usize> {
         crate::sown::SHOWN..crate::sown::SHOWN + self.shown.len()
     }
-    /// Its world's onto the card.
-    pub fn put(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<(usize, Stone)>, made: Vec<Vec<Form>>) {
-        self.kinds = put(card.0, scene, kinds, made);
+    /// Its world's, their models given to the scene.
+    pub(crate) fn put(&mut self, queue: &wgpu::Queue, scene: &Scene, kinds: Vec<Kept>) {
+        self.kinds = kinds;
         self.undressed = true;
-        self.tell(card.1, scene);
+        self.tell(queue, scene);
     }
     /// Kinds shown apart, past the world's own (the Ascended Editor's, any rock and any way whatever its world): as kinds `sown::SHOWN` on, five at the
     /// most; those shown before let go.
     pub fn show(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<Stone>, made: Vec<Vec<Form>>) {
-        self.shown = put(card.0, scene, (crate::sown::SHOWN..MANY).zip(kinds).collect(), made);
+        let kinds: Vec<_> = (crate::sown::SHOWN..MANY).zip(kinds).collect();
+        modelled(card.0, &kinds, &made).into_iter().for_each(|(at, m)| scene.things.put(at, m));
+        self.shown = kept(kinds, made);
         self.undressed = true;
         self.tell(card.1, scene);
     }
@@ -156,15 +158,24 @@ impl Stones {
         Some((n, (ball.centre, ball.radius)))
     }
 }
-/// Some kinds' forms onto the card, their shapes kept.
-fn put(device: &wgpu::Device, scene: &mut Scene, kinds: Vec<(usize, Stone)>, made: Vec<Vec<Form>>) -> Vec<Kept> {
+/// Some kinds' forms on the card at their levels, each by the number it is given as: on any thread that has the card.
+pub(crate) fn modelled(device: &wgpu::Device, kinds: &[(usize, Stone)], made: &[Vec<Form>]) -> Vec<(usize, Model)> {
+    let mut out = Vec::new();
+    for ((kind, _), forms) in kinds.iter().zip(made) {
+        for (n, f) in forms.iter().enumerate() {
+            for (level, m) in [(Level::Full, &f.full), (Level::Middle, &f.middle), (Level::Rough, &f.rough)] {
+                out.push((slot(*kind, n, level), Model::of(device, &m.corners, Triangles::Narrow(&m.triangles), Drawn::Stones)));
+            }
+        }
+    }
+    out
+}
+/// Some kinds kept, by their forms' shapes.
+pub(crate) fn kept(kinds: Vec<(usize, Stone)>, made: Vec<Vec<Form>>) -> Vec<Kept> {
     let mut out = Vec::with_capacity(kinds.len());
     for ((kind, stone), forms) in kinds.into_iter().zip(made) {
         let (mut shapes, mut footings) = (Vec::with_capacity(forms.len()), Vec::with_capacity(forms.len()));
-        for (n, f) in forms.into_iter().enumerate() {
-            for (level, m) in [(Level::Full, &f.full), (Level::Middle, &f.middle), (Level::Rough, &f.rough)] {
-                scene.things.put(device, slot(kind, n, level), &m.corners, Triangles::Narrow(&m.triangles), Drawn::Stones);
-            }
+        for f in forms {
             footings.push(footing(&f.shape, f.buried));
             shapes.push(Arc::new(f.shape));
         }
