@@ -139,7 +139,7 @@ fn iceWall_(c: vec3f, q: vec3f, p: vec2f, px: f32) -> vec3f {
   let layer: f32 = (mix(this_, lookHash_(vec3i(row + 1, 0, 1), 6086), smoothstep(0.82, 1.0, fract(bed))) - 0.5) * (1.0 - lost(px, 1.35));
   let fresh: f32 = blocks * smoothstep(0.62, 0.9, lookHash_(own, 6087));
   let eaten: f32 = clamp(0.44 + 0.55 * layer - 0.5 * fresh + 0.7 * iceNoise_(22, q, 6088, px) + 0.4 * iceNoise_(3, q, 6089, px), 0.0, 1.0);
-  let dust: f32 = 0.6 * smoothstep(0.90, 0.95, this_) * smoothstep(0.30, 0.16, abs(fract(bed) - 0.4)) * (1.0 - lost(px, 0.6));
+  let dust: f32 = 0.6 * smoothstep(0.90, 0.95, this_) * (1.0 - smoothstep(0.16, 0.30, abs(fract(bed) - 0.4))) * (1.0 - lost(px, 0.6));
   let ice: vec3f = mix(vec3f(0.22, 0.50, 0.63), vec3f(0.79, 0.86, 0.90), eaten) * (1.0 + 0.2 * slid);
   iceGrounds_ = mix(iceGrounds_, vec3f(1.0, 0.0, 0.0), wall);
   return mix(c, mix(ice, vec3f(0.33, 0.34, 0.33), dust), wall);

@@ -24,7 +24,7 @@ fn iceOpens_(q: vec3f, up: vec3f, thick: f32, summer: f32, steep: f32, px: f32, 
   }
   let airless: bool = world_.stoneIce_.z > 0.5;
   // (Only as deep as its ice; a sheet's is deep enough; none on ground too steep to be one's.)
-  let deepest: f32 = select(max(0.75 * thick, 40.0 * smoothstep(-3.0, -6.0, summer)), 40.0, airless) * (1.0 - smoothstep(0.12, 0.3, steep));
+  let deepest: f32 = select(max(0.75 * thick, 40.0 * (1.0 - smoothstep(-6.0, -3.0, summer))), 40.0, airless) * (1.0 - smoothstep(0.12, 0.3, steep));
   if (deepest < 8.0) {
     return 0.0;
   }
@@ -46,8 +46,8 @@ fn iceOpens_(q: vec3f, up: vec3f, thick: f32, summer: f32, steep: f32, px: f32, 
     }
     let off: vec3f = (f - vec3f(o) - vec3f(one3(id, 6093), one3(id, 6094), one3(id, 6095))) * OPENS_;
     // (All those of some two kilometres lie nearly one way.)
-    let set: vec3i = id >> vec3u(4u);
-    let a: vec3f = vec3f(one3(set, 6096), one3(set, 6097), one3(set, 6098)) - 0.5 + 0.16 * (vec3f(one3(id, 6099), one3(id, 6100), one3(id, 6101)) - 0.5);
+    let near: vec3i = id >> vec3u(4u);
+    let a: vec3f = vec3f(one3(near, 6096), one3(near, 6097), one3(near, 6098)) - 0.5 + 0.16 * (vec3f(one3(id, 6099), one3(id, 6100), one3(id, 6101)) - 0.5);
     let across: vec3f = normalize(a - u * dot(a, u) + vec3f(1e-4, 0.0, 0.0));
     let along: f32 = dot(off, cross(u, across));
     let long_: f32 = OPENS_ * mix(0.4, 0.95, one3(id, 6102));
@@ -59,11 +59,11 @@ fn iceOpens_(q: vec3f, up: vec3f, thick: f32, summer: f32, steep: f32, px: f32, 
     let x: f32 = dot(off, across) + iceKinks_(along, id, 6104);
     // (Each lip broken by itself.)
     let from_: f32 = abs(x) - half_ - 0.16 * iceKinks_(3.1 * along, id, select(6105, 6106, x > 0.0));
-    let deep: f32 = min(deepest, mix(12.0, 32.0, one3(id, 6107))) * smoothstep(1.0, 0.55, s);
+    let deep: f32 = min(deepest, mix(12.0, 32.0, one3(id, 6107))) * (1.0 - smoothstep(0.55, 1.0, s));
     let in_: f32 = 1.0 - smoothstep(-0.42 * half_ - 0.3 * px, 0.3 * px, from_);
     var here: f32 = deep * in_;
     if (airless) {
-      here -= 2.6 * smoothstep(1.0, 0.7, s) * smoothstep(-0.5, 2.0, from_) * (1.0 - smoothstep(2.0, 15.0, from_));
+      here -= 2.6 * (1.0 - smoothstep(0.7, 1.0, s)) * smoothstep(-0.5, 2.0, from_) * (1.0 - smoothstep(2.0, 15.0, from_));
     }
     low = select(low, here, abs(here) > abs(low));
   }
