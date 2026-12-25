@@ -336,7 +336,7 @@ impl Program {
         s.card.queue.submit([encoder.finish()]);
         self.views.iter_mut().flat_map(Views::each).for_each(View::sent);
         if let Some(d) = &mut self.driven {
-            d.shown(&s.card, &frame.texture, self.views.as_ref().and_then(Views::rect));
+            d.shown(&s.card, &frame.texture, self.views.as_ref().and_then(Views::rect), &self.layout.out);
         }
         s.card.queue.present(frame);
         window.set_cursor(desk::caught::looks(self.edge.map_or(full.platform_output.cursor_icon, ui::chrome::sizing)));
@@ -363,7 +363,7 @@ impl Program {
     /// A window for each tab out, those put back shut; the one asked brought before the others.
     fn synced(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
         if let (Some(w), Some(s)) = (&self.window, &self.screen) {
-            self.outs.sync(events, &self.layout, w, (&s.card, s.config.format))?;
+            self.outs.sync(events, &self.layout, w, (&s.card, s.config.format), self.o.told.drive.is_some())?;
         }
         self.layout.raise = None;
         // (`--shot`: the windows out drawn every frame too, each pictured beside the editor's.)
@@ -390,6 +390,10 @@ impl Program {
             let to = to.with_extension(format!("{}.rgba", which.name().replace(' ', "-")));
             pictured(s, &self.out, w.size(), &to)?;
         }
+        if let Some(to) = self.driven.as_mut().and_then(|d| d.out(which)) {
+            let p = alone(s, &self.out, w.size());
+            desk::driven::of_card(&s.card, &p, &to)?;
+        }
         let delay = out.viewport_output.get(&crate::layout::Out::viewport_of(which)).map_or(Duration::MAX, |v| v.repaint_delay);
         w.present((&s.card, &mut s.painter), &self.out, (out.platform_output.cursor_icon, delay));
         w.asked(asked, &mut self.layout);
@@ -409,6 +413,10 @@ impl Program {
         if let WindowEvent::ModifiersChanged(m) = event {
             let s = m.state();
             self.modifiers = ui::input::modifiers(s.alt_key(), s.control_key(), s.shift_key());
+        }
+        // (Driven, its owner's hands do nothing in it either.)
+        if self.apart() && !desk::driven::windows_own(event) {
+            return;
         }
         let interface = self.layout.settings.interface;
         let Some(w) = self.outs.find(id) else { return };
@@ -597,11 +605,16 @@ fn offscreen(s: &mut Screen, encoder: &mut wgpu::CommandEncoder, size: [u32; 2],
     t
 }
 
-/// `shapes` drawn into a picture `size` px and written to `to` (`--shot`, a window out's).
-fn pictured(s: &mut Screen, shapes: &Shapes, size: [u32; 2], to: &std::path::Path) -> Result<(), String> {
+/// `shapes` drawn into a picture `size` px, sent to the card.
+fn alone(s: &mut Screen, shapes: &Shapes, size: [u32; 2]) -> wgpu::Texture {
     let mut encoder = s.card.device.create_command_encoder(&Default::default());
     let p = offscreen(s, &mut encoder, size, shapes);
     s.card.queue.submit([encoder.finish()]);
+    p
+}
+/// `shapes` drawn into a picture `size` px and written to `to` (`--shot`, a window out's).
+fn pictured(s: &mut Screen, shapes: &Shapes, size: [u32; 2], to: &std::path::Path) -> Result<(), String> {
+    let p = alone(s, shapes, size);
     let rgba = draw::pictures::read(&s.card.device, &s.card.queue, &p)?;
     let rgba = if s.config.format.remove_srgb_suffix() == wgpu::TextureFormat::Bgra8Unorm { bgra_to_rgba(rgba) } else { rgba };
     std::fs::write(to, rgba).map_err(|e| format!("{}: {e}", to.display()))?;

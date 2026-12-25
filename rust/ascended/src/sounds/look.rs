@@ -1,6 +1,7 @@
 //! What the audio tuner is asked to have heard: where, when, in what wind and air, which layers of it, by which ears; and what is told of it, for its map
 //! and its orders.
 use desk::aloud::HEAD;
+use sound::ears::HEADS;
 use sound::layers::{Layer, Layers, Told};
 use sound::loudness::Range;
 use sound::table::{Row, Src, TABLE};
@@ -140,6 +141,16 @@ impl Look {
     pub fn listened(self, l: &Look) -> Look {
         let Look { measured, held, out, range, whole, kinds, on, .. } = *l;
         Look { measured, held, out, range, whole, kinds, on, ..self }
+    }
+    /// Heard as loud, as wide and by the ears the player has set the game's.
+    pub fn as_set(&mut self, s: &ui::settings::Sound) {
+        self.out = if s.headphones { HEAD } else { HEADS.len() };
+        self.range = match s.range {
+            ui::settings::Range::Night => 0,
+            ui::settings::Range::Normal => 1,
+            ui::settings::Range::Cinema => 2,
+        };
+        (self.whole, self.kinds, self.on) = (s.whole, s.kinds, true);
     }
     pub fn heard(&self) -> Layers {
         self.alone.map_or(self.layers, Layers::alone)

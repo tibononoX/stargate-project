@@ -32,9 +32,9 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `tools/drive.mjs`
 - `tools/drive.test.mjs`
 
-**Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order`, `HELP`, `Over`, `Shooting`, `behind`, `windows_own`; `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer).
+**Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order`, `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer).
 
-Door sum: `fc568c4f`
+Door sum: `8789c845`
 
 ## In and out
 

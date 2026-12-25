@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: dhd, falls/lamps, falls/shade, foot, glows, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, things
+//! uses: dhd, falls, falls/lamps, falls/shade, foot, glows, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/inputs, metal, things
 
 var<private> v_at: vec3f;
 
@@ -20,8 +20,10 @@ fn main_() {
   // (The dome's own roundness, not its triangles': a light's edge on it shows them.)
   let n: vec3f = normalize(select(v_out, vec3f(v_at.x, (v_at.y - 0.147) * 4.7081, v_at.z), v_part_dhd == 6));
   let eye: vec3f = normalize(dh.u_eye - v_at);
+  // (Its bronze: metal.wgsl. Its keys hardly clouded, in tones alone: their signs are to be read; its dome is stone.)
+  let bronze: Bronze_ = bronze_(v_at + 3.7, 0.7 * length(fwidth(v_world)));
+  let cast_: f32 = select(1.0, 0.0, v_part_dhd == 6 || v_part_dhd == 4);
   let lit: f32 = dot(n, dh.u_from);
-  let shine: f32 = dot(n, normalize(dh.u_from + eye));
   let p: vec2f = v_at.xz;
   var c: vec3f;
   // What it is made of, the light's own highlights on it aside.
@@ -29,9 +31,7 @@ fn main_() {
   // Its own light, and what of it spreads.
   var glow: vec3f = vec3f(0.0);
   var halo: vec3f = vec3f(0.0);
-  // How much of the light side's tone.
-  var tone: f32 = past_dhd(lit, 0.42);
-  let grained: f32 = grain_dhd(n);
+  let grained: vec3f = grain_dhd(n) * select(bronze.tint, vec3f(mix(1.0, dot(bronze.tint, vec3f(0.3, 0.59, 0.11)), 0.35)), v_part_dhd == 3);
   if (v_part_dhd == 3 || v_part_dhd == 4) {
     var k: vec4f = dh.u_keys[v_key];
     let place: vec4f = dh.u_place[v_key];
@@ -54,7 +54,7 @@ fn main_() {
       c *= mix(vec3f(1.0), patch_, smoothstep(-f, f, side - 0.012 - 0.03 * hash_dhd(h + 0.5)));
     }
     if (v_part_dhd == 4) {
-      c = mix(vec3f(0.097, 0.09, 0.084), vec3f(0.519, 0.467, 0.412), smoothstep(0.3, 0.95, lit));
+      c = vec3f(0.36, 0.327, 0.291);
       c *= 1.0 - max(k.x, k.y);
       glow = mix(COPPER, PEACH, 0.35 * past_dhd(lit, 0.6)) * k.x + mix(BLUE * 0.8, ICE, 0.35 * past_dhd(lit, 0.6)) * k.y;
       halo = 0.35 * (ORANGE * k.x + BLUE * k.y);
@@ -87,7 +87,6 @@ fn main_() {
       glow = bright * (mix(mix(COPPER, PEACH, 0.62), PEACH, ink) * k.x + mix(mix(BLUE, ICE, 0.4), ICE, ink) * k.y);
       halo = mix(0.6 * bright, 1.0, ink) * (ORANGE * k.x + BLUE * k.y);
     }
-    tone = 1.0;
   } else if (v_part_dhd == 0) {
     c = vec3f(0.184, 0.168, 0.156) * grained;
     var lines: f32 = max(max(arc(p, vec2f(-0.575, -0.03), 0.085), arc(p, vec2f(-0.3, 0.62), 0.6)), max(arc(p, vec2f(-0.98, 0.42), 0.56), arc(p, vec2f(-0.2, -0.95), 0.62)));
@@ -96,12 +95,6 @@ fn main_() {
     // The shade the dial and the rim make on it.
     let r: f32 = length(p);
     c *= 1.0 - 0.45 * (1.0 - past_dhd(r, 0.438));
-    tone = past_dhd(lit, 0.7);
-    // Where it curves over behind: the light along it, softer than the rim's, and the side of it that turns to the light.
-    let rolls: f32 = smoothstep(0.06, 0.3, length(n.xz)) * step(0.02, n.y);
-    c = mix(c, vec3f(0.25, 0.228, 0.21), 0.75 * rolls * past_dhd(lit, 0.62));
-    c = mix(c, vec3f(0.365, 0.331, 0.298), rolls * past_dhd(shine, 0.95));
-    c = mix(c, vec3f(0.56, 0.52, 0.465), rolls * past_dhd(shine, 0.988));
   } else if (v_part_dhd == 1) {
     c = vec3f(0.214, 0.195, 0.18) * grained;
     // Strokes cut across it, in pairs, a little aslant.
@@ -110,11 +103,7 @@ fn main_() {
     var strokes: f32 = max(max(line_dhd(at0 + 0.1, 0.0016), line_dhd(at0 + 0.14, 0.0016)), max(line_dhd(at0 + 0.21, 0.0016), line_dhd(at0 - 0.17, 0.0016)));
     strokes = max(strokes, max(max(line_dhd(at0 - 0.23, 0.0016), line_dhd(at0 - 0.86, 0.0016)), max(line_dhd(at0 + 0.84, 0.0016), line_dhd(at0 + 0.9, 0.0016))));
     c = mix(c, vec3f(0.484, 0.437, 0.377), 0.6 * strokes);
-    tone = past_dhd(lit, 0.5);
     body = c;
-    // The light along its top: one crisp band, a narrower one in it.
-    c = mix(c, vec3f(0.365, 0.331, 0.298), past_dhd(shine, 0.94));
-    c = mix(c, vec3f(0.654, 0.607, 0.543), past_dhd(shine, 0.985));
     // The small pattern round its foot: a band of close-set cuts, outside and below.
     let outside: f32 = dot(normalize(p), n.xz);
     // (It goes on along the arms, fading out towards their tips.)
@@ -136,12 +125,10 @@ fn main_() {
     let lean2: f32 = dot(flat_.xz, vec2f(sin(way * 1.7), cos(way * 1.7)));
     var lines: f32 = max(line_dhd(tall - 0.590 + 1.5 * lean1 - 0.1 * hash_dhd(id), 0.0024), line_dhd(tall - 0.476 - 1.9 * lean2, 0.0024));
     lines = max(lines, line_dhd(tall - 0.656 - 0.9 * lean2 + 0.06, 0.0024));
-    c = mix(c, vec3f(0.26, 0.234, 0.211), past_dhd(lit, 0.55)) * grained;
+    c = vec3f(0.215, 0.194, 0.178) * grained;
     c = mix(c, vec3f(0.607, 0.551, 0.47), 0.75 * lines);
-    // Under the dish's shadow, a crisp edge to it.
-    c *= 1.0 - 0.42 * (1.0 - past_dhd(tall + 0.12 * flat_.x, 0.410));
+    // (No shade of the dish painted on it: what the light does there is the sun's maps' to say.)
     c *= 1.0 - 0.45 * past_dhd(tall, 0.808);
-    tone = past_dhd(lit, 0.2);
   } else if (v_part_dhd == 8) {
     let tall: f32 = -dot(v_at, UP);
     c = mix(vec3f(0.049, 0.046, 0.043), vec3f(0.106, 0.097, 0.091), line_dhd(fract(tall * 26.0) - 0.5, 0.18));
@@ -150,25 +137,18 @@ fn main_() {
   } else if (v_part_dhd == 2) {
     // Its top nearly black between the keys, a lighter edge, dark walls.
     c = select(select(vec3f(0.076, 0.072, 0.069), vec3f(0.237, 0.218, 0.197), n.y > 0.3), vec3f(0.05, 0.048, 0.047), n.y > 0.97);
-    tone = 1.0;
   } else if (v_part_dhd == 5) {
-    // The pleats: nearly black, each with a side to the light (with the light behind it, to the open sky: never one flat black).
-    c = mix(vec3f(0.041, 0.039, 0.038), vec3f(0.133, 0.123, 0.116), step(0.26, max(lit, 0.6 * dot(n, vec3f(-0.696, 0.398, 0.597)))));
-    c = mix(c, vec3f(0.247, 0.228, 0.208), step(0.5, lit));
-    c = mix(c, vec3f(0.369, 0.339, 0.307), step(0.86, lit));
-    tone = 1.0;
+    // The pleats: nearly black.
+    c = vec3f(0.235, 0.217, 0.200);
   } else if (v_part_dhd == 11) {
     // The band and its teeth, a dark line_dhd where the dome goes in; lit by the dome, blue when it is the next thing to press.
     c = mix(vec3f(0.045, 0.042, 0.04), vec3f(0.354, 0.329, 0.301), past_dhd(length(p), 0.1163));
-    tone = 1.0;
     glow = 0.85 * BLUE * dh.u_dome.w;
     halo = 0.4 * glow;
   } else {
-    // The dome: red stone, a band of light and the window's shine on it; lit, red-orange round the lamp in it, seen through it.
+    // The dome: polished red stone; lit, red-orange round the lamp in it, seen through it.
     let up: f32 = clamp(n.y, 0.0, 1.0);
-    c = mix(vec3f(0.243, 0.079, 0.066), vec3f(0.373, 0.122, 0.096), past_dhd(lit, 0.45));
-    c = mix(c, vec3f(0.464, 0.167, 0.128), past_dhd(lit, 0.88));
-    c = mix(c, vec3f(0.8, 0.545, 0.478), 0.75 * past_dhd(shine, 0.9935));
+    c = vec3f(0.40, 0.132, 0.104);
     c *= 1.0 + 0.2 * dh.u_dome.z;
     let off: f32 = length(cross(LAMP - v_at, eye)) / 0.115;
     let ember: vec3f = mix(vec3f(0.4, 0.05, 0.018), vec3f(0.72, 0.17, 0.04), 1.0 - smoothstep(0.1, 0.75, off));
@@ -188,14 +168,15 @@ fn main_() {
   }
   let hollow_: f32 = select(select(select(0.0, 0.35, v_part_dhd == 9), 0.45, v_part_dhd == 0), 0.75, v_part_dhd == 4);
   c = standsIn_(c, v_world, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.25, hollow_, 0.7 * length(fwidth(v_world)), dh.u_foot, dh.u_aged, dh.u_moss);
-  tone *= openAt(v_world, mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n) * v_shine_dhd.w;
   // (Lit, a key, its symbol, the dome are of their lamp's colours by the day's light too; what glows is added below.)
   if (inLight()) {
     c = min(c + glow, vec3f(1.0));
   }
   // (What it reflects: docs/real-sky-plan/05 phase 2.)
   c = reflects(c);
-  var seen: vec3f = c * mix(dh.u_shade, dh.u_light, tone);
+  // (Its light: the jumper's sum, metal.wgsl; painted to be lit by three tenths more than all there is, forms/src/dhd/told.rs.)
+  let faces_: vec3f = normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * metalOut_(n, cast_ * bronze.slope));
+  var seen: vec3f = metalLit_(fallsHere_(), v_world, fr.u_eyeAt, 1.3 * c, faces_, openAt(v_world, faces_) * v_shine_dhd.w, 1.0 - 0.6 * hollow_, select(1.6, 3.0, v_part_dhd == 6));
   // The open gate's light: a wide disc's, soft round every shape, and its sheen on the bronze where that mirrors it (the far keys; hardly any:
   // a blue key is the next one to press).
   if (body.x < 0.0) {
