@@ -96,10 +96,11 @@ pub fn told(frame: &Frame, (at, n, columns, rows, whole): Place, len: usize, eac
     (0..(len / wide).min(n * columns)).flat_map(|i| (0..wide).map(move |r| at + 16 * i + 4 * r)).map(one).collect()
 }
 
-/// Those that are the sky's, the light's and the seasons', each the same as today's.
-pub const MINE: &str = "u_adapted u_airglow u_airs u_airs2 u_around u_bandCount u_bands u_bodyAt u_bodyLight u_dust u_dustG u_dustScatters u_dustTakes u_eye u_eyeTurn u_farAir u_floor u_frame u_galaxies
-    u_galaxyAxes u_galaxyCount u_galaxyLight u_galaxyTurn u_gasScatters u_gasTakes u_giant u_giantAbsorb u_giantAir u_giantAxis u_giantHaze u_giantHome u_giantMeridian u_glare u_glareWay u_globe u_glowAt
+/// Those that are the sky's, the light's and the seasons', each the same as today's; not the suns' glare, where the air shows them, nor what the others give: this
+/// game's own (`world::sky::faces`).
+pub const MINE: &str = "u_adapted u_airglow u_airs u_airs2 u_around u_bandCount u_bands u_bodyAt u_dust u_dustG u_dustScatters u_dustTakes u_eye u_eyeTurn u_farAir u_floor u_frame u_galaxies
+    u_galaxyAxes u_galaxyCount u_galaxyLight u_galaxyTurn u_gasScatters u_gasTakes u_giant u_giantAbsorb u_giantAir u_giantAxis u_giantHaze u_giantHome u_giantMeridian u_globe u_glowAt
     u_hazeDust u_hazeEye u_hazeGas u_hazeHaze u_hazeHigh u_hazeScatters u_hazeTakes u_laws u_manyOn u_mist u_mistDust u_mistEye u_mistFog u_moonCount u_moonLit u_moonShows u_moons u_near
-    u_nearClose u_nearGlow u_nearGlowAt u_nearMoonLight u_nearMoons u_night u_ozoneTakes u_planetCount u_planetLight u_planetSun u_planetTurn u_planets u_refract u_ringAlbedo u_ringlets u_rings u_rock
-    u_season u_seen u_shine u_skyHdr u_snow u_spot u_spotAlbedo u_star u_starLight u_starTurn u_stars u_starsMapped u_sun u_sunAt u_sunCount u_sunShows u_sunTo u_suns u_sunsGlare u_sunsLight u_sunway
+    u_nearClose u_nearGlow u_nearGlowAt u_nearMoonLight u_nearMoons u_night u_ozoneTakes u_planetCount u_planetLight u_planetSun u_planetTurn u_planets u_ringAlbedo u_ringlets u_rings u_rock
+    u_season u_seen u_shine u_skyHdr u_snow u_spot u_spotAlbedo u_star u_starLight u_starTurn u_stars u_starsMapped u_sun u_sunAt u_sunCount u_sunShows u_sunTo u_suns u_sunway
     u_tints u_tones u_turned u_umbra";
