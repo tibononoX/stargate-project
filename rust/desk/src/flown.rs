@@ -143,7 +143,8 @@ pub struct Flown {
     /// Its land drawn without its air, its colour as it is lit (`--before-air`, `scales.rs`): the frame's `u_albedo` told -1.
     pub before_air: bool,
     /// The jumper's HUD, from the seat it is flown from; what is seen of its speed with it.
-    pub(crate) hud: crate::hud::Hud,
+    /// (Boxed: the largest thing here, and a world made is handed on by value several times, each a copy on the stack.)
+    pub(crate) hud: Box<crate::hud::Hud>,
     /// A world being opened in place (the Ascended Editor's: `opening.rs`).
     pub(crate) opening: crate::opening::Opening,
     /// Itself, being made again from what was saved (`remade.rs`).
