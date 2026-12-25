@@ -48,7 +48,7 @@ that one. No new dependency.
   replica outdoors: warm weathered grey, the symbol ring a little paler than the frame, the chevrons of nearly the same grey, their unlit glass a dull red (the owner's own two colours); about as light on a world as today's gate. Their
   numbers kept for the rest: patina in tones only (no coloured patches), a fine grain, thin dark cuts. Its back of the same stone as its front. **How dark its shadows are is the scene's light's alone** (`look.ts`), not a setting.
 - **In the Rust game, since 2026-12-25** (the owner: "improve the gate's textures"): that stone worked as metal, soft rubs and smudges, a cast grain, the jumper's gloss, in tones only; its
-  scales smooth pillows, no ridge ("these rectangles split in two shouldn't be ridgy"). rust/docs/systems/the-gate-drawn.md.
+  scales smooth pillows, no ridge ("these rectangles split in two shouldn't be ridgy"). Its engraved lines round where they curve, joined edge to edge ("less jagged"). rust/docs/systems/the-gate-drawn.md.
 - **The texture tool** (/tools/textures, the 3D model viewer's Textures; `src/tuner/models/`): a click on a part brings up its colour; sliders; undo, hold to see how it was, "Copy changes" to
   paste to whoever makes them the gate's own. The gate is lit evenly, or as on a real world at an hour and in a weather picked (`WorldLight.tsx`): its scene in a corner, its light on the gate.
 - **Never a dark ring, nor a dark space, between the rim and the water**, nor inside the idle gate (the owner, twice); the water and the iris come right up to the rim.

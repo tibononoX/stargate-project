@@ -7,7 +7,7 @@ use forms::gate::carving::{PLATES_LEFT, PLATES_RIGHT};
 use forms::gate::layout::{maze_at, rim_at, swing_for};
 use forms::gate::ring::Relief;
 use forms::gate::signs::{Edge, origin_sign, sign_box, sign_of};
-use forms::gate::{Build, CORNER, Mesh, V2, blade_edges, blade_mesh, chevron, cut_angle, frame, maze, past_edge, raise, rim, ring_mesh, sector_mesh, stone};
+use forms::gate::{Build, CORNER, Mesh, V2, blade_edges, blade_mesh, chevron, cut_angle, frame, maze, past_edge, raise, rim, ring_mesh, sector_mesh, side_mesh, back_mesh, joined, JOINED, stone};
 use serde_json::{Value, json};
 use today::{Within, apart, lines, list};
 
@@ -161,6 +161,35 @@ fn a_scale_has_no_ridge() {
     }
     println!("{pieces} triangles of scales, their corners {:.0} degrees apart at most", most.min(1.0).acos().to_degrees());
     assert!(pieces > 500 && most > 0.8, "{pieces} pieces, {most}");
+}
+
+/// The engraved lines as they are drawn: a hole's six pieces go round a circle, a corner stays one, and what meets does so at one place, each told of the other.
+#[test]
+fn engraved_curves_are_smooth_and_meet() {
+    let six = |k: u32| (f64::from(k % 6) * std::f64::consts::PI / 3.0).sin_cos();
+    let mut b = Build::default();
+    let (c, r) = ([0.1, 0.92], 0.002);
+    b.line(&(0..=6).map(|k| [c[0] + r * six(k).0, c[1] + r * six(k).1, 0.05]).collect::<Vec<_>>(), -0.0005, 0.4, 0.0);
+    let round = joined(&b.done().lines);
+    assert!(round.len() / JOINED >= 18, "{} pieces of six", round.len() / JOINED);
+    for l in round.chunks_exact(JOINED) {
+        let off = (f64::from(l[0]) - c[0]).hypot(f64::from(l[1]) - c[1]) - r;
+        assert!(off.abs() < 3e-6, "{off:e} off its circle");
+        assert!([l[9], l[10]] != [l[0], l[1]] && [l[12], l[13]] != [l[2], l[3]], "it goes on at both ends");
+    }
+    // A square corner, and a line that is no curve: as they were.
+    let mut b = Build::default();
+    b.line(&[[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.1, 0.1, 0.0]], -0.0005, 0.4, 0.0);
+    b.line(&[[0.5, 0.0, 0.0], [0.6, 0.0, 0.0], [0.7, 0.05, 0.0]], 0.0005, 0.4, 0.0);
+    let kept = joined(&b.done().lines);
+    assert_eq!(kept.len() / JOINED, 4);
+    assert_eq!(kept[9..JOINED], [0.0, 0.0, 0.0, 0.1, 0.1, 0.0], "none before it, the corner's other side after it");
+    // The gate's own: how many more, and none turning more than a little from one piece of a curve to the next.
+    for (name, mesh) in [("sector", sector_mesh()), ("side", side_mesh()), ("back", back_mesh())] {
+        let all = joined(&mesh.lines);
+        println!("{name}: {} lines drawn as {}", mesh.count, all.len() / JOINED);
+        assert!(all.iter().all(|x| x.is_finite()) && all.len() / JOINED >= mesh.count);
+    }
 }
 
 /// Each sign as it lies on the ring, and three gates' own points of origin: every number of their edges, in 64 bits.

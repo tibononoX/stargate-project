@@ -63,7 +63,7 @@ Another gate's ring: `Gated::new` with its address and point of origin. Another 
 
 One block and numbered instances, not thirty small blocks: one write a frame, eight draws.
 
-**Not today's, on purpose, since 2026-12-25** (the owner: "improve the gate's textures and the DHD texture too"; then "the way the jumper reflects light isn't the same as the rest"): its metal and its light. In tones alone, no line drawn: a scratch would end in the middle of the stone (docs/GATE_PLAN.md, "Its lines").
+**Not today's, on purpose, since 2026-12-25** (the owner: "improve the gate's textures and the DHD texture too"; then "the way the jumper reflects light isn't the same as the rest"): its metal and its light. Its engraved lines are round where they curve and cut edge to edge where they meet (`joined`, [its shapes](the-gate-made.md)), a groove's lit side turning with it. In tones alone, no line drawn: a scratch would end in the middle of the stone (docs/GATE_PLAN.md, "Its lines").
 
 ## Cost
 
