@@ -466,39 +466,46 @@ fn put(dir: &Path) -> Vec<String> {
 }
 /// How freely the sessions are to use the plan (the owner, 2026-12-24: "sessions becomes more inclined to used tokens (use workers etc) when we're short of
 /// where we should be to hit the target, and slow down a bit when we're ahead"). Its words are scripts/workflowHook.mjs's, which tells them.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Level {
+    Tight,
     Save,
     #[default]
     Usual,
     More,
 }
 impl Level {
-    const WORDS: [(Level, &str); 3] = [(Level::Save, "save"), (Level::Usual, "usual"), (Level::More, "more")];
+    const WORDS: [(Level, &str); 4] = [(Level::Tight, "tight"), (Level::Save, "save"), (Level::Usual, "usual"), (Level::More, "more")];
     pub fn word(self) -> &'static str {
         Self::WORDS[self as usize].1
     }
 }
 /// A level, since when, and the figures it comes from, percent: written while the overview is open, for the sessions' hook, which believes none that is old.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Pace {
     pub level: Level,
     pub since: i64,
     pub at: i64,
     /// Used; where it ends as things go; the goal; what the last 24 hours took, and what a day may take.
     pub figures: [i64; 5],
+    /// How much of what goes now may go, percent: 50, half as much.
+    pub times: i64,
+    /// What each session took in the last 24 hours, by its id, in tenths of a percent of the plan.
+    pub took: Vec<(String, i64)>,
 }
 impl Pace {
     fn of(v: &Value) -> Option<Pace> {
         let word = text(v, "level");
         let level = Level::WORDS.iter().find(|w| w.1 == word)?.0;
-        Some(Pace { level, since: whole(v, "since")?, at: whole(v, "at")?, figures: ["used", "ends", "goal", "day", "may"].map(|k| whole(v, k).unwrap_or(0)) })
+        let took = v.get("took").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, t)| Some((id.clone(), t.as_i64()?))).collect();
+        Some(Pace { level, since: whole(v, "since")?, at: whole(v, "at")?, figures: ["used", "ends", "goal", "day", "may"].map(|k| whole(v, k).unwrap_or(0)), times: whole(v, "times").unwrap_or(100), took })
     }
 }
 pub const PACE: &str = "pace.json";
 pub fn pace(dir: &Path, p: &Pace) -> std::io::Result<()> {
     let [used, ends, goal, day, may] = p.figures;
-    std::fs::write(dir.join(PACE), serde_json::json!({ "level": p.level.word(), "since": p.since, "at": p.at, "used": used, "ends": ends, "goal": goal, "day": day, "may": may }).to_string())
+    let took: serde_json::Map<String, Value> = p.took.iter().map(|(id, t)| (id.clone(), Value::from(*t))).collect();
+    std::fs::write(dir.join(PACE), serde_json::json!({ "level": p.level.word(), "since": p.since, "at": p.at, "used": used, "ends": ends, "goal": goal, "day": day, "may": may, "times": p.times, "took": took }).to_string())
 }
 /// What waited this long is passed no more by the short jobs: scripts/turn.mjs, `SOON_MS`.
 pub const SOON_MS: i64 = 15 * 60_000;

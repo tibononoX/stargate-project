@@ -248,7 +248,7 @@ export function planAsked(repo, turns, who, now) {
 /** Those of the trial of efforts and those it is held against (docs/workflow/9-tokens.md): told no level until its figures are read. */
 const TRIAL = ['overview', 'tickets', 'browser', 'ascended-editor', 'optimization'];
 const TRIAL_ENDS = Date.UTC(2026, 11, 25, 8);
-/** The overview writes the pace anew each half hour while it is open: one older than this says nothing. */
+/** The overview writes the pace anew each ten minutes while it is open: one older than this says nothing. */
 const PACE_OLD = 3 * 60 * 60_000;
 const COMMON = 'Reading that stands alone goes to a helper, so that it never fills your conversation.';
 const PACES = {
@@ -256,13 +256,30 @@ const PACES = {
 - Before a risky piece is handed over, one fresh helper reads the change, without your opinion of it; plans, research and the causes of tickets are looked into ahead. Two helpers at once at most, no review by many.
 - The computer is what is short: more reading, checking and planning, not more builds and pictures.
 - The next step begins at once, inside the phase the owner agreed; another phase, and what is on hold, waits for their word. Nothing nobody asked for.`,
+  tight: `go much easier.
+- The piece in hand is finished and handed over as small as it can be; no next one but what the owner asked for. No helper, no think-hard, nothing looked into ahead.
+- Each answer reads the whole conversation again: ask for all you need in one, print only the lines you need, write short.
+- Never fewer tests, checks, or looks in the open copy.`,
   save: `go easy.
 - The piece in hand is finished and handed over; the next begins if the owner asked for it or waits for it. No helper but one that saves more than it costs; think-hard only for a cause not found; short answers.
 - Never fewer tests, checks, or looks in the open copy.`,
   usual: 'back to the usual way of working.',
 };
+const TOLD_AGAIN = 2 * 60 * 60_000;
+/** How much less or more all of them may take together, and what this one took: the heaviest are the ones to ease first. */
+function share(p, id) {
+  if (p.level === 'usual' || !(p.times > 0)) return '';
+  const off = Math.round(Math.abs(p.times - 100) / 10) * 10;
+  const all = off < 10 ? '' : ` All sessions together: about ${off} % ${p.times < 100 ? 'less' : 'more'} than now.`;
+  const took = p.took?.[id];
+  if (!took) return all;
+  const place = Object.values(p.took).filter((t) => t > took).length + 1;
+  const first = p.times < 100 && place <= 4 ? ': one of the four that took the most, so the first to ease' : '';
+  return `${all} Yours took ${took / 10} % in those 24 hours, ${place} of ${Object.keys(p.took).length}${first}.`;
+}
 /** What a session is told of the plan's pace (the owner, 2026-12-24: "Some kind of automatic throttling of each sessions"), or undefined: as it starts, `anew`,
- *  unless all is as usual; then once each time the level changes. The overview reckons it (rust/overview/src/view/week.rs). */
+ *  unless all is as usual; then each time the level changes, or within one, two hours later at least, what may go has moved by a quarter. The overview reckons it
+ *  (rust/overview/src/view/week.rs). */
 export function paceTold(turns, id, who, now, anew = false) {
   if (!/^[\w-]+$/.test(id ?? '')) return undefined;
   let p;
@@ -273,15 +290,15 @@ export function paceTold(turns, id, who, now, anew = false) {
   }
   if (!Object.hasOwn(PACES, p.level) || !(now - p.at < PACE_OLD)) return undefined;
   const mark = path.join(turns, 'paced', id);
-  const last = existsSync(mark) ? readFileSync(mark, 'utf8') : 'usual';
-  if (last === p.level && !(anew && p.level !== 'usual')) return undefined;
+  // (The level it was told, how much of what went might go, and when; those of before 2026-12-25, the level alone.)
+  const [last, times, at] = existsSync(mark) ? readFileSync(mark, 'utf8').split(' ') : ['usual'];
+  const moved = p.level !== 'usual' && now - at > TOLD_AGAIN && Math.abs(p.times - times) > times / 4;
+  if (last === p.level && !moved && !(anew && p.level !== 'usual')) return undefined;
   // (`who` is asked only now: it may take git, and this runs before every command.)
   if (now < TRIAL_ENDS && TRIAL.includes(who())) return undefined;
-  if (last !== p.level) {
-    mkdirSync(path.dirname(mark), { recursive: true });
-    writeFileSync(mark, p.level);
-  }
-  return `The Claude plan's pace, for every session (the owner's wish, 2026-12-24; docs/workflow/9-tokens.md, "By the plan's pace"): ${p.used} % used, ${p.day} % in the last 24 hours, ${p.may} % a day would reach the owner's goal of ${p.goal} %. So ${PACES[p.level]}${p.level === 'usual' ? '' : `\n- ${COMMON}`}`;
+  mkdirSync(path.dirname(mark), { recursive: true });
+  writeFileSync(mark, p.times === undefined ? p.level : `${p.level} ${p.times} ${now}`);
+  return `The Claude plan's pace, for every session (the owner's wish, 2026-12-24; docs/workflow/9-tokens.md, "By the plan's pace"): ${p.used} % used, ${p.day} % in the last 24 hours, ${p.may} % a day would reach the owner's goal of ${p.goal} %.${share(p, id)} So ${PACES[p.level]}${p.level === 'usual' ? '' : `\n- ${COMMON}`}`;
 }
 
 /** What Claude Code is answered for one event, or undefined. */

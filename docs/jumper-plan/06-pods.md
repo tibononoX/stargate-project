@@ -28,6 +28,7 @@ clip into each others right now". It is in `rust/forms/src/jumper/pods/` and `en
   spare, slides out 24 cm, then comes aft until their ends are level. Out, they make one nozzle: a rim round a slate plate, two upright strips of separate lights.
   Its two bars lie side by side, so that neither goes through the other's pin.
 - **The bay** (`bay.rs`): open at the hull's rear, as on the show; the cabin's rear wall stops short of it.
+- **Asked for on 2026-12-25**, drawn over three pictures of ours, being made: the pod "needs to fully enclose on the back" (shut, the piece at the panel's aft end, `inside.rs` `FAIRING`, fills the bay's mouth in the hull's rear, `bay.rs` `mouth`, to its edge, where one saw in beside it); "the pod's arms base should go IN the casement and go wider at its base" (out, the knuckle ended 1.72 m out, past the hull's side, only the thin tray going in: lengths of its own kind behind it, the last flared, its inner end in the well).
 - **Checked** by `rust/forms/tests/jumper_ways.rs`: at twelve moments of its way no part goes through the hull or another part, but what is held together.
 
 ## How the film was read (outside the repo)

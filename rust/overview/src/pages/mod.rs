@@ -268,7 +268,7 @@ Now against before: each place's later runs against its earlier ones, like for l
 All is read from the game's logs on this computer, and stays here."
         }
         Page::Tokens => {
-            "Your plan's week: a session asks the Claude app about once an hour; between two, it is reckoned by what the sessions cost. Bright: used. Dim: where the last 24 hours lead. White mark: an even pace. Green: your goal. Amber: it runs out too soon.\n\n\
+            "Your plan's week: a session asks the Claude app about once an hour; between two, it is reckoned by what the sessions cost. Bright: used. Dim: where the pace of now leads. White mark: an even pace. Green: your goal. Amber: it runs out too soon.\n\n\
 The rest: what this project's sessions used, by Claude Code's records on this computer, at Anthropic's list prices for programs. You are not billed by them; they tell what weighs the most.\n\n\
 Written: what the model wrote, its thinking too. New to the model: sent for the first time. Read again: kept from before, sent with each new answer.\n\n\
 Conversation: the tokens it held at an answer, the mean. A merged piece: what a session cost between two merges, to be held against its own earlier ones.\n\nRead for the first time, the records take some ten minutes."
