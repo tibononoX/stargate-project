@@ -42,7 +42,7 @@ changes, no push, none of the widening by push. One's hand alone moves it (`Move
 **On the card** (pass `sped`, after `tone`, before the HUD's marks): the grains, 130 to 380 of them, in a tube round the jumper's way that comes along with it: they go by faster and are longer the
 faster it cruises, and are put ahead again once past. Each a line in the eye's frame, laid on the window by its two ends, its light added, hidden by what is nearer. None within 3° of the middle of the view, nor at its sides.
 
-**Heard**: the engine's hum and whine by how hard it strains whichever way it pushes (`Feeling::strain`), the rush by how hard the air presses, so silent in space; a low note felt through the hull as its mode changes, one a mode.
+**Heard**: the engine's hum and whine by how hard it strains whichever way it pushes (`Feeling::strain`), the air torn past by how hard it presses, from outside the jumper alone (a trace in its cabin, the owner, 2026-12-25), so silent in space; a low note felt through the hull as its mode changes, one a mode.
 
 **The change of mode**: a light runs from the mode's tab both ways along the rail in 0.4 s and dies (`hud_edge::runs`), at any comfort. Back and forth over the edge of space within 4 s is no change.
 
@@ -57,7 +57,7 @@ Anything else that goes by speed reads `Feeling`: never the speed itself. The ou
 - In space mode one's hand alone moves the view: `in_space_one_s_hand_alone_moves_the_view`.
 - The seat of the web game is kept to the last figure, `its_views_follow_as_today`: ours is beside it.
 - Nothing is drawn where there is nothing to see, `nothing_is_drawn_where_there_is_nothing_to_see`; none in the middle of the view, and 1 c told from 50 c, `a_cruise_at_1_c_and_at_50_c_are_told_apart`; the grains turn as it turns, `they_turn_as_it_turns`.
-- Pushing is told from coasting and air from space by ear, `the_jumper_s_speed_is_told_by_ear`.
+- Pushing is told from coasting by ear, and air from space from outside, `the_jumper_s_speed_is_told_by_ear`.
 - A frame of it asks for no memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`: the grains' list is made once, `a_cruise_at_1_c_and_at_50_c_are_told_apart`.
 
 ## Why so

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bark, bound, carries, chollas, climbers, culms, dhd, falls/lamps, falls/shade, falls/ship, fungi, herbs, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/sky, metal, mirrored, remains, ship, shrubs, trip, world
+//! uses: afar, bark, bound, carries, chollas, climbers, culms, dhd, falls/lamps, falls/shade, falls/ship, folded, fungi, herbs, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/sky, metal, mirrored, remains, ship, shrubs, trip, world
 
 var<private> p_at: vec4f;
 
@@ -950,20 +950,23 @@ fn paintedFlora(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: pt
   if (mat == 49 || mat == 50) {
     *foliage = 1.0;
     let rib: f32 = select(smoothstep(0.05, 0.0, abs(abs(uv.y) - 0.5 * uv.x) * (1.0 - uv.x)) * 0.5, smoothstep(0.07, 0.03, abs(uv.y)), mat == 49);
-    return year_trees(mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
+    return year_trees(foldedLeaf_(n, uv, at, 9.0) * mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
   }
   // The big leaves: paler towards their tips, a fan's pleats in light and shade.
   if (bigLeaf(mat)) {
     *foliage = 1.0;
     let pleat: f32 = select(1.0, 0.9 + 0.2 * abs(sin(atan2(uv.y * 0.8, uv.x) * 26.0)), mat == 24);
-    return year_trees(colour * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
+    return year_trees(colour * foldedLeaf_(n, uv, at, 7.0) * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
   }
   if (mat >= 64) {
-    return climbPaint_(mat, uv, colour, k, year_trees(vec3f(1.0), uv, k, is), foliage);
+    if (mat == 64) {
+      return colour * 0.97 * stranded_(n, uv, at, 1.0, 0.4, 0.7);
+    }
+    return foldedClimber_(mat, n, uv, at, k, climbPaint_(mat, uv, colour, k, year_trees(vec3f(1.0), uv, k, is), foliage));
   }
   if (mat == 18 || mat == 19) {
     *foliage = 1.0;
-    return year_trees(colour * (0.88 + 0.22 * uv.x) * (1.0 + 0.08 * smoothstep(0.05, 0.0, abs(uv.y))), uv, k, is);
+    return year_trees(colour * foldedLeaf_(n, uv, at, 6.0) * (0.88 + 0.22 * uv.x) * (1.0 + 0.08 * smoothstep(0.05, 0.0, abs(uv.y))), uv, k, is);
   }
   // (Its leaves each a little lighter or darker, its twig darker.)
   if (mat == 56) {
@@ -976,6 +979,9 @@ fn paintedFlora(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: pt
   }
   if (mat == 58) {
     *foliage = 1.0;
+    if (tr.u_leafA.x < 3.5) {
+      foldedFrond_(n, uv, at, uv.x * tr.u_leafA.y - uv.y * select(0.0, tr.u_leafA.w, tr.u_leafA.x < 2.5));
+    }
     // (Each leaflet, each fold of a fan, a little lighter or darker; a sword's edges paler.)
     var n: f32 = select(tr.u_leafA.y, 1.0, tr.u_leafA.x > 3.5);
     let strip: f32 = floor(uv.x * n - uv.y * select(0.0, tr.u_leafA.w, tr.u_leafA.x < 2.5));
@@ -2950,13 +2956,18 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
     return worn_(year_plant(colour * leaf_.tone, uv, k, is), leaf_.worn);
   }
   if (mat >= 72) {
-    return leftPaint_(mat, uv, at, colour, n, foliage);
+    let left_: vec3f = leftPaint_(mat, uv, at, colour, n, foliage);
+    if (mat != 72) {
+      return left_;
+    }
+    return left_ * mix(stranded_(n, uv, at, 3.0, 1.2, 0.6 * (1.0 - (*foliage))), 1.0, (*foliage));
   }
   if (mat >= 69) {
     return chollaPaint_(mat, uv, colour, k, foliage);
   }
   if (mat >= 60) {
     *foliage = 1.0;
+    foldedHerb_(mat, n, uv, at);
     return herbHead_(mat, uv, year_plant(herbTone_(mat, uv, colour), uv, k, is), is);
   }
   if (mat == 30 || mat == 31) {
@@ -3103,17 +3114,17 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
   if (mat == 49 || mat == 50) {
     *foliage = 1.0;
     let rib: f32 = select(smoothstep(0.05, 0.0, abs(abs(uv.y) - 0.5 * uv.x) * (1.0 - uv.x)) * 0.5, smoothstep(0.07, 0.03, abs(uv.y)), mat == 49);
-    return year_plant(mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
+    return year_plant(foldedLeaf_(n, uv, at, 9.0) * mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
   }
   // The big leaves: paler towards their tips, a fan's pleats in light and shade.
   if (bigLeaf(mat)) {
     *foliage = 1.0;
     let pleat: f32 = select(1.0, 0.9 + 0.2 * abs(sin(atan2(uv.y * 0.8, uv.x) * 26.0)), mat == 24);
-    return year_plant(colour * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
+    return year_plant(colour * foldedLeaf_(n, uv, at, 7.0) * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
   }
   if (mat == 18 || mat == 19) {
     *foliage = 1.0;
-    return year_plant(colour * (0.88 + 0.22 * uv.x) * (1.0 + 0.08 * smoothstep(0.05, 0.0, abs(uv.y))), uv, k, is);
+    return year_plant(colour * foldedLeaf_(n, uv, at, 6.0) * (0.88 + 0.22 * uv.x) * (1.0 + 0.08 * smoothstep(0.05, 0.0, abs(uv.y))), uv, k, is);
   }
   // (Its leaves each a little lighter or darker, its twig darker.)
   if (smallLeaves(mat)) {

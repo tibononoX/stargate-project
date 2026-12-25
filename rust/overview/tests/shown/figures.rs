@@ -274,6 +274,24 @@ fn a_picture_opens_in_the_page_s_place() {
         });
         assert_eq!(asked.next(), Some(!paused));
     }
+    // "Show runs" and "Sound" beside it, lit while they are on: each asks for its other.
+    for (seen, sound) in [(false, false), (true, false), (false, true), (true, true)] {
+        let v = View { seen, heard: sound, ..all.view(NOW) };
+        let mut asked = (0..80).flat_map(|k| (0..4).map(move |j| Pos2::new(560.0 + 12.0 * k as f32, 74.0 + 12.0 * j as f32))).filter_map(|at| {
+            let mut shown = Shown { page: Page::Turns, ..Shown::default() };
+            let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+            for events in [vec![], vec![egui::Event::PointerMoved(at)], vec![press(true)], vec![press(false)]] {
+                let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32))), events, ..RawInput::default() };
+                painter.take(&ctx.run_ui(raw, |ui| pages::draw(ui, &v, &mut shown, true)).textures_delta);
+            }
+            shown.asked.iter().find_map(|a| match a {
+                pages::Asked::Seen(on) if !sound => Some(*on != seen),
+                pages::Asked::Heard(on) if sound => Some(!*on),
+                _ => None,
+            })
+        });
+        assert_eq!(asked.next(), Some(true));
+    }
 }
 
 /// A run is the owner's own play, or a session's try, told apart by what opened it and the turn it ran in (the owner, 2026-12-23: "flag it as such").

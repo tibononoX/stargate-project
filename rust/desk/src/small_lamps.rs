@@ -18,7 +18,7 @@ impl crate::flown::Flown {
             // (Told as the gate's are, for an eye used to it, `Light::used_to`: by day, as all light is.)
             let told = |open: f64| FIRE_CD.map(|c| c * open / (core::f64::consts::PI * sim::gate_light::SUN_LUX));
             let used = self.over.light.used_to(told(core::f64::consts::PI).map(|c| c / (BY_IT * BY_IT)));
-            lamps.extend(self.fires.iter().map(|at| sim::lamps::Lamp { at: *at, light: told(used.open) }));
+            lamps.extend(self.fires.iter().map(|at| sim::lamps::Lamp { at: *at, light: told(used.open), far: f64::INFINITY }));
             gate = gate.brighter(f64::from(gate.gate_plume[2]).max(used.cd));
         }
         let b = sim::lamps::block(&lamps);
