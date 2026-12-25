@@ -253,11 +253,11 @@ fn the_line_s_buttons_are_clicked() {
     };
     let of = |all: &[(&str, bool)]| all.iter().map(|(id, on)| (id.to_string(), *on)).collect::<Vec<_>>();
     // (Down the arrows' column, then along the heading's line, wherever it stands.)
-    let arrows = asked(&all, &mut (0..60).map(|k| Pos2::new(856.0, 400.0 + 10.0 * k as f32)));
+    let arrows = asked(&all, &mut (0..60).map(|k| Pos2::new(1565.0, 400.0 + 10.0 * k as f32)));
     assert_eq!(arrows, of(&[("b", false), ("c", true), ("d", true)]));
     all.turns.favour.tags = vec!["UI".into()];
-    let mut along = |y: f32| asked(&all, &mut (0..45).map(|k| Pos2::new(500.0 + 13.0 * k as f32, y)));
+    let mut along = |y: f32| asked(&all, &mut (0..45).map(|k| Pos2::new(1050.0 + 13.0 * k as f32, y)));
     // (Auto lets all go; so does UI, the one lit; Debug is lit beside it.)
-    let kinds = (0..12).map(|k| along(400.0 + 20.0 * k as f32)).find(|f| !f.is_empty());
+    let kinds = (0..12).map(|k| along(360.0 + 20.0 * k as f32)).find(|f| !f.is_empty());
     assert_eq!(kinds, Some(of(&[("", true), ("UI+Debug", true)])));
 }

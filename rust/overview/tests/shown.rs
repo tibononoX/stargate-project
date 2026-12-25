@@ -30,6 +30,8 @@ mod gate;
 mod issues;
 #[path = "shown/modes.rs"]
 mod modes;
+#[path = "shown/pages.rs"]
+mod pages_of;
 #[path = "shown/sessions.rs"]
 mod sessions;
 
@@ -656,7 +658,7 @@ fn each_page_is_opened_by_its_tab_from_every_other() {
     }
     // (Down the plan opened: its sessions, and nothing else there, open their page.)
     let sessions = (10..60).filter(|k| {
-        let mut shown = Shown { page: Page::Plans, ..Shown::default() };
+        let mut shown = Shown { page: Page::Plans, plan: Some("Now".into()), ..Shown::default() };
         click(&ctx, &v, &mut shown, false, Pos2::new(1100.0, *k as f32 * 20.0), &mut time);
         shown.page == Page::Sessions
     });

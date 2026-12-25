@@ -1,0 +1,114 @@
+//! The pages of the turns, the plans and the telemetry (the owner, 2026-12-25: "rethink the Turns, Plans and Telemetry tab to improve the UX"): each says first
+//! what is asked of it, and the rest is a click away.
+use overview::read::plans::Category;
+use overview::read::told::{Under, WHOLE};
+use overview::view::{Slot, places};
+
+use super::*;
+
+/// A turn that begins or ends moves no other: each keeps its place until it is over, and the next takes the first that is free.
+#[test]
+fn a_turn_keeps_its_place_until_it_is_over() {
+    let slot = |since: i64| Slot { job: Job::Build, who: format!("w{since}"), doing: String::new(), about: String::new(), since, usual: None, timing: false, kept: false, play: false };
+    let mut kept = Vec::new();
+    let mut now = |running: &[i64]| {
+        kept = places(&kept, &running.iter().map(|s| slot(*s)).collect::<Vec<_>>());
+        kept.iter().map(|p| p.as_ref().map_or(0, |p| p.0)).collect::<Vec<_>>()
+    };
+    assert_eq!(now(&[]), [0, 0, 0]);
+    assert_eq!(now(&[1, 2]), [1, 2, 0]);
+    assert_eq!(now(&[2]), [0, 2, 0], "the first is over, the second stays where it is");
+    assert_eq!(now(&[2, 3, 4]), [3, 2, 4]);
+    assert_eq!(now(&[2, 3, 4, 5]), [3, 2, 4, 5], "one too many, opened by hand, is still told");
+    assert_eq!(now(&[4]), [0, 0, 4]);
+    // Two of the same moment are two.
+    let mut twin = slot(7);
+    twin.who = "another".into();
+    assert_eq!(places(&[], &[slot(7), twin]).iter().flatten().count(), 2);
+}
+
+/// What is told of one in line is enough to draw it: since when, when it should start, for how long.
+#[test]
+fn one_in_line_tells_how_long_it_should_take() {
+    let mut all = All::made();
+    let of = |id: &str, purpose: &str| Ticket { id: id.into(), who: id.into(), purpose: purpose.into(), kind: "build".into(), asked: NOW - 5 * MINUTE, ..Ticket::default() };
+    all.turns.next = vec![of("x", "The game, 4 min"), of("y", "")];
+    let v = all.view(NOW);
+    assert_eq!(v.next.iter().map(|n| (n.since, n.long)).collect::<Vec<_>>(), [(Some(NOW - 5 * MINUTE), Some(4 * MINUTE)), (Some(NOW - 5 * MINUTE), None)]);
+}
+
+fn clicks(v: &View, from: &Shown, x: f32, down: std::ops::Range<usize>) -> Vec<Shown> {
+    let (ctx, mut time) = (egui::Context::default(), 0.0);
+    ui::look::set(&ctx);
+    down.map(|k| {
+        let mut shown = from.clone();
+        click(&ctx, v, &mut shown, true, Pos2::new(x, 10.0 * k as f32), &mut time);
+        shown
+    })
+    .collect()
+}
+
+/// At the left the gate, then the nine categories, once each; a category opens on its plans, and what is in hand of any plan opens there, at its phase.
+#[test]
+fn the_plans_open_on_what_is_in_hand_and_a_category_on_its_plans() {
+    let mut all = All::made();
+    let plan = |name: &str, n: i64, phases: Vec<Phase>| Plan { name: name.into(), under: Under::Category(n), phases, ..Plan::default() };
+    all.told.plans.clear();
+    all.trunk.categories = (1..=2).map(|n| Category { n, name: format!("Part {n}"), line: "What it is.".into() }).collect();
+    all.trunk.plans = vec![plan("Reefs", 1, vec![phase(1, &[At::Done]), phase(2, &[At::Now])]), plan("Kelp", 2, vec![phase(1, &[At::Ahead])]), plan("Shells", 1, vec![phase(1, &[At::Ahead])])];
+    let v = all.view(NOW);
+    let opened = |all: Vec<Shown>| {
+        let mut out: Vec<(Option<String>, Option<usize>)> = all.into_iter().filter(|s| s.page == Page::Plans).map(|s| (s.plan, s.phase)).collect();
+        out.dedup();
+        out
+    };
+    let whole = |k| (Some(WHOLE.to_string()), Some(k));
+    let begin = Shown { page: Page::Plans, plan: Some("Kelp".into()), phase: Some(0), ..Shown::default() };
+    let kelp = (Some("Kelp".to_string()), Some(0));
+    let left = opened(clicks(&v, &begin, 300.0, 12..80));
+    let left: Vec<_> = left.into_iter().filter(|o| *o != kelp).collect();
+    assert_eq!(left, [(None, None), whole(0), whole(1), (Some("New for a player".into()), None)], "from the top");
+    let of = |name: &str, k: usize| (Some(name.to_string()), Some(k));
+    let nothing = |o: &(Option<String>, Option<usize>)| *o != (None, None);
+    let begin = Shown { page: Page::Plans, ..Shown::default() };
+    assert_eq!(opened(clicks(&v, &begin, 1200.0, 12..120)).into_iter().filter(nothing).collect::<Vec<_>>(), [of("Reefs", 1)], "in hand");
+    assert_eq!(opened(clicks(&v, &begin, 2100.0, 12..120)).into_iter().filter(nothing).collect::<Vec<_>>(), [of("Kelp", 0), of("Shells", 0)], "not begun, in their order");
+    // (The first category: the plan in hand of it is the one opened, its two phases under it; then the other plan.)
+    let begin = Shown { page: Page::Plans, plan: Some(WHOLE.into()), phase: Some(0), ..Shown::default() };
+    let within: Vec<_> = opened(clicks(&v, &begin, 1200.0, 12..120)).into_iter().filter(|o| *o != whole(0)).collect();
+    assert_eq!(within, [of("Reefs", 0), of("Reefs", 1), (Some("Shells".into()), None)]);
+}
+
+/// The telemetry opens on its summary: the owner's own play apart from the sessions' runs, every run a mark that opens it.
+#[test]
+fn a_run_is_opened_from_the_summary_and_the_three_views_are_a_click_away() {
+    let run = |k: i64, who: &str| {
+        let points = vec![Point { frames: 600.0, rate: 60.0, ..Point::default() }];
+        let times = Times::of(Some(&json!([[16.7, 590], [40.0, 10]])));
+        Arc::new(Run { world: format!("{k}"), tree: "a".into(), who: who.into(), path: format!("x:/{k}").into(), at: NOW - k * MINUTE, last: NOW - k * MINUTE, points, frames: 600.0, time: 10.0, times, ..Run::default() })
+    };
+    let mut all = All::made();
+    all.runs = vec![run(1, ""), run(2, "rust-conversion"), run(3, "")];
+    let v = all.view(NOW);
+    let runs = v.runs.as_ref().expect("asked for");
+    assert_eq!(runs.whose.each_ref().map(|g| g.as_ref().map(|g| g.runs)), [Some(1), Some(2)]);
+    let begin = Shown { page: Page::Telemetry, span: runs.span, ..Shown::default() };
+    // Across the chart, from the oldest; and along the three buttons.
+    let (ctx, mut time) = (egui::Context::default(), 0.0);
+    ui::look::set(&ctx);
+    let mut across = |from: &Shown, y: f32, x: std::ops::Range<usize>| {
+        let mut out: Vec<Option<String>> = x
+            .map(|k| {
+                let mut shown = from.clone();
+                click(&ctx, &v, &mut shown, true, Pos2::new(8.0 * k as f32, y), &mut time);
+                shown.run
+            })
+            .collect();
+        out.dedup();
+        out
+    };
+    let named = |all: &[Option<&str>]| all.iter().map(|n| n.map(String::from)).collect::<Vec<_>>();
+    assert_eq!(across(&begin, 620.0, 105..150), named(&[None, Some("x:/3"), Some("x:/2"), Some("x:/1"), None]));
+    let open = Shown { run: Some("x:/2".into()), ..begin };
+    assert_eq!(across(&open, 200.0, 7..95), named(&[None, Some("x:/2"), Some("Trends"), Some("x:/2"), Some("Targets"), Some("x:/2")]));
+}
