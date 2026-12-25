@@ -26,15 +26,16 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/tests/driven.rs`
 - `desk/src/driven/tests.rs`
 - `desk/src/window/driven.rs`
+- `desk/src/ear.rs`
 - `ascended/src/host/driven.rs`
 - `desk/src/driven/by_gate.rs`
 - `ui/src/told.rs`
 - `tools/drive.mjs`
 - `tools/drive.test.mjs`
 
-**Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer).
+**Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `ear::Ear` (`beat`: heard or not, each frame) and `ear::Asked` (what the owner's file says); `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer).
 
-Door sum: `637b98ae`
+Door sum: `c56df191`
 
 ## In and out
 
@@ -54,6 +55,8 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 
 **Out of its owner's way**: its window opens behind the others and never takes the focus; events from its owner's hands are not heard, but the window's own (its size, its end); the pointer never caught nor hidden, no pad read, no sound; settings, state and where the game was read, never written; ten frames a second while no order is in hand.
 
+**Its owner's ear** (`ear.rs`; the owner, 2026-12-25: "a toggle for window sounds too (only the one I focus manually tho, and muted if not focused)"): while "Sound" is lit on the overview's page Turns (`sound.json`, beside the turns, told by `STARGATE_SOUND`; a timing is told none), the copy whose window its owner has clicked plays its world as the game does, till another window is. A hearing of its own, beside what `sound` keeps, so the orders' answers are the same; its device let go of as the focus goes.
+
 ## What is modular
 
 - **A thing to walk to and use**: its name, its place, from where F acts on it (`things.rs`).
@@ -67,7 +70,7 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 - Keys held as long as asked and let go of, a tap seen by a beat: `keys_are_held_as_long_as_asked_and_let_go_of`.
 - A control by its name; a wrong order stops the rest and says so: `a_control_is_clicked_by_its_name_and_a_wrong_order_stops_the_rest`; what leans away from the pointer pressed where it comes to rest: `what_leans_away_from_the_pointer_is_pressed_where_it_comes_to_rest`.
 - A turn exact: `the_view_turned_ends_where_it_was_asked`; a thing of the world faced: `a_thing_of_the_world_is_faced_by_its_name`; a bar set by its figure: `a_bar_is_moved_till_its_figure_is_the_one_asked`.
-- Silent, the game and the editor (the owner's word), and nothing resumed: `a_driven_copy_is_silent_and_resumes_nothing`.
+- Silent, the game and the editor (the owner's word), but at its owner's ear while they ask for it (`a_copy_does_as_the_owner_s_file_says_and_never_told_of_none`), and nothing resumed: `a_driven_copy_is_silent_and_resumes_nothing`.
 - What an order changed told, one gone wrong with where one is and a picture: `an_order_tells_what_it_changed_and_one_gone_wrong_where_one_is_with_a_picture`, `only_what_an_order_changed_is_told_after_it`; each seat by a name of its own: `each_seat_has_a_name_of_its_own`; what the use key would do, near the ramp, too far, turned away: `what_the_use_key_would_do_is_told_as_it_is` (desk/tests/driven.rs).
 - The view clicked by itself, never a menu: `the_view_is_clicked_by_itself_when_the_mouse_is_to_turn_it`; the compass's figures aside: `what_slides_by_is_told_only_where_all_is_asked`; the pictures in one sheet: `the_pictures_since_the_last_sheet_lie_side_by_side_each_with_its_name`.
 - By goal: a way straight over open ground, round a wall and through a door, none, to the squares' edge, up a ramp and not under its floor: `over_open_ground_it_goes_straight`, `round_a_wall_and_through_a_door_one_wide`, `shut_in_it_says_how_near_one_comes`, `a_place_far_off_is_gone_toward_to_the_squares_edge`, `a_floor_is_come_onto_by_its_ramp_never_from_under_it`; a thing by its name: `a_thing_is_found_by_its_name_or_its_beginning_and_several_are_told`; the jumper boarded from its nose, powered, left, shut in it, out to the DHD: `the_jumper_is_boarded_from_its_nose_by_one_order`; the DHD used from flight, a world dialled, he put in the seat and before the gate, then into it: `a_world_is_dialled_and_the_gate_gone_into_by_one_order_each` (both desk/tests/driven.rs); what is pressed next, from a gate at rest, with another's symbols on it, open to elsewhere: `what_is_told_next_opens_the_gate_there`; a world by its name: `a_world_is_found_by_its_name_its_address_or_its_number`; every symbol pressed from before the dial, on a slope too: `every_symbol_is_pressed_from_level_ground_and_from_a_slope`; where one may be put: `a_place_to_be_put_is_a_seat_or_the_gate`.

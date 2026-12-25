@@ -14,11 +14,12 @@ pub const LEAST: f64 = 0.0002;
 /// How big a flame is, by its square, m²: what keeps its light from growing without end beside it (the shader's `lampsNear_`).
 pub const SOFT: f64 = 0.05;
 
-/// One: where it is on the chart, m; its light by colour a metre from it, told as open as the eye is.
+/// One: where it is on the chart, m; its light by colour a metre from it, told as open as the eye is; how far it lights at the most, m (no end: as far as it shows).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Lamp {
     pub at: V3,
     pub light: V3,
+    pub far: f64,
 }
 /// How far its light shows, m.
 pub fn reach(light: V3) -> f64 {
@@ -51,7 +52,7 @@ fn aside(at: f64, from: f64, to: f64) -> f64 {
 /// All of them, laid out for the card: none that lights nothing.
 pub fn block(all: &[Lamp]) -> Block {
     let mut out = Block::default();
-    let lit: Vec<(Lamp, f64)> = all.iter().map(|l| (*l, reach(l.light))).filter(|(_, r)| *r > 0.0).take(MOST).collect();
+    let lit: Vec<(Lamp, f64)> = all.iter().map(|l| (*l, reach(l.light).min(l.far))).filter(|(_, r)| *r > 0.0).take(MOST).collect();
     if lit.is_empty() {
         return out;
     }

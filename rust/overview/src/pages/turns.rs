@@ -16,6 +16,10 @@ use crate::view::{Slot, View, places};
 /// What the button does, under the mouse.
 const PAUSES: &str = "What runs goes on to its end; nothing new starts until you press Start. Your own game still opens.";
 const STARTS: &str = "Those in line start again, in their order.";
+/// What "Show runs" does: what it cannot show too.
+const SHOWS: &str = "The game's hidden runs open a window too, behind your others like the open copies, titled by whose it is and what for. Their results stay the same. Tests that draw nothing have nothing to show, and timings stay hidden.";
+/// What "Sound" does.
+const HEARS: &str = "The game or the editor a session has open plays its sound while you have its window in front: click it to hear it, click elsewhere and it is silent. One at a time, by itself. Hidden runs have no sound.";
 /// How high a turn's place is here, units: two lines for what runs in it.
 const CARD: f32 = 7.4;
 const NAMES: [&str; 3] = ["First turn", "Second turn", "Third turn"];
@@ -38,11 +42,18 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     shown.at = sheet(ui, r, "turns", down, |ui, r| page(ui, r, v, shown));
 }
 fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
-    at_right(ui, Rect::from_min_size(pos2(r.right() - 24.0 * UNIT, r.top()), vec2(24.0, 1.8) * UNIT), |ui| {
+    at_right(ui, Rect::from_min_size(pos2(r.right() - 38.0 * UNIT, r.top()), vec2(38.0, 1.8) * UNIT), |ui| {
         ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
         let does = if v.paused { "Start" } else { "Pause" };
         if look::button(ui, does, false, false).on_hover_ui(|ui| tip(ui, if v.paused { STARTS } else { PAUSES })).clicked() {
             shown.asked.push(Asked::Pause(!v.paused));
+        }
+        ui.add_space(0.35 * UNIT);
+        if choice(ui, "Sound", v.heard, HEARS) {
+            shown.asked.push(Asked::Heard(!v.heard));
+        }
+        if choice(ui, "Show runs", v.seen, SHOWS) {
+            shown.asked.push(Asked::Seen(!v.seen));
         }
         ui.add_space(1.2 * UNIT);
         modes(ui, v, shown);

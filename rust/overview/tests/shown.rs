@@ -266,6 +266,15 @@ fn the_turns_are_paused_and_started_again() {
     assert_eq!(v.gather.as_deref(), Some("Paused: what runs ends, then nothing starts until you press Start."));
     overview::read::turns::pause(&dir, false, NOW).expect("taken away");
     assert_eq!(read().paused, None);
+    // The game's hidden runs, seen or not, the same way: a file of its own, there while they are.
+    for on in [true, false] {
+        overview::read::turns::show(&dir, on, NOW).expect("put");
+        assert_eq!((read().shown, read().heard, dir.join("show.json").exists()), (on, false, on));
+    }
+    for on in [true, false] {
+        overview::read::turns::hear(&dir, on, NOW).expect("put");
+        assert_eq!((read().shown, read().heard, dir.join("sound.json").exists()), (false, on, on));
+    }
     std::fs::remove_dir_all(&dir).ok();
 }
 

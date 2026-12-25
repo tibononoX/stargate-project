@@ -163,6 +163,9 @@ pub(crate) fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, 
         card.queue.submit([encoder.finish()]);
         f.sent(scene);
         card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+        if there {
+            crate::shown::frame(card, scene);
+        }
         let waits = !there || f.made.waits() || f.over.land.waiting() > 0 || f.over.land.afar.waits() || (!f.bare && f.forest.waits_afield());
         still = if waits { 0 } else { still + 1 };
         if still >= calm {

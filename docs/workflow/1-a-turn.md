@@ -26,6 +26,8 @@ A build, a test run, a run of pictures, a full check:
   others left free for the owner, never their own game. **Slower**: 50 %, two jobs, one of them running the game, no timing until it is over (one that was running says that its figures don't count). **Slow**: 75 %, a
   third job under 120 (what Normal had until 2026-12-25; 70 before). **Normal**: no limit, a third whatever the processor does, while 12 GB of memory are free (the owner's yes, 2026-12-25: [part 11](11-where-the-waiting-goes.md), W1). A timing is not held in the last two. The figures: `MODES` in `scripts/turnLoad.mjs`, where they keep their first
   names (slow, normal, full; "Rename those in Slower, Slow, Normal", 2026-12-24).
+- **Shown and heard** (the owner, 2026-12-25): by two more buttons there the owner sees the game's hidden runs in a window behind the others, and hears the open copy whose window they click (`show.json`,
+  `sound.json`: never write them). Nothing to do for it: your pictures and answers are the same, and a timing has neither. A branch has it once `rust-conversion` is merged in.
 - **Say last in `--for` how long it should take** ("..., two minutes"): the owner's overview tells by it when it ends and when the next ones start, put right by how your last ones
   turned out. Two in three are then within twice of it; with nothing told, one in two. **Go by how long your last ones like it took**, the wait for its world and its build with it, not by what
   it should take at best (the owner, 2026-12-24: "Make sure the sessions give a more accurate estimate too"): the turn says how long it took beside what you told, and, as you ask for

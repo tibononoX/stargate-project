@@ -6,7 +6,7 @@ fn camp(bright: f64) -> Vec<Lamp> {
     (0..30)
         .map(|k| {
             let (ring, a) = (if k < 12 { 9.0 } else { 17.0 }, f64::from(k) * 2.39996);
-            Lamp { at: [ring * a.cos(), 0.6, 14.0 + ring * a.sin()], light: [bright, 0.45 * bright, 0.12 * bright] }
+            Lamp { at: [ring * a.cos(), 0.6, 14.0 + ring * a.sin()], light: [bright, 0.45 * bright, 0.12 * bright], far: f64::INFINITY }
         })
         .collect()
 }
@@ -37,7 +37,7 @@ fn a_place_asks_every_lamp_that_reaches_it() {
 #[test]
 fn where_a_lamp_s_light_ends_none_is_seen_to() {
     for bright in [0.002, 0.3, 40.0] {
-        let b = block(&[Lamp { at: [0.0, 1.0, 0.0], light: [bright; 3] }]);
+        let b = block(&[Lamp { at: [0.0, 1.0, 0.0], light: [bright; 3], far: f64::INFINITY }]);
         for k in 1..4000 {
             let d = f64::from(k) * 1.5 * reach([bright; 3]) / 4000.0;
             let at = [d, 1.0, 0.0];
@@ -51,7 +51,7 @@ fn where_a_lamp_s_light_ends_none_is_seen_to() {
 #[test]
 fn a_lamp_that_shows_nothing_asks_for_nothing_and_no_more_than_there_is_room_for() {
     assert_eq!(block(&[]), Block::default());
-    assert_eq!(block(&[Lamp { at: [1.0; 3], light: [0.5 * LEAST * 0.05; 3] }]), Block::default(), "a chevron by day");
-    let many = vec![Lamp { at: [2.0; 3], light: [1.0; 3] }; 3 * MOST];
+    assert_eq!(block(&[Lamp { at: [1.0; 3], light: [0.5 * LEAST * 0.05; 3], far: f64::INFINITY }]), Block::default(), "a chevron by day");
+    let many = vec![Lamp { at: [2.0; 3], light: [1.0; 3], far: f64::INFINITY }; 3 * MOST];
     assert_eq!(block(&many).grid[3], MOST as f32);
 }
