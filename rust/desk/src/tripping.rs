@@ -42,6 +42,24 @@ struct There {
 /// however long it takes (the owner, 2026-12-23: "only allow the animation to end with the end of tunnel flash when the game is sure the destination
 /// world has fully loaded"): what a long ride waits for is told every so often.
 const QUIET: u32 = 30;
+/// Over to that world, what its scene makes in one go is made a part at a time, one every so many beats, each half a dozen pictures' time: no white hides
+/// it since 2026-12-25, and all at once the lines one is drawn out into stood still for half a second.
+const APART: u32 = 5;
+/// The parts, in order: its land and its gate; the jumper; its trees; what lies among them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Part {
+    Land,
+    Jumper,
+    Trees,
+    All,
+}
+fn part_of(beats: u32) -> Part {
+    [Part::Land, Part::Jumper, Part::Trees].get((beats.max(1) - 1) as usize / APART as usize).copied().unwrap_or(Part::All)
+}
+/// Whether the beat before was one of those long ones.
+fn after_long(beats: u32) -> bool {
+    beats >= 2 && (beats - 2) % APART == 0 && beats <= 2 + 3 * APART
+}
 const SAYS: Duration = Duration::from_secs(10);
 /// Two parts of a beat, timed.
 const TUNNEL: &str = "the trip: its tunnel begun";
@@ -117,6 +135,10 @@ impl Flown {
     pub(crate) fn by_gate(&self) -> Option<[f64; 2]> {
         let chart = &self.over.under.chart;
         (self.over.place().mapped.facts.which == Which::gate(self.over.place().mapped.facts.which.seed) && chart.at_gate).then(|| chart.flat(self.at.up, self.over.radius()))
+    }
+    /// How much of the world gone over to is drawn yet, under the tunnel: all of it but for the first beats there.
+    pub(crate) fn drawn_yet(&self) -> Part {
+        self.trip.going.as_ref().and_then(|g| g.there.as_ref()).map_or(Part::All, |t| part_of(t.beats))
     }
     /// The same, for whoever tries it from outside.
     pub fn by_the_gate(&self) -> Option<[f64; 2]> {
@@ -244,10 +266,10 @@ impl Flown {
         if all {
             going.tunnel.ready();
         }
-        // (The frame after the switch is a long one: the tunnel goes on from where it was, none of it skipped.)
+        // (The frame after one that made much is told as a long one: the tunnel goes on from where it was, none of it skipped.)
         let long = going.there.as_mut().is_some_and(|t| {
             t.beats += 1;
-            t.beats == 2
+            after_long(t.beats)
         });
         let since = if long { self.when.since.min(1.0 / 60.0) } else { self.when.since };
         if going.tunnel.beat(card, scene, since)? == Shows::Tunnel {
@@ -265,7 +287,8 @@ impl Flown {
     /// Over to the world there, under the tunnel: one in the place behind its gate's water, as far to one's right as one went in, facing out of it.
     fn arrives(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: crate::ahead::Ahead) -> Result<(), String> {
         let Some((aside, planet)) = self.trip.going.as_ref().map(|g| (g.aside, g.planet)) else { return Ok(()) };
-        let old = self.gated.take();
+        // (Seen as one saw oneself on the way in: one's own eyes, or from behind.)
+        let (old, view) = (self.gated.take(), self.walking.view);
         self.over_to(card, pool, scene, ahead, None)?;
         let mut gated = Gated::of_seed(self.over.place().mapped.facts.which.seed);
         if let (Some(g), Some(d)) = (gated.as_mut(), old.and_then(|o| o.dialled)) {
@@ -273,6 +296,7 @@ impl Flown {
         }
         self.gated = gated;
         self.put_by_gate([-aside, STEPS_OUT.from], core::f64::consts::PI);
+        self.walking.view = view;
         self.crossing = crate::crossing::Crossing::arrived();
         self.walks = true;
         (self.trip.aimed, self.trip.before) = (None, None);
@@ -280,5 +304,21 @@ impl Flown {
             g.there = Some(There { since: Instant::now(), beats: 0, quiet: 0, all: None, load: Default::default() });
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A long beat, then as long as it takes to be forgotten: never two parts in one, none left out, each told as long to the tunnel's clock.
+    #[test]
+    fn what_the_switch_makes_comes_a_part_at_a_time() {
+        let parts: Vec<Part> = (1..=60).map(part_of).collect();
+        assert!(parts.windows(2).all(|p| p[1] as i32 - p[0] as i32 <= 1 && p[1] >= p[0]));
+        assert_eq!((parts[0], parts[59]), (Part::Land, Part::All));
+        let first: Vec<u32> = (1..=60).filter(|b| *b == 1 || part_of(*b) != part_of(*b - 1)).collect();
+        assert_eq!(first.iter().map(|b| b + 1).collect::<Vec<_>>(), (1..=61).filter(|b| after_long(*b)).collect::<Vec<_>>());
+        assert!(*first.last().unwrap() < QUIET, "all of it is waited for before the ride may end");
     }
 }

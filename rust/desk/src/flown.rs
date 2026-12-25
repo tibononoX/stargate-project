@@ -17,6 +17,7 @@ use crate::fly::WIDE;
 use crate::made::{LONG, Made};
 use crate::open;
 use crate::start::From;
+use crate::tripping::Part;
 
 /// How far the squares reach round an eye, times their own: as far as the finest pieces are drawn (today's reachFor).
 pub(crate) const REACH: f64 = 4.2353;
@@ -525,7 +526,9 @@ impl Flown {
             // (Taken out while it is drawn, the rest of the world read meanwhile; made the first time there is a jumper.)
             let mut shipped = self.shipped.take();
             let part = (&"the jumper", Instant::now());
+            let yet = self.drawn_yet();
             let drawn = match (&mut shipped, &self.ship) {
+                _ if yet < Part::Jumper => Ok(()),
                 (Some(s), _) => self.jumper_beat(s, (card, pool), scene, &seen, focal),
                 (None, Some(_)) => self.jumper_beat(shipped.insert(Default::default()), (card, pool), scene, &seen, focal),
                 (None, None) => Ok(()),
@@ -542,7 +545,10 @@ impl Flown {
             }
             self.uses = false;
             let part = (&"the woods", Instant::now());
-            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), self.over.under.reach.trees), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
+            if yet >= Part::Trees {
+                self.forest.trees_alone = yet == Part::Trees;
+                self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), self.over.under.reach.trees), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
+            }
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.parts.append(&mut self.forest.parts);
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
