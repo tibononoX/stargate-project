@@ -167,8 +167,8 @@ used to that lamp sees it; the land and the stars outside its light stay as they
 - **Half way, the stars close in to a slit**, as in the 1994 movie and season 1 (slit.ts): a black hole ringed with stars, squeezed flat (its width stays, its height goes), then a band of
   bluish cloud above and one below, a paler steel blue than the tunnel but as crisp as it; the light at the end comes between them, or the tunnel closes round one again.
   **Straight, then bending, as in the film** (the owner, 2026-12-25: "stars appear, spread as the top and bottom bands go straight, then the stars disappear gradually as the bands starts
-  bending"): the way runs straight ahead from the first star till the slit has spread and the bands stand above and below; then its own bends come back while the stars go out one after
-  another, in some 2 s, and none is left between the bands. Never a jump from the one to the other, never a still moment.
+  bending"): the way runs straight ahead from the first star till the slit has spread and the bands stand above and below; then the stars go out one after another, and only once almost
+  none is left do its own bends come back ("the bending should start really when the stars are really almost not there anymore"); none is left between the bands. Never a jump from the one to the other, never a still moment.
 - It hides that world's loading: its end never comes before that world is there, and nothing holds its drawing up (a thread of its own).
 - Its bands of light, each lighting the whole view, pass one at a time, never more than 1.5 a second whatever the sliders say (trip.ts `FLASHES`).
 

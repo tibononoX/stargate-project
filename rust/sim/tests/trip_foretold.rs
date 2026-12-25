@@ -67,7 +67,7 @@ fn the_way_is_straight_while_the_stars_spread_and_bends_as_they_go() {
             was = Some(aside);
         }
         match v.slit {
-            s if (0.5..3.8).contains(&s) => {
+            s if (0.5..4.7).contains(&s) => {
                 assert_eq!(v.lean, 0.0, "the slit lies level");
                 spread = spread.max(aside);
             }
@@ -81,5 +81,5 @@ fn the_way_is_straight_while_the_stars_spread_and_bends_as_they_go() {
     println!("aside: {spread:.4} radii while they spread, {after:.2} after; {jump:.3} from a frame to the next at the most");
     // (Told which way one goes as it was a step before: a little aside by that alone.)
     assert!(spread < 0.06 && after > 1.0 && jump < 0.3, "{spread} {after} {jump}");
-    assert!(stream.iter().all(|(s, much)| (*s > 3.8 || *much > 0.99) && (*s < 6.1 || *s > 14.0 || *much < 1e-6)), "{:?}", stream.iter().step_by(12).collect::<Vec<_>>());
+    assert!(stream.iter().all(|(s, much)| (*s > 3.5 || *much > 0.99) && (*s < 4.95 || *s > 14.0 || *much < 1e-6)), "{:?}", stream.iter().step_by(12).collect::<Vec<_>>());
 }

@@ -8,6 +8,8 @@
 const STIR_LONG: f32 = 0.08;
 const STIR_FAST: f32 = 0.15;
 const STIR_FAR: f32 = 0.085;
+// Through one's own eyes, right at the water, one's own cut in it is under the view: its waves reach so far, or none would be seen.
+const STIR_OWN: f32 = 0.24;
 const STIR_MUCH: f32 = 0.42;
 fn stirHash_(i: vec3f) -> f32 {
   let q = fract(i * vec3f(0.1031, 0.1030, 0.0973));
@@ -61,7 +63,7 @@ fn stirredAt_(p: vec2f) -> vec4f {
   let eddy = stirNoise_(vec3f(at * 7.0 + 5.0, t * 1.3)) - 0.5;
   let gust = 0.6 + 0.7 * stirNoise_(vec3f(at * 3.0 + 20.0, t * 0.9));
   let x = (far + 0.045 * wobble + 0.022 * eddy - t * STIR_FAST) * 6.2832 / STIR_LONG;
-  let fade = much * gust * exp(-d / STIR_FAR) * smoothstep(-0.04, 0.01, far) * smoothstep(0.45, 0.25, far) * (1.0 - smoothstep(0.86, 1.0, length(p)));
+  let fade = much * gust * exp(-d / mix(STIR_FAR, STIR_OWN, thr.stir.z)) * smoothstep(-0.04, 0.01, far) * smoothstep(0.45, 0.25, far) * (1.0 - smoothstep(0.86, 1.0, length(p)));
   let wave = STIR_MUCH * sin(x) * fade;
   return vec4f((dir + vec2f(-dir.y, dir.x) * wobble * 0.5) * wave * 0.05, wave, 0.5 * fade);
 }

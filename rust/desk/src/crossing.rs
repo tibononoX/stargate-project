@@ -119,6 +119,8 @@ impl Crossing {
             told.left[0] = 1.0;
         }
         self.stir.tells(&mut told);
+        // (Through one's own eyes: none of one's own cut is in view, so its waves go farther out.)
+        told.stir[2] = (1.0 - (own[0] - ex).hypot(own[1] - ey).hypot(own[2] - ez) / 0.5).max(0.0) as f32;
         let alone = within && self.much >= 1.0 && ez < -NOTHING && !seen.hidden;
         let near = !self.round && ez > 0.0 && ez < 0.6 && ex.hypot(ey - centre) < wide + 0.5;
         (told, Shown { place: within || self.much > 0.0 || near, outline: self.left.is_some() && seen.in_view, alone, within })
