@@ -35,4 +35,4 @@ Not for a timing: a driven copy rests at ten frames a second between orders (`fr
 - its way found inside the jumper as it flies: `walk`, `sit` and `use` find none there; `face "the pilot's seat"`, `key W 1.6`, `key F` do;
 - a controller: neither its sticks nor its buttons are read, unless it was opened with `--pads` (what the devices plugged in here do, by the player's own bindings: a lever where it stands; nothing moves them but a hand);
 - the editor's tabs taken out of its window;
-- `--resume`: it starts over the gate of `--world`, or where `--at` says; from there `be`, `go`, `face`, the keys.
+- `--resume`: it starts over the gate of `--world`, or where `--at` says; from there `be`, `go`, `face`, the keys. Sat at a jumper's controls, `go` puts the jumper there with one, as fast as it was; `here all` names the place it goes to by its latitude and longitude.

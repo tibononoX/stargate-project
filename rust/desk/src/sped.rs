@@ -10,7 +10,6 @@ use sim::ship::{matrix_of, out_of};
 use sim::space::{CRUISE_LEAST, CRUISE_TOP};
 
 use crate::card::Card;
-use crate::hud_lens::Lens;
 
 type V = [f64; 3];
 /// So many grains, from the slowest cruise to the fastest; how far round its way they are, m, and how far behind and ahead of it; how fast they go by, m/s, as
@@ -122,16 +121,14 @@ impl crate::flown::Flown {
             scene.sped_put(&card.device)?;
         }
         let size = scene.size();
-        let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide()));
-        let [ex, ez] = self.over.under.chart.flat(self.at.up, self.over.radius());
-        let lens = Lens::of([ex, self.at.y, ez], &self.at, focal, size.map(f64::from));
+        let lens = self.lens(size);
         let (b, turn) = (&p.flying.ship, matrix_of(p.flying.ship.q));
         let seen = |v: V| {
             let c = out_of(&turn, v);
             lens.turned([0, 1, 2].map(|k| b.at[k] + c[k] - lens.eye[k]))
         };
         let marks = self.hud.sped.lay(&Told { feels: &p.feeling, turns: b.w, seen: &seen });
-        let block = Block { window: size.map(|s| s as f32), per_px: (1.0 / focal) as f32, pad: 0.0, light: PALE };
+        let block = Block { window: size.map(|s| s as f32), per_px: (1.0 / lens.focal) as f32, pad: 0.0, light: PALE };
         scene.sped_told(&card.queue, &block, marks);
         Ok(())
     }

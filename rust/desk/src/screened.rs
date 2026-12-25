@@ -48,6 +48,8 @@ pub struct Screened {
     file: Option<PathBuf>,
     began: Instant,
     here: ui::Here,
+    /// The build's word, shown while the game has none of its own.
+    built: Option<ui::Toast>,
     /// What the hints were last made for.
     hinted: Option<Hinted>,
     /// The world last named for the map, and the body its system's map calls it.
@@ -76,6 +78,7 @@ impl Screened {
             began: Instant::now(),
             here: ui::Here::default(),
             hinted: None,
+            built: None,
             galaxy: None,
             watch: Default::default(),
             aim: false,
@@ -135,7 +138,7 @@ impl Screened {
     pub fn book_key(&self, key: KeyCode, flown: Option<&mut Flown>) {
         let Some(name) = crate::controls::named(key) else { return };
         let c = self.ui.settings.controls.controls();
-        let shows = |f: &Flown| f.hud_takes()[0] && c.binds.buttons[sim::binds::DISPLAYS..sim::binds::ORBIT].iter().flatten().any(|p| *p == sim::binds::Press::Key(name));
+        let shows = |f: &Flown| f.hud_takes()[0] && c.binds.buttons[sim::binds::DISPLAYS..].iter().flatten().any(|p| *p == sim::binds::Press::Key(name));
         if name == c.own[3]
             && let Some(f) = flown
             && !shows(f)
@@ -173,10 +176,15 @@ impl Screened {
                 self.ui.settings.game.hud_outside = f.hud.outside.on;
                 self.write();
             }
+            if f.hud.onland.turned.take() {
+                self.ui.settings.game.on_land = f.hud.onland.much;
+                self.write();
+            }
             let now = Hinted::of(f);
             if self.hinted != Some(now) {
                 (self.here.hints, self.hinted) = (now.said(&self.ui.settings.controls.controls()), Some(now));
             }
+            self.here.toast = f.ramp_warned().map(|text| ui::Toast { text, busy: true }).or(self.built);
             self.here.fits = Some(crate::whereabouts::fits(f));
             if full {
                 self.watch.open = self.ui.shown;
@@ -241,7 +249,7 @@ impl Screened {
     }
     /// The build's word, a toast top right till another; none, nothing.
     pub fn building(&mut self, said: Option<ui::Toast>) {
-        self.here.toast = said;
+        (self.built, self.here.toast) = (said, said);
     }
 
     /// The settings put to work: in the world flown, its scene, the window.
@@ -276,7 +284,7 @@ impl Screened {
             f.widen(s.game.wide);
             (f.motion, f.rays) = (f64::from(s.game.motion), f64::from(s.game.rays));
             f.hud.modes.arriving.bringing.off = !s.game.brings;
-            f.hud.outside.on = s.game.hud_outside;
+            (f.hud.outside.on, f.hud.onland.much) = (s.game.hud_outside, s.game.on_land);
             let c = s.controls.controls();
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
             f.hud.displays.named(&f.controls.binds);

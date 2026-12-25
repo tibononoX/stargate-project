@@ -37,7 +37,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   sheet a.png       the pictures taken since the last sheet, small, side by side, each with its name
   frames [5]        how many frames a second, and the longest, over so many seconds
   world 3000        another world, opened in place (3000,planet-3000-3-moon-3: another of its bodies)
-  go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying
+  go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying; sat at a jumper's controls, the jumper there with one
   spot \"3000 5.082912N 29.937443E 1.7m h94.2 d12.0 t29561280 foot c47\"   where the developer's panel says a recorded run was: its world opened,
                     the eye put there, turned so, at that moment, on foot or flying; a figure read wrong is told
   be \"the pilot's seat\"   put there at once, not walked: seated, the engine on, its HUD up; any seat; \"the gate\": on foot before it, from

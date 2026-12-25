@@ -84,23 +84,21 @@ pub struct Flown<'a> {
     pub dial: go::Dial,
 }
 impl<'a> Flown<'a> {
-    /// Of the jumper flown: its mode and its throttle, its headlight asked for, its ramp, its sea's height, whether it is day under it, in how long it meets
+    /// Of the jumper flown: its mode and its throttle, its headlight asked for, its ramp and whether that waits to be asked for again, its sea's height, whether it is day under it, in how long it meets
     /// the ground (`Flown::meets`), what its world's gate does.
     pub fn of(
         p: &'a crate::piloting::Piloting,
         (mode, throttle): (Mode, f64),
-        (lights, ramp): (bool, [f64; 2]),
+        (lights, ramp, waits): (bool, [f64; 2], bool),
         (sea, day): (Option<f64>, bool),
         meets: [Option<f64>; 2],
         dial: go::Dial,
     ) -> Flown<'a> {
         let body = &p.flying.ship;
-        let air = p.air().map(|a| sim::air::pressure_at(Some(a), body.at[1] - sea.unwrap_or(0.0))).filter(|a| *a > NO_AIR);
-        Flown { mode, body, high: p.high.filter(|_| body.on), throttle, parts: ship::Parts { engine: body.on, lights, ramp }, air, day, meets, dial }
+        let air = p.air_outside(sea);
+        Flown { mode, body, high: p.high.filter(|_| body.on), throttle, parts: ship::Parts { engine: body.on, lights, ramp, waits }, air, day, meets, dial }
     }
 }
-/// Under so much pressure there is no air to speak of, hPa.
-const NO_AIR: f64 = 0.05;
 
 /// How the glass is seen this frame: the eye, the plane the rail is on, the rail for its seat.
 #[derive(Clone, Copy)]
@@ -127,6 +125,9 @@ pub struct Displays {
     last: Option<Instant>,
     /// So much more is to go by at the next frame, s: a test's.
     pub hurry: f64,
+    /// What is under it was called, its marks on the land were asked to be fewer, since `onland.rs` last looked.
+    pub(crate) swept: bool,
+    pub(crate) fewer: bool,
     head: P2,
     ship: ship::State,
     pub go: go::State,
@@ -161,6 +162,8 @@ impl Default for Displays {
             now: 0.0,
             last: None,
             hurry: 0.0,
+            swept: false,
+            fewer: false,
             head: [0.0; 2],
             ship: ship::State::default(),
             go: go::State::default(),
@@ -286,6 +289,7 @@ impl Displays {
                 Act::Down => self.called.pushed([0.0, 40.0]),
                 Act::Up => self.called.pushed([0.0; 2]),
                 Act::Do | Act::Done | Act::One(_) | Act::Outside => {}
+                Act::OnLand => self.fewer = true,
             }
             return;
         }
@@ -306,6 +310,8 @@ impl Displays {
             Act::Done => self.go.ends(),
             // (The HUD's own: `hud.rs`.)
             Act::Outside => {}
+            // (Its marks on the land: `onland.rs`.)
+            Act::OnLand => self.fewer = true,
         }
     }
     /// The next in the one in hand, or the one before.
@@ -431,6 +437,7 @@ impl Displays {
         }
         self.head = [0, 1].map(|k| eased(self.head[k], head[k], dt, 0.18));
         if self.called.came(Icon::Under) {
+            self.swept = true;
             self.under.called();
         }
         self.under.kept(f.body.over_floor());
@@ -541,9 +548,9 @@ fn covering(k: Icon, by: P2, p: P2) -> bool {
 fn wrong(f: &Flown<'_>) -> Wrong {
     use core::fmt::Write;
     let mut w = Wrong::default();
-    if f.parts.ramp[1] > 0.0 && f.mode != Mode::Hover {
+    if f.parts.waits || (f.parts.ramp[1] > 0.0 && f.mode != Mode::Hover) {
         let mut said = Words::default();
-        let _ = write!(said, "Ramp open");
+        let _ = write!(said, "{}", if f.parts.waits { "Lower the ramp? Press again" } else { "Ramp open" });
         w.said[Icon::Ship as usize] = Some(said);
     }
     for (k, words) in [(0, "The ground in "), (1, "Comes down in ")] {
@@ -736,7 +743,7 @@ mod tests {
                 body: &body,
                 high: None,
                 throttle: 0.0,
-                parts: ship::Parts { engine: true, lights: false, ramp: [ramp, ramp] },
+                parts: ship::Parts { engine: true, lights: false, ramp: [ramp, ramp], waits: false },
                 air: None,
                 day: true,
                 meets,
