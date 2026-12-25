@@ -1,5 +1,5 @@
-// Keeps what shows the show (a frame, a still, a photo of a replica or a prop, a clip) with the owner's own, tagged as the frame tiles (rust/frames) tag them, so
-// that it is found again and never lost with a session's folder (docs/workflow/10-show-references.md). Outside the repository, which is public: never in it.
+// Keeps references (what the owner sends to work from, pictures or videos; a still, a clip, a photo of a replica or a prop of the show) with the owner's own, tagged as
+// the frame tiles (rust/frames) tag them, so that each is found again and never lost with a session's folder (docs/workflow/10-show-references.md). Outside the repository, which is public: never in it.
 //
 //   node F:/devWeb/stargate-react/scripts/showRef.mjs                                          the tags, with how many pictures each has
 //   ... showRef.mjs --find="Gate, Stone"                                                       the pictures with all of them: file, note, where it came from
