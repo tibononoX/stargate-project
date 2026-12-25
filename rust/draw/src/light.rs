@@ -123,7 +123,7 @@ mod tests {
             // (The pictures themselves, by what reads them: whatever a new text sees them by.)
             (
                 &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "shade_u_airMap"],
-                &["shade_u_airMap", "landInAir_", "shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "openAt", "hillOpen_", "hillOff_", "landOpen", "seaOpen", "standsOpen_"],
+                &["shade_u_airMap", "landInAir_", "shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "openAt", "hillOpen_", "landOpen", "seaOpen", "standsOpen_"],
             ),
         ];
         let mut wrong = Vec::new();
