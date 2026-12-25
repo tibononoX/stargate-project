@@ -17,6 +17,9 @@ impl Kept {
         }
         self.0.push((name.to_string(), smaller(p, KEPT.0)));
     }
+    pub fn ordered(&mut self, names: &[String]) {
+        self.0.sort_by_key(|k| names.iter().position(|n| *n == k.0));
+    }
     /// All of them in one, and none kept from then on; their names in their order.
     pub fn sheet(&mut self) -> Option<(Picture, String)> {
         self.sheet_of(WIDE, None)

@@ -1,10 +1,11 @@
 //! In through the gate's water and out of it, as the Wormhole Viewer shows them: how one is seen there (one's own eyes, from behind, an eye put anywhere and
 //! flown by hand), the numbers of the lines one is drawn out into and of the place behind the water; where one is, is the clock's (`desk::wading`).
 use desk::wading::{Asked, Stood, Way};
-use draw::through::{LOOK, Look};
+use desk::saved::Way as Goes;
+use draw::through::Look;
 use egui::{Key, Rect, Sense};
 use sim::rig::View;
-use sim::trip::{LINES, Lines};
+use sim::trip::Lines;
 
 use super::Wormhole;
 
@@ -33,13 +34,12 @@ pub struct Water {
     pub lines: Lines,
     pub look: Look,
 }
-impl Default for Water {
-    fn default() -> Water {
-        // (Aside of the water, looking at its middle.)
-        Water { seen: Seen::Eyes, turned: [0.0; 2], eye: Stood { at: [2.6, 1.7, 1.6], yaw: 1.02, pitch: 0.0 }, lines: LINES, look: LOOK }
-    }
-}
 impl Water {
+    /// Seen by one's own eyes, by the numbers the game goes by.
+    pub fn of(game: &Goes) -> Water {
+        // (The eye put anywhere: aside of the water, looking at its middle.)
+        Water { seen: Seen::Eyes, turned: [0.0; 2], eye: Stood { at: [2.6, 1.7, 1.6], yaw: 1.02, pitch: 0.0 }, lines: game.lines, look: game.look }
+    }
     /// What is asked of the world: that way, so long since one set out.
     pub fn asked(&self, way: Way, s: f64) -> Asked {
         let view = if self.seen == Seen::Eyes { View::Eyes } else { View::Near };
@@ -97,7 +97,7 @@ mod tests {
     /// Dragged to the right one looks to the right, and flown ahead one goes the way one looks; never out of where an eye may be put.
     #[test]
     fn an_eye_is_turned_and_flown() {
-        let mut w = Water { seen: Seen::Put, eye: Stood { at: [0.0, 1.7, 3.0], yaw: 0.0, pitch: 0.0 }, ..Water::default() };
+        let mut w = Water { seen: Seen::Put, eye: Stood { at: [0.0, 1.7, 3.0], yaw: 0.0, pitch: 0.0 }, ..Water::of(&desk::saved::WAY) };
         w.flies([0.0, 0.0, 1.0]);
         assert_eq!(w.eye.at, [0.0, 1.7, 2.0], "at the gate, that is ahead");
         w.turns([std::f64::consts::FRAC_PI_2, 0.0]);
