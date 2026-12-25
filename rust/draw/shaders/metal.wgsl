@@ -29,36 +29,36 @@ fn metalNoise_(p: vec3f) -> vec4f {
   let x3: f32 = mix(j, k, u.x);
   let y0: f32 = mix(x0, x1, u.y);
   let y1: f32 = mix(x2, x3, u.y);
-  let across: f32 = mix(mix(b - a, e - c, u.y), mix(h - g, k - j, u.y), u.z);
+  let widthways_: f32 = mix(mix(b - a, e - c, u.y), mix(h - g, k - j, u.y), u.z);
   let up: f32 = mix(x1 - x0, x3 - x2, u.z);
-  return vec4f(d * vec3f(across, up, y1 - y0), mix(y0, y1, u.z));
+  return vec4f(d * vec3f(widthways_, up, y1 - y0), mix(y0, y1, u.z));
 }
 
 // What a place of it is like: how light against its mean, 1 as it is; how much it is rubbed, 0 to 1; the slope of its grain.
 struct Metal_ {
-  tone: f32,
-  rubbed: f32,
+  tones_: f32,
+  rubs_: f32,
   slope: vec3f,
 }
 
 // One way it was rubbed: broad swipes along `way` (on its face), a little bent, in streaks two fingers wide, finer ones, ones a millimetre wide, each fading out.
 fn swiped_(p: vec3f, way: vec2f, px: f32) -> f32 {
-  let bent: f32 = 0.16 * metalNoise_(p * 1.9 + 40.0).w;
-  let q: vec3f = vec3f(dot(p.xy, way), dot(p.xy, vec2f(-way.y, way.x)) + bent, p.z);
+  let bend_: f32 = 0.16 * metalNoise_(p * 1.9 + 40.0).w;
+  let q: vec3f = vec3f(dot(p.xy, way), dot(p.xy, vec2f(-way.y, way.x)) + bend_, p.z);
   let where_: f32 = smoothstep(0.53, 0.88, metalNoise_(q * vec3f(3.1, 5.3, 5.0)).w);
   if (where_ <= 0.0) {
     return 0.0;
   }
   let broad: f32 = mix(0.5, metalNoise_(q * vec3f(10.0, 46.0, 46.0) + 7.3).w, smoothstep(0.014, 0.007, px));
-  var fine: f32 = 0.5;
+  var hairs_: f32 = 0.5;
   if (px < 0.0035) {
-    fine = mix(0.5, metalNoise_(q * vec3f(24.0, 230.0, 230.0) + 3.1).w, smoothstep(0.0035, 0.0016, px));
+    hairs_ = mix(0.5, metalNoise_(q * vec3f(24.0, 230.0, 230.0) + 3.1).w, smoothstep(0.0035, 0.0016, px));
   }
   var hair: f32 = 0.5;
   if (px < 0.0011) {
     hair = mix(0.5, metalNoise_(q * vec3f(60.0, 820.0, 820.0) + 5.9).w, smoothstep(0.0011, 0.0005, px));
   }
-  return where_ * smoothstep(0.30, 0.72, 0.42 * broad + 0.34 * fine + 0.24 * hair);
+  return where_ * smoothstep(0.30, 0.72, 0.42 * broad + 0.34 * hairs_ + 0.24 * hair);
 }
 
 // How much of it is rubbed on the whole: what its tone is told against, so that it is as light as it was.
@@ -78,9 +78,9 @@ fn metal_(p: vec3f, px: f32) -> Metal_ {
     coarse = metalNoise_(p * 61.0 + 2.9);
   }
   let near: f32 = smoothstep(0.004, 0.0018, px);
-  var grain: vec4f = vec4f(0.0, 0.0, 0.0, 0.5);
+  var grit_: vec4f = vec4f(0.0, 0.0, 0.0, 0.5);
   if (near > 0.0) {
-    grain = 0.6 * metalNoise_(p * 190.0) + 0.4 * metalNoise_(p.yzx * 410.0 + 9.0).zxyw;
+    grit_ = 0.6 * metalNoise_(p * 190.0) + 0.4 * metalNoise_(p.yzx * 410.0 + 9.0).zxyw;
   }
   let close: f32 = smoothstep(0.0012, 0.0005, px);
   var pores: vec4f = vec4f(0.0, 0.0, 0.0, 0.5);
@@ -88,12 +88,12 @@ fn metal_(p: vec3f, px: f32) -> Metal_ {
     pores = 0.6 * metalNoise_(p * 900.0 + 4.0) + 0.4 * metalNoise_(p.zxy * 1900.0 + 6.0).yzxw;
   }
   // (Their edges worn by that grain, not blurred.)
-  let worn: f32 = 0.10 * (coarse.w - 0.5) * there + 0.14 * (grain.w - 0.5) * near + 0.10 * (pores.w - 0.5) * close;
+  let worn: f32 = 0.10 * (coarse.w - 0.5) * there + 0.14 * (grit_.w - 0.5) * near + 0.10 * (pores.w - 0.5) * close;
   let smudge: f32 = smoothstep(0.50, 0.74, 0.4 * metalNoise_(p * 6.1 + 31.0).w + 0.3 * metalNoise_(p * 15.7 + 3.0).w + 0.3 * small + worn);
-  let rubbed: f32 = 1.0 - (1.0 - 0.85 * swipes) * (1.0 - 0.5 * smudge);
+  let rubs_: f32 = 1.0 - (1.0 - 0.85 * swipes) * (1.0 - 0.5 * smudge);
   let cloud: f32 = 0.6 * metalNoise_(p * 3.4 + 5.7).w + 0.4 * metalNoise_(p * 8.9 + 1.3).w;
-  let tone: f32 = 1.0 + 0.22 * (cloud - 0.5) + 0.52 * (rubbed - RUBBED_) + 0.12 * (coarse.w - 0.5) * there + 0.22 * (grain.w - 0.5) * near + 0.26 * (pores.w - 0.5) * close;
-  return Metal_(tone, rubbed, 0.04 * coarse.xyz * there + 0.07 * grain.xyz * near + 0.09 * pores.xyz * close);
+  let tones_: f32 = 1.0 + 0.22 * (cloud - 0.5) + 0.52 * (rubs_ - RUBBED_) + 0.12 * (coarse.w - 0.5) * there + 0.22 * (grit_.w - 0.5) * near + 0.26 * (pores.w - 0.5) * close;
+  return Metal_(tones_, rubs_, 0.04 * coarse.xyz * there + 0.07 * grit_.xyz * near + 0.09 * pores.xyz * close);
 }
 
 // The DHD's bronze, as on the photographs of the owner's of 2026-12-25: near black, with soft golden brown clouds a hand or two wide blown over it, hardly rubbed,
@@ -113,19 +113,19 @@ fn bronze_(p: vec3f, px: f32) -> Bronze_ {
     coarse = metalNoise_(p * 61.0 + 2.9);
   }
   let near: f32 = smoothstep(0.006, 0.002, px);
-  var grain: vec4f = vec4f(0.0, 0.0, 0.0, 0.5);
+  var grit_: vec4f = vec4f(0.0, 0.0, 0.0, 0.5);
   if (near > 0.0) {
-    grain = metalNoise_(p * 240.0);
+    grit_ = metalNoise_(p * 240.0);
   }
   let close: f32 = smoothstep(0.0012, 0.0005, px);
   var pores: vec4f = vec4f(0.0, 0.0, 0.0, 0.5);
   if (close > 0.0) {
     pores = 0.6 * metalNoise_(p * 900.0 + 4.0) + 0.4 * metalNoise_(p.zxy * 1900.0 + 6.0).yzxw;
   }
-  let golden: f32 = smoothstep(0.24, 0.84, blown + 0.14 * (coarse.w - 0.5) * there + 0.14 * (grain.w - 0.5) * near + 0.10 * (pores.w - 0.5) * close);
-  let rubbed: f32 = 0.6 * swiped_(p + 5.1, vec2f(0.8829, 0.4695), px);
-  let tone: f32 = 1.0 + 0.16 * (rubbed - 0.06) + 0.08 * (coarse.w - 0.5) * there + 0.16 * (grain.w - 0.5) * near + 0.20 * (pores.w - 0.5) * close;
-  return Bronze_(mix(vec3f(0.66, 0.65, 0.65), vec3f(1.46, 1.26, 1.02), golden) * tone, 0.05 * coarse.xyz * there + 0.08 * grain.xyz * near + 0.08 * pores.xyz * close);
+  let golden: f32 = smoothstep(0.24, 0.84, blown + 0.14 * (coarse.w - 0.5) * there + 0.14 * (grit_.w - 0.5) * near + 0.10 * (pores.w - 0.5) * close);
+  let rubs_: f32 = 0.6 * swiped_(p + 5.1, vec2f(0.8829, 0.4695), px);
+  let tones_: f32 = 1.0 + 0.16 * (rubs_ - 0.06) + 0.08 * (coarse.w - 0.5) * there + 0.16 * (grit_.w - 0.5) * near + 0.20 * (pores.w - 0.5) * close;
+  return Bronze_(mix(vec3f(0.66, 0.65, 0.65), vec3f(1.46, 1.26, 1.02), golden) * tones_, 0.05 * coarse.xyz * there + 0.08 * grit_.xyz * near + 0.08 * pores.xyz * close);
 }
 
 // The way out of it with its grain (`slope` in the same frame as `n`).
@@ -139,8 +139,8 @@ fn metalOut_(n: vec3f, slope: vec3f) -> vec3f {
 fn metalLit_(l: Falls_, at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open_: f32, sky_: f32, gloss: f32) -> vec3f {
   let v: vec3f = normalize(eye - at);
   let nl: f32 = dot(n, l.to);
-  let around: vec3f = (l.ambient * (0.5 + 0.5 * n.y) + l.ground * (0.5 - 0.5 * n.y)) * sky_;
+  let allround_: vec3f = (l.ambient * (0.5 + 0.5 * n.y) + l.ground * (0.5 - 0.5 * n.y)) * sky_;
   let glint: vec3f = l.direct * 0.07 * pow(max(dot(n, normalize(v + l.to)), 0.0), 36.0) * step(0.0, nl) * open_;
   let mirrored: vec3f = mix(l.ground, l.ambient, smoothstep(-0.04, 0.04, reflect(-v, n).y)) * sky_;
-  return c * (around + l.direct * max(nl, 0.0) * open_) + gloss * (glint + mirrored * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
+  return c * (allround_ + l.direct * max(nl, 0.0) * open_) + gloss * (glint + mirrored * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
 }

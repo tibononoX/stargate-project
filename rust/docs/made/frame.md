@@ -16,7 +16,7 @@ Made from the code by `tools docs`, never by hand.
 | 10 | dots | dots, sunseen | FarAir | Colour, as it was left | Depth, gone on with | Always |
 | 11 | colour | colour, gateLines | Packed, Normal, Burning, FarAir, Depth | Colour, as it was left | Depth, read | Always |
 | 12 | sky | others, sky, over, overLight |  | Colour, as it was left | Depth, gone on with | Always |
-| 13 | through | sheetdeep, sheet, lay, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
+| 13 | through | sheetdeep, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
 | 14 | smooth | smooth | Colour, Depth, History | View; Smoothed |  | Today |
 | 15 | rays | rays | View | Shafts |  | Today |
 | 16 | shafts | shafts | Shafts | View, as it was left |  | Today |
