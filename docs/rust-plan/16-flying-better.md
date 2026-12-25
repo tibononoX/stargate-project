@@ -45,7 +45,7 @@ The owner, flying it; each seen in an open copy: out of the seat in flight, the 
 - **Tabs** (the owner, the same day: "navigated either by direct click OR a left/right binding dedicated when the menu is open (would be left/right bumper on gamepad, bindable freely ofc)"): a pair of bindings of their own, the bumpers, comma and period, for Where to go's lists, the options' pages, the map's levels; the arrows turn them no more. Built.
 - **Keeps off the ground, an option** (the owner, the same day: "make the auto ground avoidance an option on by default in the jumper"): on as it was; off, it goes where it is pointed and the ground stops it. In the options, and a key (G). Built.
 - **Its mode remembered** (the owner, the same day: "when shutting off engines and back on, the jumper should remember its state"): hover or flight, kept while its engine is off; hover once it has come to rest on the ground. Built.
-- **Slowing at once for hover** (the owner, the same day: "the speed change should happen as soon as possible and not only when the pods are fully retracted"): built.
+- **Slowing at once for hover** (the owner, the same day: "the speed change should happen as soon as possible and not only when the pods are fully retracted"): built. Seen in an open copy, all seven: from 428 m/s to 42 in four seconds and a half; dived at the forest with nothing keeping it off, the ground stopped it. Not tried: a real controller in the hand.
 
 ## For the owner to say
 
