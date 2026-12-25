@@ -94,7 +94,7 @@ into the game?": "Put it in"). That yes is for this step alone, not for what is 
   lower and louder, a great river deep and wide hardly speaks.
 - **A still shore laps by the wind** and by how far that blows over the water; nothing in a calm, nor at a marsh's pools. Today a lake breaks as a small sea.
 - **The sea's wash by what its beach is of**: sand draws back softly, shingle rattles, rock is slammed and drips; each wave runs along the beach.
-- **To judge**: `sound/examples/proposals` writes eight places, each heard twice, today's then the proposed, brought to one loudness.
+- **To judge**: eight places, each heard twice, today's then the proposed, brought to one loudness (all four steps' are in one page, `to hear/hear.html` in the sound's build folder; what wrote them went on 2026-12-25, the owner wanting the sounds straight in and no comparison).
 - **How sure**: a bubble's pitch and how it dies are measured science (Minnaert; van den Doel 2005); how many, how grouped, how loud against the rush, and the
   whole of the shingle and the rocks, are reasoned from the web game's recipes, the least sure.
 - **Not there**: rapids and falls, the land does not tell how steep a river runs; a rock in a brook as a thing of its own; ice that creaks (S10).
@@ -119,7 +119,7 @@ words. The listening page goes once the tuner has all of its families.
 - **Frogs along the water's edge**, none on dry ground; two of one water answer each other. **They fall silent as one walks up**, and begin again some ten seconds
   after.
 - **An owl** of two kinds and **a nightjar** in place of today's two notes and churr.
-- **To judge**: seven places in `sound/examples/proposals`: a meadow warm, cool, and walked through; a pond; a jungle; an owl; a nightjar.
+- **To judge**: seven places on the same page: a meadow warm, cool, and walked through; a pond; a jungle; an owl; a nightjar.
 - **How sure**: how each is made follows how the animal makes it, by the web game's numbers; the levels (80 dB a metre off for an insect, 88 for a frog) are of the
   order published for loud kinds, not measured here.
 - **What it costs**: 0.13 % of a core a cricket, 0.09 a frog, nine at the most, over the choruses, which go on. The full scene of the test is still 4.8 %, against
@@ -135,7 +135,7 @@ words. The listening page goes once the tuner has all of its families.
 - **The gate, its DHD, the jumper and boulders** are plain shapes a sound bends round: over them, past both sides, through the gate's ring while nothing fills
   it. A brook straight behind an open gate loses 15 dB, and what is over 2 kHz; behind a gate at rest, nothing; walking past, a jumper takes 12 dB at the
   most, a boulder of 1.8 m 10. Small things hide only the highs.
-- **To judge**: five places in `sound/examples/proposals`: a walk behind a gate open and at rest, behind a jumper, behind a boulder; a bird deep in a wood.
+- **To judge**: five places on the same page: a walk behind a gate open and at rest, behind a jumper, behind a boulder; a bird deep in a wood.
 - **How sure**: the bending is measured science (Maekawa), used as three ways added up, which is an estimate; what a wood takes is a published figure for thick
   leaves (ISO 9613-2), made harder in the highs by reasoning.
 - **Not done**: trees' trunks one by one (the wood stands for them); the fine land within 100 m, which the plan lets drop: the hills are still the map's coarse

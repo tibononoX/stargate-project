@@ -724,6 +724,9 @@ impl Hearing {
             let seed = s.seed ^ self.stream.whole();
             let how = How { layer: Layer::sung(s.class), voice: Voice::Song(s.kind), ..How::of(named(name), false) };
             let source = self.sung(&s, pitch, seed);
+            if let Gen::Beast(b) = &source {
+                self.living.lasts(s.kind, b.length());
+            }
             self.start(named(name), Some(at), db, source, how);
         }
     }

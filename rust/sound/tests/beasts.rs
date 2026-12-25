@@ -19,6 +19,7 @@ use sound::made::Gen;
 use sound::mixer::Order;
 use sound::own::Own;
 use sound::place::{EARTH, Nothing};
+use sound::render::worst_click;
 use sound::score::{Hearing, Listener, World};
 use sound::wind::{BREEZE, Spot};
 
@@ -88,8 +89,10 @@ fn each_comes_out_of_silence_and_goes_back_into_it() {
         let b = Beast::new(k, pitch(k), (3, 4));
         let x = played(Gen::Beast(b), 128);
         let peak = x.iter().fold(0.0f32, |a, b| a.max(b.abs()));
-        let most = x.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
-        assert!(x[0].abs() < 0.01 && x[x.len() - 1].abs() < 0.01 && most < 0.75 * peak, "{k:?}: {most:.2} of {peak:.2}");
+        // (A click: a step far over those a twentieth of a second round it.)
+        let click = x.chunks((0.05 * RATE) as usize).filter(|c| c.iter().any(|v| v.abs() > 0.05 * peak)).map(worst_click).fold(0.0, f32::max);
+        println!("{k:?}: its worst step {click:.0} dB over those round it");
+        assert!(x[0].abs() < 0.01 && x[x.len() - 1].abs() < 0.01 && click < 26.0, "{k:?}: {click:.0} dB");
         // (The device's blocks are not all as long.)
         let mean = |block: usize| (1..7).map(|take| calling(&played(Gen::Beast(Beast::new(k, pitch(k), (3, take))), block))).sum::<f32>() / 6.0;
         let (x, y) = (mean(128), mean(97));
@@ -143,19 +146,22 @@ fn a_pack_howls_together_each_at_its_own_pitch() {
     assert!(packs > 60 && alone > 30);
 }
 
-struct Savanna;
+/// A savanna; with a jungle to its north, where the same kinds live.
+struct Savanna(bool);
 impl Land for Savanna {
-    fn at(&self, _: f32, _: f32) -> Patch {
-        let c = &COVERS[7];
-        Patch { trees: c.trees, grass: c.grass, of: Of::Cover(7), ..BARE }
+    fn at(&self, _: f32, north: f32) -> Patch {
+        let k = if self.0 && north > 0.0 { JUNGLE } else { 7 };
+        let c = &COVERS[k];
+        Patch { trees: c.trees, grass: c.grass, of: Of::Cover(k as u8), ..BARE }
     }
 }
-/// Each call heard over an hour's night in a savanna, on worlds that have beasts: when, whose, from where.
+const JUNGLE: usize = 8;
+/// Each call heard over an hour's night in a savanna, on worlds that have beasts: when, how long, whose, from where.
 #[test]
 fn they_call_from_afar_one_at_a_time_and_are_answered_from_elsewhere() {
-    assert_eq!(COVERS[7].name, "savanna");
+    assert_eq!((COVERS[7].name, COVERS[JUNGLE].name), ("savanna", "jungle"));
     let (mut calls, mut answered, mut kinds, mut hours) = (0, 0, Vec::new(), 0);
-    for seed in 1..7u32 {
+    for (seed, both) in (1..7u32).flat_map(|s| [(s, false), (s, true)]) {
         let (tx, mut rx) = rtrb::RingBuffer::<Order>::new(4096);
         let mut h = Hearing::new(tx, Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()));
         h.heard_by(&Own::game());
@@ -163,26 +169,31 @@ fn they_call_from_afar_one_at_a_time_and_are_answered_from_elsewhere() {
         let l = Listener { at: [0.0, 1.7, 0.0], ahead: [0.0, 0.0, -1.0], top: [0.0, 1.0, 0.0], up: [0.0, 1.0, 0.0], air: EARTH };
         let night = Moment { sun: -30.0, rising: Some(false), season: None, celsius: 22.0, wind: 2.0 };
         let spot = Spot { breeze: BREEZE, high: 1.7, rough: 0.03, rise: 0.0, from: Vec3::ZERO };
-        let mut all: Vec<(f64, u32, Voice, Vec3)> = Vec::new();
+        let mut all: Vec<(f64, u32, Voice, Vec3, f32)> = Vec::new();
         for k in 0..18_000u32 {
             let t = 0.2 * f64::from(k);
-            h.beat(t, &l, &Nothing, &Savanna, &night, &spot);
+            h.beat(t, &l, &Nothing, &Savanna(both), &night, &spot);
+            let mut longs = Vec::new();
             while let Ok(o) = rx.pop() {
                 assert!(!matches!(o, Order::Start(_, Gen::Phrase(_), _)), "a plain phrase");
+                if let Order::Start(_, Gen::Beast(b), _) = o {
+                    longs.push(b.length());
+                }
             }
             for s in h.told().iter().filter(|s| s.layer == Layer::Beasts) {
                 let Place::At(at) = s.place else { panic!("{s:?}") };
                 if all.iter().rev().take(8).all(|a| a.1 != s.id) {
                     assert!((650.0..3800.0).contains(&at.length()), "{} m off", at.length());
-                    all.push((t, s.id, s.voice, at));
+                    // (Two that began in one beat: whose length is whose is not told.)
+                    all.push((t, s.id, s.voice, at, if let [long] = longs[..] { long } else { 1.1 }));
                 }
             }
         }
         for (k, a) in all.iter().enumerate() {
             // (The next of its kind: never on the heels of the first, and often from the other's place.)
             if let Some(b) = all[k + 1..].iter().find(|b| b.2 == a.2) {
-                assert!(b.0 - a.0 > 4.9, "{:?} {:.1} s after the last", a.2, b.0 - a.0);
-                answered += u32::from(b.0 - a.0 < 24.0 && b.3.distance(a.3) > 100.0);
+                assert!(a.4 > 1.0 && b.0 - a.0 > f64::from(a.4) - 0.3, "{:?} {:.1} s after one of {:.1} s", a.2, b.0 - a.0, a.4);
+                answered += u32::from(b.0 - a.0 < f64::from(a.4) + 10.0 && b.3.distance(a.3) > 100.0);
             }
             kinds.push(format!("{:?}", a.2));
         }

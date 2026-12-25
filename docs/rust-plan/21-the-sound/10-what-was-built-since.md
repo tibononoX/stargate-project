@@ -77,7 +77,7 @@ put them in"), by [step](06-the-steps.md#the-steps). **None of it judged by the 
 - **Heard in an open copy**: world 500's savanna, 300 m from its shore. At noon one stands at 69 dB, 76 before: two grasshoppers 6 and 8 m off, a cicada 28 m off, their crowds 65 and 57. At ten in
   the evening three crickets 7 to 16 m off, their crowd 59, a branch falling 71 m away. World 3000's jungle at two: two cicadas 11 m off, 66 dB each, their crowd as loud.
 - **To judge**: how loud a cicada near is (90 dB a metre off, `Voice::over`), how many (`nature` in `nights.rs`), how much the crowds swell (`how` in `swarm.rs`).
-- **Left**: frogs afar and the alien woods' choruses are still the plain ones; flies whining over a tundra or a bog.
+- **Left**: frogs afar (made on the 25th, [below](#frogs-afar)); the alien woods' choruses are still the plain ones; flies whining over a tundra or a bog.
 
 ## The far beasts
 
@@ -87,12 +87,23 @@ put them in"), by [step](06-the-steps.md#the-steps). **None of it judged by the 
 - **Now each has a throat**: a pack howls together, up to four, each at a pitch of its own; a roar comes after moans and dies away in grunts; whoops are thrown up an octave and more; a bugle climbs by steps to a whistle and
   ends in short grunts; bellows from deep in a great chest. A world's beasts are known by their call, and no call is made twice.
 - **Answered** by another of their kind, smaller, from elsewhere, some seconds after, four times in ten. As loud and about as often as before.
-- **Heard in an open copy**: @@HEARD@@
+- **Heard in an open copy**: world 28's desert at eleven at night: two owls, then a pack 2.1 km off, one joining after the other, and another answering from elsewhere, 44 dB over a wind of 43. In a savanna or a jungle under its insects they are
+  seldom heard over them, and not every world has any (world 500's savanna has none). `sound` tells who lives round one and how often each calls now.
 - **To judge**: whether they sound of beasts, the roar first; whether they call too often (`life::song`).
+
+## Frogs afar
+
+2026-12-25. How: [the animals' voices](../../../rust/docs/systems/the-animals-voices.md), "Their crowds afar".
+
+- **Before**: eight frogs on a steady beat, the most a night by a marsh costs (1.1 % of a core each chorus).
+- **Now** one begins, the others join in, all of them call, then fewer and fewer, for as long as chance has it; each at a pitch of its own, by the four calls a world may have given them. As loud as before, at a fifth of the cost.
+- **Heard in an open copy**: @@FROGS@@
+- **To judge**: how far it sinks between two swells, how long they are (`pond` in `swarm.rs`).
 
 **A fresh reader went through the sea, the rare sounds and the insects** before the insects were handed over, and found fourteen faults, mended with the beasts: the near beach's waves still began as if switched on (each part of them
 silent until it was at its fullest); a cicada frightened in mid-song came back with all it had missed at once; crests on the open water stopped growing at a breeze; wings beat on worlds with no bird; stones rolled on lakes; a cicada
-in a tall tree never fell silent; a wide sound tried again in the editor began with a hole.
+in a tall tree never fell silent; a wide sound tried again in the editor began with a hole. **A second**, through the beasts, the frogs and those mends, found six more, mended too: the world one had left would have sounded for a second on the other side of the
+gate; most waves on rock slammed with no spray; two beasts could call over one another; quick croaks afar were faint and had no beat.
 
 ## What S11 does
 

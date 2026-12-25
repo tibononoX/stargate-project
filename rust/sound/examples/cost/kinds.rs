@@ -67,6 +67,7 @@ pub fn wides() -> Vec<(&'static str, Make)> {
         ("a crowd of crickets", Box::new(|k| crowd(ChorusKind::Crickets, k))),
         ("a crowd of cicadas", Box::new(|k| crowd(ChorusKind::Cicadas, k))),
         ("a crowd of grasshoppers", Box::new(|k| crowd(ChorusKind::Grasshoppers, k))),
+        ("a crowd of frogs", Box::new(|k| crowd(ChorusKind::Frogs, k))),
         ("cicadas", Box::new(|k| chorus(ChorusKind::Cicadas, k))),
         ("frogs", Box::new(|k| chorus(ChorusKind::Frogs, k))),
         ("bees", Box::new(|k| Gen::Drone(Drone::new(DroneKind::Bees(220.0), k, RATE)))),

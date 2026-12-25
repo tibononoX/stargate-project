@@ -37,7 +37,7 @@ impl Knot {
 struct Throat {
     knots: (u8, u8),
     phase: f32,
-    crack: f32,
+    crack: [f32; 2],
     /// How far off its pitch it has strayed, and where it strays to: no throat holds a note still.
     strays: [f32; 2],
     now: [f32; TONES],
@@ -121,7 +121,7 @@ impl Beast {
         let throats = std::array::from_fn(|k| {
             let knots = (from as u8, s.ends[k].max(from) as u8);
             from = s.ends[k].max(from);
-            Throat { knots, phase: noise.share(), crack: 0.0, strays: [0.0; 2], now: [0.0; TONES], air: Swept::default(), airs: 0.0 }
+            Throat { knots, phase: noise.share(), crack: [0.0; 2], strays: [0.0; 2], now: [0.0; TONES], air: Swept::default(), airs: 0.0 }
         });
         let long = s.knots[..s.n].iter().map(|k| k.at).fold(0.0, f32::max) + 0.05;
         let airs = [Swell::new(1.1, 0.3, &mut noise), Swell::new(0.7, 0.45, &mut noise)];
@@ -186,10 +186,12 @@ impl Throat {
         let k = k * to.gain * std::f32::consts::SQRT_2 * power.powf(-0.42);
         let mut turns = [[0.0f32; STEP]; 2];
         for i in 0..n {
-            self.crack += 0.03 * (noise.white() - self.crack);
+            // (Smoothed twice: shaken from one sample to the next, its overtones hiss.)
+            self.crack[0] += 0.03 * (noise.white() - self.crack[0]);
+            self.crack[1] += 0.05 * (self.crack[0] - self.crack[1]);
             let hz = strays * (from.hz + (to.hz - from.hz) * i as f32 / n as f32);
             self.phase = (self.phase + 0.5 * hz / rate).fract();
-            let (sin, cos) = (std::f32::consts::TAU * (self.phase + (0.012 + 0.32 * to.hoarse) * self.crack)).sin_cos();
+            let (sin, cos) = (std::f32::consts::TAU * (self.phase + (0.012 + 0.32 * to.hoarse) * 1.25 * self.crack[1])).sin_cos();
             (turns[0][i], turns[1][i]) = (sin, cos);
         }
         // (Overtone after overtone, each from the two before it.)

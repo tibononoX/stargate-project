@@ -79,6 +79,39 @@ fn a_crowd_is_as_loud_as_the_plain_chorus_never_stops_and_keeps_no_beat() {
     assert!(off.is_empty(), "{off:?}");
 }
 
+/// The frogs of a water afar, whichever of their four calls they have: as loud as the plain chorus was, never silent, on no beat, more of them and then fewer.
+#[test]
+fn a_pond_afar_is_as_loud_as_the_plain_chorus_and_swells_on_no_beat() {
+    let calls: Vec<_> = (1..200).map(|s| call_of(ChorusKind::Frogs, &mut Stream::new(s, 1))).collect();
+    let mut off = Vec::new();
+    for (name, is) in [("peeps", (2400.0, 3200.0)), ("trills", (1400.0, 2399.0)), ("croaks", (301.0, 900.0)), ("snores", (160.0, 300.0))] {
+        let (mut plain, mut own, mut beat, mut goes_by, mut its) = (0.0, 0.0, 0.0, 0.0, [f32::MAX, f32::MIN]);
+        for (seed, call) in calls.iter().filter(|c| c.hz >= is.0 && c.hz <= is.1).take(6).enumerate() {
+            let was = round(|k| Gen::Chorus(Chorus::new(*call, 2, k ^ seed as u32, RATE)), 90.0);
+            let x = round(|k| Gen::Swarm(Swarm::new(ChorusKind::Frogs, *call, k ^ seed as u32, RATE)), 90.0);
+            plain += 10f32.powf(0.1 * level(&was)) / 6.0;
+            own += 10f32.powf(0.1 * level(&x)) / 6.0;
+            beat += beats(&x) / 6.0;
+            let mut by: Vec<f32> = x.chunks(RATE as usize).map(level).collect();
+            by.sort_by(f32::total_cmp);
+            goes_by += (by[by.len() * 9 / 10] - by[by.len() / 10]) / 6.0;
+            print!("{name} {:.0} Hz, {:.0}/s: {:.1} against {:.1}, worst step {:.0} dB; ", call.hz, call.rate, level(&x), level(&was), worst_click(&x));
+            let sound = x.iter().all(|v| v.is_finite() && v.abs() < 3.0) && longest_gap(&x, RATE) < 0.05 && worst_click(&x) < 40.0;
+            its = [its[0].min(level(&x)), its[1].max(level(&x))];
+            if !sound {
+                off.push(name);
+            }
+        }
+        let (plain, own) = (10.0 * plain.log10(), 10.0 * own.log10());
+        println!("\n{name}: {own:.1} dBFS, the plain chorus {plain:.1}; on a beat {beat:.2}; from second to second over {goes_by:.1} dB");
+        // (Whichever its beat: a quick croak no fainter than a slow one.)
+        if (own - plain).abs() > 1.5 || beat > 0.45 || goes_by < 2.0 || its[1] - its[0] > 5.0 {
+            off.push(name);
+        }
+    }
+    assert!(off.is_empty(), "{off:?}");
+}
+
 /// Open land with trees here and there: one on every place of a grid, 12 m apart.
 struct Savanna([f32; 2]);
 impl Land for Savanna {

@@ -49,7 +49,7 @@ Another layout: its speakers' angles in `ears.rs`. Another set of ears: a `HeadS
 
 ## What must hold
 
-- A wide sound begun again while the one before is still heard dies away under it, no hole between: `a_wide_sound_begun_again_leaves_no_hole`.
+- A wide sound begun again while the one before is still heard dies away under it, no hole between: `a_wide_sound_begun_again_leaves_no_hole`; but out of the wormhole nothing is left of the world before: `nothing_of_the_world_one_left_is_heard_on_the_other_side`.
 - Through headphones a sound on the right comes first and louder there: `headphones_hear_a_sound_on_the_right_first_and_louder_there`.
 - On speakers a point is between the two nearest, its lows go to the deep one: `speakers_place_a_point_between_the_two_nearest_and_lows_go_to_the_deep_one`.
 - A huge sound is loud, then the ear is used to it, and hears the quiet again in a minute: `a_huge_sound_is_loud_and_then_the_ear_is_used_to_it`.

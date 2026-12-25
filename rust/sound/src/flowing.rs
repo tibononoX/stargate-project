@@ -121,7 +121,7 @@ pub struct Flowing {
     noise: Noise,
     rings: Rings,
     runs: [Run; 4],
-    /// Samples to the next run, the next lone bubble, the next splash, the next wave on a bank.
+    /// To the next run, the next lone bubble, the next splash, the next wave on a bank, each in the mean time between two of them now.
     waits: [f32; 4],
     /// The splashes in the air, dying.
     spatter: f32,
@@ -154,9 +154,9 @@ fn scaled(n: &mut Noise, [lo, hi]: [f32; 2]) -> f32 {
 fn between(n: &mut Noise, lo: f32, hi: f32) -> f32 {
     lo + (hi - lo) * n.share()
 }
-/// Samples to the next of what comes so many times a second, by chance.
-fn next(n: &mut Noise, a_second: f32, rate: f32) -> f32 {
-    -(n.share().max(1e-6)).ln() * rate / a_second.max(1e-3)
+/// To the next of what comes by chance, in the mean time between two.
+fn next(n: &mut Noise) -> f32 {
+    -(n.share().max(1e-6)).ln()
 }
 /// s before it breaks a wave is first heard.
 const HEAVES: f32 = 1.1;
@@ -183,7 +183,7 @@ impl Flowing {
     /// A brook's, or a still bank's.
     pub fn new((voice, nature): (Voice, Nature), seed: u32, much: f32, every: f32, rate: f32) -> Flowing {
         let mut noise = Noise::new(seed);
-        let waits = [0.1, 0.02, 0.05, 1.0].map(|s| s * rate * noise.share());
+        let waits = [0; 4].map(|_| next(&mut noise));
         Flowing {
             voice,
             nature,
@@ -250,17 +250,19 @@ impl Flowing {
             *r = run;
         }
     }
-    /// What comes by chance so many times a second within a block of so many samples: from which sample each does.
+    /// What comes by chance so many times a second within a block of so many samples: from which sample each does. (The wait goes by as fast as they come now:
+    /// one drawn in the lull before a wave is over as it breaks.)
     fn chances(&mut self, which: usize, a_second: f32, long: usize, rate: f32, mut each: impl FnMut(&mut Flowing, usize)) {
         if a_second <= 0.0 {
             return;
         }
-        while self.waits[which] < long as f32 {
-            let at = self.waits[which].max(0.0) as usize;
+        let each_s = a_second / rate;
+        while self.waits[which] < long as f32 * each_s {
+            let at = ((self.waits[which] / each_s).max(0.0) as usize).min(long - 1);
             each(self, at);
-            self.waits[which] += next(&mut self.noise, a_second, rate);
+            self.waits[which] += next(&mut self.noise);
         }
-        self.waits[which] -= long as f32;
+        self.waits[which] -= long as f32 * each_s;
     }
     /// A brook babbles over its stones; more water makes bigger hollows, more splashes, a lower and louder rush; a great river, deep and wide, hardly speaks.
     fn brook(&mut self, out: &mut [f32], rate: f32) {

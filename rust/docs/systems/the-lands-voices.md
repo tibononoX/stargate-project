@@ -25,11 +25,9 @@ What the land itself sounds of, thing by thing, **in the game since 2026-12-24**
 - `sound/tests/rare.rs`
 - `sound/examples/rare_heard.rs`: the rare ones, a file each
 - `sound/examples/wind_voices.rs`: the wind's beside today's, a file each
-- `sound/examples/voices_file.rs`: a family's voices written as a proposition's file
-- `sound/examples/proposals/*`: the other families', each heard twice in a small place of its own
 - `desk/src/between.rs`: the gate, its DHD, the jumper and the boulders near, as plain shapes
 
-**Door**: `shore`: `Shore`, `Open` (`new`, `fill`); `rare`: `Rare` (`new`, `length`, `fill`), `Event`, `ALL`, `Nature` (`may`), `nature`, `layer`, `OF_COVERS`; `voiced`: `Voiced` (`ALL`, `name`, `nature`, `each`), `numbers`, `with`, `of`, `whole`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature` (`numbers`, `with`), `VOICES`, `Touch`, `Sough`, `nature`, `at`, `most`, `by_sides`, `speaks`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near` (`only`), `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; desk's `between`: `things`.
+**Door**: `shore`: `Shore` (`new`, `told`, `fill`), `Open` (`new`, `fill`); `rare`: `Rare` (`new`, `length`, `fill`), `Event`, `ALL`, `Nature` (`may`), `nature`, `layer`, `OF_COVERS`; `voiced`: `Voiced` (`ALL`, `name`, `nature`, `each`), `numbers`, `with`, `of`, `whole`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature` (`numbers`, `with`), `VOICES`, `Touch`, `Sough`, `nature`, `at`, `most`, `by_sides`, `speaks`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near` (`only`), `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; desk's `between`: `things`.
 
 Door sum: `e1cb71a9`
 
@@ -64,12 +62,12 @@ A bank is found on the ring the land was asked on, by what each `Patch` tells of
 - **A water's voice**: its `Voice`, its line in `nature`, its name in `voiced.rs`; its level by what `tests/flowing.rs` prints; where it is heard, in `banks::near`.
 - **A thing that hides**: its line in desk's `between::things`; another shape, in `hides::Thing` (its middle, how far it reaches along a way).
 - **A number of a voice**: its field in the family's `Nature`, its line in `Voiced::each`: its name, with its unit, and between what it may be.
-- **A family**: a `Voiced` for its voices; in `own.rs` its field, its name in `FAMILIES`, its lines in `things`, `lay`, `numbers_of` and `whole`; its scenes in `examples/proposals`, today's first.
+- **A family**: a `Voiced` for its voices; in `own.rs` its field, its name in `FAMILIES`, its lines in `things`, `lay`, `numbers_of` and `whole`.
 
 ## What must hold
 
 - One rare sound every few minutes, never two within the least gap, none on a beat, each on a cover that has it: `one_every_few_minutes_never_two_together_on_a_cover_that_has_it`; by the warmth and where there is life: `ice_cracks_in_the_cold_and_nothing_flies_up_where_nothing_lives`; each ends, at its level, never twice the same: `each_is_near_the_nominal_level_ends_and_is_never_twice_the_same`.
-- Each rare one happens where it can: `each_happens_where_it_can`. A wave swells and sinks, never switched on: `a_wave_swells_and_sinks_and_is_never_switched_on`; a side turned away keeps step: `a_side_that_was_turned_away_keeps_step_with_the_others`; the open water breaks the more the more it blows: `the_open_water_breaks_the_more_the_more_it_blows`.
+- Each rare one happens where it can: `each_happens_where_it_can`. A wave swells and sinks, never switched on: `a_wave_swells_and_sinks_and_is_never_switched_on`; a side turned away keeps step: `a_side_that_was_turned_away_keeps_step_with_the_others`; the open water breaks the more the more it blows: `the_open_water_breaks_the_more_the_more_it_blows`. What comes by chance (a splash, a pop, a pebble) is waited for as fast as it comes now, or most waves on rock would slam with no spray: `chances`.
 - What the wind stirs swells and sinks, never held and let go (sand's hiss was, and sounded switched on and off): `sand_and_needles_swell_and_are_never_cut`.
 - The bare table has no voice and the game has them all: `the_bare_table_has_no_voice_and_the_game_has_them_all`; they go as they came: `what_is_proposed_goes_away_as_it_came`.
 - Each side speaks with its own, and keeps to it at an edge: `each_side_speaks_with_its_own_and_keeps_to_it_at_an_edge`; a wood is walked into with no break: `a_wood_is_walked_into_with_no_break`, only what changes begun again: `only_what_changes_begins_again`; a gust is one in the mean, and goes by with the wind: `a_gust_comes_and_goes_and_is_one_in_the_mean`, `a_gust_goes_by_with_the_wind`.

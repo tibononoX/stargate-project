@@ -57,11 +57,10 @@ fn habit(k: SongKind) -> (Option<[f32; 2]>, [f32; 2]) {
         _ => (None, [4.0, 12.0]),
     }
 }
-/// How long its song is over by, s, at the most.
+/// How long its song is over by, s; a far beast's about, until it is told (`Living::lasts`).
 fn over(k: SongKind) -> f64 {
     match k {
         SongKind::Coo => 4.8,
-        // (The far beasts', about: their calls are of many lengths.)
         SongKind::Roar => 13.0,
         SongKind::Whoop => 11.0,
         SongKind::Howl => 9.0,
@@ -104,7 +103,7 @@ struct Caller {
     next: Option<f64>,
     /// Which of them answers the last, in so many s.
     answers: Option<(usize, f64)>,
-    /// A beast calls: none of its kind begins of itself for so many s.
+    /// A beast calls: none of its kind begins, nor answers, for so many s.
     calls: f64,
     perches: [Perch; 4],
 }
@@ -323,9 +322,23 @@ impl Living {
     pub fn round_one(&self) -> impl Iterator<Item = (&Singer, usize)> {
         self.callers.iter().map(|c| (&c.singer, c.there().count()))
     }
+    /// A far beast's call was just begun, so many s long: none of its kind begins till it is over, whatever cover they live in.
+    pub fn lasts(&mut self, kind: SongKind, long: f32) {
+        self.callers.iter_mut().filter(|c| c.singer.kind == kind).for_each(|c| c.calls = f64::from(long));
+    }
     /// Who calls in these `dt` s, and from where, in `due`: each kind as often as `lively` has it (its phrases a second), by how many of it are there.
     pub fn calls(&mut self, dt: f32, stream: &mut Stream, lively: impl Fn(&Singer) -> f32, due: &mut Vec<(Singer, Vec3)>) {
+        // (A beast that begins here: its like in another cover hears it.)
+        let mut begun = None;
         for c in &mut self.callers {
+            let beast = c.singer.class == Class::Beast;
+            if c.calls > 0.0 {
+                c.calls = (c.calls - f64::from(dt)).max(0.0);
+                continue;
+            }
+            if beast && begun == Some(c.singer.kind) {
+                continue;
+            }
             let (all, there) = (c.count(), c.there().count());
             let per_s = f64::from(lively(&c.singer)) * there as f64 / all as f64;
             if per_s <= 0.0 {
@@ -338,12 +351,13 @@ impl Living {
                     c.answers = Some((who, left));
                 } else {
                     due.extend(c.perches[who].at.map(|at| (c.one(who), at)));
-                    c.calls = if c.singer.class == Class::Beast { over(c.singer.kind) } else { 0.0 };
+                    if beast {
+                        (c.calls, begun) = (over(c.singer.kind), Some(c.singer.kind));
+                    }
                 }
-            }
-            if c.answers.is_some() && c.singer.class == Class::Beast || c.calls > 0.0 {
-                c.calls = (c.calls - f64::from(dt)).max(0.0);
-                continue;
+                if beast {
+                    continue;
+                }
             }
             // (As often as before, its answers counted.)
             let (bird, pairs) = (c.singer.class == Class::Bird, matches!(c.singer.class, Class::Bird | Class::Beast) && there > 1);
@@ -358,11 +372,14 @@ impl Living {
             let nth = ((stream.share() * there as f64) as usize).min(there - 1);
             let Some((who, at)) = c.there().nth(nth) else { continue };
             due.push((c.one(who), at));
-            c.calls = if c.singer.class == Class::Beast { over(c.singer.kind) } else { 0.0 };
+            if beast {
+                (c.calls, begun) = (over(c.singer.kind), Some(c.singer.kind));
+            }
             if pairs && stream.share() < ANSWERS {
                 let other = c.there().nth((nth + 1 + (stream.share() * (there - 1) as f64) as usize) % there);
-                let (least, more) = if bird { (0.3, 1.2) } else { THINKS };
-                c.answers = other.map(|(k, _)| (k, over(c.singer.kind) + least + more * stream.share()));
+                // (A bird's from when the first began; a beast's from when it is done.)
+                let (least, more) = if bird { (over(c.singer.kind) + 0.3, 1.2) } else { THINKS };
+                c.answers = other.map(|(k, _)| (k, least + more * stream.share()));
             }
             if bird && stream.share() < MOVES {
                 c.perches[who].leaves = Some(self.asked + over(c.singer.kind));
