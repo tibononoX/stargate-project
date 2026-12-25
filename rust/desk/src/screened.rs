@@ -47,6 +47,8 @@ pub struct Screened {
     file: Option<PathBuf>,
     began: Instant,
     here: ui::Here,
+    /// The build's word, shown while the game has none of its own.
+    built: Option<ui::Toast>,
     /// What the hints were last made for.
     hinted: Option<Hinted>,
     /// The world last named for the map, and the body its system's map calls it.
@@ -75,6 +77,7 @@ impl Screened {
             began: Instant::now(),
             here: ui::Here::default(),
             hinted: None,
+            built: None,
             galaxy: None,
             watch: Default::default(),
             aim: false,
@@ -180,6 +183,7 @@ impl Screened {
             if self.hinted != Some(now) {
                 (self.here.hints, self.hinted) = (now.said(&self.ui.settings.controls.controls()), Some(now));
             }
+            self.here.toast = f.ramp_warned().map(|text| ui::Toast { text, busy: true }).or(self.built);
             self.here.fits = Some(crate::whereabouts::fits(f));
             if full {
                 self.watch.open = self.ui.shown;
@@ -244,7 +248,7 @@ impl Screened {
     }
     /// The build's word, a toast top right till another; none, nothing.
     pub fn building(&mut self, said: Option<ui::Toast>) {
-        self.here.toast = said;
+        (self.built, self.here.toast) = (said, said);
     }
 
     /// The settings put to work: in the world flown, its scene, the window.

@@ -39,6 +39,15 @@ impl crate::flown::Flown {
         let near = self.walks && !self.seated && boarding.sitting.is_none() && ship.off([eye[0], eye[2]]) < NEAR;
         near.then(|| boarding.says(&ship.flying.ship, eye, way)).flatten()
     }
+    /// Whether its ramp waits to be asked for again before it goes down, off the ground; and what to warn of where its HUD does not (on foot, from
+    /// outside).
+    pub fn ramp_waits(&self) -> bool {
+        self.boarding.as_ref().is_some_and(Boarding::waits)
+    }
+    pub fn ramp_warned(&self) -> Option<&'static str> {
+        let p = self.ship.as_ref().filter(|_| self.ramp_waits() && (self.chased.is_some() || !self.pilots()))?;
+        Some(if p.air_outside(self.over.under.sea()).is_some() { "In flight. Press again to lower the ramp" } else { "No air outside. Press again to lower the ramp" })
+    }
     /// The jumper taken by another world, one stands or sits in it as one did (`looked`: one's eye before).
     pub(crate) fn kept_aboard(&mut self, looked: &At) {
         let Some(ship) = &self.ship else { return };
@@ -94,7 +103,7 @@ impl crate::flown::Flown {
         }
         if self.seated {
             if a.does & RAMP != 0 && pilot_seat {
-                boarding.ramp();
+                boarding.ramp(&b);
             }
             if a.does & LEAVE != 0 {
                 // (Up, where one sat: on its floor, facing the way the seat does; looking the way one looked, or that way, seen from outside before.)
