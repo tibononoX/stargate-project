@@ -470,13 +470,11 @@ pub fn favour(dir: &Path, f: &Favour) -> std::io::Result<()> {
     let file = dir.join(FAVOUR);
     if f.tags.is_empty() { std::fs::remove_file(file) } else { std::fs::write(file, serde_json::json!({ "tags": f.tags, "whos": f.whos }).to_string()) }
 }
-/// Puts one before all that wait, those put first earlier too; or back in its place.
-pub fn put_first(dir: &Path, id: &str, on: bool) -> std::io::Result<()> {
+/// Puts one before all that wait, those put first earlier too.
+pub fn put_first(dir: &Path, id: &str) -> std::io::Result<()> {
     // (Those that wait no more are let go.)
     let mut ids: Vec<String> = put(dir).into_iter().filter(|o| o != id && dir.join(format!("{o}.ticket")).exists()).collect();
-    if on {
-        ids.insert(0, id.into());
-    }
+    ids.insert(0, id.into());
     std::fs::write(dir.join(FIRST), serde_json::json!({ "ids": ids }).to_string())
 }
 
