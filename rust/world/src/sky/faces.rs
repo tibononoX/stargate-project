@@ -10,6 +10,7 @@ use rules::heavens::{AU_M, SkySystem};
 use rules::light::air::{SUN_WIDE, sun_left};
 use rules::light::star_light::eye_share;
 use rules::light::{SUN_CD, V3, each, lum};
+use rules::showers::{SHOWERS, Shower, showers_on};
 use rules::spots::{SPOTS, Spot, spots_on};
 use rules::oval::{Oval, oval_of};
 use rules::stars::{Star, StellarKind};
@@ -148,6 +149,8 @@ pub struct SunFace {
     pub thrown: Option<Thrown>,
     /// The loops its last flare left, down which gas rains.
     pub rained: Option<Rained>,
+    /// The small rains no flare begins, so many of them.
+    showers: ([Shower; SHOWERS], usize),
     /// The ways to its zero meridian, a quarter turn on and to its north, the sky's.
     axes: [V3; 3],
     /// The way from it to its world, the sky's too: the side of it that flares.
@@ -194,6 +197,7 @@ pub struct SunTold {
     pub gas: [f32; 4],
     pub loops: [f32; 4],
     pub rain: [f32; 4],
+    pub showers: [[f32; 4]; 2 * SHOWERS],
     pub seen: [f32; 4],
     pub prime: [f32; 4],
     pub shape: [f32; 4],
@@ -279,6 +283,7 @@ impl Sky {
             f.flare = both(f.great.as_ref().and_then(|g| g.at(time)), f.small.as_mut().and_then(|s| s.at(time)));
             f.thrown = f.great.as_ref().and_then(|g| g.thrown(time));
             f.rained = f.great.as_ref().and_then(|g| g.rained(time));
+            f.showers.1 = showers_on(star, self.suns.seed, time, &mut f.showers.0);
             if let Some(o) = self.ordered.filter(|_| n == 0) {
                 let after = (time - o.at) * EARTH_PACE / 60_000.0;
                 f.flare = both(f.flare, flare_of(&f.face, o.adds, after));
@@ -317,7 +322,7 @@ impl Sky {
         let small = SmallFlares::of(star, self.suns.seed);
         let look = Look::of(star, &face, oval_of(home, star, self.suns.seed), self.suns.seed);
         into.truncate(n);
-        into.push(SunFace { body, made: time, face, look, spots, many, great, small, flare: None, thrown: None, rained: None, axes: [[0.0; 3]; 3], to_world: UP, flares: [1.0; 3] });
+        into.push(SunFace { body, made: time, face, look, spots, many, great, small, flare: None, thrown: None, rained: None, showers: ([Shower::default(); SHOWERS], 0), axes: [[0.0; 3]; 3], to_world: UP, flares: [1.0; 3] });
     }
     /// Another sun's light beside the sun's, `share` what it warms beside it, `k` its place among them; the faces now, and the sun's light with its flare.
     pub(super) fn beside(&self, body: usize, k: usize, share: f64, (faces, star): (&[SunFace], V3)) -> V3 {
@@ -510,6 +515,11 @@ impl Sky {
                 let high = LOOPS * (0.45 + 0.55 * x.strength) * (0.45 + 0.55 * (x.hours / RAINS).sqrt()) * smooth(-0.05, 0.25, x.hours);
                 s.loops = four(up, high);
                 s.rain = four(lying(up, x.lies), x.hours);
+            }
+            let of_it = |[x, y, z]: V3| add3(add3(scale3(prime, x), scale3(on, y)), scale3(north, z));
+            for (to, x) in s.showers.as_chunks_mut::<2>().0.iter_mut().zip(&f.showers.0[..f.showers.1]).filter(|_| near > 0.0) {
+                let up = of_it(x.way);
+                *to = [four(up, x.high), four(lying(up, x.lies), x.hours)];
             }
             if let Some(x) = f.thrown.filter(|_| near > 0.0) {
                 let up = stands(x.at);

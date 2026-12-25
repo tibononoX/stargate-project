@@ -219,39 +219,39 @@ fn sunThreads_(across: f32, down: f32, hours: f32, thin: f32, hot: f32, rains: f
     + exp(-off * off * 5.0) * (head + 0.3 * tail) * 0.16 * vec3f(1.0, 0.25, 0.1));
   return light;
 }
-// The loops a great flare leaves on its two feet: two dozen, one behind another, each a little askew, white hot and full at first, then cooler and emptier, their gas raining down
-// them in drops. Beside its disc's mean light.
-fn sunRain_(k: i32, t: vec3f, way: vec3f, told_: f32, px: f32) -> vec3f {
-  let high = suns_.sun[k].loops.w;
-  let shown = suns_.sun[k].close.z;
-  if (high <= 0.0 || shown <= 0.0 || dot(t, way) <= 0.0) { return vec3f(0.0); }
+// A row of loops on their two feet, `many`, one behind another, each a little askew, their gas raining down them: where they stand and how high (`at_`), the way they lie and for how
+// many hours of life (`lies`). A great flare's (`calm` 0) are white hot and full at first, then cooler and emptier; the small ones no flare begins (1) are cool from the first.
+fn sunLoops_(k: i32, t: vec3f, way: vec3f, told_: f32, px: f32, at_: vec4f, lies: vec4f, many: i32, calm: f32, own: u32) -> vec3f {
+  let high = at_.w;
+  if (high <= 0.0) { return vec3f(0.0); }
   let rs = min(told_ * suns_.sun[k].shape.y, 1.55);
   let far_ = 1.0 / sin(rs);
-  let up = suns_.sun[k].loops.xyz;
+  let up = at_.xyz;
   let to = up * (1.0 + 0.45 * high) + way * far_;
   let nearest = dot(to, t);
+  // (Too small to be made out, a few pixels: by degrees none.)
+  let fine = px / tan(rs);
+  let made_out = smoothstep(4.0, 14.0, high / fine);
   let aside = (dot(to, to) - nearest * nearest) / (high * high);
-  if (aside > 2.2) { return vec3f(0.0); }
+  if (aside > 2.2 || made_out <= 0.0) { return vec3f(0.0); }
   let on = onSun_(k, t, way, rs);
   let hit = select(1e9, far_ * dot(t, way) - on.mu, on.q < 1.0);
-  let hours = suns_.sun[k].rain.w;
-  let along = suns_.sun[k].rain.xyz;
+  let hours = lies.w;
+  let along = lies.xyz;
   let over = cross(up, along);
-  let fine = px / tan(rs);
-  let own = u32(suns_.sun[k].prime.w) * 64u;
-  let hot = exp(-1.6 * hours);
-  let lasts = 1.0 - smoothstep(6.0, 10.0, hours);
-  let rains = lasts * smoothstep(0.1, 1.2, hours);
+  let hot = exp(-1.6 * hours) * (1.0 - calm);
+  let lasts = mix(1.0 - smoothstep(6.0, 10.0, hours), smoothstep(0.0, 1.2, hours) * (1.0 - smoothstep(4.4, 6.0, hours)), calm);
+  let rains = lasts * mix(smoothstep(0.1, 1.2, hours), 1.0, calm);
   // (The thin gas all about them, that they light.)
-  var light = vec3f(1.0, 0.2, 0.13) * lasts * (0.02 + 0.12 * hot) * pow(max(0.0, 1.0 - aside / 2.2), 4.0);
-  for (var i = 0; i < 24; i++) {
+  var light = vec3f(1.0, 0.2, 0.13) * lasts * (mix(0.02, 0.01, calm) + 0.12 * hot) * pow(max(0.0, 1.0 - aside / 2.2), 4.0);
+  for (var i = 0; i < many; i++) {
     let a = sunThree_(vec3u(u32(i), own, 21u));
     let b = sunThree_(vec3u(u32(i), own, 22u));
     // (Its plane: turned and leaning a little, so many steps along the row.)
     let turned = 0.9 * (a.x - 0.5);
     let its = along * cos(turned) + over * sin(turned);
     let side = normalize(over * cos(turned) - along * sin(turned) + up * 0.35 * (a.y - 0.5));
-    let foot = up + over * high * 0.75 * (f32(i) / 23.0 - 0.5) + along * high * 0.2 * (a.z - 0.5);
+    let foot = up + over * high * 0.75 * (f32(i) / f32(many - 1) - 0.5) + along * high * 0.2 * (a.z - 0.5);
     let dip = dot(t, side);
     if (abs(dip) < 1e-3) { continue; }
     let l = dot(foot + way * far_, side) / dip;
@@ -289,7 +289,20 @@ fn sunRain_(k: i32, t: vec3f, way: vec3f, told_: f32, px: f32) -> vec3f {
     its_ += edge * exp(-lands * lands) * (1.1 * rains * beats * beats * beats + 1.0 * hot) * vec3f(1.0, 0.5, 0.2) * smoothstep(-0.1, 0.02, at.y);
     light += glare * its_;
   }
-  return shown * light * select(1.0, 0.45, on.q < 1.0) * suns_.sun[k].disc.xyz;
+  return made_out * light * select(1.0, 0.45, on.q < 1.0);
+}
+// All that rains on it, beside its disc's mean light: the loops its last great flare left, and the small ones that come and go.
+fn sunRain_(k: i32, t: vec3f, way: vec3f, told_: f32, px: f32) -> vec3f {
+  let shown = suns_.sun[k].close.z;
+  if (shown <= 0.0 || dot(t, way) <= 0.0) { return vec3f(0.0); }
+  let own = u32(suns_.sun[k].prime.w) * 64u;
+  var light = sunLoops_(k, t, way, told_, px, suns_.sun[k].loops, suns_.sun[k].rain, 24, 0.0, own);
+  for (var n = 0; n < 8; n++) {
+    let at_ = suns_.sun[k].showers[2 * n];
+    if (at_.w <= 0.0) { break; }
+    light += sunLoops_(k, t, way, told_, px, at_, suns_.sun[k].showers[2 * n + 1], 10, 1.0, own + u32(n + 1) * 1021u);
+  }
+  return shown * light * suns_.sun[k].disc.xyz;
 }
 
 // The gas a storm throws off it: an arch of twisted threads that swells on its two feet, breaks loose and goes, pink as its arches are, paler as it thins; before it a faint front of

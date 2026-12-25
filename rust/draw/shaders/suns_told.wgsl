@@ -23,6 +23,8 @@ struct SunFace {
   // The loops its last great flare left (close.wgsl): the way to where they stand, how high, in radii (0: there are none); the way they lie there, for how many hours of life.
   loops: vec4f,
   rain: vec4f,
+  // The small ones no flare begins, two rows each, as `loops` and `rain`; the first not there has no height.
+  showers: array<vec4f, 16>,
   // The way to where it is seen, raised by the air: where its glare is; how much of it nothing hides.
   seen: vec4f,
   // What it has beside (world/src/sky/looks.rs, kinds.wgsl): the way to its zero meridian, its own number; its waist over its pole, how wide it is drawn beside its radius,
