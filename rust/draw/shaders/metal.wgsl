@@ -141,6 +141,7 @@ fn metalLit_(l: Falls_, at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open_: f32, s
   let nl: f32 = dot(n, l.to);
   let allround_: vec3f = (l.ambient * (0.5 + 0.5 * n.y) + l.ground * (0.5 - 0.5 * n.y)) * sky_;
   let glint: vec3f = l.direct * 0.07 * pow(max(dot(n, normalize(v + l.to)), 0.0), 36.0) * step(0.0, nl) * open_;
-  let mirrored: vec3f = mix(l.ground, l.ambient, smoothstep(-0.04, 0.04, reflect(-v, n).y)) * sky_;
+  // (The ground through its own colour: whole, as the hull has it, every round edge of the dark DHD was outlined in the moss's green, the owner's picture of 2026-12-25.)
+  let mirrored: vec3f = mix(c * l.ground, l.ambient, smoothstep(-0.04, 0.04, reflect(-v, n).y)) * sky_;
   return c * (allround_ + l.direct * max(nl, 0.0) * open_) + gloss * (glint + mirrored * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
 }
