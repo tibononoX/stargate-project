@@ -1,0 +1,97 @@
+//! Walked about in the puddle jumper in flight, its nose any way round: he never crouches unless asked, and no place in it holds him (the owner,
+//! 2026-12-25: "Prevent the character from automatically crouching in the jumper ... it shouldn't impair moving inside or let you get stuck").
+use base::sums::length;
+use forms::jumper::cabin::{bulkhead_at, floor};
+use forms::jumper::hull::make_jumper;
+use forms::jumper::ramp::hinge;
+use forms::jumper::shape::SHAPE;
+use forms::jumper::solid::{ShipSolid, solid_now, solid_of};
+use forms::jumper::told::{Parked, into_ship, out_of_ship, turn_of};
+use sim::aboard::{blocks_near, down, floor_at, floors_near};
+use sim::foot::{Ground, Input, Mover, Pace, RADIUS, Solid, moved};
+use sim::ship::STANDS;
+
+const NONE: f64 = -30.0;
+/// The jumper with its ramp up and its door so far open, turned so.
+struct Ship {
+    solid: ShipSolid,
+    now: forms::jumper::solid::plate::Now,
+    p: Parked,
+}
+impl Ship {
+    fn round(&self, [x, z]: [f64; 2]) -> (Vec<Solid>, Vec<Solid>) {
+        (floors_near(&self.now.floors, &self.p, [0.0; 2], [x, z], 2.0), blocks_near(&self.now.boxes, &self.p, [0.0; 2], [x, z], 2.0))
+    }
+    fn earth(&self, x: f64, z: f64) -> f64 {
+        floor_at(&self.now.floors[..self.now.floors.len() - self.solid.tops.len()], &self.p, x, z).max(NONE)
+    }
+    /// Him `beats` later, asked to go `way` (across it, along it) all the while; whether he crouched meanwhile.
+    fn goes(&self, mut m: Mover, way: [f64; 2], beats: usize) -> (Mover, bool) {
+        let [x, _, z] = out_of_ship(&Parked { at: [0.0; 3], ..self.p }, [way[0], 0.0, way[1]]);
+        let (input, mut crouched) = (Input { x, z, pace: Pace::Run, jump: false, crouch: false }, false);
+        for _ in 0..beats {
+            let (solids, blocks) = self.round([m.x, m.z]);
+            m = moved(&m, &input, &Ground { earth: &|x, z| self.earth(x, z), solids: &solids, blocks: &blocks }, 1.0 / 60.0, 1.0);
+            crouched |= m.crouched;
+        }
+        (m, crouched)
+    }
+}
+
+#[test]
+fn he_walks_all_over_the_cabin_upright_and_free() {
+    let solid = solid_of(&make_jumper(&SHAPE, 0), STANDS, down());
+    let mut wrong = Vec::new();
+    for (turned, door) in [(0.0, 1.0), (0.4, 1.0), (0.785, 1.0), (0.785, 0.0), (1.3, 1.0), (2.5, 1.0)] {
+        let ship = Ship { now: solid_now(&solid, 0.0, door), solid: solid.clone(), p: Parked { at: [3.0, 40.0, -7.0], turn: turn_of(turned) } };
+        let (feet, mut stood, mut ducked, mut stuck) = (40.0 + STANDS + floor(), 0, 0, 0);
+        println!("turned {turned}, its door {door}:");
+        for k in 0..((bulkhead_at() + 3.6 - hinge()[1]) / 0.1) as usize {
+            let mut line = String::new();
+            for i in -11..=11 {
+                let own = [f64::from(i) * 0.1, 0.0, hinge()[1] + 0.05 + k as f64 * 0.1];
+                let [x, _, z] = out_of_ship(&ship.p, own);
+                let (solids, blocks) = ship.round([x, z]);
+                let g = Ground { earth: &|x, z| ship.earth(x, z), solids: &solids, blocks: &blocks };
+                if (g.surface_at(x, z, feet + 0.3) - feet).abs() > 0.25 || !g.fits(x, z, feet, RADIUS - 0.05) {
+                    line.push('#');
+                    continue;
+                }
+                stood += 1;
+                let from = Mover::standing([x, g.surface_at(x, z, feet + 0.3), z], 0.0);
+                let (mut low, mut far) = (false, 0.0_f64);
+                for way in [[1.0, 0.0], [0.7, 0.7], [0.0, 1.0], [-0.7, 0.7], [-1.0, 0.0], [-0.7, -0.7], [0.0, -1.0], [0.7, -0.7]] {
+                    let (m, down) = ship.goes(from, way, 24);
+                    low |= down;
+                    far = far.max(length([m.x - x, m.z - z]));
+                }
+                ducked += usize::from(low);
+                stuck += usize::from(far < 0.2);
+                line.push(if far < 0.2 {
+                    'S'
+                } else if low {
+                    'c'
+                } else {
+                    '.'
+                });
+            }
+            println!("{line}");
+        }
+        // (From where one stands up from the cockpit's seats to the ramp's hinge and back, its door open.)
+        let [x, y, z] = out_of_ship(&ship.p, [0.0, STANDS + floor(), bulkhead_at() + 1.25]);
+        let (aft, a) = ship.goes(Mover::standing([x, y, z], 0.0), [0.0, -1.0], 150);
+        let (fore, b) = ship.goes(aft, [0.0, 1.0], 150);
+        let along = |m: &Mover| into_ship(&ship.p, [m.x, m.y - STANDS, m.z], false)[2];
+        println!(
+            "{stood} places, {ducked} where he crouches, {stuck} that hold him; aft to {:.2} (hinge {:.2}, wall {:.2}), back to {:.2}",
+            along(&aft),
+            hinge()[1],
+            bulkhead_at(),
+            along(&fore)
+        );
+        if stood < 100 || ducked + stuck > 0 || a || b || (door > 0.5 && (along(&aft) > hinge()[1] + 1.0 || along(&fore) < bulkhead_at() + 1.0)) {
+            wrong.push((turned, door));
+        }
+    }
+    assert!(wrong.is_empty(), "turned so, its door so: {wrong:?}");
+}
