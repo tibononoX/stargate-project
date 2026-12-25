@@ -4,7 +4,8 @@
 fn main_() {
   // (How wide a pixel is there, m.)
   let seen_: f32 = 0.7 * length(fwidth(v_p));
-  if (!shownBy(vec2f(v_gone, v_how.w))) {
+  // (To its model as to its dot, which it gives way to some ten to fifty pixels wide: other pixels each frame, the same noise as theirs.)
+  if (!shownNow(vec2f(v_gone, v_how.w))) {
     discard;
   }
   var col: vec3f;
@@ -17,8 +18,8 @@ fn main_() {
   if (!impostorAt_colours_surfaces(v_how.z, v_radius, spin(v_p, -v_how.x) * v_squash, normalize(spin(v_toward, -v_how.x) * v_squash), &col, &n, &depth, &foliage, &ao)) {
     discard;
   }
-  // (Bare wood and twigs as much of a pixel as they cover: glTrees.ts TWIG_HAZE.)
-  if (cover__afar < 0.06 + 0.88 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2f(0.06711056, 0.00583715))))) {
+  // (Bare wood and twigs as much of a pixel as they cover: glTrees.ts TWIG_HAZE, others each frame, as `shownNow`'s.)
+  if (cover__afar < 0.06 + 0.88 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2f(0.06711056, 0.00583715))) + fr.u_light.y)) {
     discard;
   }
   let at: vec3f = v_centre + v_p + v_toward * depth * v_radius + vec3f(0.0, v_low, 0.0);
