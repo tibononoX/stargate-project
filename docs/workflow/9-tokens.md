@@ -98,10 +98,12 @@ turns while it is open. `scripts/workflowHook.mjs` tells it to each session as i
 |---|---|---|
 | **More** | A day may take over 1.15 times as much | One fresh helper reads a risky piece before it is handed over, given the change and not one's opinion; plans, research and tickets' causes looked into ahead; the next step begun at once, inside the phase agreed. Two helpers at once at most, no review by many |
 | **As usual** | Between | Nothing changes |
-| **Save** | Under 0.9 times | The piece in hand finished; the next if the owner asked for it or waits for it; helpers only where they save more than they cost. **Never fewer tests, checks or looks in the open copy** |
-| **Tight** | Under 0.65 times | The piece in hand finished as small as it can be, then only what the owner asked for; no helper, nothing looked into ahead. Never fewer tests here either |
+| **Save** | Under 0.9 times | The piece in hand finished with all its care; the next if the owner asked for it or waits for it. Waste goes: nothing read twice, nothing begun ahead of need |
+| **Tight** | Under 0.65 times | The same, and the next only if the owner asked for it: otherwise it stops there and says what is next |
 
 - At every level, reading that stands alone goes to a helper: it never fills the main conversation.
+- **Quality never gives**, at any level (the owner, 2026-12-25: "I want to maintain quality that's very important, it's okay if some work take a bit more time"): the same thought, tests, checks and
+  looks in the open copy, and a helper where it makes the piece better. What gives is how much is begun, and what is wasted.
 - "More" is for better work, never padding or what nobody asked for. The computer is shorter than the tokens: it goes to reading, checking and planning, not to builds and pictures.
 - A level holds an hour at least, and goes back only past a margin (1.05, 1.0, 0.75), so that it does not come and go; a tighter one begins at once.
 - The percent is of the whole account, other projects too, so the level is one for all. Fable's own limit is left out of it.
