@@ -51,7 +51,7 @@ fn sunGround_(k: i32, n: vec3f, fine: f32) -> vec3f {
   // (Three sizes: the wide ones it is always mottled by; a grain; and from very near true cells, a seven-hundredth of it.)
   let g = sunCells_(n, 24.0, 0.09, 0.1 * lives, own, fine) + sunCells_(n, 170.0, 0.45, lives, own + 1u, fine) + sunCells_(n, 700.0, 0.5, 2.0 * lives, own + 2u, fine);
   // (Darker is redder.) From close it is seen as fire, as all that stands on it: mottled at every size, ember in its dark places, its own tone in its bright ones.
-  let fire = suns_.sun[k].close.w;
+  let fire = suns_.sun[k].high.w;
   if (fire <= 0.0) { return pow(vec3f(1.0 + much * g), vec3f(0.8, 1.0, 1.3)); }
   let at = n + f32(own);
   var mottled = 0.0;
@@ -69,10 +69,10 @@ fn sunGround_(k: i32, n: vec3f, fine: f32) -> vec3f {
 // Its edge from close, `mu` the cosine there: it goes to ember, as the loops that stand on it are at their coolest.
 fn sunLimb_(k: i32, mu: f32) -> vec3f {
   let out_ = 1.0 - mu;
-  return mix(vec3f(1.0), vec3f(0.75, 0.42, 0.25), suns_.sun[k].close.w * out_ * out_);
+  return mix(vec3f(1.0), vec3f(0.75, 0.42, 0.25), suns_.sun[k].high.w * out_ * out_);
 }
 // What of its light its thin edge and the gas it throws give: the pink of hydrogen, and among the rest from close its ember.
-fn sunPink_(k: i32) -> vec3f { return mix(vec3f(1.0, 0.36, 0.44), vec3f(1.0, 0.38, 0.22), suns_.sun[k].close.w); }
+fn sunPink_(k: i32) -> vec3f { return mix(vec3f(1.0, 0.36, 0.44), vec3f(1.0, 0.38, 0.22), suns_.sun[k].high.w); }
 
 // Its thin pink edge, and its arches: beside its disc's mean light. An arch is a sheet of fine lines standing on its ground, so many of them by how stirred it is, where its
 // spots are if it has any; a flare lights one of its own.
