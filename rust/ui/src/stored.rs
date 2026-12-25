@@ -40,14 +40,29 @@ pub struct Stored {
     #[serde(default)]
     pub laid: u8,
 }
-/// The layout now: roll on a controller's right stick, yaw on its bumpers.
+/// The layout now, the owner's of 2026-12-25 (`Binds::default`).
 const LAID: u8 = 1;
-/// Kept with the first layout (the right stick across to yaw, the bumpers to roll): those two change places, where the player had left them so.
-fn laid_anew(axes: &mut [Vec<AxisBind>; 6]) {
-    let button = |i| Some(Press::Button(None, i));
-    let (stick, bumpers) = (AxisBind::Axis(Source::Axis(None, 2), sim::binds::TUNING), AxisBind::Keys(button(4), button(5)));
-    if let (Some(y), Some(r)) = (axes[3].iter().position(|b| *b == stick), axes[5].iter().position(|b| *b == bumpers)) {
-        (axes[3][y], axes[5][r]) = (bumpers, stick);
+/// How a controller flew it in the first layout, a way each: its left stick to go, its triggers down and up, its right stick to yaw and for its nose, its
+/// bumpers to roll.
+fn first_layout() -> [AxisBind; 6] {
+    let axis = |i, invert| AxisBind::Axis(Source::Axis(None, i), Tuning { invert, ..sim::binds::TUNING });
+    let pair = |a, b| AxisBind::Keys(Some(Press::Button(None, a)), Some(Press::Button(None, b)));
+    [axis(1, true), axis(0, false), pair(6, 7), axis(2, false), axis(3, true), pair(4, 5)]
+}
+/// Kept with the first layout and the player changed none of it: the one now, its click for free view with it.
+fn laid_anew(b: &mut Binds) {
+    let (first, now) = (first_layout(), Binds::default());
+    let at: Vec<usize> = first.iter().zip(&b.axes).filter_map(|(f, axis)| axis.iter().position(|a| a == f)).collect();
+    if at.len() < first.len() {
+        return;
+    }
+    let pads = |a: &&AxisBind| matches!(a, AxisBind::Axis(Source::Axis(None, _), _) | AxisBind::Keys(Some(Press::Button(None, _)), _));
+    for ((axis, at), now) in b.axes.iter_mut().zip(at).zip(&now.axes) {
+        axis[at] = now.iter().find(pads).expect("a controller's").clone();
+    }
+    let looks = sim::binds::LOOK;
+    if b.buttons[looks] == now.buttons[looks][..1] {
+        b.buttons[looks].clone_from(&now.buttons[looks]);
     }
 }
 impl Default for Stored {
@@ -137,7 +152,7 @@ impl Stored {
         let f = &d.binds.foot;
         let was = [f.forward, f.back, f.left, f.right, f.sprint, f.walk, f.jump, f.crouch];
         let [forward, back, left, right, sprint, walk, jump, crouch] = std::array::from_fn(|i| key(&self.foot[i], was[i]));
-        let mut axes = std::array::from_fn(|a| {
+        let axes = std::array::from_fn(|a| {
             self.axes[a]
                 .iter()
                 .filter_map(|s| match s {
@@ -149,11 +164,8 @@ impl Stored {
                 })
                 .collect()
         });
-        if self.laid < LAID {
-            laid_anew(&mut axes);
-        }
         let buttons = std::array::from_fn(|b| self.buttons.get(b).map_or_else(|| d.binds.buttons[b].clone(), |list| list.iter().filter_map(|w| press_of(w)).collect()));
-        let binds = Binds {
+        let mut binds = Binds {
             foot: FootKeys { forward, back, left, right, sprint, walk, jump, crouch },
             axes,
             buttons,
@@ -161,6 +173,9 @@ impl Stored {
             mouse: self.mouse.clamp(50.0, 2000.0),
             recenter: self.recenter.clamp(0.0, 10.0),
         };
+        if self.laid < LAID {
+            laid_anew(&mut binds);
+        }
         Controls { binds, own: std::array::from_fn(|i| self.own.get(i).map_or(d.own[i], |w| key(w, d.own[i]))), look: self.look.clamp(0.1, 4.0), looks: self.looks() }
     }
     /// Looking round as kept, each brought within the page's bounds (today's).
@@ -193,14 +208,15 @@ mod tests {
         assert_eq!(kept.controls().own[4], Key::of("KeyL"));
     }
 
-    /// Controls kept while a controller's right stick yawed and its bumpers rolled: the two change places; not where the player changed one, nor once kept anew.
+    /// Controls kept with a controller's first layout have the one now; not where the player changed a part of it, nor once kept anew.
     #[test]
     fn a_controller_s_first_layout_is_laid_anew_where_it_was_left() {
         let now = Controls::default();
         let mut first = now.clone();
-        let (yaw, roll) = (first.binds.axes[3].remove(1), first.binds.axes[5].remove(1));
-        first.binds.axes[3].push(roll);
-        first.binds.axes[5].push(yaw);
+        for (axis, was) in first.binds.axes.iter_mut().zip(first_layout()) {
+            axis[1] = was;
+        }
+        first.binds.buttons[sim::binds::LOOK].truncate(1);
         let kept = Stored { laid: 0, ..Stored::from(&first) };
         assert_eq!(kept.controls().binds, now.binds);
         assert_eq!(Stored::from(&first).controls().binds, first.binds, "put back so by the player: left so");

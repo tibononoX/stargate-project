@@ -390,7 +390,7 @@ const BUTTON_HELP: [&str; 19] = [
     "In either pilot's seat: its headlight on, or off.",
     "In either pilot's seat: its ramp raised, or lowered, as looking at it and pressing the use key does. Off the ground, in flight or in space, it asks first: press again within 4 seconds and it goes down.",
     "In any seat of it: held half a second, you stand up, once it has landed.",
-    "In either pilot's seat, held while flying: the mouse looks round, through his eyes, its stick left where it is. Let go, the view comes back ahead. In its other seats the mouse always looks round, this key not needed.",
+    "In either pilot's seat, held while flying: the mouse looks round, through his eyes, its stick left where it is. Let go, the view comes back ahead. In its other seats the mouse always looks round, this key not needed. A controller's button for it is clicked: its right stick looks round, till it is clicked again.",
     "In either pilot's seat. Tapped: the displays put away, or the last ones back; if something is wrong, the display that tells of it. Held: a ring in the middle; push the mouse, either stick of a controller or the stick that turns the jumper left, right or down to bring one out, and let go to keep it.",
     "In the display the keys are for: the row above; in what is under it, nearer. While a display is out, a key or a button that is also one of the jumper's is the display's; one that flies the jumper stays the flight's.",
     "In the display the keys are for: the row below; in what is under it, farther. The mouse's wheel does both.",
@@ -401,7 +401,7 @@ const BUTTON_HELP: [&str; 19] = [
     "The jumper's own display, called or put away by itself: its power, its lights, its ramp. Bind a key or a button: none by default.",
     "What is under it, called or put away by itself: the land ahead, the ground to land on, or the world you go round. Bind a key or a button: none by default.",
     "In either pilot's seat, seeing the jumper from outside (V): its HUD there, on or off. It stays as you leave it; the options have it too, with the jumper's.",
-    "In either pilot's seat, seeing the jumper from outside (V), held: the mouse, the right stick or the arrows turn the view round it, all the way round, up over it and, in the air, down under it; the jumper flies on as it was. Let go, the view stays there; as the jumper goes ahead, it comes back behind it by itself after a second. The mouse's wheel brings it nearer or farther. In its other seats the mouse always does, this key not needed. A controller's right stick turns the view there by itself; pressed in, held or tapped, it flies the jumper again.",
+    "In either pilot's seat, seeing the jumper from outside (V), held: the mouse, the right stick or the arrows turn the view round it, all the way round, up over it and, in the air, down under it; the jumper flies on as it was. Let go, the view stays there; as the jumper goes ahead, it comes back behind it by itself after a second. The mouse's wheel brings it nearer or farther. In its other seats the mouse always does, this key not needed. A controller's button for it is clicked: its right stick turns the view, till it is clicked again.",
     "In either pilot's seat, its HUD on: what it lays on the ground itself. Each press: all of it (where the jumper may set down, the ridges in the dark, the ring sent out as what is under it is called, what is written along rivers and ranges from high up); its landing outline alone; none. It stays as you leave it; the options have it too, with the jumper's.",
 ];
 

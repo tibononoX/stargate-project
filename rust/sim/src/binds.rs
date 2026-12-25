@@ -120,7 +120,7 @@ pub struct Binds {
 impl Default for Binds {
     /// As they are until the player changes them: the owner's (W/S, A/D, Space/C, Q/E to roll, the mouse to yaw and pitch, U the power, X the
     /// mode, T the lights, K the ramp, Y to leave a seat, Left Alt to look round, from the seat or round the jumper from outside; H the displays, the arrows and Enter in them, O the HUD from outside, L its marks on the land); an Xbox controller's
-    /// left stick to go, its right stick to roll and for its nose, its bumpers to yaw (a player of theirs, 2026-12-25), its triggers down and up, Y the engine, X the displays, its cross and A in them, from outside its right stick to look round the jumper, pressed in to fly with it.
+    /// left stick for its nose and to roll, its right stick to yaw and to go up and down, its triggers back and forward, its bumpers aside (the owner, 2026-12-25), Y the engine, X the displays, its cross and A in them, its right stick clicked for free view.
     fn default() -> Binds {
         let key = |code: &str| Press::Key(Key::of(code));
         let keys = |minus: Press, plus: Press| AxisBind::Keys(Some(minus), Some(plus));
@@ -130,12 +130,12 @@ impl Default for Binds {
         Binds {
             foot: FootKeys { forward: Key::of("KeyW"), back: Key::of("KeyS"), left: Key::of("KeyA"), right: Key::of("KeyD"), sprint: Key::of("ShiftLeft"), walk: Key::of("AltLeft"), jump: Key::of("Space"), crouch: Key::of("KeyC") },
             axes: [
-                vec![keys(key("KeyS"), key("KeyW")), axis(1, true)],
-                vec![keys(key("KeyA"), key("KeyD")), axis(0, false)],
-                vec![keys(key("KeyC"), key("Space")), keys(button(6), button(7))],
-                vec![mouse(Source::MouseX, false), keys(button(4), button(5))],
-                vec![mouse(Source::MouseY, true), axis(3, true)],
-                vec![keys(key("KeyQ"), key("KeyE")), axis(2, false)],
+                vec![keys(key("KeyS"), key("KeyW")), keys(button(6), button(7))],
+                vec![keys(key("KeyA"), key("KeyD")), keys(button(4), button(5))],
+                vec![keys(key("KeyC"), key("Space")), axis(3, true)],
+                vec![mouse(Source::MouseX, false), axis(2, false)],
+                vec![mouse(Source::MouseY, true), axis(1, true)],
+                vec![keys(key("KeyQ"), key("KeyE")), axis(0, false)],
             ],
             buttons: [
                 vec![key("KeyU"), button(3)],
@@ -144,7 +144,7 @@ impl Default for Binds {
                 vec![key("KeyT"), button(12)],
                 vec![key("KeyK")],
                 vec![key("KeyY"), button(1)],
-                vec![key("AltLeft")],
+                vec![key("AltLeft"), button(11)],
                 vec![key("KeyH"), button(2)],
                 vec![key("ArrowUp"), button(12)],
                 vec![key("ArrowDown"), button(13)],

@@ -1,5 +1,5 @@
 //! The key hints at the bottom right (rust/docs/systems/window-and-devices.md): what they are made for, and what they say, each key as the player has it.
-use sim::binds::{DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, ON_LAND, ORBIT, Press, RAMP};
+use sim::binds::{DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, ON_LAND, ORBIT, Press, RAMP};
 use ui::help::Verb;
 use ui::settings::OnLand;
 
@@ -23,6 +23,8 @@ pub struct Hinted {
     waits: bool,
     /// A controller was the last thing touched: its buttons are named, not the keys.
     pad: bool,
+    /// Free view turned on by its button.
+    cam: bool,
 }
 impl Hinted {
     pub fn of(f: &Flown) -> Hinted {
@@ -36,12 +38,13 @@ impl Hinted {
             uses: f.use_says(),
             waits: f.ramp_waits(),
             pad: f.controls.by_pad,
+            cam: f.controls.cam,
         }
     }
     /// On foot, the use key where it does something to what one looks at; seated, leaving; at the controls alone, where they do something, the engine and the view (ticket 95); there
     /// with the HUD up, what its displays' keys do and what the use key held frees the cursor for; a display out, those alone.
     pub fn said(self, c: &ui::controls::Controls) -> Vec<(Verb, String, &'static str)> {
-        let Hinted { seated, pilots, engine, hud, outside, land, uses, waits, pad } = self;
+        let Hinted { seated, pilots, engine, hud, outside, land, uses, waits, pad, cam } = self;
         // (A key before a controller's button, or its X would be taken for the key X; on a controller the button first, the key where it has none.)
         let first = |p: &Press| if pad { matches!(p, Press::Button(None, _)) } else { matches!(p, Press::Key(_)) };
         let key = |p: &[Press]| p.iter().find(|p| first(p)).or(p.first()).map(name);
@@ -84,16 +87,18 @@ impl Hinted {
                 };
                 (Verb::Press, key(&b[ON_LAND]), does)
             });
-            let gives = b[ORBIT].iter().any(|p| matches!(p, Press::Button(None, _)));
-            let round = match outside {
-                None => [None, None],
-                Some(_) if pad => [gives.then(|| (Verb::Hold, key(&b[ORBIT]), "Fly with that stick")), Some((Verb::Push, Some("Right stick".to_string()), "Look round the jumper"))],
-                Some(_) => [Some((Verb::Hold, key(&b[ORBIT]), "Look round the jumper")), None],
+            // (A controller's button for it, a click on, a click off, from the seat too; a key, held.)
+            let free = &b[if outside.is_some() { ORBIT } else { LOOK }];
+            let clicks = pad && free.iter().any(|p| matches!(p, Press::Button(None, _)));
+            let round = if clicks {
+                Some((Verb::Press, key(free), if cam { "Back to flying" } else { "Look round" }))
+            } else {
+                outside.map(|_| (Verb::Hold, key(free), "Look round the jumper"))
             };
             let sure = waits.then(|| (Verb::Press, key(&b[RAMP]), crate::boarding::SURE_SAYS));
             [(Verb::Hold, key(&b[LEAVE]), "Leave the seat")]
                 .into_iter()
-                .chain(flies.into_iter().chain(marks).chain(round.into_iter().flatten()).chain(from_outside).chain(sure).filter(|_| pilots))
+                .chain(flies.into_iter().chain(marks).chain(round).chain(from_outside).chain(sure).filter(|_| pilots))
                 .filter(|_| !out)
                 .chain(shows)
                 .chain(cursor)
@@ -123,7 +128,7 @@ mod tests {
     use crate::displays::Displays;
 
     fn of(d: &Displays) -> Hinted {
-        Hinted { seated: true, pilots: true, engine: false, hud: Some((d.hints(), d.free())), outside: None, land: None, uses: None, waits: false, pad: false }
+        Hinted { seated: true, pilots: true, engine: false, hud: Some((d.hints(), d.free())), outside: None, land: None, uses: None, waits: false, pad: false, cam: false }
     }
     /// On a controller its own buttons are named: what accepts is A, and what pushes the ring its left stick; none for the cursor, the mouse's.
     #[test]
@@ -134,8 +139,10 @@ mod tests {
         let said = Hinted { pad: true, ..of(&d) }.said(&c);
         let keys: Vec<&str> = said.iter().map(|h| h.1.as_str()).collect();
         assert_eq!(keys, ["X", "A", "D-pad ←→", "D-pad ↑↓"], "{said:?}");
-        let said = Hinted { pad: true, outside: Some(true), ..of(&Displays::default()) }.said(&c);
-        assert!(said.iter().any(|h| h.1 == "Right stick" && h.2 == "Look round the jumper") && said.iter().any(|h| h.1 == "Right stick in"), "{said:?}");
+        for (outside, cam, does) in [(None, false, "Look round"), (Some(true), false, "Look round"), (Some(true), true, "Back to flying")] {
+            let said = Hinted { pad: true, outside, cam, ..of(&Displays::default()) }.said(&c);
+            assert!(said.iter().any(|h| h.1 == "Right stick in" && h.2 == does), "{said:?}");
+        }
         let mut d = Displays::default();
         d.called.key(true);
         (0..20).for_each(|_| d.called.step(1.0 / 60.0));
