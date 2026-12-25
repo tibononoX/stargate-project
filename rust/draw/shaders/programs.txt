@@ -102,6 +102,8 @@ draw stoneShade pass/stoneShade_corners pass/rockshade
 draw stonePainter pass/painter_corners pass/stonePainter
 # The gate by its model's corners, then the lines engraved in it: draw/src/gate.rs.
 draw gate pass/gate_corners pass/gate world
+# The shade of what grows near on its ground.
+draw under pass/under_corners pass/under world
 draw gateLines pass/gateLines_corners pass/gateLines world
 draw gateshade pass/gateshade_corners pass/rockshade
 # Its DHD, and its shadow: draw/src/dhd.rs.

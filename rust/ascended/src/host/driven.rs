@@ -198,7 +198,8 @@ impl Drives for Playing<'_> {
             return Ok(Facing { way, each, by: Some((Button::Left, middle)) });
         }
         if views.shown == crate::views::Shown::Wormhole {
-            return Err("in the wormhole the eye goes by itself".into());
+            let w = views.wormhole.as_ref().filter(|w| w.is_wet()).ok_or("in the wormhole the eye goes by itself: one looks round at the water, before it and after it")?;
+            return Ok(Facing { way: w.water.way(), each: [crate::wormhole::water::TURN, -crate::wormhole::water::TURN].map(f64::to_degrees), by: Some((Button::Left, middle)) });
         }
         if let Some(s) = views.place() {
             return Ok(Facing { way: [s.look.turned, 0.0], each: [crate::sounds::map::TURN, 1.0], by: Some((Button::Left, middle)) });

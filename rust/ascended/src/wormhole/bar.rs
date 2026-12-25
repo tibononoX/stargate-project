@@ -4,7 +4,7 @@ use egui::{Align2, Color32, PointerButton, Rect, Sense, Shape, Stroke, pos2, vec
 use ui::look;
 
 use super::Wormhole;
-use super::clock::{Clock, Moments, STEP};
+use super::clock::{Clock, STEP, Span};
 
 /// The icon that plays it, or holds it: drawn, its name told as it is pointed at.
 fn plays(ui: &egui::Ui, r: Rect, c: &mut Clock) {
@@ -31,7 +31,7 @@ pub fn ui(ui: &mut egui::Ui, strip: Rect, w: &mut Wormhole, held: bool) {
     let p = ui.painter_at(strip);
     p.rect_filled(strip, 0.0, look::GROUND);
     p.hline(strip.x_range(), strip.top(), Stroke::new(1.0, look::faded(look::LINE, 0.4)));
-    let (moments, cy) = (w.way().moments, strip.center().y);
+    let (span, cy) = (w.span(), strip.center().y);
     p.text(pos2(strip.left() + 0.9 * u, cy), Align2::LEFT_CENTER, format!("{:.1} s", w.clock.at), look::strong(1.1), look::CYAN);
     if held {
         return;
@@ -39,8 +39,7 @@ pub fn ui(ui: &mut egui::Ui, strip: Rect, w: &mut Wormhole, held: bool) {
     plays(ui, Rect::from_center_size(pos2(strip.left() + 6.4 * u, cy), vec2(1.8 * u, 1.6 * u)), &mut w.clock);
     let bar = Rect::from_min_max(pos2(strip.left() + 8.1 * u, cy - 0.75 * u), pos2(strip.right() - 1.4 * u, cy + 0.15 * u));
     let moved = ui.interact(bar.expand2(vec2(0.0, 0.5 * u)), ui.scope_id().with("the trip's bar"), Sense::click_and_drag());
-    let span = moments.span();
-    let when = |x: f32| f64::from(((x - bar.left()) / bar.width()).clamp(0.0, 1.0)) * span;
+    let when = |x: f32| span[0] + f64::from(((x - bar.left()) / bar.width()).clamp(0.0, 1.0)) * (span[1] - span[0]);
     if let Some(at) = moved.interact_pointer_pos() {
         if moved.dragged_by(PointerButton::Secondary) {
             // (From where the button went down.)
@@ -52,12 +51,13 @@ pub fn ui(ui: &mut egui::Ui, strip: Rect, w: &mut Wormhole, held: bool) {
             w.clock.goes(when(at.x), span);
         }
     }
-    drawn(&p, bar, (&w.clock, &moments), moved.hovered() || moved.dragged());
+    let marks = w.marks();
+    drawn(&p, bar, (&w.clock, span, &marks), moved.hovered() || moved.dragged());
 }
 
 /// Its keys, over the view while it has them: played or held; a frame of the game's back or on; from its start.
 pub fn keys(ui: &egui::Ui, w: &mut Wormhole) {
-    let span = w.way().moments.span();
+    let span = w.span();
     let (plays, by, start) = ui.input(|i| {
         let of = |k| i.num_presses(k) as f64;
         (i.key_pressed(egui::Key::Space), of(egui::Key::ArrowRight) - of(egui::Key::ArrowLeft), i.key_pressed(egui::Key::Home))
@@ -69,32 +69,54 @@ pub fn keys(ui: &egui::Ui, w: &mut Wormhole) {
         w.clock.goes(w.clock.at + by * STEP, span);
     }
     if start {
-        w.clock.at = w.clock.piece.map_or(0.0, |p| p[0]);
+        w.clock.at = w.clock.piece.map_or(span[0], |p| p[0]);
     }
 }
 
-fn drawn(p: &egui::Painter, bar: Rect, (c, m): (&Clock, &Moments), lit: bool) {
-    let (u, span) = (look::UNIT, m.span());
-    let x = |t: f64| bar.left() + bar.width() * (t / span).clamp(0.0, 1.0) as f32;
+/// What is marked on it: what comes when; the place behind the water before the tunnel, then all white, each lighter.
+pub struct Marks {
+    pub named: Vec<(f64, &'static str)>,
+    pub lighter: [Span; 2],
+}
+impl Wormhole {
+    pub fn marks(&mut self) -> Marks {
+        let (m, [into, out], gate) = (self.way().moments, self.ways, self.gate);
+        let water = |t: f64| gate.then_some(t);
+        let named = [
+            (water(into.water - into.all), "in"),
+            (Some(0.0), if gate { "taken" } else { "in" }),
+            (Some(m.within), "the tunnel"),
+            (m.stars, "the stars"),
+            (Some(m.there), "the world is there"),
+            (Some(m.white), "all white"),
+            (Some(if gate { m.white + out.water } else { m.over }), "out"),
+        ];
+        let mut named: Vec<_> = named.into_iter().filter_map(|(t, n)| Some((t?, n))).collect();
+        named.sort_by(|a, b| a.0.total_cmp(&b.0));
+        Marks { named, lighter: [[into.water - into.all, 0.0], [m.white, m.over]] }
+    }
+}
+
+fn drawn(p: &egui::Painter, bar: Rect, (c, span, m): (&Clock, Span, &Marks), lit: bool) {
+    let u = look::UNIT;
+    let x = |t: f64| bar.left() + bar.width() * ((t - span[0]) / (span[1] - span[0])).clamp(0.0, 1.0) as f32;
     let part = |a: f64, b: f64| Rect::from_min_max(pos2(x(a), bar.top()), pos2(x(b), bar.bottom()));
     p.rect_filled(bar, 0.0, look::DEEP);
-    p.rect_filled(part(m.white, m.over), 0.0, look::faded(Color32::WHITE, 0.35));
-    p.rect_filled(part(0.0, c.at), 0.0, look::faded(look::CYAN, 0.35));
+    for ([from, to], much) in m.lighter.into_iter().zip([0.18, 0.35]) {
+        p.rect_filled(part(from, to), 0.0, look::faded(Color32::WHITE, much));
+    }
+    p.rect_filled(part(span[0], c.at), 0.0, look::faded(look::CYAN, 0.35));
     if let Some([a, b]) = c.piece {
         p.rect_stroke(part(a, b).expand2(vec2(0.0, 0.2 * u)), 0.0, Stroke::new(1.5, look::AMBER), egui::StrokeKind::Outside);
     }
-    for s in 0..=span as u32 {
+    for s in span[0].ceil() as i32..=span[1] as i32 {
         let (at, long) = (x(f64::from(s)), s % 5 == 0);
         let top = if long { bar.top() + 0.35 * u } else { bar.bottom() - 0.3 * u };
         p.line_segment([pos2(at, top), pos2(at, bar.bottom())], Stroke::new(1.0, look::faded(look::LINE, if long { 0.7 } else { 0.4 })));
     }
     // (What comes when, each named under its mark where there is room for it.)
     let mut to = f32::NEG_INFINITY;
-    let marks =
-        [(Some(0.0), "in"), (Some(m.within), "the tunnel"), (m.stars, "the stars"), (Some(m.there), "the world is there"), (Some(m.white), "all white"), (Some(m.over), "out")];
-    let mut marks: Vec<(f64, &str)> = marks.into_iter().filter_map(|(t, n)| Some((t?, n))).collect();
-    marks.sort_by(|a, b| a.0.total_cmp(&b.0));
-    for (t, name) in marks {
+    for &(t, name) in &m.named {
         p.line_segment([pos2(x(t), bar.top()), pos2(x(t), bar.bottom() + 0.1 * u)], Stroke::new(1.5, look::TEXT));
         let g = p.layout_no_wrap(name.into(), look::read(0.7), look::SECOND);
         let left = (x(t) - 0.5 * g.size().x).clamp(bar.left(), bar.right() - g.size().x);

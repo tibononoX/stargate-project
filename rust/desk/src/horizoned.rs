@@ -46,6 +46,13 @@ impl Horizoned {
         }
         self.ripples.push(sim::horizon::Wave { x, y, at: now, strong: None });
     }
+    /// No ripple left on it; its last one begun so long ago, ms (a viewer's: `wading.rs`).
+    pub(crate) fn calmed(&mut self) {
+        self.ripples.clear();
+    }
+    pub(crate) fn touched_ago(&mut self, ms: f64) {
+        self.ripples.iter_mut().last().into_iter().for_each(|w| w.at -= ms);
+    }
     /// The light its surface gives, as far as it shows: the default look's, before anything is measured as today's is (its flicker with it).
     pub fn glow(&self) -> Option<sim::gate_light::glow::Glow> {
         self.room.shown().then(|| sim::gate_light::glow::Glow { color: sim::gate_light::glow::DEFAULT_GLOW_COLOR, level: self.room.alpha() })

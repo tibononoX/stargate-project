@@ -2,7 +2,7 @@
 
 **Asked**, the owner, 2026-12-25, to the session on the wormhole's look, which passed it on: "I think you should have [Tool - Ascended Editor] add a wormhole viewer in the AE to speed up the process, we have one of the webgl
 version that worked well, it can inspire itself from it". So that going in, the tunnel and coming out are judged without a trip in the game each time. The web's page ("Wormhole travel", `web/src/tuner/wormhole/WormholeTool.tsx`)
-is the list of what to offer; what is drawn is the Rust game's own ([the tunnel](../../rust/docs/systems/the-tunnel.md), and [in and out of it](../wormhole-plan/in-and-out.md), by Game - Wormhole look). AW1 **done** 2026-12-25 ([how it is built](../../rust/docs/systems/the-wormhole-viewer.md)); AW2 waits for the owner's word.
+is the list of what to offer; what is drawn is the Rust game's own ([the tunnel](../../rust/docs/systems/the-tunnel.md), and [in and out of it](../wormhole-plan/in-and-out.md), by Game - Wormhole look). AW1 **done** 2026-12-25 ([how it is built](../../rust/docs/systems/the-wormhole-viewer.md)); AW2 **done** 2026-12-25 (the owner: "Start it"), theirs to try; AW3 waits for their word.
 
 ## What it is
 
@@ -36,14 +36,14 @@ is the list of what to offer; what is drawn is the Rust game's own ([the tunnel]
 
 **What was found in AW1** (2026-12-25): a trip that leaves Earth begins near the galaxy's middle, in the game as here: Earth alone of the show's 183 worlds has no place of its own by its seed (ticket 161).
 
-**What AW2 takes up, by file**: the bar's seconds begin at the water (`ascended/src/wormhole/clock.rs` `Moments`, `Clock`): going in comes before them, coming out after `over`, both by how far past the water, not by a clock. `Wormhole::frame`
-(`mod.rs`) keeps the World's view as the last one left; it is to be the place behind the water, drawn by `Scene::through_told` with the eye put at the gate (`be "the gate"` puts one 3 m before it). `Rides` (`ascended/src/view.rs`) says what of it is
-in the World's picture: beside `Covers` and `White`, one for a world still drawn with the water before it. The lines' and the place's numbers: rows as `numbers.rs` has them, `Tunnelled::lines` read each frame already.
+**What AW3 takes up, by file**: the hour and the new light are the World view's (`ascended/src/editor/light.rs`; `Flown::light_ready`, `light_turned`): a sheet holds one moment (`Wormhole::ask`, settled), turns them, takes a picture of each, as `grounds` does
+for a kind of ground (`ascended/src/host/grounds.rs`). Saved: the numbers tried are `Wormhole::asked.numbers`, `water.lines` and `water.look`; the game reads `WORMHOLE`, `LINES` and `LOOK` as written, each needs its file in `rust/saved/`. Its sound:
+silent while `Flown::is_waded` (`ascended/src/view.rs`), because a moment gone to is walked again from its start, each step's sound with it: heard only while it is played on, never as it is taken back.
 
 ## Its phases
 
 | Phase | What | Done when |
 |---|---|---|
 | AW1, **done** 2026-12-25 | The view and the tab; the bar over the tunnel, played, held, looped; the trip and its map; its numbers live; `wormhole` by orders | a moment asked for is the moment the game shows then, by a test and in an open copy |
-| AW2 | In and out on the same bar, the eye anywhere round the water, the person in it; the lines' and the place's numbers. After the piece it shows is merged | the owner has gone through the water both ways with the bar alone |
+| AW2, **done** 2026-12-25 | In and out on the same bar, the eye anywhere round the water, the person in it; the lines' and the place's numbers | the owner has gone through the water both ways with the bar alone |
 | AW3 | Day and night, the new light on and off, on one sheet; Saved; its sound | one start gives all the pictures |

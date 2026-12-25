@@ -492,7 +492,8 @@ impl Shrub {
                 let (bush, leafy) = self.stand(nth);
                 let seed = seed_in(self.seed ^ MODEL, nth as u32);
                 let t = shrub::grow(seed, &bush);
-                plant_of(|l| dress::Dressing { t: &t, k: self, seed, leafy }.mesh(l))
+                let shut = std::cell::OnceCell::new();
+                plant_of(|l| dress::Dressing { t: &t, k: self, seed, leafy, shut: &shut }.mesh(l))
             })
             .collect();
         let tall = |p: &Plant| p.full.chunks_exact(STRIDE).fold(0f64, |t, c| t.max(f64::from(c[1])));

@@ -472,11 +472,11 @@ fn paintedFlora_sprigged(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec
   }
   if (mat == 55) {
     *foliage = 1.0;
-    let tone: f32 = sprayTone_(uv);
-    if (tone < 0.0) {
-      return colour * -tone;
+    let leaf_: Leaf_ = sprayLeaf_(uv, k);
+    if (leaf_.tone < 0.0) {
+      return colour * -leaf_.tone;
     }
-    return year_sprigged(colour * tone, uv, k, is);
+    return worn_(year_sprigged(colour * leaf_.tone, uv, k, is), leaf_.worn);
   }
   if (mat >= 72) {
     return leftPaint_(mat, uv, at, colour, n, foliage);

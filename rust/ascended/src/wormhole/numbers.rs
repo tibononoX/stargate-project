@@ -1,8 +1,10 @@
-//! The tunnel's numbers as its tab has them: in today's four groups, by today's names, each with the ends of its bar.
-use sim::trip::WormholeParams;
+//! The numbers as its tab has them, each with the ends of its bar: the tunnel's, in today's four groups, by today's names; those of the lines one is drawn out
+//! into, and of the place behind the water.
+use draw::through::Look;
+use sim::trip::{Lines, WormholeParams};
 
 pub struct Row {
-    /// Its place among the trip's numbers (`WormholeParams::KEYS`).
+    /// Its place among its own: the trip's (`WormholeParams::KEYS`), the lines' (`lines_of`), the place's (`place_of`).
     pub at: usize,
     pub name: &'static str,
     pub ends: [f64; 2],
@@ -100,6 +102,48 @@ pub const GROUPS: [(&str, &[Row]); 4] = [
     ),
 ];
 
+pub const INTO: (&str, &[Row]) = (
+    "Drawn out into lines",
+    &[row(0, "They begin at", [-1.0, 0.5], 0.05, " s"), row(1, "All is lines at", [0.3, 3.0], 0.05, " s"), row(2, "They thin from", [0.3, 3.0], 0.05, " s"), row(3, "They are gone at", [0.5, 4.0], 0.05, " s")],
+);
+pub fn lines_of(l: &Lines) -> [f64; 4] {
+    [l.begins, l.all, l.thin, l.gone]
+}
+pub fn lines_with(l: &Lines, at: usize, v: f64) -> Lines {
+    let mut all = lines_of(l);
+    all[at] = v;
+    let [begins, all, thin, gone] = all;
+    Lines { begins, all, thin, gone }
+}
+pub const PLACE: (&str, &[Row]) = (
+    "The place behind the water",
+    &[
+        row(0, "Its streaks deepen it", [0.0, 1.0], 0.01, ""),
+        row(1, "Its light brightens it", [0.0, 1.0], 0.01, ""),
+        row(2, "Over whoever is in it", [0.0, 1.0], 0.01, ""),
+        row(3, "The water, edge on", [0.0, 3.0], 0.05, ""),
+    ],
+);
+pub fn place_of(l: &Look) -> [f64; 4] {
+    // (As they were written, not as a card holds them: 0.62, not 0.6200000047.)
+    [l.deepens, l.brightens, l.over_him, l.edge].map(|v| (f64::from(v) * 1e4).round() / 1e4)
+}
+pub fn place_with(l: &Look, at: usize, v: f64) -> Look {
+    let mut l = *l;
+    *[&mut l.deepens, &mut l.brightens, &mut l.over_him, &mut l.edge][at] = v as f32;
+    l
+}
+/// Its colours, as the screen shows them.
+pub const COLOURS: [&str; 4] = ["Its own", "Its streaks", "Its light", "The water's back"];
+pub fn colour_of(l: &Look, at: usize) -> [u8; 3] {
+    [l.pale, l.streak, l.bright, l.back][at].map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
+}
+pub fn colour_with(l: &Look, at: usize, to: [u8; 3]) -> Look {
+    let mut l = *l;
+    *[&mut l.pale, &mut l.streak, &mut l.bright, &mut l.back][at] = to.map(|v| f32::from(v) / 255.0);
+    l
+}
+
 /// The numbers with one of them so.
 pub fn with(p: &WormholeParams, at: usize, v: f64) -> WormholeParams {
     let mut all = p.values();
@@ -128,6 +172,16 @@ mod tests {
             let other = with(&WORMHOLE, r.at, to).values();
             assert!(other[r.at] == to && (0..all.len()).all(|k| k == r.at || other[k] == all[k]), "{}", r.name);
         }
+        // (The lines' and the place's own: each where its bar has it, and moved alone.)
+        let (lines, look) = (sim::trip::LINES, draw::through::LOOK);
+        for (rows, now) in [(INTO.1, lines_of(&lines)), (PLACE.1, place_of(&look))] {
+            assert_eq!(rows.iter().map(|r| r.at).collect::<Vec<_>>(), [0, 1, 2, 3]);
+            rows.iter().for_each(|r| assert!((r.at_share(r.share(now[r.at])) - now[r.at]).abs() < 1e-6, "{} {}", r.name, now[r.at]));
+        }
+        let (l, p) = (lines_with(&lines, 1, 2.0), place_with(&look, 2, 0.5));
+        assert_eq!((l.all, l.begins, l.gone, p.over_him, p.edge, p.pale), (2.0, lines.begins, lines.gone, 0.5, look.edge, look.pale));
+        let c = colour_with(&look, 3, [10, 20, 30]);
+        assert_eq!((colour_of(&c, 3), c.pale, c.bright), ([10, 20, 30], look.pale, look.bright));
         assert_eq!((GROUPS[2].1[0].said(0.0), GROUPS[2].1[0].said(5.0), GROUPS[3].1[3].said(0.018)), ("never".into(), "5.0 s".into(), "0.018 s".to_string()));
     }
 }
