@@ -307,6 +307,7 @@ impl Forest {
             if d.shines {
                 scene.casts(card, onto, &d.see);
             }
+            scene.shade_sent(card.1);
             lap(&mut self.parts, &"the shade: casts");
         }
         if let Some(d) = &draws[1] {
@@ -431,11 +432,11 @@ impl Forest {
         self.grown.taken((&card.device, &card.queue), scene, None);
     }
 
-    /// A beat: `eye`, where it is on the chart (x, its height, z); `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `trees`, how far trees are drawn, m (today's
+    /// A beat: `eye`, where it is on the chart (x, its height, z); `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `above`, over the highest land as far round as trees are drawn (`Flown::above`), `trees`, how far trees are drawn, m (today's
     /// `detail.trees`, by the Graphics setting: `Reach::trees`, Low 3 km, Medium 5, High 6.5, Ultra 8; it was 6.5 at every quality till 2026-12-22); `phase`, its north's year from its spring's
     /// equinox, the south's `later` more; `haste`: a little more of it made a beat, as much as is ready, or every tile near now; `grass`: the grass's own chart and its step onto the
     /// chart now (world::moment `Under::grass`).
-    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), sight): (&At, (&Chart, (&Chart, [f64; 2])), &Sight), (focal, high, (trees, models)): (f64, f64, (f64, f64)), (phase, later): (f64, f64), (haste, suns, painted): (Haste, &[Option<Draws>; 3], bool)) {
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), sight): (&At, (&Chart, (&Chart, [f64; 2])), &Sight), (focal, (high, above), (trees, models)): (f64, (f64, f64), (f64, f64)), (phase, later): (f64, f64), (haste, suns, painted): (Haste, &[Option<Draws>; 3], bool)) {
         self.parts.clear();
         self.from = Instant::now();
         let (all, zoom) = (haste != Haste::Played, SEEN_AT / focal.max(1.0));
@@ -525,7 +526,7 @@ impl Forest {
         self.grown.dots(&card.queue, scene, window);
         self.lap(&"the woods: tops, dots");
         let (own, (_, tops, heights)) = (self.grown.own(), &self.tops);
-        let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, pictured: reach, own: &own, tops, heights, all, grown: !self.grown.grows(), zoom };
+        let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, round: crate::spread::over_the_ground(trees, above), pictured: reach, own: &own, tops, heights, all, grown: !self.grown.grows(), zoom };
         self.afield.beat((card, scene), pool, &asks, sight, &mut self.nearest);
         self.lap(&"the woods: afield");
         self.wants((card, scene), (all, world::moment::gate_foot::north_at(p, at.up) < 0.5));
@@ -560,15 +561,17 @@ impl Forest {
     }
     /// What needs none of the card's programs, made while they are compiled (`Flown::meanwhile`): its trees onto the card as they are grown, then its
     /// tiles far off and its things', as many at once as in a loading screen's beat; what the eye sees of them is not asked yet.
-    pub fn meanwhile(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart): (&At, &Chart), (high, trees): (f64, f64)) {
+    pub fn meanwhile(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart): (&At, &Chart), ((high, above), trees): ((f64, f64), f64)) {
         self.grown.taken((&card.device, &card.queue), scene, None);
         let (own, tops, heights) = (self.grown.own(), self.grown.tops(), self.grown.heights());
+        let [x, z] = chart.flat(at.up, p.globe.radius);
         let asks = crate::afield::Asks {
             place: p,
             up: at.up,
             chart,
-            eye: [0.0; 3],
+            eye: [x, at.y, z],
             reach: trees,
+            round: crate::spread::over_the_ground(trees, above),
             pictured: 0.0,
             own: &own,
             tops: &tops,

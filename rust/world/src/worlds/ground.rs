@@ -1,4 +1,6 @@
 //! The ground of a world under whoever asks.
+use std::sync::Arc;
+
 use base::bytemuck;
 use base::num::V2;
 
@@ -11,7 +13,7 @@ use crate::other_world::Which;
 use crate::patch::held::Reader;
 use crate::patch::stand::Read;
 use crate::patch::trees::{Tile, give, tile_at};
-use crate::tiles::{TileKey, TileNumbers};
+use crate::tiles::{Lists, TileKey, TileNumbers};
 
 /// One who reads a world's ground near a place, alone: its own copy of the squares there, its tile's numbers kept while it stays on it.
 pub struct Ground {
@@ -22,6 +24,12 @@ pub struct Ground {
     /// Of which world, which tile.
     at: Option<(Which, Tile)>,
     of: Option<Which>,
+}
+/// The squares a reader on a job's thread asks for itself (`Ground::hold_own`): those of the tile it read last.
+#[derive(Default)]
+pub struct Own {
+    lists: Lists,
+    read: Vec<(TileKey, Arc<TileNumbers>)>,
 }
 /// The ground at a place: `world/rules/ground.wgsl` says what each is; its height and its water's top are over the gate's ground, m.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -109,6 +117,17 @@ impl Ground {
         p.globe.look(&mut self.frame);
         self.at = Some((which, tile));
         true
+    }
+    /// The same for a reader on a job's thread: its squares are those made once for all who read them (`Mapped::square`), so that it waits for none.
+    pub fn hold_own(&mut self, p: &Placed, d: V3, own: &mut Own) -> bool {
+        let (tile, _) = tile_at(p.lattice, p.globe.to_map(d));
+        if self.at != Some((p.mapped.facts.which, tile)) {
+            p.lattice.reads(tile, &mut self.keys);
+            // (Those of the tile before let go first: their room is another's.)
+            own.read.clear();
+            own.read.extend(self.keys.iter().map(|k| (*k, p.mapped.square(*k, &mut own.lists))));
+        }
+        self.hold(p, d, |k| own.read.iter().find(|s| s.0 == k).map(|s| &*s.1))
     }
     /// Its world's gate stands elsewhere: its tile's numbers are to be told again.
     pub(super) fn moved(&mut self) {

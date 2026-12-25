@@ -141,6 +141,7 @@ struct Running {
     frames: u32,
     /// The longest frame since it was last told, and when the last one ended.
     longest: (Duration, Instant),
+    steps: crate::in_step::InStep,
     /// The menus, the hints, the map over the game; whether they held the keys at the last frame; when the next frame may be drawn.
     screened: Screened,
     holding: bool,
@@ -148,6 +149,10 @@ struct Running {
     caught: crate::caught::Caught,
     pads: crate::pads::Pads,
     paced: Instant,
+    /// When the next one is waited for, while it is.
+    due: Option<Instant>,
+    /// What a frame says, printed aside.
+    aside: base::aside::Aside,
     /// The worlds' grounds kept on the card, for the map and the sky.
     grounds: crate::skyward::Skyward,
     /// A mark asked for by the player (F12), left at the next chance.
@@ -240,6 +245,7 @@ impl Running {
         scene.glow_as(o.told.glow.unwrap_or(1.0));
         o.reports.card(&screen.card);
         o.reports.watch(&mut scene);
+        screened.mapping.ask(&screen.card, &o.pool, screen.config.format);
         screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
@@ -281,6 +287,7 @@ impl Running {
             title: String::new(),
             frames: 0,
             longest: (Duration::ZERO, Instant::now()),
+            steps: Default::default(),
             holding: screened.loads(),
             screened,
             caught: crate::caught::Caught::driven(o.told.drive.is_some()),
@@ -288,6 +295,8 @@ impl Running {
             driven: driven::Driving::new(&o.told)?,
             pads: Default::default(),
             paced: Instant::now(),
+            due: None,
+            aside: base::aside::Aside::new(),
             marks: false,
         })
     }
@@ -315,6 +324,7 @@ impl Running {
         });
         o.reports.card(&self.screen.card);
         self.screened.lost();
+        self.screened.mapping.ask(&self.screen.card, &o.pool, format);
         self.grounds.afar.lost();
         self.scene.iter_mut().for_each(|s| o.reports.watch(s));
         o.reports.black.say(format_args!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
@@ -324,10 +334,10 @@ impl Running {
         Ok(())
     }
 
-    fn beat(&mut self, o: &Opened) -> Result<crate::screened::Asked, String> {
+    fn beat(&mut self, o: &Opened) -> Result<crate::screened::Wishes, String> {
         let began = self.profiler.now();
         if self.began > 0 && began - self.began > LATE {
-            println!("a frame took {:.0} ms:\n{}", (began - self.began) as f64 / 1e6, self.profiler.told(self.began));
+            self.aside.said(format!("a frame took {:.0} ms:\n{}", (began - self.began) as f64 / 1e6, self.profiler.told(self.began)));
             self.telemetry.late(began - self.began, &self.profiler.since(self.began));
             self.screened.watch.late(began - self.began, &self.profiler.since(self.began));
         }
@@ -372,7 +382,7 @@ impl Running {
     }
 
 
-    fn draw(&mut self, o: &Opened) -> Result<crate::screened::Asked, String> {
+    fn draw(&mut self, o: &Opened) -> Result<crate::screened::Wishes, String> {
         use wgpu::CurrentSurfaceTexture as T;
         let (s, Some(scene)) = (&mut self.screen, &mut self.scene) else { return Ok(Default::default()) };
         let Some(surface) = &s.surface else { return Ok(Default::default()) };
@@ -424,9 +434,13 @@ impl Running {
             let _screens = self.profiler.span(Lane::Frame, &"the screens");
             self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref(), grounds)
         };
+        let orders = {
+            let _closed = self.profiler.span(Lane::Frame, &"the card's orders written");
+            encoder.finish()
+        };
         {
             let _sent = self.profiler.span(Lane::Frame, &"sent to the card");
-            s.card.queue.submit([encoder.finish()]);
+            s.card.queue.submit([orders]);
         }
         if let Some(f) = &mut self.flown {
             f.sent(scene);
@@ -444,13 +458,16 @@ impl Running {
         }
         self.frames += 1;
         let ended = Instant::now();
-        self.telemetry.frame(ended - self.longest.1);
+        // (How long it took from when it was to begin, the card's own with it, as its last one read.)
+        let card = s.times.as_ref().map_or(0.0, |t| t.last.iter().map(|(_, ms)| ms).sum::<f64>()) / 1000.0;
+        let seen = self.steps.sent(surface, ended.saturating_duration_since(self.paced) + Duration::from_secs_f64(card));
+        self.telemetry.frame(ended - self.longest.1, seen);
         self.longest = (self.longest.0.max(ended - self.longest.1), ended);
         Ok(asked)
     }
 
     /// What the screens asked put to work.
-    fn answered(&mut self, events: &ActiveEventLoop, a: crate::screened::Asked) {
+    fn answered(&mut self, events: &ActiveEventLoop, a: crate::screened::Wishes) {
         if a.quit {
             #[cfg(target_arch = "wasm32")]
             crate::web::left();
@@ -646,11 +663,14 @@ impl App {
             WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed => r.clicked(),
             WindowEvent::MouseWheel { delta, .. } => r.wheeled(delta),
             WindowEvent::RedrawRequested => {
-                match r.beat(&self.o) {
+                let asked = r.beat(&self.o);
+                let from = r.profiler.now();
+                match asked {
                     Ok(a) => r.answered(events, a),
                     Err(e) => done = Err(e),
                 }
                 r.tell(&self.o);
+                r.profiler.note(&"what was asked done, what is told", Lane::Frame, from, r.profiler.now() - from);
                 if self.o.told.load && r.flown.as_ref().is_none_or(|f| f.loading().is_none()) {
                     events.exit();
                 }
@@ -731,10 +751,15 @@ impl ApplicationHandler for App {
         #[cfg(not(feature = "driven"))]
         let each = r.screened.frame_time().map(Duration::from_secs_f64);
         if let Some(each) = each {
-            let (now, next) = (Instant::now(), r.paced + each);
+            let (now, next) = (Instant::now(), r.steps.next(r.paced, each));
             if now < next {
                 events.set_control_flow(ControlFlow::WaitUntil(next));
+                r.due = Some(next);
                 return;
+            }
+            // (How long after its time it was woken: a frame late for that was told late for nothing.)
+            if let Some(late) = r.due.take().map(|due| now.saturating_duration_since(due).as_nanos() as u64) {
+                r.profiler.note(&"woken after its time", Lane::Frame, r.profiler.now().saturating_sub(late).max(1), late);
             }
             r.paced = if now - next < each { next } else { now };
         }

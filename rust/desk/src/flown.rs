@@ -408,6 +408,11 @@ impl Flown {
     pub fn high(&self) -> f64 {
         self.at.y - self.over.under.high
     }
+    /// How high over the highest land as far round as its trees are drawn, m; under it, as low as it is less than none.
+    fn above(&self) -> f64 {
+        let (over, globe) = (&self.over, &self.over.place().globe);
+        self.at.y - globe.land[0] - over.land.bounds.highest_round(globe.to_map(self.at.up), over.under.reach.trees, globe.radius)
+    }
     /// Whether one stands on its land, for how the world is drawn: not up from a seat of a jumper in the air, whose view is the seat's own (the owner,
     /// 2026-12-25: "View doesn't look right when walking inside the jumper while it's flying": the land had no air before it, the sky no planet).
     pub fn on_the_land(&self) -> bool {
@@ -446,7 +451,7 @@ impl Flown {
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (On foot, the frame is drawn from where the camera after him is, not his eyes: from there for this frame only.)
         let kept = self.evened();
-        let body = self.at;
+        let (body, mut aloft) = (self.at, None);
         if let Some(eye) = self.eye_on_foot() {
             self.at = eye;
         } else if !self.walks || self.seated {
@@ -455,7 +460,7 @@ impl Flown {
             let (under, squares) = (&mut self.over.under, self.made.squares());
             let land = |x: f64, z: f64| squares.and_then(|q| under.floor(chart.way([x, z], r), q)).unwrap_or(last);
             if let Some(at) = self.walking.aloft((&body, self.seated), (&chart, r), land, s) {
-                self.at = at;
+                (self.at, aloft) = (at, Some(last));
             }
         }
         // (His flashlight or the jumper's headlight, from the eye the frame is drawn from: `torch.rs`.)
@@ -470,6 +475,11 @@ impl Flown {
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.at = body;
         self.put_back(kept);
+        // (The ground under one again, not under the map's camera: how high one is, what is heard there go by it.)
+        if let Some(last) = aloft {
+            let under = &mut self.over.under;
+            under.high = self.made.squares().and_then(|q| under.floor(body.up, q)).unwrap_or(last);
+        }
         if let Some(squares) = self.made.squares() {
             let part = (&"the land asked for what is heard", Instant::now());
             let under = &self.over.under;
@@ -585,7 +595,7 @@ impl Flown {
             if let Some(alone) = self.trees_yet() {
                 let squares = self.made.squares().ok_or("no world")?;
                 self.forest.trees_alone = alone;
-                self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), (self.over.under.reach.trees, self.over.under.reach.models)), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
+                self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, (self.high(), self.above()), (self.over.under.reach.trees, self.over.under.reach.models)), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
             }
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.parts.append(&mut self.forest.parts);
@@ -612,7 +622,7 @@ impl Flown {
     fn meanwhile(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) {
         let place = self.over.place().clone();
         self.made.beat(self.eye_over(&place), (&[], &[]), std::iter::empty(), pool);
-        self.forest.meanwhile((card, scene, pool), &place, (&self.at, &self.over.under.chart), (self.high(), self.over.under.reach.trees));
+        self.forest.meanwhile((card, scene, pool), &place, (&self.at, &self.over.under.chart), ((self.high(), self.above()), self.over.under.reach.trees));
     }
     /// The eye as its world's squares are asked round it.
     fn eye_over(&self, place: &world::worlds::Placed) -> Eye {

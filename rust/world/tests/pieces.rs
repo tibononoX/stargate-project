@@ -245,6 +245,16 @@ fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
     let (deepest, first) = (of(true).max(), of(false).min());
     assert!(deepest.zip(first).is_none_or(|(with, without)| with < without), "from {high} m: pages down to depth {deepest:?}, none at {first:?}; {:?}", land.paged());
     assert!(land.come().0 <= asked, "{} held as made, {asked} asked for", land.come().0);
+    // (Its beat once all is there: the quickest twenty in a row of ten times twenty, whatever else the computer does.)
+    let mut quickest = f64::INFINITY;
+    for of in 0..10 {
+        let from_here = Instant::now();
+        for k in 0..20 {
+            land.beat(&p, &worlds.get(id).unwrap().squares, &eye, 1000.0 + f64::from(20 * of + k) / 60.0, 16);
+        }
+        quickest = quickest.min(from_here.elapsed().as_secs_f64() * 1e6 / 20.0);
+    }
+    println!("{quickest:.0} µs a beat, all there");
     println!("{beats} beats, {} quarters, {} in its shadow, {:?}, {:.1} s", land.quarters.len(), shade.quarters.len(), land.paged(), from.elapsed().as_secs_f64());
     land.quarters.len()
 }
@@ -277,4 +287,41 @@ fn a_land_short_of_room_makes_each_piece_once() {
         println!("{made} made: {}", land.told());
         assert!(made <= 1_024, "{made} made: {}", land.told());
     }
+}
+
+/// Who flies higher over the land round one than something is drawn to is told it sees none of it: that land's highest is never under any of it, asked of
+/// the map anywhere within reach, by a face's edges and corners too.
+#[test]
+fn the_highest_land_round_a_place_is_no_less_than_any_of_it() {
+    use world::map::ways::{CHANNELS, way_face};
+    use world::pieces::bounds::Bounds;
+    let pool = Pool::for_this_computer();
+    let (_, _, p) = opened(&pool);
+    let (map, radius) = (&p.mapped.map, p.globe.radius);
+    let bounds = Bounds::new(map);
+    let unit = |v: [f64; 3]| v.map(|c| c / v.iter().map(|c| c * c).sum::<f64>().sqrt());
+    let height = |d: [f64; 3]| {
+        let ((face, s, t), size) = (way_face(d), map.size);
+        let of = |c: f64| ((c * size as f64) as usize).min(size - 1);
+        f64::from(map.cells[CHANNELS * ((face * size + of(t)) * size + of(s))])
+    };
+    let (mut looser, mut asked) = (0.0f64, 0);
+    for k in 0..400 {
+        // (Ways all over the globe; one in four by a corner of its cube.)
+        let (y, turn) = (1.0 - (f64::from(k) + 0.5) / 200.0, 2.399963 * f64::from(k));
+        let round = (1.0 - y * y).sqrt();
+        let q = if k % 4 == 0 { unit([1.0, 1.0 + 0.001 * f64::from(k), 1.0]) } else { [round * turn.cos(), y, round * turn.sin()] };
+        let side = unit([q[1], -q[0], 0.0]);
+        let other = [q[1] * side[2] - q[2] * side[1], q[2] * side[0] - q[0] * side[2], q[0] * side[1] - q[1] * side[0]];
+        for reach in [300.0, 8000.0, 60_000.0] {
+            let highest = bounds.highest_round(q, reach, radius);
+            for n in 0..60 {
+                let (far, a) = (reach / radius * (f64::from(n) / 60.0).sqrt(), 2.399963 * f64::from(n));
+                let d = unit(core::array::from_fn(|c| q[c] + far * (a.cos() * side[c] + a.sin() * other[c])));
+                assert!(height(d) <= highest, "{:.0} m high within {reach} m of {q:?}, told {highest:.0}", height(d));
+                (looser, asked) = (looser.max(highest - height(q)), asked + 1);
+            }
+        }
+    }
+    println!("{asked} asked; up to {looser:.0} m over the land under one");
 }

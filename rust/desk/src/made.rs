@@ -116,6 +116,10 @@ impl Made {
             self.worlds.let_go(id);
         }
     }
+    /// The same, given to whoever lets go of it aside.
+    pub fn taken(&mut self, id: Id<World>) -> Option<World> {
+        if id == self.id { None } else { self.worlds.taken(id) }
+    }
     /// One made ahead its own from now on; the one it was, which stays held.
     pub fn enter(&mut self, id: Id<World>) -> Id<World> {
         std::mem::replace(&mut self.id, id)

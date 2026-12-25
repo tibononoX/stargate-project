@@ -4,9 +4,10 @@
 const CELLS_: i32 = 1;
 const BANDS_: i32 = 2;
 const POLES_: i32 = 3;
-const HOLE_DISC_: i32 = 4;
-const HOLE_: i32 = 5;
-const HOLE_BARE_: i32 = 6;
+const DEAD_: i32 = 4;
+const HOLE_DISC_: i32 = 5;
+const HOLE_: i32 = 6;
+const HOLE_BARE_: i32 = 7;
 
 // A share of a turn, 0 to 1, cut in `n`, a number each, and what goes softly from one to the next.
 fn sunNumber_(i: u32, which: u32) -> f32 {
@@ -40,10 +41,18 @@ fn sunPatches_(s: vec3f, own: f32) -> f32 {
   return (sunSoft_(a * 2.6 + own) + sunSoft_(b * 3.1 + own * 1.7) + sunSoft_((a + b) * 1.9 - own)) / 3.0;
 }
 
+// A neutron star's own pull bends its light, so that one sees round its edge: the way out of its ground truly seen where a round ball's would be `n`, so squarely (Beloborodov's
+// sum: `shape.z` is one over what its pull leaves). `t`: the look's way.
+fn sunBent_(k: i32, n: vec3f, t: vec3f, mu: f32) -> vec3f {
+  let c = 1.0 - (1.0 - mu) * suns_.sun[k].shape.z;
+  let beside = n + t * mu;
+  return beside * (sqrt(max(1.0 - c * c, 0.0)) / max(length(beside), 1e-6)) - t * c;
+}
+
 // Its light there beside its mean, by its two tones: `n` the way out of it, as on a round ball; `fine` a pixel's width, in its radii.
 fn sunTones_(k: i32, n: vec3f, fine: f32) -> vec3f {
   let kind = i32(suns_.sun[k].shape.w);
-  if (kind < CELLS_ || kind > POLES_) { return vec3f(1.0); }
+  if (kind < CELLS_ || kind > DEAD_) { return vec3f(1.0); }
   let north = suns_.sun[k].north.xyz;
   let prime = suns_.sun[k].prime.xyz;
   let own = suns_.sun[k].prime.w;
@@ -56,6 +65,9 @@ fn sunTones_(k: i32, n: vec3f, fine: f32) -> vec3f {
     m = smoothstep(0.4, 0.66, sunPatches_(vec3f(dot(n, prime), dot(n, cross(prime, north)), z), own));
   } else if (kind == BANDS_) {
     m = smoothstep(0.36, 0.64, sunSoft_(vec3f(0.5, z * 4.5 + own, 0.5)));
+  } else if (kind == DEAD_) {
+    // (The caps its beams go up from, hotter than the rest.)
+    m = smoothstep(0.78, 0.97, abs(dot(n, suns_.sun[k].beam.xyz)));
   } else {
     // (From its waist, z being of the ball it is pressed from: its latitude's own sine.)
     let tall = suns_.sun[k].shape.x;

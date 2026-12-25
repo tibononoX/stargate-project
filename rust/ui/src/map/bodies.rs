@@ -403,16 +403,15 @@ impl Scene<'_> {
             }
         }
         // (Its beams lean from its axis and sweep round with it, slowed: a real one turns in a blink.)
-        let period = (star.spin.unwrap_or(1.0) * 20.0).clamp(2.4, 9.0);
-        let a = (self.seconds % period) / period * std::f64::consts::TAU;
-        let (lean, long) = (0.5f64, size * 22.0);
+        let Some(period) = rules::dead::turns_in(star) else { return };
+        let (way, long) = (rules::dead::beam(axis, self.seconds / period), size * 22.0);
         let px = long * per;
         for side in [1.0, -1.0] {
             let line: Vec<LinePoint> = (0..=12)
                 .map(|j| {
                     let t = f64::from(j) / 12.0;
                     let r = side * long * t;
-                    self.point(place(r * lean.cos(), r * lean.sin() * a.cos(), r * lean.sin() * a.sin()), [0.66, 0.82, 1.0], 0.62 * (1.0 - t).powf(1.4), 1.5 + px * 0.075 * t)
+                    self.point(add(at, scale(way, r)), [0.66, 0.82, 1.0], 0.62 * (1.0 - t).powf(1.4), 1.5 + px * 0.075 * t)
                 })
                 .collect();
             out.line(&line, true);

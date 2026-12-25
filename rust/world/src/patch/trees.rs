@@ -25,7 +25,7 @@ const READ_AT: f64 = (TILE / 2 + BORDER + 2) as f64;
 /// Squares of the finest land along a face's side: what lies on it stands on their triangles.
 const LEAVES: f64 = (32 * 3 * (1 << 16)) as f64;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(i32)]
 pub enum What {
     Trees = 0,
@@ -38,7 +38,7 @@ impl What {
     }
 }
 /// A tile of cells: its face, its place among its face's tiles, what of it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Tile {
     pub face: usize,
     pub i: i32,

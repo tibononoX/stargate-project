@@ -20,6 +20,8 @@ impl crate::flown::Flown {
         let open = f64::from(f.u_eye);
         let (sun, g) = (&light.hour.sun, f.u_groundLight);
         let mut lit = space_lit(light.hour.star, [sun.light, fl.sun], open, [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
+        // (By a star near enough to be a fire in the view, in that fire's colour, and held as it is.)
+        lit.direct = light.hour.cast[0].on(lit.direct);
         lit.ground = self.others.lit_below(lit.ground, open);
         Some((lit, [sun.at[0], sun.at[1], -sun.at[2]]))
     }

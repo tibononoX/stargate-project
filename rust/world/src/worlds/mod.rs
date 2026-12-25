@@ -12,7 +12,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use base::table::{Id, Table};
 
 pub use facts::Facts;
-pub use ground::{Covered, Ground, Here, River};
+pub use ground::{Covered, Ground, Here, Own, River};
 pub use mapped::{Gate, Mapped, Stand};
 pub use placed::Placed;
 pub use squares::{BAKED, Eye, Makers, NONE, Squares, Worth, reach_of};
@@ -203,8 +203,12 @@ impl Worlds {
     }
     /// It goes, with all it has; what is being made for it is dropped.
     pub fn let_go(&mut self, id: Id<World>) {
+        self.taken(id);
+    }
+    /// The same, given to whoever lets go of it aside: its squares are some hundreds of MB.
+    pub fn taken(&mut self, id: Id<World>) -> Option<World> {
         self.all.retain(|w| *w != id);
-        self.table.take(id);
+        self.table.take(id)
     }
     pub fn ids(&self) -> impl Iterator<Item = Id<World>> + '_ {
         self.all.iter().copied()

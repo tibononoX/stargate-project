@@ -13,8 +13,11 @@ use make::programs::Programs;
 use crate::card::Card;
 use crate::files::{Folder, newest};
 
-/// How often the folders are looked at.
+/// How often the folders are looked at, on a job's thread: some 2.5 ms of files' dates, which made every third frame of a development build that much longer
+/// than the two before it (2026-12-25).
 const LOOK: Duration = Duration::from_millis(50);
+/// The newest file of each: the shaders and the tables, the view's numbers, what the Ascended Editor saved.
+type Newest = [Option<SystemTime>; 3];
 
 /// The shaders, their tables and the view's numbers, taken in again as their files change; what the Ascended Editor saved, read again.
 pub struct Watch {
@@ -23,7 +26,8 @@ pub struct Watch {
     /// `rust/`, under which `saved/` is looked at.
     root: PathBuf,
     looked: Instant,
-    seen: [Option<SystemTime>; 3],
+    looks: Option<Asked<Newest>>,
+    seen: Newest,
     saved: Option<Asked<(world::saved::Saved, Vec<String>)>>,
     reading: Option<Asked<Result<Programs, String>>>,
     given: Option<Asked<Result<Given, String>>>,
@@ -38,19 +42,36 @@ impl Watch {
     pub fn new(root: &std::path::Path, view: PathBuf) -> Watch {
         let shaders = [root.join("draw/shaders"), root.join("world/rules")];
         let (root, seen) = (root.to_path_buf(), [None; 3]);
-        let mut w = Watch { shaders, view, root, looked: Instant::now(), seen, saved: None, reading: None, given: None, last: None, tables: made::TABLES.to_vec(), since: None };
-        w.seen = w.changed();
+        let mut w = Watch { shaders, view, root, looked: Instant::now(), looks: None, seen, saved: None, reading: None, given: None, last: None, tables: made::TABLES.to_vec(), since: None };
+        w.seen = w.newest()();
         w
     }
-    fn changed(&self) -> [Option<SystemTime>; 3] {
-        [self.shaders.iter().filter_map(|d| newest(d)).max(), newest(&self.view), newest(&self.root.join("saved"))]
+    /// What looks for them, wherever it is run.
+    fn newest(&self) -> impl FnOnce() -> Newest + Send + 'static {
+        let (shaders, view, saved) = (self.shaders.clone(), self.view.clone(), self.root.join("saved"));
+        move || [shaders.iter().filter_map(|d| newest(d)).max(), newest(&view), newest(&saved)]
+    }
+    /// What they are now, once a look at them is done; the next one asked for in its turn.
+    fn looked(&mut self, pool: &Pool) -> Option<Newest> {
+        if let Some(looks) = &mut self.looks {
+            let now = match looks.take() {
+                State::Waiting => return None,
+                State::Done(now) => Some(now),
+                State::Failed => None,
+            };
+            (self.looks, self.looked) = (None, Instant::now());
+            return now;
+        }
+        if self.looked.elapsed() > LOOK {
+            let look = self.newest();
+            self.looks = Some(pool.ask(Need::Idle, move |_| look()));
+        }
+        None
     }
 
     /// Looked at, what changed taken in; what the Ascended Editor saved, once read again (`Flown::saved_anew`).
     pub fn look(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Option<Arc<world::saved::Saved>> {
-        if self.looked.elapsed() > LOOK {
-            self.looked = Instant::now();
-            let [shaders, view, saved] = self.changed();
+        if let Some([shaders, view, saved]) = self.looked(pool) {
             if saved != self.seen[2] {
                 let root = self.root.clone();
                 self.saved = Some(pool.ask(Need::Ahead, move |_| crate::saved::on_disk(&root)));

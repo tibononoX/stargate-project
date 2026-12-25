@@ -55,7 +55,7 @@ pub fn waits(name: &str) -> bool {
     matches!(name, "the screen's picture" | "shown")
 }
 
-/// Where one is, as each line says it: the world, how high, whether on foot.
+/// Where one is, as each line says it: the world, how high, whether on foot on its land (not sat in a jumper, nor aboard one in the air).
 #[derive(Default)]
 pub struct Place {
     pub world: String,
@@ -63,16 +63,21 @@ pub struct Place {
     pub foot: bool,
 }
 
-/// Sums by name, in the order they came.
-type Sums = Vec<(&'static str, f64)>;
+/// Sums by name, and of their squares, in the order they came.
+type Sums = Vec<(&'static str, f64, f64)>;
 fn add(to: &mut Sums, name: &'static str, ms: f64) {
     match to.iter_mut().find(|s| s.0 == name) {
-        Some(s) => s.1 += ms,
-        None => to.push((name, ms)),
+        Some(s) => (s.1, s.2) = (s.1 + ms, s.2 + ms * ms),
+        None => to.push((name, ms, ms * ms)),
     }
 }
 fn means(of: &Sums, by: f64) -> Value {
-    of.iter().map(|(name, ms)| json!([name, thousandth(ms / by.max(1.0))])).collect()
+    of.iter().map(|(name, ms, _)| json!([name, thousandth(ms / by.max(1.0))])).collect()
+}
+/// The same, and how far from its mean a frame's is, as a rule (its standard deviation): what is dear on some frames alone makes them uneven.
+fn spreads(of: &Sums, by: f64) -> Value {
+    let by = by.max(1.0);
+    of.iter().map(|(name, ms, squares)| json!([name, thousandth(ms / by), thousandth((squares / by - (ms / by).powi(2)).max(0.0).sqrt())])).collect()
 }
 fn thousandth(v: f64) -> f64 {
     (v * 1000.0).round() / 1000.0
@@ -89,6 +94,8 @@ pub struct Telemetry {
     frames: u32,
     longest: f64,
     times: Times,
+    /// How many frames were seen for one of the screen's refreshes, for two, and so on, the last with all that were for more (`in_step.rs`).
+    seen: [u32; 8],
     card: (u32, Sums),
     cpu: (u32, Sums),
     /// Up to when the profiler was read.
@@ -118,6 +125,7 @@ impl Telemetry {
             frames: 0,
             longest: 0.0,
             times: Times::default(),
+            seen: [0; 8],
             card: Default::default(),
             cpu: Default::default(),
             read: 0,
@@ -131,7 +139,7 @@ impl Telemetry {
         }
     }
     /// A frame drawn, since the one before it. (It asks for no memory, but for the first.)
-    pub fn frame(&mut self, took: Duration) {
+    pub fn frame(&mut self, took: Duration, seen: crate::in_step::Seen) {
         if std::mem::take(&mut self.first) {
             self.tell(json!({ "first": true }));
             self.since = Instant::now();
@@ -141,6 +149,9 @@ impl Telemetry {
         let took = took.as_secs_f64() * 1000.0;
         self.longest = self.longest.max(took);
         self.times.count(took);
+        if let Some((many, refreshes)) = seen {
+            self.seen[(refreshes.max(1) as usize).min(self.seen.len()) - 1] += many;
+        }
     }
     /// A frame that took too long, and what ran in it.
     pub fn late(&self, took: u64, spans: &[Span]) {
@@ -186,15 +197,15 @@ impl Telemetry {
             return;
         }
         let frames = f64::from(self.cpu.0.max(1));
-        let of = |by: &dyn Fn(&str) -> f64| thousandth(self.cpu.1.iter().map(|(n, ms)| by(n) * ms).sum::<f64>().max(0.0) / frames);
+        let of = |by: &dyn Fn(&str) -> f64| thousandth(self.cpu.1.iter().map(|(n, ms, _)| by(n) * ms).sum::<f64>().max(0.0) / frames);
         let Place { world, high, foot } = place();
-        let times = self.times.told();
+        let (times, seen) = (self.times.told(), std::mem::take(&mut self.seen));
         self.tell(json!({
-            "for": seconds(since), "frames": self.frames, "longest": thousandth(self.longest), "times": times,
+            "for": seconds(since), "frames": self.frames, "longest": thousandth(self.longest), "times": times, "seen": seen,
             "world": world, "high": thousandth(high), "foot": foot,
             "card": means(&self.card.1, f64::from(self.card.0)),
             "work": of(&|n| works(n) as f64), "wait": of(&|n| f64::from(u8::from(waits(n)))),
-            "cpu": means(&self.cpu.1, frames),
+            "cpu": spreads(&self.cpu.1, frames),
         }));
         (self.since, self.frames, self.longest) = (Instant::now(), 0, 0.0);
         self.card.0 = 0;
@@ -269,13 +280,13 @@ mod tests {
         reports.black.fact("world", "3000");
         let profiler = Profiler::new(64);
         let mut t = Telemetry::open(&reports, Some("a trial"), "a card", [320, 180]);
-        t.frame(Duration::ZERO);
+        t.frame(Duration::ZERO, None);
         let read = profiler.now();
         for took in [16, 40, 40, 140, 9000] {
             let from = profiler.now();
             profiler.note(&"drawn", Lane::Frame, from, 4_000_000);
             profiler.note(&"shown", Lane::Frame, from, 1_000_000);
-            t.frame(Duration::from_millis(took));
+            t.frame(Duration::from_millis(took), Some((1, if took > 100 { 90 } else { 2 })));
         }
         t.late(120_000_000, &profiler.since(0));
         t.since = Instant::now().checked_sub(EACH).ok_or("too soon after the computer's start")?;
@@ -292,7 +303,8 @@ mod tests {
         let l = &lines[3];
         assert_eq!((&l["frames"], &l["longest"], &l["foot"], &l["card"]), (&json!(5), &json!(9000.0), &json!(true), &json!([["sky", 0.5], ["the land", 2.0]])));
         assert_eq!(l["times"], json!([[16.0, 1], [40.0, 2], [140.0, 1], [2000.0, 1]]), "how many frames took how long");
-        assert_eq!((&l["work"], &l["wait"], &l["cpu"][0]), (&json!(3.0), &json!(1.0), &json!(["drawn", 4.0])));
+        assert_eq!(l["seen"], json!([0, 3, 0, 0, 0, 0, 0, 2]), "for how many refreshes each was seen");
+        assert_eq!((&l["work"], &l["wait"], &l["cpu"][0]), (&json!(3.0), &json!(1.0), &json!(["drawn", 4.0, 0.0])));
         assert_eq!(lines[4]["end"], json!(true));
         Ok(())
     }

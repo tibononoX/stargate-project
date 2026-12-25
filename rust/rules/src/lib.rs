@@ -5,6 +5,7 @@ pub mod calendar;
 pub mod canon;
 pub mod collapsed;
 pub mod color;
+pub mod dead;
 pub mod environment;
 pub mod ephemeris;
 pub mod face;

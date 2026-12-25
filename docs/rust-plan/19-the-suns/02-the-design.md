@@ -96,7 +96,7 @@ The dearest step and the least seen: it comes last and may be put off ([the step
 | Giant | An orange disc twice the Sun's, mottled by a few great cells | Great slow cells, a soft edge | The cells |
 | Supergiant | The same, redder or blue-white; its edge soft | A ball of a few cells with no sharp edge | The soft edge |
 | Wolf-Rayet | A blue-white point in a soft glow | A ball lost in its own wind: no edge | The soft glow |
-| Neutron star, pulsar, magnetar | A piercing blue-white point; steady. Dusk at noon | A point still (12 km). A pulsar's beams are not drawn in space; on the map they stay, as a diagram. **To change with [step 5d](06-from-close.md#step-5d-dead-stars-from-close-planned)**, asked for by the owner on 2026-12-25 | The point's colour; the dusk |
+| Neutron star, pulsar, magnetar | A piercing blue-white point; steady. Dusk at noon | A point from afar; from close its ball, a pulsar's beams, jets and rings, a magnetar's field: [step 5d](06-from-close.md#step-5d-dead-stars-from-close-done), asked for by the owner on 2026-12-25 | The point's colour; the dusk |
 | Black hole with a disc | **A thin bright disc**, edge on (a line with a swollen middle) or face on (a ring of light, white within, orange without), about 1.6 times the Sun's width | From some thousands of its radii: the shadow, the far side's arch, the bright side, by a table of bent light ([18.2](../../render-tricks/10-how-suns-are-drawn.md)) | All of it (choice 4) |
 | Black hole without | Nothing: a dark world, lit by its other sun if it has one | The stars bent round a small dark disc, by the same table | The bending, from near only |
 

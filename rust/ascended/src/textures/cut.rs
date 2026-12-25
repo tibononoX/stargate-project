@@ -24,8 +24,8 @@ const PLACES: &[Place] = &[
     Place { module: NEAR, words: "  // (A world without water's high ground and plains told by its ground", until: Some("  // (Kept: where a ring holds the place"), put: "" },
     at(
         NEAR,
-        "  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));\n  }\n",
-        "  coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));\n  }\n  coversTold();\n",
+        "    if (kLips && cw9_ + cw15_ + cw16_ > 0.02) {\n      ring_ = -1;\n    }\n  }\n",
+        "    if (kLips && cw9_ + cw15_ + cw16_ > 0.02) {\n      ring_ = -1;\n    }\n  }\n  coversTold();\n",
     ),
     at(NEAR, "  let from_: vec3f = falls_.to;\n", "  let from_: vec3f = falls_.to;\n  lightTold(&falls_);\n"),
     // Which kinds are there: those laid.

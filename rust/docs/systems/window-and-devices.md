@@ -13,6 +13,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/told.rs`
 - `desk/src/open.rs`
 - `desk/src/window.rs`, `desk/src/window/pressed.rs`, `desk/src/window/telling.rs`
+- `desk/src/in_step.rs`
 - `desk/src/coming.rs`
 - `desk/src/fly.rs`
 - `desk/src/card.rs`
@@ -40,7 +41,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 
 **For the Ascended Editor** (2026-12-22, [its page](the-ascended-editor.md)): the window's world beaten through the world's frame door, `desk::played::beat`, the editor's too; `window::Maker` (a world made on a thread of its own: `new`, its `loading` told meanwhile, `there`, `taken`), the game's and the editor's; `Screened::reading` (the game's screens for another program's view, the player's settings read, never written) and `Screened::applied` (the settings in the world and its scene, not the window; `apply` the window's full screen with it); `Told::glow` (`--glow`, F2): [the light shown](the-light-shown.md).
 
-Door sum: `74e16e5e`
+Door sum: `e46f8fa6`
 
 ## In and out
 
@@ -50,12 +51,15 @@ Door sum: `74e16e5e`
 
 Its main thread, where the window and all it draws run, has 8 MB of stack (`desk/build.rs`, for Windows' compiler): Windows gives a first thread 1 MB, which a release build overflowed as its window opened (2026-12-21). A world is made beside it (`coming.rs`), on a thread of its own with as much stack, so that the window answers all the while: moved, sized, closed, its loading screen drawn at the player's frame rate (the owner, 2026-12-23: "During loading even tho the windows actually works fine, the window hangs visually"). A world in flight is handed on by value as it is made, a copy on the stack each time: its HUD is boxed for that, and what grows large in it is to be (`a_view_is_small_enough_to_be_handed_on`). Closed, it waits for no job in hand: a shader left for later may be 20 s from its end. Each beat of the window: the profiler's clock, a lost card, the keys, the files that changed, the screen's picture, the world's beat ([flown over](a-world-flown-over.md)) or a view's `look`, `draw`, sent. The mouse's pointer looks as what is under it asks (`ui::Screens::pointer`, `caught::looks`; the Ascended Editor's too). `Screen` holds what is the card's own, and is made anew with it.
 
+**Frames in step with the screen** (`in_step.rs`, 2026-12-25): a screen shows a frame at its refreshes alone, so a frame ready now just before one, now just after, is seen for one refresh, then for three, though each was made in as long. Windows tells at which refresh each was shown (`InStep::sent`; [the run's log](profiler.md) counts for how many each was seen). Where the player's limit is within 3 % of a whole number of refreshes, the frames are that many apart (59.5 a second for 60 on a screen of 119), begun so that they end halfway between two refreshes, moved there by 3 % of one at a time (`next`). Any other limit is kept as it was told; so it is where Windows does not say. Low and fast over the land at 60 on a screen of 119, 1,540 frames: seen for two refreshes 92.3 % of them, 97.2 % in step, those that were not but 18 in the two seconds the world opened in.
+
 ## What is modular
 
 An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`; what the screens ask, `Running::answered`; the binds read each beat, `controls.rs` ([a world flown over](a-world-flown-over.md)); a key the player sets: a slot of the [screens](screens.md). Another device: a file of its own here, as the pads (`pads.rs`) and the sound (`heard.rs`, [what is heard](what-is-heard.md); `--quiet` plays none).
 
 ## What must hold
 
+- A run started again where one flew flies on by its throttle: `a_jumper_left_in_flight_flies_on`.
 - The key hints are few, and of the moment (`hinted.rs`; the owner, 2026-12-25: "declutter the hints at the bottom right and make them more contextual"): what the moment calls for stays (standing: the seat left, the engine; off in the air: the engine on; the ramp asking again: that alone); what works at any time (its mode, the displays, the view) is told for 8 s as one sits down, lifts off, changes view or brings a display out (`Fresh`), three at the most, four with a display out: `the_hints_are_few_and_of_the_moment`. They name the keys as they are bound, `the_hints_name_the_keys_as_they_are_bound`; a controller touched last (`Controls::by_pad`), its buttons, `on_a_controller_its_buttons_are_named`.
 - `--full` starts it full screen whatever its settings have, till that setting is changed: `full_screen_by_a_word_holds_till_its_setting_is_changed`.
 - What is told and not known is refused: `what_is_not_known_is_refused`.
