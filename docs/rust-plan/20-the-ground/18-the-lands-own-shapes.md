@@ -57,7 +57,7 @@ And the other biomes have no shape of their own at all: a savanna, a wood, a des
 
 | Step | What it brings | State |
 |---|---|---|
-| **F1. The forms drawn** | The frozen plain, its lobes, the moor, the stony desert, the sand sea, the badlands, the lava, a meadow, a savanna: each drawn as a piece of land from the air and near, outside the game, beside today's | **In hand**, 2026-12-25 |
+| **F1. The forms drawn** | The frozen plain in snow and in summer, the moor, the stony desert, the sand sea, the badlands, the lava, a savanna: each drawn as a piece of land from the air, outside the game. Not drawn: the woods, a meadow, a beach, bare rock, seen in the game as each is built | **Drawn and shown to the owner on 2026-12-25**; their word is waited for |
 | **F2. The rule they share** | How low, how high, how sheltered, how wet a place is by its form; read by the ground's kinds, the grass, the stones, the snow | |
 | **F3. Into the game**, a biome at a time, whole each time: the frozen plain and the moor first (the picture's) | The land's heights, its light and colour, what grows and lies on it, near and far; timed | On the owner's word on F1 |
 
