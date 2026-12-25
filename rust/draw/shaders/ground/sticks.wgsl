@@ -67,8 +67,8 @@ fn sticks_(o_in: Fell_, p: vec2f, px: f32, share: f32, k0: i32, floor_: vec3f) -
     let at: vec2f = turn * (g - mid);
     let s: vec4f = stickAt_(at, long_, mix(0.0032, 0.0105, two.y * two.y) * (0.6 + 0.4 * long_ / 0.6), own);
     let soft: f32 = max(0.0006, 0.6 * px);
-    let is: f32 = smoothstep(soft, -soft, s.x) * min(1.0, 2.0 * s.w / max(px, 1e-5)) * (1.0 - smoothstep(0.012, 0.03, px));
-    let shade: f32 = smoothstep(1.7 * s.w + soft, 0.0, s.x) * (1.0 - smoothstep(0.008, 0.02, px)) * 0.45;
+    let is: f32 = (1.0 - smoothstep(-soft, soft, s.x)) * min(1.0, 2.0 * s.w / max(px, 1e-5)) * (1.0 - smoothstep(0.012, 0.03, px));
+    let shade: f32 = (1.0 - smoothstep(0.0, 1.7 * s.w + soft, s.x)) * (1.0 - smoothstep(0.008, 0.02, px)) * 0.45;
     // (Dead wood by its woods' own floor: brown bark, grey where it has lain long; ragged along it.)
     let grey: f32 = dot(floor_, vec3f(0.3, 0.55, 0.15));
     let bark: vec3f = mix(floor_, vec3f(grey) * vec3f(1.08, 1.0, 0.90), 0.6) * 1.7;

@@ -104,7 +104,7 @@ the more the smaller; its foot in the ground, raggedly; the ground's dust or sno
 - **Both are the land's own heights**, no thing set on it: walked round, met and fallen into as any ground, drawn from as far as the mesh holds them.
 - **A cliff** (`world/rules/glaciers.wgsl` `glacierEnds_`): a glacier thinned out to nothing at its snout; one in two now ends 13 to 48 m high, in blocks some 18 m wide, each its own height and standing out or back. Before it, on some 2 m of its
   valley's fall, what it carried and its blocks, by the towers' own rule (`iceBreaks_`).
-- **A crack** (`world/rules/iceOpens.wgsl`): 5 to 11 m wide, 10 to 32 m deep, no deeper than three quarters of its ice, 50 to 125 m long, all those of 2 km nearly one way; straight runs of some 14 m with sudden kinks. Both its ends rise to the
+- **A crack** (`world/rules/iceOpens.wgsl`): 5 to 11 m wide, 10 to 32 m deep, no deeper than three quarters of its ice, at most 125 m long, all those of 2 km nearly one way; straight runs of some 14 m with sudden kinks. Both its ends rise to the
   ground: one who fell in walks out by them. In sets where a glacier falls steeply, seldom on a sheet; where there is no air, a low ridge along each side. None within 120 m of the gate.
 - **Their walls** (`ice.wgsl` `iceWall_`): broken in blocks some 5 by 8 m, each its own tone and slid a little; the years' snows one straight bed on another, the dust of a dry one a line 4 to 14 cm thick, broken here and there; blue where it broke lately, white where the sun has eaten it. On a
   glacier or in a crack alone; a wall never turns to rock for being steep (`iceLevel_`), and none of the season's snow lies on it (`iceWalled_`).
@@ -117,6 +117,9 @@ the more the smaller; its foot in the ground, raggedly; the ground's dust or sno
 - **Told as far past its lip as a triangle reaches** (`iceOpens.wgsl` `iceLip_`): nine of a point's steps, 11 m on the finest land. Its rules are given a step of **none** there
   (`nodes.rs` `spacing_of`), so that a mark in steps was no mark: white panels on every wall far from the equator, through three mends. A shape's reach goes by `max(px, spacing_ / FINEST_)`.
 - **An open copy takes in a shader only as it changes under it**: it opens with those it was built with (`tools/seen.sh` with `LIVE=1`, outside the repository).
+- **What a fresh reader found that no picture had shown** (2026-12-25), mended: a crack stopped dead at a sheer wall wherever fewer were allowed (its share was asked at the place, yes or no; it now grows shallower), and along the sides of
+  its lattice's cells (it is now a disc stood on edge, within them); it could run lower than a lake or the sea beside it (`room`: no deeper than its ground stands over its water); on a world with no air it could open in bare rock (now where its
+  caps are, `kit_.z`); towers could stand in one (`stonePlaces.wgsl`: none where its lip is told). One landed on a frozen lake waits till the season is known, or was put on its bed (`under.rs`).
 - **Left**: a bridge of snow over a crack (nothing in the land's heights can stand over a hole: a thing of its own, if the owner wants it).
 
 **Not in it**: the sea's ice, melt pools (the weather's).

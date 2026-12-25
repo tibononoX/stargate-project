@@ -127,20 +127,19 @@ fn iceLevel_(n: vec3f) -> vec3f {
   let leans: vec3f = select(big, vec3f(big.xz * (0.391918 / max(length(big.xz), 1e-3)), 0.92), big.y < 0.92);
   return normalize(mix(leans, n, smoothstep(0.92, 0.96, n.y)));
 }
-// A wall of it, where a glacier ends or a crack is open (I6, I7): broken in blocks some 5 by 8 m, each its own tone, slid a little from the next; the years' snows one bed on
-// another, straight, the dust of a dry one a thin grey line, broken here and there; blue where it broke lately, white where the sun has eaten it. `c`: what lies on it where it is less steep.
-fn iceWall_(c: vec3f, q: vec3f, p: vec2f, px: f32, falls: f32) -> vec3f {
-  // (A glacier's or a crack's alone, which are told; on a world with no water nothing is, and any face so steep is its ice's. By how much steeper than its land's big forms,
-  // `falls`; a crack's, told as little bare as can be, from its very lip; and any so steep that nothing lies on it: a high one makes its big forms steep too.)
+// How much of the pixel is a wall of it, where a glacier ends or a crack is open (I6, I7). `falls`: how steep its land's big forms are.
+fn iceWallThere_(px: f32, falls: f32) -> f32 {
+  // (A glacier's or a crack's alone, which are told; on a world with no water nothing is, and any face so steep is its ice's. By how much steeper than its land's big forms;
+  // a crack's, told as little bare as can be, from its very lip; and any so steep that nothing lies on it: a high one makes its big forms steep too.)
   let more: f32 = iceFalls_ - falls;
   let own_wall: f32 = mix(smoothstep(0.08, 0.32, more), smoothstep(0.4, 0.85, more), smoothstep(0.024, 0.05, bareIce_));
   let told: f32 = max(smoothstep(0.004, 0.016, bareIce_) * max(own_wall, smoothstep(1.0, 1.5, iceFalls_)), isDry() * smoothstep(1.0, 1.6, iceFalls_));
   // (Its border's own step, a metre or so high, is none: it was a row of blue teeth, one to each cell of its mesh.)
-  let wall: f32 = told * (1.0 - iceBorder_) * (1.0 - smoothstep(8.0, 14.0, px));
-  if (wall <= 0.0) {
-    return c;
-  }
-  iceWalled_ = wall;
+  return told * (1.0 - iceBorder_) * (1.0 - smoothstep(8.0, 14.0, px));
+}
+// Its own colour: broken in blocks some 5 by 8 m, each its own tone, slid a little from the next; the years' snows one bed on
+// another, straight, the dust of a dry one a thin grey line, broken here and there; blue where it broke lately, white where the sun has eaten it.
+fn iceWall_(q: vec3f, p: vec2f, px: f32) -> vec3f {
   // (Cut aslant to all three ways, so that no side of theirs is along one.)
   let at: vec3f = mat3x3f(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64) * vec3f(p.x, 0.62 * iceHigh_, p.y) / 5.0;
   let from_: vec3f = floor(at - 0.5);
@@ -172,19 +171,25 @@ fn iceWall_(c: vec3f, q: vec3f, p: vec2f, px: f32, falls: f32) -> vec3f {
   let off: f32 = abs(fract(bed) - 0.5 - 0.10 * lumps);
   let dust: f32 = dry_ * (0.62 * smoothstep(-0.32, 0.02, lumps) * (thin / seen) * (1.0 - smoothstep(0.5 * seen, seen, off)) + 0.10 * (1.0 - smoothstep(0.04, 0.34, off))) * (1.0 - lost(px, 1.35));
   let ice: vec3f = mix(vec3f(0.22, 0.50, 0.63), vec3f(0.79, 0.86, 0.90), eaten) * (1.0 + 0.2 * slid);
-  iceGrounds_ = mix(iceGrounds_, vec3f(1.0, 0.0, 0.0), wall);
-  return mix(c, mix(ice, vec3f(0.30, 0.33, 0.34), dust), wall);
+  return mix(ice, vec3f(0.30, 0.33, 0.34), dust);
 }
 
 // `q`: the planet's point; `p`: the chart's; `lean`: how its big forms lean there, along the chart's axes, a slope (none: not told); `snowed`: how much snow of
 // its season lies on it, 0 to 1.
 fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32) -> vec3f {
+  // (A wall first: where it is all of the pixel nothing else of the ice is worked out, or walls cost 3 ms of a frame.)
+  let falls: f32 = length(lean);
+  let wall: f32 = iceWallThere_(px, falls);
+  iceWalled_ = wall;
+  if (wall >= 1.0) {
+    iceGrounds_ = vec3f(1.0, 0.0, 0.0);
+    return iceWall_(q, p, px);
+  }
   let wide: f32 = iceNoise_(13, q, 4701, px);
   let mid: f32 = iceNoise_(21, q, 4702, px);
   let small: f32 = iceNoise_(22, q, 4703, px);
   // (Snow: soft drifts, a hint of blue in what lies low.)
   var c: vec3f = fr.u_snow * (1.0 + (0.09 * wide + 0.06 * mid + 0.04 * small) * vec3f(1.15, 1.0, 0.85));
-  let falls: f32 = length(lean);
   // (The two of sixteen ways nearest the one it falls: nothing turns with the ground's own slopes, which would bend it.)
   let turn: f32 = 2.5464791 * atan2(lean.y, lean.x) + 16.0;
   let k: i32 = i32(floor(turn));
@@ -270,7 +275,11 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
     c = mix(c, mix(vec3f(0.26, 0.55, 0.64), vec3f(0.06, 0.28, 0.39), split.y), into);
     iceGrounds_ = mix(iceGrounds_, vec3f(1.0, 0.0, 0.0), into);
   }
-  return iceWall_(c, q, p, px, falls);
+  if (wall > 0.0) {
+    iceGrounds_ = mix(iceGrounds_, vec3f(1.0, 0.0, 0.0), wall);
+    c = mix(c, iceWall_(q, p, px), wall);
+  }
+  return c;
 }
 // The same as the globe is painted, from its map: how bare and how dry alone are told.
 fn iceFar_(q: vec3f, bare: f32, rain: f32, px: f32, stone: vec3f) -> vec3f {

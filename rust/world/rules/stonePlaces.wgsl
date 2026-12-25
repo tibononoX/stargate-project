@@ -71,7 +71,9 @@ fn stoneMay_(else_: bool, own: u32, free: bool, q: vec3f, up: vec3f) -> bool {
 // The same, its gravel known: what else lies there is none on gravel.
 fn stoneStill_(gravel: f32) -> bool {
   stoneBare_ = clamp(0.25 * (-60.0 - lastWater.x), 0.0, 1.0);
-  stoneIced_ = select(0.0, 1.0, lastWater.x < -59.0 || world_.stoneIce_.z > 0.5);
+  // (None in an open crack nor at its lip, told as little bare as can be: iceOpens.wgsl, made/pieces.wgsl.)
+  let lip: bool = stoneBare_ > 0.002 && stoneBare_ < 0.03;
+  stoneIced_ = select(0.0, 1.0, !lip && (lastWater.x < -59.0 || world_.stoneIce_.z > 0.5));
   return (stoneElse_ && gravel <= 0.45) || stoneU_ < stoneMost_(gravel);
 }
 

@@ -156,10 +156,11 @@ impl Ground {
     pub fn bottom(&self, p: &Placed, d: V3, deepest: f64, (season, from): (f32, f64)) -> f64 {
         let (e, level) = self.on(p, d);
         let mut s = self.state(p);
-        let bed = f64::from(s.bedAt(e));
+        let read = s.bedAt(e);
+        let bed = f64::from(read);
         let deep = f64::from(s.lastWater.x);
         let top = bed + deep + level;
-        if deep > 0.0 && from > top - UNDER && s.icedAt(e, season) > 0.5 { top } else { bed + (deep - deepest).max(0.0) + level }
+        if deep > 0.0 && from > top - UNDER && s.icedOver(e, read, season) > 0.5 { top } else { bed + (deep - deepest).max(0.0) + level }
     }
     /// Its covers there, their borders soft over `wide` m: as the grass on it reads them (`world/rules/ground.wgsl` `groundCovers`).
     pub fn covers(&self, p: &Placed, d: V3, wide: f64) -> Covered {

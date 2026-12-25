@@ -77,14 +77,14 @@ fn the_ground_on_a_glacier_is_its_ice() {
     assert!(thickest < GLACIERS + 80.0 && deepest <= 80.5);
 }
 
-/// A crack open in a glacier's ice (docs/rust-plan/20, part 15, I7): over 40 m of world 3000's, some 8 m deep at least between its lips, ice from its top to its
-/// floor, never cut into the ground the ice lies on.
 #[test]
 fn a_crack_is_told_by_the_finest_land_s_true_step() {
     let half = format!("const FINEST_: f32 = {}.0;", 2u64 << world::pieces::nodes::LEAF);
     assert!(include_str!("../rules/iceOpens.wgsl").contains(&half), "the finest land has changed its depth: {half}");
 }
 
+/// A crack open in a glacier's ice (docs/rust-plan/20, part 15, I7): over 40 m of world 3000's, some 8 m deep at least between its lips, ice from its top to its
+/// floor, never cut into the ground the ice lies on.
 #[test]
 fn a_crack_is_open_in_the_ice_alone() {
     let pool = Pool::for_this_computer();
@@ -115,4 +115,53 @@ fn where_the_ice_is_bare() {
         println!("{:.4},{:.4}: bare {:.2}, across {:.2}, slope {:.2}; without it, its water {:.1} m", at[0], at[1], 0.25 * (-60.0 - a.water), a.salt, a.slope, b.water);
     }
     assert!(!all.is_empty(), "no bare ice round there");
+}
+
+/// No crack is shut by a sheer wall, across it or at its ends: one who fell in walks out (found by reading, 2026-12-25: where fewer cracks may be, and along the sides
+/// of their lattice's cells, one stopped at once, up to 32 m deep). Over 160 m of a glacier with several, by lines both ways: wherever the ground falls fast it still
+/// falls by degrees, looked at every centimetre.
+#[test]
+fn no_crack_is_shut_by_a_sheer_wall() {
+    let pool = Pool::for_this_computer();
+    let mut worlds = Worlds::new(1, 256, pool.threads());
+    let id = worlds.ask_at(Which::gate(3000), Stand::Landing([-6.9, 47.25]), Need::Ahead, &pool).unwrap();
+    until(&mut worlds, &[], &pool, |w| w.get(id).unwrap().ready());
+    let globe = |w: &Worlds| { let p = w.get(id).unwrap().placed().unwrap(); (f64::from(p.numbers.R_), p.globe.from_map(world::other_world::way_on_planet(3000, -6.950_88, 47.307_667))) };
+    let (radius, m) = globe(&worlds);
+    let mut ground = Ground::new(96);
+    let mut bed = |x: f64, z: f64| {
+        let d = [m[0] + x / radius, m[1], m[2] + z / radius];
+        let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+        let d = d.map(|v| v / l);
+        let eye = Eye { at: worlds.get(id).unwrap().placed().unwrap().globe.to_map(d), high: 0.0, reach: 0.4 };
+        until(&mut worlds, &[(id, eye)], &pool, |w| {
+            let world = w.get(id).unwrap();
+            ground.hold(world.placed().unwrap(), d, |k| world.squares.get(k))
+        });
+        ground.bed(worlds.get(id).unwrap().placed().unwrap(), d)
+    };
+    let (mut walls, mut sheer) = (0, 0f64);
+    for line in -20..=20 {
+        for turned in [false, true] {
+            let mut high = |s: f64| { let across = 4.0 * f64::from(line); if turned { bed(across, s) } else { bed(s, across) } };
+            let mut was = high(-80.0);
+            for i in 1..=800 {
+                let s = -80.0 + 0.2 * f64::from(i);
+                let now = high(s);
+                if (now - was).abs() > 2.0 {
+                    walls += 1;
+                    let mut last = was;
+                    for k in 1..=20 {
+                        let h = high(s - 0.2 + 0.01 * f64::from(k));
+                        sheer = sheer.max((h - last).abs());
+                        last = h;
+                    }
+                }
+                was = now;
+            }
+        }
+    }
+    println!("{walls} walls met, at the most {sheer:.2} m of fall in a centimetre");
+    assert!(walls > 20, "no crack there");
+    assert!(sheer < 1.2, "a sheer wall: {sheer:.1} m of fall in a centimetre");
 }

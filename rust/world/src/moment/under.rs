@@ -62,8 +62,8 @@ pub struct Under {
     pub high: f64,
     /// How deep under its water's top the eye is, m; 0 over it, or where there is none (`wet`).
     pub deep: f64,
-    /// The north's season (`Year::season`), as the card was last told it: what its still water is ice by.
-    season: f32,
+    /// The north's season (`Year::season`), as the card was last told it: what its still water is ice by. None till then, nor any ground: one was put on a frozen lake's bed.
+    season: Option<f32>,
     reader: Ground,
     /// Each slot's square, since when.
     came: Vec<(Option<TileKey>, f64)>,
@@ -91,7 +91,7 @@ impl Under {
             shut: None,
             high: 0.0,
             deep: 0.0,
-            season: 1.0,
+            season: None,
             reader,
             came: vec![(None, 0.0); FADES],
             paint,
@@ -136,7 +136,7 @@ impl Under {
     /// now, no collision with it, so that underwater land can be seen too"), as deep as it is drawn; the ice where its water is frozen, but to what is under it
     /// already (`from`: how high its feet are, m over the gate's ground).
     pub fn bottom(&mut self, way: V3, squares: &Squares, from: f64) -> Option<f64> {
-        let season = self.season;
+        let season = self.season?;
         drawn_by(&mut self.reader, &self.place, way, squares, |r, p, d| r.bottom(p, d, DEEPEST, (season, from)))
     }
     /// The ground one lands on, on the very triangles its finest pieces are drawn by (their points some 2.4 m apart), or its sea; over the gate's ground, m.
@@ -159,13 +159,13 @@ impl Under {
     }
     /// The land itself there, under its sea where it has one, or the ice on its water: what a ship's legs come down on, from so high.
     pub fn bed(&mut self, way: V3, squares: &Squares, from: f64) -> Option<f64> {
-        let season = self.season;
+        let season = self.season?;
         drawn_by(&mut self.reader, &self.place, way, squares, |r, p, d| r.bottom(p, d, f64::INFINITY, (season, from)))
     }
 
     /// `now`: s, for what comes in by and by.
     pub fn give(&mut self, at: &At, v: &View, aloft: Option<f64>, squares: &Squares, now: f64, f: &mut Frame) {
-        self.season = f.u_season;
+        self.season = Some(f.u_season);
         let (g, r, high) = (&self.place.globe, self.radius(), (at.y - self.high).max(0.0));
         g.give(f);
         g.look_from(f, at.up);

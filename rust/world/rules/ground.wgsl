@@ -110,7 +110,10 @@ fn groundBy(e: vec2f, wide: f32) {
 
 // How much of the water that stands there is ice, 0 to 1, as it is drawn (`waterOver`, made/nearWaterPaint.wgsl), in that `season` (`u_season`): what holds one up.
 fn icedAt(e: vec2f, season: f32) -> f32 {
-  let bed: f32 = bedAt(e);
+  return icedOver(e, bedAt(e), season);
+}
+// The same, its bed just read (`bedAt`).
+fn icedOver(e: vec2f, bed: f32, season: f32) -> f32 {
   let deep: f32 = lastWater.x;
   if (deep <= 0.0 || isDry() > 0.5) {
     return 0.0;
