@@ -9,7 +9,7 @@ All that is made by place and kept a while: one way for tiles, pieces, trees, pi
 
 - `base/src/cache.rs`
 
-**Door**: `Cache` (`beat`, `want`, `settle`, `to_make`, `made`, `failed`, `get`, `old`, `told`; `growing`: so many slots at first, as many as `most` once one more is wanted; `grow`: all of them now), `Place`, `Found`.
+**Door**: `Cache` (`beat`, `want`, `wanted` (whether it is this beat already), `settle`, `to_make`, `made`, `failed`, `get`, `old`, `told`; `growing`: so many slots at first, as many as `most` once one more is wanted; `grow`: all of them now), `Place`, `Found`.
 
 Door sum: `8c0d8044`
 

@@ -33,12 +33,13 @@ Its reach and its side: the constants of `shade.rs`, and `bound.wgsl`'s reader t
 ## What must hold
 
 - The frozen sea from 300 m under a low sun is as light all over, within 1 of 255: `the_frozen_sea_shows_no_floor_through_its_ice` (desk/tests/sea.rs).
-- After a lost card its map, and the suns', are drawn again at once (`Over::shaded_anew`, ticket 144): the view stayed in shade till the sun had moved on.
 - With no land in sight it is not waited for: `a_sky_alone_keeps_nobody_waiting` (world/tests/pieces.rs); a loading screen stayed its longest, two minutes, for an eye turned away from its planet.
 - What is under the eye is in its middle, what is towards the sun nearer: `a_place_under_the_eye_is_in_its_middle`; a place is at one place of it from any eye: `a_place_keeps_its_point_from_any_eye`.
 - A low sun's view (`late`) is today's: `whole_worlds_are_drawn_as_today`.
 
 ## Why so
+
+After a lost card its map, and the suns', are drawn again at once (`Over::shaded_anew`, ticket 144): the view stayed in shade till the sun had moved on.
 
 Drawn seldom, not each frame: the sun goes slowly, and its 2,000 quarters cost some 0.3 ms.
 

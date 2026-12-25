@@ -23,7 +23,8 @@ const GATE_HIGH: f64 = 3.3;
 
 /// Whether a world has its Stargate: a gate's own world alone, none of the bodies beside it.
 fn has_gate(place: &Placed) -> bool {
-    place.mapped.facts.which.body == world::other_world::Body::Gate
+    let which = place.mapped.facts.which;
+    which == world::worlds::Which::gate(which.seed)
 }
 
 /// The land under the jumper, this frame: the world's place and its chart, its squares, its radius (m), its sea's top (m over the gate's ground).
