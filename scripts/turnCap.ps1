@@ -147,6 +147,7 @@ public static class Turns {
     static readonly List<Step> steps = new List<Step>();
     // What each of the turn's programs is: "c" and a crate it compiles, "t" and a program of tests, "k" and what a cargo does, "g" the game; empty, nothing told.
     static readonly Dictionary<uint, string> what = new Dictionary<uint, string>();
+    static readonly Dictionary<uint, long> met = new Dictionary<uint, long>();
     static Dictionary<uint, string> names = new Dictionary<uint, string>();
     static string last = "";
     static System.Text.RegularExpressions.Match In(string s, string what) { return System.Text.RegularExpressions.Regex.Match(s, what, System.Text.RegularExpressions.RegexOptions.IgnoreCase); }
@@ -172,6 +173,7 @@ public static class Turns {
             if (ours.ContainsKey(id)) continue;
             string was = what[id];
             what.Remove(id);
+            met.Remove(id);
             Step at = steps.Count > 0 ? steps[steps.Count - 1] : null;
             if (at == null || was == "" || (was[0] == 't') != (at.Kind == "test") || (was[0] != 't' && was[0] != 'c') || at.Kind == "game") continue;
             // (Those that end together are one mark; so many are enough.)
@@ -180,6 +182,7 @@ public static class Turns {
         }
         string crate = null, test = null, does = "build";
         bool game = false;
+        // (Tests that go on beside a check or a build begun after them are no step of their own as the compiler rests.)
         foreach (uint id in ours.Keys) {
             string of, name;
             if (shared.Contains(id)) continue;
@@ -188,9 +191,10 @@ public static class Turns {
                 of = Told(name, id);
                 if (of == null) continue;
                 what[id] = of;
+                met[id] = now;
             }
             if (of == "") continue;
-            if (of[0] == 'c') crate = of.Substring(1); else if (of[0] == 't') test = of.Substring(1); else if (of[0] == 'k') does = of.Substring(1); else game = true;
+            if (of[0] == 'c') crate = of.Substring(1); else if (of[0] == 't') { if (steps.Count == 0 || steps[steps.Count - 1].Kind == "test" || met[id] >= steps[steps.Count - 1].From) test = of.Substring(1); } else if (of[0] == 'k') does = of.Substring(1); else game = true;
         }
         string kind = crate != null ? does : test != null ? "test" : game ? "game" : null;
         if (kind != null && (steps.Count == 0 || steps[steps.Count - 1].Kind != kind)) {

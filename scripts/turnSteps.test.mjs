@@ -36,14 +36,17 @@ test.runIf(process.platform === 'win32')('for real: what runs says what a turn i
   const [rustc, tests] = ['rustc.exe', 'sim-0123456789abcdef.exe'].map((f) => path.join(at, f));
   for (const f of [rustc, tests]) copyFileSync(process.execPath, f);
   const one = (exe, name) => `spawnSync(${JSON.stringify(exe)}, ['-e', 'setTimeout(() => {}, 3500)', '--', '--crate-name', '${name}'])`;
-  const job = `const { spawnSync } = require('child_process'); ${one(rustc, 'sim')}; ${one(rustc, 'desk')}; ${one(tests, 'x')}; setTimeout(() => {}, 2500)`;
+  // (Tests that go on beside all of it, begun first: no step again while the compiler rests.)
+  const beside = path.join(at, 'beside-0123456789abcdef.exe');
+  copyFileSync(process.execPath, beside);
+  const job = `const { spawn, spawnSync } = require('child_process'); spawn(${JSON.stringify(beside)}, ['-e', 'setTimeout(() => {}, 12500)']); spawnSync(process.execPath, ['-e', 'setTimeout(() => {}, 2500)']); ${one(rustc, 'sim')}; spawnSync(process.execPath, ['-e', 'setTimeout(() => {}, 2500)']); ${one(rustc, 'desk')}; ${one(tests, 'x')}; setTimeout(() => {}, 2500)`;
   const turn = spawn(process.execPath, ['-e', job], { stdio: 'ignore' });
   try {
     execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(turn.pid), '-Dir', at, '-Ticket', 'one'], { stdio: 'ignore', timeout: 50_000 });
     const { steps } = JSON.parse(readFileSync(path.join(at, 'one.steps'), 'utf8'));
-    expect(steps.map((s) => [s.kind, s.marks.map((m) => m[0])])).toEqual([['build', ['sim', 'desk']], ['test', ['sim']]]);
+    expect(steps.map((s) => [s.kind, s.marks.map((m) => m[0])])).toEqual([['test', []], ['build', ['sim', 'desk']], ['test', ['sim']]]);
     expect(steps[0].from).toBe(0);
-    expect(steps[1].from).toBeGreaterThanOrEqual(steps[0].marks[1][1]);
+    expect(steps[2].from).toBeGreaterThanOrEqual(steps[1].marks[1][1]);
   } finally {
     turn.kill();
     for (let k = 0; k < 20 && existsSync(at); k++) {
