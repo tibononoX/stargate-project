@@ -2,7 +2,7 @@
 
 ## Job
 
-What one meets and sees between the open gate's water and the tunnel, going in and coming out: the place behind the water (bright, pale, no floor nor far end), where one may stand, look round and step back out; the water from its edge as the eye goes through; what crosses the water cut at it, nothing of it shown on its other side; the outline of one's body left in it as one comes out.
+What one meets and sees between the open gate's water and the tunnel, going in and coming out: the place behind the water (bright, pale, no floor nor far end), where one may look round and step back out as long as one's body is not all through the water; the water from its edge as the eye goes through; what crosses the water cut at it, nothing of it shown on its other side; the outline of one's body left in it as one comes out.
 **Not its job**: when the wormhole takes one, and the world there ([the trip through the gate](the-trip-through.md)); the tunnel, and that place drawn out into lines ([the tunnel](the-tunnel.md)); the water itself ([the event horizon drawn](the-horizon-drawn.md)).
 
 ## Owns
@@ -17,7 +17,7 @@ What one meets and sees between the open gate's water and the tunnel, going in a
 - `draw/shaders/pass/imprint_corners.wgsl`
 - `draw/shaders/pass/imprint.wgsl`
 
-**Door**: `desk::crossing`: `Crossing` (`within`, `told`, `leaves`), `Seen`, `Limbs`, `CLOSES`; `Flown::crosses`, `Flown::eye_by_the_water`, `Flown::eye_before`, `Flown::beyond_beat`, `Flown::out_of_sight`; `draw::through`: `Block`, `Look`, `LOOK`, `Shown`, `Cut`, `LIMBS`, `Scene::through_told`; `cutAway_` (`through.wgsl`).
+**Door**: `desk::crossing`: `Crossing` (`within`, `told`, `leaves`), `Seen`, `Limbs`, `CLOSES`; `Flown::crosses`, `Flown::eye_by_the_water`, `Flown::eye_before`, `Flown::beyond_beat`, `Flown::out_of_sight`, `Flown::is_led`, `Flown::led_way`; `draw::through`: `Block`, `Look`, `LOOK`, `Shown`, `Cut`, `LIMBS`, `Scene::through_told`; `cutAway_` (`through.wgsl`).
 
 Door sum: `64e92916`
 
@@ -28,6 +28,8 @@ In: where one on foot is from the gate at each frame, whether its wormhole is ca
 ## How it is built
 
 **Which side** (`crossing.rs`). One's body is before the gate, within (gone through its water from before it) or round its back: known by how it went, not by where it is, since the ground behind the gate is both. The eye is worked out from that each frame: past the water where it is behind the gate's plane and one is in there, or the way from one's own eyes to it goes through the ring (`sim::passing::eye_within`). By one's own eyes the two go together; from behind one, the camera comes in after one, held 2.4 m behind there, and follows one out, then is kept before the water as before a wall (`eye_held`: never a jump, whatever the view's distance); as the gate opens or shuts behind one it takes 0.3 s to come round, with none of the place shown on its way. What the card is told is worked out from plain figures (`Crossing::told`, `Seen`), so that a viewer may ask it with the eye anywhere.
+
+**Whose say** (`Flown::is_led`, `Flown::led_way`). To 0.5 m past the water (`THROUGH`) one goes as one likes, and back out; from there on one is led, to 1.3 m in, where the wormhole takes one; coming out one is led to right outside. Led, nothing is taken from the player (`Flown::step`), as in the tunnel. The camera behind one comes into one's own eyes as one goes in, in 0.5 s (`Walking::within`, `comes_in`), one fading into the place before it; stepped back out, it goes back behind one.
 
 **The place** (`pass/beyond.wgsl`), last over all that is behind it, in the scene's own picture, before its edges are smoothed: straight streaks on three tubes round the way ahead, so that they go by one another as the eye moves; the water's back from its picture; an eye less than 0.4 m past it still sees the world through it, one less than 0.5 m before it sees it pale: at the plane both sides are the same picture, so that going through has no cut. The person's own pixels bear a mark (`OF_HIM`): the place is laid round him, and a thinner share of it over him (`beyondHim`). Its colours are the screen's: with the new light on, the light that shows as them (`paintedOn`), and its share over him is worked out by the screen's colours too: a share laid over light would lose a man in shade in it. Its colours and strengths are numbers told (`Look`), none in the shader's text. Once nothing of the world shows, only he and the place are drawn (`Shown::alone`).
 
@@ -41,7 +43,7 @@ Whatever crosses the water: a `Cut` each.
 
 ## What must hold
 
-- One goes in from before it only; a step or two in one may step back; it takes one further in: `one_goes_through_it_from_before_it_only`, `it_takes_one_only_further_in`, `one_steps_through_the_gate_to_the_world_dialled`.
+- One goes in from before it only; half through one may step back; all through, one goes on by oneself and it takes one, further in: `one_goes_through_it_from_before_it_only`, `it_takes_one_only_further_in`, `one_steps_through_the_gate_to_the_world_dialled`.
 - The camera goes through after one, in and out, with no jump: `the_camera_goes_through_after_one`.
 - What is behind the gate and out of the view is not drawn: `every_renderer_asks_the_sight`.
 

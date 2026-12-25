@@ -1,7 +1,7 @@
 //! One in the water of an open gate (`sim::passing`): gone through it into the place behind it, or round the gate to its back; which side of the water
 //! the eye is on; what of one is cut away there; the outline left in it as one comes out. Told to the card each frame (`draw::through`).
 use draw::through::{Block, Cut, LIMBS, LOOK, Shown};
-use sim::passing::{STEPS_OUT, WIDE, eye_held, eye_within, goes_through};
+use sim::passing::{STEPS_OUT, THROUGH, WIDE, eye_held, eye_within, goes_through};
 use sim::rig::smooth;
 use world::moment::At;
 
@@ -17,6 +17,8 @@ const COMES_ROUND: f64 = 0.3;
 const AT_IT: f64 = 0.5;
 /// Past the water by this much, m, the eye sees nothing of the world through it (`pass/beyond.wgsl`: 0.4).
 const NOTHING: f64 = 0.45;
+/// How near the camera is to one's own eyes as one begins to fade before it, and as nothing is left of one, m.
+const FADES: [f64; 2] = [1.6, 0.8];
 /// How fast the place's streaks drift, m/s, and how much faster as the wormhole is about to take one.
 const DRIFTS: f64 = 0.7;
 const RUSHES: f64 = 9.0;
@@ -25,6 +27,8 @@ const RUSHES: f64 = 9.0;
 pub struct Crossing {
     /// Gone through the water from before it: in the place behind it.
     pub within: bool,
+    /// All of one is through it, and the wormhole about to take one: one goes on by oneself.
+    led: bool,
     /// Gone through it this frame, or in there since before: no walk round its back.
     pub(crate) through: bool,
     /// Gone round the gate to its back.
@@ -60,6 +64,10 @@ impl Crossing {
     pub(crate) fn arrives(&mut self) {
         *self = Crossing { within: true, eye: true, much: 1.0, held: 1.0, ..Crossing::default() };
     }
+    /// All of one gone through the water, one goes on by oneself, `at`: where one is from the gate; told while the world there is being made.
+    pub(crate) fn leads_on(&mut self, at: Option<[f64; 2]>) {
+        self.led |= self.within && at.is_some_and(|[_, z]| z < -THROUGH);
+    }
     /// One's outline left in the water, from now on.
     pub fn leaves(&mut self, limbs: Limbs) {
         self.left = Some((limbs, 0.0));
@@ -93,6 +101,9 @@ impl Crossing {
             look: LOOK,
             ..Block::default()
         };
+        // (The camera come up to him, on its way into his eyes: he fades into the place, never his inside seen.)
+        let far = base::sums::length([0, 1, 2].map(|k| seen.eye[k] - own[k]));
+        told.look.over_him += (1.0 - LOOK.over_him) * smooth(FADES[1], FADES[0], far) as f32;
         if let Some(((limbs, thick), t)) = &self.left {
             (told.limbs, told.thick, told.left[0]) = (*limbs, *thick, (t / CLOSES) as f32);
         }
@@ -120,6 +131,7 @@ impl Flown {
         c.centre = water.unwrap_or(c.centre);
         c.held = (c.held + dt / COMES_ROUND * if water.is_some() { 1.0 } else { -1.0 }).clamp(0.0, 1.0);
         c.through = c.within;
+        c.led &= c.within && water.is_some();
         let Some([x, z]) = at else { return (c.within, c.round, c.held) = (false, false, 0.0) };
         if water.is_none() {
             // (It shut with one in there: put back out before it.)
@@ -179,8 +191,19 @@ impl Flown {
         self.crossing = c;
         scene.through_told(queue, &told, shown);
     }
-    /// Whether all of one is past the water and the eye is not: nothing of him to draw.
+    /// Whether one goes in or comes out by oneself: nothing is taken from the player.
+    pub(crate) fn is_led(&self) -> bool {
+        self.crossing.led || self.trip.comes_out()
+    }
+    /// The way one goes by oneself, as one faces (to one's right, back): on into the wormhole, or straight out of the gate; none, one's own.
+    pub(crate) fn led_way(&mut self, s: f64) -> Option<[f64; 2]> {
+        let ahead = [self.at.yaw.sin(), -self.at.yaw.cos()];
+        let out = self.by_gate().is_some_and(|at| self.trip.steps_out(at[1], s));
+        if out { Some(ahead.map(|v| -v)) } else { self.crossing.led.then_some(ahead) }
+    }
+    /// Whether nothing of him is to be drawn: all of him past the water and the eye not, or the eye come to his own.
     pub(crate) fn out_of_sight(&self) -> bool {
-        self.crossing.within && !self.crossing.eye && self.own_eyes().is_some_and(|e| e[2] < -1.2)
+        let c = &self.crossing;
+        self.walking.is_nearly_in() || c.within && !c.eye && self.own_eyes().is_some_and(|e| e[2] < -1.2)
     }
 }

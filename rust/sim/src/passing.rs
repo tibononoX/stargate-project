@@ -23,6 +23,9 @@ pub fn goes_through(x: f64, before: f64, z: f64) -> bool {
 /// actual trip, giving him the opportunity to step back"): by how far in one is, never by the time.
 pub const TAKES: f64 = 1.3;
 pub const TAKES_ALONE: f64 = 4.2;
+/// Past its water by this much, m, all of one's body is through it: from there on one goes on by oneself and is not one's own master any more (the owner,
+/// 2026-12-25: one "can enter and keep control to go out as long as the body isn't fully on the other side").
+pub const THROUGH: f64 = 0.5;
 /// Whether it takes one: `eye` and `body`, how far before its plane each is.
 pub fn takes(eye: f64, body: f64) -> bool {
     body < -TAKES && eye < -TAKES || body < -TAKES_ALONE
@@ -47,10 +50,10 @@ pub struct StepsOut {
     pub most: f64,
 }
 pub const STEPS_OUT: StepsOut = StepsOut { from: -1.3, stops: 0.7, most: 2.6 };
-/// Whether one still steps out by oneself: `out`, how far before the gate's middle one is, m; `since`, since when, s; `asks`: whether the
-/// player asks to go anywhere (it ends it at once, but once out of the water only).
-pub fn steps_out(out: f64, since: f64, asks: bool) -> bool {
-    !(asks && out > 0.0) && out < STEPS_OUT.stops && since <= STEPS_OUT.most
+/// Whether one still steps out by oneself: `out`, how far before the gate's middle one is, m; `since`, since when, s. The player has no say in it (the owner,
+/// 2026-12-25: "the player getting OUT of the wormhole should be automatic, he shouldn't have the control").
+pub fn steps_out(out: f64, since: f64) -> bool {
+    out < STEPS_OUT.stops && since <= STEPS_OUT.most
 }
 
 /// How far behind one the camera stays in the place behind the water, m, and how far before the water it is kept while one stands outside, one's back to it.

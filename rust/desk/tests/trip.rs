@@ -31,7 +31,7 @@ fn white(seen: &[u8]) -> f64 {
     seen.chunks_exact(4).filter(|p| p[..3].iter().all(|v| *v >= 250)).count() as f64 / (seen.len() / 4) as f64
 }
 
-/// The gate of world 3000, its first address dialled 20 s ago: walked into 0.4 m right of its middle, a step past its water one may step back out, in that
+/// The gate of world 3000, its first address dialled 20 s ago: walked into 0.4 m right of its middle, its water touched, but not gone through by all of one's body, one may step back out, in that
 /// world still. Gone on further in, one is in the world of that address once it is made, 0.4 m to one's right of its gate's middle still, and walks out
 /// through its water by oneself to right outside it. The tunnel's white is all one sees as one arrives, and is gone 2.5 s later (ticket 89: it stayed for
 /// good).
@@ -45,10 +45,10 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     // (All the way the player asks to run on, to jump and to turn: none of it is heard from the step in to the end of the flash.)
     let walking = Asked { walks: true, foot: [0.0, -1.0], ..Asked::default() };
     let wild = Asked { yaw: 1.0, pitch: 0.5, pace: 2, jump: true, ..walking };
-    // (A step past its water, then back out of it: nothing has taken one.)
+    // (Half through its water, then back out of it: nothing has taken one.)
     let back = Asked { foot: [0.0, 1.0], ..walking };
     let mut beats = 0;
-    for (way, till) in [(&walking, -0.9), (&back, 0.6)] {
+    for (way, till) in [(&walking, -0.3), (&back, 0.6)] {
         while (f.by_the_gate().expect("by the gate")[1] - till) * way.foot[1] < 0.0 && beats < 1200 {
             f.step(way);
             f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");

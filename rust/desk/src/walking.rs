@@ -57,8 +57,10 @@ pub struct Walking {
     gathered: [f64; 2],
     met: crate::underfoot::Met,
     joined: Vec<Solid>,
-    /// Whether he is in the place behind a gate's water: its walls stop him.
+    /// Whether he is in the place behind a gate's water: its walls stop him, and the camera behind him comes into his own eyes.
     pub within: bool,
+    /// How much of its way there it has come, 0 to 1.
+    comes_in: f64,
     /// His body, once his figure is read.
     pub person: Option<crate::personed::Personed>,
     /// The camera on foot (today's `rig.ts`), the way of seeing asked, and where the view is drawn from now (none: his own eyes).
@@ -112,7 +114,7 @@ impl Walking {
         *self = Walking { done, ..Walking::with(person) };
     }
     fn with(person: Option<crate::personed::Personed>) -> Walking {
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), within: false, person, rig: None, view: View::Eyes, drawn: None, done: Default::default(), bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), within: false, comes_in: 0.0, person, rig: None, view: View::Eyes, drawn: None, done: Default::default(), bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
     }
 }
 impl Walking {
@@ -385,6 +387,11 @@ impl Walking {
     pub fn is_panned(&self) -> bool {
         self.pan[0].hypot(self.pan[1]) > 5.0
     }
+    /// Whether the camera is in his own eyes, or nearly, on its way into them.
+    pub(crate) fn is_nearly_in(&self) -> bool {
+        let far = |(e, own): (Eye, [f64; 3])| base::sums::length([0, 1, 2].map(|k| e.at[k] - own[k]));
+        self.comes_in > 0.0 && self.own_eye.is_some_and(|o| far(o) < 0.7)
+    }
     /// The next way of seeing (today's V): near, middle, far behind him, through his eyes.
     pub fn next_view(&mut self) {
         self.view = View::ALL[(self.view as usize + 1) % View::ALL.len()];
@@ -476,6 +483,9 @@ impl Walking {
         self.bob = head.map(|h| bobbed(self.bob.as_ref(), head_from(h, [m.x, m.y, m.z], m.facing), base::sums::length([m.vx, m.vz]) > 0.4 || !m.grounded, s));
         let (up, feet) = (rig.map > 0.004, [m.x, m.y, m.z]);
         let e = if self.view == View::Eyes && !up { bob_eye(Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, self.bob.as_ref(), m.facing, HEAD_BOB * self.motion) } else { eye_for(rig, &rigs, &over, false, Some(&room)) };
+        // (Gone into the wormhole's water he sees through his own eyes, by and by; stepped back out of it, from behind him again.)
+        self.comes_in = if self.view == View::Eyes { 0.0 } else { (self.comes_in + s / COMES_IN * if self.within { 1.0 } else { -1.0 }).clamp(0.0, 1.0) };
+        let e = if self.comes_in > 0.0 { into(e, Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, sim::rig::smooth(0.0, 1.0, self.comes_in)) } else { e };
         // (Up at the map one looks down on the world, not on the jumper's floor: its own upright by and by, `held`.)
         let (from_afar, held) = (rig.map, Held::leaning(held, feet, self.lean.0));
         let seen_from = aboard.filter(|_| from_afar > 0.0).map_or(held, |w| Held::leaning(held, feet, share(back(w.turned().1), sim::rig::smooth(0.0, 0.5, from_afar))));
@@ -493,6 +503,15 @@ impl Walking {
         self.keeps();
         At { up: chart.way([ex, ez], r), y: ey, yaw, pitch, ..*at }
     }
+}
+
+/// How long the camera takes from behind him into his own eyes, s.
+const COMES_IN: f64 = 0.5;
+/// From one eye to another, `k` of the way; round by the shorter way.
+fn into(a: Eye, b: Eye, k: f64) -> Eye {
+    let mix = |a: f64, b: f64| a + (b - a) * k;
+    let round = (b.yaw - a.yaw + core::f64::consts::PI).rem_euclid(core::f64::consts::TAU) - core::f64::consts::PI;
+    Eye { at: [0, 1, 2].map(|i| mix(a.at[i], b.at[i])), pitch: mix(a.pitch, b.pitch), yaw: a.yaw + round * k, roll: mix(a.roll, b.roll) }
 }
 
 #[cfg(test)]

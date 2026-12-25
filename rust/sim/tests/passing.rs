@@ -21,11 +21,10 @@ fn it_takes_one_only_further_in() {
 #[test]
 fn one_comes_out_as_far_aside_and_stops_right_outside() {
     assert_eq!([aside(0.7), aside(-2.0), aside(3.0)], [0.7, -1.4, 1.4]);
-    assert!(steps_out(STEPS_OUT.from, 0.0, false) && STEPS_OUT.from < 0.0, "from behind the water");
-    assert!(steps_out(-0.2, 0.5, true), "none stops in the water");
-    assert!(!steps_out(0.3, 1.0, true), "out of it, the player asks: at once");
-    assert!(!steps_out(0.71, 1.0, false), "right outside");
-    assert!(!steps_out(0.6, 2.7, false), "something in the way");
+    assert!(steps_out(STEPS_OUT.from, 0.0) && STEPS_OUT.from < 0.0, "from behind the water");
+    assert!(steps_out(-0.2, 0.5) && steps_out(0.3, 1.0), "none stops in the water, nor at it");
+    assert!(!steps_out(0.71, 1.0), "right outside");
+    assert!(!steps_out(0.6, 2.7), "something in the way");
 }
 
 /// The camera behind one who goes in at a walk, then out: never a jump, through the water before one is taken, out of it once one stands outside.

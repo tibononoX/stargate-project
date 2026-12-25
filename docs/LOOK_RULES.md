@@ -145,10 +145,13 @@ used to that lamp sees it; the land and the stars outside its light stay as they
 - **Behind the water there is a place first** (the owner, 2026-12-25, by two clips; the Rust game: [In and out](wormhole-plan/in-and-out.md)): bright pale cyan, lit by itself, the same by day
   and by night, no floor nor far end, long soft straight streaks drifting, the water's back with its glints behind one. Seen as soon as the eye, one's own or the camera, is
   through the water; a thin white line and a soft pale glow as it goes through.
-- **One may step back out of it**: the tunnel takes one 1.3 m in, by how far in one is, never at the touch nor by the time. No white flash going in.
+- **One may step back out of it as long as one's body is not all through the water** (the owner, 2026-12-25): one is one's own master to 0.5 m past it, for as long as one likes; from there one goes
+  on by oneself, and the tunnel takes one 1.3 m in. By how far in one is, never at the touch nor by the time. No white flash going in.
+- **One goes in through one's own eyes** (the same day): seen from behind, the view comes smoothly into them as one goes through the water (0.5 s), and stays in them to the other side; back behind
+  one if one steps back.
 - **It takes one drawn out into lines** ("The Ark of Truth"): the place and whoever is in it break up into fine level lines, what is ahead first, each in the colours of the picture it came
   from, then the dark between them, over the tunnel. Nothing of it stands still.
-- **One comes out as one went in**: the white thins into that place, one walks out through the water by oneself, right outside it (0.7 m), and one's outline stays in the water
+- **One comes out as one went in**: the white thins into that place, one walks out through the water by oneself, the player with no say in it till one stands right outside (0.7 m), and one's outline stays in the water
   a moment, closing in (0.6 s).
 - **Nothing that crosses the water shows on its other side**, whatever it is: cut at its plane, its shadow with it.
 - The tunnel keeps the modern look, "The Ark of Truth"'s and "Continuum"'s: blue cloud, crisp rings of light, the stars through its wall. **It feels fast** (the owner, the same

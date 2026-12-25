@@ -7,6 +7,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use rules::gate::{GateEvent, Outcome};
 use sim::passing::{STEPS_OUT, aside, steps_out, takes};
+use sim::rig::View;
 use web_time::Instant;
 use world::worlds::Which;
 
@@ -118,14 +119,17 @@ impl Trip {
     pub fn there(&self) -> bool {
         self.going.as_ref().is_some_and(|g| g.there.is_some())
     }
-    /// Whether one still steps out of the gate by oneself, `s` seconds on: `out`, how far before it; `asks`: whether the player asks to go
-    /// anywhere.
-    pub fn steps_out(&mut self, out: f64, s: f64, asks: bool) -> bool {
+    /// Whether one still steps out of the gate by oneself, `s` seconds on: `out`, how far before it.
+    pub fn steps_out(&mut self, out: f64, s: f64) -> bool {
         let Some(since) = self.comes.as_mut() else { return false };
         *since += s;
-        if !steps_out(out, *since, asks) {
+        if !steps_out(out, *since) {
             self.comes = None;
         }
+        self.comes.is_some()
+    }
+    /// Whether one is coming out of it by oneself.
+    pub(crate) fn comes_out(&self) -> bool {
         self.comes.is_some()
     }
     /// One is put elsewhere, or no longer on foot: stepping out by oneself is over.
@@ -206,6 +210,7 @@ impl Flown {
             let detail = self.detail();
             self.trip.ahead.ask((ID, world), place, (detail, base::jobs::Need::UnderTheFeet), pool);
         }
+        self.crossing.leads_on(at);
         self.trip.ahead.beat(card, pool, (scene.size(), self.screen), &self.trust, scene)?;
         if let Some(a) = self.trip.ahead.get_mut(ID) {
             a.grow(pool);
@@ -232,6 +237,8 @@ impl Flown {
                 tunnel.begin(card, scene)?;
                 self.parts.push((&TUNNEL, now, now.elapsed()));
                 self.trip.going = Some(Going { aside: aside(x), planet: l.planet, tunnel, began: now, said: now, there: None });
+                // (Through one's own eyes from here on: the view has come to them already, `Walking::comes_in`.)
+                self.walking.view = View::Eyes;
                 println!("into the gate, for the world of seed {seed}");
             } else {
                 // (It does not: out of it again.)
