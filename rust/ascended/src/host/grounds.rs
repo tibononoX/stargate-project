@@ -74,6 +74,25 @@ impl Grounds {
             false => Poll::Ready(Err("it was never heard: is its view before the others, is its world in?".into())),
         }
     }
+    /// The Wormhole Viewer's trip as it is asked, drawn: then what it shows, in words. With no words, as it is now.
+    pub fn ridden(&mut self, views: &mut Views, words: &[String], first: bool) -> Poll<Result<String, String>> {
+        let w = views.want_wormhole();
+        if first {
+            self.frames = 0;
+            if !words.is_empty()
+                && let Err(e) = w.ask(words)
+            {
+                return Poll::Ready(Err(e));
+            }
+        }
+        // (Two frames of it at the least: the picture shown is the one before's.)
+        self.frames += 1;
+        match w.settled() && self.frames > 2 {
+            true => Poll::Ready(Ok(w.said())),
+            false if self.frames < MOST => Poll::Pending,
+            false => Poll::Ready(Err("it was never drawn: is its view before the others, is its world in?".into())),
+        }
+    }
     /// A place heard as it is asked, then some of it written beside the window: its sound, its picture, its figures.
     pub fn written(&mut self, views: &mut Views, (words, to): (&[String], PathBuf), pool: &Pool, first: bool) -> Poll<Result<String, String>> {
         let (seconds, words) = match long(words) {
