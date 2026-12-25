@@ -38,6 +38,7 @@ The puddle jumper as Play in 3D draws it (today's `tuner/ships/*`): its model at
 - `forms/src/jumper/pods.rs`
 - `forms/src/jumper/pods/arm.rs`
 - `forms/src/jumper/pods/bay.rs`
+- `forms/src/jumper/pods/closing.rs`
 - `forms/src/jumper/pods/inside.rs`
 - `forms/src/jumper/pods/places.rs`
 - `forms/src/jumper/ramp.rs`
@@ -100,15 +101,15 @@ Another shape: a `Shape` in the place of `SHAPE`.
 
 ## What must hold
 
-- Its shape, model, drawing and what one walks on are today's, but for its sides ("Why so"): `its_shape_is_today_s`, `its_model_is_today_s`, `its_drawing_is_today_s`, `what_one_walks_on_is_today_s`. Its cabin is today's but its rear wall, its side's rules and faces too: `its_meshes_are_today_s`, `its_rules_are_today_s`, `its_side_s_meshes_are_today_s`, `its_side_s_rules_are_today_s`.
+- Its shape, model, drawing and what one walks on are today's, but for its sides ("Why so"): `its_shape_is_today_s`, `its_model_is_today_s`, `its_drawing_is_today_s`, `what_one_walks_on_is_today_s`. Its cabin is today's but its rear wall and what is cut back behind its benches for the pods' arms, its side's rules and faces too: `its_meshes_are_today_s`, `its_rules_are_today_s`, `its_side_s_meshes_are_today_s`, `its_side_s_rules_are_today_s`.
 - Drawn parked by the gate, and seen from outside it 22 m off once sat in and the view key pressed: `the_jumper_is_drawn_by_the_gate`.
 - On hillsides of 5 and 15 degrees walked up into, along to its cockpit and out again, his feet on its floor; at 100 m/s, turning and rolling, got up in, walked in to its back and sat in again; banked and pitched 45 degrees, he sits in it as when it is level: `he_walks_in_it_on_a_slope_and_as_it_flies`. Walked to, its ramp lowered by the use key, walked up and along, its pilot's seat sat down in by the use key, flown, stood up from: `he_walks_aboard_and_sits_down`. Walked to, up its ramp and aboard, sat on a bench (its power asked for in vain), stood up from and walked out, twice, the second time asking for no memory of ours a beat: `a_beat_at_the_jumper_asks_for_no_memory` (`desk/tests/memory.rs`).
-- On their way out no part of a pod or of a weapon bay goes through the hull or another part, but what is held together (`forms/tests/jumper_ways.rs`): `a_pod_goes_out_through_nothing`, `a_weapon_bay_s_panel_goes_out_through_nothing`; a pod's arm goes level, its pinions roll without slipping, its engine's halves end level, its bay is open aft: `its_arm_goes_level_one_length_out_of_another`, `its_pinions_roll_on_their_racks`, `its_engine_s_two_halves_make_one_nozzle`, `its_pods_bays_are_open_at_the_hull_s_rear`; at most 100,000, 70,000, 40,000 and 14,000 triangles by level: `what_it_costs_to_draw`.
+- On their way out no part of a pod or of a weapon bay goes through the hull or another part, but what is held together (`forms/tests/jumper_ways.rs`): `a_pod_goes_out_through_nothing`, `a_weapon_bay_s_panel_goes_out_through_nothing`; a pod's arm goes level, its pinions roll without slipping, its engine's halves end level, its bay is open aft, and closed there but for a seam with the pod in: `its_arm_goes_level_one_length_out_of_another`, `its_pinions_roll_on_their_racks`, `its_engine_s_two_halves_make_one_nozzle`, `its_pods_bays_are_open_at_the_hull_s_rear`, `its_pods_shut_close_their_bays_at_the_rear`; at most 100,000, 70,000, 40,000 and 14,000 triangles by level: `what_it_costs_to_draw`.
 - From its pilot's seat, flying in clear weather, the land and the sky through its windshield as without its glass, within 2 of 255; from outside, hovering, its glass seen: `through_the_windshield_the_land_is_as_outside` (`desk/tests/windshield.rs`).
 
 ## Why so
 
-To the bit, as the owner asked of the jumper (2026-12-20), but its sides, ours since 2026-12-22, as the owner asked ("rework the Jumper's pods with the new references", "focus mostly on the pods arms and the weapon bay"): the pods' arms, engines, bays and panels' inner sides, the way they go out, the weapon bays. What they are and why is in [the pods](../../../docs/jumper-plan/06-pods.md) and [the weapon bays](../../../docs/jumper-plan/07-weapons.md). How far a pod goes out is one number, `REACH` in `forms/src/jumper/pods/places.rs`. The tests against today's leave out the meshes `outside`, `aft`'s rear wall, the pods, the weapons and the nozzles' glows; what is worked out from the whole ship's size is held within a few millimetres, and what one walks on within its rooms.
+To the bit, as the owner asked of the jumper (2026-12-20), but its sides, ours since 2026-12-22, as the owner asked ("rework the Jumper's pods with the new references", "focus mostly on the pods arms and the weapon bay"): the pods' arms, engines, bays and panels' inner sides, the way they go out, the weapon bays. What they are and why is in [the pods](../../../docs/jumper-plan/06-pods.md) and [the weapon bays](../../../docs/jumper-plan/07-weapons.md). How far a pod goes out is one number, `REACH` in `forms/src/jumper/pods/places.rs`. The tests against today's leave out the meshes `outside`, `aft`'s rear wall, what is by the arms' wells in `aft` and `fore`, the pods, the weapons and the nozzles' glows; what is worked out from the whole ship's size is held within a few millimetres, and what one walks on within its rooms.
 
 ## Cost
 

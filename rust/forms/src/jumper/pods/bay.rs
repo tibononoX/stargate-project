@@ -84,12 +84,13 @@ fn well(mesh: &Mesh, dark: V3) {
         let c = corners.map(|p| Corner { p, n, l: None, lit: Some(if p[0] > BAY_BACK - 0.01 { 0.22 } else { 0.08 }) });
         mesh.poly(&c, dark, mat::BELLY, How::facing(n));
     };
-    let (x0, x1, y0, y1, z0, z1) = (WELL.back, BAY_BACK, WELL.low, WELL.high, WELL.aft, WELL.fore);
-    face([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0.0, 1.0, 0.0]);
-    face([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], [0.0, -1.0, 0.0]);
-    face([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], [0.0, 0.0, 1.0]);
-    face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0.0, 0.0, -1.0]);
-    face([[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], [1.0, 0.0, 0.0]);
+    let (x0, x1, round) = (WELL.back, BAY_BACK, WELL.section());
+    for (i, &[az, ay]) in round.iter().enumerate() {
+        let [bz, by] = round[(i + 1) % round.len()];
+        let l = length([bz - az, by - ay]);
+        face([[x0, ay, az], [x1, ay, az], [x1, by, bz], [x0, by, bz]], [0.0, (bz - az) / l, (ay - by) / l]);
+    }
+    mesh.flat(&round.map(|[z, y]| [x0, y, z]), [1.0, 0.0, 0.0], mul(dark, 0.08), mat::BELLY);
 }
 
 /// The bay, and what in it stays.
@@ -137,7 +138,7 @@ pub fn bay(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     }
     // (Its back, in one, round the hole: up its aft edge and down its fore one, along the ship and up.)
     let outline = back_of(&strips, &at);
-    let back = with_holes(&outline, &[vec![[WELL.aft, WELL.low], [WELL.fore, WELL.low], [WELL.fore, WELL.high], [WELL.aft, WELL.high]]]);
+    let back = with_holes(&outline, &[WELL.section().to_vec()]);
     for tri in triangles(&back) {
         let c = tri.map(|i| Corner { p: [BAY_BACK, back[i][1], back[i][0]], n: [1.0, 0.0, 0.0], l: None, lit: Some(0.22) });
         mesh.poly(&c, dark, mat::BELLY, How::facing([1.0, 0.0, 0.0]));
@@ -145,6 +146,7 @@ pub fn bay(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     well(mesh, dark);
     let mouth = mouth(flank);
     behind_the_rear(mesh, s, &mouth, dark);
+    super::closing::wedge(mesh, s, flank);
     // (What is laid in it: not at the coarser levels of detail.)
     if mesh.level < 2 {
         laid_in(mesh, s, &mouth);
@@ -160,7 +162,7 @@ fn behind_the_rear(mesh: &Mesh, s: &Shape, mouth: &[P2], dark: V3) {
         }
     }
 }
-/// The plates on its back (along the ship, up).
+/// The plates on its back (along the ship, up), clear of the hole to the well.
 const PLATES: [&[P2]; 13] = [
     &[[-3.0, 1.2], [-2.6, 1.2], [-2.6, 0.93]],
     &[[-2.86, 0.86], [-2.64, 0.9], [-2.6, 0.87], [-2.6, 0.65], [-2.74, 0.65]],
@@ -174,7 +176,7 @@ const PLATES: [&[P2]; 13] = [
     &[[-1.25, 1.2], [-0.99, 1.2], [-0.84, 1.08], [-0.84, 0.42], [-1.25, 0.42]],
     &[[-0.81, 1.01], [-0.4, 1.01], [-0.4, 0.42], [-0.81, 0.42]],
     &[[-0.37, 1.01], [-0.07, 1.01], [0.0, 0.96], [0.0, 0.62], [-0.37, 0.62]],
-    &[[-0.37, 0.59], [0.36, 0.59], [0.36, 0.12], [-0.37, 0.12]],
+    &[[-0.37, 0.59], [0.36, 0.59], [0.36, 0.12], [-0.08, 0.12], [-0.08, 0.415], [-0.37, 0.415]],
 ];
 const SLATE: V3 = [0.27, 0.295, 0.32];
 fn laid_in(mesh: &Mesh, s: &Shape, mouth: &[P2]) {

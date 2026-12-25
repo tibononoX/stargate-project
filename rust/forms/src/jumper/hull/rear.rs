@@ -113,12 +113,25 @@ pub fn rear(solid: &Mesh, door_mesh: &Mesh, hull: &Hull, ring: &[P2], flank: &[R
         v < foot || v > head
     };
     solid.worn(&surf, &rim, 0.0, col, Worn { light: Some(&light), hole: true, keep: Some(&kept), ..Worn::default() });
-    solid.wall(&surf, &rim, [-REAR_SUNK, 0.0], mul(col, 0.8), mat::HULL, true, &kept);
-    for line in [&in_port[1..], &in_over, &in_star[..in_star.len() - 1]] {
+    // (Set back it lies a little higher: straight along the ship, the mouths are as high there. The step down to it ends level with their foot.)
+    let higher = -REAR_SUNK * e.rear_out[1];
+    let level_foot = foot - higher / up[1];
+    let ([low_port, _, _], [_, _, low_star]) = (parted(&inner, level_foot), parted(&inner, level_foot));
+    let step = [&low_port[..], &in_over, &low_star].concat();
+    let kept_step = |i: usize| {
+        let v = (step[i][1] + step[(i + 1) % step.len()][1]) / 2.0;
+        v < level_foot || v > head
+    };
+    solid.wall(&surf, &step, [-REAR_SUNK, 0.0], mul(col, 0.8), mat::HULL, true, &kept_step);
+    if let (Some(&[x, v]), Some(&[a, b])) = (low_port.last(), in_port.last()) {
+        for side in [1.0, -1.0] {
+            let corners = [surf.at(side * x, v, 0.0), surf.at(side * x, v, -REAR_SUNK), surf.at(side * a, b, 0.0)];
+            solid.flat(&corners, [-side, 0.0, 0.0], mul(col, 0.8), mat::HULL);
+        }
+    }
+    for line in [&low_port[1..], &in_over, &low_star[..low_star.len() - 1]] {
         solid.groove(&surf, line, 0.03, -REAR_SUNK, Some(&light));
     }
-    // (Set back it lies a little higher: straight along the ship, the mouths are as high there.)
-    let higher = -REAR_SUNK * e.rear_out[1];
     let sunk = mouth.iter().map(|[x, y]| [*x, (y - higher) / up[1]]).collect::<Vec<P2>>();
     let ([port, _, star], [_, over, _]) = (parted(&inner, sunk[0][1]), parted(&inner, sunk[sunk.len() - 1][1]));
     let notch = &sunk[1..sunk.len() - 1];

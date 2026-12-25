@@ -68,15 +68,20 @@ fn pairs(flat: &[f64]) -> Vec<P2> {
     flat.chunks(2).map(|c| [c[0], c[1]]).collect()
 }
 
-/// The aft cabin's rear wall, made first, stops short of the pods' bays since 2026-12-22, so that these are open at the hull's rear: all after it is
-/// today's to the bit, and what is not is that wall.
-fn after_its_rear_wall(level: usize, ours: &[f32], theirs: &[f32]) {
-    let same = ours.chunks_exact(48).rev().zip(theirs.chunks_exact(48).rev()).take_while(|(a, b)| a.iter().zip(*b).all(|(a, b)| a.to_bits() == b.to_bits())).count();
-    let wall = &ours[..ours.len() - same * 48];
-    println!("level {level}, aft: {same} triangles today's, its rear wall {}", wall.len() / 48);
-    assert!(same > 0 && wall.len() / 48 < 200, "level {level}, aft: {} triangles not today's", wall.len() / 48);
-    let behind = wall.chunks_exact(16).all(|c| c[2] < -2.0 && c[0].abs() < 1.75);
-    assert!(behind, "level {level}, aft: something other than its rear wall is not today's");
+/// The aft cabin's rear wall stops short of the pods' bays since 2026-12-22, so that these are open at the hull's rear; since 2026-12-25 the wells the
+/// pods' arms slide out of are longer, and what is cut back for them, out of sight behind the benches: all else is today's to the bit.
+fn but_by_the_bays(what: &str, ours: &[f32], theirs: &[f32]) {
+    let bits = |t: &[f32]| t.iter().map(|v| v.to_bits()).collect::<Vec<u32>>();
+    let today: std::collections::HashSet<Vec<u32>> = theirs.chunks_exact(48).map(bits).collect();
+    let new: Vec<&[f32]> = ours.chunks_exact(48).filter(|t| !today.contains(&bits(t))).collect();
+    println!("{what}: {} triangles, {} of them not today's", ours.len() / 48, new.len());
+    assert!(new.len() < 300 && new.len() * 2 < ours.len() / 48, "{what}: {} triangles not today's", new.len());
+    let (floor, low) = (forms::jumper::cabin::floor() as f32, forms::jumper::pods::WELL.high as f32 + 0.2);
+    for t in new {
+        let all = |of: &dyn Fn(&[f32]) -> bool| t.chunks_exact(16).all(of);
+        let there = all(&|c| c[2] < -2.0 && c[0].abs() < 1.75) || all(&|c| (c[1] - floor).abs() < 1e-5) || all(&|c| c[0].abs() > 0.4 && c[1] < low);
+        assert!(there, "{what}: something but its rear wall, its floor and what is by the wells is not today's, at {:?}", &t[..3]);
+    }
 }
 
 #[test]
@@ -96,14 +101,14 @@ fn its_meshes_are_today_s() {
         for (name, ours) in [("fore", rooms.fore.data()), ("aft", rooms.aft.data()), ("leaf.0", leaves[0].data()), ("leaf.1", leaves[1].data())] {
             let theirs = list::<f32>(&format!("jumperCabin/{name}.{level}.f32")).unwrap_or_default();
             assert_eq!(theirs.len() as u64, case["sizes"][name].as_u64().unwrap(), "{name}: read whole");
-            if name == "aft" {
-                after_its_rear_wall(level, &ours, &theirs);
+            if name == "aft" || (name == "fore" && level < 3) {
+                but_by_the_bays(&format!("level {level}, {name}"), &ours, &theirs);
                 continue;
             }
             t.mesh(&format!("level {level}, {name}"), &ours, &theirs);
         }
     }
-    t.done("its rooms and its door's leaves, 12 meshes at 4 levels");
+    t.done("its rooms and its door's leaves, its leaves at 4 levels");
 }
 
 fn tubes() -> Vec<Tube> {
