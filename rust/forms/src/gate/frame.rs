@@ -71,7 +71,7 @@ fn crest_at(u: f64) -> f64 {
 /// A scale between its corners (left and right at its top, then at its foot), parted by its crest: a sharp fold in one clean bend, highest at its middle and melting
 /// into both corners; on either side of it a smooth hollow, one looking up and right, the other down and left (the replica's photographs; the owner, 2026-12-25:
 /// not "ridgy", the line across it sharp). `pieces`: how many across, and from its crest to its edge.
-pub(crate) fn scale(b: &mut Build, [tl, tr, br, bl]: [V3; 4], up: f64, stone: f64, pieces: [usize; 2]) {
+pub fn scale(b: &mut Build, [tl, tr, br, bl]: [V3; 4], up: f64, stone: f64, pieces: [usize; 2]) {
     let flat = |u: f64, v: f64, high: f64| -> V3 {
         let at = |i: usize| mix(mix(bl[i], br[i], u), mix(tl[i], tr[i], u), v);
         [at(0), at(1), at(2) + high]
