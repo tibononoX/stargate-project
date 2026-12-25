@@ -47,8 +47,18 @@ fn lookAt_(i: i32, m: mat3x3f, q: vec3f, n: i32) -> f32 {
   let c: vec3i = fr.u_lookCell[i] + vec3i(cell);
   var f: vec3f = p - cell;
   f = f * f * (3.0 - 2.0 * f);
-  var a: vec4f = vec4f(lookHash_(c, n), lookHash_(c + vec3i(1, 0, 0), n), lookHash_(c + vec3i(0, 1, 0), n), lookHash_(c + vec3i(1, 1, 0), n));
-  let b: vec4f = vec4f(lookHash_(c + vec3i(0, 0, 1), n), lookHash_(c + vec3i(1, 0, 1), n), lookHash_(c + vec3i(0, 1, 1), n), lookHash_(c + vec3i(1, 1, 1), n));
+  // (Its eight corners' numbers, `lookHash_`'s to a bit, their products made once.)
+  let x: u32 = u32(c.x) * 374761393u;
+  let y: u32 = u32(c.y) * 668265263u;
+  let z: u32 = u32(c.z) * 2246822519u;
+  let k: u32 = u32(n) * 1274126177u;
+  let level_: vec4u = vec4u(x, x + 374761393u, x, x + 374761393u) ^ (vec4u(y, y, y + 668265263u, y + 668265263u) ^ vec4u(k));
+  var under_: vec4u = level_ ^ vec4u(z);
+  var over_: vec4u = level_ ^ vec4u(z + 2246822519u);
+  under_ = (under_ ^ (under_ >> vec4u(13u))) * 1103515245u;
+  over_ = (over_ ^ (over_ >> vec4u(13u))) * 1103515245u;
+  var a: vec4f = vec4f(under_ ^ (under_ >> vec4u(16u))) / 4294967296.0;
+  let b: vec4f = vec4f(over_ ^ (over_ >> vec4u(16u))) / 4294967296.0;
   a = mix(a, b, f.z);
   return 0.5 + 1.16 * (mix(mix(a.x, a.y, f.x), mix(a.z, a.w, f.x), f.y) - 0.5);
 }

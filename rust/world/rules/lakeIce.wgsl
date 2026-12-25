@@ -22,22 +22,40 @@ fn lakeBlown_(w: vec2f, px: f32) -> f32 {
   return 0.42 * lakeForm_(w, vec2f(88.0, 33.0), 4751, px) + 0.27 * lakeForm_(w, vec2f(27.0, 8.2), 4752, px) + 0.17 * lakeForm_(w, vec2f(7.4, 2.3), 4753, px)
     + 0.09 * lakeForm_(w, vec2f(2.3, 0.8), 4756, px) + 0.05 * lakeForm_(w, vec2f(0.7, 0.3), 4757, px);
 }
-// Its height at the pixel, kept for its light, and the pixel's place by the wind.
-var<private> lakeHigh_: f32 = 0.5;
-var<private> lakeAt_: vec2f = vec2f(0.0);
+// One of its sizes, `by` its share of the height, laid on `sum`: the height (x), and how it rises along the wind and across it, a hand's forms as softly as half a metre of light over
+// them would have them (yz).
+fn lakeRise_(sum: vec3f, w: vec2f, size: vec2f, by: f32, n: i32, px: f32) -> vec3f {
+  let far: f32 = lost(px, size.y);
+  if (far >= 1.0) {
+    return sum + vec3f(0.5 * by, 0.0, 0.0);
+  }
+  let turn: f32 = 0.05 * f32(n * 7 % 5 - 2);
+  let long: f32 = 0.9 + 6.0 * turn;
+  let its: vec3f = sameD_(vec2f(w.x + long * w.y, w.y - turn * w.x) / size, n);
+  let up: vec2f = its.yz / size;
+  let soft: f32 = by * (1.0 - far) * size.y / (size.y + 0.6);
+  return sum + vec3f(by * mix(its.x, 0.5, far), soft * (up.x - turn * up.y), soft * (long * up.x + up.y));
+}
+// How its snow rises at the pixel, along the wind and across it, kept for its light.
+var<private> lakeLean_: vec2f = vec2f(0.0);
 // How much of it lies under snow there, `some` its share of the whole lake (the owner, 2026-12-25: "What are the white "trails"/"lines" and can you improve them?"): fields of it, thin and
 // ragged at their edges, the ice seen through; and on the lee of each what the wind draws off it, in threads, each its own length. Its mean from far.
 fn lakeCovered_(q: vec3f, p: vec2f, some: f32, px: f32) -> f32 {
   let w: vec2f = lakeWind_(p);
   // (More of it here, swept clean there, one lake more than another: by the planet's own place, so that a lake keeps its fields.)
   let from_: f32 = 0.648 - 0.33 * some - 0.28 * (lookAt_(16, LOOK16_, q, 4754) - 0.5) - 0.16 * (lookAt_(15, LOOK15_, q, 4755) - 0.5);
-  lakeHigh_ = lakeBlown_(w, px);
-  lakeAt_ = w;
+  // (`lakeBlown_`'s five, with their slopes.)
+  var rise: vec3f = lakeRise_(vec3f(0.42 * lakeForm_(w, vec2f(88.0, 33.0), 4751, px), 0.0, 0.0), w, vec2f(27.0, 8.2), 0.27, 4752, px);
+  rise = lakeRise_(rise, w, vec2f(7.4, 2.3), 0.17, 4753, px);
+  rise = lakeRise_(rise, w, vec2f(2.3, 0.8), 0.09, 4756, px);
+  rise = lakeRise_(rise, w, vec2f(0.7, 0.3), 0.05, 4757, px);
+  lakeLean_ = rise.yz;
+  let high: f32 = rise.x;
   let thread: f32 = 0.65 * lakeForm_(w, vec2f(41.0, 1.15), 4759, px) + 0.35 * lakeForm_(w, vec2f(15.0, 0.33), 4762, px);
-  let thick: f32 = smoothstep(from_ - 0.01, from_ + 0.10, lakeHigh_ + 0.10 * (thread - 0.5));
-  var much: f32 = smoothstep(from_ - 0.004, from_ + 0.02 + 0.03 * min(1.0, px), lakeHigh_) * (0.38 + 0.62 * thick);
+  let thick: f32 = smoothstep(from_ - 0.01, from_ + 0.10, high + 0.10 * (thread - 0.5));
+  var much: f32 = smoothstep(from_ - 0.004, from_ + 0.02 + 0.03 * min(1.0, px), high) * (0.38 + 0.62 * thick);
   if (thread > 0.42 && much < 0.9) {
-    let upwind: f32 = lakeBlown_(w - vec2f(70.0 * (thread - 0.38), 0.0), max(px, 0.5));
+    let upwind: f32 = lakeBlown_(w - vec2f(70.0 * (thread - 0.38), 0.0), max(px, 0.65));
     much = max(much, smoothstep(from_ - 0.02, from_ + 0.06, upwind) * 0.8 * smoothstep(0.42, 0.70, thread) * (0.6 + 0.4 * thread));
   }
   return mix(much, some, smoothstep(1.2, 6.0, px));
@@ -62,5 +80,5 @@ fn lakeLit_(lit: f32, much: f32, to: vec3f, px: f32) -> f32 {
     return lit;
   }
   let by: vec2f = 0.6 * to.xz / max(length(to.xz), 1e-3);
-  return max(lit + 1.5 * left * length(to.xz) * (lakeHigh_ - lakeBlown_(lakeAt_ + vec2f(dot(by, vec2f(0.110, 0.994)), dot(by, vec2f(-0.994, 0.110))), px)), 0.35 * lit);
+  return max(lit - 1.5 * left * length(to.xz) * dot(lakeLean_, vec2f(dot(by, vec2f(0.110, 0.994)), dot(by, vec2f(-0.994, 0.110)))), 0.35 * lit);
 }

@@ -64,8 +64,13 @@ fn plateIn_(g: vec2f, salt: u32) -> vec2i {
   return a;
 }
 // A place among the small plates, in their cells: their seams run not quite straight.
-fn platePlace_(p: vec2f) -> vec2f {
-  return (p + 0.09 * (vec2f(onDrift_(p / 0.8, 921u), onDrift_(p / 0.8, 922u)) - 0.5) + 0.014 * (vec2f(onDrift_(p / 0.09, 923u), onDrift_(p / 0.09, 924u)) - 0.5)) / PLATE_;
+fn platePlace_(p: vec2f, px: f32) -> vec2f {
+  var at: vec2f = p + 0.09 * (vec2f(onDrift_(p / 0.8, 921u), onDrift_(p / 0.8, 922u)) - 0.5);
+  // (Less than a pixel aside: not from the air.)
+  if (px < 0.03) {
+    at += (1.0 - smoothstep(0.01, 0.03, px)) * 0.014 * (vec2f(onDrift_(p / 0.09, 923u), onDrift_(p / 0.09, 924u)) - 0.5);
+  }
+  return at / PLATE_;
 }
 // How open the seams are there: along the whole net where the lake is cracked, here and there where it begins to be, not at all on smooth ice.
 fn partedAt_(p: vec2f, px: f32) -> f32 { return smoothstep(0.36, 0.5, cloudIn_(p, 3.1, 977u, px) - 0.5 * (1.0 - lakeNet_.y)); }
@@ -74,7 +79,7 @@ fn partedAt_(p: vec2f, px: f32) -> f32 { return smoothstep(0.36, 0.5, cloudIn_(p
 fn underPlates_(bed: vec3f, p: vec2f, in_: vec3f, px: f32) -> vec3f {
   let at: vec2f = p + in_.xy * in_.z * 2.2;
   // (Calm from the air: its depths as broad as they are there, the small ones gone to their mean, or it would be spotted all over.)
-  let calm: f32 = smoothstep(0.02, 0.16, px);
+  let calm: f32 = smoothstep(0.02, 0.10, px);
   var small: f32 = 0.5;
   if (calm < 1.0) {
     small = 0.62 * cloudIn_(at, 3.6, 985u, px) + 0.38 * cloudIn_(at, 0.9, 986u, px);
@@ -114,6 +119,8 @@ struct Sites_ {
   c: vec3f,
   ids: vec3u,
   off: f32,
+  // (And how far the one between the nearest and the third.)
+  off3: f32,
 }
 struct Long_ {
   // (How far the nearest is, m; half as wide as it is; the side it lies on.)
@@ -143,26 +150,27 @@ fn sitesAt_(p: vec2f, cell: f32, salt: u32) -> Sites_ {
   for (var i: u32 = 0u; i < 9u; i++) {
     let sum: u32 = from_ + (i % 3u) * NEXT_X_ + (i / 3u) * NEXT_Y_;
     let its: vec3f = plateBy_(vec2f(by) + vec2f(f32(i % 3u), f32(i / 3u)) - 1.0, sumMixed_(sum));
-    let id: u32 = sumMixed_(sum + 3u * NEXT_K_);
     let d: f32 = dot(its.xy - g, its.xy - g) - its.z;
     if (d < far.x) {
       far = vec3f(d, far.xy);
       s.c = s.b;
       s.b = s.a;
       s.a = its;
-      s.ids = vec3u(id, s.ids.xy);
+      s.ids = vec3u(sum, s.ids.xy);
     } else if (d < far.y) {
       far = vec3f(far.x, d, far.y);
       s.c = s.b;
       s.b = its;
-      s.ids = vec3u(s.ids.x, id, s.ids.y);
+      s.ids = vec3u(s.ids.x, sum, s.ids.y);
     } else if (d < far.z) {
       far.z = d;
       s.c = its;
-      s.ids.z = id;
+      s.ids.z = sum;
     }
   }
+  s.ids = vec3u(sumMixed_(s.ids.x + 3u * NEXT_K_), sumMixed_(s.ids.y + 3u * NEXT_K_), sumMixed_(s.ids.z + 3u * NEXT_K_));
   s.off = cell * 0.5 * (far.y - far.x) / max(length(s.b.xy - s.a.xy), 0.05);
+  s.off3 = cell * 0.5 * (far.z - far.x) / max(length(s.c.xy - s.a.xy), 0.05);
   return s;
 }
 // Whose a small plate is, its middle at p, m.
@@ -187,9 +195,14 @@ fn longSeam_(a: vec2f, b: vec2f) -> bool {
   }
   return nearB_ && wideOf_(whose_(a, sitesB_, LONG_B_.x, SALT_B_), whose_(b, sitesB_, LONG_B_.x, SALT_B_), LONG_B_.yz) > 0.01;
 }
-// Whether a long crack of a net may run by there: no small plate's seam is farther from the wide net's than a plate, and not all of those are open.
+// Whether a long crack of a net may run by there: no small plate's seam is farther from the wide net's than a plate, and not all of those are open; round a corner of that net any of
+// its three.
 fn longBy_(s: Sites_, half_: vec2f, px: f32) -> bool {
-  return px < 3.0 && s.off < 4.2 + 1.5 * min(px, 1.0) && max(wideOf_(s.ids.x, s.ids.y, half_), max(wideOf_(s.ids.x, s.ids.z, half_), wideOf_(s.ids.y, s.ids.z, half_))) > 0.01;
+  let by: f32 = 3.6 + 1.5 * min(px, 1.0);
+  if (px >= 3.0 || s.off >= by) {
+    return false;
+  }
+  return wideOf_(s.ids.x, s.ids.y, half_) > 0.01 || (s.off3 < by && max(wideOf_(s.ids.x, s.ids.z, half_), wideOf_(s.ids.y, s.ids.z, half_)) > 0.01);
 }
 // The wide nets there, before the small plates are looked through.
 fn longFind_(p: vec2f, px: f32) {
@@ -233,7 +246,7 @@ fn platesFlat_(c: vec3f, p: vec2f, in_: vec3f, low: f32, to: vec2f, bare: bool, 
   if (!long_ && (far >= 1.0 || lakeNet_.y <= 0.004 || !bare)) {
     return mean;
   }
-  let g: vec2f = platePlace_(p);
+  let g: vec2f = platePlace_(p, px);
   let a: vec2i = plateIn_(g, 931u);
   let by: vec2i = vec2i(floor(g));
   let mine: vec3f = plateOf_(a, 931u);

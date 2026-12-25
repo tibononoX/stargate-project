@@ -14,6 +14,7 @@ The land on the screen, each pixel coloured once: its pieces packed with their r
 - `draw/shaders/feet.wgsl`
 - `draw/shaders/no_feet.wgsl`
 - `draw/shaders/no_fire.wgsl`
+- `draw/shaders/no_lake.wgsl`
 - `draw/shaders/planet.wgsl`
 - `draw/shaders/no_planet.wgsl`
 - `draw/shaders/no_plants.wgsl`

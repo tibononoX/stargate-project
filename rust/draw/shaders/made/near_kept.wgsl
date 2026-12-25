@@ -72,7 +72,9 @@ fn main_() {
   // wet ground's reach under water (cover.wgsl deep_): some 0.3 m of a river, 2 m of still water, and of any in cool rainy country, where peat stains it.)
   let dDeep_: f32 = waterStep_();
   let kLips: bool = ring_ >= 0 && lipMet(v_at.xz, off);
-  var asks_: bool = ring_ < 0 || kLips;
+  // (Under three metres of water none of its ground shows, its bed or its ice's: neither its covers nor its colours are asked there, a lake's own alone.)
+  let hidden_: bool = waterKept() && !drowned() && !burns() && pieceWater_.x > 3.0 + dDeep_ && mesh.y > 0.94;
+  var asks_: bool = (ring_ < 0 && !hidden_) || kLips;
   if (!asks_ && waterKept()) {
     north_ = smoothstep(-0.05, 0.05, v_north.z);
     fieldC_ = 0.0;
@@ -143,17 +145,17 @@ fn main_() {
   {
     let nrm: vec3f = mesh;
     crownUp_ = clamp(look_.y, 0.0, 1.0);
-    if (ring_ < 0) {
+    if (ring_ < 0 && !hidden_) {
       basesAt(q_, nrm, off, px);
     }
     var wood: f32 = 0.0;
     if (ring_ >= 0) {
       wood = ringMore(ring_, v_at.xz).y;
     }
-    if (atFeet() && ring_ < 0 && off < fr.u_nearGround.y) {
+    if (atFeet() && ring_ < 0 && off < fr.u_nearGround.y && !hidden_) {
       c = nearGround(q_, v_at.xz, 1.0 - nrm.y, px, kFine, lines_, &wood);
     }
-    if (!atFeet() || off > fr.u_nearGround.x) {
+    if ((!atFeet() || off > fr.u_nearGround.x) && !hidden_) {
       let far_: f32 = pastFeet(off);
       c = mix(c, farLand(q_, off, clamp(dot(nrm, look_), 0.0, 1.0)), far_);
       canopy_ *= far_;
@@ -164,7 +166,7 @@ fn main_() {
     under_ = shut_;
     // (Its fresh craters' ground, as bright as it is young: relief.ts craterFresh.)
     c *= 1.0 + 0.50 * craterFresh_;
-    if (ring_ < 0) {
+    if (ring_ < 0 && !hidden_) {
       c = farMosaic(c, nearWay_, px, max(wood, woods_g));
     }
   }
@@ -173,7 +175,9 @@ fn main_() {
   var wetN_: vec3f = n;
   let gdx: vec3f = dpdx(v_at);
   let gdy: vec3f = dpdy(v_at);
-  if (ring_ >= 0) {
+  if (hidden_) {
+    // (Its water's own, below.)
+  } else if (ring_ >= 0) {
     // Its depth, stepped through the height it is kept with: as below, one reading a step.
     var gAt: vec2f = v_at.xz;
     var gN: vec3f = n;
@@ -267,7 +271,8 @@ fn main_() {
     if (fr.u_globe.w >= 1.5) {
       wetGround_ = gWet * (1.0 - gShadow);
       wetN_ = normalize(gN - kLean);
-      sky *= ringOpen(ring_, gAt, kDepth, px);
+      // (Its bed's hollows shut no sky from the water over them.)
+      sky *= mix(ringOpen(ring_, gAt, kDepth, px), 1.0, waterK_);
     } else {
       lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
     }

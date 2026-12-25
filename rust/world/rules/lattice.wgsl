@@ -71,8 +71,18 @@ fn latticeD_(i: i32, m: mat3x3f, q: vec3f, n: i32, slot: i32) -> vec4f {
   let f: vec3f = p - cell;
   let u: vec3f = f * f * (3.0 - 2.0 * f);
   let du: vec3f = 6.0 * f * (1.0 - f);
-  let low_: vec4f = vec4f(one3(c, n), one3(c + vec3i(1, 0, 0), n), one3(c + vec3i(0, 1, 0), n), one3(c + vec3i(1, 1, 0), n));
-  let high_: vec4f = vec4f(one3(c + vec3i(0, 0, 1), n), one3(c + vec3i(1, 0, 1), n), one3(c + vec3i(0, 1, 1), n), one3(c + vec3i(1, 1, 1), n));
+  // (Its eight corners' numbers, `one3`'s to a bit, their products made once.)
+  let x: u32 = u32(c.x) * 374761393u;
+  let y: u32 = u32(c.y) * 668265263u;
+  let z: u32 = u32(c.z) * 2246822519u;
+  let k: u32 = u32(n) * 1274126177u;
+  let level_: vec4u = vec4u(x, x + 374761393u, x, x + 374761393u) ^ (vec4u(y, y, y + 668265263u, y + 668265263u) ^ vec4u(k));
+  var under_: vec4u = level_ ^ vec4u(z);
+  var over_: vec4u = level_ ^ vec4u(z + 2246822519u);
+  under_ = (under_ ^ (under_ >> vec4u(13u))) * 1103515245u;
+  over_ = (over_ ^ (over_ >> vec4u(13u))) * 1103515245u;
+  let low_: vec4f = vec4f(under_ ^ (under_ >> vec4u(16u))) / 4294967296.0;
+  let high_: vec4f = vec4f(over_ ^ (over_ >> vec4u(16u))) / 4294967296.0;
   let a: f32 = low_.x;
   let b: f32 = low_.y;
   let c2: f32 = low_.z;

@@ -55,7 +55,7 @@ fn platesOver_(bed: vec3f, p: vec2f, rel: vec3f, to: vec2f, px: f32) -> vec3f {
   let near: f32 = 1.0 - smoothstep(0.02, 0.08, px);
   let white: vec3f = vec3f(0.93, 0.97, 0.98);
   let some: f32 = smoothstep(0.0, 0.3, lakeNet_.y);
-  let g: vec2f = platePlace_(p);
+  let g: vec2f = platePlace_(p, px);
   var a: vec2i = plateIn_(g, 931u);
   let mist: f32 = 0.03 + 0.16 * pow(highOf_(iceMixed_(a, 932u), 50021u), 2.0);
   var walls: vec3f = vec3f(0.0);

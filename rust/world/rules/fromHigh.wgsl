@@ -309,9 +309,17 @@ fn iceBy_(summer: f32, now: f32, deep: f32, over: f32, q: vec3f, px: f32) -> f32
   if (summer > 6.5 && now > 2.6) {
     return 0.0;
   }
-  let country: f32 = 0.6 * lookAt_(20, LOOK20_, q, 97) + 0.4 * lookAt_(21, LOOK21_, q, 98);
-  let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, -deep) - 3.0 * (country - 0.5);
+  let shallow: f32 = 1.5 * smoothstep(-300.0, 0.0, -deep);
   let lakes: f32 = smoothstep(1.0, 3.0, abs(over));
+  // (Frozen all year whatever its country, or all of it for the season and none of it for the year: `country` 1.74 at the most either way, `floesOf_` whole from 2.)
+  if (0.5 - summer + shallow > 4.75) {
+    return 1.0;
+  }
+  if (0.5 - summer + shallow < -4.75 && -1.0 - now + shallow - 2.2 * (1.0 - lakes) > 2.35) {
+    return 0.97;
+  }
+  let country: f32 = 0.6 * lookAt_(20, LOOK20_, q, 97) + 0.4 * lookAt_(21, LOOK21_, q, 98);
+  let sooner: f32 = shallow - 3.0 * (country - 0.5);
   return max(floesOf_((0.5 - (summer - sooner)) / 1.5, nearWay_, q, px), 0.97 * floesOf_((-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / 0.3, nearWay_, q, px));
 }
 

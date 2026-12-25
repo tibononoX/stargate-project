@@ -57,7 +57,11 @@ fn groundByWater(q: vec3f, px: f32, dD: f32, ny: f32) {
     grassC_ = mix(grassC_, vec3f(0.720, 0.640, 0.440), 0.4 * clamp(-w.z, 0.0, 1.0));
     return;
   }
-  let n: f32 = mix(0.6 * lookAt_(11, LOOK11_, q, 41) + 0.4 * lookAt_(13, LOOK13_, q, 43), 0.5, smoothstep(8.0, 60.0, px)) - 0.5;
+  // (Not asked over deep water, whose shores, whose salt and whose gravel are all told without it.)
+  var n: f32 = 0.0;
+  if (w.x < 3.0 + dD || w.z > 0.0 || stones >= 0.02) {
+    n = mix(0.6 * lookAt_(11, LOOK11_, q, 41) + 0.4 * lookAt_(13, LOOK13_, q, 43), 0.5, smoothstep(8.0, 60.0, px)) - 0.5;
+  }
   saltK_ = smoothstep(0.18, 0.48, w.z * (1.0 + 1.2 * n)) * smoothstep(0.91, 0.97, ny);
   // (Its wet season's film of still water: nearWater.ts FILM.)
   if (saltK_ > 0.0) {
@@ -121,9 +125,12 @@ fn waterOver(c_in: vec3f, q: vec3f, p: vec2f, high: f32, px: f32) -> vec3f {
   let ice: f32 = iceNear(max(smoothstep(2.0, -1.0, summer - sooner), smoothstep(-1.0, 1.0, (-1.0 - (seasonC_ - 1.5 * fieldC_) + sooner) / 0.3)), summer, seasonC_ - 1.5 * fieldC_, deep, high - fr.u_land.x, q, px);
   iceK_ = waterK_ * ice;
   if (ice > 0.0) {
-    let blown: f32 = mix(0.5 * lookAt_(13, LOOK13_, q, 43) + 0.5 * lookAt_(11, LOOK11_, q, 41), 0.5, smoothstep(8.0, 60.0, px));
     // (The sea's white and grey; a lake's clear, snow blown together on it, a river's most of it under snow.)
     let lakes: f32 = smoothstep(1.0, 3.0, abs(high - fr.u_land.x));
+    var blown: f32 = 0.5;
+    if (lakes < 1.0) {
+      blown = mix(0.5 * lookAt_(13, LOOK13_, q, 43) + 0.5 * lookAt_(11, LOOK11_, q, 41), 0.5, smoothstep(8.0, 60.0, px));
+    }
     let some: f32 = max(lakeSnowed_(summer), 0.8 * riverK_);
     lakeSnow_ = select(some, lakeCovered_(q, p, some, px), lakes > 0.0 && px < 6.0);
     lakeK_ = iceK_ * lakes;
