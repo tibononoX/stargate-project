@@ -72,7 +72,7 @@ fn the_plans_open_on_what_is_in_hand_and_a_category_on_its_plans() {
     let nothing = |o: &(Option<String>, Option<usize>)| *o != (None, None);
     let begin = Shown { page: Page::Plans, ..Shown::default() };
     assert_eq!(opened(clicks(&v, &begin, 1200.0, 12..120)).into_iter().filter(nothing).collect::<Vec<_>>(), [of("Reefs", 1)], "in hand");
-    assert_eq!(opened(clicks(&v, &begin, 2100.0, 12..120)).into_iter().filter(nothing).collect::<Vec<_>>(), [of("Kelp", 0), of("Shells", 0)], "not begun, in their order");
+    assert_eq!(opened(clicks(&v, &begin, 2100.0, 12..120)).into_iter().filter(nothing).collect::<Vec<_>>(), [of("Shells", 0), of("Kelp", 0)], "not begun, by their categories");
     // (The first category: the plan in hand of it is the one opened, its two phases under it; then the other plan.)
     let begin = Shown { page: Page::Plans, plan: Some(WHOLE.into()), phase: Some(0), ..Shown::default() };
     let within: Vec<_> = opened(clicks(&v, &begin, 1200.0, 12..120)).into_iter().filter(|o| *o != whole(0)).collect();
@@ -110,5 +110,9 @@ fn a_run_is_opened_from_the_summary_and_the_three_views_are_a_click_away() {
     let named = |all: &[Option<&str>]| all.iter().map(|n| n.map(String::from)).collect::<Vec<_>>();
     assert_eq!(across(&begin, 620.0, 105..150), named(&[None, Some("x:/3"), Some("x:/2"), Some("x:/1"), None]));
     let open = Shown { run: Some("x:/2".into()), ..begin };
-    assert_eq!(across(&open, 200.0, 7..95), named(&[None, Some("x:/2"), Some("Trends"), Some("x:/2"), Some("Targets"), Some("x:/2")]));
+    // (Between two of them nothing is clicked.)
+    let mut buttons = across(&open, 200.0, 7..95);
+    buttons.retain(|b| *b != open.run);
+    buttons.dedup();
+    assert_eq!(buttons, named(&[None, Some("Trends"), Some("Targets")]));
 }

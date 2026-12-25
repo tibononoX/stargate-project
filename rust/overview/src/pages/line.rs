@@ -13,7 +13,7 @@ use crate::view::{Row, View};
 /// A row's height, the room at its ends, whose it is, the measure of time, in how long it starts, what is said at the end of one done: units.
 const HIGH: f32 = 2.4;
 const PAD: f32 = 0.6;
-const WHO: f32 = 10.4;
+const WHO: f32 = 11.4;
 const TRACK: f32 = 16.0;
 const SOON: f32 = 7.0;
 const TOOK: f32 = 9.4;
@@ -86,7 +86,7 @@ impl Time {
     /// Its words, over the rows: now, and how far it goes.
     fn told(&self, p: &Painter, g: Rect, foot: f32) {
         let x = self.x(g, self.now);
-        let mut say = |x: f32, side: Align2, words: &str, colour| p.text(pos2(x, foot), side, words, look::read(0.88), colour);
+        let say = |x: f32, side: Align2, words: &str, colour| p.text(pos2(x, foot), side, words, look::read(0.88), colour);
         let now = say(x, Align2::CENTER_BOTTOM, "now", look::LIME);
         if now.left() - g.left() > 5.0 * UNIT {
             say(g.left(), Align2::LEFT_BOTTOM, &format!("{} ago", took(self.back)), look::SECOND);
@@ -97,7 +97,8 @@ impl Time {
     }
 }
 
-/// One in line. Its button puts it first (the owner, 2026-12-24: "a button for me to do that manually when needed").
+/// One in line. Its button puts it before all the others, one put there before too (the owner, 2026-12-24: "a button for me to do that manually when needed";
+/// the next day: "This shouldn't put them back to their place, but rather put them on top as well"); lit, it was put forward by hand.
 fn waits(ui: &mut Ui, n: &Row, time: &Time, shown: &mut Shown) {
     let (r, seen) = one(ui, n, 1.6, TRACK + SOON + openers::SIDE + 1.6);
     let (p, g) = (ui.painter(), track(r));
@@ -118,8 +119,8 @@ fn waits(ui: &mut Ui, n: &Row, time: &Time, shown: &mut Shown) {
         let at = Rect::from_center_size(pos2(r.right() - (PAD + 0.5 * openers::SIDE) * UNIT, y), Vec2::splat(openers::SIDE * UNIT));
         // (Its own place, or every row's would be one and the same button.)
         let mut own = ui.new_child(UiBuilder::new().max_rect(at).id_salt(id));
-        if openers::clicked(&mut own, at, if *on { "Back to its place" } else { "Go first" }, *on, |p, pen| openers::to_top(p, at.center(), 0.36 * openers::SIDE * UNIT, pen)) {
-            shown.asked.push(Asked::First(id.clone(), !on));
+        if openers::clicked(&mut own, at, "Go first", *on, |p, pen| openers::to_top(p, at.center(), 0.36 * openers::SIDE * UNIT, pen)) {
+            shown.asked.push(Asked::First(id.clone()));
         }
     }
 }

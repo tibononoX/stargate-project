@@ -30,10 +30,10 @@ fn parts(all: &[Planned]) -> Vec<Part<'_>> {
     let mut out: Vec<Part> = sum.into_iter().flat_map(|s| &s.plan.phases).map(|c| Part { name: format!("{}. {}", c.n, c.name), of: Some(c), plans: Vec::new() }).collect();
     for p in all.iter().filter(|p| !p.sums()) {
         let name = match (sum, p.plan.under) {
-            (None, _) => ["Finished", "In hand", "Ahead"][p.at as usize].into(),
+            (None, _) => ["Finished", "In hand", "Ahead"][p.at as usize].to_string(),
             (Some(s), Under::Category(n)) => s.plan.phases.iter().find(|c| c.n == n).map_or_else(|| format!("{n}"), |c| format!("{n}. {}", c.name)),
             (_, Under::Nothing) if !p.told => "In no category yet".to_string(),
-            _ => "Finished before".into(),
+            _ => "Finished before".to_string(),
         };
         match out.iter_mut().find(|x| x.name == name) {
             Some(x) => x.plans.push(p),
@@ -90,8 +90,9 @@ fn categories(ui: &mut Ui, r: Rect, v: &View, parts: &[Part], picked: Option<usi
         }
         dial(p, top.min + vec2(0.5 * GATE + 0.6, 0.5 * GATE + 0.2) * UNIT, 0.5 * GATE * UNIT, &sum.plan, 1.55);
         let x = top.left() + (GATE + 1.8) * UNIT;
-        let words = [(sum.plan.name.as_str(), look::titled(1.05), look::WHITE, 3), (&format!("{} done", sum.count), look::read(1.0), look::TEXT, 2), (&if sum.left.is_empty() { String::new() } else { format!("{} left", sum.left) }, look::read(1.0), look::TEXT, 3)]
-            .map(|(words, font, colour, rows)| laid(p, words, font, colour, top.right() - x - 0.4 * UNIT, rows));
+        let left = sum.left.replacen(" h", " h left", 1);
+        let words = [(sum.plan.name.clone(), look::titled(1.05), look::WHITE), (format!("{} done", sum.count), look::read(1.0), look::TEXT), (left, look::read(1.0), look::TEXT)]
+            .map(|(words, font, colour)| laid(p, &words, font, colour, top.right() - x - 0.4 * UNIT, 3));
         let mut y = top.center().y - (words.iter().map(|w| w.size().y).sum::<f32>() + 0.7 * UNIT) / 2.0;
         for (words, gap) in words.into_iter().zip([0.5, 0.2, 0.0]) {
             y += say(p, pos2(x, y), words) + gap * UNIT;
@@ -257,11 +258,12 @@ fn category(ui: &mut Ui, r: Rect, v: &View, of: &Part, opened: Option<&Planned>,
 fn plan(ui: &mut Ui, one: &Planned, at: usize, v: &View, shown: &mut Shown) {
     ui.add_space(0.5 * UNIT);
     let width = ui.available_width() - 0.6 * UNIT;
-    let texts = [(&one.plan.line, look::TEXT), (&one.plan.said, look::SECOND)].map(|(t, colour)| laid(ui.painter(), t, look::read(0.95), colour, width - (SIDE + 2.4) * UNIT, 3));
+    let texts = [(&one.plan.line, look::TEXT), (&one.plan.said, look::SECOND)].into_iter().filter(|t| !t.0.is_empty());
+    let texts: Vec<_> = texts.map(|(t, colour)| laid(ui.painter(), t, look::read(0.95), colour, width - (SIDE + 2.4) * UNIT, 3)).collect();
     let high = texts.iter().map(|t| t.size().y).sum::<f32>().max(SIDE * UNIT);
     let (r, _) = ui.allocate_exact_size(vec2(width, high + 0.5 * UNIT), Sense::hover());
     let mut y = r.top();
-    for (text, words) in texts.into_iter().zip([&one.plan.line, &one.plan.said]).filter(|t| !t.1.is_empty()) {
+    for text in texts {
         y += say(ui.painter(), pos2(r.left() + 0.9 * UNIT, y), text);
     }
     let pinned = Rect::from_min_size(pos2(r.right() - (SIDE + 0.4) * UNIT, r.top()), vec2(SIDE, SIDE) * UNIT);
@@ -478,7 +480,7 @@ fn came(ui: &mut Ui, r: Rect, one: &Phase, clock: Clock) {
         };
         words(ui, &one.name, look::titled(1.15), look::WHITE, 0.0, 0.4);
         let day = |name: &str, at: Option<i64>| at.map_or(String::new(), |at| format!("{name} {}, {}", clock.day(at), clock.hour(at)));
-        let facts = [standing(one).into(), count(one), hours(one), day("begun", one.began), day("ended", one.ended)];
+        let facts = [standing(one).to_string(), count(one), hours(one), day("begun", one.began), day("ended", one.ended)];
         words(ui, &facts.into_iter().filter(|f| !f.is_empty()).collect::<Vec<_>>().join(" \u{b7} "), look::strong(1.0), tone(one.at()), 0.0, 0.7);
         for l in one.plain.lines() {
             words(ui, l, look::read(1.05), look::TEXT, 0.0, 0.5);
