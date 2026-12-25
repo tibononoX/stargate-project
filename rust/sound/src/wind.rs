@@ -60,8 +60,38 @@ fn wander(t: f64, of: u32) -> f32 {
     let (a, b) = (at(k), at(k + 1.0));
     a + (b - a) * if b > a { smooth(0.0, 0.6, u) } else { smooth(0.0, 1.0, u) }
 }
-/// The gust now at a place so far from the ear (m): it goes by with the wind, first where the wind comes from.
-pub fn gust_at(t: f64, w: &Wind, to: Vec3) -> f32 {
+/// The gusts as they are seen to cross the grass and the trees (`draw/shaders/sway.wgsl` `blows_`, `grass/blade_corners.wgsl`): fronts one after another along the
+/// wind, each as strong as its own number says; told each beat, so that what is heard is what goes by.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fronts {
+    /// How many of them along the ear is now: whole where one has just come over it, less as time goes.
+    pub at: f64,
+    /// The way they come from (a unit along the ground, in the ear's frame).
+    pub from: Vec3,
+}
+/// Fronts a metre; fronts a second.
+pub const FRONTS: f64 = 0.045;
+pub const FRONTS_PASS: f64 = 0.16;
+/// How hard it blows in the mean of them, as they are drawn.
+const DRAWN: f32 = 0.6125;
+impl Fronts {
+    /// How hard it blows so far from the ear (m), as it is drawn there.
+    pub fn blows(&self, to: Vec3) -> f32 {
+        let along = self.at - f64::from(to.dot(self.from)) * FRONTS;
+        let front = along.rem_euclid(1.0) as f32;
+        let own = (along.floor() * 0.618_034).rem_euclid(1.0) as f32;
+        0.25 + smooth(1.0, 0.86, front) * smooth(0.0, 0.86, front) * (0.45 + 0.55 * own)
+    }
+    /// The same, times what it is in the mean, over all that is heard that way out to there; less up and down than one blade goes.
+    pub fn heard(&self, to: Vec3) -> f32 {
+        ([0.1, 0.25, 0.5].iter().map(|k| self.blows(to * *k)).sum::<f32>() / 3.0 / DRAWN).powf(0.7)
+    }
+}
+/// The gust now at a place so far from the ear (m): it goes by with the wind, first where the wind comes from; the fronts seen, where some are.
+pub fn gust_at(t: f64, w: &Wind, fronts: Option<Fronts>, to: Vec3) -> f32 {
+    if let Some(f) = fronts {
+        return f.heard(to);
+    }
     gust(t + f64::from((to.dot(w.from) / w.speed.max(2.0)).clamp(-8.0, 8.0)))
 }
 /// A ground's roughness length (m) by what covers it: trees, grass and shrubs (0 to 1 each), the rest bare (snow and ice smoother).

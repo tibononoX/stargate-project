@@ -8,9 +8,9 @@ use sound::covers::COVERS;
 use sound::foley::Ground;
 use sound::hides::Thing;
 use sound::life::Moment;
-use sound::place::{Air, Around, Met, NO_AIR, Trees, Stuff};
+use sound::place::{Air, Around, Met, NO_AIR, Stuff, Trees};
 use sound::score::{Listener, World};
-use sound::wind::{BREEZE, Spot, rough_of};
+use sound::wind::{BREEZE, Fronts, Spot, rough_of};
 use world::moment::{Chart, Under};
 
 use crate::flown::Flown;
@@ -66,7 +66,13 @@ pub fn air_of(airless: bool, pressure: f64, celsius: f32, water: bool) -> Air {
     if airless || pressure < 1e-4 {
         return NO_AIR;
     }
-    Air { density: (1.225 * pressure * 288.0 / (273.0 + f64::from(celsius))) as f32, speed: if water { 1480.0 } else { 331.0 + 0.6 * celsius }, celsius, damp: 0.5, under_water: water }
+    Air {
+        density: (1.225 * pressure * 288.0 / (273.0 + f64::from(celsius))) as f32,
+        speed: if water { 1480.0 } else { 331.0 + 0.6 * celsius },
+        celsius,
+        damp: 0.5,
+        under_water: water,
+    }
 }
 /// What a ray out of the ear, `ear` m high, meets of a ground asked its height east and north of it, its sea at `sea`.
 pub fn met((from, dir, far): (Vec3, Vec3, f32), ear: f64, sea: Option<f64>, high: impl Fn(f64, f64) -> f64) -> Option<Met> {
@@ -158,6 +164,8 @@ pub struct There<'a> {
     pub land: Round<'a>,
     pub listener: Listener,
     pub spot: Spot,
+    /// The gusts seen to cross its grass.
+    pub fronts: Fronts,
     pub world: World,
     /// The ground's height under the ear, m, as the ear's own.
     pub ground: f64,
@@ -197,7 +205,9 @@ impl There<'_> {
         let ground = land.high(0.0, 0.0);
         let drowned = land.sea.is_some_and(|w| ear[1] < w);
         let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure, celsius, drowned);
+        let (at, [fx, fz]) = world::moment::fronts([ex, ez], f.when.played / 1000.0, under.grass_by);
         There {
+            fronts: Fronts { at, from: Vec3::new(fx as f32, 0.0, -fz as f32) },
             listener: Listener { at: ear, ahead: [look[0], look[1], -look[2]], top: f.at.overhead(), up: [0.0, 1.0, 0.0], air },
             spot: land.spot((ear[1] - ground).max(0.0) as f32, facts.seed),
             world: World { biome: env.biome, variant: env.variant, lives: facts.body.life, habitability: facts.body.habitability as f32, seed: facts.seed },
@@ -225,7 +235,10 @@ mod tests {
     #[test]
     fn a_place_has_its_own_season_and_none_where_its_year_is_even() {
         // (Years from the middle of its summer: a quarter of autumn, a half of winter; the south's half a year later.)
-        assert_eq!([0.0, 0.25, 0.5, 0.75, 0.95, 1.1].map(|y| season_of(y, 9.0, 2.0)), [Season::Summer, Season::Autumn, Season::Winter, Season::Spring, Season::Summer, Season::Summer].map(Some));
+        assert_eq!(
+            [0.0, 0.25, 0.5, 0.75, 0.95, 1.1].map(|y| season_of(y, 9.0, 2.0)),
+            [Season::Summer, Season::Autumn, Season::Winter, Season::Spring, Season::Summer, Season::Summer].map(Some)
+        );
         assert_eq!(season_of(-0.5, 9.0, 2.0), Some(Season::Winter));
         assert_eq!(season_of(0.5, 1.0, 2.0), None);
         // (A winter of 20 °C silences nobody; its summer is one.)

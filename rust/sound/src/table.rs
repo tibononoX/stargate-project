@@ -93,6 +93,8 @@ pub const TABLE: &[Row] = &[
     clip("offworld alarm", Gate, "alarms/sgc_offworld-alarm", 100.0, 0.0, AIR, 0.1),
     clip("chat", Screens, "ui/notif", 0.0, 0.0, NONE, 0.0),
     clip("auto dial", Screens, "ui/startAutoDial", 0.0, 0.0, NONE, 0.0),
+    // (The menus' and the map's: heard as they are, whatever the place.)
+    made("menu", Screens, 0.0, 0.0, NONE, 0.0, 0.0),
     made("key", Screens, 62.0, 0.0, HAND, 0.0, 0.6),
     made("beep", Screens, 66.0, 0.0, HAND, 0.0, 0.6),
     made("step", Steps, 60.0, 0.0, OWN, 0.1, 1.0),
