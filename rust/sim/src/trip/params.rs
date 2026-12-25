@@ -78,4 +78,7 @@ params! {
     bands_pale "bandsPale" = 0.8,
     /// While the world still isn't there: the stars again so long after the tunnel is whole again, s.
     slit_again "slitAgain" = 14.0,
+    /// How straight the way is drawn ahead while the stars close in and spread, till the bands stand above and below (0: none of it, as in the 2D game's;
+    /// the owner, 2026-12-25: "spread as the top and bottom bands go straight, then the stars disappear gradually as the bands starts bending").
+    straight "straight" = 1.0,
 }

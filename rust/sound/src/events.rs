@@ -26,6 +26,12 @@ const CHEVRONS: [&str; 7] =
 const KEYS: [&str; 7] = ["dhd/dhd_usual_1", "dhd/dhd_usual_2", "dhd/dhd_usual_3", "dhd/dhd_usual_4", "dhd/dhd_usual_5", "dhd/dhd_usual_6", "dhd/dhd_usual_7"];
 const THROUGH: [&str; 7] =
     ["stargate/teleport_1", "stargate/teleport_2", "stargate/teleport_3", "stargate/teleport_4", "stargate/teleport_5", "stargate/teleport_6", "stargate/teleport_7"];
+/// s into each its splash falls: some near silence before it (the middle of its rise, measured as it is played: `each_way_through_splashes_as_one_comes_out`).
+const SPLASHES: [f32; 7] = [0.218, 0.235, 0.221, 0.211, 0.226, 0.201, 0.248];
+/// How far into the way through that `pick` chooses its splash falls, s.
+pub fn splashes(pick: u32) -> f32 {
+    SPLASHES[pick as usize % 7]
+}
 /// Today's chevron number, 1 to 7, as an index.
 fn nth(n: Option<usize>) -> usize {
     n.unwrap_or(1).clamp(1, 7) - 1
@@ -89,10 +95,15 @@ pub fn cue(h: &mut Hearing, name: CueName, n: Option<usize>, pick: u32, s: &Stan
 }
 /// One goes through a gate's water: one of its seven recordings, whole, round one, its middle ahead.
 pub fn through(h: &mut Hearing, n: Option<usize>, pick: u32) -> Option<Ticket> {
+    through_from(h, n, pick, 0.0)
+}
+/// The same, `from` so far into it, s: of the near silence before its splash, where that is to fall sooner.
+pub fn through_from(h: &mut Hearing, n: Option<usize>, pick: u32, from: f32) -> Option<Ticket> {
     let (row, path, _) = of_cue(CueName::TravelWormhole, n, pick);
     let way = h.about(Vec3::Z);
     let clip = h.clips().find(path)?;
-    Some(h.with_one(row, way, (0.0, 20_000.0), Gen::Clip(ClipPlay { clip, at: 0.0, pitch: 1.0, looped: false }), false))
+    let at = f64::from(from.max(0.0)) * f64::from(h.clips().rates[clip]);
+    Some(h.with_one(row, way, (0.0, 20_000.0), Gen::Clip(ClipPlay { clip, at, pitch: 1.0, looped: false }), false))
 }
 /// The SGC's alarms: while it dials out, and while a gate dials in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -573,7 +573,12 @@ export const leant = (text) =>
     .replace('  gw = bitcast<u32>(gl_FragCoord.w);\n', '')
     .replace('\nvar<private> gw: u32;\n', '')
     .replace(/var<private> top_: vec2i;\n[^]*?(?=\/\/ \(Its footprint)/, '')
-    .replace(/const RING1: [^]*?(?=\/\/ How dense its rings are)/, '');
+    .replace(/const RING1: [^]*?(?=\/\/ How dense its rings are)/, '')
+    // (The gate's water stirred by whatever is in it, by a touch's own waves: draw/shaders/stirred.wgsl; the owner, 2026-12-25.)
+    .replace('//! uses: horizon, made/blocks, made/crowns, made/flora\n\nfn main_() {\n  let p: vec2f = v_p_horizon;', '//! uses: horizon, made/blocks, made/crowns, made/flora, stirred\n\nfn main_() {\n  let p: vec2f = v_p_horizon;')
+    .replace('let touch: vec4f = touchedAt(p, &raised);', 'let touch: vec4f = touchedAt(p, &raised) + stirredAt_(p);')
+    // (The stars that stream out of the slit go out one after another as they become fewer, not all of them fainter: the owner, 2026-12-25.)
+    .replace('trp.u_stream * smoothstep(0.0, 0.5, trp.u_since - 3.0) * 0.6', 'smoothstep(0.7 * h2.x, 0.7 * h2.x + 0.3, trp.u_stream) * smoothstep(0.0, 0.5, trp.u_since - 3.0) * 0.6');
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   const root = resolve(import.meta.dirname, '../..');

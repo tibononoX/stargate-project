@@ -95,6 +95,7 @@ pub mod specked;
 pub mod sped;
 mod small_lamps;
 pub mod stands;
+pub mod stirring;
 pub mod stones;
 pub mod stood;
 pub(crate) mod coming;

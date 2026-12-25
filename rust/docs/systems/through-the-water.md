@@ -8,8 +8,10 @@ What one meets and sees between the open gate's water and the tunnel, going in a
 ## Owns
 
 - `desk/src/crossing.rs`
+- `desk/src/stirring.rs`
 - `draw/src/through.rs`
 - `draw/shaders/through.wgsl`
+- `draw/shaders/stirred.wgsl`
 - `draw/shaders/beyond/place.wgsl`
 - `draw/shaders/beyond/him.wgsl`
 - `draw/shaders/pass/beyond_corners.wgsl`
@@ -17,9 +19,9 @@ What one meets and sees between the open gate's water and the tunnel, going in a
 - `draw/shaders/pass/imprint_corners.wgsl`
 - `draw/shaders/pass/imprint.wgsl`
 
-**Door**: `desk::crossing`: `Crossing` (`within`, `told`, `leaves`), `Seen`, `Limbs`, `CLOSES`; `Flown::crosses`, `Flown::eye_by_the_water`, `Flown::eye_before`, `Flown::beyond_beat`, `Flown::out_of_sight`, `Flown::is_led`, `Flown::led_way`; `draw::through`: `Block`, `Look`, `LOOK`, `Shown`, `Cut`, `LIMBS`, `Scene::through_told`; `cutAway_` (`through.wgsl`).
+**Door**: `desk::crossing`: `Crossing` (`within`, `told`, `leaves`), `Seen`, `Limbs`, `CLOSES`; `Flown::crosses`, `Flown::eye_by_the_water`, `Flown::eye_before`, `Flown::beyond_beat`, `Flown::out_of_sight`, `Flown::is_led`, `Flown::led_way`, `Flown::out_in`; `desk::stirring`: `cut`, `Cuts`, `Stir`; `draw::through`: `Block`, `Look`, `LOOK`, `Shown`, `Cut`, `LIMBS`, `Scene::through_told`; `cutAway_` (`through.wgsl`).
 
-Door sum: `3c24df9a`
+Door sum: `21446ac7`
 
 ## In and out
 
@@ -31,11 +33,13 @@ In: where one on foot is from the gate at each frame, whether its wormhole is ca
 
 **Whose say** (`Flown::is_led`, `Flown::led_way`). To 0.5 m past the water (`THROUGH`) one goes as one likes, and back out; from there on one is led, to 1.3 m in, where the wormhole takes one; coming out one is led to right outside. Led, nothing is taken from the player (`Flown::step`), as in the tunnel. The view stays as the player has it.
 
-**The place** (`pass/beyond.wgsl`), last over all that is behind it, in the scene's own picture, before its edges are smoothed: straight streaks on three tubes round the way ahead, so that they go by one another as the eye moves; the water's back from its picture; an eye less than 0.4 m past it still sees the world through it, one less than 0.5 m before it sees it pale: at the plane both sides are the same picture, so that going through has no cut. The person's own pixels bear a mark (`OF_HIM`): the place is laid round him, and a thinner share of it over him (`beyondHim`). Its colours are the screen's: the light that shows as them (`paintedOn`), and its share over him is worked out by the screen's colours too: a share laid over light would lose a man in shade in it. Its colours and strengths are numbers told (`Look`), none in the shader's text. Once nothing of the world shows, only he and the place are drawn (`Shown::alone`).
+**The place** (`pass/beyond.wgsl`), last over all that is behind it, in the scene's own picture, before its edges are smoothed: straight streaks on three tubes round the way ahead, so that they go by one another as the eye moves; the water's back from its picture, with no rim: it thins out from its middle to the ring by the angle it is seen at, not by the metres (near the water its last metre is seen as a line); an eye less than 0.4 m past it still sees the world through it, one less than 0.5 m before it sees it pale: at the plane both sides are the same picture, so that going through has no cut. The person's own pixels bear a mark (`OF_HIM`): the place is laid round him, and a thinner share of it over him (`beyondHim`). Its colours are the screen's: the light that shows as them (`paintedOn`), and its share over him is worked out by the screen's colours too: a share laid over light would lose a man in shade in it. Its colours and strengths are numbers told (`Look`), none in the shader's text. Once nothing of the world shows, only he and the place are drawn (`Shown::alone`).
 
 **The cut** (`cutAway_`): a thing's program tells where its pixel is, and how the thing stands to the water (`Cut`): not in it; gone in from before it (seen on the eye's own side alone); behind the gate (nothing of it out of the water's face). His shadow keeps to the world's side the same way (`pass/personShade.wgsl`). **For another thing** (the jumper): a `Cut` of its own in the block, one line at the head of its pixels, the same in its shadow's.
 
 **The outline** (`pass/imprint.wgsl`): his limbs as he stood as he came out, sixteen lines laid flat in the water (`Personed::outline`), drawn as one shape, a hollow of deeper water with a thin glint round it, its limbs melting into one another as it draws in, gone in 0.6 s.
+
+**The ripples** (`stirring.rs`, `stirred.wgsl`): for as long as anything of one is in the water, moving or not, small waves stand close round it: 8 cm long, a rim or two along the body's outline, nothing of them 0.3 m away; through one's own eyes, whose view one's own cut is under, they reach farther (`STIR_OWN`, by `stir.z`) (the owner's clip; waves over the whole of it were "WAAAY too strong"). They tilt the water its picture's glints and blue are made by, as a touch's waves do (`touchedAt`): nothing is drawn over it, and its sheet is not lifted. Each limb is cut by the water's plane (`cut`: an arm held through it a spot, one along it a line), its cut comes up in 0.07 s and goes in 0.35; the shader has one distance to all of them, the softer the farther out. Seen from both sides, the water's back being the same picture. The one wave one's touch sends over it as one crosses is a quarter of a click's in the 2D game (`horizoned.rs`, `TOUCHES`). **For another thing** (the jumper): its own lines given to `cut`.
 
 ## What is modular
 
