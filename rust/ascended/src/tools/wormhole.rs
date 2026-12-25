@@ -1,15 +1,18 @@
 //! The Wormhole Viewer's tab (docs/ascended-editor-plan/11-the-wormhole-viewer.md): between which worlds, the way through the galaxy from above, how long the
-//! world there takes, how fast it is played; the tunnel's numbers, each on its bar, drawn as they are moved.
-use sim::trip::{WORMHOLE, WormholeParams};
+//! world there takes, how fast it is played; how one is seen at the gate's water; the numbers of the lines, of the place behind the water and of the tunnel, each on
+//! its bar, drawn as they are moved.
+use draw::through::LOOK;
+use sim::trip::{LINES, WORMHOLE, WormholeParams};
 use ui::help::{Key, Page, Part, Verb};
 use ui::look;
 
-use crate::families::rows::{buttons, fact, headed, number, offered, pick, ticks};
+use crate::families::rows::{buttons, coloured, fact, headed, number, offered, pick, ticks};
 use crate::tab::{Group, Host, Tab};
 use crate::views::Shown;
-use crate::wormhole::asked::years;
+use crate::wormhole::asked::{hex, years};
 use crate::wormhole::clock::PACES;
-use crate::wormhole::numbers::{GROUPS, with};
+use crate::wormhole::numbers::{COLOURS, GROUPS, INTO, PLACE, Row, colour_of, colour_with, lines_of, lines_with, place_of, place_with, with};
+use crate::wormhole::water::{PUT, SEEN, Seen, Water};
 use crate::wormhole::{TAKES, Wormhole as Viewed, map};
 
 pub struct Wormhole {
@@ -24,7 +27,39 @@ fn shown_of(w: &Viewed) -> serde_json::Value {
         let (now, own) = (w.asked.numbers.values(), WORMHOLE.values());
         WormholeParams::KEYS.iter().enumerate().filter(|(k, _)| now[*k] != own[*k]).map(|(k, n)| (n.to_string(), now[k].into())).collect()
     };
-    serde_json::json!({ "from": from, "to": to, "takes": w.asked.takes, "calm": w.asked.calm, "tried": tried, "at": w.clock.at, "plays": w.clock.plays, "pace": PACES[w.clock.pace].0 })
+    serde_json::json!({ "from": from, "to": to, "takes": w.asked.takes, "calm": w.asked.calm, "tried": tried, "at": w.clock.at, "plays": w.clock.plays, "pace": PACES[w.clock.pace].0, "water": water_of(&w.water) })
+}
+/// The water's, the same way.
+fn water_of(w: &Water) -> serde_json::Value {
+    let seen = SEEN.iter().find(|s| s.1 == w.seen).map(|s| s.0);
+    let (e, colours) = (w.eye, [0, 1, 2, 3].map(|k| colour_of(&w.look, k)));
+    serde_json::json!({
+        "seen": seen, "turned": w.turned, "eye": [e.at[0], e.at[1], e.at[2], e.yaw, e.pitch],
+        "lines": lines_of(&w.lines), "place": place_of(&w.look), "colours": colours,
+    })
+}
+fn water_as(w: &mut Water, k: &serde_json::Value) {
+    fn of<const N: usize>(k: &serde_json::Value, n: &str) -> Option<[f64; N]> {
+        serde_json::from_value::<Vec<f64>>(k.get(n)?.clone()).ok()?.try_into().ok()
+    }
+    w.seen = k.get("seen").and_then(|s| s.as_str()).and_then(|n| SEEN.iter().find(|s| s.0 == n)).map_or(w.seen, |s| s.1);
+    w.turned = of(k, "turned").unwrap_or(w.turned);
+    if let Some([x, y, z, yaw, pitch]) = of::<5>(k, "eye") {
+        let mut at = [x, y, z];
+        at.iter_mut().zip(PUT).for_each(|(v, (_, [from, to]))| *v = v.clamp(from, to));
+        w.eye = desk::wading::Stood { at, yaw, pitch };
+    }
+    let kept = |rows: &[Row], at: usize, v: f64| rows.iter().find(|r| r.at == at).map_or(v, |r| r.at_share(r.share(v)));
+    if let Some(l) = of::<4>(k, "lines") {
+        (0..4).for_each(|at| w.lines = lines_with(&w.lines, at, kept(INTO.1, at, l[at])));
+    }
+    if let Some(p) = of::<4>(k, "place") {
+        (0..4).filter(|at| p[*at] != place_of(&LOOK)[*at]).for_each(|at| w.look = place_with(&w.look, at, kept(PLACE.1, at, p[at])));
+    }
+    let colours = k.get("colours").and_then(|c| serde_json::from_value::<[[u8; 3]; 4]>(c.clone()).ok());
+    for (at, c) in colours.into_iter().flatten().enumerate().filter(|(at, c)| *c != colour_of(&LOOK, *at)) {
+        w.look = colour_with(&w.look, at, c);
+    }
 }
 fn shown_as(w: &mut Viewed, k: &serde_json::Value) {
     let named = |n: &str| k.get(n).and_then(|v| v.as_str());
@@ -45,8 +80,11 @@ fn shown_as(w: &mut Viewed, k: &serde_json::Value) {
         }
     }
     let c = &mut w.clock;
-    (c.at, c.plays) = (of("at", 0.0).max(0.0), on("plays", true));
+    (c.at, c.plays) = (of("at", 0.0), on("plays", true));
     c.pace = named("pace").and_then(|n| PACES.iter().position(|p| p.0 == n)).unwrap_or(0);
+    if let Some(k) = k.get("water") {
+        water_as(&mut w.water, k);
+    }
 }
 
 impl Tab for Wormhole {
@@ -57,10 +95,20 @@ impl Tab for Wormhole {
         parts: &[
             Part {
                 name: "The bar",
-                does: "Under the View: what comes when is marked on it. It begins on the World's view as it was left, drawn out into lines; in the game, on the pale place behind the water, \
-                       that is not here yet, nor is coming out through the water. What one comes out on is the World's too.",
+                does: "Under the View: what comes when is marked on it, in seconds since the wormhole took one. One runs in through the water at the gate of the world the View shows, and walks out of \
+                       it there too, whichever two worlds the trip is between.",
             },
             Part { name: "From, to", does: "Canon worlds, as their addresses place them in the galaxy. The same two make the same trip each time, in the game too." },
+            Part {
+                name: "At the water",
+                does: "How you see yourself go in and come out. Your own eyes and the view from behind are the game's. An eye put anywhere stays where you put it: seen from past the water, \
+                       what is before the gate shows through it, and all of the place behind it once you are in there.",
+            },
+            Part {
+                name: "Drawn out into lines",
+                does: "Once the wormhole takes you, the place behind the water breaks up into lines: from when, till when all of it is lines, when they thin out and are gone. In seconds since you were taken.",
+            },
+            Part { name: "The place behind the water", does: "Its colours and how much each shows, as the screen shows them. Two of them show only on what is in the water: you, and the water seen edge on." },
             Part {
                 name: "The map",
                 does: "The galaxy from above, Earth at its top. White: the way the address draws. Blue: the tube, every turn of it made, its corners eased. The dot: where one is.",
@@ -121,6 +169,8 @@ impl Tab for Wormhole {
 /// All of it, once the wormhole is what the View shows.
 pub fn laid(ui: &mut egui::Ui, w: &mut Viewed) {
     trip(ui, w);
+    water(ui, w);
+    place(ui, w);
     numbers(ui, w);
 }
 
@@ -154,26 +204,96 @@ fn trip(ui: &mut egui::Ui, w: &mut Viewed) {
     ticks(ui, "Less motion", &mut [("As who asks for it", Some(&mut w.asked.calm))], help("Less motion"));
 }
 
-/// The tunnel's numbers: one tried is told in amber, the game's own as it is pointed at.
+/// At the gate's water, where the world shown has one: how one is seen; where one and the eye are; an eye put anywhere, by its bars.
+fn water(ui: &mut egui::Ui, w: &mut Viewed) {
+    if !w.gate {
+        return;
+    }
+    let name = "At the water";
+    headed(ui, name, Wormhole::HELP.part(name));
+    let chosen = SEEN.iter().position(|s| s.1 == w.water.seen).unwrap_or(0);
+    if let Some(k) = pick(ui, ("wormhole seen", "Seen by"), &SEEN.map(|s| s.0.to_string()), chosen, Wormhole::HELP.part(name)) {
+        // (Put where the eye was, it is moved on from there.)
+        if let (Seen::Put, Some(stood)) = (SEEN[k].1, w.stood) {
+            w.water.eye = stood.eye;
+        }
+        w.water.seen = SEEN[k].1;
+    }
+    let far = |z: f64| format!("{:.2} m {}", z.abs(), if z < 0.0 { "past it" } else { "before it" });
+    let [you, eye] = w.stood.map_or(["–".into(), "–".into()], |s| [far(s.body), far(s.eye.at[2])]);
+    fact(ui, "You", &you, look::TEXT);
+    fact(ui, "The eye", &eye, look::TEXT);
+    if w.water.seen == Seen::Put {
+        for (k, (name, [from, to])) in PUT.iter().enumerate() {
+            let at = w.water.eye.at[k];
+            if let Some(share) = number(ui, name, (&format!("{at:.2} m"), "W A S D, E and Q over the View fly it", look::TEXT), (at - from) / (to - from)) {
+                w.water.eye.at[k] = ((from + share * (to - from)) * 20.0).round() / 20.0;
+            }
+        }
+    } else if w.water.turned != [0.0; 2] {
+        buttons(ui, |ui| {
+            if offered(ui, "Look straight ahead", true).clicked() {
+                w.water.turned = [0.0; 2];
+            }
+        });
+    }
+}
+
+/// The lines one is drawn out into, then the place behind the water, that they are made of.
+fn place(ui: &mut egui::Ui, w: &mut Viewed) {
+    if !w.gate {
+        return;
+    }
+    let own = lines_of(&LINES);
+    bars(ui, INTO, |at| (lines_of(&w.water.lines)[at], own[at])).into_iter().for_each(|(at, v)| w.water.lines = lines_with(&w.water.lines, at, v));
+    if w.water.lines != LINES && back(ui) {
+        w.water.lines = LINES;
+    }
+    let own = place_of(&LOOK);
+    bars(ui, PLACE, |at| (place_of(&w.water.look)[at], own[at])).into_iter().for_each(|(at, v)| w.water.look = place_with(&w.water.look, at, v));
+    for (k, name) in COLOURS.iter().enumerate() {
+        let [now, own] = [&w.water.look, &LOOK].map(|l| colour_of(l, k));
+        let ink = if now == own { look::TEXT } else { look::AMBER };
+        if let Some(to) = coloured(ui, name, now, (&hex(now), &format!("The game's: {}", hex(own)), ink)) {
+            w.water.look = colour_with(&w.water.look, k, to);
+        }
+    }
+    if w.water.look != LOOK && back(ui) {
+        w.water.look = LOOK;
+    }
+}
+
+/// A group of numbers, each by its bar (`of`: what it is, the game's own): one tried is told in amber, the game's own as it is pointed at. Those moved, to what.
+fn bars(ui: &mut egui::Ui, (name, rows): (&str, &[Row]), of: impl Fn(usize) -> (f64, f64)) -> Vec<(usize, f64)> {
+    headed(ui, name, Wormhole::HELP.part(name));
+    let mut moved = Vec::new();
+    for r in rows {
+        let (now, own) = of(r.at);
+        let (said, game) = (r.short(now), format!("{}; the game's: {}", r.said(now), r.said(own)));
+        let ink = if now == own { look::TEXT } else { look::AMBER };
+        if let Some(to) = number(ui, r.name, (&said, &game, ink), r.share(now)) {
+            moved.push((r.at, r.at_share(to)));
+        }
+    }
+    moved
+}
+/// Under a group of which one is tried: whether it goes back.
+fn back(ui: &mut egui::Ui) -> bool {
+    let mut goes = false;
+    buttons(ui, |ui| goes = offered(ui, "Back to the game's", true).clicked());
+    goes
+}
+
+/// The tunnel's numbers, in their four groups.
 fn numbers(ui: &mut egui::Ui, w: &mut Viewed) {
     let own = WORMHOLE.values();
     for (name, rows) in GROUPS {
-        headed(ui, name, Wormhole::HELP.part(name));
-        for r in rows {
-            let now = w.asked.numbers.values()[r.at];
-            let (said, game) = (r.short(now), format!("{}; the game's: {}", r.said(now), r.said(own[r.at])));
-            let ink = if now == own[r.at] { look::TEXT } else { look::AMBER };
-            if let Some(to) = number(ui, r.name, (&said, &game, ink), r.share(now)) {
-                w.asked.numbers = with(&w.asked.numbers, r.at, r.at_share(to));
-            }
+        let now = w.asked.numbers.values();
+        for (at, v) in bars(ui, (name, rows), |at| (now[at], own[at])) {
+            w.asked.numbers = with(&w.asked.numbers, at, v);
         }
-        let tried = rows.iter().any(|r| w.asked.numbers.values()[r.at] != own[r.at]);
-        if tried {
-            buttons(ui, |ui| {
-                if offered(ui, "Back to the game's", true).clicked() {
-                    rows.iter().for_each(|r| w.asked.numbers = with(&w.asked.numbers, r.at, own[r.at]));
-                }
-            });
+        if rows.iter().any(|r| w.asked.numbers.values()[r.at] != own[r.at]) && back(ui) {
+            rows.iter().for_each(|r| w.asked.numbers = with(&w.asked.numbers, r.at, own[r.at]));
         }
     }
 }

@@ -120,6 +120,7 @@ pub mod tunnelled;
 pub mod turfed;
 pub mod underfoot;
 pub mod views;
+pub mod wading;
 pub mod walking;
 pub mod whereabouts;
 pub mod watched;
