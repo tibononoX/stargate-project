@@ -281,7 +281,8 @@ impl Controls {
         let [y, view] = PAD_OWN.map(|k| now.pads.iter().any(|p| p.standard && p.buttons.get(k).is_some_and(|b| b.0)));
         self.used = [y, y && !seated && (self.used[1] || !self.used[0])];
         self.still = held_of(&self.binds.buttons[binds::LEAVE], now) && (self.still || !seated);
-        let was = core::mem::replace(&mut self.viewing, if view { self.viewing + dt } else { 0.0 });
+        let was = self.viewing;
+        self.viewing = if view { was + dt } else { 0.0 };
         self.maps |= was < MAP_HOLD && self.viewing >= MAP_HOLD;
         [self.used[1], !view && was > 0.0 && was < MAP_HOLD]
     }
