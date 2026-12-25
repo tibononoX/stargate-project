@@ -125,7 +125,7 @@ fn waterOver(c_in: vec3f, q: vec3f, p: vec2f, high: f32, px: f32) -> vec3f {
     // (The sea's white and grey; a lake's clear, snow blown together on it, a river's most of it under snow.)
     let lakes: f32 = smoothstep(1.0, 3.0, abs(high - fr.u_land.x));
     let some: f32 = max(lakeSnowed_(summer), 0.8 * riverK_);
-    lakeSnow_ = select(some, lakeCovered_(p, some, px), lakes > 0.0 && px < 6.0);
+    lakeSnow_ = select(some, lakeCovered_(q, p, some, px), lakes > 0.0 && px < 6.0);
     lakeK_ = iceK_ * lakes;
     if (lakes > 0.0) {
       lakeNet_ = lakeCracked_(q, px);
