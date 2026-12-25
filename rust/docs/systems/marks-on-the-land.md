@@ -62,4 +62,4 @@ To be timed.
 
 ## State
 
-Flown by orders on 2026-12-25: the outline from the seat and from above, over woods by the gate of world 3000; the ridges there and on a black plain with calderas on its edge, none by a night that rings light (world 114); the sweep by day and night, over woods and from 0.9 km. Not tried: over water, on a steep slope, on a screen wider than 16:9.
+Flown by orders on 2026-12-25: the outline from the seat and from above, over woods by the gate of world 3000; the ridges there and on a black plain with calderas on its edge, none by a night that rings light (world 114); the sweep by day and night, over woods and from 0.9 km. River names seen along their rivers from some 370 km up; a range's name looked for twice over world 114, from 45 to 90 km, not seen on the screen yet. Not tried: over water, on a steep slope, on a screen wider than 16:9.
