@@ -228,6 +228,8 @@ struct Frame {
   u_beside: vec4f,
   // (What the northern lights cast under the middle of their ring, by colour; how much more light the eye there sees colours by, cd/m²: world/src/sky/northern.rs.)
   u_auroraLand: vec4f,
+  // (How closed the wood is he stands in, 0 to 1, in the open 0; how high its ground is there, m on the chart: `woodsAbout_`.)
+  u_wooded: vec2f,
 }
 
 struct Tree {
