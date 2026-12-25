@@ -1,7 +1,7 @@
 //! The turns at the computer: the places they run in, side by side; under them who waits and until when, what is done, and the computer itself, live; further
 //! down, the turns looked back on.
 use egui::epaint::{PathShape, PathStroke};
-use egui::{Align2, Color32, Painter, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Align2, Color32, Painter, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use super::{Asked, Shown, computer, issues::at_right, jobs, line, past};
