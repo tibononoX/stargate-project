@@ -113,10 +113,15 @@ impl Tab for Wormhole {
             return;
         }
         let Some(w) = &mut host.views.wormhole else { return };
-        trip(ui, w);
-        numbers(ui, w);
+        laid(ui, w);
         self.shown = shown_of(w);
     }
+}
+
+/// All of it, once the wormhole is what the View shows.
+pub fn laid(ui: &mut egui::Ui, w: &mut Viewed) {
+    trip(ui, w);
+    numbers(ui, w);
 }
 
 fn trip(ui: &mut egui::Ui, w: &mut Viewed) {
@@ -169,38 +174,6 @@ fn numbers(ui: &mut egui::Ui, w: &mut Viewed) {
                     rows.iter().for_each(|r| w.asked.numbers = with(&w.asked.numbers, r.at, own[r.at]));
                 }
             });
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use egui::{Pos2, RawInput, Rect, vec2};
-
-    use super::*;
-
-    /// All of the tab stays in its column, however many groups come one under the other: past it, the figures of the bars were cut.
-    #[test]
-    fn it_is_no_wider_than_its_column() {
-        let ctx = egui::Context::default();
-        look::set(&ctx);
-        let mut w = Viewed::default();
-        // (One of each group tried: the way back to the game's shown too.)
-        GROUPS.iter().for_each(|g| w.asked.numbers = with(&w.asked.numbers, g.1[0].at, g.1[0].ends[1]));
-        for wide in [374.0, 460.0, 620.0] {
-            let mut to = 0.0;
-            for _ in 0..3 {
-                let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(wide, 2400.0))), ..Default::default() };
-                ctx.run_ui(raw, |ui| {
-                    ui.set_max_width(wide);
-                    trip(ui, &mut w);
-                    numbers(ui, &mut w);
-                    to = ui.min_rect().width();
-                })
-                .textures_delta
-                .clear();
-            }
-            assert!(to <= wide + 0.5, "{to} wide in a column of {wide}");
         }
     }
 }

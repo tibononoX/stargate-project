@@ -64,3 +64,28 @@ fn seen() {
     assert_eq!(vs.world.lent, Some(([384, 216], vs.world.flown.switches(), true)), "the world's own screens over it again");
     assert!(most(&read(&vs), &tunnel) > 40, "the world, not the tunnel");
 }
+
+/// All of its tab stays in its column, however many groups come one under the other: past it, the figures beside the bars were cut.
+#[test]
+fn its_tab_is_no_wider_than_its_column() {
+    use ascended::wormhole::numbers::{GROUPS, with};
+    use egui::{Pos2, RawInput, Rect, vec2};
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut w = ascended::wormhole::Wormhole::default();
+    // (One of each group tried: the way back to the game's shown too.)
+    GROUPS.iter().for_each(|g| w.asked.numbers = with(&w.asked.numbers, g.1[0].at, g.1[0].ends[1]));
+    for wide in [374.0, 460.0, 620.0] {
+        let mut to = 0.0;
+        for _ in 0..3 {
+            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(wide, 2400.0))), ..Default::default() };
+            let mut out = ctx.run_ui(raw, |ui| {
+                ui.set_max_width(wide);
+                ascended::tools::wormhole::laid(ui, &mut w);
+                to = ui.min_rect().width();
+            });
+            out.textures_delta.clear();
+        }
+        assert!(to <= wide + 0.5, "{to} wide in a column of {wide}");
+    }
+}
