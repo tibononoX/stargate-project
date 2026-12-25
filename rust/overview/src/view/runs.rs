@@ -2,6 +2,7 @@
 use std::sync::Arc;
 
 use super::trend::{Trend, trend};
+use super::week::began;
 use super::{Job, Read, called};
 use crate::clock::{Clock, DAY, HOUR, took};
 use crate::read::git::TRUNK;
@@ -100,10 +101,11 @@ pub enum Span {
     Month,
     All,
 }
-pub const SPANS: [(Span, &str); 6] = [
+pub const SPANS: [(Span, &str); 7] = [
     (Span::Hour, "The last hour"),
     (Span::Today, "Today"),
     (Span::Day, "The last 24 hours"),
+    (Span::Plan, "This week"),
     (Span::Week, "The last 7 days"),
     (Span::Month, "The last 30 days"),
     (Span::All, "All that is kept"),
@@ -155,7 +157,7 @@ pub struct Runs {
 
 /// Every run of that time that tells of its frames.
 pub fn all(r: &Read, span: Span, clock: Clock, now: i64) -> Runs {
-    let from = span.from(clock, now);
+    let from = began(r, span, clock, now);
     let one = |run: &Arc<Run>| {
         let job = job(r, run);
         let going = run.end == End::None && now - run.last < OVER;

@@ -11,6 +11,7 @@ pub mod plans;
 pub mod past;
 pub mod runs;
 pub mod sessions;
+pub mod spending;
 pub mod third;
 pub mod tickets;
 pub mod tokens;
@@ -231,6 +232,8 @@ pub struct View {
     /// The tokens today, and over the time asked for; none of these, while nobody asks.
     pub tokens: tokens::Used,
     pub spent: Option<tokens::Used>,
+    /// What changed in them against as long a time before.
+    pub spending: Option<spending::Trend>,
     /// The week of the Claude plan; none, never told.
     pub week: Option<week::Week>,
     /// Those of docs/BUGS.md that are no ticket yet.
@@ -700,6 +703,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         past: r.over.map(|s| past::back(r, s, clock, now)),
         tokens: tokens::used(r, runs::Span::Today, clock, now),
         spent: r.spent.map(|s| tokens::used(r, s, clock, now)),
+        spending: r.spent.and_then(|s| spending::trend(r, s, clock, now)),
         week: week::week(r, clock, now),
         bugs: r.bugs.iter().filter(|b| ticketed(r, b).is_none()).cloned().collect(),
         later: r.later.to_vec(),

@@ -32,6 +32,8 @@ mod issues;
 mod modes;
 #[path = "shown/pages.rs"]
 mod pages_of;
+#[path = "shown/spending.rs"]
+mod spending;
 #[path = "shown/sessions.rs"]
 mod sessions;
 
@@ -321,6 +323,7 @@ fn the_turns_looked_back_on_add_up() {
     assert_eq!(b.failed.iter().chain(&b.longest).map(|r| (r.who.as_str(), r.end.as_str())).collect::<Vec<_>>(), [("Plants", "20 min"), ("Plants", "20 min"), ("Sea waves", "20 min")]);
     assert_eq!((b.stretches[0].processor, b.stretches[5].processor), (Some(0.6), None));
     assert_eq!(b.sessions.iter().map(|s| (s.name.as_str(), s.turns, s.failed)).collect::<Vec<_>>(), [("Plants", 1, 1), ("Sea waves", 1, 0)]);
+    assert_eq!(b.sessions.iter().map(|s| (s.ran, s.lost)).collect::<Vec<_>>(), [(20 * MINUTE, 20 * MINUTE), (20 * MINUTE, 0)], "what failed ran as long as it did");
     assert_eq!(b.kinds.iter().map(|k| (k.name.as_str(), k.usual)).collect::<Vec<_>>(), [("Timings", None), ("Tests and checks", Some(20 * MINUTE))]);
     all.turns.past = Arc::default();
     assert!(all.view(NOW).past.is_some_and(|b| b.tiles.is_empty() && b.stretches.is_empty()));

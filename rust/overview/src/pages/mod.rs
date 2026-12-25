@@ -11,6 +11,7 @@ mod line;
 pub mod openers;
 mod past;
 mod plans;
+mod spending;
 pub mod sessions;
 pub mod telemetry;
 mod together;
@@ -33,7 +34,6 @@ use crate::read::issues::{Draft, State};
 use crate::reader::Want;
 use crate::view::{Person, View};
 use crate::view::past::OVER;
-use crate::view::tokens::TIMES;
 use crate::view::runs::Span;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -183,8 +183,9 @@ pub struct Shown {
     pub over: usize,
     /// What came into the game: all of it, the tools' and the docs' too.
     pub every: bool,
-    /// The same of the tokens.
+    /// The same of the tokens; and whether what changed in them is looked at.
     pub used: usize,
+    pub trends: bool,
     pub at: f32,
     pub down: Option<f32>,
     /// The places of the turns that run, side by side: since when each does, and whose.
@@ -206,7 +207,7 @@ impl Shown {
             folders: if on(Page::Game) { folders } else { 0 },
             runs: if on(Page::Home) || on(Page::Game) { Some(Span::Today) } else { on(Page::Telemetry).then_some(self.span) },
             turns: on(Page::Turns).then(|| OVER[self.over.min(OVER.len() - 1)].0),
-            tokens: on(Page::Tokens).then(|| TIMES[self.used.min(TIMES.len() - 1)].0),
+            tokens: on(Page::Tokens).then(|| OVER[self.used.min(OVER.len() - 1)].0),
         }
     }
     /// Files handed to the window: the ticket being written has them, else the one opened, else a new one is begun with them.
@@ -240,12 +241,12 @@ Its answer is its last one whole, under what you last told it. A line of its wor
 Slower: 50 % of the processor at most, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
 Show runs, Sound: point at them.\n\n\
-Next in line: before the line of now, how long each has waited; after it, when it should run and for how long. Drag one to move it.\n\n\
-Jobs of a minute go before longer ones, until those have waited 15. A timing lets others start for an hour at most.\n\n\
-Finished: point at one for what the computer did.\n\n\
-Bars: how far a job is, by its steps and its time.\n\n\
-Looking back, below: usual waits and runs; a timing counts for two.\n\n\
-Task Manager tells more: it counts raised speed."
+Next in line: before the line of now, how long each has waited; after it, when it should run, how long. Drag one to move it.\n\n\
+Jobs of a minute go first, until longer ones have waited 15. A timing lets others start for an hour at most.\n\n\
+Finished: point at one for more.\n\n\
+Bars: by a job's steps and its time.\n\n\
+Looking back, below: usual waits and runs; a timing counts for two. This week: since your plan's reset.\n\n\
+Task Manager counts raised speed: it tells more."
         }
         Page::Plans => {
             "Finishing the game is the sum of every plan left, in nine categories. Shares and bars go by hours; a step nobody guessed counts as the mean of its plan's. A lamp: a session at work on a plan of it.\n\n\
@@ -272,14 +273,14 @@ Words you leave unsent stay with their ticket. Its pictures, videos and logs are
 Play alone counts: a world's load and its first 10 s are left out, each time one is gone to; so is a session's copy that waits for an order.\n\n\
 Amber: played by you. The others are the sessions': a copy driven, a timing, pictures, tests. In the chart a bar is a run, from its 1% low up to its average; a click opens it.\n\n\
 Now against before: each place's later runs against its earlier ones, like for like, yours apart. Under 3 % is steady; runs under 20 s are left out. Heavy jobs beside a run slow it too.\n\n\
-All is read from the game's logs on this computer, and stays here."
+This week: since your plan last started again. All is read from the game's logs on this computer, and stays here."
         }
         Page::Tokens => {
-            "Your plan's week: a session asks the Claude app about once an hour; between two, it is reckoned by what the sessions cost. Bright: used. Dim: where the pace of now leads. White mark: an even pace. Green: your goal. Amber: it runs out too soon.\n\n\
-The rest: what this project's sessions used, by their records on this computer, at Anthropic's list prices. You are not billed by them.\n\n\
-Than before: against as long a time before; This week, against the last one. By what was done: an answer doing several things is under the heaviest.\n\n\
-Written: what the model wrote, its thinking too. New to the model: sent for the first time. Read again: kept from before, sent with each new answer.\n\n\
-Conversation: the tokens it held at an answer, the mean. A merged piece: what a session cost between two merges, to be held against its own earlier ones.\n\nRead for the first time, the records take some ten minutes."
+            "Your plan's week: asked of the Claude app about once an hour, reckoned between by what the sessions cost. Bright: used. Dim: where the pace of now leads. White mark: an even pace. Green: your goal. Amber: it runs out too soon.\n\n\
+The rest: what this project's sessions used, by their records here, at Anthropic's list prices. You are not billed by them.\n\n\
+Than before: as long a time before; for This week, the last one. By what was done: an answer doing several things is under the heaviest.\n\n\
+Written: what the model wrote, its thinking too. New to the model: sent for the first time. Read again: kept from before, sent with each answer.\n\n\
+Conversation: the tokens it held at an answer, the mean. A merged piece: what a session cost between two merges, to be held against its own earlier ones.\n\nTrends: the time picked against as long a time before, else its later half against its earlier one."
         }
     }
 }

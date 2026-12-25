@@ -7,7 +7,7 @@ use super::home::dial;
 use super::openers::{self, SIDE, pin};
 use super::{Asked, Page, Shown, issues};
 use crate::clock::Clock;
-use crate::parts::{Shape, bar, clicked, columns, heading, laid, lit, none, row, say, scrolled, square, step, tip, tone, under};
+use crate::parts::{Bit, Shape, bar, clicked, columns, heading, laid, lit, none, pointed, row, say, scrolled, square, step, step_bits, tip, tone, under};
 use crate::read::record::At;
 use crate::read::told::{Gone, Phase, Plan, Under, WHOLE, percent};
 use crate::view::View;
@@ -212,14 +212,15 @@ fn stands(ui: &mut Ui, of: &Planned, k: usize, one: &Phase, shown: &mut Shown) {
     say(p, r.min, laid(p, &one.name, look::strong(1.05), if at == At::Ahead { look::TEXT } else { look::WHITE }, end - r.left(), 1));
     let words = [if at == At::Ahead { String::new() } else { steps }, hours(one)].into_iter().filter(|w| !w.is_empty()).collect::<Vec<_>>().join(", ");
     let words = p.text(pos2(r.right(), y), Align2::RIGHT_TOP, words, look::read(0.9), look::SECOND);
-    let mut end = words.left() - UNIT;
+    let (mut end, mut bits) = (words.left() - UNIT, Vec::new());
     if at == At::Now && !one.steps.is_empty() {
         let along = Rect::from_min_max(pos2(end - 7.0 * UNIT, y + 0.4 * UNIT), pos2(end, y + 0.8 * UNIT));
         crate::parts::steps(p, along, one.steps.iter().filter(|s| s.at == At::Done).count(), one.steps.len());
+        bits = step_bits(along, one.steps.iter().map(|s| (s.name.as_str(), s.at)));
         end = along.left() - UNIT;
     }
     say(p, pos2(r.left(), y), laid(p, &of.plan.name, look::read(0.9), look::SECOND, end - r.left(), 1));
-    if seen.clicked() {
+    if pointed(ui, seen, &bits, "").clicked() {
         (shown.plan, shown.phase) = (Some(of.plan.name.clone()), Some(k));
     }
 }
@@ -358,15 +359,16 @@ fn listed(ui: &mut Ui, one: &Planned, on: bool) -> Response {
         say(p, pos2(x + 0.9 * UNIT, y), name);
         x += wide + 2.1 * UNIT;
     }
-    pieces(p, Rect::from_min_max(pos2(r.left(), r.bottom() - 0.42 * UNIT), r.max), &one.plan);
-    seen
+    let bits = pieces(p, Rect::from_min_max(pos2(r.left(), r.bottom() - 0.42 * UNIT), r.max), &one.plan);
+    pointed(ui, seen, &bits, "")
 }
 
-/// A plan's bar, a piece a phase: full once done; in hand, lit by its steps done, or edged where it has none.
-pub fn pieces(p: &Painter, r: Rect, plan: &Plan) {
+/// A plan's bar, a piece a phase: full once done; in hand, lit by its steps done, or edged where it has none. What each is.
+pub fn pieces(p: &Painter, r: Rect, plan: &Plan) -> Vec<Bit> {
     let n = plan.phases.len().max(1) as f32;
     let gap = (0.22 * UNIT).min(r.width() / n * 0.3);
     let wide = (r.width() - gap * (n - 1.0)) / n;
+    let mut bits = Vec::new();
     for (k, one) in plan.phases.iter().enumerate() {
         let piece = Rect::from_min_size(pos2(r.left() + k as f32 * (wide + gap), r.top()), vec2(wide, r.height()));
         p.rect_filled(piece, 0.0, if one.at() == At::Done { look::GREEN } else { look::DEEP });
@@ -379,7 +381,10 @@ pub fn pieces(p: &Painter, r: Rect, plan: &Plan) {
             p.rect_filled(piece.with_max_x(piece.left() + wide * one.part()), 0.0, look::AMBER);
             p.rect_stroke(piece, 0.0, Stroke::new(1.0, look::AMBER), StrokeKind::Inside);
         }
+        let steps = count(one);
+        bits.push((piece, format!("{}, {}: {}{}", number(one), one.name, crate::parts::stands(one.at()), if steps.is_empty() { steps } else { format!(", {steps}") })));
     }
+    bits
 }
 
 /// A session the plan opened is given to, and what it does now; a click goes to the sessions.

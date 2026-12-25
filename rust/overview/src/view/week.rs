@@ -3,6 +3,7 @@
 //! used: a session tells it once an hour (`scripts/workflowHook.mjs`); since, it is reckoned by what the sessions cost, a percent for so many dollars
 //! (`percent`).
 use super::Read;
+use super::runs::Span;
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, span};
 use crate::read::prices::cost;
 use crate::read::told::Limit;
@@ -97,6 +98,11 @@ pub fn begun(r: &Read, now: i64) -> Option<(i64, i64)> {
     let gone = if now >= last.resets { (now - last.resets) / WEEK + 1 } else { 0 };
     let resets = last.resets + gone * WEEK;
     Some((resets - WEEK, resets))
+}
+
+/// When a time looked back over began. The plan's week, where it is not known, is the last seven days.
+pub fn began(r: &Read, over: Span, clock: Clock, now: i64) -> i64 {
+    (over == Span::Plan).then(|| begun(r, now)).flatten().map_or_else(|| over.from(clock, now), |p| p.0)
 }
 
 pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
