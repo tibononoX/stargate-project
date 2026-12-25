@@ -4,6 +4,7 @@ pub mod bushes;
 pub mod cacti;
 pub mod cacti_rows;
 pub mod covers;
+pub mod creeping;
 pub mod family_rows;
 pub mod fungi;
 pub mod grass;

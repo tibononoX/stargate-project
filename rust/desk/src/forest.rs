@@ -58,6 +58,8 @@ pub struct Shown {
 pub struct Forest {
     /// Trees stood from outside, listed with the world's own, culled by the same sight, in the sun's near map; while near the gate (its chart's).
     shown: Vec<Shown>,
+    /// What creeps at its gate (`creepers.rs`), stood as those are.
+    crept: Option<Shown>,
     /// A clearing among the world's own trees, on the gate's chart: its middle and its reach, m.
     cleared: Option<([f64; 2], f64)>,
     /// Its trees alone this beat, nothing that lies among them (a world just gone over to: `tripping.rs`).
@@ -170,7 +172,7 @@ impl Forest {
         self.bent.keep(|t| self.woods.kept().any(|k| k == t));
     }
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
-        Forest { shown: Vec::new(), trees_alone: false, cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::with_capacity(NEAR), runs: Vec::new(), lists: Vec::with_capacity(NEAR), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), crowd: 0, made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::new(), from: Instant::now() }
+        Forest { shown: Vec::new(), crept: None, trees_alone: false, cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::with_capacity(NEAR), runs: Vec::new(), lists: Vec::with_capacity(NEAR), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), crowd: 0, made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::new(), from: Instant::now() }
     }
     /// Whether some of its trees are still being grown; those grown since, onto the card.
     pub fn waits(&self) -> bool {
@@ -195,6 +197,13 @@ impl Forest {
         self.cleared = cleared;
         self.afield.cleared = cleared;
         self.shown_told += 1;
+    }
+    /// What creeps at its gate stood there, or none of it.
+    pub(crate) fn creep(&mut self, crept: Option<Shown>) {
+        if self.crept.map(|s| s.slot) != crept.map(|s| s.slot) {
+            self.crept = crept;
+            self.shown_told += 1;
+        }
     }
     /// The world's own trees, and its things, each kept to a patch round a place of the planet (its unit way from the middle, its reach, m),
     /// or not: from the next beat.
@@ -253,7 +262,7 @@ impl Forest {
                     }
                 }
             }
-            for s in self.shown.iter().filter(|s| d.shines && chart.at_gate && (s.at[0] - d.at[0]).abs().max((s.at[1] - d.at[2]).abs()) <= d.reach + ROUND) {
+            for s in self.shown.iter().chain(&self.crept).filter(|s| d.shines && chart.at_gate && (s.at[0] - d.at[0]).abs().max((s.at[1] - d.at[2]).abs()) <= d.reach + ROUND) {
                 let how2 = [if s.lies { 1.0 } else { 0.0 }, if s.south { 1.0 } else { 0.0 }, 0.0, 0.0];
                 lists.push((
                     s.slot,
@@ -486,7 +495,7 @@ impl Forest {
             }
         }
         // (Those stood from outside, near the gate: listed as the world's, culled by the same sight.)
-        listed(&self.shown, &mut lists, (chart, sight), eye, (zoom, to, self.level));
+        listed(self.shown.iter().chain(&self.crept), &mut lists, (chart, sight), eye, (zoom, to, self.level));
         // (The nearest first, of one model and of all: a leaf behind another tree's is then left out before it is cut out. 2.7 to 2.3 ms in a wet forest.)
         lists.sort_unstable_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then_with(|| off_from(eye, &a.2.place).total_cmp(&off_from(eye, &b.2.place))));
         self.run(&lists);
@@ -575,8 +584,8 @@ impl Forest {
 
 /// Those stood from outside (the Ascended Editor's), near the gate: listed as the world's, culled by the same sight; past their far level they
 /// stay at it, having no pictures.
-fn listed(shown: &[Shown], lists: &mut Vec<(usize, u8, Stood)>, (chart, sight): (&Chart, &Sight), eye: [f64; 3], (zoom, to, level): (f64, &[f64; LEVELS], Option<u8>)) {
-    for s in shown.iter().filter(|_| chart.at_gate) {
+fn listed<'a>(shown: impl Iterator<Item = &'a Shown>, lists: &mut Vec<(usize, u8, Stood)>, (chart, sight): (&Chart, &Sight), eye: [f64; 3], (zoom, to, level): (f64, &[f64; LEVELS], Option<u8>)) {
+    for s in shown.filter(|_| chart.at_gate) {
         let (c, sn) = (s.turn.cos(), s.turn.sin());
         let middle = [s.at[0] + (s.centre[0] * c - s.centre[2] * sn) * s.size, s.foot + s.centre[1] * s.size, s.at[1] + (s.centre[0] * sn + s.centre[2] * c) * s.size];
         let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
