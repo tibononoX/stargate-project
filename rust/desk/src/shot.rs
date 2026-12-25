@@ -80,6 +80,12 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     }
     #[cfg(feature = "watch")]
     if let Some(folder) = &t.tries {
+        // (From the first of `--views`, stood in as it is there, its own picture written with the others.)
+        if let Some(list) = &t.views {
+            let text = std::fs::read_to_string(list).map_err(|e| format!("{list}: {e}"))?;
+            let (all, to) = (crate::views::listed(&text)?, t.shot.as_deref().unwrap_or("tried"));
+            crate::views::seen(&card, &pool, &mut flown, &mut scene, all.get(..1).unwrap_or_default(), &crate::views::Asks { to, time: None, alike: false })?;
+        }
         return crate::tries::gone_through(&card, &pool, (&mut flown, &mut scene), Path::new(folder), (t.time, t.shot.as_deref()));
     }
     if let Some(n) = t.time.filter(|_| t.views.is_none()) {

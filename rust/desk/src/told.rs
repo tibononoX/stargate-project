@@ -11,7 +11,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --full, --free    full screen; as many frames as the card can
   --shot=<file>     the view drawn once, its colours written there, no window
   --time=200        so many frames timed, no window
-  --tries=out/tries   the view again with each version of the shaders in that folder (tools/today/tries.mjs), from this one start: with --time
+  --tries=out/tries   the view (or the first of --views) again with each version of the shaders in that folder (tools/today/tries.mjs), from this one start: with --time
                     each timed, with --shot=out/x each one's picture (out/x-<its name>.rgba); those built in first, and last again
   --weigh=near.living   what each of its functions costs its compiler, no window
   --quiet           no sound played
