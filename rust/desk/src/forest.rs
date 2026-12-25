@@ -469,8 +469,7 @@ impl Forest {
                 if off > most || !sight.shows(middle, m.radius * SHAPED * t.size) {
                     continue;
                 }
-                let big = t.size * (m.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]);
-                let far = forced(to, self.level, seen_far(eye, ([x, t.foot, z], middle), (off, zoom / big), to[0]));
+                let far = forced(to, self.level, seen_far(eye, ([x, t.foot, z], middle), (off, zoom / (t.size * sized(m.radius))), to[0]));
                 let stood = |from: f64, to: f64| Stood {
                     place: [x as f32, t.foot as f32, z as f32, t.size as f32],
                     how: [t.told() as f32, t.light as f32, from as f32, to as f32],
@@ -585,7 +584,7 @@ fn listed(shown: &[Shown], lists: &mut Vec<(usize, u8, Stood)>, (chart, sight): 
             continue;
         }
         // (They have no pictures: past their far level they stay at it.)
-        let by = zoom / (s.size * (s.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]));
+        let by = zoom / (s.size * sized(s.radius));
         let far = seen_far(eye, ([s.at[0], s.foot, s.at[1]], middle), (off, by), to[0]).min(to[LEVELS - 1] - FADE_OVER[LEVELS - 1]);
         let far = forced(to, level, far);
         let how2 = [if s.lies { 1.0 } else { 0.0 }, if s.south { 1.0 } else { 0.0 }, 0.0, 0.0];
@@ -598,6 +597,10 @@ fn listed(shown: &[Shown], lists: &mut Vec<(usize, u8, Stood)>, (chart, sight): 
         };
         levelled(lists, s.slot, (to, far), stood);
     }
+}
+/// How big a tree is seen at its own size, of a ball so wide: against a common one.
+fn sized(radius: f64) -> f64 {
+    (radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2])
 }
 /// How far a tree is seen, in its own sizes (`by` a metre): from its middle, `off` m; but near, where it is still in full (to `full`), from the nearest of it from its
 /// foot to its middle. (A giant's middle is 20 m up: at its foot one saw two levels of it through each other, its lianas see-through, 2026-12-25.)
