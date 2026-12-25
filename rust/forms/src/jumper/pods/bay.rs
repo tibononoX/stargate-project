@@ -194,13 +194,13 @@ fn laid_in(mesh: &Mesh, s: &Shape, mouth: &[P2]) {
         }
         mesh.rod([x, 1.208, -2.7], [x, 1.208, -1.12], 0.018, mul(pale, 0.4), mat::BELLY);
     }
-    // (The root's top, in the mouth: a groove across it, a pale line along it, a raised block by the back: all lower than the seam under what closes it, `closing`.)
+    // (The root's top, in the mouth: a groove across it, a pale line along it, a raised block by the back: all under 4 mm, what closes it, `closing`, comes as low on its way.)
     let (foot, z) = (mouth[0], ends(s).rear_at(mouth[0][1]));
     let on = level(foot[1]);
     let patch = |x: P2, z: P2| [[x[0], z[0]], [x[1], z[0]], [x[1], z[1]], [x[0], z[1]]];
     let hull = colour(mat::HULL);
     let fore = AFT[1][0] + ends(s).rear;
-    mesh.body(&on, &patch([1.17, foot[0] - 0.02], [z + MOUTH_DEEP + 0.004, fore - 0.012]), &[], [0.0, 0.006], Paint::of(mat::HULL, hull));
-    mesh.laid(&on, &patch([1.17, foot[0] - 0.02], [z + 0.255, z + 0.275]), 0.0075, colour(mat::GAP), mat::GAP, false, None);
-    mesh.body(&on, &patch([1.545, 1.557], [z + 0.012, fore - 0.012]), &[], [0.0, 0.004], Paint::of(METAL, WHITE));
+    mesh.body(&on, &patch([1.17, foot[0] - 0.02], [z + MOUTH_DEEP + 0.004, fore - 0.012]), &[], [0.0, 0.002], Paint::of(mat::HULL, hull));
+    mesh.laid(&on, &patch([1.17, foot[0] - 0.02], [z + 0.255, z + 0.275]), 0.0032, colour(mat::GAP), mat::GAP, false, None);
+    mesh.body(&on, &patch([1.545, 1.557], [z + 0.012, fore - 0.012]), &[], [0.0, 0.003], Paint::of(METAL, WHITE));
 }

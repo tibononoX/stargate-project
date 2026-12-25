@@ -152,6 +152,12 @@ pub fn rear(solid: &Mesh, door_mesh: &Mesh, hull: &Hull, ring: &[P2], flank: &[R
             solid.flat(&corners, [-side, 0.0, 0.0], mul(col, 0.8), mat::HULL);
         }
     }
+    // (And over the mouths the step ends short of their head, where it leans: a triangle there too.)
+    let ([_, over_head, _], [_, over_sunk, _]) = (parted(&inner, head), parted(&inner, head - higher / up[1]));
+    let ([a, b], [c, d]) = (over_head[0], over_sunk[0]);
+    for side in [1.0, -1.0] {
+        solid.flat(&[surf.at(side * a, b, 0.0), surf.at(side * a, b, -REAR_SUNK), surf.at(side * c, d, -REAR_SUNK)], [-side, 0.0, 0.0], mul(col, 0.8), mat::HULL);
+    }
     for line in [&low_port[1..], &in_over, &low_star[..low_star.len() - 1]] {
         solid.groove(&surf, line, 0.03, -REAR_SUNK, Some(&light));
     }
@@ -194,7 +200,7 @@ fn parted(line: &[P2], v: f64) -> [Vec<P2>; 3] {
     })
 }
 /// The edges of the pods' bays' mouths, straight along the ship from the rim, or by the door from what is set back. `inner`: how far across the
-/// rim's inner edge is at their head and at their foot.
+/// rim's inner edge is at their head and at their foot. (Their sill dark, though it looks up: with the pod in it is the foot of the seam round it.)
 fn jambs(solid: &Mesh, hull: &Hull, mouth: &[P2], inner: P2) {
     let col = colour(mat::HULL);
     let sunk = REAR_SUNK / -hull.e.rear_out[2];
@@ -204,7 +210,7 @@ fn jambs(solid: &Mesh, hull: &Hull, mouth: &[P2], inner: P2) {
             solid.flat(&[at(a, from), at(b, from), at(b, MOUTH_DEEP), at(a, MOUTH_DEEP)], n, mul(col, k), mat::HULL);
         };
         let (last, up, down) = (mouth.len() - 1, [0.0, 1.0, 0.0], [0.0, -1.0, 0.0]);
-        for (edge, x, n, k) in [([mouth[0], mouth[1]], inner[1], up, 1.0), ([mouth[last], mouth[last - 1]], inner[0], down, 0.6)] {
+        for (edge, x, n, k) in [([mouth[0], mouth[1]], inner[1], up, 0.4), ([mouth[last], mouth[last - 1]], inner[0], down, 0.6)] {
             let step = [x, edge[0][1]];
             wall(edge[0], step, 0.0, n, k);
             wall(step, edge[1], sunk, n, k);

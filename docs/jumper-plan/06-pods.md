@@ -31,9 +31,10 @@ clip into each others right now". It is in `rust/forms/src/jumper/pods/` and `en
   spare, slides out 24 cm, then comes aft until their ends are level. Out, they make one nozzle: a rim round a slate plate, two upright strips of separate lights.
   Its two bars lie side by side, so that neither goes through the other's pin.
 - **The bay** (`bay.rs`): open at the hull's rear, as on the show; the cabin's rear wall stops short of it.
-- **Closed at the back** (`closing.rs`, the owner, 2026-12-25: "needs to fully enclose on the back"): on the panel a block as wide as the bay's mouth in the hull's
-  rear but a seam, its face a centimetre in from the rear's plane; shut, 6 % of the mouth is seen into, all of it the seam. The raised engine's foot comes over the
-  block's upper inner corner once out: that corner is cut off it, and a wedge fixed in the mouth fills it.
+- **Closed at the back** (`closing.rs`, the owner, 2026-12-25: "needs to fully enclose on the back", then "make the shapes match and fit into themselves
+  properly"): on the panel a block that is the very piece of the rear cut out for the bay's mouth, 8 mm of seam all round: the rear's rim runs on over it, its
+  step and the dark line at that's foot, then what is set back, in the same light (`rear_day`, `rim_inside`). The mouth's upper inner corner is cut off (`CUT`),
+  where the raised engine's foot comes over the block. On its way the block comes as low as 4 mm over the bay's floor: what is laid there is lower.
 - **Checked** by `rust/forms/tests/jumper_ways.rs`: at twelve moments of its way no part goes through the hull or another part, but what is held together.
 
 ## How the film was read (outside the repo)
