@@ -18,8 +18,8 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Mountains, volcanoes and craters**: ranges each with its age, height and width, side valleys, plains at their feet; volcanoes and craters where the world's past left them
 - **Rivers, lakes and seas to walk into**: the rain finds its way down and carves its valleys; waves, reefs and tidal flats; one walks down into the water, onto its bed
 - **Climates, seasons and glaciers**: warmth and rain worked out all over the planet, 32 kinds of cover that follow, glaciers in the mountains, floes on cold seas
-- **Soil, stones and moss underfoot**: stony slopes, wet banks, moss under damp woods; each world's own rocks, fallen or carried by a river, by ice, by wind
-- To come: more kinds of ground, puddles, frost (The ground)
+- **Soil, stones and moss underfoot**: every ground in several looks by its place, fallen leaves in their season, moss under damp woods; each world's own rocks, fallen or carried by a river, by ice, by wind
+- To come: lava's rubble, puddles, frost (The ground)
 
 ## 2. Plants and wildlife
 
@@ -66,13 +66,13 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 7. The sound
 
-- **Birds, insects and frogs of each land**: each kind of land its own, by the hour, with its leaves
+- **Birds, insects and frogs of each land**: each kind of land its own, by the hour; birds sing from trees that stand there and fall silent at the gate's burst; now and then a branch falls, a stone ticks
 - **Rivers, lakes and surf where they lie**: and the sea, each heard from its place
 - **Footsteps that follow the ground**: twelve grounds, one's clothes and one's breath
 - **Echoes, and hills that hide a sound**: woods too; the place round you sends its echo back
 - **Muffled under water, silent in space**: thinner in thin air; in space nothing but through the hull
 - **The gate and the jumper**: dialling, the wormhole, engines, ramp and cabin
-- To come: fuller wind, water and animal voices (The sound)
+- To come: the last animal voices (The sound)
 
 ## 8. The editor and its tools
 
@@ -80,7 +80,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **See how a planet is made (Planet Viewer)**: step by step, flat or as a globe
 - **Look at each model (Model Viewer)**: the gate, the DHD, the jumper, the man, rocks and plants, one at a time
 - **Compare grounds (Texture Viewer)**: each kind alone in a good light, beside propositions
-- **Compare sounds (Audio Tuner)**: any kind of land heard at any hour, one layer alone, beside propositions
+- **Hear the game's sounds (Audio Tuner)**: any kind of land heard at any hour, one layer alone, a sound's figures tried and saved
 - To come: more of the game's numbers to set (The Ascended Editor)
 
 ## 9. Ready to play

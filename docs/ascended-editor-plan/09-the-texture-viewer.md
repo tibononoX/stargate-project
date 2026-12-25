@@ -54,7 +54,7 @@ Wet, frozen and dusty come in it with the ground's steps that make them (G6, G8,
 
 | Phase | What | Done when | Hours |
 |---|---|---|---|
-| AT1, **begun** 2026-12-23: left, the owner's look | The view, the tab, today's eleven kinds; propositions from files; side by side; the lights; the sheet of pictures | A kind in it is the game's own ground to a step of 255, same light and place (a test); a proposition's file saved is seen within a second or two; the owner has looked at the eleven | 7 to 11, a guess |
+| AT1, **done** 2026-12-24: built the day before; the owner chose every ground from its pictures, and all are in the game ([the ground, 16](../rust-plan/20-the-ground/16-into-the-game.md)) | The view, the tab, today's eleven kinds; propositions from files; side by side; the lights; the sheet of pictures | A kind in it is the game's own ground to a step of 255, same light and place (a test); a proposition's file saved is seen within a second or two; the owner has looked at the eleven | 7 to 11, a guess |
 
 What it needs of the game: the rules that paint a layer and lay it are pieces already (`world/rules/made/inputs.wgsl`, `groundPaint.wgsl`; `draw/src/paint.rs` paints a layer at a time). A door
 to paint another rule in a layer's place is new, and is the editor's alone. A player's game gains nothing and pays nothing.

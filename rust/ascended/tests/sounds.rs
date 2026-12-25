@@ -6,9 +6,8 @@ use ascended::sounds::Sounds;
 use ascended::sounds::look::{LAYERS, Look};
 use ascended::sounds::map::Seen;
 use ascended::sounds::there::underfoot;
-use ascended::sounds::places::{By, CARRIES, HALF, JUMPER, TIMES, biome_of, hour_of, names, set};
+use ascended::sounds::places::{CARRIES, HALF, JUMPER, TIMES, hour_of, names, set};
 use base::glam::Vec3;
-use rules::environment::Biome;
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS};
 use sound::foley::Ground;
@@ -17,7 +16,6 @@ use sound::loudness::Range;
 use sound::made::{Gen, Leaves};
 use sound::render::{Between, band, channel};
 use sound::RATE;
-use world::numbers::covers::COVERS;
 
 /// Heard some seconds, with no device and no world.
 fn heard(s: &mut Sounds, seconds: f64) {
@@ -29,22 +27,21 @@ fn heard(s: &mut Sounds, seconds: f64) {
 #[test]
 fn every_cover_is_heard_at_each_hour_as_the_game_would() {
     let mut s = Sounds::unplayed(Clips::default());
-    let ways = |k: usize| [None, Some(biome_of(COVERS[k]))];
     for (k, name) in names().iter().enumerate() {
-        for ((t, (hour, _)), by) in TIMES.iter().enumerate().flat_map(|t| ways(k).map(|w| (t, w))) {
+        for (t, (hour, _)) in TIMES.iter().enumerate() {
             s.look.placed(k);
-            (s.look.hour, s.look.biome) = (hour_of(t, None), by);
+            s.look.hour = hour_of(t, None);
             s.again();
             heard(&mut s, 4.0);
             assert!(s.settled(), "{name}, {hour}");
             let f = s.figures.unwrap_or_else(|| panic!("{name}: nothing"));
-            assert_eq!(f.biome, by, "{name}");
             assert!(f.lasting.is_finite() && f.lasting > 0.0 && f.wind > 0.0, "{name}, {hour}: {f:?}");
             let level = |l: Layer| s.levels[LAYERS.iter().position(|o| *o == l).unwrap_or(0)];
-            // (The leaves by the cover's own trees and grass, none of it under snow, or by a biome's; the water by its sea: here where the cover lies by it.)
+            // (The leaves by the cover's own trees and grass, none of it under snow: sand and rock have the wind's voices too; the water by its sea: here where the
+            // cover lies by it.)
             let own = &sound::covers::COVERS[k];
-            let (trees, grass) = by.map_or((own.trees, if s.look.celsius < -1.0 { 0.0 } else { own.grass }), desk::round::cover);
-            assert_eq!(level(Layer::Leaves) > 0.0, trees + grass > 0.0, "{name}: {}", s.said());
+            let grass = if s.look.celsius < -1.0 { 0.0 } else { own.grass };
+            assert!(own.trees + grass <= 0.0 || level(Layer::Leaves) > 0.0, "{name}: {}", s.said());
             assert_eq!(level(Layer::Water) > 0.0, s.look.shore, "{name}: {}", s.said());
         }
     }
@@ -71,35 +68,31 @@ fn a_wood_wakes_at_dawn_and_nothing_calls_on_the_ice() {
     assert_eq!(calls(ice, 0, Layer::Birds), 0);
 }
 
-/// The two ways of one cover are two places: a marsh has its frogs by its cover, and none as the biome its gate gave it.
+/// A marsh has its frogs, by its own wet ground.
 #[test]
-fn a_cover_and_the_biome_it_was_heard_as_are_told_apart() {
+fn a_marsh_has_its_frogs() {
     let marsh = names().iter().position(|n| n == "Marsh").unwrap_or_else(|| panic!("no marsh"));
     let mut s = Sounds::unplayed(Clips::default());
-    let mut frogs = |biome: Option<Biome>| {
-        // (Some worlds have none: any of eight.)
-        (1..=8).any(|seed| {
-            s.look.placed(marsh);
-            (s.look.biome, s.look.hour, s.look.seed) = (biome, 23.0, Some(seed));
-            s.again();
-            heard(&mut s, 4.0);
-            s.levels[LAYERS.iter().position(|o| *o == Layer::Frogs).unwrap_or(0)] > 0.0
-        })
-    };
-    assert!(frogs(None), "by its cover");
-    assert!(!frogs(Some(biome_of(COVERS[marsh]))), "as it was before");
+    // (Some worlds have none: any of eight.)
+    let any = (1..=8).any(|seed| {
+        s.look.placed(marsh);
+        (s.look.hour, s.look.seed) = (23.0, Some(seed));
+        s.again();
+        heard(&mut s, 4.0);
+        s.levels[LAYERS.iter().position(|o| *o == Layer::Frogs).unwrap_or(0)] > 0.0
+    });
+    assert!(any);
 }
 
-/// One walks on the cover's own ground, or on its snow; as a biome, on that one's. The tuner's brook carries what a river so wide does on the land.
+/// One walks on the cover's own ground, or on its snow. The tuner's brook carries what a river so wide does on the land.
 #[test]
 fn its_ground_and_its_brook_are_the_lands() {
-    let on = |by, celsius| {
-        let s = set(by, [false; 4], (1.0, celsius), (None, 1), (0.0, 6.0));
+    let on = |cover, celsius| {
+        let s = set(cover, [false; 4], (1.0, celsius), (None, 1), (0.0, 6.0));
         underfoot(&s)
     };
     let sands = names().iter().position(|n| n == "Sand sea").unwrap_or_else(|| panic!("no sand sea"));
-    assert_eq!((on(By::Cover(sands), 20.0), on(By::Cover(sands), -5.0)), (Ground::Sand, Ground::Snow));
-    assert_eq!((on(By::Biome(Biome::Forest), 20.0), on(By::Biome(Biome::Forest), -5.0)), (Ground::Litter, Ground::Litter));
+    assert_eq!((on(sands, 20.0), on(sands, -5.0)), (Ground::Sand, Ground::Snow));
     let carried = desk::lay::carried(&world::worlds::River { off: 0.0, half: HALF });
     assert!((carried - CARRIES).abs() < 0.01, "{carried}");
 }
@@ -125,8 +118,9 @@ fn one_layer_alone_is_the_only_one_played() {
 
 /// The jumper's place, the head turned so: where it is drawn on the map, how much louder it is in the left ear than in the right, dB (where a head shadows).
 fn beside(turned: f64) -> (Vec3, f32, f32) {
+    let bare = names().iter().position(|n| n == "Bare rock").unwrap_or_else(|| panic!("no bare rock"));
     let mut b = Between::new(Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()), RATE);
-    let p = set(By::Biome(Biome::Rocky), [false; 4], (1.0, 15.0), (None, 1), (turned, 0.0));
+    let p = set(bare, [false; 4], (1.0, 15.0), (None, 1), (turned, 0.0));
     let moment = p.moment(None, 0.0);
     b.hearing.world(&p.world);
     let mut stands = false;
