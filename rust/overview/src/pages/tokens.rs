@@ -57,8 +57,8 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let read = v.spent.as_ref().and_then(|u| u.part).map_or(String::new(), |p| format!("; the records read so far, {p} %"));
     let rest = heading(ui, r, &format!("Tokens, every session of the project, at list prices{read}"));
-    // (The plan's week is one to pick once it is known when it starts again.)
-    let times: Vec<usize> = (0..TIMES.len()).filter(|k| TIMES[*k].0 != Span::Plan || v.week.is_some()).collect();
+    // (The plan's week is one to pick once it is known when it starts again; picked already, it stays, whatever was read first.)
+    let times: Vec<usize> = (0..TIMES.len()).filter(|k| TIMES[*k].0 != Span::Plan || v.week.is_some() || *k == shown.used).collect();
     let names: Vec<String> = times.iter().map(|k| TIMES[*k].1.to_string()).collect();
     let mut picked = times.iter().position(|k| *k == shown.used).unwrap_or(0);
     dropdown(ui, Rect::from_min_size(pos2(r.right() - 18.0 * UNIT, r.top() - 0.3 * UNIT), vec2(18.0, 2.0) * UNIT), "tokens over", &names, &mut picked);
