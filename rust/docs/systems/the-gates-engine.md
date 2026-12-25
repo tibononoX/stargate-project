@@ -18,7 +18,7 @@ What every gate of the network does, from what players press and from the clock:
 
 **Door**: `step`, `next_wake_at`, `gate_of`, `ring_angle_at`; `GateWorld`, `GateEvent`, `Cue`, `Outcome`, `StepContext`; `seeded_address`, `check_address`, `route_kind`, `dial_sequence`, `GLYPHS`, `OWN` (a gate's own point of origin as a glyph), `TIMINGS`; `canon::CANON`, `canon::canon_of`. The ring turns to a glyph by the gate's own order (`ring::ring_angle_of`), its point of origin on top at rest.
 
-Door sum: `8a3066d4`
+Door sum: `31362245`
 
 ## In and out
 

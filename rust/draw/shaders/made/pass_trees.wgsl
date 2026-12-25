@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, made/blocks, made/flora, made/globe, shaped
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, made/blocks, made/flora, made/globe, shaped, shrubs
 
 var<private> v_at: vec3f;
 
@@ -27,6 +27,9 @@ fn main_() {
   var n: vec3f = normalize(v_normal);
   var foliage: f32;
   var col: vec3f = paintedFlora(v_mat, v_uv, v_local, v_colour, inward_(fr.u_sunTo, v_how.x), &n, &foliage, v_k_trees, is_) * v_how.y;
+  if (is_ == 0) {
+    col *= sunned_(v_local, foliage);
+  }
   // (Its ground on its foot: foot. Its bark's furrows are its low places, a leaf has none.)
   var soiled_: f32 = 0.0;
   if (v_foot.x < 2.2 * v_foot.y && foliage < 1.0) {

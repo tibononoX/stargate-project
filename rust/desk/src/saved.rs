@@ -2,7 +2,7 @@
 //! built in by `build.rs`, read into `world::saved::Saved` and laid over the code's numbers of every world made (`Worlds::saved`). A file is the
 //! thing's numbers by name, `{"tall": [0.3, 0.7], "stiff": 1.4}`, a range two numbers, the others one; its name is the thing's
 //! (`world::saved::file_of`). What is not the game's is said and left out, never laid. The sound's own families (`sound::own`) lie there too, for the
-//! game's hearing: no world is made of them.
+//! game's hearing: no world is made of them. Nor of the wormhole's (`way`).
 use std::sync::Arc;
 
 use serde_json::Value;
@@ -10,6 +10,14 @@ use sound::own::{FAMILIES as HEARD, Own, things};
 use world::saved::{FAMILIES, Saved, file_of};
 
 include!(concat!(env!("OUT_DIR"), "/saved.rs"));
+
+mod way;
+pub use way::{CODE as WAY, FAMILY as WORMHOLE, THINGS as OF_THE_WAY, Way, way, way_in, way_on_disk};
+
+/// Whether a family is a world's: neither the sound's nor the wormhole's.
+fn of_a_world(family: &str) -> bool {
+    family != WORMHOLE && !HEARD.contains(&family)
+}
 
 /// A file's numbers by name, as `Saved::lay` takes them; or why it cannot be read.
 pub fn numbers_of(text: &str) -> Result<Vec<(String, Vec<f64>)>, String> {
@@ -34,7 +42,7 @@ pub fn numbers_in(v: &Value) -> Result<Vec<(String, Vec<f64>)>, String> {
 pub fn read(files: &[(&str, &str, &str)]) -> (Saved, Vec<String>) {
     let mut saved = Saved::default();
     let mut refused = Vec::new();
-    for (family, file, text) in files.iter().filter(|f| !HEARD.contains(&f.0)) {
+    for (family, file, text) in files.iter().filter(|f| of_a_world(f.0)) {
         let thing = FAMILIES.iter().find(|f| f.0 == *family).and_then(|f| f.1.iter().find(|t| file_of(t) == *file));
         let Some(thing) = thing else {
             refused.push(format!("{family}/{file}.json: not a thing the game has"));
@@ -127,7 +135,7 @@ mod tests {
     /// hand past a bar's end is caught here.
     #[test]
     fn every_saved_number_is_within_its_row() {
-        for (family, file, text) in FILES.iter().filter(|f| !HEARD.contains(&f.0)) {
+        for (family, file, text) in FILES.iter().filter(|f| of_a_world(f.0)) {
             let rows = world::saved::rows_of(family);
             for (name, v) in numbers_of(text).expect("numbers") {
                 let row = rows.iter().find(|r| r.key == name).unwrap_or_else(|| panic!("{family}/{file}.json: {name} has no row"));

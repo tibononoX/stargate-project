@@ -54,10 +54,12 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     now. \"Past a jumper\", \"An owl, in a wood\": the places where one thing is heard. A copy given orders is silent
   sounds woods.png [\"Woods\" \"Dawn\" \"30 s\"]   the same, then a minute of it (or so long) written: its sound (.wav), its picture in time and
                     by pitch, its figures (.txt)
-  wormhole \"Earth\" \"Chulak\" \"6.2 s\"   the editor's Wormhole Viewer: that trip held at that moment (or \"-0.4 s\", before one is taken, \"into the water\", \"the stars\", \"all white\",
+  wormhole \"Earth\" \"Chulak\" \"6.2 s\"   the editor's Wormhole Viewer: that trip held at that moment (or \"-0.4 s\", before one is taken, \"into the water\", \"the stars\", \"the blue bands\", \"all white\",
                     \"out of the water\", \"from 3 s to 5 s\" over and over; none: played), all else as the game has it but for the words of its tab (\"takes 12 s\",
                     \"Half as fast\", \"less motion\", \"Speed 30\"), and at the water \"from behind\", \"looking -40 5\" (to the right, up), \"the eye at 2.6 1.7 -0.5\" (aside, high,
                     before it), \"its streaks #80ccea\"; no words: as it is
+  wormholes in.png [\"-0.4 s\" \"the stars\" \"from behind\"]   those moments of it on one sheet, from one start (none named: nine, from half through the water to out of it): each at
+                    the gate's water at noon, in low sun and at midnight, the tunnel's once; its other words as wormhole's; then all as it was
   sound             in the game: what is heard now, each sound's loudness and where it is (the first time: it is heard from then on, by no device)
   sounds trip.wav   in the game: all that was heard since the last time, written, and how loud it was
   close             the program closed";
@@ -146,6 +148,8 @@ pub enum Order {
     Sounds(Vec<String>, PathBuf),
     /// Its Wormhole Viewer's trip shown, as its tab's words say.
     Wormhole(Vec<String>),
+    /// Several moments of it, those at the water by three lights, on one sheet; each by itself in a folder of its name.
+    Wormholes(Vec<String>, PathBuf),
     Close,
 }
 
@@ -321,6 +325,10 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         }
         "sound" => Order::Sound(w.rest()),
         "wormhole" => Order::Wormhole(w.rest()),
+        "wormholes" => {
+            let to = w.text("into which file")?;
+            Order::Wormholes(w.rest(), to.into())
+        }
         "sounds" => {
             let to = w.text("into which file")?;
             Order::Sounds(w.rest(), to.into())
@@ -511,6 +519,7 @@ mod tests {
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
             ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),
             ("sound Woods \"A wind\"", Order::Sound(["Woods", "A wind"].map(String::from).into())),
+            ("wormholes in.png \"6.2 s\"", Order::Wormholes(vec!["6.2 s".into()], "in.png".into())),
             ("wormhole Earth Chulak \"6.2 s\"", Order::Wormhole(["Earth", "Chulak", "6.2 s"].map(String::from).into())),
             ("sounds w.png Woods Dusk \"30 s\"", Order::Sounds(["Woods", "Dusk", "30 s"].map(String::from).into(), "w.png".into())),
             ("close", Order::Close),

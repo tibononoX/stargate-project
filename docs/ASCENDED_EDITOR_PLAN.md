@@ -18,7 +18,7 @@ The owner's answers to the first draft (a screen of the game's own program, now 
 | [08](ascended-editor-plan/08-driving-by-goals.md) | **Driven by goals, not keys** (the owner, 2026-12-23): where the time goes when a session drives a copy, how others do it, one order for one thing a player does (walk to it, use it, sit, dial, fly), answers that say what F would do; its phases DG1 to DG3 done (the jumper boarded, powered and lifted off by one command in 16 s, where it took 190; a world dialled and gone through by one, 34 s for 89), DG4 (fly) waiting for the owner's OK | 124 |
 | [09](ascended-editor-plan/09-the-texture-viewer.md) | **The Texture Viewer** (the owner, 2026-12-23): each kind of ground under a good light, today's beside propositions, before any goes in the game; its phase AT1, all there but the owner's look | 35 |
 | [10](ascended-editor-plan/10-the-audio-tuner.md) | **The audio tuner** (asked by the owner on 2026-12-23 with the research on the game's sound; agreed that day; AS1 and AS2 all there but the owner's ear): any cover, hour and weather heard, a layer alone, where each sound comes from drawn on a map, its loudness and spectrum measured, Saved a thing at a time; the game's sound alone, no comparison (the owner, 2026-12-25); its phases AS1 and AS2 | 63 |
-| [11](ascended-editor-plan/11-the-wormhole-viewer.md) | **The Wormhole Viewer** (the owner, 2026-12-25): going in, the tunnel and coming out on one bar to drag, the eye anywhere at the water, its numbers live; its phases AW1 to AW3, AW1 done | 50 |
+| [11](ascended-editor-plan/11-the-wormhole-viewer.md) | **The Wormhole Viewer** (the owner, 2026-12-25): going in, the tunnel and coming out on one bar to drag, the eye anywhere at the water, its numbers live; its phases AW1 to AW3 done | 50 |
 
 ## What the owner chose (2026-12-21)
 
@@ -125,7 +125,7 @@ window like the others, and a "?" shown while hovered. **Saved** writes one thin
 | AS1 | The Audio Tuner (part 10): the game's sound anywhere, a layer alone, its map; **built** 2026-12-23, the owner's ear still to come | the owner has heard today's sound of every cover at four hours, and each layer alone |
 | AS2 | The Audio Tuner: the walk, its measures, Saved, a minute to a file; **built** 2026-12-24, less the comparison, taken out on the 25th as the owner asked; the owner's ear still to come | a figure moved is heard at once |
 | AS3 | The Audio Tuner's map beside the world, live, or in a window of its own (part 10); **done** 2026-12-25, asked by the owner that day | one flies, and sees on the map what one hears |
-| AW1 to AW3 | The Wormhole Viewer (part 11): the tunnel on a bar, then in and out, then day and night on one sheet; asked 2026-12-25, AW1 and AW2 **done** that day, AW3 when they say so | the owner judges the wormhole with no trip in the game |
+| AW1 to AW3 | The Wormhole Viewer (part 11): the tunnel on a bar, then in and out, then day and night on one sheet; asked 2026-12-25, all three **done** that day | the owner judges the wormhole with no trip in the game |
 | AP | A planet edited (W2, later): a plan of its own | |
 
 Each shown to the owner and agreed before the next, then merged into `rust-conversion`; each checked in AE itself by the dev runner

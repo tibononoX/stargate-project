@@ -46,7 +46,7 @@ fn every_recording_of_the_game_is_sound_and_as_it_was() {
         least = least.min(same);
         assert!((x.iter().sum::<f32>() / x.len() as f32).abs() < 0.004, "{name}: off the middle");
         match heard(name) {
-            Heard::Once => assert!(ends < -30.0, "{name}: cut short, {ends}"),
+            Heard::Once | Heard::Takes => assert!(ends < -30.0, "{name}: cut short, {ends}"),
             // (Where it goes round, no step greater than it has inside.)
             Heard::Round(_) => {
                 let step = x.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
