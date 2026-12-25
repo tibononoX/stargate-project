@@ -136,7 +136,9 @@ What a point tells of a crack or a cliff (how much lower its ice is cut) is kept
   after three mends that missed. Found by painting each rule its own colour in an open copy. Now one corner at least must be cut (`cutUnder_`, its third number), or the drawn face itself lie level (`faceUp_`): by the points' own slope,
   thin blue slivers came along a crack's lips.
 - **The blocks under a wall lie on the snow, not in it**: a kind's `buried` is how deep it is set, not how thick it is; 60 large ones were counted there and none seen, white on white and sunk. Now shallow, 0.6 to 0.86 as thick as long, two in three
-  without the season's snow on them, and less of their ground's colour where that is snow; the larger ones there, half of them over a metre and a half (`pass_grown.wgsl` `size_`).
+  without the season's snow on them, and less of their ground's colour where that is snow; then ten metres of snow still looked bare: one of them every 5 m, 1 to 1.5 m wide,
+  under a wall of 26 m, a cell of the ground (5.6 m) holding but one thing. So two in three are now heaps of five to seven blocks (`kinds.rs` `heaped`), up to 6.4 m wide and most over 3 m along all the foot, and between them the small cells' are 0.4 to 1.7 m
+  (`pass_grown.wgsl` `size_`). A wall in a cell's own slope no longer empties it (`stonePlaces.wgsl` `holds`).
 - **Timed, improved** (2026-12-25, RTX 4060 Ti, 1920 by 1080, the land's ms against the shared game's): a wall 9.9 over 7.4, a crack 10.2 over 5.8, a frozen lake 10.2 over 7.3; 95 frames a second or more at each.
 - **An open copy takes in a shader only as it changes under it**: it opens with those it was built with (`tools/seen.sh` with `LIVE=1`, outside the repository).
 - **What a fresh reader found that no picture had shown** (2026-12-25), mended: a crack stopped dead at a sheer wall wherever fewer were allowed (its share was asked at the place, yes or no; it now grows shallower), and along the sides of

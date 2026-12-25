@@ -31,7 +31,7 @@ pub fn laid_out(k: &Stone, nth: usize, r: &mut Stream) -> Laid {
         Way::Tower => Laid { pieces: tower(k, nth, r), buried, dip: 0.0 },
         Way::Blade => Laid { pieces: blades(k, r), buried, dip: 0.0 },
         // (Every third a heap: a few come to rest together, one model.)
-        w if w.heaps() && nth % 3 == 2 => Laid { pieces: heap(k, r), buried: 0.0, dip: 0.0 },
+        w if w.heaped(nth) => Laid { pieces: heap(k, r), buried: 0.0, dip: 0.0 },
         _ => {
             let dip = if k.dip[1] > 0.0 { between(r, k.dip[0], k.dip[1]) } else { 0.0 };
             one(k, r, dip, buried)
@@ -145,11 +145,13 @@ fn settled(k: &Stone, size: V3, level: &[Piece], (way, by): (V3, f64), dip: f64,
 }
 /// A few come to rest together: the biggest, then others against it, each some way down in the ground.
 fn heap(k: &Stone, r: &mut Stream) -> Vec<Piece> {
-    let many = 3 + (r.share() * 3.0).floor() as usize;
+    // (Of broken ice more of them, none much the biggest.)
+    let ice = k.way == Way::Block && k.family == Family::Ice;
+    let many = if ice { 5 } else { 3 } + (r.share() * 3.0).floor() as usize;
     let from = r.share() * ROUND;
     let mut out = Vec::new();
     for i in 0..many {
-        let part = if i == 0 { 0.62 } else { between(r, 0.26, 0.44) };
+        let part = if i == 0 { if ice { 0.5 } else { 0.62 } } else { between(r, if ice { 0.2 } else { 0.26 }, 0.44) };
         let size = halves(k, r).map(|v| v * part);
         let a = from + i as f64 * ROUND / (many - 1).max(1) as f64 + 0.5 * (r.share() - 0.5);
         let out_by = if i == 0 { 0.0 } else { 0.31 + 0.36 * part };

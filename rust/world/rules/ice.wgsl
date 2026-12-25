@@ -224,6 +224,24 @@ fn iceGlow_(l: Falls_, n: vec3f, look: vec3f) -> vec3f {
   return iceWalled_ * dim * (l.direct * iceHills_ * glow * vec3f(0.55, 0.95, 1.0) + l.ambient * (0.3 * vec3f(0.03, 0.40, 0.62) + 0.3 * low));
 }
 
+// How much of a tongue is under stones there (x), and under what its valley's sides shed along its very edge, of their own colour (y): `lumps`, `fine`, `crumbs`, what breaks them.
+fn iceStrewn_(q: vec3f, px: f32, lumps: f32, fine: f32, crumbs: f32) -> vec2f {
+  let ragged: f32 = 0.05 * iceNoise_(1, q, 4705, px) + 0.04 * fine;
+  let x: f32 = acrossIce_ + ragged;
+  let e: f32 = max(0.012, px / 300.0);
+  let one: f32 = abs(x + 0.3 - 0.6 * iceNoise_(7, q, 4706, px));
+  let two: f32 = abs(x - 0.28 - 0.6 * iceNoise_(7, q, 4707, px));
+  var stones: f32 = max(1.0 - smoothstep(0.06 - e, 0.06 + e, one), 0.8 * (1.0 - smoothstep(0.035 - e, 0.035 + e, two)));
+  stones = max(stones, smoothstep(0.74, 0.94, abs(acrossIce_) + 2.0 * ragged)) * smoothstep(0.03, 0.3, bareIce_);
+  // (Its snout under what it carried; all of it in heaps, ice between them.)
+  stones = max(stones, 0.85 * smoothstep(0.72, 0.98, bareIce_ + lumps));
+  stones *= mix(smoothstep(-0.34, 0.1, fine + 0.6 * crumbs), 0.75, lost(px, 6.0));
+  // (At its foot nearly all, a little ice seen between.)
+  stones = max(stones, iceFoot_() * (0.74 + 0.26 * smoothstep(-0.3, 0.2, fine + crumbs)));
+  let edge: f32 = smoothstep(0.93, 1.0, abs(acrossIce_) + ragged) * smoothstep(0.03, 0.3, bareIce_);
+  return vec2f(max(stones, edge), edge);
+}
+
 // `q`: the planet's point; `p`: the chart's; `lean`: how its big forms lean there, along the chart's axes, a slope (none: not told); `snowed`: how much snow of
 // its season lies on it, 0 to 1.
 fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32) -> vec3f {
@@ -296,21 +314,9 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
     var stones: f32 = 0.08;
     var edge: f32 = 0.0;
     if (acrossIce_ < 1.5) {
-      let ragged: f32 = 0.05 * iceNoise_(1, q, 4705, px) + 0.04 * fine;
-      let x: f32 = acrossIce_ + ragged;
-      let e: f32 = max(0.012, px / 300.0);
-      let one: f32 = abs(x + 0.3 - 0.6 * iceNoise_(7, q, 4706, px));
-      let two: f32 = abs(x - 0.28 - 0.6 * iceNoise_(7, q, 4707, px));
-      stones = max(1.0 - smoothstep(0.06 - e, 0.06 + e, one), 0.8 * (1.0 - smoothstep(0.035 - e, 0.035 + e, two)));
-      stones = max(stones, smoothstep(0.74, 0.94, abs(acrossIce_) + 2.0 * ragged)) * smoothstep(0.03, 0.3, bareIce_);
-      // (Its snout under what it carried; all of it in heaps, ice between them.)
-      stones = max(stones, 0.85 * smoothstep(0.72, 0.98, bareIce_ + 0.5 * mid + 0.3 * small));
-      stones *= mix(smoothstep(-0.34, 0.1, fine + 0.6 * crumbs), 0.75, lost(px, 6.0));
-      // (At its foot nearly all, a little ice seen between.)
-      stones = max(stones, iceFoot_() * (0.74 + 0.26 * smoothstep(-0.3, 0.2, fine + crumbs)));
-      // (Along its very edge, all of it under what its valley's sides have shed on it, of their own colour.)
-      edge = smoothstep(0.93, 1.0, abs(acrossIce_) + ragged) * smoothstep(0.03, 0.3, bareIce_);
-      stones = max(stones, edge);
+      let strewn_: vec2f = iceStrewn_(q, px, 0.5 * mid + 0.3 * small, fine, crumbs);
+      stones = strewn_.x;
+      edge = strewn_.y;
     }
     ice = mix(ice, mix(ground, stone, edge) * (0.92 + 0.35 * fine), mix(0.85, 1.0, edge) * stones);
     let gritty: f32 = max(smoothstep(0.1, 0.5, dusted), stones);

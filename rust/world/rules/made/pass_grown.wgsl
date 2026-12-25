@@ -402,9 +402,13 @@ fn main_() {
     if (low_ == 37) {
       y = max(y, surface0 + level_());
     }
-    // (Right under a wall of ice the larger of its blocks, half of them over some metre and a half: under one 30 m high the rest were specks.)
+    // (Right under a wall of ice the larger of its blocks, heaps half of them over 3 m: under one 30 m high the rest were specks.)
     let nth_: f32 = f32((h0 >> 16u) & 255u) / 255.0;
-    let size_: f32 = clamp(sizeIn(kind_, select(nth_, 1.0 - (1.0 - nth_) * (1.0 - nth_) * (1.0 - nth_), stoneLand_ == 3), grows), 0.0, 1.0);
+    let fewer_: f32 = (1.0 - nth_) * (1.0 - nth_) * (1.0 - nth_);
+    // (Between the heaps, the small cells' too, 0.4 to 1.7 m, most of them small: under 0.6 m they were crumbs on bare snow.)
+    let footed_: f32 = smoothstep(0.0, 0.35, stoneNears_);
+    let least_: f32 = select(0.0, footed_ * mix(0.09, 0.57, nth_ * nth_), stoneLand_ == 3 && fr.u_what == 2);
+    let size_: f32 = clamp(max(least_, sizeIn(kind_, select(nth_, mix(nth_, 1.0 - fewer_ * fewer_, footed_), stoneLand_ == 3), grows)), 0.0, 1.0);
     // (Which of its world's rocks or stones it is: as it broke, or worn round; thingPlaces.ts brokenAt, formOf.)
     if (!isStone_(kind_) && (kind_ == 1 || kind_ == 11)) {
       let broken: f32 = min(0.92, 0.12 + 0.55 * (1.0 - smoothstep(0.0, 9.0, warm)) + 0.2 * (1.0 - smoothstep(0.15, 0.5, wets)) + 0.3 * rock + 0.35 * smoothstep(0.2, 0.6, steep.y));

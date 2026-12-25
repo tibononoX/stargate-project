@@ -11,7 +11,7 @@ The land's height between what the map holds and the pebbles: hills, uplands, ma
 - `world/rules/overBeds.wgsl`
 - `world/rules/fromHigh.wgsl`
 - `world/rules/craters.wgsl`
-- `world/rules/glaciers.wgsl`, `world/rules/iceOpens.wgsl`
+- `world/rules/glaciers.wgsl`, `world/rules/iceOpens.wgsl`, `world/rules/iceCracks.wgsl` (a crack's outline), `world/rules/iceWalls.wgsl` (what a pixel meets in a crack or a wall), `world/rules/iceYears.wgsl` (where ice lasts)
 - `world/rules/shallows.wgsl`
 - `world/rules/seaDepth.wgsl`
 - `world/rules/meres.wgsl`

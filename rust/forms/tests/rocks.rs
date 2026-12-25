@@ -125,8 +125,7 @@ fn stones_lie_well_down_in_their_ground_each_its_own_way() {
     for (_, family) in FAMILIES {
         for (_, way) in WAYS.into_iter().filter(|w| !w.1.rooted()) {
             let k = Stone::of(4100 + family as u32 * 16 + way as u32, (family, way), &WOODS, (false, true));
-            let heaps = way.heaps();
-            let depths: Vec<f64> = forms(&k).iter().enumerate().filter(|(n, _)| !(heaps && n % 3 == 2)).map(|(_, f)| f.buried).collect();
+            let depths: Vec<f64> = forms(&k).iter().enumerate().filter(|(n, _)| !way.heaped(*n)).map(|(_, f)| f.buried).collect();
             // (A block that leans may lie deeper than its kind's own: none of its ends over its ground.)
             assert!(depths.iter().all(|d| (k.buried[0] - 1e-9..0.95).contains(d) && *d > 0.1), "{}: {depths:?}", k.name());
             kinds += 1;

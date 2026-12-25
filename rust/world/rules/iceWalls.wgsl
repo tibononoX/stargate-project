@@ -178,6 +178,33 @@ fn within_(c: Crossed_, t: f32, down: f32, fall: f32) -> Within_ {
 fn riftWhole_(a: Rift_, deep: f32) -> f32 {
   return min(deep / max(0.05, 1.0 - smoothstep(0.55, 1.0, riftEnds_(a, dot(a.off, a.ahead)))), max(a.tall, 0.5));
 }
+// Which of two that meet the way goes by, `down` m deep: the other, or the first. Where one is open still the way goes on, the other's floor or wall there or not: the land has the
+// deepest of the two. Where neither is, the nearer whose floor is not over it: a shallow one's hung over the open deep one, a shelf of nothing.
+fn riftOther_(first: Within_, other: Within_, down: f32) -> bool {
+  let opens: vec2<bool> = vec2<bool>(first.e.x < -0.015 && down < first.e.w - 0.02, other.e.x < -0.015 && down < other.e.w - 0.02);
+  let over_: vec2<bool> = vec2<bool>(first.e.w < down - 0.1, other.e.w < down - 0.1);
+  if (opens.x || opens.y) {
+    return opens.y && (!opens.x || other.free > first.free);
+  }
+  if (over_.x != over_.y) {
+    return over_.x;
+  }
+  return other.e.x < first.e.x;
+}
+// How much of the sun comes in over their lips to what lies `down` m deep, `by` from where the way began: from one side to the other of it, softer the farther.
+fn riftSunned_(one: Crossed_, two: Crossed_, by: vec3f, down: f32, lean: vec2f, sun: vec3f) -> f32 {
+  let climbs: f32 = sun.y + dot(lean, sun.xz);
+  if (climbs <= 0.01) {
+    return 0.0;
+  }
+  let l: f32 = down / climbs;
+  let up_: vec3f = by + sun * l;
+  var out_: f32 = riftIn_(one.a, one.from_.y + dot(up_, one.y), one.from_.x + dot(up_, one.x), 0.0, 1.0).x;
+  if (two.a.is_ > 0.0) {
+    out_ = min(out_, riftIn_(two.a, two.from_.y + dot(up_, two.y), two.from_.x + dot(up_, two.x), 0.0, 1.0).x);
+  }
+  return 1.0 - smoothstep(-0.05 - 0.012 * l, 0.03, out_);
+}
 // The crack a pixel looks into. `q`, `up`, `steep`: the place of its triangle, as the lattice and as `riftShare_` have it; `at`: the same on the chart, m, its height its second;
 // `way`: from the eye, `far` m; `top`: the way out of its ground; `low`: how far the triangle hangs under that ground there, m; `deep`: how deep the crack is; `own`: that triangle's
 // way out; `sun`: the way to it; `wide`: a pixel's, a slope.
@@ -244,17 +271,7 @@ fn riftMet_(q: vec3f, up: vec3f, steep: f32, at: vec3f, way: vec3f, far: f32, to
       in_ = one;
       if (b.is_ > 0.0) {
         let other: Within_ = within_(two, t, down, fall);
-        // (Where one is open still the way goes on, the other's floor or wall there or not: the land has the deepest of the two. Where neither is, the nearer whose floor is not
-        // over it: a shallow one's hung over the open deep one, a shelf of nothing.)
-        let opens: vec2<bool> = vec2<bool>(first.e.x < -0.015 && down < first.e.w - 0.02, other.e.x < -0.015 && down < other.e.w - 0.02);
-        let over_: vec2<bool> = vec2<bool>(first.e.w < down - 0.1, other.e.w < down - 0.1);
-        var next: bool = other.e.x < first.e.x;
-        if (opens.x || opens.y) {
-          next = opens.y && (!opens.x || other.free > first.free);
-        } else if (over_.x != over_.y) {
-          next = over_.x;
-        }
-        if (next) {
+        if (riftOther_(first, other, down)) {
           on = other;
           in_ = two;
         }
@@ -281,18 +298,7 @@ fn riftMet_(q: vec3f, up: vec3f, steep: f32, at: vec3f, way: vec3f, far: f32, to
   }
   let by: vec3f = way * t + met.by;
   down = max(0.0, low - by.y - dot(lean, by.xz));
-  // (The sun over its lip there: from one side to the other of it, softer the farther.)
-  let climbs: f32 = sun.y + dot(lean, sun.xz);
-  var open_: f32 = 0.0;
-  if (climbs > 0.01) {
-    let l: f32 = down / climbs;
-    let up_: vec3f = by + sun * l;
-    var out_: f32 = riftIn_(a, one.from_.y + dot(up_, one.y), one.from_.x + dot(up_, one.x), 0.0, 1.0).x;
-    if (b.is_ > 0.0) {
-      out_ = min(out_, riftIn_(b, two.from_.y + dot(up_, two.y), two.from_.x + dot(up_, two.x), 0.0, 1.0).x);
-    }
-    open_ = 1.0 - smoothstep(-0.05 - 0.012 * l, 0.03, out_);
-  }
+  let open_: f32 = riftSunned_(one, two, by, down, lean, sun);
   // (As dark as one so wide is so deep.)
   return Broke_(by, met.n, down * clamp(4.2 / in_.a.wide, 0.7, 1.7), open_ * met.sun, true);
 }

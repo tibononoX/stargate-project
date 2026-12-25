@@ -34,7 +34,7 @@ var<private> stoneIced_: f32 = 0.0;
 // What its land is to what broke off ice: 0 not read yet, 1 no ice, 2 ice, 3 the snow before a wall of it (glaciers.wgsl, told APRON_BARE_ bare, the more the nearer
 // the wall, and nowhere across it, to a hair). There that wall's blocks lie, in heaps all along it and no towers, so many times as many of the small, and of the big, as elsewhere on ice.
 var<private> stoneLand_: i32 = 0;
-const FOOT_SHEDS_: vec2f = vec2f(4.0, 2.2);
+const FOOT_SHEDS_: vec2f = vec2f(4.0, 4.0);
 // How near the wall, 0 to 1; how far across its glacier the place is told, by whoever asks (iceTold_), before that is put away.
 var<private> stoneNears_: f32 = 1.0;
 var<private> stoneAcross_: f32 = 0.0;
@@ -134,7 +134,9 @@ fn stoneHere_(kind: i32, cover: i32, c: vec2i, f: vec2f, up: vec2f, gravel: f32,
     return other;
   }
   let steep: vec2f = sqrt(max(vec2f(0.0), 1.0 - up * up)) / max(up, vec2f(1e-3));
-  let hold: f32 = fr.u_area * (1.0 - smoothstep(0.9, 1.25, steep.y));
+  // (Under a wall of ice on steeper ground too: that wall in a cell's own slope left one of its blocks every 12 m.)
+  let holds: vec2f = select(vec2f(0.9, 1.25), vec2f(1.3, 1.9), stoneLand_ == 3);
+  let hold: f32 = fr.u_area * (1.0 - smoothstep(holds.x, holds.y, steep.y));
   if (cover == 0 && stoneBy_.z > 0.0) {
     let lasts: f32 = select(iceLasts_(stoneYear_.x, stoneYear_.y, stoneBare_), 1.0, world_.stoneIce_.z > 0.5);
     stoneBy_.w = stoneIced_ * lasts * iceBreaks_(stoneAt_, steep.x, stoneBare_);
