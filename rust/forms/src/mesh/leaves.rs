@@ -154,8 +154,7 @@ impl Leafing<'_> {
         let (share_of, larger, behind) = if self.level.far { FAR } else { (if mid { 0.36 } else { 1.0 }, if mid { 1.5 } else { 1.0 }, 0.06) };
         let asked = (all_shares / many) * want * share_of;
         let cards = ((self.limit - m.triangles() - 2.0 * twigs.len() as f64 - 2.0) / 2.0).min(asked).floor();
-        // (Far off, where it has room for few, larger still: its crown thick, its leaves too small to be told apart.)
-        let bigger = larger * if self.level.far { 1.8f64 } else { 1.35 }.min((asked / cards).sqrt());
+        let bigger = larger * 1.35f64.min((asked / cards).sqrt());
         let way_of = |i: usize| unit(sub(joints[i].p, joints[joints[i].parent as usize].p));
         // (How far its short side twigs, too thin to draw, hold its sprays out: half way to the next shoot.)
         let held = 1.25 * length(sub(joints[1].p, joints[0].p));

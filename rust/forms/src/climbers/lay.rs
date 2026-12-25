@@ -323,7 +323,7 @@ impl Laying<'_> {
             };
             // (Its line: so much higher each step, turned as its angle and its trunk's girth there ask.)
             let (mut line, mut y, mut a) = (Vec::new(), -0.25, a0);
-            let step = if self.mid { 0.5 } else { 0.16 };
+            let step = if self.far { 1.0 } else if self.mid { 0.5 } else { 0.16 };
             while y < up && line.len() < 90 {
                 line.push((y, a));
                 let rad = w.at(y).1 + c.girth;
@@ -334,7 +334,7 @@ impl Laying<'_> {
                 a -= wound * turn.clamp(-1.3, 1.3) + (1.0 - wound) * 0.5 * (r.share() - 0.5);
                 y += step;
             }
-            if !(self.mid && c.girth < THIN) {
+            if !(self.mid && c.girth < if self.far { 2.5 * THIN } else { THIN }) {
                 let pts: Vec<V3> = line.iter().map(|(y, a)| round(*y, *a, 0.8 * c.girth)).collect();
                 let radii: Vec<f64> = line.iter().map(|(y, _)| c.girth * lerp(1.0, 0.45, clamp(y / up))).collect();
                 rope(m, &Rope { pts: &pts, radii: &radii, sides: 3, flat: 1.0, twist: 0.0, aside: None }, c.wood, mat::ROPE + 0.449 * own);

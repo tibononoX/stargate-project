@@ -196,8 +196,14 @@ impl Own {
             Own::Cactus(_) | Own::Bush(_) | Own::Mushroom(_) | Own::Left(_) => 22.0,
             Own::Herb(k) => k.ranges.reach,
         };
-        // (What is left on the ground may be 6 m across: farther than anything near is looked for, `lying::REACH`.)
-        if was > PICTURED { PICTURED } else if self.small() || matches!(self, Own::Left(_)) { was } else { 0.55 * was }
+        if was > PICTURED {
+            return PICTURED;
+        }
+        // (What is left on the ground may be 6 m across: farther than anything near is looked for, `lying::REACH`. A bush as wide is a picture sooner too,
+        // before that, in a window as high as there are.)
+        let widest = 2.0 * self.ball().radius * self.sized().iter().sum::<f64>();
+        let there = widest * 1875.0 / (1.27 * 0.95 * crate::lying::REACH[0]);
+        if self.small() || matches!(self, Own::Left(_)) { was } else { (0.55 * was).max(there).min(was) }
     }
     /// As which of today's kinds the snow and the cold hide it (draw/shaders/sown/kinds.wgsl `sownAs`).
     fn follows(&self) -> u8 {

@@ -109,16 +109,16 @@ fn settled(k: &Stone, size: V3, level: &[Piece], (way, by): (V3, f64), dip: f64,
     let pieces: Vec<Piece> = level.iter().map(|p| turned_piece(turned_piece(p.clone(), way, by), ALONG, dip)).collect();
     // (How high its middle stands so dipped: an ellipsoid's.)
     let high = base::sums::length([size[0] * sin(dip), size[1] * cos(dip)]);
-    // (A broken block is no ellipsoid: leaning, its raised end stood clear of its ground. As deep as that end needs, but for what is stood on end; a thin
-    // plate half out at the least; and its top over its ground, always.)
+    // (A broken block is no ellipsoid: leaning, its raised end stood clear of its ground. As deep as that end needs, but for what is stood on end,
+    // its under slab all in the ground where one lies over it and past it; and its top over its ground, always.)
     let whole = matches!(k.way, Way::River | Way::Shore | Way::Ice | Way::Wind);
     let (raised, top) = stands(&pieces, k.lean);
     let up = high * (1.0 - 2.0 * buried);
-    let up = if whole || dip > 0.5 { up } else { up.min((-raised).max(-0.8 * size[1] * cos(dip))) };
+    let up = if whole || dip > 0.5 { up } else { up.min(-raised) };
     let up = up.max(SHOWN - top);
     let pieces = pieces.into_iter().map(|p| moved_piece(p, [0.0, up, 0.0])).collect();
     // (`stands` tells it a little more than it is. One worn round lies as it did.)
-    (Laid { pieces, buried: 0.5 * (1.0 - up / high), dip }, if whole { 0.0 } else { raised - 0.02 + up })
+    (Laid { pieces, buried: f64::min(0.94, 0.5 * (1.0 - up / high)), dip }, if whole { 0.0 } else { raised - 0.02 + up })
 }
 /// A few come to rest together: the biggest, then others against it, each some way down in the ground.
 fn heap(k: &Stone, r: &mut Stream) -> Vec<Piece> {
