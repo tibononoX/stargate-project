@@ -57,9 +57,10 @@ And the other biomes have no shape of their own at all: a savanna, a wood, a des
 
 | Step | What it brings | State |
 |---|---|---|
-| **F1. The forms drawn** | The frozen plain in snow and in summer, the moor, the stony desert, the sand sea, the badlands, the lava, a savanna: each drawn as a piece of land from the air, outside the game. Not drawn: the woods, a meadow, a beach, bare rock, seen in the game as each is built | **Drawn and shown to the owner on 2026-12-25**; their word is waited for |
+| **F1. The forms drawn** | The frozen plain in snow and in summer, the moor, the stony desert, the sand sea, the badlands, the lava, a savanna: each drawn as a piece of land from the air, outside the game. Not drawn: the woods, a meadow, a beach, bare rock, seen in the game as each is built | **Drawn and shown to the owner on 2026-12-25**: "They're much much better already, but I'm not a fan of the frozen ones still"; to be researched, then drawn again, each kind |
+| **F1b. Researched and drawn again** | "Have Doc - Research and plans do some researches to help you out and improve each types of ground shapes again": what each kind really is, how it lies, how it is made; then all eight again, the frozen ones made anew | **In hand**, 2026-12-25: the research by Doc - Research and plans, the drawings by Game - Rust conversion |
 | **F2. The rule they share** | How low, how high, how sheltered, how wet a place is by its form; read by the ground's kinds, the grass, the stones, the snow | |
-| **F3. Into the game**, a biome at a time, whole each time: the frozen plain and the moor first (the picture's) | The land's heights, its light and colour, what grows and lies on it, near and far; timed | On the owner's word on F1 |
+| **F3. Into the game**, a biome at a time, whole each time: the frozen plain and the moor first (the picture's) | The land's heights, its light and colour, what grows and lies on it, near and far; timed | On the owner's word on F1b |
 
 ## How they go in the game [read in the code, 2026-12-25; nothing of it built]
 
