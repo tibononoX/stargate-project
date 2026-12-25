@@ -184,10 +184,11 @@ impl Gate {
 }
 
 impl crate::scene::Scene {
-    /// The gate's pieces given (`Gate::put`), and room made for what it is told: from then on its programs have their block.
-    pub fn gate_put(&mut self, device: &wgpu::Device, pieces: &[Piece]) -> Result<(), String> {
+    /// The gate's pieces given (`Gate::put`), room made for what it is told, and the waves its water throws: from then on its programs have their block.
+    pub fn gate_put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), pieces: &[Piece]) -> Result<(), String> {
         self.gate.put(device, pieces);
         room(device, &mut self.data);
+        self.data.pictures.insert(crate::gate_waves::NAME.into(), crate::gate_waves::picture(device, queue));
         self.gate.cast = None;
         self.regroup(device)
     }

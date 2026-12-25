@@ -2,7 +2,9 @@
 //! 2026-12-25: "The light emitted by the kawoosh and when the gate starts to open and close should be really in synch with the volume and brightness"). Measured on pictures
 //! of the gate as it is drawn, by night on Chulak, from before it (its kawoosh there as if no nearer than its water) and from its side (`desk --views`, `dialled=`), all that is bright of its water and its kawoosh summed:
 //! where its opening is drawn otherwise, they are to be measured again.
-use base::sums::{mix, smooth};
+use std::f64::consts::TAU;
+
+use base::sums::{mix, sin, smooth};
 
 use super::{Block, narrow, unit};
 use crate::vortex::disc::whiten_at;
@@ -78,6 +80,18 @@ const LAMP_LIGHT: [f64; 3] = [1.0, 0.385, 0.068];
 /// How far from it a chevron lights by an open gate, m.
 pub const BESIDE_IT: f64 = 2.5;
 
+/// How much its calm water's light flickers on what it lights (the owner, 2026-12-25: "should flicker a little bit, following the actual normal ripples and flecks of the
+/// event horizon"): in patches, each place at its own moments (`shimmer`, falls/lamps.wgsl), by so much of it; and all of it together, by a few hundredths at the most:
+/// under a tenth from its least to its most, below what can harm a viewer (docs/LOOK_RULES.md: nothing makes the whole view flicker).
+pub const PATCHES: f64 = 0.3;
+const TOGETHER: [[f64; 2]; 3] = [[0.77, 0.018], [1.63, 0.014], [2.71, 0.01]];
+/// After how long its clock is told from 0 again, s: every wave of it has gone a whole number of times by then.
+const ROUND: f64 = 600.0;
+/// All of its calm light at its own clock's moment, s: about 1.
+pub fn flicker(clock: f64) -> f64 {
+    1.0 + TOGETHER.iter().map(|[often, much]| much * sin(TAU * often * clock.rem_euclid(ROUND) + often)).sum::<f64>()
+}
+
 fn bright(c: [f32; 4]) -> f64 {
     0.2126 * f64::from(c[0]) + 0.7152 * f64::from(c[1]) + 0.0722 * f64::from(c[2])
 }
@@ -87,10 +101,12 @@ fn lit(to: &mut [f32; 4], colour: [f64; 3], bright: f64) {
 impl Block {
     /// Its lights as it is seen now, `self` told with its water calm: of its sources' colours; the kawoosh as much light in all as it is seen to give, whatever its ball's
     /// size. And its chevrons drowned in that light but beside them: each is told for an eye used to it alone, 1.5 cd by thousands, and ten metres off they lit a hull as
-    /// strongly as the water did, orange over blue: white.
-    pub fn as_seen(mut self, s: &Seen) -> Block {
+    /// strongly as the water did, orange over blue: white. `clock`: its water's, s: what is calm of it flickers by it.
+    pub fn as_seen(mut self, s: &Seen, clock: f64) -> Block {
         let calm = bright(self.gate_disc);
-        lit(&mut self.gate_disc, core::array::from_fn(|c| mix(unit(CALM_LIGHT)[c], unit(WHITE_LIGHT)[c], s.white)), calm * s.water);
+        lit(&mut self.gate_disc, core::array::from_fn(|c| mix(unit(CALM_LIGHT)[c], unit(WHITE_LIGHT)[c], s.white)), calm * s.water * mix(flicker(clock), 1.0, s.white));
+        self.gate_on[1] = (PATCHES * (1.0 - s.white)) as f32;
+        self.gate_plume[3] = clock.rem_euclid(ROUND) as f32;
         let wide = f64::from(self.gate_disc[3] / self.gate_plume[1].max(0.1));
         lit(&mut self.gate_plume_light, FOAM_LIGHT, if self.gate_plume[1] > 0.0 { calm * s.plume * wide * wide } else { 0.0 });
         let lamps = bright(self.gate_chevrons);

@@ -98,7 +98,7 @@ impl Gated {
         if !scene.gate_has() {
             let lines: Vec<Vec<f32>> = self.meshes.iter().map(|m| forms::gate::joined(&m.lines)).collect();
             let pieces: Vec<Laid> = self.meshes.iter().zip(&lines).zip(ROUND).map(|((m, lines), (first, many))| Laid { corners: &m.corners, triangles: &m.triangles, lines, first, many }).collect();
-            if let Err(e) = scene.gate_put(&card.device, &pieces) {
+            if let Err(e) = scene.gate_put((&card.device, &card.queue), &pieces) {
                 println!("the gate's pieces: {e}");
                 return;
             }
