@@ -18,7 +18,7 @@ const PLAIN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 fn main() {
     let began = Instant::now();
     #[cfg(feature = "watch")]
-    if let Some(all) = desk::driven::reads(std::env::args()) {
+    if let Some(all) = desk::told::reads(std::env::args()) {
         std::process::exit(i32::from(!all));
     }
     let told = Told::of(std::env::args().skip(1)).and_then(|t| Ok((root()?, t)));

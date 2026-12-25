@@ -143,6 +143,12 @@ impl Drives for Playing<'_> {
                     Input::Text(t) => r.screened.input.text.push_str(&t),
                     Input::Ask(a) => r.screened.input.asks.push(a),
                     Input::Mouse([x, y]) => r.moved(x, y),
+                    Input::Pad(p) => {
+                        let was = r.pads.list.first().map(|h| h.buttons.clone()).unwrap_or_default();
+                        r.screened.input.pad.extend(p.down.iter().filter(|k| !was.get(**k).is_some_and(|b| b.0)).map(|k| (None, *k)));
+                        r.pads.list = vec![p.held()];
+                        r.pads.shown(&mut r.screened.input.pads);
+                    }
                     _ => {}
                 }
             }

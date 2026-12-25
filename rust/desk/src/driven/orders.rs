@@ -24,6 +24,8 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   turn 40 -5 [1]    the view turned right and up, degrees, over so many seconds, by the mouse, while it is caught
   face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat, \"the sun\"
   mouse 300 -20 [1] the mouse moved so far right and down, as the device counts
+  pad X+left:-1,0 1 a controller's button X down and its left stick pushed left (each right and down +, -1 to 1), 1 s, then let go; its buttons A, LB,
+                    d-pad-up, right-stick-in...; pad hold X: till the next pad; pad alone: all let go
   point 812,300     the pointer put there, px of the window; point \"Grass\": on what is so named
   click [right|double] [812,300 | \"Grass\" 2]   pressed there, or where the pointer is
   drag [right] 100,200 300,400 [0.5]   its button held from one to the other (places or names), the mouse moved as much
@@ -107,6 +109,8 @@ pub enum Order {
     /// What stands in the world, by its name.
     Face(String, f64),
     Mouse([f64; 2], f64),
+    /// A controller held so, for so many seconds; none: till the next.
+    Pad(super::Pad, Option<f64>),
     Point(Place),
     Click(Button, u32, Option<Place>),
     Drag(Button, Place, Place, f64),
@@ -155,6 +159,8 @@ pub enum Order {
 
 /// Seconds waited for by their number, at the most: one of 300, meant as frames, left the game standing still on its owner's screen (2026-12-25).
 const RESTS: f64 = 60.0;
+/// Minutes kept open with no order, at the most.
+const STAYS: f64 = 30.0;
 /// How long what is waited for may take where nothing is said, s.
 const SETTLES: f64 = 120.0;
 const COMES: f64 = 10.0;
@@ -248,6 +254,26 @@ fn pair(text: &str) -> Option<[f64; 2]> {
     Some([a.parse().ok()?, b.parse().ok()?])
 }
 
+/// "X+left:-1,0": a controller's buttons down, its sticks pushed.
+fn pad(named: &str) -> Result<super::Pad, String> {
+    let mut p = super::Pad::default();
+    for part in named.split('+') {
+        let stick = part.split_once(':').and_then(|(which, at)| Some((["left", "right"].iter().position(|s| *s == which)?, pair(at)?)));
+        if let Some((k, at)) = stick {
+            p.sticks[2 * k..2 * k + 2].copy_from_slice(&at.map(|v| v.clamp(-1.0, 1.0)));
+        } else {
+            let is = |b: &&str| b.replace(' ', "-").eq_ignore_ascii_case(part);
+            p.down.push(ui::controls::PAD_BUTTONS.iter().position(|b| is(&b)).ok_or(format!("no button of a controller named \"{part}\""))?);
+        }
+    }
+    Ok(p)
+}
+
+/// Seconds that may be waited for by their number.
+fn few(s: f64) -> Result<f64, String> {
+    if s > RESTS { Err(format!("{s} seconds of nothing, {RESTS} at the most: wait for what you need (settled, \"words\", \"the ramp\" down)")) } else { Ok(s) }
+}
+
 /// A line read; none: nothing on it.
 pub fn read(line: &str) -> Result<Option<Order>, String> {
     let mut words = cut(line)?.into_iter();
@@ -273,6 +299,11 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "turn" => Order::Turn([w.needed("how far right")?, w.needed("how far up")?], w.number().unwrap_or(0.5)),
         "face" => Order::Face(w.text("what")?, w.number().unwrap_or(0.5)),
         "mouse" => Order::Mouse([w.needed("how far right")?, w.needed("how far down")?], w.number().unwrap_or(0.2)),
+        "pad" => {
+            let holds = w.word("hold");
+            let pad = if w.all.peek().is_some() { pad(&w.text("which button")?)? } else { return Ok(Some(Order::Pad(super::Pad::default(), None))) };
+            Order::Pad(pad, if holds { None } else { Some(w.number().unwrap_or(0.0)) })
+        }
         "point" => Order::Point(place(&mut w)?),
         "click" => {
             let button = w.button();
@@ -289,8 +320,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         },
         "frames" => Order::Frames(w.number().unwrap_or(5.0)),
         "wait" => match w.number() {
-            Some(s) if s > RESTS => return Err(format!("{s} seconds of nothing, {RESTS} at the most: wait for what you need (settled, \"words\", \"the ramp\" down)")),
-            Some(s) => Order::Wait(For::Seconds(s), s),
+            Some(s) => Order::Wait(For::Seconds(few(s)?), s),
             None if w.word("settled") => Order::Wait(For::Settled, w.number().unwrap_or(SETTLES)),
             None => {
                 let no = w.word("no");
@@ -335,13 +365,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             let to = w.text("into which file")?;
             Order::Sounds(w.rest(), to.into())
         }
-        "stay" => {
-            let minutes = w.needed("how many minutes")?;
-            if !(0.0..=30.0).contains(&minutes) {
-                return Err(format!("{minutes} minutes: 30 at the most"));
-            }
-            Order::Stay(60.0 * minutes)
-        }
+        "stay" => Order::Stay(60.0 * w.needed("how many minutes").and_then(|m| if m > STAYS { Err(format!("{m} minutes: {STAYS} at the most")) } else { Ok(m) })?),
         "close" => Order::Close,
         _ => return Err(format!("no order \"{first}\"")),
     };
@@ -478,6 +502,9 @@ mod tests {
             ("turn 40 -5", Order::Turn([40.0, -5.0], 0.5)),
             ("face \"DHD\"", Order::Face("DHD".into(), 0.5)),
             ("mouse 300 -20 1", Order::Mouse([300.0, -20.0], 1.0)),
+            ("pad X+left:-1,0 1", Order::Pad(super::super::Pad { sticks: [-1.0, 0.0, 0.0, 0.0], down: vec![2] }, Some(1.0))),
+            ("pad hold d-pad-up", Order::Pad(super::super::Pad { sticks: [0.0; 4], down: vec![12] }, None)),
+            ("pad", Order::Pad(super::super::Pad::default(), None)),
             ("point 812,300", Order::Point(Place::At([812.0, 300.0]))),
             ("click", Order::Click(Button::Left, 1, None)),
             ("click right \"Its grass\"", Order::Click(Button::Right, 1, Some(named("Its grass", None)))),
@@ -545,6 +572,7 @@ mod tests {
             ("key", "which key"),
             ("key Hyper", "no key named"),
             ("click \"Go", "not closed"),
+            ("pad Q", "no button"),
             ("point", "where?"),
             ("point 3", "where?"),
             ("wait", "for what"),
@@ -578,7 +606,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour",
+            "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour",
             "state", "stay", "close", "wormhole",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");

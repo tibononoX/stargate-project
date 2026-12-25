@@ -403,11 +403,7 @@ impl Running {
             self.screened.input.may_ask = self.pads.may_ask();
         }
         drop(pads);
-        if self.holding {
-            self.held.pads.clear();
-        } else {
-            self.held.pads.clone_from(&self.pads.list);
-        }
+        self.pads.to_play(&mut self.held.pads, self.holding);
         let there = if let Some(f) = &mut self.flown {
             self.held.map = matches!(self.screened.ui.shown(), Some(ui::Shown::Map(_)));
             let with = crate::played::With { card: &s.card, pool: &o.pool, reports: &o.reports, profiler: &self.profiler };

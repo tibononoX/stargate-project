@@ -193,6 +193,9 @@ fn numbers<const N: usize>(value: &str) -> Option<[f64; N]> {
     value.split(',').map(|v| v.parse().ok()).collect::<Option<Vec<f64>>>()?.try_into().ok()
 }
 
+#[cfg(feature = "driven")]
+pub use crate::driven::reads;
+
 /// What a window is called: a session's copy by whose it is and what it was opened for (the owner, 2026-12-24: "more contextual to describe what the
 /// session running it does"), any other by its program's name; then its figures, if there are any.
 pub fn title(program: &str, who: Option<&str>, what: Option<&str>, figures: &str) -> String {

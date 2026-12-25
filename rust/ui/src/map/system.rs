@@ -194,6 +194,9 @@ impl Sys {
     pub fn framed(&self) -> bool {
         self.picked.is_some()
     }
+    pub fn picked(&self) -> Option<usize> {
+        self.picked
+    }
 
     fn keyed(&mut self, t: &Told) {
         let top = clock::top(self.slowest());
