@@ -205,6 +205,17 @@ fn a_flare_is_seen() {
     // (Its disc's own light stays what it was: only the patch is brighter.)
     assert!((f64::from(patch.disc[1]) * one.0 / none - f64::from(with(0.0, 1.0).2.sun[0].disc[1])).abs() < 0.15, "{:?}", patch.disc);
     assert_eq!(with(20.0, 0.0).0, with(0.0, 0.0).0, "none of it at no comfort's share");
+    // (It stands on the side its world sees, half its star's radius from the middle of that side, wherever on the world the eye is: it was told by the gate's own ways, and
+    // stood behind its star seen from elsewhere.)
+    sky.rays = 1.0;
+    sky.ordered = Some(Ordered { adds: 1.0, at });
+    for up in [Eye::GATE.up, [1.0, 0.0, 0.0], [0.0, -0.6, 0.8]] {
+        let eye = Eye { up, ..Eye::GATE };
+        sky.at(at, None, &eye, &mut hour);
+        let way = sky.give_faces(&hour, &eye, &SEEN, None).sun[0].flare;
+        let faces: f64 = (0..3).map(|c| -f64::from(way[c]) * hour.sun.at[c]).sum();
+        assert!((faces - 0.75f64.sqrt()).abs() < 0.01, "from {up:?}: {faces}");
+    }
 }
 
 /// A sun wholly hidden leaves its sky a dusk, not a gloomy day, and its corona is told, by degrees once nine tenths of it are hidden.

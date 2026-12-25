@@ -362,7 +362,9 @@ impl Scene<'_> {
                 let clump = soft(u * 13.0 - self.seconds * 0.05);
                 // (It rises from the sun's ground: nothing of it over its face.)
                 let rises = ((off - starts) / (0.9 * wide)).min(1.0);
-                let half = wide * (0.75 * (-off / (1.8 * wide)).exp() + 0.3 * (0.5 + clump));
+                // (A smooth cone at the sun: its clumps show once it is a stream.)
+                let calm = ((off / wide - 1.0) / 3.0).clamp(0.0, 1.0);
+                let half = wide * (0.75 * (-off / (1.8 * wide)).exp() + 0.3 * (1.0 + (clump - 0.5) * calm));
                 let v = add(from, scale(way, off / long));
                 let px = self.at(v).map_or(1.0, |(_, _, ahead)| f64::from(self.seen.size(1.0, ahead)));
                 self.point(v, colour, rises * rises * (0.5 + 0.35 * clump) * (1.0 - 0.3 * u), (half * px).max(1.2))

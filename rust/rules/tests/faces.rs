@@ -176,6 +176,37 @@ fn a_flare_and_the_aurora_s_storm_are_of_one_clock() {
     assert!(met > 1000 && doubled > 20, "{met} storms, {doubled} of them flares that double their star's light");
 }
 
+/// The gas a flare throws is its storm's: it leaves where the flare stands, swells, breaks loose at the flash, only ever rises, and comes to the planet as the storm begins.
+#[test]
+fn a_flare_s_gas_is_the_storm_the_aurora_reads() {
+    let mut met = 0;
+    for (seed, system) in systems(120) {
+        let Some(flares) = Flares::of(&system, seed) else { continue };
+        let winds = SpaceWeather::of(&system, seed);
+        for slot in 0..20 {
+            let Some(storm) = winds.from_its_star(SpaceWeather::slot(NOW) + slot) else { continue };
+            let (flash, takes) = (flares.flash(&storm), storm.begins() - flares.flash(&storm));
+            // (The way to the planet, in the star's radii.)
+            let whole = flares.gone(storm.strength, takes);
+            let far = system.orbit.distance * 215.03 / system.stars[flares.star].radius;
+            assert!(system.stars.len() > 1 || (whole / far - 1.0).abs() < 0.01, "seed {seed}: it is {whole} radii out as its storm begins, of {far}");
+            let (loose, before) = (flares.gone(storm.strength, 0.0), flares.gone(storm.strength, -0.05 * takes.min(20.0 * takes / whole)));
+            assert!((0.2..0.3).contains(&loose) && before < loose, "seed {seed}: {loose} radii high at its flash, {before} before it");
+            let Some(seen) = flares.thrown(flash + 2.0 * takes / whole) else { panic!("seed {seed}: none is seen two radii out") };
+            // (Another storm's may have left since.)
+            if seen.strength == storm.strength {
+                assert!((seen.out - 2.0).abs() < 0.01, "seed {seed}: {} radii out", seen.out);
+                if let Some(burns) = flares.at(flash).filter(|_| flares.of_strength(storm.strength) > 1e-3) {
+                    assert_eq!(burns.at, flares.thrown(flash).unwrap().at, "seed {seed}: it leaves where it burns");
+                }
+                met += 1;
+            }
+            assert!(seen.out < rules::face::THROWN_SEEN);
+        }
+    }
+    assert!(met > 200, "{met} storms' gas");
+}
+
 /// It rises once and falls once, with no step, over minutes of life: never a flicker (docs/LOOK_RULES.md, "Everything").
 #[test]
 fn a_flare_rises_once_and_falls_once() {

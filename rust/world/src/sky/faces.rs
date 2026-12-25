@@ -5,7 +5,7 @@ use base::sums::{asin, atan2, exp, log, log10, pow, sin, sin_cos, smooth};
 use rules::bodies::SystemBody;
 use rules::collapsed::{collapsed, from_its_world};
 use rules::ephemeris::EARTH_PACE;
-use rules::face::{Face, Flare, Flares, SmallFlares, both, color_of, face_of, flare_of};
+use rules::face::{Face, Flare, Flares, SmallFlares, THROWN_SEEN, Thrown, both, color_of, face_of, flare_of};
 use rules::heavens::{AU_M, SkySystem};
 use rules::light::air::{SUN_WIDE, sun_left};
 use rules::light::star_light::eye_share;
@@ -22,7 +22,7 @@ use super::given::{SUNS, Seen};
 use super::hour::{Hour, in_sky};
 use super::light::LandLight;
 use super::looks::{HOLE, HOLE_BARE, HOLE_DISC, Look, SHOWN_FROM, SHOWN_WIDE};
-use super::{Eye, ORBIT_FROM, Sky};
+use super::{Eye, ORBIT_FROM, Sky, UP};
 
 /// How much of the way to white the eye takes its suns' light: at 0 the land is as red as its sun, at 1 white under any (the owner's to set at step 6).
 pub const WHITENS: f64 = 0.6;
@@ -142,8 +142,12 @@ pub struct SunFace {
     great: Option<Flares>,
     small: Option<SmallFlares>,
     pub flare: Option<Flare>,
+    /// The gas its last storm threw, while it is seen.
+    pub thrown: Option<Thrown>,
     /// The ways to its zero meridian, a quarter turn on and to its north, the sky's.
     axes: [V3; 3],
+    /// The way from it to its world, the sky's too: the side of it that flares.
+    to_world: V3,
     /// How much brighter it is by its flare, by colour.
     pub flares: V3,
 }
@@ -182,6 +186,8 @@ pub struct SunTold {
     pub north: [f32; 4],
     pub flare: [f32; 4],
     pub burns: [f32; 4],
+    pub thrown: [f32; 4],
+    pub gas: [f32; 4],
     pub seen: [f32; 4],
     pub prime: [f32; 4],
     pub shape: [f32; 4],
@@ -249,9 +255,10 @@ impl Sky {
             // (As the star map turns it, so that both show the same side.)
             let (axis, facing) = (b.axis, b.facing(time));
             let mut axes = [facing, cross3(axis, facing), axis].map(|v| out.heavens.axes.map(|a| dot3(v, a)));
+            let way = if n == 0 { out.heavens.sun } else { out.heavens.suns[n - 1].way };
+            f.to_world = in_sky(frame, scale3(way, -1.0));
             if [HOLE_DISC, HOLE].contains(&f.look.kind) {
                 // (A hole's disc lies as it is seen from its world, and is there for any eye.)
-                let way = if n == 0 { out.heavens.sun } else { out.heavens.suns[n - 1].way };
                 let mut up = unit(add3(axes[2], scale3(way, -dot3(axes[2], way))));
                 if f.look.kind == HOLE {
                     // (Its long side toward its sun, whose gas comes in along it.)
@@ -264,8 +271,11 @@ impl Sky {
             }
             f.axes = axes.map(|v| in_sky(frame, v));
             f.flare = both(f.great.as_ref().and_then(|g| g.at(time)), f.small.as_mut().and_then(|s| s.at(time)));
+            f.thrown = f.great.as_ref().and_then(|g| g.thrown(time));
             if let Some(o) = self.ordered.filter(|_| n == 0) {
-                f.flare = both(f.flare, flare_of(&f.face, o.adds, (time - o.at) * EARTH_PACE / 60_000.0));
+                let after = (time - o.at) * EARTH_PACE / 60_000.0;
+                f.flare = both(f.flare, flare_of(&f.face, o.adds, after));
+                f.thrown = f.great.as_ref().filter(|_| o.adds > 0.0).and_then(|g| g.thrown_of(after)).or(f.thrown);
             }
             // (As much of them as the player's comfort has.)
             let much = self.rays.clamp(0.0, 1.0);
@@ -299,7 +309,7 @@ impl Sky {
         let small = SmallFlares::of(star, self.suns.seed);
         let look = Look::of(star, &face, oval_of(home, star, self.suns.seed), self.suns.seed);
         into.truncate(n);
-        into.push(SunFace { body, made: time, face, look, spots, many, great, small, flare: None, axes: [[0.0; 3]; 3], flares: [1.0; 3] });
+        into.push(SunFace { body, made: time, face, look, spots, many, great, small, flare: None, thrown: None, axes: [[0.0; 3]; 3], to_world: UP, flares: [1.0; 3] });
     }
     /// Another sun's light beside the sun's, `share` what it warms beside it, `k` its place among them; the faces now, and the sun's light with its flare.
     pub(super) fn beside(&self, body: usize, k: usize, share: f64, (faces, star): (&[SunFace], V3)) -> V3 {
@@ -475,17 +485,24 @@ impl Sky {
                 let [x, y, z] = spot.way;
                 *to = four(add3(add3(scale3(prime, x), scale3(on, y)), scale3(north, z)), spot.wide);
             }
+            // (Where a flare is on the disc its world sees, along its turning and toward its north: on the ball, wherever the eye is.)
+            let to_world = f.to_world;
+            let across = unit(add3(north, scale3(to_world, -dot3(north, to_world))));
+            // (The sky's ways are the land's in a mirror.)
+            let along = cross3(to_world, across);
+            let stands = |[x, y]: [f64; 2]| add3(add3(scale3(along, x), scale3(across, y)), scale3(to_world, (1.0 - x * x - y * y).max(0.0).sqrt()));
+            if let Some(x) = f.thrown.filter(|_| near > 0.0) {
+                let up = stands(x.at);
+                let east = unit(cross3(across, up));
+                let (sin, cos) = sin_cos(x.lies);
+                s.thrown = four(up, x.out);
+                s.gas = four(add3(scale3(east, cos), scale3(cross3(up, east), sin)), x.strength * smooth(1.0, 0.45, x.out / THROWN_SEEN));
+            }
             if let Some(x) = f.flare {
-                // (Where it is on the disc, along its turning and toward its north: on the ball, to the eye.)
-                let to_eye = scale3(at, -1.0);
-                let across = unit(add3(north, scale3(at, -dot3(north, at))));
-                // (The sky's ways are the land's in a mirror.)
-                let along = cross3(to_eye, across);
-                let deep = (1.0 - x.at[0] * x.at[0] - x.at[1] * x.at[1]).max(0.0).sqrt();
-                let way = add3(add3(scale3(along, x.at[0]), scale3(across, x.at[1])), scale3(to_eye, deep));
+                let way = stands(x.at);
                 s.flare = four(way, x.wide);
                 // (All it adds, over its patch as it is seen from the side, beside the disc's mean.)
-                let over = glass * x.light / (x.wide * x.wide * deep.max(0.2)).max(1e-12);
+                let over = glass * x.light / (x.wide * x.wide * (-dot3(way, at)).max(0.2)).max(1e-12);
                 s.burns = four(each(|c| over * x.color[c] / face.color[c].max(1e-3) / f.flares[c]), 1.0);
             }
         }

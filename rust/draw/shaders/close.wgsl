@@ -116,6 +116,79 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
   return much * sum * vec3f(1.0, 0.36, 0.44) * suns_.sun[k].disc.xyz;
 }
 
+// The gas a storm throws off it: an arch of twisted threads that swells on its two feet, breaks loose and goes, pink as its arches are, paler as it thins; before it a faint front of
+// what stood in its way. Beside its disc's mean light; and what it leaves of the light behind it: over the disc it is a dark red shade.
+struct SunGas_ { light: vec3f, leaves: vec3f }
+fn sunThrown_(k: i32, t: vec3f, way: vec3f, told_: f32, px: f32) -> SunGas_ {
+  var gas = SunGas_(vec3f(0.0), vec3f(1.0));
+  let bright = suns_.sun[k].gas.w * suns_.sun[k].close.z;
+  if (bright <= 0.0 || dot(t, way) <= 0.0) { return gas; }
+  // (All in its star's radii, from its middle: the ball the front fills, its foot in the star.)
+  let gone = suns_.sun[k].thrown.w;
+  let rs = min(told_ * suns_.sun[k].shape.y, 1.55);
+  let far_ = 1.0 / sin(rs);
+  let up = suns_.sun[k].thrown.xyz;
+  let ball = 0.62 * gone + 0.06;
+  let to = up * (1.0 + 0.56 * gone) + way * far_;
+  let nearest = dot(to, t);
+  let off2 = dot(to, to) - nearest * nearest;
+  if (off2 >= ball * ball) { return gas; }
+  let on = onSun_(k, t, way, rs);
+  let hit = select(1e9, far_ * dot(t, way) - on.mu, on.q < 1.0);
+  let half_ = sqrt(ball * ball - off2);
+  let own = vec3f(sunThree_(vec3u(u32(suns_.sun[k].prime.w), 11u, u32(64.0 + 32.0 * suns_.sun[k].shape.x)))) * 50.0;
+  // (The front: a thin shell, seen by its rim, brightest at its top, thicker here and thinner there.)
+  let thin = 0.8 * ball;
+  let shell = max(0.0, (half_ - sqrt(max(0.0, thin * thin - off2))) / ball - 0.2) * (1.0 - smoothstep(0.85 * ball, ball, sqrt(off2)));
+  var front = 0.0;
+  for (var side = -1.0; side < 2.0; side += 2.0) {
+    let l = nearest + side * half_;
+    if (l > 0.0 && l < hit) {
+      let n = (t * l - to) / ball;
+      front += smoothstep(-0.1, 0.95, dot(n, up)) * mix(0.3, 1.0, smoothstep(0.25, 0.75, sunSoft_(2.6 * n + own.yzx)));
+    }
+  }
+  // (The arch: only the slab it lies in is gone through.)
+  let along = suns_.sun[k].gas.xyz;
+  let over = cross(up, along);
+  let rope = 0.03 + 0.085 * gone;
+  let foot = 0.1 + 0.07 * min(gone, 1.0);
+  let dip = dot(t, over);
+  let across = select(dip, select(-1e-4, 1e-4, dip >= 0.0), abs(dip) < 1e-4);
+  let a = (vec2f(-2.2, 2.2) * rope + far_ * dot(way, over)) / across;
+  let from_ = max(max(min(a.x, a.y), nearest - half_), 0.0);
+  let till = min(min(max(a.x, a.y), nearest + half_), hit);
+  var sum = 0.0;
+  let one = (till - from_) / 20.0;
+  for (var i = 0; i < 20 && one > 0.0; i++) {
+    let p = t * (from_ + (f32(i) + 0.5) * one) - way * far_;
+    let high = (length(p) - 1.0) / gone;
+    if (high < 0.0 || high > 1.6) { continue; }
+    // (How far it is from the arch's own line, a loop on two feet, wide at its top; then round that line, and along it.)
+    let wide = foot + 0.5 * gone * smoothstep(0.0, 0.7, high);
+    let q = vec2f(dot(p, along) / wide, high);
+    let r = max(length(q), 1e-3);
+    let d = (r - 1.0) * r / max(length(q / vec2f(wide, gone)), 1e-3);
+    // (Thin at its feet, and of no even thickness.)
+    let turn = atan2(q.y, q.x);
+    let thick = mix(0.45, 1.1, min(high, 1.0)) * mix(0.7, 1.35, sunSoft_(vec3f(1.9 * turn, 0.35 * clamp(d / rope, -2.0, 2.0), 0.0) + own.yxz));
+    let at = vec2f(d, dot(p, over)) / (rope * thick);
+    let much = dot(at, at);
+    if (much > 5.0) { continue; }
+    let twist = 2.4 * turn;
+    let thread = vec2f(at.x * cos(twist) - at.y * sin(twist), at.x * sin(twist) + at.y * cos(twist));
+    let strands = 0.6 * sunSoft_(vec3f(2.3 * thread, 2.6 * turn) + own) + 0.4 * sunSoft_(vec3f(6.1 * thread, 5.0 * turn) + own.zxy);
+    sum += exp(-1.1 * much) * smoothstep(0.34, 0.74, strands) * mix(0.5, 1.15, min(high, 1.0));
+  }
+  sum *= max(one, 0.0) / rope;
+  let thins = 1.0 / (1.0 + 0.5 * gone);
+  let before = on.q < 1.0;
+  let tone = mix(vec3f(1.0, 0.36, 0.44), vec3f(1.0, 0.78, 0.7), smoothstep(1.0, 8.0, gone));
+  gas.light = bright * (2.2 * thins * sum * tone + 0.3 * thins * shell * front) * select(1.0, 0.12, before) * suns_.sun[k].disc.xyz;
+  if (before) { gas.leaves = exp(-bright * thins * sum * vec3f(0.35, 0.95, 1.05)); }
+  return gas;
+}
+
 // How a black hole's disc shines there, `p` from its middle, the light leaving it that way back (`v`: the way the look goes there): beside the disc's mean light; how much it
 // hides. All in the hole's own radii; `wide` a pixel's width at the hole. The side that comes towards the eye is brighter and bluer, the other dimmer and redder, and all of it
 // the redder the nearer the hole, out of whose pull it climbs; fine streaks all but round it, as its turning, the faster the nearer, draws them out.

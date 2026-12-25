@@ -16,6 +16,10 @@ struct SunFace {
   // A flare's place on its ball, a way; its radius, in the star's. How bright it is beside the disc's mean; 1 where there is one.
   flare: vec4f,
   burns: vec4f,
+  // The gas a storm throws off it (close.wgsl): the way to where it left, how far its top is over its ground, in radii (0: there is none); the way its arch lies there, how
+  // bright it is.
+  thrown: vec4f,
+  gas: vec4f,
   // The way to where it is seen, raised by the air: where its glare is; how much of it nothing hides.
   seen: vec4f,
   // What it has beside (world/src/sky/looks.rs, kinds.wgsl): the way to its zero meridian, its own number; its waist over its pole, how wide it is drawn beside its radius,
