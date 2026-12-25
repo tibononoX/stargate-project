@@ -29,7 +29,7 @@ fn iceGlint_(p: vec2f, look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f, p
   var over_: vec3f = skyRough_(to, ambient);
   let shore_: f32 = woodsBeyond_(p, vec3f(-look.x, look.y, -look.z));
   if (shore_ > 0.01) {
-    over_ = mix(crownsBeside_(Falls_(sun, direct, ambient, vec3f(0.0)), shore_, to, 1.0), over_, woodGaps(shore_, to.y, 0.95));
+    over_ = mix(crownsBeside_(Falls_(sun, direct, ambient, vec3f(0.0)), shore_, to, 1.0), over_, woodGaps(shore_, max(to.y, 0.35), 0.95));
   }
   return 0.85 * much * (0.55 * low * over_ + 2.6 * glint * direct);
 }

@@ -61,7 +61,7 @@ impl Woods {
 
 #[cfg(test)]
 mod tests {
-    use super::{CROWNED, closed, crowns_beside};
+    use super::{CROWNED, Cover, Q, closed, crowns_beside};
     use crate::numbers::covers::COVERS;
 
     /// What shines sees trees round it in a wood alone, more of them the closer it is (`mirrored.wgsl` `woodsAbout_`).

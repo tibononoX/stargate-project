@@ -102,13 +102,13 @@ fn wavesAt(p: vec2f, look: vec3f, px: f32, spread: f32, longest: f32) -> vec3f {
 
 // The trees on its shore that a pixel of water gives back: their light, and how closed they stand that way (0: none; ground/shores.wgsl).
 var<private> shoreTrees_: vec4f = vec4f(0.0);
-// The sky the way `to`, those trees before it.
+// The sky the way `to`, those trees before it. (`woodsBeyond_` has gone the whole of that way through them already: no lower than some 20 degrees.)
 fn overShore_(to: vec3f, ambient: vec3f) -> vec3f {
   let sky: vec3f = skySeen_(to, ambient);
   if (shoreTrees_.w <= 0.0) {
     return sky;
   }
-  return mix(shoreTrees_.xyz, sky, woodGaps(shoreTrees_.w, to.y, 0.95));
+  return mix(shoreTrees_.xyz, sky, woodGaps(shoreTrees_.w, max(to.y, 0.35), 0.95));
 }
 
 // What the water gives back over its own light c, so much of the pixel water; sun, direct: the way to the light there and its light; ambient: the sky's.
