@@ -29,6 +29,14 @@ pub fn world_at(which: Which, pool: &Pool, gate: Option<([f64; 3], f64)>) -> (Pl
     (p, sky)
 }
 
+/// A gate's world's sky as the game has it.
+#[allow(dead_code)]
+pub fn sky_of(seed: u32) -> Sky {
+    let pool = Pool::for_this_computer();
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
+    Sky::new(&p).unwrap()
+}
+
 /// A world of these facts with its gate placed as drawn, and its sky.
 #[allow(dead_code)]
 pub fn drawn_with(facts: Facts, pool: &Pool) -> (Placed, Sky) {

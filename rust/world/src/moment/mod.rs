@@ -19,10 +19,9 @@ use crate::given::{Frame, Lattices};
 use crate::pieces::shade::{By, Shade};
 use crate::pieces::{Land, Seen};
 use crate::sky::eye::Read;
-use crate::sky::faces::Told;
 use crate::sky::given::{AIR_TEXELS, planet_airs};
 use crate::sky::light::SkyLight;
-use crate::sky::{Eye, ORBIT_FROM, PLANETS};
+use crate::sky::{Eye, ORBIT_FROM, PLANETS, SunsTold};
 use crate::worlds::{Placed, Squares};
 
 pub use light::{CARRIED, LAMP_LOWEST, LAMP_SKY, Lamp, Light, USED, Used, When};
@@ -75,7 +74,7 @@ pub struct Moment {
     /// The sun's light through what stands before it: its colour as strong as it is laid, none while it is under the planet's edge (`Sky::shafts`).
     pub shafts: [f32; 3],
     /// Its suns as they truly are, or none told: they are drawn as they were (`Light::look_at_suns`).
-    pub faces: Told,
+    pub faces: SunsTold,
     /// Where the eye stands, in the gate's land's frame: what the frame before is carried by.
     pub stood: Stood,
     /// How far the eye has adapted, 1 as by day; by how much the sky's picture's light is told then.
@@ -236,7 +235,7 @@ impl Default for Moment {
             see: [0.0; 16],
             sun: [0.0; 4],
             shafts: [0.0; 3],
-            faces: Told::default(),
+            faces: SunsTold::default(),
             stood: Stood { at: [0.0; 3], axes: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], wide: [1.0; 2] },
             adapt: 1.0,
             opened: 1.0,

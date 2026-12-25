@@ -1,33 +1,28 @@
 //! The suns as they truly are (world/src/sky/faces.rs): what each one's light is to an eye, what a flare and an eclipse do to it, what is told of their discs.
 #![allow(clippy::unwrap_used)]
 
-use std::sync::Arc;
-
-use base::bytemuck::{self, Zeroable};
-use base::jobs::Pool;
-use base::sums::smooth;
+use base::bytemuck::Zeroable;
+use frame::sky_of;
 use rules::face::color_of;
 use rules::light::air::sun_left;
 use rules::light::star_light::eye_share;
 use rules::light::{V3, each, lum};
 use rules::stars::StellarKind;
 use world::given::Frame;
-use world::map::crew::Crew;
 use world::sky::eye::{Read, Round, Wanted};
 use world::sky::faces::Ordered;
 use world::sky::given::Seen;
 use world::sky::light::SkyLight;
 use world::sky::{Eye, Hour, Sky};
-use world::worlds::{Facts, Mapped, Placed, Stand, Which};
+use world::worlds::{Facts, Which};
+
+#[path = "common/frame.rs"]
+#[allow(dead_code)]
+mod frame;
 
 const NOW: f64 = 1.765e12;
 const SEEN: Seen = Seen { adapt: 1.0, drawn_at: 1.0, stars: 1.0, sun_seen: 1.0, look: None };
 
-fn sky_of(seed: u32) -> Sky {
-    let pool = Pool::for_this_computer();
-    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
-    Sky::new(&p).unwrap()
-}
 /// A gate's world whose suns are so, rise high there and set, its sky, and its noon: many a red sun's world keeps one face to it, its gate in the dark or in
 /// the day for good.
 fn by_day(is: impl Fn(&Facts) -> bool, hour: &mut Hour) -> (u32, Sky, f64) {
@@ -121,8 +116,8 @@ fn two_suns_give_what_both_do() {
         sky.give(&hour, &Eye::GATE, &SEEN, &mut f);
         assert_eq!((f.u_sunShows, f.u_skyShows), ((1.0 - much) as f32, hour.left() as f32), "its land's sky as dark as its sky");
         sky.give_own(&hour, &Eye::GATE, &SEEN, &mut f);
-        let (star, all): (&[f32], &[f32]) = (bytemuck::cast_slice(bytemuck::bytes_of(&f.u_star)), bytemuck::cast_slice(bytemuck::bytes_of(&f.u_bodyLight)));
-        (f64::from(star[0]), (0..all.len() / 4).map(|k| f64::from(star[0]) * f64::from(all[4 * k])).sum::<f64>())
+        let star = f64::from(f.u_star.x);
+        (star, f.u_bodyLight.iter().map(|b| star * f64::from(b.x)).sum::<f64>())
     };
     let (day, dusk) = (lit(0.0), lit(1.0));
     assert!(dusk.0 < 1e-3 * day.0 && day.1 > 0.0 && (dusk.1 / day.1 - 1.0).abs() < 1e-4, "{seed}: {day:?} {dusk:?}");
@@ -215,7 +210,7 @@ fn a_wide_sun_is_seen_down_to_the_edge() {
         let told = all.sun[0];
         // (As the sky's pass lights it, at a point of it so far over its middle, there where the air shows it.)
         for over in [0.0, 0.5, 1.0] {
-            let there = (up + over * wide + 0.0095 * sky.refract * (1.0 - smooth(0.0, 0.17, up))).max(0.0047);
+            let there = (up + over * wide + 0.0095 * sky.refract * (1.0 - (up / 0.17).min(1.0).powi(2) * (3.0 - 2.0 * (up / 0.17).min(1.0)))).max(0.0047);
             let through = sun_left(&sky.air_everywhere, 0.0, there);
             let seen = lum(each(|c| hour.star[c] * f64::from(told.disc[c]) * through[c])) * sky.exposure / (std::f64::consts::PI * wide * wide);
             assert!(seen < 3.5, "{seed}: {seen}, {} degrees up, {over} of its radius over its middle", up.to_degrees());

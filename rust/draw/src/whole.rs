@@ -3,7 +3,7 @@ use base::bytemuck;
 use rules::galaxy::{GalaxySky, STAR_CELLS};
 use rules::light::air::TABLE;
 use world::moment::{Back, Moment, Over};
-use world::sky::PLANETS;
+use world::sky::{PLANETS, SunsTold};
 use world::sky::given::AIR_TEXELS;
 
 use crate::aurora::Aurora;
@@ -16,6 +16,9 @@ use crate::rings::{self, Rings};
 use crate::scene::{Scene, Standing, grouped};
 use crate::shade::Shade;
 use crate::tables::Tables;
+
+/// What a sky's suns are told by is as large as the card has it.
+const _: () = assert!(size_of::<SunsTold>() == size_of::<made::SunFaces>());
 
 /// What else a world drawn whole has on the card: its air's tables, the other planets' airs, its sky's own numbers.
 pub(crate) struct Whole {

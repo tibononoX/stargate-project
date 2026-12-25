@@ -55,7 +55,7 @@ const BUTTONS: [(Do, &str); 13] = [
     (Do::Edges, "F7 edges"),
     (Do::Light, "F1 light"),
     (Do::Glow, "F2 glow"),
-    (Do::Suns, "F3 suns"),
+    (Do::Suns, "Ins suns"),
     (Do::Waits, "F10 wait"),
     (Do::Times, "F8 times"),
     (Do::Lose, "F9 lose card"),

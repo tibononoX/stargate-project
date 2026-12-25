@@ -51,8 +51,18 @@ colour and spots; the corona and the pink edge at an eclipse; the glare's rays a
 shows one in a driven copy. **Last, each of two suns lighting the land from its own side**: it is written in the light's own files, which the new light's L3b to L4a are changing, so it
 goes in once they are merged. The dark suns' worlds (brown dwarfs, neutron stars, black holes) keep today's day till step 4, by one named line.
 
+**Built, and seen** (2026-12-25, in seventeen views of eleven worlds, `rust/tools/today/suns.views`, and in an open copy): all of it but that last piece. How it is made:
+[the suns in a sky](../../../rust/docs/systems/the-suns-in-a-sky.md). **Found by looking**, each now a rule of that page:
+
+- **A wide red sun drowned in the air's glow**: its red taken for white, the air round it was as white as the disc, and there was no edge and no spot. The dark glass holds the glow and the
+  sunbeams too, not the disc and its glare alone.
+- **An eclipse had a black land under a dusky sky**, a glow round a sun that was hidden, a white sun shining through the moon, a grey moon. What is left of its light is now one figure, the same
+  for the sky and the land, from all round; the glare is the corona's alone.
+- **A giant's crescent blazed** once the sun was behind it, the eye being open for the dusk: it is held, each colour by itself.
+- **Our air lifts a sun, and did not lift what stands before it**: low in the sky a hidden sun showed over its moon. The sun is hidden where it is, not where it is seen.
+
 **The suns' own switch** (agreed with the new light's session, 2026-12-25): they are told in a block of their own, `suns_`; all noughts, they are drawn as they were. While the new light is
-a switch they come on with it; `--old-suns`, or F3 in a development build, leaves them out. Once the new light is the only one, they stay off till the owner's own yes to them.
+a switch they come on with it; `--old-suns`, or the key Insert in a development build, leaves them out. Once the new light is the only one, they stay off till the owner's own yes to them.
 
 **How each sun lights the land from its side** (found on 2026-12-25, to be written once L3b to L4a are in): what a second sun gives is told today as it lights level ground, spread
 in the sky's light (`land_light`, `starLitAt`). It stays there, and a place that faces `n` is given the difference, `light × (max(dot(n, to), 0) − max(to.y, 0))`: nothing on level

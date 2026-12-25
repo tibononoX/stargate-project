@@ -14,11 +14,11 @@ Each sun of a sky as it truly is, once [the new light](the-light-shown.md) is on
 
 **Door**: `Sky::look_at_suns` (its suns so, or as they were: its star's light, its colour, how far the eye opens by day), `Sky::rays` (the player's comfort), `Sky::ordered` (`Ordered`: a flare made for a driven copy, `flare`); `Hour::star` (its light now, its flare in it), `Hour::faces` (`SunFace`), `Hour::left`; `Sky::give_faces` (`Told`, `SunTold`: the block `suns_`); `Light::look_at_suns`; `spots_on`, `spotted`, `Spot`, `SPOTS`. In shaders: `sunsTold_`, `whitened_`, `sunDisc_`, `sunCorona_`, `sunVeil_`.
 
-Door sum: `00000000`
+Door sum: `91ff1b0b`
 
 ## In and out
 
-In: a sky, told each beat whether its suns are so (`Scene::new_light`, and not `Flown::old_suns`: F3, `--old-suns`) and how strong the player wants their rays (Settings, Game). Out: `Hour::star`, read by all that read a star's light; `Told`, written to the card with the frame (`Scene::told`), read by the sky's pass and by the last one. All noughts, it changes nothing: the pictures and tests held to today's answers have it so.
+In: a sky, told each beat whether its suns are so (`Scene::new_light`, and not `Flown::old_suns`: the key Insert, `--old-suns`) and how strong the player wants their rays (Settings, Game). Out: `Hour::star`, read by all that read a star's light; `Told`, written to the card with the frame (`Scene::told`), read by the sky's pass and by the last one. All noughts, it changes nothing: the pictures and tests held to today's answers have it so.
 **It lives**: the faces in the `Hour`, made again each hour of life, their flares asked each beat; no memory asked for once made.
 
 ## How it is built
