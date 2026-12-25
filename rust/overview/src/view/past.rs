@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::runs::Span;
 use super::{Read, Tile, many, turned};
-use crate::clock::{Clock, DAY, HOUR, MINUTE, span, took};
+use crate::clock::{Clock, DAY, HOUR, MINUTE, took};
 use crate::read::turns::{AT_ONCE, WITH_ROOM, Past, SEVERAL, Turns};
 
 /// The times they are looked at over, by the menu's line.
@@ -150,9 +150,9 @@ fn tiles(all: &[&Past], stretches: &[Stretch], from: i64, now: i64) -> Vec<Tile>
     let room = 1000 * all.iter().filter_map(|t| t.load.as_ref()).map(|l| l.room).sum::<i64>();
     let mut out = vec![
         tile("Turns ended", all.len().to_string(), if failed == 0 { "none failed".into() } else { format!("{failed} failed") }),
-        tile("Usual wait in line", took(middle(waits.clone()).unwrap_or(0)), format!("{} longest, {} in all", took(waits.iter().copied().max().unwrap_or(0)), took(waits.iter().sum()))),
-        tile("Usual length", took(middle(ran.clone()).unwrap_or(0)), format!("{} longest, {} in all", took(ran.iter().copied().max().unwrap_or(0)), took(ran.iter().sum()))),
-        tile("Turns at once", format!("{:.1}", AT_ONCE as f64 * taken / long.max(1) as f64), format!("a timing for two, over {}", span(long))),
+        tile("Usual wait in line", took(middle(waits.clone()).unwrap_or(0)), format!("{} longest", took(waits.iter().copied().max().unwrap_or(0)))),
+        tile("Usual length", took(middle(ran.clone()).unwrap_or(0)), format!("{} in all", took(ran.iter().sum()))),
+        tile("Turns at once", format!("{:.1}", AT_ONCE as f64 * taken / long.max(1) as f64), "a timing for two".into()),
     ];
     match processor(all.iter().copied()) {
         Some(cpu) => {

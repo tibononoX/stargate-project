@@ -301,9 +301,9 @@ fn the_turns_looked_back_on_add_up() {
     assert_eq!(figures[0], ("2", "1 failed"));
     assert_eq!(figures[1], ("2", "0 failed within a minute"));
     assert_eq!(b.sessions.iter().map(|s| s.caught).collect::<Vec<_>>(), [1, 0]);
-    assert_eq!(figures[2], ("10 min", "10 min longest, 10 min in all"));
+    assert_eq!(figures[2], ("10 min", "10 min longest"));
     // (A third of the hour by one of the two, a third by both.)
-    assert_eq!(figures[4], ("1.0", "a timing for two, over 1 h 00"));
+    assert_eq!(figures[4], ("1.0", "a timing for two"));
     assert_eq!(figures[5], ("60 %", "read for 1 of them"));
     assert_eq!(figures[6].0, "2 min");
     let taken: Vec<i64> = b.stretches.iter().map(|s| (s.taken * 100.0).round() as i64).collect();
