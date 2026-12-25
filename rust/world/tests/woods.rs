@@ -43,17 +43,18 @@ fn the_trees_near_a_gate_stand_on_its_ground() {
     }
     println!("their feet {worst:.3} m from their ground at most; kinds {kinds:?}; a tile is {TILE} cells");
     assert!(worst < 0.6, "{worst}");
-    // (How often the nearest of a tree's own species and age, within 15 m, shows the same side: the very same tree twice. By chance, one in nine.)
+    // (How often the nearest of a tree's own species and age, within 15 m, is the very same tree twice: of one shape, the same side of it seen. The dead alone may be,
+    // their looks all one.)
     let (mut twins, mut pairs) = (0, 0);
     for t in &all {
         let off = |o: &&world::woods::Standing| (o.cell[0] - t.cell[0]).hypot(o.cell[1] - t.cell[1]);
         let nearest = all.iter().filter(|o| o.tree == t.tree && o.face == t.face && off(o) > 0.01 && off(o) < 2.7).min_by(|a, b| off(a).total_cmp(&off(b)));
         let Some(o) = nearest else { continue };
         pairs += 1;
-        twins += usize::from((o.turn - t.turn).cos() > 0.94);
+        twins += usize::from((o.turn - t.turn).cos() > 0.94 && o.shape() == t.shape());
     }
-    println!("of {pairs} trees with one of their own species and age within 15 m, {twins} show the same side as it, within 20 degrees");
-    assert!(twins * 11 < pairs, "{twins} of {pairs}");
+    println!("of {pairs} trees with one of their own species and age within 15 m, {twins} are that one twice");
+    assert!(twins * 50 < pairs, "{twins} of {pairs}");
 }
 
 /// No two trees within three cells of one another have one look, over tiles, blocks and the middle of a face; none of the eight round one is turned as it is.

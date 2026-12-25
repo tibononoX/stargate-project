@@ -1,5 +1,6 @@
 //! A world's trees in its view: its pool grown (`pool.rs`); each beat, those standing near enough to be drawn by their corners, each at the level its size on
 //! the screen asks for.
+use std::f64::consts::TAU;
 use std::sync::Arc;
 use std::time::Duration;
 use web_time::Instant;
@@ -9,7 +10,7 @@ use draw::scene::Scene;
 use draw::trees::{RUNS, Run, Stood};
 use world::moment::suns::{Draws, FAR_POINTS, NEAR_POINTS};
 use world::moment::{At, Chart};
-use world::woods::Woods;
+use world::woods::{SHAPED, Woods};
 use world::worlds::{Placed, Squares};
 
 use crate::card::Card;
@@ -18,9 +19,10 @@ use crate::pool::Grown;
 use crate::sight::Sight;
 
 /// A tree's level goes by its size on the screen: these are a grown tree's own, some 10 m from its middle to its ends, seen so many pixels to a metre a
-/// metre away: in full to so far, m, then its middle level, each fading into the next over so much.
+/// metre away: in full to so far, m, then its middle level, each fading into the next over so much. (The middle one to 60 m till the owner, 2026-12-25: "Right
+/// now the impostor are very obvious since they show close": 300 points high there, its picture 64. The card has where it ends: `shaped.wgsl`.)
 const SEEN_AT: f64 = 900.0;
-const LEVEL_AT: [f64; 2] = [18.0, 60.0];
+const LEVEL_AT: [f64; 2] = [18.0, 100.0];
 const FADE_OVER: [f64; 2] = [6.0, 12.0];
 /// How big a tree is seen at its own size: of so many m, no less and no more than these.
 const SEEN_BIG: [f64; 3] = [10.0, 0.4, 1.1];
@@ -220,13 +222,13 @@ impl Forest {
                     let Some((which, m)) = self.grown.model(t.tree) else { continue };
                     let ([x, z], lean) = t.on(p, chart);
                     let lean = if m.lies { self.lain.lean(t, lean) } else { lean };
-                    let bend = bends.and_then(|b| b.get(k)).map_or(draw::trees::BEND, |b| crate::bent::tall(*b, m.top * t.size, m.lies));
+                    let bend = bends.and_then(|b| b.get(k)).map_or(draw::trees::BEND, |b| crate::bent::tall(*b, m.top * t.size * t.shape()[1], m.lies));
                     if (x - d.at[0]).abs().max((z - d.at[2]).abs()) > d.reach + ROUND || clears(self.cleared, chart, [x, z]) || outside(kept, [x, z]) {
                         continue;
                     }
                     let place = [x as f32, t.foot as f32, z as f32, t.size as f32];
                     let how2 = [if m.lies { 1.0 } else { 0.0 }, if t.south { 1.0 } else { 0.0 }, lean[0] as f32, lean[1] as f32];
-                    lists.push((which, Stood { place, how: [t.turn as f32, t.light as f32, 0.0, 1.0], how2, which: which as u32, bend }));
+                    lists.push((which, Stood { place, how: [t.told() as f32, t.light as f32, 0.0, 1.0], how2, which: which as u32, bend }));
                     if let Some((young, at, big)) = crate::lain::nursed(&self.grown, t, [x, z], lean) {
                         lists.push((young, nursling(t, (young, at, big), 0.0, 1.0)));
                     }
@@ -238,7 +240,7 @@ impl Forest {
                     s.slot,
                     Stood {
                         place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32],
-                        how: [s.turn as f32, 1.0, 0.0, 1.0],
+                        how: [s.turn.rem_euclid(TAU) as f32, 1.0, 0.0, 1.0],
                         how2,
                         which: s.slot as u32,
                         bend: draw::trees::BEND,
@@ -320,15 +322,15 @@ impl Forest {
             let off = (x - at[0]).hypot(z - at[1]);
             // (A bamboo's: each of its feet a post, where its culms come up, turned and sized as it stands.)
             if let Some((_, m)) = self.grown.model(t.tree).filter(|(_, m)| !m.feet.is_empty()) {
-                let (s, c) = t.turn.sin_cos();
-                for [fx, fz, r] in m.feet.iter().filter(|_| off <= reach + m.radius * t.size) {
-                    let (fx, fz) = (x + (fx * c - fz * s) * t.size, z + (fx * s + fz * c) * t.size);
+                for [fx, fz, r] in m.feet.iter().filter(|_| off <= reach + m.radius * SHAPED * t.size) {
+                    let [fx, _, fz] = t.stood([*fx, 0.0, *fz]);
+                    let (fx, fz) = (x + fx, z + fz);
                     if (fx - at[0]).hypot(fz - at[1]) <= reach {
-                        put(fx, fz, r * t.size, t.foot);
+                        put(fx, fz, r * t.shape()[2] * t.size, t.foot);
                     }
                 }
             } else if off <= reach {
-                put(x, z, self.trunk(t.tree) * t.size, t.foot);
+                put(x, z, self.trunk(t.tree) * t.shape()[2] * t.size, t.foot);
             }
         }
     }
@@ -347,7 +349,7 @@ impl Forest {
             match self.grown.model(t.tree) {
                 _ if far >= off => {}
                 None => grows = true,
-                Some((_, m)) if !m.lies && m.top * t.size >= least => (nearest, off) = (Some(([x, t.foot, z], m.top * t.size)), far),
+                Some((_, m)) if !m.lies && m.top * t.shape()[1] * t.size >= least => (nearest, off) = (Some(([x, t.foot, z], m.top * t.shape()[1] * t.size)), far),
                 Some(_) => {}
             }
         }
@@ -427,7 +429,7 @@ impl Forest {
                 let ([x, z], lean) = t.on(p, chart);
                 let slope = lean;
                 let lean = if m.lies { self.lain.lean(t, lean) } else { lean };
-                let bend = bends.and_then(|b| b.get(k)).map_or(draw::trees::BEND, |b| crate::bent::tall(*b, m.top * t.size, m.lies));
+                let bend = bends.and_then(|b| b.get(k)).map_or(draw::trees::BEND, |b| crate::bent::tall(*b, m.top * t.size * t.shape()[1], m.lies));
                 if clears(self.cleared, chart, [x, z]) || outside(kept, [x, z]) {
                     continue;
                 }
@@ -435,17 +437,17 @@ impl Forest {
                 if m.lies && self.things.torn.len() < crate::lain::TORN && (x - eye[0]).hypot(z - eye[2]) < TORN_NEAR {
                     self.things.torn.extend(crate::lain::torn(&self.grown, t, p, chart, [x, z], slope));
                 }
-                let (c, s) = (t.turn.cos(), t.turn.sin());
-                let middle = [x + (m.centre[0] * c - m.centre[2] * s) * t.size, t.foot + m.centre[1] * t.size, z + (m.centre[0] * s + m.centre[2] * c) * t.size];
+                let [mx, my, mz] = t.stood(m.centre);
+                let middle = [x + mx, t.foot + my, z + mz];
                 let off = (0..3).map(|k| (middle[k] - eye[k]) * (middle[k] - eye[k])).sum::<f64>().sqrt();
                 // (Out of the view, or behind hills and thick woods: left out.)
-                if off > most || !sight.shows(middle, m.radius * t.size) {
+                if off > most || !sight.shows(middle, m.radius * SHAPED * t.size) {
                     continue;
                 }
                 let far = forced(self.level, off * zoom / (t.size * (m.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2])));
                 let stood = |from: f64, to: f64| Stood {
                     place: [x as f32, t.foot as f32, z as f32, t.size as f32],
-                    how: [t.turn as f32, t.light as f32, from as f32, to as f32],
+                    how: [t.told() as f32, t.light as f32, from as f32, to as f32],
                     how2: [if m.lies { 1.0 } else { 0.0 }, if t.south { 1.0 } else { 0.0 }, lean[0] as f32, lean[1] as f32],
                     which: which as u32,
                     bend,
@@ -554,7 +556,7 @@ fn listed(shown: &[Shown], lists: &mut Vec<(usize, bool, Stood)>, (chart, sight)
         let how2 = [if s.lies { 1.0 } else { 0.0 }, if s.south { 1.0 } else { 0.0 }, 0.0, 0.0];
         let stood = |from: f64, to: f64| Stood {
             place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32],
-            how: [s.turn as f32, 1.0, from as f32, to as f32],
+            how: [s.turn.rem_euclid(TAU) as f32, 1.0, from as f32, to as f32],
             how2,
             which: s.slot as u32,
             bend: draw::trees::BEND,
@@ -604,6 +606,39 @@ fn clears(cleared: Option<([f64; 2], f64)>, chart: &Chart, [x, z]: [f64; 2]) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A tree's pictures begin on the card where its middle level ends here.
+    #[test]
+    fn a_tree_s_pictures_begin_where_its_models_end() {
+        let text = include_str!("../../draw/shaders/shaped.wgsl");
+        for (name, v) in [("PICTURED_FROM_", LEVEL_AT[1] - FADE_OVER[1] / 2.0), ("PICTURED_OVER_", FADE_OVER[1])] {
+            assert!(text.contains(&format!("const {name}: f32 = {v:.1};")), "{name}");
+        }
+    }
+    /// A tree is shaped by the card as it is met: its looks' shapes the shader's, none more than told; its turn told is its turn, its look in it.
+    #[test]
+    fn a_tree_is_shaped_as_the_card_shapes_it() {
+        use world::woods::{SHAPED, SHAPES};
+        let text = include_str!("../../draw/shaders/shaped.wgsl");
+        let one = |v: f64| if v.fract() == 0.0 { format!("{v:.1}") } else { format!("{v}") };
+        let all: Vec<String> = SHAPES.iter().map(|[a, b]| format!("vec2f({}, {})", one(*a), one(*b))).collect();
+        assert!(text.contains(&all.join(", ")), "{all:?}");
+        assert!(SHAPES.iter().flatten().all(|v| (0.89..=SHAPED).contains(v)) && SHAPES[0] == [1.0; 2]);
+        let mut seen = std::collections::BTreeSet::new();
+        for (i, j, tree) in (0..8).flat_map(|i| (0..8).flat_map(move |j| [2, 6].map(|t| (i, j, t)))) {
+            let look = world::woods::look_of([f64::from(i), f64::from(j)]);
+            let turn = (f64::from(look & 3) + 0.5) * TAU / 4.0;
+            let t = world::woods::Standing { place: 0, face: 0, cell: [f64::from(i) + 0.5, f64::from(j) + 0.5], foot: 0.0, size: 1.0, tree, south: false, climb: [0.0; 2], turn, light: 1.0, chance: 0.5, thick: 0.0, grove: 0 };
+            let told = (t.told() as f32 / 6.283_185_3) as i32;
+            assert_eq!(told, if tree == 6 { 0 } else { look as i32 });
+            assert!(((t.told() as f32).cos() - turn.cos() as f32).abs() < 2e-5);
+            // (Mirrored as the shader has it; its foot under it, its top as much taller as told.)
+            let [x, y, z] = t.shape();
+            assert!((x < 0.0) == ((told ^ (told >> 2)) & 1 == 1) && x.abs() == z && t.stood([0.0, 2.0, 0.0]) == [0.0, 2.0 * y, 0.0]);
+            seen.insert(told);
+        }
+        assert_eq!(seen.len(), 16);
+    }
 
     /// A level told is all of a tree however far it is: in full, or its middle level; none told, by how far it is (in full near, its middle
     /// level farther, by its pictures past that).

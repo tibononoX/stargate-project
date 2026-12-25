@@ -12,6 +12,7 @@ A world's trees on the card and in the picture: each tree of its pool (a kind at
 - `draw/shaders/trees.wgsl`
 - `draw/shaders/culms.wgsl`
 - `draw/shaders/climbers.wgsl`
+- `draw/shaders/shaped.wgsl`
 - `draw/shaders/pass/trees.wgsl`
 - `draw/shaders/pass/trees_corners.wgsl`
 - `draw/shaders/pass/trees_early.wgsl`
@@ -52,6 +53,8 @@ In: a tree as the game keeps it (`forms::mesh::packed`: 20 bytes a corner, which
 The shaders are today's (`made/flora`, `made/pass_trees*`: [today's shaders](todays-shaders.md)); `trees.wgsl` binds the pool's numbers as a list (`treesOf`) and each corner's and each standing tree's parts; a standing tree says which of the pool it is, and both stages read `tr` from the list by it. One draw a tree and level, its instances a stretch of one buffer. A corner is placed from the eye, as the land's are (`pass/trees_corners.wgsl`): today's forest took its places from the chart's middle.
 
 Who puts them there is a world flown over ([its page](a-world-flown-over.md): `desk/src/pool.rs`, `desk/src/forest.rs`): its species by kind (`Mapped::trees`), two kinds that share one grown once; each at its seven ages asked of the pool's threads, the oldest first (`forms::mesh::tree::made(..).packed()`), put on the card as it comes. Each beat: the tiles near held ([where things stand](where-things-stand.md), `Woods`: one new tile a beat, all at once while a picture waits); each tree standing, from its ball's middle: left out past its middle level's reach or out of the view's four sides; its level by its size on the screen (`far = off * zoom / (size * seen_big)`, `zoom` 900 over a metre's pixels a metre away: in full under 15, faded into its middle level to 21, that to 54, faded out to 66 where its picture will take over); sorted by tree and level into runs. Its year's look (`Whole::look`, the north's and the south's) told again as the season moves.
+
+**Its own shape** (`shaped.wgsl`; docs/seeded-trees-plan/11): one of sixteen by its cell, none beside another like it: up to an eighth taller or broader than its model, every other one its mirror image. It is told in its turn, as so many whole turns more (`world::woods::Standing::told`), so a tree carries no more bytes. Near, in the middle, in its pictures, its shadows and as a dot, all go through `stood_`, `outward_` and `inward_`; on the processor through `Standing::shape` and `stood` (trunks, perches, crests, the jumper's marks), the two held alike by a test.
 
 **What climbs it** (`climbers.wgsl`; docs/plant-maker-plan/18-climbers-as-built.md) is in its model, materials 64 to 68, each thing with its own number over its material: a corner of a thing this tree does not carry goes to the tree's foot (`climbNot_`, by `climbDraw_`, from its turn and size), near and in the sun's maps alike, so no draw or list is added. Its leaves, strands and shelves are cut and painted by calls put in `made/flora` by `tools/today/lean.mjs`; its pictures have leaves and strands thinned to its kind's mean, ropes and shelves where half its trees or more carry them.
 

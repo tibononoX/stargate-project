@@ -99,6 +99,14 @@ pub fn look_of([i, j]: [f64; 2]) -> u32 {
     let [i, j] = [i, j].map(|v| v.floor() as i64);
     (((i + 2 * j) & 3) + 4 * (j & 3)) as u32
 }
+/// How much broader and taller than its model a tree of each look stands, by eye (draw/shaders/shaped.wgsl `SHAPES_`, the same); the most any does.
+pub const SHAPES: [[f64; 2]; 16] = [
+    [1.0, 1.0], [1.08, 0.94], [0.93, 1.06], [1.04, 1.08],
+    [0.96, 0.92], [1.1, 1.0], [0.9, 1.0], [1.0, 1.1],
+    [1.06, 1.04], [0.94, 0.97], [1.02, 0.9], [0.97, 1.12],
+    [1.12, 0.96], [0.92, 1.09], [1.0, 0.95], [1.05, 1.02],
+];
+pub const SHAPED: f64 = 1.12;
 /// How a tree of a look is turned, radians, by a share of its own: into its look's quarter of the way round, clear of the next one's.
 fn turned(look: u32, share: f64) -> f64 {
     (f64::from(look & 3) + 0.15 + 0.7 * share) * PI / 2.0
@@ -124,6 +132,25 @@ impl Standing {
             thick: f64::from(c.w >> 24) / 255.0,
             grove: ((c.z >> 16) & 7) as u8,
         }
+    }
+    /// Its look: the dead as their models were made (what lies goes by which way its model does).
+    fn look(&self) -> u32 {
+        if self.tree % AGES >= 5 { 0 } else { look_of(self.cell) }
+    }
+    /// Its turn as the card is told it: its look by so many whole turns more, which turn it no further (draw/shaders/shaped.wgsl).
+    pub fn told(&self) -> f64 {
+        self.turn + 2.0 * PI * f64::from(self.look())
+    }
+    /// What a place in its model's frame is times as it stands, before it is turned: across it, up it; under 0 along its x, every other look's mirror image.
+    pub fn shape(&self) -> [f64; 3] {
+        let look = self.look();
+        let [broad, tall] = SHAPES[look as usize];
+        [if (look ^ (look >> 2)) & 1 == 1 { -broad } else { broad }, tall, broad]
+    }
+    /// Where a place in its model's frame is as it stands, from its foot, m.
+    pub fn stood(&self, p: [f64; 3]) -> [f64; 3] {
+        let ([x, y, z], (s, c)) = (core::array::from_fn(|k| p[k] * self.shape()[k] * self.size), self.turn.sin_cos());
+        [x * c - z * s, y, x * s + z * c]
     }
     /// The way to it from its world's middle, the gate's land's frame.
     pub fn way(&self, p: &Placed) -> V3 {
@@ -315,7 +342,7 @@ impl Woods {
         let r = p.globe.radius;
         let keeps = |s: &Standing| {
             let d = s.way(p);
-            let reach = crowns.get(s.tree / AGES).map_or(0.0, |c| c * CROWN_AT[s.tree % AGES].max(1.0)) * s.size;
+            let reach = crowns.get(s.tree / AGES).map_or(0.0, |c| c * CROWN_AT[s.tree % AGES].max(1.0)) * s.shape()[2] * s.size;
             !gated || d[1] <= 0.0 || clear_of_gate(d[0] * r, d[2] * r, reach)
         };
         // (Its room had once: nearly all are kept.)

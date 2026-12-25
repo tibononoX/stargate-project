@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, falls, falls/lamps, falls/leaves, falls/shade, made/afar, made/blocks, made/crowns, made/flora, made/globe
+//! uses: afar, bound, falls, falls/lamps, falls/leaves, falls/shade, made/afar, made/blocks, made/crowns, made/flora, made/globe, shaped
 
 fn main_() {
   // (How wide a pixel is there, m.)
@@ -37,7 +37,7 @@ fn main_() {
   }
   let clip: vec4f = dr.u_see * vec4f(at - fr.u_eyeAt, 1.0);
   o_clip = clip;
-  let world: vec3f = normalize(spin(n, v_how.x));
+  let world: vec3f = normalize(outward_(n, v_how.x));
   var open_: f32 = openAt(at, world);
   open_ = mix(open_, 1.0, 0.2 * foliage) * v_shine_afar.w;
   // (Past the sun's maps, its neighbours' shade.)

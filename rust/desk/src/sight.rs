@@ -123,7 +123,7 @@ mod tests {
         (&["sownFar", "stoneFar"], include_str!("specked.rs"), "self.round.contains(&h.tile) && sight.shows_under(now(h), h.radius, h.top)"),
         (&["blades"], include_str!("turfed.rs"), "if !grows(patch) || !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {"),
         (&["cards"], include_str!("meadowed.rs"), "sight.shows([round[0] + by[0], round[1], round[2] + by[1]], round[3])"),
-        (&["trees_early", "trees"], include_str!("forest.rs"), "if off > most || !sight.shows(middle, m.radius * t.size) {"),
+        (&["trees_early", "trees"], include_str!("forest.rs"), "if off > most || !sight.shows(middle, m.radius * SHAPED * t.size) {"),
         (&["afar", "dots"], include_str!("afield.rs"), "self.round.contains(&h.tile) && sight.shows_under(h.now(h.middle), h.radius, h.top)"),
     ];
     /// The land, which leaves out its own pieces out of the view and past the planet's horizon (`world::pieces`), the sky and how much of its sun's

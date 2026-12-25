@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, carries, dots, falls, falls/lamps, falls/leaves, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, world
+//! uses: afar, bound, carries, dots, falls, falls/lamps, falls/leaves, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, shaped, world
 
 fn main_() {
   gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
@@ -16,7 +16,7 @@ fn main_() {
   let sphere: vec4f = fa.u_spheres[kind];
   let own: vec3f = a_how.xyz;
   let size: f32 = a_place.w;
-  var centre: vec3f = a_place.xyz + spin(sphere.xyz, own.x) * size;
+  var centre: vec3f = a_place.xyz + stood_(sphere.xyz, own.x) * size;
   var r: f32 = sphere.w * size;
   var toward: vec3f = fr.u_eyeAt - centre;
   var off: f32 = length(toward);
@@ -43,7 +43,7 @@ fn main_() {
   }
   // Its share of the dither: from where its impostor gives way (where its impostor would begin, with no full pictures of it now); as its block came; gone
   // where trees end, each a little its own.
-  let from_: f32 = select(clamp((off * fa.u_zoom / big_ - 400.0) / 80.0, 0.0, 1.0), clamp((off * fa.u_zoom / big_ - 54.0) / 12.0, 0.0, 1.0), fa.u_pool[kind].y < 0.0);
+  let from_: f32 = select(clamp((off * fa.u_zoom / big_ - 400.0) / 80.0, 0.0, 1.0), pictured_(off * fa.u_zoom / big_), fa.u_pool[kind].y < 0.0);
   let to: f32 = 1.0 * (1.0 - clamp((off / fa.u_reach - 0.84 - 0.12 * own.z) / 0.04, 0.0, 1.0));
   let clip: vec4f = dr.u_see * vec4f(centre - fr.u_eyeAt, 1.0);
   let px: f32 = 2.0 * r * 900.0 / fa.u_zoom / max(clip.w, 0.01);
@@ -55,7 +55,7 @@ fn main_() {
   gl_Position = clip;
   v_px = max(1.0, px);
   // The picture of it the eye's way is nearest, and the way that one's up lies on the screen.
-  let local: vec3f = spin(toward, -own.x);
+  let local: vec3f = inward_(toward, own.x);
   let cell: vec2f = floor((octOf_dots(local) * 0.5 + 0.5) * 11.0 + 0.5);
   var d: vec3f = wayOf(-1.0 + 2.0 * cell / 11.0);
   var right: vec3f;
@@ -86,7 +86,7 @@ fn main_() {
   if (group_ >= 0) {
     t2_ = fr.u_sunTo;
   } else {
-    t2_ = spin(fr.u_sunTo, -own.x);
+    t2_ = inward_(fr.u_sunTo, own.x);
   }
   var sun: vec3f = t2_;
   sun = vec3f(dot(sun, right), dot(sun, up), dot(sun, d));
