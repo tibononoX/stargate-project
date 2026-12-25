@@ -32,6 +32,21 @@ fn an_answer_is_told_by_the_heaviest_of_what_it_did() {
     assert!(Act::ALL.iter().enumerate().all(|(k, a)| a.0 as usize == k && Act::of(k as i64) == a.0) && Act::of(99) == Act::Unknown, "kept by their number");
 }
 
+/// What did not compile, seen while it waited in line, is read once each; what was right, or could not be told, is not.
+#[test]
+fn slips_caught_in_line_are_read() {
+    let dir = std::env::temp_dir().join(format!("caught-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("made");
+    let now = overview::clock::now();
+    let line = |who: &str, wrong: i64| json!({"at": now - 5, "who": who, "root": "r", "took": 9, "wrong": wrong}).to_string() + "\n";
+    let mut turns = overview::read::turns::Reading::default();
+    std::fs::write(dir.join("checks.jsonl"), line("sea", 0) + &line("land", 2)).expect("written");
+    assert_eq!(*turns.read(&dir, now).caught, [(now - 5, "land".to_string())]);
+    std::fs::write(dir.join("checks.jsonl"), line("sea", 0) + &line("land", 2) + &line("sea", 1)).expect("written");
+    assert_eq!((turns.read(&dir, now).caught.len(), turns.read(&dir, now).caught.len()), (2, 2));
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 /// An answer is a line for each thing it holds: counted once, under the heaviest, in one look or two. A session is named by its record where the app no longer
 /// lists it. Sums kept before this was told stay as they were, for sessions whose records are gone.
 #[test]

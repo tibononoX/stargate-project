@@ -294,14 +294,17 @@ fn the_turns_looked_back_on_add_up() {
     let load = Load { cpu: 60, room: 120, ..Load::default() };
     let timing = Past { timing: true, kind: String::new(), good: false, ..turn("plants", 50, 40, 20) };
     all.turns.past = Arc::new(vec![Past { load: Some(load), ..turn("sea-waves", 60, 60, 40) }, timing]);
+    all.turns.caught = Arc::new(vec![(NOW - 10 * MINUTE, "plants".into()), (NOW - 9 * MINUTE, "gone".into()), (NOW - 900 * MINUTE, "plants".into())]);
     let b = all.view(NOW).past.expect("asked for");
     let figures: Vec<_> = b.tiles.iter().map(|t| (t.figure.as_str(), t.under.as_str())).collect();
     assert_eq!(figures[0], ("2", "1 failed"));
-    assert_eq!(figures[1], ("10 min", "10 min longest, 10 min in all"));
+    assert_eq!(figures[1], ("2", "0 failed within a minute"));
+    assert_eq!(b.sessions.iter().map(|s| s.caught).collect::<Vec<_>>(), [1, 0]);
+    assert_eq!(figures[2], ("10 min", "10 min longest, 10 min in all"));
     // (A third of the hour by one of the two, a third by both.)
-    assert_eq!(figures[3], ("1.0", "a timing for two, over 1 h 00"));
-    assert_eq!(figures[4], ("60 %", "read for 1 of them"));
-    assert_eq!(figures[5].0, "2 min");
+    assert_eq!(figures[4], ("1.0", "a timing for two, over 1 h 00"));
+    assert_eq!(figures[5], ("60 %", "read for 1 of them"));
+    assert_eq!(figures[6].0, "2 min");
     let taken: Vec<i64> = b.stretches.iter().map(|s| (s.taken * 100.0).round() as i64).collect();
     assert_eq!(taken, [50, 50, 50, 50, 100, 100, 100, 100, 0, 0, 0, 0], "five minutes each");
     assert_eq!(b.stretches.iter().map(|s| s.waited / MINUTE).collect::<Vec<_>>(), [0, 0, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0]);

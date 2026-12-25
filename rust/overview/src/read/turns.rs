@@ -208,6 +208,8 @@ pub struct Turns {
     pub done: Vec<Done>,
     /// All those of a month, from the oldest.
     pub past: Arc<Vec<Past>>,
+    /// The jobs of a month found not to compile while they waited (scripts/turnCheck.mjs): when, whose.
+    pub caught: Arc<Vec<(i64, String)>>,
     /// The short names met in the turns and the notes: the sessions that work by them.
     pub names: Vec<String>,
     /// From the oldest.
@@ -547,6 +549,8 @@ pub struct Reading {
     at: u64,
     done: Vec<Done>,
     past: Arc<Vec<Past>>,
+    checked: u64,
+    caught: Arc<Vec<(i64, String)>>,
     names: Vec<String>,
     notes: Vec<Note>,
 }
@@ -595,6 +599,13 @@ impl Reading {
             self.names.sort();
             self.names.dedup();
         }
+        let (anew, added) = fresh(&dir.join("checks.jsonl"), &mut self.checked);
+        let wrong: Vec<(i64, String)> = added.iter().filter(|v| whole(v, "wrong").is_some_and(|n| n > 0)).map(|v| (whole(v, "at").unwrap_or(0), text(v, "who"))).collect();
+        if anew || !wrong.is_empty() {
+            let caught = Arc::make_mut(&mut self.caught);
+            caught.retain(|c| !anew && now - c.0 < PAST);
+            caught.extend(wrong);
+        }
         let told = std::fs::read_to_string(dir.join(MODE)).ok().and_then(|t| serde_json::from_str(&t).ok()).map_or(String::new(), |v| text(&v, "mode"));
         let mode = Mode::ALL.into_iter().find(|m| m.word() == told).unwrap_or_default();
         let next = queue(&tickets, now, mode);
@@ -603,6 +614,6 @@ impl Reading {
         let gather = timings.filter(|_| mode.timings() && !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
-        Turns { running, next, paused, mode, favour, pace, gather, done: self.done.clone(), past: self.past.clone(), names: self.names.clone(), notes: self.notes.clone() }
+        Turns { running, next, paused, mode, favour, pace, gather, done: self.done.clone(), past: self.past.clone(), caught: self.caught.clone(), names: self.names.clone(), notes: self.notes.clone() }
     }
 }
