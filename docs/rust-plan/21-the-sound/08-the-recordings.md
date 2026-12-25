@@ -3,8 +3,9 @@
 Part of [the sound, held against today's games](../21-the-sound.md). The list for the voices (S5, with S6's frogs), the steps (S7) and the leaves near (S3), made by
 Game - Sound on 2026-12-23. Every page was read that day, its licence, its length and its weight taken from it. **The owner said yes to the whole list on 2026-12-25.**
 
-**Where it stands (2026-12-25)**: the park service's 23 files are fetched, whole, outside the repository (`F:/devWeb/stargate-build/sound/recordings/nps`); Freesound's 26 wait for the
-owner's own sign-in; none is in the game yet. Seen in pictures by pitch, not heard:
+**Where it stands (2026-12-25)**: all 49 files are fetched, outside the repository (`F:/devWeb/stargate-build/sound/recordings`): the park service's 23 whole, Freesound's as the copies of high
+quality its own player is given (the two crows whole, saved by the owner). **The steps, the birds, the owls, the far beasts and two frogs are in the game** ([how](../../../rust/docs/systems/real-sounds.md)), 3.6 MB of it; the frozen grass waits
+for the ground's frozen state, the leaves for S3's need of them; the cuckoo, the fox and the toads have no place yet. Seen in pictures by pitch, not heard:
 
 - **Clean**: the thrush, the sparrow, the warbler, the olive sided flycatcher, the poorwill, the killdeer, the fox, both bison, the elk, the pig frog, the wolves.
 - **Clean once the hum under them is cut**: the raven, the osprey, the gull (a second one calls behind it), the spotted owl, the robin (a noise under its first half).

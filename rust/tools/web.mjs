@@ -48,18 +48,19 @@ if (threads && !/shared: *true/.test(readFileSync(join(out, 'site.js'), 'utf8'))
 
 for (const f of ['index.html', 'page.js', 'hand.js', 'kept.js', 'page.css']) cpSync(from('site', 'page', f), join(out, f));
 for (const f of ['Michroma-Regular.ttf', 'ChakraPetch-Medium.ttf']) cpSync(from('ui', 'src', 'fonts', f), join(out, 'fonts', f));
-// Today's clips, as desk reads them, and their list.
-const clips = resolve(root, '..', 'web', 'src', 'assets', 'sounds');
+// Today's clips and the real sounds in takes, as desk reads them, and their list.
+const clips = [resolve(root, '..', 'web', 'src', 'assets', 'sounds'), from('sound', 'recordings')];
 const sounds = join(out, 'sounds');
 rmSync(sounds, { recursive: true, force: true });
-const names = readdirSync(clips, { recursive: true, withFileTypes: true })
+const names = clips.flatMap((dir) => readdirSync(dir, { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile() && f.name.endsWith('.mp3'))
-  .map((f) => relative(clips, join(f.parentPath, f.name)).replaceAll('\\', '/').replace(/\.mp3$/, ''))
-  .sort();
-for (const n of names) {
-  mkdirSync(dirname(join(sounds, n)), { recursive: true });
-  cpSync(join(clips, `${n}.mp3`), join(sounds, `${n}.mp3`));
-}
+  .map((f) => {
+    const n = relative(dir, join(f.parentPath, f.name)).replaceAll('\\', '/').replace(/\.mp3$/, '');
+    mkdirSync(dirname(join(sounds, n)), { recursive: true });
+    cpSync(join(dir, `${n}.mp3`), join(sounds, `${n}.mp3`));
+    return n;
+  })
+  .sort());
 writeFileSync(join(sounds, 'list.json'), JSON.stringify(names));
 
 // The licences of all it is made with, which most of them ask to go with it: each library by its name, then each text once (/legal sends to it).

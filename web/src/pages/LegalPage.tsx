@@ -99,6 +99,18 @@ export function LegalPage() {
             gear and breath) and the clicks of the SGC&apos;s keyboard are made by the website&apos;s own code in your browser as
             you listen: nothing is recorded or downloaded for them.
           </p>
+          <p>
+            In Stargate Galaxy, the 3D game, the steps on grass, gravel, rock, wet sand, mud, snow, dry leaves and in shallow
+            water are recordings of real boots by <External href="https://freesound.org/people/Nox_Sound/">Nox_Sound</External>,{' '}
+            <External href="https://freesound.org/people/rempen/">rempen</External> and{' '}
+            <External href="https://freesound.org/people/ChristopherJngs/">ChristopherJngs</External>, from Freesound, given to
+            all under <External href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</External>. They were cut into
+            single steps. Its birds, owls and frogs, and the wolves, elk and bison far off, sing by the notes of real ones, put
+            in a new order at other pitches: recordings of the{' '}
+            <External href="https://www.nps.gov/subjects/sound/gallery.htm">US National Park Service</External>, in the public
+            domain (credit: NPS), and others from Freesound under the same CC0 1.0, by richwise, LilMati, straget, iwanPlays,
+            squashy555, Vrymaa and TheKingOfGeeks360. Its other sounds of nature are made by its own code.
+          </p>
           <h3>How the characters move</h3>
           <p>
             The characters walk and run as people were recorded to. The data used in this project was obtained from{' '}

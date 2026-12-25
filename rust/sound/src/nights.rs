@@ -3,8 +3,10 @@
 //! where it is, sings in bouts, by the warmth, and falls silent as one comes near; a frog answers its neighbour. With them the day's two, 2026-12-24: a cicada in its
 //! tree, whose drum buckles in and out some hundreds of times a second; a grasshopper in the grass, whose leg is drawn over its wing.
 use crate::calls::{Call, ChorusKind, Pulse, SongKind};
+use crate::clips::Clips;
 use crate::dsp::{Biquad, Kind, Noise, smooth, turn};
 use crate::flowing::Rings;
+use crate::takes::Cut;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Voice {
@@ -167,6 +169,9 @@ pub(crate) fn own(seed: u32, what: u32) -> f32 {
     n.share()
 }
 
+/// What brings a real frog's call to the made one's level (`tests/nights.rs`).
+const REAL: f32 = 2.8;
+
 /// One caller.
 #[derive(Clone, Copy, Debug)]
 pub struct Caller {
@@ -195,6 +200,9 @@ pub struct Caller {
     file: File,
     rings: Rings,
     noise: Noise,
+    /// A real one's calls in place of its pulses: which recording, how many it holds, its pitch; the one that sounds.
+    real: Option<(usize, u32, f32)>,
+    cut: Option<Cut>,
 }
 impl Caller {
     /// `which` of its kind here: frogs of one water keep one beat, every other one in the silences of the one before, and begin and end together; each insect has its
@@ -228,6 +236,8 @@ impl Caller {
             file: File::default(),
             rings: Rings::default(),
             noise: Noise::new(me),
+            real: None,
+            cut: None,
         };
         let beats = clock / f64::from(c.period()) + f64::from(phase);
         (c.n, c.t) = (beats as u32, beats.fract() as f32 * c.period());
@@ -240,6 +250,24 @@ impl Caller {
             c.next = ((c.t - c.begins).max(0.0) * c.call.rate * c.quick()).ceil() as u32;
         }
         c
+    }
+    /// By a real frog's calls, where one was recorded that calls as it does: a croak, a snore. Else as it is.
+    pub fn real(mut self, clips: &Clips) -> Caller {
+        let (name, hz) = match self.call.pulse {
+            Pulse::Ring if self.voice != Voice::Frog => return self,
+            Pulse::Ring if self.call.hz < 300.0 => ("takes/frogs/bullfrog", 220.0),
+            Pulse::Ring if self.call.hz < 1000.0 => ("takes/frogs/pig frog", 520.0),
+            _ => return self,
+        };
+        let Some(clip) = clips.find(name) else { return self };
+        let pitch = (self.call.hz / hz).powf(0.5).clamp(0.8, 1.35) * self.tune;
+        let long = (0..clips.takes[clip].parts.len()).filter_map(|n| Cut::new(clips, clip, n, pitch)).map(|c| c.length()).fold(0.0, f32::max);
+        if long > 0.0 {
+            self.real = Some((clip, clips.takes[clip].parts.len() as u32, pitch));
+            // (One stroke a call, as long as the longest it has.)
+            self.call = Call { pulses: 1, length: long, ..self.call };
+        }
+        self
     }
     fn quick(&self) -> f32 {
         self.pace.powf(0.8)
@@ -266,7 +294,7 @@ impl Caller {
     pub fn sings(&self) -> bool {
         !self.hushed && self.bout >= self.joins && self.bout < self.every * (1.0 - self.callers().rests) + 0.5 * self.joins
     }
-    pub fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
+    pub fn fill(&mut self, out: &mut [f32], clips: &Clips, rate: f32) -> bool {
         out.fill(0.0);
         let block = out.len() as f32 / rate;
         self.bout += block;
@@ -288,7 +316,13 @@ impl Caller {
             }
             (self.t, done) = (self.t + to.max(0.0), done + to.max(0.0));
             if waits && pulse < period {
-                self.pulse(((done * rate) as usize).min(out.len() - 1), rate);
+                if let Some((clip, many, pitch)) = self.real {
+                    let which = (own(self.seed, 300 + self.n) * many as f32) as usize;
+                    let hz = pitch * (0.98 + 0.04 * own(self.seed, 5000 + self.n));
+                    self.cut = Cut::new(clips, clip, which, hz).map(|c| c.heard(REAL * (0.8 + 0.2 * self.noise.share()), 20_000.0, done));
+                } else {
+                    self.pulse(((done * rate) as usize).min(out.len() - 1), rate);
+                }
                 self.next += 1;
             } else {
                 (self.t, self.n, self.next) = (0.0, self.n.wrapping_add(1), 0);
@@ -302,6 +336,16 @@ impl Caller {
             h.add(out, rate);
         }
         self.rings.add(out, rate);
+        let mut part = [0.0; 128];
+        for o in out.chunks_mut(128) {
+            let Some(cut) = self.cut.as_mut() else { break };
+            let part = &mut part[..o.len()];
+            let live = cut.fill(part, clips, rate);
+            o.iter_mut().zip(part).for_each(|(o, x)| *o += *x);
+            if !live {
+                self.cut = None;
+            }
+        }
         for o in out.iter_mut() {
             *o *= self.nature.k;
         }
