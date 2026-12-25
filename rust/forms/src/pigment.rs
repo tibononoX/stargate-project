@@ -110,6 +110,26 @@ fn held(c: V3) -> V3 {
     let pure = 1.0 - c[0].min(c[1]).min(c[2]) / most;
     times(c, 1f64.min((MOST[0] + (MOST[1] - MOST[0]) * pure) / most))
 }
+/// What creeps over a world's ground and its gate: its two tones, from its climbers' own (`cols`), and its young shoots'. Greens from deep to fresh for the most;
+/// golden, silvery or a wine's red now and then; the shoots bronze, pale or a bright green, as those of the Earth's creepers.
+pub fn crept(cols: Tones, r: &mut Stream) -> (Tones, V3) {
+    let [which, hue, light, young]: [f64; 4] = std::array::from_fn(|_| r.share());
+    let own = cols.map(|c| {
+        let t = times(turned(c, 34.0 * (hue - 0.5)), 0.78 + 0.5 * light);
+        held(match which {
+            w if w < 0.1 => mix(times([1.42, 0.6, 0.66], 0.78 * bright(t)), t, 0.14),
+            w if w < 0.2 => mix(t, times(SILVER, 0.75), 0.5),
+            w if w < 0.34 => std::array::from_fn(|k| t[k] * [1.5, 1.2, 0.95][k]),
+            _ => t,
+        })
+    });
+    let shoot = match young {
+        y if y < 0.35 => mix(own[0], [0.5, 0.2, 0.14], 0.75),
+        y if y < 0.6 => std::array::from_fn(|k| own[0][k] * [1.75, 1.6, 1.55][k]),
+        _ => std::array::from_fn(|k| own[0][k] * [1.4, 1.45, 0.95][k]),
+    };
+    (own, held(shoot))
+}
 /// What its leaves' own colours are multiplied by to come to another, a little of its own left in it.
 fn to(cols: &Tones, want: Tones, left: f64) -> Tones {
     std::array::from_fn(|k| std::array::from_fn(|j| within((want[k][j] * (1.0 - left) + cols[k][j] * left) / 0.02f64.max(cols[k][j]), 0.0, 12.0)))

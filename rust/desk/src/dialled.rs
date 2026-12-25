@@ -231,7 +231,7 @@ mod tests {
         assert!(there.machine.gate(HERE).is_none_or(|g| g.phase == GatePhase::Idle), "the other end with it");
     }
 
-    /// P3W-451, as the show has it (A Matter of Time; the owner, 2026-12-25): its gate shuts at once behind whoever came; dialled back it opens, 1.5 s, and leads nowhere:
+    /// P3W-451, as the show has it (A Matter of Time; the owner, 2026-12-25): its gate shuts at once behind whoever came; dialled back it opens, 0.2 s, and leads nowhere:
     /// the gate dialled never hears of it. One is stranded there.
     #[test]
     fn the_black_hole_s_world_strands_whoever_comes() {
@@ -269,7 +269,7 @@ mod tests {
                     from = now;
                 }
             }
-            assert!((1400.0..1600.0).contains(&open), "open for {open} ms, till {from}");
+            assert!((160.0..260.0).contains(&open), "open for {open} ms, till {from}");
         }
     }
 

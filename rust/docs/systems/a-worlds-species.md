@@ -23,7 +23,7 @@ What grows on a world, from its seed: each species that fills a kind's place the
 
 **Door**: `place`: `TreeWorld` (`of`, `light`), `TreePlace`, `Mark` (`of`), `Four`; `year`: `YearHere`, `Asks`, `Habit`, `LeafYear` (`of`, `at`), `STEPS`, `through` (a year smooth through its four moments, step by step); `species`: `whole_of`, `Whole` (`told`), `species_of`, `Species`, `Genes` (`step`), `Build`, `Matter`, `Want`, `Sort` (`Ribbed`: a column cactus, `Culms`: a bamboo, [a tree meshed](a-tree-meshed.md)), `Form`, `Ways`, `Size`, `LeafSort`, `seed_in`, `unlike`; `builds`: `Spire`, `Frond`, `Plume`, `Forked`; `leaf`: `Leaf`, `Needles`; `bark`: `Bark`, `BarkSort`; `pigment`: `Colours`, `Guise`, `Shade`, `green_of`, `mosses` (the two on a world's stones); `age`: `Age`, `AGES`, `Aged`, `Whole::at`, `Look`, `Whole::look` (its leaves' tones and how many are on it at a moment of its year); `names`: `named`, `Told`, `Family`, `Trait`, `PLAINEST`, `Name`, `STEMS` (the namer every family names its own by); `names::trees`: `names_of`, `traits_of`, `ENDINGS` (a species' Latin and plain names, the Ascended Editor's Nature Viewer's list).
 
-Door sum: `e4ee9e15`
+Door sum: `6228b4e1`
 
 ## In and out
 

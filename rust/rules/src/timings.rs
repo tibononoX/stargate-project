@@ -65,5 +65,5 @@ pub const TIMINGS: Timings = Timings {
     locked_timeout: 15_000.0,
     inbound_locked_timeout: 15_800.0,
     wormhole_max: 2_280_000.0,
-    nowhere_max: 1500.0,
+    nowhere_max: 200.0,
 };
