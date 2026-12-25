@@ -33,6 +33,8 @@ pub struct Others {
     lands: Vec<(u8, bool)>,
     /// Those got ready to be gone over to, their scenes made: up to `SCENES_MOST`.
     pub(crate) ahead: Making,
+    /// Its system's gate, while the jumper is over another of its worlds.
+    gate_left: Option<crate::gated::Gated>,
     /// The sky's balls whose ground the card keeps, by their places on the system's map: the coarse one, the finer (`Skyward::tell`); so many
     /// pixels a radian of the view.
     pub(crate) balls: Vec<(u32, bool, bool)>,
@@ -206,6 +208,13 @@ impl Flown {
         // (The world left stays held, the nearest way back.)
         let left = self.made.enter(world);
         self.others.held.retain(|h| h.id != id);
+        // (A gate and its DHD stand on their own world alone (ticket 118): kept as they are while the jumper is over another, for its coming back.)
+        if to.is_some() {
+            let on = self.over.place().mapped.facts.which.body == world::other_world::Body::Gate;
+            let left = self.gated.take();
+            self.gated = if on { self.others.gate_left.take() } else { None };
+            self.others.gate_left = self.others.gate_left.take().or(left);
+        }
         // (What was drawn beside is this world now; the others laid into this one's frame, the scene that takes them told so anew. The bodies
         // near were told in the frame left: told again once the jumper is over.)
         let o = &mut self.others;

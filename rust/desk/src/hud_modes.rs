@@ -21,6 +21,12 @@ use crate::hud_stands::{Near, Room, around};
 /// How high the gate's middle stands over its ground, m: where it is marked.
 const GATE_HIGH: f64 = 3.3;
 
+/// Whether a world has its Stargate: a gate's own world alone, none of the bodies beside it.
+fn has_gate(place: &Placed) -> bool {
+    let which = place.mapped.facts.which;
+    which == world::worlds::Which::gate(which.seed)
+}
+
 /// The land under the jumper, this frame: the world's place and its chart, its squares, its radius (m), its sea's top (m over the gate's ground).
 pub struct Land<'a> {
     pub place: &'a Placed,
@@ -87,13 +93,14 @@ impl ByMode {
         let from = crate::hud_space::From { at, chart: land.chart, radius: land.radius, sea: land.sea };
         // (Its places and destinations, in every mode.)
         self.places.of(land.place, under, &over.light.sky.system.map);
-        let gate = land.place.globe.from_map(land.place.gate.place.up);
+        // (Its Stargate, where it has one: the bodies beside a gate's world have none, ticket 118.)
+        let gate = has_gate(land.place).then(|| land.place.globe.from_map(land.place.gate.place.up));
         let mut here = crate::hud_places::Here {
             from: &from,
             glass,
             figures: edged.figures,
             space: flight.mode == Mode::Space,
-            gate: [0, 1, 2].map(|k| gate[k] * (land.radius + GATE_HIGH)),
+            gate: gate.map(|g| g.map(|v| v * (land.radius + GATE_HIGH))),
             bodies: pilot.bodies(),
             going: flight.going,
             kept: shows.go.body(),
@@ -113,7 +120,7 @@ impl ByMode {
         shows.lay(painter, seen, told, marks, (&near, &below));
     }
     /// The world under the jumper and how it goes over it, for the displays: in space as the stars' sums have it, else on the chart.
-    fn below<'a>(&'a self, (land, over): (&Land<'a>, &'a world::moment::Over), p: &crate::piloting::Piloting, (b, gate): (&Body, [f64; 3])) -> crate::displays::under::Below<'a> {
+    fn below<'a>(&'a self, (land, over): (&Land<'a>, &'a world::moment::Over), p: &crate::piloting::Piloting, (b, gate): (&Body, Option<[f64; 3]>)) -> crate::displays::under::Below<'a> {
         let unit = |v: [f64; 3]| {
             let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-9);
             (v.map(|c| c / l), l)
@@ -184,14 +191,14 @@ impl ByMode {
                 let nose = ways_in(b.q)[2];
                 let level = nose[0].hypot(nose[2]);
                 let ahead = if level > 1e-6 { [nose[0] / level, nose[2] / level] } else { [0.0, -1.0] };
-                let gate = chart.flat(place.globe.from_map(place.gate.place.up), radius);
+                let (gate, gated) = (chart.flat(place.globe.from_map(place.gate.place.up), radius), has_gate(place));
                 // (What stands round, a share of it this frame: as far as the block's corners, and a crown's width past them; no farther than the relief
                 // keeps it.)
                 let room = Room { at: spot, ahead };
                 self.room = room;
                 let near = Near::of(place, chart, spot, ((RADII[k] * core::f64::consts::SQRT_2).min(KEPT) + 8.0, self.relief.share()));
-                self.relief.stood(&room, &mut |out| around(forest, (gate, chart.at_gate), &near, out));
-                let shown = Shown { at: spot, ahead, high: high.unwrap_or(0.0), gate, landing: self.relief.landing(&room) };
+                self.relief.stood(&room, &mut |out| around(forest, (gate, chart.at_gate && gated), &near, out));
+                let shown = Shown { at: spot, ahead, high: high.unwrap_or(0.0), gate: gated.then_some(gate), landing: self.relief.landing(&room) };
                 let clear = &mut shows.under.clear;
                 clear.beat(&self.relief, &room, ((place.mapped.facts.which, *chart), shown.high, shown.landing));
                 (self.holo.wide, self.holo.word, self.holo.nearest) = (Some(wide), 1.0 - 2.0 * out, clear.nearest());

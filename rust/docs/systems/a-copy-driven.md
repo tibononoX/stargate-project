@@ -38,7 +38,7 @@ Door sum: `8afa7492`
 
 ## In and out
 
-In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, written whole under another name first, then renamed). Out: `<name>.answer`, each order with how it went, how long it took and what it tells; the pictures asked for; `ready`, whose copy it is, held open so that no other is driven from there.
+In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, written whole under another name first, then renamed; what the copy before left there is cleared as one is opened, `cleared` in `tools/drive.mjs`). Out: `<name>.answer`, each order with how it went, how long it took and what it tells; the pictures asked for; `ready`, whose copy it is, held open so that no other is driven from there.
 
 ## How it is built
 

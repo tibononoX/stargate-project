@@ -47,6 +47,8 @@ fn a_world_opened_in_place_is_one_made_anew() {
     assert!(sky, "its own system's stars");
     let (mut g, mut its) = Flown::new(&card, &pool, to, &from, ([320, 180], common::PLAIN), trust()).expect("that world made anew");
     g.settled(&card, &pool, &mut its).expect("settled");
+    // (Its shadow has all it is drawn from: at this gate it lacked some pieces for ever, counted twice. Ticket 130.)
+    assert!(!g.over.shade.owes && g.over.land.all_there(), "its land's shadow still owed: {}", g.over.land.told());
     let (mut a, mut b) = (GateFoot::new(f.over.place()), GateFoot::new(g.over.place()));
     for at in [[0.0, 0.0], [20.0, 30.0], [-40.0, 10.0], [5.0, -25.0]] {
         let opened = a.high_at(f.over.place(), f.squares().unwrap(), at);
