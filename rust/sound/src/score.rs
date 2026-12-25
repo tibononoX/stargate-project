@@ -7,6 +7,8 @@ mod nights;
 mod rare;
 mod sent;
 mod shut;
+mod taken;
+pub use taken::Trod;
 
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -170,6 +172,7 @@ pub struct Hearing {
     /// When who lives there was last startled.
     fright: calm::Fright,
     seldom: rare::Seldom,
+    dealt: taken::Dealt,
     pub ear: Ear,
     pub ears: Ears,
     clips: Arc<Clips>,
@@ -233,6 +236,7 @@ impl Hearing {
             nights: nights::Near::default(),
             fright: calm::Fright::default(),
             seldom: rare::Seldom::default(),
+            dealt: taken::Dealt::default(),
             ear: Ear::new(range),
             ears,
             clips,
@@ -375,9 +379,11 @@ impl Hearing {
         let ticket = self.tickets;
         let long = match &source {
             Gen::Clip(c) => f64::from(self.clips.seconds(c.clip) / c.pitch.max(0.1)),
+            Gen::Cut(c) => f64::from(c.length()),
             Gen::Phrase(p) => f64::from(p.length()),
             Gen::Bird(b) => f64::from(b.length()),
             Gen::Song(s) => f64::from(s.length()),
+            Gen::Sung(s) => f64::from(s.length()),
             Gen::Rare(r) => f64::from(r.length()),
             Gen::Beast(b) => f64::from(b.length()),
             Gen::Hit(_) => 2.0,
@@ -386,7 +392,7 @@ impl Hearing {
             _ => f64::INFINITY,
         };
         // (Its voice is free a little after it is over, by how late it may have been begun: a recording's end is told less nearly.)
-        let long = long + if matches!(source, Gen::Take(_) | Gen::Breath(_)) { 0.05 } else { 0.25 };
+        let long = long + if matches!(source, Gen::Take(_) | Gen::Cut(_) | Gen::Breath(_)) { 0.05 } else { 0.25 };
         // (Nor what is heard once, where the mixer takes nothing: it would be heard long after.)
         if self.slots.len() >= COUNTED || (!how.looped && self.behind()) {
             self.unplayed += 1;
@@ -722,8 +728,10 @@ impl Hearing {
             let seed = s.seed ^ self.stream.whole();
             let how = How { layer: Layer::sung(s.class), voice: Voice::Song(s.kind), ..How::of(named(name), false) };
             let source = self.sung(&s, pitch, seed);
-            if let Gen::Beast(b) = &source {
-                self.living.lasts(s.kind, b.length());
+            match &source {
+                Gen::Beast(b) => self.living.lasts(s.kind, b.length()),
+                Gen::Sung(g) if far => self.living.lasts(s.kind, g.length()),
+                _ => {}
             }
             self.start(named(name), Some(at), db, source, how);
         }

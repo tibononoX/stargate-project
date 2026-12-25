@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/flora
+//! uses: made/flora, shrubs
 
 var<private> v_at: vec3f;
 
@@ -43,6 +43,9 @@ fn main_() {
   if (v_mat == 10) {
     col *= 0.8 + 0.3 * fbm_bake(v_at.xz * 1.4);
     col = mix(col, vec3f(0.5, 0.42, 0.28), smoothstep(0.62, 0.75, fbm_bake(v_at.xz * 0.6 + 4.0)) * 0.5);
+  }
+  if (is_ == 0) {
+    col *= sunned_(v_at, foliage);
   }
   let ao: f32 = crownShade(v_at, foliage);
   if (bk.u_pass == 2 && v_mat == 20) {

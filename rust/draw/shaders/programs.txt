@@ -43,7 +43,7 @@ draw paint.6 pass/window pass/paint ground/faces=ground/parts/grown
 draw paint.7 pass/window pass/paint ground/faces=ground/parts/laid
 draw paint.8 pass/window pass/paint made/pass_paint=ground/parts/cracked
 draw halve pass/window pass/halve
-# The pictures a world's stones wear, a look each in the place of `stones/look`: each made for a world that wears it alone (draw/src/looks.rs).
+# The pictures a world's stones and barks wear, a look each in the place of `stones/look`: each made for a world that wears it alone (draw/src/looks.rs).
 draw look.granite.a pass/window pass/look stones/look=stones/looks/granite/a
 draw look.granite.b pass/window pass/look stones/look=stones/looks/granite/b
 draw look.granite.c pass/window pass/look stones/look=stones/looks/granite/c
@@ -69,6 +69,11 @@ draw look.conglomerate.a pass/window pass/look stones/look=stones/looks/conglome
 draw look.conglomerate.b pass/window pass/look stones/look=stones/looks/conglomerate/b
 draw look.lichen.a pass/window pass/look stones/look=stones/looks/lichen/a
 draw look.moss.a pass/window pass/look stones/look=stones/looks/moss/a
+draw look.bark.a pass/window pass/look stones/look=stones/looks/bark/a
+draw look.bark.b pass/window pass/look stones/look=stones/looks/bark/b
+draw look.bark.c pass/window pass/look stones/look=stones/looks/bark/c
+draw look.bark.d pass/window pass/look stones/look=stones/looks/bark/d
+draw look.bark.e pass/window pass/look stones/look=stones/looks/bark/e
 # The planet's ground from afar, unlit, on a cube for the star map: draw/src/globed.rs. One for
 # every world, by its own numbers: from an airless moon the sky's planets are painted too, and with a program of airless worlds had no woods, no desert
 # nor grass, one pale land (ticket 24).
