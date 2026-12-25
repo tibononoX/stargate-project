@@ -348,6 +348,6 @@ mod tests {
         assert_eq!((parts[0], parts[59]), (Part::Land, Part::All));
         let first: Vec<u32> = (1..=60).filter(|b| *b == 1 || part_of(*b) != part_of(*b - 1)).collect();
         assert_eq!(first.iter().map(|b| b + 1).collect::<Vec<_>>(), (1..=61).filter(|b| after_long(*b)).collect::<Vec<_>>());
-        assert!(*first.last().unwrap() < QUIET, "all of it is waited for before the ride may end");
+        assert!(first.last().is_some_and(|b| *b < QUIET), "all of it is waited for before the ride may end");
     }
 }

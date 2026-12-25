@@ -678,7 +678,7 @@ pub(crate) mod tests {
         let (high, _) = v.seen(v.at([3.0, 4.0], 3.0)).expect("seen");
         let (far, d1) = v.seen(v.at([3.0, 12.0], 0.0)).expect("seen");
         assert!(high[1] < low[1] - 10.0 && far[1] < low[1] && d1 > d0, "higher {high:?}, farther {far:?} and deeper than {low:?}");
-        let g = v.own(v.shown.gate.unwrap());
+        let g = v.own(v.shown.gate.expect("this one has its gate"));
         assert!(g[0] < -10.0, "the gate to its left: {g:?}");
         // (Its ground falling away: the whole of it higher, its lowest still over the sill.)
         let mut v = v;

@@ -68,7 +68,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 
 **Shown as a viewer asks** (`posed.rs`, 2026-12-22): `Flown::posed` (`Posed`: the jumper's look and level, the gate's ring, chevrons and footing (`gate_high`), the DHD lit, the man at a spot; the eye then not kept over the ground), none in the game: [the Model Viewer](the-model-viewer.md); `Flown::ship_level`, `dhd_foot`; `Flown::light_ready`, `Flown::light_turned` (the new light's switch in the scenes of the worlds made ahead: [the light shown](the-light-shown.md)).
 
-Door sum: `65bc9d99`
+Door sum: `2add05a8`
 
 ## In and out
 
@@ -93,6 +93,7 @@ Nothing: it is the plainest use there is, and goes when `sim` and `game` come.
 
 ## What must hold
 
+- The card lost with another world held beside one's own: its scene goes with it, and is made again on the next (without that, the game closed: ticket 151): `a_card_lost_near_a_moon_is_met` (desk/tests/jumper.rs).
 - The land, the sky and the light of ten views, from a seed, a place and an hour alone, are today's: `whole_worlds_are_drawn_as_today` (on a machine that has them).
 - On foot one is always as high over the ground, with no jump: `one_walks_on_the_ground`.
 - The reference drawing's parts: the window halved till each part's squares fit the room, covered once (`a_window_drawn_by_parts_that_fit`); its pixels averaged in linear light (`a_picture_shrunk_in_linear_light`); colours told apart as the eye does (CIELAB, `colours_as_the_eye_sees_them`), part by part (`a_part_that_differs_is_found`).
