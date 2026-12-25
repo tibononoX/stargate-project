@@ -91,7 +91,7 @@ impl Quarry {
                 if self.dressing {
                     break;
                 }
-                (draw::stones::slot(kind, 0, draw::stones::Level::Full), Paints::Stone, of, ball)
+                (draw::stones::slot(kind, self.stones.afar(kind), draw::stones::Level::Full), Paints::Stone, of, ball)
             } else {
                 (self.sown.pictured(kind), Paints::Plant, self.sown.painted(kind), self.sown.ball(kind))
             };

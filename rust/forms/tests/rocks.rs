@@ -76,6 +76,8 @@ fn every_stone_is_whole_and_in_its_ball() {
         for (_, way) in WAYS {
             let k = Stone::of(4100 + family as u32 * 16 + way as u32, (family, way), &WOODS, (false, true));
             assert!((1..=FORMS_MOST).contains(&k.forms));
+            let heaps = matches!(way, Way::Fallen | Way::Lava | Way::Crater);
+            assert!(k.afar() < k.forms && !(heaps && k.afar() % 3 == 2) && (!heaps || k.forms % 3 == 0), "{}: seen from afar as its {}", k.name(), k.afar());
             for (n, f) in forms(&k).into_iter().enumerate() {
                 println!("{} {n}: {:.2} in its ground, dipped {:.2}", k.name(), f.buried, f.dip);
                 sound(&f.full, &k, (FULL_MOST, 2e-3));
@@ -230,7 +232,7 @@ fn under_a_kind_s_floor_its_ground_is_painted_with_it() {
     assert!(slate > 1.1 * FLOOR && granite == FLOOR, "a field's slate from {slate} m, its granite from {granite}");
 }
 
-/// A whole world's stones are made in the time a world has for them (150 ms at the most, on one core: docs/plant-maker-plan/13).
+/// A whole world's stones are made in the time a world has for them (half a second at the most, on a job's thread: docs/plant-maker-plan/24).
 #[test]
 fn a_world_s_stones_are_made_in_time() {
     let mut worst = 0f64;
