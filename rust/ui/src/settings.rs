@@ -11,6 +11,15 @@ pub enum Units {
     Feet,
 }
 
+/// What the jumper's HUD lays on the land itself: all of it; its outline alone, where it may set down; nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum OnLand {
+    #[default]
+    All,
+    Outline,
+    Off,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Game {
@@ -23,6 +32,8 @@ pub struct Game {
     pub brings: bool,
     /// Its HUD is shown as one sees it from outside too.
     pub hud_outside: bool,
+    /// What of it lies on the land.
+    pub on_land: OnLand,
     pub units: Units,
 }
 /// The view's width at first, degrees: the game's own (`desk`'s `WIDE`, half of it).
@@ -30,7 +41,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { wide: WIDE, motion: 1.0, brings: true, hud_outside: true, units: Units::Metres }
+        Game { wide: WIDE, motion: 1.0, brings: true, hud_outside: true, on_land: OnLand::All, units: Units::Metres }
     }
 }
 

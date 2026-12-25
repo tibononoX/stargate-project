@@ -134,7 +134,7 @@ impl Screened {
     pub fn book_key(&self, key: KeyCode, flown: Option<&mut Flown>) {
         let Some(name) = crate::controls::named(key) else { return };
         let c = self.ui.settings.controls.controls();
-        let shows = |f: &Flown| f.hud_takes()[0] && c.binds.buttons[sim::binds::DISPLAYS..sim::binds::ORBIT].iter().flatten().any(|p| *p == sim::binds::Press::Key(name));
+        let shows = |f: &Flown| f.hud_takes()[0] && c.binds.buttons[sim::binds::DISPLAYS..].iter().flatten().any(|p| *p == sim::binds::Press::Key(name));
         if name == c.own[3]
             && let Some(f) = flown
             && !shows(f)
@@ -170,6 +170,10 @@ impl Screened {
             // (Its HUD from outside turned on or off by its key: the player's choice from then on.)
             if f.hud.outside.turned.take() {
                 self.ui.settings.game.hud_outside = f.hud.outside.on;
+                self.write();
+            }
+            if f.hud.onland.turned.take() {
+                self.ui.settings.game.on_land = f.hud.onland.much;
                 self.write();
             }
             let now = Hinted::of(f);
@@ -269,7 +273,7 @@ impl Screened {
             f.widen(s.game.wide);
             f.motion = f64::from(s.game.motion);
             f.hud.modes.arriving.bringing.off = !s.game.brings;
-            f.hud.outside.on = s.game.hud_outside;
+            (f.hud.outside.on, f.hud.onland.much) = (s.game.hud_outside, s.game.on_land);
             let c = s.controls.controls();
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
             f.hud.displays.named(&f.controls.binds);

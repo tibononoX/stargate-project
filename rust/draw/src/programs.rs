@@ -410,7 +410,7 @@ impl Order {
             // (A line engraved, over the stone it is in: as much of it as it covers, what was told of how far that lies kept.)
             "gateLines" => mixed(ENGRAVED),
             // (Its panes and its glows over what is there, as much as they cover: today's ONE, ONE_MINUS_SRC_ALPHA.)
-            "shipGlass" | "shipGlow" | "sped" | "hud" => mixed(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+            "shipGlass" | "shipGlow" | "onland" | "sped" | "hud" => mixed(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
             base if crate::horizon::targets(base, &[]).is_some() => crate::horizon::targets(base, &targets(colours, of)).unwrap_or_default(),
             _ => targets(colours, of),
         };
@@ -607,7 +607,7 @@ mod tests {
         assert_eq!(standing.iter().map(|p| p.name).collect::<Vec<_>>(), ["things", "early", "trees", "afar", "dots"]);
         for (base, p) in standing.iter().flat_map(|p| p.programs.iter().map(move |b| (*b, *p))).filter(|(b, _)| *b != "sunseen") {
             let Into::Colours { depth: Some((r, d)), .. } = p.into else { panic!("{base}: no depth") };
-            assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "sped" | "hud" | "over" | "overLight") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
+            assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "onland" | "sped" | "hud" | "over" | "overLight") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
             let of = deep(base, r, d);
             let clears = of.stencil.front.pass_op == (if base == "gate" { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
             // (Lit where their depth, drawn first, is the nearest: that one cleared it.)
@@ -649,7 +649,7 @@ mod tests {
     /// has none to give (2026-12-22: `rubbed`, the bamboo's and the ship's: the ship's numbers in every tree's pictures, never made, and no world came).
     #[test]
     fn a_thing_s_numbers_are_asked_by_its_own_programs() {
-        let own = [("shp", "ship"), ("prs", "person"), ("dh", "dhd"), ("gatesOf", "gate"), ("trp", "trip"), ("hzn", "horizon"), ("fom", "foam"), ("hud", "hud"), ("sped", "sped"), ("solidOf", "solid")];
+        let own = [("shp", "ship"), ("prs", "person"), ("dh", "dhd"), ("gatesOf", "gate"), ("trp", "trip"), ("hzn", "horizon"), ("fom", "foam"), ("hud", "hud"), ("sped", "sped"), ("onland", "onland"), ("solidOf", "solid")];
         for p in made::PROGRAMS {
             for (block, of) in own.iter().filter(|(block, _)| p.own.iter().any(|b| b.name == *block)) {
                 assert!(p.name.starts_with(of), "{} asks for {block}", p.name);

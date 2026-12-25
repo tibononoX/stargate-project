@@ -72,7 +72,7 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
   let c = hudMarks[4u * in.mark + 2u];
   let m3 = hudMarks[4u * in.mark + 3u];
   // (The light a display throws falls on the cabin by it, never on the view: off the glass alone. Every other mark is on it alone.)
-  let thrown = m3.x > 10.5;
+  let thrown = m3.x > 10.5 && m3.x < 11.5;
   if (onGlass_(in.plate) == thrown) {
     discard;
   }
@@ -105,6 +105,10 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
     cover = 1.0;
   } else if (m3.x < 3.5) {
     return holoAt_(in.local) * c.a * hud.bright;
+  } else if (m3.x > 11.5) {
+    let t = letterAt_(in.local);
+    cover = t.x;
+    halo = 0.06 * t.y;
   } else if (m3.x > 9.5) {
     // (A piece of a display's pane, of four corners: as the others, its soft width in from its two sides, and from the whole pane's top and bottom.)
     let m0 = hudMarks[4u * in.mark];

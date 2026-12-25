@@ -127,6 +127,9 @@ pub struct Displays {
     last: Option<Instant>,
     /// So much more is to go by at the next frame, s: a test's.
     pub hurry: f64,
+    /// What is under it was called, its marks on the land were asked to be fewer, since `onland.rs` last looked.
+    pub(crate) swept: bool,
+    pub(crate) fewer: bool,
     head: P2,
     ship: ship::State,
     pub go: go::State,
@@ -161,6 +164,8 @@ impl Default for Displays {
             now: 0.0,
             last: None,
             hurry: 0.0,
+            swept: false,
+            fewer: false,
             head: [0.0; 2],
             ship: ship::State::default(),
             go: go::State::default(),
@@ -286,6 +291,7 @@ impl Displays {
                 Act::Down => self.called.pushed([0.0, 40.0]),
                 Act::Up => self.called.pushed([0.0; 2]),
                 Act::Do | Act::Done | Act::One(_) | Act::Outside => {}
+                Act::OnLand => self.fewer = true,
             }
             return;
         }
@@ -306,6 +312,8 @@ impl Displays {
             Act::Done => self.go.ends(),
             // (The HUD's own: `hud.rs`.)
             Act::Outside => {}
+            // (Its marks on the land: `onland.rs`.)
+            Act::OnLand => self.fewer = true,
         }
     }
     /// The next in the one in hand, or the one before.
@@ -431,6 +439,7 @@ impl Displays {
         }
         self.head = [0, 1].map(|k| eased(self.head[k], head[k], dt, 0.18));
         if self.called.came(Icon::Under) {
+            self.swept = true;
             self.under.called();
         }
         self.under.kept(f.body.over_floor());

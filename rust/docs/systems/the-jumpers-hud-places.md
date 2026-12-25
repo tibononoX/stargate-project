@@ -11,11 +11,12 @@ the sky's bodies ([play](play.md), `Piloting::bodies`); [the displays](the-jumpe
 ## Owns
 
 - `desk/src/hud_places.rs`
+- `desk/src/hud_names.rs`
 
-**Door**: `desk::hud_places`: `Places` (`of`, `lay`, `list`, `name_of`), `Place` (`soon`: how long it still is there), `Here` (`kept`: the body kept as the
+**Door**: `desk::hud_places`: `Places` (`of`, `lay`, `list`, `name_of`, `name`, `named`), `Place` (`soon`: how long it still is there), `Here` (`kept`: the body kept as the
 target, marked even where not seen), `distance`, `destination` (the target kept, [displays](the-jumpers-hud-displays.md)).
 
-Door sum: `25036ce1`
+Door sum: `585bf2ff`
 
 ## In and out
 
@@ -38,18 +39,25 @@ the giant always, the system's planets where seen: bracketed as wide as they are
 hour, how soon; behind a display out its brackets are fainter, its words on its other side or left out, never over that one's; else docked, the same said. Docks are kept 130 points apart and off the display out,
 turned about the middle till clear ([docked](the-jumpers-hud-space.md)).
 
+**The names** (`hud_names.rs`): from 5 to 8 km up they come in, to 3,000 km; one of [the marks on the land](marks-on-the-land.md), the last to come where two others are laid. A river's along its water (`RIVER  2,140 km`: the longest way its water comes), a range's on its crest (`MOUNTAINS  4,810 m`: its highest), each letter turned as the course is, the whole turned to be read. The world's
+lines are found once a world: rivers of 3,000 m³/s at their mouth, up to where an eighth of it flows; from each great peak both ways along the highest. A name is held at one point of its line and stays there while it can be read: long enough on the window for its word, bent no more than 16 % of its
+width, seen no flatter than 6°. Three at the most, none within two letters' heights of another, nor on the displays, the figures, the places' words or a destination; at a third of its strength in the middle of the view.
+
 **Its units** (the owner, 2026-12-22: "The units should be ly, ls, km, m"): m, km, then light-seconds and light-years (`hud_painter::light`); speeds in c
 past 1,000 km/s.
 
 ## What is modular
 
-Another kind of place: a `put` in `found`, its word and fact. Another destination: `Places::lay` with its place and name.
+A line of another kind to name (a coast, a rift): one more list in `world::tiles::courses`. Another kind of place: a `put` in `found`, its word and fact. Another destination: `Places::lay` with its place and name.
 
 ## What must hold
 
 - A number parted by thousands, a distance in its units, `a_number_is_parted_by_thousands`; mountains are the highest cell round,
   `mountains_are_the_highest_cell_round`; what is out of sight is docked on the glass's edge, toward it, `what_is_out_of_sight_is_docked_on_the_glass_s_edge`.
 - World 3000's places found, the gate docked from the pilot's seat hovering by it: `it_shows_from_the_pilot_s_seat_in_each_mode` (`desk/tests/hud.rs`).
+
+- A name is as long as its word along its line, `a_name_is_as_long_as_its_word_along_its_line`, bends with it, `a_name_bends_with_its_line`, is turned to be read and never flickers, `a_name_is_turned_to_be_read_and_never_flickers`; a range
+  has one crest along it, `a_range_has_one_crest_along_it` (`world/src/tiles/courses.rs`).
 
 ## Why so
 
@@ -62,6 +70,7 @@ Some 1,000 places a world (world 3000: 827, half of them calderas and volcanoes)
 
 ## State
 
+The names on rivers and ranges written on 2026-12-25, not flown yet.
 Written on 2026-12-22 (the owner: "Finish the HUD plan"). Seen in pictures by `desk/tests/hud.rs`: hovering by world 3000's gate, "Stargate 11 m"
 docked on the pillar; flying at 1,185 m, the gate docked under the sill; in space at 101 km, its moons docked at the top, a planet
-bracketed. Not yet: a river's way, peaks finer than the map's cells, places hidden by hills past 6.5 km.
+bracketed. Not yet: peaks finer than the map's cells, places hidden by hills past 6.5 km.

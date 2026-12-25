@@ -46,6 +46,8 @@ pub struct Hud {
     pub(crate) modes: ByMode,
     /// What is seen of its speed (`sped.rs`), laid beside it.
     pub(crate) sped: crate::sped::Sped,
+    /// What it lays on the land itself (`onland.rs`).
+    pub onland: crate::onland::OnLand,
     /// The displays called out of the rail (`displays.rs`).
     pub displays: crate::displays::Displays,
     took: std::time::Duration,
@@ -79,6 +81,7 @@ impl Default for Hud {
             fades: Vec::with_capacity(most),
             modes: ByMode::default(),
             sped: Default::default(),
+            onland: Default::default(),
             displays: Default::default(),
             outside: Default::default(),
             took: std::time::Duration::ZERO,
@@ -173,6 +176,7 @@ impl crate::flown::Flown {
         let under = &self.over.under;
         let land = Land { place: &under.place, chart: &under.chart, squares: self.made.squares(), radius: self.over.radius(), sea: under.sea() };
         let world = h.painter.marks.len();
+        h.modes.places.named = h.onland.names();
         h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (outline, p, &self.over), (&mut h.displays, &glass, &told, [from, world]));
         if h.displays.ready && h.displays.small.any() {
             scene.solids_sized(&card.device, h.displays.small.size())?;

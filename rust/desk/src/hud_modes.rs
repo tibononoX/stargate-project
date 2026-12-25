@@ -67,7 +67,7 @@ impl ByMode {
         (shows, seen, told, marks): (&mut Displays, &crate::displays::Glass<'_>, &crate::displays::Flown<'_>, [usize; 2]),
     ) {
         let under = &over.under;
-        self.holo.picture.laid = false;
+        (self.holo.picture.laid, shows.under.clear.prints) = (false, [None; 2]);
         let glass = &Glass::new(laid.lens, laid.rim, outline, painter.unit);
         if let Some(tabs) = edged.tabs {
             glass.keep_tabs(tabs);
@@ -104,6 +104,7 @@ impl ByMode {
         let aim = shows.go.aim(&Target { here: &here, places: &self.places, which });
         here.soon = self.arriving.step((aim, shows.go.came), &here, pilot, (flight.throttle, land.radius));
         self.places.lay(painter, &here);
+        self.places.name(painter, &here, at.y - under.coarse(at.up).max(land.sea.unwrap_or(f64::NEG_INFINITY)));
         self.own(painter, (laid, edged, flight, glass), (land, forest), (at, b, high), shows);
         // (The displays, over all of it.)
         let near = Target { here: &here, places: &self.places, which };
@@ -194,6 +195,7 @@ impl ByMode {
                 let shown = Shown { at: spot, ahead, high: high.unwrap_or(0.0), gate, landing: self.relief.landing(&room) };
                 let clear = &mut shows.under.clear;
                 clear.beat(&self.relief, &room, ((place.mapped.facts.which, *chart), shown.high, shown.landing));
+                clear.prints = clear.on_land(&self.relief, [b.v[0], b.v[2]], out);
                 (self.holo.wide, self.holo.word, self.holo.nearest) = (Some(wide), 1.0 - 2.0 * out, clear.nearest());
                 (self.holo.view, self.holo.through) = (None, out);
                 // (From outside, the ground itself is seen under it: the hologram as its display is called, else whether it may set down, alone.)

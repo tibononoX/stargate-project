@@ -4,7 +4,7 @@
 //! taken off by its cross), then what adds one; the jumper's displays the same. Each part folds, shut at first. What a setting does is told in the box at the top right
 //! (`look::tell`); the devices are in the box under it (`menu`). Each says if it changed anything.
 use egui::{Sense, Stroke, Ui, pos2, vec2};
-use sim::binds::{AxisBind, DISPLAYS, ORBIT, Source, stick_ask};
+use sim::binds::{AxisBind, DISPLAYS, ON_LAND, ORBIT, Source, stick_ask};
 
 use crate::controls::{self, AXES, BUTTONS, Bound, Controls, FOOT, OWN, Slot, WAYS};
 use crate::look::{self, AMBER, CYAN, LINE, SECOND, TEXT, UNIT};
@@ -363,25 +363,27 @@ fn flight(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
 
 /// The jumper's displays, at its controls: their key, the ways in the one in hand, each by itself; all back to the game's.
 fn displays(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
-    let any = (DISPLAYS..ORBIT).any(|b| seek.hit(BUTTONS[b], &button_bound(c, b)));
+    let all = || (DISPLAYS..ORBIT).chain([ON_LAND]);
+    let any = all().any(|b| seek.hit(BUTTONS[b], &button_bound(c, b)));
     if !part(ui, pick, seek, 4, "The jumper's displays", any) {
         return false;
     }
     let mut changed = false;
-    for button in DISPLAYS..ORBIT {
+    for button in all() {
         let bound = button_bound(c, button);
         changed |= block(ui, seek, (BUTTONS[button], BUTTON_HELP[button]), &bound, |ui| button_binds(ui, c, pick, button));
     }
     ui.add_space(0.5 * UNIT);
     if !seek.on() && look::button(ui, "Reset the displays", true, false).clicked() {
-        c.binds.buttons[DISPLAYS..ORBIT].clone_from_slice(&Controls::default().binds.buttons[DISPLAYS..ORBIT]);
+        let d = Controls::default().binds;
+        all().for_each(|b| c.binds.buttons[b].clone_from(&d.buttons[b]));
         (pick.open, pick.slot, changed) = (None, None, true);
     }
     changed
 }
 
 /// What each of the jumper's buttons does (today's), then its displays'.
-const BUTTON_HELP: [&str; 18] = [
+const BUTTON_HELP: [&str; 19] = [
     "In either pilot's seat: its engine on, or off; the rest of it stays powered. Off in the air, it falls as it was going until it is on again; off in space, it keeps the speed it had and drifts on, round the planet, the moon or the sun that holds it.",
     "In either pilot's seat, its engine on: hover, its pods in, its speeds low near the ground; or flight, its pods out, on ahead at its least speed by itself, faster with its throttle.",
     "A throttle with its full range one way (tune it, Full range): ahead, or back, each press, in hover. Bind a key or a button: none by default.",
@@ -400,6 +402,7 @@ const BUTTON_HELP: [&str; 18] = [
     "What is under it, called or put away by itself: the land ahead, the ground to land on, or the world you go round. Bind a key or a button: none by default.",
     "In either pilot's seat, seeing the jumper from outside (V): its HUD there, on or off. It stays as you leave it; the options have it too, with the jumper's.",
     "In either pilot's seat, seeing the jumper from outside (V), held: the mouse, the right stick or the arrows turn the view round it, all the way round, up over it and, in the air, down under it; the jumper flies on as it was. Let go, the view stays there; as the jumper goes ahead, it comes back behind it by itself after a second. The mouse's wheel brings it nearer or farther. In its other seats the mouse always does, this key not needed.",
+    "In either pilot's seat, its HUD on: what it lays on the ground itself. Each press: all of it (where the jumper may set down, the ridges in the dark, the ring sent out as what is under it is called, what is written along rivers and ranges from high up); its landing outline alone; none. It stays as you leave it; the options have it too, with the jumper's.",
 ];
 
 fn named(p: &Option<sim::binds::Press>) -> String {

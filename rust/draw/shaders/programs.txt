@@ -147,6 +147,8 @@ draw glowFrom pass/window pass/glowFrom
 draw glowDown pass/window pass/glowDown
 draw glowUp pass/window pass/glowUp
 draw keep pass/window pass/keep
+# What the jumper's HUD lays on the land itself, by the depth the view was drawn with: draw/src/onland.rs.
+draw onland pass/window pass/onland
 # What is seen of the jumper's speed: the grains it goes by in space: draw/src/sped.rs.
 draw sped pass/sped_corners pass/sped
 # The jumper's HUD on its glass, over the view once all else is drawn: draw/src/hud.rs.

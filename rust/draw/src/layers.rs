@@ -47,8 +47,8 @@ pub const LAYERS: [(Layer, &str, &[&str]); 16] = [
 
 /// The frame's programs that belong to no layer: the far air later passes read, the land's lists, what the sun's disc is seen through, the northern
 /// lights from above (their own switch, by the frame's numbers), smoothing, the light given to the screen (told there is no sun in the eye where that
-/// layer is hidden: `Scene::told`), the jumper's speed and its HUD, the last frame kept, the screen.
-pub const NONE: [&str; 12] = ["air", "sort", "sunseen", "over", "overLight", "smooth", "smoothLight", "tone", "sped", "hud", "keep", "show"];
+/// layer is hidden: `Scene::told`), the jumper's marks on the land, its speed and its HUD, the last frame kept, the screen.
+pub const NONE: [&str; 13] = ["air", "sort", "sunseen", "over", "overLight", "smooth", "smoothLight", "tone", "onland", "sped", "hud", "keep", "show"];
 
 /// Which layers are hidden, one bit each by its place in `LAYERS`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
