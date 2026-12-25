@@ -1,6 +1,6 @@
 // The docs' own check: what nobody sees go wrong as each session writes its part (the owner, 2026-12-24, of "an automatic docs check at each merge":
 // "do them"). It says which links lead nowhere, a heading that is gone included; which pages no link leads to from CLAUDE.md or docs/KNOWLEDGE.md; which
-// have grown too big to be read; which past day has commits and no page in the journal.
+// have grown too big to be read; which past day has commits and no page in the journal; what is too long in the list of what is in the game.
 //   node scripts/docsCheck.mjs              the docs as they lie in this folder, before a commit
 //   node scripts/docsCheck.mjs --at=<ref>   as a branch or a commit has them, whatever this folder holds
 // It ends with 1 if anything is wrong. scripts/workflowHook.mjs runs it by itself each time rust-conversion has moved, and leaves a note to `doc`.
@@ -53,6 +53,28 @@ export const links = (text) =>
 
 const plain = (u) => { try { return decodeURIComponent(u); } catch { return u; } };
 
+/** What is in the game, a line a feature: the page the owner's overview reads (rust/overview/src/read/features.rs, whose tests hold it to the same). */
+export const GAME = 'docs/IN_THE_GAME.md';
+/** The lines an area may have, and the letters of a name: what the overview's page Game has room for (the owner, 2026-12-25: "Yes, add it"). */
+const FEATURES = 7;
+const LETTERS = 40;
+
+/** What is wrong in that list, a line each. `plans`: docs/RUST_PLANS.md, if it is there. */
+export function gameList(text, plans) {
+  const out = [];
+  for (const area of text.replaceAll('\r\n', '\n').split(/^## (?=\d+\. )/m).slice(1)) {
+    const names = [...area.matchAll(/^- \*\*(.+?)\*\*: /gm)].map((m) => m[1]);
+    if (names.length > FEATURES) out.push(`${GAME}: ${names.length} lines under "${area.split('\n')[0].trim()}", ${FEATURES} at most: put with a line what belongs to it`);
+    for (const t of area.match(/^- To come: (.*)$/m)?.[1].split(';') ?? []) {
+      const [, words, plan] = t.trim().match(/^(.*) \((.*)\)$/) ?? [, t.trim()];
+      names.push(words);
+      if (plan && plans !== undefined && !plans.includes(`\n| ${plan} |`)) out.push(`${GAME}: "${words}" is to come by a plan that docs/RUST_PLANS.md does not have, ${plan}`);
+    }
+    for (const n of names) if ([...n].length > LETTERS) out.push(`${GAME}: ${[...n].length} letters, ${LETTERS} at most, the rest after the colon: ${n}`);
+  }
+  return out;
+}
+
 /** What is wrong, a line each. `pages`: each page's text by its path; `there`: whether a path is a file or a folder; `days`: the past days that have commits. */
 export function faults(pages, there, days = []) {
   const out = [];
@@ -83,6 +105,7 @@ export function faults(pages, there, days = []) {
     const lines = text.trimEnd().split('\n').length;
     if ((lines > LINES || text.length > LONG) && !LEFT.includes(f) && !f.startsWith(JOURNAL)) out.push(`${f}: too long to be read, ${lines} lines, ${Math.round(text.length / 1000)} KB: cut it into an index and parts`);
   }
+  if (pages.has(GAME)) out.push(...gameList(pages.get(GAME), pages.get('docs/RUST_PLANS.md')));
   for (const d of days) if (!pages.has(`${JOURNAL}${d}.md`)) out.push(`${JOURNAL}${d}.md: that day has commits and no page in the journal`);
   return out;
 }
