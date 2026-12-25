@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { AT_ONCE, FAIR_MS, GATHER_MS, PASSED_MS, SOON_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, longest, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
+import { AT_ONCE, FAIR_MS, GATHER_MS, PASSED_MS, SOON_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, lifted, longest, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, summed, takes } from './turnLoad.mjs';
 
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
@@ -20,6 +20,28 @@ test('a session with a job running lets one with none go first', () => {
   const all = [t('a', 'main', 1, { started: 1 }), t('b', 'main', 2), t('c', 'editor', 3)];
   expect(mayStart(all, 'b', 10)).toBe(false);
   expect(mayStart(all, 'c', 10)).toBe(true);
+});
+
+test('a job waits for what its own session asked before it, however it is put forward', () => {
+  const build = t('a', 'suns', 1, { kind: 'build', root: 'x' });
+  const shots = t('b', 'suns', 2, { kind: 'pictures', root: 'x' });
+  const other = t('c', 'editor', 3);
+  const may = (all) => all.filter((o) => mayStart(all, o.id, 10)).map((o) => o.id).join('');
+  expect(may([build, { ...shots, put: 0 }, other])).toBe('ac');
+  // While the build runs too, with a turn free; not once it is over.
+  expect(may([{ ...build, started: 1 }, { ...shots, put: 0, brief: true }])).toBe('');
+  expect(may([shots])).toBe('b');
+  // In another folder it uses nothing of it; beside a copy that is open its session goes on.
+  expect(may([build, { ...shots, root: 'y' }])).toBe('ab');
+  expect(may([{ ...build, kind: 'open', started: 1 }, { ...shots, kind: 'tests' }])).toBe('b');
+  // A timing that waits for its own build holds nobody back, that build least of all.
+  const timing = { ...shots, kind: undefined, timing: true, put: 0 };
+  expect(may([build, timing, other])).toBe('ac');
+  expect(may([timing, other])).toBe('b');
+  // Put first, it brings what it waits for along, just before it; the last one put is before them still.
+  expect(lifted(['b'], [build, shots, other])).toEqual(['a', 'b']);
+  expect(lifted(['c', 'b', 'a', 'gone'], [build, shots, other])).toEqual(['c', 'a', 'b']);
+  expect(lifted(['b'], [{ ...build, started: 1 }, shots])).toEqual(['b']);
 });
 
 test('a timing runs alone, and nothing starts beside it', () => {

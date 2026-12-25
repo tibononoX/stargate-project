@@ -635,7 +635,10 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         starts: start.filter(|_| r.turns.paused.is_none()),
         long: usual(&r.turns.done, t),
         good: true,
-        whole: about(t),
+        whole: match r.turns.running.iter().chain(&r.turns.next).find(|o| turns::uses(t, o)) {
+            Some(o) => format!("{}\n\nIt waits until its session's own job before it is over: {}", about(t), plain(o)),
+            None => about(t),
+        },
         ..Row::default()
     }).collect();
     let (kinds, favour) = favoured(r);

@@ -193,6 +193,29 @@ fn one_in_line_is_put_first_by_hand() {
     assert_eq!(puts(&seen), [None, Some(true), None]);
 }
 
+/// A run that uses what its session asked for before it is never before that (the owner, 2026-12-25: "can't be pushed further up than the ones they depend
+/// on"): put first, it takes it along. The same cases as in scripts/turn.test.mjs.
+#[test]
+fn a_run_is_never_before_what_it_waits_for() {
+    use overview::read::turns::{lifted, starts, usual};
+    let build = Ticket { kind: "build".into(), purpose: "Built, 10 min".into(), ..ticket("a", "suns", 1) };
+    let shots = Ticket { kind: "pictures".into(), purpose: "Ten pictures, 2 min".into(), ..ticket("b", "suns", 2) };
+    let other = ticket("c", "editor", 3);
+    let ids = |all: &[Ticket]| queue(all, 9, Mode::Normal).into_iter().map(|t| t.id).collect::<String>();
+    assert_eq!(ids(&[build.clone(), Ticket { put: Some(0), brief: true, ..shots.clone() }, other.clone()]).find('a'), Some(0));
+    assert_eq!(ids(&[build.clone(), Ticket { timing: true, put: Some(0), ..shots.clone() }]), "ab");
+    let put = |put: &[&str], all: &[Ticket]| lifted(&put.iter().map(|p| p.to_string()).collect::<Vec<_>>(), all).concat();
+    let all = [build.clone(), shots.clone(), other];
+    assert_eq!([put(&["b"], &all), put(&["c", "b", "a", "gone"], &all)], ["ab", "cab"]);
+    let on = Ticket { started: Some(1), ..build.clone() };
+    assert_eq!(put(&["b"], &[on.clone(), shots.clone()]), "b");
+    assert_eq!(put(&["b"], &[Ticket { root: "y".into(), ..build.clone() }, shots.clone()]), "b", "in another folder it uses nothing of it");
+    // Beside the build a turn is free, but it starts once that is over.
+    let long = usual(&[], &build).expect("told");
+    assert_eq!(starts(&[on], std::slice::from_ref(&shots), &[], 1, Mode::Normal), [Some(1 + long)]);
+    assert_eq!(starts(&[], &[build, shots], &[], 1, Mode::Normal), [Some(1), Some(1 + long)]);
+}
+
 /// The kinds of sessions the owner favours: theirs go before the others, as scripts/turn.mjs has it, which knows them by the names written for it here.
 #[test]
 fn a_kind_of_session_is_favoured_in_line() {

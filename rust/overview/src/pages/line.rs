@@ -98,7 +98,7 @@ impl Time {
 }
 
 /// One in line. Its button puts it before all the others, one put there before too (the owner, 2026-12-24: "a button for me to do that manually when needed";
-/// the next day: "This shouldn't put them back to their place, but rather put them on top as well"); lit, it was put forward by hand.
+/// the next day: "This shouldn't put them back to their place, but rather put them on top as well"); lit, it was put forward by hand. What it waits for of its own session goes with it (`turns::lifted`).
 fn waits(ui: &mut Ui, n: &Row, time: &Time, shown: &mut Shown) {
     let (r, seen) = one(ui, n, 1.6, TRACK + SOON + openers::SIDE + 1.6);
     let (p, g) = (ui.painter(), track(r));
