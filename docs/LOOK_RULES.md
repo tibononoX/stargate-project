@@ -148,6 +148,8 @@ used to that lamp sees it; the land and the stars outside its light stay as they
 - **Behind the water there is a place first** (the owner, 2026-12-25, by two clips; the Rust game: [In and out](wormhole-plan/in-and-out.md)): bright pale cyan, lit by itself, the same by day
   and by night, no floor nor far end, long soft straight streaks drifting, the water's back with its glints behind one. Seen as soon as the eye, one's own or the camera, is
   through the water; a thin white line and a soft pale glow as it goes through.
+- **The water has no rim seen from in there** (the owner, the same day: "The way the event horizon blend with what's behind should be improved"): whole in its middle, thinner and thinner outwards, the
+  place's streaks showing through it more and more, its glints finer, then gone, its light going on into the place. Never a disc with an edge.
 - **One may step back out of it as long as one's body is not all through the water** (the owner, 2026-12-25): one is one's own master to 0.5 m past it, for as long as one likes; from there one goes
   on by oneself, and the tunnel takes one 1.3 m in. By how far in one is, never at the touch nor by the time. No white flash going in.
 - **The view stays as the player has it** (the same day), one's own eyes or from behind, in, through and out: never changed by itself.
