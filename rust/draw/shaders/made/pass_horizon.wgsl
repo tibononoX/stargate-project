@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: horizon, made/blocks, made/crowns, made/flora
+//! uses: horizon, made/blocks, made/crowns, made/flora, stirred
 
 fn main_() {
   let p: vec2f = v_p_horizon;
@@ -29,7 +29,8 @@ fn main_() {
   // phase that varies over the surface), so it never sharpens and softens all at once (which made it breathe). Each layer is turned
   // to its own angle, so the noise_horizon's lattices never line up.
   var raised: f32;
-  let touch: vec4f = touchedAt(p, &raised);
+  var risen_: f32;
+  let touch: vec4f = touchedAt(p, &raised) + stirredAt_(p, vec4f(hzn.u_waveSpeed, hzn.u_waveLength, hzn.u_waveStrength, hzn.u_waveTurb), &risen_);
   var bend: vec2f = touch.xy;
   var crest: f32 = touch.z;
   var swell: f32 = touch.w;

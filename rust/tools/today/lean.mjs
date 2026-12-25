@@ -573,7 +573,12 @@ export const leant = (text) =>
     .replace('  gw = bitcast<u32>(gl_FragCoord.w);\n', '')
     .replace('\nvar<private> gw: u32;\n', '')
     .replace(/var<private> top_: vec2i;\n[^]*?(?=\/\/ \(Its footprint)/, '')
-    .replace(/const RING1: [^]*?(?=\/\/ How dense its rings are)/, '');
+    .replace(/const RING1: [^]*?(?=\/\/ How dense its rings are)/, '')
+    // (The gate's water stirred by whatever is in it, by a touch's own waves: draw/shaders/stirred.wgsl; the owner, 2026-12-25.)
+    .replace('//! uses: horizon, made/blocks, made/crowns, made/flora\n\nfn main_() {\n  let p: vec2f = v_p_horizon;', '//! uses: horizon, made/blocks, made/crowns, made/flora, stirred\n\nfn main_() {\n  let p: vec2f = v_p_horizon;')
+    .replace('let touch: vec4f = touchedAt(p, &raised);', 'var risen_: f32;\n  let touch: vec4f = touchedAt(p, &raised) + stirredAt_(p, vec4f(hzn.u_waveSpeed, hzn.u_waveLength, hzn.u_waveStrength, hzn.u_waveTurb), &risen_);')
+    .replace(/(\/\/! uses: afar,(?![^\n]*stirred)[^\n]*)(?=\n[^]*fn waved\()/, '$1, stirred')
+    .replace('*bend = touchedAt_sheet(p, &touched).xy;', 'var risen_: f32;\n  *bend = touchedAt_sheet(p, &touched).xy + stirredAt_(p, vec4f(sht.u_waveSpeed, sht.u_waveLength, sht.u_waveStrength, sht.u_waveTurb), &risen_).xy;\n  touched += risen_;');
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
   const root = resolve(import.meta.dirname, '../..');

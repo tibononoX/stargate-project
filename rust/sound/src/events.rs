@@ -26,7 +26,7 @@ const KEYS: [&str; 7] = ["dhd/dhd_usual_1", "dhd/dhd_usual_2", "dhd/dhd_usual_3"
 const THROUGH: [&str; 7] =
     ["stargate/teleport_1", "stargate/teleport_2", "stargate/teleport_3", "stargate/teleport_4", "stargate/teleport_5", "stargate/teleport_6", "stargate/teleport_7"];
 /// s into each its splash falls: some near silence before it (the middle of its rise, measured as it is played: `each_way_through_splashes_as_one_comes_out`).
-const SPLASHES: [f32; 7] = [0.218, 0.235, 0.228, 0.223, 0.243, 0.223, 0.263];
+const SPLASHES: [f32; 7] = [0.218, 0.235, 0.221, 0.211, 0.226, 0.201, 0.248];
 /// How far into the way through that `pick` chooses its splash falls, s.
 pub fn splashes(pick: u32) -> f32 {
     SPLASHES[pick as usize % 7]

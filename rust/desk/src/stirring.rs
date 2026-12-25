@@ -1,7 +1,9 @@
 //! The water of a gate stirred by whatever is in it, for as long as it is (the owner, 2026-12-25: "a constant ripple effect ... shaping like what is getting
-//! inside"): where each of its limbs is cut by the water's plane, and how much that part of the water is stirred by it now. Drawn by `pass/imprint.wgsl`.
+//! inside"): where each of its limbs is cut by the water's plane, and how much that part of the water is stirred by it now. The water's own waves go out from there (`stirred.wgsl`).
 //! For another thing (the jumper): its own lines, cut the same way.
 use draw::through::{Block, LIMBS};
+use sim::horizon::HORIZON_DEFAULTS;
+use sim::horizon::told::HORIZON_RADIUS;
 
 /// Each limb's cut in the water, a line and how thick, m; none: that limb is not in it.
 pub type Cuts = [Option<([f32; 4], f32)>; LIMBS];
@@ -10,8 +12,8 @@ pub type Cuts = [Option<([f32; 4], f32)>; LIMBS];
 const COMES: f64 = 0.07;
 const GOES: f64 = 0.35;
 const ALL: [f64; 2] = [0.15, 0.9];
-/// How far out they are at once, m, and how fast they go on, m/s.
-const REACHES: [f64; 2] = [0.25, 1.1];
+/// How far out they are at once, m; they go on as fast as a touch's.
+const REACHES: f64 = 0.25;
 
 /// A limb cut by the water's plane (z = 0): a line from `a` to `b`, `r` thick, in the gate's frame, m.
 pub fn cut(a: [f64; 3], b: [f64; 3], r: f64) -> Option<([f32; 4], f32)> {
@@ -67,7 +69,7 @@ impl Stir {
     /// Told to the card.
     pub(crate) fn tells(&self, told: &mut Block) {
         (told.across, told.wide, told.strong) = (self.limbs, self.thick, self.strong);
-        told.stir = [self.much, self.since, REACHES[0] + REACHES[1] * self.since, 0.0].map(|v| v as f32);
+        told.stir = [self.much, self.since, REACHES + HORIZON_DEFAULTS.wave_speed * HORIZON_RADIUS * self.since, HORIZON_RADIUS].map(|v| v as f32);
     }
 }
 

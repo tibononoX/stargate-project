@@ -121,7 +121,7 @@ impl Crossing {
         self.stir.tells(&mut told);
         let alone = within && self.much >= 1.0 && ez < -NOTHING && !seen.hidden;
         let near = !self.round && ez > 0.0 && ez < 0.6 && ex.hypot(ey - centre) < wide + 0.5;
-        (told, Shown { place: within || self.much > 0.0 || near, outline: (self.left.is_some() || self.stir.shows()) && seen.in_view, alone, within })
+        (told, Shown { place: within || self.much > 0.0 || near, outline: self.left.is_some() && seen.in_view, alone, within })
     }
 }
 

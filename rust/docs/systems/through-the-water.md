@@ -11,6 +11,7 @@ What one meets and sees between the open gate's water and the tunnel, going in a
 - `desk/src/stirring.rs`
 - `draw/src/through.rs`
 - `draw/shaders/through.wgsl`
+- `draw/shaders/stirred.wgsl`
 - `draw/shaders/beyond/place.wgsl`
 - `draw/shaders/beyond/him.wgsl`
 - `draw/shaders/pass/beyond_corners.wgsl`
@@ -38,7 +39,7 @@ In: where one on foot is from the gate at each frame, whether its wormhole is ca
 
 **The outline** (`pass/imprint.wgsl`): his limbs as he stood as he came out, sixteen lines laid flat in the water (`Personed::outline`), drawn as one shape, a hollow of deeper water with a thin glint round it, its limbs melting into one another as it draws in, gone in 0.6 s.
 
-**The ripples** (`stirring.rs`, drawn by the same program): for as long as anything of one is in the water, moving or not, soft rings go out from it. Each limb is cut by the water's plane (`cut`: an arm held through it a spot, one along it a line), its cut comes up in 0.07 s and goes in 0.35; the shader has one smooth distance to all of them, so that the rings have the body's shape near it and round off as they go out, 20 cm apart, gone by 1 m or so. The same from both sides, over the pale water too. **For another thing** (the jumper): its own lines given to `cut`.
+**The ripples** (`stirring.rs`, `stirred.wgsl`): for as long as anything of one is in the water, moving or not, the water's own waves go out from it: the very ones a touch sends over it (`touchedAt`, today's: the same numbers of `HORIZON_DEFAULTS`), which tilt its glints and its blue in its picture and lift its sheet; nothing is drawn over it. Each limb is cut by the water's plane (`cut`: an arm held through it a spot, one along it a line), its cut comes up in 0.07 s and goes in 0.35; the shader has one distance to all of them, the softer the farther out, so that the waves have the body's shape by it and go rounder as they spread. Seen from both sides, the water's back being the same picture. **For another thing** (the jumper): its own lines given to `cut`.
 
 ## What is modular
 
