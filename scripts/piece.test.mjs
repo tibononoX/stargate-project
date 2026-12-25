@@ -113,7 +113,7 @@ test('several files keep to the room there is: whole, without comments, their be
   const said = told([{ file: 'a.rs', src: RUST }, { file: 'b.rs', src }, { file: 'c.rs', src }, { file: 'd.rs', src }], 3000);
   expect(said.length).toBeLessThanOrEqual(3000);
   expect(said).toContain('What a day adds');
-  expect(said).toMatch(/b\.rs \(121 lines\)\n +2 fn number_0\(a: f64\) -> f64\n[\s\S]*\.\.\. and \d+ more/);
+  expect(said).toMatch(/b\.rs \(120 lines\)\n +2 fn number_0\(a: f64\) -> f64\n[\s\S]*\.\.\. and \d+ more/);
 });
 
 test('a piece by its name, whole, and where it is used, the nearest first', () => {

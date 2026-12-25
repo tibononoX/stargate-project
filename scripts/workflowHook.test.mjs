@@ -314,7 +314,7 @@ test('files of code read by hundreds of lines are told from the rest', () => {
   writeFileSync(path.join(at, 'few.rs'), 'x\n'.repeat(40));
   const lines = (line) => wideReads(line, at).map((f) => f.lines);
   try {
-    for (const line of ['cat rust/a.rs', 'cd rust && cat a.rs', 'cat c.mjs | cut -c1-200', "sed -n '1,$p' rust/a.rs", `cat "${at}/rust/a.rs" 2>/dev/null`]) expect([line, lines(line)]).toEqual([line, [401]]);
+    for (const line of ['cat rust/a.rs', 'cd rust && cat a.rs', 'cat c.mjs | cut -c1-200', "sed -n '1,$p' rust/a.rs", `cat "${at}/rust/a.rs" 2>/dev/null`]) expect([line, lines(line)]).toEqual([line, [400]]);
     expect(lines('sed -n 20,300p rust/a.rs')).toEqual([281]);
     expect(lines("sed -n '1,150p;200,320p' rust/a.rs")).toEqual([271]);
     expect(lines('cat rust/a.rs | head -300; head -n 260 c.mjs')).toEqual([300, 260]);
@@ -333,13 +333,13 @@ test('a file read wide has its outline spoken of once, and what was in hand is g
   git('commit', '-q', '-m', 'Moss, not built yet');
   writeFileSync(path.join(tree, 'rust', 'fern.rs'), 'fn unrolls() {}\n');
   looks('git status');
-  expect(looks(wide)).toMatch(/^303 lines of moss\.rs at once\. .*scripts\/piece\.mjs <file>/);
+  expect(looks(wide)).toMatch(/^302 lines of moss\.rs at once\. .*scripts\/piece\.mjs <file>/);
   expect(looks(wide)).toBeUndefined();
   // (Summed up: said again, and its files in short, the uncommitted and the committed, once.)
   expect(run({ hook_event_name: 'SessionStart', source: 'compact', session_id: 'reads' }).additionalContext).toContain('scripts/piece.mjs <file>');
   const back = looks(wide);
   expect(back).toMatch(/lines of moss\.rs at once/);
-  expect(back).toMatch(/changing before the summing up[\s\S]*rust\/moss\.rs \(303 lines\)\n +2 fn grow\(\) {2}\/\/ Grows/);
+  expect(back).toMatch(/changing before the summing up[\s\S]*rust\/moss\.rs \(302 lines\)\n +2 fn grow\(\) {2}\/\/ Grows/);
   expect(back).toContain('1 fn unrolls()');
   expect(back.length).toBeLessThan(10_000);
   expect(looks('git status')).toBeUndefined();

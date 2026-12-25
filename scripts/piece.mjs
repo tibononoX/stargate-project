@@ -181,13 +181,14 @@ const cut = (s, most) => (s.length > most ? `${s.slice(0, most - 3).trimEnd()}..
 /** What stands before a piece's body, on one line. */
 function signature(text, lines, i, to) {
   let said = '';
-  for (let k = i; k <= to && k < i + 14; k++) {
+  for (let k = i; k <= to && k < i + 14 && (k === i || !lines[k].in); k++) {
     // (The words of the line itself where nothing in it is a text or a comment, so that a constant shows its value.)
     const plain = lines[k].code.trim();
     said += ` ${text[k].includes('//') || text[k].includes('/*') ? plain : text[k].trim()}`;
-    if (/[{;]$/.test(plain) || said.length > 260) break;
+    // (A brace among what it is given is not its body's.)
+    if (/;$/.test(plain) || (/\{$/.test(plain) && lines[k + 1]?.at <= lines[i].at + 1) || said.length > 260) break;
   }
-  return said.trim().replace(/\s+/g, ' ').replace(/\s*(\{|;)$/, '').replace(/\{ .*\}$/, '').replace(/\( /g, '(').replace(/,? \)/g, ')');
+  return said.trim().replace(/\s+/g, ' ').replace(/\s*(\{|;)$/, '').replace(/\{( .*)?\}$/, '').replace(/\( /g, '(').replace(/,? \)/g, ')').trim();
 }
 
 function headings(text) {
@@ -223,11 +224,11 @@ export function outline(src, kind, short = false) {
     out.push(short || !p.says ? line : `${line}  // ${cut(p.says, 130)}`);
   }
   if (tests) out.push(`     and ${tests} function${tests > 1 ? 's' : ''} of its tests`);
-  const head = kind !== 'md' && !short ? src.replace(/\r/g, '').match(/^(?:\/\/[/!]? ?.*\n)+/)?.[0].replace(/^\/\/[/!]? ?/gm, '').replace(/\n/g, ' ') : undefined;
+  const head = kind !== 'md' && !short ? src.replace(/\r/g, '').match(/^(?:\/\/(?!\/)!? ?.*\n)+/)?.[0].replace(/^\/\/!? ?/gm, '').replace(/\n/g, ' ') : undefined;
   return [...(head ? [`     // ${cut(first(head), 200)}`] : []), ...out].join('\n');
 }
 
-const titled = (file, src) => `${file} (${src.split('\n').length} lines)`;
+const titled = (file, src) => `${file} (${src.replace(/\n$/, '').split('\n').length} lines)`;
 
 /** Files in short, one after the other, in `most` characters: each whole, else without its comments, else its beginning; what has no room left, its name. */
 export function told(files, most = Infinity) {

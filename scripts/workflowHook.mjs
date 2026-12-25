@@ -134,7 +134,7 @@ export function wideReads(line, cwd) {
     if (!(most > WIDE)) continue;
     for (const f of w.slice(1).filter((x) => CODE_FILE.test(x) && !x.includes('$')).map(full)) {
       if (!statSync(f, { throwIfNoEntry: false })?.isFile()) continue;
-      const lines = Math.min(most, readFileSync(f, 'utf8').split('\n').length);
+      const lines = Math.min(most, readFileSync(f, 'utf8').replace(/\n$/, '').split('\n').length);
       if (lines > WIDE) out.push({ file: slashes(f), lines });
     }
   }
