@@ -26,7 +26,7 @@ fn lightness(picture: &[u8]) -> Vec<f64> {
 fn a_warm_bank_shows_its_floor() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 0.0, 2000.0, 0.0, 90.0], on: Some([1.62, -50.77]), hour: Some(20.0), now: Some(1.765e12), clear: true, ..From::default() };
+    let from = From { place: [0.0, 0.0, 2000.0, 0.0, 90.0], on: Some(BANK), hour: Some(3.0), now: Some(1.765e12), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     flown.before_air = true;
     let mut spread = |on: bool| {
@@ -43,7 +43,7 @@ fn a_warm_bank_shows_its_floor() {
     assert!(light - dark > 3.0 * (was_light - was_dark), "today's {was_dark:.0} to {was_light:.0}, its floor's {dark:.0} to {light:.0}");
 }
 
-/// The open sea towards its star (world 3000, 50 N, 41.05 W, at noon), 30 degrees down from 40 m, 4 km and 20 km up: the star's path lies on its waves in the
+/// The open sea towards its star (world 3000, among its deepest: `world/examples/waters.rs`; in the morning), 30 degrees down from 40 m, 4 km and 20 km up: the star's path lies on its waves in the
 /// middle, as wide as they are rough, and the sea beside it is the sky's, never black, nor in the pale squares its ice was drawn in: from the
 /// same share of the view at each height, since it is one light (rust-plan/13, step 5). With today's look, one hard spot or none.
 #[test]
@@ -51,11 +51,16 @@ fn the_open_sea_gives_back_its_star_and_its_sky() {
     const SIZE: [u32; 2] = [320, 180];
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 0.0, 40.0, 0.0, 30.0], on: Some([50.0, 41.05]), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    let from = From { place: [0.0, 0.0, 40.0, 0.0, 30.0], on: Some([6.67237, 54.42664]), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, (SIZE, common::PLAIN), trust).expect("a world");
     flown.before_air = true;
     flown.look_from_high(true, &card, &scene);
     let level = flown.at.y - 40.0;
+    flown.settled(&card, &pool, &mut scene).expect("settled");
+    let (there, star) = (flown.over.under.here(flown.at.up), flown.over.light.hour.sun.at);
+    println!("sea: {}, {:.0} m deep; its star at {star:.2?}", there.sea, there.water);
+    assert!(there.sea && star[1] > 0.2, "no open sea by day there: {star:?}");
+    flown.at.yaw = (-star[0]).atan2(-star[2]);
     for up in [40.0, 4000.0, 20000.0] {
         flown.at.y = level + up;
         flown.settled(&card, &pool, &mut scene).expect("settled");
@@ -74,15 +79,37 @@ fn the_open_sea_gives_back_its_star_and_its_sky() {
     }
 }
 
-/// A river on world 3000's warm savanna (5.08 N, 29.94 E), from 2 m over its bank: open water at one's feet, as dark as further off. Its nearest 100 m lay under
+/// A bank of its warm sea that rises to some 2.5 m under it from deeper water, seen from high up: found by the same example.
+const BANK: [f64; 2] = [-11.74357, -113.87645];
+/// A shelf of world 3000's warm sea, its sand 2.5 m down: found the same way.
+const SHELF: [f64; 2] = [-9.92405, 87.06820];
+/// A warm river of world 3000's, 42 m wide, from its western bank: found anew each time the land moves by `world/examples/waters.rs` (ticket 122: two tests by a river
+/// stood on dry savanna). Eleven in the morning there at 20 by its gate's clock.
+const RIVER: [f64; 2] = [-12.39636, -26.47481];
+/// Turned to the water: the way the deepest lies, some twenty metres off.
+fn to_the_water(flown: &mut Flown) {
+    let r = flown.over.radius();
+    let [x, z] = flown.over.under.chart.flat(flown.at.up, r);
+    let deep = |yaw: f64| {
+        let way = flown.over.under.chart.way([x - 20.0 * yaw.sin(), z - 20.0 * yaw.cos()], r);
+        flown.over.under.here(way).water
+    };
+    let yaw = (0..48).map(|k| f64::from(k) * std::f64::consts::TAU / 48.0).max_by(|a, b| deep(*a).total_cmp(&deep(*b))).expect("a way");
+    assert!(deep(yaw) > 0.5, "no river by {RIVER:?}: found anew by world/examples/waters.rs");
+    flown.at.yaw = yaw;
+}
+
+/// It, from 2 m over its bank: open water at one's feet, as dark as further off. Its nearest 100 m lay under
 /// ice (its middle 190 of 255, 2026-12-23): where the ground is read from the rings it is kept in, its season's warmth had not been worked out.
 #[test]
 fn a_warm_river_is_no_ice_at_one_s_feet() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 0.0, 2.0, -20.0, 20.0], on: Some([5.0829, 29.9374]), hour: Some(15.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    let from = From { place: [0.0, 0.0, 2.0, -20.0, 20.0], on: Some(RIVER), hour: Some(20.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     flown.look_from_high(true, &card, &scene);
+    flown.settled(&card, &pool, &mut scene).expect("settled");
+    to_the_water(&mut flown);
     flown.settled(&card, &pool, &mut scene).expect("settled");
     let picture = bench::picture(&card, &mut scene).expect("a picture");
     // (Its rows are kept from the bottom up: from its bank's edge to the far bank, all the way across.)
@@ -125,10 +152,11 @@ fn the_frozen_sea_shows_no_floor_through_its_ice() {
 fn one_walks_into_a_river_and_sees_its_bed() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 0.0, 1.7, -20.0, 10.0], on: Some([5.0829, 29.9374]), hour: Some(15.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    let from = From { place: [0.0, 0.0, 1.7, -20.0, 10.0], on: Some(RIVER), hour: Some(20.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     flown.look_from_high(true, &card, &scene);
     flown.settled(&card, &pool, &mut scene).expect("settled");
+    to_the_water(&mut flown);
     flown.walk();
     let hands = Hands { go: [0.0, 0.0, 1.0], fast: 1.0 };
     flown.go(&hands, 0.0, 1.0 / 60.0);
@@ -164,7 +192,7 @@ fn one_walks_into_a_river_and_sees_its_bed() {
 fn he_stands_on_the_sea_s_floor() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 0.0, 1.7, 20.0, 12.0], on: Some([1.63, -50.775]), hour: Some(18.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    let from = From { place: [0.0, 0.0, 1.7, 20.0, 12.0], on: Some(SHELF), hour: Some(13.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([960, 540], common::PLAIN), trust).expect("a world");
     flown.look_from_high(true, &card, &scene);
     flown.settled(&card, &pool, &mut scene).expect("settled");
