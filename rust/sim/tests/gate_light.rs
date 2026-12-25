@@ -7,7 +7,7 @@
 use forms::gate::told::{Footing, centre_for};
 use sim::gate_light::glow::{FLICKER_GAIN, FLICKER_MIN, GLOW_PEAK, Meter, disc_average, light_color, past_iris, shown};
 use sim::gate_light::{
-    CHEVRON_CD, CHEVRON_CENTERS, DEFAULT_GLOW_COLOR, FLICKER_MAX, GATE_POINTS, GLOWS, Glow, HORIZON_CD, HORIZON_RADIUS, KAWOOSH_CD, Lit, MOST_LAVA, NUMBERS, SUN_LUX, WAVES, block,
+    CHEVRON_CD, CHEVRON_CENTERS, DEFAULT_GLOW_COLOR, FLICKER_MAX, GATE_POINTS, GLOWS, Glow, HORIZON_CD, HORIZON_RADIUS, KAWOOSH_CD, Lit, BESIDE_IT, MOST_LAVA, NUMBERS, SUN_LUX, WAVES, as_light, block,
     horizon_drawn, light_at, pool_at, shines,
 };
 use sim::vortex::behind::Vortex;
@@ -150,6 +150,34 @@ fn constants(v: &Value) {
     assert_eq!(nums(&v["calm"]), DEFAULT_GLOW_COLOR);
     let centres = [Footing::Ramp, Footing::Buried, Footing::Sgc, Footing::Floor].map(centre_for);
     assert_eq!(held(&nums(&v["centres"]), &centres, 0.0, "the gate's middle"), 0);
+}
+
+/// Its light is of the colours of what gives it (the owner, 2026-12-25), each as bright as it was told: the event horizon's and the kawoosh's blue, the chevrons' orange; white stays white.
+#[test]
+fn its_light_is_of_its_sources_colours() {
+    let passage = Vortex { at: 0.0, clear: true };
+    let told = Lit { lit: 7, lock: true, horizon: true, vortex: Some(passage), ms: 2300.0, footing: Footing::Buried, glow: Some(Glow { color: DEFAULT_GLOW_COLOR, level: 1.0 }) };
+    let (was, is) = (block(&told, 1.0, &[]), block(&told, 1.0, &[]).in_their_colours());
+    let bright = |c: [f32; 4]| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    for (was, is) in [(was.gate_disc, is.gate_disc), (was.gate_plume_light, is.gate_plume_light), (was.gate_chevrons, is.gate_chevrons)] {
+        assert!(bright(was) > 0.0 && (bright(is) / bright(was) - 1.0).abs() < 1e-5 && is[3] == was[3], "{was:?}, {is:?}");
+    }
+    assert!(is.gate_disc[2] > 8.0 * is.gate_disc[0] && is.gate_disc[2] > 3.0 * is.gate_disc[1], "blue: {:?}", is.gate_disc);
+    assert!(is.gate_plume_light[2] > 7.0 * is.gate_plume_light[0], "blue: {:?}", is.gate_plume_light);
+    assert!(is.gate_chevrons[0] > 2.5 * is.gate_chevrons[1] && is.gate_chevrons[1] > 5.0 * is.gate_chevrons[2], "orange: {:?}", is.gate_chevrons);
+    assert!(as_light([0.7; 3]).iter().all(|v| (v - 0.7).abs() < 1e-9) && as_light([0.0; 3]) == [0.0; 3]);
+}
+
+/// By an open gate its chevrons light what is beside them alone; before it opens, as far as their light shows.
+#[test]
+fn its_chevrons_are_drowned_by_the_open_gates_light() {
+    let told = Lit { lit: 7, lock: true, horizon: true, vortex: None, ms: 0.0, footing: Footing::Buried, glow: Some(Glow { color: DEFAULT_GLOW_COLOR, level: 1.0 }) };
+    let far = |level: f64| block(&told, 100.0, &[]).drowned(level).as_far_as_it_shows().1.iter().map(|l| l.far).fold(0.0, f64::max);
+    let shows = far(0.0);
+    assert!(shows > 4.0 * BESIDE_IT, "as far as their light shows: {shows}");
+    assert!((far(1.0) - BESIDE_IT).abs() < 1e-6, "beside them: {}", far(1.0));
+    let steps: Vec<f64> = (0..=20).map(|k| far(f64::from(k) / 20.0)).collect();
+    assert!(steps.windows(2).all(|w| w[1] <= w[0]), "nearer and nearer as it opens: {steps:?}");
 }
 
 #[test]

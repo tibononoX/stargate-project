@@ -7,7 +7,7 @@
 //! `Glow`), which the caller passes each frame.
 use std::f64::consts::PI;
 
-use base::sums::{cos, length, sin, smooth, sqrt};
+use base::sums::{cos, length, power, sin, smooth, sqrt};
 use forms::gate::layout::RAISED;
 use forms::gate::told::{Footing, centre_for};
 
@@ -90,6 +90,7 @@ pub struct Block {
     pub gate_plume_light: [f32; 4],
     /// A chevron's light by colour, how many are lit.
     pub gate_chevrons: [f32; 4],
+    /// Each one's place, and how far the event horizon's light drowns it (`drowned`).
     pub gate_lamps: [[f32; 4]; MOST],
     /// How many molten patches, how open the eye is.
     pub lava_on: [f32; 4],
@@ -206,8 +207,52 @@ impl Block {
             self.gate_on[0] = far.clamp(1.5, GLOWS) as f32;
         }
         let light = by(self.gate_chevrons);
-        let lamps = self.gate_lamps[..self.gate_chevrons[3] as usize].iter().map(|at| crate::lamps::Lamp { at: by(*at), light }).collect();
+        let lamps = self.gate_lamps[..self.gate_chevrons[3] as usize].iter().map(|at| {
+            let shows = crate::lamps::reach(light);
+            let far = shows * power(f64::min(1.0, BESIDE_IT / f64::max(shows, 1e-6)), f64::from(at[3]));
+            crate::lamps::Lamp { at: by(*at), light, far }
+        }).collect();
         (self, lamps)
+    }
+}
+
+/// The light a screen's colour shows, as bright as `c` is told: a colour is painted by the screen's numbers (sRGB), which are no amounts of light. Taken for them,
+/// as today's takes them, the water's blue and the chevrons' orange lit the land nearly white (the owner, 2026-12-25: "right now it's only white/pale").
+pub fn as_light(c: [f64; 3]) -> [f64; 3] {
+    let top = f64::max(f64::max(c[0], c[1]), c[2]);
+    if top <= 0.0 {
+        return [0.0; 3];
+    }
+    let light = c.map(|v| match v / top {
+        v if v <= 0.04045 => v / 12.92,
+        v => power((v + 0.055) / 1.055, 2.4),
+    });
+    let bright = |c: [f64; 3]| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    let k = bright(c) / bright(light);
+    light.map(|v| v * k)
+}
+/// A lit chevron's light by colour, any brightness: its glass's as it is drawn, on the mean of a picture of it (2026-12-25).
+const LAMP_LIGHT: [f64; 3] = [1.0, 0.385, 0.068];
+/// How far from it a chevron lights by an open gate, m.
+pub const BESIDE_IT: f64 = 2.5;
+impl Block {
+    /// Its lights in the colours of what gives them, each as bright as it was.
+    pub fn in_their_colours(mut self) -> Block {
+        for light in [&mut self.gate_disc, &mut self.gate_plume_light] {
+            let its = as_light([0, 1, 2].map(|k| f64::from(light[k])));
+            light[..3].copy_from_slice(&narrow(its));
+        }
+        let c = [0, 1, 2].map(|k| f64::from(self.gate_chevrons[k]));
+        let bright = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        self.gate_chevrons[..3].copy_from_slice(&narrow(unit(LAMP_LIGHT).map(|v| v * bright)));
+        self
+    }
+    /// Its chevrons' light drowned in the event horizon's but beside them, as strong as that is (`level`: `Glow`'s). Each is told for an eye used to it alone, 1.5 cd by
+    /// thousands: ten metres off, they lit a hull as strongly as the water did, and their orange over its blue was white.
+    pub fn drowned(mut self, level: f64) -> Block {
+        let much = smooth(0.0, 0.7, level) as f32;
+        self.gate_lamps.iter_mut().for_each(|at| at[3] = much);
+        self
     }
 }
 

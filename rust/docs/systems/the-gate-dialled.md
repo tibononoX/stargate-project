@@ -46,11 +46,16 @@ Another book: `Dialling::new`'s seeds. A server's states in the place of the loc
 - The use key, on foot within the DHD's reach, presses the key or the dome in the middle of the view: `a_key_looked_down_at_from_beside_it_is_pressed_and_none_from_afar`.
 - Whole dials are shown as today's to the bit, 8 trips, 16,575 frames: `whole_dials_are_shown_as_today`; the top chevron: `the_top_chevron_as_today`.
 - The DHD's part under a point is today's: `the_part_under_a_point_as_today`.
-- The gate's light is today's to the bit, 8,004 numbers: `the_gates_light_is_todays`.
+- The gate's light is today's to the bit, 8,004 numbers, before it is dimmed and given its colours: `the_gates_light_is_todays`.
+- What it lights is lit in the colours of what gives the light, each as bright as it was told: `its_light_is_of_its_sources_colours`.
+- The event horizon lights nothing before its water is there, white as it is all white, then its blue, and goes out as it is torn, with no step that shows: `its_light_is_of_its_colour_as_it_opens_and_shuts`.
+- By an open gate the chevrons light what is beside them alone: `its_chevrons_are_drowned_by_the_open_gates_light`.
 
 ## Why so
 
 The machine is the game: held to today's to the bit (the owner, 2026-12-20).
+
+**The gate's light has its sources' colours** (`Block::in_their_colours`, `as_light`; the owner, 2026-12-25: "should light up based on the color of the light source, right now it's only white/pale"). Three causes. Today's told the water's blue and the chevrons' orange by the screen's numbers (sRGB) as if they were amounts of light: a blue of 0.36, 0.58, 1 where its light is 0.11, 0.30, 1, and brown ground gave it back grey. And the event horizon was one blue, at its full strength from the moment it began to open, its ground lit over a second before its water came: it now follows its disc (`glow_of`), as today's does. And the chevrons, 1.5 cd each but told for an eye used to them alone, lit a hull ten metres off as strongly as the water did, orange over blue: by an open gate they light within `BESIDE_IT` of them (`Block::drowned`), as far as their light shows before it opens; their light is their glass's as it is drawn (`LAMP_LIGHT`). Its calm blue is the water's own, without its white glints (with them its light is 0.29, 0.48, 1, by the picture, which lit the same ground grey).
 
 ## Cost
 
