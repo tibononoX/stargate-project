@@ -212,8 +212,9 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
     jobs::before(p, s.job, inside.min, 3.0 * UNIT, false);
     let left = inside.left() + jobs::ROOM * UNIT;
     // (The same room for the words whatever the time is, or they would move as it counts.)
-    let words = inside.right() - left - 9.4 * UNIT;
     let two = r.height() >= CARD * UNIT - 1.0 && !s.timing;
+    // (Their second row stands beside "for 14min 15s (estimated)".)
+    let words = inside.right() - left - if two { 12.2 } else { 9.4 } * UNIT;
     let doing = laid(p, &s.doing, look::strong(1.12), look::WHITE, words, if two { 2 } else { 1 });
     let below = say(p, pos2(left, inside.top()), doing);
     let second = inside.top() + 1.6 * UNIT;
