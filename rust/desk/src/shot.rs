@@ -33,15 +33,22 @@ pub fn warmed(t: &Told, root: &Path, reports: &Reports) -> Result<(), String> {
     Ok(())
 }
 
-/// As it is told; its colours as `format` has them.
+/// As it is told; its colours as `format` has them. Seen in a window meanwhile, if the owner asks for it (`shown.rs`).
 pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Reports) -> Result<(), String> {
-    let (pool, card) = (Pool::for_this_computer(), Card::new(t.by)?);
+    let card = Card::new(t.by)?;
+    let done = drawn(&card, t, root, format, reports);
+    crate::shown::ends(&card);
+    done
+}
+fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Reports) -> Result<(), String> {
+    let pool = Pool::for_this_computer();
     println!("{}", card.name);
-    reports.card(&card);
+    reports.card(card);
+    crate::shown::begins(card);
     let which = t.world.ok_or("no world")?;
     let window = (t.size.unwrap_or([2560, 1440]), format);
     let start = crate::start::From { cache: Some(root.join("cache")), ..t.from.clone() };
-    let (mut flown, mut scene) = Flown::new(&card, &pool, which, &start, window, open::trust(&card, t.by, &root.join("cache")))?;
+    let (mut flown, mut scene) = Flown::new(card, &pool, which, &start, window, open::trust(card, t.by, &root.join("cache")))?;
     if let Some(view) = &t.crowns {
         let data = std::fs::read(root.join("worlds").join(view).join("card/frame.bin")).map_err(|e| format!("{view}: {e}"))?;
         let f = bytemuck::try_pod_read_unaligned(&data).map_err(|_| format!("{view}: laid out for other shaders: node tools/today/cards.mjs"))?;
@@ -50,17 +57,17 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     }
     (flown.bare, flown.torch.lit) = (t.bare, t.torch);
     (flown.before_air, flown.old_suns, flown.creepers) = (t.before_air, !t.by.new_suns, t.creepers);
-    flown.look_from_high(!t.old_look, &card, &scene);
+    flown.look_from_high(!t.old_look, card, &scene);
     flown.tint_levels(t.levels);
     flown.over.suns.reach = t.sunmap;
     flown.over.light.still = t.lights;
     scene.smoothing().edges = t.edges.unwrap_or_default();
     scene.glow_as(t.glow.unwrap_or(1.0));
     reports.watch(&mut scene);
-    flown.settled(&card, &pool, &mut scene)?;
+    flown.settled(card, &pool, &mut scene)?;
     if let Some(file) = &t.play {
         flown.play(&std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?);
-        flown.settled(&card, &pool, &mut scene)?;
+        flown.settled(card, &pool, &mut scene)?;
     }
     reports.at(&flown);
     reports.black.say(format_args!("its world drawn, {:.0} m up", flown.high()));
@@ -80,17 +87,17 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
     }
     #[cfg(feature = "watch")]
     if let Some(folder) = t.tries.as_ref().filter(|_| t.views.is_none()) {
-        return crate::tries::gone_through(&card, &pool, (&mut flown, &mut scene), Path::new(folder), (t.time, t.shot.as_deref()));
+        return crate::tries::gone_through(card, &pool, (&mut flown, &mut scene), Path::new(folder), (t.time, t.shot.as_deref()));
     }
     if let Some(n) = t.time.filter(|_| t.views.is_none()) {
-        println!("{}\n{}", bench::timed(&card, &mut scene, n)?.told(), flown.over.land.told());
+        println!("{}\n{}", bench::timed(card, &mut scene, n)?.told(), flown.over.land.told());
     }
     if let Some(level) = t.level {
-        print!("{}", tour::level(&card, &pool, &mut flown, &mut scene, level)?);
+        print!("{}", tour::level(card, &pool, &mut flown, &mut scene, level)?);
         return Ok(());
     }
     if let Some(s) = t.tour {
-        println!("{}", tour::flown(&card, &pool, &mut flown, &mut scene, s, t.shot.as_deref().map(|to| (to, 8)))?);
+        println!("{}", tour::flown(card, &pool, &mut flown, &mut scene, s, t.shot.as_deref().map(|to| (to, 8)))?);
         return Ok(());
     }
     // (The flights over the place `--at` names, its ground as it was read standing there; else by the gate.)
@@ -99,24 +106,24 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
         println!("flown over {:?}, its ground {:.0} m over the gate's", t.from.on.unwrap_or_default(), over.ground);
     }
     if let Some(heights) = &t.scales {
-        println!("{}", crate::scales::measured(&card, &pool, (&mut flown, over), &mut scene, heights, t.shot.as_deref())?);
+        println!("{}", crate::scales::measured(card, &pool, (&mut flown, over), &mut scene, heights, t.shot.as_deref())?);
         return Ok(());
     }
     if let Some(list) = &t.views {
         let text = std::fs::read_to_string(list).map_err(|e| format!("{list}: {e}"))?;
         let to = t.shot.as_deref().ok_or("--views: with --shot, what its pictures are named")?;
-        return crate::views::seen(&card, &pool, &mut flown, &mut scene, &crate::views::listed(&text)?, &crate::views::Asks { to, time: t.time, alike: t.alike, tries: t.tries.as_deref().map(Path::new) });
+        return crate::views::seen(card, &pool, &mut flown, &mut scene, &crate::views::listed(&text)?, &crate::views::Asks { to, time: t.time, alike: t.alike, tries: t.tries.as_deref().map(Path::new) });
     }
     if let Some(heights) = &t.reference {
-        println!("{}", crate::reference::measured(&card, &pool, (&mut flown, over), &mut scene, heights, (t.shot.as_deref(), t.again))?);
+        println!("{}", crate::reference::measured(card, &pool, (&mut flown, over), &mut scene, heights, (t.shot.as_deref(), t.again))?);
         return Ok(());
     }
     if let Some(n) = t.pops_finer {
-        println!("{}", crate::pops::finer(&card, &pool, (&mut flown, over), &mut scene, n, t.shot.as_deref())?);
+        println!("{}", crate::pops::finer(card, &pool, (&mut flown, over), &mut scene, n, t.shot.as_deref())?);
         return Ok(());
     }
     if let Some(s) = t.pops {
-        let (pops, said) = crate::pops::flown(&card, &pool, (&mut flown, over), &mut scene, s, (t.shot.as_deref(), &t.pops_see))?;
+        let (pops, said) = crate::pops::flown(card, &pool, (&mut flown, over), &mut scene, s, (t.shot.as_deref(), &t.pops_see))?;
         println!("{}{said}", crate::pops::told(&pops));
         return Ok(());
     }
@@ -126,7 +133,7 @@ pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Repor
         }
     }
     if let Some(to) = &t.shot {
-        std::fs::write(to, bench::picture(&card, &mut scene)?).map_err(|e| format!("{to}: {e}"))?;
+        std::fs::write(to, bench::picture(card, &mut scene)?).map_err(|e| format!("{to}: {e}"))?;
         // (What it was told, for tools/today/told.mjs.)
         std::fs::write(format!("{to}.frame"), bytemuck::bytes_of(&*flown.moment.frame)).map_err(|e| e.to_string())?;
     }

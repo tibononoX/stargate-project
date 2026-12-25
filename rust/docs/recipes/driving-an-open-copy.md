@@ -18,6 +18,7 @@ The orders, all of them: `--help` of either program ends with them (`desk/src/dr
 - **A dropdown**: `pick "Page" "Cacti"`. **A bar**: `set "Height" 2.5` (its figure, a length in m) or `set "Height" 40%`. **A box**: `click`.
 - **Wait for what you need, not for seconds**: `wait settled` (all is in round the eye, its stones in their rocks' pictures), `wait "Saved"`, `wait "the ramp" down` (any state `here` or an answer names).
 - **In the world**: the view is clicked by itself when the mouse is to turn it, no menu open; `turn 40 -5` right and up, degrees, exact; `key W 3` three seconds forward; `face "DHD"` turns to it ("gate", "jumper", "the ramp", a seat, "the sun" as well).
+- **A controller**: `pad X+left:-1,0 1` holds its X and pushes its left stick left for a second; `pad hold X` keeps it so till the next `pad`, `pad` alone lets all go. No real one is read, unless opened with `--pads`.
 - **Dialling by hand** (only to try the DHD or its address book): `use "the DHD"` walks to it and opens its book; a world picked there (`click "Alaris"`) lights the next key to press. Then `hold F` (the mouse freed, the view leaning after it: the pointer is kept on what it was sent to), `click "next"` once a sign, `click "DHD dome"`, `release F`. Any key by its sign: `click "DHD a"`, `click "DHD A"`.
 - **A flare on the sun**: `flare 2` adds twice its light within a second or so, `flare 25 0` a great one now, `flare 0` takes it away.
 - **Pictures**: `shot a.png`, or `shot a.png view` for the view alone, in the folder (a tab of the editor's out in a window is pictured beside it: `a.Sound-Map.png`). Several: after the last, `sheet all.png` lays those taken since the last sheet side by side, small, each with its name: look at that one. A kind of ground, in the editor: `ground "Sand" "Low sun"` shows it alone in the Texture Viewer, `grounds "Sand" sand.png` writes its sheet by every light and distance ([a texture proposed](a-ground-texture-proposed.md)).
@@ -29,7 +30,7 @@ The orders, all of them: `--help` of either program ends with them (`desk/src/dr
 
 - **The game's own sound**: `sound` begins to keep what is heard, and from then on tells it: what the ear is used to, each sound, its level, how far it is and where; what lies round, the season, and who sings or calls there, how many of each kind and how often now. `sounds trip.wav` writes in the folder what was heard since the last time, and tells how loud it was in each ear, second by second and by octave.
 
-A driven copy is silent, always (the owner, 2026-12-23: "Sound should be disabled in a driven copy"): nothing turns its sound on; what would be heard is told by `sound` and written by `sounds`.
+A driven copy is silent, always (the owner, 2026-12-23: "Sound should be disabled in a driven copy"): no order turns its sound on (its owner may hear the one they click, by "Sound" in their overview: nothing for you to do); what would be heard is told by `sound` and written by `sounds`.
 
 Not for a timing: a driven copy rests at ten frames a second between orders (`frames 5` counts them while an order runs), and what goes by the clock, a load, takes longer in it than in the game played. What it cannot do yet, a note to `ascended-editor`:
 

@@ -212,6 +212,10 @@ pub struct Turns {
     pub next: Vec<Ticket>,
     /// Since when the owner has them paused: what runs ends, nothing new starts but their own game.
     pub paused: Option<i64>,
+    /// The game's hidden runs are seen in a window.
+    pub shown: bool,
+    /// A session's open copy is heard while its window has the focus.
+    pub heard: bool,
     pub mode: Mode,
     pub favour: Favour,
     /// What the sessions were last told of the plan's pace.
@@ -472,7 +476,22 @@ fn fresh(file: &Path, at: &mut u64) -> (bool, Vec<Value>) {
 pub const PAUSED: &str = "paused.json";
 /// The turns paused, or started again.
 pub fn pause(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
-    let file = dir.join(PAUSED);
+    put_there(dir, PAUSED, on, now)
+}
+/// The game's hidden runs seen in a window (2026-12-25: "a switch somewhere to have all sessions show what they do"), as the game itself reads it
+/// (`desk/src/shown.rs`, told where by scripts/turn.mjs): there, they are.
+pub const SHOWN: &str = "show.json";
+pub fn show(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
+    put_there(dir, SHOWN, on, now)
+}
+/// A session's open copy heard while its window has the focus (the same day: "only the one I focus manually tho, and muted if not focused"), as the copy
+/// reads it (`desk/src/ear.rs`).
+pub const HEARD: &str = "sound.json";
+pub fn hear(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
+    put_there(dir, HEARD, on, now)
+}
+fn put_there(dir: &Path, name: &str, on: bool, now: i64) -> std::io::Result<()> {
+    let file = dir.join(name);
     match on {
         true => std::fs::create_dir_all(dir).and_then(|()| std::fs::write(file, serde_json::json!({ "at": now }).to_string())),
         false => std::fs::remove_file(file),
@@ -640,6 +659,6 @@ impl Reading {
         let gather = timings.filter(|_| mode.timings() && !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
-        Turns { running, next, paused, mode, favour, pace, gather, done: self.done.clone(), past: self.past.clone(), caught: self.caught.clone(), names: self.names.clone(), notes: self.notes.clone() }
+        Turns { running, next, paused, shown: dir.join(SHOWN).exists(), heard: dir.join(HEARD).exists(), mode, favour, pace, gather, done: self.done.clone(), past: self.past.clone(), caught: self.caught.clone(), names: self.names.clone(), notes: self.notes.clone() }
     }
 }

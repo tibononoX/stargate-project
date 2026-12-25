@@ -20,6 +20,8 @@ use crate::told::Told;
 pub(super) struct Driving {
     driver: Driver,
     seen: Seen,
+    /// The owner's ear at it, while they ask for it.
+    ear: crate::ear::Ear,
 }
 /// What it is asked from one frame to the next.
 struct Seen {
@@ -36,7 +38,7 @@ impl Driving {
         let Some(folder) = &t.drive else { return Ok(None) };
         let driver = Driver::new(folder, t.who.as_deref())?;
         let seen = Seen { folder: driver.folder().into(), shooting: Shooting::default(), screen: Screen::default(), over: Over::default(), began: Instant::now() };
-        Ok(Some(Driving { driver, seen }))
+        Ok(Some(Driving { driver, seen, ear: Default::default() }))
     }
     /// A frame about to be shown: its picture kept, if an order asked for it.
     pub fn shown(&mut self, card: &crate::card::Card, picture: &wgpu::Texture) {
@@ -73,6 +75,11 @@ impl App {
             d.driver.beat(&mut Playing { app: self, events, seen: &mut d.seen }, now);
             if d.driver.closes && d.driver.rests().is_some() {
                 events.exit();
+            }
+            if let Some(r) = &self.running
+                && let Some(f) = &r.flown
+            {
+                d.ear.beat(f, r.window.has_focus(), now, (&r.screened.ui.settings.sound, &self.o.root));
             }
         }
         if let Some(r) = &mut self.running {
@@ -132,6 +139,12 @@ impl Drives for Playing<'_> {
                     Input::Text(t) => r.screened.input.text.push_str(&t),
                     Input::Ask(a) => r.screened.input.asks.push(a),
                     Input::Mouse([x, y]) => r.moved(x, y),
+                    Input::Pad(p) => {
+                        let was = r.pads.list.first().map(|h| h.buttons.clone()).unwrap_or_default();
+                        r.screened.input.pad.extend(p.down.iter().filter(|k| !was.get(**k).is_some_and(|b| b.0)).map(|k| (None, *k)));
+                        r.pads.list = vec![p.held()];
+                        r.pads.shown(&mut r.screened.input.pads);
+                    }
                     _ => {}
                 }
             }
