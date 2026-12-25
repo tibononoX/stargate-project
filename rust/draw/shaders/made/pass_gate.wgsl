@@ -107,7 +107,7 @@ fn main_() {
   } else {
     t2_ = vec3f(0.0);
   }
-  let lit: vec3f = metalLit_(fallsHere_(), v_world, fr.u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine_gate.w, sky, select(1.0, mix(0.8, 1.8, metal.rubbed), part < 5))
+  let lit: vec3f = metalLit_(fallsHere_(), v_world, fr.u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine_gate.w, sky, select(1.0, mix(0.8, 1.8, metal.rubs_), part < 5))
     + reflects(c) * lampsFall_(v_world - fr.u_eyeAt, out_, 0.0, t2_);
   let seen_: vec3f = asSeen(lit * v_shine_gate.xyz + v_air_gate.xyz);
   if (inLight()) {

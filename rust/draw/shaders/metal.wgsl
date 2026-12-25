@@ -37,7 +37,7 @@ fn metalNoise_(p: vec3f) -> vec4f {
 // What a place of it is like: how light against its mean, 1 as it is; how much it is rubbed, 0 to 1; the slope of its grain.
 struct Metal_ {
   tone: f32,
-  rubbed: f32,
+  rubs_: f32, // (Not `rubbed`, a function of the hull's: a program takes in what it names, and the gate's took in the whole ship.)
   slope: vec3f,
 }
 
@@ -90,10 +90,10 @@ fn metal_(p: vec3f, px: f32) -> Metal_ {
   // (Their edges worn by that grain, not blurred.)
   let worn: f32 = 0.10 * (coarse.w - 0.5) * there + 0.14 * (grain.w - 0.5) * near + 0.10 * (pores.w - 0.5) * close;
   let smudge: f32 = smoothstep(0.50, 0.74, 0.4 * metalNoise_(p * 6.1 + 31.0).w + 0.3 * metalNoise_(p * 15.7 + 3.0).w + 0.3 * small + worn);
-  let rubbed: f32 = 1.0 - (1.0 - 0.85 * swipes) * (1.0 - 0.5 * smudge);
+  let rubs_: f32 = 1.0 - (1.0 - 0.85 * swipes) * (1.0 - 0.5 * smudge);
   let cloud: f32 = 0.6 * metalNoise_(p * 3.4 + 5.7).w + 0.4 * metalNoise_(p * 8.9 + 1.3).w;
-  let tone: f32 = 1.0 + 0.22 * (cloud - 0.5) + 0.52 * (rubbed - RUBBED_) + 0.12 * (coarse.w - 0.5) * there + 0.22 * (grain.w - 0.5) * near + 0.26 * (pores.w - 0.5) * close;
-  return Metal_(tone, rubbed, 0.04 * coarse.xyz * there + 0.07 * grain.xyz * near + 0.09 * pores.xyz * close);
+  let tone: f32 = 1.0 + 0.22 * (cloud - 0.5) + 0.52 * (rubs_ - RUBBED_) + 0.12 * (coarse.w - 0.5) * there + 0.22 * (grain.w - 0.5) * near + 0.26 * (pores.w - 0.5) * close;
+  return Metal_(tone, rubs_, 0.04 * coarse.xyz * there + 0.07 * grain.xyz * near + 0.09 * pores.xyz * close);
 }
 
 // The DHD's bronze, as on the photographs of the owner's of 2026-12-25: near black, with soft golden brown clouds a hand or two wide blown over it, hardly rubbed,
@@ -123,8 +123,8 @@ fn bronze_(p: vec3f, px: f32) -> Bronze_ {
     pores = 0.6 * metalNoise_(p * 900.0 + 4.0) + 0.4 * metalNoise_(p.zxy * 1900.0 + 6.0).yzxw;
   }
   let golden: f32 = smoothstep(0.24, 0.84, blown + 0.14 * (coarse.w - 0.5) * there + 0.14 * (grain.w - 0.5) * near + 0.10 * (pores.w - 0.5) * close);
-  let rubbed: f32 = 0.6 * swiped_(p + 5.1, vec2f(0.8829, 0.4695), px);
-  let tone: f32 = 1.0 + 0.16 * (rubbed - 0.06) + 0.08 * (coarse.w - 0.5) * there + 0.16 * (grain.w - 0.5) * near + 0.20 * (pores.w - 0.5) * close;
+  let rubs_: f32 = 0.6 * swiped_(p + 5.1, vec2f(0.8829, 0.4695), px);
+  let tone: f32 = 1.0 + 0.16 * (rubs_ - 0.06) + 0.08 * (coarse.w - 0.5) * there + 0.16 * (grain.w - 0.5) * near + 0.20 * (pores.w - 0.5) * close;
   return Bronze_(mix(vec3f(0.66, 0.65, 0.65), vec3f(1.46, 1.26, 1.02), golden) * tone, 0.05 * coarse.xyz * there + 0.08 * grain.xyz * near + 0.08 * pores.xyz * close);
 }
 
