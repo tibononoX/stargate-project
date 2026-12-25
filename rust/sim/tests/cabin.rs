@@ -7,6 +7,7 @@ use forms::jumper::ramp::hinge;
 use forms::jumper::shape::SHAPE;
 use forms::jumper::solid::{ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Parked, into_ship, out_of_ship, turn_of};
+use sim::aboard::lamps::{LAMPS_ALL, LAMPS_OUT, lamps_asked};
 use sim::aboard::{blocks_near, down, floor_at, floors_near};
 use sim::foot::{Ground, Input, Mover, Pace, RADIUS, Solid, moved};
 use sim::ship::STANDS;
@@ -44,7 +45,7 @@ fn he_walks_all_over_the_cabin_upright_and_free() {
     let mut wrong = Vec::new();
     for (turned, door) in [(0.0, 1.0), (0.4, 1.0), (0.785, 1.0), (0.785, 0.0), (1.3, 1.0), (2.5, 1.0)] {
         let ship = Ship { now: solid_now(&solid, 0.0, door), solid: solid.clone(), p: Parked { at: [3.0, 40.0, -7.0], turn: turn_of(turned) } };
-        let (feet, mut stood, mut ducked, mut stuck) = (40.0 + STANDS + floor(), 0, 0, 0);
+        let (feet, mut stood, mut ducked, mut stuck, mut unlit) = (40.0 + STANDS + floor(), 0, 0, 0, 0);
         println!("turned {turned}, its door {door}:");
         for k in 0..((bulkhead_at() + 3.6 - hinge()[1]) / 0.1) as usize {
             let mut line = String::new();
@@ -58,6 +59,7 @@ fn he_walks_all_over_the_cabin_upright_and_free() {
                     continue;
                 }
                 stood += 1;
+                unlit += usize::from(own[2] > hinge()[1] && lamps_asked(LAMPS_OUT, &ship.p, [x, feet, z], false) == LAMPS_OUT);
                 let from = Mover::standing([x, g.surface_at(x, z, feet + 0.3), z], 0.0);
                 let (mut low, mut far) = (false, 0.0_f64);
                 for way in [[1.0, 0.0], [0.7, 0.7], [0.0, 1.0], [-0.7, 0.7], [-1.0, 0.0], [-0.7, -0.7], [0.0, -1.0], [0.7, -0.7]] {
@@ -83,15 +85,38 @@ fn he_walks_all_over_the_cabin_upright_and_free() {
         let (fore, b) = ship.goes(aft, [0.0, 1.0], 150);
         let along = |m: &Mover| into_ship(&ship.p, [m.x, m.y - STANDS, m.z], false)[2];
         println!(
-            "{stood} places, {ducked} where he crouches, {stuck} that hold him; aft to {:.2} (hinge {:.2}, wall {:.2}), back to {:.2}",
+            "{stood} places, {ducked} where he crouches, {stuck} that hold him, {unlit} where it stays dark; aft to {:.2} (hinge {:.2}, wall {:.2}), back to {:.2}",
             along(&aft),
             hinge()[1],
             bulkhead_at(),
             along(&fore)
         );
-        if stood < 100 || ducked + stuck > 0 || a || b || (door > 0.5 && (along(&aft) > hinge()[1] + 1.0 || along(&fore) < bulkhead_at() + 1.0)) {
+        if stood < 100 || ducked + stuck + unlit > 0 || a || b || (door > 0.5 && (along(&aft) > hinge()[1] + 1.0 || along(&fore) < bulkhead_at() + 1.0)) {
             wrong.push((turned, door));
         }
     }
     assert!(wrong.is_empty(), "turned so, its door so: {wrong:?}");
+}
+
+/// On the ground all round it, even against its nose or its ramp shut, none of its lamps are asked for, lit already or not (the owner, 2026-12-25:
+/// "walking in front of the jumper, outside, seems to power it up, it shouldn't").
+#[test]
+fn it_stays_dark_for_who_walks_round_it() {
+    let (wide, long) = (0.5 * sim::ship::WIDE, 0.5 * sim::ship::LONG);
+    for turned in [0.0, 0.785, 2.5] {
+        let p = Parked { at: [3.0, 40.0, -7.0], turn: turn_of(turned) };
+        for (i, k) in (-30..=30).flat_map(|i| (-80..=80).map(move |k| (i, k))) {
+            let (x, z) = (f64::from(i) * 0.1, f64::from(k) * 0.1);
+            // (Round its hull, and behind it as near as its shut ramp's foot.)
+            if x.abs() < wide && z < long && z > hinge()[1] - RADIUS {
+                continue;
+            }
+            for up in [-0.15, 0.0, 0.15] {
+                let feet = out_of_ship(&p, [x, up, z]);
+                for was in [LAMPS_OUT, LAMPS_ALL] {
+                    assert_eq!(lamps_asked(was, &p, feet, false), LAMPS_OUT, "turned {turned}, {x:.1} across, {z:.1} along, {up} up");
+                }
+            }
+        }
+    }
 }
