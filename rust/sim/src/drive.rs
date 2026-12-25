@@ -1,13 +1,14 @@
 //! The puddle jumper's space mode (today's `camera/jumperSpace.ts`). In flight mode, out of its world's air, it is in space mode by itself: its
-//! drive carries it faster than its own speed, by as much as the bodies round it allow there, growing as it gets away from them. One speed is
-//! where the two modes meet: what flight mode can stop from in the height where space begins. Its own speed stays a real one, the one gravity
+//! drive carries it faster than its own speed, by as much as the bodies round it allow there, growing as it gets away from them. In flight mode it
+//! helps already from a little over its world's highest land (the owner, 2026-12-25: "it needs to be more gradual"): one rule all the way up, no
+//! step where space begins. Its own speed stays a real one, the one gravity
 //! pulls on; what the drive adds is the drive's alone, gone at once when it is powered off. Far out it is kept from the body whose pull holds
 //! it, in the system's axes, still among the stars; near a moon it is carried with it, and with its ground's turning. Pure.
 use base::sums::{acos, asin, cos, exp, length, power, sin};
 
 use crate::aloft::{Aloft, quat_of};
 use crate::ship::{Flight, Q, V3, add, closing_at, cross, dot, guard_of, limits_of, times, unit};
-use crate::space::{Body, CRUISE_LEAST, CRUISE_TOP, FALL, GROW, Which, allowed_in, held_for};
+use crate::space::{Body, CRUISE_LEAST, CRUISE_TOP, FALL, GROW, GROW_NEAR, Which, allowed_in, held_for};
 
 /// Space mode's most comes in from the top of its world's air out to so many times as high again over it.
 pub const SPACE_BLEND: f64 = 1.0;
@@ -83,7 +84,8 @@ pub fn own_most(top: f64, f: &Flight) -> f64 {
 pub fn hands_at(top: f64, own: f64, f: &Flight) -> f64 {
     own.min(closing_at(top, guard_of(f)))
 }
-/// The fastest flight mode goes so high over the sea, m/s, on its way up to `hands` where space begins.
+/// The fastest flight mode went so high over the sea, m/s, before its drive helped it there: what the air is still heard and felt by (the owner, 2026-12-25:
+/// "jumper keeps its current wind sound").
 pub fn climb_most(altitude: f64, top: f64, hands: f64) -> f64 {
     hands * (altitude / top.max(1.0)).max(0.25).min(1.0).sqrt()
 }
@@ -92,26 +94,40 @@ pub fn closes_at(throttle: f64, top: f64, hands: f64, f: &Flight) -> f64 {
     let least = hands.min(limits_of(f, 0.0, top, 1.0).1);
     least + throttle.min(1.0).max(0.0) * (hands - least)
 }
-/// A body as space mode meets it: where space begins over it, m over its ground; that ground over its radius, m; its own engines' most there; how much
-/// longer it holds one back, by its mass (`held_for`).
+/// Its drive comes in so high over a body's highest land, m, and wholly over some so much more; over a small body, no more than such shares of its radius.
+const HELPS: [f64; 2] = [3_000.0, 8_000.0];
+const HELPS_SMALL: [f64; 2] = [0.05, 0.1];
+/// Where that is over a body: from so high, over so much, m.
+pub fn helps_from(highest: f64, radius: f64) -> [f64; 2] {
+    let [from, over] = [0, 1].map(|k| HELPS[k].min(HELPS_SMALL[k] * radius));
+    [highest.max(0.0) + from, over]
+}
+/// How much of a height its drive counts, m: none under where it comes in, gently more over it, no kink; far up, all but a little.
+pub fn counted(height: f64, [from, over]: [f64; 2]) -> f64 {
+    let x = (height - from).max(0.0);
+    x * x / (x + over).max(1.0)
+}
+/// A body as space mode meets it: where space begins over it, m over its ground; where its drive comes in over that (`helps_from`); that ground over its
+/// radius, m; its own engines' most there; how much longer it holds one back, by its mass (`held_for`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Meets {
     pub top: f64,
+    pub helps: [f64; 2],
     pub ground: f64,
     pub own: f64,
     pub held: f64,
 }
-/// The most it may go in space mode at a place, heading `ahead` (a unit long), m/s, and the body that holds it back there (none: open space).
+/// The most it may go with its drive at a place, heading `ahead` (a unit long), m/s, and the body that holds it back there (none: open space).
 pub fn space_most<'a>(bodies: &'a [Body], at: V3, ahead: V3, meets: &dyn Fn(&Body) -> Meets, f: &Flight) -> (f64, Option<&'a Body>) {
     space_most_of(bodies.iter().map(|b| (b, meets(b))), at, ahead, f)
 }
 /// The same, each body told with how it is met.
 pub fn space_most_of<'a>(bodies: impl Iterator<Item = (&'a Body, Meets)>, at: V3, ahead: V3, f: &Flight) -> (f64, Option<&'a Body>) {
     let (mut most, mut by) = (CRUISE_TOP, None);
-    for (b, Meets { top, ground, own, held }) in bodies {
+    for (b, Meets { helps, ground, own, held, .. }) in bodies {
         let height = length([at[0] - b.at[0], at[1] - b.at[1], at[2] - b.at[2]]) - b.radius - ground;
         let stops = own.min(closing_at(height, guard_of(f)));
-        let here = stops + space_share(height, top) * (allowed_in(b, at, ahead, f.nears * held) - stops).max(0.0);
+        let here = stops + allowed_in(b, at, ahead, f.nears * held) * (counted(height, helps) / (height + ground).max(1.0));
         if here < most {
             (most, by) = (here, Some(b));
         }
@@ -122,12 +138,20 @@ pub fn space_most_of<'a>(bodies: impl Iterator<Item = (&'a Body, Meets)>, at: V3
 pub fn drive_to(throttle: f64, most: f64, own: f64, share: f64) -> f64 {
     (throttle.min(1.0).max(0.0) * most - if own > 0.0 { own } else { share * own }).max(0.0)
 }
-/// Its drive grows in full from so much of space mode's most come in.
-pub const DRIVE_IN: f64 = 0.1;
-/// Its drive's part a beat later (`dt` s), m/s, going for `to`; `by`: what holds it back.
-pub fn driven_on(drive: f64, to: f64, own: f64, share: f64, by: Option<&Body>, dt: f64) -> f64 {
+/// How soon its speed grows by as much again and more (e times), s: longer near a body, so that it leaves it evenly; from a radius over it, as in open space.
+pub fn grows_in(bodies: &[Body], at: V3) -> f64 {
+    let near = bodies.iter().map(|b| (length([at[0] - b.at[0], at[1] - b.at[1], at[2] - b.at[2]]) - b.radius) / b.radius.max(1.0)).fold(1.0, f64::min).max(0.0);
+    GROW_NEAR + (GROW - GROW_NEAR) * near * near * (3.0 - 2.0 * near)
+}
+/// From rest it grows as if it went already at so much of the most there, never over `CRUISE_LEAST`.
+const FROM_REST: f64 = 0.05;
+pub fn from_rest(most: f64) -> f64 {
+    (FROM_REST * most).min(CRUISE_LEAST)
+}
+/// Its drive's part a beat later (`dt` s), m/s, going for `to`, the most there and how soon its speed grows (`grows_in`) told; `by`: what holds it back.
+pub fn driven_on(drive: f64, to: f64, own: f64, [most, grows]: [f64; 2], by: Option<&Body>, dt: f64) -> f64 {
     if drive <= to {
-        return to.min(drive + (share * CRUISE_LEAST).max(((share / DRIVE_IN).min(1.0) * (drive + own.max(0.0))) / GROW) * dt);
+        return to.min(drive + (drive + own.max(0.0)).max(from_rest(most)) / grows * dt);
     }
     to + (drive - to) * exp(-dt / (FALL * by.map_or(1.0, held_for).min(1.0)))
 }

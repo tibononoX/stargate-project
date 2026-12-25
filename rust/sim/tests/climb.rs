@@ -6,7 +6,6 @@ mod by_hand;
 use base::sums::length;
 use by_hand::{Chart, UP, steered};
 use sim::air::Air;
-use sim::drive::path_of;
 use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
 use sim::ship::{Body, FLIGHT, V3};
 use sim::space::{self, Which};
@@ -42,8 +41,7 @@ fn gone(here: &Here, mass: f64, up: bool, far: f64) -> Gone {
         beat(&mut f, &Beat { ask, throttle, here, land: &land, sky: &sky, step: DT, flight: &FLIGHT });
         let high = f.ship.at[1];
         if !turning && k % 12 == 0 {
-            let path = path_of(f.ship.q, f.ship.lags);
-            let speed = f.goes(here.spin).map_or_else(|| length([0, 1, 2].map(|i| f.ship.v[i] + path[i] * f.drive)), length);
+            let speed = f.goes(here.spin).map_or_else(|| length(by_hand::going(&f)), length);
             out.push([(k - 720) as f64 * DT, high, speed]);
         }
         if !turning && if up { high > far } else { high < 100.0 } {
@@ -56,7 +54,7 @@ fn gone(here: &Here, mass: f64, up: bool, far: f64) -> Gone {
 fn told(way: &Gone, [low, high]: [f64; 2]) -> (f64, f64) {
     let within: Vec<&[f64; 3]> = way.iter().filter(|w| w[1] >= low && w[1] <= high).collect();
     let took = within.last().unwrap()[0] - within[0][0];
-    let most = way.windows(11).filter(|w| w[0][2].min(w[10][2]) > 1000.0).map(|w| (w[10][2] / w[0][2]).ln().abs()).fold(0.0, f64::max);
+    let most = way.windows(11).filter(|w| w[0][2].min(w[10][2]) > 1000.0 && w[0][1].max(w[10][1]) < 4.0e5).map(|w| (w[10][2] / w[0][2]).ln().abs()).fold(0.0, f64::max);
     (took, most)
 }
 
@@ -77,6 +75,42 @@ fn up_to_space_and_down_its_speed_changes_evenly() {
             }
             let (took, most) = told(&way, [150.0, 2.0e5]);
             println!("  between the ground and 200 km {took:.1} s; its speed times {:.2} in a second at the most", most.exp());
+            assert!(took < 35.0 && most.exp() < 1.8, "{took} {most}");
+            assert!(way.iter().all(|w| w[1] > 5.0));
         }
     }
+}
+/// Its engine cut on its way up or down, high in the air: what its drive carried is its own at once, no faster than an orbit; it comes down as anything
+/// thrown does, and the ground stops it.
+#[test]
+fn its_engine_cut_on_the_way_it_falls_and_the_ground_stops_it() {
+    let bodies = [space::Body { key: Which::Home, id: Some(0), at: [0.0; 3], radius: EARTH.radius, mass: 1.0, sphere: 1e9 }];
+    let sky = Sky { bodies: &bodies, axes: [[1.0, 0.0, 0.0], UP, [0.0, 0.0, 1.0]], grounds: &[] };
+    let chart = Chart { at: UP, radius: EARTH.radius };
+    let flat = |_: f64, _: f64| 0.0;
+    let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
+    let land = Land { ground: &flat, radio: &flat, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+    let mut f = Flying::new(Body { v: [0.0, 0.0, 800.0], ..Body::parked([0.0, 40_000.0, 0.0], 0.0) }.running(true).flight_mode(true));
+    // (Its nose down by 30 degrees.)
+    f.ship.q = [15f64.to_radians().cos(), 15f64.to_radians().sin(), 0.0, 0.0];
+    f.ship.asleep = false;
+    let go = |f: &mut Flying, throttle: f64| {
+        beat(f, &Beat { ask: sim::ship::Ask { throttle, ..Default::default() }, throttle, here: &EARTH, land: &land, sky: &sky, step: DT, flight: &FLIGHT });
+    };
+    (0..360).for_each(|_| go(&mut f, 1.0));
+    let before = length(by_hand::going(&f));
+    assert!(f.drive > 500.0 && f.helped.is_some(), "its drive helps it there: {}", f.drive);
+    f.ship = f.ship.running(false);
+    go(&mut f, 0.0);
+    let after = length(f.ship.v);
+    println!("cut at {before:.0} m/s, {:.1} km up: {after:.0} m/s, its drive {}", f.ship.at[1] / 1e3, f.drive);
+    assert!(f.drive == 0.0 && (after - before).abs() < 25.0, "{before} {after}");
+    let mut low = f64::INFINITY;
+    for _ in 0..24_000 {
+        go(&mut f, 0.0);
+        f.ship = sim::struck::grounded(&f.ship, &flat).0;
+        low = low.min(f.ship.height_over(&flat));
+    }
+    println!("  the lowest {low:.2} m, then {:.2} m up at {:.2} m/s", f.ship.at[1], length(f.ship.v));
+    assert!(low > -0.7 && f.ship.at[1] < 1.0 && length(f.ship.v) < 0.1);
 }

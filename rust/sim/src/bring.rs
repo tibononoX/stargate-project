@@ -165,7 +165,9 @@ impl Bring {
         let high = length(s.at) - s.rules.sea();
         let nears = if s.to.ground && in_air { s.rules.nears(left, high) } else { left / NEARS_OUT };
         let [least, most] = s.flying.space.map_or_else(|| s.rules.level(high), |m| [0.0, m.0]);
-        let throttle = ((nears - least) / (most - least).max(1.0)).clamp(0.0, self.set);
+        // (Its drive helping it, its throttle is a share of the most with it as well.)
+        let driven = s.flying.helped.map_or(1.0, |m| nears / m.max(1.0));
+        let throttle = ((nears - least) / (most - least).max(1.0)).min(driven).clamp(0.0, self.set);
         (Gives { ask: Ask { throttle, ..ask }, throttle, mode: false }, Stands::Goes)
     }
 }

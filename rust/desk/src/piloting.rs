@@ -156,7 +156,10 @@ impl Piloting {
         let down = r / (r + b.at[1]).max(1.0);
         let pull = here.gravity * down * down;
         let [felt, pushed] = felt::own_ways(&self.flying, pull);
-        let going = Going { speed: self.speed(r), push: pushed[2], hard: pushed.iter().map(|v| v * v).sum::<f64>().sqrt(), grows: 0.0, altitude: b.at[1] - sea.unwrap_or(0.0) };
+        // (The air is heard as it was before its drive helped it there: by its own speed, no faster than flight mode went so high.)
+        let (altitude, (home, hands)) = (b.at[1] - sea.unwrap_or(0.0), sim::flying::tops(&here, &FLIGHT));
+        let air = base::sums::length(b.v).min(sim::drive::climb_most(altitude, home.top, hands));
+        let going = Going { speed: self.speed(r), push: pushed[2], hard: pushed.iter().map(|v| v * v).sum::<f64>().sqrt(), grows: 0.0, altitude, air };
         self.feeling = self.feeling.step(&going, self.mode(), here.air.as_ref(), step);
         let hand = (self.mode() == Mode::Space).then_some([[-ask.pitch, -ask.yaw, ask.roll], [-ask.strafe, ask.lift, ask.throttle]]);
         let moves = Moves { turns: b.w, felt, ahead: felt::seat_push(&self.feeling), hand };
@@ -170,9 +173,9 @@ impl Piloting {
             (true, Some(_)) => Mode::Space,
         }
     }
-    /// What its space drive adds along its path, m/s: none but in space mode.
+    /// What its space drive adds along its path, m/s: none low down.
     pub fn driven(&self) -> f64 {
-        if self.flying.space.is_some() { self.flying.drive } else { 0.0 }
+        self.flying.drive
     }
     /// How it goes as the land sees it, on the chart, m/s: its own speed, across stretched to its height (as today's `seenOf`), and its drive's part.
     pub fn goes(&self, radius: f64) -> [f64; 3] {
