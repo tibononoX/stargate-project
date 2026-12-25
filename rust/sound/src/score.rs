@@ -25,9 +25,9 @@ use crate::layers::{Layer, Layers, Place, Told, Voice};
 use crate::life::{self, Moment, Singer};
 use crate::living::Living;
 use crate::loudness::{Ear, NOMINAL, Range, sum};
-use crate::made::{ClipPlay, Drive, Gen, Wind as WindGen};
+use crate::made::{Drive, Gen, Wind as WindGen};
 use crate::mixer::{BEDS, LATEST, Order, POINTS, Placing, STREAMS, Sides};
-use crate::own::{Own, WIDE, place_of};
+use crate::own::{Own, place_of};
 use crate::place::{Air, Around, EARTH, UNHEARD, Way, room, way};
 use crate::ride::{self, Riding};
 use crate::table::{Family, Row, TABLE, row};
@@ -297,7 +297,7 @@ impl Hearing {
     pub fn own(&self) -> &Own {
         &self.own
     }
-    /// Heard by other figures, voices or recordings from the next beat on: a wide sound made otherwise begins again.
+    /// Heard by other figures and voices from the next beat on: the leaves, where the wind's are others, begin again.
     pub fn heard_by(&mut self, own: &Own) {
         let was = std::mem::replace(&mut self.own, *own);
         for b in 0..BEDS {
@@ -307,7 +307,7 @@ impl Hearing {
                 // (Its kind has callers of its own now, or no more: its numbers changed are not the crowd's.)
                 CHORUSES..DRONES => self.living.crowd(b - CHORUSES).is_some_and(|c| was.crowds(c.kind) != own.crowds(c.kind)),
                 _ => false,
-            } || b < WIDE.len() && was.recorded[b] != own.recorded[b];
+            };
             if other && self.beds_on[b] {
                 self.beds_on[b] = false;
                 self.send(Order::BedStop(b));
@@ -640,9 +640,9 @@ impl Hearing {
         let bloom = if f.bloom > 0.0 && f.air > 0.0 && self.air.carries() { ear.gain(s.way.spl) * f.bloom } else { 0.0 };
         Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late: s.way.late.min(LATEST), wide, send: echo, bloom, lfe: gain * f.low, own: f.air <= 0.0 }
     }
-    /// What a sound of a layer is multiplied by: whether it is heard at all, and how it is brought to another way's loudness.
+    /// What a sound of a layer is multiplied by: whether it is heard at all.
     fn let_out(&self, l: Layer) -> f32 {
-        self.layers.gain(l) * self.own.brought.filter(|b| b.0.has(l)).map_or(1.0, |b| crate::dsp::gain(b.1))
+        self.layers.gain(l)
     }
     fn spl(&self, name: &str) -> f32 {
         self.own.named(name).spl
@@ -686,12 +686,7 @@ impl Hearing {
         };
         if heard && !self.beds_on[b] {
             let seed = self.wides.whole();
-            // (A recording in its place: each side at another place in it, so that they are not one.)
-            let recorded = self.own.recorded.get(b).copied().flatten();
-            let gens: [Gen; STREAMS] = std::array::from_fn(|k| match recorded {
-                Some(clip) => Gen::Clip(ClipPlay { clip, at: k as f64 / STREAMS as f64 * self.clips.pcm.get(clip).map_or(0.0, |p| p.len() as f64), pitch: 1.0, looped: true }),
-                None => make(k, seed.wrapping_add(k as u32 * 7919)),
-            });
+            let gens: [Gen; STREAMS] = std::array::from_fn(|k| make(k, seed.wrapping_add(k as u32 * 7919)));
             self.beds_on[b] = true;
             crate::mixer::bed(b, gens, sides).for_each(|o| self.send(o));
         } else if self.beds_on[b] {

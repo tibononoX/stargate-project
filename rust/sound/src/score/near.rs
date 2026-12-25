@@ -93,7 +93,7 @@ impl Hearing {
         let lift = 1.5 * r.here.trees / (r.here.trees + 0.3 * r.here.grass + 0.02) - 0.5;
         let from = beds::from_under(r, much, (60.0, 1.0), lift);
         for s in 0..STREAMS {
-            if self.beds_on[LEAVES] && through[s] != self.through[s] && self.own.recorded[LEAVES].is_none() {
+            if self.beds_on[LEAVES] && through[s] != self.through[s] {
                 self.turned[s] = self.now;
                 let seed = ((1000.0 * self.now) as u32).wrapping_add(7919 * s as u32);
                 self.send(crate::mixer::Order::BedSide(LEAVES, s, make(s, seed)));

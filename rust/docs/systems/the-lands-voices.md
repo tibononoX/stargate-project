@@ -2,8 +2,8 @@
 
 ## Job
 
-What the land itself sounds of, thing by thing, **in the game since 2026-12-24** (the owner: "just improve the sounds and put them in"; first held till it was heard): what the wind blows through, voice by voice; water, from places along its banks; what hides a sound besides the hills: woods, the gate, the DHD, the jumper, boulders; what happens seldom. Their numbers by name, which a file saved or a proposition's changes; files to listen to, each beside the plainer sound it took the place of.
-**Not its job**: who lives there, insects, frogs, birds ([the animals' voices](the-animals-voices.md)); the rest of what the game plays ([what is heard](what-is-heard.md), [sounds made](sounds-made.md)); by what a hearing is heard, and what is saved of it (`own.rs`: [what is heard](what-is-heard.md)); reading the files of propositions and showing them ([the Audio Tuner](the-audio-tuner.md), [a sound proposed](../recipes/a-sound-proposed.md)).
+What the land itself sounds of, thing by thing, **in the game since 2026-12-24** (the owner: "just improve the sounds and put them in"; first held till it was heard): what the wind blows through, voice by voice; water, from places along its banks; what hides a sound besides the hills: woods, the gate, the DHD, the jumper, boulders; what happens seldom. Their numbers by name, which a file saved changes; files to listen to, each beside the plainer sound it took the place of.
+**Not its job**: who lives there, insects, frogs, birds ([the animals' voices](the-animals-voices.md)); the rest of what the game plays ([what is heard](what-is-heard.md), [sounds made](sounds-made.md)); by what a hearing is heard, and what is saved of it (`own.rs`: [what is heard](what-is-heard.md)); hearing one alone, in a place that lets it out ([the Audio Tuner](the-audio-tuner.md)).
 
 ## Owns
 
@@ -33,7 +33,7 @@ Door sum: `69851483`
 
 ## In and out
 
-The game's hearing has every one of them (`Own::game`), under what is saved (`rust/saved/<family>/`). A tool lays others in an `Own` and gives it to a hearing (`heard_by`), at any time: from the next beat each voice that is there is heard in place of the plain sound of its kind, wherever the land has that kind; one that is not there is that plain sound, as loud as it was (`Own::default`, the bare table: none of them). Four families, by the names a file has them under: `wind-voices`, `water-voices`, `what-hides`, `night-callers`; `Own::whole` has every voice of one, as the code has them; `Own::without` takes one's voices out of any other (the Audio Tuner's A: the game as it was before them).
+The game's hearing has every one of them (`Own::game`), under what is saved (`rust/saved/<family>/`). A tool lays others in an `Own` and gives it to a hearing (`heard_by`), at any time: from the next beat each voice that is there is heard in place of the plain sound of its kind, wherever the land has that kind; one that is not there is that plain sound, as loud as it was (`Own::default`, the bare table: none of them). Four families, by the names a file has them under: `wind-voices`, `water-voices`, `what-hides`, `night-callers`; `Own::whole` has every voice of one, as the code has them.
 
 A bank is found on the ring the land was asked on, by what each `Patch` tells of its nearest river's middle (`away`) and of the height of the ground over the water (`over`); a land that tells neither (a tool's flat one) has its bank between two places asked.
 

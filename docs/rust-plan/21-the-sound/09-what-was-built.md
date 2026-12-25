@@ -38,14 +38,12 @@ into the game?": "Put it in"). That yes is for this step alone, not for what is 
   made to be, and today nothing lasted there. The insects are at the level they had, some 67 dB in a savanna's morning: loud.
 - **How loud, on real land** (one to two minutes' walk on each of four worlds, Normal, no gate): −33 to −40 LUFS by the land, −28 to −42 by the biome
   (two of the four heard before the cold was told).
-- **In the Audio Tuner** (2026-12-24, agreed with Tool - Ascended Editor): a cover picked is heard by its own line, by the same rule as the game's land; under
-  "Heard as", the biome marked "as before" is today's way (by order, `sound "Woods" "as before"`).
-- **The two ways are not equally loud there** (the 32 covers, dawn, noon, dusk and midnight, six worlds' voices, dB at the ear by the tuner's own figures;
-  `ascended/examples/two_ways.rs` tells them all, or a cover named hour by hour): within 3 dB in 88 of the 128, and on the whole the same (0.9 dB softer).
+- **In the Audio Tuner** (2026-12-24, agreed with Tool - Ascended Editor): a cover picked is heard by its own line, by the same rule as the game's land. Till
+  2026-12-25 today's way was there too, as a biome "as before": the owner wants the game's sound alone in it.
+- **The two ways were not equally loud there** (measured before the old one was taken out: the 32 covers, dawn, noon, dusk and midnight, six worlds' voices, dB at the ear by the tuner's own figures): within 3 dB in 88 of the 128, and on the whole the same (0.9 dB softer).
   Where they part it is what lives there, not a volume changed: fewer insects or none by day (at noon woods −17, temperate rainforest −27, evergreen forest
   −11, marsh −12; at dawn green ribbon −10, and swamp forest −14 with its birds softer too); frogs come at midnight (bog +27), insects on old lava (+21),
-  birds on bare rock at dawn (+10). **The louder of two sounds better to an ear, whichever it is**: the tuner brings them to one loudness only with its
-  second phase.
+  birds on bare rock at dawn (+10).
 - **Not done**: a tree, a perch, a reach of the brook as a thing of its own (since: S4's banks, [S8's perches](10-what-was-built-since.md#what-s8-does)); the boots' wet and frozen ground (S7; ice and snow are
   told, with today's steps on them).
 
@@ -99,13 +97,11 @@ into the game?": "Put it in"). That yes is for this step alone, not for what is 
   whole of the shingle and the rocks, are reasoned from the web game's recipes, the least sure.
 - **Not there**: rapids and falls, the land does not tell how steep a river runs; a rock in a brook as a thing of its own; ice that creaks (S10).
 
-## How a proposition is written and heard
+## How a voice's numbers are held
 
-Settled between Game - Sound and Tool - Ascended Editor, 2026-12-24, as the owner asked for them to work together. **One holder** (`sound/src/own.rs`) and one
-file, JSON, in `rust/ascended/sounds/<layer>/<letter>.json`: the wind's voices, water's, what hides, the night's, each voice by its numbers' names; one that
-is not named stays as it is today ([a sound proposed](../../../rust/docs/recipes/a-sound-proposed.md)). The tuner's phase 2 is merged, and the sound's side
-fitted to it on the branch of Game - Sound: **done, 2026-12-24**. **Next, Tool - Ascended Editor's**: the three families shown in the tuner, S2's covers in its
-words. The listening page goes once the tuner has all of its families.
+**One holder** (`sound/src/own.rs`): the wind's voices, water's, what hides, the night's, each voice by its numbers' names; what the owner saves in the Ascended Editor
+(`rust/saved/<family>/`) is laid over the code's. Settled between Game - Sound and Tool - Ascended Editor, 2026-12-24. The files of propositions there were beside them, heard against the
+game's in the Audio Tuner, went on 2026-12-25 with the comparison ([the owner's words](../../ascended-editor-plan/10-the-audio-tuner.md#no-comparison-2026-12-25)).
 
 **Mended 2026-12-24**: the hiss over sand was cut and begun again every second or so (seen in an open copy's recording, world 77's gate): a slow voice held one level, then snapped to the next. Each now glides from one to the next.
 

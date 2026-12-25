@@ -120,6 +120,7 @@ Only those given to a session, and not finished.
 | The suns | World - Suns |
 | How plants look | World - Plant generator |
 | The plant maker | World - Plant generator |
+| Through the gate | Game - Wormhole look |
 | The jumper's HUD | UI - Jumper HUD |
 | Flying better | UI - Jumper HUD |
 | The Ascended Editor | Tool - Ascended Editor |
