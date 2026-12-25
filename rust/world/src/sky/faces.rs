@@ -1,6 +1,5 @@
-//! The suns as they truly are (docs/rust-plan/19-the-suns, step 2), told while the new light is on: each one's light as an eye has it, its face, its flares;
-//! what the card draws of them (`Told`, draw/shaders/suns.wgsl); the eye's own white. Off, a sky's suns are as they were: a black body's colour and
-//! as much light as they warm, all with the Sun's edge.
+//! The suns as they truly are (docs/rust-plan/19-the-suns): each one's light as an eye has it, its face, its flares; what the card draws of them (`Told`,
+//! draw/shaders/suns.wgsl); the eye's own white.
 use base::sums::{asin, atan2, exp, log, log10, pow, sin, sin_cos, smooth};
 use rules::bodies::SystemBody;
 use rules::collapsed::{collapsed, from_its_world};
@@ -99,15 +98,13 @@ fn light_of(star: &Star) -> V3 {
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Lit {
     pub star: V3,
-    pub color: V3,
     pub exposure: f64,
 }
 /// What a sky knows of its suns as they are, made once.
 #[derive(Clone, Debug)]
 pub(super) struct Suns {
-    /// Its star's light, as it was and as an eye has it.
-    pub as_it_was: Lit,
-    truly: Lit,
+    /// Its star's light, as an eye has it.
+    pub lit: Lit,
     /// What each of its system's stars gives an eye where it warms as the Sun does, by its place in the system's map (`light_of`).
     lights: Vec<(usize, V3)>,
     /// The home system, whose clock times the flares for every body of it.
@@ -118,25 +115,25 @@ pub(super) struct Suns {
 }
 impl Suns {
     /// `insolation`: what warms the world, a share of the Sun's on the Earth, of all that light its days together; `exposed`: how far an eye opens to
-    /// a light of a colour, so strong.
-    pub fn of(system: &SkySystem, home: StarSystem, seed: u32, insolation: f64, as_it_was: Lit, exposed: impl Fn((V3, f64)) -> f64) -> Suns {
+    /// a light of a colour, so strong; `else_`: its star's colour, where its map says nothing of it.
+    pub fn of(system: &SkySystem, home: StarSystem, seed: u32, insolation: f64, else_: V3, exposed: impl Fn((V3, f64)) -> f64) -> Suns {
         let map = &system.map;
         let lights: Vec<(usize, V3)> = map.bodies.iter().enumerate().filter_map(|(k, b)| Some((k, light_of(b.star.as_ref()?)))).collect();
         // (A close pair warms it together: what is told is both's.)
         let stars = &map.system.stars;
-        let lit = &stars[..if map.system.layout.paired() { 2 } else { 1 }.min(stars.len())];
-        let all: f64 = lit.iter().map(|s| s.luminosity).sum();
-        let shares = |id: &str| lit.iter().find(|s| s.id == id).map_or(0.0, |s| if all > 0.0 { s.luminosity / all } else { 1.0 });
+        let both = &stars[..if map.system.layout.paired() { 2 } else { 1 }.min(stars.len())];
+        let all: f64 = both.iter().map(|s| s.luminosity).sum();
+        let shares = |id: &str| both.iter().find(|s| s.id == id).map_or(0.0, |s| if all > 0.0 { s.luminosity / all } else { 1.0 });
         let own = map.bodies[system.sun()].star.as_ref();
         let share = own.map_or(1.0, |s| shares(&s.id));
-        let light = own.map_or(as_it_was.color, light_of);
+        let light = own.map_or(else_, light_of);
         let star = light.map(|c| c * insolation * if share > 0.0 { share } else { 1.0 });
-        let day = lit.iter().fold([0.0; 3], |sum: V3, s| add3(sum, light_of(s).map(|c| c * insolation * shares(&s.id))));
+        let day = both.iter().fold([0.0; 3], |sum: V3, s| add3(sum, light_of(s).map(|c| c * insolation * shares(&s.id))));
         let day = if lum(day) > 0.0 { day } else { star };
-        let truly = Lit { star, color: star.map(|c| c / lum(star).max(1e-30)), exposure: exposed((day, 1.0)) };
+        let lit = Lit { star, exposure: exposed((day, 1.0)) };
         let hole = |b: &SystemBody| b.star.as_ref().is_some_and(|s| s.kind == StellarKind::BlackHole);
         let shown = map.bodies.iter().position(hole).filter(|_| collapsed(seed)).map(|k| (k, from_its_world(home.orbit.distance) * AU_M));
-        Suns { as_it_was, truly, lights, home, seed, shown }
+        Suns { lit, lights, home, seed, shown }
     }
 }
 
@@ -241,9 +238,6 @@ impl Told {
     /// The strongest other sun lighting what stands from its own side (`LandLight::beside`); whether its own picture of what stands is there. Out in
     /// space, where none of it is spread in a sky's light, by its whole light there (`out_there`: its way, its light).
     pub fn lit_beside(&mut self, l: &LandLight, pictured: bool, out_there: Option<[V3; 2]>) {
-        if self.white[3] == 0.0 {
-            return;
-        }
         let ([way, light], spread) = out_there.map_or((l.beside, 1.0), |b| (b, 0.0));
         (self.beside_to, self.beside) = (four(way, if pictured { 1.0 } else { 0.0 }), four(light, spread));
     }
@@ -300,24 +294,9 @@ fn told_of(times: f64) -> f64 {
 }
 
 impl Sky {
-    /// Its suns as they truly are, or as they were. True: it changed, and with it how far the eye opens by day.
-    pub fn look_at_suns(&mut self, truly: bool) -> bool {
-        if self.true_suns == truly {
-            return false;
-        }
-        self.true_suns = truly;
-        let lit = if truly { self.suns.truly } else { self.suns.as_it_was };
-        (self.star, self.star_color, self.exposure) = (lit.star, lit.color, lit.exposure);
-        true
-    }
     /// Its suns' faces now, and its star's light with its flare.
     pub(super) fn suns_now(&self, frame: &[V3; 3], out: &mut Hour) {
-        (out.star, out.told, out.dark) = (self.star, 1.0, 0.98);
-        if !self.true_suns {
-            out.faces.clear();
-            return;
-        }
-        out.dark = 1.0 - LEFT;
+        (out.star, out.told, out.dark) = (self.star, 1.0, 1.0 - LEFT);
         let time = out.time;
         let bodies = core::iter::once(self.system.sun()).chain(out.heavens.suns.iter().map(|s| s.body)).take(SUNS + 1);
         let mut n = 0;
@@ -407,7 +386,7 @@ impl Sky {
     /// How much the air bends light on its way to an eye so high, m: by how thick it is there. (As its suns were, as on the ground: from orbit a disc stood its
     /// own width over its glare.)
     pub(super) fn bends(&self, y: f64) -> f64 {
-        if self.true_suns { self.refract * exp(-y.max(0.0) / (self.air_now().gas * self.radius).max(1.0)) } else { self.refract }
+        self.refract * exp(-y.max(0.0) / (self.air_now().gas * self.radius).max(1.0))
     }
     /// How high what is so high is seen, degrees, by an air that bends so much, as the sky's pass has it (Bennett's).
     fn lifted(there: f64, bends: f64) -> f64 {
@@ -479,7 +458,7 @@ impl Sky {
     }
     /// How wide another sun is from so far, m, its radius in radians: the one hole that is seen from its world as it is shown there, any other as it is.
     pub(super) fn wide_from(&self, body: usize, radius: f64, far: f64) -> f64 {
-        match self.suns.shown.filter(|s| self.true_suns && s.0 == body) {
+        match self.suns.shown.filter(|s| s.0 == body) {
             Some((_, home)) => atan2((SHOWN_WIDE.tan() * home / far.max(1.0)).min(SHOWN_FROM[1] / 8.0), 1.0),
             None => radius,
         }

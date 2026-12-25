@@ -25,13 +25,13 @@ Each sun of a sky as it truly is, in [the light shown](the-light-shown.md): how 
 - `draw/shaders/map/hole.wgsl`
 - `draw/shaders/falls/suns.wgsl`
 
-**Door**: `Sky::look_at_suns` (its suns so, or as they were: its star's light, its colour, how far the eye opens by day), `Sky::rays` (the player's comfort), `Sky::ordered` (`Ordered`: a flare made for a driven copy, `flare`); `Hour::star` (its light now, its flare in it), `Hour::faces` (`SunFace`), `Hour::left`, `Hour::hides` (how much of each sun is hidden from the eye where it is), `Hour::left_there`; `Sky::give_faces` (`Told`, `SunTold`: the block `suns_`); `Light::look_at_suns`; `spots_on`, `spotted`, `Spot`, `SPOTS`. `LandLight::beside` and `Told::lit_beside` (the strongest other sun, for what it lights from its own side). `SunTold::seen_whole` (a star's own, for what measures its disc). In shaders: `sunsTold_`, `whitened_`, `sunWide_`, `sunOff_`, `onSun_`, `sunDisc_`, `sunCorona_`, `sunVeil_`; `besideFalls_` (on what stands), `besideLand_` (on the land).
+**Door**: `Sky::rays` (the player's comfort), `Sky::ordered` (`Ordered`: a flare made for a driven copy, `flare`); `Hour::star` (its light now, its flare in it), `Hour::faces` (`SunFace`), `Hour::left`, `Hour::hides` (how much of each sun is hidden from the eye where it is), `Hour::left_there`; `Sky::give_faces` (`Told`, `SunTold`: the block `suns_`); `spots_on`, `spotted`, `Spot`, `SPOTS`. `LandLight::beside` and `Told::lit_beside` (the strongest other sun, for what it lights from its own side). `SunTold::seen_whole` (a star's own, for what measures its disc). In shaders: `whitened_`, `sunWide_`, `sunOff_`, `onSun_`, `sunDisc_`, `sunCorona_`, `sunVeil_`; `besideFalls_` (on what stands), `besideLand_` (on the land).
 
 Door sum: `f18ef991`
 
 ## In and out
 
-In: a sky, told each beat whether its suns are so (not `Flown::old_suns`: the key Insert, `--new-suns`; off till the owner's yes to them) and how strong the player wants their rays (Settings, Game). Out: `Hour::star`, read by all that read a star's light; `Told`, written to the card with the frame (`Scene::told`), read by the sky's pass and by the last one. All noughts, it changes nothing: the pictures and tests held to today's answers have it so.
+In: a sky, told each beat how strong the player wants their rays (Settings, Game). Out: `Hour::star`, read by all that read a star's light; `Told`, written to the card with the frame (`Scene::told`), read by the sky's pass and by the last one.
 **It lives**: the faces in the `Hour`, made again each hour of life, their flares asked each beat; no memory asked for once made.
 
 ## How it is built
@@ -80,7 +80,7 @@ A thing more on a disc: its numbers in `SunTold` and in `SunFace` of suns.wgsl (
 
 ## What must hold
 
-- Nothing changes under a sun like ours; a red dwarf's day is its own light; turned back, all is as it was: `a_sun_gives_an_eye_its_own_light`.
+- Nothing changes under a sun like ours; a red dwarf's day is its own light: `a_sun_gives_an_eye_its_own_light`.
 - Two suns give what both do, and the one hidden, the sky and the land still have the other's: `two_suns_give_what_both_do`.
 - The lesser of two suns has its own side, and level ground has no more for it: `the_other_sun_lights_from_its_own_side`; its shadows are drawn apart from the first's: `the_other_suns_is_drawn_apart`.
 - A wide sun's edge and spots are seen, its glow held well under it: `a_wide_sun_is_seen_down_to_the_edge`.
@@ -94,14 +94,14 @@ A thing more on a disc: its numbers in `SunTold` and in `SunFace` of suns.wgsl (
 
 ## Why so
 
-- How it looks is judged by seventeen views, each with what it is for: `node tools/today/light.mjs take <folder> --list=suns --clear` (`tools/today/suns.views`; `--new-suns`: as they truly are; else as they were).
+- How it looks is judged by seventeen views, each with what it is for: `node tools/today/light.mjs take <folder> --list=suns --clear` (`tools/today/suns.views`).
 - Its design, the liberties, the figures: docs/rust-plan/19-the-suns.md at the root; the science: docs/render-tricks/09-what-a-sun-looks-like.md.
 - A block of its own, not fields of the frame's: the frame's is laid out as today's programs have it, and the views recorded with it stay readable.
 
 ## Cost
 
-On the card, at 2560 × 1440, timed alone twice with the suns so and as they were (2026-12-25, `noon-3517` and `dusk-5046`): the rays and the dark glass 0.017 ms more in the last pass on a world like the Earth, 0.026 under a wide red sun; the disc 0.02 to 0.03 ms more in the sky's pass at noon, 0.01 less at dusk. From space on, step 3's build, twice each: under one sun nothing over 0.03 ms in any pass; under world 182's two, 0.10 to 0.18 ms more in the land's and what stands' own colour pass, 0.03 in the last. An eclipse is not timed.
+On the card, at 2560 × 1440, timed alone twice, against the suns as they were till that day (2026-12-25, `noon-3517` and `dusk-5046`): the rays and the dark glass 0.017 ms more in the last pass on a world like the Earth, 0.026 under a wide red sun; the disc 0.02 to 0.03 ms more in the sky's pass at noon, 0.01 less at dusk. From space on, step 3's build, twice each: under one sun nothing over 0.03 ms in any pass; under world 182's two, 0.10 to 0.18 ms more in the land's and what stands' own colour pass, 0.03 in the last. An eclipse is not timed.
 
 ## State
 
-Built, the plan's steps 2 to 5. Step 6, before and after for the owner's yes, is in hand (docs/rust-plan/19-the-suns/04-the-steps.md at the root).
+The game's own, the only ones, since 2026-12-25 (the owner: "make those new suns the default straight away, old ones can be dropped"). Left: dead stars from close (docs/rust-plan/19-the-suns/06-from-close.md at the root).

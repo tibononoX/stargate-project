@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use base::bytemuck;
 use base::jobs::Pool;
+use rules::light::atmosphere::{EARTH_DAY, sky_exposure, star_color};
 use world::given::Frame;
 use world::map::crew::Crew;
 use world::sky::Sky;
@@ -27,6 +28,18 @@ pub fn world_at(which: Which, pool: &Pool, gate: Option<([f64; 3], f64)>) -> (Pl
     // (Today's look from high up, against which these hold, not the game's own since 2026-12-21.)
     sky.look_from_high(false);
     (p, sky)
+}
+
+/// Its star's light and the eye's opening by day as today's game has them, against which some of these hold, not this game's own (`world::sky::faces`): a
+/// black body's colour, as much light as it warms, no flare.
+#[allow(dead_code)]
+pub fn lit_as_today_s(sky: &mut Sky) {
+    let mut earthly = sky.env.clone();
+    if earthly.atmosphere.pressure <= 0.0 {
+        earthly.atmosphere = EARTH_DAY;
+    }
+    sky.star = star_color(sky.env.star.temperature).map(|c| c * sky.env.star.insolation);
+    (sky.exposure, sky.rays) = (sky_exposure(&earthly) * 0.55, 0.0);
 }
 
 /// A gate's world's sky as the game has it.

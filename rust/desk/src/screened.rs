@@ -28,7 +28,6 @@ pub fn key_of(d: ui::Do) -> winit::keyboard::KeyCode {
         ui::Do::Sooner => KeyCode::PageDown,
         ui::Do::Edges => KeyCode::F7,
         ui::Do::Glow => KeyCode::F2,
-        ui::Do::Suns => KeyCode::Insert,
         ui::Do::Waits => KeyCode::F10,
         ui::Do::Times => KeyCode::F8,
         ui::Do::Lose => KeyCode::F9,

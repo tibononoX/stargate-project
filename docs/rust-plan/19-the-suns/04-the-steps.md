@@ -64,8 +64,7 @@ shows one in a driven copy. **Last, each of two suns lighting the land from its 
 - **The rays cost 0.017 ms** on a world like the Earth at 2560 × 1440, 0.026 under a wide red sun: far under the 0.1 they were to be cut at, so they stay.
 - **Our air lifts a sun, and did not lift what stands before it**: low in the sky a hidden sun showed over its moon. The sun is hidden where it is, not where it is seen.
 
-**The suns' own switch** (agreed with the new light's session, 2026-12-25): they are told in a block of their own, `suns_`; all noughts, they are drawn as they were. The new light being the only one
-since that day, they are off till the owner's own yes to them: `--new-suns`, or the key Insert in a development build, shows them.
+**The suns are told in a block of their own**, `suns_` (agreed with the new light's session, 2026-12-25). They had a switch, off, till step 6.
 
 **How each sun lights the land from its side** (built on 2026-12-25): what a second sun gives stays in the sky's light, as it falls on level ground (`land_light`), and a place that faces `n` is given
 the difference, `light × (max(dot(n, to), 0) × open − max(to.y, 0))`: no sum is made twice, and nothing changes under one sun (`draw/shaders/falls/suns.wgsl`, told by `suns_`). Under a tenth of the light it casts no
@@ -101,7 +100,10 @@ no light at all, and it is night always. The warmest brown dwarfs (147, 410) giv
 
 What was built of them, what was found by looking, and the dead stars' step, planned: [06-from-close.md](06-from-close.md).
 
-**What step 6 starts from**: the pairs are taken in one open copy, the key Insert between the two looks (it changes them at once); the numbers left to the owner's eye are `WHITENS`, `RAYS`, `HELD` (`world/src/sky/faces.rs`).
+### Step 6, done
+
+The owner, 2026-12-25, after seeing them kind by kind: "make those new suns the default straight away, old ones can be dropped". No pairs were asked for: the switch, its key and the old suns' drawing and
+light are gone, and every sky has these. The numbers that can still be moved by eye: `WHITENS`, `RAYS`, `HELD` (`world/src/sky/faces.rs`).
 
 ### What step 1 left, and what step 2 needs
 

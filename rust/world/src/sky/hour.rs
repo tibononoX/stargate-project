@@ -4,7 +4,7 @@ use rules::heavens::{
     Cover, GiantFace, Heavens, MoonNow, PhaseLaw, Round, SunNow, albedo_of, apart, covered, gate_basis, law_of, lit_share, moon_phase, planetshine, seen_middle, sun_on_moon,
 };
 use rules::light::air::mist_of;
-use rules::light::atmosphere::{night, overcast, star_color};
+use rules::light::atmosphere::{night, overcast};
 use rules::ephemeris::EARTH_PACE;
 use rules::light::aurora::{AuroraNow, aurora_at, aurora_on_land};
 use rules::light::{V3, each, lum};
@@ -192,20 +192,14 @@ impl Sky {
         }
         self.planets(space.then_some(at), (eye.up, eye.y), out);
         out.hides = core::array::from_fn(|k| k.checked_sub(1).map_or(out.eclipsed, |k| out.suns.get(k).map_or(0.0, |s| s.hidden)));
-        if space && self.true_suns {
+        if space {
             self.hidden_in_space(at, smooth(ORBIT_FROM, 2.0 * ORBIT_FROM, eye.y), &frame, out);
         }
-        if self.true_suns {
-            out.sun.glare = self.raised(out.sun.glare, eye.y);
-        }
+        out.sun.glare = self.raised(out.sun.glare, eye.y);
     }
     /// An other sun's light, unhidden, a share of the sun's; `k`, its place among them; `now`: their faces, the sun's light with its flare.
     fn sun_tint(&self, (k, s): (usize, &SunNow), share: f64, now: (&[SunFace], V3)) -> V3 {
-        if self.true_suns {
-            return self.beside(s.body, k, share, now);
-        }
-        let own = star_color(s.temperature);
-        each(|i| (share * own[i]) / self.star_color[i].max(1e-6))
+        self.beside(s.body, k, share, now)
     }
     /// What has a disc, from a place on the ground: as near as they are, they are not quite where they are from the middle.
     fn discs(&self, up: V3, frame: &[V3; 3], out: &mut Hour) {

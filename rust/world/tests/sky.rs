@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use base::bytemuck::Zeroable;
 use base::jobs::Pool;
 use base::num::V4;
-use frame::{MINE, places, told, world};
+use frame::{MINE, lit_as_today_s, places, told, world};
 use rules::environment::time_at;
 use rules::galaxy::{Galaxy, GalaxySky, galaxy_sky};
 use rules::light::V3;
@@ -84,6 +84,7 @@ fn the_card_is_given_what_today_s_is() {
         let (p, sky) = worlds.entry(which).or_insert_with(|| world(which, &pool));
         // (Today's drew the bodies under the horizon too, the land over them.)
         sky.culls = false;
+        lit_as_today_s(sky);
         let number = |n: &str| asked(url, n).map(|v| v.parse::<f64>().unwrap());
         let time = time_at(&p.gate.env.day, number("hour").unwrap_or(10.0), 0.0, number("now").unwrap());
         let eye = eye_of(&view, sky.radius, number("fly").unwrap());

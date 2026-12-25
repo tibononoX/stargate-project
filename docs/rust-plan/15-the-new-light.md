@@ -88,7 +88,7 @@ DLSS is not chosen here: it waits on NVIDIA's terms (the owner: "It'll wait"); t
 ## What is still unsure
 
 - Every cost of what is to be built: today's alone is measured ([L1's figures](15-the-new-light/03-the-steps.md#l1s-figures)). The float picture's and the smoothing's decide two of the choices above.
-- **The suns** came on with this switch; it is gone, so they have their own, `--new-suns`, off till the owner's yes to them.
+- **The suns** came on with this switch; both are gone since 2026-12-25: they are the game's own ([The suns](19-the-suns.md)).
 - **Between L3a and L5 the plants' answer to the light changes on the switch's new side** ([22](22-how-plants-look/07-on-the-light-and-the-ground.md)): from then on a step's "before" is the step before it, not L3a's pictures.
 - Sources not opened: Hillaire's sky paper of 2020 and Frostbite's two talks (HDR, volumes), id's Doom talk, Persson's clustered shading, the two papers
   behind Intel's rays, Uchimura's curve of 2017, Blender's pages on AgX. What rests on them is marked in RENDER_TRICKS.

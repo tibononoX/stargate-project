@@ -26,7 +26,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --new-light       said no more, taken still: the game's own light since 2026-12-25 (docs/rust-plan/15-the-new-light)
   --creepers=0.6    how much of its creeping plant a gate wears, 0 to 1, whatever its world drew; 0.6,7: as world 7 has it
   --glow=1          how much of the glow round what is brighter than the screen can show: 0, none; F2 in the window turns it off or on
-  --new-suns        its suns drawn and lighting as they truly are, not as they were, till the owner's yes to them (docs/rust-plan/19-the-suns); Insert in the window turns them
+  --new-suns        said no more, taken still: the game's own suns since 2026-12-25 (docs/rust-plan/19-the-suns)
   --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
   --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
   --spot='3000 5.08N 29.93E ...'  where the developer's panel says a run was, read off a picture of it: world, place, look, moment, on foot or flying
@@ -178,8 +178,6 @@ pub struct By {
     pub text: bool,
     pub unchecked: bool,
     pub salt: Option<u32>,
-    /// `--new-suns`: the suns as they truly are (Insert).
-    pub new_suns: bool,
 }
 
 /// A world, as it is named: its seed, then its body if it is not its gate's.
@@ -220,8 +218,7 @@ impl By {
             "--by-text" => &mut self.text,
             "--unchecked" => &mut self.unchecked,
             // (The game's own since 2026-12-25: it says nothing any more.)
-            "--new-light" => return true,
-            "--new-suns" => &mut self.new_suns,
+            "--new-light" | "--new-suns" => return true,
             _ => return false,
         } = true;
         true
@@ -364,7 +361,7 @@ mod tests {
         assert!(of("--drive").is_err());
         assert!(of("--world=3000 --new-light").is_ok_and(|t| t.window()) && of("--world=3000 --old-light").is_err());
         assert!(of("--world=3000 --glow=0").is_ok_and(|t| t.glow == Some(0.0)) && of("--world=3000 --glow=-1").is_err() && of("--world=3000 --glow=x").is_err());
-        assert!(of("--world=3000 --new-suns").is_ok_and(|t| t.by.new_suns) && !of("--world=3000").expect("told").by.new_suns);
+        assert!(of("--world=3000 --new-suns").is_ok_and(|t| t.window()));
     }
     /// The game's and the editor's, whose options are read here too (the owner, 2026-12-23: "Sound should be disabled in a driven copy").
     #[test]

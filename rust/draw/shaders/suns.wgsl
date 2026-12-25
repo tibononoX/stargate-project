@@ -5,7 +5,7 @@
 // Light held past `most`, by no more than `room` over it in all: what is less is as it was.
 fn heldPast_(x: vec3f, most: f32, room: f32) -> vec3f {
   let l = dot(x, vec3f(0.2126, 0.7152, 0.0722));
-  if (!sunsTold_() || l <= most) { return x; }
+  if (l <= most) { return x; }
   return x * ((most + (l - most) / (1.0 + (l - most) / room)) / l);
 }
 // The same, each colour by itself: the brighter the whiter, as light too strong for an eye is (held as one, a giant's edge was a yellow line in its crescent).
@@ -151,7 +151,7 @@ fn leaves_(body: vec4f, t: vec3f, px: f32) -> f32 {
 // How much is seen of what its planet lights of a moon's dark side, that way and so wide: none before a sun it hides, a hole in so bright a ring being black to an eye.
 fn shineSeen_(way: vec3f, wide: f32) -> f32 {
   let hidden_ = min(suns_.sun[0].north.w, 1.0);
-  if (!sunsTold_() || hidden_ <= 0.0) { return 1.0; }
+  if (hidden_ <= 0.0) { return 1.0; }
   return 1.0 - hidden_ * (1.0 - smoothstep(1.0, 1.5, length(way - fr.u_sunway) / wide));
 }
 // Its light through what stands before it, held as its glare is by its disc and less and less away from it: laid over a disc one can look at, it was a white blot, its

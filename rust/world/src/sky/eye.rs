@@ -224,10 +224,6 @@ impl Opened {
     pub fn handed(self, was: f64, exposure: f64) -> Opened {
         Opened { adapt: self.adapt * was / exposure, settling: HANDED_FOR }
     }
-    /// Its world's own exposure changed under it, where it had settled to one: it sees no less and no more.
-    pub fn told_anew(self, was: f64, exposure: f64) -> Opened {
-        if self.adapt == 1.0 { self } else { Opened { adapt: self.adapt * was / exposure, ..self } }
-    }
     /// `s` later: fast as the light grows, slowly as it fades.
     pub fn settled(self, want: f64, room: Option<Room>, s: f64) -> Opened {
         let s = s.max(0.0).min(1.0);
