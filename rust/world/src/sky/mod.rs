@@ -166,6 +166,7 @@ impl Sky {
             around.giant = None;
         }
         let neighbours = neighbours_from(&home_bodies, moon.is_none().then_some(index));
+        let home_seen = home_seen(&home_bodies, index, surface);
         let radius = facts.body.radius_km * 1000.0;
         let air = air_layers(env, facts.body.scale_height * 1000.0, radius);
         let (colors, hue) = (colors_of(env, facts.seed), star_color(env.star.temperature));
@@ -189,8 +190,8 @@ impl Sky {
             star: hue.map(|c| c * env.star.insolation),
             star_color: hue,
             reflects: reflected(&p.mapped.map, env, &colors, air),
-            home: home_drawn(&home_bodies, index, surface),
-            home_seen: home_seen(&home_bodies, index, surface),
+            home: home_drawn(home_seen.as_ref(), surface),
+            home_seen,
             neighbours,
             grounds: Grounds::default(),
             culls: true,
