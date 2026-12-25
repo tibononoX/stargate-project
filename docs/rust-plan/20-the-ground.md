@@ -28,6 +28,7 @@ costs and trying to keep it low".
 | [15-ice.md](20-the-ground/15-ice.md) | **Asked for and begun on 2026-12-24**: a glacier bare and blue-grey in summer, its bands of stones, its crevasses; ice with a ground of its own, three propositions, one seen into; then, by the owner's pictures, ice standing, ice cliffs, open cracks |
 | [16-into-the-game.md](20-the-ground/16-into-the-game.md) | **Agreed and begun on 2026-12-24** ("Yes, all of them"): every new ground, the stones laid on it and the fallen leaves into the game, in five pieces, held to what the owner asked of each |
 | [17-seen-from-above.md](20-the-ground/17-seen-from-above.md) | **Asked for and begun on 2026-12-24**: every ground seen from 14 to 250 m, blotchy as it was; what is seen of each from there; denser real grass |
+| [19-frozen-shapes.md](20-the-ground/19-frozen-shapes.md) | **Researched on 2026-12-25**, for the land's own shapes (part 18, being drawn by Game - Rust conversion): frozen ground from 5 to 200 m, its polygons, lakes, peat mounds and lobes in figures, how such a plain looks under snow, what was wrong in the first drawings, five plains to choose from, rules that work at one point |
 | [render tricks 21](../render-tricks/13-where-things-meet-the-ground.md) | The techniques for it, each with its cost and whether it holds from near to far |
 
 ## In short
