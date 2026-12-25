@@ -49,6 +49,9 @@ const RIDDEN: &[Key] = &[
     Key { key: "Home", verb: Verb::Press, does: "From its start" },
     Key { key: "Left mouse", verb: Verb::Hold, does: "On its bar: to any moment" },
     Key { key: "Right mouse", verb: Verb::Hold, does: "On its bar: that piece, over and over" },
+    // (By the gate; the last for an eye put anywhere.)
+    Key { key: "Either mouse", verb: Verb::Hold, does: "At the water: look round" },
+    Key { key: "W A S D", verb: Verb::Press, does: "Fly the eye put there; E up, Q down, Shift faster" },
 ];
 /// The Audio Tuner's place's.
 const HEARD: &[Key] = &[
@@ -79,7 +82,7 @@ impl Tab for Seen {
         parts: &[
             Part {
                 name: "Its views",
-                does: "The world's; the Nature Viewer's and the Model Viewer's own once each is open, another copy of the world: round a patch of its woods, round what stands by its gate; the Planet Viewer's planet; the Texture Viewer's piece of ground; the Audio Tuner's place, heard, seen from above; the Wormhole Viewer's trip, that begins on the world's view as it was left. The one shown alone runs.",
+                does: "The world's; the Nature Viewer's and the Model Viewer's own once each is open, another copy of the world: round a patch of its woods, round what stands by its gate; the Planet Viewer's planet; the Texture Viewer's piece of ground; the Audio Tuner's place, heard, seen from above; the Wormhole Viewer's trip, in and out by the gate of this world. The one shown alone runs.",
             },
             Part {
                 name: "Its seed",
@@ -111,6 +114,8 @@ impl Tab for Seen {
             Key { key: "1 to 4", verb: Verb::Press, does: "The Audio Tuner's place: at dawn, noon, dusk, midnight" },
             Key { key: "Left, Right", verb: Verb::Press, does: "The Wormhole Viewer's trip, that Space plays or holds: a frame back, or on" },
             Key { key: "Home", verb: Verb::Press, does: "The Wormhole Viewer's trip: from its start" },
+            Key { key: "Either mouse", verb: Verb::Hold, does: "The Wormhole Viewer, at the water: look round" },
+            Key { key: "W A S D", verb: Verb::Press, does: "The Wormhole Viewer, an eye put anywhere: fly it; E up, Q down, Shift faster" },
         ],
     };
 
@@ -251,7 +256,8 @@ fn wormhole(ui: &mut egui::Ui, views: &mut crate::views::Views, (r, strip): (Rec
             if !ui.ctx().egui_wants_keyboard_input() {
                 crate::wormhole::bar::keys(ui, w);
             }
-            hints(ui, r, &told(RIDDEN));
+            crate::wormhole::water::hands(ui, r, w);
+            hints(ui, r, &told(if !w.is_wet() { &RIDDEN[..5] } else if w.water.seen == crate::wormhole::water::Seen::Put { RIDDEN } else { &RIDDEN[..6] }));
         }
     }
     crate::wormhole::bar::ui(ui, strip, w, loading.is_some());

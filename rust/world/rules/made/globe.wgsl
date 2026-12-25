@@ -436,6 +436,10 @@ fn sunOnLand(up: f32, sun: f32) -> vec3f {
   return select(left, left * clamp(sun / 0.0094 + 0.5, 0.0, 1.0), isDry() > 0.5);
 }
 
+// The strongest other sun there, once `starLitAt` is asked: the way to it, its light, which `ambient` has as it falls on level ground (draw/shaders/falls/suns.wgsl).
+var<private> besideTo_: vec3f;
+var<private> besideLight_: vec3f;
+
 fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<function, vec3f>, from_: ptr<function, vec3f>) {
   let up: f32 = max(0.0, high - fr.u_land.x) / world_.R_;
   let sun: vec3f = carried(fr.u_sunAt, d, fr.u_chart[1]) * fr.u_chart;
@@ -444,6 +448,8 @@ fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<fun
   *ambient = star * fr.u_skyShows * skyLightAt(up, sun.y);
   *direct = sunDirect;
   *from_ = sun;
+  besideLight_ = vec3f(0.0);
+  var strong_: bool = true;
   // (Its other bodies' (light.ts starLight): by day only the bright (a second sun, a lit giant), a moon's a hundred-thousandth of the sun's or less. Each
   // through the air its own way; the strongest down its way, one within 3 degrees of it with it (a close pair's: one shadow), the rest as they light level
   // ground.)
@@ -466,11 +472,26 @@ fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<fun
       *direct += bodyDirect;
     } else if (dot(bodyDirect, vec3f(0.2126, 0.7152, 0.0722)) > now) {
       *ambient += (*direct) * max(0.0, (*from_).y);
+      if (strong_ && (*direct).y > besideLight_.y) {
+        besideLight_ = *direct;
+        besideTo_ = *from_;
+      }
       *direct = bodyDirect;
       *from_ = body;
+      strong_ = fr.u_bodyLight[m].w > 1.5;
     } else {
       *ambient += bodyDirect * max(0.0, body.y);
+      if (fr.u_bodyLight[m].w > 1.5 && bodyDirect.y > besideLight_.y) {
+        besideLight_ = bodyDirect;
+        besideTo_ = body;
+      }
     }
+  }
+  if (besideLight_.y > 0.0) {
+    var its_: vec3f = besideLight_;
+    var gone_: vec3f = vec3f(0.0);
+    mistVeil(high, &its_, &gone_, besideTo_.y);
+    besideLight_ = its_;
   }
   // (Through the weather's fog and dust over it: its direct light dimmed, the shade given what they scatter on down; docs/real-sky-plan/05 phase 6.)
   mistVeil(high, direct, ambient, (*from_).y);

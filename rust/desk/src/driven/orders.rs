@@ -22,7 +22,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   hold W, release W  held till let go of (release: all of them)
   type \"3000\"       typed
   turn 40 -5 [1]    the view turned right and up, degrees, over so many seconds, by the mouse, while it is caught
-  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat
+  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat, \"the sun\"
   mouse 300 -20 [1] the mouse moved so far right and down, as the device counts
   point 812,300     the pointer put there, px of the window; point \"Grass\": on what is so named
   click [right|double] [812,300 | \"Grass\" 2]   pressed there, or where the pointer is
@@ -53,8 +53,10 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     now. \"Past a jumper\", \"An owl, in a wood\": the places where one thing is heard. A copy given orders is silent
   sounds woods.png [\"Woods\" \"Dawn\" \"30 s\"]   the same, then a minute of it (or so long) written: its sound (.wav), its picture in time and
                     by pitch, its figures (.txt)
-  wormhole \"Earth\" \"Chulak\" \"6.2 s\"   the editor's Wormhole Viewer: that trip held at that moment (or \"the stars\", \"all white\", \"from 3 s to 5 s\" over and over; none:
-                    played), all else as the game has it but for the words of its tab (\"takes 12 s\", \"Half as fast\", \"less motion\", \"Speed 30\"); no words: as it is
+  wormhole \"Earth\" \"Chulak\" \"6.2 s\"   the editor's Wormhole Viewer: that trip held at that moment (or \"-0.4 s\", before one is taken, \"into the water\", \"the stars\", \"all white\",
+                    \"out of the water\", \"from 3 s to 5 s\" over and over; none: played), all else as the game has it but for the words of its tab (\"takes 12 s\",
+                    \"Half as fast\", \"less motion\", \"Speed 30\"), and at the water \"from behind\", \"looking -40 5\" (to the right, up), \"the eye at 2.6 1.7 -0.5\" (aside, high,
+                    before it), \"its streaks #80ccea\"; no words: as it is
   sound             in the game: what is heard now, each sound's loudness and where it is (the first time: it is heard from then on, by no device)
   sounds trip.wav   in the game: all that was heard since the last time, written, and how loud it was
   close             the program closed";

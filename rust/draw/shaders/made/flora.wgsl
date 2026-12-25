@@ -4877,7 +4877,7 @@ fn open__ship(n: vec3f) -> vec3f {
 fn paint_ship(col: vec3f, n: vec3f, sheen: f32) -> vec3f {
   let v: vec3f = normalize(shp.u_shipEye - v_world);
   let nl: f32 = dot(n, fallsShip_().to);
-  var lit: vec3f = reflects(col) * (open__ship(n) + fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n));
+  var lit: vec3f = reflects(col) * (open__ship(n) + besideShip_(n) + fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n));
   lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * step(0.0, nl) * sunShip_ + sky_ship(reflect(-v, n)) * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
   return seen__ship(lit, 1.0);
 }

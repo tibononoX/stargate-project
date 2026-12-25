@@ -17,11 +17,11 @@ pub const GLYPHS: &str = "u_glyphs";
 pub const SUN_PX: u32 = 2048;
 pub const GLYPHS_PX: [u32; 2] = [2048, 1756];
 
-/// Where a draw goes: its own picture from the sun, the scene's near sun map, the view.
+/// Where a draw goes: its own picture from the sun, one of the scene's sun maps (`suns::NEAR`, `suns::BESIDE`), the view.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Onto {
     Sun,
-    Cast,
+    Cast(usize),
     View,
 }
 struct Laid {
@@ -202,7 +202,8 @@ impl crate::scene::Scene {
         let program = if onto == Onto::Sun { "shipSun" } else { "shipShade" };
         let target = match onto {
             Onto::Sun => self.ship.sun.as_ref().map(|t| t.create_view(&Default::default())),
-            _ => self.suns.as_ref().map(|s| s.maps[0].clone()),
+            Onto::Cast(k) => self.suns.as_ref().map(|s| s.maps[k].clone()),
+            Onto::View => None,
         };
         let (Some(target), Some(Made::Draws(pipeline))) = (target, self.programs.get(program, None)) else {
             self.ship.sent = pending;

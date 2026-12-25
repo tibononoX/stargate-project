@@ -1,37 +1,6 @@
-//! uses: bound, made/blocks
+//! uses: bound, suns_told, made/blocks
 
-// The suns as they truly are (world/src/sky/faces.rs `Told`): each one's disc by its own edge, colour and spots, its corona at an
-// eclipse, a flare on it; its rays in the eye; the eye's own white. All noughts: they are drawn as they were. The sun's first, then the frame's others.
-struct SunFace {
-  // Its edge: how fast each colour fades to it (Hestroffer and Magnan's powers); how soft it is, a share of its radius.
-  edge: vec4f,
-  // What is shown of its light, by colour: less its flare's, less what the dark glass takes; how many spots it has.
-  disc: vec4f,
-  // What light is left in the middle of a spot; how strong its rays in the eye.
-  left: vec4f,
-  // Its corona: how bright by its edge, its disc's middle = 1 (0: none is told); how far out it is seen, in radii; how round it is; the star's own number.
-  corona: vec4f,
-  // The way to its north, the sky's; how much of its pink edge is shown.
-  north: vec4f,
-  // A flare's place on its ball, a way; its radius, in the star's. How bright it is beside the disc's mean; 1 where there is one.
-  flare: vec4f,
-  burns: vec4f,
-  // Its spots' places, ways too, and their radii.
-  spots: array<vec4f, 14>,
-}
-struct SunFaces {
-  // What makes white what they light, for an eye used to them; 1 where they are told.
-  white: vec4f,
-  // What each one's glare in the eye is held under; 0: nothing holds it.
-  held: vec4f,
-  // The sky's own glow is held past the first, by no more than the second in all; what is lit out there past the third, by no more than the fourth.
-  glow: vec4f,
-  sun: array<SunFace, 3>,
-}
-@group(3) @binding(127) var<uniform> suns_: SunFaces;
-
-fn sunsTold_() -> bool { return suns_.white.w > 0.5; }
-fn whitened_(x: vec3f) -> vec3f { return select(x, x * suns_.white.xyz, sunsTold_()); }
+// How each sun is drawn in the sky, and in the eye, by what it is told of (suns_told.wgsl).
 
 // Light held past `most`, by no more than `room` over it in all: what is less is as it was.
 fn heldPast_(x: vec3f, most: f32, room: f32) -> vec3f {
@@ -57,8 +26,11 @@ fn sunRound_(x: f32, n: u32, which: u32) -> f32 {
   return mix(sunNumber_(i % n, which), sunNumber_((i + 1u) % n, which), smoothstep(0.0, 1.0, at - f32(i)));
 }
 
-// The disc of the `k`th, its middle that way, `off` from it, `rs` its radius, `px` a pixel's width, all in radians: its light beside its mean over the disc; how much of
+// The disc of the `k`th, its middle that way, `off` from it, `rs` its radius (never told narrower than `sunWide_`), `px` a pixel's width, all in radians: its light beside its mean over the disc; how much of
 // the pixel it takes.
+fn sunWide_(rs: f32, px: f32) -> f32 { return max(rs, 0.7 * px); }
+// How far apart two ways are, radians. (By the cosine a thousandth of a radian has three steps: a point of a sun trembled.)
+fn sunOff_(t: vec3f, way: vec3f) -> f32 { return 2.0 * asin(min(1.0, 0.5 * length(t - way))); }
 fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, rs: f32, px: f32) -> vec4f {
   let soft = max(px, suns_.sun[k].edge.w * rs);
   let takes = 1.0 - smoothstep(rs - soft, rs + soft, off);
@@ -66,9 +38,12 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, rs: f32, px: f32) -> vec4f {
   let q = min(1.0, off / rs);
   let mu = sqrt(max(0.0, 1.0 - q * q));
   let powers = suns_.sun[k].edge.xyz;
-  var c = pow(vec3f(max(mu, 1e-3)), powers) * (powers + 2.0) * 0.5;
-  // (Its spots once its disc is wide enough in the view for one to be seen.)
   let fine = px / rs;
+  // (A pixel over its edge has the mean of what is in it, not its rim's dark; hardly wider than a pixel, it is of one light; and its soft edge, which reaches as far
+  // out as in, takes no more light than it has: so it gives all its light however wide it is, or one flown away from grew brighter by half as it became a point.)
+  let rim = sqrt(0.4 * min(soft / rs, 1.0));
+  var c = mix(pow(vec3f(max(mu, rim)), powers) * (powers + 2.0) * 0.5, vec3f(1.0), smoothstep(0.15, 0.4, fine)) / (1.0 + 0.2 * soft * soft / (rs * rs));
+  // (Its spots once its disc is wide enough in the view for one to be seen.)
   let wide = smoothstep(6.0, 10.0, 1.0 / fine);
   let across = t - way * dot(t, way);
   let n = across * (q / max(length(across), 1e-9)) - way * mu;
@@ -139,7 +114,7 @@ fn shineSeen_(way: vec3f, wide: f32) -> f32 {
 // edge ragged by its own spots.
 fn beamsHeld_(x: vec3f, d: vec3f) -> vec3f {
   if (suns_.held.x <= 0.0) { return x; }
-  let r = length(d - fr.u_sunway) / max(fr.u_seen.x, 1e-4);
+  let r = length(d - fr.u_glareWay) / max(fr.u_seen.x, 1e-4);
   let most = suns_.held.x * (1.0 + r * r);
   return x * (most / (most + dot(x, vec3f(0.2126, 0.7152, 0.0722))));
 }

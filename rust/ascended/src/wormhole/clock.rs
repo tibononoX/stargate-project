@@ -5,7 +5,7 @@ use sim::trip::{ARRIVAL, ENTRY, Trip};
 /// A step of the game's own, s (`desk::tunnelled`): a moment gone to is the one it shows then.
 pub const STEP: f64 = 1.0 / 60.0;
 /// So long after its end before it starts again, s.
-const REST: f64 = 0.6;
+pub const REST: f64 = 0.6;
 /// The shortest piece looped, s.
 const PIECE: f64 = 0.1;
 /// How fast it is played, of the game's own pace.
@@ -33,6 +33,8 @@ pub struct Moments {
     pub white: f64,
     pub over: f64,
 }
+/// From when to when a bar goes, s: before 0 one has not been taken yet.
+pub type Span = [f64; 2];
 impl Moments {
     /// Of a trip as it begins, gone through to its end.
     pub fn of(begins: &Trip, takes: f64) -> Moments {
@@ -44,15 +46,15 @@ impl Moments {
         let white = trip.ends_at();
         Moments { within: ENTRY.turns_to, stars, there: takes, white, over: white + ARRIVAL.held + ARRIVAL.out }
     }
-    /// How long the bar is, s.
-    pub fn span(&self) -> f64 {
-        self.over + REST
+    /// From when to when the bar goes: `into`, how long going in takes; `out`, how long coming out does, from all white on (each 0: not shown).
+    pub fn span(&self, into: f64, out: f64) -> Span {
+        [-into, self.over.max(self.white + out) + REST]
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Clock {
-    /// s since one stepped in.
+    /// s since the wormhole took one: before that, below 0.
     pub at: f64,
     pub plays: bool,
     /// Which of `PACES`.
@@ -67,8 +69,8 @@ impl Default for Clock {
 }
 impl Clock {
     /// A frame, `s` seconds after the last, of a trip that spans so long: from its end, or its piece's, back to where that begins.
-    pub fn on(&mut self, s: f64, span: f64) {
-        let [from, to] = self.piece.unwrap_or([0.0, span]);
+    pub fn on(&mut self, s: f64, span: Span) {
+        let [from, to] = self.piece.unwrap_or(span);
         if self.plays {
             self.at += s * PACES[self.pace].1;
             if self.at >= to || self.at < from {
@@ -77,14 +79,14 @@ impl Clock {
         }
     }
     /// Taken to a moment by hand: held there.
-    pub fn goes(&mut self, at: f64, span: f64) {
-        (self.at, self.plays) = (at.clamp(0.0, span), false);
+    pub fn goes(&mut self, at: f64, [from, to]: Span) {
+        (self.at, self.plays) = (at.clamp(from, to), false);
         // (Out of the piece looped, that is let go of: played, it would jump back.)
         self.piece = self.piece.filter(|[from, to]| (*from..=*to).contains(&self.at));
     }
     /// The piece between two moments, whichever comes first, played over and over; one too short is none.
-    pub fn loops(&mut self, a: f64, b: f64, span: f64) {
-        let [from, to] = [a.min(b), a.max(b)].map(|t| t.clamp(0.0, span));
+    pub fn loops(&mut self, a: f64, b: f64, span: Span) {
+        let [from, to] = [a.min(b), a.max(b)].map(|t| t.clamp(span[0], span[1]));
         self.piece = (to - from >= PIECE).then_some([from, to]);
         if self.piece.is_some_and(|_| !(from..=to).contains(&self.at)) {
             self.at = from;
@@ -119,23 +121,26 @@ mod tests {
 
     #[test]
     fn it_is_played_held_and_looped() {
+        const TEN: Span = [-2.0, 10.0];
         let mut c = Clock::default();
-        c.on(1.0, 10.0);
+        c.on(1.0, TEN);
         c.pace = 1;
-        c.on(1.0, 10.0);
+        c.on(1.0, TEN);
         assert_eq!(c.at, 1.5, "half as fast");
-        c.goes(12.0, 10.0);
-        c.on(1.0, 10.0);
+        c.goes(12.0, TEN);
+        c.on(1.0, TEN);
         assert_eq!((c.at, c.plays), (10.0, false), "held where it was taken, its end at most");
-        c.loops(4.0, 3.0, 10.0);
+        c.loops(4.0, 3.0, TEN);
         (c.plays, c.pace) = (true, 0);
         assert_eq!((c.piece, c.at), (Some([3.0, 4.0]), 3.0));
-        c.on(0.9, 10.0);
-        c.on(0.2, 10.0);
+        c.on(0.9, TEN);
+        c.on(0.2, TEN);
         assert_eq!(c.at, 3.0, "from its end back to where it begins");
-        c.goes(6.0, 10.0);
+        c.goes(6.0, TEN);
         assert_eq!(c.piece, None, "taken out of it, it is let go of");
-        c.loops(5.0, 5.05, 10.0);
+        c.loops(5.0, 5.05, TEN);
         assert_eq!(c.piece, None, "too short to be one");
+        c.goes(-5.0, TEN);
+        assert_eq!(c.at, -2.0, "from before the water on, no sooner");
     }
 }

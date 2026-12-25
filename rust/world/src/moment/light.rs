@@ -110,7 +110,7 @@ impl Lamp {
     pub fn over(&self, world: &LandLight, star: V3, open: f64) -> LandLight {
         let light = self.light(star).map(|c| c * open / core::f64::consts::PI);
         let ambient = if self.sky { light.map(|c| c * LAMP_SKY) } else { world.ambient };
-        LandLight { from: self.from(), direct: light, ambient }
+        LandLight { from: self.from(), direct: light, ambient, beside: Default::default() }
     }
     /// What the eye meters of it, on the land round it.
     fn round(&self, star: V3) -> V3 {
@@ -266,6 +266,12 @@ impl Light {
             give_light(l, self.around, f);
         }
         (land, seen)
+    }
+    /// Out in space, the strongest other sun as it lights what flies there: its way as the land lies, its light as the eye is open.
+    pub fn beside_out_there(&self) -> Option<[V3; 2]> {
+        let (h, k) = (&self.hour, self.open()[1] / core::f64::consts::PI);
+        let (s, hidden) = h.suns.iter().zip(&h.hides[1..]).max_by(|a, b| lum(a.0.light).total_cmp(&lum(b.0.light)))?;
+        Some([[s.at[0], s.at[1], -s.at[2]], core::array::from_fn(|c| h.star[c] * s.light[c] * (1.0 - hidden) * k)])
     }
     /// What the sky's own pass is told otherwise: under a lamp, the world's own light.
     pub fn give_own(&self, e: &Eye, seen: &Seen, f: &mut Frame) {

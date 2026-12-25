@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, foot, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/specked, made/strewn, specks, stones/seated
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/specked, made/strewn, specks, suns_told, stones/seated
 
 var<private> v_at: vec3f;
 
@@ -162,7 +162,7 @@ fn main_() {
   }
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
-  c += reflects(min(own_, vec3f(1.0))) * lampsFall_(v_at - fr.u_eyeAt, n, 0.5, gateWaved_(v_at, v_blue, v_orange));
+  c += reflects(min(own_, vec3f(1.0))) * (lampsFall_(v_at - fr.u_eyeAt, n, 0.5, gateWaved_(v_at, v_blue, v_orange)) + besideFalls_(v_at + 1.1 * v_ball.x * suns_.besideTo.xyz, n) * select(sky, mix(0.5, 1.0, left_), as_));
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine_specks.xyz + v_air_specks.xyz);
   o = vec4f(dithered(c), select(partly(filled_), filled_, sharp_ > 0.5));
