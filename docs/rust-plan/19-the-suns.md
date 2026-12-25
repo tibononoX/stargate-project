@@ -2,7 +2,7 @@
 
 Part of [RUST_PLAN](../RUST_PLAN.md); the plan of the phase "The suns" of [finishing the game](14-finishing-the-game.md), which comes right
 after [the new light](15-the-new-light.md) and sits on it. **Researched and planned on 2026-12-23; step 1 done on 2026-12-24, with [the measures asked for before step 2](19-the-suns/04-the-steps.md#to-measure-first); the owner took every choice
-as recommended, the same day; step 2 begun on 2026-12-25.** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
+as recommended, the same day; step 2 begun on 2026-12-25 and built but for one piece, two suns each lighting their own side.** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
 into account stargate's lore"; and 2026-12-21 ([06](06-the-phases.md), "To do after phase 9"): rework the sun as it is drawn, its colour and its
 light in space, and how it lights the ground; there realism may give way a little, for worlds that look more of science fiction.
 

@@ -55,8 +55,8 @@ A thing more on a disc: its numbers in `SunTold` and in `SunFace` of suns.wgsl (
 
 ## Cost
 
-Not measured yet.
+On the card, at 2560 × 1440, timed alone twice with the suns so and as they were (2026-12-25, `noon-3517` and `dusk-5046`): the rays and the dark glass 0.017 ms more in the last pass on a world like the Earth, 0.026 under a wide red sun; the disc 0.02 to 0.03 ms more in the sky's pass at noon, 0.01 less at dusk. An eclipse is not timed.
 
 ## State
 
-Being built: the plan's step 2.
+Built, the plan's step 2, but for one piece: a second sun lights the land from all round, not yet from its own side. It waits for the new light's own files (docs/rust-plan/19-the-suns/04-the-steps.md at the root, "How each sun lights the land from its side").

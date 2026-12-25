@@ -59,6 +59,7 @@ goes in once they are merged. The dark suns' worlds (brown dwarfs, neutron stars
 - **An eclipse had a black land under a dusky sky**, a glow round a sun that was hidden, a white sun shining through the moon, a grey moon. What is left of its light is now one figure, the same
   for the sky and the land, from all round; the glare is the corona's alone.
 - **A giant's crescent blazed** once the sun was behind it, the eye being open for the dusk: it is held, each colour by itself.
+- **The rays cost 0.017 ms** on a world like the Earth at 2560 × 1440, 0.026 under a wide red sun: far under the 0.1 they were to be cut at, so they stay.
 - **Our air lifts a sun, and did not lift what stands before it**: low in the sky a hidden sun showed over its moon. The sun is hidden where it is, not where it is seen.
 
 **The suns' own switch** (agreed with the new light's session, 2026-12-25): they are told in a block of their own, `suns_`; all noughts, they are drawn as they were. While the new light is
