@@ -53,9 +53,13 @@ pub(crate) fn bar_sized(ui: &mut Ui, v: &mut f32, [lo, hi, step]: [f32; 3], (siz
     let (r, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
     let was = *v;
     response.widget_info(|| egui::WidgetInfo::slider(true, f64::from(was), ""));
-    if let Some(p) = response.interact_pointer_pos().filter(|_| response.dragged() || response.clicked()) {
+    if let Some(p) = response.interact_pointer_pos().filter(|_| response.dragged() || response.clicked_by(egui::PointerButton::Primary)) {
         let t = ((p.x - r.left()) / r.width()).clamp(0.0, 1.0);
         *v = (lo + ((t * (hi - lo)) / step).round() * step).clamp(lo, hi);
+    }
+    let steps = crate::padded::stepped(ui, &response);
+    if steps != 0.0 {
+        *v = (lo + ((*v - lo) / step).round() * step + steps * step).clamp(lo, hi);
     }
     let share = (*v - lo) / (hi - lo);
     let w = r.width() / SEGMENTS as f32;

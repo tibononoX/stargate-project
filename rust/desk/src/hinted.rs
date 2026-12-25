@@ -1,5 +1,5 @@
 //! The key hints at the bottom right (rust/docs/systems/window-and-devices.md): what they are made for, and what they say, each key as the player has it.
-use sim::binds::{DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, ON_LAND, ORBIT, Press, RAMP};
+use sim::binds::{DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, ON_LAND, ORBIT, Press, RAMP};
 use ui::help::Verb;
 use ui::settings::OnLand;
 
@@ -49,7 +49,7 @@ impl Hinted {
         let first = |p: &Press| if pad { matches!(p, Press::Button(None, _)) } else { matches!(p, Press::Key(_)) };
         let key = |p: &[Press]| p.iter().find(|p| first(p)).or(p.first()).map(name);
         let b = &c.binds.buttons;
-        let own = |k: usize| Some(ui::controls::key_name(&c.own[k]));
+        let own = |k: usize| Some(if pad { ["Y", "View"][k].to_string() } else { ui::controls::key_name(&c.own[k]) });
         if seated {
             // (The displays' keys as they are bound: two ways' keys said together, "↑↓", or "R / F".)
             let joined = |ways: &[usize]| {
@@ -64,6 +64,8 @@ impl Hinted {
                     With::Aside => (Verb::Press, joined(&[DISPLAY_LEFT, DISPLAY_RIGHT])),
                     With::Do => (Verb::Press, key(&b[DISPLAY_DO])),
                     With::DoHeld => (Verb::Hold, key(&b[DISPLAY_DO])),
+                    // (On a controller, the button that goes back.)
+                    With::Key if pad && does == "Put away" => (Verb::Press, key(&b[DISPLAY_BACK])),
                     With::Key => (Verb::Press, key(&b[DISPLAYS])),
                     With::Held => (Verb::Hold, key(&b[DISPLAYS])),
                     With::LetGo => (Verb::LetGo, key(&b[DISPLAYS])),
@@ -138,7 +140,9 @@ mod tests {
         d.called.call(crate::displays::hand::Icon::Ship);
         let said = Hinted { pad: true, ..of(&d) }.said(&c);
         let keys: Vec<&str> = said.iter().map(|h| h.1.as_str()).collect();
-        assert_eq!(keys, ["X", "A", "D-pad ←→", "D-pad ↑↓"], "{said:?}");
+        assert_eq!(keys, ["B", "A", "D-pad ←→", "D-pad ↑↓"], "{said:?}");
+        let said = Hinted { pad: true, uses: Some("Sit down"), ..Hinted::default() }.said(&c);
+        assert_eq!(said, [(Verb::Press, "Y".to_string(), "Sit down")]);
         for (outside, cam, does) in [(None, false, "Look round"), (Some(true), false, "Look round"), (Some(true), true, "Back to flying")] {
             let said = Hinted { pad: true, outside, cam, ..of(&Displays::default()) }.said(&c);
             assert!(said.iter().any(|h| h.1 == "Right stick in" && h.2 == does), "{said:?}");

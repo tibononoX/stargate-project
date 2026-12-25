@@ -288,7 +288,7 @@ impl Displays {
                 Act::Right => self.called.pushed([40.0 * self.side, 0.0]),
                 Act::Down => self.called.pushed([0.0, 40.0]),
                 Act::Up => self.called.pushed([0.0; 2]),
-                Act::Do | Act::Done | Act::One(_) | Act::Outside => {}
+                Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Back => {}
                 Act::OnLand => self.fewer = true,
             }
             return;
@@ -308,6 +308,8 @@ impl Displays {
             Act::Do if self.called.takes_keys() && self.called.hand == Icon::Go && self.go.begins() => {}
             Act::Do => self.done(),
             Act::Done => self.go.ends(),
+            Act::Back if self.called.takes_keys() => self.called.away(self.called.hand),
+            Act::Back => {}
             // (The HUD's own: `hud.rs`.)
             Act::Outside => {}
             // (Its marks on the land: `onland.rs`.)

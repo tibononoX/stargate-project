@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use base::stream::Stream;
-use sim::binds::{AxisBind, Binds, DEAD, Feet, Key, Now, Pad, Source, TUNING, Throttle, Tuning, NOTCH, flight_of, held_of, recentred, stick_moved};
+use sim::binds::{AxisBind, Binds, DEAD, Feet, Key, Now, Pad, Press, Source, TUNING, Throttle, Tuning, NOTCH, flight_of, held_of, recentred, stick_moved};
 use sim::foot::Pace;
 
 const KEYS: [&str; 15] = ["KeyW", "KeyS", "KeyA", "KeyD", "Space", "KeyC", "KeyQ", "KeyE", "ShiftLeft", "ShiftRight", "KeyU", "KeyX", "KeyT", "KeyK", "KeyY"];
@@ -23,6 +23,9 @@ fn the_controls_are_read_as_today() {
         b.axes[way].push(ours[from].clone());
     }
     b.buttons[sim::binds::LOOK].truncate(1);
+    b.buttons[sim::binds::RAMP].truncate(1);
+    b.buttons[sim::binds::ENGINE][1] = Press::Button(None, 3);
+    b.buttons[sim::binds::LEAVE][1] = Press::Button(None, 1);
     let own = |name: &str, index: usize, tune: Tuning| AxisBind::Axis(Source::Axis(Some(Arc::from(name)), index), tune);
     b.axes[0].push(own("Lever", 2, Tuning { dead: DEAD[0], full: true, ..TUNING }));
     b.axes[3].push(own("Stick", 0, Tuning { dead: 0.05, curve: 0.4, sat_x: 0.8, sat_y: 0.9, ..TUNING }));

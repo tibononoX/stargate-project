@@ -82,8 +82,8 @@ pub struct FootKeys {
 pub const AXES: [&str; 6] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll"];
 /// The jumper's buttons, in this order; then, from `DISPLAYS` on, its displays' at the controls (the owner, 2026-12-23: "Dont forget to add proper
 /// bindings for the new functions"): their key (tapped, or held for their ring), the ways in the one in hand, what is done there; each one by itself.
-pub const BUTTONS: [&str; 19] =
-    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land"];
+pub const BUTTONS: [&str; 20] =
+    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back"];
 pub const ENGINE: usize = 0;
 pub const MODE: usize = 1;
 pub const REVERSE: usize = 2;
@@ -106,6 +106,8 @@ pub const HUD_OUTSIDE: usize = 16;
 pub const ORBIT: usize = 17;
 /// What its HUD lays on the land itself: all of it, where it may set down alone, none.
 pub const ON_LAND: usize = 18;
+/// The display in hand put away.
+pub const DISPLAY_BACK: usize = 19;
 /// The binds: `ramp`, how long a key held takes to give all of its axis, s; `mouse`, how far the mouse as a stick goes, px, from the middle to all
 /// of its way; `recenter`, how soon it comes back to the middle by itself as it rests, s (0: never).
 #[derive(Clone, Debug, PartialEq)]
@@ -120,7 +122,7 @@ pub struct Binds {
 impl Default for Binds {
     /// As they are until the player changes them: the owner's (W/S, A/D, Space/C, Q/E to roll, the mouse to yaw and pitch, U the power, X the
     /// mode, T the lights, K the ramp, Y to leave a seat, Left Alt to look round, from the seat or round the jumper from outside; H the displays, the arrows and Enter in them, O the HUD from outside, L its marks on the land); an Xbox controller's
-    /// left stick for its nose and to roll, its right stick to yaw and to go up and down, its triggers back and forward, its bumpers aside (the owner, 2026-12-25), Y the engine, X the displays, its cross and A in them, its right stick clicked for free view.
+    /// left stick for its nose and to roll, its right stick to yaw and to go up and down, its triggers back and forward, its bumpers aside (the owner, 2026-12-25), Y to leave a seat (and, on foot, to use things), X the displays, its cross, A and B in them, its right stick clicked for free view; with no display out its cross up the lights, down the ramp, right the engine.
     fn default() -> Binds {
         let key = |code: &str| Press::Key(Key::of(code));
         let keys = |minus: Press, plus: Press| AxisBind::Keys(Some(minus), Some(plus));
@@ -138,12 +140,12 @@ impl Default for Binds {
                 vec![keys(key("KeyQ"), key("KeyE")), axis(0, false)],
             ],
             buttons: [
-                vec![key("KeyU"), button(3)],
+                vec![key("KeyU"), button(15)],
                 vec![key("KeyX"), button(10)],
                 vec![],
                 vec![key("KeyT"), button(12)],
-                vec![key("KeyK")],
-                vec![key("KeyY"), button(1)],
+                vec![key("KeyK"), button(13)],
+                vec![key("KeyY"), button(3)],
                 vec![key("AltLeft"), button(11)],
                 vec![key("KeyH"), button(2)],
                 vec![key("ArrowUp"), button(12)],
@@ -157,6 +159,7 @@ impl Default for Binds {
                 vec![key("KeyO")],
                 vec![key("AltLeft"), button(11)],
                 vec![key("KeyL")],
+                vec![key("Backspace"), button(1)],
             ],
             ramp: 0.3,
             mouse: 250.0,

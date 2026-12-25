@@ -49,7 +49,9 @@ fn first_layout() -> [AxisBind; 6] {
     let pair = |a, b| AxisBind::Keys(Some(Press::Button(None, a)), Some(Press::Button(None, b)));
     [axis(1, true), axis(0, false), pair(6, 7), axis(2, false), axis(3, true), pair(4, 5)]
 }
-/// Kept with the first layout and the player changed none of it: the one now, its click for free view with it.
+/// The jumper's buttons on a controller that were elsewhere in the first layout, or had none.
+const FIRST_BUTTONS: [(usize, Option<usize>); 4] = [(sim::binds::ENGINE, Some(3)), (sim::binds::RAMP, None), (sim::binds::LEAVE, Some(1)), (sim::binds::LOOK, None)];
+/// Kept with the first layout and the player changed none of its ways to fly: the one now, its buttons with it.
 fn laid_anew(b: &mut Binds) {
     let (first, now) = (first_layout(), Binds::default());
     let at: Vec<usize> = first.iter().zip(&b.axes).filter_map(|(f, axis)| axis.iter().position(|a| a == f)).collect();
@@ -60,9 +62,14 @@ fn laid_anew(b: &mut Binds) {
     for ((axis, at), now) in b.axes.iter_mut().zip(at).zip(&now.axes) {
         axis[at] = now.iter().find(pads).expect("a controller's").clone();
     }
-    let looks = sim::binds::LOOK;
-    if b.buttons[looks] == now.buttons[looks][..1] {
-        b.buttons[looks].clone_from(&now.buttons[looks]);
+    // (Its buttons that moved, each where a controller's part of it was the first's; the player's keys as they are.)
+    let pad = |p: &Press| matches!(p, Press::Button(None, _));
+    for (which, was) in FIRST_BUTTONS {
+        let list = &mut b.buttons[which];
+        if list.iter().filter(|p| pad(p)).eq(was.map(|i| Press::Button(None, i)).iter()) {
+            list.retain(|p| !pad(p));
+            list.extend(now.buttons[which].iter().filter(|p| pad(p)).cloned());
+        }
     }
 }
 impl Default for Stored {
@@ -216,7 +223,10 @@ mod tests {
         for (axis, was) in first.binds.axes.iter_mut().zip(first_layout()) {
             axis[1] = was;
         }
-        first.binds.buttons[sim::binds::LOOK].truncate(1);
+        for (which, was) in FIRST_BUTTONS {
+            first.binds.buttons[which].truncate(1);
+            first.binds.buttons[which].extend(was.map(|i| Press::Button(None, i)));
+        }
         let kept = Stored { laid: 0, ..Stored::from(&first) };
         assert_eq!(kept.controls().binds, now.binds);
         assert_eq!(Stored::from(&first).controls().binds, first.binds, "put back so by the player: left so");

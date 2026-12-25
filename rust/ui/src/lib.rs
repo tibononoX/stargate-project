@@ -13,6 +13,7 @@ pub mod loading;
 pub mod look;
 mod map;
 mod menu;
+mod padded;
 mod pages;
 mod pick;
 pub mod settings;
@@ -204,6 +205,8 @@ pub struct Screens {
     fits: MapLevel,
     query: String,
     typing: bool,
+    /// The screens gone about in with a controller.
+    padded: padded::Padded,
     /// What the last frame showed, as text, once asked (`tells`): for whoever drives the game by orders.
     pub told: Option<told::Screen>,
     /// How the pointer is to look over what the last frame showed: a hand over a star of the map, for the window to show.
@@ -232,6 +235,7 @@ impl Screens {
             fits: MapLevel::System,
             query: String::new(),
             typing: false,
+            padded: padded::Padded::default(),
             dev: (false, dev),
             pick: pick::Pick::default(),
             toasted: (None, 0.0),
@@ -341,8 +345,20 @@ impl Screens {
         self.fits = here.fits.unwrap_or(MapLevel::System);
         if here.loading.is_some() {
             self.locked(input);
-        } else if here.tunnel {
-            self.tunnelled(input);
+        } else {
+            // (A binding being taken has a controller's buttons itself.)
+            if !self.pick.taking() {
+                let of = match self.shown {
+                    Some(Shown::Map(_)) => padded::Of::Map,
+                    Some(_) => padded::Of::Controls,
+                    None if here.book.is_some() && !here.tunnel => padded::Of::Controls,
+                    None => padded::Of::Nothing,
+                };
+                self.did.pressed |= self.padded.read(input, of, &self.ctx);
+            }
+            if here.tunnel {
+                self.tunnelled(input);
+            }
         }
         let pressed: Vec<Key> = input.keys.iter().filter(|(_, down)| *down).map(|(k, _)| *k).collect();
         // (A key being bound takes what is pressed, Esc and the map's key with them.)
@@ -491,7 +507,7 @@ impl Screens {
         r.time = Some(input.time);
         r.focused = true;
         r.events.clear();
-        let at = input.pointer.map(|[x, y]| pos2(x / ppp, y / ppp));
+        let at = if self.padded.on { self.padded.points(&self.ctx) } else { None }.or(input.pointer.map(|[x, y]| pos2(x / ppp, y / ppp)));
         match at {
             Some(p) => r.events.push(Event::PointerMoved(p)),
             None => r.events.push(Event::PointerGone),
@@ -599,7 +615,7 @@ impl Screens {
         let right = screen.right() - 2.0 * look::UNIT;
         let p = ui.painter();
         let game_hints = if self.shown.is_none() && playing { here.hints.iter().map(|(v, k, d)| (*v, k.as_str(), *d)).collect() } else { Vec::new() };
-        for (verb, k, does) in menu_hints.iter().map(|(k, d)| (help::Verb::Press, *k, *d)).chain(game_hints).filter(|_| !here.hints_apart) {
+        for (verb, k, does) in menu_hints.iter().map(|(k, d)| (help::Verb::Press, if self.padded.on && *k == "Esc" && !self.pick.taking() { "B" } else { *k }, *d)).chain(game_hints).filter(|_| !here.hints_apart) {
             look::hinted(p, pos2(right, y), verb.word(), k, does, 1.0);
             y -= 2.0 * look::UNIT;
         }
