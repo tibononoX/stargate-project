@@ -42,6 +42,7 @@ In: two canon worlds with a place in the galaxy (`rules::canon`, `rules::galaxy`
 - It is the game's own trip, number for number, at its start and at any moment: `it_is_the_games_own_trip`; a moment gone to is the one played to: `a_moment_gone_to_is_the_one_played_to`.
 - Its marks come in their order, whatever the world there takes: `its_moments_come_in_order`.
 - It is seen, not only drawn, the View of another size since the world was last drawn (that world makes no picture anew while it waits); told to be there only once it is: `the_tunnel_is_seen_in_the_worlds_picture`.
+- Its tab is no wider than its column, or the figures beside the bars are cut: `its_tab_is_no_wider_than_its_column`.
 
 ## Why so
 
