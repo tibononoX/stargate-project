@@ -54,6 +54,24 @@ where it is now; 642 planets as the scene shows them, to 1e-11°. Bodies laid as
 The climate's nearest season is where the world's sun stands over its northern tropic (the axis's lean along the orbit's plane), walked round to the orbit's
 nearest point; the Earth's comes out 193°, its perihelion of 3 January after its June solstice.
 
+## A giant in its moon's sky (2026-12-25)
+
+The owner: "the planets drawn in the sky should be their real size based on orbits etc". Every other body was; the giant a gate's world goes round was not: its width was
+rolled in pixels (45 to 620 from its middle to its edge, up to 80 degrees), and its moon put as near as that takes. 1.6 % of all worlds stood inside their giant so, and a
+jumper leaving world 114 was thrown into its own (ticket 145).
+
+- **How long**: as the seed already told it for the moon's own day, 1.5 to 20 days by how near it goes (`geology::moon_days`).
+- **How far**: Kepler's third law, by the giant's own mass (`giant::moon_round`).
+- **How wide**: the giant's radius over that distance (`real_size`). Its light, its eclipses, its belts and the sky's card read the same number.
+- **Held**: a moon stays within 0.42 of its giant's Hill radius; as a share of the giant's year that is 0.157 whatever its mass, so a moon whose giant is near its star goes
+  round quicker, and nearer. Never within three of the giant's radii: outside its rings and the tides that tear a moon apart.
+
+Of 4,000 seeds, 781 giants, 2.8 to 38.9 degrees wide, the middle one 8.3 (the Moon is 0.5), one in ten over 29. World 114's: 14 degrees, 2.3 days. A width set by hand is
+kept, no nearer than the three radii.
+
+**Left, for when the gates are reseeded**: 53 of the 781 (7 %) go round a giant so near its star, a year of some six days or less, that it could hold no moon at all; theirs
+stand at the three radii. The seeds to leave out. And a moon that does not keep one face to its giant still has its round as the length of its own day (`spin_of`).
+
 ## Sources
 
 - [O1] Limbach, M. A. and Turner, E. L. (2015), PNAS 112, 20: exoplanet orbital eccentricity, multiplicity relation and the Solar System.

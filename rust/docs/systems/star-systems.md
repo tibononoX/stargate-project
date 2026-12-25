@@ -35,7 +35,7 @@ In: an environment and its seed; the server's ms. Out: AU from the system's midd
 - `Lit` places the planet: where its stars give it the light it was told, never within their tearing tides nor too near two suns. Then its body, its neighbours by a ratio, the far stars moved off until all keep their ways.
 - `system_motion` is the one clock of the sky and of the map: both read it, so they agree.
 - `orbits_of` draws every seeded orbit's shape and lie by one rule (stream 2014; docs/planet-plan/03-orbits.md), in the gate's world's plane; a body's angle round from the clock, less where its nearest point lies, is its even pace round its ellipse; Kepler's equation (`ahead_of_even`) puts it where it is, quicker near its sun, the gate's world's sun too (`Sunward`). One locked to its sun goes round on a circle. A neighbour's pole leans from its own orbit's plane.
-- A body's way round (`Way`) and how it turns (`Facing`) hold all they need: no body looks another up. The gate's world round a giant is put where that giant stands in its sky.
+- A body's way round (`Way`) and how it turns (`Facing`) hold all they need: no body looks another up. The gate's world round a giant is put where that giant stands in its sky. As far as its days take it by Kepler's law (`giant::moon_round`), and the giant as wide in its sky as it is from there (docs/planet-plan/03-orbits.md).
 - `GateSky` works a moment's sky out once for all the bodies asked of it: its sun, planets and other suns from their bodies' places in the frame the scene's sky has (`heavens`), so the card and the scene agree; for bodies laid as today's (`today_s`), today's flat sky (`system_sky`).
 
 ## What is modular
@@ -45,6 +45,7 @@ In: an environment and its seed; the server's ms. Out: AU from the system's midd
 
 ## What must hold
 
+- A giant's width in its moon's sky is its radius over how far its moon goes round it: `a_giant_is_as_wide_in_its_moon_s_sky_as_its_orbit_has_it`.
 - Systems and bodies of a thousand seeds are today's, and their sky: `a_seeds_facts_are_today_s`, `its_sky_is_today_s`.
 - Where every body is, how it faces, what it does next, 300 seeds; systems set by hand: `the_rest_of_a_seed_is_today_s`.
 - Earth's, its planets and their 25 moons: `earth_is_today_s`.
