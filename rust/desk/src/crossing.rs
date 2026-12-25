@@ -100,13 +100,12 @@ impl Flown {
         Some(self.over.under.chart.flat(eye.up, self.over.radius())[1])
     }
     /// Told to the card, `s` seconds after the last: the eye is where the frame is drawn from.
-    pub(crate) fn beyond_beat(&mut self, scene: &mut draw::scene::Scene, queue: &wgpu::Queue, s: f64) {
+    pub(crate) fn beyond_beat(&self, c: &mut Crossing, scene: &mut draw::scene::Scene, queue: &wgpu::Queue, s: f64) {
         let (water, own) = (self.water(), self.own_eyes());
         let [ex, ez] = self.over.under.chart.flat(self.at.up, self.over.radius());
         let eye = [ex, self.at.y, ez];
         let in_view = self.sight.shows(BALL.0, BALL.1);
         let (covers, map) = (self.trip.covers(), self.walking.map_eye.is_some());
-        let c = &mut self.crossing;
         c.left = c.left.take().map(|(l, t)| (l, t + s)).filter(|l| l.1 < CLOSES);
         let (Some(centre), Some(own)) = (water, own) else {
             (c.eye, c.much) = (false, 0.0);

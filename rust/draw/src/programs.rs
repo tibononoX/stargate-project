@@ -615,7 +615,7 @@ mod tests {
             let Into::Colours { depth: Some((r, d)), .. } = p.into else { panic!("{base}: no depth") };
             assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "sped" | "hud" | "over" | "overLight") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
             let of = deep(base, r, d);
-            let clears = of.stencil.front.pass_op == (if base == "gate" { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
+            let clears = of.stencil.front.pass_op == (if matches!(base, "gate" | "person") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
             // (Lit where their depth, drawn first, is the nearest: that one cleared it.)
             assert_eq!(clears, !matches!(base, "trees" | "sown"), "{base}");
         }

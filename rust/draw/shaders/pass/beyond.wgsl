@@ -56,7 +56,8 @@ fn placeSeen_(from_: vec2f, z: f32, d: vec3f) -> vec3f {
 @fragment
 fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> @location(0) vec4f {
   gl_FragCoord = at;
-  let d = normalize(fr.u_way * vec3f(window, 1.0));
+  // (The way is told as the sky has it, its last number to the north: on the land, z goes the other way.)
+  let d = normalize(fr.u_way * vec3f(window, 1.0)) * vec3f(1.0, 1.0, -1.0);
   let e = vec3f(fr.u_eyeAt.x, fr.u_eyeAt.y - thr.ring.x, fr.u_eyeAt.z);
   let wide = thr.ring.y;
   let within = thr.eye.x > 0.5;

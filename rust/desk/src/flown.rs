@@ -519,7 +519,9 @@ impl Flown {
             self.gate_beat(&mut gated, card, scene, &seen, focal);
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.gated = gated;
-            self.beyond_beat(scene, &card.queue, s);
+            let mut crossing = std::mem::take(&mut self.crossing);
+            self.beyond_beat(&mut crossing, scene, &card.queue, s);
+            self.crossing = crossing;
             // (Taken out while it is drawn, the rest of the world read meanwhile; made the first time there is a jumper.)
             let mut shipped = self.shipped.take();
             let part = (&"the jumper", Instant::now());
