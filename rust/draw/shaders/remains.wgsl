@@ -32,8 +32,8 @@ fn mudWall_(at: vec3f, told: vec3f, way: ptr<function, vec3f>, px: f32) -> vec3f
   let broad: f32 = vn3_plant(at * vec3f(1.3, 1.0, 1.3) + 5.0 * own);
   let damp: f32 = smoothstep(0.6, 0.68, broad + 0.12 * (vn3_plant(at * 7.0 + own) - 0.5));
   var col: vec3f = tr.u_leafA.xyz * (0.9 + 0.2 * vn3_plant(at * vec3f(3.1, 2.3, 3.1) + 7.0 * own)) * (0.97 + 0.12 * clamp(n.y, 0.0, 1.0));
-  col = mix(col, col * vec3f(0.74, 0.69, 0.65), 0.8 * damp);
-  return col * (1.0 - 0.34 * crease) * (1.0 - 0.6 * told.x);
+  col = mix(col, col * vec3f(0.84, 0.79, 0.75), 0.8 * damp);
+  return col * (1.0 - 0.26 * crease) * (1.0 - 0.3 * told.x);
 }
 
 fn leftPaint_(m: i32, uv: vec2f, at: vec3f, told: vec3f, way: ptr<function, vec3f>, foliage: ptr<function, f32>) -> vec3f {

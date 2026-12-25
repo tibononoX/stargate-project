@@ -73,7 +73,7 @@ fn main_() {
   // (A stem's stalk thin; its head's triangle wide enough for the head cut out of it, a plain blade's corners 1.15 out as wide as a bent one's: heads.wgsl.)
   let form: f32 = grassRow(kind, 4).w;
   // (Three quarters as wide as painted: as wide, near the eye, they were clubs.)
-  let shape: f32 = select(1.0, select(0.35, 0.75 * headWide_(i32(form + 0.5)) * select(1.0, 0.87, plain) / HEAD_ * headThin_(wide, p), head), stem);
+  let shape: f32 = select(1.0, select(0.35, 0.75 * headWide_(i32(form + 0.5)) * select(1.0, 0.87, plain) / HEAD_ * headThin_(wide, p, i32(form + 0.5)), head), stem);
   v_head = vec4f(0.0);
   if (stem && (head || up > 0.99)) {
     v_head = vec4f(a_blade.x * select(1.0, 0.87, plain), select(1.0, 0.0, head), form, fract(w_ * 9.1 + a_form.z));
@@ -111,9 +111,11 @@ fn main_() {
 }
 
 // How much slimmer a head is near the eye than its kind's leaves' breadth makes it: no wider there than an ear on a leaf of 24 mm, its pictures' width by 18 m
-// (far as near). As broad as its leaves, a broad-leaved grass had ears 6 cm wide: leaves themselves (World 27, 2026-12-25).
-fn headThin_(wide: f32, p: vec2f) -> f32 {
-  return mix(min(1.0, 0.012 / max(wide, 1e-4)), 1.0, smoothstep(5.0, 18.0, length(p - fr.u_eyeAt.xz)));
+// (far as near). As broad as its leaves, a broad-leaved grass had ears 6 cm wide: leaves themselves (World 27, 2026-12-25). A panicle and a plume are more air
+// than seed: as wide as they reach, filled where a pixel holds all of it, they were leaves too; as wide as their seeds together, then.
+fn headThin_(wide: f32, p: vec2f, form: i32) -> f32 {
+  let airy: f32 = select(1.0, 0.45, headWide_(form) > 1.7);
+  return mix(airy * min(1.0, 0.012 / max(wide, 1e-4)), 1.0, smoothstep(8.0, 18.0, length(p - fr.u_eyeAt.xz)));
 }
 
 // How wide a head of its form is, of its blade's half width, as its pictures paint them (forms::grass::paint `head_line`): an ear of wheat slender, a
