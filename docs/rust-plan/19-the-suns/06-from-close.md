@@ -30,12 +30,11 @@ episode to understand more about the blackhole and make it more lore accurate in
   stream between them across the sky; a violet light of its own by night. Out of the air both are drawn six times as bright, the eye being held to the sun beside them (`SHOWN_OUT`, a liberty). On the star map the same. The gate's pull and the slowed time stay the scenario's (docs/backlog/01-before-the-cutover.md).
 - **Its gate strands whoever comes** (the owner, 2026-12-25: "once you reach the planet, the gate force closes instantly and whenever you try to dial it again, it opens and closes almost instantly too (like 1.5sec stays open then the gate closes) ... make it not actually dial any other
   gate, it should basically let you stranded on the planet"): one fact of a planet, `PlanetInfo::leads_nowhere` (`rules/src/address.rs`), which the gate's engine keeps to (`rules/src/gate/run.rs`): it locks on any address there is, the gate there never hears of it, it opens for
-  `TIMINGS.nowhere_max` and shuts, and takes nobody. The wormhole one came by shuts as soon as one has stepped out of it (`Dialled::shuts_behind`). The way out is a ship.
+  `TIMINGS.nowhere_max` and shuts, and takes nobody. The wormhole one came by shuts as soon as one has stepped out of it (`Dialled::shuts_behind`). The way out is a ship. Since the same evening it stays open 0.2 s (the owner: "make it close itself on dial after 0.2s instead of 1.5s"; `nowhere_max`, rules/src/timings.rs).
 
 ## Step 5c, gas thrown into space (done, 2026-12-25)
 
-The owner, 2026-12-25: "Are you gonna add visual solar flares?"; "Gas ejected into space is the missing piece"; "would be cool to see it happening on the star itself you know, when relevant". Till then a flare was a bright patch and an arch that lit.
-
+The owner, 2026-12-25: "Are you gonna add visual solar flares?"; "Gas ejected into space is the missing piece"; "would be cool to see it happening on the star itself you know, when relevant". Till then a flare was a bright patch and an arch that lit.
 - **It is the storm's own cloud** (`Flares::thrown`, `rules/src/face.rs`): it leaves where the flare stands, breaks loose at the flash and goes at the speed its wind crosses at, so what one sees go is what lights the aurora 24 to 72 minutes of play later (for a planet as far as ours). Round a sun as ours it
   gains a radius of the star in 7 to 20 seconds, off a red dwarf one in a second or so; it is seen till 12 radii out.
 - **When relevant**: the stars that send storms, those that boil (F to M). A star too hot to boil, a dead one, a giant throw none; a red dwarf's small daily flares neither, having no storm.

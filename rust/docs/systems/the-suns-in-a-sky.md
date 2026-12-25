@@ -27,7 +27,7 @@ Each sun of a sky as it truly is, in [the light shown](the-light-shown.md): how 
 
 **Door**: `Sky::look_at_suns` (its suns so, or as they were: its star's light, its colour, how far the eye opens by day), `Sky::rays` (the player's comfort), `Sky::ordered` (`Ordered`: a flare made for a driven copy, `flare`); `Hour::star` (its light now, its flare in it), `Hour::faces` (`SunFace`), `Hour::left`, `Hour::hides` (how much of each sun is hidden from the eye where it is), `Hour::left_there`; `Sky::give_faces` (`Told`, `SunTold`: the block `suns_`); `Light::look_at_suns`; `spots_on`, `spotted`, `Spot`, `SPOTS`. `LandLight::beside` and `Told::lit_beside` (the strongest other sun, for what it lights from its own side). `SunTold::seen_whole` (a star's own, for what measures its disc). In shaders: `sunsTold_`, `whitened_`, `sunWide_`, `sunOff_`, `onSun_`, `sunDisc_`, `sunCorona_`, `sunVeil_`; `besideFalls_` (on what stands), `besideLand_` (on the land).
 
-Door sum: `db48e8f9`
+Door sum: `f18ef991`
 
 ## In and out
 
