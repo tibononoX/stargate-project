@@ -324,3 +324,76 @@ fn a_wide_sun_is_seen_down_to_the_edge() {
     }
     assert!(last > 60, "{last}");
 }
+
+/// From its world a pulsar is a steady point, as it truly is. Some thousand of its radii away its beams are told, its glare is held so that they are seen, and its light swells
+/// softly as one goes by: none of that for a player who wants no flares. A magnetar's field is told too; a plain neutron star has none.
+#[test]
+fn a_dead_star_wakes_from_close() {
+    for (kind, beams) in [(StellarKind::Pulsar, 1.0), (StellarKind::Magnetar, 0.3), (StellarKind::NeutronStar, 0.0)] {
+        // (Its own: a sky keeps its suns' faces from one moment to the next.)
+        let mut hour = Hour::default();
+        let Some(seed) = (1..20_000).find(|s| Facts::new(Which::gate(*s)).is_some_and(|f| alone(&f, kind, 0.0..1e9))) else {
+            assert!(kind == StellarKind::NeutronStar, "no world of a {kind:?}");
+            continue;
+        };
+        let mut sky = sky_of(seed);
+        sky.at(NOW, None, &Eye::GATE, &mut hour);
+        let steady = sky.star;
+        let told = sky.give_faces(&hour, &Eye::GATE, &SEEN, None);
+        assert!(hour.star == steady && told.sun[0].beam[3] == 0.0 && told.sun[0].shape[3] == 4.0, "{kind:?}: from its world");
+        // (So many of its radii from it, for ten seconds: how much it swells; the most it does so in a sixtieth of one.)
+        let mut near = |radii: f64, rays: f64| {
+            sky.rays = rays;
+            let mut seen: Vec<f64> = Vec::new();
+            let mut last = None;
+            for beat in 0..600 {
+                let at = NOW + f64::from(beat) * 1000.0 / 60.0 / rules::ephemeris::EARTH_PACE;
+                sky.at(at, None, &Eye::GATE, &mut hour);
+                let up = hour.heavens.sun;
+                let y = hour.heavens.sun_far - radii * sky.sun_across(&hour.heavens) - sky.radius;
+                let eye = Eye { up, frame: frame_at(up), y, high: y, aloft: Some(1.0) };
+                sky.at(at, None, &eye, &mut hour);
+                last = Some(sky.give_faces(&hour, &eye, &SEEN, None));
+                seen.push(lum(hour.star) / lum(steady));
+            }
+            let (least, most) = seen.iter().fold((f64::INFINITY, 0f64), |(a, b), s| (a.min(*s), b.max(*s)));
+            (last.unwrap(), least, most, seen.windows(2).fold(0f64, |m, w| m.max((w[1] - w[0]).abs())))
+        };
+        let (told, least, most, step) = near(3000.0, 1.0);
+        let its = told.sun[0];
+        println!("{kind:?}, world {seed}: {least} to {most}, {step} a beat; {:?} {:?}, held {}", its.beam, its.turns, told.held[0]);
+        assert!((its.turns[0] / 3000.0 - 1.0).abs() < 0.01 && its.turns[1] == beams, "{:?}", its.turns);
+        assert!((its.beam[3] > 0.0) == (beams > 0.0) && told.held[0] < 1.0, "{:?} {}", its.beam, told.held[0]);
+        assert!(least >= 1.0 && most < 3.0 && step < 0.09 && (kind != StellarKind::Pulsar || most > 1.03), "{kind:?}: {least} to {most}, {step} a beat");
+        let (_, least, most, _) = near(3000.0, 0.0);
+        assert!((least - 1.0).abs() < 1e-9 && (most - 1.0).abs() < 1e-9, "with no flares: {least} to {most}");
+        assert!(near(500_000.0, 1.0).0.sun[0].beam[3] == 0.0, "from too far");
+    }
+}
+
+/// What a sun lights from close is of the fire it is seen as, and no brighter than its disc: a jumper's cabin was burnt white beside an orange star. From its world, from orbit and
+/// from half way, its light is what it was; between, it goes by degrees.
+#[test]
+fn what_a_near_sun_lights_is_of_its_fire() {
+    for (kelvin, red) in [(2500.0..3400.0, 4.0), (5500.0..5900.0, 1.6), (9000.0..20_000.0, 0.0)] {
+        let (mut hour, sky) = (Hour::default(), sky_of(first(|f| alone(f, StellarKind::Main, kelvin.clone()))));
+        sky.at(NOW, None, &Eye::GATE, &mut hour);
+        assert_eq!(hour.cast[0].on([7.0, 8.0, 9.0]), [7.0, 8.0, 9.0], "from its world");
+        let mut near = |radii: f64| {
+            let up = hour.heavens.sun;
+            let y = hour.heavens.sun_far * (1.0 - radii * hour.heavens.sun_radius.sin()) - sky.radius;
+            let eye = Eye { up, frame: frame_at(up), y, high: y, aloft: Some(1.0) };
+            sky.at(NOW, None, &eye, &mut hour);
+            // (An eye open as by day, and one thirty times less.)
+            let of = |open: f64| hour.cast[0].on(hour.star.map(|c| c * hour.sun.light * open * sky.exposure / std::f64::consts::PI));
+            (of(1.0), of(1.0 / 30.0), hour.cast[0].held)
+        };
+        let ((bright, dim, _), all) = (near(5.0), (0..60).map(|k| near(3.0 * 1.08f64.powi(k)).2).collect::<Vec<_>>());
+        println!("{kelvin:?}: {bright:?}, {dim:?}; {all:.2?}");
+        assert!(lum(bright) < 2.41 && lum(dim) <= lum(bright), "{bright:?} {dim:?}");
+        assert!(if red > 0.0 { bright[0] / bright[1] > red && bright[1] > bright[2] } else { bright[2] > bright[0] }, "{kelvin:?}: {bright:?}");
+        assert!(all[0] == 1.0 && all.windows(2).all(|w| w[1] <= w[0] && w[0] - w[1] < 0.08), "held by degrees: {all:.2?}");
+        let whole = near(400.0).0;
+        assert!(off(whole, hour.star.map(|c| c * hour.sun.light * sky.exposure / std::f64::consts::PI)) < 1e-9, "from far");
+    }
+}

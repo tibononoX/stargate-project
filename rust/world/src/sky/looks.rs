@@ -15,9 +15,10 @@ const PLAIN: f64 = 0.0;
 const CELLS: f64 = 1.0;
 const BANDS: f64 = 2.0;
 const POLES: f64 = 3.0;
-pub(super) const HOLE_DISC: f64 = 4.0;
-pub(super) const HOLE: f64 = 5.0;
-pub(super) const HOLE_BARE: f64 = 6.0;
+pub(super) const DEAD: f64 = 4.0;
+pub(super) const HOLE_DISC: f64 = 5.0;
+pub(super) const HOLE: f64 = 6.0;
+pub(super) const HOLE_BARE: f64 = 7.0;
 
 /// How much of a face its paler tone takes, by cells (kinds.wgsl's own thresholds); by bands, few enough that each star's are counted (`banded`).
 const PALE: f64 = 0.42;
@@ -26,6 +27,11 @@ const BANDED: f64 = 0.3;
 /// A hole's disc by how it is seen: its height beside its width; how wide its swollen middle is, to its end, a share of its radius (a disc is thickest where it is hottest).
 const FLAT: [f64; 2] = [0.07, 0.8];
 const SWOLLEN: f64 = 0.15;
+/// A neutron star's ground and its caps, where its beams go up from, beside its mean light (true ones are a tenth to a half hotter there).
+const CAPS: [V3; 2] = [[0.8, 0.86, 0.92], [2.3, 2.1, 1.9]];
+/// A dead star's own radius, km, and how wide a hole of the Sun's mass would be: what its pull makes of its light.
+const DEAD_KM: f64 = 11.8;
+const HOLE_KM: f64 = 2.953;
 /// How fast it darkens outwards, a share of what is true (all of it, nothing but its middle is seen): the dark glass's, as the star map's.
 const DARKENS: f64 = 0.25;
 /// The hole seen from its world (the owner's choice, 2026-12-23: the show's, for that world alone): how wide its disc there, radians from its middle; how far it lies over; the
@@ -62,6 +68,11 @@ impl Look {
         }
         if star.kind == StellarKind::BlackHole {
             return Look { kind: HOLE_BARE, ..Look::NONE };
+        }
+        if matches!(star.kind, StellarKind::NeutronStar | StellarKind::Pulsar | StellarKind::Magnetar) {
+            // (Its light bent by its pull: over the half, all of its ground would be seen at once.)
+            let pulls = (star.mass * HOLE_KM / DEAD_KM).min(0.49);
+            return Look { kind: DEAD, power: 1.0 / (1.0 - pulls), low: CAPS[0], high: CAPS[1], ..Look::NONE };
         }
         if let Some(o) = oval {
             return oval_of(t, &o);

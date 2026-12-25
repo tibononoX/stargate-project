@@ -82,13 +82,9 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
             assert!(f.at.y.abs() < 50.0 && (f.at.yaw - std::f64::consts::PI).abs() < 1e-9, "{} m up, turned {}", f.at.y, f.at.yaw);
         }
         f.trip.holds = going < 1200;
-        // (From when it may end: in seconds, the jobs that make what is there taking as many whatever the frames take.)
-        if f.trip.holds {
-            let_go = std::time::Instant::now();
-        }
-        if f.trip.going() {
-            ended = std::time::Instant::now();
-        }
+        // (From when it may end to when it does, in seconds: the jobs that make what is there take as many whatever the frames take.)
+        let now = std::time::Instant::now();
+        (let_go, ended) = (if f.trip.holds { now } else { let_go }, if f.trip.going() { now } else { ended });
         if f.trip.going() {
             std::thread::sleep(std::time::Duration::from_millis(2));
             going += 1;
