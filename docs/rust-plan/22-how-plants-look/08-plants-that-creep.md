@@ -26,6 +26,8 @@ while the splash hides it.
 1. The gate and the DHD (made, drawn, cut): built on 2026-12-25, looked at a little, much, overgrown, and dialled; how: [what creeps at a gate](../../../rust/docs/systems/what-creeps-at-a-gate.md).
    The owner, the same day, once he had seen it: "Yes, put them in, but also make the amount and distribution procedural so it's not the same for every gates",
    and "Have a really more overgrown maximum tho": each world's own amount and habit (`forms/src/climbers/creep/habit.rs`), its most a gate buried under it.
+   Then: "I think you can tune down the maximum a little bit, the gate now looks a bit too covered at max, chevrons should still see a bit" (they are left clear, `hides_chevron`); "do leaves size vary procedurally/by specie?" and "do these
+   creeping plants have different colors too?" (both now each world's own); "Cut leaves by the event horizon shouldn't hang out from nothing or just float" (`cleared`, `borne`); and, seen so, "That looks great!!". Handed over.
 2. The mats on the ground of fitting places: a new form of small plant (`forms/src/flora/herbs`: `Form`, its row in `table.rs`, its maker in `shapes.rs` as `creeper`) for part 20 in `Home::Woods`, `Home::Jungle` and `Home::Wet` (`Home::needs`)
    and its law `Creeps`; to look at first: whether the jungle's rule asks for part 20 (`world/rules/`, `herbOf_`).
    The owner, the same day: "those overgrown plants should also show in the normal ground, not only around the gate and DHD, it's a really good looking thing that
