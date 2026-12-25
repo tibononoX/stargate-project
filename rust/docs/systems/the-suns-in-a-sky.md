@@ -1,0 +1,62 @@
+# The suns in a sky
+
+## Job
+
+Each sun of a sky as it truly is, once [the new light](the-light-shown.md) is on: how much light it gives an eye and of what colour, its disc by its own edge and spots, its corona at an eclipse, its flares, its rays in the eye; what an eye used to it takes for white.
+**Not its job**: what a star's face is ([a sun's face](a-suns-face.md)); where the suns are ([the bodies of a sky](the-bodies-of-a-sky.md)); what an air leaves of their light ([the air's light](the-airs-light.md)); the light on the land ([the light that falls](the-light-that-falls.md)); a star on the map ([the screens](screens.md)).
+
+## Owns
+
+- `world/src/sky/faces.rs`
+- `world/tests/suns.rs`
+- `rules/src/spots.rs`
+- `draw/shaders/suns.wgsl`
+
+**Door**: `Sky::look_at_suns` (its suns so, or as they were: its star's light, its colour, how far the eye opens by day), `Sky::rays` (the player's comfort), `Sky::ordered` (`Ordered`: a flare made for a driven copy, `flare`); `Hour::star` (its light now, its flare in it), `Hour::faces` (`SunFace`), `Hour::left`; `Sky::give_faces` (`Told`, `SunTold`: the block `suns_`); `Light::look_at_suns`; `spots_on`, `spotted`, `Spot`, `SPOTS`. In shaders: `sunsTold_`, `whitened_`, `sunDisc_`, `sunCorona_`, `sunVeil_`.
+
+Door sum: `91ff1b0b`
+
+## In and out
+
+In: a sky, told each beat whether its suns are so (`Scene::new_light`, and not `Flown::old_suns`: the key Insert, `--old-suns`) and how strong the player wants their rays (Settings, Game). Out: `Hour::star`, read by all that read a star's light; `Told`, written to the card with the frame (`Scene::told`), read by the sky's pass and by the last one. All noughts, it changes nothing: the pictures and tests held to today's answers have it so.
+**It lives**: the faces in the `Hour`, made again each hour of life, their flares asked each beat; no memory asked for once made.
+
+## How it is built
+
+- **A sun's light is what an eye gets of it**, not what it warms: a red dwarf that warms its world as the Sun does ours gives it a third of the light. `Suns::of` makes both once; two suns that light the days together each give their own share (their sum was given to one, and the second came on top).
+- **The eye opens by the suns' light together**, and is told little of a flare (`told_of`): it would close as the light rises, and none would be seen. Of a great one all but the last half, or the view is white for minutes.
+- **White** is what the suns light, `WHITENS` of the way, by their light outside the air: no dawn moves it, all of a system's worlds agree; none by night, less in a room by its own lamps.
+- **The disc** is drawn on its ball: the way to each point of it, from the star's own axes; its spots where the star map has them (`spots.rs`), worked out here and told as places; a flare a patch, never narrower than a pixel, all its light in it.
+- **The dark glass** (the plan's one liberty): a disc from 0.7 to 1.5 degrees wide is held to one and a half to two of the eye's units (`HELD`), and with it its glare (`VEILED`) and the sky's own glow round it (`GLOW`), so that its edge and its spots are seen. The glow is the part that is easy to forget: a red sun's red taken for white, the air round it is as white as the disc, and drowns it. A sun like ours is never touched.
+- **The corona** and the thin pink edge are told once nine tenths of a sun are hidden, and are cut by whatever stands before it. The glare is then the corona's alone (`Hour::straight`), and none of it lies over what hides the sun: a hole in so bright a ring is black to an eye.
+- **An eclipse's dusk**: a wholly hidden sun leaves its sky `LEFT` of its light, the same everywhere round (no glow is left where the sun is), and leaves its land as much (`Hour::over_land`, `u_skyShows`); a second sun still up lights both as before. The eye opens for that dusk, so what is still in the sun out there, a giant's crescent, its rings, is held (`LIT`), each colour by itself: brighter is whiter. A sun setting behind a giant is seen through that giant's air.
+- **The rays** are an eye's own, fixed in its ways, as bright on the whole as with none; washed out by a wide disc.
+
+## What is modular
+
+A thing more on a disc: its numbers in `SunTold` and in `SunFace` of suns.wgsl (their sizes are held to each other as it is built), its lines in `sunDisc_`.
+
+## What must hold
+
+- Nothing changes under a sun like ours; a red dwarf's day is its own light; turned back, all is as it was: `a_sun_gives_an_eye_its_own_light`.
+- Two suns give what both do, and the one hidden, the sky and the land still have the other's: `two_suns_give_what_both_do`.
+- A wide sun's edge and spots are seen, its glow held well under it: `a_wide_sun_is_seen_down_to_the_edge`.
+- A corona at an eclipse, no sun's glare through what hides it, the same dusk on the land as in the sky: `an_eclipse_shows_a_corona`.
+- A flare is seen, a great one does not blind: `a_flare_is_seen`, `the_eye_is_told_little_of_a_flare`.
+- A star's spots lie where the map has them: `the_map_lays_them_so`; more and bigger the stormier: `a_stormier_star_has_more_and_bigger`.
+- No memory asked for: `a_sky_asks_for_no_memory`.
+
+## Why so
+
+- How it looks is judged by seventeen views, each with what it is for: `node tools/today/light.mjs take <folder> --list=suns --clear --new-light` (`tools/today/suns.views`; `--old-suns`: as they were).
+- Its design, the liberties, the figures: docs/rust-plan/19-the-suns.md at the root; the science: docs/render-tricks/09-what-a-sun-looks-like.md.
+- A block of its own, not fields of the frame's: the frame's is laid out as today's programs have it, and the views recorded with it stay readable.
+- **What waits for the plan's step 4**, by one line (`waits`): the light of brown dwarfs, neutron stars and black holes, as strong as their warmth till their worlds have their dusk.
+
+## Cost
+
+On the card, at 2560 × 1440, timed alone twice with the suns so and as they were (2026-12-25, `noon-3517` and `dusk-5046`): the rays and the dark glass 0.017 ms more in the last pass on a world like the Earth, 0.026 under a wide red sun; the disc 0.02 to 0.03 ms more in the sky's pass at noon, 0.01 less at dusk. An eclipse is not timed.
+
+## State
+
+Built, the plan's step 2, but for one piece: a second sun lights the land from all round, not yet from its own side. It waits for the new light's own files (docs/rust-plan/19-the-suns/04-the-steps.md at the root, "How each sun lights the land from its side").

@@ -458,7 +458,7 @@ fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<fun
   let sun: vec3f = carried(fr.u_sunAt, d, fr.u_chart[1]) * fr.u_chart;
   let star: vec3f = fr.u_star * (fr.u_eye / 3.1415927);
   let sunDirect: vec3f = star * fr.u_sunShows * sunOnLand(up, sun.y);
-  *ambient = star * fr.u_sunShows * skyLightAt(up, sun.y);
+  *ambient = star * fr.u_skyShows * skyLightAt(up, sun.y);
   *direct = sunDirect;
   *from_ = sun;
   // (Its other bodies' (light.ts starLight): by day only the bright (a second sun, a lit giant), a moon's a hundred-thousandth of the sun's or less. Each

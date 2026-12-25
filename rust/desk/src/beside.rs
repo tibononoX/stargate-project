@@ -222,6 +222,7 @@ impl Flown {
         if !a.scene.land(&card.queue, encoder, &place, squares, &a.over.land) {
             return None;
         }
+        a.over.light.look_at_suns(scene.new_light() && !self.old_suns, self.rays);
         a.over.at(&b.at, view, squares, &self.when, &mut a.moment);
         if !a.scene.told(&card.queue, encoder, &a.moment, &a.over.shade) {
             return None;
@@ -241,11 +242,14 @@ impl Flown {
         let o = &self.others;
         self.over.land.pages_missed() + o.ahead.held().filter_map(|id| o.ahead.get(id)).map(|a| a.over.land.pages_missed()).sum::<u32>()
     }
-    /// Whether a world near enough for its own land to be drawn beside is still to come: its scene, its land's pieces.
+    /// Whether a world near enough for its own land to be drawn beside is still to come: its scene, its land's pieces. (Not one to the side: it is made
+    /// only once one looks its way (`sim::near`, `make`), and its land comes only while it is in the view: a picture of world 272 waited for good for one.)
     pub(crate) fn waits_beside(&self) -> bool {
         let o = &self.others;
         let mut lands = o.near.iter().filter(|n| matches!(n.b.key.kind(), Kind::Moon | Kind::Planet) && n.px >= LAND_PX).take(SCENES_MOST);
-        lands.any(|n| o.ahead.get(n.id).is_none_or(|a| a.scene.programs.waiting() || a.over.land.waiting() > 0 || a.over.land.afar.waits()))
+        let unseen = |id: u32| o.beside.iter().any(|b| b.id == id && !b.shown);
+        let comes = |a: &crate::ahead::Ahead| a.scene.programs.waiting() || a.over.land.waiting() > 0 || a.over.land.afar.waits();
+        lands.any(|n| o.ahead.get(n.id).map_or(n.make, |a| !unseen(n.id) && comes(a)))
     }
     /// Whether a world beside was left undrawn this beat, out of the view.
     pub fn beside_unseen(&self) -> bool {
