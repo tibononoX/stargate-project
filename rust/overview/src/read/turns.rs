@@ -235,6 +235,27 @@ fn ticket(v: &Value) -> Ticket {
     }
 }
 
+/// Whether `t` may use what `o` makes, as `uses` of scripts/turn.mjs has it: an earlier job of its own session, in the same folder. It waits until that is over, and
+/// is never put before it (the owner, 2026-12-25: "make sure runs that depends on other runs can't be pushed further up than the ones they depend on").
+pub fn uses(t: &Ticket, o: &Ticket) -> bool {
+    let before = (o.asked, &o.id) < (t.asked, &t.id);
+    before && o.who == t.who && o.root == t.root && !o.timing && !o.play && !t.play && o.kind != OPENS && !(o.kept && o.started.is_some())
+}
+/// Those the owner put first by hand, each with what it waits for of its own session just before it: `lifted` of scripts/turn.mjs.
+pub fn lifted(ids: &[String], tickets: &[Ticket]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for me in ids.iter().filter_map(|id| tickets.iter().find(|t| t.id == *id)) {
+        let mut own: Vec<&Ticket> = tickets.iter().filter(|o| o.started.is_none() && uses(me, o)).collect();
+        own.sort_by_key(|t| (t.asked, &t.id));
+        for t in own.into_iter().chain([me]) {
+            if !out.contains(&t.id) {
+                out.push(t.id.clone());
+            }
+        }
+    }
+    out
+}
+
 /// Whether the waiting timings hold back the heavy jobs that have not started; one that waits for open copies, only the `opening` of one more.
 /// Beside a timing that runs nothing starts, so the next one follows it at once.
 pub fn door_closed(tickets: &[Ticket], now: i64, opening: bool) -> bool {
@@ -269,17 +290,20 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     let played: Vec<Ticket> = timings.extract_if(.., |t| t.play).collect();
     // (So many run the game at once: the others that do wait, whatever is free.)
     let mut room = mode.games().saturating_sub(games(tickets).count());
-    let shut = door_closed(tickets, now, true);
+    // (A timing that waits for its own session's job shuts nobody out.)
+    let free: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some() || !tickets.iter().any(|o| uses(t, o))).cloned().collect();
+    let shut = door_closed(&free, now, true);
     let mut held: Vec<Ticket> = left.extract_if(.., |t| (room == 0 && plays(t)) || (shut && t.kind == OPENS)).collect();
     let mut beside: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some()).cloned().collect();
     let running = beside.len();
     let favoured = left.iter().any(|t| t.fav);
-    let short = left.iter().any(|t| t.brief);
+    let short = free.iter().any(|t| t.brief && t.started.is_none() && !t.timing);
     let long = |t: &Ticket| short && !t.brief && now - t.asked < SOON_MS;
     while !left.is_empty() {
         let played = beside.iter().any(plays);
         let late = |t: &Ticket| played && plays(t) && now - t.asked < PASSED_MS;
-        left.sort_by_key(|t| (put(t), !t.first, fair(t, favoured), long(t), late(t), beside.iter().any(|r| r.who == t.who), t.asked, t.id.clone()));
+        let after: Vec<String> = left.iter().filter(|t| left.iter().any(|o| uses(t, o))).map(|t| t.id.clone()).collect();
+        left.sort_by_key(|t| (after.contains(&t.id), put(t), !t.first, fair(t, favoured), long(t), late(t), beside.iter().any(|r| r.who == t.who), t.asked, t.id.clone()));
         let next = left.remove(0);
         if plays(&next) {
             room = room.saturating_sub(1);
@@ -291,9 +315,15 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     }
     held.sort_by_key(|t| (t.asked, t.id.clone()));
     let (first, heavy): (Vec<Ticket>, Vec<Ticket>) = beside.split_off(running).into_iter().partition(|t| t.first);
-    let mut all = if door_closed(tickets, now, false) { [played, first, timings, heavy, held].concat() } else { [played, first, heavy, timings, held].concat() };
+    let mut all = if door_closed(&free, now, false) { [played, first, timings, heavy, held].concat() } else { [played, first, heavy, timings, held].concat() };
     all.sort_by_key(|t| if t.play { 0 } else { put(t).saturating_add(1) });
-    all
+    // (None before what it uses: the first whose own are all told already, each time.)
+    let mut out: Vec<Ticket> = Vec::new();
+    while !all.is_empty() {
+        let k = (0..all.len()).find(|k| !all.iter().any(|o| uses(&all[*k], o))).unwrap_or(0);
+        out.push(all.remove(k));
+    }
+    out
 }
 
 /// When each of those that wait should start, by how long those before it should still take (`guess`); none where that is not known.
@@ -307,14 +337,16 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode
     // When each of those that run the game should be over: with as many as may, another starts after the first of them only.
     let mut played: Vec<Option<i64>> = games(running).map(|t| over(done, t, now)).collect();
     played.resize(played.len().max(mode.games()), Some(now));
-    let one = |t: &Ticket| {
+    // When each is over, for those that wait for it.
+    let mut ends: Vec<(&Ticket, Option<i64>)> = running.iter().map(|t| (t, over(done, t, now))).collect();
+    let mut one = |t: &Ticket, after: Option<i64>| {
         // (Until its copies are closed: nobody knows, and the others go on.)
         if !t.copies.is_empty() || (t.timing && !t.play && !mode.timings()) {
             return None;
         }
         let long = usual(done, t);
         if t.timing {
-            let start = slots.iter().copied().collect::<Option<Vec<i64>>>().and_then(|all| all.into_iter().max());
+            let start = slots.iter().copied().collect::<Option<Vec<i64>>>().and_then(|all| all.into_iter().max()).zip(after).map(|(a, b)| a.max(b));
             slots.fill(start.zip(long).map(|(s, l)| s + l));
             return start;
         }
@@ -324,13 +356,21 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode
             Some(g) => Some(slots[k]?.max(played[g]?)),
             None => slots[k],
         };
+        let start = start.zip(after).map(|(a, b)| a.max(b));
         slots[k] = start.zip(long).map(|(s, l)| s + l);
         if let Some(g) = game {
             played[g] = slots[k];
         }
         start
     };
-    next.iter().map(one).collect()
+    let mut out = Vec::new();
+    for t in next {
+        let after = ends.iter().filter(|(o, _)| uses(t, o)).try_fold(now, |a, (_, end)| end.map(|e| a.max(e)));
+        let start = one(t, after);
+        ends.push((t, start.zip(usual(done, t)).map(|(s, l)| s + l)));
+        out.push(start);
+    }
+    out
 }
 
 const PARTS: [(&str, &str); 11] = [
@@ -475,6 +515,10 @@ pub fn put_first(dir: &Path, id: &str) -> std::io::Result<()> {
     // (Those that wait no more are let go.)
     let mut ids: Vec<String> = put(dir).into_iter().filter(|o| o != id && dir.join(format!("{o}.ticket")).exists()).collect();
     ids.insert(0, id.into());
+    put_order(dir, &ids)
+}
+/// Those the owner put first by hand, all of them, in the order they laid them in.
+pub fn put_order(dir: &Path, ids: &[String]) -> std::io::Result<()> {
     std::fs::write(dir.join(FIRST), serde_json::json!({ "ids": ids }).to_string())
 }
 
@@ -511,7 +555,7 @@ impl Reading {
             let one = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).map(|v| ticket(&v));
             tickets.extend(one.filter(|t| t.play || mark(&file).is_some_and(|m| now - m.0 <= DEAD_MS)));
         }
-        let first = put(dir);
+        let first = lifted(&put(dir), &tickets);
         let told = std::fs::read_to_string(dir.join(FAVOUR)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null);
         let pace = std::fs::read_to_string(dir.join(PACE)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|v| Pace::of(&v));
         let favour = Favour { tags: texts(&told, "tags"), whos: texts(&told, "whos") };
