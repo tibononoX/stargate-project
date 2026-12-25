@@ -128,8 +128,15 @@ impl Scene {
     }
     /// What a moment tells. False: its programs are not there yet.
     pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, o: &Over) -> bool {
-        // (Its others as the frame tells them: their ways as the sky has them, turned to the land's frame.)
-        let other = |i: usize| Some(m.frame.u_suns[i]).filter(|_| (i as i32) < m.frame.u_sunCount).map_or([0.0; 4], |s| [s.x, s.y, -s.z, s.w]);
+        // (Its others where they are seen, or as the frame tells them: their ways as the sky has them, turned to the land's frame.)
+        let other = |i: usize| {
+            if i as i32 >= m.frame.u_sunCount {
+                return [0.0; 4];
+            }
+            let s = m.frame.u_suns[i];
+            let [x, y, z, _] = if m.faces.white[3] > 0.5 { m.faces.sun[i + 1].seen } else { [s.x, s.y, s.z, s.w] };
+            [x, y, -z, s.w]
+        };
         self.sun_seen.ask(queue, &m.see, [m.sun, other(0), other(1)]);
         let Some(w) = &self.whole else { return false };
         for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices)), ("suns_", bytemuck::bytes_of(&m.faces))] {

@@ -1,6 +1,6 @@
 # The suns: the steps, the risks, what to measure first
 
-Part of [19, the suns](../19-the-suns.md). The design each step builds: [part 02](02-the-design.md). Step 1 is done, step 2 too; the others are in hand, one after the other. The hours are
+Part of [19, the suns](../19-the-suns.md). The design each step builds: [part 02](02-the-design.md). Steps 1 to 3 are done; the others are in hand, one after the other. The hours are
 guesses of mine, marked so; the plan's pace so far says how to read them ([below](#the-hours)).
 
 ## The cut
@@ -36,8 +36,8 @@ Each is behind the new light's switch; each ends with the tests held to today's 
 | Step | What is built | Done when | A player sees | Hours (a guess) |
 |---|---|---|---|---|
 | **1. One description of a sun**. **Done**, 2026-12-24 | The face in `rules`: colour by the table, the eye's share of the light, the edge, spots, cells, bands, corona, a flare at a moment, a dead star's; the star map reads it | The tables of 17.1 and 17.2 are met within a few percent in tests; a flare's light and the aurora's storm come from one clock; the map draws from it; the galaxy's map as true (the owner, 2026-12-24) | The star map's stars in their true colours, and the galaxy's | 3 to 5 |
-| **2. From a planet** | The disc by its face: its own edge, its colour and amount; the face on wide discs; the corona and the pink edge when the disc is hidden; streaks in the glare, with their slider; `falls` looping over the suns with each one's amount for the eye; the eye's white; red dwarfs' daily flares | An eclipse shows a corona; a red dwarf's world shows spots on its sun at dusk and is a little dimmer than ours; nothing changes on a world like the Earth but the streaks; a flare is seen in the light and on the disc; dawn and dusk hold on six worlds pictured | Suns that differ from world to world | 7 to 12 |
-| **3. In space** | The point that becomes a disc with no step; the corona behind a planet's edge; the streaks out there; the metering kept | A flight from a world to its sun's side shows no jump in the sun's size or light; the corona rises before the disc at an orbit's dawn | A sun that reads as blinding without washing the view | 3 to 5 |
+| **2. From a planet**. **Done**, 2026-12-25 | The disc by its face: its own edge, its colour and amount; the face on wide discs; the corona and the pink edge when the disc is hidden; streaks in the glare, with their slider; `falls` looping over the suns with each one's amount for the eye; the eye's white; red dwarfs' daily flares | An eclipse shows a corona; a red dwarf's world shows spots on its sun at dusk and is a little dimmer than ours; nothing changes on a world like the Earth but the streaks; a flare is seen in the light and on the disc; dawn and dusk hold on six worlds pictured | Suns that differ from world to world | 7 to 12 |
+| **3. In space**. **Done**, 2026-12-25 | The point that becomes a disc with no step; the corona behind a planet's edge; the streaks out there; the metering kept | A flight from a world to its sun's side shows no jump in the sun's size or light; the corona rises before the disc at an orbit's dawn | A sun that reads as blinding without washing the view | 3 to 5 |
 | **4. Each kind of star, and two suns** | The kinds' own looks from far and from their worlds: the hot stars' point and edge, their oval on the star map and in space, giants' cells, a brown dwarf's ember and bands, a white dwarf, a neutron star's point, **a black hole's disc** edge on and face on; the dusk of dark suns; a second sun's shadows if the measure allows, coloured by themselves | One world of each kind pictured at noon and at dusk beside today's; Chulak and P9Q-281 with two shadows or the reason they have one; P3W-451 as the owner chose | Every kind of sun its own sight; the show's worlds theirs | 8 to 14 |
 | **5. From close** | The ball within some tens of radii: cells, spots, the fringe, arches, a flare's flash; a black hole's shadow and bent stars from near, by a table of our own making | A flight to within three radii of a G star, a red dwarf, a giant and a hole, each pictured; the frame's time there under the budget | A sun one can fly to and look at | 8 to 14 |
 | **6. Before and after, for the owner's yes** | Pairs of pictures, switch off and on: six worlds at noon and dusk, an eclipse, two suns, each kind, space, from close; the two or three numbers left to the owner's eye set with them (the eye's white, the streaks, the glass) | The owner has looked and said yes, or what to change | The switch turned on | 2 to 3 |
@@ -71,9 +71,17 @@ round the eye are too many (`Forest::crowded`), as measured. Seen on world 182: 
 sky and casts nothing**, which is its reason. *Found by building*: the far strewn things had thirteen blocks of numbers in a program where a card promises twelve a stage, and the game stopped as it opened; two
 blocks are now given to the one stage that reads them, and a test counts them for every program (`a_program_has_room_for_its_blocks`).
 
-**What step 3 starts from** (the owner's word for all that is left, 2026-12-25: "Finish the sun plan, the new light is fully done"): `Sky::give_faces` (`world/src/sky/faces.rs`) tells every sun of the sky for any eye, in space too, but nothing out there has been looked
-at yet. The disc is never narrower than a pixel (`sunDisc_`, `draw/shaders/suns.wgsl`), the rays fade as it widens (`WASHED`), the dark glass is by width alone (`GLASS`). For the corona behind a world:
-`bodiesLeave_` cuts a sun by its giant and its moons, not by the world one flies over; how much the sky's other bodies hide of it is `Hour::eclipsed`.
+### Step 3, done
+
+**Built, and seen** (2026-12-25, in open copies: worlds 3000 and 182 from 1,000 km, and a flight from 3000 to within 5,000,000 km of its sun): the planet hides its own sun from an eye in orbit, by degrees from 100 km
+to 200 km up (`Hour::hides`), so its glow and its corona rise first and its disc after; nearer the sun its disc widens with no step, is held by the dark glass, and its glare widens with no grey veil. **Found by looking**:
+
+- **A sun flown away from grew brighter by half as it became a point**: its soft edge and its dark rim gave more light than it has. All its light is kept at every width, within a hundredth (`desk/tests/suns.rs` asks the card).
+- **Its disc stood a sun's width above its glare from orbit**: the air's bending was told the same at every height, and lifted the disc alone. It goes with the air left over the eye, and lifts both.
+- **A dark gap in the planet's glow over a sun still hidden**, and **a red spot under a half-risen one**: a hidden sun leaves nothing out of the glow, and the glare's middle and colour are those of the part that is seen.
+
+**What step 4 starts from**: a face's kinds are told in `SunTold` (`world/src/sky/faces.rs`) and drawn in `sunDisc_` (`draw/shaders/suns.wgsl`), which draws every sun as a round ball far off. The rules have all the kinds need
+(`rules::face`: `cells`, `bands`, `disc`; `rules::oval`). The dark suns' day waits by one line, `waits()` in `faces.rs`. The star map draws its own stars' cells and bands by `draw/shaders/map/made/star.wgsl`: one star must have one face in both.
 
 ### What step 1 left, and what step 2 needs
 

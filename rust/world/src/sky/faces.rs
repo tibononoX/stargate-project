@@ -164,6 +164,7 @@ pub struct SunTold {
     pub north: [f32; 4],
     pub flare: [f32; 4],
     pub burns: [f32; 4],
+    pub seen: [f32; 4],
     pub spots: [[f32; 4]; SPOTS],
 }
 fn four(v: V3, w: f64) -> [f32; 4] {
@@ -259,18 +260,36 @@ impl Sky {
     fn flares(&self, faces: &[SunFace], k: usize, body: usize) -> V3 {
         faces.get(k + 1).filter(|f| f.body == body).map_or([1.0; 3], |f| f.flares)
     }
-    /// How high a sun's middle is seen, its sine: raised by the air as the sky's pass has it (Bennett's), and half its radius over it, what is seen of it as it
-    /// sets; whole over the edge.
-    fn seen_up(&self, sine: f64, radius: f64, high: f64) -> f64 {
+    /// How much the air bends light on its way to an eye so high, m: by how thick it is there. (As its suns were, as on the ground: from orbit a disc stood its
+    /// own width over its glare.)
+    pub(super) fn bends(&self, y: f64) -> f64 {
+        if self.true_suns { self.refract * exp(-y.max(0.0) / (self.air_now().gas * self.radius).max(1.0)) } else { self.refract }
+    }
+    /// How high what is so high is seen, degrees, by an air that bends so much, as the sky's pass has it (Bennett's).
+    fn lifted(there: f64, bends: f64) -> f64 {
         let lift = |e: f64| {
             let e = e.max(-1.0);
             let (s, c) = sin_cos((e + 7.31 / (e + 4.4)) * PI / 180.0);
-            self.refract / 60.0 * c / s
+            bends / 60.0 * c / s
         };
+        (0..6).fold(there, |e, _| there + lift(e))
+    }
+    /// Where a sun is seen from so high, raised by the air: where its glare is.
+    pub(super) fn raised(&self, way: V3, y: f64) -> V3 {
+        let bends = self.bends(y);
+        let flat = (way[0] * way[0] + way[2] * way[2]).sqrt();
+        if bends < 1e-4 || flat < 1e-6 {
+            return way;
+        }
+        let up = Self::lifted(asin(way[1].clamp(-1.0, 1.0)) * 180.0 / PI, bends);
+        let (s, c) = sin_cos(up * PI / 180.0);
+        [way[0] / flat * c, s, way[2] / flat * c]
+    }
+    /// How high a sun's middle is seen, its sine: raised by the air, and half its radius over it, what is seen of it as it sets; whole over the edge.
+    pub(super) fn seen_up(&self, sine: f64, radius: f64, high: f64) -> f64 {
         let there = (asin(sine.clamp(-1.0, 1.0)) + 0.5 * radius) * 180.0 / PI;
-        let up = (0..3).fold(there, |e, _| there + lift(e));
         let r = 1.0 + high;
-        sin(up.min(90.0) * PI / 180.0).max(SUN_WIDE - (1.0 - 1.0 / (r * r)).sqrt())
+        sin(Self::lifted(there, self.bends(high * self.radius)).min(90.0) * PI / 180.0).max(SUN_WIDE - (1.0 - 1.0 / (r * r)).sqrt())
     }
     /// How much of its flare the eye is told of where its star is so high: all told in the night, where little of the light is its star's.
     pub(super) fn told(&self, h: &Hour, sine: f64) -> f64 {
@@ -315,8 +334,8 @@ impl Sky {
             let other = k.checked_sub(1).and_then(|k| h.suns.get(k));
             // (Its way; its radius; its light where the eye is; how much of it is hidden; how high it is.)
             let (at, radius, light, hidden, sine) = match other {
-                Some(s) => (s.at, s.radius, each(|c| h.star[c] * s.light[c]), s.hidden, s.at[1]),
-                None => (h.sun.at, h.sun.radius, h.star.map(|c| c * h.sun.light), h.eclipsed, up),
+                Some(s) => (s.at, s.radius, each(|c| h.star[c] * s.light[c]), h.hides[k], s.at[1]),
+                None => (h.sun.at, h.sun.radius, h.star.map(|c| c * h.sun.light), h.hides[0], up),
             };
             let (face, steady) = (&f.face, each(|c| light[c] / f.flares[c]));
             let left = sun_left(self.air_now(), high, self.seen_up(sine, radius, high));
@@ -331,6 +350,7 @@ impl Sky {
             t.held[k] = if wide > 0.0 { between(FREE, VEILED, wide) as f32 } else { 0.0 };
             let s = &mut t.sun[k];
             s.edge = four(face.edge.powers, face.edge.soft);
+            s.seen = four(if other.is_some() { self.raised(at, eye.y) } else { h.sun.glare }, 1.0 - hidden);
             s.disc = four(each(|c| glass / f.flares[c]), if radius > 0.0 { f.many as f64 } else { 0.0 });
             s.left = four(face.spots.map_or([1.0; 3], |s| s.left), self.rays.clamp(0.0, 1.0) * RAYS * smooth(WASHED[1], WASHED[0], radius));
             let mut pink = 0.0;

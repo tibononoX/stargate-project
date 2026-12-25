@@ -26,8 +26,11 @@ fn sunRound_(x: f32, n: u32, which: u32) -> f32 {
   return mix(sunNumber_(i % n, which), sunNumber_((i + 1u) % n, which), smoothstep(0.0, 1.0, at - f32(i)));
 }
 
-// The disc of the `k`th, its middle that way, `off` from it, `rs` its radius, `px` a pixel's width, all in radians: its light beside its mean over the disc; how much of
+// The disc of the `k`th, its middle that way, `off` from it, `rs` its radius (never told narrower than `sunWide_`), `px` a pixel's width, all in radians: its light beside its mean over the disc; how much of
 // the pixel it takes.
+fn sunWide_(rs: f32, px: f32) -> f32 { return max(rs, 0.7 * px); }
+// How far apart two ways are, radians. (By the cosine a thousandth of a radian has three steps: a point of a sun trembled.)
+fn sunOff_(t: vec3f, way: vec3f) -> f32 { return 2.0 * asin(min(1.0, 0.5 * length(t - way))); }
 fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, rs: f32, px: f32) -> vec4f {
   let soft = max(px, suns_.sun[k].edge.w * rs);
   let takes = 1.0 - smoothstep(rs - soft, rs + soft, off);
@@ -35,9 +38,12 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, rs: f32, px: f32) -> vec4f {
   let q = min(1.0, off / rs);
   let mu = sqrt(max(0.0, 1.0 - q * q));
   let powers = suns_.sun[k].edge.xyz;
-  var c = pow(vec3f(max(mu, 1e-3)), powers) * (powers + 2.0) * 0.5;
-  // (Its spots once its disc is wide enough in the view for one to be seen.)
   let fine = px / rs;
+  // (A pixel over its edge has the mean of what is in it, not its rim's dark; hardly wider than a pixel, it is of one light; and its soft edge, which reaches as far
+  // out as in, takes no more light than it has: so it gives all its light however wide it is, or one flown away from grew brighter by half as it became a point.)
+  let rim = sqrt(0.4 * min(soft / rs, 1.0));
+  var c = mix(pow(vec3f(max(mu, rim)), powers) * (powers + 2.0) * 0.5, vec3f(1.0), smoothstep(0.15, 0.4, fine)) / (1.0 + 0.2 * soft * soft / (rs * rs));
+  // (Its spots once its disc is wide enough in the view for one to be seen.)
   let wide = smoothstep(6.0, 10.0, 1.0 / fine);
   let across = t - way * dot(t, way);
   let n = across * (q / max(length(across), 1e-9)) - way * mu;
@@ -108,7 +114,7 @@ fn shineSeen_(way: vec3f, wide: f32) -> f32 {
 // edge ragged by its own spots.
 fn beamsHeld_(x: vec3f, d: vec3f) -> vec3f {
   if (suns_.held.x <= 0.0) { return x; }
-  let r = length(d - fr.u_sunway) / max(fr.u_seen.x, 1e-4);
+  let r = length(d - fr.u_glareWay) / max(fr.u_seen.x, 1e-4);
   let most = suns_.held.x * (1.0 + r * r);
   return x * (most / (most + dot(x, vec3f(0.2126, 0.7152, 0.0722))));
 }

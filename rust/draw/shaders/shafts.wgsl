@@ -49,7 +49,7 @@ fn sunInEye_(uv: vec2f) -> vec3f {
     let d = normalize(fr.u_way * vec3f(uv * 2.0 - 1.0, 1.0));
     g = glareFrom_(0, d, fr.u_glareWay, shafts.glare.xyz);
     for (var i = 0; i < min(fr.u_sunCount, 2); i++) {
-      g += glareFrom_(i + 1, d, fr.u_suns[i].xyz, shafts.suns[i].xyz);
+      g += glareFrom_(i + 1, d, select(fr.u_suns[i].xyz, suns_.sun[i + 1].seen.xyz, sunsTold_()), shafts.suns[i].xyz);
     }
     g = whitened_(asSeen(g));
   }

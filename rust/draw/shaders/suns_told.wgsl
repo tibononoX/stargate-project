@@ -16,6 +16,8 @@ struct SunFace {
   // A flare's place on its ball, a way; its radius, in the star's. How bright it is beside the disc's mean; 1 where there is one.
   flare: vec4f,
   burns: vec4f,
+  // The way to where it is seen, raised by the air: where its glare is; how much of it nothing hides.
+  seen: vec4f,
   // Its spots' places, ways too, and their radii.
   spots: array<vec4f, 14>,
 }
