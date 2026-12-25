@@ -135,7 +135,8 @@ impl ByMode {
                 let up = land.chart.way([b.at[0], b.at[2]], land.radius);
                 let f = land.chart.frame(up);
                 let out = |v: [f64; 3]| core::array::from_fn(|c| f[0][c] * v[0] + f[1][c] * v[1] + f[2][c] * v[2]);
-                (up, b.at[1], out(b.v), out(ways_in(b.q)[2]))
+                let path = sim::drive::path_of(b.q, b.lags);
+                (up, b.at[1], out(core::array::from_fn(|c| b.v[c] + path[c] * p.driven())), out(ways_in(b.q)[2]))
             }
         };
         let sea = land.sea.unwrap_or(0.0);
@@ -145,6 +146,7 @@ impl ByMode {
             sea: land.sea,
             up,
             going,
+            drive: p.drives(),
             nose,
             high,
             warm: p.air().map(|_| land.place.warmth(up, high - sea)),

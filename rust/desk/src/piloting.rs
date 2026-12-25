@@ -177,6 +177,11 @@ impl Piloting {
     pub fn driven(&self) -> f64 {
         self.flying.drive
     }
+    /// The same, and from so high over the sea, over so much, it helps.
+    pub fn drives(&self) -> [f64; 3] {
+        let [from, over] = self.here.as_ref().map_or([0.0, 1.0], |h| sim::flying::tops(h, &FLIGHT).0.helps);
+        [self.driven(), from, over]
+    }
     /// How it goes as the land sees it, on the chart, m/s: its own speed, across stretched to its height (as today's `seenOf`), and its drive's part.
     pub fn goes(&self, radius: f64) -> [f64; 3] {
         let b = &self.flying.ship;

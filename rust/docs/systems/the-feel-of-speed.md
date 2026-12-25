@@ -28,7 +28,7 @@ HUD's running light (`hud_edge::runs`) and the sound (`heard.rs`) read; a list o
 ## How it is built
 
 **Three numbers** (`felt`), 0 to 1, nothing at rest: how **fast** it feels, by the logarithm of its speed (100 m/s 0.26, 1 km/s 0.50, 1 c 0.81, 50 c 0.91); how hard it is **pushed** ahead by its own
-engines (its space drive's push counted by the share its speed grows by), swelling in 0.18 s; how hard the air **presses**, 1 at the most speed that air lets it have, whatever the height
+engines (its space drive's push counted by the share its speed grows by), swelling in 0.18 s; how hard the air **presses**, 1 at the most speed the web game's air lets it have, whatever the height: by its own engines' speed (`Going::air`), as before its drive helped it in the air (the owner, 2026-12-25: "jumper keeps its current wind sound")
 (coming down over an Earth at full throttle, pressed most some 10 km up). **None for heat**: a jumper does not glow nor trail hot air as it comes in (the owner, 2026-12-24; a glow and streaks were built, flown and taken out that day).
 
 **The view** widens by up to 5°, 55 % of it by how fast it feels and 45 % by how hard it is pushed; there in 0.9 s, back in 1.4. All the frame is drawn with it; what steers, and the size the HUD's letters
