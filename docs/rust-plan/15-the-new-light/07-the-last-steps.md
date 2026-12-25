@@ -45,6 +45,8 @@ color of the event horizon itself tho".
   the same day, to come nearer the clip's flatter pool: what is dark 2.6 to 3 times, what is brightest 1 to 1.2. The middle came down from 0.64 to 0.61 alone, and the rim lost its deep blue: left as it was.
 - **No shadow on it** (the owner, 2026-12-25: "it is emitting light, can't be shadowed"): L2c's took the sun's light, so the ring's shadow fell on it. Its shader asks for no sun, no sky and no shade now, and a test
   holds that it never does again, nor the kawoosh's (`draw/src/glow.rs`).
+- **Nothing shines through it**: seen in an open copy at 8 h on Chulak, the sun behind the gate made a white ball in its water. The pool's cover comes out of a picture of eight bits, a hair under whole, and in this light the
+  sun is some hundred thousand times a screen's white: the hair was enough. All but whole is whole now (`glows.wgsl`, `wholly_`), the kawoosh too; the light's test stands before the gate with the sun right behind it.
 
 
 ## What the whole of it costs
