@@ -42,9 +42,12 @@ fn outline_(k: u32, at: vec3f, fine: f32) -> vec4f {
 }
 
 // How much nearer a pixel is than what is beside it, so many pixels either way along a line of the window: 0 along a plane, however it leans; up to 1 at the
-// edge of what stands before something farther.
+// edge of what stands before something farther. Counted by how much farther that is, m too: a crown before the next one is no ridge, a hill before a valley is.
 fn stands_(p: vec2i, by: vec2i, d: f32) -> f32 {
-  return (2.0 * d - near_(p + by) - near_(p - by)) / d;
+  let a = near_(p + by);
+  let b = near_(p - by);
+  let gap = 0.05 / max(min(a, b), 1e-7) - 0.05 / d;
+  return (2.0 * d - a - b) / d * smoothstep(NEXT_.x, NEXT_.y, gap);
 }
 // The ridges in the dark: a line on the edge of land before land farther off, or before the sky.
 fn ridge_(p: vec2i, d: f32) -> f32 {
@@ -62,6 +65,8 @@ fn turned_(p: vec2i, ray: vec2f, d: f32) -> vec3f {
   return -normalize(vec3f(x, y, d - dot(ray, vec2f(x, y))));
 }
 
+// What stands behind a ridge is so much farther than it, m: none of a line under the first, all of it past the second.
+const NEXT_ = vec2f(40.0, 140.0);
 const DARK_ = vec3f(0.26, 0.66, 1.0);
 const SWEPT_ = vec3f(0.30, 0.86, 1.0);
 const WATER_ = vec3f(0.16, 0.42, 1.0);

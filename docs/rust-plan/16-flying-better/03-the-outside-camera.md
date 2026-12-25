@@ -31,7 +31,7 @@ In all some 8 to 10 h.
 ### The camera asked for
 
 The owner, 2026-12-24, with a video of a jet low through the Welsh valleys in Microsoft Flight Simulator 2024 (the Mach Loop, 160 s, seen from behind): "Here is an exemple of the kind of external camera I want. Maybe just a little bit more stiff, and
-with roll following the jumper instead of being locked to the horizon (with the same dampening, smoothing etc)". Measured in it, by its pictures four a second through two hard changes of bank:
+with roll following the jumper instead of being locked to the horizon (with the same dampening, smoothing etc)". The video is kept whole with the references: `clips/mach-loop-camera_outside-camera.mp4`, tag "Outside camera" (docs/workflow/10-show-references.md). Measured in it, by its pictures four a second through two hard changes of bank:
 
 | | The video | Ours |
 |---|---|---|

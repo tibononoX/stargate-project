@@ -144,7 +144,7 @@ impl crate::flown::Flown {
             return none;
         }
         let (outside, seen) = self.chased.as_ref().map_or((false, 1.0), |c| c.hud());
-        let (chart, r, now) = (self.over.under.chart, self.over.radius(), self.when.played);
+        let (chart, r, now) = (self.over.under.chart, self.over.radius(), self.when.played / 1000.0);
         let (turn, which) = (matrix_of(b.q), self.over.under.place.mapped.facts.which);
         let own = |v: V| lens.turned(out_of(&turn, v));
         let from_eye = |c: V| lens.turned([c[0] - lens.eye[0], c[1] - lens.eye[1], c[2] - lens.eye[2]]);
