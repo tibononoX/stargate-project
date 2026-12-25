@@ -18,7 +18,7 @@ A tool of the Ascended Editor (the owner, 2026-12-25: "add a wormhole viewer in 
 
 **Door**: in the editor, Windows › Tools › Wormhole Viewer: its tab, and "Wormhole" over the View; by orders, `wormhole` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_wormhole`, `Views::trip`, `Wormhole` (`ask`, `said`, `settled`, `trip_at`, `frame`), `View::rides_as`, `View::ridden`; the game's `Tunnelled::trip`, `Tunnelled::goes_to`, `WormholeParams::values`.
 
-Door sum: `43451908`
+Door sum: `34364519`
 
 ## In and out
 
