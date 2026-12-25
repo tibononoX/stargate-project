@@ -223,6 +223,8 @@ struct Frame {
   u_zero: i32,
   // (The woods he stands in or came by last: their crowns' colour seen from beside, as many firs among them. Last, so that nothing moves: `woodsMirrored_`.)
   u_beside: vec4f,
+  // (What the northern lights cast under the middle of their ring, by colour; how much more light the eye there sees colours by, cd/m²: world/src/sky/northern.rs.)
+  u_auroraLand: vec4f,
 }
 
 struct Tree {

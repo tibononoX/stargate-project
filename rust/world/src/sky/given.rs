@@ -19,8 +19,8 @@ const MOONS: usize = 4;
 const SUNS: usize = 2;
 const GIANT_BANDS: usize = 12;
 const RINGLETS: usize = 10;
-/// The aurora's picture holds its light in billionths; it is drawn if its brightest is so much in the eye (it is shown twelve times
-/// as strong: `northern.wgsl`).
+/// The aurora's picture holds its light in billionths; it is drawn if its brightest is so much in the eye, before it is
+/// shown stronger (`northern::STRONGER`).
 const AURORA_STORE: f64 = 1e9;
 const FAINT: f64 = 2e-5;
 /// How strong the sun's light through what stands before it is laid (today's SHAFTS.strength, its detail at 100).
@@ -268,7 +268,7 @@ impl Sky {
         if open * now.kr * lum(now.light.main) < FAINT {
             return;
         }
-        f.u_auroraOn = two(1.0 / AURORA_STORE, if eye.y / 1000.0 > now.heights.floor { 1.0 } else { 0.0 });
+        f.u_auroraOn = two(super::northern::STRONGER / AURORA_STORE, if eye.y / 1000.0 > now.heights.floor { 1.0 } else { 0.0 });
         f.u_aurora_eye = three(eye.up.map(|c| c * (km + eye.y / 1000.0)));
         (f.u_aurora_pole, f.u_aurora_night) = (three(a.pole), three(a.night));
         let [from, to, shift] = [now.oval.equatorward, now.oval.poleward, now.oval.shift].map(|v| v * PI / 180.0);

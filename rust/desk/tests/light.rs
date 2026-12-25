@@ -50,6 +50,33 @@ fn turned(card: &Card, pool: &Pool, scene: &mut Scene, on: bool) {
     scene.light_turned((&card.device, &card.queue), on).expect("turned");
 }
 
+/// In the morning, two of its suns right behind it: no glare of theirs over its water. There was, in either light, till 2026-12-25: how much of a sun is seen was
+/// counted before that water was drawn, and another sun's glare was held by nothing. With the water away, the same view is full of it.
+fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
+    f.later(-MORNING);
+    f.at.pitch = -0.14;
+    for (light, water) in [(false, true), (true, true), (true, false)] {
+        turned(card, pool, scene, light);
+        // (Its water moves: the second of the two at the same moment as the first, no time gone by.)
+        let shown = |glare: bool| Layers::ALL.with(Layer::SunInTheEye, !glare).with(Layer::Wormhole, !water);
+        scene.hide(shown(true));
+        f.settled(card, pool, scene).expect("settled");
+        let with = desk::bench::picture(card, scene).expect("behind the gate");
+        scene.hide(shown(false));
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        f.beat(card, pool, scene, &mut encoder, 0.0).expect("a beat");
+        card.queue.submit([encoder.finish()]);
+        f.sent(scene);
+        let without = desk::bench::picture(card, scene).expect("behind the gate, no glare");
+        // (On the water alone: its middle, whatever is seen beside it.)
+        let middle = |p: &[u8]| p.chunks_exact(4 * 640).skip(60).take(200).flat_map(|r| r[4 * 220..4 * 460].to_vec()).collect::<Vec<u8>>();
+        let (mean, most) = apart(&middle(&with), &middle(&without));
+        println!("the suns behind the open gate, the new light {light}, its water {water}, so much of each seen {:?}: {mean:.3} of 255 for their glare, {most} at the most", f.over.back.sun_seen);
+        assert!(f.over.back.sun_seen.is_some(), "the suns are in the view, and counted");
+        assert!(if water { most < 12 } else { most > 60 }, "the suns do not shine through the event horizon");
+    }
+}
+
 /// A red sun low in an open sky (Chulak), by its gate, then the night by his flashlight: the eye wide open before a lamp, the most light there is in its units. (Where
 /// no wood stands: the ground under one has another light of its own with the new light, step L3b.)
 /// The sun in the eye is added as the light it is, no more laid as a screen: never more than today's. And it lies over all the eye sees and takes no colour from it: summed
@@ -76,29 +103,7 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     println!("the open gate at noon: {:.2} times today's light, its colours {:.1?} of a hundred for {:.1?}", is[1] / was[1], share(is), share(was));
     assert!(is[1] > 1.33 * was[1] && was[1] > 1.0, "the open gate by day gives off its light");
     assert!(share(is).iter().zip(share(was)).all(|(a, b)| (a - b).abs() < 3.0), "the event horizon's colour is not touched");
-    // (And in the morning, two of its suns right behind it: no glare of theirs over its water. There was, in either light, till 2026-12-25: how much of a sun is seen was
-    // counted before that water was drawn, and another sun's glare was held by nothing. With the water away, the same view is full of it.)
-    f.later(-MORNING);
-    f.at.pitch = 0.2;
-    for (light, water) in [(false, true), (true, true), (true, false)] {
-        turned(&card, &pool, &mut scene, light);
-        // (Its water moves: the second of the two at the same moment as the first, no time gone by.)
-        let shown = |glare: bool| Layers::ALL.with(Layer::SunInTheEye, !glare).with(Layer::Wormhole, !water);
-        scene.hide(shown(true));
-        f.settled(&card, &pool, &mut scene).expect("settled");
-        let with = desk::bench::picture(&card, &mut scene).expect("behind the gate");
-        scene.hide(shown(false));
-        let mut encoder = card.device.create_command_encoder(&Default::default());
-        f.beat(&card, &pool, &mut scene, &mut encoder, 0.0).expect("a beat");
-        card.queue.submit([encoder.finish()]);
-        f.sent(&mut scene);
-        let without = desk::bench::picture(&card, &mut scene).expect("behind the gate, no glare");
-        // (On the water alone: its middle, whatever is seen beside it.)
-        let middle = |p: &[u8]| p.chunks_exact(4 * 640).skip(60).take(200).flat_map(|r| r[4 * 220..4 * 460].to_vec()).collect::<Vec<u8>>();
-        let (mean, most) = apart(&middle(&with), &middle(&without));
-        println!("the suns behind the open gate, the new light {light}, its water {water}, so much of each seen {:?}: {mean:.3} of 255 for their glare, {most} at the most", f.over.back.sun_seen);
-        assert!(if water { most < 12 } else { most > 60 }, "the suns do not shine through the event horizon");
-    }
+    behind_the_gate(&card, &pool, &mut f, &mut scene);
     scene.hide(Layers::ALL);
     turned(&card, &pool, &mut scene, false);
     f.later(MORNING + NOON);
