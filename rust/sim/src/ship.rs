@@ -480,7 +480,8 @@ impl Beat<'_> {
             let shifts = if self.flies { f.shifts } else { f.shifts * SLOWS };
             let most = (2.0 * shifts * (want[2] - own[2]).abs()).sqrt().min(f.bear * G0);
             let soft = ahead + (a[2].min(most).max(-most) - ahead).min(shifts * h).max(-shifts * h);
-            eased = (soft - a[2]).abs() > 0.01;
+            // (Slowing for hover, till it is there: its last metres a second went with a jolt.)
+            eased = (soft - a[2]).abs() > 0.01 || !self.flies && (want[2] - own[2]).abs() > 0.5;
             a[2] = soft;
         }
         // (Its path turned with its nose, or trailing it: as fast as it catches it up.)
