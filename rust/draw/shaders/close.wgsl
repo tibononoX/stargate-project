@@ -119,11 +119,12 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
   // (How far the eye's way goes before it meets its ground.)
   let hit = select(1e9, far_ * dot(t, way) - on.mu, on.q < 1.0);
   var sum = 0.0;
-  if (on.q >= 1.0) {
+  // (Over the disc's own edge too, where that is darkest: else a thin black line ran between the two.)
+  if (on.q >= 0.95) {
     // (It licks up and down, as flame does.)
     let lick = suns_.sun[k].close.x * vec3f(6.0, -9.0, 7.0);
     let high = max(0.0055 * (0.45 + 1.1 * sunSoft_(on.n * 34.0 + lick) + 0.5 * sunSoft_(on.n * 95.0 - 1.7 * lick)), 1.5 * fine);
-    sum += 0.5 * (0.0055 / high) * exp(-(on.q - 1.0) / high);
+    sum += 0.5 * (0.0055 / high) * exp(-abs(on.q - 1.0) / high);
   }
   // (A great one's loops are `sunRain_`'s.)
   let flares = suns_.sun[k].burns.w > 0.5 && suns_.sun[k].loops.w <= 0.0;

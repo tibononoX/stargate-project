@@ -534,7 +534,8 @@ impl Sky {
                 self.hole_near(h, f.body, look)
             } else {
                 let arches = face.corona.map_or(0.0, |c| (3.0 + 6.0 * c.round).round());
-                [(h.time * EARTH_PACE / BOILS).rem_euclid(4096.0), arches, near, 0.0].map(|v| v as f32)
+                // (Begun again every three hours of play, no later: past that the card's numbers are too coarse for what moves by it to go smoothly.)
+                [(h.time * EARTH_PACE / BOILS).rem_euclid(512.0), arches, near, 0.0].map(|v| v as f32)
             };
             s.disc = four(each(|c| glass * whole * tone[c] / f.flares[c]), if radius > 0.0 { f.many as f64 } else { 0.0 });
             s.left = four(face.spots.map_or([1.0; 3], |s| s.left), self.rays.clamp(0.0, 1.0) * RAYS * smooth(WASHED[1], WASHED[0], drawn));
