@@ -4,8 +4,8 @@
 fn main_() {
   // (How wide a pixel is there, m.)
   let seen_: f32 = 0.7 * length(fwidth(v_p));
-  // (To its model, other pixels each frame; to its dot, a few pixels wide, the same ones as the dot.)
-  if (!shownBy(vec2f(v_gone, 1.0)) || !shownNow(vec2f(0.0, v_how.w))) {
+  // (To its model as to its dot, which it gives way to some ten to fifty pixels wide: other pixels each frame, the same noise as theirs.)
+  if (!shownNow(vec2f(v_gone, v_how.w))) {
     discard;
   }
   var col: vec3f;

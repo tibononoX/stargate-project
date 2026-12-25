@@ -26,7 +26,7 @@ fn lightness(picture: &[u8]) -> Vec<f64> {
 fn a_warm_bank_shows_its_floor() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 0.0, 2000.0, 0.0, 90.0], on: Some([1.62, -50.77]), hour: Some(20.0), now: Some(1.765e12), clear: true, ..From::default() };
+    let from = From { place: [0.0, 0.0, 2000.0, 0.0, 90.0], on: Some(SHELF), hour: Some(13.0), now: Some(1.765e12), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     flown.before_air = true;
     let mut spread = |on: bool| {
@@ -56,6 +56,8 @@ fn the_open_sea_gives_back_its_star_and_its_sky() {
     flown.before_air = true;
     flown.look_from_high(true, &card, &scene);
     let level = flown.at.y - 40.0;
+    let there = flown.over.under.here(flown.at.up);
+    println!("sea: {}, {:.0} m deep; its star at {:.2?}", there.sea, there.water, flown.over.light.hour.sun.at);
     for up in [40.0, 4000.0, 20000.0] {
         flown.at.y = level + up;
         flown.settled(&card, &pool, &mut scene).expect("settled");
@@ -74,6 +76,8 @@ fn the_open_sea_gives_back_its_star_and_its_sky() {
     }
 }
 
+/// A shelf of world 3000's warm sea, its sand 2.5 m down: found the same way.
+const SHELF: [f64; 2] = [-9.92405, 87.06820];
 /// A warm river of world 3000's, 42 m wide, from its western bank: found anew each time the land moves by `world/examples/waters.rs` (ticket 122: two tests by a river
 /// stood on dry savanna). Eleven in the morning there at 20 by its gate's clock.
 const RIVER: [f64; 2] = [-12.39636, -26.47481];
@@ -183,7 +187,7 @@ fn one_walks_into_a_river_and_sees_its_bed() {
 fn he_stands_on_the_sea_s_floor() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 0.0, 1.7, 20.0, 12.0], on: Some([1.63, -50.775]), hour: Some(18.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    let from = From { place: [0.0, 0.0, 1.7, 20.0, 12.0], on: Some(SHELF), hour: Some(13.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([960, 540], common::PLAIN), trust).expect("a world");
     flown.look_from_high(true, &card, &scene);
     flown.settled(&card, &pool, &mut scene).expect("settled");
