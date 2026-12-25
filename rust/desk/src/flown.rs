@@ -382,6 +382,12 @@ impl Flown {
     pub fn high(&self) -> f64 {
         self.at.y - self.over.under.high
     }
+    /// Whether one stands on its land, for how the world is drawn: not up from a seat of a jumper in the air, whose view is the seat's own (the owner,
+    /// 2026-12-25: "View doesn't look right when walking inside the jumper while it's flying": the land had no air before it, the sky no planet).
+    pub fn on_the_land(&self) -> bool {
+        let carried = self.walking.is_aboard() && self.ship.as_ref().is_some_and(|p| !p.flying.ship.touching);
+        self.walks && !self.seated && !carried
+    }
     /// On foot, the eye the frame is drawn from: the camera after him; the DHD used by hand, over its dial or turned a little after the mouse.
     pub fn eye_on_foot(&self) -> Option<At> {
         let mut at = self.walking.drawn.filter(|_| self.walks && !self.seated)?;
@@ -428,7 +434,7 @@ impl Flown {
         let there = self.seen_beat(card, pool, scene, encoder, s);
         // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
         let size = scene.size();
-        let view = View { walks: self.walks && !self.seated, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let view = View { walks: self.on_the_land(), wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let part = (&"the worlds beside", Instant::now());
         self.beside_beat(card, scene, encoder, &view)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
@@ -461,7 +467,7 @@ impl Flown {
             self.over.light.galaxy = Some(g);
         }
         let (size, place, r) = (scene.size(), self.over.place().clone(), self.over.radius());
-        let view = View { walks: self.walks && !self.seated, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let view = View { walks: self.on_the_land(), wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let on = self.eye_over(&place);
         let part = (&"the world's making", Instant::now());
         // (Other worlds' squares round the same eye with its own, if their lands are drawn beside: `beside.rs`.)

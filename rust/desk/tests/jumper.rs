@@ -32,6 +32,7 @@ fn the_jumper_is_sat_in_flown_and_left() {
     f.step(&on_foot);
     let ship = f.ship.as_ref().expect("it is parked by the gate").flying.ship;
     assert!(ship.asleep && !ship.on && (ship.at[0] - x).abs() < 1e-9 && ship.at[1].abs() < 30.0, "{ship:?}");
+    assert!(f.on_the_land(), "on foot by it");
     // (Sat in its pilot's seat at once: walking aboard to it is `person.rs`'s.)
     f.sit();
     f.keep();
@@ -61,6 +62,7 @@ fn the_jumper_is_sat_in_flown_and_left() {
     assert!(b.at[1] > 500.0 && (eye.y - b.at[1]).abs() < 3.0 && eye.roll.abs() > 0.01, "it climbed, the eye with it, banked: {b:?} {eye:?}");
     f.step(&Asked { does: sim::beat::LEAVE, ..sat });
     assert!(!f.seated && f.walks && f.at.roll == 0.0);
+    assert!(!f.on_the_land(), "up from its seat in flight, the world is seen as from the seat");
     let (kept, first) = (f.kept(), (f.ship.as_ref().unwrap().flying.ship, f.at));
     let mut again = begun(&card, &pool);
     again.step(&on_foot);
