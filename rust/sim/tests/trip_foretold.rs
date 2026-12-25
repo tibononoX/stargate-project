@@ -45,3 +45,41 @@ fn the_white_at_a_trip_s_end_comes_when_it_is_foretold() {
     println!("the worst: {:+.3} s, {}; {} of {many} over 0.05 s: {}", worst.0, worst.1, off.len(), off.join(", "));
     assert!(off.is_empty(), "{} off, the worst {:+.3} s", off.len(), worst.0);
 }
+
+/// The bands stand straight above and below while the stars spread, and the last stars go as the way's bends come back, with no jump (the owner, 2026-12-25, by the
+/// 1994 film).
+#[test]
+fn the_way_is_straight_while_the_stars_spread_and_bends_as_they_go() {
+    let galaxy = rules::galaxy::Galaxy::new();
+    let way = galaxy.wormhole_way(galaxy.place_of("bZEjKc").unwrap(), "IBWOkT").unwrap();
+    let mut trip = Trip::new(&way, seed_of("bZEjKc", "IBWOkT"), 60.0, &WORMHOLE, false);
+    // (How far aside of straight on its middle is, some 24 radii ahead; how that goes from a frame to the next.)
+    let (mut spread, mut after, mut jump, mut was, mut stream) = (0.0f64, 0.0f64, 0.0f64, None::<f64>, Vec::new());
+    while trip.time < 30.0 {
+        trip.step(FRAME);
+        let v = trip.view(FRAME);
+        let goes = v.goes.map(f64::from);
+        let ring = v.rings.chunks_exact(4).find(|r| r[3] > 24.0).unwrap();
+        let on: f64 = (0..3).map(|j| f64::from(ring[j]) * goes[j]).sum();
+        let aside = (0..3).map(|j| (f64::from(ring[j]) - on * goes[j]).powi(2)).sum::<f64>().sqrt();
+        if v.slit > -1.0 && v.slit < 9.0 {
+            jump = was.map_or(jump, |w| jump.max((aside - w).abs()));
+            was = Some(aside);
+        }
+        match v.slit {
+            s if (0.5..4.7).contains(&s) => {
+                assert_eq!(v.lean, 0.0, "the slit lies level");
+                spread = spread.max(aside);
+            }
+            s if (7.5..9.0).contains(&s) => after = after.max(aside),
+            _ => {}
+        }
+        if v.slit > 3.0 {
+            stream.push((v.slit, v.stream));
+        }
+    }
+    println!("aside: {spread:.4} radii while they spread, {after:.2} after; {jump:.3} from a frame to the next at the most");
+    // (Told which way one goes as it was a step before: a little aside by that alone.)
+    assert!(spread < 0.06 && after > 1.0 && jump < 0.3, "{spread} {after} {jump}");
+    assert!(stream.iter().all(|(s, much)| (*s > 3.5 || *much > 0.99) && (*s < 4.95 || *s > 14.0 || *much < 1e-6)), "{:?}", stream.iter().step_by(12).collect::<Vec<_>>());
+}

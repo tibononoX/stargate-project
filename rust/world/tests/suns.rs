@@ -210,7 +210,7 @@ fn a_flare_is_seen() {
     sky.rays = 1.0;
     sky.ordered = Some(Ordered { adds: 1.0, at });
     for up in [Eye::GATE.up, [1.0, 0.0, 0.0], [0.0, -0.6, 0.8]] {
-        let eye = Eye { up, ..Eye::GATE };
+        let eye = Eye { up, frame: frame_at(up), ..Eye::GATE };
         sky.at(at, None, &eye, &mut hour);
         let way = sky.give_faces(&hour, &eye, &SEEN, None).sun[0].flare;
         let faces: f64 = (0..3).map(|c| -f64::from(way[c]) * hour.sun.at[c]).sum();

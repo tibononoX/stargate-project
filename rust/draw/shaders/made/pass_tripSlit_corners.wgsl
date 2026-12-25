@@ -67,6 +67,6 @@ fn main_() {
   let bright: f32 = h2.z * h2.z;
   let hue: vec3f = mix(mix(vec3f(0.62, 0.74, 1.0), vec3f(0.80, 0.70, 1.0), h2.y), vec3f(0.94, 0.96, 1.0), bright * (1.0 - 0.5 * fast));
   // (Fainter at its two ends, where so many lie over one another: they would be one white patch.)
-  v_light_tripSlit = hue * trp.u_much * (0.26 + 0.94 * bright) * (1.0 - 0.5 * smoothstep(0.75, 1.0, abs(cos(turn))) * smoothstep(1.2, 2.4, lit)) * mix(1.0, 0.8, fast) * smoothstep(0.0, 0.08, age) * smoothstep(0.12, 0.34, deep) * select(smoothstep(4.9, 3.5, trp.u_since), trp.u_stream * smoothstep(0.0, 0.5, trp.u_since - 3.0) * 0.6, streams);
+  v_light_tripSlit = hue * trp.u_much * (0.26 + 0.94 * bright) * (1.0 - 0.5 * smoothstep(0.75, 1.0, abs(cos(turn))) * smoothstep(1.2, 2.4, lit)) * mix(1.0, 0.8, fast) * smoothstep(0.0, 0.08, age) * smoothstep(0.12, 0.34, deep) * select(smoothstep(4.9, 3.5, trp.u_since), smoothstep(0.7 * h2.x, 0.7 * h2.x + 0.3, trp.u_stream) * smoothstep(0.0, 0.5, trp.u_since - 3.0) * 0.6, streams);
   gl_Position = vec4f(at / trp.u_px, 0.0, 1.0);
 }
