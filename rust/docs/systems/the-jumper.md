@@ -83,7 +83,7 @@ The puddle jumper as Play in 3D draws it (today's `tuner/ships/*`): its model at
 
 **Door**: `forms::jumper`: `hull::{make_jumper, Jumper, STEPS, level_for, seen, Seen, ALL, NONE, leaf_at, pod_at}`, `mesh::indexed`, `told::{Room, Step, Pass, Part, State, Table, Parked, turn_of, Look, Eye, WorldLight, parked_matrix, into_ship, out_of_ship, steady_way, sun_view, glows, head_glow, glyphs, GLYPH_BOX, glyph_px, SUN_PX, UNITS}`, `solid::{solid_of, solid_now, ShipSolid (`rests`: its ramp down at another turn), Now, Solid, Floor, clear_for, seat_boxes, plate_of, plate_at, swept_by}`, `ramp` (`ramp_end`: where its end rests), `pods`, `weapons`, `bulkhead`, `trig`, `shape::SHAPE`, `lit` (it cut down and its edges found, for [the HUD's displays](the-jumpers-hud-displays.md)); `draw::ship`: `Onto`, `BLOCK`, `SUN`, `GLYPHS`, `SUN_PX`, `GLYPHS_PX`, `Scene::ship_put`, `ship_has`, `ship_begun`, `ship_drawn`, `ship_sent`, `ship_left` (a program's draws into the view let go, this frame: a test's); `desk::shipped`: `Shipped` (`beat`, `level`), `Seen`; `desk::chased`: `Chased` (`eye`, `reset`); `desk::boarding`: `Boarding` (`beat`, `ramp`, `lowers`, `rests_on`, `look`, `soon`, `ground`, `floors`, `used`, `sounds`: what of it [is heard](the-jumper-heard.md)), `Flown::pilots`, `Piloting::eye_from`, `Sitting`, `ShipGround` (`floor`), `ShipMet` (what of it he meets, it standing as he is reckoned: `floor`, `room`), `parked_of`.
 
-Door sum: `c01f406a`
+Door sum: `12311df7`
 
 ## In and out
 

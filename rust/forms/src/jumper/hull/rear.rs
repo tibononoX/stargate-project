@@ -17,6 +17,8 @@ use base::sums::length;
 pub const REAR_CELL: f64 = 0.16;
 const REAR_RIM: f64 = 0.2;
 const REAR_CUT_DEEP: f64 = 0.05;
+/// How far behind the rear's plane a dark sheet closes it: past its cuts, before the cabin's wall.
+const BEHIND: f64 = 0.13;
 /// Over the door a band standing out of the set-back rear round the door's head, from so far to so far off the door's edge, from so far under
 /// where its corners are cut; over it, in the middle, a flat hexagon (its half width, the half width of its top and foot, its half height, how far
 /// over the band). Both stand out so far.
@@ -161,11 +163,18 @@ pub fn rear(solid: &Mesh, door_mesh: &Mesh, hull: &Hull, ring: &[P2], flank: &[R
     for line in [&low_port[1..], &in_over, &low_star[..low_star.len() - 1]] {
         solid.groove(&surf, line, 0.03, -REAR_SUNK, Some(&light));
     }
-    let sunk = mouth.iter().map(|[x, y]| [*x, (y - higher) / up[1]]).collect::<Vec<P2>>();
-    let ([port, _, star], [_, over, _]) = (parted(&inner, sunk[0][1]), parted(&inner, sunk[sunk.len() - 1][1]));
-    let notch = &sunk[1..sunk.len() - 1];
-    let other = back(notch).iter().map(|[x, v]| [-x, *v]).collect::<Vec<P2>>();
-    set_back(solid, &surf, &plain(&[&port[..], notch, &over, &other, &star].concat()), &light);
+    // (What is within the rim, but the mouths, so far behind the rear.)
+    let within = |deep: f64| {
+        let sunk = mouth.iter().map(|[x, y]| [*x, (y + deep * e.rear_out[1]) / up[1]]).collect::<Vec<P2>>();
+        let ([port, _, star], [_, over, _]) = (parted(&inner, sunk[0][1]), parted(&inner, sunk[sunk.len() - 1][1]));
+        let notch = &sunk[1..sunk.len() - 1];
+        let other = back(notch).iter().map(|[x, v]| [-x, *v]).collect::<Vec<P2>>();
+        plain(&[&port[..], notch, &over, &other, &star].concat())
+    };
+    set_back(solid, &surf, &within(REAR_SUNK), &light);
+    // (Behind it a dark sheet: the night's sky came through between its pieces, a pixel here and there.)
+    let sheet = with_holes(&within(BEHIND), &[doorway(super::super::ramp::FOOT)]);
+    solid.laid(&surf, &sheet, -BEHIND, colour(mat::GAP), mat::GAP, false, None);
     jambs(solid, hull, &mouth, [in_over[0][0], in_port[in_port.len() - 1][0]]);
     ramp(door_mesh, s, &light);
     // The slot its root turns in, dark, under the doorway's foot; its hinge along that, a post at each end.
@@ -207,10 +216,11 @@ fn jambs(solid: &Mesh, hull: &Hull, mouth: &[P2], inner: P2) {
     for side in [1.0, -1.0] {
         let wall = |a: P2, b: P2, from: f64, n: V3, k: f64| {
             let at = |[x, y]: P2, by: f64| [side * x, y, hull.e.rear_at(y) + by];
-            solid.flat(&[at(a, from), at(b, from), at(b, MOUTH_DEEP), at(a, MOUTH_DEEP)], n, mul(col, k), mat::HULL);
+            let (paint, kind) = if n[1] > 0.9 { (colour(mat::GAP), mat::GAP) } else { (mul(col, k), mat::HULL) };
+            solid.flat(&[at(a, from), at(b, from), at(b, MOUTH_DEEP), at(a, MOUTH_DEEP)], n, paint, kind);
         };
         let (last, up, down) = (mouth.len() - 1, [0.0, 1.0, 0.0], [0.0, -1.0, 0.0]);
-        for (edge, x, n, k) in [([mouth[0], mouth[1]], inner[1], up, 0.4), ([mouth[last], mouth[last - 1]], inner[0], down, 0.6)] {
+        for (edge, x, n, k) in [([mouth[0], mouth[1]], inner[1], up, 1.0), ([mouth[last], mouth[last - 1]], inner[0], down, 0.6)] {
             let step = [x, edge[0][1]];
             wall(edge[0], step, 0.0, n, k);
             wall(step, edge[1], sunk, n, k);
