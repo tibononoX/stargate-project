@@ -82,8 +82,8 @@ pub struct FootKeys {
 pub const AXES: [&str; 6] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll"];
 /// The jumper's buttons, in this order; then, from `DISPLAYS` on, its displays' at the controls (the owner, 2026-12-23: "Dont forget to add proper
 /// bindings for the new functions"): their key (tapped, or held for their ring), the ways in the one in hand, what is done there; each one by itself.
-pub const BUTTONS: [&str; 18] =
-    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit"];
+pub const BUTTONS: [&str; 19] =
+    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land"];
 pub const ENGINE: usize = 0;
 pub const MODE: usize = 1;
 pub const REVERSE: usize = 2;
@@ -104,6 +104,8 @@ pub const DISPLAY_LAST: usize = 15;
 pub const HUD_OUTSIDE: usize = 16;
 /// The view from outside turned round the jumper, held or tapped as free view is (the owner, 2026-12-24: "add bindings to orbit it around the jumper").
 pub const ORBIT: usize = 17;
+/// What its HUD lays on the land itself: all of it, where it may set down alone, none.
+pub const ON_LAND: usize = 18;
 /// The binds: `ramp`, how long a key held takes to give all of its axis, s; `mouse`, how far the mouse as a stick goes, px, from the middle to all
 /// of its way; `recenter`, how soon it comes back to the middle by itself as it rests, s (0: never).
 #[derive(Clone, Debug, PartialEq)]
@@ -117,7 +119,7 @@ pub struct Binds {
 }
 impl Default for Binds {
     /// As they are until the player changes them: the owner's (W/S, A/D, Space/C, Q/E to roll, the mouse to yaw and pitch, U the power, X the
-    /// mode, T the lights, K the ramp, Y to leave a seat, Left Alt to look round, from the seat or round the jumper from outside; H the displays, the arrows and Enter in them, O the HUD from outside); an Xbox controller's
+    /// mode, T the lights, K the ramp, Y to leave a seat, Left Alt to look round, from the seat or round the jumper from outside; H the displays, the arrows and Enter in them, O the HUD from outside, L its marks on the land); an Xbox controller's
     /// left stick to go, its right stick to turn, its bumpers to roll, its triggers down and up, Y to power, X the displays, its cross and A in them, its right stick pressed and pushed to look round the jumper.
     fn default() -> Binds {
         let key = |code: &str| Press::Key(Key::of(code));
@@ -154,6 +156,7 @@ impl Default for Binds {
                 vec![],
                 vec![key("KeyO")],
                 vec![key("AltLeft"), button(11)],
+                vec![key("KeyL")],
             ],
             ramp: 0.3,
             mouse: 250.0,

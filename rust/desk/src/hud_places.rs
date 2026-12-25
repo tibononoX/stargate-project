@@ -12,6 +12,7 @@ use world::moment::Under;
 use world::worlds::{Placed, Which};
 
 use crate::hud_dock::{Glass, Marked, dock};
+use crate::hud_names::Names;
 use crate::hud_painter::{Align, CYAN, GOLD, Ink, PALE, Painter, Pen, WHITE, Words};
 use crate::hud_space::{From, Soon, time};
 
@@ -52,8 +53,13 @@ pub struct Place {
 pub struct Places {
     of: Option<Which>,
     pub list: Vec<Place>,
-    names: Vec<String>,
+    bodies: Vec<String>,
     seen: Vec<(f64, usize, [f64; 2])>,
+    /// The boxes of the places opened this frame, px: their marks and their words.
+    opened: [[f64; 4]; OPEN],
+    /// The names on its rivers and its ranges (`hud_names.rs`), whether they are wanted.
+    names: Names,
+    pub named: bool,
 }
 
 /// What it is laid on this frame: the eye (`From`), the glass, the box the figures take (kept clear), the mode's being space, where the gate is (its way
@@ -82,7 +88,8 @@ impl Places {
         self.of = Some(which);
         self.list.clear();
         found(place, under, &mut self.list);
-        self.names = (0..bodies.bodies.len()).map(|i| name(bodies, i)).collect();
+        self.bodies = (0..bodies.bodies.len()).map(|i| name(bodies, i)).collect();
+        self.names = Names::of(place, &|way| under.coarse(way).max(under.sea().unwrap_or(f64::NEG_INFINITY)));
         self.seen = Vec::with_capacity(MOST);
     }
 
@@ -98,7 +105,7 @@ impl Places {
                 continue;
             }
             for b in h.bodies.iter().filter(|b| matches!(b.key, Key::Moon(_) | Key::Planet(_) | Key::Giant | Key::GiantMoon(_))) {
-                let name = b.id.and_then(|i| self.names.get(i as usize)).map_or("", String::as_str);
+                let name = b.id.and_then(|i| self.bodies.get(i as usize)).map_or("", String::as_str);
                 // (A planet of the system marked only where it is seen; its own moons and the giant always.)
                 let always = !matches!(b.key, Key::Planet(_)) || b.id.is_some() && b.id == h.kept;
                 if (always || on_glass(h, b.at)) && is_docked(h, b.at) == docked {
@@ -108,9 +115,13 @@ impl Places {
         }
     }
 
+    /// The names on its rivers and its ranges, the places laid: the jumper so high over the ground, m.
+    pub fn name(&mut self, p: &mut Painter, h: &Here<'_>, high: f64) {
+        self.names.lay(p, h, (high, self.named), &self.opened);
+    }
     /// A body's name, as the star map says it.
     pub fn name_of(&self, id: u32) -> &str {
-        self.names.get(id as usize).map_or("", String::as_str)
+        self.bodies.get(id as usize).map_or("", String::as_str)
     }
 
     fn places(&mut self, p: &mut Painter, h: &Here<'_>) {
@@ -142,13 +153,17 @@ impl Places {
         }
         self.seen.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
         let mut opened = 0;
+        self.opened = [[0.0; 4]; OPEN];
         for &(off, k, w) in &self.seen {
             let q = &self.list[k];
             let open = off < OPENS && opened < OPEN && h.figures.is_none_or(|f| !(w[0] > f[0] - 160.0 * u && w[0] < f[2] && w[1] > f[1] && w[1] < f[3] + 50.0 * u));
             // (Nor opened where its words would run over a display's.)
             let open = open && !h.glass.kept([w[0], w[1] - 46.0 * u, w[0] + 90.0 * u, w[1]], 2.0 * u);
             mark(p, w, open.then_some((q.what, q.fact.as_str())));
-            opened += usize::from(open);
+            if open {
+                self.opened[opened] = [w[0] - 10.0 * u, w[1] - 48.0 * u, w[0] + 110.0 * u, w[1] + 10.0 * u];
+                opened += 1;
+            }
         }
     }
 }

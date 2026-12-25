@@ -122,6 +122,10 @@ pub struct Flown {
     pub crowns_told: bool,
     /// How much the views move with what one does, the player's comfort: 1 as the game has it, 0 still.
     pub motion: f64,
+    /// How strong the suns' rays in the eye and their flares are: 1 as they are, 0 none.
+    pub rays: f64,
+    /// With the new light, its suns drawn and lighting as they were, not as they truly are (Insert, `--old-suns`).
+    pub old_suns: bool,
     /// How fine the land is drawn, as the player's graphics set it.
     detail: Detail,
     /// Where its year stood when the near ground kept was last painted whole again.
@@ -228,7 +232,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, old_suns: false, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
@@ -278,6 +282,16 @@ impl Flown {
     }
     pub fn levels_tinted(&self) -> bool {
         self.over.light.sky.tinted
+    }
+    /// Its suns drawn and lighting as they were, or as they truly are again (Insert).
+    pub fn turn_suns(&mut self) {
+        self.old_suns = !self.old_suns;
+        println!("the suns as they {} (seen with the new light alone: F1)", if self.old_suns { "were" } else { "truly are" });
+    }
+    fn light_told(&mut self, new_light: bool) {
+        // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
+        self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });
+        self.over.light.look_at_suns(new_light && !self.old_suns, self.rays);
     }
     /// Its view so wide, from its left edge to its right, degrees.
     pub fn widen(&mut self, degrees: f32) {
@@ -386,6 +400,12 @@ impl Flown {
     pub fn high(&self) -> f64 {
         self.at.y - self.over.under.high
     }
+    /// Whether one stands on its land, for how the world is drawn: not up from a seat of a jumper in the air, whose view is the seat's own (the owner,
+    /// 2026-12-25: "View doesn't look right when walking inside the jumper while it's flying": the land had no air before it, the sky no planet).
+    pub fn on_the_land(&self) -> bool {
+        let carried = self.walking.is_aboard() && self.ship.as_ref().is_some_and(|p| !p.flying.ship.touching);
+        self.walks && !self.seated && !carried
+    }
     /// On foot, the eye the frame is drawn from: the camera after him; the DHD used by hand, over its dial or turned a little after the mouse.
     pub fn eye_on_foot(&self) -> Option<At> {
         let mut at = self.walking.drawn.filter(|_| self.walks && !self.seated)?;
@@ -432,7 +452,7 @@ impl Flown {
         let there = self.seen_beat(card, pool, scene, encoder, s);
         // (Another world's land drawn beside, by its own scene, before this one's frame lays it in.)
         let size = scene.size();
-        let view = View { walks: self.walks && !self.seated, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let view = View { walks: self.on_the_land(), wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let part = (&"the worlds beside", Instant::now());
         self.beside_beat(card, scene, encoder, &view)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
@@ -465,7 +485,7 @@ impl Flown {
             self.over.light.galaxy = Some(g);
         }
         let (size, place, r) = (scene.size(), self.over.place().clone(), self.over.radius());
-        let view = View { walks: self.walks && !self.seated, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
+        let view = View { walks: self.on_the_land(), wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         let on = self.eye_over(&place);
         let part = (&"the world's making", Instant::now());
         // (Other worlds' squares round the same eye with its own, if their lands are drawn beside: `beside.rs`.)
@@ -487,12 +507,11 @@ impl Flown {
         }
         self.parts.push((part.0, part.1, part.1.elapsed()));
         self.clocks_on(s);
+        self.light_told(scene.new_light());
         let squares = self.made.squares().ok_or("no world")?;
         // (The sun's maps of its trees: drawn again as they come.)
         (self.over.suns.on, self.over.suns.stood, self.over.suns.unmade) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood(), !scene.suns_there());
         let part = (&"the moment, its light and air", Instant::now());
-        // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
-        self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)

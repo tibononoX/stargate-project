@@ -1,6 +1,7 @@
 //! What is made as it plays: one kind of sound a maker, each at the nominal level when driven at its fullest. Wide ones are made as several
 //! that do not sound alike (other seeds), each from its own side.
 use crate::beasts::Beast;
+use crate::beyond::Beyond;
 use crate::blown::Blown;
 use crate::calls::{Chorus, Phrase};
 use crate::clips::Clips;
@@ -8,12 +9,12 @@ pub use crate::craft::Engine;
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth, turn};
 use crate::flowing::Flowing;
 use crate::foley::Hit;
-use crate::gates::{Great, Pool};
 use crate::grains::Take;
 use crate::nights::{Bird, Caller};
 use crate::rare::Rare;
 use crate::shore::{Open, Shore};
 use crate::songs::Song;
+use crate::strange::Strange;
 use crate::swarm::Swarm;
 use crate::worn::Breath;
 
@@ -44,13 +45,14 @@ pub enum Gen {
     /// A day bird's own song (`songs.rs`).
     Song(Song),
     Flowing(Flowing),
-    /// What is made under the gate's and the DHD's recordings (`gates.rs`).
-    Great(Great),
-    Pool(Pool),
+    /// One side of the place behind an open gate's water (`beyond.rs`).
+    Beyond(Beyond),
     /// A far beast's call (`beasts.rs`).
     Beast(Beast),
     /// A crowd of insects afar (`swarm.rs`).
     Swarm(Swarm),
+    /// An alien wood's, afar (`strange.rs`).
+    Strange(Strange),
     /// The sea from afar: a shore, the open water (`shore.rs`).
     Shore(Shore),
     Open(Open),
@@ -72,7 +74,7 @@ impl Gen {
     pub fn lasts(&self) -> bool {
         match self {
             Gen::Clip(c) => c.looped,
-            Gen::Silent | Gen::Hit(_) | Gen::Take(_) | Gen::Breath(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Song(_) | Gen::Great(_) | Gen::Rare(_) | Gen::Beast(_) => false,
+            Gen::Silent | Gen::Hit(_) | Gen::Take(_) | Gen::Breath(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Song(_) | Gen::Rare(_) | Gen::Beast(_) => false,
             _ => true,
         }
     }
@@ -101,12 +103,12 @@ impl Gen {
             Gen::Caller(g) => g.fill(out, rate),
             Gen::Bird(g) => g.fill(out, rate),
             Gen::Song(g) => g.fill(out, rate),
-            Gen::Great(g) => g.fill(out, rate),
-            Gen::Pool(g) => g.fill(out, rate),
+            Gen::Beyond(g) => g.fill(out, rate),
             Gen::Rare(g) => g.fill(out, rate),
             Gen::Beast(g) => g.fill(out, rate),
             Gen::Shore(g) => g.fill(out, rate),
             Gen::Swarm(g) => g.fill(out, rate),
+            Gen::Strange(g) => g.fill(out, rate),
             Gen::Open(g) => g.fill(out, rate),
         }
     }
@@ -124,6 +126,8 @@ impl Gen {
             Gen::Drone(g) => g.wind = d.a,
             Gen::Chorus(g) => g.pace = d.a.max(0.1),
             Gen::Swarm(g) => g.pace = d.a.max(0.1),
+            Gen::Strange(g) => g.pace = d.a.max(0.1),
+            Gen::Beyond(g) => g.to = [d.a, d.b],
             Gen::Engine(g) => [g.strain, g.press, g.up, g.pods, g.moves, g.open] = [d.a, d.b, d.c, d.d, d.e, d.f],
             _ => {}
         }

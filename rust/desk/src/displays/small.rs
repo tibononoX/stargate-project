@@ -6,7 +6,7 @@ use draw::scene::Scene;
 use draw::solids::{Drawn, Form, Mesh, Of, Part, Solid};
 use forms::gate::lit as gate_lit;
 use forms::jumper::hull::make_jumper;
-use forms::jumper::lit::{self, GLASS, HULL, Lit, PARTS, PODS, RAMP};
+use forms::jumper::lit::{self, GLASS, HULL, Lit, PARTS, RAMP};
 use forms::jumper::pods::places::{Place, Ways};
 use forms::jumper::ramp::ramp_down;
 use forms::jumper::shape::SHAPE;
@@ -380,7 +380,7 @@ impl Small {
                 if lines {
                     light[3] = s.lines as f32;
                 }
-                debug_assert!(k < PODS + 18);
+                debug_assert!(k < PARTS);
                 self.parts.push(Part { at: f32s(of_place(p)), colour: four(colour, 1.0), light });
             }
             let solid = Solid {

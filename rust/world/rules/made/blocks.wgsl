@@ -194,6 +194,8 @@ struct Frame {
   u_sunsee3: mat4x4f,
   u_sunsGlare: array<vec4f, 2>,
   u_sunShows: f32,
+  // (How much of the day's sky an eclipse leaves over its land. In the hole between two numbers: nothing after it moved.)
+  u_skyShows: f32,
   u_sunsLight: array<vec4f, 2>,
   u_sunTo: vec3f,
   u_sunway: vec3f,

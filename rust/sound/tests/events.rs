@@ -3,23 +3,23 @@ use std::sync::Arc;
 
 use base::glam::Vec3;
 use rules::gate::CueName;
+use sound::RATE;
 use sound::beds::{BARE, Land, Patch};
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS};
 use sound::events::{self, Alarm, Body, From, GateLoops, GateNow, Jumper, JumperNow, Stands, of_cue};
-use sound::foley::Ground;
+use sound::foley::{Ground, HitKind};
 use sound::frame::Frame;
 use sound::life::Moment;
 use sound::loudness::Range;
+use sound::made::{Gen, Wind};
 use sound::mixer::{Mixer, Order};
 use sound::place::{Air, EARTH, NO_AIR, Nothing};
 use sound::render::{band, channel, level, render};
+use sound::ride::Told;
 use sound::score::{Hearing, Listener};
 use sound::table::{Src, TABLE};
 use sound::wind::{BREEZE, Spot};
-use sound::made::{Gen, Wind};
-use sound::ride::Told;
-use sound::RATE;
 
 const ALL: [CueName; 17] = [
     CueName::EarthChev,
@@ -131,8 +131,9 @@ fn the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by
     });
     let _ = (l, r);
     let (k, c) = (loudest(&kawoosh, 1), loudest(&chevron, 1));
-    // (By its loudest tenth of a second, held under the top; it is longer and deeper than that says.)
-    assert!(k > c + 2.5, "kawoosh {k:.1} chevron {c:.1}");
+    // (By its loudest tenth of a second, as their files have them: 2.7 dB over the first chevron, 1.7 over the fourth. It is longer and deeper: all of it far over.)
+    let whole = |pcm: &[f32]| level(&channel(pcm, 2, 1));
+    assert!(k > c + 1.0 && whole(&kawoosh) > whole(&chevron) + 4.0, "kawoosh {k:.1} {:.1} chevron {c:.1} {:.1}", whole(&kawoosh), whole(&chevron));
     // (The iris shut over the hum at 2.5 s: the half second before against the half second after, before the ear gets used to it.)
     let mut g = GateLoops::default();
     let hum = heard(&clips, EARTH, 3.1, |h, f, t| g.set(h, &GateNow { at: gate(f), wormhole: true, iris: t > 2.45, alarm: None, ring: None }));
@@ -263,7 +264,7 @@ fn behind(from_the_first: bool) {
             })
             .collect()
     };
-    h.ride(Told::Begins(4, None));
+    h.ride(Told::Begins(4));
     beats(&mut h, 0, 2);
     let mut said = if from_the_first { Vec::new() } else { takes() };
     if from_the_first {
@@ -308,4 +309,24 @@ fn no_step_is_lost_where_much_is_heard() {
         lost.1 = h.unplayed;
     });
     assert_eq!(lost.0, lost.1, "steps with no voice");
+}
+
+/// The screens' own: a press, a bar's tick, a screen opened and shut: soft, the tick the softest, each over within half a second, heard with no air at all.
+#[test]
+fn the_screens_are_heard_softly_and_briefly() {
+    let clips = todays();
+    let mut most = Vec::new();
+    for did in [HitKind::Tick, HitKind::Press, HitKind::Opens, HitKind::Shuts] {
+        let pcm = heard(&clips, NO_AIR, 1.2, |h, _, t| {
+            if t == 0.0 {
+                events::on_screen(h, did, 3);
+            }
+        });
+        let one = channel(&pcm, 2, 0);
+        let after = level(&one[(0.6 * RATE) as usize..]);
+        println!("{did:?}: its loudest tenth {:.1} dB, after half a second {after:.0}", loudest(&pcm, 0));
+        assert!(after < -75.0, "{did:?} lasts");
+        most.push(loudest(&pcm, 0));
+    }
+    assert!(most[1..].iter().all(|l| (-42.0..-24.0).contains(l) && *l > most[0]) && most[0] > -58.0, "{most:.1?}");
 }

@@ -35,7 +35,7 @@ const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl t
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
 U its engine, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
-F1: the new light, or today's; F2: its glow, or none; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
+F1: the new light, or today's; F2: its glow, or none; Insert: its suns as they truly are, or as they were; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
 F5: the jumper's HUD hidden, or not; F11; Escape.";
 /// What F4's colours tell (farPages.wgsl `levelsTinted`).
 const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
@@ -228,7 +228,7 @@ impl Running {
             f.settle_anew(&o.pool);
             f.look_from_high(!o.told.old_look, &screen.card, &s);
             f.tint_levels(o.told.levels);
-            f.over.suns.every = o.told.suns_timed;
+            (f.old_suns, f.over.suns.every) = (o.told.by.old_suns, o.told.suns_timed);
             if o.told.keep.is_some() {
                 f.keep();
             }
@@ -370,7 +370,7 @@ impl Running {
         // (Right after the beats this picture shows: before the next one's, a step was heard a picture late.)
         if let (Some(h), Some(f)) = (&mut self.heard, &self.flown) {
             let _heard = self.profiler.span(Lane::Frame, &"what is heard");
-            h.beat(f, o.began.elapsed().as_secs_f64());
+            self.screened.heard_by(h.beat(f, o.began.elapsed().as_secs_f64()));
         }
         asked
     }
@@ -569,9 +569,10 @@ impl Running {
                 if let Some(scene) = &mut self.scene {
                     let much = if scene.glows() > 0.0 { 0.0 } else { 1.0 };
                     scene.glow_as(much);
-                    println!("the new light's glow: {much}{}", if scene.new_light() { "" } else { " (seen with the new light alone: F1)" });
+                    println!("the new light's glow: {much} (seen with the new light alone: F1)");
                 }
             }
+            KeyCode::Insert if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(Flown::turn_suns),
             KeyCode::F4 => {
                 if let Some(f) = &mut self.flown {
                     let on = !f.levels_tinted();
@@ -580,11 +581,7 @@ impl Running {
                 }
             }
             KeyCode::F5 => self.flown.iter_mut().for_each(|f| f.hud.hid = !f.hud.hid),
-            KeyCode::F7 => {
-                if let Some(scene) = &mut self.scene {
-                    println!("edges smoothed {}", scene.smoothing().turned());
-                }
-            }
+            KeyCode::F7 => self.scene.iter_mut().for_each(|scene| println!("edges smoothed {}", scene.smoothing().turned())),
             KeyCode::F8 => {
                 let mut each: String = s.times.iter().flat_map(|t| &t.last).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
                 if let Some(ms) = self.flown.as_ref().and_then(Flown::beside_took) {

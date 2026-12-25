@@ -101,10 +101,10 @@ fn parts(j: &Jumper) -> Vec<(String, &[f32])> {
     all.extend(j.leaves.iter().enumerate().map(|(k, p)| (format!("leaf.{k}"), &p.data[..])));
     all
 }
-/// What of it is still today's: not its pods, its weapon bays, nor its hull and its aft cabin, open where the pods' bays are
+/// What of it is still today's: not its pods, its weapon bays, nor its hull and its cabin's two meshes, open and cut back where the pods' bays are
 /// (docs/systems/the-jumper.md, "Why so"; `jumper_ways.rs` holds what must be true of these).
 fn of_today(name: &str) -> bool {
-    !["outside", "aft"].contains(&name) && !["pod", "weapon", "glow"].iter().any(|k| name.starts_with(k))
+    !["outside", "aft", "fore"].contains(&name) && !["pod", "weapon", "glow"].iter().any(|k| name.starts_with(k))
 }
 fn model(level: usize, case: &Value, held: &mut Tally) -> Jumper {
     let j = make_jumper(&SHAPE, level);

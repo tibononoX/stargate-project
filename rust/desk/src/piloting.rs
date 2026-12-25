@@ -15,6 +15,9 @@ use world::worlds::Squares;
 
 use crate::crests::Crests;
 
+/// Less air outside than that is none told, hPa.
+const NO_AIR: f64 = 0.05;
+
 /// Where it is parked, on the gate's chart, m, and how it is turned: its nose along -z, its ramp towards the gate's front (today's
 /// `SHIP_SPOT`).
 pub const SPOT: ([f64; 2], f64) = ([11.0, 2.0], core::f64::consts::PI);
@@ -75,6 +78,10 @@ impl Piloting {
     /// The air of the world it was last by (none: none).
     pub fn air(&self) -> Option<&sim::air::Air> {
         self.here.as_ref().and_then(|h| h.air.as_ref())
+    }
+    /// How much air there is outside it, hPa, its world's sea so high; none: next to none.
+    pub fn air_outside(&self, sea: Option<f64>) -> Option<f64> {
+        self.air().map(|a| sim::air::pressure_at(Some(a), self.flying.ship.at[1] - sea.unwrap_or(0.0))).filter(|a| *a > NO_AIR)
     }
     /// The sky's bodies as it was last told them, the planet first.
     pub fn bodies(&self) -> &[space::Body] {

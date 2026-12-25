@@ -30,11 +30,15 @@ One at a time, each tried in the open game by orders, handed over as it is finis
 | 2 | **The feel of speed** ([its seven steps](16-flying-better/04-the-feel-of-speed.md#the-steps), the last two a smoother seat and a still view in space, asked for once flown). **Done**, 2026-12-24, its figures the owner's to judge from the seat | with the figures hidden, 100 m/s, 1 km/s and a cruise are told apart from the seat; nothing moves at 0 % of the comfort slider | 4 to 6 h |
 | 3 | **Speed that is read, and the arrival** ([its ten steps](16-flying-better/05-speed-read-and-the-arrival.md#the-steps)). **Done**, 2026-12-24, low flight over the treetops the last; their figures the owner's to judge from the seat | from one planet to another and down to a gate with no figure to work out; a little inertia in its turns, no jolt between hover and flight, an orbit with the engine off (the owner, 2026-12-24) | 8 to 10 h |
 | 1 | **The outside camera** ([its eight steps](16-flying-better/03-the-outside-camera.md#the-steps)). **Done**, 2026-12-24, its figures the owner's to judge | hovering by the gate, crossing a forest low and leaving for space, the jumper is always seen whole, never through a tree, and the speed is seen; read from outside too, on a HUD of its own, on or off (the owner, 2026-12-24) | 8 to 10 h |
-| 5 | **On the land** ([its four steps](16-flying-better/07-on-the-land.md#the-steps)). **Begun**, 2026-12-25 | at night, from 20 km, down onto a spot chosen by the marks on the ground | 4 to 6 h |
+| 5 | **On the land** ([its four steps](16-flying-better/07-on-the-land.md#the-steps)). **Built**, 2026-12-25; its cost to be timed, a range's name to be seen, its figures the owner's to judge | at night, from 20 km, down onto a spot chosen by the marks on the ground | 4 to 6 h |
 
 Before them, the nine faults of the HUD found on 2026-12-23 ([12, part 7](12-the-jumpers-hud/07-the-polish.md)), the owner to say which: they are the HUD plan's own.
 The steps of phases 2 to 5 were written on 2026-12-23 (the owner: "Write the steps for the other four phases"), read against the code of that day: look them over again as each begins, the HUD's nine mends having moved some of it. Phase 3 changes the flight's rules (`sim`), today the same as the web game's to the last figure: its comparisons with today's
 (`today/`) are let go where it does, knowingly.
+
+## Asked for on the way, 2026-12-25
+
+The owner, flying it; each seen in an open copy: out of the seat in flight, the world drawn as from the seat (ticket 158); no crouching by oneself in its cabin (159); it stays dark for who walks round it (160); off the ground, its ramp goes down only as it is asked for twice within 4 s, with a warning (163). How: [play](../../rust/docs/systems/play.md), [a world flown over](../../rust/docs/systems/a-world-flown-over.md).
 
 ## For the owner to say
 
