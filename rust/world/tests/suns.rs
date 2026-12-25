@@ -205,6 +205,17 @@ fn a_flare_is_seen() {
     // (Its disc's own light stays what it was: only the patch is brighter.)
     assert!((f64::from(patch.disc[1]) * one.0 / none - f64::from(with(0.0, 1.0).2.sun[0].disc[1])).abs() < 0.15, "{:?}", patch.disc);
     assert_eq!(with(20.0, 0.0).0, with(0.0, 0.0).0, "none of it at no comfort's share");
+    // (It stands on the side its world sees, near the edge of that side, wherever on the world the eye is: it was told by the gate's own ways, and
+    // stood behind its star seen from elsewhere.)
+    sky.rays = 1.0;
+    sky.ordered = Some(Ordered { adds: 1.0, at });
+    for up in [Eye::GATE.up, [1.0, 0.0, 0.0], [0.0, -0.6, 0.8]] {
+        let eye = Eye { up, frame: frame_at(up), ..Eye::GATE };
+        sky.at(at, None, &eye, &mut hour);
+        let way = sky.give_faces(&hour, &eye, &SEEN, None).sun[0].flare;
+        let faces: f64 = (0..3).map(|c| -f64::from(way[c]) * hour.sun.at[c]).sum();
+        assert!((faces - (1.0 - 0.86f64.powi(2) - 0.15f64.powi(2)).sqrt()).abs() < 0.01, "from {up:?}: {faces}");
+    }
 }
 
 /// A sun wholly hidden leaves its sky a dusk, not a gloomy day, and its corona is told, by degrees once nine tenths of it are hidden.
@@ -285,6 +296,9 @@ fn the_air_raises_a_sun_and_its_glare_as_much() {
             sky.give(&hour, &eye, &SEEN, &mut f);
             let sine = |v: V3| v[1].clamp(-1.0, 1.0).asin().to_degrees();
             let (there, seen, bends) = (sine(hour.sun.at), sine(hour.sun.glare), f64::from(f.u_refract));
+            // (Once it is under the planet's edge none of its glare is left: at midnight it shone red through the ground.)
+            let edge = -(sky.radius / (sky.radius + y)).acos().to_degrees();
+            assert!(!truly || there > edge - 2.0 || f.u_glare[3] * f.u_glare[0] < 1e-6 || hour.hides[0] >= 1.0, "{y} m, {there}: {:?}", f.u_glare);
             if hour.eclipsed > 0.0 || hour.hides[0] > 0.0 || there < -20.0 {
                 continue;
             }

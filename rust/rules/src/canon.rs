@@ -1,6 +1,7 @@
 //! The address book's worlds as today's game has them: the canon worlds of the series and Earth, as the server's own code gives a new database them
 //! (`server/src/db/builtins.ts`, `lore.ts`), each with its seed, its address and point of origin (its own, 41, but where the show tells), whether its gate
-//! is gone and why, and what the game says of it. Made by `rust/tools/today/canon.ts`: not to be changed by hand.
+//! is gone and why, and what the game says of it. Made by `rust/tools/today/canon.ts` (what this game has
+//! otherwise: `ours.ts` beside it): not to be changed by hand.
 #![allow(clippy::too_many_lines)]
 
 use crate::glyphs::GlyphId;
@@ -56,7 +57,7 @@ pub const CANON: [Canon; 183] = [
     Canon { name: "P2X-338", seed: 1700000584, address: "TUESDY", poo: 41, gone: None, about: Some("Over 130 °F in the shade; a ziggurat stands near the gate.") },
     Canon { name: "P2X-555", seed: 1700004119, address: "bHPgMe", poo: 41, gone: None, about: Some("SG-1's destination when a solar flare threw them back to 1969.") },
     Canon { name: "P3R-112", seed: 1700006177, address: "faeibd", poo: 41, gone: None, about: Some("Where Baal's clones were found poisoned.") },
-    Canon { name: "P3W-451", seed: 1700000141, address: "SHDkZP", poo: 41, gone: None, about: Some("At the edge of a black hole; time runs slow there.") },
+    Canon { name: "P3W-451", seed: 1700597646, address: "SHDkZP", poo: 41, gone: None, about: Some("One of its two suns has collapsed into a black hole, which draws the other's gas and the world itself in; time runs slow there.") },
     Canon { name: "P3X-118", seed: 1700006523, address: "IZhkQU", poo: 41, gone: None, about: Some("Possible home of the mimetic aliens; off-limits.") },
     Canon { name: "P3X-562", seed: 1700000392, address: "CbIiXO", poo: 14, gone: None, about: Some("Home of the Unity crystal beings, mostly shattered by Jaffa; pollen-coloured dust covers the ground.") },
     Canon { name: "P3X-666", seed: 1700007491, address: "PRKWNS", poo: 41, gone: None, about: Some("Relics of a long-dead Ancient city.") },

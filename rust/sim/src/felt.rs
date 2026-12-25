@@ -23,7 +23,8 @@ const HARD: f64 = 60.0;
 const SWELLS: f64 = 0.18;
 
 /// How it goes now: its speed over the land (its drive's part with it), m/s; its own engines' push ahead, the pull met, and any way
-/// (`hard`), m/s²; how fast its speed grows in space mode, where its drive makes it (less than 0: falls), m/s², 0 in the others; how high over its world's sea, m.
+/// (`hard`), m/s²; how fast its speed grows in space mode, where its drive makes it (less than 0: falls), m/s², 0 in the others; how high over its world's sea, m; how fast the air
+/// goes by it, as it is heard and felt, m/s.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Going {
     pub speed: f64,
@@ -31,6 +32,7 @@ pub struct Going {
     pub hard: f64,
     pub grows: f64,
     pub altitude: f64,
+    pub air: f64,
 }
 /// What is felt of it, each from 0, nothing of it, to 1: how fast it feels; how hard it is pushed ahead (down to -1: held back); how hard the air presses
 /// on it, 1 as hard as when it goes as fast as that air lets it. (None for heat: a jumper does not glow as it comes into an air, the owner, 2026-12-24.)
@@ -56,7 +58,7 @@ pub fn felt(g: &Going, air: Option<&Air>) -> Felt {
     let own = tanh(g.push / HARD);
     let drive = drive_of(g);
     let limit = air_limit(air, g.altitude);
-    let pressed = (g.speed / limit) * (g.speed / limit);
+    let pressed = (g.air / limit) * (g.air / limit);
     Felt { fast: fast_of(g.speed), pushed: (own + drive).max(-1.0).min(1.0), pressed: pressed.min(1.0) }
 }
 
@@ -250,7 +252,7 @@ mod tests {
 
     const EARTH: Air = Air { sea: 1.225, hpa: 1013.25, scale: 8400.0, sound: 340.0 };
     fn at(speed: f64, altitude: f64) -> Felt {
-        felt(&Going { speed, altitude, ..Going::default() }, Some(&EARTH))
+        felt(&Going { speed, altitude, air: speed, ..Going::default() }, Some(&EARTH))
     }
 
     /// 100 m/s, 1 km/s and a cruise each a clear step from the next; a hover hardly felt, a rest not at all; never less as it goes faster.
@@ -277,7 +279,7 @@ mod tests {
         }
         assert!(at(100.0, 0.0).pressed < 0.05);
         assert!(at(3040.0, 98_000.0).pressed < 1e-3);
-        let bare = felt(&Going { speed: 900.0, ..Going::default() }, None);
+        let bare = felt(&Going { speed: 900.0, air: 900.0, ..Going::default() }, None);
         assert_eq!(bare.pressed, 0.0);
     }
     /// Straight down out of space at full throttle, as it was worked out (part 1 of the plan): the air presses
