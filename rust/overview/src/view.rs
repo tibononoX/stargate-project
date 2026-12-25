@@ -313,7 +313,7 @@ fn called(r: &Read, name: &str) -> String {
     found
 }
 /// What a session's title begins with (docs/WORKFLOW.md), in the order they are shown.
-const TAGS: [&str; 6] = ["World", "Game", "UI", "Tool", "Debug", "Doc"];
+pub(crate) const TAGS: [&str; 6] = ["World", "Game", "UI", "Tool", "Debug", "Doc"];
 
 /// Whose a turn is: never a session's that calls itself otherwise there, though its folder or its title has that name (one before it had them).
 fn turned(r: &Read, who: &str) -> String {
