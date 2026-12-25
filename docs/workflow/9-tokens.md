@@ -75,7 +75,7 @@ estimates from the figures above, and overlap.
 
 | | What | Brings | State |
 |---|---|---|---|
-| T1 | **`medium` effort where the work allows, higher by itself where it is needed** (how: below). A trial first, a day: Tool - Overview app, Debug - Tickets and Game - Browser version, each against its own day before: cost a merged piece, and what comes back to be mended | up to 8 % | The trial is over (2026-12-25): **no clear saving**, no clear harm; whether to keep `medium` is the owner's to say (its result, below) |
+| T1 | **`medium` effort where the work allows, higher by itself where it is needed** (how: below). A trial first, a day: Tool - Overview app, Debug - Tickets and Game - Browser version, each against its own day before: cost a merged piece, and what comes back to be mended | up to 8 % | The trial is over (2026-12-25): **no clear saving**, no clear harm (its result, below). **Not kept**: the owner, 2026-12-25, "Put them back". `think-hard` stays |
 | T2 | **Off for this project: what its sessions do not use** (how: below) | some 1 to 3 %, not the 5 first said | **In place** since 2026-12-24, 08:37; little seen so far (below) |
 | T3 | **Look at all one needs in one go**: the commands and the files none of which waits for another's result go in one answer | some 4 % | Agreed; in the short rules (7) |
 | T4 | **Look narrowly**: `grep -n` first, then the lines round it; `cut -c1-200` where lines are long; a long result to a file and searched there. In code, read the whole of what one is about to change | some 3 % | Agreed; in the short rules |
@@ -130,7 +130,7 @@ before differs a little from the table above (Overview app had 16 merges, not 23
   hung jobs stopped working ones (mended twice), the plan's pace told 17 % for 29, the line's times. The day before: every timing failed at once, and two tests that came and went.
 - **What it cannot say**: one day, two sessions that worked, other work each day. It shows no harm; it does not prove there is none.
 
-Advised: back to what each had (`high`, `high`, `xhigh`), and "save" not made to mean `medium`. The gain is too small to see, and quality comes first. `think-hard` stays, for all. What
+**Settled**: the owner, 2026-12-25, "Put them back": each has what it had (`high`, `high`, `xhigh`) since that morning, from its next turn on. "Save" does not mean `medium`. The gain is too small to see, and quality comes first. `think-hard` stays, for all. What
 saves is fewer answers and less read (T3, T4, T6).
 
 **What is switched off, and where** (T2). The app reads a worktree session's settings and skills from the main folder's `.claude/` alone, which git does not keep; tried in a worktree's own, the
@@ -163,7 +163,7 @@ turns while it is open. `scripts/workflowHook.mjs` tells it to each session as i
 - "More" is for better work, never padding or what nobody asked for. The computer is shorter than the tokens: it goes to reading, checking and planning, not to builds and pictures.
 - A level holds an hour at least, and goes back only past a margin (1.05, 1.0, 0.75), so that it does not come and go; a tighter one begins at once.
 - The percent is of the whole account, other projects too, so the level is one for all. Fable's own limit is left out of it.
-- **Nobody's effort setting is touched.** The trial above showed no saving at `medium`, so "save" is not advised to mean `medium`: the owner's to say.
+- **Nobody's effort setting is touched.** The trial above showed no saving at `medium`, and it was not kept: "save" does not mean `medium`.
 - **Until the trial is read** (2026-12-25, 09:00) its three sessions and the two they are held against are told no level: it would spoil the comparison.
 - It wakes no session that rests or waits for the owner.
 
