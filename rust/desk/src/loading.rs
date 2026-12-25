@@ -15,6 +15,9 @@ pub const STEPS: [&str; 7] =
 /// How much of the bar each is: about as long as it takes, its shaders' as if some had changed, for that is when one waits (22 s of 25; there already,
 /// they are passed at once).
 pub const SHARES: [f64; 7] = [0.08, 0.03, 0.04, 0.45, 0.25, 0.12, 0.03];
+/// The same, of a world waited for whole by a run with no window (`Flown::settled`): its trees are grown before its land is waited for.
+pub const WHOLE: [&str; 7] = [STEPS[0], STEPS[1], STEPS[2], STEPS[3], STEPS[5], STEPS[4], STEPS[6]];
+const WHOLES: [f64; 7] = [SHARES[0], SHARES[1], SHARES[2], SHARES[3], SHARES[5], SHARES[4], SHARES[6]];
 /// The first step round the eye.
 pub const ROUND: usize = 4;
 /// How a beat makes what it lacks: as play does, a little of it, so that no frame waits; behind a loading screen, as much as is ready, all hands at
@@ -80,6 +83,10 @@ impl Forward {
 /// As the loading screen says it (`ui::loading`): the world's name, as `--world` takes it.
 pub fn shown(l: Loading) -> ui::loading::Opening {
     ui::loading::Opening { name: format!("World {}", crate::resume::named(l.which)), steps: &STEPS, shares: &SHARES, step: l.step, within: l.within }
+}
+/// The same, by the steps of a world waited for whole (`WHOLE`).
+pub fn shown_whole(l: Loading) -> ui::loading::Opening {
+    ui::loading::Opening { steps: &WHOLE, shares: &WHOLES, ..shown(l) }
 }
 
 /// A load told part by part, each from when to when since the first of them began: the game's start, from its first line to all of it in round
@@ -196,6 +203,10 @@ mod tests {
             steps.push(f.step);
         }
         assert!((SHARES.iter().sum::<f64>() - 1.0).abs() < 1e-9, "its steps are the whole bar");
+        // (Waited for whole, by a run with no window: the same steps, each as long, in the order they are gone through.)
+        for (step, share) in WHOLE.iter().zip(WHOLES) {
+            assert_eq!(STEPS.iter().zip(SHARES).find(|s| s.0 == step).map(|s| s.1), Some(share), "{step}");
+        }
         steps.dedup();
         assert_eq!((steps, f.within), (vec![ROUND, ROUND + 1, ROUND + 2], 1.0), "each step in its turn, to the end");
     }
