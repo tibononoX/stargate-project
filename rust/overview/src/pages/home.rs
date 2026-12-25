@@ -310,7 +310,7 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     rows(ui, rest, |ui| {
         for n in v.next.iter().take(lines) {
             // (Its icon after its place in line, in the room of a time.)
-            let (r, seen) = row(ui, &format!("{:<3}", n.when), &n.who, &n.text, 7.6);
+            let (r, seen) = row(ui, &format!("{:<3}", n.when), &n.who, &n.text, 8.4);
             if let Some(job) = n.job {
                 jobs::icon(ui.painter(), job, pos2(r.left() + 2.15 * UNIT, r.top() + 0.6 * UNIT), 0.6 * UNIT, false);
             }
