@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::runs::Span;
 use super::{Read, Tile, many, turned};
-use crate::clock::{Clock, DAY, HOUR, MINUTE, span, took};
+use crate::clock::{Clock, DAY, HOUR, MINUTE, took};
 use crate::read::turns::{AT_ONCE, WITH_ROOM, Past, SEVERAL, Turns};
 
 /// The times they are looked at over, by the menu's line.
@@ -43,6 +43,9 @@ pub struct Share {
     pub name: String,
     pub turns: usize,
     pub failed: usize,
+    /// Of those, how many within a minute: a slip, more often than not; and how many were found while they waited (scripts/turnCheck.mjs).
+    pub at_once: usize,
+    pub caught: usize,
     pub ran: i64,
     pub waited: i64,
     /// What one takes, the middle of those that went well.
@@ -86,14 +89,25 @@ pub fn back(r: &Read, over: Span, clock: Clock, now: i64) -> Back {
     let who: BTreeSet<&str> = all.iter().map(|t| t.who.as_str()).collect();
     let who: BTreeMap<&str, String> = who.into_iter().map(|w| (w, turned(r, w))).collect();
     let mut sessions = shares(&all, |t| who[t.who.as_str()].clone());
+    let caught: Vec<&str> = r.turns.caught.iter().filter(|c| c.0 >= from).map(|c| c.1.as_str()).collect();
+    for s in &mut sessions {
+        s.caught = caught.iter().filter(|w| who.get(**w) == Some(&s.name)).count();
+    }
     for s in [&mut kinds, &mut sessions] {
         s.sort_by_key(|s| (std::cmp::Reverse(s.ran), s.name.clone()));
     }
     // (The owner's own game is no job: its hours would be the longest wait and the longest turn.)
     let jobs: Vec<&Past> = all.iter().copied().filter(|t| !t.play).collect();
-    Back { tiles: tiles(&jobs, &stretches, from, now), stretches, sessions, kinds }
+    let mut tiles = tiles(&jobs, &stretches, from, now);
+    let through = jobs.iter().filter(|t| at_once(t)).count();
+    tiles.insert(1, Tile { name: "Slips caught in line", figure: caught.len().to_string(), under: format!("{through} failed within a minute"), marked: false });
+    Back { tiles, stretches, sessions, kinds }
 }
 
+/// Failed within a minute, as what does not compile is.
+fn at_once(t: &Past) -> bool {
+    !t.good && !t.play && t.ended - t.started < MINUTE
+}
 fn kind(t: &Past) -> &'static str {
     match t.kind.as_str() {
         _ if t.play => "Your game",
@@ -115,6 +129,8 @@ fn shares(all: &[&Past], name: impl Fn(&Past) -> String) -> Vec<Share> {
         name,
         turns: of.len(),
         failed: of.iter().filter(|t| !t.good).count(),
+        at_once: of.iter().filter(|t| at_once(t)).count(),
+        caught: 0,
         ran: of.iter().map(|t| t.ended - t.started).sum(),
         waited: of.iter().map(|t| t.started - t.asked).sum(),
         usual: middle(of.iter().filter(|t| t.good).map(|t| t.ended - t.started).collect()),
@@ -134,9 +150,9 @@ fn tiles(all: &[&Past], stretches: &[Stretch], from: i64, now: i64) -> Vec<Tile>
     let room = 1000 * all.iter().filter_map(|t| t.load.as_ref()).map(|l| l.room).sum::<i64>();
     let mut out = vec![
         tile("Turns ended", all.len().to_string(), if failed == 0 { "none failed".into() } else { format!("{failed} failed") }),
-        tile("Usual wait in line", took(middle(waits.clone()).unwrap_or(0)), format!("{} longest, {} in all", took(waits.iter().copied().max().unwrap_or(0)), took(waits.iter().sum()))),
-        tile("Usual length", took(middle(ran.clone()).unwrap_or(0)), format!("{} longest, {} in all", took(ran.iter().copied().max().unwrap_or(0)), took(ran.iter().sum()))),
-        tile("Turns at once", format!("{:.1}", AT_ONCE as f64 * taken / long.max(1) as f64), format!("a timing for two, over {}", span(long))),
+        tile("Usual wait in line", took(middle(waits.clone()).unwrap_or(0)), format!("{} longest", took(waits.iter().copied().max().unwrap_or(0)))),
+        tile("Usual length", took(middle(ran.clone()).unwrap_or(0)), format!("{} in all", took(ran.iter().sum()))),
+        tile("Turns at once", format!("{:.1}", AT_ONCE as f64 * taken / long.max(1) as f64), "a timing for two".into()),
     ];
     match processor(all.iter().copied()) {
         Some(cpu) => {

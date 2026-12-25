@@ -251,18 +251,21 @@ const TRIAL_ENDS = Date.UTC(2026, 11, 25, 8);
 /** The overview writes the pace anew each ten minutes while it is open: one older than this says nothing. */
 const PACE_OLD = 3 * 60 * 60_000;
 const COMMON = 'Reading that stands alone goes to a helper, so that it never fills your conversation.';
+/** What gives is how much is begun and what is wasted, never the quality (the owner, 2026-12-25: "I want to maintain quality that's very important, it's okay if
+ *  some work take a bit more time"). */
+const SAVED = `What is saved is waste: ask for all you need in one answer, print only the lines you need, read nothing twice, write short; nothing begun ahead of need.
+- Quality never gives: the same thought (think-hard where a part needs it), a helper where it makes the piece better or keeps reading out of your conversation, the same tests, checks and looks in the open copy.`;
 const PACES = {
   more: `use more of it, for better work, not for more words.
 - Before a risky piece is handed over, one fresh helper reads the change, without your opinion of it; plans, research and the causes of tickets are looked into ahead. Two helpers at once at most, no review by many.
 - The computer is what is short: more reading, checking and planning, not more builds and pictures.
 - The next step begins at once, inside the phase the owner agreed; another phase, and what is on hold, waits for their word. Nothing nobody asked for.`,
-  tight: `go much easier.
-- The piece in hand is finished and handed over as small as it can be; no next one but what the owner asked for. No helper, no think-hard, nothing looked into ahead.
-- Each answer reads the whole conversation again: ask for all you need in one, print only the lines you need, write short.
-- Never fewer tests, checks, or looks in the open copy.`,
-  save: `go easy.
-- The piece in hand is finished and handed over; the next begins if the owner asked for it or waits for it. No helper but one that saves more than it costs; think-hard only for a cause not found; short answers.
-- Never fewer tests, checks, or looks in the open copy.`,
+  tight: `go much easier: fewer pieces, each as good as ever.
+- The piece in hand is finished with all the care it needs, then handed over. The next begins only if the owner asked for it; otherwise stop there, and say in one line what is next. It may all take longer.
+- ${SAVED}`,
+  save: `go easy: fewer pieces, each as good as ever.
+- The piece in hand is finished with all the care it needs, then handed over; the next begins if the owner asked for it or waits for it. It may all take longer.
+- ${SAVED}`,
   usual: 'back to the usual way of working.',
 };
 const TOLD_AGAIN = 2 * 60 * 60_000;

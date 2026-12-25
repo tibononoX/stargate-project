@@ -56,13 +56,13 @@ test('a timing runs alone, and nothing starts beside it', () => {
   expect(mayStart(timing.slice(1), 'd', 10)).toBe(true);
 });
 
-test('timings are gathered: heavy jobs go on until two wait, or one has waited long', () => {
+test('timings are gathered: heavy jobs go on until one has waited long, however many wait', () => {
   const one = [t('a', 'main', 1, { started: 1 }), t('b', 'load', 2, { timing: true }), t('c', 'plants', 3)];
   expect(doorClosed(one, 10)).toBe(false);
   expect(mayStart(one, 'c', 10)).toBe(true);
   expect(mayStart(one, 'c', 2 + GATHER_MS)).toBe(false);
   const two = [...one, t('d', 'stones', 4, { timing: true })];
-  expect(mayStart(two, 'c', 10)).toBe(false);
+  expect([mayStart(two, 'c', 10), mayStart(two, 'c', GATHER_MS), mayStart(two, 'c', 2 + GATHER_MS)]).toEqual([true, true, false]);
   // The first done, the second goes before the heavy jobs that wait.
   const next = two.filter((o) => o.id !== 'a' && o.id !== 'b');
   expect(mayStart(next, 'd', 10)).toBe(true);
@@ -447,20 +447,21 @@ test('a third job starts beside two only where there is room for it, in its turn
   expect(['c', 'd'].filter((id) => mayStart(all, id, 10))).toEqual([]);
   expect(['c', 'd'].filter((id) => mayStart(all, id, 10, room))).toEqual(['c']);
   expect(mayStart([...all.slice(0, 2), { ...all[2], started: 5 }, all[3]], 'd', 10, room)).toBe(false);
-  // Never beside a timing, nor while two of those wait, nor paused.
+  // Never beside a timing, nor once those have waited long enough, nor paused.
   expect(mayStart([t('z', 'load', 1, { timing: true, started: 1 }), all[2]], 'c', 10, room)).toBe(false);
-  expect(mayStart([...all, t('y', 'load', 5, { timing: true }), t('z', 'sea', 6, { timing: true })], 'c', 10, room)).toBe(false);
+  expect([10, 5 + GATHER_MS].map((now) => mayStart([...all, t('y', 'load', 5, { timing: true }), t('z', 'sea', 6, { timing: true })], 'c', now, room))).toEqual([true, false]);
   expect(mayStart(all, 'c', 10, { ...room, stopped: true })).toBe(false);
 });
 
 test('there is room by the processor of late, what has just started and what the job takes, under the share of the mode', () => {
-  const at = { busy: 50, young: [], need: 25, free: 30, third: MODES.normal.third };
-  expect(roomy(at)).toBe(false);
+  const at = { busy: 90, young: [], need: 25, free: 30, third: MODES.normal.third };
+  expect(roomy(at)).toBe(true);
+  expect(roomy({ ...at, busy: 96 })).toBe(false);
   expect(roomy({ ...at, third: MODES.full.third })).toBe(true);
-  expect(roomy({ ...at, busy: 90, third: MODES.full.third })).toBe(true);
-  expect(roomy({ ...at, busy: 90, young: [20], third: MODES.full.third })).toBe(false);
-  expect(roomy({ ...at, busy: 40 })).toBe(true);
-  expect(roomy({ ...at, busy: 40, young: [10] })).toBe(false);
+  // (In Normal whatever the processor does, or before it was looked at; the memory still counts.)
+  for (const busy of [100, undefined]) expect(roomy({ ...at, busy, young: [90], third: MODES.full.third })).toBe(true);
+  expect(roomy({ ...at, busy: 10, free: 8, third: MODES.full.third })).toBe(false);
+  expect(roomy({ ...at, young: [10] })).toBe(false);
   expect(roomy({ ...at, busy: undefined })).toBe(false);
   expect(roomy({ ...at, busy: 10, free: 8 })).toBe(false);
 });
@@ -608,7 +609,7 @@ test('a short job goes before the longer ones, but not before one that has waite
   expect(go([...all, t('d', 'sea', 4, { fav: true })])).toEqual(['d']);
   expect(go([...all, t('m', 'merging', 4, { first: true })])).toEqual(['m']);
   // (A timing whose time has come is passed by none.)
-  expect(go([...all, t('z', 'load', 5, { timing: true }), t('y', 'sea', 6, { timing: true })])).toEqual([]);
+  expect(go([...all, t('z', 'load', 5, { timing: true })], 5 + GATHER_MS)).toEqual([]);
 });
 
 test('the sessions the owner favours go before the others that wait, but not before one that has waited long, nor a merge of the overview', () => {
