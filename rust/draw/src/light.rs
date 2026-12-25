@@ -81,7 +81,8 @@ mod tests {
     #[test]
     fn all_that_is_drawn_is_held_to_what_the_picture_holds() {
         for p in FRAME.iter().filter(|p| p.writes().any(|r| r == Res::Colour)) {
-            for base in p.programs.iter().filter(|b| !["sunseen", "sheetdeep"].contains(b)) {
+            // (`under` lays black alone, at most 0.7 of it: less of what is there already.)
+            for base in p.programs.iter().filter(|b| !["sunseen", "sheetdeep", "under"].contains(b)) {
                 let all: Vec<_> = texts().filter(|(b, _)| b == base).collect();
                 assert!(!all.is_empty(), "{base}");
                 for (_, t) in all {
@@ -112,10 +113,11 @@ mod tests {
     #[test]
     fn the_light_that_falls_is_read_in_one_place() {
         // (Which words, where they may be read: by `falls` itself; then by what lights nothing or tells its own light, each for its reason.)
-        let kept: [(&[&str], &[&str]); 5] = [
+        let kept: [(&[&str], &[&str]); 6] = [
             (&["fr.u_direct", "fr.u_ambient", "fr.u_groundLight", "fr.u_around"], &["fallsHere_", "overGround_"]),
+            (&["suns_.beside.xyz"], &["besideFalls_", "besideShip_"]),
             (&["shp.u_direct", "shp.u_ambient", "shp.u_groundLight"], &["fallsShip_"]),
-            (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "hillOpen_", "hillOff_", "landOpen", "seaOpen", "standsOpen_"]),
+            (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "hillOpen_", "hillOff_", "landOpen", "seaOpen", "standsOpen_", "besideOpen_"]),
             (
                 &["torch_.torchLight_", "torch_.torchMore_", "gate_.gateDisc_", "gate_.gatePlumeLight_", "gate_.lavaAt_", "gate_.lampsAre_", "gate_.lampsIn_"],
                 &["gateOn", "torchOn", "lampsSeen", "lavaLit", "lampsNear_"],
@@ -123,7 +125,7 @@ mod tests {
             // (The pictures themselves, by what reads them: whatever a new text sees them by.)
             (
                 &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "shade_u_airMap"],
-                &["shade_u_airMap", "landInAir_", "shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "openAt", "hillOpen_", "landOpen", "seaOpen", "standsOpen_"],
+                &["shade_u_airMap", "landInAir_", "shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "openAt", "hillOpen_", "landOpen", "seaOpen", "standsOpen_", "besideOpen_"],
             ),
         ];
         let mut wrong = Vec::new();

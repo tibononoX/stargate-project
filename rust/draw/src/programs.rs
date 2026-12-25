@@ -380,7 +380,7 @@ impl Order {
             "ringed" => vec![Some(crate::rings::FORMAT.into()), Some(crate::rings::FORMAT.into()), Some(crate::rings::MORE.into())],
             "many" | "skylight" | "skyview" => vec![Some(crate::tables::FORMAT.into())],
             // (A line engraved, over the stone it is in: as much of it as it covers, what was told of how far that lies kept.)
-            "gateLines" => mixed(ENGRAVED),
+            "gateLines" | "under" => mixed(ENGRAVED),
             // (Its panes and its glows over what is there, as much as they cover: today's ONE, ONE_MINUS_SRC_ALPHA.)
             "shipGlass" | "shipGlow" | "onland" | "sped" | "hud" | "beyond" | "beyondHim" | "imprint" => mixed(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
             base if crate::horizon::targets(base, &[]).is_some() => crate::horizon::targets(base, &targets(colours, of)).unwrap_or_default(),
@@ -393,7 +393,7 @@ impl Order {
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld" | "imprint") || crate::horizon::strip(self.base);
+        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "under" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld" | "imprint") || crate::horizon::strip(self.base);
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
@@ -520,6 +520,8 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         "colour" => marks(C::Equal, S::Keep, 0xff, 0),
         // (Its own mark, so that its lines go no farther than it and the land beside it: over the trees behind, not.)
         "gate" => marks(C::Always, S::Replace, 0, 0xff),
+        // (On the land alone, whatever its tiles' kinds: 1 in its two lowest bits.)
+        "under" => marks(C::Equal, S::Keep, 3, 0),
         "gateLines" => marks(C::NotEqual, S::Keep, 3, 0),
         // (Himself: the place behind the gate's water is laid round him, not over him.)
         "person" => marks(C::Always, S::Replace, 0, 0xff),

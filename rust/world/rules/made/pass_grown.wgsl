@@ -89,6 +89,7 @@ fn main_() {
       own3[at3] = p;
       if (i == 0) {
         // (What a glacier's ice tells there is how far across it, no salt.)
+        stoneAcross_ = lastWater.z;
         lastWater.z = select(lastWater.z, 0.0, lastWater.x < -60.0);
         map0 = lastMap;
         shape0 = lastShape;

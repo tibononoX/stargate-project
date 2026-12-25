@@ -181,7 +181,7 @@ fn iceWall_(q: vec3f, p: vec2f, px: f32) -> vec3f {
   let crack: bool = iceDown_ > 0.0;
   // (How white: all of it at a crack's lip, none ten metres down.)
   let lip: f32 = exp(-max(iceDown_ - 0.6, 0.0) / 3.2);
-  let mine: f32 = select(0.62, 1.15 * lip, crack);
+  let mine: f32 = select(0.72, 1.15 * lip, crack);
   let eaten: f32 = clamp(mine + 0.32 * layer + 0.5 * slid + 0.3 * chips * (chip.back - 0.5) + 0.45 * iceNoise_(22, q, 6088, px) + 0.25 * lumps + select(0.14 * iceDown_, 0.0, crack), 0.0, 1.0);
   // (One bed in three or so has its line, 4 to 14 cm thick, each as dark as its year was dry; as wide as a pixel at least, as much paler; a stain in the ice beside it.)
   let dry_: f32 = smoothstep(0.62, 1.0, lookHash_(vec3i(row, 1, 1), 6086));

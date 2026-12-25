@@ -98,13 +98,16 @@ fn faceSlopes_(ab: vec4f, high: vec2f, cell: f32) -> vec2f {
   return vec2f(-up.x, up.y) / sqrt(1.0 + dot(up, up));
 }
 // The finest slopes there, `s`, or its drawn face's where that stands far steeper, on a glacier's ice: a crack's wall is narrower than the grid's cells, so that the triangles
-// that hang down it do so over ground which lies level by its own points, and snow hung down them in white teeth.
+// that hang down it do so over ground which lies level by its own points, and snow hung down them in white teeth. And its face's wherever that is a wall by itself: one hung from its
+// lip by two points and to its foot by one had most of its lip's own level, and was a white panel.
 fn iceFaced_(s: vec2f, ab: vec4f, high: vec2f, cell: f32) -> vec2f {
   if (pieceWater_.x >= -60.02) {
     return s;
   }
   let face: vec2f = faceSlopes_(ab, high, cell);
-  return mix(s, face, smoothstep(0.2, 0.5, sqrt(max(0.0, 1.0 - dot(s, s))) - sqrt(max(0.0, 1.0 - dot(face, face)))));
+  let up: f32 = sqrt(max(0.0, 1.0 - dot(face, face)));
+  let steeper: f32 = sqrt(max(0.0, 1.0 - dot(s, s))) - up;
+  return mix(s, face, max(smoothstep(0.2, 0.5, steeper), smoothstep(0.02, 0.1, steeper) * (1.0 - smoothstep(0.62, 0.74, up))));
 }
 
 fn slopesAt(slot: i32, t: vec2f) -> vec4f {

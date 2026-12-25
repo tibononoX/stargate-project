@@ -146,7 +146,7 @@ fn crownLight(l: Falls_, way: vec3f, open_: f32) -> vec3f {
   let facing: f32 = n.x * (sun.y - crownUp_ * to) / flat_ + n.y * to;
   // (Their faces round, not one flat: some turned more to the sun than the whole, some less.)
   let d: f32 = (litFacing(0.8 * facing - 0.4, 1.0) + litFacing(0.8 * facing, 1.0) + litFacing(0.8 * facing + 0.4, 1.0)) / 3.0;
-  return richer(litLight(l, crown_, d, n.x * flat_ + n.y * crownUp_, 1.0, ao, max(-to, 0.0), open_)) / max(crown_, vec3f(0.02));
+  return litLight(l, crown_, d, n.x * flat_ + n.y * crownUp_, 1.0, ao, max(-to, 0.0), open_) / max(crown_, vec3f(0.02));
 }
 
 fn woodGaps(full: f32, up: f32, hides: f32) -> f32 {

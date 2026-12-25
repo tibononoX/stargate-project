@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, craters, falls, falls/lamps, falls/shade, fires, ice, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/look, made/nearWaterPaint, made/pieces, planet, shed, world
+//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, fires, ice, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/look, made/nearWaterPaint, made/pieces, planet, shed, world
 
 var<private> v_at: vec3f;
 
@@ -151,7 +151,7 @@ fn main_() {
   }
   // (The sunlit ground round it lights what is turned to it, by its own colour there: a snowfield's white, a meadow's green. Before, the gate's grass's everywhere, and
   // a peak's snow in the shade came out olive up close, docs/land-up-close-plan/10 R1.)
-  var light: vec3f = plainLit_(under, sky, lit, open_, reflects(c) * levelLit_(falls_), n.y);
+  var light: vec3f = plainLit_(under, sky, lit, open_, reflects(c) * levelLit_(falls_), n.y) + besideLand_(v_at, n) * (sky * (1.0 - 0.75 * under_));
   // (Its woods their trees' light, what they shade of one another where no map of the sun's has it: nothing changes where they end.)
   if (canopy_ > 0.0) {
     crownLit_ = crownLight(falls_, -look_, openOver_ * crownsLit(mesh, min(1.0, crownsC_), look_, from_));

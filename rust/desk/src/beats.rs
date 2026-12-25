@@ -30,7 +30,9 @@ impl Flown {
     }
     /// Carried on by what the window holds, through the binds; a free eye by its own hands.
     pub fn held(&mut self, held: &mut Held, h: &Hands, speed: f64, s: f64) {
-        for _ in 0..self.paced.beats.due(s) {
+        // (Taken through the gate's water by a viewer: none of one's own.)
+        let beats = self.paced.beats.due(s);
+        for _ in 0..if self.wading.is_some() { 0 } else { beats } {
             let ship = self.ship.as_ref().map(|p| p.flying.ship);
             let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies), shows: self.hud_takes(), outside: self.chased.as_ref().and_then(Chased::orbit) };
             let mouse = core::mem::take(&mut held.mouse);
@@ -186,7 +188,7 @@ impl Flown {
         self.seated = self.ship.is_some();
     }
     /// On foot: carried on over the land as it is drawn and what lies on it (`walking.rs`).
-    fn afoot(&mut self, a: &Asked) {
+    pub(crate) fn afoot(&mut self, a: &Asked) {
         // (Between two gates nothing of one's own moves, but one is stood before the gate there once over its world, unseen: what is made round one is made there. Out of it, straight out through its water by oneself, whichever way one looks, till right outside.)
         if self.trip.going() && !self.trip.there() {
             return;

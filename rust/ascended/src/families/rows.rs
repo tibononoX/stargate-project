@@ -160,6 +160,47 @@ pub fn number(ui: &mut Ui, name: &str, (figure, own, colour): (&str, &str, egui:
     to
 }
 
+/// A colour tried, in a row: its name, itself (a click opens its hue, strength and light, a bar each), its figures in `ink` (its own told as they are pointed at).
+/// Gives the one picked.
+pub fn coloured(ui: &mut Ui, name: &str, now: [u8; 3], (figure, own, ink): (&str, &str, egui::Color32)) -> Option<[u8; 3]> {
+    let mut to = None;
+    row(ui, name, false, |ui| {
+        ui.horizontal(|ui| {
+            let wide = (ui.available_width() - (FIGURE + 1.0) * look::UNIT).max(look::UNIT);
+            let (r, itself) = ui.allocate_exact_size(vec2(wide, 1.2 * look::UNIT), egui::Sense::click());
+            itself.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ColorWell, true, name));
+            ui.painter().rect_filled(r, 0.0, egui::Color32::from_rgb(now[0], now[1], now[2]));
+            ui.painter().rect_stroke(r, 0.0, egui::Stroke::new(1.0, if itself.hovered() { look::CYAN } else { look::LINE }), egui::StrokeKind::Inside);
+            egui::Popup::menu(&itself).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+                // (Its names beside its bars.)
+                ui.set_width((NARROW + 1.0) * look::UNIT);
+                to = hued(ui, itself.id, now);
+            });
+            ui.label(RichText::new(figure).font(look::strong(0.9)).color(ink)).on_hover_text(own);
+        });
+    });
+    to
+}
+/// Its three bars. (Kept beside it: grey or black, a colour's hue and strength cannot be told from it.)
+fn hued(ui: &mut Ui, id: egui::Id, now: [u8; 3]) -> Option<[u8; 3]> {
+    use egui::ecolor::{Hsva, HsvaGamma};
+    let kept = ui.data(|d| d.get_temp::<([u8; 3], [f32; 3])>(id)).filter(|k| k.0 == now).map(|k| k.1);
+    let mut all = kept.unwrap_or_else(|| {
+        let c = HsvaGamma::from(Hsva::from_srgb(now));
+        [c.h, c.s, c.v]
+    });
+    let mut moved = false;
+    for (v, (name, most, unit)) in all.iter_mut().zip([("Hue", 360.0, "°"), ("Strength", 100.0, " %"), ("Light", 100.0, " %")]) {
+        let figure = format!("{:.0}{unit}", *v * most);
+        if let Some(share) = number(ui, name, (&figure, &figure, look::TEXT), f64::from(*v)) {
+            (*v, moved) = (share as f32, true);
+        }
+    }
+    let to = moved.then(|| Hsva::from(HsvaGamma { h: all[0], s: all[1], v: all[2], a: 1.0 }).to_srgb());
+    ui.data_mut(|d| d.insert_temp(id, (to.unwrap_or(now), all)));
+    to
+}
+
 /// What is in it stays the same thing whatever rows come and go over it: a bar held is still held as its first move brings another row. Its name once in a
 /// tab at most.
 pub fn lasting<R>(ui: &mut Ui, name: &str, inside: impl FnOnce(&mut Ui) -> R) -> R {

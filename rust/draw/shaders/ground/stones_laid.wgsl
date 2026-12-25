@@ -43,10 +43,13 @@ fn stonesTold_(q: vec3f, p: vec2f, way: vec3f, up: f32, clear: f32, snow: f32, g
   var by: vec4f = vec4f(0.0);
   if (laidIce_ && world_.stoneIce_.x > 0.0) {
     by.z = iceCrowd_(q);
+    // (Before a wall of it, all along that: stonePlaces.wgsl.)
+    let foot: f32 = smoothstep(APRON_BARE_ - 0.015, APRON_BARE_ + 0.003, bareIce_) * (1.0 - smoothstep(APRON_BARE_ + APRON_NEARS_, APRON_BARE_ + APRON_NEARS_ + 0.03, bareIce_)) * (1.0 - smoothstep(0.01, 0.03, abs(acrossIce_)));
+    by.z = max(by.z, foot * mix(0.56, 0.68, smoothstep(APRON_BARE_, APRON_BARE_ + APRON_NEARS_, bareIce_)));
     // (Fallen since the snow: they lie on it.)
     if (iceMost_(by.z) > 0.0) {
       let lasts: f32 = select(select(0.0, iceLasts_(laidYear_.x, laidYear_.y, bareIce_), pieceWater_.x < -59.0), 1.0, world_.stoneIce_.z > 0.5);
-      by.w = lasts * iceBreaks_(q, steep, bareIce_);
+      by.w = lasts * max(foot, iceBreaks_(q, steep, bareIce_));
       laidDeep_ *= 1.0 - 0.8 * by.w * iceMost_(by.z);
     }
   }

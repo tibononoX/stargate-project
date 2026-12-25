@@ -31,10 +31,13 @@ var<private> stoneBy_: vec4f = vec4f(0.0);
 // sheet's at all, told 60 m under it, not cold ground's by a lake (1 where there is no water).
 var<private> stoneBare_: f32 = 0.0;
 var<private> stoneIced_: f32 = 0.0;
-// What its land is to what broke off ice: 0 not read yet, 1 no ice, 2 ice, 3 the snow before a wall of it (glaciers.wgsl, told APRON_BARE_ bare, to a hair). There that wall's
-// blocks lie, in heaps all along it and no towers, so many times as many of the small as elsewhere on ice.
+// What its land is to what broke off ice: 0 not read yet, 1 no ice, 2 ice, 3 the snow before a wall of it (glaciers.wgsl, told APRON_BARE_ bare, the more the nearer
+// the wall, and nowhere across it, to a hair). There that wall's blocks lie, in heaps all along it and no towers, so many times as many of the small as elsewhere on ice.
 var<private> stoneLand_: i32 = 0;
-const FOOT_SHEDS_: f32 = 3.0;
+const FOOT_SHEDS_: f32 = 4.0;
+// How near the wall, 0 to 1; how far across its glacier the place is told, by whoever asks (iceTold_), before that is put away.
+var<private> stoneNears_: f32 = 1.0;
+var<private> stoneAcross_: f32 = 0.0;
 // Its warmest month, °C, as cold as its ice keeps it, and its rain, m a year: told by whoever asks, before `stoneHere_`.
 var<private> stoneYear_: vec2f = vec2f(0.0);
 var<private> stoneAt_: vec3f = vec3f(0.0);
@@ -51,7 +54,7 @@ fn stoneMost_(gravel: f32) -> f32 {
   let many: f32 = fr.u_area * select(t.x * stoneBy_.x + t.y + t.z * stoneBy_.y, t.w, gravel > 0.45);
   // (On its ice, no other ground's: the more of the two.)
   let there: f32 = select(iceMost_(stoneBy_.z), 0.0, stoneLand_ == 1 || stoneLand_ == 3);
-  let foot: f32 = select(select(FOOT_SHEDS_, 1.0, fr.u_what == 1) * iceHeaps_(stoneBy_.z), 0.0, stoneLand_ == 1 || stoneLand_ == 2 || world_.stoneIce_.z > 0.5);
+  let foot: f32 = select(select(FOOT_SHEDS_, 1.0, fr.u_what == 1) * iceHeaps_(stoneBy_.z, stoneNears_), 0.0, stoneLand_ == 1 || stoneLand_ == 2 || world_.stoneIce_.z > 0.5);
   let ice: f32 = fr.u_area * select(world_.stoneIce_.x, world_.stoneIce_.y, fr.u_what == 1) * max(there, foot);
   return max(max(many, stonesHere_(0.0, many)), ice);
 }
@@ -61,6 +64,7 @@ fn stoneMay_(else_: bool, own: u32, free: bool, q: vec3f, up: vec3f) -> bool {
   stoneElse_ = else_;
   stoneU_ = 2.0;
   stoneLand_ = 0;
+  stoneNears_ = 1.0;
   if (fr.u_what == 0 || world_.stoneMany_ <= 0.0 || !free) {
     return else_;
   }
@@ -84,8 +88,10 @@ fn stoneStill_(gravel: f32) -> bool {
   let lip: bool = stoneBare_ > 0.002 && stoneBare_ < 0.03;
   stoneIced_ = select(0.0, 1.0, !lip && (lastWater.x < -59.0 || world_.stoneIce_.z > 0.5));
   stoneLand_ = select(1, 2, stoneIced_ > 0.5);
-  if (stoneIced_ > 0.5 && lastWater.x < -59.0 && abs(stoneBare_ - APRON_BARE_) < 0.0005) {
+  let nears: f32 = (stoneBare_ - APRON_BARE_) / APRON_NEARS_;
+  if (stoneIced_ > 0.5 && lastWater.x < -59.0 && abs(stoneAcross_) < 1e-5 && nears > -0.02 && nears < 1.02) {
     stoneLand_ = 3;
+    stoneNears_ = clamp(nears, 0.0, 1.0);
   }
   return (stoneElse_ && gravel <= 0.45) || stoneU_ < stoneMost_(gravel);
 }
@@ -116,7 +122,7 @@ fn stoneThere_(pattern: i32, cover: i32, c: vec2i, f: vec2f, steep: f32, gravel:
   let many: f32 = stoneLies_(pattern, cover, steep, gravel, stoneBy_, seaOver, ring);
   // (No tower there, before its own wall.)
   if (stoneLand_ == 3 && pattern > 7) {
-    return select(select(FOOT_SHEDS_, 1.0, fr.u_what == 1) * iceHeaps_(stoneBy_.z), 0.0, pattern == 8);
+    return select(select(FOOT_SHEDS_, 1.0, fr.u_what == 1) * iceHeaps_(stoneBy_.z, stoneNears_), 0.0, pattern == 8);
   }
   return many;
 }

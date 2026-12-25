@@ -78,7 +78,7 @@ fn main_() {
   v_centre = centre;
   // (Its radius; how soft its light's edges are, the smaller the softer; how much of a pixel it fills where it is less than one; how thick its wood is there.)
   v_ball = vec4f(r, mix(0.34, 0.03, clamp((px - 4.0) / 20.0, 0.0, 1.0)), min(1.0, px * px), a_more.y);
-  v_tintA = look_.xyz * own.y;
+  v_tintA = look_.xyz * own.y * select(sownHue_(own.y), vec3f(1.0), sownLeft(i));
   v_tintB = vec3f(0.0);
   // (What is left on the ground, a stump, driftwood, a mound: its ground on its foot, as near; told as a stone's far off: stones/far.)
   if (sownLeft(i)) {
