@@ -2043,6 +2043,10 @@ fn shadeUnder(n: vec3f, thick: f32, chance: f32) -> f32 {
 
 // How much light is left on a far tree's stem and its boughs, under its own crown (near, the sun's maps shade them).
 const STEM_AO: f32 = 0.55;
+// The same by how many of its leaves are on it: a bare crown shades its own boughs no more than near.
+fn stemLeft(leaves: f32) -> f32 {
+  return mix(1.0, STEM_AO, smoothstep(0.0, 0.5, leaves));
+}
 
 var<private> o_clip: vec4f;
 

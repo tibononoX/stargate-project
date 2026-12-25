@@ -65,7 +65,7 @@ fn main_() {
   if (foliage > 0.5) {
     own_ = mix(own_, yearMean(v_year, leaf_, v_look_afar.w), smoothstep(0.1, 0.35, seen_));
   } else {
-    ao *= STEM_AO;
+    ao *= stemLeft(leaved_afar);
   }
   own_ *= v_how.y;
   if (fa.u_albedo > 0.5) {

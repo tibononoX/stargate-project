@@ -51,8 +51,11 @@ fn main_() {
     return;
   }
   if (bk.u_pass == 2) {
-    o = vec4f(col, 1.0);
-    o1 = vec4f(0.5 + 0.5 * vec2f(dot(n, bk.u_frameRight), dot(n, bk.u_frameUp)), 0.5 + 0.5 * dot((v_at - bk.u_centre) * bk.u_squash, bk.u_frameBack) / bk.u_radius, select(0.0, 0.25 + 0.75 * ao, foliage > 0.5));
+    // (What climbs it green all year and the beards that hang from it are kept as its wood is, as bright as its leaves would be there: its leaves' season is
+    // not theirs, and on a bare crown they came out the brown of its dead ones.)
+    let always_: bool = v_mat == 65 || v_mat == 67;
+    o = vec4f(select(col, min(col * ao / stemLeft(bk.u_leaves), vec3f(1.0)), always_), 1.0);
+    o1 = vec4f(0.5 + 0.5 * vec2f(dot(n, bk.u_frameRight), dot(n, bk.u_frameUp)), 0.5 + 0.5 * dot((v_at - bk.u_centre) * bk.u_squash, bk.u_frameBack) / bk.u_radius, select(0.0, 0.25 + 0.75 * ao, foliage > 0.5 && !always_));
     return;
   }
   o = vec4f(paint_bake(col, n, foliage, ao), dithered_bake(cover_));
