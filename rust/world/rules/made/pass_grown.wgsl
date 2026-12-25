@@ -161,6 +161,8 @@ fn main_() {
       t3_ = ringed_(mayBe(q, wood, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0);
     }
     kind_ = t3_;
+    // (By its own place's water: its last corner's was read since.)
+    lastWater = water0;
     if (kind_ < 0 && !stoneStill_(water0.w)) {
       return;
     }

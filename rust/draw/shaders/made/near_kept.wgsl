@@ -62,7 +62,7 @@ fn main_() {
   let kFine: f32 = max(0.7 * kNarrow, 0.125 * px);
   let kGate: vec2f = v_at.xz - fr.u_gateAt;
   let kTop: f32 = groundPlanes(iceFacing_(mesh, n)).x;
-  if (atFeet() && fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && kTop > 0.5 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && !lipMet(v_at.xz, off) && !(drowned() && pieceWater_.x > 0.0)) {
+  if (atFeet() && fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && kTop > 0.5 && iceDown_ < 0.3 && length(kGate) > 3.4 && length(kGate - vec2f(-4.10, 4.60)) > 1.3 && !lipMet(v_at.xz, off) && !(drowned() && pieceWater_.x > 0.0)) {
     ring_ = ringFor(v_at.xz, kNarrow);
   }
   // (Where a ring holds its ground, its water still asks for its season's warmth, which says whether it and its meres are frozen; and for its covers, where

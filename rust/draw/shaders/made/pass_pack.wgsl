@@ -92,11 +92,13 @@ fn iceMet_(n: ptr<function, vec3f>, big: vec3f, rel: vec3f, step_: f32, wide: pt
     let steep: f32 = dot(big.xz, big.xz) / max(big.y * big.y, 0.01);
     met = riftMet_(v_q, normalize(v_way), steep, vec3f(v_at.x, v_at.y, v_at.z), way, far, big, cut.x, cut.y, *n, fr.u_sunTo, step_);
   } else {
-    if (above || far > 2500.0) {
+    // (Till its blocks are lost to a pixel, never at so many metres: they ended along a ring.)
+    let seen: f32 = 0.7 * far * step_ / max(-dot(*n, way), 0.3);
+    if (above || seen > 14.0) {
       return;
     }
     let steep: f32 = smoothstep(1.2, 2.2, length((*n).xz) / max((*n).y, 0.05));
-    met = iceWallMet_(v_at, way, *n, 2.1 * steep, fr.u_sunTo, 0.7 * far * step_ / max(-dot(*n, way), 0.3));
+    met = iceWallMet_(v_at, way, *n, 2.1 * steep, fr.u_sunTo, seen);
     met.n = normalize(mix(*n, met.n, smoothstep(0.0, 0.3, steep)));
   }
   *n = met.n;

@@ -59,8 +59,8 @@ fn iceFoot_() -> f32 { return max(smoothstep(0.93, 0.985, bareIce_), iceBorder_)
 // How near its border it is, 0 to 1 (iceEdge_).
 var<private> iceBorder_: f32 = 0.0;
 // The way up its ground's paint is laid by, seen from above or from its sides: its big forms' (`mesh`), but for a wall of ice its own face's (`n`), which those are too wide to
-// have: its paint, kept as seen from straight above, hung down it in hairs.
-fn iceFacing_(mesh: vec3f, n: vec3f) -> vec3f { return select(mesh, n, bareIce_ > 0.004 && n.y < 0.7 * mesh.y); }
+// have: its paint, kept as seen from straight above, hung down it in hairs, and in white panels where it leans back, snow lying before it.
+fn iceFacing_(mesh: vec3f, n: vec3f) -> vec3f { return select(mesh, n, bareIce_ > 0.004 && (n.y < 0.7 * mesh.y || n.y < 0.78)); }
 
 // A noise of the globe's, about 0, by the number of its size (lattice.wgsl SIZE_ALL_).
 fn iceNoise_(i: i32, q: vec3f, n: i32, px: f32) -> f32 {
@@ -151,14 +151,14 @@ fn iceWallThere_(px: f32, falls: f32) -> f32 {
   // (Followed on by the pixel's own way: all of it but what faces up, where snow lies.)
   if (iceCut_ >= 0.0) {
     // (Down in a crack all of it: the snow on each ledge was a white flake.)
-    return max(smoothstep(0.7, 1.3, iceFalls_), smoothstep(0.3, 1.0, iceDown_));
+    return max(smoothstep(0.7, 1.3, iceFalls_) * (1.0 - smoothstep(8.0, 14.0, px)), smoothstep(0.3, 1.0, iceDown_));
   }
   // (A glacier's or a crack's alone, which are told; on a world with no water nothing is, and any face so steep is its ice's. By how much steeper than its land's big forms;
   // a crack's, told as little bare as can be, from its very lip; and any so steep that nothing lies on it: a high one makes its big forms steep too.)
   let more: f32 = iceFalls_ - falls;
   let own_wall: f32 = mix(smoothstep(0.08, 0.32, more), smoothstep(0.4, 0.85, more), smoothstep(0.024, 0.05, bareIce_));
   // (And sooner from the snow before a wall up onto its face: so little bare there, the lower half of it hung in white panels.)
-  let up_from: f32 = smoothstep(0.05, 0.1, bareIce_) * (1.0 - smoothstep(0.25, 0.5, bareIce_));
+  let up_from: f32 = smoothstep(0.05, 0.1, bareIce_) * (1.0 - smoothstep(0.25, 0.5, bareIce_)) * smoothstep(0.15, 0.4, more);
   let told: f32 = max(smoothstep(0.004, 0.016, bareIce_) * max(own_wall, smoothstep(mix(1.0, 0.5, up_from), mix(1.5, 0.85, up_from), iceFalls_)), isDry() * smoothstep(1.0, 1.6, iceFalls_));
   // (Its border's own step, a metre or so high, is none: it was a row of blue teeth, one to each cell of its mesh.)
   return told * (1.0 - iceBorder_) * (1.0 - smoothstep(8.0, 14.0, px));

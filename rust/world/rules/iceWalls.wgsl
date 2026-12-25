@@ -176,6 +176,10 @@ fn within_(c: Crossed_, t: f32, down: f32, fall: f32) -> Within_ {
   let off: bool = e.z * c.goes.x < -0.9 * abs(c.goes.y);
   return Within_(e, max(-e.x, select(0.0, 2.0 * riftHalf_ + e.x, off)) / rate);
 }
+// How deep a crack's floor is where that is deepest, m, by what is told of it at a place: no deeper than it may be (told a few metres of near its end, it was some twenty times that).
+fn riftWhole_(a: Rift_, deep: f32) -> f32 {
+  return min(deep / max(0.05, 1.0 - smoothstep(0.55, 1.0, riftEnds_(a, dot(a.off, a.ahead)))), max(a.tall, 0.5));
+}
 // The crack a pixel looks into. `q`, `up`, `steep`: the place of its triangle, as the lattice and as `riftShare_` have it; `at`: the same on the chart, m, its height its second;
 // `way`: from the eye, `far` m; `top`: the way out of its ground; `low`: how far the triangle hangs under that ground there, m; `deep`: how deep the crack is; `own`: that triangle's
 // way out; `sun`: the way to it; `wide`: a pixel's, a slope.
@@ -225,10 +229,9 @@ fn riftMet_(q: vec3f, up: vec3f, steep: f32, at: vec3f, way: vec3f, far: f32, to
     return Broke_(vec3f(0.0), own, 0.0, 1.0, false);
   }
   // (Its floor's depth where that is deepest, by what is told of it so far along.)
-  let whole: f32 = max(deep, low) / max(0.05, 1.0 - smoothstep(0.55, 1.0, riftEnds_(a, dot(a.off, a.ahead))));
-  let one: Crossed_ = crossed_(a, way, whole);
+  let one: Crossed_ = crossed_(a, way, riftWhole_(a, max(deep, low)));
   b.is_ = select(0.0, b.is_, next_ < 14.0);
-  let two: Crossed_ = crossed_(b, way, min(whole, b.tall));
+  let two: Crossed_ = crossed_(b, way, riftWhole_(b, max(deep, low)));
   var t: f32 = start;
   var down: f32 = low;
   var n: vec3f = own;
@@ -243,7 +246,17 @@ fn riftMet_(q: vec3f, up: vec3f, steep: f32, at: vec3f, way: vec3f, far: f32, to
       in_ = one;
       if (b.is_ > 0.0) {
         let other: Within_ = within_(two, t, down, fall);
-        if (other.e.x < first.e.x) {
+        // (Where one is open still the way goes on, the other's floor or wall there or not: the land has the deepest of the two. Where neither is, the nearer whose floor is not
+        // over it: a shallow one's hung over the open deep one, a shelf of nothing.)
+        let opens: vec2<bool> = vec2<bool>(first.e.x < -0.015 && down < first.e.w - 0.02, other.e.x < -0.015 && down < other.e.w - 0.02);
+        let over_: vec2<bool> = vec2<bool>(first.e.w < down - 0.1, other.e.w < down - 0.1);
+        var next: bool = other.e.x < first.e.x;
+        if (opens.x || opens.y) {
+          next = opens.y && (!opens.x || other.free > first.free);
+        } else if (over_.x != over_.y) {
+          next = over_.x;
+        }
+        if (next) {
           on = other;
           in_ = two;
         }

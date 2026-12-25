@@ -11,6 +11,8 @@ fn iceCrowd_(q: vec3f) -> f32 {
 // How many stand there, of as many as their law has in a crowd; how many of their blocks lie: round them too, fewer among them.
 fn iceStood_(crowd: f32) -> f32 { return smoothstep(0.60, 0.74, crowd); }
 fn iceShed_(crowd: f32) -> f32 { return smoothstep(0.50, 0.68, crowd) * (1.0 - 0.35 * iceStood_(crowd)); }
+// How much of what broke off a wall of ice lies at its foot, 0 to 1: all along it, in heaps.
+fn iceHeaps_(crowd: f32) -> f32 { return 0.3 + 0.7 * smoothstep(0.36, 0.56, crowd); }
 // The most of either.
 fn iceMost_(crowd: f32) -> f32 { return smoothstep(0.50, 0.68, crowd); }
 // How far the land there breaks its ice, 0 to 1: `steep` its big forms' slope, `bare` how bare its ice is (ice.wgsl `bareIce_`: 1 at a tongue's snout).

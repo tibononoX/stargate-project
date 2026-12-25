@@ -12,7 +12,7 @@ fn hiddenForms(px: f32) -> f32 {
 
 // The share of such land too steep for soil, so high over the gate's ground: what the near land shows as bare rock on its steep sides.
 fn hiddenSteep(mountains: f32, high: f32, px: f32) -> f32 {
-  let ny: f32 = clamp(0.81 + 0.00003 * (high - fr.u_sea - 1000.0), 0.3, 0.995);
+  let ny: f32 = clamp(0.81 + 0.00003 * (high - fr.u_sea - 1000.0) * (1.0 - isDry()), 0.3, 0.995);
   let t: f32 = sqrt(1.0 - ny * ny) / ny;
   let mid: f32 = 0.65 * mountains - 0.096;
   return hiddenForms(px) * (1.0 - smoothstep(mid - 0.28, mid + 0.28, t));

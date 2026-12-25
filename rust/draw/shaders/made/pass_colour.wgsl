@@ -25,6 +25,7 @@ fn main_() {
   iceHigh_ = v_at.y;
   if (waterKept()) {
     iceRead(own_.y, n);
+    own_.x += iceEdge_(v_q, v_at.xz, px, own_.x - fr.u_land.z * v_at.y);
     t1_ = sealess(pieceWater_.w);
   } else {
     iceFalls_ = iceSteep_(n);
