@@ -107,7 +107,6 @@ impl Sounding {
         match self.spring.filter(|t| h.playing(*t)) {
             None if runs => {
                 let (at, up, db) = SPRING;
-                // (The same water by both ways, whatever is proposed for water.)
                 let water = Flowing::new((Voice::Brook, nature(Voice::Brook)), 5, 0.3, 0.0, sound::RATE);
                 self.spring = Some(h.play("bank", Some(by(at, up)), db, Gen::Flowing(water), true));
             }

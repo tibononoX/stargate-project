@@ -72,7 +72,7 @@ pub fn octaves_said(held: &[f32; BANDS]) -> String {
     octaves(held).iter().map(|(f, l)| format!("{} {}", hz(*f), l.round())).collect::<Vec<_>>().join(", ")
 }
 
-/// One way's, as it plays.
+/// What comes out, as it plays.
 pub struct Measured {
     meter: Meter,
     ch: usize,

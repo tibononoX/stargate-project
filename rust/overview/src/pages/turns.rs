@@ -160,7 +160,7 @@ fn turns(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> (usize, f32) {
     let from = |y: f32| Rect::from_min_max(pos2(r.left(), y), pos2(r.right(), y + 1000.0 * UNIT));
     let line = from(rest.top() + 0.8 * UNIT);
     at_right(ui, Rect::from_min_max(pos2(r.left() + 11.0 * UNIT, line.top() - 0.25 * UNIT), pos2(r.right(), line.top() + 1.55 * UNIT)), |ui| kinds(ui, v, shown));
-    let place = lower(heading(ui, line, "Next in line"), 0.3);
+    let place = lower(heading(ui, line, &format!("Next in line: {}", v.next.len())), 0.3);
     let ((), end) = column(ui, place, |ui| {
         if v.next.is_empty() {
             none(ui, "Nobody waits.");

@@ -1,13 +1,14 @@
-//! Places to hear a family of propositions in, each by a name: the cover, the hour and the wind that let it out, the animals that have it, what stands before the
-//! ear. Each is no more than what the tab asks for, in an order's own words (`asked`): so whoever compares hears what is compared, and the same as the next one.
+//! Places to hear one thing in, each by a name: the cover, the hour and the wind that let it out, the animals that have it, what stands before the ear. Each is
+//! no more than what the tab asks for, in an order's own words (`asked`): so that whoever listens there hears the same as the next one.
 use sound::calls::ChorusKind;
-use sound::layers::Layer;
+use sound::own::{HIDES, NIGHT, VOICED, WATER};
 
 use super::asked::read;
-use super::look::{Look, Whose};
+use super::look::Look;
 
 pub struct Scene {
-    pub whose: Whose,
+    /// Whose voices it lets out: a family of the sound's (`sound::own`).
+    pub family: &'static str,
     pub name: &'static str,
     /// A place and what is asked of it, as an order has them.
     words: &'static [&'static str],
@@ -17,16 +18,16 @@ pub struct Scene {
     reach: f64,
 }
 const fn leaves(name: &'static str, words: &'static [&'static str]) -> Scene {
-    Scene { whose: Whose::Of(Layer::Leaves), name, words, calls: None, reach: 150.0 }
+    Scene { family: VOICED, name, words, calls: None, reach: 150.0 }
 }
 const fn water(name: &'static str, words: &'static [&'static str]) -> Scene {
-    Scene { whose: Whose::Of(Layer::Water), name, words, calls: None, reach: 60.0 }
+    Scene { family: WATER, name, words, calls: None, reach: 60.0 }
 }
 const fn hides(name: &'static str, words: &'static [&'static str], reach: f64) -> Scene {
-    Scene { whose: Whose::Hides, name, words, calls: None, reach }
+    Scene { family: HIDES, name, words, calls: None, reach }
 }
 const fn night(name: &'static str, words: &'static [&'static str], calls: Option<(ChorusKind, u32)>) -> Scene {
-    Scene { whose: Whose::Night, name, words, calls, reach: 40.0 }
+    Scene { family: NIGHT, name, words, calls, reach: 40.0 }
 }
 pub const SCENES: [Scene; 29] = [
     leaves("Needles, in a taiga", &["Taiga", "Noon", "A wind", "life None"]),
@@ -67,10 +68,6 @@ impl Scene {
         // (Its words are the tuner's own, as its test says of each.)
         Look { seed: self.calls.map(|c| c.1), reach: self.reach, ..read(&words).unwrap_or_default() }
     }
-}
-/// A family's.
-pub fn of(whose: Whose) -> impl Iterator<Item = &'static Scene> {
-    SCENES.iter().filter(move |s| s.whose == whose)
 }
 /// Whether what is asked is this one still: one may turn one's head there, walk, and hear one layer alone.
 pub fn is(l: &Look, s: &Scene) -> bool {
@@ -115,14 +112,16 @@ mod tests {
             let l = s.look();
             assert_eq!(l.seed.is_some(), s.calls.is_some(), "{}", s.name);
             assert!(is(&Look { turned: 90.0, stands: [3.0, 1.0], whole: 0.2, ..l }, s) && !is(&Look { wind: 17.0, ..l }, s), "{}", s.name);
-            assert_eq!(of(s.whose).filter(|o| is(&l, o)).map(|o| o.name).collect::<Vec<_>>(), [s.name]);
+            assert_eq!(SCENES.iter().filter(|o| is(&l, o)).map(|o| o.name).collect::<Vec<_>>(), [s.name]);
         }
     }
 
     /// Each of the wind's voices has a place where it is the one heard.
     #[test]
     fn each_voice_of_the_winds_has_its_place() {
-        let heard: Vec<_> = of(Whose::Of(Layer::Leaves))
+        let heard: Vec<_> = SCENES
+            .iter()
+            .filter(|s| s.family == VOICED)
             .map(|s| {
                 let l = s.look();
                 let ring = sound::beds::ring(&super::super::places::of(&l, 1).land);
