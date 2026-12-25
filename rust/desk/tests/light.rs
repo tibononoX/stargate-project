@@ -168,7 +168,11 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         // (Then the glow, told with the next frame: a little more light round what shines, no less anywhere.)
         turned(&card, &pool, &mut scene, true);
         scene.glow_as(1.0);
-        f.settled(&card, &pool, &mut scene).expect("settled");
+        // (At the same moment: the gate's water sways, and its light on the ground with it.)
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        f.beat(&card, &pool, &mut scene, &mut encoder, 0.0).expect("a beat");
+        card.queue.submit([encoder.finish()]);
+        f.sent(&mut scene);
         let glowing = desk::bench::picture(&card, &mut scene).expect("with its glow");
         let (more, at_most) = apart(&new, &glowing);
         println!("{name}: its glow {more:.3} of 255, {at_most} at the most");
