@@ -13,4 +13,5 @@ crate::tabs! {
     Textures = tools::textures::Textures,
     Sounds = tools::sounds::Sounds,
     SoundMap = tools::sound_map::SoundMap,
+    Wormhole = tools::wormhole::Wormhole,
 }

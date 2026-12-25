@@ -138,10 +138,7 @@ impl Worlds {
     }
 
     fn typed(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
-        ui.horizontal(|ui| {
-            look::heading(ui, "A seed");
-            look::help(ui, Worlds::HELP.part("A seed"));
-        });
+        crate::families::rows::headed(ui, "A seed", Worlds::HELP.part("A seed"));
         let field =
             |ui: &mut egui::Ui, text: &mut String, hint: &str| ui.add(egui::TextEdit::singleline(text).hint_text(hint).font(look::read(0.95)).desired_width(9.0 * look::UNIT));
         let mut go = false;

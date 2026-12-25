@@ -14,6 +14,10 @@ macro_rules! params {
         impl WormholeParams {
             /// Today's names.
             pub const KEYS: &[&str] = &[$($today),*];
+            /// Each of them, by today's names' order.
+            pub fn values(&self) -> Vec<f64> {
+                vec![$(self.$field),*]
+            }
             /// By today's names' order; none where there are too few.
             pub fn from_values(of: &[f64]) -> Option<WormholeParams> {
                 let mut of = of.iter().copied();
