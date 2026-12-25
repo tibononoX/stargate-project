@@ -219,7 +219,7 @@ pub fn help(page: Page) -> &'static str {
     match page {
         Page::Home => {
             "The essentials of every page; a heading opens its page, a line opens what it tells of. All of it is read from what is on this computer; the overview stops and deletes nothing.\n\n\
-A bar in amber over every page: a notice, something to act on soon. It stays, and flashes on the taskbar, until you come; its cross takes it away.\n\n\
+A bar in amber over every page: something to act on soon; under 30 GB free on F:, 10 on C:, too. Its cross takes it away.\n\n\
 Waits for you: questions left open, tickets to review, things to try, sessions stopped with steps left. The cross takes one away from here and changes nothing for its session.\n\n\
 The gate: the sum of every plan left, or the plan you pinned on the page Plans. A chevron locks at each ninth of it that is done, by its hours, in the order of the show; the ninth once all of it is.\n\n\
 Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the front."
@@ -235,7 +235,7 @@ Its answer is its last one whole, under what you last told it. A line of its wor
 Slower: 50 % of the processor at most, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already too.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
 Next in line: before the line of now, how long each has waited; after it, when it should run and for how long. Drag one to move it.\n\n\
-Jobs of a minute go before longer ones, until those have waited 15. A timing lets others start for 15 minutes at most, or until a second one waits.\n\n\
+Jobs of a minute go before longer ones, until those have waited 15. A timing lets others start for an hour at most.\n\n\
 Finished: point at one for what the computer did. To spare: one waited, the processor under 60 %.\n\n\
 Statistics, further down: a timing counts for two.\n\n\
 Task Manager tells more: it counts the raised speed."
@@ -269,7 +269,8 @@ All is read from the game's logs on this computer, and stays here."
         }
         Page::Tokens => {
             "Your plan's week: a session asks the Claude app about once an hour; between two, it is reckoned by what the sessions cost. Bright: used. Dim: where the pace of now leads. White mark: an even pace. Green: your goal. Amber: it runs out too soon.\n\n\
-The rest: what this project's sessions used, by Claude Code's records on this computer, at Anthropic's list prices for programs. You are not billed by them; they tell what weighs the most.\n\n\
+The rest: what this project's sessions used, by their records on this computer, at Anthropic's list prices. You are not billed by them; they tell what weighs the most.\n\n\
+Than before: against as long a time before. By what was done: an answer doing several things is under the heaviest.\n\n\
 Written: what the model wrote, its thinking too. New to the model: sent for the first time. Read again: kept from before, sent with each new answer.\n\n\
 Conversation: the tokens it held at an answer, the mean. A merged piece: what a session cost between two merges, to be held against its own earlier ones.\n\nRead for the first time, the records take some ten minutes."
         }

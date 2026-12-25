@@ -307,7 +307,7 @@ test('the plan\'s pace is told as a session starts and once at each change, neve
     expect(paceTold(turns, 'b', () => 'tickets', now)).toBeUndefined();
     expect(paceTold(turns, 'b', () => 'tickets', now + 864e5)).toBeUndefined();
     pace('save', now + 864e5);
-    expect(paceTold(turns, 'b', () => 'tickets', now + 864e5)).toContain('Never fewer tests');
+    expect(paceTold(turns, 'b', () => 'tickets', now + 864e5)).toContain('Quality never gives');
     pace('usual');
     expect(paceTold(turns, 'a', () => 'sea', now)).toContain('back to the usual');
     pace('more', now - 4 * 36e5);
