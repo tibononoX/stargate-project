@@ -196,14 +196,10 @@ impl Own {
             Own::Cactus(_) | Own::Bush(_) | Own::Mushroom(_) | Own::Left(_) => 22.0,
             Own::Herb(k) => k.ranges.reach,
         };
-        if was > PICTURED {
-            return PICTURED;
-        }
-        // (What is left on the ground may be 6 m across: farther than anything near is looked for, `lying::REACH`. A bush as wide is a picture sooner too,
-        // before that, in a window as high as there are.)
+        let kept = if was > PICTURED { PICTURED } else if self.small() || matches!(self, Own::Left(_)) { was } else { 0.55 * was };
+        // (A wide one is a picture sooner, before it is farther than anything near is looked for, `lying::REACH`, in a window as high as there are.)
         let widest = 2.0 * self.ball().radius * self.sized().iter().sum::<f64>();
-        let there = widest * 1875.0 / (1.27 * 0.95 * crate::lying::REACH[0]);
-        if self.small() || matches!(self, Own::Left(_)) { was } else { (0.55 * was).max(there).min(was) }
+        kept.max(widest * 1875.0 / (1.27 * 0.95 * crate::lying::REACH[usize::from(self.small())]))
     }
     /// As which of today's kinds the snow and the cold hide it (draw/shaders/sown/kinds.wgsl `sownAs`).
     fn follows(&self) -> u8 {
@@ -672,10 +668,10 @@ mod tests {
             assert_eq!(b.own[*kind][3] > 0.0, matches!(k, Own::Mushroom(_)), "{kind}: a mushroom alone has a season");
             let carpets = matches!(k, Own::Bush(k) if k.low());
             assert!((f64::from(b.ways[*kind][0]) - s.reach(*kind)).abs() < 1e-4, "{kind}: its model is listed as far as its picture comes in");
-            assert!(!carpets || b.ways[*kind][..2] == [32.0, 18.0], "{kind}: a low bush carpets its ground");
-            // (Its picture there before its model is looked for no more, in a window 1440 points high.)
+            assert!(!carpets || b.ways[*kind][0] >= 32.0 && b.ways[*kind][1] == 18.0, "{kind}: a low bush carpets its ground");
+            // (Its picture there before its model is looked for no more, in a window 2160 points high.)
             let (most, cells) = (k.sized().iter().sum::<f64>(), crate::lying::REACH[usize::from(k.small())]);
-            assert!(2.0 * k.ball().radius * most * 1250.0 / (1.27 * s.reach(*kind)) < cells, "{kind}: gone before its picture is there");
+            assert!(2.0 * k.ball().radius * most * 1875.0 / (1.27 * s.reach(*kind)) < cells, "{kind}: gone before its picture is there");
             assert!(!matches!(k, Own::Herb(h) if f32::from(h.part) != b.ways[*kind][1]), "{kind}: a small plant is hidden as its part was");
             let leaf = m.numbers.u_leafA.x > 0.0 || m.numbers.u_leafA.y > 0.0;
             assert_eq!(leaf, several || matches!(k, Own::Herb(_)), "{kind}: a bush and a small plant have a leaf of their own, a cholla its coat of spines, what is left its earth");
