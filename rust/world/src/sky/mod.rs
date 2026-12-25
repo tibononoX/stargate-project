@@ -226,6 +226,22 @@ impl Sky {
         }
         self.grounds = g;
     }
+    /// The grounds told to the sky left, as this one's at once, one going over to this world from that: told the next frame alone, the balls of all the
+    /// others were bare in the first one. The world left is one of its bodies now, this one no more.
+    pub fn grounds_from(&mut self, left: &Sky) {
+        let (was, me) = (left.system.me, self.system.me);
+        let now = |body: Option<usize>| match body {
+            None => Some(was),
+            Some(b) if b == me => None,
+            other => other,
+        };
+        let g = &left.grounds;
+        self.tell_grounds(Grounds {
+            kept: g.kept.iter().map(|&(body, frame)| (now(body), frame)).collect(),
+            fine: g.fine.map(|(body, frame, top)| (now(body), frame, top)),
+            means: g.means.iter().map(|&(body, mean)| (now(body), mean)).collect(),
+        });
+    }
     /// The look from high up, or today's: its air, and the balls of its planets in it (`Neighbour::seen_through`).
     pub fn look_from_high(&mut self, on: bool) {
         self.from_high = on;
