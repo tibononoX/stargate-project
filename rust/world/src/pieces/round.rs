@@ -450,7 +450,7 @@ impl Land {
         let used = asked.used;
         // (What stands in the light's way out of sight: held on, and what it lacks made once all in sight is, while there is room.)
         // (Counted once where it is in sight as well: ticket 130. With what it goes through to come to it: let go between two of its pictures where room was
-        // short, that was made again in the place of what had just been, up to eight times over: ticket 168.)
+        // short, that was made again in the place of what had just been, for ever at some gates: ticket 168.)
         let mut aside = self.shading.len();
         for n in &self.through {
             aside += usize::from(!self.held.wanted(*n));
