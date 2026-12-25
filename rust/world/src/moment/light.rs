@@ -239,7 +239,7 @@ impl Light {
         }
         let km = self.sky.radius / 1000.0;
         self.cast.beat(&self.hour, km, when.since);
-        let cast = self.cast.give(&self.hour, e.up, km, open, f);
+        let cast = self.cast.give(&self.hour, e, km, open, f);
         self.sky.give_seasons(&self.hour, &self.tones, f);
         give_galaxy(self.galaxy.as_deref(), f);
         match &self.crowns {

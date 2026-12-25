@@ -10,7 +10,7 @@ fn northernOn_(d: vec3f) -> vec3f {
   let lat_: f32 = asin(min(1.0, abs(z_))) - (1.0 - nightward_) * fr.u_aurora_oval.z;
   let km_: f32 = 1.0 / fr.u_aurora_oval.w;
   let wide_: f32 = (225.0 + 187.5 * fr.u_aurora_state.x) * km_;
-  let edge_: f32 = 250.0 * km_;
+  let edge_: f32 = 400.0 * km_;
   let from_: f32 = fr.u_aurora_oval.x - wide_;
   let to_: f32 = fr.u_aurora_oval.x + 360.0 * km_ + wide_;
   let in_: f32 = smoothstep(from_ - edge_, from_ + edge_, lat_) * (1.0 - smoothstep(to_ - edge_, to_ + edge_, lat_));

@@ -57,8 +57,12 @@ The owner, 2026-12-25, of their pictures: "Aurora borealis can be bumped visuall
 amount". With the switch off too.
 
 - **What was wrong**: they were drawn as bright as they are, a few hundredths of what a screen shows, then greyed with the whole sky by the eye's night sight.
-- **Now** (`draw/shaders/northern.wgsl`): `STRONGER_` times as bright, held under `RICHEST_` so that a strong one keeps its colour, laid after the night sight. Their colours are still their world's gases' (`rules/src/light/aurora.rs`).
-- **Not touched**: what they cast on the land, and where and when there are any.
+- **Their strength**: twelve times what they are at first; the owner, the same day, of its pictures: "They're a bit too strong now I think, and also they should light up their ground". Seven times now
+  (`STRONGER`, `world/src/sky/northern.rs`, one number for them and their light on the land), held under `RICHEST_` (`draw/shaders/northern.wgsl`) so that a strong one keeps its colour, laid after the night sight. Their colours are still their world's gases' (`rules/src/light/aurora.rs`).
+- **Their light on the land**: it was told as weak as it is, by the gate's own place for the whole planet, and greyed by the night sight. Now it is worked out under the middle of their ring, every two seconds, and falls on each
+  pixel of the land by how far under the ring it stands (`northernOn_`, `world/rules/northernOn.wgsl`; `share`, the same for what stands by the eye), from the ground or from orbit alike; as the sky's light: no sharp shadow, for they
+  are half a sky wide. The eye sees its colours by it (`COLOURS`), and is not closed by it, or the stars would go out. Thick cloud keeps `CLOUDED` of it.
+- **Not touched**: where and when there are any.
 
 ## Bands in the soft skies
 

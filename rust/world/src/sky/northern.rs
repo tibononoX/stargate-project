@@ -8,21 +8,25 @@ use rules::light::{SUN_CD, V3, each, lum};
 use rules::vec3::{dot3, scale3, sub3, unit3};
 use std::f64::consts::PI;
 
-use super::Hour;
+use super::{Eye, Hour};
 use super::hour::Aurora;
 use crate::given::Frame;
 
-/// How many times stronger than they are they are shown, and so light their land: as a camera left open has them.
+/// How many times stronger than they are they are shown, as a camera left open has them; how many times stronger again they light their land, so that it is
+/// seen: curtains so thin fill a small part of the sky, and a land under them gives back little.
 pub const STRONGER: f64 = 7.0;
+const CAST: f64 = 4.0;
 /// Their light on the land goes from none to all over so far each way of their ring's edge, km: they stand some 100 km up.
-const EDGE: f64 = 250.0;
+const EDGE: f64 = 400.0;
 /// Worked out again so often, s, and gone to over so long.
 const EVERY: f64 = 2.0;
 const TAU: f64 = 1.5;
 /// Of their light, what thick cloud keeps from the land.
 const CLOUDED: f64 = 0.7;
-/// An eye under them sees colours as by so many times the light they cast there: their land would be the night's blue-grey (`rodded`).
+/// An eye under them sees colours as by so many times the light they cast there: their land would be the night's blue-grey (`rodded`). From so high to so
+/// high over the land, m, it is the whole ring it sees, wherever it is itself.
 const COLOURS: f64 = 12.0;
+const HIGH: [f64; 2] = [5_000.0, 60_000.0];
 
 /// Their light on level ground under the middle of their ring at midnight, a share of the Sun's by colour.
 #[derive(Clone, Copy, Debug, Default)]
@@ -55,18 +59,19 @@ impl Northern {
         self.since += s;
         if self.light.is_none() || self.since >= EVERY {
             self.since = 0.0;
-            self.goal = h.aurora.as_ref().map_or([0.0; 3], |a| aurora_on_land(&a.now, under_the_ring(a, km), a.pole, a.night, km).light.map(|c| STRONGER * c));
+            self.goal = h.aurora.as_ref().map_or([0.0; 3], |a| aurora_on_land(&a.now, under_the_ring(a, km), a.pole, a.night, km).light.map(|c| STRONGER * CAST * c));
         }
         let (was, by) = (self.light.unwrap_or(self.goal), 1.0 - exp(-s / TAU));
         self.light = Some(each(|k| was[k] + (self.goal[k] - was[k]) * by));
     }
-    /// Given to the card, and answered for the place `up`, as `land_light` has its own for an eye so open: none while they are not drawn.
-    pub fn give(&self, h: &Hour, up: V3, km: f64, open: f64, f: &mut Frame) -> V3 {
+    /// Given to the card, and answered for the place under the eye, as `land_light` has its own for an eye so open: none while they are not drawn.
+    pub fn give(&self, h: &Hour, eye: &Eye, km: f64, open: f64, f: &mut Frame) -> V3 {
         f.u_auroraLand = V4::new(0.0, 0.0, 0.0, 0.0);
         let Some((a, light)) = h.aurora.as_ref().zip(self.light).filter(|_| f.u_auroraOn.x > 0.0) else { return [0.0; 3] };
         let light = light.map(|c| c * (1.0 - CLOUDED * h.overcast));
-        let here = light.map(|c| c * share(&a.now, up, a.pole, a.night, km));
-        let cd = COLOURS * SUN_CD * lum(here) / PI;
+        let part = share(&a.now, eye.up, a.pole, a.night, km);
+        let here = light.map(|c| c * part);
+        let cd = COLOURS * SUN_CD * lum(light) * part.max(smooth(HIGH[0], HIGH[1], eye.high)) / PI;
         f.u_auroraLand = V4::new(light[0] as f32, light[1] as f32, light[2] as f32, cd as f32);
         here.map(|c| c * open / PI)
     }

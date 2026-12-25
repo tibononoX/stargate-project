@@ -55,6 +55,8 @@ fn turned(card: &Card, pool: &Pool, scene: &mut Scene, on: bool) {
 fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
     f.later(-MORNING);
     f.at.pitch = -0.14;
+    let (sun, others) = (f.over.light.hour.sun.at, &f.over.light.hour.suns);
+    println!("its suns, right, up, ahead: {sun:.2?}, {:.2?}; he looks {:.2}, {:.2}", others.iter().map(|s| s.at).collect::<Vec<_>>(), f.at.yaw, f.at.pitch);
     for (light, water) in [(false, true), (true, true), (true, false)] {
         turned(card, pool, scene, light);
         // (Its water moves: the second of the two at the same moment as the first, no time gone by.)
