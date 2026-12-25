@@ -7,7 +7,7 @@
 //! `Glow`), which the caller passes each frame.
 use std::f64::consts::PI;
 
-use base::sums::{cos, length, sin, smooth, sqrt};
+use base::sums::{cos, length, power, sin, smooth, sqrt};
 use forms::gate::layout::RAISED;
 use forms::gate::told::{Footing, centre_for};
 
@@ -16,6 +16,7 @@ use crate::vortex::behind::{Lamp, Vortex, plume_lamp};
 use crate::vortex::{Kind, Passage, SHUTS};
 
 pub mod glow;
+pub mod seen;
 pub use glow::{DEFAULT_GLOW_COLOR, FLICKER_MAX, Glow};
 
 /// How far the gate's light goes, m (none past it; faded out from 60 % of it).
@@ -90,6 +91,7 @@ pub struct Block {
     pub gate_plume_light: [f32; 4],
     /// A chevron's light by colour, how many are lit.
     pub gate_chevrons: [f32; 4],
+    /// Each one's place, and how far the event horizon's light drowns it (`as_seen`).
     pub gate_lamps: [[f32; 4]; MOST],
     /// How many molten patches, how open the eye is.
     pub lava_on: [f32; 4],
@@ -206,7 +208,11 @@ impl Block {
             self.gate_on[0] = far.clamp(1.5, GLOWS) as f32;
         }
         let light = by(self.gate_chevrons);
-        let lamps = self.gate_lamps[..self.gate_chevrons[3] as usize].iter().map(|at| crate::lamps::Lamp { at: by(*at), light }).collect();
+        let lamps = self.gate_lamps[..self.gate_chevrons[3] as usize].iter().map(|at| {
+            let shows = crate::lamps::reach(light);
+            let far = shows * power(f64::min(1.0, seen::BESIDE_IT / f64::max(shows, 1e-6)), f64::from(at[3]));
+            crate::lamps::Lamp { at: by(*at), light, far }
+        }).collect();
         (self, lamps)
     }
 }

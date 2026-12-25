@@ -41,6 +41,9 @@ pub(super) fn drawn(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, 
     card.queue.submit([encoder.finish()]);
     f.sent(scene);
     card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+    if there {
+        crate::shown::frame(card, scene);
+    }
     Ok(there)
 }
 /// As if nothing had been seen yet: this world opened in place, the one it is over too, and all of it in (its woods, its pieces of land and their shadow kept

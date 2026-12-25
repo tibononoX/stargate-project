@@ -5,6 +5,7 @@ use forms::dhd::look::{Look, look_into};
 use rules::address::DialMode;
 use rules::gate::GatePhase;
 use rules::timings::TIMINGS;
+use sim::gate_light::seen::{CALM, Seen, seen};
 use sim::gating::{Gating, Moves};
 
 use crate::dialling::{Dialling, HERE};
@@ -22,6 +23,10 @@ pub const EVERY: f64 = 1500.0;
 /// A gate shuts behind whoever came through it, so long after he stepped out of it, ms, or as soon after as nobody is close to its event horizon (the owner,
 /// 2026-12-25: "if the person stays close it stays open, and as soon as he leaves, if the timer to close it is finished the gate can close without waiting more").
 pub const SHUTS_BEHIND: f64 = 5000.0;
+
+/// How many times brighter than it is a thing lit by the chevrons alone is taken for by the eye's night sight, which greys what is dim: their orange came out maroon
+/// (a lamp's colours are kept, docs/LOOK_RULES.md, "The gate's light").
+const KEPT: f64 = 10.0;
 
 /// Where a wormhole leads.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -109,16 +114,19 @@ impl Dialled {
             self.machine.act(&rules::gate::GateEvent::PressActivate { planet_id: self.here, can_close_inbound: true }, now);
         }
     }
-    /// The light the gate gives what is round it, as its block holds it (`Gate_`): today's, dimmed (`sim::gate_light::DIMMED`), told for
+    /// The light the gate gives what is round it, as its block holds it (`Gate_`): today's, dimmed (`sim::gate_light::DIMMED`), as strong and of the colour it is seen (`gate_light::seen`), told for
     /// an eye used to it (`Light::used_to`); `glow`: its surface's own light.
     pub fn light(&self, doing: &Doing, glow: Option<sim::gate_light::glow::Glow>, now: f64, eye: &world::moment::Light) -> sim::gate_light::Block {
         let wormhole = self.moves.and_then(|m| m.wormhole);
         let lit = sim::gate_light::Lit { lit: doing.lit, lock: doing.lock_lit, horizon: wormhole.is_some(), vortex: wormhole.and_then(|w| w.vortex), ms: now, footing: forms::gate::told::Footing::Buried, glow };
-        let told = |open: f64| sim::gate_light::block(&lit, open, &[]).dimmed(&sim::gate_light::DIMMED);
-        // (The chevrons by their own light: by the horizon's, what they alone light, the ring itself, went dark as the gate opened.)
-        let [horizon, chevrons] = told(sim::gate_light::POOL_OPEN).on_the_ground().map(|light| eye.used_to(light));
-        let mut block = told(horizon.open).brighter(horizon.cd.max(chevrons.cd));
-        block.gate_chevrons = told(chevrons.open).gate_chevrons;
+        let told = |open: f64, seen: &Seen| sim::gate_light::block(&lit, open, &[]).dimmed(&sim::gate_light::DIMMED).as_seen(seen);
+        // (An eye used to its calm water, whatever it does now: used to each moment's light, the ground told next to nothing of a disc five times as bright. The
+        // chevrons by their own light: by the horizon's, what they alone light, the ring itself, went dark as the gate opened.)
+        let [horizon, chevrons] = told(sim::gate_light::POOL_OPEN, &CALM).on_the_ground().map(|light| eye.used_to(light));
+        let now = wormhole.map_or(CALM, |w| seen(&w.passage, now));
+        let block = told(horizon.open, &now);
+        let mut block = block.brighter(horizon.cd.max(chevrons.cd * (KEPT + (1.0 - KEPT) * f64::from(block.gate_lamps[0][3]))));
+        block.gate_chevrons = told(chevrons.open, &now).gate_chevrons;
         // (What is molten is no lamp of the gate's: told as open as the eye is.)
         block.lava_on[1] = eye.open()[1] as f32;
         block
