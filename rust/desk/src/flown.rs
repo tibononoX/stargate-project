@@ -20,6 +20,8 @@ use crate::start::From;
 
 /// How far the squares reach round an eye, times their own: as far as the finest pieces are drawn (today's reachFor).
 pub(crate) const REACH: f64 = 4.2353;
+/// A part of a beat timed: its name, when it began, how long it took.
+pub type Timed = (&'static &'static str, Instant, Duration);
 /// The near ground kept (`draw::rings`) holds its colours as the season had them: painted again once its year has turned by so much (as life
 /// goes, every half an hour on the shortest year, 20 days; its tiles four a frame, the land worked out at each pixel meanwhile).
 const SEASON_STEP: f64 = 1e-3;
@@ -94,7 +96,7 @@ pub struct Flown {
     /// What one walks on in the jumper, made ahead.
     pub(crate) solid: crate::boarding::Readied,
     /// The last beat's parts, what each took: told to the developer's panel.
-    pub parts: Vec<(&'static &'static str, Instant, Duration)>,
+    pub parts: Vec<Timed>,
     pub moment: Moment,
     pub(crate) began: Instant,
     last: Instant,
@@ -520,8 +522,14 @@ impl Flown {
             self.gate_beat(&mut gated, card, scene, &seen, focal);
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.gated = gated;
-            self.beyond_beat(scene, &card.queue, s);
-            self.ships_beat((card, pool), scene, &seen, focal)?;
+            let mut crossing = std::mem::take(&mut self.crossing);
+            self.beyond_beat(&mut crossing, scene, &card.queue, s);
+            self.crossing = crossing;
+            // (Taken out while it is drawn, the rest of the world read meanwhile; made the first time there is a jumper.)
+            let mut shipped = self.shipped.take();
+            let drawn = self.ships_beat(&mut shipped, (card, pool), scene, &seen, focal);
+            self.shipped = shipped;
+            self.parts.push(drawn?);
             let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
             let (here, aboard, behind) = ((self.walks || sits || posed) && !self.trip.going(), self.walking.is_aboard(), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
             // (Seen from behind, never from a seat, and where the eye sees him: his body's ball, 1.3 m round his middle.)

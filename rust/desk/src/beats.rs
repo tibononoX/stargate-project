@@ -187,17 +187,17 @@ impl Flown {
     }
     /// On foot: carried on over the land as it is drawn and what lies on it (`walking.rs`).
     fn afoot(&mut self, a: &Asked) {
+        // (Between two gates nothing of one's own moves, but one is stood before the gate there once over its world, unseen: what is made round one is made there. Out of it, straight out through its water by oneself, whichever way one looks, till right outside.)
+        if self.trip.going() && !self.trip.there() {
+            return;
+        }
+        let a = &self.led_way(BEAT).map_or(*a, |foot| Asked { foot, pace: 0, ..*a });
         let Some(squares) = self.made.squares() else { return };
         let place = self.over.place().clone();
         let forest = (!self.bare).then_some(&self.forest);
         // (The gate's own where the chart is its: its event horizon a wall till its wormhole is calm.)
         let wormhole = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole);
         let gate = self.by_gate().map(|_| wormhole.is_some_and(|w| !w.ready));
-        // (Between two gates nothing of one's own moves, but one is stood before the gate there once over its world, unseen: what is made round one is made there. Out of it, straight out through its water by oneself, whichever way one looks, till right outside.)
-        if self.trip.going() && !self.trip.there() {
-            return;
-        }
-        let a = &self.led_way(BEAT).map_or(*a, |foot| Asked { foot, pace: 0, ..*a });
         self.walking.within = self.crossing.within;
         let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
         let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| {

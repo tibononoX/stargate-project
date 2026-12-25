@@ -170,9 +170,8 @@ impl Flown {
         Some(self.over.under.chart.flat(eye.up, self.over.radius())[1])
     }
     /// Told to the card, `s` seconds after the last: the eye is where the frame is drawn from.
-    pub(crate) fn beyond_beat(&mut self, scene: &mut draw::scene::Scene, queue: &wgpu::Queue, s: f64) {
+    pub(crate) fn beyond_beat(&self, c: &mut Crossing, scene: &mut draw::scene::Scene, queue: &wgpu::Queue, s: f64) {
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
-        let mut c = std::mem::take(&mut self.crossing);
         // (The world drawn on under the white of a trip's end: all of it is on the card as the eye comes to the water.)
         let (told, shown) = c.told(&Seen {
             water: self.water(),
@@ -183,7 +182,6 @@ impl Flown {
             map: self.walking.map_eye.is_some(),
             hidden: self.trip.covers(),
         }, s);
-        self.crossing = c;
         scene.through_told(queue, &told, shown);
     }
     /// Whether one goes in or comes out by oneself: nothing is taken from the player.

@@ -445,6 +445,9 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
     Moved { see, pieces: climbed.then(|| &*arena.list(g.pieces.len(), one)) }
 }
 
+/// What the programs of a gate's water gone through are told: nothing, till one is by it.
+pub(crate) type Through = crate::through::Block;
+
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
 const WAITED: [&str; 41] = [
     "gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was",

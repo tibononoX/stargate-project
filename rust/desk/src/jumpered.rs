@@ -57,19 +57,15 @@ impl crate::flown::Flown {
         Some(([0, 1, 2].map(|k| stood.at[k] + off[k]), [0, 3, 6].map(|c| told([p.turn[c], p.turn[c + 1], p.turn[c + 2]]))))
     }
     /// The jumper this frame, timed; none of it in the first beats of a world gone over to (`tripping.rs`).
-    pub(crate) fn ships_beat(&mut self, by: (&Card, &base::jobs::Pool), scene: &mut Scene, seen: &world::pieces::Seen, focal: f64) -> Result<(), String> {
+    pub(crate) fn ships_beat(&self, shipped: &mut Option<crate::shipped::Shipped>, by: (&Card, &base::jobs::Pool), scene: &mut Scene, seen: &world::pieces::Seen, focal: f64) -> Result<crate::flown::Timed, String> {
         let from = web_time::Instant::now();
-        // (Taken out while it is drawn, the rest of the world read meanwhile; made the first time there is a jumper.)
-        let mut shipped = self.shipped.take();
-        let drawn = match (&mut shipped, &self.ship) {
-            _ if !self.jumper_yet() => Ok(()),
-            (Some(s), _) => self.jumper_beat(s, by, scene, seen, focal),
-            (None, Some(_)) => self.jumper_beat(shipped.insert(Default::default()), by, scene, seen, focal),
-            (None, None) => Ok(()),
-        };
-        self.parts.push((&"the jumper", from, from.elapsed()));
-        self.shipped = shipped;
-        drawn
+        match (&mut *shipped, &self.ship) {
+            _ if !self.jumper_yet() => {}
+            (Some(s), _) => self.jumper_beat(s, by, scene, seen, focal)?,
+            (None, Some(_)) => self.jumper_beat(shipped.insert(Default::default()), by, scene, seen, focal)?,
+            (None, None) => {}
+        }
+        Ok((&"the jumper", from, from.elapsed()))
     }
     /// The jumper this frame, where there is one on this world's chart.
     pub(crate) fn jumper_beat(&self, shipped: &mut crate::shipped::Shipped, (card, pool): (&Card, &base::jobs::Pool), scene: &mut Scene, _: &world::pieces::Seen, focal: f64) -> Result<(), String> {

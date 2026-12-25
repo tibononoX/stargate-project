@@ -68,7 +68,7 @@ impl Data {
             ("smoothing", &[0; size_of::<crate::smooth::Block>()]),
             ("shafts", &[0; size_of::<crate::shafts::Block>()]),
             // (No gate's water gone through.)
-            ("thr", &[0; size_of::<crate::through::Block>()]),
+            ("thr", &[0; size_of::<crate::scene::Through>()]),
             ("fr", bytemuck::bytes_of(&*g.frame)),
             ("world_", bytemuck::bytes_of(&g.world)),
             ("gate_", bytemuck::bytes_of(&g.gate)),
