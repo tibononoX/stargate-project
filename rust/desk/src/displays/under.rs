@@ -4,7 +4,7 @@
 //! nearer and farther; a look ahead along the way, by hand. All of it to one scale and as the world is. Nothing here asks the computer for memory once it is begun.
 use core::fmt::Write;
 
-use sim::ship::Body;
+use sim::ship::{Body, FLIGHT};
 use sim::views::ways_in;
 use world::moment::Under;
 use world::worlds::Placed;
@@ -62,6 +62,8 @@ pub struct Below<'a> {
     pub sea: Option<f64>,
     pub up: V3,
     pub going: V3,
+    /// How much of that is its drive's, m/s, and from so high over the sea, over so much, that helps it (`sim::drive::counted`): less of it the lower.
+    pub drive: [f64; 3],
     pub nose: V3,
     pub high: f64,
     pub warm: Option<f64>,
@@ -247,6 +249,8 @@ impl State {
             self.on = flat.map(|c| c / l);
         }
         let climb = (rise / l.max(1e-3)).clamp(-4.0, 4.0);
+        // (Steeper than that, as fast down as it goes: straight down no ground was told.)
+        let v = if v > SLOW { v.max(-rise / 4.0) } else { v.max(-level(b.going).2 / 4.0) };
         // (Its square is as wide as what is shown and what is come to; none out, as wide as what is looked along.)
         let shown = between(&FAR, self.at);
         let to = if out { FAR[self.zoom] } else { *FAR[1..].iter().find(|f| **f >= v * AHEAD_S).unwrap_or(&FAR[2]) };
@@ -257,7 +261,11 @@ impl State {
             Some(h) => h.0,
             None => b.land.coarse(g.way(d, 0.0)).max(b.sea.unwrap_or(f64::NEG_INFINITY)),
         };
-        let s = strip(long, v, [b.high, climb], &ground);
+        let mut s = strip(long, v, [b.high, climb], &ground);
+        if let Some([d, after]) = &mut s.hits {
+            let (high, all) = (b.high - b.sea.unwrap_or(0.0), dot(b.going, b.going).sqrt());
+            *after *= sim::drive::longer([high, high + *d * climb], [all - b.drive[0], b.drive[0]], [b.drive[1], b.drive[2]], &FLIGHT);
+        }
         self.strip = Some(s);
         Some((g, s, climb))
     }
