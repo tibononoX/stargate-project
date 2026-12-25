@@ -55,7 +55,7 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 
 **Out of its owner's way**: its window opens behind the others and never takes the focus; events from its owner's hands are not heard, but the window's own (its size, its end); the pointer never caught nor hidden, no pad read, no sound; settings, state and where the game was read, never written; ten frames a second while no order is in hand.
 
-**Its owner's ear** (`ear.rs`; the owner, 2026-12-25: "a toggle for window sounds too (only the one I focus manually tho, and muted if not focused)"): while "Sound" is lit on the overview's page Turns (`sound.json`, beside the turns, told by `STARGATE_SOUND`; a timing is told none), the copy whose window its owner has clicked plays its world as the game does, till another window is; a focus it had as it opened is not theirs. A hearing of its own, beside what `sound` keeps, so the orders' answers are the same; its device let go of as the focus goes.
+**Its owner's ear** (`ear.rs`; the owner, 2026-12-25: "a toggle for window sounds too (only the one I focus manually tho, and muted if not focused)"): while "Sound" is lit on the overview's page Turns (`sound.json`, beside the turns, told by `STARGATE_SOUND`; a timing is told none), the copy whose window its owner has clicked plays its world as the game does, till another window is. A hearing of its own, beside what `sound` keeps, so the orders' answers are the same; its device let go of as the focus goes.
 
 ## What is modular
 
