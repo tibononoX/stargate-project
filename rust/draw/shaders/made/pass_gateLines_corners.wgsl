@@ -61,7 +61,7 @@ fn main_() {
   v_half = wide;
   v_off = side * (wide + 0.5);
   // Its end: cut along the middle of its turn, where its neighbour is cut too, so that neither lies on the other; or square, a little longer, but along a curve.
-  var across: vec2f = vec2f(-along.y, along.x);
+  var widthways_: vec2f = vec2f(-along.y, along.x);
   var more: f32 = select(select(-0.3, 0.3, last) * wide, 0.0, a_how.y < 0.0);
   if (met && n.w > 0.05) {
     let p: vec2f = select(pa, pb, last);
@@ -69,11 +69,11 @@ fn main_() {
     let middle: vec2f = midway_(along, normalize(select(p - q, q - p, last) + vec2f(1e-5, 0.0)));
     let square: f32 = dot(middle, along);
     if (square > 0.35) {
-      across = vec2f(-middle.y, middle.x) / square;
+      widthways_ = vec2f(-middle.y, middle.x) / square;
       more = 0.0;
     }
   }
-  let at: vec2f = pixel_gateLines(end) + along * more + across * v_off;
+  let at: vec2f = pixel_gateLines(end) + along * more + widthways_ * v_off;
   gl_Position = vec4f(at / (gt.u_size * 0.5) * end.w, end.zw);
 }
 
