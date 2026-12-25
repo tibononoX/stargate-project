@@ -88,6 +88,7 @@ pub const GROUPS: [(&str, &[Row]); 4] = [
             row(31, "How bright the bands", [0.0, 2.5], 0.05, ""),
             row(32, "How pale a blue", [0.0, 1.0], 0.05, ""),
             row(33, "Once more after", [5.0, 60.0], 1.0, " s"),
+            row(34, "Straight round them", [0.0, 1.0], 0.05, ""),
         ],
     ),
     (

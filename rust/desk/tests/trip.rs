@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use base::jobs::Pool;
 use desk::card::Card;
+use desk::beats::BEAT;
 use desk::flown::Flown;
 use desk::open;
 use desk::start::From;
@@ -105,16 +106,25 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     assert!(arrived > 0.99, "all white as one arrives: {arrived:.3}");
     // (One's back to it: the view as the arrival left it.)
     let still = Asked { walks: true, yaw: f.at.yaw, ..Asked::default() };
-    let mut flash = 0;
+    let (mut flash, mut foretold, mut through) = (0, Vec::new(), None);
     // (The white gone, then the way out of the water walked, right to where one stops.)
     for k in 1..=260 {
         flash += u32::from(f.trip.covers());
         f.step(if f.trip.covers() { &wild } else { &still });
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+        foretold.extend(f.out_in().filter(|s| *s < 0.3).map(|s| f64::from(k) + s / BEAT));
+        if !f.crossing.within {
+            through.get_or_insert(k);
+        }
         if std::env::var("TRIP_SHOTS").is_ok() && [30, 45, 60, 75, 90].contains(&k) {
             seen(&card, &mut scene, &format!("there-{k}"));
         }
     }
+    // (One beat a picture here, whatever the picture is told. Its sound is begun by when one will be through: `Behind::set`.)
+    let through = f64::from(through.expect("out through the water"));
+    let off = foretold.iter().map(|k| (k - through + 0.5) * BEAT).fold([0.0f64; 2], |[a, b], v| [a.min(v), b.max(v)]);
+    println!("through the water at frame {through}; foretold over the last 0.3 s to {off:+.3?} s, {} times", foretold.len());
+    assert!(foretold.len() > 10 && off[0] > -0.03 && off[1] < 0.03, "{off:?}");
     let left = white(&seen(&card, &mut scene, "there-260"));
     println!("white: {arrived:.3} of the view as one arrives, {left:.3} of it 4.3 s later");
     assert!((30..110).contains(&flash), "locked out to the end of the flash, and no longer: {flash} frames of it");

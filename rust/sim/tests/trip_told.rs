@@ -246,6 +246,11 @@ fn seen(at: &str, v: &View, t: &Value, held: &mut Held) {
     }
 }
 
+/// A set of today's numbers: ours has one more, how straight the way is round the stars, none of it in today's.
+fn set_of(v: &Value) -> WormholeParams {
+    WormholeParams::from_values(&[nums(v), vec![0.0]].concat()).unwrap()
+}
+
 /// A frame against today's: what was asked, the trip after, what it gives to see, what the card is told.
 fn frame(case: &Value, p: &WormholeParams, trip: &mut Trip, room: &mut Room, pictured: &mut bool, kept: &[f32], held: &mut Held) {
     let k = case["k"].as_u64().unwrap();
@@ -300,9 +305,9 @@ fn a_trip_goes_and_is_told_as_today_s() {
         return;
     };
     let facts = &facts[0];
-    assert_eq!(facts["keys"].as_array().unwrap().iter().map(|k| k.as_str().unwrap()).collect::<Vec<_>>(), WormholeParams::KEYS, "the numbers' names");
-    let sets: Vec<WormholeParams> = facts["sets"].as_array().unwrap().iter().map(|s| WormholeParams::from_values(&nums(s)).unwrap()).collect();
-    assert_eq!(sets[0], WORMHOLE, "the game's own numbers");
+    assert_eq!(facts["keys"].as_array().unwrap().iter().map(|k| k.as_str().unwrap()).collect::<Vec<_>>(), WormholeParams::KEYS[..WormholeParams::KEYS.len() - 1], "the numbers' names");
+    let sets: Vec<WormholeParams> = facts["sets"].as_array().unwrap().iter().map(|s| set_of(s)).collect();
+    assert_eq!(sets[0], WormholeParams { straight: 0.0, ..WORMHOLE }, "the game's own numbers");
     let mut held = Held::default();
     let (mut tubes, mut tubes_off) = (0, 0);
     let mut cases = cases.iter().peekable();
@@ -382,7 +387,7 @@ fn its_pure_parts_are_today_s() {
         return;
     };
     let facts = &facts[0];
-    let sets: Vec<WormholeParams> = facts["sets"].as_array().unwrap().iter().map(|s| WormholeParams::from_values(&nums(s)).unwrap()).collect();
+    let sets: Vec<WormholeParams> = facts["sets"].as_array().unwrap().iter().map(|s| set_of(s)).collect();
     let mut held = Held::default();
     // The numbers kept by the code.
     held.wide("entry", &[ENTRY.held, ENTRY.back, ENTRY.drawn, ENTRY.gone, ENTRY.turns_from, ENTRY.turns_to], &nums(&facts["entry"]));

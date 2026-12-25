@@ -96,6 +96,7 @@ and faster, drawn out into a streak as long as 0.19 s of its way. So at any mome
 - **The two bands** are the tunnel's own wall with its two sides open (58° either side of straight up and down), flatter and wider, its clouds drawn out along the way into fans:
   its same light and speed. A paler blue, between season 1's steel blue, (0.50, 0.74, 1.00), and the tunnel's. They come from overhead and underfoot on, as fast as the film's,
   2.8 s after the first star, with the starry night at the sides.
+- (In the Rust game since 2026-12-25 the way is straight while they spread, and bends once they are gone: [in and out](wormhole-plan/in-and-out.md#the-steps), W3i. What follows is the web game's.)
 - **They follow the way** (the owner, 2026-12-13: "The star effect needs movement too, it should continue after the stars are gone and curve to follow the path"). Its bends
   are 1.6 times wider meanwhile (it goes on 1.6 times more slowly, the trip a little longer): still its own, so that one sees the bands wind with them. Each star is as deep in
   the tube as its size in the view says and is drawn round the tube's middle there, as far as 24 radii ahead, so that the hole and its streaks bow and drift as the way
