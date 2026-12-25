@@ -88,7 +88,8 @@ fn icedStone_(kind: i32, o: On_, n: ptr<function, vec3f>, ground: vec3f, r: f32,
   // What fell, of its ground; on what lies flat, its ground's dust on what fell, snow on what stands (the old: its frost).
   let ragged: f32 = 0.5 * (rockRelief(q + else_, 5.0).x - 0.5);
   if (!stands) {
-    let of_: f32 = icedGround_(r);
+    // (Less of a white one: they are its own ice, and on snow there was nothing left of them to see.)
+    let of_: f32 = icedGround_(r) * (1.0 - 0.6 * smoothstep(0.55, 0.8, min(ground.x, ground.z)));
     c = mix(c, ground * (0.86 + 0.28 * eaten + 0.5 * tone), of_);
     let dusty: f32 = 1.37 * of_ * smoothstep(0.55, 0.85, up + ragged);
     c = mix(c, ground, dusty);

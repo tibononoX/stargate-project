@@ -41,7 +41,9 @@ fn main_() {
   // (What fills its low places has none of them any more.)
   n = normalize(mix(n, out_, 0.6 * foot_.w));
   // (The season's snow on it, as on the ground round it.)
-  let snowed_: f32 = v_snow * smoothstep(0.2, 0.65, n.y + ragged_);
+  // (What broke off ice did so lately: two in three have hardly any yet.)
+  let lately_: f32 = select(1.0, mix(0.2, 1.0, smoothstep(0.6, 0.85, fract(7.3 * v_grows.w))), isIced_(kind) && !icedStands_(kind));
+  let snowed_: f32 = v_snow * lately_ * smoothstep(0.2, 0.65, n.y + ragged_);
   c = mix(c, fr.u_snow, snowed_);
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   let falls_: Falls_ = fallsHere_();

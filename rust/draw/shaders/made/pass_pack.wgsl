@@ -82,8 +82,14 @@ fn iceMet_(n: ptr<function, vec3f>, big: vec3f, rel: vec3f, step_: f32, wide: pt
   // (Seen from straight above, for the ground's kept paint: no way of the eye's there, all of it the level ground it is seen beside.)
   let above: bool = dr.u_see[0].w == 0.0 && dr.u_see[1].w == 0.0 && dr.u_see[2].w == 0.0;
   var met: Broke_;
+  // (A crack's: but not a triangle none of whose corners it cuts, steep as it is, a glacier's wall with a crack near: it was taken for the level snow round that crack, in white
+  // panels.)
+  var cut: vec3f = vec3f(0.0);
   if (cutNear_) {
-    let cut: vec2f = cutUnder_(v_slots, v_abk);
+    cut = cutUnder_(v_slots, v_abk);
+  }
+  let rift: bool = cutNear_ && (cut.z > 0.02 || faceUp_ >= 0.62);
+  if (rift) {
     if (above) {
       v_at.y += cut.x;
       *n = big;
@@ -108,7 +114,7 @@ fn iceMet_(n: ptr<function, vec3f>, big: vec3f, rel: vec3f, step_: f32, wide: pt
   if (met.ice) {
     cutKept_ = 1u + u32(clamp(met.sun, 0.0, 1.0) * 14.0 + 0.5);
     // (A wall's, how far its block stands back: under 0.)
-    cutDown_ = select(-met.down - 0.01, max(met.down, 0.01), cutNear_);
+    cutDown_ = select(-met.down - 0.01, max(met.down, 0.01), rift);
   }
 }
 

@@ -32,9 +32,9 @@ var<private> stoneBy_: vec4f = vec4f(0.0);
 var<private> stoneBare_: f32 = 0.0;
 var<private> stoneIced_: f32 = 0.0;
 // What its land is to what broke off ice: 0 not read yet, 1 no ice, 2 ice, 3 the snow before a wall of it (glaciers.wgsl, told APRON_BARE_ bare, the more the nearer
-// the wall, and nowhere across it, to a hair). There that wall's blocks lie, in heaps all along it and no towers, so many times as many of the small as elsewhere on ice.
+// the wall, and nowhere across it, to a hair). There that wall's blocks lie, in heaps all along it and no towers, so many times as many of the small, and of the big, as elsewhere on ice.
 var<private> stoneLand_: i32 = 0;
-const FOOT_SHEDS_: f32 = 4.0;
+const FOOT_SHEDS_: vec2f = vec2f(4.0, 2.2);
 // How near the wall, 0 to 1; how far across its glacier the place is told, by whoever asks (iceTold_), before that is put away.
 var<private> stoneNears_: f32 = 1.0;
 var<private> stoneAcross_: f32 = 0.0;
@@ -54,7 +54,7 @@ fn stoneMost_(gravel: f32) -> f32 {
   let many: f32 = fr.u_area * select(t.x * stoneBy_.x + t.y + t.z * stoneBy_.y, t.w, gravel > 0.45);
   // (On its ice, no other ground's: the more of the two.)
   let there: f32 = select(iceMost_(stoneBy_.z), 0.0, stoneLand_ == 1 || stoneLand_ == 3);
-  let foot: f32 = select(select(FOOT_SHEDS_, 1.0, fr.u_what == 1) * iceHeaps_(stoneBy_.z, stoneNears_), 0.0, stoneLand_ == 1 || stoneLand_ == 2 || world_.stoneIce_.z > 0.5);
+  let foot: f32 = select(select(FOOT_SHEDS_.x, FOOT_SHEDS_.y, fr.u_what == 1) * iceHeaps_(stoneBy_.z, stoneNears_), 0.0, stoneLand_ == 1 || stoneLand_ == 2 || world_.stoneIce_.z > 0.5);
   let ice: f32 = fr.u_area * select(world_.stoneIce_.x, world_.stoneIce_.y, fr.u_what == 1) * max(there, foot);
   return max(max(many, stonesHere_(0.0, many)), ice);
 }
@@ -122,7 +122,7 @@ fn stoneThere_(pattern: i32, cover: i32, c: vec2i, f: vec2f, steep: f32, gravel:
   let many: f32 = stoneLies_(pattern, cover, steep, gravel, stoneBy_, seaOver, ring);
   // (No tower there, before its own wall.)
   if (stoneLand_ == 3 && pattern > 7) {
-    return select(select(FOOT_SHEDS_, 1.0, fr.u_what == 1) * iceHeaps_(stoneBy_.z, stoneNears_), 0.0, pattern == 8);
+    return select(select(FOOT_SHEDS_.x, FOOT_SHEDS_.y, fr.u_what == 1) * iceHeaps_(stoneBy_.z, stoneNears_), 0.0, pattern == 8);
   }
   return many;
 }

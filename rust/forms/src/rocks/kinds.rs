@@ -234,6 +234,8 @@ impl Stone {
             Way::River => (pick([0.62, 0.86]), (0.6 * thick + 0.4 * pick([0.4, 0.62])).clamp(0.22, 0.62)),
             Way::Shore => (pick([0.7, 0.95]), (0.4 * thick + 0.6 * pick([0.22, 0.42])).clamp(0.16, 0.45)),
             Way::Ice => (wide.min(pick([0.58, 0.78])), thick.clamp(0.42, 0.7)),
+            // (Broken off a wall or a tower: a block, no plate; what splits in beds or plates stays as thin as it is, or it is made of too many.)
+            Way::Block if g.breaks == Breaks::Blocks => (wide.max(0.64), thick.clamp(0.6, 0.86)),
             Way::Wind => (wide.max(0.6), (0.85 * thick).clamp(0.25, 0.6)),
             Way::OldCrater => (wide.max(0.7), thick.clamp(0.45, 0.75)),
             Way::Lava if g.breaks == Breaks::Lumps && pick([0.0, 1.0]) < 0.4 => (pick([0.35, 0.6]), pick([0.34, 0.5])),
@@ -271,7 +273,7 @@ impl Stone {
             Way::OldCrater => ([0.35, 0.72], [0.0, 0.1], Turned::Any, 0.08, 6),
             Way::Field => ([0.26, 0.7], [0.0, 0.2], Turned::Any, 0.12, 6),
             Way::Lava => ([0.2, 0.55], [0.0, 0.2], Turned::Any, 0.14, 6),
-            Way::Block => ([0.3, 0.68], [0.0, 0.25], Turned::Any, 0.14, 3),
+            Way::Block => ([0.06, 0.28], [0.0, 0.25], Turned::Any, 0.14, 3),
         };
         // (A thin plate lies flatter: leaning as a block does, one end of it stood clear of its ground.)
         let (dip, lean) = if dip[1] > 0.5 { (dip, lean) } else { (dip.map(|d: f64| d.min(0.6 * thick)), f64::min(lean, 0.3 * thick)) };

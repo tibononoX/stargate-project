@@ -93,7 +93,7 @@ fn iceWallMet_(at: vec3f, way: vec3f, out_: vec3f, most: f32, sun: vec3f, px: f3
           // (In by its side: where that is, more nearly.)
           var lo: f32 = t - step_;
           var hi: f32 = t;
-          for (var j: i32 = 0; j < 3; j++) {
+          for (var j: i32 = 0; j < 4; j++) {
             let mid: f32 = 0.5 * (lo + hi);
             let c: IceBlock_ = iceBig_(at + way * mid);
             if (any(c.id != b.id)) {
@@ -104,11 +104,9 @@ fn iceWallMet_(at: vec3f, way: vec3f, out_: vec3f, most: f32, sun: vec3f, px: f3
             }
           }
           t = hi;
-          if (t * into > iceBack_(b, at + way * t, left_) + 0.06 && dot(b.side, way) < 0.0) {
-            n = b.side;
-          } else {
-            n = normalize(out_ + b.leans);
-          }
+          // (By how far in it met it, never yes or no: hatched in fine lines where the two were as near as the steps to it.)
+          let past: f32 = select(0.0, smoothstep(0.03, 0.16, t * into - iceBack_(b, at + way * t, left_)), dot(b.side, way) < 0.0);
+          n = normalize(mix(normalize(out_ + b.leans), b.side, past));
         } else {
           let lean: f32 = min(1.0, 0.6 * left_);
           t = clamp((left_ * b.back * b.back + lean * dot(b.leans, at - b.mid)) / max(into - lean * dot(b.leans, way), 0.1), max(0.0, t - step_), t);

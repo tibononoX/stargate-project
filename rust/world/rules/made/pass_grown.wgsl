@@ -402,7 +402,9 @@ fn main_() {
     if (low_ == 37) {
       y = max(y, surface0 + level_());
     }
-    let size_: f32 = clamp(sizeIn(kind_, f32((h0 >> 16u) & 255u) / 255.0, grows), 0.0, 1.0);
+    // (Right under a wall of ice the larger of its blocks, half of them over some metre and a half: under one 30 m high the rest were specks.)
+    let nth_: f32 = f32((h0 >> 16u) & 255u) / 255.0;
+    let size_: f32 = clamp(sizeIn(kind_, select(nth_, 1.0 - (1.0 - nth_) * (1.0 - nth_) * (1.0 - nth_), stoneLand_ == 3), grows), 0.0, 1.0);
     // (Which of its world's rocks or stones it is: as it broke, or worn round; thingPlaces.ts brokenAt, formOf.)
     if (!isStone_(kind_) && (kind_ == 1 || kind_ == 11)) {
       let broken: f32 = min(0.92, 0.12 + 0.55 * (1.0 - smoothstep(0.0, 9.0, warm)) + 0.2 * (1.0 - smoothstep(0.15, 0.5, wets)) + 0.3 * rock + 0.35 * smoothstep(0.2, 0.6, steep.y));
