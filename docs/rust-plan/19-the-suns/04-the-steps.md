@@ -70,6 +70,10 @@ in the sky's light (`land_light`, `starLitAt`). It stays there, and a place that
 ground, more on the slope turned to it, less on the one turned away, so that no sum is made twice and nothing changes under one sun. One function, `secondFalls_(n)`, in `draw/shaders/falls/suns.wgsl`, off two more
 fields of `suns_`; added where the lamps' light is (`lampsFall_`: grass, trees, plants, stones, the gate, its DHD, people, the jumper) and on the land (`near_kept`, `pass_colour`).
 
+**What step 3 starts from** (on the owner's word alone): `Sky::give_faces` (`world/src/sky/faces.rs`) tells every sun of the sky for any eye, in space too, but nothing out there has been looked
+at yet. The disc is never narrower than a pixel (`sunDisc_`, `draw/shaders/suns.wgsl`), the rays fade as it widens (`WASHED`), the dark glass is by width alone (`GLASS`). For the corona behind a world:
+`bodiesLeave_` cuts a sun by its giant and its moons, not by the world one flies over; how much the sky's other bodies hide of it is `Hour::eclipsed`.
+
 ### What step 1 left, and what step 2 needs
 
 **Built** (2026-12-24; [a sun's face](../../../rust/docs/systems/a-suns-face.md)): `rules::face`: `face_of(star, seed, now)` gives a `Face`; `Flares::of(system, seed)`, `at(now)`, `with_flare`;
