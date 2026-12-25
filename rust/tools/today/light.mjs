@@ -2,7 +2,7 @@
 // clock held, each begun as if alone (`--alike`), so that it is the same each time; how still each is; what each takes the card. Kept a folder a set, out of git:
 // <view>.png, figures.json, which names the commit and the options each was taken by. One view again: its name after the folder. From rust/, in a turn (docs/WORKFLOW.md, 1), the game built in CARGO_TARGET_DIR (or its .exe
 // told: --exe=...):
-//   node tools/today/light.mjs take <folder> [view,view] [--new-suns: any option of the game's own]
+//   node tools/today/light.mjs take <folder> [view,view] [any option of the game's own]
 //   node tools/today/light.mjs time <folder> [view,view]      in a turn of --timing: nothing else open; into the same figures.json
 //   node tools/today/light.mjs table <folder>                  the plan's table of figures
 //   ... --list=suns       another list's views: suns.views

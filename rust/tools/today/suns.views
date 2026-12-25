@@ -1,6 +1,6 @@
 # The suns seen from their worlds (docs/rust-plan/19-the-suns/04-the-steps.md, step 2): found on 2026-12-25 by the rules and the worlds as they are placed; a place or an hour
 # moves with the rules of the land and of the orbits. As tools/today/light.views has a line. The hours are counted from the day --now=1765000000000 falls in: another --now is another moment.
-# Taken by: node tools/today/light.mjs take <folder> --list=suns [view,view] --clear [--new-suns]
+# Taken by: node tools/today/light.mjs take <folder> --list=suns [view,view] --clear
 # The same, the disc just hidden to nine tenths. As above; sun 33.95 up, 110.6 right; eclipsed 0.9000; 4.22 min watched before it is total.
 eclipse-592-nine gate:-17.3,10.0 3107.7187796 1.7,-110.64,-30.95 on=foot world=592
 # Total eclipse by a moon, its middle. Open sand, a strong corona. Main K 4910 K, activity 1.8. Disc 0.764 deg wide, 34.0 up, 112.3 right of the gate's own view; 3 deg above the look's middle.

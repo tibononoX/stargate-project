@@ -191,15 +191,6 @@ impl Light {
         self.through = air_mass_table(self.sky.air_now());
         true
     }
-    /// Its suns as they truly are, their light told and drawn so, or as they were (`Sky::look_at_suns`); the eye sees no less and no more for it. `rays`:
-    /// how strong their rays in the eye and their flares are, 1 as they are.
-    pub fn look_at_suns(&mut self, truly: bool, rays: f64) {
-        let was = self.sky.exposure;
-        self.sky.rays = rays;
-        if self.sky.look_at_suns(truly) {
-            self.opened = self.opened.told_anew(was, self.sky.exposure);
-        }
-    }
     /// Over to this world from the one left, in one frame: the eye as open as it was, and only then used to what it sees here, slowly. (On its own, it
     /// was as open as whoever is far off this world: at the switch the cockpit went twice as bright and came back in a second and a half, 2026-12-25;
     /// and the stars went out for the beats its sky's light was not read back yet.)

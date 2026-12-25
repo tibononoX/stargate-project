@@ -232,10 +232,6 @@ impl Opened {
     pub fn stars(&self, was: f64, want: f64, s: f64) -> f64 {
         if self.from_another() && was > 0.0 && want > 0.0 { exp(log(was) + (log(want) - log(was)) * (1.0 - exp(-s.max(0.0).min(1.0) / HANDED_TAU))) } else { want }
     }
-    /// Its world's own exposure changed under it, where it had settled to one: it sees no less and no more.
-    pub fn told_anew(self, was: f64, exposure: f64) -> Opened {
-        if self.adapt == 1.0 { self } else { Opened { adapt: self.adapt * was / exposure, ..self } }
-    }
     /// `s` later: fast as the light grows, slowly as it fades.
     pub fn settled(self, want: f64, room: Option<Room>, s: f64) -> Opened {
         let s = s.max(0.0).min(1.0);

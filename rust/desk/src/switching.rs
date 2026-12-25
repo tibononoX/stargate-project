@@ -304,7 +304,7 @@ impl Flown {
         let view = View { walks: false, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         self.at = At { up: [0.0, 1.0, 0.0], y: 10.0 * self.over.radius(), yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let squares = self.made.squares().ok_or("no world")?;
-        self.over.light.look_at_suns(!self.old_suns, self.rays);
+        self.over.light.sky.rays = self.rays;
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         let held = self.clock_held();
         if let (Some(ship), Some(to)) = (&mut self.ship, to)

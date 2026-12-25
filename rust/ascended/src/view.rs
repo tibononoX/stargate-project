@@ -166,7 +166,6 @@ impl View {
     /// turned round a spot.
     pub fn of(card: &Card, (told, root): (&desk::told::Told, &Path), (mut flown, mut scene): (Flown, Scene), orbit: Option<crate::orbit::Aim>) -> Result<View, String> {
         flown.look_from_high(!told.old_look, card, &scene);
-        flown.old_suns = !told.by.new_suns;
         let size = scene.size();
         scene.resize(&card.device, &card.queue, size)?;
         let mut screened = Screened::reading(&root.join(desk::screened::FILE));

@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use base::bytemuck::Zeroable;
 use base::jobs::Pool;
-use frame::{MINE, places, told, world_at};
+use frame::{MINE, lit_as_today_s, places, told, world_at};
 use rules::light::V3;
 use rules::light::sky_light::SkyLight;
 use rules::weather::WeatherKind;
@@ -62,6 +62,7 @@ fn a_sky_at_any_hour_is_today_s() {
         let (_, mut sky) = world_at(which, &pool, today::gate(seed).or_else(kept));
         // (Today's drew the bodies under the horizon too, the land over them.)
         sky.culls = false;
+        lit_as_today_s(&mut sky);
         let table = made_up(sky.air.top);
         for (n, line) in told_of[1..].iter().enumerate() {
             many += 1;

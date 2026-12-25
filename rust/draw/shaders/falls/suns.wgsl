@@ -32,7 +32,7 @@ fn besideFalls_(at: vec3f, n: vec3f) -> vec3f {
 }
 // On the land, pixel by pixel, as its own place has that sun: told by `starLitAt`, asked before.
 fn besideLand_(at: vec3f, n: vec3f) -> vec3f {
-  if (!sunsTold_() || besideLight_.y <= 0.0) {
+  if (besideLight_.y <= 0.0) {
     return vec3f(0.0);
   }
   return besideOn_(besideTo_, besideLight_, 1.0, at, n);
