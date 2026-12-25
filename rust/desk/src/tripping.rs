@@ -7,7 +7,6 @@ use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use rules::gate::{GateEvent, Outcome};
 use sim::passing::{STEPS_OUT, aside, steps_out, takes};
-use sim::rig::View;
 use web_time::Instant;
 use world::worlds::Which;
 
@@ -237,8 +236,6 @@ impl Flown {
                 tunnel.begin(card, scene)?;
                 self.parts.push((&TUNNEL, now, now.elapsed()));
                 self.trip.going = Some(Going { aside: aside(x), planet: l.planet, tunnel, began: now, said: now, there: None });
-                // (Through one's own eyes from here on: the view has come to them already, `Walking::comes_in`.)
-                self.walking.view = View::Eyes;
                 println!("into the gate, for the world of seed {seed}");
             } else {
                 // (It does not: out of it again.)

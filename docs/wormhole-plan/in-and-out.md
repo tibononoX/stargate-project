@@ -15,9 +15,9 @@ So: the tunnel stays as it is; only going in and coming out change. **Agreed the
 **Asked for once it was tried** (the owner, the same day): "When entering the wormhole, the view should smoothly switch back to first person actually, and the player getting OUT of the wormhole should be automatic, he shouldn't
 have the control, it's only for getting in that he should have control, and can enter and keep control to go out as long as the body isn't fully on the other side". So:
 
-- Seen from behind, the camera comes into one's own eyes in 0.5 s as one goes through the water (back behind one if one steps back); the ride and the way out are seen through them.
+- The switch to one's own eyes was taken back the same day ("Disregard the switch to 1st person on its own, keep the current view as it is"): the view stays as the player has it, in, through and out.
 - One is one's own master to 0.5 m past the water (all of one's body through it: `sim/src/passing.rs`, `THROUGH`); from there one goes on by oneself, and is taken 1.3 m in.
-- Coming out, nothing is taken from the player till one stands 0.7 m outside. (One's outline in the water is then behind one's back: seen by whoever stands there, and by oneself on stepping back out while going in.)
+- Coming out, nothing is taken from the player till one stands 0.7 m outside.
 
 ## What the clips show
 
@@ -60,7 +60,7 @@ head's shape still told at 3.7 s; all is lines by 4.2 s; from 4.7 s the dark com
 |---|---|---|---|
 | W3a | **Nothing shows through the water**: of whatever crosses it only the part on the eye's own side is drawn, its shadow with it; one rule, for the jumper to take later | Built and seen, 2026-12-25 | 0.5 |
 | W3b | **The place behind the water**: bright pale cyan, long soft streaks drifting, the water's back with its glints behind one. The same by day and by night: it is lit by itself. The white line and its glow as the eye crosses the water | Built and seen, by day and by night | 0.5 to 1 |
-| W3c | **Going in**: one walks through the water and may stand there, look round and step back out; only further in does the tunnel take one, by how far in one is. No white flash: the place itself is drawn out into lines, the traveller with it | Built and seen; the view into one's own eyes, and the end of one's say once through, **Begun**, 2026-12-25 | 0.5 to 1 |
+| W3c | **Going in**: one walks through the water and may stand there, look round and step back out; only further in does the tunnel take one, by how far in one is. No white flash: the place itself is drawn out into lines, the traveller with it | Built and seen; the end of one's say once through, **Begun**, 2026-12-25 | 0.5 to 1 |
 | W3d | **Coming out**: the tunnel's white thins into that place, the water ahead; one walks through it by oneself, and stops right outside, 0.7 m from it in place of 1.1. The water ripples, and the outline of one's body closes in it | Built and seen, by one's own eyes and from behind; with no say of the player's, **Begun**, 2026-12-25 | 0.5 to 1 |
 | W3e | **Seen and timed**: through one's own eyes and from behind, both sides, by day and by night, the new light off and on, the browser; no freeze; the sound put in step by Game - Sound | **Begun**, 2026-12-25 | 0.5 to 1 |
 
@@ -72,7 +72,7 @@ head's shape still told at 3.7 s; all is lines by 4.2 s; from 4.7 s the dark com
 - **A shader tried without the game**: its text put together by the build's own script, then compiled and drawn by a page of a browser with stand-ins for the water and the world. Each look was judged in seconds, and what
   a browser refuses is known at once.
 - **The view's way** (`fr.u_way`) is the sky's: its last number to the north, against the land's z.
-- **One's view** (own eyes, from behind) was lost at each trip: it is told on now, and is one's own eyes since the owner asked for that.
+- **One's view** (own eyes, from behind) was lost at each trip: it is kept now.
 - **The camera behind one jumped** at the water (a fresh reader's finding, then summed): 0.2 m as it left the water behind, metres where one looked along the gate, and at once as the gate opened or shut behind one. Its rule
   (`sim/src/passing.rs`, `eye_held`) is continuous now, and it takes 0.3 s to come round as the gate opens or shuts. One case is left: a camera looking along the gate within some 6° of its plane, going past the ring's edge.
 - **Laid over him in the new light**, the place washed him out whole: a share laid over light is not the share the screen shows. It is worked out by the screen's colours (`pass/beyond.wgsl`).

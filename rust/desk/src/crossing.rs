@@ -17,8 +17,6 @@ const COMES_ROUND: f64 = 0.3;
 const AT_IT: f64 = 0.5;
 /// Past the water by this much, m, the eye sees nothing of the world through it (`pass/beyond.wgsl`: 0.4).
 const NOTHING: f64 = 0.45;
-/// How near the camera is to one's own eyes as one begins to fade before it, and as nothing is left of one, m.
-const FADES: [f64; 2] = [1.6, 0.8];
 /// How fast the place's streaks drift, m/s, and how much faster as the wormhole is about to take one.
 const DRIFTS: f64 = 0.7;
 const RUSHES: f64 = 9.0;
@@ -101,9 +99,6 @@ impl Crossing {
             look: LOOK,
             ..Block::default()
         };
-        // (The camera come up to him, on its way into his eyes: he fades into the place, never his inside seen.)
-        let far = base::sums::length([0, 1, 2].map(|k| seen.eye[k] - own[k]));
-        told.look.over_him += (1.0 - LOOK.over_him) * smooth(FADES[1], FADES[0], far) as f32;
         if let Some(((limbs, thick), t)) = &self.left {
             (told.limbs, told.thick, told.left[0]) = (*limbs, *thick, (t / CLOSES) as f32);
         }
@@ -201,9 +196,8 @@ impl Flown {
         let out = self.by_gate().is_some_and(|at| self.trip.steps_out(at[1], s));
         if out { Some(ahead.map(|v| -v)) } else { self.crossing.led.then_some(ahead) }
     }
-    /// Whether nothing of him is to be drawn: all of him past the water and the eye not, or the eye come to his own.
+    /// Whether all of one is past the water and the eye is not: nothing of him to draw.
     pub(crate) fn out_of_sight(&self) -> bool {
-        let c = &self.crossing;
-        self.walking.is_nearly_in() || c.within && !c.eye && self.own_eyes().is_some_and(|e| e[2] < -1.2)
+        self.crossing.within && !self.crossing.eye && self.own_eyes().is_some_and(|e| e[2] < -1.2)
     }
 }
