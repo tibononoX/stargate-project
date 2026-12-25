@@ -78,7 +78,7 @@ fn first(worlds: &[(&'static Canon, V3)]) -> Asked {
     let at = |name: &str, or: usize| worlds.iter().position(|w| w.0.name == name).unwrap_or(or);
     Asked { from: at("Earth", 0), to: at("Chulak", 1), takes: EXPECTED, calm: false, numbers: WORMHOLE }
 }
-fn apart(a: V3, b: V3) -> f64 {
+fn between(a: V3, b: V3) -> f64 {
     (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f64>().sqrt()
 }
 
@@ -91,9 +91,10 @@ impl Wormhole {
             let points = self.galaxy.wormhole_way(from.1, to.0.address).filter(|w| w.len() > 1).unwrap_or_else(|| vec![from.1, to.1]);
             let begins = Trip::new(&points, seed_of(from.0.address, to.0.address), a.takes, &a.numbers, a.calm);
             let moments = Moments::of(&begins, a.takes);
-            let long = points.windows(2).map(|p| apart(p[0], p[1])).sum();
+            // (Its own ends': where the game has the worlds, not where the map's dots are.)
+            let (long, apart) = (points.windows(2).map(|p| between(p[0], p[1])).sum(), between(points[0], points[points.len() - 1]));
             self.clock.at = self.clock.at.min(moments.span());
-            self.way = Some(Way { of: a, points, long, apart: apart(from.1, to.1), begins, moments });
+            self.way = Some(Way { of: a, points, long, apart, begins, moments });
         }
         self.way.as_ref().expect("just made")
     }
@@ -203,6 +204,7 @@ mod tests {
             let [here, there] = [w.asked.from, w.asked.to].map(|k| w.worlds[k].0.seed);
             let mut game = Tunnelled::between(here, there).trip().clone();
             assert_eq!(format!("{:?}", w.way().begins), format!("{game:?}"), "{from} to {to}, as it begins");
+            assert!(w.way().apart <= w.way().long, "{from} to {to}: no way is shorter than how far apart its ends are");
             stepped(&mut game, EXPECTED, 5.0);
             assert_eq!(format!("{:?}", w.trip_at(5.0)), format!("{game:?}"), "{from} to {to}, 5 s in");
         }

@@ -159,7 +159,7 @@ fn numbers(ui: &mut egui::Ui, w: &mut Viewed) {
         });
         for r in rows {
             let now = w.asked.numbers.values()[r.at];
-            let (said, game) = (r.said(now), format!("the game's: {}", r.said(own[r.at])));
+            let (said, game) = (r.short(now), format!("{}; the game's: {}", r.said(now), r.said(own[r.at])));
             let ink = if now == own[r.at] { look::TEXT } else { look::AMBER };
             if let Some(to) = number(ui, r.name, (&said, &game, ink), r.share(now)) {
                 w.asked.numbers = with(&w.asked.numbers, r.at, r.at_share(to));

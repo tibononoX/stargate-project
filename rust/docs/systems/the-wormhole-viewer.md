@@ -14,6 +14,7 @@ A tool of the Ascended Editor (the owner, 2026-12-25: "add a wormhole viewer in 
 - `ascended/src/wormhole/map.rs`
 - `ascended/src/wormhole/asked.rs`
 - `ascended/src/tools/wormhole.rs`
+- `ascended/tests/wormhole.rs`
 
 **Door**: in the editor, Windows › Tools › Wormhole Viewer: its tab, and "Wormhole" over the View; by orders, `wormhole` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_wormhole`, `Views::trip`, `Wormhole` (`ask`, `said`, `settled`, `trip_at`, `frame`), `View::rides_as`, `View::ridden`; the game's `Tunnelled::trip`, `Tunnelled::goes_to`, `WormholeParams::values`.
 
@@ -40,6 +41,7 @@ In: two canon worlds with a place in the galaxy (`rules::canon`, `rules::galaxy`
 
 - It is the game's own trip, number for number, at its start and at any moment: `it_is_the_games_own_trip`; a moment gone to is the one played to: `a_moment_gone_to_is_the_one_played_to`.
 - Its marks come in their order, whatever the world there takes: `its_moments_come_in_order`.
+- It is seen, not only drawn, the View of another size since the world was last drawn (that world makes no picture anew while it waits); told to be there only once it is: `the_tunnel_is_seen_in_the_worlds_picture`.
 - Nothing it tries is in the game: its numbers are the trip's alone.
 
 ## Why so
@@ -52,4 +54,4 @@ Nothing in the game or in a player's build. In the editor: nothing until it is o
 
 ## State
 
-AW1, 2026-12-25.
+AW1 done, 2026-12-25: seen in an open copy on world 3000, eight moments from Earth to Chulak held one after the other, the same moment twice the same picture; played (60 frames a second), looped, taken by the mouse and the keys, a number tried, the way back, a world 20 s to come, then the World again. Not compared with a trip made in the game itself: that they are one is by the test above. A trip that leaves Earth begins near the galaxy's middle, the game's too (ticket 161). Next: in and out through the water (AW2).

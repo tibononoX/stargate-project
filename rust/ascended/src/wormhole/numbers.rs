@@ -36,6 +36,11 @@ impl Row {
             }
         }
     }
+    /// The same beside its bar, where there is room for no more: its radii left out, told as it is pointed at.
+    pub fn short(&self, v: f64) -> String {
+        let said = self.said(v);
+        said.split_once(" radii").map_or(said.clone(), |(figure, _)| figure.into())
+    }
 }
 
 pub const GROUPS: [(&str, &[Row]); 4] = [
@@ -118,6 +123,7 @@ mod tests {
         for r in rows {
             let v = all[r.at];
             assert!((r.at_share(r.share(v)) - v).abs() < 1e-9, "{} {v}", r.name);
+            assert!([v, r.ends[0], r.ends[1]].iter().all(|v| r.short(*v).len() <= 7), "{}: too long to be told beside its bar", r.name);
             let to = r.at_share(0.8);
             let other = with(&WORMHOLE, r.at, to).values();
             assert!(other[r.at] == to && (0..all.len()).all(|k| k == r.at || other[k] == all[k]), "{}", r.name);
