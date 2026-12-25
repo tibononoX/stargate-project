@@ -252,7 +252,7 @@ impl Screened {
     /// What it is heard through in fact, for its page to say: another device may be plugged in at any time.
     pub fn heard_by(&mut self, h: &crate::heard::Heard) {
         let (s, by) = (&mut self.ui.settings.sound, h.through());
-        (s.found, s.headphones) = (by, by == ui::settings::Through::Headphones);
+        (s.found, s.offered, s.headphones) = (by, h.offered(), by == ui::settings::Through::Headphones);
     }
     pub fn apply(&mut self, flown: Option<&mut Flown>, scene: Option<&mut Scene>, window: &winit::window::Window) {
         self.applied(flown, scene);

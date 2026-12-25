@@ -111,6 +111,10 @@ impl Heard {
     pub fn through(&self) -> ui::settings::Through {
         self.aloud.heard_by()
     }
+    /// Which of the options' ways the device can play.
+    pub fn offered(&self) -> [bool; ui::settings::Through::ALL.len()] {
+        self.aloud.offered()
+    }
     pub fn recorded(&self) -> &Arc<Clips> {
         self.aloud.recorded()
     }
@@ -212,7 +216,13 @@ impl Heard {
                 Cue::Effort => Body::Effort,
             };
             let pale = f.crossing.within;
-            let on = if pale { Ground::Pale } else if aboard { Ground::Metal } else { stood_on(at, *raised, there) };
+            let on = if pale {
+                Ground::Pale
+            } else if aboard {
+                Ground::Metal
+            } else {
+                stood_on(at, *raised, there)
+            };
             let (h, seed, force) = (&mut self.aloud.hearing, self.beats.wrapping_mul(16).wrapping_add(k as u32), d.force as f32);
             events::body(h, kind, on, force, d.seconds.unwrap_or(0.0) as f32, Some(at), seed);
             if d.kind == Cue::Push && !aboard && !raised && !pale {
@@ -220,7 +230,6 @@ impl Heard {
             }
         }
     }
-
 }
 /// What is under a foot there: the land's own, or, on what stands on it (`raised`), a boulder, or the gate's stone by the gate.
 fn stood_on(at: [f64; 3], raised: bool, (land, gate): (Ground, Option<[f64; 3]>)) -> Ground {

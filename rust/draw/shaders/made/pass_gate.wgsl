@@ -78,7 +78,7 @@ fn main_() {
   let ring_: bool = gt.u_sector < -0.5;
   let metal: Metal_ = metal_(vec3f(select(turned_gate(v_own_gate), v_own_gate, ring_), v_at.z) * 3.3, 0.7 * length(fwidth(v_world)));
   if (part < 5) {
-    c *= metal.tone;
+    c *= metal.tones_;
   }
   // (Lit, its glass is of its lamp's colours, by the day's light too; what glows is added to it.)
   if (inLight()) {
@@ -107,7 +107,7 @@ fn main_() {
   } else {
     t2_ = vec3f(0.0);
   }
-  let lit: vec3f = metalLit_(fallsHere_(), v_world, fr.u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine_gate.w, sky, select(1.0, mix(0.8, 1.8, metal.rubbed), part < 5))
+  let lit: vec3f = metalLit_(fallsHere_(), v_world, fr.u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine_gate.w, sky, select(1.0, mix(0.8, 1.8, metal.rubs_), part < 5))
     + reflects(c) * lampsFall_(v_world - fr.u_eyeAt, out_, 0.0, t2_);
   let seen_: vec3f = asSeen(lit * v_shine_gate.xyz + v_air_gate.xyz);
   if (inLight()) {

@@ -192,8 +192,8 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
 fn through(ui: &mut Ui, s: &mut Sound) -> bool {
     let was = s.through;
     let said = |t: String| egui::RichText::new(t).font(look::read(1.0));
-    look::dropped(ui, egui::ComboBox::from_id_salt("heard through").selected_text(said(s.told())).width(20.0 * UNIT), |ui| {
-        for t in Through::ALL {
+    look::dropped(ui, egui::ComboBox::from_id_salt("heard through").selected_text(said(s.told())).width(20.0 * UNIT).height(16.0 * UNIT), |ui| {
+        for (t, _) in Through::ALL.into_iter().zip(s.offered).filter(|(_, can)| *can) {
             if ui.selectable_label(t == s.through, said(t.name().to_string())).clicked() {
                 s.through = t;
             }

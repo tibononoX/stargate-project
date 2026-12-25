@@ -249,6 +249,10 @@ impl Aloud {
             self.lost.store(true, Ordering::Relaxed);
         }
     }
+    /// Which of the options' ways the device can play.
+    pub fn offered(&self) -> [bool; ui::settings::Through::ALL.len()] {
+        found::offered(self.found)
+    }
     /// What it is heard through in fact, as the options name it.
     pub fn heard_by(&self) -> ui::settings::Through {
         found::named(self.by.ears(self.found))

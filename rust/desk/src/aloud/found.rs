@@ -79,6 +79,11 @@ pub fn named(e: Ears) -> Through {
     }
 }
 
+/// Which of `Through::ALL` a device can play, for the options to list.
+pub fn offered(on: Found) -> [bool; Through::ALL.len()] {
+    Through::ALL.map(|t| t == Through::Auto || named(By::chosen(t).ears(on)) == t)
+}
+
 /// What was made for the ears put on the device's channels, nothing on the others; a device of one has the two of them together.
 pub fn put(ears: Ears, made: &[f32], frame: &mut [f32]) {
     frame.fill(0.0);
@@ -132,6 +137,16 @@ mod tests {
         assert_eq!(By::Headphones(2).ears(device(2, false)), Ears::Headphones(HEADS[2]));
     }
     #[test]
+    fn only_what_the_device_can_play_is_offered() {
+        let of = |ch| Through::ALL.into_iter().zip(offered(device(ch, false))).filter(|(_, can)| *can).map(|(t, _)| t).collect::<Vec<_>>();
+        use Through::{Auto, Five1, Headphones, Quad, Seven1, Stereo, Two1};
+        assert_eq!(of(2), [Auto, Headphones, Stereo]);
+        assert_eq!(of(3), [Auto, Headphones, Stereo, Two1]);
+        assert_eq!(of(6), [Auto, Headphones, Stereo, Two1, Quad, Five1]);
+        assert_eq!(of(8), [Auto, Headphones, Stereo, Two1, Quad, Five1, Seven1]);
+        assert_eq!(offered(device(2, true)), ui::settings::Sound::default().offered);
+    }
+    #[test]
     fn each_speaker_is_given_its_own_channel() {
         let of = |l: Layout, ch: usize| {
             let (made, mut frame) = ([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], vec![9.0; ch]);
@@ -148,5 +163,19 @@ mod tests {
             }
             assert!(Layout::of(l.channels()) == l && l.on(l.channels()).is_some());
         }
+    }
+    /// What each device plugged in here is taken for (nothing is played): `cargo test -p desk --lib what_this_machine_has -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "tells of this machine alone"]
+    fn what_this_machine_has() {
+        use cpal::traits::HostTrait;
+        let host = cpal::default_host();
+        let tell = |which: &str, d: &Device| {
+            let ch = d.default_output_config().map_or(0, |c| usize::from(c.channels()));
+            let kind = d.description().map(|d| d.device_type());
+            println!("{which}: {kind:?}, {ch} channels: {}", named(By::Auto.ears(Found::of(d, ch))).name());
+        };
+        host.default_output_device().iter().for_each(|d| tell("the one in use", d));
+        host.output_devices().into_iter().flatten().for_each(|d| tell("another", &d));
     }
 }

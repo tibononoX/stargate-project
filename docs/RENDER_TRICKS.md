@@ -8,7 +8,7 @@ doing are in docs/BACKLOG.md ("Render tricks"); the snow's are planned in docs/l
 Our constraints, which change the answers: **WebGL2 in a browser** (no compute shaders, no hardware ray tracing, no
 mesh shaders), any graphics card from a phone to a desktop, the owner's frame rate limit (60 fps by default:
 16.7 ms a frame, all of it ours to share with the page), shaders that must compile quickly (docs/GL_PLAN.md,
-test/shaderCost.test.ts), and the art's flat, painterly look (never photographic). Sections 14 to 22 are for the Rust game, whose
+test/shaderCost.test.ts), and the art's flat, painterly look (never photographic). Sections 14 to 23 are for the Rust game, whose
 constraints differ (their openings say them).
 
 **The index.** Its text is in [docs/render-tricks/](render-tricks/), one file per part (the owner's rule, 2026-12-10): read only the part you
@@ -30,3 +30,4 @@ need. Section numbers are kept: code and docs cite them ("RENDER_TRICKS section 
 | 20 | [12-the-ground-wet-and-moving.md](render-tricks/12-the-ground-wet-and-moving.md) | The ground wet, frozen and moving: why wet is darker and by how much (Lagarde's rule by porosity, measured figures), puddles and rain's rings and their cost, drying and the first drops, mud and crusts as states, frost and ice, prints, small movements, what a flood asks | 96 |
 | 21 | [13-where-things-meet-the-ground.md](render-tricks/13-where-things-meet-the-ground.md) | Where things meet the ground: a layer by height, by facing, by hollows and edges kept with the model, the ground read under the thing from its kept picture, its grain on three planes, a softened meeting, the ground raised round a foot, projected marks, a picture of marks round the player, volumes of distances; which we have, which suit us, how each holds from near to far | 68 |
 | 22 | [14-plants-lit-and-detailed.md](render-tricks/14-plants-lit-and-detailed.md) | Plants lit and detailed, at a low cost, for the Rust game's plants: how Crysis, Unreal, SpeedTree and others light a leaf (the mass first, light through it by a picture of where it is thin, shade kept at each corner), detail inside a leaf by shared sheets, an outline kept as distances, shade at the foot without a pass, cut-outs and thin things far off (cover kept through the smaller sizes), what fails, what we take; what was looked for and not found | 84 |
+| 23 | [15-reflections.md](render-tricks/15-reflections.md) | Reflections at a low cost, for the Rust game's wet ground, puddles and lakes: what is wrong today, the shape of a wet ground's streak worked out, the walk over the screen's depth with what it cost six others, what stands in off the screen (the wood as a rule first), lakes, what goes wrong, in what order | 161 |

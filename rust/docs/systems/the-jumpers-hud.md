@@ -31,7 +31,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 `desk::hud_painter`: `Painter` (`begin`, `own` and `wider`: its width against the player's; `line`, `path`, `path_faded`, `path_by`, `triangle`, `picture`, `ring`, `diamond`, `word`, `cap`, `wide`; the displays': `solid`, `fade`, `round`, `grown`, `pane_piece`, `pane_quad`, `thrown`, `dimmed`, `dimmed_by`), `Pen`
 (`of`, `glowing`, `faded`), `Ink`, `Align` (`turned`), `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `GREEN`, `WHITE`). `desk::hud_words` (the words on the glass read back from its marks, for a copy driven, `here all`, and the tests): `words` (`Said`), `told`, `over_each_other`; `Flown::hud_said`, `hud_crossed`. `ui::letters`: `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `e1dc9a22`
+Door sum: `9876599a`
 
 ## In and out
 

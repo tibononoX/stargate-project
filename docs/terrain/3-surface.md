@@ -34,7 +34,8 @@ Part of the terrain rules: [the index](../TERRAIN_RULES.md) says which section i
 ### 3.3 Frozen ground
 
 - Where the yearly mean is under about 0 °C, the ground is frozen below (permafrost): its surface in summer cracks into polygons 10 to 30 m across, heaves
-  into mounds (pingos), and thaws into lakes; on slopes, soil creeps down in lobes. The tundra's "thaw lakes" look is this.
+  into mounds (pingos), and thaws into lakes; on slopes, soil creeps down in lobes. The tundra's "thaw lakes" look is this. The cracks
+  need a colder year, some −6 °C or under [S248]. Each shape in figures: [the ground, 19](../rust-plan/20-the-ground/19-frozen-shapes.md).
 
 ### 3.4 Wind: dunes and desert pavement
 

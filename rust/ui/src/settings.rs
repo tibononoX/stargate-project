@@ -163,6 +163,9 @@ pub struct Sound {
     /// What it is heard through in fact, told by the game each frame, never kept: what was found, or what the device has in place of what was chosen.
     #[serde(skip)]
     pub found: Through,
+    /// The same: which of `Through::ALL` the device can play; no other is listed (the owner, 2026-12-25: "Don't list options that aren't available").
+    #[serde(skip)]
+    pub offered: [bool; Through::ALL.len()],
     /// The same: whether that is headphones.
     #[serde(skip)]
     pub headphones: bool,
@@ -180,7 +183,7 @@ impl Sound {
 }
 impl Default for Sound {
     fn default() -> Sound {
-        Sound { whole: 0.8, kinds: [1.0; 5], through: Through::Auto, found: Through::Auto, headphones: true, range: Range::Normal }
+        Sound { whole: 0.8, kinds: [1.0; 5], through: Through::Auto, found: Through::Auto, offered: [true, true, true, false, false, false, false], headphones: true, range: Range::Normal }
     }
 }
 

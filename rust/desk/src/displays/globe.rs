@@ -106,9 +106,13 @@ pub fn globe(h: &mut Hand<'_>, small: &mut Small, [reach, look]: P2, form: f64, 
         if let Some(path) = path {
             drawn(h, &held, path, look, t.now);
         }
-        let (at, seen) = held.put(b.gate.map(|v| v * held.radius));
         let (me, _) = held.put(up.map(|v| v * held.radius));
-        if seen && at[1] < 660.0 && inside(at) && (at[0] - me[0]).hypot(at[1] - me[1]) > 20.0 {
+        if let Some((at, seen)) = b.gate.map(|g| held.put(g.map(|v| v * held.radius)))
+            && seen
+            && at[1] < 660.0
+            && inside(at)
+            && (at[0] - me[0]).hypot(at[1] - me[1]) > 20.0
+        {
             h.mark(at, Kind::Gate, GOLD, 0.95, (1.0, 4.0));
         }
     });

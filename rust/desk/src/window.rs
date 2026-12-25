@@ -310,8 +310,7 @@ impl Running {
         let format = self.screen.config.format;
         self.scene = Some(match &mut self.flown {
             Some(f) => {
-                let by = crate::told::By { light: scene.new_light(), ..o.told.by };
-                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, by, &o.root.join("cache")))?;
+                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, crate::told::By { light: scene.new_light(), ..o.told.by }, &o.root.join("cache")))?;
                 next.glow_as(scene.glows());
                 next
             }
@@ -319,6 +318,7 @@ impl Running {
         });
         o.reports.card(&self.screen.card);
         self.screened.lost();
+        self.grounds.afar.lost();
         self.scene.iter_mut().for_each(|s| o.reports.watch(s));
         o.reports.black.say(format_args!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
         self.telemetry.said(&format!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));

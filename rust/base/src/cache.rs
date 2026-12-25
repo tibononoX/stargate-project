@@ -104,6 +104,11 @@ impl<K: Place, V> Cache<K, V> {
         }
     }
 
+    /// Whether it has its place and is wanted this beat already.
+    pub fn wanted(&self, key: K) -> bool {
+        self.at.get(&key).and_then(|k| self.slots[*k as usize].as_ref()).is_some_and(|s| s.beat == self.beat)
+    }
+
     /// All this beat wants is told: the most useful of what is new takes the place of what is the least so; none that is being made, none more useful.
     pub fn settle(&mut self) {
         let (slots, beat) = (&self.slots, self.beat);
@@ -248,6 +253,17 @@ mod tests {
         assert!(matches!(c.get(Square(2, 3)), Found::Own(&"own")));
     }
 
+    /// What this beat wants already is told apart from what an earlier one wanted, and from what never had a place.
+    #[test]
+    fn what_a_beat_wants_already_is_known() {
+        let mut c: Cache<Square, u32> = Cache::new("squares", 4);
+        c.beat();
+        c.want(Square(0, 0), 1.0);
+        c.settle();
+        assert!(c.wanted(Square(0, 0)) && !c.wanted(Square(0, 1)));
+        c.beat();
+        assert!(!c.wanted(Square(0, 0)), "kept, not wanted yet");
+    }
     #[test]
     fn the_least_useful_goes_first() {
         let mut c = Cache::new("squares", 2);

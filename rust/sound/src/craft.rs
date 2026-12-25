@@ -122,7 +122,7 @@ impl Engine {
                 up2 * (1.0 - (1.0 - HUM_OUT) * pods) * (1.0 + HOVERING[1] * moves) * (1.0 + PUSHED * strain) * 0.62,
                 up2 * (COASTS + (1.0 - COASTS) * strain.powf(0.8)) * (0.5 + 0.5 * pods),
                 0.24 * up * (1.0 - up) + 0.025 * up * strain,
-                2.95 * smooth(0.02, 0.95, over) * (0.4 + 0.6 * over),
+                2.85 * smooth(0.02, 0.95, over) * (0.4 + 0.6 * over),
                 if self.aboard { 0.14 } else { 0.0 },
             ]
         };
