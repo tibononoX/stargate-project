@@ -24,7 +24,8 @@ mod tune;
 pub use egui::CursorIcon;
 pub use toast::Toast;
 
-use egui::{Context, Event, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
+use egui::output::OutputEvent;
+use egui::{Context, Event, Id, Modifiers, PointerButton, Pos2, RawInput, ViewportId, pos2, vec2};
 use packet::screens::Shapes;
 use sim::binds::Key;
 
@@ -107,6 +108,16 @@ pub struct Here {
 }
 
 /// What the screens ask of the game this frame.
+/// What was done on the screens that is heard (`Ui::did`): not what was only pointed at, nor what the game says of itself.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Did {
+    /// A button, one of a list, a place of the map.
+    pub pressed: bool,
+    /// A bar moved.
+    pub set: bool,
+    pub opened: bool,
+    pub shut: bool,
+}
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Asked {
     pub quit: bool,
@@ -162,6 +173,8 @@ pub const SHUTS: f64 = 0.17;
 pub const SLIDES: f64 = 0.16;
 
 pub struct Screens {
+    /// What was done on the screens since it was last taken, to be heard.
+    pub did: Did,
     ctx: Context,
     pub settings: Settings,
     /// What is open; none, the game alone.
@@ -203,6 +216,7 @@ impl Screens {
         let ctx = Context::default();
         look::set(&ctx);
         Screens {
+            did: Did::default(),
             ctx,
             settings,
             shown: None,
@@ -251,8 +265,23 @@ impl Screens {
         self.shown
     }
 
+    /// What this frame's clicks and changes add to what is heard.
+    fn done(&mut self, ctx: &Context, events: &[OutputEvent], changed: bool) {
+        // (Our own buttons tell no click of theirs: what was clicked is asked instead. A panel's empty part is no button, nor is a map where nothing is pointed at.)
+        let empty = |id: Id| {
+            let panel = ctx.pointer_interact_pos().and_then(|p| ctx.layer_id_at(p)).is_some_and(|l| id == l.id.with("move"));
+            let map = ["galaxy map", "system map"].iter().any(|m| id == Id::NULL.with(*m));
+            panel || (map && self.pointer != CursorIcon::PointingHand)
+        };
+        let told = events.iter().any(|e| matches!(e, OutputEvent::Clicked(_) | OutputEvent::DoubleClicked(_) | OutputEvent::TripleClicked(_)));
+        let pressed = told || ctx.viewport(|v| v.interact_widgets.clicked).is_some_and(|id| !empty(id));
+        self.did.pressed |= pressed;
+        self.did.set |= changed && !pressed;
+    }
     /// A screen opened, or another, or none.
     pub fn show(&mut self, s: Option<Shown>) {
+        self.did.opened |= s.is_some() && self.shown.is_none();
+        self.did.shut |= s.is_none() && self.shown.is_some();
         if matches!(s, Some(Shown::Map(_))) && !matches!(self.shown, Some(Shown::Map(_))) {
             self.mapped.opened();
         }
@@ -384,6 +413,7 @@ impl Screens {
         let before = self.shown;
         let mut full = ctx.run_ui(std::mem::take(&mut self.raw), |ui| self.drawn_ui(ui, here, &mut asked));
         self.pointer = full.platform_output.cursor_icon;
+        self.done(&ctx, &full.platform_output.events, asked.changed);
         self.shown_told(&ctx, &mut full, here.compass.is_some());
         // (A button chose another screen: shown as Esc would show it, what is drawn with it.)
         if self.shown != before {

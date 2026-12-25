@@ -45,6 +45,11 @@ pub enum HitKind {
     Beep(f32, f32),
     /// The jumper's ramp or hatch met its stop.
     Clunk,
+    /// On the game's own screens: a press, a bar moved a step, a screen opened, shut.
+    Press,
+    Tick,
+    Opens,
+    Shuts,
     /// Its drive going over to another mode: a low note that swells and dies, Hz.
     Shift(f32),
 }
@@ -63,6 +68,11 @@ const fn r(len: f32, band: (f32, f32, f32), thump: (f32, f32, f32), modes: [(f32
 fn recipe(kind: HitKind) -> Recipe {
     match kind {
         HitKind::Key => r(0.03, (3000.0, 1.0, 1.2), (200.0, 0.8, 0.01), [NO; 3]),
+        // (Soft, short and low: heard many times an hour.)
+        HitKind::Press => r(0.05, (2300.0, 0.8, 0.45), (170.0, 0.6, 0.012), [(1174.7, 0.035, 0.16), (1760.0, 0.02, 0.06), NO]),
+        HitKind::Tick => r(0.016, (3600.0, 1.0, 0.3), (300.0, 0.2, 0.005), [NO; 3]),
+        HitKind::Opens => r(0.12, (900.0, 0.7, 0.12), (110.0, 0.4, 0.03), [(587.3, 0.09, 0.2), (880.0, 0.12, 0.17), (1174.7, 0.06, 0.05)]),
+        HitKind::Shuts => r(0.1, (700.0, 0.7, 0.1), (95.0, 0.4, 0.03), [(587.3, 0.05, 0.14), (440.0, 0.09, 0.2), NO]),
         HitKind::Beep(hz, s) => r(s, NO, NO, [(hz, s, 0.5), NO, NO]),
         HitKind::Shift(hz) => r(1.3, NO, NO, [(hz, 1.3, 0.62), (2.0 * hz, 1.3, 0.26), (3.01 * hz, 1.3, 0.09)]),
         HitKind::Clunk => r(0.4, (1500.0, 1.5, 0.25), (50.0, 0.6, 0.12), [(300.0, 0.3, 0.25), (870.0, 0.2, 0.2), (1900.0, 0.1, 0.1)]),

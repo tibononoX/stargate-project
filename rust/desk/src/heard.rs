@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use sound::clips::Clips;
 use sound::events::{self, Body, GateLoops, GateNow, Jumper, Stands};
-use sound::foley::Ground;
+use sound::foley::{Ground, HitKind};
 
 use crate::aloud::{Aloud, recordings};
 use crate::flown::Flown;
@@ -36,6 +36,9 @@ pub struct Heard {
     did: u64,
     /// The sun over the horizon, degrees; whether it last went up.
     sun: f64,
+    /// Now, and when a bar moved was last heard, s.
+    now: f64,
+    ticked: f64,
     rises: bool,
     beats: u32,
     /// No device plays it: mixed and kept here, to be written (a copy given orders); when it was last mixed, s.
@@ -91,6 +94,8 @@ impl Heard {
             way: water::Way::default(),
             did: u64::MAX,
             sun: 0.0,
+            now: 0.0,
+            ticked: 0.0,
             rises: false,
             beats: 0,
         }
@@ -111,6 +116,22 @@ impl Heard {
     pub fn through(&self) -> ui::settings::Through {
         self.aloud.heard_by()
     }
+    /// What was done on the screens: a screen opened or shut before a press, which it came by; a bar moved, some fifteen times a second at the most.
+    pub fn screens(&mut self, did: ui::Did) {
+        let kind = if did.opened {
+            HitKind::Opens
+        } else if did.shut {
+            HitKind::Shuts
+        } else if did.pressed {
+            HitKind::Press
+        } else if did.set && self.now - self.ticked > 0.065 {
+            self.ticked = self.now;
+            HitKind::Tick
+        } else {
+            return;
+        };
+        events::on_screen(&mut self.aloud.hearing, kind, self.beats);
+    }
     /// Which of the options' ways the device can play.
     pub fn offered(&self) -> [bool; ui::settings::Through::ALL.len()] {
         self.aloud.offered()
@@ -125,7 +146,8 @@ impl Heard {
 
     /// A frame, at `s` seconds by a clock that only ever goes on. (It was given the one the frames' figures are told by, begun again every half second, so nothing
     /// heard was ever over: some twenty steps on, nothing else had a voice; nor was the land round the ear asked again.)
-    pub fn beat(&mut self, f: &Flown, s: f64) -> &Heard {
+    pub fn beat(&mut self, f: &Flown, s: f64) -> &mut Heard {
+        self.now = s;
         if self.aloud.keep(s) {
             (self.gate, self.jumper, self.way) = (GateLoops::default(), Jumper::default(), water::Way::default());
         }
@@ -146,6 +168,7 @@ impl Heard {
             (self.rises, self.sun) = (there.sun > self.sun, there.sun);
         }
         let moment = there.moment(self.rises, self.aloud.hearing.wind.speed);
+        self.aloud.hearing.fronts = Some(there.fronts);
         self.aloud.hearing.beat(s, &there.listener, &there.land, &there.land, &moment, &there.spot);
         let (underfoot, stands, drowned) = (there.underfoot, there.gate, there.drowned);
         self.gate_heard(f, f.when.played);
