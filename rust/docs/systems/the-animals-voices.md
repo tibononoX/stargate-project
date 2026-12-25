@@ -74,7 +74,7 @@ A caller in its place and a crowd afar, not one wide chorus: what tells a meadow
 
 ## Cost
 
-Timed alone, 2026-12-24, headphones, per cent of one core (`sound/examples/cost`): a cricket, a cicada, a grasshopper, a frog as a point 0.05 to 0.13 each, nine at the most; a crowd afar, all four sides, 0.24 for crickets, 0.14 for the others (the plain chorus 1.2 and 0.6); a far beast @@COST@@.
+Timed alone, 2026-12-25, headphones, per cent of one core (`sound/examples/cost`): a cricket, a cicada, a grasshopper, a frog as a point 0.05 to 0.13 each, nine at the most; a crowd afar, all four sides, 0.27 for crickets, 0.23 for frogs, 0.15 for the others (the plain chorus 1.2, 1.2 and 0.6); a far beast 0.45, a pack howling 0.47, one or two at a time, minutes apart.
 
 ## State
 

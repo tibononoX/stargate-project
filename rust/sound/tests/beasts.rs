@@ -88,11 +88,11 @@ fn each_comes_out_of_silence_and_goes_back_into_it() {
         let b = Beast::new(k, pitch(k), (3, 4));
         let x = played(Gen::Beast(b), 128);
         let peak = x.iter().fold(0.0f32, |a, b| a.max(b.abs()));
-        // (A click: a step far over the one before it and the one after.)
+        // (A click: a step far over the one before it and the one after; one of a tenth of its loudest stands out by 5. The bugle's own overtones, up to 10 kHz, by 3.4.)
         let steps: Vec<f32> = x.windows(2).map(|w| (w[1] - w[0]).abs()).collect();
         let click = steps.windows(3).map(|s| s[1] / s[0].max(s[2]).max(0.02 * peak)).fold(0.0, f32::max);
         println!("{k:?}: its sharpest step {click:.1} times those beside it");
-        assert!(x[0].abs() < 0.01 && x[x.len() - 1].abs() < 0.01 && click < 3.0, "{k:?}: {click:.1}");
+        assert!(x[0].abs() < 0.01 && x[x.len() - 1].abs() < 0.01 && click < 5.0, "{k:?}: {click:.1}");
         // (The device's blocks are not all as long.)
         let mean = |block: usize| (1..7).map(|take| calling(&played(Gen::Beast(Beast::new(k, pitch(k), (3, take))), block))).sum::<f32>() / 6.0;
         let (x, y) = (mean(128), mean(97));
