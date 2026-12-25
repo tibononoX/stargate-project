@@ -48,7 +48,7 @@ impl Act {
 pub fn loud(on: Ground) -> f32 {
     use Ground::*;
     match on {
-        Moss => -7.0,
+        Moss | Pale => -7.0,
         Sand => -4.0,
         Ash => -3.0,
         Grass | DampSand => -2.0,
@@ -87,6 +87,7 @@ const EVEN: [[f32; ACTS.len()]; crate::foley::GROUNDS.len()] = [
     [-3.5, -4.5, -5.9, -4.5, -8.4, -12.4, -7.5],
     [1.2, 11.8, -2.2, 1.9, -2.1, -5.3, -5.5],
     [4.0, 2.9, 2.6, 2.9, 2.3, 1.4, 2.1],
+    [9.0, 9.7, 7.0, 9.8, 6.5, 3.2, 2.5],
 ];
 
 /// Notes, how many cycles each lasts, its share.
@@ -103,7 +104,13 @@ struct Foot<'a> {
 }
 impl Foot<'_> {
     fn shape(&self) -> Shape {
-        if self.act == Act::Skid { Shape::Skid } else if self.l.drag { Shape::Drag } else { Shape::Load }
+        if self.act == Act::Skid {
+            Shape::Skid
+        } else if self.l.drag {
+            Shape::Drag
+        } else {
+            Shape::Load
+        }
     }
     /// The blow: the boot's mass stopped by what gives little or much (Hz, how many cycles).
     fn thud(&mut self, hz: f32, level: f32, cycles: f32) {
@@ -167,7 +174,7 @@ impl Foot<'_> {
     fn on(&mut self, g: Ground) {
         use Ground::*;
         match g {
-            Sand | DampSand | Dirt | Ash | Mud | Snow | HardSnow | Slush | Moss | Seabed => self.on_soft(g),
+            Sand | DampSand | Dirt | Ash | Mud | Snow | HardSnow | Slush | Moss | Seabed | Pale => self.on_soft(g),
             Grass | Litter | WetLitter | Gravel | Salt | Crystal | Water => self.on_loose(g),
             Rock | Stone | Ice | Metal | Wood => self.on_hard(g),
         }
@@ -238,6 +245,12 @@ impl Foot<'_> {
                 self.hush(0.9, [160.0, 700.0], (0.3, 60.0), 1.7);
                 self.hush(0.18, [1200.0, 3600.0], (0.5, 90.0), 1.2);
             }
+            // Behind a gate's water: a boot let down on nothing hard, a soft low give, the pale air put aside and closing again.
+            Ground::Pale => {
+                self.thud(62.0, 1.3, 0.5);
+                self.hush(1.0, [140.0, 520.0], (0.2, 40.0), 2.6);
+                self.hush(0.14, [900.0, 2400.0], (0.3, 60.0), 3.2);
+            }
             // Under the water: a soft thump, the sand heaved up and slowly falling.
             Ground::Seabed => {
                 self.thud(62.0, 1.6, 0.8);
@@ -270,7 +283,16 @@ impl Foot<'_> {
                 self.grains(12.0, 1.3, Each::Burst([0.004, 0.015], 1200.0, [4500.0, 9000.0], 0.005));
                 if !l.drag {
                     let (n, from) = (self.t.between(4.0, 10.0), self.at + l.span);
-                    self.t.shower(Shower { each: Each::Burst([0.0004, 0.0016], 1800.0, [7000.0, 8000.0], 0.0002), n, level: 0.9, from, over: 0.12, early: 1.0, shape: Shape::Falls(1.0), steady: false });
+                    self.t.shower(Shower {
+                        each: Each::Burst([0.0004, 0.0016], 1800.0, [7000.0, 8000.0], 0.0002),
+                        n,
+                        level: 0.9,
+                        from,
+                        over: 0.12,
+                        early: 1.0,
+                        shape: Shape::Falls(1.0),
+                        steady: false,
+                    });
                 }
             }
             Ground::WetLitter => {
@@ -312,7 +334,16 @@ impl Foot<'_> {
                 }
                 // (Low and torn, none a clear note.)
                 let n = 22.0 * l.weight;
-                self.t.shower(Shower { each: Each::Bubble([0.0011, 0.0045], 0.1, 2.8), n, level: 1.3, from: self.at + 0.012, over: 0.13, early: 1.4, shape: Shape::Load, steady: false });
+                self.t.shower(Shower {
+                    each: Each::Bubble([0.0011, 0.0045], 0.1, 2.8),
+                    n,
+                    level: 1.3,
+                    from: self.at + 0.012,
+                    over: 0.13,
+                    early: 1.4,
+                    shape: Shape::Load,
+                    steady: false,
+                });
                 self.spray(22.0, 0.42 * big, 0.3);
             }
         }
