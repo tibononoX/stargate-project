@@ -18,7 +18,7 @@ fn tiles(b: &mut Build) {
     for i in 0..COUNT_TILES {
         let a = a0 + (i as f64 + 0.5) * tile;
         let own = |r: f64, way: f64| laid(polar(r, a + way * 0.45 * tile), &tile_at, 0.0);
-        scale(b, [own(t1, -1.0), own(t1, 1.0), own(t0 + 0.0004, 1.0), own(t0 + 0.0004, -1.0)], 0.0026, stone::RIM);
+        scale(b, [own(t1, -1.0), own(t1, 1.0), own(t0 + 0.0004, 1.0), own(t0 + 0.0004, -1.0)], 0.0026, stone::RIM, [8, 2]);
         b.line(&[laid(polar(t0, a + tile / 2.0), &tile_at, 0.0), laid(polar(t1, a + tile / 2.0), &tile_at, 0.0)], 0.0008, 0.35, 0.0);
     }
 }

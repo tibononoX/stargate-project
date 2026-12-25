@@ -63,22 +63,47 @@ pub(crate) fn ring([x, y]: V2, r: f64, steps: usize) -> Vec<V2> {
     (0..=steps).map(|i| [x + r * sin(around(i)), y + r * cos(around(i))]).collect()
 }
 
-/// A scale's crest, across and up: from its top left, level, down to its foot's right, level again.
-const CREST: [V2; 5] = [[0.2, 0.965], [0.38, 0.79], [0.54, 0.5], [0.7, 0.2], [0.85, 0.04]];
-/// A scale between its corners (left and right at its top, then at its foot), parted by its crest: one half looks up and right, the other down and left.
-pub(crate) fn scale(b: &mut Build, [tl, tr, br, bl]: [V3; 4], up: f64, stone: f64) {
-    let crest: Vec<V3> = CREST
-        .iter()
-        .map(|&[u, v]| {
-            let at = |i: usize| mix(mix(bl[i], br[i], u), mix(tl[i], tr[i], u), v);
-            [at(0), at(1), at(2) + up * power(sin(PI * u), 0.6)]
-        })
-        .collect();
-    let back: Vec<V3> = [tr, br].into_iter().chain(crest.iter().rev().copied()).chain([tl]).collect();
-    let front: Vec<V3> = [bl, tl].into_iter().chain(crest.iter().copied()).chain([br]).collect();
-    b.face(&back, stone);
-    b.face(&front, stone);
-    b.line(&front[1..], -0.0004, 1.4, 0.2);
+/// How far up a scale's crest is, so far across: from its top left, level, in one bend down to its foot's right, level again.
+fn crest_at(u: f64) -> f64 {
+    let t = ((u - 0.05) / 0.9).clamp(0.0, 1.0);
+    (1.0 - t * t * (3.0 - 2.0 * t)).clamp(0.02, 0.98)
+}
+/// A scale between its corners (left and right at its top, then at its foot), parted by its crest: a sharp fold in one clean bend, highest at its middle and melting
+/// into both corners; on either side of it a hardly hollow slope, one looking up and right, the other down and left, for the light to tell them apart (the replica's photographs; the owner, 2026-12-25:
+/// not "ridgy", the line across it sharp). `pieces`: how many across, and from its crest to its edge.
+pub fn scale(b: &mut Build, [tl, tr, br, bl]: [V3; 4], up: f64, stone: f64, pieces: [usize; 2]) {
+    let flat = |u: f64, v: f64, high: f64| -> V3 {
+        let at = |i: usize| mix(mix(bl[i], br[i], u), mix(tl[i], tr[i], u), v);
+        [at(0), at(1), at(2) + high]
+    };
+    // So far across it, so far from its crest (0) to one of its edges (1).
+    let place = |u: f64, off: f64, edge: f64| -> V3 {
+        let crest = crest_at(u);
+        flat(u, mix(crest, edge, off), up * power(4.0 * crest * (1.0 - crest), 1.3) * power(1.0 - off, 1.15))
+    };
+    let [wide, deep] = pieces;
+    for edge in [1.0, 0.0] {
+        // Its way out there, of this side of the fold alone.
+        let out = |u: f64, off: f64| -> V3 {
+            const NEAR: f64 = 0.02;
+            let way = |from: V3, to: V3| [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+            let a = way(place((u - NEAR).max(0.0), off, edge), place((u + NEAR).min(1.0), off, edge));
+            let c = way(place(u, (off - NEAR).max(0.0), edge), place(u, (off + NEAR).min(1.0), edge));
+            let n = [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]];
+            let size = length(n).max(1e-15) * if n[2] < 0.0 { -1.0 } else { 1.0 };
+            n.map(|x| x / size)
+        };
+        for i in 0..wide {
+            for j in 0..deep {
+                let (u, v) = ([i, i + 1].map(|k| k as f64 / wide as f64), [j, j + 1].map(|k| k as f64 / deep as f64));
+                let four = [[u[0], v[0]], [u[1], v[0]], [u[1], v[1]], [u[0], v[1]]];
+                b.plate_each(&four.map(|[u, v]| place(u, v, edge)), &four.map(|[u, v]| out(u, v)), stone, part::STONE, 0.0);
+            }
+        }
+    }
+    // Its fold, worn pale.
+    let fold: Vec<V3> = (1..wide).map(|i| place(i as f64 / wide as f64, 0.0, 1.0)).collect();
+    b.line(&fold, -0.00025, 1.2, 0.2);
 }
 
 /// How far round a cut of the frame's plain edge is (degrees) once over the rounding behind it, where the gate's outer side begins.
@@ -191,7 +216,7 @@ pub fn scales(b: &mut Build, side: f64) {
             let angle = (a + way * (STEP_SCALES / 2.0 - 0.13)) * DEG;
             raised(r, side * (side * angle).max(cut_angle(r) + 0.0008), slope_at(r))
         };
-        scale(b, [at(s1 - 0.0004, -1.0), at(s1 - 0.0004, 1.0), at(s0 + 0.0004, 1.0), at(s0 + 0.0004, -1.0)], 0.0042, stone::RIDGE);
+        scale(b, [at(s1 - 0.0004, -1.0), at(s1 - 0.0004, 1.0), at(s0 + 0.0004, 1.0), at(s0 + 0.0004, -1.0)], 0.0048, stone::RIDGE, [14, 4]);
         // The rib past it, between two grooves (the middle one's is the next ninth's).
         if i == 0 {
             continue;
