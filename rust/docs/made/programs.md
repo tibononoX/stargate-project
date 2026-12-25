@@ -113,9 +113,9 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | ship.living, ship.airless, shipGlass.living, shipGlass.airless, shipGlow.living, shipGlow.airless | 1617 | bound, falls, falls/{lamps, shade, ship}, made/{air, blocks, flora, globe, pass_ship, pass_ship_corners, sky}, metal, pass/{ship, ship_corners}, piece, ship, swift, tables, world |
 | shipSun | 512 | bound, falls/shade, made/{air, blocks, flora, pass_ship_corners, sky}, pass/{rockshade, shipSun_corners}, ship, tables, world |
 | shipShade | 513 | bound, falls/shade, made/{air, blocks, flora, pass_ship_corners, sky}, pass/{rockshade, shipShade_corners}, shades, ship, tables, world |
-| person.living | 1129 | bound, carries, falls, falls/{lamps, shade}, fromHigh, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, pass/{person, person_corners}, person, piece, swift, world |
-| person.airless | 924 | bound, carries, falls, falls/{lamps, shade}, made/{blocks, cover, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, no_air, pass/{person, person_corners}, person, piece, swift |
-| personshade | 45 | bound, made/{blocks, flora}, pass/{personShade_corners, rockshade}, person, shades |
+| person.living | 1154 | bound, carries, falls, falls/{lamps, shade}, fromHigh, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, pass/{person, person_corners}, person, piece, swift, through, world |
+| person.airless | 949 | bound, carries, falls, falls/{lamps, shade}, made/{blocks, cover, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, no_air, pass/{person, person_corners}, person, piece, swift, through |
+| personshade | 74 | bound, made/{blocks, flora}, pass/{personShade, personShade_corners}, person, shades, through |
 | tufts.living, tufts.airless | 970 | bound, fromHigh, grass/{grasses, tuft}, hash, lattice, made/{blocks, cover, flora, globe, ground, groundPaint, inputs, look, turf}, pass/tufts, soils, tables, tufts, world |
 | blades.living | 1377 | bound, carries, falls, falls/{lamps, shade}, fromHigh, grass/{blade_corners, blade_pixels, grasses, heads}, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, inputs, sky}, pass/{blades, blades_corners}, piece, tufts, world |
 | blades.airless | 1271 | bound, carries, falls, falls/{lamps, shade}, grass/{blade_corners, blade_pixels, grasses, heads}, made/{blocks, cover, crowns, flora, globe, inputs, sky}, no_air, pass/{blades, blades_corners}, piece, tufts, world |
@@ -159,6 +159,9 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | smear | 303 | horizon, made/{blocks, flora, pass_smear}, pass/{smear, triangle_corners} |
 | sheetdeep.living, sheet.living | 1234 | bound, carries, falls, falls/shade, fromHigh, glows, horizon, lattice, made/{air, airFar, airNear, blocks, crowns, flora, globe, inputs, pass_sheet, pass_sheet_corners, sky}, pass/{sheet, sheet_corners}, piece, world |
 | sheetdeep.airless, sheet.airless | 1029 | bound, carries, falls, falls/shade, glows, horizon, made/{blocks, flora, globe, inputs, pass_sheet, pass_sheet_corners, sky}, no_air, pass/{sheet, sheet_corners}, piece |
+| beyond | 400 | beyond/place, horizon, made/{blocks, crowns, globe}, pass/{beyond, beyond_corners}, through |
+| beyondHim | 400 | beyond/him, horizon, made/{blocks, crowns, globe}, pass/{beyond, beyond_corners}, through |
+| imprint | 583 | bound, made/{blocks, globe, inputs, turf}, pass/{imprint, imprint_corners}, piece, through |
 | puffs0.living, puffs1.living | 1450 | bound, fromHigh, horizon, lattice, made/{air, airFar, airNear, blocks, crowns, flora, globe, inputs, pass_puffs, pass_puffs_corners, sky}, pass/{puffs, puffs_corners}, piece, world |
 | puffs0.airless, puffs1.airless | 1245 | bound, horizon, made/{blocks, crowns, flora, globe, inputs, pass_puffs, pass_puffs_corners, sky}, no_air, pass/{puffs, puffs_corners}, piece |
 | lay | 444 | bound, falls, falls/shade, glows, horizon, made/{blocks, globe, inputs}, pass/{lay, unit_corners} |
@@ -168,6 +171,6 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | tripStar | 137 | bound, made/{blocks, flora, pass_tripStar, pass_tripStar_corners}, pass/{tripStar, tripStar_corners}, trip |
 | tripLight | 83 | made/{blocks, flora, pass_tripLight}, pass/{tripLight, tripWhole_corners}, trip |
 | tripShown | 91 | made/{blocks, flora, pass_tripShown}, pass/{tripShown, tripWhole_corners}, trip |
-| tripPicture | 137 | made/{blocks, flora, pass_tripPicture}, pass/{tripPicture, tripWhole_corners}, trip |
+| tripLines | 130 | made/{blocks, flora}, pass/{tripLines, tripWhole_corners}, trip |
 | tripHalf, tripHalfSeen | 20 | pass/{tripHalf, tripWhole_corners}, trip |
 | tripWhite | 9 | pass/{tripWhite, tripWhite_corners}, whiten |

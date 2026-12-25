@@ -183,6 +183,8 @@ pub struct Told {
     pub figures: Vec<Figure>,
     /// How much of the Claude plan was used, as the Claude app told a session: the last told of each limit; the owner's goal for it, percent.
     pub limits: Vec<Limit>,
+    /// Every time the limit of all models was told, the oldest first: what a percent costs is measured between them.
+    pub readings: Vec<Limit>,
     pub goal: Option<i64>,
     /// What the owner has put away here.
     pub away: Vec<String>,
@@ -272,6 +274,9 @@ impl Told {
             self.measured(figure(v, text(v, "figure")));
         } else if let (Some(used), Some(resets)) = (v.get("plan").and_then(Value::as_f64), whole(v, "resets")) {
             let one = Limit { at: whole(v, "at").unwrap_or(0), of: text(v, "of"), used, resets };
+            if one.of.is_empty() {
+                self.readings.push(one.clone());
+            }
             self.limits.retain(|l| l.of != one.of);
             self.limits.push(one);
         }
