@@ -2,7 +2,7 @@
 
 ## Job
 
-What one sees on a trip through the gate: today's trip moment by moment (the flash, the last view breaking up into streaks, the tube along the way dialled, the stars closing to a slit, the light at its end, all white), and its drawing in the place of the world's frame. It lasts as long as its way's turns take and hides the making of the world there; nobody arrives before that world is ready.
+What one sees on a trip through the gate: today's trip moment by moment (the last view, the place behind the gate's water, drawn out into lines;  the tube along the way dialled, the stars closing to a slit, the light at its end, all white), and its drawing in the place of the world's frame. It lasts as long as its way's turns take and hides the making of the world there; nobody arrives before that world is ready.
 **Not its job**: who goes through and when ([the trip through the gate](the-trip-through.md)); its sound ([the ride heard](the-ride-heard.md)).
 
 ## Owns
@@ -36,15 +36,15 @@ What one sees on a trip through the gate: today's trip moment by moment (the fla
 - `draw/shaders/pass/tripStar.wgsl`
 - `draw/shaders/pass/tripLight.wgsl`
 - `draw/shaders/pass/tripShown.wgsl`
-- `draw/shaders/pass/tripPicture.wgsl`
+- `draw/shaders/pass/tripLines.wgsl`
 - `draw/shaders/pass/tripHalf.wgsl`
 - `draw/shaders/pass/tripWhite_corners.wgsl`
 - `draw/shaders/pass/tripWhite.wgsl`
 - `desk/src/tunnelled.rs`
 
-**Door**: `sim::trip`: `Trip` (`new`, `expect`, `ready`, `step`, `view`, `state`, `over`, `seed`, `bands`, `bends`), `View`, `WORMHOLE`, `seed_of`, `bands_of`; `sim::trip::told`: `Room`, `draw`, `white`, `tube`, `Step`, `Drawn`; `rules::galaxy::Galaxy::wormhole_way`; `draw::trip`: `put`, `Onto`, `Shape`, `Scene::trip_put`, `Scene::trip_from` (taken over by the scene of the world there, with no seam), `trip_has`, `trip_begun`, `trip_ways`, `trip_walled`, `trip_left`, `trip_drawn`, `trip_covers`, `trip_white`; `desk::tunnelled`: `Tunnelled` (`new`, `between`, `ready`, `begin`, `beat`; for its sound: `riding`, `passes`, `seed`), `Shows`.
+**Door**: `sim::trip`: `Trip` (`new`, `expect`, `ready`, `step`, `view`, `state`, `over`, `seed`, `bands`, `bends`), `View` (`from_within`), `Lines`, `LINES`, `WORMHOLE`, `seed_of`, `bands_of`; `sim::trip::told`: `Room`, `draw`, `white`, `tube`, `Step`, `Drawn`; `rules::galaxy::Galaxy::wormhole_way`; `draw::trip`: `put`, `Onto`, `Shape`, `Scene::trip_put`, `Scene::trip_from` (taken over by the scene of the world there, with no seam), `trip_has`, `trip_begun`, `trip_ways`, `trip_walled`, `trip_left`, `trip_drawn`, `trip_covers`, `trip_white`; `desk::tunnelled`: `Tunnelled` (`new`, `with` (other numbers than the game's, a world that takes so long, less motion: an editor's), its `numbers` and `lines`, `between`, `ready`, `begin`, `beat`; for its sound: `riding`, `passes`, `seed`), `Shows`.
 
-Door sum: `3568e152`
+Door sum: `5dee0970`
 
 ## In and out
 
@@ -52,7 +52,7 @@ In: the two worlds' addresses (the way between them through the galaxy, the trip
 
 ## How it is built
 
-`sim::trip` is today's `lib/wormhole` (`trip.ts`, `tunnel.ts`, `slit.ts`, `clouds.ts`) and `sim::trip::told` its renderer's draw list (`glWormhole.ts`): each draw call in today's order with what its program is told. Today's seven programs are translated (`tools/today/modules.mjs`, their sources written out of `WORMHOLE_SOURCES`), all told through one block, `trp` (struct `Trip`); three of today's names are another's here and have their own (`u_drawn`, `u_picture`, `u_rings`). The wall's light is drawn into a picture of halves (the tube three times, the soft slit, the light, the streaks), its smaller sizes made by halving (`tripHalf`), then the view's picture gets it shown, the stars, the crisp slit and the last view (`tripPicture`). The way's rings are a picture of whole numbers holding each number's bits. While it covers, the frame draws nothing of the world: only the view's picture is put on the screen (`Scene::trip_covers`). Its end, all white going, is drawn over the world there by a program of its own (`tripWhite`), since that world has a scene of its own.
+`sim::trip` is today's `lib/wormhole` (`trip.ts`, `tunnel.ts`, `slit.ts`, `clouds.ts`) and `sim::trip::told` its renderer's draw list (`glWormhole.ts`): each draw call in today's order with what its program is told. Today's seven programs are translated (`tools/today/modules.mjs`, their sources written out of `WORMHOLE_SOURCES`), all told through one block, `trp` (struct `Trip`); three of today's names are another's here and have their own (`u_drawn`, `u_picture`, `u_rings`). The wall's light is drawn into a picture of halves (the tube three times, the soft slit, the light, the streaks), its smaller sizes made by halving (`tripHalf`), then the view's picture gets it shown, the stars, the crisp slit and the last view. **That one is ours since 2026-12-25** (`tripLines`; the owner's clips: [In and out](../../../docs/wormhole-plan/in-and-out.md)), told by `View::from_within`: no flash, the view as it was, broken up into fine level lines from the first moment (all lines at 1.15 s, gone at 1.95 s: `LINES`), each keeping the picture's colours. Today's (`made/pass_tripPicture`: bleached by the flash) stays among the made shaders, drawn no more; `ENTRY`'s own moments still turn the eye and time the sound. The way's rings are a picture of whole numbers holding each number's bits. While it covers, the frame draws nothing of the world: only the view's picture is put on the screen (`Scene::trip_covers`). Its end, all white going, is drawn over the world there by a program of its own (`tripWhite`), since that world has a scene of its own.
 
 ## What is modular
 
@@ -75,4 +75,4 @@ Some eight passes a frame and the wall's smaller sizes, for the ten seconds or s
 
 ## State
 
-Written on 2026-12-20 (phase 6, step f). To the bit: every 32-bit number the card is handed (3,607,152 over 8 trips, 6,811 frames), the order and state of 41,277 draws; of the trip's own 64-bit numbers 6 % are a last place off (the sine), the worst 8.8e-10 of itself; the way's points within 4.4e-16. Seen in six frames of a trip from world 3000: streaks, the blue tube, stars, the light at its end. **Not compared with today's yet** (at the phase's end): the first half second showed dark blue streaks where the last view, bleached, was expected. Not yet: its sound; the calm tunnel (a setting); the wall where a card has no halves to draw into.
+Written on 2026-12-20 (phase 6, step f). To the bit: every 32-bit number the card is handed (3,607,152 over 8 trips, 6,811 frames), the order and state of 41,277 draws; of the trip's own 64-bit numbers 6 % are a last place off (the sine), the worst 8.8e-10 of itself; the way's points within 4.4e-16. Seen in six frames of a trip from world 3000: streaks, the blue tube, stars, the light at its end. Not yet: its sound; the calm tunnel (a setting); the wall where a card has no halves to draw into.

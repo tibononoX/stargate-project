@@ -57,6 +57,8 @@ pub struct Walking {
     gathered: [f64; 2],
     met: crate::underfoot::Met,
     joined: Vec<Solid>,
+    /// Whether he is in the place behind a gate's water: its walls stop him.
+    pub within: bool,
     /// His body, once his figure is read.
     pub person: Option<crate::personed::Personed>,
     /// The camera on foot (today's `rig.ts`), the way of seeing asked, and where the view is drawn from now (none: his own eyes).
@@ -110,7 +112,7 @@ impl Walking {
         *self = Walking { done, ..Walking::with(person) };
     }
     fn with(person: Option<crate::personed::Personed>) -> Walking {
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), person, rig: None, view: View::Eyes, drawn: None, done: Default::default(), bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), within: false, person, rig: None, view: View::Eyes, drawn: None, done: Default::default(), bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
     }
 }
 impl Walking {
@@ -281,6 +283,9 @@ impl Walking {
         self.joined.extend(self.met.blocks.iter().filter(|_| ashore).chain(ship.map_or(&[][..], |g| &g.ground.blocks)).cloned());
         if let Some(shut) = gate.filter(|_| ashore) {
             sim::met::gate_built(shut, &mut self.joined);
+            if self.within {
+                sim::met::within_built(&mut self.joined);
+            }
         }
     }
     /// Where his feet are under his eye there.
