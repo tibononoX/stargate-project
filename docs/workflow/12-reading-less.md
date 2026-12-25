@@ -4,7 +4,8 @@ Part of [sessions side by side](../WORKFLOW.md); what tokens go to in general is
 "how can you improve and optimize that to make it more efficient and use much less tokens? Is it our doc that needs refactoring? What ways are better for AI agents like this while keeping the info
 available and used".
 
-**State**: researched on 2026-12-25; the ways R1 to R3 **proposed**, none agreed nor built.
+**State**: researched on 2026-12-25; the ways R1 to R3 **agreed** by the owner the same day ("Yes, build them"), handed to Tool - Overview app, not built yet; the
+summary's lines (R2) are written in CLAUDE.md, "Compact instructions". Tool - Overview app notes here the hour each goes live.
 
 ## What the reading is
 
@@ -29,7 +30,7 @@ Measured on the sessions' own records of 72 hours: 29,200 answers, $3,858 at lis
 - **Look when needed, from light pointers**, is Anthropic's own advice: names, paths and searches first, the file only when wanted; long exploring in a helper that gives back a short account [R-c]. Its page on costs
   says the same, and to keep CLAUDE.md under 200 lines [R-d]: ours has 84.
 
-## What is proposed
+## What is to be built
 
 | | What | Brings | Costs |
 |---|---|---|---|
