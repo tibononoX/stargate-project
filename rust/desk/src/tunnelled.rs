@@ -132,7 +132,7 @@ impl Tunnelled {
             scene.trip_begun(&card.device, wall)?;
         }
         let (block, wall, mut shows, mut failed) = (&mut *self.block, &mut self.wall, Shows::Tunnel, None);
-        let view = self.trip.view(dt.min(0.05));
+        let view = self.trip.view(dt.min(0.05)).from_within();
         told::draw(&mut self.room, &view, &WORMHOLE, [size[0] as usize, size[1] as usize], 1.0, &mut |step| match step {
             Step::Wall { size, .. } => {
                 *wall = Some([size[0] as u32, size[1] as u32]);
@@ -152,7 +152,7 @@ impl Tunnelled {
                     (By::Star, _) => "tripStar",
                     (By::Light, _) => "tripLight",
                     (By::Shown, _) => "tripShown",
-                    (By::Picture, _) => "tripPicture",
+                    (By::Picture, _) => "tripLines",
                 };
                 let shape = match d.mesh {
                     Mesh::Tube => Shape::Tube,

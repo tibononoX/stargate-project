@@ -84,6 +84,8 @@ pub struct Scene {
     pub horizon: crate::horizon::Horizon,
     pub kawoosh: crate::kawoosh::Kawoosh,
     pub(crate) trip: crate::trip::Trip,
+    /// Whether the eye is past a gate's water, in the place behind it.
+    pub(crate) through: crate::through::Shown,
     /// Whether the tunnel covers the frame: only the view's picture is put on the screen then.
     pub(crate) covered: bool,
     /// The sun's maps of the trees, once they are drawn.
@@ -194,6 +196,7 @@ impl Scene {
             horizon: Default::default(),
             kawoosh: Default::default(),
             trip: Default::default(),
+            through: Default::default(),
             covered: false,
             land_whole: true,
             land_clear: f64::INFINITY,

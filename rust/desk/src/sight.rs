@@ -117,6 +117,7 @@ mod tests {
     /// Every program the frame draws into the view of what stands on the land, and who lists what it draws: the line by which it asks the sight.
     const ASKS: &[(&[&str], &str, &str)] = &[
         (&["gate", "gateLines", "dhd", "sheetdeep", "sheet", "lay"], include_str!("stands.rs"), "let in_view = self.sight.shows(BALL.0, BALL.1);"),
+        (&["imprint"], include_str!("crossing.rs"), "let in_view = self.sight.shows(BALL.0, BALL.1);"),
         (&["person"], include_str!("flown.rs"), "self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3)"),
         (&["ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, REACH).then_some(&eye)"),
         (&["stones", "sown_early", "sown"], include_str!("lying.rs"), "|| !sight.shows(middle, ball.radius * t.size) {"),
@@ -129,7 +130,8 @@ mod tests {
     /// The land, which leaves out its own pieces out of the view and past the planet's horizon (`world::pieces`), the sky and how much of its sun's
     /// disc is seen (`sunseen`, one small square where the sun is), another world's land laid in from its own scene, whose land leaves out its own
     /// pieces the same way (`others`), and what is made of the picture (its sun's light through what stands, `rays` and `shafts`).
-    const NOT_ON_THE_LAND: &[&str] = &["air", "pack", "coarse", "sort", "mark", "colour", "sky", "over", "overLight", "smooth", "keep", "show", "sunseen", "others", "rays", "shafts", "smoothLight", "raysLight", "tone", "sped", "hud"];
+    /// The place behind a gate's water is all the eye sees, or nothing of it is drawn (`draw::through`).
+    const NOT_ON_THE_LAND: &[&str] = &["beyond", "beyondHim", "air", "pack", "coarse", "sort", "mark", "colour", "sky", "over", "overLight", "smooth", "keep", "show", "sunseen", "others", "rays", "shafts", "smoothLight", "raysLight", "tone", "sped", "hud"];
 
     /// What the player cannot see is not drawn (the owner's rule; today's `web/test/culling.test.ts`): every renderer asks the sight of what it draws,
     /// the sight is risen before any of them lists, and the trees' cut-out leaves are drawn depth first, then lit once a pixel. A program new in the frame

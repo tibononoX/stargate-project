@@ -1,12 +1,12 @@
 //! From world to world through the gate: the world its open wormhole leads to is made ahead, unseen, as a ship's is (`switching.rs`); one on
-//! foot who steps into its event horizon (`sim::passing`) is, once that world is ready, before the gate there, as far aside as one went in,
-//! stepping out of it by oneself. The gates' machine goes with one: the gate there is the same wormhole's other end.
+//! foot who goes far enough into the place behind its event horizon (`crossing.rs`, `sim::passing`) is, once that world is ready, in that place behind the
+//! gate there, as far aside as one went in, walking out of it by oneself. The gates' machine goes with one: the gate there is the same wormhole's other end.
 use std::time::Duration;
 
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use rules::gate::{GateEvent, Outcome};
-use sim::passing::{STEPS_OUT, aside, steps_in, steps_out};
+use sim::passing::{STEPS_OUT, aside, steps_out, takes};
 use web_time::Instant;
 use world::worlds::Which;
 
@@ -118,6 +118,10 @@ impl Flown {
         let chart = &self.over.under.chart;
         (self.over.place().mapped.facts.which == Which::gate(self.over.place().mapped.facts.which.seed) && chart.at_gate).then(|| chart.flat(self.at.up, self.over.radius()))
     }
+    /// The same, for whoever tries it from outside.
+    pub fn by_the_gate(&self) -> Option<[f64; 2]> {
+        self.by_gate()
+    }
     /// The white of the last trip's end, less and less of it over the world there, till none is left.
     fn whitens(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
         let Some(t) = &mut self.trip.fades else { return Ok(()) };
@@ -162,6 +166,7 @@ impl Flown {
         }
         let at = self.by_gate().filter(|_| self.walks && !self.seated);
         let before = std::mem::replace(&mut self.trip.before, at.map(|a| a[1]));
+        self.crosses(at, before, leads.is_some_and(|l| l.ready));
         let Some((seed, world)) = self.trip.aimed else { return self.ends(at, before) };
         if let Some(place) = self.made.placed(world) {
             let detail = self.detail();
@@ -177,13 +182,12 @@ impl Flown {
         {
             self.parts.push((&crate::ahead::WHOLE, began, took));
         }
-        // Stepped in: on foot, into a wormhole that takes one.
-        if let (None, Some([x, z]), Some(before), Some(l)) = (&self.trip.going, at, before, leads.filter(|l| l.ready))
-            && steps_in(x, before, z, 1.0)
+        // Far enough in: the wormhole takes one.
+        if let (None, Some([x, z]), true, Some(l)) = (&self.trip.going, at, self.crossing.within, leads.filter(|l| l.ready))
+            && takes(self.eye_before().unwrap_or(z), z)
         {
             // (The gates' machine says what comes of it.)
             let now = self.when.played;
-            self.touch(x);
             let came = self.gated.as_mut().and_then(|g| g.dialled.as_mut()).map(|d| d.machine.act(&GateEvent::EnterWormhole { planet_id: d.here, behind: false, vortex: false }, now));
             if came == Some(Outcome::Travel { from: l.from, to: l.planet }) {
                 let now = Instant::now();
@@ -195,6 +199,11 @@ impl Flown {
                 self.parts.push((&TUNNEL, now, now.elapsed()));
                 self.trip.going = Some(Going { aside: aside(x), planet: l.planet, tunnel, began: now, said: now, there: None });
                 println!("into the gate, for the world of seed {seed}");
+            } else {
+                // (It does not: out of it again.)
+                self.crossing.within = false;
+                self.put_by_gate([x, STEPS_OUT.stops], core::f64::consts::PI);
+                self.trip.before = None;
             }
         }
         self.ends(at, before)?;
@@ -253,7 +262,7 @@ impl Flown {
         self.trip = Trip { comes: Some(0.0), gone: self.trip.gone + 1, fades: Some(going.tunnel), ..Default::default() };
         Ok(())
     }
-    /// Over to the world there, under the tunnel: one before its gate, half in its event horizon, as far to one's right as one went in, one's back to it.
+    /// Over to the world there, under the tunnel: one in the place behind its gate's water, as far to one's right as one went in, facing out of it.
     fn arrives(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: crate::ahead::Ahead) -> Result<(), String> {
         let Some((aside, planet)) = self.trip.going.as_ref().map(|g| (g.aside, g.planet)) else { return Ok(()) };
         let old = self.gated.take();
@@ -264,6 +273,7 @@ impl Flown {
         }
         self.gated = gated;
         self.put_by_gate([-aside, STEPS_OUT.from], core::f64::consts::PI);
+        self.crossing = crate::crossing::Crossing::arrived();
         self.walks = true;
         (self.trip.aimed, self.trip.before) = (None, None);
         if let Some(g) = &mut self.trip.going {

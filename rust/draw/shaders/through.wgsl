@@ -1,0 +1,24 @@
+//! uses: bound
+
+// Through the gate's water (draw/src/through.rs; docs/wormhole-plan/in-and-out.md): where the eye is, what of a thing in the water is cut away, the
+// outline left in it. All in the gate's own frame: x to its side, y over its ground, z before it, m.
+struct Through {
+  // 1 where the eye is past the water; how much the place behind it is all the eye sees; how far its streaks have drifted, m; 1 where the water is open.
+  eye: vec4f,
+  // How high the water's middle is; its radius, m; how the person is cut (`cutAway_`).
+  ring: vec4f,
+  // The outline: how much of its time is gone, 0 to 1.
+  left: vec4f,
+  // Its limbs, each a line from here to there in the water; how thick each is, m.
+  limbs: array<vec4f, 16>,
+  thick: array<vec4f, 4>,
+}
+@group(3) @binding(126) var<uniform> thr: Through;
+
+// Whether a point of a thing is cut away: nothing that crosses the water shows on its other side (the owner, 2026-12-25). `how`: 0, it is not in the water; 1, it
+// goes in from before it, and is seen only on the eye's own side of it; 2, it is behind the gate, and nothing of it comes out of the water's face.
+fn cutAway_(p: vec3f, how: f32) -> bool {
+  if (how < 0.5) { return false; }
+  if (how > 1.5) { return p.z > 0.0; }
+  return (p.z < 0.0) != (thr.eye.x > 0.5);
+}

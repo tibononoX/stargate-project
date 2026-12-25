@@ -31,9 +31,10 @@ fn white(seen: &[u8]) -> f64 {
     seen.chunks_exact(4).filter(|p| p[..3].iter().all(|v| *v >= 250)).count() as f64 / (seen.len() / 4) as f64
 }
 
-/// The gate of world 3000, its first address dialled 20 s ago: walked into 0.4 m right of its middle, one is in the world of that address once
-/// it is made, 0.4 m to one's right of its gate's middle still, and steps out by oneself to right in front of it. The tunnel's white is all one
-/// sees as one arrives, and is gone 2.5 s later (ticket 89: it stayed for good).
+/// The gate of world 3000, its first address dialled 20 s ago: walked into 0.4 m right of its middle, a step past its water one may step back out, in that
+/// world still. Gone on further in, one is in the world of that address once it is made, 0.4 m to one's right of its gate's middle still, and walks out
+/// through its water by oneself to right outside it. The tunnel's white is all one sees as one arrives, and is gone 2.5 s later (ticket 89: it stayed for
+/// good).
 #[test]
 fn one_steps_through_the_gate_to_the_world_dialled() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -44,6 +45,21 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     // (All the way the player asks to run on, to jump and to turn: none of it is heard from the step in to the end of the flash.)
     let walking = Asked { walks: true, foot: [0.0, -1.0], ..Asked::default() };
     let wild = Asked { yaw: 1.0, pitch: 0.5, pace: 2, jump: true, ..walking };
+    // (A step past its water, then back out of it: nothing has taken one.)
+    let back = Asked { foot: [0.0, 1.0], ..walking };
+    let mut beats = 0;
+    for (way, till) in [(&walking, -0.9), (&back, 0.6)] {
+        while (f.by_the_gate().expect("by the gate")[1] - till) * way.foot[1] < 0.0 && beats < 1200 {
+            f.step(way);
+            f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+            beats += 1;
+        }
+        let z = f.by_the_gate().expect("by the gate")[1];
+        assert!((z - till).abs() < 0.2 && !f.trip.going() && f.crossing.within == (till < 0.0), "{z:.2} m before it, in {beats} beats");
+        if till < 0.0 {
+            seen(&card, &mut scene, "within");
+        }
+    }
     let (began, mut going) = (std::time::Instant::now(), 0);
     // (The world there held back till one has ridden 20 s: the ride goes on as long, and ends only once all that world shows is in, 9c v.)
     f.trip.holds = true;
@@ -94,7 +110,7 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
         flash += u32::from(f.trip.covers());
         f.step(if f.trip.covers() { &wild } else { &still });
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
-        if std::env::var("TRIP_SHOTS").is_ok() && [30, 45, 60].contains(&k) {
+        if std::env::var("TRIP_SHOTS").is_ok() && [30, 45, 60, 75, 90].contains(&k) {
             seen(&card, &mut scene, &format!("there-{k}"));
         }
     }

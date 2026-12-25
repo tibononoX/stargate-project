@@ -192,12 +192,13 @@ impl Flown {
         // (The gate's own where the chart is its: its event horizon a wall till its wormhole is calm.)
         let wormhole = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole);
         let gate = self.by_gate().map(|_| wormhole.is_some_and(|w| !w.ready));
-        // (Between two gates nothing of one's own moves, but one is stood before the gate there once over its world, unseen: what is made round one is made there. Out of it, forward by oneself till right in front of it.)
+        // (Between two gates nothing of one's own moves, but one is stood before the gate there once over its world, unseen: what is made round one is made there. Out of it, straight out through its water by oneself, whichever way one looks, till right outside.)
         if self.trip.going() && !self.trip.there() {
             return;
         }
         let out = self.by_gate().is_some_and(|at| self.trip.steps_out(at[1], BEAT, a.foot != [0.0; 2]));
-        let a = if out { &Asked { foot: [0.0, -1.0], pace: 0, ..*a } } else { a };
+        let a = if out { &Asked { foot: [-self.at.yaw.sin(), self.at.yaw.cos()], pace: 0, ..*a } } else { a };
+        self.walking.within = self.crossing.within;
         let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
         let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| {
             let (now, chart, r) = (crate::boarding::parked_of(&s.flying.ship), self.over.under.chart, self.over.radius());

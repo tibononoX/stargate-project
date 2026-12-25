@@ -1,0 +1,106 @@
+//! uses: bound, horizon, through, beyond/place, made/blocks, made/globe
+
+// The place behind the gate's water (the owner's first clip, 2026-12-25; its colours measured there: docs/wormhole-plan/in-and-out.md): bright and pale,
+// lit by itself, with no floor nor far end, long soft streaks drifting ahead in it; the water's back behind one, with its glints. The same by day and by night.
+// Laid over the view in the place of the world once the eye is past the water; before that, the water paling as the eye comes to it; and as it goes
+// through, the water seen from its edge: a thin white line, a soft glow to either side of it.
+var<private> gl_FragCoord: vec4f;
+
+const PALE_ = vec3f(0.745, 0.925, 0.969);
+const STREAK_ = vec3f(0.50, 0.80, 0.915);
+const BRIGHT_ = vec3f(0.90, 0.985, 0.998);
+const BACK_ = vec3f(0.83, 0.955, 0.985);
+
+fn share_(p: vec2f) -> f32 {
+  var q = fract(vec3f(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+// How strong a line's streaks are at a place along it: each line at its own pace.
+fn along_(line: f32, x: f32) -> f32 {
+  let own = share_(vec2f(line, 7.0));
+  let run = x * (0.7 + 0.6 * own) + 61.0 * own;
+  let cell = floor(run);
+  let f = run - cell;
+  return mix(share_(vec2f(cell, line)), share_(vec2f(cell + 1.0, line)), f * f * (3.0 - 2.0 * f));
+}
+// Straight streaks on a tube round the way ahead: so many lines round it, one going softly into the next.
+fn streaks_(turn: f32, lines: f32, x: f32) -> f32 {
+  let y = turn * lines;
+  let line = floor(y);
+  let f = y - line;
+  return mix(along_(line % lines + lines, x), along_((line + 1.0) % lines + lines, x), f * f * (3.0 - 2.0 * f));
+}
+fn place_(from_: vec2f, z: f32, d: vec3f) -> vec3f {
+  let out_ = max(dot(d.xy, d.xy), 1e-6);
+  let b = dot(from_, d.xy);
+  var deep = 0.0;
+  var light = 0.0;
+  // (Three tubes, one within the other, m: as the eye moves, the nearer streaks go by the farther ones.)
+  for (var k = 0; k < 3; k++) {
+    let wide = 4.5 + 4.5 * f32(k) + 1.5 * f32(k * k);
+    let t = (sqrt(b * b + out_ * (wide * wide - dot(from_, from_))) - b) / out_;
+    let hit = from_ + d.xy * t;
+    let turn = atan2(hit.y, hit.x) / 6.2831853 + 0.5;
+    let x = (z + d.z * t + thr.eye.z * (1.0 - 0.2 * f32(k))) / (2.6 + 1.7 * f32(k));
+    // (Far ahead all of it goes into one light.)
+    let far = exp(-t / (5.5 * wide)) * (1.0 - 0.22 * f32(k));
+    deep += far * smoothstep(0.42, 0.95, streaks_(turn, 46.0 + 22.0 * f32(k), x));
+    light += far * smoothstep(0.55, 1.0, streaks_(turn, 71.0 + 26.0 * f32(k), x + 9.0));
+  }
+  var c = mix(PALE_, STREAK_, min(0.62 * deep, 0.8));
+  c = mix(c, BRIGHT_, min(0.55 * light, 0.7));
+  return mix(c, BRIGHT_, 0.55 * smoothstep(0.80, 1.0, abs(d.z)));
+}
+
+@fragment
+fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> @location(0) vec4f {
+  gl_FragCoord = at;
+  let d = normalize(fr.u_way * vec3f(window, 1.0));
+  let e = vec3f(fr.u_eyeAt.x, fr.u_eyeAt.y - thr.ring.x, fr.u_eyeAt.z);
+  let wide = thr.ring.y;
+  let within = thr.eye.x > 0.5;
+  // Where the way the eye looks meets the water.
+  let t = -e.z / select(d.z, 1e-5, abs(d.z) < 1e-5);
+  let hit = e.xy + d.xy * t;
+  let out_ = length(hit);
+  let doorway = smoothstep(wide + 0.3, wide - 0.4, length(e.xy));
+  var c = vec3f(0.0);
+  var a = 0.0;
+  if (HIM_) {
+    // (He, in it: nearly as pale as it is, his own shape and colours just told.)
+    c = mix(PALE_, BRIGHT_, 0.5);
+    a = select(0.0, 0.60 * smoothstep(0.0, 0.4, -e.z), within) * thr.eye.y;
+  } else {
+    c = place_(e.xy, e.z, d);
+    a = 1.0;
+    if (within && d.z > 0.0) {
+      // The water's back; the world still seen through it by an eye just past it.
+      let edge = smoothstep(wide, wide - 0.14, out_);
+      let water = look_u_disc_(0.5 + 0.5 * hit / wide, 0.0);
+      let glint = smoothstep(0.50, 0.95, dot(water.rgb, vec3f(0.3, 0.45, 0.25)));
+      c = mix(c, mix(BACK_ - 0.10 * (1.0 - water.rgb), vec3f(0.985, 1.0, 1.0), glint), 0.85 * edge);
+      a = 1.0 - smoothstep(0.40, 0.0, -e.z) * edge;
+    }
+    if (!within) {
+      // (The water pales as one comes to it.)
+      a = select(0.0, smoothstep(0.50, 0.0, e.z) * doorway * smoothstep(wide, wide - 0.1, out_), d.z < 0.0 && e.z > 0.0);
+      a = max(a, thr.eye.y);
+    } else {
+      a *= thr.eye.y;
+    }
+    // The water from its edge: where the far side of its ring is seen from here.
+    let flat_ = max(length(d.xy), 1e-3);
+    let b = dot(e.xy, d.xy) / flat_;
+    let ring = sqrt(max(b * b + wide * wide - dot(e.xy, e.xy), 1e-3)) - b;
+    let off = abs(d.z / flat_ + e.z / max(ring, 0.05));
+    let line = smoothstep(0.45, 0.04, abs(e.z)) * doorway * thr.eye.w * (exp(-off / 0.010) + 0.42 * exp(-off / 0.13));
+    c = mix(c * a, vec3f(0.985, 1.0, 1.0), min(line, 1.0));
+    a = a + (1.0 - a) * min(line, 1.0);
+    c = c / max(a, 1e-4);
+  }
+  if (a <= 0.0) { discard; }
+  // (In the scene's light: what shows as that colour, whatever the hour.)
+  if (inLight()) { return vec4f(paintedOn(min(c, vec3f(0.98))) * a, a); }
+  return vec4f(noised(c) * a, a);
+}
