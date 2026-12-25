@@ -40,8 +40,8 @@ the gate's own tuning stays with the gate.
 
 | Phase | What | Done when | Hours |
 |---|---|---|---|
-| AS1, **begun** 2026-12-23: left, the owner's ear | **Hear and see.** The view and the tab; the 32 covers as places with today's sound; the hour, the season, the wind, the world; each layer alone; the map of where each sound comes from; play, stop, the output | The owner has heard today's sound of every cover at four hours, and each layer alone; what is drawn on the map is what is heard, and from where (a test: a sound to the left is drawn to the left) | 8 to 12 |
-| AS2, **begun** 2026-12-24: all there, but the comparison, taken out on the 25th; left, the owner's ear on the game's new voices | **Measure, keep.** The walk; levels and curves; loudness in LUFS, the spectrum and its picture in time, the checks; Saved; a minute to a file by an order | A figure moved is heard at once; the meter reads a known test tone right (a test); a session reads a cover's figures and picture with no window | 6 to 9 |
+| AS1, **built** 2026-12-23; the owner has not listened with it yet | **Hear and see.** The view and the tab; the 32 covers as places with today's sound; the hour, the season, the wind, the world; each layer alone; the map of where each sound comes from; play, stop, the output | The owner has heard today's sound of every cover at four hours, and each layer alone; what is drawn on the map is what is heard, and from where (a test: a sound to the left is drawn to the left) | 8 to 12 |
+| AS2, **built** 2026-12-24, all there but the comparison, taken out on the 25th; not heard yet by the owner: the game's new voices | **Measure, keep.** The walk; levels and curves; loudness in LUFS, the spectrum and its picture in time, the checks; Saved; a minute to a file by an order | A figure moved is heard at once; the meter reads a known test tone right (a test); a session reads a cover's figures and picture with no window | 6 to 9 |
 
 Guesses. AS1 is what the sound's steps wait for; AS2 came before the first family of new voices (S3).
 

@@ -121,6 +121,27 @@ fn the_session_picked_stays_until_another_is() {
         go(&all, &mut shown, vec![button(at, false)]);
     }
     assert_eq!(shown.asked.first(), Some(&Asked::Session("a".into())));
+    // What waits, on the first page: each line its own session, whoever is the first the Claude app would show.
+    (shown.page, shown.asked) = (overview::pages::Page::Home, Vec::new());
+    for k in 0..40 {
+        let at = Pos2::new(300.0, 100.0 + 8.0 * k as f32);
+        go(&all, &mut shown, vec![egui::Event::PointerMoved(at)]);
+        go(&all, &mut shown, vec![button(at, true)]);
+        go(&all, &mut shown, vec![button(at, false)]);
+        if shown.page != overview::pages::Page::Home {
+            break;
+        }
+    }
+    shown.asked.dedup();
+    let waits: Vec<_> = all.view(NOW).waits.iter().take(3).map(|w| Asked::Session(w.session.clone().expect("a session's"))).collect();
+    assert_eq!(shown.asked, waits);
+}
+
+/// Opens one in the owner's Claude app: SESSION=local_... cargo test ... -- --ignored a_session_opens
+#[test]
+#[ignore = "it changes what the Claude app shows"]
+fn a_session_opens_in_the_claude_app() {
+    overview::opens::session(&std::env::var("SESSION").expect("SESSION, a session's name"));
 }
 
 #[test]

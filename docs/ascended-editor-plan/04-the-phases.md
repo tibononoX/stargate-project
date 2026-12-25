@@ -163,6 +163,8 @@ shared frame and Saved.
 
 ## AT. The frame tiles in Tools
 
+**Done** 2026-12-22, with A3: a tab of the editor (`rust/ascended/src/tools/frames.rs`).
+
 By the frame tiles session, in its own files, any time after A1 (its tab in the View's place in the fixed layout; docked from A3): part 03 §5's contract (its keys
 while in front, any rect, its files and its threads its own, a drop that waits for nothing, `HELP`, `set_budget`, `is_video`, the shared input and frame), then the
 adapter. **Done when** it opens in AE's Tools, a video is opened, stepped and its frames chosen there, its keys reach it only in front, it shuts at once, its Helpbook

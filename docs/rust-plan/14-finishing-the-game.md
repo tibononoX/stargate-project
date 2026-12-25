@@ -59,9 +59,9 @@ Quicker everywhere, the look unchanged. Where the time goes: [13, what was built
 | Step | What it brings | Done when | Hours |
 |---|---|---|---|
 | F1 | **What the first plan's phases left over** ([06](06-the-phases.md), "Left for later, by phase", and 9b's f); on hold, by the owner | Each done, or in the backlog on the owner's word | 1 to 3 |
-| F2 | **The older mended bugs looked at**, and closed (the owner, 2026-12-23, asked whether to do it then: "Not now") | None left on the page Issues | 1 to 2 |
+| F2 | **The older mended bugs looked at**, and closed (the owner, 2026-12-23, asked whether to do it then: "Not now"). **Done**, 2026-12-24: since the owner let each session close what it tested itself, none of them waits on the page any more (125 there is newer, the browser's) | None left on the page Issues | 1 to 2 |
 | F3 | **Quality levels**, set from measurements, weaker cards too | Each kind of card holds its frames | 1 to 3 |
-| F4 | **A lost graphics card** met in the whole game | It goes on after one, wherever it comes | 1 to 2 |
+| F4 | **A lost graphics card** met in the whole game. **Begun**: met by the game and the editor when lost on purpose; two faults left, the view dark after it (ticket 144) and a world held beside (151, read in the code, not tried) | It goes on after one, wherever it comes | 1 to 2 |
 | F5 | **The installer** | The owner installs it and plays | 1 |
 
 ## In what order, and why
@@ -71,13 +71,13 @@ The categories are by what a player sees, not an order. A session takes the next
 1. **The light and the suns stay behind a switch** until the owner's yes, today's look kept meanwhile; the suns come after the light, whose floats they need, but their first step can start early.
 2. **Nothing of the weather one can see before the new light and the suns** (the owner, 2026-12-23); its calculations change nothing in the game and could start earlier. Each of its phases begins on its own OK, and none has one
    ([its order](../rust-weather-plan/12-phases.md#the-order)).
-3. **The ground's look waits for its textures**, chosen by the owner from pictures ("before going further in the ground work", 2026-12-23): the Texture Viewer first, then the propositions. Its gloss (G6) comes after the new light, or it
+3. **The ground's textures came first** ("before going further in the ground work", the owner, 2026-12-23): chosen from pictures and in the game since 2026-12-24, so its next steps wait for them no more. Its gloss (G6) comes after the new light, or it
    would be built twice; what answers the rain (G8, G9, G16) with the weather, some of whose hours are the same work.
    **How plants look is built on top of both** (the owner, 2026-12-24: "make sure this plan build on top of the light plan and ground plan"): its measure now, its looks in the editor meanwhile, in the game after the light's
    steps L3a and L5 and the ground's G14 ([its order](22-how-plants-look/07-on-the-light-and-the-ground.md#the-order)).
 4. **The inside of a mountain range** (18, steps 5 to 7) waits for nothing more: done, 2026-12-24.
-5. **The audio tuner comes before any new sound** (the owner, of the sound plan's choices, 2026-12-23: "Yes, all of them"), itself after the Texture Viewer; the sound's first two steps need no listening.
-6. **Flying better comes after the HUD** ("Have [UI - Jumper HUD] work on that whole plan when it's done with its current one", the owner, 2026-12-23).
+5. **New sounds go straight in the game**, and are put right as the owner hears them (the owner, 2026-12-24: "just improve the sounds and put them in"); till then each was to be chosen in the audio tuner first.
+6. **Flying better comes after the HUD** ("Have [UI - Jumper HUD] work on that whole plan when it's done with its current one", the owner, 2026-12-23): four of its five phases done on 2026-12-24, the last, on the land, waits for their word.
 7. **Quality levels, DLSS and the installer come late**: the light and the suns change what a frame costs, so levels set before them would be set again. DLSS waits for
    NVIDIA's terms, the owner's to accept ("It'll wait").
 8. **The browser goes on beside all of it** ("The browser version should replace completely the Play in 3D from the current rebuild branch", the owner, 2026-12-23). Taking Play in 3D's place no longer waits for the rest
