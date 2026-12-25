@@ -25,7 +25,7 @@ The orders, all of them: `--help` of either program ends with them (`desk/src/dr
 - **In the editor**: a tab first, from the menu it is in (`click "Families"`, `wait 0.4`, `click "Nature Viewer"`), then what is on it (`pick "Page" "Cacti"`, `pick "Form" "Cholla"`): a control of a tab behind another is not on the screen. A name's beginning is enough where only one thing begins so.
 - **A thing Saved**, or a file under `rust/saved/`, while it is open: `wait settled` waits for the world made again from it.
 
-- **The game's own sound**: `sound` begins to keep what is heard, and from then on tells it: what the ear is used to, each sound, its level, how far it is and where. `sounds trip.wav` writes in the folder what was heard since the last time, and tells how loud it was in each ear, second by second and by octave.
+- **The game's own sound**: `sound` begins to keep what is heard, and from then on tells it: what the ear is used to, each sound, its level, how far it is and where; what lies round, the season, and who sings or calls there, how many of each kind and how often now. `sounds trip.wav` writes in the folder what was heard since the last time, and tells how loud it was in each ear, second by second and by octave.
 
 A driven copy is silent, always (the owner, 2026-12-23: "Sound should be disabled in a driven copy"): nothing turns its sound on; what would be heard is told by `sound` and written by `sounds`.
 

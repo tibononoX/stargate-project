@@ -12,7 +12,7 @@ use sound::dsp::{Biquad, Kind};
 use sound::ears::{Ears, HEADS};
 use sound::life::Moment;
 use sound::loudness::Range;
-use sound::made::{Gen, Sea, Surf};
+use sound::made::{Drive, Gen, Sea, Surf};
 use sound::mixer::Order;
 use sound::own::Own;
 use sound::place::{EARTH, Nothing};
@@ -173,4 +173,33 @@ fn on_a_beach_one_hears_the_waves_that_break_and_the_open_water_as_the_wind_rise
     assert!(of(0)[2] > of(0)[0] + 6.0 && of(0)[2] > of(0)[1], "the waves at one's feet");
     assert!(of(2)[1] > of(2)[0] + 6.0 && of(2)[1] > 45.0, "a shore from afar");
     assert!(of(3)[0] > of(0)[0] + 8.0, "the open water in a gale");
+}
+/// The more wind, the more crests break: rougher and rougher, up to a gale.
+#[test]
+fn the_open_water_breaks_the_more_the_more_it_blows() {
+    let all = [4.0, 8.0, 12.0, 20.0].map(|wind| band(&played(Gen::Open(Open::new(7, wind, SWELL, RATE)), 90.0), 500.0, 2500.0, RATE));
+    println!("its crests in a wind of 4, 8, 12, 20 m/s: {all:.1?} dBFS");
+    assert!(all.windows(2).all(|w| w[1] > w[0] + 1.0), "{all:?}");
+}
+/// A side turned away from the shore is not played meanwhile; turned back, its waves are where those of the other sides are.
+#[test]
+fn a_side_that_was_turned_away_keeps_step_with_the_others() {
+    let (clips, mut out) = (Clips::default(), [0.0; 128]);
+    let (mut played, mut turned) = (shore(3, 0.6), shore(3, 0.6));
+    let mut of = [Vec::new(), Vec::new()];
+    for k in 0..(150.0 * RATE / 128.0) as usize {
+        let t = k as f32 * 128.0 / RATE;
+        for (which, g) in [&mut played, &mut turned].into_iter().enumerate() {
+            g.drive(Drive { a: 0.6, b: t.floor() + 1.0, ..Drive::default() });
+            if which == 0 || !(20.0..33.7).contains(&t) {
+                g.fill(&mut out, &clips, RATE);
+                if t > 40.0 {
+                    of[which].extend(out);
+                }
+            }
+        }
+    }
+    let alike = alike(&goes(&of[0], 60.0, 6000.0), &goes(&of[1], 60.0, 6000.0), 0);
+    println!("turned away for 13.7 s, then as the one that was not: {alike:.2} alike");
+    assert!(alike > 0.8, "{alike}");
 }

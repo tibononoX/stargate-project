@@ -158,7 +158,7 @@ fn chord(r: &mut Stream, base: f32, n: usize) -> [f32; 5] {
 pub(crate) fn singer_of(r: &mut Stream, kind: SongKind, class: Class, active: Active, many: Option<u32>, richness: f32) -> Singer {
     let (pitch, rate, far, _) = song(kind);
     let many = many.unwrap_or_else(|| 1 + (r.share() * 3.0) as u32);
-    Singer { kind, class, active, seed: r.whole(), pitch: between(r, pitch).round(), rate: between(r, rate) * (0.6 + 0.4 * richness), many: if far { 1 } else { many + 1 }, far: if far { (700.0, 3000.0) } else { (12.0, 120.0) } }
+    Singer { kind, class, active, seed: r.whole(), pitch: between(r, pitch).round(), rate: between(r, rate) * (0.6 + 0.4 * richness), many: if far { 2 } else { many + 1 }, far: if far { (700.0, 3000.0) } else { (12.0, 120.0) } }
 }
 pub(crate) fn chorus_of(r: &mut Stream, kind: ChorusKind, richness: f32) -> ChorusOf {
     let (class, active, level, many, warmth) = chorus_figures(kind);

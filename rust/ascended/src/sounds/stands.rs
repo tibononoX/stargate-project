@@ -9,7 +9,7 @@ use sound::calls::SongKind;
 use sound::flowing::{Flowing, Voice, nature};
 use sound::hides::Thing;
 use sound::made::Gen;
-use sound::place::{Around, Met};
+use sound::place::{Around, Met, Trees};
 use sound::score::{Hearing, Ticket};
 
 use super::look::Look;
@@ -81,6 +81,9 @@ impl Around for With<'_> {
     }
     fn ground(&self, east: f32, north: f32) -> Option<f32> {
         self.around.ground(east, north)
+    }
+    fn tree(&self, at: [f32; 2], within: f32) -> Trees {
+        self.around.tree(at, within)
     }
     fn things(&self, each: &mut dyn FnMut(Thing)) {
         self.around.things(each);

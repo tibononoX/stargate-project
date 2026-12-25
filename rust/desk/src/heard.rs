@@ -65,6 +65,12 @@ impl Heard {
     pub fn said(&self) -> String {
         crate::taped::said(self.aloud.hearing.ear.used, self.aloud.hearing.told())
     }
+    /// Who sings or calls round the ear, near or far: how many of each kind, how often now, in words.
+    pub fn who(&self, there: &There<'_>) -> String {
+        let all = self.aloud.hearing.singers(&there.moment(self.rises, self.aloud.hearing.wind.speed));
+        let each = |(s, n, often): &(sound::life::Singer, usize, f32)| format!("{:?} {n} of {}, {often:.1} a minute", s.kind, s.many);
+        if all.is_empty() { "nobody sings there".into() } else { format!("who sings there: {}", all.iter().map(each).collect::<Vec<_>>().join(", ")) }
+    }
     fn with(aloud: Aloud, taped: Option<(Taped, f64)>) -> Heard {
         let aloud = aloud.as_saved();
         Heard {
