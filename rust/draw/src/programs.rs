@@ -655,10 +655,11 @@ mod tests {
     /// has none to give (2026-12-22: `rubbed`, the bamboo's and the ship's: the ship's numbers in every tree's pictures, never made, and no world came).
     #[test]
     fn a_thing_s_numbers_are_asked_by_its_own_programs() {
+        // (The jumper's, who sits in it too: he is lit as its cabin is.)
         let own = [("shp", "ship"), ("prs", "person"), ("dh", "dhd"), ("gatesOf", "gate"), ("trp", "trip"), ("hzn", "horizon"), ("fom", "foam"), ("hud", "hud"), ("sped", "sped"), ("onland", "onland"), ("solidOf", "solid")];
         for p in made::PROGRAMS {
             for (block, of) in own.iter().filter(|(block, _)| p.own.iter().any(|b| b.name == *block)) {
-                assert!(p.name.starts_with(of), "{} asks for {block}", p.name);
+                assert!(p.name.starts_with(of) || (*block == "shp" && p.name.starts_with("person")), "{} asks for {block}", p.name);
             }
             if ["bake", "bake_twigs", "mean4", "mean2", "grouper"].contains(&p.name) {
                 assert!(p.own.iter().all(|b| b.what != What::Numbers), "{}: a tree's pictures are given no numbers", p.name);

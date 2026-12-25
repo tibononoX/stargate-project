@@ -6,8 +6,9 @@ use ui::look::{self, UNIT};
 
 use super::{Asked, Shown, computer, issues::at_right, jobs, line, past};
 use crate::clock::{between, near, now, since};
-use crate::parts::{ALL, OPEN, Shape, YOURS, bar, columns, counting, filled, heading, laid, row, say, sheet, tip, under};
+use crate::parts::{ALL, OPEN, YOURS, bar, columns, counting, filled, heading, laid, say, sheet, tip, under};
 use crate::read::guess::whole;
+use crate::read::steps::{Way, part};
 use crate::read::turns::Mode;
 use crate::view::third::Told;
 use crate::view::{Slot, View, places};
@@ -51,26 +52,11 @@ fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     cards(ui, top, v, shown);
     let [left, right] = columns(lower(rest, 1.8), [70.0, 37.0], 3.6);
     let long = |r: Rect| Rect::from_min_max(r.min, pos2(r.right(), r.top() + 1000.0 * UNIT));
-    let (told, low) = line::draw(ui, long(left), r.bottom(), v, shown);
+    let (_, low) = line::draw(ui, long(left), r.bottom(), v, shown);
     let low = low.max(computer::draw(ui, long(right), v, &shown.live)).max(r.bottom());
     ui.painter().vline(right.left() - 1.8 * UNIT, left.top()..=low, Stroke::new(1.0, look::faded(look::LINE, 0.5)));
     let below = |y: f32| Rect::from_min_max(pos2(r.left(), y), pos2(r.right(), y + 1000.0 * UNIT));
-    let mut end = past::draw(ui, below(low + 2.4 * UNIT), v, shown);
-    let [before, takes] = columns(below(end + 2.4 * UNIT), [70.0, 37.0], 3.6);
-    let more = &v.done[told..];
-    if !more.is_empty() {
-        let place = lower(heading(ui, before, "Finished before those above"), 0.3);
-        end = end.max(column(ui, place, |ui| line::done(ui, more, f32::INFINITY)).1);
-    }
-    if !v.jobs.is_empty() {
-        let place = lower(heading(ui, takes, "What a job usually takes"), 0.3);
-        let ((), low) = column(ui, place, |ui| {
-            for j in &v.jobs {
-                row(ui, j, Shape { when: 3.6, end: 5.6, rows: 2, pad: 0.0 }, false);
-            }
-        });
-        end = end.max(low);
-    }
+    let end = past::draw(ui, below(low + 2.4 * UNIT), v, shown);
     ui.allocate_rect(Rect::from_min_max(r.min, pos2(r.right(), end + UNIT)), Sense::hover());
 }
 /// Things one under the other from the top of a place; what they give, and where they end.
@@ -217,12 +203,29 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
     let long = s.usual.map(|ms| whole(near(ms), ran));
     p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, s.usual.map_or(String::new(), |ms| between(ms, ran)), look::read(0.95), look::SECOND);
     let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.right() - left - 14.0 * UNIT, 1);
+    let who_wide = who.size().x;
     say(p, pos2(left, second.max(inside.top() + below + 0.1 * UNIT)), who);
     if s.timing || s.kept {
         p.text(pos2(left, second + if s.timing { 1.9 } else { 1.5 } * UNIT), Align2::LEFT_TOP, if s.play { YOURS } else if s.timing { ALL } else { OPEN }, look::strong(1.0), look::AMBER);
     }
-    if let Some(long) = long {
-        bar(p, Rect::from_min_max(pos2(inside.left(), inside.bottom() - 0.5 * UNIT), inside.max), filled(ran, long), look::AMBER);
+    if let Some(w) = s.way.as_ref().filter(|_| !s.kept) {
+        // (In the row of its name: at the right where that is under the time, else after it.)
+        let y = second.max(inside.top() + below + 0.1 * UNIT);
+        let low = y > second + 1.2 * UNIT;
+        let room = if low { 14.0 * UNIT } else { inside.right() - left - who_wide - 11.0 * UNIT };
+        if room > 6.0 * UNIT {
+            let words = laid(p, &w.says, look::read(0.95), look::SECOND, room, 1);
+            say(p, pos2(if low { inside.right() - words.size().x } else { left + who_wide + 0.8 * UNIT }, y), words);
+        }
+    }
+    let left_for = |w: &Way| w.left(long.map(|l| l - ran), now());
+    if let Some(of) = s.way.as_ref().filter(|_| !s.kept).map(left_for).or(long.map(|l| l - ran)) {
+        // (Never back, whatever is learned meanwhile: kept from one picture to the next.)
+        let id = egui::Id::NULL.with(("how far", s.since, s.who.as_str()));
+        let shown = ui.data(|d| d.get_temp::<(f32, i64)>(id)).map(|(was, at)| (was, now() - at));
+        let far = part(ran, of, shown);
+        ui.data_mut(|d| d.insert_temp(id, (far, now())));
+        bar(p, Rect::from_min_max(pos2(inside.left(), inside.bottom() - 0.5 * UNIT), inside.max), filled(far), look::AMBER);
     }
     ui.interact(r, ui.scope_id().with(("slot", &s.who, s.since)), Sense::hover()).on_hover_ui(|ui| tip(ui, &s.about));
 }

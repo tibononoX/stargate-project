@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, carries, dots, falls, falls/lamps, falls/leaves, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, world
+//! uses: afar, bound, carries, dots, falls, falls/airs, falls/lamps, falls/leaves, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, world
 
 fn main_() {
   gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
@@ -130,7 +130,9 @@ fn main_() {
   if (g > 0.0) {
     var through: vec3f;
     var shines: vec3f;
-    airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), fr.u_frame * -toward, 0.0, off / world_.R_, 8, (select(-1.0, 1.0, (1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)) >= 0.0) * mix(1.0, 1.7, abs((1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y))))), &through, &shines);
+    let lean_: f32 = (select(-1.0, 1.0, (1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)) >= 0.0) * mix(1.0, 1.7, abs((1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)))));
+    landInAir_(-toward, 0.0, off / world_.R_, 8, lean_, vec3f(0.0), 400.0, 1);
+    airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), fr.u_frame * -toward, 0.0, off / world_.R_, 8, lean_, &through, &shines);
     shines *= fr.u_globe.z;
     // (As the land's: the air's colour as it is, its light laid over; no more dimmed as the 2D's land was for an eye used to the day, docs/real-sky-plan/05
     // phase 3.)

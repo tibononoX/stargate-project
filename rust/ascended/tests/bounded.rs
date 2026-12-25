@@ -50,6 +50,15 @@ fn drawn(card: &Card, pool: &Pool, reach: Option<f64>) -> Vec<u8> {
     draw::pictures::read(&card.device, &card.queue, v.scene.picture()).unwrap()
 }
 
+/// A world and its view are handed on by value as they are made, some ten copies of them on the stack at once, of which a test's thread has 2 MB (the
+/// editor's own and the game's, 8): what makes either this large is boxed where it is held. (128 and 87 KB on 2026-12-25: the test below needs 1.5 to 1.75 MB.
+/// At 208 and 130 it overflowed.)
+#[test]
+fn a_view_is_small_enough_to_be_handed_on() {
+    let (view, flown) = (size_of::<View>() >> 10, size_of::<desk::flown::Flown>() >> 10);
+    assert!(view < 144 && flown < 96, "a view of {view} KB, its world {flown} KB of it: box what grew");
+}
+
 /// Seen from 300 m off and high over it: bounded, the land past its patch and the sky are the web's tree maker's backdrop, its spot is not; the whole world, its sky is
 /// its own. Its land reaches past its trees as the web's ground does.
 #[test]

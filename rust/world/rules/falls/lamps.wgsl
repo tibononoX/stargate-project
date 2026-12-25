@@ -27,12 +27,44 @@ fn shimmer(p: vec3f) -> f32 {
   return 1.0 + by * (2.0 * look_u_gateWaves(q / 4.0 + 0.5, 0.0).x - 1.0);
 }
 
-// The gate's light there: the event horizon's (its waves not yet: `gateWaved_`), its chevrons'. At a corner, for what is drawn by the thousand.
+// The small lamps' there, with the new light, as many as there are: those of the box of the ground it is in, each as far as it shows (sim/src/lamps.rs, whose `light_at` is this).
+fn lampsNear_(at: vec3f, n: vec3f) -> vec3f {
+  var lit: vec3f = vec3f(0.0);
+  let q: vec2f = (at.xz - gate_.lampsBy_.xy) * gate_.lampsBy_.z;
+  if (gate_.lampsBy_.w < 0.5 || min(q.x, q.y) < 0.0 || max(q.x, q.y) >= 24.0) {
+    return lit;
+  }
+  let mine: vec4u = gate_.lampsIn_[24 * i32(q.y) + i32(q.x)];
+  for (var w: i32 = 0; w < 4; w++) {
+    var left: u32 = mine[w];
+    while (left != 0u) {
+      let k: i32 = 32 * w + i32(firstTrailingBit(left));
+      left &= left - 1u;
+      let lamp: vec4f = gate_.lampsAre_[2 * k];
+      let v: vec3f = lamp.xyz - at;
+      let d2: f32 = dot(v, v);
+      let far: f32 = min(1.0, d2 / (lamp.w * lamp.w));
+      let ends: f32 = (1.0 - far * far) * (1.0 - far * far);
+      lit += gate_.lampsAre_[2 * k + 1].xyz * (max(0.0, dot(n, v) / sqrt(d2 + 0.01)) * ends / (d2 + 0.05));
+    }
+  }
+  return lit;
+}
+// Whether the gate is told as the new light has it: how far its own light shows (`gateOn_.x`, 1.5 m at the least), its chevrons in the list. Told 1, it is as today
+// whatever the switch: a view recorded so.
+fn listed_() -> bool { return inLight() && gate_.gateOn_.x != 1.0; }
+fn gateReach_() -> f32 { return select(100.0, gate_.gateOn_.x, listed_()); }
+
+// The gate's light there: the event horizon's (its waves not yet: `gateWaved_`), and the small lamps', its chevrons'. At a corner, for what is drawn by the thousand.
 fn gateOn(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<function, vec3f>) {
   *blue = vec3f(0.0);
   *orange = vec3f(0.0);
+  if (listed_()) {
+    *orange = lampsNear_(at, n);
+  }
   let off: f32 = length(at);
-  if (gate_.gateOn_.x < 0.5 || off > 100.0) {
+  let shows_: f32 = gateReach_();
+  if (gate_.gateOn_.x < 0.5 || off > shows_) {
     return;
   }
   // (The disc: what of it is over what it stands on, each point of it as bright, both its faces; on a face as square as it is to it, as square as the disc
@@ -55,7 +87,10 @@ fn gateOn(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<function,
     let faces: f32 = max(0.0, (dot(n, v) / sqrt(d2 + 0.01) + 0.25) / 1.25);
     *blue += gate_.gatePlumeLight_.xyz * faces * 3.1415927 * gate_.gatePlume_.y * gate_.gatePlume_.y / (gate_.gatePlume_.y * gate_.gatePlume_.y + d2) * select(1.0, 0.5, at.z < 0.0);
   }
-  *blue *= (1.0 - gateHides_(at)) * (1.0 - smoothstep(60.0, 100.0, off));
+  *blue *= (1.0 - gateHides_(at)) * (1.0 - smoothstep(select(60.0, 0.6 * shows_, listed_()), shows_, off));
+  if (listed_()) {
+    return;
+  }
   // (Each lit chevron: a small lamp, its candela over the square of the distance.)
   for (var i: i32 = 0; i < 9; i++) {
     if (f32(i) >= gate_.gateChevrons_.w) {
@@ -69,15 +104,18 @@ fn gateOn(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<function,
 
 // The same with its waves thrown over it: at a pixel, of what its corners were told.
 fn gateWaved_(at: vec3f, blue: vec3f, orange: vec3f) -> vec3f {
-  if (gate_.gateOn_.x > 0.5 && length(at) < 100.0) {
+  if (gate_.gateOn_.x > 0.5 && length(at) < gateReach_()) {
     return blue * shimmer(at) + orange;
   }
-  return vec3f(0.0);
+  return select(vec3f(0.0), orange, listed_());
 }
 
 // All of it at once.
 fn gateFalls_(at: vec3f, n: vec3f) -> vec3f {
-  if (gate_.gateOn_.x < 0.5 || length(at) > 100.0) {
+  if (gate_.gateOn_.x < 0.5 || length(at) > gateReach_()) {
+    if (listed_()) {
+      return lampsNear_(at, n);
+    }
     return vec3f(0.0);
   }
   var blue: vec3f;

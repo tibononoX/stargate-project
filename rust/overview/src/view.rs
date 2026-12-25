@@ -18,7 +18,7 @@ pub mod trend;
 pub mod week;
 pub use branches::{Area, Feature, Knot, Stand, Stem, Tree};
 
-use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span, took};
+use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span};
 use crate::read::docs::{Budget, Bug, Later, Mend};
 use crate::read::git::Trunk;
 use crate::read::guess::usual;
@@ -29,9 +29,10 @@ use crate::read::place::key;
 use crate::read::record::{At, left};
 use crate::read::runs::Run;
 use crate::read::sessions::Session;
+use crate::read::steps::{Way, way};
 use crate::read::told::{Figure, Told};
 use crate::read::tokens::Tokens;
-use crate::read::turns::{self, AT_ONCE, Done, Turns, plain};
+use crate::read::turns::{self, AT_ONCE, Turns, plain};
 
 /// A bar's segments: a part of the whole is told by them.
 pub const SEGMENTS: usize = 40;
@@ -113,6 +114,8 @@ pub struct Slot {
     pub since: i64,
     /// How long such a one usually takes, ms.
     pub usual: Option<i64>,
+    /// How far it is, by its steps; none, where none was seen.
+    pub way: Option<Way>,
     pub timing: bool,
     /// It only holds its turn for the copy it left open.
     pub kept: bool,
@@ -234,8 +237,6 @@ pub struct View {
     pub machine: Machine,
     /// The games and tools open, and whose build each is.
     pub open: Vec<Row>,
-    /// What jobs at the computer take, by what they are: how many, the middle one's time.
-    pub jobs: Vec<Row>,
     /// The turns done today, in words.
     pub today: String,
     pub counts: Counts,
@@ -538,7 +539,7 @@ pub fn places(before: &[Option<(i64, String)>], slots: &[Slot]) -> Vec<Option<(i
 }
 fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
     let usual = usual(&r.turns.done, t);
-    Slot { job: job(t), who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, timing: t.timing, kept: t.kept && !t.play, play: t.play }
+    Slot { job: job(t), who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, way: way(&r.turns.done, t), timing: t.timing, kept: t.kept && !t.play, play: t.play }
 }
 
 /// A commit's words without what git's own say, and its first ones.
@@ -549,26 +550,6 @@ fn words(text: &str) -> String {
     };
     let t = t.strip_prefix("The Rust game: ").unwrap_or(t);
     crate::read::docs::short(&first_large(t))
-}
-
-/// By what the command is: what each was for differs every time, and a script's name says nothing.
-fn jobs(done: &[Done]) -> Vec<Row> {
-    let mut by: BTreeMap<String, Vec<i64>> = BTreeMap::new();
-    for d in done.iter().filter(|d| d.good) {
-        let what = plain(&turns::Ticket { purpose: String::new(), ..d.ticket.clone() });
-        let what = if what.starts_with("A script of its own") { "The sessions' own scripts".into() } else { what };
-        by.entry(what).or_default().push(d.ended - d.ticket.started.unwrap_or(d.ended));
-    }
-    let mut all: Vec<(i64, Row)> = by
-        .into_iter()
-        .map(|(what, mut t)| {
-            t.sort_unstable();
-            let mid = t[t.len() / 2];
-            (mid * t.len() as i64, Row { text: what, end: took(mid), when: format!("{} ×", t.len()), good: true, ..Row::default() })
-        })
-        .collect();
-    all.sort_by_key(|(sum, _)| -sum);
-    all.into_iter().map(|x| x.1).collect()
 }
 
 fn many(n: usize, one: &str) -> String {
@@ -720,7 +701,6 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         figures: r.told.figures.clone(),
         machine: r.machine.clone(),
         open: r.machine.open.iter().map(|o| Row { who: o.name.clone(), text: built_by(r, &o.path), whole: o.path.clone(), good: true, ..Row::default() }).collect(),
-        jobs: jobs(&r.turns.done),
         today: today(r, clock, now),
     }
 }

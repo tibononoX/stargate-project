@@ -6,6 +6,8 @@ struct Frame {
   u_across: vec3f,
   u_adapted: vec2f,
   u_airglow: vec3f,
+  // (How closed the wood round the gate is, 0 to 1: `shutOver_`. In a hole between two numbers: nothing after it moves.)
+  u_shut: f32,
   u_airs: vec4f,
   u_airs2: vec4f,
   u_albedo: f32,
@@ -221,6 +223,10 @@ struct Frame {
   u_wideIn: array<vec3f, 5>,
   u_wind: vec4f,
   u_zero: i32,
+  // (The woods he stands in or came by last: their crowns' colour seen from beside, as many firs among them. Last, so that nothing moves: `woodsMirrored_`.)
+  u_beside: vec4f,
+  // (What the northern lights cast under the middle of their ring, by colour; how much more light the eye there sees colours by, cd/m²: world/src/sky/northern.rs.)
+  u_auroraLand: vec4f,
 }
 
 struct Tree {
@@ -530,6 +536,7 @@ struct Ship {
   u_glow: f32,
   u_groundLight: vec3f,
   u_head: f32,
+  u_holds: array<vec4f, 2>,
   u_lid: array<vec3f, 6>,
   u_lift: f32,
   u_light: mat4x4f,
@@ -609,6 +616,11 @@ struct Gate_ {
   gateLamps_: array<vec4f, 9>,
   lavaOn_: vec4f,
   lavaAt_: array<vec4f, 8>,
+  // The small lamps, with the new light (sim/src/lamps.rs): the first corner of the ground they light, x and z, how many of its boxes a metre is, how many lamps there are;
+  // each one's place and reach, then its light; each box's lamps, a bit each.
+  lampsBy_: vec4f,
+  lampsAre_: array<vec4f, 256>,
+  lampsIn_: array<vec4u, 576>,
 }
 
 @group(0) @binding(2) var<uniform> gate_: Gate_;

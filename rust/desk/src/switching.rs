@@ -197,7 +197,10 @@ impl Flown {
         over.land.whole_room();
         over.land.hold_pages(true);
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
-        let old = std::mem::replace(&mut self.over, over);
+        let mut old = std::mem::replace(&mut self.over, over);
+        // (The far air's shade: a scene's own picture, and both have another from now on, or none.)
+        (old.air_shade, self.over.air_shade) = Default::default();
+        self.fires.clear();
         // (The look from high up as it was told, today's kept with --old-look.)
         let mut was_drawn = std::mem::replace(scene, next);
         // (A ride's tunnel goes on over the new one from this very frame.)
