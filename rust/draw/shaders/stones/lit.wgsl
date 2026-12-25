@@ -1,4 +1,4 @@
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, foot, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/strewn, relief, stones/dressed, stones/faced, stones/kinds, stones/seated
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, foot, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/strewn, relief, stones/dressed, stones/faced, stones/ice, stones/kinds, stones/seated
 
 // A world's own stone lit, a pixel: as today's rocks are (made/pass_things), in the trees' light as their wood; painted by its kind, in its rock's pictures
 // (stones/dressed), or plain where they are still to be painted; then its polish and its sheen, where its star shines off it.
@@ -20,7 +20,12 @@ fn main_() {
   let height_: f32 = v_spot.y * stoneTold_(kind, 0).w / v_over.y;
   var c: vec3f = v_color;
   rockPx_ = spotPx_;
-  if (wears_ >= 0) {
+  var clear_: f32 = 0.0;
+  if (isIced_(kind)) {
+    let ice_: vec4f = icedStone_(kind, on_, &bent_, v_ground.xyz, v_over.y, max(v_over.x, 0.0), v_rocky.z, v_grows.w, spotPx_, n.y);
+    c = ice_.xyz * v_shade_;
+    clear_ = ice_.w;
+  } else if (wears_ >= 0) {
     c = stoneDressed_(kind, wears_, on_, &bent_, v_color, v_grows.xy, v_rocky.z, left_, v_grows.w, spotPx_, n.y, dot(n, fr.u_shady), height_);
   }
   n = normalize(v_to * bent_);
@@ -50,6 +55,7 @@ fn main_() {
     return;
   }
   c = litTree(falls_, reflects(c), n, 0.0, left_, vec4f(0.0), way, open_);
+  c += icedLight_(falls_, clear_ * (1.0 - foot_.w) * (1.0 - snowed_), v_at, n, out_, way, v_over.y, v_rocky.z, left_, open_);
   let how_: vec4f = stoneTold_(kind, 2);
   if (how_.z + how_.w > 0.01) {
     let back_: f32 = max(0.0, dot(reflect(way, normalize(mix(normalize(v_out), n, 0.5))), falls_.to));

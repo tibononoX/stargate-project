@@ -95,5 +95,8 @@ struct World_ {
   // whose blocks end before it: none): the share of the ground under its large ones, its middle ones, its small ones, where its way has all it may; how
   // round, 0 to 1 (stonesUnder.wgsl).
   stoneUnder_: array<vec4f, 16>,
+  // What stands on its ice and what broke off it (iceStands.wgsl): the most of them a square metre holds, on the small cells and on the big ones; 1 where there is
+  // no air, the sun's blades (0 in today's game).
+  stoneIce_: vec4f,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

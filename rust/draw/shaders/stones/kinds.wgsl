@@ -23,6 +23,13 @@ fn stoneSide_(told: f32) -> vec3f {
   return normalize(vec3f(p - select(vec2f(-back), vec2f(back), p >= vec2f(0.0)), deep));
 }
 
+// Whether a kind is of ice (stones/ice.wgsl; its last row: forms::rocks::looks `ICE_BEDS`, where a rock tells how it lies in layers); whether it stands, or fell;
+// whether it is old and grey, where there is no air; how much of its ground's colour is in what fell, the smaller the more (`r` its ball's half width, m).
+fn isIced_(kind: i32) -> bool { return (i32(stoneTold_(kind, 7).w + 0.5) >> 3u) == 6; }
+fn icedStands_(kind: i32) -> bool { return stoneTold_(kind, 4).x > 0.5; }
+fn icedOld_(kind: i32) -> bool { return stoneTold_(kind, 4).y < 0.5; }
+fn icedGround_(r: f32) -> f32 { return 0.62 * (1.0 - 0.55 * smoothstep(0.5, 1.7, r)); }
+
 // A kind and its model's level in the number a stone lying is told by: 0 to 63 its kind, then 64 for its middle level.
 fn stoneKind_(own: f32) -> i32 { return i32(own + 0.5) & 63; }
 fn stoneLevel_(own: f32) -> i32 { return i32(own + 0.5) >> 6u; }

@@ -14,10 +14,12 @@ pub struct Painted {
     pub beds: usize,
     pub lumps: bool,
 }
+/// What tells the card a stone is of ice (draw/shaders/stones/ice.wgsl), where a rock tells how it lies in layers.
+pub const ICE_BEDS: usize = 6;
 const fn painted(family: Family, folder: &'static str, looks: usize, (rind, beds, lumps): (usize, usize, bool)) -> Painted {
     Painted { family, folder, looks, rind, beds, lumps }
 }
-pub const PAINTED: [Painted; 9] = [
+pub const PAINTED: [Painted; 10] = [
     painted(Family::Plutonic, "granite", 3, (0, 0, false)),
     painted(Family::Volcanic, "basalt", 3, (3, 0, false)),
     painted(Family::Clastic, "sandstone", 2, (0, 1, false)),
@@ -27,6 +29,7 @@ pub const PAINTED: [Painted; 9] = [
     painted(Family::Pyroclastic, "scoria", 3, (0, 0, true)),
     painted(Family::Gneiss, "gneiss", 2, (0, 4, false)),
     painted(Family::Conglomerate, "conglomerate", 2, (0, 0, true)),
+    painted(Family::Ice, "ice", 2, (0, ICE_BEDS, false)),
 ];
 /// A rock's place in `PAINTED`.
 pub fn rock_of(family: Family) -> usize {
@@ -75,8 +78,15 @@ pub fn worn_by(seed: u32, (family, way): (Family, Way), (wide, worn): (f64, bool
         (Family::Pyroclastic, Way::Lava) if wide < 0.6 => 2,
         (Family::Pyroclastic, w) => usize::from(matches!(w, Way::InPlace | Way::Field)),
         (Family::Conglomerate, w) => usize::from(matches!(w, Way::Fallen | Way::Frost)),
+        // (Its breaks; where the frost and the sun have eaten it, its other one, on the same stone: draw/shaders/stones/ice.wgsl lays both.)
+        (Family::Ice, _) => 0,
     };
-    Worn { own: picture(look), other: (family == Family::Foliated).then(|| (picture(1), VEINED)) }
+    let other = match family {
+        Family::Foliated => Some((picture(1), VEINED)),
+        Family::Ice => Some((picture(1), 0.0)),
+        _ => None,
+    };
+    Worn { own: picture(look), other }
 }
 /// One look of a rock's and no other (the Ascended Editor's, side by side).
 pub fn wearing(family: Family, look: usize, worn: bool) -> Worn {
@@ -110,7 +120,7 @@ mod tests {
             all.extend(pictures(kinds).into_iter().map(|p| (p.rock, p.look)));
         }
         let kept: usize = PAINTED.iter().map(|p| p.looks).sum();
-        assert_eq!((all.len(), kept), (21, 21));
+        assert_eq!((all.len(), kept), (23, 23));
         assert!(all.iter().all(|(rock, look)| *look < PAINTED[*rock].looks));
     }
     /// What broke lately wears a broken picture, what water rolled a worn one; a world's gneiss is one body of rock; a kind's look is the same each time.

@@ -1,7 +1,7 @@
 // Where a world's own stones lie (the plant maker's slice 5, docs/plant-maker-plan/06-stones.md and 13): of the cells what lies there is drawn in, each by
 // a number of its own, apart from what else its cell would hold, so that nothing else moves; as many as each kind's law has there, by its cover, its
 // slope, its gravel, a crater's throw, frost's rings. Its block's rows: world/src/numbers/stones.rs `laid`; none where its stoneMany_ is 0 (today's game).
-//! uses: clusters, made/blocks, made/relief, stonesUnder, sums, world
+//! uses: clusters, iceStands, made/blocks, made/pieces, made/relief, stonesUnder, sums, world
 
 // The things' numbers they have (forms::things::STONES), in their order: 1 to 8, 11, 12, 50 to 55. Which of them a thing's number is; under 0: none.
 fn stoneNth_(kind: i32) -> i32 {
@@ -26,7 +26,10 @@ fn stoneRow_(nth: i32, k: i32) -> vec4f {
 // A cell's own number, 0 to 1; how stony its place is, how much a fresh crater threw there; how many gather there, of their mean (clusters.wgsl); whether
 // something else may lie in it.
 var<private> stoneU_: f32 = 2.0;
-var<private> stoneBy_: vec2f = vec2f(0.0);
+var<private> stoneBy_: vec4f = vec4f(0.0);
+// How near it is to what stands on its ice; how bare that ice is, from what its land tells of its water (ice.wgsl `iceRead`).
+var<private> stoneBare_: f32 = 0.0;
+var<private> stoneAt_: vec3f = vec3f(0.0);
 var<private> stoneGroup_: f32 = 1.0;
 var<private> stoneElse_: bool = true;
 
@@ -38,7 +41,9 @@ fn stonesHere_(even: f32, many: f32) -> f32 {
 fn stoneMost_(gravel: f32) -> f32 {
   let t: vec4f = world_.stoneTop_[select(0, 1, fr.u_what == 1)];
   let many: f32 = fr.u_area * select(t.x * stoneBy_.x + t.y + t.z * stoneBy_.y, t.w, gravel > 0.45);
-  return max(many, stonesHere_(0.0, many));
+  // (On its ice, no other ground's: the more of the two.)
+  let ice: f32 = fr.u_area * select(world_.stoneIce_.x, world_.stoneIce_.y, fr.u_what == 1) * iceMost_(stoneBy_.z);
+  return max(max(many, stonesHere_(0.0, many)), ice);
 }
 // Whether anything may lie in a cell: something else, or a stone, on gravel or off it, before its land is read. own: a number of its cell's own; free: no
 // termite mound's.
@@ -49,7 +54,11 @@ fn stoneMay_(else_: bool, own: u32, free: bool, q: vec3f, up: vec3f) -> bool {
     return else_;
   }
   stoneU_ = f32(own >> 8u) / 16777216.0;
-  stoneBy_ = vec2f(stonyPatch_(q), 0.0);
+  stoneBy_ = vec4f(stonyPatch_(q), 0.0, 0.0, 1.0);
+  if (world_.stoneIce_.x + world_.stoneIce_.y > 0.0) {
+    stoneBy_.z = iceCrowd_(q);
+    stoneAt_ = q;
+  }
   let group: vec2f = gathered_(q).many;
   stoneGroup_ = select(group.x, group.y, fr.u_what == 1);
   if (world_.stoneTop_[0].z > 0.0) {
@@ -59,6 +68,7 @@ fn stoneMay_(else_: bool, own: u32, free: bool, q: vec3f, up: vec3f) -> bool {
 }
 // The same, its gravel known: what else lies there is none on gravel.
 fn stoneStill_(gravel: f32) -> bool {
+  stoneBare_ = clamp(0.25 * (-60.0 - lastWater.x), 0.0, 1.0);
   return (stoneElse_ && gravel <= 0.45) || stoneU_ < stoneMost_(gravel);
 }
 
@@ -96,6 +106,9 @@ fn stoneHere_(kind: i32, cover: i32, c: vec2i, f: vec2f, up: vec2f, gravel: f32,
   }
   let steep: vec2f = sqrt(max(vec2f(0.0), 1.0 - up * up)) / max(up, vec2f(1e-3));
   let hold: f32 = fr.u_area * (1.0 - smoothstep(0.9, 1.25, steep.y));
+  if (cover == 0 && stoneBy_.z > 0.0) {
+    stoneBy_.w = iceBreaks_(stoneAt_, steep.x, stoneBare_);
+  }
   // (Each kind's by its law, then those that gather as their groups have them.)
   var own: array<f32, 16>;
   var sum: vec2f = vec2f(0.0);
@@ -105,7 +118,7 @@ fn stoneHere_(kind: i32, cover: i32, c: vec2i, f: vec2f, up: vec2f, gravel: f32,
     let sized: vec4f = stoneRow_(i, 0);
     let many: f32 = select(sized.z, sized.w, fr.u_what == 1);
     if (many > 0.0 && stoneOn_(r, cover)) {
-      own[i] = hold * many * stoneThere_(i32(r.z) & 7, cover, c, f, steep.x, gravel, seaOver);
+      own[i] = hold * many * stoneThere_(i32(r.z) & 15, cover, c, f, steep.x, gravel, seaOver);
       sum += select(vec2f(own[i], 0.0), vec2f(0.0, own[i]), stoneGathers_(r));
     }
   }

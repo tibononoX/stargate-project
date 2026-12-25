@@ -28,8 +28,10 @@ pub fn laid_out(k: &Stone, nth: usize, r: &mut Stream) -> Laid {
     let buried = k.buried[1] - (k.buried[1] - k.buried[0]) * (nth as f64 + r.share()) / k.forms.max(nth + 1) as f64;
     match k.way {
         Way::InPlace => Laid { pieces: outcrop(k, r), buried, dip: 0.0 },
+        Way::Tower => Laid { pieces: tower(k, nth, r), buried, dip: 0.0 },
+        Way::Blade => Laid { pieces: blades(k, r), buried, dip: 0.0 },
         // (Every third a heap: a few come to rest together, one model.)
-        Way::Fallen | Way::Lava | Way::Crater if nth % 3 == 2 => Laid { pieces: heap(k, r), buried: 0.0, dip: 0.0 },
+        w if w.heaps() && nth % 3 == 2 => Laid { pieces: heap(k, r), buried: 0.0, dip: 0.0 },
         _ => {
             let dip = if k.dip[1] > 0.0 { between(r, k.dip[0], k.dip[1]) } else { 0.0 };
             one(k, r, dip, buried)
@@ -133,6 +135,84 @@ fn heap(k: &Stone, r: &mut Stream) -> Vec<Piece> {
     out
 }
 
+/// How one spire stands: how high, how wide at its foot; how many times narrower one way than the other; which way that is, radians; how far it leans,
+/// along x and z, a slope.
+struct Spire {
+    high: f64,
+    wide: f64,
+    thin: f64,
+    about: f64,
+    lean: [f64; 2],
+}
+/// A spire of ice (docs/rust-plan/20, part 15, I5), its foot's middle at `at`: seven flat broken sides that lean in, most hardly, one or two much; its top
+/// broken off aslant, twice.
+fn spire(r: &mut Stream, s: &Spire, at: [f64; 2]) -> Solid {
+    // (A side that faces by `a` in its own measure, where it is as wide each way: `out` from its middle there, leaning in by `up`; narrowed, turned, leant.)
+    let side = |a: f64, up: f64, out: f64| {
+        let (u, v) = (cos(a), s.thin * sin(a));
+        let (x, z) = (u * cos(s.about) - v * sin(s.about), u * sin(s.about) + v * cos(s.about));
+        let raw = [x, up - s.lean[0] * x - s.lean[1] * z, z];
+        let k = 1.0 / base::sums::length(raw);
+        Side { n: raw.map(|v| v * k), d: (out + x * at[0] + z * at[1]) * k }
+    };
+    let (keen, from) = (s.thin > 2.0, r.share() * ROUND);
+    let steep = if keen { 1.1 } else { between(r, 0.6, 1.1) };
+    let mut sides = Vec::new();
+    for i in 0..7 {
+        let a = from + (f64::from(i) + 0.8 * (r.share() - 0.5)) * ROUND / 7.0;
+        let own = r.share();
+        let up = s.wide / s.high * (0.05 + (steep - 0.05) * own * own);
+        sides.push(side(a, up, s.wide * between(r, 0.72, 1.06)));
+    }
+    for _ in 0..2 {
+        let (a, up) = (r.share() * ROUND, if keen { 0.5 } else { between(r, 1.0, 3.0) });
+        sides.push(side(a, up, up * s.high * between(r, 0.66, 0.98)));
+    }
+    (sides, UP)
+}
+/// One cracked aslant across, its upper part slid a little down along the crack: no gap opens.
+fn slid(r: &mut Stream, (sides, up): Solid, s: &Spire) -> [Solid; 2] {
+    let (a, by) = (r.share() * ROUND, s.wide * between(r, 0.1, 0.22));
+    let n = unit([0.3 * cos(a), 1.0, 0.3 * sin(a)]);
+    let d = n[1] * s.high * between(r, 0.28, 0.6);
+    let (mut low, mut top) = (sides.clone(), sides);
+    low.push(Side { n, d });
+    top.push(Side { n: n.map(|v| -v), d: -d });
+    let way = [cos(a), -0.3, sin(a)].map(|v| v * by);
+    [(low, up), moved((top, up), way)]
+}
+/// A tower: one spire, on most of its forms cracked across and slid, thin on some; what split from it beside it, lower, leaning on it or away.
+fn tower(k: &Stone, nth: usize, r: &mut Stream) -> Vec<Piece> {
+    let wide = between(r, 0.2, 0.36);
+    let main = Spire { high: 1.0, wide, thin: if nth % 3 == 1 { between(r, 2.1, 2.8) } else { between(r, 1.05, 1.5) }, about: r.share() * ROUND, lean: [between(r, -0.13, 0.13), between(r, -0.13, 0.13)] };
+    let whole_ = spire(r, &main, [0.0; 2]);
+    let mut out: Vec<Solid> = if nth % 4 != 3 { slid(r, whole_, &main).into() } else { vec![whole_] };
+    let (from, many) = (r.share() * ROUND, 1 + (r.share() * 2.6).floor() as usize);
+    for i in 0..many {
+        let a = from + (i as f64 + 0.4 * (r.share() - 0.5)) * ROUND / many.max(2) as f64;
+        let high = between(r, 0.18, 0.56);
+        let lean = -between(r, -0.3, 0.34);
+        let one = Spire { high, wide: 0.3 * high + 0.03, thin: between(r, 1.0, 1.9), about: r.share() * ROUND, lean: [lean * cos(a), lean * sin(a)] };
+        out.push(spire(r, &one, [cos(a) * wide, sin(a) * wide]));
+    }
+    out.into_iter().map(|s| whole(s, k, 0, between(r, 0.96, 1.04))).collect()
+}
+/// Blades: three to five thin ones side by side, all leaning one way, as the sun cut them.
+fn blades(k: &Stone, r: &mut Stream) -> Vec<Piece> {
+    let (many, lean) = (3 + (r.share() * 3.0).floor() as usize, between(r, 0.1, 0.34));
+    let tallest = (r.share() * many as f64).floor() as usize;
+    (0..many)
+        .map(|i| {
+            let high = if i == tallest { 1.0 } else { between(r, 0.3, 0.85) };
+            // (Its broad sides to the sun, all alike within a few degrees.)
+            let one = Spire { high, wide: between(r, 0.2, 0.3) * (0.3 + 0.7 * high), thin: between(r, 2.8, 4.2), about: between(r, -0.12, 0.12), lean: [between(r, -0.05, 0.05), lean] };
+            let at = [between(r, -0.12, 0.12), 0.17 * (i as f64 - 0.5 * (many - 1) as f64) + between(r, -0.03, 0.03)];
+            let solid = spire(r, &one, at);
+            whole(solid, k, 0, between(r, 0.96, 1.04))
+        })
+        .collect()
+}
+
 /// The bedrock where it shows: granite and gneiss in heaped blocks still in their places (a tor, one to three tiers), basalt in columns of as many sides
 /// as its own, sandstone in ledges, limestone in blocks with gaps between, slate on its edge, quartzite in spires, scoria and conglomerate in knolls.
 fn outcrop(k: &Stone, r: &mut Stream) -> Vec<Piece> {
@@ -218,7 +298,8 @@ fn outcrop(k: &Stone, r: &mut Stream) -> Vec<Piece> {
             let up = size[1] * between(r, -0.2, 0.3);
             bedded(r, size, k, k.wear.min(2), k.bed).into_iter().map(|p| stood(moved_piece(turned_piece(p, ALONG, lean), [0.0, up, 0.0]))).collect()
         }
-        Family::Pyroclastic | Family::Conglomerate => (0..3)
+        // (Ice breaks through in lumps too, wherever a kind of it is asked for in place.)
+        Family::Pyroclastic | Family::Conglomerate | Family::Ice => (0..3)
             .map(|i| {
                 let part = 1.0 - 0.28 * f64::from(i);
                 let own = lump(r, [0.42 * part, 0.34 * part, 0.36 * part], 24, [0.78, 1.0]);

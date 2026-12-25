@@ -81,6 +81,10 @@ fn main_() {
   v_much = vec2f(grows.x * worn.w, skin.x);
   // (Its ground over its foot, as near: its colour; how far its foot is under its ball's middle, of its radius, out from that ground, and what that ground is made of.)
   let soil_: vec4f = groundAt_(cover, south, snowOn(cover, warmNow(a_own.z, a_own.w, south), where_ >> 6u), foot.xz);
+  if (isIced_(kind)) {
+    // (Ice: as near on the whole, what fell of its ground's colour, what stands with the light that comes through it.)
+    v_tintA = select(mix(stone, soil_.xyz, icedGround_(r)), stone + vec3f(0.02, 0.06, 0.07), icedStands_(kind));
+  }
   v_soil = vec4f(soil_.xyz, 4.0 * soil_.w + 2.0 + clamp(dot(foot - centre, to[1]) / r, -1.9, 1.9));
   v_snow = snowOn(cover, warmNow(a_own.z, a_own.w, south), where_ >> 6u);
   v_shown = vec2f(0.0, shown);

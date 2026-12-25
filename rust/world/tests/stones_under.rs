@@ -1,7 +1,7 @@
 //! The stones too small to be things, which a ground is painted with (world/rules/stonesUnder.wgsl; docs/rust-plan/20, small stones), and how a ground's gather:
 //! asked of the rule alone.
 use base::bytemuck::Zeroable;
-use base::num::{V2, V3};
+use base::num::{V3, V4};
 use forms::rocks::kinds::{MOST, Way};
 use rules::environment::seeded_planet;
 use rules::system::star_system;
@@ -24,11 +24,12 @@ fn a_ground_is_painted_with_the_stones_too_small_to_be_things() {
         let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit_as_today(&env, seed), None).0;
         let whose = Whose { seed, env: &env, system: &system, body: &system.planet, saved: &world::numbers::UNSAVED };
         let (block, all, on) = (world::numbers::of(&whose, &map), stones::of_map(&map, &whose), covers_of(&map));
-        let ask = |cover: usize, steep: f32, gravel: f32, stony: f32| {
-            let v = State::new(&block).stonesUnder_(cover as i32, steep, gravel, V2::new(stony, 0.0), FAR, 0.4).mean;
+        let by = |cover: usize, steep: f32, gravel: f32, by: V4| {
+            let v = State::new(&block).stonesUnder_(cover as i32, steep, gravel, by, FAR, 0.4).mean;
             assert!([v.x, v.y, v.z, v.w].iter().all(|v| (0.0..=1.0).contains(v)), "{seed} {cover}: {v:?}");
             (f64::from(v.x + v.y + v.z), v)
         };
+        let ask = |cover: usize, steep: f32, gravel: f32, stony: f32| by(cover, steep, gravel, V4::new(stony, 0.0, 0.0, 0.0));
         println!("\nworld {seed}, % of the ground, large, middle, small:");
         for (c, cover) in COVERS.iter().enumerate() {
             if !on.iter().flatten().any(|q| Cover::Map(*q) == *cover) {
@@ -40,6 +41,9 @@ fn a_ground_is_painted_with_the_stones_too_small_to_be_things() {
             assert!(level.0 <= stony.0 && level.0 <= slope.0, "{seed}: {cover:?}");
             if matches!(cover, Cover::Map(Q::Ice | Q::SandSea)) {
                 assert!(stony.0 + slope.0 + bar.0 == 0.0, "{seed}: stones on its ice or its dunes");
+                // (But the bits of what stands on its ice, round it: iceStands.wgsl.)
+                let bits = by(c, 0.1, 0.0, V4::new(1.0, 0.0, 0.6, 1.0)).0;
+                assert!((bits > 0.005) == (matches!(cover, Cover::Map(Q::Ice)) && all.iter().any(|k| k.way == Way::Block)), "{seed}: {cover:?}, {bits} of its ice's bits");
             } else if all.iter().any(|k| k.way == Way::River) && all.len() < MOST {
                 assert!(bar.0 > 0.15 && bar.1.w > 0.7, "{seed}: {cover:?}: {bar:?}");
             }

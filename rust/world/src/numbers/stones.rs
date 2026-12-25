@@ -4,7 +4,7 @@
 //! small to be things (`stoneUnder_`), which its ground is painted with by the same rule (world/rules/stonesUnder.wgsl); read back from the block by
 //! kind, so that the processor's things are as big as the rules made them (`super::sown`).
 pub use ::forms::rocks::kinds::Stone;
-use ::forms::rocks::kinds::{MOST, ROOM, Way, stones_in, whose};
+use ::forms::rocks::kinds::{MOST, Way, stones_in, whose};
 pub use ::forms::rocks::laws::BIG;
 use ::forms::rocks::laws::{CAPS, Lot};
 use ::forms::things::{STONES, stone_of};
@@ -39,6 +39,9 @@ enum Pattern {
     Shore = 6,
     /// Anywhere on its covers.
     Even = 7,
+    /// Where ice stands (world/rules/iceStands.wgsl); round what stands there.
+    Stands = 8,
+    Shed = 9,
 }
 const fn pattern(way: Way) -> Pattern {
     match way {
@@ -50,13 +53,17 @@ const fn pattern(way: Way) -> Pattern {
         Way::Frost => Pattern::Rings,
         Way::Crater => Pattern::Crater,
         Way::Ice | Way::Lava => Pattern::Even,
+        Way::Tower | Way::Blade => Pattern::Stands,
+        Way::Block => Pattern::Shed,
     }
 }
 /// Whether a way's stones gather in groups (world/rules/clusters.wgsl): not the wind's pavement, close and even; nor frost's, in rings; nor ice's, left
-/// alone anywhere.
+/// alone anywhere; nor what stands on ice, in crowds of its own.
 const fn gathers(way: Way) -> bool {
-    !matches!(way, Way::Wind | Way::Frost | Way::Ice)
+    !matches!(way, Way::Wind | Way::Frost | Way::Ice | Way::Tower | Way::Blade | Way::Block)
 }
+/// What tells a kind that gathers from its pattern, in their one number (world/rules/stonesUnder.wgsl).
+const GATHERS: u32 = 16;
 
 /// A world's own stones.
 pub fn of_map(map: &GlobeMap, world: &Whose) -> Vec<Stone> {
@@ -103,15 +110,16 @@ pub fn laid(w: &mut World_, map: &GlobeMap, on: &[Option<Q>], world: &Whose) {
     let many = many(&all, &covers);
     let mut rows = [[0f32; 4]; ROWS];
     // (The most a cell holds: over every cover, the sum of its kinds' of each pattern.)
-    let mut top = [[0f64; 4]; 2];
+    let mut top = [[0f64; 5]; 2];
     for bit in 0..COVERS.len() {
-        let mut here = [[0f64; 4]; 2];
+        let mut here = [[0f64; 5]; 2];
         for (i, k) in all.iter().enumerate().filter(|(i, _)| covers[*i] >> bit & 1 == 1) {
             let col = match pattern(k.way) {
                 Pattern::Patches | Pattern::Bedrock | Pattern::Shore => 0,
                 Pattern::Crater => 2,
                 Pattern::Gravel => 3,
                 Pattern::Steep | Pattern::Rings | Pattern::Even => 1,
+                Pattern::Stands | Pattern::Shed => 4,
             };
             for (sum, m) in here.iter_mut().zip(many[i]) {
                 sum[col] += m;
@@ -132,9 +140,10 @@ pub fn laid(w: &mut World_, map: &GlobeMap, on: &[Option<Q>], world: &Whose) {
         rows[EACH * i + 1] = knots(s);
         rows[EACH * i + 2] = knots(b);
         rows[EACH * i + 3] = [ends(s)[0], ends(s)[1], ends(b)[0], ends(b)[1]];
-        rows[EACH * i + 4] = [(covers[i] & 0xffff) as f32, (covers[i] >> 16) as f32, (pattern(k.way) as u32 + 8 * u32::from(gathers(k.way))) as f32, ROOM as f32];
+        rows[EACH * i + 4] = [(covers[i] & 0xffff) as f32, (covers[i] >> 16) as f32, (pattern(k.way) as u32 + GATHERS * u32::from(gathers(k.way))) as f32, k.room() as f32];
     }
-    (w.stoneMany_, w.stoneTop_, w.stoneKinds_) = (all.len() as f32, top.map(|t| four(t.map(|v| v as f32))), rows.map(four));
+    (w.stoneMany_, w.stoneTop_, w.stoneKinds_) = (all.len() as f32, top.map(|t| four([0, 1, 2, 3].map(|k| t[k] as f32))), rows.map(four));
+    w.stoneIce_ = four([top[0][4] as f32, top[1][4] as f32, f32::from(u8::from(all.iter().any(|k| k.way == Way::Blade))), 0.0]);
     w.stoneUnder_ = core::array::from_fn(|i| {
         let Some(k) = all.get(i) else { return four([0.0; 4]) };
         let [large, middle, small] = k.under.map(|v| (part(&all, i) * v) as f32);

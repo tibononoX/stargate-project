@@ -31,7 +31,7 @@ macro_rules! names {
 names!(MUSHROOM_NAMES, fungi::FORMS, 7);
 names!(HERB_NAMES, herbs::FORMS, 36);
 names!(BUSH_NAMES, shrubs::FORMS, 40);
-names!(ROCK_NAMES, ROCKS, 9);
+names!(ROCK_NAMES, ROCKS, 10);
 
 /// A number as a form's ranges keep it: a range or one, a count or not.
 trait Figure: Sized {

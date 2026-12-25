@@ -69,6 +69,8 @@ fn met(lying: &crate::lying::Lying, p: &Placed, chart: &Chart, at: [f64; 2], rea
         if stone.is_none() && foot.is_none() {
             continue;
         }
+        // (What is larger than that, a tower of ice 40 m high, from as far as it stands out.)
+        let reach = if stone.is_some() { reach.max(0.6 * t.size + 2.0) } else { reach };
         if (x - at[0]) * (x - at[0]) + (z - at[1]) * (z - at[1]) > reach * reach {
             continue;
         }
