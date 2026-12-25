@@ -62,6 +62,12 @@ impl Arriving {
         let says = self.bringing.says().map_or(String::new(), |s| format!(", {}", s.0));
         Some(format!("{:?}, {:.4e} m over it, {left}, its nose {:.0}° left of the way there, {:.0}° under it{says}", t.of, base::sums::length(to) - t.radius, off[0], off[1]))
     }
+    /// The way from the planet's middle to the place of its own land gone to: none for another body.
+    pub fn on(&self) -> Option<V3> {
+        let t = self.target.filter(|t| !matches!(t.of, Of::Body(_)))?;
+        let far = base::sums::length(t.at);
+        Some(t.at.map(|v| v / far))
+    }
     /// Another world's frame: a place of the last one is no target there.
     pub fn over(&mut self) {
         self.target = self.target.filter(|t| matches!(t.of, Of::Body(_)));

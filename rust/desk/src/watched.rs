@@ -281,6 +281,11 @@ fn jumper(f: &Flown, p: &crate::piloting::Piloting, out: &mut Vec<ui::DevLine>) 
     out.push(Row("Speed", format!("{fast:.1} m/s, {:.0} km/h", fast * 3.6)));
     out.push(Row("Throttle", format!("{:.0} %", f.controls.throttle() * 100.0)));
     out.extend(f.hud.modes.arriving.told(p, r).map(|t| Row("Goes to", t)));
+    out.extend(f.hud.modes.arriving.on().map(|way| {
+        let place = f.over.place();
+        let [lat, lon] = world::other_world::lat_lon_on_planet(place.mapped.facts.seed, place.globe.to_map(way)).map(f64::to_degrees);
+        Row("Its place", format!("{lat:.4},{lon:.4}"))
+    }));
     out.push(Row("Radar", p.high.map_or("none".into(), |h| metres(h.max(0.0)))));
     let g = f.moment.frame.u_groundLight;
     out.push(Row("Land's light", format!("{:.2}, a display's pane {:.1} times as dark over it", g.y, crate::hud::over_land([g.x, g.y, g.z]))));

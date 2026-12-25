@@ -11,10 +11,11 @@ use sound::calls::{Chorus, ChorusKind, call_of};
 use sound::clips::Clips;
 use sound::covers::{COVERS, lot_of};
 use sound::ears::{Ears, Layout};
+use sound::flock::Flock;
 use sound::layers::{Place, Voice as Named};
-use sound::life::{Moment, Warmth, pace};
+use sound::life::{self, Moment, Warmth, pace};
 use sound::loudness::Range;
-use sound::made::{Drive, Gen};
+use sound::made::{Drive, Drone, DroneKind, Gen};
 use sound::mixer::Order;
 use sound::nights::{Caller, Voice, nature};
 use sound::own::{NIGHT, Own};
@@ -24,6 +25,7 @@ use sound::score::{Hearing, Listener, World};
 use sound::strange::Strange;
 use sound::swarm::Swarm;
 use sound::wind::Spot;
+use sound::wings::{FEW, Wings};
 
 fn played(mut g: Gen, seconds: f32) -> Vec<f32> {
     let (clips, mut all, mut out) = (Clips::default(), Vec::new(), [0.0; 128]);
@@ -109,6 +111,46 @@ fn an_alien_wood_is_as_loud_as_before_keeps_no_beat_and_its_calls_run_through_it
         }
     }
     assert!(off.is_empty(), "{off:?}");
+}
+
+/// The birds afar: one now and then in a slow hour, over one another at dawn, from silence to silence; each song the kind's own.
+#[test]
+fn birds_afar_sing_over_one_another_at_dawn_and_seldom_by_day() {
+    let life::DroneOf::Flock(kinds, _) = (0..COVERS.len()).find_map(|c| lot_of(c, &world()).flock).expect("birds afar") else { panic!("no birds") };
+    let sings = |busy: f32| {
+        let x = round(
+            |k| {
+                let mut g = Gen::Flock(Flock::new(kinds, k, RATE));
+                g.drive(Drive { a: busy, ..Drive::default() });
+                g
+            },
+            90.0,
+        );
+        // (How much of the time one is heard.)
+        let on = goes(&x).iter().filter(|l| **l > level(&x) - 15.0).count() as f32 / goes(&x).len() as f32;
+        (level(&x), on, x.iter().fold(0.0f32, |m, v| m.max(v.abs())), worst_click(&x))
+    };
+    let (dawn, day) = (sings(1.0), sings(0.1));
+    println!("birds afar at dawn {dawn:.2?}, by day {day:.2?}");
+    assert!(dawn.1 > 0.6 && day.1 < 0.6 * dawn.1 && day.1 > 0.02 && dawn.2 < 3.0, "{dawn:?} {day:?}");
+    assert!((-26.0..-14.0).contains(&dawn.0), "{}", dawn.0);
+}
+
+/// Bees, flies and midges, one by one past the ear: as loud as the bees' hum was, never for long as loud as they were a moment ago, now one near, now none.
+#[test]
+fn insects_on_the_wing_come_and_go_as_loud_as_the_plain_hum() {
+    let plain = level(&round(|k| Gen::Drone(Drone::new(DroneKind::Bees(220.0), k, RATE)), 20.0));
+    for hz in [170.0, 220.0, 550.0] {
+        let sides: Vec<_> = (0..6).map(|k| round(|s| Gen::Wings(Wings::new(hz, FEW, s ^ (k * 77))), 60.0)).collect();
+        let own = 10.0 * (sides.iter().map(|x| 10f32.powf(0.1 * level(x))).sum::<f32>() / 6.0).log10();
+        let one = played(Gen::Wings(Wings::new(hz, 2, 5)), 60.0);
+        let mut by: Vec<f32> = one.chunks(RATE as usize).map(level).collect();
+        by.sort_by(f32::total_cmp);
+        let goes_by = by[by.len() * 9 / 10] - by[by.len() / 10];
+        let (peak, click) = (sides.iter().flatten().fold(0.0f32, |m, v| m.max(v.abs())), worst_click(&one));
+        println!("wings at {hz}: {own:.1} dBFS, the plain hum {plain:.1}; over {goes_by:.1} dB; its peak {peak:.2}, its worst step {click:.0}");
+        assert!((own - plain).abs() < 1.5 && goes_by > 4.0 && peak < 3.0 && click < 45.0, "{hz}");
+    }
 }
 
 /// The frogs of a water afar, whichever of their four calls they have: as loud as the plain chorus was, never silent, on no beat, more of them and then fewer.

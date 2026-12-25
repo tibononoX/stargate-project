@@ -78,6 +78,8 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Hushed behind the gate's water**: the world all but gone in there, one's own steps close; a rush as the wormhole takes one
 - **The wind one sees**: the gusts heard are those that cross the grass and sway the trees
 - **Alien woods that answer**: a call begun by one, taken up by its neighbours, run through the wood; each world its own
+- **A dawn chorus**: birds in the distance on every side, many at dawn, few by day
+- **Flies and midges** over tundra, bogs and swamps; bees that fly past one
 - **Menus one hears**: a soft press, a tick along a bar, a quiet note as a screen opens or shuts
 - To come: the last animal voices (The sound)
 

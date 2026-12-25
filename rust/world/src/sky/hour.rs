@@ -12,6 +12,7 @@ use rules::vec3::{dot3, scale3, sub3};
 use rules::weather::{Skies, Weather, WeatherKind, decks_of};
 use std::f64::consts::PI;
 
+use super::faces::SunFace;
 use super::{Eye, ORBIT_FROM, Sky, SkyPlanet, UP};
 
 /// The Sun's radius from Earth, radians: what moons' sizes are told in.
@@ -21,6 +22,8 @@ const MOONS_LIT: usize = 3;
 pub const BODIES_LIT: usize = 6;
 /// What a world's sunsets leave of a moon in its shadow: a dim copper.
 const COPPER: V3 = [0.11, 0.035, 0.012];
+/// All the light of a corona beside its disc's, by how bright it is at the disc's edge (its law, draw/shaders/suns.wgsl, summed out to twelve radii).
+const CORONA: f64 = 0.34;
 
 /// In the sky's ways: right, up, ahead.
 #[derive(Clone, Copy, Debug, Default)]
@@ -91,7 +94,9 @@ pub struct Aurora {
     pub now: AuroraNow,
     pub pole: V3,
     pub night: V3,
+    /// What it gives the land, a share of its star's light now; the same, by itself.
     pub land: V3,
+    sent: V3,
     pub from: V3,
     pub sky: V3,
 }
@@ -99,6 +104,13 @@ pub struct Aurora {
 #[derive(Clone, Debug, Default)]
 pub struct Hour {
     pub time: f64,
+    /// Its star's light now, its flare in it: `Sky::star` but as it flares. What all here is told a share of.
+    pub star: V3,
+    /// How much of that the eye is told of (`Sky::told`); how much of it an eclipse takes from the sky at the most.
+    pub(super) told: f64,
+    pub(super) dark: f64,
+    /// Its suns' faces, the sun's first, then as `suns`: none where they are drawn as they were.
+    pub faces: Vec<SunFace>,
     /// Every body, from the world's middle.
     pub heavens: Heavens,
     pub sun: Sun,
@@ -127,6 +139,22 @@ pub struct Hour {
     round: Option<(f64, [Weather; 4])>,
 }
 
+impl Hour {
+    /// How much of its star's light an eclipse leaves its sky.
+    pub fn left(&self) -> f64 {
+        1.0 - self.dark * self.eclipsed
+    }
+    /// How much of the day's sky an eclipse leaves its land: what it leaves in the sky; of its suns as they were, none of it once the sun is wholly hidden.
+    pub(super) fn over_land(&self) -> f64 {
+        if self.faces.is_empty() { 1.0 - self.eclipsed } else { self.left() }
+    }
+    /// How much of its sun's light comes straight to the eye, for its glare there: what is not hidden of the disc, or its corona's. (Never what is left in the
+    /// sky: a thousand times a corona's, it drew a white sun over the moon before it.) Of its suns as they were, as much as in the sky.
+    pub fn straight(&self) -> f64 {
+        self.faces.first().map_or(self.left(), |f| (1.0 - self.eclipsed).max(CORONA * f.face.corona.map_or(0.0, |c| c.bright)))
+    }
+}
+
 /// Out of a frame's ways into them.
 pub fn out_of(frame: &[V3; 3], v: V3) -> V3 {
     frame.map(|a| dot3(a, v))
@@ -145,6 +173,7 @@ impl Sky {
         out.season = self.tones.season(&self.env, self.seed, time);
         out.umbra = if self.airy() { COPPER } else { [0.0; 3] };
         let (from, frame) = eye.sky_from(self.radius);
+        self.suns_now(&frame, out);
         self.discs(from, &frame, out);
         self.weather(time, forced, out);
         self.aurora(time, out);
@@ -156,8 +185,11 @@ impl Sky {
         }
         self.planets(space.then_some(at), (eye.up, eye.y), out);
     }
-    /// An other sun's light, unhidden, a share of the sun's.
-    fn sun_tint(&self, s: &SunNow, share: f64) -> V3 {
+    /// An other sun's light, unhidden, a share of the sun's; `k`, its place among them; `now`: their faces, the sun's light with its flare.
+    fn sun_tint(&self, (k, s): (usize, &SunNow), share: f64, now: (&[SunFace], V3)) -> V3 {
+        if self.true_suns {
+            return self.beside(s.body, k, share, now);
+        }
         let own = star_color(s.temperature);
         each(|i| (share * own[i]) / self.star_color[i].max(1e-6))
     }
@@ -205,9 +237,9 @@ impl Sky {
             Giant { at: in_sky(frame, way), wide, axis: in_sky(frame, g.axis), meridian: in_sky(frame, g.meridian), home: [x, y, z, self.radius / far] }
         });
         out.suns.clear();
-        for s in &h.suns {
+        for (k, s) in h.suns.iter().enumerate() {
             eclipsed = eclipsed.max(s.hides);
-            let light = self.sun_tint(s, s.share);
+            let light = self.sun_tint((k, s), s.share, (&out.faces, out.star));
             out.suns.push(SunOther { at: in_sky(frame, s.way), way: s.way, radius: s.radius, light, at_home: light, behind: s.behind, hidden: s.hidden });
         }
         out.eclipsed = eclipsed;
@@ -241,9 +273,10 @@ impl Sky {
     /// where it is.
     fn aurora(&self, time: f64, out: &mut Hour) {
         let (key, night) = ((time * EARTH_PACE / 2000.0).floor(), scale3(out.heavens.sun, -1.0));
+        let share = |sent: V3, star: V3| each(|i| sent[i] / star[i].max(1e-9));
         if out.aurora_of == Some(key) {
             if let Some(a) = &mut out.aurora {
-                a.night = night;
+                (a.night, a.land) = (night, share(a.sent, out.star));
             }
             return;
         }
@@ -252,13 +285,13 @@ impl Sky {
         out.aurora = now.map(|now| {
             let pole = gate_basis(self.latitude, self.facing)[2];
             let on = aurora_on_land(&now, UP, pole, night, self.radius / 1000.0);
-            let facing_up = on.from[1].max(1.0 / 3.0);
-            Aurora { now, pole, night, land: each(|i| on.light[i] / facing_up / self.star[i].max(1e-9)), from: on.from, sky: on.sky }
+            let sent = on.light.map(|c| c / on.from[1].max(1.0 / 3.0));
+            Aurora { now, pole, night, land: share(sent, out.star), sent, from: on.from, sky: on.sky }
         });
     }
     /// Every other body's light, the brightest first.
     fn lights(&self, out: &mut Hour) {
-        let (h, all) = (&out.heavens, &mut out.lights);
+        let (h, all, now) = (&out.heavens, &mut out.lights, (&out.faces[..], out.star));
         all.clear();
         for (i, m) in h.moons_of(Round::Home).enumerate() {
             let (way, k) = self.moon_light(h, m);
@@ -279,7 +312,7 @@ impl Sky {
             all.push(BodyLight { at: way, light: of.face.mean.map(|c| c * k), of: LightOf::Giant, bright: false });
         }
         for (i, s) in h.suns.iter().enumerate() {
-            all.push(BodyLight { at: s.way, light: self.sun_tint(s, s.share).map(|c| c * (1.0 - s.hidden)), of: LightOf::Sun(i), bright: false });
+            all.push(BodyLight { at: s.way, light: self.sun_tint((i, s), s.share, now).map(|c| c * (1.0 - s.hidden)), of: LightOf::Sun(i), bright: false });
         }
         for (p, n) in h.planets.iter().filter_map(|p| Some((p, self.neighbours.iter().find(|n| n.index == p.index)?))) {
             let at = scale3(p.way, p.far);
@@ -308,12 +341,12 @@ impl Sky {
         let far = length(to);
         let way = in_sky(frame, unit(to));
         out.sun = Sun { at: way, glare: way, radius: asin(((h.sun_radius * h.sun_far) / far).min(0.9999)), light: pow(h.sun_far / far, 2.0) };
-        for (s, shown) in h.suns.iter().zip(&mut out.suns) {
+        for ((k, s), shown) in h.suns.iter().enumerate().zip(&mut out.suns) {
             let to = sub3(scale3(s.way, s.far), at);
             let its = length(to);
             shown.at = in_sky(frame, unit(to));
             shown.radius = asin(((s.radius * s.far) / its).min(0.9999)).max(1e-7);
-            shown.light = self.sun_tint(s, s.share * pow(s.far / its, 2.0));
+            shown.light = self.sun_tint((k, s), s.share * pow(s.far / its, 2.0), (&out.faces, out.star));
             shown.behind = its > far;
         }
     }
