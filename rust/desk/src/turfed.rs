@@ -1,7 +1,7 @@
 //! The grass near the eye: the patches of ground round it (`world::turf`) made as they come within reach, a few a beat, the nearest first, and kept;
 //! each beat those in view told to the card by bands (to 11 m the blades bend; to 20 m, to 32 m, plain ones), whose tufts' numbers the card then
 //! works out. Today's `camera/turf.ts` `Turf`.
-use std::collections::HashMap;
+
 use std::time::Duration;
 use web_time::Instant;
 
@@ -64,7 +64,7 @@ pub struct Turfed {
     /// None drawn whatever the place (the Ascended Editor's Nature Viewer, its grass's box unticked).
     pub off: bool,
     turf: Turf,
-    patches: HashMap<(i32, i32), [f32; NUMBERS]>,
+    patches: base::quick::QuickMap<(i32, i32), [f32; NUMBERS]>,
     chart: Option<Chart>,
     /// Those to be made: whether after the others (out of the view), how far they are; each band's patches in view; all of them, band after band, as the card is told.
     wanted: Vec<(bool, f64, i32, i32)>,
@@ -74,7 +74,7 @@ pub struct Turfed {
 impl Turfed {
     pub fn new(p: &Placed) -> Turfed {
         let room = || Vec::with_capacity(512 * NUMBERS);
-        Turfed { off: false, turf: Turf::new(p.mapped.map.size), patches: HashMap::with_capacity(KEPT + 4), chart: None, wanted: Vec::with_capacity(1024), lists: [room(), room(), room()], told: Vec::with_capacity(1536 * NUMBERS) }
+        Turfed { off: false, turf: Turf::new(p.mapped.map.size), patches: base::quick::QuickMap::with_capacity_and_hasher(KEPT + 4, Default::default()), chart: None, wanted: Vec::with_capacity(1024), lists: [room(), room(), room()], told: Vec::with_capacity(1536 * NUMBERS) }
     }
     /// A beat: `chart`, the grass's own, its patches laid on it, and `by`, how far they are moved onto the chart now (world::moment `Under::grass`);
     /// `eye`, where it is on the chart now (x, its height, z); `high`, how high it is over its ground, m; `sight`: whether the eye sees a ball of the

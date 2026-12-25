@@ -162,3 +162,45 @@ fn the_grass_reads_its_own_place_s_climate() {
     println!("the gate's summer, rain, dry edge {was:?}; 400 km off {now:?}");
     assert!((now[0] - (h.summer + lapse * h.bed as f32)).abs() < 1e-3 && now[1] == h.rain && (now[2] - (0.02 * (h.summer - h.half) + h.term)).abs() < 1e-5, "{now:?} against {h:?}");
 }
+
+/// A cell of the grass far off, made with squares of its own as a job makes it: each card in the cell, on the ground read there from the world's own squares.
+#[test]
+fn a_cell_of_far_grass_stands_on_its_ground() {
+    use world::moment::Chart;
+    use world::turf::{CARD, Turf, ring};
+    let pool = Pool::for_this_computer();
+    let mut worlds = Worlds::new(2, 128, pool.threads());
+    let id = worlds.ask_at(Which::gate(3000), Stand::said(today::gate(3000)), Need::Ahead, &pool).unwrap();
+    until(&mut worlds, &[], &pool, |w| w.get(id).unwrap().ready());
+    let chart = Chart::default();
+    let (mut turf, mut ground) = (Turf::new(96), Ground::new(96));
+    let eye = Eye { at: worlds.get(id).unwrap().placed().unwrap().globe.to_map([0.0, 1.0, 0.0]), high: 0.0, reach: 0.4 };
+    let (mut cards, mut took, mut cells) = (Vec::new(), Duration::ZERO, 0);
+    for (r, off) in [(0, 0.12), (1, 0.25), (3, 1.0)] {
+        let cell = ring(r).cell;
+        for at in [(3, 2), (-4, 1), (2, -5)] {
+            let from = Instant::now();
+            let round = turf.cell(worlds.get(id).unwrap().placed().unwrap(), &chart, r, at, &mut cards).unwrap();
+            (took, cells) = (took + from.elapsed(), cells + 1);
+            assert_eq!(cards.len(), ring(r).cards() * CARD);
+            for c in cards.chunks_exact(CARD) {
+                let [x, z, y] = [c[0], c[1], c[2]].map(f64::from);
+                assert_eq!(((x / cell).floor() as i32, (z / cell).floor() as i32), at, "a card out of its cell");
+                let mut bed = f64::NAN;
+                until(&mut worlds, &[(id, eye)], &pool, |w| {
+                    let world = w.get(id).unwrap();
+                    let p = world.placed().unwrap();
+                    let way = chart.way([x, z], p.globe.radius);
+                    let there = ground.hold(p, way, |k| world.squares.get(k));
+                    if there {
+                        bed = ground.bed(p, way);
+                    }
+                    there
+                });
+                assert!((y - bed).abs() < off, "ring {r}, cell {at:?}: a card at {y}, its ground at {bed}");
+                assert!((x - round[0]).hypot(z - round[2]) < round[3], "a card past its cell's reach");
+            }
+        }
+    }
+    println!("{:.2} ms a cell", took.as_secs_f64() * 1000.0 / f64::from(cells));
+}

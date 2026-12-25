@@ -1,10 +1,9 @@
 //! The grass far off: rings of cells round the eye, each twice as far out as the last, their cards made a few cells a beat (the rings taking turns,
-//! each one's nearest first) and told to the card, which works their numbers out once; each beat those in view are drawn. Today's
+//! each one's nearest first, on the pool's threads) and told to the card, which works their numbers out once; each beat those in view are drawn. Today's
 //! `camera/grassCards.ts` `FarGrass`.
-use std::time::Duration;
-use web_time::Instant;
+use std::sync::Arc;
 
-use base::jobs::{Need, Pool, State};
+use base::jobs::{At, Hand, Need, Pool, State, Wanted};
 use draw::meadow::{ACROSS, CELLS, Pictures, RINGS, each, first};
 use draw::scene::Scene;
 use forms::grass::{EACH, HIGH, KINDS, PER_KIND, WIDE, card_sizes, seen_of};
@@ -12,8 +11,8 @@ use forms::place::TreeWorld;
 use world::moment::Chart;
 use world::numbers::covers::covers_of;
 use world::numbers::grass::{Forms, WorldGrass, grass_with};
-use world::turf::{Turf, ring};
-use world::worlds::{Placed, Squares};
+use world::turf::{CARD, Turf, ring};
+use world::worlds::Placed;
 
 use crate::card::Card;
 use crate::laying::Laying;
@@ -28,10 +27,9 @@ const GOES: f64 = 0.7;
 /// How deep each kind of picture's patch is, m; under how much cover a pixel of a card is left out (with one sample a pixel).
 const DEEP: [f32; 4] = [0.0, 1.0, 3.0, 7.0];
 const CUT: f32 = 0.45;
-/// How long its cells may take to make a beat.
-const MAKING: Duration = Duration::from_millis(3);
-/// Those out of the view, seen from over the land (`turfed::ALOFT`), are made after those in it, in no more time than this.
-const REST: Duration = Duration::from_millis(1);
+/// How many hands make its cells, and how many cells each makes at a time.
+const HANDS: usize = 3;
+const AT_ONCE: usize = 24;
 
 /// A cell kept: its place in its ring's rows; its middle and how far round it its cards reach; whether their numbers are worked out, whether it
 /// is in view.
@@ -42,10 +40,35 @@ struct Cell {
     done: bool,
     seen: bool,
 }
+/// Where cells are made, by a hand of the pool's: the world and the chart they are asked on, which (each its ring and its place); those made, their middle
+/// and reach, their cards one after another.
+#[derive(Default)]
+struct Mowing {
+    of: Option<(Arc<Placed>, Chart)>,
+    turf: Option<Turf>,
+    asks: Vec<Spot>,
+    made: Vec<(Spot, [f64; 4])>,
+    cards: Vec<f32>,
+    one: Vec<f32>,
+}
+type Spot = (usize, (i32, i32));
+fn mown(room: &mut Mowing, wanted: &Wanted<'_>) {
+    (room.made.clear(), room.cards.clear());
+    let Some((p, chart)) = &room.of else { return };
+    let turf = room.turf.get_or_insert_with(|| Turf::new(p.mapped.map.size));
+    for (r, at) in room.asks.iter().take_while(|_| wanted.still()) {
+        if let Some(round) = turf.cell(p, chart, *r, *at, &mut room.one) {
+            room.made.push(((*r, *at), round));
+            room.cards.extend_from_slice(&room.one);
+        }
+    }
+}
+
 pub struct Meadowed {
     /// None drawn whatever the place (the Ascended Editor's Nature Viewer, its grass's box unticked).
     pub off: bool,
-    turf: Turf,
+    /// Those that make its cells, and which each is at.
+    hands: Vec<(Hand<Mowing>, Vec<Spot>)>,
     chart: Option<Chart>,
     /// Its pictures, painted on a job's thread, till they are given: each size's, and what each of its world's kinds is seen as far off.
     pictures: Option<Laying<Painted, Laid>>,
@@ -60,7 +83,6 @@ pub struct Meadowed {
     wanted: Vec<Vec<((i32, i32), bool)>>,
     /// What the cards' numbers were last worked out from, beside where they stand: the year's moment, whether the ground's textures are read.
     from: Option<(f64, bool)>,
-    cards: Vec<f32>,
     work: Vec<[u32; 2]>,
     runs: Vec<[u32; 2]>,
 }
@@ -102,7 +124,12 @@ impl Meadowed {
         steps.sort_by(|a, b| f64::from(a.0 * a.0 + a.1 * a.1).sqrt().total_cmp(&f64::from(b.0 * b.0 + b.1 * b.1).sqrt()));
         Meadowed {
             off: false,
-            turf: Turf::new(p.mapped.map.size),
+            hands: (0..HANDS)
+                .map(|_| {
+                    let room = || Vec::with_capacity(AT_ONCE);
+                    (Hand::new(Mowing { asks: room(), made: Vec::with_capacity(AT_ONCE), cards: Vec::with_capacity(AT_ONCE * 256 * 8), ..Mowing::default() }, mown), room())
+                })
+                .collect(),
             chart: None,
             pictures: Some(Laying::Made(pool.ask(Need::Ahead, {
                 let mapped = p.mapped.clone();
@@ -114,7 +141,6 @@ impl Meadowed {
             steps,
             wanted: (0..RINGS).map(|_| Vec::with_capacity(CELLS)).collect(),
             from: None,
-            cards: Vec::with_capacity(256 * 8),
             work: Vec::with_capacity(RINGS * CELLS),
             runs: Vec::with_capacity(RINGS * CELLS),
         }
@@ -160,8 +186,8 @@ impl Meadowed {
     /// A beat: `chart`, the grass's own, its cells laid on it, and `by`, how far they are moved onto the chart now (world::moment `Under::grass`; on
     /// the card by the frame's `u_unrolled`: shaders/pass/tufts.wgsl, cards_corners.wgsl); `eye`, where it is on the chart now; `high`, how high over its
     /// ground, m; `sight`: whether the eye sees a ball of the chart now; `from`: the year's moment and whether the ground's textures are read (the
-    /// cards' numbers are worked out again as these change); `haste`: how long it may be at its cells.
-    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Placed, &Squares), ((chart, by), eye, high): ((&Chart, [f64; 2]), [f64; 3], f64), sight: &Sight, (from, haste): ((f64, bool), Haste)) {
+    /// cards' numbers are worked out again as these change); `haste`: whether one plays (its pictures then laid on the pool).
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, ((chart, by), eye, high): ((&Chart, [f64; 2]), [f64; 3], f64), sight: &Sight, (from, haste): ((f64, bool), Haste)) {
         let eye = [eye[0] - by[0], eye[1], eye[2] - by[1]];
         self.painted(card, scene, (haste == Haste::Played).then_some(pool));
         if self.chart != Some(*chart) {
@@ -210,20 +236,8 @@ impl Meadowed {
             told[0][r] = [(of.inner * COMES[0]) as f32, (of.inner * COMES[1]) as f32, ends[0] as f32, ends[1] as f32];
             told[1][r] = [(EACH * r.min(KINDS.len() - 1)) as f32, DEEP[r.min(DEEP.len() - 1)], CUT, 0.0];
         }
-        // (Made a few a beat, the rings taking turns, each one's nearest first.)
-        let began = Instant::now();
-        let most = self.wanted.iter().map(Vec::len).max().unwrap_or(0);
-        for (in_view, may) in [(true, haste.may_take(MAKING)), (false, haste.may_take(REST))] {
-            for (k, r) in (0..most).flat_map(|k| (0..shown).map(move |r| (k, r))) {
-                let Some((at, _)) = self.wanted[r].get(k).copied().filter(|w| w.1 == in_view) else { continue };
-                if began.elapsed() > may {
-                    break;
-                }
-                let Some(round) = self.turf.cell(p, chart, squares, r, at, &mut self.cards) else { continue };
-                scene.meadow_cell(&card.queue, (r, slot(at)), &self.cards);
-                self.rings[r][slot(at)] = Some(Cell { at, round, done: false, seen: shows(&round) });
-            }
-        }
+        self.taken((card, scene), chart, eye, &shows);
+        self.asked(pool, p, chart, shown);
         // (Those in view whose numbers are not worked out are, this frame; then all those in view are drawn, side by side ones together.)
         self.work.clear();
         self.runs.clear();
@@ -245,6 +259,57 @@ impl Meadowed {
             }
         }
         scene.meadow_told((&card.device, &card.queue), &self.work, &self.runs, &told);
+    }
+    /// The cells made since, put on the card, but those the eye has gone past or of another chart.
+    fn taken(&mut self, (card, scene): (&Card, &mut Scene), chart: &Chart, eye: [f64; 3], shows: &impl Fn(&[f64; 4]) -> bool) {
+        let half = (ACROSS / 2) as i32;
+        for (hand, at_work) in &mut self.hands {
+            let (rings, wanted) = (&mut self.rings, &mut self.wanted);
+            let done = hand.take(|room| {
+                if room.of.as_ref().is_none_or(|of| of.1 != *chart) {
+                    return;
+                }
+                let mut from = 0;
+                for ((r, at), round) in &room.made {
+                    let cards = &room.cards[from..from + CARD * each(*r)];
+                    from += cards.len();
+                    let cell = ring(*r).cell;
+                    let off = [(eye[0] / cell).floor() as i32 - at.0, (eye[2] / cell).floor() as i32 - at.1];
+                    if off.iter().any(|d| d.abs() > half) {
+                        continue;
+                    }
+                    scene.meadow_cell(&card.queue, (*r, slot(*at)), cards);
+                    rings[*r][slot(*at)] = Some(Cell { at: *at, round: *round, done: false, seen: shows(round) });
+                }
+            });
+            if done != At::Working {
+                // (One that could not be made waits for no one this beat.)
+                at_work.drain(..).for_each(|(r, at)| wanted[r].retain(|w| w.0 != at));
+            }
+        }
+    }
+    /// The next ones asked of whoever is free, the rings taking turns, each one's nearest first; those out of the view after all those in it.
+    fn asked(&mut self, pool: &Pool, p: &Arc<Placed>, chart: &Chart, shown: usize) {
+        let most = self.wanted.iter().map(Vec::len).max().unwrap_or(0);
+        for n in 0..self.hands.len() {
+            if !self.hands[n].1.is_empty() {
+                continue;
+            }
+            let mut asks = std::mem::take(&mut self.hands[n].1);
+            let (hands, wanted) = (&self.hands, &self.wanted);
+            let turns = [true, false].into_iter().flat_map(|first| (0..most).flat_map(move |k| (0..shown).map(move |r| (first, k, r))));
+            let next = turns.filter_map(|(first, k, r)| wanted[r].get(k).filter(|w| w.1 == first).map(|w| (r, w.0)));
+            asks.extend(next.filter(|s| !hands.iter().any(|h| h.1.contains(s))).take(AT_ONCE));
+            let told = !asks.is_empty()
+                && hands[n].0.ask(pool, Need::UnderTheFeet, |room| {
+                    room.of = Some((p.clone(), *chart));
+                    room.asks.clone_from(&asks);
+                });
+            if !told {
+                asks.clear();
+            }
+            self.hands[n].1 = asks;
+        }
     }
     /// Whether some cells within reach are still to be made, or its pictures to come.
     pub fn waits(&self) -> bool {

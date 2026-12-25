@@ -4,7 +4,7 @@
 //! What no one can see costs a beat nothing (the owner's flight of 2026-12-25: 30 ms of every frame, high up and fast): the tiles are asked round the
 //! eye's place on the ground by how high it is over the land there, none from higher than they are drawn; and the chart laid anew, only those within
 //! reach are moved onto it.
-use std::collections::HashSet;
+
 
 use world::moment::{Chart, moved_by};
 use world::patch::around::Around;
@@ -60,12 +60,12 @@ pub struct Spread {
     /// The tiles within reach, the nearest first.
     round: Vec<Tile>,
     /// Those that are there or being made.
-    known: HashSet<Tile>,
+    known: base::quick::QuickSet<Tile>,
 }
 impl Spread {
     /// Room for so many tiles, there or being made: none is asked for in a beat.
     pub fn with_room(many: usize) -> Spread {
-        Spread { chart: None, laid: 0, around: None, round: Vec::with_capacity(2 * many), known: HashSet::with_capacity(2 * many) }
+        Spread { chart: None, laid: 0, around: None, round: Vec::with_capacity(2 * many), known: base::quick::QuickSet::with_capacity_and_hasher(2 * many, Default::default()) }
     }
     /// The chart is this one from now on.
     pub fn onto(&mut self, chart: &Chart) {

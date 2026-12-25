@@ -263,7 +263,7 @@ impl Lying {
         lap(&mut self.parts, &"what lies: stones, plants given");
         self.turf.beat((card, scene), (p, squares), (grass, eye, high), sight, haste);
         lap(&mut self.parts, &"what lies: the grass near");
-        self.meadow.beat((card, scene, pool), (p, squares), (grass, eye, high), sight, ((phase, painted), haste));
+        self.meadow.beat((card, scene, pool), p, (grass, eye, high), sight, ((phase, painted), haste));
         lap(&mut self.parts, &"what lies: the meadow");
         self.quarry.windowed(card, scene, window);
         self.quarry.sown.looks(&card.queue, scene, (phase, later));

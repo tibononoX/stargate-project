@@ -245,6 +245,16 @@ fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
     let (deepest, first) = (of(true).max(), of(false).min());
     assert!(deepest.zip(first).is_none_or(|(with, without)| with < without), "from {high} m: pages down to depth {deepest:?}, none at {first:?}; {:?}", land.paged());
     assert!(land.come().0 <= asked, "{} held as made, {asked} asked for", land.come().0);
+    // (Its beat once all is there: the quickest twenty in a row of ten times twenty, whatever else the computer does.)
+    let mut quickest = f64::INFINITY;
+    for of in 0..10 {
+        let from_here = Instant::now();
+        for k in 0..20 {
+            land.beat(&p, &worlds.get(id).unwrap().squares, &eye, 1000.0 + f64::from(20 * of + k) / 60.0, 16);
+        }
+        quickest = quickest.min(from_here.elapsed().as_secs_f64() * 1e6 / 20.0);
+    }
+    println!("{quickest:.0} µs a beat, all there");
     println!("{beats} beats, {} quarters, {} in its shadow, {:?}, {:.1} s", land.quarters.len(), shade.quarters.len(), land.paged(), from.elapsed().as_secs_f64());
     land.quarters.len()
 }

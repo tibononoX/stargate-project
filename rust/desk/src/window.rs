@@ -141,6 +141,7 @@ struct Running {
     frames: u32,
     /// The longest frame since it was last told, and when the last one ended.
     longest: (Duration, Instant),
+    steps: crate::in_step::InStep,
     /// The menus, the hints, the map over the game; whether they held the keys at the last frame; when the next frame may be drawn.
     screened: Screened,
     holding: bool,
@@ -286,6 +287,7 @@ impl Running {
             title: String::new(),
             frames: 0,
             longest: (Duration::ZERO, Instant::now()),
+            steps: Default::default(),
             holding: screened.loads(),
             screened,
             caught: crate::caught::Caught::driven(o.told.drive.is_some()),
@@ -432,9 +434,13 @@ impl Running {
             let _screens = self.profiler.span(Lane::Frame, &"the screens");
             self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref(), grounds)
         };
+        let orders = {
+            let _closed = self.profiler.span(Lane::Frame, &"the card's orders written");
+            encoder.finish()
+        };
         {
             let _sent = self.profiler.span(Lane::Frame, &"sent to the card");
-            s.card.queue.submit([encoder.finish()]);
+            s.card.queue.submit([orders]);
         }
         if let Some(f) = &mut self.flown {
             f.sent(scene);
@@ -452,7 +458,10 @@ impl Running {
         }
         self.frames += 1;
         let ended = Instant::now();
-        self.telemetry.frame(ended - self.longest.1);
+        // (How long it took from when it was to begin, the card's own with it, as its last one read.)
+        let card = s.times.as_ref().map_or(0.0, |t| t.last.iter().map(|(_, ms)| ms).sum::<f64>()) / 1000.0;
+        let seen = self.steps.sent(surface, ended.saturating_duration_since(self.paced) + Duration::from_secs_f64(card));
+        self.telemetry.frame(ended - self.longest.1, seen);
         self.longest = (self.longest.0.max(ended - self.longest.1), ended);
         Ok(asked)
     }
@@ -742,7 +751,7 @@ impl ApplicationHandler for App {
         #[cfg(not(feature = "driven"))]
         let each = r.screened.frame_time().map(Duration::from_secs_f64);
         if let Some(each) = each {
-            let (now, next) = (Instant::now(), r.paced + each);
+            let (now, next) = (Instant::now(), r.steps.next(r.paced, each));
             if now < next {
                 events.set_control_flow(ControlFlow::WaitUntil(next));
                 r.due = Some(next);
