@@ -470,6 +470,10 @@ pub fn key(h: &mut Hearing, at: [f64; 3], seed: u32) -> Ticket {
 pub fn beep(h: &mut Hearing, at: [f64; 3], hz: f32, seconds: f32, seed: u32) -> Ticket {
     h.play("beep", Some(at), 0.0, Gen::Hit(Hit::new(HitKind::Beep(hz, seconds), seed, crate::RATE)), false)
 }
+/// Something done on the game's own screens (`HitKind::Press`, `Tick`, `Opens`, `Shuts`).
+pub fn on_screen(h: &mut Hearing, did: HitKind, seed: u32) -> Ticket {
+    h.screen("menu", Gen::Hit(Hit::new(did, seed, crate::RATE)))
+}
 /// The chat's note: the interface's, not the place's.
 pub fn chat(h: &mut Hearing) -> Option<Ticket> {
     clip(h, "chat", "ui/notif", None, 0.0, false)

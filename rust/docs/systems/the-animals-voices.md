@@ -9,6 +9,7 @@ Who lives there, one by one, **in the game since 2026-12-24**: the night's calle
 
 - `sound/src/nights.rs`: the night's callers
 - `sound/src/swarm.rs`: the crowds of insects afar
+- `sound/src/strange.rs`: an alien wood's own afar
 - `sound/src/songs.rs`: the day's birds
 - `sound/src/beasts.rs`: the far beasts
 - `sound/src/score/nights.rs`: where the night's stand, and when they fall silent
@@ -24,9 +25,9 @@ Who lives there, one by one, **in the game since 2026-12-24**: the night's calle
 - `sound/examples/songs_heard.rs`: the day's birds', a file a kind
 - `sound/examples/beasts_heard.rs`: the far beasts', a file a kind
 
-**Door**: `nights`: `Voice` (`of`, `over`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); `swarm`: `Swarm` (`new`, `fill`); `beasts`: `Beast` (`is`, `new`, `throats`, `length`, `fill`), `Knot`; `songs`: `Song` (`is`, `new`, `notes`, `length`, `fill`), `Note`.
+**Door**: `nights`: `Voice` (`of`, `over`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); `swarm`: `Swarm` (`new`, `fill`); `strange`: `Strange` (`is`, `new`, `fill`); `beasts`: `Beast` (`is`, `new`, `throats`, `length`, `fill`), `Knot`; `songs`: `Song` (`is`, `new`, `notes`, `length`, `fill`), `Note`.
 
-Door sum: `6805f24f`
+Door sum: `acfe4c99`
 
 ## In and out
 
@@ -39,6 +40,8 @@ The game's hearing has every one of them; without the family `night-callers` (`o
 **The day's insects** (`nights.rs`, 2026-12-24): a cicada halfway up a tree that stands there (`Around::tree`), whose drum buckles in and springs back some hundreds of times a second, never quite evenly, ringing its hollow body; its song, 7 to 16 s, a whine, a rattle that runs together or waves that sink, by its kind (`drummed`); one of the loudest of insects (10 dB over its row, `Voice::over`); met in the middle of its song, and silent as one comes near its tree's foot, however high it sits. A grasshopper in the grass, its leg drawn over its wing, nine pegs a stroke, soft, in short songs that grow; one kind in three goes on and on.
 
 **Their crowds afar** (`swarm.rs`), of every insect that has a caller of its own: a shimmer of all their pitches that never stops, higher in the warmth as they are, the whole swelling by chance; five on each side heard through it in their own time, but for the cicadas, which run together. As loud as the plain chorus was, with neither its beat nor its silences, at a fifth of its cost. **The frogs' of a water** (`pond`, 2026-12-25), by which of the four calls their world gave them (a peep that climbs, a trill, a croak, a snore): each of the few at a pitch of its own; one begins, the others join in till most of them call, then fewer and fewer, some 5 to 17 s each way; a croak's beats struck and ringing, as those near.
+
+**An alien wood's own** (`strange.rs`, 2026-12-25), where the plain chorus was a few that each kept a beat: a phrase its world gave its kind, the same for all of them; one begins it, a neighbour takes it up at a pitch of its own, and it runs through the wood till nobody does; then a pause, and it is begun elsewhere; single strokes from farther off. Clickers strike a hollow stem (a hard click over the stem's note), tickers' dry rolls overtake one another in waves, the lantern wood's glass rings on and answers a step up or down its own chord.
 
 **The day's birds** (`songs.rs`, S5 by made ways, 2026-12-24): eight kinds (whistle, trill, warble, chirps, coo, caw, cry, pipe). What a bird sings is drawn once from its species' seed, which its world and its cover gave it: its notes, their rhythm, the three to six tunes a whistler has, the figures a warbler runs through. Each time it sings one of them again with small changes, so it can be known by ear and no two worlds' woods share a voice. Before, each phrase's notes were drawn from nothing: no bird was ever the same bird. A note glides (three pitches), sways a little, has a breath in it at its own pitch, a second voice beside it in some; a crow's is bent till it is rich and goes through an open mouth. Every song is as loud as the phrase it takes the place of. In a hearing with `Own::songs` (the game's); without it, the phrases.
 
@@ -62,6 +65,7 @@ The game's hearing has every one of them; without the family `night-callers` (`o
 - It is answered by another, not by itself, and all in all sings as often as its pace has it: `a_bird_is_answered_by_another_of_its_kind`, `they_sing_no_more_nor_less_for_answering`; it flies off as one comes, its song cut, and not as one creeps: `a_bird_flies_off_as_one_walks_up_and_not_as_one_creeps`, `a_bird_s_song_is_cut_as_one_comes_upon_it`; where only a part of the land is its own, none is lost: `a_wood_s_edge_does_not_empty_as_one_lingers_there`.
 - The kawoosh silences the wood, which is back within minutes: `the_kawoosh_silences_the_wood_and_it_comes_back_within_minutes`, `the_night_s_insects_stop_too_are_back_the_first_and_mind_a_lesser_bang_less`.
 - By day cicadas sing from trees that stand there, grasshoppers in the grass, none by night: `cicadas_sing_from_trees_that_stand_there_and_grasshoppers_in_the_grass_by_day`; a crowd afar is as loud as the plain chorus, never stops, keeps no beat: `a_crowd_is_as_loud_as_the_plain_chorus_never_stops_and_keeps_no_beat`, `a_pond_afar_is_as_loud_as_the_plain_chorus_and_swells_on_no_beat`.
+- An alien wood is as loud as before, on no beat, now many and now few: `an_alien_wood_is_as_loud_as_before_keeps_no_beat_and_its_calls_run_through_it`.
 - A far beast calls out of silence and into it, as loud as before, its species known by it, never twice alike, a pack each at a pitch of its own: `sound/tests/beasts.rs`; from afar, one at a time, answered from elsewhere: `they_call_from_afar_one_at_a_time_and_are_answered_from_elsewhere`.
 - One frightened in mid-song comes back no louder, one just come is heard soon: `one_frightened_in_mid_song_comes_back_no_louder_and_one_just_come_is_heard_soon`; a crowd sings at the pitch of those near, whatever the warmth: `a_crowd_sings_at_the_pitch_of_those_near`.
 - One bird's songs lie nearer to each other than to another bird's of its kind, never two alike: `a_bird_is_known_by_its_song_and_never_sings_it_twice_alike`; in a bird's band, from silence to silence, as loud as before: the rest of `sound/tests/songs.rs`.

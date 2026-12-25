@@ -258,8 +258,9 @@ impl Screened {
         h.set(&self.ui.settings.sound);
         self.heard_by(h);
     }
-    /// What it is heard through in fact, for its page to say: another device may be plugged in at any time.
-    pub fn heard_by(&mut self, h: &crate::heard::Heard) {
+    /// What it is heard through in fact, for its page to say: another device may be plugged in at any time; what was done on the screens, heard.
+    pub fn heard_by(&mut self, h: &mut crate::heard::Heard) {
+        h.screens(std::mem::take(&mut self.ui.did));
         let (s, by) = (&mut self.ui.settings.sound, h.through());
         (s.found, s.offered, s.headphones) = (by, h.offered(), by == ui::settings::Through::Headphones);
     }
