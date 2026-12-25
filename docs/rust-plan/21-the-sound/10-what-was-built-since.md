@@ -5,15 +5,20 @@ put them in"), by [step](06-the-steps.md#the-steps). Judged by the owner's ear s
 
 ## What S5 does
 
-2026-12-24, by made ways only (the recordings still wait for the owner's yes). How: [the animals' voices](../../../rust/docs/systems/the-animals-voices.md).
+2026-12-24, by made ways; by real notes on the 25th. How: [the animals' voices](../../../rust/docs/systems/the-animals-voices.md), [real sounds](../../../rust/docs/systems/real-sounds.md).
+
+- **Real birds** (2026-12-25, the owner: "Also yes for this"): the notes of 13 day birds, two owls, a poorwill, a wolf pack, an elk, a bison and two frogs, put together anew: a species is one
+  singer, its pitch and pace moved for good, its own few tunes. Alien woods, roars, whoops, insects and the other frogs stay made.
+- **Heard in an open copy**: world 500's savanna at six in the morning, on foot: a step every 0.35 s at a walk, every 0.27 s at a run, some 10 dB over the insects and the surf, the grass brushed with each;
+  a jump's push and its landing; a tit's two notes and a sparrow's song over them. On world 200, whose air hums at 66 dB, one's steps are all but lost in it: the world's own hum to be judged by ear.
 
 - **Each bird has its own songs**, its species' for good, sung a little otherwise each time; each world's and each cover's birds have others. Eight kinds: whistlers, trillers, warblers, sparrows' chirps, doves, crows, gulls' cries, shore birds' pipes.
-- **To judge**: whether a wood at dawn sounds of birds or of a machine; whether one's song comes back too often; the crow, the least sure of them.
+- **To judge**: whether a wood at dawn sounds of birds; whether one's song comes back too often; the crow, which has two caws only, and the wolves, one pack's howl of eight seconds.
 
 ## What S7 does
 
-2026-12-24, **in the game since that day, by made ways only** (no recording: that list waits for the owner's answer), not heard yet. How it works:
-[the body heard](../../../rust/docs/systems/the-body-heard.md).
+2026-12-24, **in the game since that day**, by made ways, with real boots on nine grounds since the 25th; not heard yet. How it works:
+[the body heard](../../../rust/docs/systems/the-body-heard.md), [real sounds](../../../rust/docs/systems/real-sounds.md).
 
 - **What was wrong**: a step was one burst of noise at the ear, each 0.75 m walked: five a second at a run, where legs make three, all as loud on every ground.
 - **Now each foot is heard when and where it lands**, by the walker's own body, which told it all along to nobody: a walk's heel, then its ball, a run's one
@@ -24,7 +29,9 @@ put them in"), by [step](06-the-steps.md#the-steps). Judged by the owner's ear s
 - **Levels**: moss 7 dB under packed soil, gravel 4 over; a run 7 dB over a walk. On gravel at a run, some 14 dB over a light wind.
 - **In time with the feet** (the owner, that evening: "not synced with actual footsteps"): the old ones went by the distance walked; the new ones struck a walk's
   sole a third of a second late, half-way to the next step. Now it comes as the drawn toes land, and the sound is told in the same picture.
-- **Not done**: a wet film on hard ground, which waits for the rain; real pieces in place of made ones, if the owner's ear asks for them.
+- **Real boots** (2026-12-25, the owner: "Also yes for this"): grass, gravel, rock, laid stone, wet sand, mud, snow, dry leaves, shallow water, and a leg through tall grass: whole steps,
+  runs, jumps, landings and scuffs of one pair of mountain boots, never the same twice running, begun as the foot lands. The other grounds have no recording free of terms and stay made.
+- **Not done**: a wet film on hard ground, which waits for the rain.
 
 ## What S8 does
 
@@ -155,4 +162,6 @@ measured from what comes out, and there to be made better as they hear it.
 - **The place answers both as it does any sound** (the owner: "will the gate's sound still reverb and echo properly depending on the environment, like other sounds?"): its echoes, its hills, its air.
 - **Behind the gate's water (S17)**: the water's calm sound round one, dulled; the world all but gone, one's steps close; a rush as the wormhole nears, and the ride begun by the place
   torn into lines, where its flash and its bang were.
-- **To judge**: is the gate right now, one by one; is the jumper dry enough; is the place behind the water too quiet or too loud.
+- **The jumper's wind** (2026-12-25, the owner: "Improve the wind sound of the flying jumper, and make it audible only from outside, and only very lightly from inside, if at all"): made
+  anew, a wake, a roar, torn air and a hiss that climb with its speed and gust each by itself ([how](../../../rust/docs/systems/the-jumper-heard.md)); in the cabin a trace, where it had drowned the engine.
+- **To judge**: is the wind right from outside, and little enough inside; is the gate right now, one by one; is the jumper dry enough; is the place behind the water too quiet or too loud.
