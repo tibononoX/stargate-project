@@ -5,28 +5,56 @@
 // far apart its cracks are, m; u_barkB its bare wood's; u_leafA its earth's, whether termites built it; u_leafB its moss's.
 //! uses: made/blocks, made/flora
 
-fn leftPaint_(m: i32, uv: vec2f, at: vec3f, told: vec3f, n: vec3f, foliage: ptr<function, f32>) -> vec3f {
+// How high a termites' wall stands out at a place, m: lobes of mud side by side, a hand or two wide, each a night's work, with a crease round it; the rain's
+// runnels down between them; its grains.
+fn mudHigh_(at: vec3f, own: f32, px: f32) -> f32 {
+  let p: vec3f = at + 0.05 * vn3_plant(at * 6.0 + 17.0 * own);
+  let lobe: f32 = sqrt(abs(2.0 * vn3_plant(p * vec3f(5.0, 4.0, 5.0) + 11.0 * own) - 1.0));
+  let runnel: f32 = abs(2.0 * vn3_plant(p * vec3f(6.5, 0.7, 6.5) + 29.0 * own) - 1.0);
+  let grain: f32 = smoothstep(0.012, 0.004, px) * vn3_plant(at * 45.0);
+  return 0.034 * lobe + 0.02 * runnel + 0.006 * grain;
+}
+
+// A termites' wall: its lobes and runnels in the light; dark down its creases and between its walls; in patches darker and warmer, where it was mended
+// last and is damp yet; paler where the sun has baked it.
+fn mudWall_(at: vec3f, told: vec3f, way: ptr<function, vec3f>, px: f32) -> vec3f {
   let own: f32 = told.y;
+  let n: vec3f = *way;
+  let near: f32 = smoothstep(0.09, 0.03, px);
+  var crease: f32 = 0.18;
+  if (near > 0.0) {
+    let e: f32 = max(0.012, px);
+    let h: f32 = mudHigh_(at, own, px);
+    let slope: vec3f = (vec3f(mudHigh_(at + vec3f(e, 0.0, 0.0), own, px), mudHigh_(at + vec3f(0.0, e, 0.0), own, px), mudHigh_(at + vec3f(0.0, 0.0, e), own, px)) - h) / e;
+    *way = normalize(n - 0.9 * near * (slope - n * dot(n, slope)));
+    crease = mix(crease, 1.0 - smoothstep(0.012, 0.034, h), near);
+  }
+  let broad: f32 = vn3_plant(at * vec3f(1.3, 1.0, 1.3) + 5.0 * own);
+  let damp: f32 = smoothstep(0.6, 0.68, broad + 0.12 * (vn3_plant(at * 7.0 + own) - 0.5));
+  var col: vec3f = tr.u_leafA.xyz * (0.9 + 0.2 * vn3_plant(at * vec3f(3.1, 2.3, 3.1) + 7.0 * own)) * (0.97 + 0.12 * clamp(n.y, 0.0, 1.0));
+  col = mix(col, col * vec3f(0.74, 0.69, 0.65), 0.8 * damp);
+  return col * (1.0 - 0.34 * crease) * (1.0 - 0.6 * told.x);
+}
+
+fn leftPaint_(m: i32, uv: vec2f, at: vec3f, told: vec3f, way: ptr<function, vec3f>, foliage: ptr<function, f32>) -> vec3f {
+  let own: f32 = told.y;
+  let n: vec3f = *way;
   let px: f32 = max(length(fwidth(at)), 0.0005);
   // (Moss and litter on what faces the sky, in cushions.)
   let cushion: f32 = fbm3_plant(at * 5.0 + 11.0 * own);
   let mossed: f32 = smoothstep(0.42, 0.58, cushion + 0.55 * (told.z - 0.6) + 0.35 * (n.y - 0.4) * step(0.02, told.z)) * step(0.02, told.z);
   let moss: vec3f = tr.u_leafB.xyz * (0.7 + 0.5 * vn3_plant(at * 38.0)) * (0.85 + 0.3 * cushion);
+  if (m == 73 && tr.u_leafA.w > 0.5) {
+    *foliage = 0.0;
+    return mudWall_(at, told, way, px);
+  }
   if (m == 73) {
     let grain: f32 = vn3_plant(at * 60.0);
     let lump: f32 = fbm3_plant(at * 7.0 + 5.0 * own);
     var col: vec3f = tr.u_leafA.xyz * (0.8 + 0.3 * lump + 0.12 * (grain - 0.5) * smoothstep(0.03, 0.008, px));
-    if (tr.u_leafA.w > 0.5) {
-      // (A termites' wall: baked paler where the sun has it, darker where it was mended last; the rain's runnels straight down it.)
-      let turn: f32 = 40.0 * uv.x + 0.6 * vn3_plant(vec3f(9.0 * uv.x, 2.0 * at.y, own));
-      let run: f32 = smoothstep(0.55, 0.95, vn3_plant(vec3f(turn, 0.7 * at.y, 7.0 * own)));
-      col *= (1.0 - 0.2 * run * (1.0 - clamp(n.y, 0.0, 1.0))) * (0.94 + 0.16 * clamp(n.y, 0.0, 1.0));
-      col = mix(col, tr.u_leafA.xyz * 0.72, 0.7 * smoothstep(0.62, 0.7, fbm3_plant(at * 2.3 + 3.0 * own)));
-    } else {
-      // (Torn up: clods, stones a hand wide, root hairs.)
-      let stone: f32 = smoothstep(0.7, 0.76, vn3_plant(at * 11.0));
-      col = mix(col, vec3f(0.42, 0.4, 0.37) * (0.85 + 0.3 * grain), 0.55 * stone);
-    }
+    // (Torn up: clods, stones a hand wide, root hairs.)
+    let stone: f32 = smoothstep(0.7, 0.76, vn3_plant(at * 11.0));
+    col = mix(col, vec3f(0.42, 0.4, 0.37) * (0.85 + 0.3 * grain), 0.55 * stone);
     col *= 1.0 - 0.45 * told.x;
     // (Last year's leaves over it, between the moss.)
     let litter: f32 = smoothstep(0.35, 0.6, vn3_plant(at * vec3f(23.0, 9.0, 23.0)) + 0.6 * (told.z - 0.7)) * step(0.02, told.z);

@@ -96,8 +96,8 @@ fn no_stump_is_sawn() {
     }
 }
 
-/// A world has what its ground calls for: no tree, no wood; no savanna, no termites; each its own place in the list. A cap where it rains, not where it
-/// is dry; every way of building on some world.
+/// A world has what its ground calls for: no tree, no wood; no savanna, no termites; each its own place in the list. No small builder in
+/// the place of a big one; every big one on some world, open shafts more where it is dry, a blade where it is wet.
 #[test]
 fn a_world_has_what_its_ground_calls_for() {
     let (w, all) = (earth(1.0), ground());
@@ -107,7 +107,7 @@ fn a_world_has_what_its_ground_calls_for() {
     assert_eq!(forms(&Ground { wood: None, ..all }), [Form::Nest]);
     assert!(forms(&Ground { savanna: None, wood: None, ..all }).is_empty());
     let builds = |wet: f64| {
-        let mut n = [0usize; 6];
+        let mut n = [0usize; 7];
         for seed in 1..=300 {
             let g = Ground { savanna: Some(savanna(wet)), ..ground() };
             let k = remains(seed, &g, &w).into_iter().find(|k| k.form == Form::Nest).and_then(|k| k.nest).expect("termites");
@@ -116,9 +116,9 @@ fn a_world_has_what_its_ground_calls_for() {
         n
     };
     let (dry, wet) = (builds(0.6), builds(2.4));
-    println!("of 300 worlds, cathedral, chimney, cone, dome, blade, capped: dry {dry:?}, wet {wet:?}");
-    assert!(dry[Nest::Capped as usize] == 0 && wet[Nest::Capped as usize] > 20);
-    assert!((0..6).all(|i| dry[i] + wet[i] > 5), "{dry:?} {wet:?}");
+    println!("of 300 worlds, spire, cathedral, columns, blade, shafts, dome, mushrooms: dry {dry:?}, wet {wet:?}");
+    assert!(NESTS.iter().all(|(_, n)| if n.small() { dry[*n as usize] + wet[*n as usize] == 0 } else { dry[*n as usize] + wet[*n as usize] > 30 }), "{dry:?} {wet:?}");
+    assert!(dry[Nest::Shafts as usize] > wet[Nest::Shafts as usize] && dry[Nest::Blade as usize] < wet[Nest::Blade as usize], "{dry:?} {wet:?}");
 }
 
 /// A blade shows its edge to the noon sun: long north and south (z), thin east and west (x). A mound stands lower where it weighs more.

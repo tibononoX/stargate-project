@@ -208,6 +208,7 @@ impl Own {
             Own::Cactus(k) if k.form == LowForm::Barrel => (Turned::ToTheSun, forms::flora::cacti::LEAN_SPREAD),
             Own::Cactus(k) if k.form == LowForm::Pads => (Turned::EastWest, PADS_SPREAD),
             Own::Left(k) if k.nest == Some(Nest::Blade) => (Turned::EastWest, BLADE_SPREAD),
+            Own::Left(k) if k.nest == Some(Nest::Spire) => (Turned::ToTheSun, forms::flora::cacti::LEAN_SPREAD),
             Own::Cactus(_) | Own::Mushroom(_) | Own::Bush(_) | Own::Herb(_) | Own::Left(_) => (Turned::Any, 0.0),
         }
     }

@@ -3003,7 +3003,7 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
     return year_plant(colour * tone, uv, k, is);
   }
   if (mat >= 72) {
-    return leftPaint_(mat, uv, at, colour, *n, foliage);
+    return leftPaint_(mat, uv, at, colour, n, foliage);
   }
   if (mat >= 69) {
     return chollaPaint_(mat, uv, colour, k, foliage);
