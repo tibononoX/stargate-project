@@ -57,6 +57,8 @@ pub struct Input {
     pub pads: Vec<PadShown>,
     /// Whether a device may be picked to be read whole: in a page, whose browser shows a few of its buttons else.
     pub may_ask: bool,
+    /// The star map asked for by a controller: as its key does.
+    pub map: bool,
     /// What an order asks of a control (`told`).
     pub asks: Vec<told::Ask>,
 }
@@ -341,6 +343,8 @@ impl Screens {
 
     /// What a controller does in them, and the keys that turn what is open, its pages or its levels.
     fn by_pad(&mut self, input: &mut Input, here: &Here) {
+        // (Its view button, held, opened the map: it shuts it.)
+        input.map |= matches!(self.shown, Some(Shown::Map(_))) && input.pad.iter().any(|(device, b)| device.is_none() && *b == padded::VIEW);
         let of = match self.shown {
             // (On the ground's map, its buttons; on the others, what is on them, by the arrows.)
             Some(Shown::Map(l)) if l != MapLevel::Ground => padded::Of::Map,
@@ -390,7 +394,8 @@ impl Screens {
                 self.tunnelled(input);
             }
         }
-        let pressed: Vec<Key> = input.keys.iter().filter(|(_, down)| *down).map(|(k, _)| *k).collect();
+        let map = core::mem::take(&mut input.map).then(|| self.settings.controls.controls().own[2]);
+        let pressed: Vec<Key> = input.keys.iter().filter(|(_, down)| *down).map(|(k, _)| *k).chain(map).collect();
         // (A key being bound takes what is pressed, Esc and the map's key with them.)
         self.pick.pads.clone_from(&input.pads);
         self.pick.may_ask = input.may_ask;
@@ -665,7 +670,7 @@ fn input_cleared(i: &mut Input) {
     i.text.clear();
     i.pad.clear();
     i.asks.clear();
-    (i.wheel, i.moved) = (0.0, [0.0; 2]);
+    (i.wheel, i.moved, i.map) = (0.0, [0.0; 2], false);
 }
 
 /// The keys a text box and the menus read, from their place on the keyboard.

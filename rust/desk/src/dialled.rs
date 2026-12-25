@@ -116,10 +116,10 @@ impl Dialled {
     }
     /// The light the gate gives what is round it, as its block holds it (`Gate_`): today's, dimmed (`sim::gate_light::DIMMED`), as strong and of the colour it is seen (`gate_light::seen`), told for
     /// an eye used to it (`Light::used_to`); `glow`: its surface's own light.
-    pub fn light(&self, doing: &Doing, glow: Option<sim::gate_light::glow::Glow>, now: f64, eye: &world::moment::Light) -> sim::gate_light::Block {
+    pub fn light(&self, doing: &Doing, glow: Option<sim::gate_light::glow::Glow>, (now, clock): (f64, f64), eye: &world::moment::Light) -> sim::gate_light::Block {
         let wormhole = self.moves.and_then(|m| m.wormhole);
         let lit = sim::gate_light::Lit { lit: doing.lit, lock: doing.lock_lit, horizon: wormhole.is_some(), vortex: wormhole.and_then(|w| w.vortex), ms: now, footing: forms::gate::told::Footing::Buried, glow };
-        let told = |open: f64, seen: &Seen| sim::gate_light::block(&lit, open, &[]).dimmed(&sim::gate_light::DIMMED).as_seen(seen);
+        let told = |open: f64, seen: &Seen| sim::gate_light::block(&lit, open, &[]).dimmed(&sim::gate_light::DIMMED).as_seen(seen, clock);
         // (An eye used to its calm water, whatever it does now: used to each moment's light, the ground told next to nothing of a disc five times as bright. The
         // chevrons by their own light: by the horizon's, what they alone light, the ring itself, went dark as the gate opened.)
         let [horizon, chevrons] = told(sim::gate_light::POOL_OPEN, &CALM).on_the_ground().map(|light| eye.used_to(light));

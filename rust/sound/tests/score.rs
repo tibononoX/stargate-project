@@ -12,7 +12,7 @@ use sound::life::{Active, Moment, activity, life_of};
 use sound::loudness::Range;
 use sound::mixer::{Mixer, Order};
 use sound::place::{EARTH, Nothing};
-use sound::render::{band, channel, render};
+use sound::render::{band, channel, level, render};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::{BREEZE, Spot, rough_of, wind};
 
@@ -236,4 +236,48 @@ fn the_surf_is_as_far_off_as_one_is_high_over_it() {
     let (stood, over) = (of(1.7), of(55.0));
     println!("the surf: stood in it {stood:.1} dB, 55 m over it {over:.1}");
     assert!(stood > 60.0 && (15.0..20.0).contains(&(stood - over)), "{stood} {over}");
+}
+
+/// A world opened: nothing is heard till it is in, then it comes little by little to the level it stays at, never over it. (The ear was used to a quiet room's as
+/// it began: a windy meadow was heard 10 dB too loud for a second or two; the owner, 2026-12-25.)
+#[test]
+fn a_world_is_heard_once_it_is_in_and_never_louder_than_it_stays() {
+    struct Meadow;
+    impl Land for Meadow {
+        fn at(&self, _: f32, _: f32) -> Patch {
+            Patch { grass: 0.8, ..BARE }
+        }
+    }
+    let of = |waits: bool| {
+        let (tx, mut rx) = rtrb::RingBuffer::<Order>::new(4096);
+        let (ears, clips) = (Ears::Headphones(HEADS[1]), Arc::new(Clips::default()));
+        let mut h = Hearing::new(tx, ears, Range::Normal, clips.clone());
+        let mut m = Mixer::new(ears, RATE, clips);
+        let at = [6.4e6, 0.0, 0.0];
+        let f = Frame::at(at, [1.0, 0.0, 0.0]);
+        let l = Listener { at, ahead: f.planet_way(Vec3::Z), top: f.planet_way(Vec3::Y), up: [1.0, 0.0, 0.0], air: EARTH };
+        let mut next = 0.0;
+        let pcm = render(&mut m, 12.0, |m, t| {
+            if t >= next {
+                next += 1.0 / 60.0;
+                if waits && t < 2.0 {
+                    h.waits();
+                } else if t >= 2.0 {
+                    h.beat(f64::from(t), &l, &Nothing, &Meadow, &NOON, &Spot { breeze: 3.0 * BREEZE, ..STILL });
+                }
+                while let Ok(o) = rx.pop() {
+                    m.order(o);
+                }
+            }
+        });
+        channel(&pcm, 2, 0).chunks((0.25 * RATE) as usize).map(level).collect::<Vec<_>>()
+    };
+    let (was, is) = (of(false), of(true));
+    let stays = |x: &[f32]| x[24..].iter().sum::<f32>() / x[24..].len() as f32;
+    println!("each quarter of a second from when it is in; the ear unused to it {:.0?}; now {:.0?}; it stays at {:.1}", &was[8..24], &is[8..24], stays(&is));
+    assert!(is[..8].iter().all(|l| *l < -100.0), "heard before it is in: {:.0?}", &is[..8]);
+    let most = |x: &[f32]| x[8..24].iter().fold(-200.0f32, |a, v| a.max(*v));
+    assert!(most(&was) > stays(&was) + 5.0, "too loud as it began, without it");
+    assert!(most(&is) < stays(&is) + 2.5, "never over what it stays at: {:.1}, {:.1}", most(&is), stays(&is));
+    assert!(is[8] < stays(&is) - 10.0 && is[15] > stays(&is) - 3.0, "little by little, there within two seconds");
 }

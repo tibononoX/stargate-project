@@ -126,7 +126,7 @@ fn sunDrops_(down: f32, hours: f32, own: u32) -> f32 {
   let x = sqrt(clamp(down, 0.0, 1.0)) * (4.0 + 3.0 * r.x) - hours * (11.0 + 7.0 * r.y) + 13.0 * r.z;
   let which = floor(x);
   let much = sunThree_(vec3u(u32(i32(which) + 65536), own, 8u)).x;
-  // (Its head is where x is just over a whole number: it goes down as the hours go.)
+  // (Its head is where x is just under a whole number: it goes down as the hours go.)
   let behind = 1.0 - (x - which);
   return much * much * smoothstep(0.0, 0.16, behind) * exp(-5.0 * behind) * 2.2 * (0.25 + 0.75 * down);
 }
