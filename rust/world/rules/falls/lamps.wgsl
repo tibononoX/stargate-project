@@ -18,13 +18,24 @@ fn gateHides_(at: vec3f) -> f32 {
   return min(0.85, 0.3 / (0.2 + soft)) * (1.0 - smoothstep(0.24 - soft, 0.24 + soft, off)) * (1.0 - smoothstep(1.75 - soft, 1.75 + soft, high)) * step(-0.5, high);
 }
 
-// The event horizon's waves, thrown from it, broader the farther: about 1 (as the 2D game's, lib/glSpill.ts).
+// The event horizon's waves, thrown from it, out of focus, broader the farther (`draw/src/gate_waves.rs`: two sizes of them, each at a moment and a quarter of its swing
+// later): soft patches that run and flicker, about 1 as a mean; as much of them as its water is calm (`gateOn_.y`), at its own clock's moment, s (`gatePlume_.w`, round in 600).
 fn shimmer(p: vec3f) -> f32 {
   let wide: f32 = 1.0 + abs(p.z) / 3.0;
   var q: vec2f = vec2f(p.x, p.y - gate_.gateOn_.w) / (2.600 * wide);
-  let by: f32 = gate_.gateOn_.y * 0.72 * min(1.0, abs(p.z) / 1.6) / (1.0 + abs(p.z) / 22.0) * (1.0 - smoothstep(0.7, 2.1, length(q)));
+  // (The land before it is told a little dimmer than all the disc's light would have it.)
+  let less: f32 = 0.72 * min(1.0, abs(p.z) / 1.6) / (1.0 + abs(p.z) / 22.0) * (1.0 - smoothstep(0.7, 2.1, length(q)));
+  if (gate_.gateOn_.y <= 0.0) {
+    return 1.0 - less;
+  }
   q.y += 0.721 * log(wide);
-  return 1.0 + by * (2.0 * look_u_gateWaves(q / 4.0 + 0.5, 0.0).x - 1.0);
+  let turns: f32 = 6.2831853 * gate_.gatePlume_.w;
+  let now: vec4f = 2.0 * look_u_gateWaves(q / 4.0 + gate_.gatePlume_.w * vec2f(0.005, -0.01), 0.0) - 1.0;
+  let broad: vec2f = vec2f(cos(turns * 0.45), sin(turns * 0.45));
+  let fine: vec2f = vec2f(cos(turns * 1.15), sin(turns * 1.15));
+  let h: f32 = dot(now.xy, broad) + 0.6 * dot(now.zw, fine);
+  // (A crest gathers the light, a trough spreads it: brighter flecks, broader and fainter shade between.)
+  return (1.0 - less) * (1.0 + gate_.gateOn_.y / (1.0 + abs(p.z) / 22.0) * (h + 0.7 * (h * h - 0.2176)));
 }
 
 // The small lamps' there, as many as there are: those of the box of the ground it is in, each as far as it shows (sim/src/lamps.rs, whose `light_at` is this).
