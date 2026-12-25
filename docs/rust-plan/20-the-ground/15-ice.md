@@ -68,7 +68,7 @@ It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a gues
 | **I5. Ice standing** | Spires, leaning blades, broken blocks and their rubble: solid, walked against, on ice sheets, tongues' snouts and icy moons; made in the Nature Viewer with World - Plant generator | The owner's yes, 2026-12-25, its rubble's too, drawn again to match its ground (below); **in hand** |
 | **I6. Ice cliffs** | A glacier's snout and an ice sheet's end as a wall of blue ice, 10 to 60 m, its rubble at its foot | The owner's yes, 2026-12-25; **in hand**: a glacier's written, not built yet; a sheet's end, its slope over 45° painted so too, not looked for yet |
 | **I7. Open cracks** | Crevasses one can fall into, 5 m and wider, on tongues, ice sheets and icy moons; long ridges and cracks on the moons | The owner's yes, 2026-12-25; **in hand**, written, not built yet |
-| **I8. Frozen lakes** | D on the lakes that freeze, over the lake's own bed as its water shows it, the sky mirrored as in its water; stood on. Pale blue and flat till then | The owner's yes, 2026-12-25; **in hand**, written the same day, built, its small tests passed; to be looked at |
+| **I8. Frozen lakes** | D on the lakes that freeze, over the lake's own bed as its water shows it, the sky mirrored as in its water; stood on. Pale blue and flat till then | The owner's yes, 2026-12-25; **in hand**, written and built the same day, its small tests passed; looked at once (15 pictures): the plates good; its snow from 60 m, its snow's light and its water up a steep shore mended, to be looked at again |
 
 **I5 to I8 drawn as ideas** (2026-12-25: each a scene told by a shader alone, outside the game, none of it built): towers broken by a glacier's fall and blades on an airless moon; a wall 31 m high
 with its blocks at its foot; a crack 5.6 m wide and 30 m deep, a bridge of snow over it; a lake in plates. The owner, shown them the same day: "All are amazing, but this on the picture looks off, it doesn't match the ground well visually", of the rubble on the moon.
@@ -84,7 +84,8 @@ the more the smaller; its foot in the ground, raggedly; the ground's dust or sno
 - **Seen into near**, by the program that sees into a glacier's clear ice: its tiles are those with a frozen lake in them too (`pass/sort.wgsl` `ICE`), no other land paying. The plates of the Texture Viewer's D
   (`ground/plates.wgsl`), over the lake's own bed as its water shows it.
 - **Its snow**: thin straight drifts, some three tenths of a lake that thaws in summer, most of one that never does and of a river; from afar the same share and the same mean (`world/rules/lakeIce.wgsl`, read near, by
-  the smallest lakes and from space), no line where near ends. The sea's ice keeps its look.
+  the smallest lakes and from space), no line where near ends. Their sides are lit (`lakeLit_`). The sea's ice keeps its look.
+- **Only on level ground**: a steep shore's side showed its water in teeth between two of the mesh's points (`groundByWater`).
 - **Its shine**: the sky by its slant, the star small and bright. No trees mirrored: the game mirrors nothing but the sky in its water.
 
 ## How the ice towers are made (I5, begun 2026-12-25)

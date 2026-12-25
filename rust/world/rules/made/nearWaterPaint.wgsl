@@ -76,7 +76,8 @@ fn groundByWater(q: vec3f, px: f32, dD: f32, ny: f32) {
   // (The bed a river lies on, some of it seen through: bare and wet under as much of a pixel as its water takes, however little.)
   shore = max(shore, min(1.0, 1.7 * shareK_));
   dampK_ = max(dampK_, min(1.0, mix(1.7, 2.9, gravelK_) * shareK_));
-  waterK_ = max(smoothstep(-soft - 1e-4, soft + 1e-4, w.x), shareK_);
+  // (Still water lies level: none up a shore's steep side, where the depth between two of the mesh's points drew it in teeth.)
+  waterK_ = max(smoothstep(-soft - 1e-4, soft + 1e-4, w.x) * max(riverK_, smoothstep(0.80, 0.94, ny)), shareK_);
   // (Still and dark under its trees and its reeds, the sky on it: as a salt flat's film has it.)
   filmK_ = max(filmK_, 0.85 * waterK_ * wet_ * (1.0 - smoothstep(0.7, 1.9, w.x)) * (1.0 - smoothstep(0.3, 0.7, snowNow_)));
   bared_ = max(max(saltK_, gravelK_), max(shore, waterK_));
@@ -98,7 +99,7 @@ fn groundByWater(q: vec3f, px: f32, dD: f32, ny: f32) {
 
 // Its water over its ground c: its bed seen through its shallows, then its own colour by how deep it is; its ice in its cold (frozen all year where its summer
 // stays cold; its season's now over its year's). As the planet has it from afar.
-fn waterOver(c_in: vec3f, q: vec3f, high: f32, px: f32) -> vec3f {
+fn waterOver(c_in: vec3f, q: vec3f, p: vec2f, high: f32, px: f32) -> vec3f {
   var c = c_in;
   let w: vec4f = pieceWater_;
   let deep: f32 = max(0.0, w.x);
@@ -124,8 +125,7 @@ fn waterOver(c_in: vec3f, q: vec3f, high: f32, px: f32) -> vec3f {
     // (The sea's white and grey; a lake's clear, snow blown together on it, a river's most of it under snow.)
     let lakes: f32 = smoothstep(1.0, 3.0, abs(high - fr.u_land.x));
     let some: f32 = max(lakeSnowed_(summer), 0.8 * riverK_);
-    let from_: f32 = 0.66 - 0.36 * some;
-    lakeSnow_ = mix(smoothstep(from_ - 0.09, from_ + 0.09, blown), some, smoothstep(8.0, 60.0, px));
+    lakeSnow_ = select(some, lakeCovered_(p, some, px), lakes > 0.0 && px < 6.0);
     lakeK_ = iceK_ * lakes;
     underIce_ = own;
     own = mix(own, mix(mix(vec3f(0.660, 0.770, 0.820), fr.u_snow * 0.97, clamp(0.3 + 0.9 * blown, 0.0, 1.0)), lakeIceOf_(own, lakeSnow_), lakes), ice);

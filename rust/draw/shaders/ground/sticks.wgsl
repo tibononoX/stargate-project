@@ -72,7 +72,7 @@ fn sticks_(o_in: Fell_, p: vec2f, px: f32, share: f32, k0: i32, floor_: vec3f) -
     // (Dead wood by its woods' own floor: brown bark, grey where it has lain long; ragged along it.)
     let grey: f32 = dot(floor_, vec3f(0.3, 0.55, 0.15));
     let bark: vec3f = mix(floor_, vec3f(grey) * vec3f(1.08, 1.0, 0.90), 0.6) * 1.7;
-    var its: vec3f = mix(bark, vec3f(grey) * vec3f(3.3, 3.2, 3.0), smoothstep(0.45, 0.95, own.z)) * mix(0.7, 1.2, own.w);
+    var its: vec3f = mix(bark, vec3f(grey) * vec3f(2.45, 2.25, 1.95), smoothstep(0.45, 0.95, own.z)) * mix(0.7, 1.2, own.w);
     its *= 0.82 + 0.36 * onDrift_(vec2f(at.x / 0.028, at.y / 0.005), 98u);
     let lean: vec2f = transpose(turn * onSpun_(grid.y)) * (s.yz / max(s.w, 1e-4)) * 0.9;
     o.c = mix(o.c * (1.0 - shade), its, is);

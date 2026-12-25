@@ -17,8 +17,8 @@ var<private> lakeTop_: f32 = 0.0;
 // The snow on a lake, 0 to 1, where so much of it lies (`some`): thin drifts straight with the wind, ragged, a breath of it round them.
 fn lakeDrifts_(p: vec2f, some: f32, px: f32) -> f32 {
   let q: vec2f = vec2f(dot(p, ON_WIND_), dot(p, vec2f(-ON_WIND_.y, ON_WIND_.x)));
-  let v: f32 = 0.42 * onDrift_(q / vec2f(6.5, 1.15), 981u) + 0.33 * onDrift_(q / vec2f(2.1, 0.31), 982u) + 0.25 * fineIn_(p, 0.24, 983u, px);
-  let from_: f32 = 0.68 - 0.36 * some;
+  let v: f32 = 0.50 * lakeBlown_(p, px) + 0.30 * onDrift_(q / vec2f(2.1, 0.31), 982u) + 0.20 * fineIn_(p, 0.24, 983u, px);
+  let from_: f32 = 0.62 - 0.25 * some;
   return 0.95 * smoothstep(from_ - 0.012, from_ + 0.02 + 0.3 * px, v) + 0.05 * smoothstep(from_ - 0.12, from_, v);
 }
 // A lake's ice near, in the place of its mean (made/nearWaterPaint.wgsl): its plates, over what its water shows of its bed, its snow on them.

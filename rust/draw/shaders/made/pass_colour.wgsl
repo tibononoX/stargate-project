@@ -116,8 +116,8 @@ fn main_() {
   let dryLit_: f32 = lit;
   // (Its water over it, level: nearWaterPaint.ts.)
   if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
-    c = waterOver(c, q_, v_at.y, px);
-    lit = mix(lit, dryLit_, max(waterK_, filmK_));
+    c = waterOver(c, q_, v_at.xz, v_at.y, px);
+    lit = lakeLit_(mix(lit, dryLit_, max(waterK_, filmK_)), lakeK_ * lakeSnow_, v_at.xz, from_, px);
   }
   if (waterKept()) {
     c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));
