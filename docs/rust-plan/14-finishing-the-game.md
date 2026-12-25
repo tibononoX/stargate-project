@@ -39,7 +39,7 @@ Hours are guesses. A row that grows into a plan gets its page and its row in the
 |---|---|---|
 | W1 | **A ride as long as the loading**: the wormhole stretches till the arrival is ready ([06](06-the-phases.md), 9c, v) | **Done**, 2026-12-23 |
 | W2 | **Woods and plants there as one steps out** ([06](06-the-phases.md), 9c, w) | **Done**, 2026-12-23 |
-| W3 | **The wormhole's look made better** | Later (the owner, 2026-12-23: "Wormhole visual and sound itself will need some more improvements but that's for later") |
+| W3 | **The wormhole's look made better** | **Begun**, 2026-12-25, by Game - Wormhole look (the owner: "Have a dedicated session to work on improving the wormhole in & out effect based on two videos I'll send it"): going in and coming out. The code and the older clips' figures are read; the two videos are waited for, then its steps are agreed with the owner before anything is built. Put off until then on 2026-12-23 ("Wormhole visual and sound itself will need some more improvements but that's for later") |
 | W4 | **The wormhole's own sound** | **Done**, 2026-12-24, before its look, not heard by the owner yet: the owner, "Bring back the sound of the wormhole (webgl version had a decent one you can improve upon)" ([S13](21-the-sound/06-the-steps.md#the-steps)) |
 
 ### Speed
