@@ -11,6 +11,7 @@ use crate::place::{clamp, lerp};
 /// Its draws, each kind a stream of its own: how much of it; its habit.
 const MUCH: u32 = 6146;
 const HABIT: u32 = 6147;
+const SPREAD: u32 = 6149;
 /// Of the worlds where it may grow, how many of their gates are bare; the least a gate that has some wears, and how rare much of it is.
 const BARE: f64 = 0.45;
 const LEAST: f64 = 0.1;
@@ -23,6 +24,14 @@ pub fn much_of(seed: u32) -> f64 {
     if at < BARE { 0.0 } else { lerp(LEAST, 1.0, power(share, RARE)) }
 }
 
+/// How much of the ground of a world's woods it lies over, 0 to 1: none on a few, a patch here and there on most, floors of it on some; much of it where its
+/// gate is overgrown.
+pub fn spread_of(seed: u32) -> f64 {
+    let mut own = Stream::new(seed, SPREAD);
+    let (at, share) = (own.share(), own.share());
+    let ground = if at < 0.2 { 0.0 } else { lerp(0.12, 1.0, power(share, 1.5)) };
+    ground.max(0.7 * much_of(seed))
+}
 /// How far past well grown it is, 0 to 1: from there on it buries what it is on, heaped over itself, in curtains from the gate's top.
 pub fn lush(much: f64) -> f64 {
     clamp((much - 0.5) / 0.5)

@@ -12,7 +12,7 @@ use crate::sown::Own;
 use crate::stones::Stone;
 
 /// The things' pictures' layers, one a kind a world may have (its stones, its plants, what is left on its ground), the same on every world.
-pub const LAYERS: usize = 59;
+pub const LAYERS: usize = draw::sown::MANY;
 
 /// A world's stones and their forms, and their grain with its smaller blocks; its own kinds and theirs.
 struct Quarried {
@@ -47,7 +47,9 @@ impl Quarry {
                 sizes
             });
             // (Its own kinds: its low cacti, where its deserts call for them; its mushrooms, its woods and its meadows; its bushes and its small plants, its places.)
-            let own = crate::sown::of_world(mapped.trees().map(|t| t.low).unwrap_or_default(), mapped.mushrooms(), mapped.bushes(), mapped.herbs(), mapped.remains());
+            let mut own = crate::sown::of_world(mapped.trees().map(|t| t.low).unwrap_or_default(), mapped.mushrooms(), mapped.bushes(), mapped.herbs(), mapped.remains());
+            // (What creeps over its woods' ground, the last of the things' kinds.)
+            own.extend(mapped.creepers().map(|k| (world::numbers::creeping::KIND, Own::from(k))));
             let sown = crate::sown::made(own.iter().map(|k| &k.1));
             let stones = crate::stones::of_world(mapped.stones());
             let forms = crate::stones::made(stones.iter().map(|k| &k.1));

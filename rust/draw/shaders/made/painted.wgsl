@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: fungi, made/blocks, made/flora, made/globe, made/groundPaint, made/strewn, painted, shrubs, herbs, chollas, remains
+//! uses: fungi, made/blocks, made/flora, made/globe, made/groundPaint, made/strewn, painted, shrubs, herbs, chollas, climbers, remains
 
 fn rockPaint_painter(at: vec3f, n: ptr<function, vec3f>, bed: f32, stone: vec3f, moss: vec3f, grows: vec4f, light: f32, own: f32, px: f32, up: f32, shade: f32, foot: f32, cut: f32) -> vec3f {
   rockPx_ = px;
@@ -362,6 +362,9 @@ fn cutFlora_sprigged(m: i32, uv: vec2f, is: i32) -> bool {
   if (m >= 69) {
     return offCholla_(m, uv, v_k_sprigged);
   }
+  if (m == 65) {
+    return climbCut_(m, uv, v_k_sprigged, 1.0);
+  }
   if (m >= 60) {
     return offHerb_(m, uv, is);
   }
@@ -483,6 +486,9 @@ fn paintedFlora_sprigged(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec
   }
   if (mat >= 69) {
     return chollaPaint_(mat, uv, colour, k, foliage);
+  }
+  if (mat == 65) {
+    return climbPaint_(mat, uv, colour, k, vec3f(1.0), foliage);
   }
   if (mat >= 60) {
     *foliage = 1.0;

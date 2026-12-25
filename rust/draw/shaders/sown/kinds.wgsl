@@ -23,6 +23,9 @@ fn sownLeft(i: i32) -> bool { return i == 9 || i == 28 || sownEarth(i); }
 // Whether that is earth: a mound's, small or big, a tree's roots'.
 fn sownEarth(i: i32) -> bool { return i == 23 || i == 32 || i == 58; }
 
+// Whether it lies as its ground does, flat on its slope: what creeps over it (world/src/numbers/creeping.rs `KIND`).
+fn sownCreeps(i: i32) -> bool { return i == 63; }
+
 // Its leaves' own hue among its kind's, by its chance (0.82 to 1.16): a little yellower or bluer, as light.
 fn sownHue_(chance: f32) -> vec3f {
   let t: f32 = 2.0 * fract(chance * 43.17) - 1.0;

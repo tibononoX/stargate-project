@@ -1,5 +1,12 @@
 //! uses: bound, carries, falls/lamps, made/blocks, made/crowns, made/flora, made/sky, made/specked, made/strewn, sown/kinds, specks, stones/seated
 
+// Upright turned to stand on a slope, `by` how much its ground rises along x and z.
+fn onSlope_(by: vec2f) -> mat3x3f {
+  let n: vec3f = normalize(vec3f(-by.x, 1.0, -by.y));
+  let k: f32 = 1.0 / (1.0 + n.y);
+  return mat3x3f(1.0 - k * n.x * n.x, -n.x, -k * n.x * n.z, n.x, n.y, n.z, -k * n.x * n.z, -n.z, 1.0 - k * n.z * n.z);
+}
+
 // A thing of a world's own kind lying far, seen by its pictures (their layer its kind), as today's plants are (made/pass_specks_corners):
 // its ball, how it is turned and its look now its kind's as its world made them (`sownKinds`); a plant's, or what is left on the ground, never a rock's.
 fn main_() {
@@ -38,7 +45,10 @@ fn main_() {
   }
   let own: vec3f = vec3f(a_how.x, a_how.y, a_more.x);
   let foot: vec3f = a_place.xyz;
-  let to: mat3x3f = sownLaid(i, own.x, false);
+  var to: mat3x3f = sownLaid(i, own.x, false);
+  if (sownCreeps(i)) {
+    to = onSlope_(a_how.zw) * to;
+  }
   let centre: vec3f = foot + to * ball.xyz * size;
   var toward: vec3f = fr.u_eyeAt - centre;
   let off: f32 = length(toward);

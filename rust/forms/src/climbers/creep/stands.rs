@@ -144,7 +144,7 @@ impl Stood<'_> {
         let r = length([q[0], q[1]]);
         let (x, y) = ((r * sin(a)).abs(), r * cos(a));
         // (Its wedge's top shows from the edge as well.)
-        q[2].abs() < 0.16 && ((q[2].abs() > 0.045 && y > 0.86 && y < 1.03 && x < through(&CHEVRON, y.min(0.985))) || (q[2].abs() > 0.03 && y >= 1.0 && y < 1.06 && x < 0.062))
+        q[2].abs() < 0.16 && ((q[2].abs() > 0.045 && y > 0.86 && y < 1.03 && x < through(&CHEVRON, y.min(0.985))) || (q[2].abs() > 0.03 && (1.0..1.06).contains(&y) && x < 0.062))
     }
     /// Whether what stands before the gate, off it, would touch what of it turns, or lie on the DHD's keys.
     pub fn touches(&self, p: V3) -> bool {
