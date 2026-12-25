@@ -130,7 +130,8 @@ fn a_beat_at_the_jumper_asks_for_no_memory() {
     let on_foot = Asked { walks: true, pace: 1, ..Asked::default() };
     // (Its ramp lowered, as the use key on it does: `person.rs`.)
     beat(&mut f, &mut s, &on_foot, false);
-    f.boarding.as_mut().expect("parked by the gate").ramp();
+    let b = f.ship.as_ref().expect("parked by the gate").flying.ship;
+    f.boarding.as_mut().expect("parked by the gate").ramp(&b);
     for _ in 0..20 {
         beat(&mut f, &mut s, &on_foot, false);
     }

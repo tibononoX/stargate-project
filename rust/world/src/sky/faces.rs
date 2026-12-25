@@ -1,0 +1,372 @@
+//! The suns as they truly are (docs/rust-plan/19-the-suns, step 2), told while the new light is on: each one's light as an eye has it, its face, its flares;
+//! what the card draws of them (`Told`, draw/shaders/suns.wgsl); the eye's own white. Off, a sky's suns are as they were: a black body's colour and
+//! as much light as they warm, all with the Sun's edge.
+use base::sums::{asin, exp, log, pow, sin, sin_cos, smooth};
+use rules::ephemeris::EARTH_PACE;
+use rules::face::{Face, Flare, Flares, SmallFlares, both, color_of, face_of, flare_of};
+use rules::heavens::SkySystem;
+use rules::light::air::{SUN_WIDE, sun_left};
+use rules::light::atmosphere::star_color;
+use rules::light::star_light::eye_share;
+use rules::light::{SUN_CD, V3, each, lum};
+use rules::spots::{SPOTS, Spot, spots_on};
+use rules::stars::{Star, StellarKind};
+use rules::system::StarSystem;
+use rules::vec3::{add3, cross3, dot3, scale3};
+use std::f64::consts::PI;
+
+use super::eye::Room;
+use super::given::{SUNS, Seen};
+use super::hour::{Hour, in_sky};
+use super::{Eye, Sky};
+
+/// How much of the way to white the eye takes its suns' light: at 0 the land is as red as its sun, at 1 white under any (the owner's to set at step 6).
+pub const WHITENS: f64 = 0.6;
+/// How much of its light a wholly hidden sun leaves its sky, a share of the day's: what the air outside the shadow sends in (the total eclipses of the Earth's
+/// Moon: a thousandth of the day's to a ten-thousandth). As it was: a fiftieth, a gloomy day, in which no corona would be seen.
+const LEFT: f64 = 1e-4;
+/// Past so much of it hidden, its corona is told.
+const CORONA_FROM: f64 = 0.9;
+/// The dark glass (the plan's one liberty with a sun's face): a disc from so wide to so wide, its radius in radians, is drawn no brighter than these and its glare
+/// near it is held under those, by day and as it is low: so its face is seen. In the eye's own units (some 9 is white; past 3 no spot is seen).
+const GLASS: [f64; 2] = [0.35 * PI / 180.0, 0.75 * PI / 180.0];
+const HELD: [f64; 2] = [1.4, 2.0];
+const VEILED: f64 = 0.1;
+/// Through that glass the sky's own glow round the disc too, past the first, by no more than the second in all: of a red sun whose red is taken for white it was as
+/// white as the disc, and drowned it, its edge and its spots (worlds 5046 and 4605, 2026-12-25).
+const GLOW: [f64; 2] = [0.2, 0.15];
+/// While the sun is hidden the eye is open for its dusk, and what is still in the sun out there (a giant's crescent, its rings) would blaze: held past the first, by no
+/// more than the second in all.
+const LIT: [f64; 2] = [1.2, 2.0];
+/// What is left of a sun's light through the air: by day; as it is low.
+const LOW: [f64; 2] = [0.55, 0.15];
+/// Where nothing is held: past what is white.
+const FREE: f64 = 30.0;
+/// How strong the rays in the eye are at the most, a share of the glare they are in; and from which radius of the disc to which, radians, they wash out.
+const RAYS: f64 = 0.55;
+const WASHED: [f64; 2] = [0.2 * PI / 180.0, PI / 180.0];
+/// A flare that adds less, a share of its star's light, is none.
+const UNSEEN: f64 = 1e-4;
+/// How long a face is kept, ms of the rules' clock: an hour of life.
+const KEPT: f64 = 60_000.0;
+
+/// Whose light waits for the plan's step 4, their worlds' dusk: as much of it as they warm till then, in a black body's colour, as it was.
+fn waits(star: &Star) -> bool {
+    matches!(star.kind, StellarKind::BrownDwarf | StellarKind::NeutronStar | StellarKind::Pulsar | StellarKind::Magnetar | StellarKind::BlackHole)
+}
+/// A star's light as an eye has it, where it warms as the Sun does: the Sun's 1.
+fn light_of(star: &Star) -> V3 {
+    if waits(star) {
+        return star_color(star.temperature.clamp(2000.0, 15_000.0));
+    }
+    let share = eye_share(star.temperature);
+    color_of(star).map(|c| c * share)
+}
+
+/// How a sky's own star lights it: by colour, the Sun's from the Earth 1; its colour alone; how far the eye opens by day.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Lit {
+    pub star: V3,
+    pub color: V3,
+    pub exposure: f64,
+}
+/// What a sky knows of its suns as they are, made once.
+#[derive(Clone, Debug)]
+pub(super) struct Suns {
+    /// Its star's light, as it was and as an eye has it.
+    pub as_it_was: Lit,
+    truly: Lit,
+    /// What each of its system's stars gives an eye where it warms as the Sun does, by its place in the system's map (`light_of`).
+    lights: Vec<(usize, V3)>,
+    /// The home system, whose clock times the flares for every body of it.
+    home: StarSystem,
+    seed: u32,
+}
+impl Suns {
+    /// `insolation`: what warms the world, a share of the Sun's on the Earth, of all that light its days together; `exposed`: how far an eye opens to
+    /// a light of a colour, so strong.
+    pub fn of(system: &SkySystem, home: StarSystem, seed: u32, insolation: f64, as_it_was: Lit, exposed: impl Fn((V3, f64)) -> f64) -> Suns {
+        let map = &system.map;
+        let lights: Vec<(usize, V3)> = map.bodies.iter().enumerate().filter_map(|(k, b)| Some((k, light_of(b.star.as_ref()?)))).collect();
+        // (A close pair warms it together: what is told is both's.)
+        let stars = &map.system.stars;
+        let lit = &stars[..if map.system.layout.paired() { 2 } else { 1 }.min(stars.len())];
+        let all: f64 = lit.iter().map(|s| s.luminosity).sum();
+        let shares = |id: &str| lit.iter().find(|s| s.id == id).map_or(0.0, |s| if all > 0.0 { s.luminosity / all } else { 1.0 });
+        let own = map.bodies[system.sun()].star.as_ref();
+        let share = own.map_or(1.0, |s| shares(&s.id));
+        let light = own.map_or(as_it_was.color, light_of);
+        let star = light.map(|c| c * insolation * if share > 0.0 { share } else { 1.0 });
+        let day = lit.iter().fold([0.0; 3], |sum: V3, s| add3(sum, light_of(s).map(|c| c * insolation * shares(&s.id))));
+        let day = if lum(day) > 0.0 { day } else { star };
+        let truly = Lit { star, color: star.map(|c| c / lum(star).max(1e-30)), exposure: exposed((day, 1.0)) };
+        Suns { as_it_was, truly, lights, home, seed }
+    }
+}
+
+/// A flare made to order, for a driven copy: how much it adds at its height, its star's light = 1; when that is, ms of the rules' clock.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Ordered {
+    pub adds: f64,
+    pub at: f64,
+}
+
+/// A sun's face now. Kept from one moment to the next.
+#[derive(Clone, Debug)]
+pub struct SunFace {
+    /// Its place in the system's map; when its face was made.
+    body: usize,
+    made: f64,
+    pub face: Face,
+    spots: [Spot; SPOTS],
+    many: usize,
+    great: Option<Flares>,
+    small: Option<SmallFlares>,
+    pub flare: Option<Flare>,
+    /// The ways to its zero meridian, a quarter turn on and to its north, the sky's.
+    axes: [V3; 3],
+    /// How much brighter it is by its flare, by colour.
+    pub flares: V3,
+}
+
+/// What the card is told of the suns: `suns_` of draw/shaders/suns.wgsl, whose lines say what each is. All noughts: they are drawn as they were.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, base::bytemuck::Pod, base::bytemuck::Zeroable)]
+#[bytemuck(crate = "base::bytemuck")]
+pub struct Told {
+    pub white: [f32; 4],
+    pub held: [f32; 4],
+    pub glow: [f32; 4],
+    pub sun: [SunTold; SUNS + 1],
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, base::bytemuck::Pod, base::bytemuck::Zeroable)]
+#[bytemuck(crate = "base::bytemuck")]
+pub struct SunTold {
+    pub edge: [f32; 4],
+    pub disc: [f32; 4],
+    pub left: [f32; 4],
+    pub corona: [f32; 4],
+    pub north: [f32; 4],
+    pub flare: [f32; 4],
+    pub burns: [f32; 4],
+    pub spots: [[f32; 4]; SPOTS],
+}
+fn four(v: V3, w: f64) -> [f32; 4] {
+    [v[0] as f32, v[1] as f32, v[2] as f32, w as f32]
+}
+/// Between two amounts by their logarithms.
+fn between(a: f64, b: f64, share: f64) -> f64 {
+    exp(log(a.max(1e-30)) + (log(b.max(1e-30)) - log(a.max(1e-30))) * share)
+}
+/// How much of a flare the eye is told of, that makes a sun so many times brighter: a small one not at all, or it would close as the light rises and none
+/// would ever be seen; a great one all but its last half, or the view would be white for minutes. What is seen of any is twice and a quarter at the most.
+fn told_of(times: f64) -> f64 {
+    (1.0 + (0.5 * (times - 1.0)).powi(2)).sqrt()
+}
+
+impl Sky {
+    /// Its suns as they truly are, or as they were. True: it changed, and with it how far the eye opens by day.
+    pub fn look_at_suns(&mut self, truly: bool) -> bool {
+        if self.true_suns == truly {
+            return false;
+        }
+        self.true_suns = truly;
+        let lit = if truly { self.suns.truly } else { self.suns.as_it_was };
+        (self.star, self.star_color, self.exposure) = (lit.star, lit.color, lit.exposure);
+        true
+    }
+    /// Its suns' faces now, and its star's light with its flare.
+    pub(super) fn suns_now(&self, frame: &[V3; 3], out: &mut Hour) {
+        (out.star, out.told, out.dark) = (self.star, 1.0, 0.98);
+        if !self.true_suns {
+            out.faces.clear();
+            return;
+        }
+        out.dark = 1.0 - LEFT;
+        let time = out.time;
+        let bodies = core::iter::once(self.system.sun()).chain(out.heavens.suns.iter().map(|s| s.body)).take(SUNS + 1);
+        let mut n = 0;
+        for body in bodies {
+            let b = &self.system.map.bodies[body];
+            let Some(star) = &b.star else { continue };
+            if out.faces.get(n).is_none_or(|f| f.body != body || (f.made - time).abs() > KEPT) {
+                self.face_made(body, star, time, n, &mut out.faces);
+            }
+            let f = &mut out.faces[n];
+            // (As the star map turns it, so that both show the same side.)
+            let (axis, facing) = (b.axis, b.facing(time));
+            f.axes = [facing, cross3(axis, facing), axis].map(|v| in_sky(frame, out.heavens.axes.map(|a| dot3(v, a))));
+            f.flare = both(f.great.as_ref().and_then(|g| g.at(time)), f.small.as_mut().and_then(|s| s.at(time)));
+            if let Some(o) = self.ordered.filter(|_| n == 0) {
+                f.flare = both(f.flare, flare_of(&f.face, o.adds, (time - o.at) * EARTH_PACE / 60_000.0));
+            }
+            // (As much of them as the player's comfort has.)
+            let much = self.rays.clamp(0.0, 1.0);
+            f.flare = f.flare.map(|x| Flare { light: x.light * much, wide: x.wide * much.sqrt(), ..x }).filter(|x| x.light > UNSEEN);
+            f.flares = f.flare.map_or([1.0; 3], |x| each(|c| 1.0 + x.light * x.color[c] / f.face.color[c].max(1e-3)));
+            n += 1;
+        }
+        out.faces.truncate(n);
+        if let Some(f) = out.faces.first() {
+            out.star = each(|c| self.star[c] * f.flares[c]);
+            // (By all the suns' light, theirs without their flares beside it: what the eye meters is of them all.)
+            let (mut now, mut steady) = (lum(out.star), lum(self.star));
+            for (k, s) in out.heavens.suns.iter().enumerate() {
+                let (its, flares) = (self.beside(s.body, k, s.share, (&out.faces, out.star)), self.flares(&out.faces, k, s.body));
+                now += lum(each(|c| its[c] * out.star[c]));
+                steady += lum(each(|c| its[c] * out.star[c] / flares[c]));
+            }
+            let times = now / steady.max(1e-30);
+            out.told = told_of(times) / times;
+        }
+    }
+    fn face_made(&self, body: usize, star: &Star, time: f64, n: usize, into: &mut Vec<SunFace>) {
+        let (face, mut spots) = (face_of(star, self.suns.seed, time), [Spot::default(); SPOTS]);
+        let many = face.spots.map_or(0, |s| spots_on(&s, face.own, &mut spots));
+        if let Some(was) = into.get_mut(n).filter(|f| f.body == body) {
+            (was.made, was.face, was.spots, was.many) = (time, face, spots, many);
+            return;
+        }
+        let home = &self.suns.home;
+        let great = Flares::of(home, self.suns.seed).filter(|f| home.stars.get(f.star).is_some_and(|s| s.id == star.id));
+        let small = SmallFlares::of(star, self.suns.seed);
+        into.truncate(n);
+        into.push(SunFace { body, made: time, face, spots, many, great, small, flare: None, axes: [[0.0; 3]; 3], flares: [1.0; 3] });
+    }
+    /// Another sun's light beside the sun's, `share` what it warms beside it, `k` its place among them; the faces now, and the sun's light with its flare.
+    pub(super) fn beside(&self, body: usize, k: usize, share: f64, (faces, star): (&[SunFace], V3)) -> V3 {
+        let light = |body: usize| self.suns.lights.iter().find(|l| l.0 == body).map_or([0.0; 3], |l| l.1);
+        let (own, of) = (light(body), light(self.system.sun()));
+        let flares = self.flares(faces, k, body);
+        each(|c| share * own[c] * flares[c] / of[c].max(1e-9) * self.star[c] / star[c].max(1e-30))
+    }
+    /// How much brighter another sun is by its flare.
+    fn flares(&self, faces: &[SunFace], k: usize, body: usize) -> V3 {
+        faces.get(k + 1).filter(|f| f.body == body).map_or([1.0; 3], |f| f.flares)
+    }
+    /// How high a sun's middle is seen, its sine: raised by the air as the sky's pass has it (Bennett's), and half its radius over it, what is seen of it as it
+    /// sets; whole over the edge.
+    fn seen_up(&self, sine: f64, radius: f64, high: f64) -> f64 {
+        let lift = |e: f64| {
+            let e = e.max(-1.0);
+            let (s, c) = sin_cos((e + 7.31 / (e + 4.4)) * PI / 180.0);
+            self.refract / 60.0 * c / s
+        };
+        let there = (asin(sine.clamp(-1.0, 1.0)) + 0.5 * radius) * 180.0 / PI;
+        let up = (0..3).fold(there, |e, _| there + lift(e));
+        let r = 1.0 + high;
+        sin(up.min(90.0) * PI / 180.0).max(SUN_WIDE - (1.0 - 1.0 / (r * r)).sqrt())
+    }
+    /// How much of its flare the eye is told of where its star is so high: all told in the night, where little of the light is its star's.
+    pub(super) fn told(&self, h: &Hour, sine: f64) -> f64 {
+        1.0 + (h.told - 1.0) * smooth(-0.3, -0.05, sine)
+    }
+
+    /// What makes white what the suns light, for an eye used to them: `room`, one it is in, whose lamps it is used to instead. As their light is outside the
+    /// air, so that all the worlds of a system agree and no dawn moves it; by night none, a lamp's light being all there is to see by.
+    fn white(&self, h: &Hour, eye: &Eye, room: Option<Room>) -> V3 {
+        let mut all = self.star.map(|c| c * h.sun.light);
+        // (Not by a flare: no eye is used to one.)
+        for (k, s) in h.suns.iter().enumerate() {
+            let flares = h.faces.get(k + 1).map_or([1.0; 3], |f| f.flares);
+            all = each(|c| all[c] + h.star[c] * s.light[c] / flares[c]);
+        }
+        let strong = lum(all);
+        if strong <= 0.0 {
+            return [1.0; 3];
+        }
+        let day = (1.0 - h.night).max(if eye.aloft.is_some() { smooth(20_000.0, 100_000.0, eye.y) } else { 0.0 });
+        let lamps = room.map_or(0.0, |r| {
+            let (own, sent) = (r.lux / SUN_CD, r.day * day * strong);
+            r.share.clamp(0.0, 1.0) * own / (own + sent).max(1e-12)
+        });
+        let much = WHITENS * day * (1.0 - lamps);
+        let to = all.map(|c| pow((c / strong).max(1e-3), -much));
+        // (White or not, as bright as it was.)
+        let bright = lum(each(|c| to[c] * all[c] / strong)).max(1e-9);
+        to.map(|c| c / bright)
+    }
+    /// What the card draws them by.
+    pub fn give_faces(&self, h: &Hour, eye: &Eye, seen: &Seen, room: Option<Room>) -> Told {
+        let mut t = Told::default();
+        if h.faces.is_empty() {
+            return t;
+        }
+        t.white = four(self.white(h, eye, room), 1.0);
+        let (high, open) = ((eye.y / self.radius).max(0.0), self.exposure * seen.adapt);
+        let up = dot3(eye.up, h.heavens.sun);
+        let (mut widest, lit) = (0f64, between(FREE, LIT[0], smooth(CORONA_FROM, 1.0, h.eclipsed)));
+        for (k, f) in h.faces.iter().enumerate() {
+            let other = k.checked_sub(1).and_then(|k| h.suns.get(k));
+            // (Its way; its radius; its light where the eye is; how much of it is hidden; how high it is.)
+            let (at, radius, light, hidden, sine) = match other {
+                Some(s) => (s.at, s.radius, each(|c| h.star[c] * s.light[c]), s.hidden, s.at[1]),
+                None => (h.sun.at, h.sun.radius, h.star.map(|c| c * h.sun.light), h.eclipsed, up),
+            };
+            let (face, steady) = (&f.face, each(|c| light[c] / f.flares[c]));
+            let left = sun_left(self.air_now(), high, self.seen_up(sine, radius, high));
+            let (reaches, whole) = (lum(each(|c| left[c] * steady[c])), lum(steady).max(1e-30));
+            // (Through the glass.)
+            let wide = smooth(GLASS[0], GLASS[1], radius);
+            widest = widest.max(wide);
+            let low = smooth(LOW[0], LOW[1], reaches / whole);
+            let middle = open * reaches / (PI * radius * radius).max(1e-12);
+            let most = between(HELD[0], HELD[1], low);
+            let glass = if wide > 0.0 && middle > most { between(1.0, most / middle, wide) } else { 1.0 };
+            t.held[k] = if wide > 0.0 { between(FREE, VEILED, wide) as f32 } else { 0.0 };
+            let s = &mut t.sun[k];
+            s.edge = four(face.edge.powers, face.edge.soft);
+            s.disc = four(each(|c| glass / f.flares[c]), if radius > 0.0 { f.many as f64 } else { 0.0 });
+            s.left = four(face.spots.map_or([1.0; 3], |s| s.left), self.rays.clamp(0.0, 1.0) * RAYS * smooth(WASHED[1], WASHED[0], radius));
+            let mut pink = 0.0;
+            if let Some(c) = face.corona.filter(|_| hidden > CORONA_FROM) {
+                // (By degrees, or it would come at once round the last of the disc; not through the glass.)
+                pink = smooth(CORONA_FROM, 0.98, hidden) / glass;
+                s.corona = [(c.bright * pink) as f32, c.reach as f32, c.round as f32, face.own as f32];
+            }
+            let [prime, on, north] = f.axes;
+            s.north = four(north, pink);
+            for (to, spot) in s.spots.iter_mut().zip(&f.spots[..f.many]) {
+                let [x, y, z] = spot.way;
+                *to = four(add3(add3(scale3(prime, x), scale3(on, y)), scale3(north, z)), spot.wide);
+            }
+            if let Some(x) = f.flare {
+                // (Where it is on the disc, along its turning and toward its north: on the ball, to the eye.)
+                let to_eye = scale3(at, -1.0);
+                let across = unit(add3(north, scale3(at, -dot3(north, at))));
+                // (The sky's ways are the land's in a mirror.)
+                let along = cross3(to_eye, across);
+                let deep = (1.0 - x.at[0] * x.at[0] - x.at[1] * x.at[1]).max(0.0).sqrt();
+                let way = add3(add3(scale3(along, x.at[0]), scale3(across, x.at[1])), scale3(to_eye, deep));
+                s.flare = four(way, x.wide);
+                // (All it adds, over its patch as it is seen from the side, beside the disc's mean.)
+                let over = glass * x.light / (x.wide * x.wide * deep.max(0.2)).max(1e-12);
+                s.burns = four(each(|c| over * x.color[c] / face.color[c].max(1e-3) / f.flares[c]), 1.0);
+            }
+        }
+        t.glow = [between(FREE, GLOW[0], widest), GLOW[1], lit, LIT[1]].map(|v| v as f32);
+        t
+    }
+}
+fn unit(v: V3) -> V3 {
+    let l = dot3(v, v).sqrt();
+    if l > 1e-9 { v.map(|c| c / l) } else { [0.0, 1.0, 0.0] }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A small flare is all seen; of a great one no more than twice and a quarter; the brighter, never the less seen by much.
+    #[test]
+    fn the_eye_is_told_little_of_a_flare() {
+        let seen = |times: f64| times / told_of(times);
+        assert!((seen(1.0) - 1.0).abs() < 1e-12);
+        assert!(seen(1.3) > 1.28 && seen(2.0) > 1.75, "{} {}", seen(1.3), seen(2.0));
+        for k in 0..60 {
+            let times = 1.0 + 0.5 * f64::from(k);
+            assert!((1.0..2.3).contains(&seen(times)), "{times}: {}", seen(times));
+        }
+    }
+}

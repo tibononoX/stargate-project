@@ -41,6 +41,8 @@ pub struct Parts {
     pub lights: bool,
     /// How far down its ramp is, and where it goes (0 shut, 1 open).
     pub ramp: [f64; 2],
+    /// Its ramp, off the ground, waits to be asked for again before it goes down.
+    pub waits: bool,
 }
 impl Parts {
     fn is(&self, k: usize) -> bool {
@@ -63,6 +65,7 @@ pub struct State {
     heading: f64,
     /// Where its ramp goes, 0 or 1; whether its engine runs.
     ramp: f64,
+    waits: bool,
     engine: bool,
 }
 impl State {
@@ -71,6 +74,7 @@ impl State {
         match (self.hand, self.ramp > 0.0) {
             (ENGINE, _) => engine_does(self.engine),
             (LIGHTS, _) => "Lights",
+            (_, false) if self.waits => "Confirm: open the ramp",
             (_, false) => "Open the ramp",
             (_, true) => "Shut the ramp",
         }
@@ -83,7 +87,7 @@ impl State {
     }
     pub fn step(&mut self, dt: f64, parts: &Parts, b: &Body) {
         self.lit = eased(self.lit, self.hand as f64, dt, 0.045);
-        (self.ramp, self.engine) = (parts.ramp[1], parts.engine);
+        (self.ramp, self.waits, self.engine) = (parts.ramp[1], parts.waits, parts.engine);
         self.turn[0] = eased(self.turn[0], self.turn[1], dt, 0.12);
         if self.turn[1].abs() > PI {
             let whole = self.turn[1].signum() * TAU;
@@ -135,6 +139,7 @@ fn why(k: usize, t: &Told<'_>) -> Words {
         (ENGINE, _) => write!(w, "pods out · {:.0} %", t.throttle * 100.0),
         (LIGHTS, Mode::Space) => write!(w, "nothing near to light"),
         (LIGHTS, _) => write!(w, "{} outside", if t.day { "day" } else { "night" }),
+        (RAMP, _) if t.parts.waits => write!(w, "press again{}", if t.air.is_none() { " · no air outside" } else { " · in flight" }),
         _ => match t.air {
             Some(a) => write!(w, "air outside · {a:.0} hPa"),
             None => write!(w, "no air outside"),
@@ -282,6 +287,7 @@ fn one(h: &mut Hand<'_>, i: usize, s: &State, (hand, wrong): (bool, bool), t: &T
     h.word([x - WIDE, y + 5.0 - 5.5 * by], NAMES[i], &Say::of(mix(12.5, 16.0, by), WHITE).op(mix(0.88, 1.0, by)));
     let says = match (i, is) {
         (RAMP, true) => "open",
+        (RAMP, false) if t.parts.waits => "sure?",
         (RAMP, false) => "shut",
         (_, true) => "on",
         (_, false) => "off",

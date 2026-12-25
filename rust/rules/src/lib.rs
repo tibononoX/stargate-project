@@ -26,6 +26,7 @@ pub mod ring;
 pub mod sky;
 pub mod solar;
 pub mod solar_bodies;
+pub mod spots;
 pub mod stars;
 pub mod system;
 pub mod timings;

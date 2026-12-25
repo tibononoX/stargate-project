@@ -46,13 +46,13 @@ fn binds(p: &Parsed, groups: std::ops::Range<u32>, into: &mut BTreeMap<(u32, u32
 
 /// The blocks' structs and what the shared groups bind: a running program can take new texts only while this is what it was built with.
 pub fn shared(p: &Programs) -> Result<String, String> {
-    let modules = ["made/blocks", "bound", "world", "lattice"].iter().flat_map(|m| p.library.modules.get(*m));
+    let modules = ["made/blocks", "bound", "world", "lattice", "suns"].iter().flat_map(|m| p.library.modules.get(*m));
     let items = modules.flat_map(|m| &m.items).filter(|i| !i.text.starts_with("const") && !i.text.contains("fn "));
     let all: String = items.map(|i| i.text.clone() + "\n").collect();
     let whole = parsed("bound.wgsl", &(all + &p.library.tables.block()))?;
     let mut of = BTreeMap::new();
     binds(&whole, 0..3, &mut of)?;
-    let mut s = crate::structs::written(&whole, &["Frame", "Gate_", "Torch_", "Mounds_", "Draw", "Tree", "Bake", "Afar", "Dots", "Painted", "Specks", "Gate", "Dhd", "Horizon", "Sheet", "Foam", "Smear", "Puffs", "Trip", "Person", "Ship"])?;
+    let mut s = crate::structs::written(&whole, &["Frame", "SunFace", "SunFaces", "Gate_", "Torch_", "Mounds_", "Draw", "Tree", "Bake", "Afar", "Dots", "Painted", "Specks", "Gate", "Dhd", "Horizon", "Sheet", "Foam", "Smear", "Puffs", "Trip", "Person", "Ship"])?;
     for g in 0..3 {
         let list: Vec<&str> = of.iter().filter(|((n, _), _)| *n == g).map(|(_, b)| b.as_str()).collect();
         writeln!(s, "const SHARED{g}: &[Bind] = &[{}];", list.join(", ")).ok();

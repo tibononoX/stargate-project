@@ -125,7 +125,8 @@ fn its_side_s_rules_are_today_s() {
     let mut t = Tally::default();
     let (consts, w) = (&pure["consts"], &pods::WELL);
     t.held("FOLDED", &[engine::FOLDED], &[num(&consts["folded"])]);
-    t.held("WELL", &[w.back, w.low, w.high, w.aft, w.fore], &["back", "low", "high", "aft", "fore"].map(|k| num(&consts["well"][k])));
+    // (Its ends along the ship are ours since 2026-12-25: the arm's broad root.)
+    t.held("WELL", &[w.back, w.low, w.high], &["back", "low", "high"].map(|k| num(&consts["well"][k])));
     // (Today's engine's place part of the way out, from the one on the other side.)
     let engine = pods::across(&place_at(&pure["moved"]["across"]));
     t.held("across", &place(&pods::across(&engine)), &place_of(&pure["moved"]["across"]));
