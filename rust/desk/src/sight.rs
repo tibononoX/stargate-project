@@ -120,7 +120,7 @@ mod tests {
         (&["imprint"], include_str!("crossing.rs"), "in_view: self.sight.shows(BALL.0, BALL.1),"),
         (&["person"], include_str!("flown.rs"), "self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3)"),
         (&["ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, REACH).then_some(&eye)"),
-        (&["stones", "sown_early", "sown"], include_str!("lying.rs"), "|| !sight.shows(middle, ball.radius * t.size) {"),
+        (&["stones", "sown_early", "sown", "under"], include_str!("lying.rs"), "|| !sight.shows(middle, ball.radius * t.size) {"),
         (&["sownFar", "stoneFar"], include_str!("specked.rs"), "self.round.contains(&h.tile) && sight.shows_under(now(h), h.radius, h.top)"),
         (&["blades"], include_str!("turfed.rs"), "if !grows(patch) || !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {"),
         (&["cards"], include_str!("meadowed.rs"), "sight.shows([round[0] + by[0], round[1], round[2] + by[1]], round[3])"),

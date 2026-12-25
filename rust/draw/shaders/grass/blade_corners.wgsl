@@ -83,9 +83,13 @@ fn main_() {
   v_at = vec3f(p.x, y - 0.01, p.y) + vec3f(-to.y, 0.0, to.x) * a_blade.x * wide * shape * select(1.0 - up * 1.5 * grassRow(kind, 2).w, 1.0, stem && head) * twist + vec3f(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
   v_ground_blades = normalize(vec3f(a_lie.x, sqrt(max(0.0, 1.0 - dot(a_lie.xy, a_lie.xy))), a_lie.y));
   v_fade = a_lie.z;
-  v_out = normalize(v_ground_blades + 0.25 * vec3f(to.x, 0.0, to.y));
+  // (Folded along its middle: one half of it turned to the light, the other away.)
+  v_out = normalize(v_ground_blades + 0.25 * vec3f(to.x, 0.0, to.y) + 0.45 * sign(a_blade.x) * vec3f(-to.y, 0.0, to.x));
   // (Darker at its foot, lighter at its tip, a field of them its ground's colour.)
-  v_color = a_tone.xyz * mix(0.74, 1.22, up) * (0.94 + 0.12 * fract(w_ * 5.7));
+  v_color = a_tone.xyz * (0.94 + 0.12 * fract(w_ * 5.7));
+  // (Each a little its own: yellower or bluer, as light on the whole.)
+  let hue_: f32 = 2.0 * fract(w_ * 41.3) - 1.0;
+  v_color *= vec3f(1.0 + 0.07 * hue_, 1.0 - 0.01 * hue_, 1.0 - 0.16 * hue_);
   // (Straw where it is dead; a stem's head at its tip.)
   if (dead) {
     v_color = mix(v_color, grassRow(kind, 3).xyz * mix(0.85, 1.1, up), 0.7);
@@ -96,6 +100,7 @@ fn main_() {
     let its_: vec3f = grassRow(kind, 4).xyz * pow(ripe_, vec3f(1.1 * (fract(w_ * 23.7) - 0.5))) * (0.86 + 0.28 * fract(w_ * 9.1));
     v_color = mix(v_color, its_, select(0.25 * up, 0.9, head || up > 0.99));
   }
+  v_color *= swardLit_(a_form.x, a_tone.w, select(up, max(up, 0.85), head));
   v_thin_blades = up;
   let with_: Carries_ = carries_(v_at, 30.0);
   v_air_blades = with_.air;

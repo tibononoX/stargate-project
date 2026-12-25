@@ -13,6 +13,9 @@ fn ownWood_(c: vec3f) -> vec3f {
 // How much of the season's snow lies on it (sown/near).
 var<private> v_snowed: f32;
 
+// How much of the sky's light is left there inside its plant, as its corners have it (falls/leaves `keptOf_`).
+var<private> v_kept: f32;
+
 fn main_() {
   let is_: i32 = yearOf_plant(v_mat, v_k_plant);
   if (cutFlora_plant(v_mat, v_uv, is_)) {
@@ -58,7 +61,7 @@ fn main_() {
     soiled_ = max(soiled_, snow_);
   }
   // (That ground lit as the ground beside it is, from above: as a wall in the shade, a trunk looked dipped in dark paint.)
-  let ao: f32 = mix(crownShade(v_local, foliage), 1.0, soiled_);
+  let ao: f32 = mix(select(crownShade(v_local, foliage), keptShade_(v_kept), v_kept < 1.5), 1.0, soiled_);
   let world: vec3f = normalize(mix(normalize(spin(n, v_how.x)), vec3f(0.0, 1.0, 0.0), 0.65 * soiled_));
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   let open_: f32 = openAt(v_at, world) * v_shine_plant.w;

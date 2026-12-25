@@ -108,8 +108,8 @@ pub const FRAME: &[Pass] = &[
     drawn("afar", &["afar"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     // (Those farther still, each a dot as wide as it is seen, off its small pictures; groups of them in one farther yet.)
     drawn("dots", &["dots"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
-    // (The gate's lines after it, laid over their stone as much as they cover.)
-    drawn("colour", &["colour", "gateLines"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
+    // (The shade of what grows near over it, then the gate's lines, laid over their stone as much as they cover.)
+    drawn("colour", &["colour", "under", "gateLines"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     // (Another world's land first, where its own scene drew it nearer than all this one's: the sky then only where neither drew anything.)
     drawn("sky", &["others", "sky", "over", "overLight"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     // (What is seen through, last, over all that is behind it: the event horizon, its depth first, and the kawoosh laid on the view; the place behind the

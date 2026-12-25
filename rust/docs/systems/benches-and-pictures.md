@@ -29,6 +29,7 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 - `tools/today/tries.test.mjs`
 - `world/examples/spots.rs`
 - `world/examples/waters.rs`
+- `world/examples/plants.rs`
 
 **Door**: `tries::gone_through` (one view with several versions of its shaders, from one start: `--tries`), `views::listed`, `views::seen` (many views from one start: `--views`, each what it says stands in it: `views::With`; with `--time`, each timed; `views::Asks`: what for, whether each as if alone, with which versions of the shaders), `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::next` (the frame after it), `bench::seen` (the frame as it was last drawn); the scripts, each told at its head.
 
@@ -57,6 +58,9 @@ so many frames, two on their way at once, the middle time of each pass.
 
 **A river or a shallow sea of a world** (`world/examples/waters.rs`, 2026-12-25): the tests by water keep their places by latitude and longitude too. In a turn, `cargo run --profile live -p world --example waters -- 6 3000`
 (threads, world) tells warm rivers wide enough to walk into, with their banks, and sea shallow enough to stand in: put in `desk/tests/sea.rs` when it says there is no river.
+
+**Where plants stand thickest** (`world/examples/plants.rs`, 2026-12-25): in a turn, `cargo run --profile live -p world --example plants -- 5 3000 500 7` (threads, world, places, told a family) goes over a world's
+land evenly and tells, of bushes, small plants, cacti and mushrooms, the places with the most within 40 m, each with its latitude, longitude and hour as a list of views takes them. 90 s for world 3000; world 27 not done in 8 minutes, stopped.
 
 **A place of each kind, to look at and to time** (`world/examples/spots.rs`, 2026-12-23): a change of the land's rules moves every place kept by its latitude and longitude. In a turn,
 `cargo run --profile live -p world --example spots -- 5 3000 12 4 250` (threads, world, places, km a side, step) looks a world's most mountainous places over, no window, in half a minute: of each cover and

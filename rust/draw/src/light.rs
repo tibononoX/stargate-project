@@ -136,7 +136,8 @@ mod tests {
     #[test]
     fn all_that_is_drawn_is_held_to_what_the_picture_holds() {
         for p in FRAME.iter().filter(|p| p.writes().any(|r| r == Res::Colour)) {
-            for base in p.programs.iter().filter(|b| !["sunseen", "sheetdeep"].contains(b)) {
+            // (`under` lays black alone, at most 0.7 of it: less of what is there already.)
+            for base in p.programs.iter().filter(|b| !["sunseen", "sheetdeep", "under"].contains(b)) {
                 let all: Vec<_> = texts().filter(|(b, _)| b == base).collect();
                 assert!(!all.is_empty(), "{base}");
                 for (_, t) in all {

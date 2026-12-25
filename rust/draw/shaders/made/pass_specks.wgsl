@@ -93,6 +93,10 @@ fn main_() {
     let foot_: vec3f = footed_(v_color, v_soil.xyz, v_at, over_, 0.5, normalize(v_out).y, Foot_(high_, 0.15 * (1.0 - smoothstep(1.0, 2.2, over_ / high_)), 0.6, 1.4 * v_ball.x * exp2(v_cell.w) / 32.0)).xyz;
     v_color = mix(v_color, foot_, 1.0 - smoothstep(0.12, 0.35, dot(normalize(fr.u_eyeAt - v_centre), v_to[1])));
   }
+  // (How much of the sky's light is left there inside a plant, as near; none told, all of it.)
+  if (!rock_ && t_.y > 0.004) {
+    left_ = keptShade_(min(2.0 * t_.y / c_.w, 1.0));
+  }
   v_thin_specks = select(select(0.0, 0.4, kind == 13), 0.6, kind == 0 || kind == 10 || kind == 18);
   let n: vec3f = normalize(v_out);
   var c: vec3f = v_color;

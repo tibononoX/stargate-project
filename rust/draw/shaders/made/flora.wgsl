@@ -3009,11 +3009,20 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
   }
   if (mat == 55) {
     *foliage = 1.0;
-    let tone: f32 = sprayTone_(uv);
-    if (tone < 0.0) {
-      return colour * -tone;
+    let leaf_: Leaf_ = sprayLeaf_(uv, k);
+    if (leaf_.tone < 0.0) {
+      return colour * -leaf_.tone;
     }
-    return year_plant(colour * tone, uv, k, is);
+    if (any(leaf_.lean != vec2f(0.0))) {
+      // (Its card's own two ways, from how its place and its uv go over the picture.)
+      let ux: vec2f = dpdx(uv);
+      let uy: vec2f = dpdy(uv);
+      let turned_: f32 = select(1.0, -1.0, ux.x * uy.y < ux.y * uy.x);
+      let along: vec3f = turned_ * (dpdx(at) * uy.y - dpdy(at) * ux.y);
+      let across: vec3f = turned_ * (dpdy(at) * ux.x - dpdx(at) * uy.x);
+      *n = normalize((*n) + leaf_.lean.x * along / max(length(along), 1e-9) + leaf_.lean.y * across / max(length(across), 1e-9));
+    }
+    return worn_(year_plant(colour * leaf_.tone, uv, k, is), leaf_.worn);
   }
   if (mat >= 72) {
     return leftPaint_(mat, uv, at, colour, n, foliage);

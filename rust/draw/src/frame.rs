@@ -264,6 +264,13 @@ impl Scene {
                     self.things.draw(p, crate::strewn::Drawn::of(base));
                 }
             }
+            // (Under the plants near, once the pictures their cover is read from are made.)
+            "under" => {
+                if self.specks.is_some() && self.with(p, base, None).is_some() {
+                    p.set_stencil_reference(1);
+                    self.things.draw_under(p);
+                }
+            }
             "afar" => {
                 if self.with(p, base, None).is_some() {
                     self.trees.draw_far(p);

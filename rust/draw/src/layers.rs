@@ -32,7 +32,7 @@ pub const LAYERS: [(Layer, &str, &[&str]); 16] = [
     (Layer::Person, "Person", &["person"]),
     (Layer::Jumper, "Jumper", &["ship", "shipGlass", "shipGlow"]),
     (Layer::Rocks, "Rocks and stones", &["stones"]),
-    (Layer::Plants, "Plants", &["sown_early", "sown"]),
+    (Layer::Plants, "Plants", &["sown_early", "sown", "under"]),
     (Layer::FarThings, "Far things", &["sownFar", "stoneFar"]),
     (Layer::GrassNear, "Grass near", &["blades"]),
     (Layer::GrassFar, "Grass far", &["cards"]),

@@ -43,6 +43,8 @@ fn main_() {
   v_seen = seenBy_(kind, above);
   // (Melting into its flat colour over the last half of how far they are drawn, as its ground takes it on (glTrial.ts basesAt): no line where they end.)
   v_grain = 1.0 - smoothstep(0.5, 0.95, off / fr.u_grassReach);
+  // (Its picture has a foot of 0.74 and a tip of 1.22 painted in it: what its sward makes of that, over it.)
+  v_color *= mix(1.0, swardLit_(a_form.x, a_tone.w, a_corner.y) / mix(0.74, 1.22, a_corner.y), v_grain);
   v_card = vec3f(0.5 + 0.5 * a_corner.x * select(1.0, -1.0, fract(a_form.z * 29.3) < 0.5), a_corner.y, f32(kind * 32) + crd.u_picture + floor(fract(a_form.z * 13.7) * 8.0));
   let with_: Carries_ = carries_(v_at, 30.0);
   v_air_cards = with_.air;

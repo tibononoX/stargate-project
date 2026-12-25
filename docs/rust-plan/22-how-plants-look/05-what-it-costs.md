@@ -72,4 +72,15 @@ One step, PL1 ([part 6](06-steps-risks-choices.md)), in the way the ground's G1 
 
 PL1 also reads, in the Nature Viewer and with nothing timed, what each family's leaves give back of the light beside their ground: by the formulas that, and not the light rule, is the likely cause of plants much brighter than their ground ([part 1](01-the-causes.md)). It costs nothing a frame whichever way it falls.
 
-Until then this page is a list of guesses, in order.
+**What plants give back of the light, measured on 2026-12-25** (world 3000, `desk --tries`, their own colours with no light, beside the ground at the same pixels; ferns, trees and grass at 7.4696, 46.7641, 1280x720). One place alone:
+two others had snow on their ground, and three were not reached (ticket 172).
+
+| | Gives back | Its ground | Shown, beside its ground |
+|---|---|---|---|
+| **Bushes, ferns and trees** | 0.05 to 0.10, a real leaf's tenth | not told: behind them were snow, sky and far land | |
+| **Grass** | 0.20 | 0.12 (its sward, painted) | 1.5 times as light |
+
+- **So leaves are not painted too light, and stay as they are**: the third of PL2's propositions falls. What stands out as "much brighter than the ground" is the grass, its dry tips first: 1.7 times its own sward.
+- **The grass's is PL4's to mend**: its foot darker by its sward, its ground in the blades' own colour. Its straw against its green is its kind's.
+
+Until its costs are timed this page is a list of guesses, in order.
