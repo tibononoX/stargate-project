@@ -1,7 +1,7 @@
 # 21, part 10: what was built since
 
 Part of [the sound, held against today's games](../21-the-sound.md), after [what was built and proposed](09-what-was-built.md): what went straight into the game on 2026-12-24 ("just improve the sounds and
-put them in"), by [step](06-the-steps.md#the-steps). **None of it judged by the owner's ear yet**, but for the footsteps' time, which they found off and which is mended.
+put them in"), by [step](06-the-steps.md#the-steps). Judged by the owner's ear so far: the footsteps' time, off, mended; on the 25th the jumper, "nice, but a bit too "reverby"", and the gate, not good: [S18](#what-s17-and-s18-do).
 
 ## What S5 does
 
@@ -141,3 +141,18 @@ measured from what comes out, and there to be made better as they hear it.
   that after some twenty steps the birds had no voice left, and the land round the ear was asked too seldom. Mended: it has a clock of its own.
 - **Next for each, by the owner's ear**: is the gate wide enough or too much so (`bloom` and the width of its rows in `table.rs`); the ride's levels (`DB` in `ride.rs`);
   the jumper's level aboard (the row `cabin`) and how muffled it is there (`WALLS` in `craft.rs`).
+
+## What S17 and S18 do
+
+2026-12-25. How: [the ride heard](../../../rust/docs/systems/the-ride-heard.md), [sounds made](../../../rust/docs/systems/sounds-made.md), [the sound mixer](../../../rust/docs/systems/the-sound-mixer.md).
+
+- **The gate and the DHD are their recordings again (S18)**, each file as it is: nothing made under them, their tops as they were cut, no filter but the way through the air. Chevrons,
+  keys, dome, kawoosh, the gate shut, the ring, the iris, going through. Going through was heard through a filter that took all over 900 Hz: it is whole now, and round one.
+- **The open water**: its one recording from three places of the ring at once, each at another moment of it, in place of the glints made over it.
+- **Wide, by another way**: what S12 did with rows of short delays rang like a can. Now one side has a little more of some pitches and the other of the others, and the two together are
+  the recording.
+- **The jumper**: the same delays and its bloom gone; its cabin's air low in place of middling; its whine a breath.
+- **The place answers both as it does any sound** (the owner: "will the gate's sound still reverb and echo properly depending on the environment, like other sounds?"): its echoes, its hills, its air.
+- **Behind the gate's water (S17)**: the water's calm sound round one, dulled; the world all but gone, one's steps close; a rush as the wormhole nears, and the ride begun by the place
+  torn into lines, where its flash and its bang were.
+- **To judge**: is the gate right now, one by one; is the jumper dry enough; is the place behind the water too quiet or too loud.

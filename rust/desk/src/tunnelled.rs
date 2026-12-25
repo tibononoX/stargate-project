@@ -199,10 +199,10 @@ mod tests {
     /// What is heard goes by the trip's own moments.
     #[test]
     fn its_sound_has_the_trips_own_moments() {
-        use sim::trip::{ARRIVAL, ENTRY, MOUTH, slit::SLIT};
+        use sim::trip::{ARRIVAL, ENTRY, LINES, MOUTH, slit::SLIT};
         use sound::ride::parts;
         let same = |a: &[f32], b: &[f64]| assert_eq!(a.to_vec(), b.iter().map(|x| *x as f32).collect::<Vec<_>>());
-        same(&[parts::BACK, parts::DRAWN, parts::GONE], &[ENTRY.back, ENTRY.drawn, ENTRY.gone]);
+        same(&parts::LINES, &[LINES.all, LINES.gone]);
         same(&parts::TURNS, &[ENTRY.turns_from, ENTRY.turns_to]);
         same(&[parts::COMES], &[ARRIVAL.comes]);
         same(&parts::MOUTH, &[MOUTH.goes, MOUTH.closes]);
