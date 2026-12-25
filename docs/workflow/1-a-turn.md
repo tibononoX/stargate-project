@@ -35,8 +35,8 @@ A build, a test run, a run of pictures, a full check:
   build's pictures may be asked for with it, they start once it is over, wherever the owner puts them; put first, they take the build along. Not for a copy that is open: you go on building beside it. Whether
   the build went well is still for your command to see.
 - **Its Rust code is looked at while it waits** (the owner, 2026-12-25, of slips told as "a small slip of mine": "that happens a lot throughout all sessions, how can we mitigate that"; "Build it"):
-  of 1969 turns in 48 hours 214 failed, 136 within a minute, after 20 hours in line. As a job that builds Rust begins to wait, `cargo check` goes over its folder's whole workspace (`scripts/turnCheck.mjs`), one
-  at a time for all, on three threads after everything else, never beside a timing or the owner's game nor while paused. Where it does not compile, your command ends at once with all the errors and "NOT RUN", and its
+  of 1969 turns in 48 hours 214 failed, 136 within a minute, after 20 hours in line. As a job that builds Rust begins to wait, `cargo check` goes over its folder's whole workspace, some 20 s (`scripts/turnCheck.mjs`), one
+  at a time for all, on three threads (one under Slower) after everything else, never beside a timing or the owner's game nor while paused. Where it does not compile, your command ends at once with all the errors and "NOT RUN", and its
   place in line is kept for 15 minutes: mend them all, ask again the same way. What waits for that build waits on. Errors that are nothing to this job: `--unchecked`. It says nothing of tests, of clippy, nor of
   what you write after the look: read your change once whole before you ask, all the same.
 - One command a turn: what you type between two commands is not a turn. Several in one: `-- bash -c "a && b"`.

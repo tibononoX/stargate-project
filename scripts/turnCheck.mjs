@@ -9,7 +9,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const THREADS = 3;
+/** By the mode the owner picked: under Slower, as little as can be. */
+const THREADS = { slow: 1 };
+const OTHERWISE = 3;
 /** How often it looks whether it is to give way; how long the files must have been left alone before it looks again at code that was being written. */
 const LOOK_MS = 1000;
 const QUIET_MS = 30_000;
@@ -65,16 +67,16 @@ const alive = (pid) => {
     return e.code === 'EPERM';
   }
 };
+const read = (file) => {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return {};
+  }
+};
 /** A timing or the owner's game runs or is about to: nothing beside it. */
 function quiet(dir) {
-  const of = (f) => {
-    try {
-      return JSON.parse(readFileSync(path.join(dir, f), 'utf8'));
-    } catch {
-      return {};
-    }
-  };
-  return existsSync(path.join(dir, 'paused.json')) || readdirSync(dir).some((f) => f.endsWith('.ticket') && ((t) => t.play || (t.timing && t.started))(of(f)));
+  return existsSync(path.join(dir, 'paused.json')) || readdirSync(dir).some((f) => f.endsWith('.ticket') && ((t) => t.play || (t.timing && t.started))(read(path.join(dir, f))));
 }
 /** One at a time, whoever's it is: a file with the number of the program that looks. */
 function mine(lock) {
@@ -89,13 +91,32 @@ function mine(lock) {
   }
 }
 
+/**
+ * One folder serves all the checkouts, or each would hold 700 MB: but cargo names our own crates the same in all of them and goes by the files' times, so that one's
+ * could pass for another's. What it knows of them is taken away as the checkout changes (some 20 s to look at them all again); the crates of others stay.
+ */
+export function anew(into, root) {
+  const last = path.join(into, 'last.txt');
+  if (existsSync(last) && readFileSync(last, 'utf8') === root) return;
+  const names = readdirSync(path.join(root, 'rust'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => {
+    const file = path.join(root, 'rust', d.name, 'Cargo.toml');
+    return existsSync(file) ? /^\s*name\s*=\s*"([^"]+)"/m.exec(readFileSync(file, 'utf8'))?.[1] : undefined;
+  });
+  const known = path.join(into, 'live', '.fingerprint');
+  for (const f of existsSync(known) ? readdirSync(known) : []) if (names.includes(f.replace(/-[0-9a-f]+$/, ''))) rmSync(path.join(known, f), { recursive: true, force: true });
+  mkdirSync(into, { recursive: true });
+  writeFileSync(last, root);
+}
+
 /** One look: what cargo said, and how it ended; undefined, it gave way. */
 async function look(dir, root) {
   const into = process.env.STARGATE_CHECK_INTO ?? path.join(path.dirname(dir), 'check');
-  const env = { ...process.env, CARGO_TARGET_DIR: into, CARGO_BUILD_JOBS: String(THREADS), CARGO_INCREMENTAL: '0', CARGO_TERM_COLOR: 'never' };
+  anew(into, root);
+  const { mode } = read(path.join(dir, 'mode.json'));
+  const env = { ...process.env, CARGO_TARGET_DIR: into, CARGO_BUILD_JOBS: String(THREADS[mode] ?? OTHERWISE), CARGO_INCREMENTAL: '0', CARGO_TERM_COLOR: 'never' };
   delete env.RUSTFLAGS;
   const [cmd, ...first] = process.env.STARGATE_CARGO ? JSON.parse(process.env.STARGATE_CARGO) : ['cargo'];
-  const child = spawn(cmd, [...first, 'check', '--workspace', '--all-targets', '--keep-going', '--message-format=short'], { cwd: path.join(root, 'rust'), env, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+  const child = spawn(cmd, [...first, 'check', '--profile', 'live', '--workspace', '--all-targets', '--keep-going', '--message-format=short'], { cwd: path.join(root, 'rust'), env, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
   let said = '';
   child.stderr.setEncoding('utf8').on('data', (d) => (said += d));
   const over = new Promise((done) => {

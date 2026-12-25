@@ -1,11 +1,10 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { MENDS_MS, mayStart, placed, places } from './turn.mjs';
-import { builds, errors, textOf } from './turnCheck.mjs';
+import { anew, builds, errors, textOf } from './turnCheck.mjs';
 
 vi.setConfig({ testTimeout: 60_000 });
 const here = import.meta.dirname;
@@ -24,6 +23,27 @@ test('the Rust code of a job is found by its command and by the scripts it runs,
     expect(builds('cd rust; cargo +nightly test', own)).toBe(own);
     expect(builds(`cd "${own}/rust" && cargo t`, path.join(at, 'web'))).toBe(own);
     expect([builds('cargo fmt', own), builds('npx vitest run', own), builds('cargo build', path.join(at, 'web'))]).toEqual([undefined, undefined, undefined]);
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
+});
+
+test('one checkout\'s crates never pass for another\'s: what is known of them goes as it changes, the others\' crates stay', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'anew-'));
+  try {
+    const known = path.join(at, 'into', 'live', '.fingerprint');
+    const [a, b] = ['a', 'b'].map((r) => path.join(at, r));
+    for (const r of [a, b]) {
+      mkdirSync(path.join(r, 'rust', 'sea'), { recursive: true });
+      writeFileSync(path.join(r, 'rust', 'sea', 'Cargo.toml'), '[package]\nname = "sea"\n');
+    }
+    const all = ['sea-0123456789abcdef', 'sea-ice-0123456789abcdef', 'wgpu-0123456789abcdef'];
+    const looked = (root) => {
+      for (const f of all) mkdirSync(path.join(known, f), { recursive: true });
+      anew(path.join(at, 'into'), root);
+      return readdirSync(known);
+    };
+    expect([looked(a), looked(a), looked(b), looked(b), looked(a)]).toEqual([all.slice(1), all, all.slice(1), all, all.slice(1)]);
   } finally {
     rmSync(at, { recursive: true, force: true });
   }
@@ -78,9 +98,16 @@ function trial(said, code) {
     out.over = new Promise((r) => child.on('close', r));
     return out;
   };
-  const clear = () => {
+  // (What held the job to its share of the computer lets go of the folder a moment after it: waited for, and no failure of the test's.)
+  const clear = async () => {
     holder.kill();
-    rmSync(at, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    for (let k = 0; k < 40; k++) {
+      try {
+        return rmSync(at, { recursive: true, force: true });
+      } catch {
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    }
   };
   return { turns, asks, clear, free: () => [1, 2].forEach((k) => rmSync(path.join(turns, `${k}.ticket`), { force: true })) };
 }
@@ -102,7 +129,7 @@ test('for real: what does not compile is told while it waits, and has its place 
     expect(again.said).toContain('it ran');
     expect(readdirSync(t.turns).filter((f) => /place|checked|ticket|lock/.test(f))).toEqual([]);
   } finally {
-    t.clear();
+    await t.clear();
   }
 });
 
@@ -118,7 +145,7 @@ test('for real: what compiles, or what cargo itself fails at, waits on and runs'
       expect(await job.over).toBe(0);
       expect(job.said).toContain('it ran');
     } finally {
-      t.clear();
+      await t.clear();
     }
   }
 });
