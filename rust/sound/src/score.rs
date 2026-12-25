@@ -672,7 +672,7 @@ impl Hearing {
         let drives = std::array::from_fn(|s| Drive { a: v, b: gust_at(self.now, &self.wind, self.fronts, wind_h.sides[s].0 * WIND_FAR), ..Drive::default() });
         self.bed(WIND, wind_h, air, |_, seed| Gen::Wind(WindGen::new(seed, v)), drives);
         self.leaves(&r, air + ground, m.season);
-        self.waters(&r, air + ground, v);
+        self.waters(&r, (air, ground, high), v);
         self.choruses(&r, m, air + ground, dt);
     }
     /// One wide sound: begun where it is heard, its sides and level kept, let go where it is not.
