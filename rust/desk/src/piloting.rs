@@ -158,7 +158,7 @@ impl Piloting {
         let [felt, pushed] = felt::own_ways(&self.flying, pull);
         // (The air is heard as it was before its drive helped it there: by its own speed, no faster than flight mode went so high.)
         let (altitude, (home, hands)) = (b.at[1] - sea.unwrap_or(0.0), sim::flying::tops(&here, &FLIGHT));
-        let air = base::sums::length(b.v).min(sim::drive::climb_most(altitude, home.top, hands));
+        let air = b.v[0].hypot(b.v[1]).hypot(b.v[2]).min(sim::drive::climb_most(altitude, home.top, hands));
         let going = Going { speed: self.speed(r), push: pushed[2], hard: pushed.iter().map(|v| v * v).sum::<f64>().sqrt(), grows: 0.0, altitude, air };
         self.feeling = self.feeling.step(&going, self.mode(), here.air.as_ref(), step);
         let hand = (self.mode() == Mode::Space).then_some([[-ask.pitch, -ask.yaw, ask.roll], [-ask.strafe, ask.lift, ask.throttle]]);

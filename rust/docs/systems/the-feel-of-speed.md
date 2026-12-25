@@ -17,7 +17,7 @@ read by the flight); its figures and the edge itself ([the HUD](the-jumpers-hud.
 **Door**: `sim::felt`: `Going`, `Felt`, `felt`, `fast_of`, `Mode`, `Feeling` (`step`, one beat; `half_wider`, how much it widens the view), `WIDEST`, `Seat` (`with`, `step`, `turned`, `pushed`), `Moves`, `seat_push`, `trembles`, `own_ways`. `desk::sped`: `Sped` (`lay`), `Told`, `cruises`;
 `Flown::sped_laid`. `draw::sped`: `Block`, `Mark`, `MOST`, `BLOCK`, `MARKS`; `Scene::sped_put`, `sped_has`, `sped_told`.
 
-Door sum: `c5cb353c`
+Door sum: `5ab98f71`
 
 ## In and out
 
