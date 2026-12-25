@@ -39,7 +39,7 @@ Each is behind the new light's switch; each ends with the tests held to today's 
 | **2. From a planet**. **Done**, 2026-12-25 | The disc by its face: its own edge, its colour and amount; the face on wide discs; the corona and the pink edge when the disc is hidden; streaks in the glare, with their slider; `falls` looping over the suns with each one's amount for the eye; the eye's white; red dwarfs' daily flares | An eclipse shows a corona; a red dwarf's world shows spots on its sun at dusk and is a little dimmer than ours; nothing changes on a world like the Earth but the streaks; a flare is seen in the light and on the disc; dawn and dusk hold on six worlds pictured | Suns that differ from world to world | 7 to 12 |
 | **3. In space**. **Done**, 2026-12-25 | The point that becomes a disc with no step; the corona behind a planet's edge; the streaks out there; the metering kept | A flight from a world to its sun's side shows no jump in the sun's size or light; the corona rises before the disc at an orbit's dawn | A sun that reads as blinding without washing the view | 3 to 5 |
 | **4. Each kind of star, and two suns**. **Done**, 2026-12-25 | The kinds' own looks from far and from their worlds: the hot stars' point and edge, their oval on the star map and in space, giants' cells, a brown dwarf's ember and bands, a white dwarf, a neutron star's point, **a black hole's disc** edge on and face on; the dusk of dark suns; a second sun's shadows if the measure allows, coloured by themselves | One world of each kind pictured at noon and at dusk beside today's; Chulak and P9Q-281 with two shadows or the reason they have one; P3W-451 as the owner chose | Every kind of sun its own sight; the show's worlds theirs | 8 to 14 |
-| **5. From close** | The ball within some tens of radii: cells, spots, the fringe, arches, a flare's flash; a black hole's shadow and bent stars from near, by a table of our own making | A flight to within three radii of a G star, a red dwarf, a giant and a hole, each pictured; the frame's time there under the budget | A sun one can fly to and look at | 8 to 14 |
+| **5. From close**. **Done**, 2026-12-25 (its frame's time from close still to be measured) | The ball within some tens of radii: cells, spots, the fringe, arches, a flare's flash; a black hole's shadow and bent stars from near, by a table of our own making | A flight to within three radii of a G star, a red dwarf, a giant and a hole, each pictured; the frame's time there under the budget | A sun one can fly to and look at | 8 to 14 |
 | **6. Before and after, for the owner's yes** | Pairs of pictures, switch off and on: six worlds at noon and dusk, an eclipse, two suns, each kind, space, from close; the two or three numbers left to the owner's eye set with them (the eye's white, the streaks, the glass) | The owner has looked and said yes, or what to change | The switch turned on | 2 to 3 |
 
 **In all 31 to 53 hours**, where the overview has 8 to 20 for the phase. Without "from close": 23 to 39.
@@ -93,6 +93,38 @@ no light at all, and it is night always. The warmest brown dwarfs (147, 410) giv
 
 **What step 5 starts from**: `SunTold` has a place for a fourth thing a sun is told from close; `onSun_` meets its ball or its oval at any distance; a hole's true size is its mass (2.95 km a solar mass), and its disc's is the rules'
 (`h.sun_radius × h.sun_far`), some tens of thousands of times as wide.
+
+### Step 5, done
+
+**Built, and seen** (2026-12-25, in open copies: a G star, a red dwarf, a giant, an oval star, a cool brown dwarf, two holes, each flown to): `draw/shaders/close.wgsl`, told by `SunTold::close` (`world/src/sky/faces.rs`). A sun's ground boils, its edge is pink, arches
+stand over its spots, a flare lights one of its own; a black hole's disc is seen over and under it, and the stars run round its shadow. A driven copy goes there by `near 3` (so many of the sun's radii from its middle). **Not by a table, as planned**: a look's path is
+followed on the card (below). **Found by looking**:
+
+- **Cells laid on the ball itself stood in rows, with seams**: the ball is cut out of a room of cells instead. The eight cells about a point in place of twenty-seven, tried for the time, were a part of that; the twenty-seven are back.
+- **A hole's disc was yellow, then green, between its white middle and its orange rim**: a coal's light has no blue at all by the sums, and a colour gone through evenly toward none loses its blue first. It goes by one over its warmth now.
+- **A sun held under the white by the eye's habit had no face from near**: its glass is darker there, and the eye takes a third of the white it does on a world.
+- **A hole's line seen from its world was a round point** at 1,600 pixels a view: it is a point only once under some three pixels wide.
+
+**The hole's light, better and at no more cost** (asked for by the owner while this step was in hand, 2026-12-25: "Have the black hole bend light in a better, more realistic way (with out costing too much resources)"): one path for every hole, `draw/shaders/bent.wgsl`, near one, in
+P3W-451's sky and on the star map. Light past a hole stays in one plane, so its path is one number by its angle round the hole: a pendulum's swing, exact in one turn, the hole's pull laid on between the turns. Sixteen turns take it half round, a fifth of the sums the 80 steps took, and it is off by less
+than a thousandth where that was off by up to four hundredths. What one gains: the disc's far side seen over the hole and once more under it, on P3W-451 and on the map too; the ring in which light went round, whole, no longer in dashes; the stars bent from as far as it shows (four million of the hole's radii),
+not from four thousand; the side that comes bluer, the side that goes redder, not brighter and dimmer alone.
+
+### Step 5b, P3W-451 as in the episode (done, 2026-12-25)
+
+The owner, 2026-12-25, with a clip of the opening of "A Matter of Time" (kept: `clips/p3w-451-opening.mkv` and eight frames, tag "P3W-451: the black hole"): "P3W-451's black hole isn't the main star, refer to this video (not super realistic and old CGI)"; "read the transcript of that
+episode to understand more about the blackhole and make it more lore accurate in the game"; "It's one of the stars from the binary system that collapsed into a black hole"; "you can find a new seed for P3W-451 to make it lore accurate if needed".
+
+- **What the episode tells** (its transcript, read whole, and the clip): a binary; one of its two suns has just collapsed. The other still shines, yellow, and is the world's day; its gas is drawn off one side in a cone, then in a long thin stream, orange, then pink, then violet, clumped, into the hole, a small
+  tilted knot of violet-white threads; broken rocks drift between them. The world has air (a blue rim, long white clouds) and sand, one moon or planet over it, the hole's spiral wide in its hazy day sky (the probe's picture). Its life has just died out. It is being drawn in, time runs slow there.
+- **What was wrong**: the hole was the world's sun; the world an airless rock.
+- **What is built**: a new seed, 1700597646 (a yellow sun of 5,830 K with a dead companion, a breathable desert of dunes, one moon; the 2D game keeps its own); nothing alive there; the companion near, going round with the world, so that it always stands 64 degrees east of the sun: with it by day, alone in the evening sky; its disc's long side toward the sun, the
+  stream between them across the sky; a violet light of its own by night. Out of the air both are drawn six times as bright, the eye being held to the sun beside them (`SHOWN_OUT`, a liberty). On the star map the same. The gate's pull and the slowed time stay the scenario's (docs/backlog/01-before-the-cutover.md).
+- **Its gate strands whoever comes** (the owner, 2026-12-25: "once you reach the planet, the gate force closes instantly and whenever you try to dial it again, it opens and closes almost instantly too (like 1.5sec stays open then the gate closes) ... make it not actually dial any other
+  gate, it should basically let you stranded on the planet"): one fact of a planet, `PlanetInfo::leads_nowhere` (`rules/src/address.rs`), which the gate's engine keeps to (`rules/src/gate/run.rs`): it locks on any address there is, the gate there never hears of it, it opens for
+  `TIMINGS.nowhere_max` and shuts, and takes nobody. The wormhole one came by shuts as soon as one has stepped out of it (`Dialled::shuts_behind`). The way out is a ship.
+
+**What step 6 starts from**: the pairs are taken in one open copy, the key Insert between the two looks (it changes them at once); the numbers left to the owner's eye are `WHITENS`, `RAYS`, `HELD` (`world/src/sky/faces.rs`).
 
 ### What step 1 left, and what step 2 needs
 

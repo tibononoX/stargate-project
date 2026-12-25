@@ -1,4 +1,4 @@
-//! uses: bound, kinds, suns_told, made/blocks
+//! uses: bound, kinds, close, stream, suns_told, made/blocks
 
 // How each sun is drawn in the sky, and in the eye, by what it is told of (suns_told.wgsl).
 
@@ -43,13 +43,14 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
   let soft = max(fine, suns_.sun[k].edge.w);
   if (off > rs * (1.0 + soft) + px) { return vec4f(0.0); }
   let kind = i32(suns_.sun[k].shape.w);
+  // (What bends the light: close.wgsl.)
+  if (kind == HOLE_BARE_ || kind == HOLE_) { return vec4f(0.0); }
   if (kind >= HOLE_DISC_) {
     let across_ = normalize(cross(way, suns_.sun[k].north.xyz) + vec3f(1e-6, 0.0, 0.0));
     let at = vec2f(dot(t, across_), dot(t, cross(across_, way))) / (tan(rs) * max(dot(t, way), 0.05));
-    var its = vec4f(0.0);
-    if (kind == HOLE_) { its = holeShown_(k, at, fine); } else { its = holeDisc_(k, at, fine); }
+    var its = holeDisc_(k, t, way, rs, at, fine);
     // (Hardly wider than a few pixels, it is a point as any other is, of its light on the whole.)
-    let as_ = smoothstep(0.08, 0.2, fine);
+    let as_ = smoothstep(0.25, 0.6, fine);
     if (as_ > 0.0) {
       let round_ = 1.0 - smoothstep(1.0 - soft, 1.0 + soft, off / rs);
       let w = mix(its.w, round_, as_);
@@ -68,6 +69,8 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
   let rim = sqrt(0.4 * min(soft, 1.0));
   var c = mix(pow(vec3f(max(mu, rim)), powers) * (powers + 2.0) * 0.5, vec3f(1.0), smoothstep(0.15, 0.4, fine)) / (1.0 + 0.2 * soft * soft);
   c *= sunTones_(k, n, fine);
+  // (A pixel's width on it where it is met: from close, its middle is far nearer than its edge.)
+  var ground = sunGround_(k, n, px * max(0.0, dot(t, way) / sin(rs) - mu) / max(mu, 0.35));
   // (Its spots once its disc is wide enough in the view for one to be seen.)
   let wide = smoothstep(6.0, 10.0, 1.0 / fine);
   if (wide > 0.0) {
@@ -75,13 +78,30 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
     let each_ = px / sin(rs);
     for (var i = 0; i < i32(suns_.sun[k].disc.w); i++) {
       let spot = suns_.sun[k].spots[i];
-      let x = length(n - spot.xyz);
+      var x = length(n - spot.xyz);
+      if (x > 1.5 * spot.w) { continue; }
+      // (From close, fine straight streaks round it, out from its middle.)
+      let streaks = suns_.sun[k].close.z * (1.0 - smoothstep(0.02, 0.06, each_ / spot.w));
+      var streak = 0.0;
+      var inner = x;
+      if (streaks > 0.0) {
+        let aside = normalize(cross(spot.xyz, vec3f(0.31, 0.87, 0.38)));
+        let round_ = fract(atan2(dot(n, cross(spot.xyz, aside)), dot(n, aside)) / 6.2831853 + 1.0);
+        // (Not round: a little in here, out there, its dark middle by itself. That has no streaks.)
+        let fray = 0.09 * sunRound_(round_, 11u, u32(i + 50)) + 0.07 * sunRound_(round_, 27u, u32(i + 40)) - 0.08;
+        inner = x * (1.0 + suns_.sun[k].close.z * (0.2 * sunRound_(round_, 4u, u32(i + 20)) - 0.1 - fray));
+        x *= 1.0 + suns_.sun[k].close.z * (0.16 * sunRound_(round_, 5u, u32(i + 30)) - 0.08 + fray);
+        streak = streaks * smoothstep(0.5 * spot.w, 0.62 * spot.w, x) * (0.5 * sunRound_(round_, 61u, u32(i + 90)) + 0.5 * sunRound_(round_, 157u, u32(i + 70)) - 0.5);
+        x += 0.14 * spot.w * streak;
+      }
       let edge = max(each_ / max(mu, 0.25), 0.12 * spot.w);
-      dark = max(dark, 0.45 * (1.0 - smoothstep(spot.w - edge, spot.w + edge, x)) + 0.55 * (1.0 - smoothstep(0.5 * spot.w - edge, 0.5 * spot.w + edge, x)));
+      dark = max(dark, (0.45 + 0.8 * streak) * (1.0 - smoothstep(spot.w - edge, spot.w + edge, x)) + 0.55 * (1.0 - smoothstep(0.5 * spot.w - edge, 0.5 * spot.w + edge, inner)));
     }
     c *= mix(vec3f(1.0), suns_.sun[k].left.xyz, dark * wide);
+    // (It does not boil there.)
+    ground = mix(ground, vec3f(1.0), min(1.0, 2.0 * dark));
   }
-  c *= suns_.sun[k].disc.xyz;
+  c *= ground * suns_.sun[k].disc.xyz;
   // (A flare's patch, a pixel wide at the least, all its light in it; past a point's edge it is lost, in the glare.)
   if (suns_.sun[k].burns.w > 0.5) {
     let patch_ = suns_.sun[k].flare;

@@ -24,6 +24,9 @@ struct SunFace {
   shape: vec4f,
   low: vec4f,
   high: vec4f,
+  // From close (close.wgsl): the time, in its cells' lives; how many arches stand on it, or a black hole's disc's radius in the hole's own; how much of all this is shown;
+  // how far a black hole is, in its own radii (0: it is none, or too far to bend a star). The hole that stands beside its sun has first how far it is beside that sun, third how much brighter it is drawn.
+  close: vec4f,
   // Its spots' places, ways too, and their radii.
   spots: array<vec4f, 14>,
 }

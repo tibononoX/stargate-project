@@ -2,13 +2,12 @@
 //! the other by its great cells, its straight bands or its poles; its oval; a black hole's disc, and the one hole that is seen from its world. Made with a face,
 //! kept with it.
 use base::sums::{exp, log, pow, sin_cos, sqrt};
-use rules::canon::canon_of;
+use rules::collapsed::collapsed;
 use rules::face::{Face, HoleDisc};
-use rules::light::air::SUN_WIDE;
-use rules::light::star_light::{glow_color, surface};
+use rules::light::star_light::{SUN_K, glow_color, surface};
 use rules::light::{V3, each, lum};
 use rules::oval::Oval;
-use rules::stars::{HoleView, Star};
+use rules::stars::{HoleView, Star, StellarKind};
 use std::f64::consts::PI;
 
 /// Which way its two tones are laid: the numbers kinds.wgsl knows them by.
@@ -16,8 +15,9 @@ const PLAIN: f64 = 0.0;
 const CELLS: f64 = 1.0;
 const BANDS: f64 = 2.0;
 const POLES: f64 = 3.0;
-const HOLE_DISC: f64 = 4.0;
+pub(super) const HOLE_DISC: f64 = 4.0;
 pub(super) const HOLE: f64 = 5.0;
+pub(super) const HOLE_BARE: f64 = 6.0;
 
 /// How much of a face its paler tone takes, by cells (kinds.wgsl's own thresholds); by bands, few enough that each star's are counted (`banded`).
 const PALE: f64 = 0.42;
@@ -30,10 +30,9 @@ const SWOLLEN: f64 = 0.15;
 const DARKENS: f64 = 0.25;
 /// The hole seen from its world (the owner's choice, 2026-12-23: the show's, for that world alone): how wide its disc there, radians from its middle; how far it lies over; the
 /// disc's inner edge and its outer, in the hole's radii, whose middle is dark over a tenth of it.
-const SHOWN: &str = "P3W-451";
-const SHOWN_WIDE: f64 = 13.0 * PI / 180.0;
+pub(super) const SHOWN_WIDE: f64 = 13.0 * PI / 180.0;
 const SHOWN_FLAT: f64 = 0.42;
-const SHOWN_FROM: [f64; 2] = [3.4, 32.0];
+pub(super) const SHOWN_FROM: [f64; 2] = [3.4, 32.0];
 /// Its colours, from the show: near its mouth, along its arms, at its rim (docs/rust-plan/19-the-suns/03-the-lore.md).
 const SHOWN_TONES: [V3; 2] = [[0.62, 0.74, 1.0], [0.60, 0.50, 0.72]];
 
@@ -59,7 +58,10 @@ impl Look {
     pub fn of(star: &Star, face: &Face, oval: Option<Oval>, seed: u32) -> Look {
         let t = star.temperature;
         if let Some(d) = &face.disc {
-            return if canon_of(seed).is_some_and(|c| c.name == SHOWN) { shown(d) } else { disc_of(d) };
+            return if collapsed(seed) { shown() } else { disc_of(d) };
+        }
+        if star.kind == StellarKind::BlackHole {
+            return Look { kind: HOLE_BARE, ..Look::NONE };
         }
         if let Some(o) = oval {
             return oval_of(t, &o);
@@ -73,6 +75,10 @@ impl Look {
             return Look { kind: BANDS, low, high, ..Look::NONE };
         }
         Look::NONE
+    }
+    /// How bright a hole's disc is there where one stands, so far from its middle, a share of its radius, beside its mean: never told less than that.
+    pub fn bright_at(&self, r: f64) -> f64 {
+        if self.kind == HOLE_DISC { lum(each(|c| self.high[c] * out_on(r, self.fine, each(|c| self.low[c] / self.high[c]))[c])).max(1.0) } else { 1.0 }
     }
     /// How much more or less light its disc gives than a round one's of its star's radius drawn as bright, seen with its axis so far from the way to it
     /// (the cosine): what it is drawn brighter by, so that it gives its own.
@@ -130,20 +136,29 @@ fn oval_of(own: f64, o: &Oval) -> Look {
     let mean = each(|c| low[c] + (high[c] - low[c]) / (o.power() + 1.0));
     Look { kind: POLES, tall: o.waist / o.pole, wide: o.waist, power: o.power(), low: each(|c| low[c] / mean[c]), high: each(|c| high[c] / mean[c]), fine: 0.0 }
 }
-/// How bright a hole's disc is so far out, a share of its radius, its middle's light 1: by its two ends, as kinds.wgsl draws it.
+/// A body's light so warm beside one so much warmer, by colour, both as bright: by the three ways of light a screen's colours are nearest to, so that none is ever
+/// nought (`glow_color` gives a coal no blue at all, and a disc reddened by it was yellow, then green).
+fn warmed(kelvin: f64, own: f64) -> V3 {
+    let of = |t: f64| -> V3 {
+        let c = [0.611e-6, 0.549e-6, 0.464e-6].map(|l| 1.0 / (exp(1.4388e-2 / (l * t)) - 1.0) * (exp(1.4388e-2 / (l * SUN_K)) - 1.0));
+        c.map(|x| x / lum(c))
+    };
+    let (a, b) = (of(kelvin), of(own));
+    each(|c| a[c] / b[c])
+}
+/// How bright a hole's disc is so far out, a share of its radius, its middle's light 1: by its two ends, as kinds.wgsl draws it (`holeWarm_`).
 fn out_on(r: f64, from: f64, low: V3) -> V3 {
-    let u = (log(r.max(from) / from) / log(1.0 / from)).clamp(0.0, 1.0);
+    let u = ((pow(r.max(from) / from, 0.75) - 1.0) / (pow(1.0 / from, 0.75) - 1.0)).clamp(0.0, 1.0);
     low.map(|c| exp(log(c.max(1e-9)) * u))
 }
 fn disc_of(d: &HoleDisc) -> Look {
     let (edge, within) = (d.view == HoleView::Edge, d.within.max(d.rim));
     // (Such a disc's warmth goes as its radius to the power -3/4: where it is as warm as its middle, from its rim.)
     let from = pow(d.rim / within, 4.0 / 3.0).clamp(0.05, 0.6);
-    let (a, b) = (glow_color(d.rim), glow_color(within));
     let k = pow(surface(d.rim) / surface(within), DARKENS);
-    let low = each(|c| if b[c] > 1e-6 { (k * a[c] / b[c]).max(1e-6) } else { 1.0 });
+    let low = warmed(d.rim, within).map(|c| k * c);
     let (tall, power) = if edge { (FLAT[0], SWOLLEN) } else { (FLAT[1], 0.0) };
-    // (All of it together its star's light: summed over it, its swollen middle over its line.)
+    // (All of it together as bright as its star, its middle of its star's own colour: summed over it, its swollen middle over its line.)
     const STEPS: usize = 64;
     let mut sum = [0.0; 3];
     for i in 0..STEPS {
@@ -160,9 +175,9 @@ fn disc_of(d: &HoleDisc) -> Look {
             }
         }
     }
-    Look { kind: HOLE_DISC, tall, wide: 1.0, power, low: each(|c| low[c] / sum[c]), high: each(|c| 1.0 / sum[c]), fine: from }
+    Look { kind: HOLE_DISC, tall, wide: 1.0, power, low: low.map(|c| c / lum(sum)), high: [1.0 / lum(sum); 3], fine: from }
 }
-fn shown(d: &HoleDisc) -> Look {
+fn shown() -> Look {
     let [high, low] = SHOWN_TONES.map(|t| t.map(|c| c / lum(t)));
-    Look { kind: HOLE, tall: SHOWN_FLAT, wide: SHOWN_WIDE / (d.size * SUN_WIDE), power: SHOWN_FROM[1], low, high, fine: SHOWN_FROM[0] }
+    Look { kind: HOLE, tall: SHOWN_FLAT, wide: 1.0, power: SHOWN_FROM[1], low, high, fine: SHOWN_FROM[0] }
 }

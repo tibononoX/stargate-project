@@ -75,7 +75,7 @@ fn texts(p: Program) -> [&'static str; 2] {
         Program::Points => [include_str!("../../shaders/map/points.wgsl"); 2],
         Program::Line => [include_str!("../../shaders/map/made/line_corners.wgsl"), include_str!("../../shaders/map/made/line.wgsl")],
         Program::Star => [include_str!("../../shaders/map/made/star_corners.wgsl"), include_str!("../../shaders/map/star.wgsl")],
-        Program::Hole => [include_str!("../../shaders/map/made/hole_corners.wgsl"), include_str!("../../shaders/map/made/hole.wgsl")],
+        Program::Hole => [include_str!("../../shaders/map/made/hole_corners.wgsl"), concat!(include_str!("../../shaders/bent.wgsl"), include_str!("../../shaders/map/hole.wgsl"))],
         Program::World => [include_str!("../../shaders/map/made/world_corners.wgsl"), include_str!("../../shaders/map/made/world.wgsl")],
         Program::Disc => [include_str!("../../shaders/map/made/disc_corners.wgsl"), include_str!("../../shaders/map/made/disc.wgsl")],
         Program::Stars => [include_str!("../../shaders/map/stars.wgsl"); 2],

@@ -12,8 +12,26 @@ fn main_() {
   // What shines beyond the air (docs/REAL_SKY_PLAN.md phase 4), its light per steradian as a share of the star's own at the planet: the stars and the Milky Way,
   // still among the bodies (the planet turns under them), behind the sun and the moons; the sun; the moons in front.
   var beyond: vec3f = vec3f(0.0);
-  if (fr.u_stars > 0.0) {
-    let s: vec3f = normalize(fr.u_starTurn * way);
+  // (Past a black hole near the eye, or the one that stands in a sky beside its sun, where the look ends: close.wgsl.)
+  var hole_: Bent_ = Bent_(d, vec3f(0.0), 0.0, false);
+  var holeIs: i32 = -1;
+  var holeWay: vec3f = fr.u_sunway;
+  if (sunsTold_()) {
+    if (suns_.sun[0].close.w > 0.0) {
+      holeIs = 0;
+    }
+    for (var i: i32 = 0; i < min(2, fr.u_sunCount); i++) {
+      if (suns_.sun[i + 1].close.w > 0.0) {
+        holeIs = i + 1;
+        holeWay = fr.u_suns[i].xyz;
+      }
+    }
+    if (holeIs >= 0) {
+      hole_ = holeNear_(holeIs, d, holeWay, px);
+    }
+  }
+  if (fr.u_stars > 0.0 && hole_.hides < 1.0) {
+    let s: vec3f = normalize(fr.u_starTurn * (fr.u_frame * vec3f(hole_.way.x, hole_.way.y, -hole_.way.z)));
     beyond = fr.u_stars * (starsAt(s, px) + milkyAt(s) + galaxiesAt(s));
   }
   // Its system's other planets (docs/real-sky-plan/08 phases 1 to 3), each where it is, as bright as its own world and its phase make it: a point as a star is
@@ -301,6 +319,14 @@ fn main_() {
     moonsOld = vec4f(mix(moonsOld.xyz, ground * mix(1.0, old, fr.u_globe.x), there), 1.0 - (1.0 - moonsOld.w) * (1.0 - there));
   }
   beyond *= 1.0 - cover;
+  // (The gas it draws off the sun: stream.wgsl.)
+  if (holeIs > 0) {
+    let gas: vec4f = holeStream_(holeIs, d, fr.u_sunway, holeWay, fr.u_seen.x, px);
+    if (gas.w > 0.0) {
+      let shows: f32 = bodiesLeave_(d, px) * (1.0 - ringed_) * (1.0 - planetOver);
+      beyond = beyond * (1.0 - gas.w * shows) + fr.u_sun.xyz * gas.xyz * shows * limb_;
+    }
+  }
   // The sun: its disc darker to its rim (limb darkening: Hestroffer and Magnan's), as bright as all its light over it; raised and flattened near the horizon by the
   // air's refraction (Bennett's, as much as the air bends light: u_refract), hidden by a moon before it.
   if (fr.u_sun.w > 0.0) {
@@ -321,8 +347,13 @@ fn main_() {
       let off2: f32 = select(acos(clamp(dot(t, fr.u_suns[i].xyz), -1.0, 1.0)), sunOff_(t, fr.u_suns[i].xyz), sunsTold_());
       if (sunsTold_()) {
         // (As it truly is: suns.wgsl.)
-        let its: vec4f = sunDisc_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px);
-        let light_: vec3f = its.xyz * its.w + sunCorona_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px);
+        var its: vec4f = vec4f(0.0);
+        if (holeIs == i + 1) {
+          its = vec4f(hole_.light * suns_.sun[i + 1].disc.xyz / max(hole_.hides, 1e-4), hole_.hides);
+        } else {
+          its = sunDisc_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px);
+        }
+        let light_: vec3f = its.xyz * its.w + sunCorona_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px) + sunArches_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px);
         if (its.w > 0.0 || any(light_ > vec3f(0.0))) {
           let shows: f32 = select(1.0, 1.0 - sunDisc, fr.u_sunsLight[i].w > 0.5) * bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - planetOver);
           beyond = beyond * (1.0 - its.w * shows) + fr.u_sun.xyz * fr.u_sunsLight[i].xyz * light_ * shows * limb_ / (3.1415927 * rs2 * rs2);
@@ -343,8 +374,13 @@ fn main_() {
       }
     }
     if (sunsTold_()) {
-      let its: vec4f = sunDisc_(0, t, fr.u_sunway, off, rs, px);
-      let light_: vec3f = its.xyz * its.w + sunCorona_(0, t, fr.u_sunway, off, rs, px);
+      var its: vec4f = vec4f(0.0);
+      if (holeIs == 0 && hole_.met) {
+        its = vec4f(hole_.light * suns_.sun[0].disc.xyz / max(hole_.hides, 1e-4), hole_.hides);
+      } else {
+        its = sunDisc_(0, t, fr.u_sunway, off, rs, px);
+      }
+      let light_: vec3f = its.xyz * its.w + sunCorona_(0, t, fr.u_sunway, off, rs, px) + sunArches_(0, t, fr.u_sunway, off, rs, px);
       if (its.w > 0.0 || any(light_ > vec3f(0.0))) {
         let shows: f32 = bodiesLeave_(t, px) * (1.0 - ringed_) * (1.0 - before) * (1.0 - planetOver);
         beyond = beyond * (1.0 - its.w * shows) + fr.u_sun.xyz * fr.u_sun.w * light_ * shows * limb_ / (3.1415927 * rs * rs);

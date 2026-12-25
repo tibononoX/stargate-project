@@ -24,6 +24,8 @@ pub struct Over {
     frames: u32,
     /// The eye is at the spot asked, its world open.
     placed: bool,
+    /// The worlds' clock is held, by a sun (`near`).
+    holds: bool,
 }
 impl Over {
     /// Where one is, as the last frame had it; the DHD's keys as they are on the view, `size` px, laid into the screen from `at` on.
@@ -37,6 +39,9 @@ impl Over {
         self.frames = if first { 0 } else { self.frames + 1 };
         let done = || Poll::Ready(Ok(String::new()));
         let wrong = |why: &str| Poll::Ready(Err(why.to_string()));
+        if self.holds && matches!(order, Order::World(_) | Order::Go(..) | Order::Hour(_)) {
+            (self.holds, _) = (false, f.paced(crate::clocked::Pace::Times(1.0)));
+        }
         Some(match order {
             Order::World(which) if first && !f.open(*which, None, pool) => wrong("no such world, or no room for it now"),
             Order::World(_) if f.loading().is_some() => Poll::Pending,
@@ -71,6 +76,17 @@ impl Over {
                     s.stands(f);
                 }
                 landed
+            }
+            Order::Near(_) if f.seated => wrong("out of the jumper first: its own flight takes it"),
+            Order::Near(radii) => {
+                // (The worlds' clock held first: a sun goes round its world's sky by hundreds of thousands of km a second.)
+                f.paced(crate::clocked::Pace::Times(0.0));
+                if self.frames < 2 {
+                    return Some(Poll::Pending);
+                }
+                near(f, *radii);
+                self.holds = true;
+                Poll::Ready(Ok("its worlds' clock held, till another world, a place or an hour is asked".into()))
             }
             Order::Be(what) => super::be::be(f, what, self.frames),
             Order::Hour(h) => match self.here.hour {
@@ -155,6 +171,16 @@ pub fn facing(f: &Flown, wide: u32) -> Facing {
 /// Where the eye looks, degrees from the north round by the east, as the compass tells it (ticket 113: it was by the chart's own axes), and up.
 pub fn way(f: &Flown) -> [f64; 2] {
     [crate::whereabouts::heading(f, &f.at), -f.at.pitch.to_degrees()]
+}
+/// The eye, flying, on the way from the world's middle to its sun, so many of that sun's radii from its middle.
+fn near(f: &mut Flown, radii: f64) {
+    if f.walks {
+        f.walk();
+    }
+    let h = &f.over.light.hour.heavens;
+    let y = h.sun_far * (1.0 - radii * h.sun_radius.sin()) - f.over.radius();
+    f.at = world::moment::At { up: h.sun, y, yaw: f.at.yaw, pitch: f.at.pitch, roll: 0.0 };
+    f.over.follow(&mut f.at);
 }
 
 /// The eye put over a latitude and longitude, so high over its ground, flying, as `--at` puts it.

@@ -12,10 +12,17 @@ Each sun of a sky as it truly is, in [the light shown](the-light-shown.md): how 
 - `world/tests/suns.rs`
 - `desk/tests/suns.rs`
 - `rules/src/spots.rs`
+- `rules/src/collapsed.rs`
+- `rules/tests/collapsed.rs`
+- `tools/today/ours.ts`
 - `draw/shaders/suns.wgsl`
 - `draw/shaders/suns_told.wgsl`
 - `draw/shaders/kinds.wgsl`
+- `draw/shaders/close.wgsl`
+- `draw/shaders/bent.wgsl`
+- `draw/shaders/stream.wgsl`
 - `draw/shaders/map/star.wgsl`
+- `draw/shaders/map/hole.wgsl`
 - `draw/shaders/falls/suns.wgsl`
 
 **Door**: `Sky::look_at_suns` (its suns so, or as they were: its star's light, its colour, how far the eye opens by day), `Sky::rays` (the player's comfort), `Sky::ordered` (`Ordered`: a flare made for a driven copy, `flare`); `Hour::star` (its light now, its flare in it), `Hour::faces` (`SunFace`), `Hour::left`, `Hour::hides` (how much of each sun is hidden from the eye where it is), `Hour::left_there`; `Sky::give_faces` (`Told`, `SunTold`: the block `suns_`); `Light::look_at_suns`; `spots_on`, `spotted`, `Spot`, `SPOTS`. `LandLight::beside` and `Told::lit_beside` (the strongest other sun, for what it lights from its own side). `SunTold::seen_whole` (a star's own, for what measures its disc). In shaders: `sunsTold_`, `whitened_`, `sunWide_`, `sunOff_`, `onSun_`, `sunDisc_`, `sunCorona_`, `sunVeil_`; `besideFalls_` (on what stands), `besideLand_` (on the land).
@@ -45,7 +52,18 @@ In: a sky, told each beat whether its suns are so (not `Flown::old_suns`: the ke
   surface as it is bright, and the two together are the star's whole light. The cells and the bands lie where the star map lays them, by the same sums (`map/star.wgsl`): one star has one face.
 - **The oval** is met as the ball it is pressed from, all ways stretched along its axis as much: its edge, its latitudes and its darkening are then exact, near or far (`onSun_`). Seen from its world it is too narrow to show; from space and on the map it does.
 - **A black hole's disc** lies as wide as the rules have it: a line with a swollen middle, or an open face, white within and orange at its rim, darkened outwards by a quarter of what is true (all of it, only the middle would be seen). It hides the
-  stars behind it. **P3W-451's alone** is the show's: 26° wide, its arms wound in, violet-white, its middle dark, its light bent round it by the star map's own sum.
+  stars behind it.
+- **P3W-451 is the show's** (A Matter of Time; `collapsed.rs`), and has a seed of our own (`ours.ts`: the 2D game keeps its own). One of its two suns has collapsed: the hole goes round the other with the world, always 64° east of it, so it is up with the sun by
+  day and alone in the evening. It is told in its own radii (`faces.rs`: `hole_shown`, `wide_from`): 139 of them away, 26° wide, its arms wound in, violet-white, its long side toward the sun, its light bent as any near one's. It gives a hundredth of the sun's light: a violet
+  dusk. Nothing grows there. **The gas it draws off the sun** (`stream.wgsl`) is a straight way in space between them, met where the look passes nearest: a cone at the sun, then a long clumped stream, orange, pink, violet, to the disc's rim. The map has both (`map/bodies.rs`, `gas_drawn`).
+- **From close** (`close.wgsl`; out of any air, a sun 2.5 to 6 degrees wide): its ground boils, cells of three sizes, each only where it is some pixels wide: one or two are drawn at once. Paler than its mean as much as darker, its light is the same. The ball is
+  cut out of a room full of cells: cells laid on the ball itself stood in rows, with seams. A white dwarf, a hot star, a neutron star have none. Its spots are no longer round, fine straight streaks about them.
+- **The glass is darker there, and the colour its own**: held to less than the white (`CLOSE_HELD`), its glare drawn in, and the eye takes a third of the white it does on a world (`CLOSE_WHITE`), or all its ground is one flat white.
+- **The pink edge and its arches** stand on the ball, over its spots, as many as it is stormy: sheets of five strands, met by the eye's own way, so they turn as one flies round; faint before the disc, bright beside it.
+- **Light past a black hole takes its true path** (`bent.wgsl`), near it, in P3W-451's sky and on the star map: it stays in one plane, so it is one number by its angle round the hole, a pendulum's swing, exact in one turn, with the hole's pull laid on between.
+  Sixteen turns take it half round. So its disc's far side shows over it and once more under it, the stars run round its shadow, and what is bent by under a fifth of a pixel is not summed at all. The ring in which light went round is thinner than a pixel: it is told, not met.
+- **Its disc** is brighter and bluer on the side that comes, redder on the other; a hole with none (`HOLE_BARE`) only bends. Its axes are held in space, so that it lies as it was told from its world; its glass is set for what is round the eye (`Look::bright_at`).
+- **A disc's colours go by one over their warmth** (`holeWarm_`), as a body's light does, a coal's blue told as little, not none: gone through evenly from white to orange, it was yellow, then green.
 - **Dark suns' worlds have a dusk at noon**: a brown dwarf's light is nearly all heat, a pulsar's far past violet, and an eye gets what is left. The eye opens for it as far as it can, the stars are out, and lamps are white (`DARK`).
 - **A sun that has set has no glare** (`Sky::over_edge`): its colour is told by what is seen of it, never none, and at midnight it shone red through the ground.
 - **The rays** are an eye's own, fixed in its ways, as bright on the whole as with none; washed out by a wide disc.
@@ -61,6 +79,7 @@ A thing more on a disc: its numbers in `SunTold` and in `SunFace` of suns.wgsl (
 - The lesser of two suns has its own side, and level ground has no more for it: `the_other_sun_lights_from_its_own_side`; its shadows are drawn apart from the first's: `the_other_suns_is_drawn_apart`.
 - A wide sun's edge and spots are seen, its glow held well under it: `a_wide_sun_is_seen_down_to_the_edge`.
 - However wide it is drawn, a disc has all its light: `a_disc_gives_all_its_light_however_wide`; whatever its kind has on its face: `each_kind_gives_its_own_light` (on the card).
+- A boiling sun gives as much light as a still one: `a_boiling_sun_gives_its_own_light`. A look past a hole ends where the exact sum has it, its shadow is 2.6 of its radii: `a_hole_bends_light_as_it_truly_does`.
 - From orbit the corona is told before the disc, which comes by degrees: `from_orbit_the_corona_rises_first`; the glare is where the disc is seen, at every height, and none is left once it has set: `the_air_raises_a_sun_and_its_glare_as_much`.
 - A corona at an eclipse, no sun's glare through what hides it, the same dusk on the land as in the sky: `an_eclipse_shows_a_corona`.
 - A flare is seen, a great one does not blind: `a_flare_is_seen`, `the_eye_is_told_little_of_a_flare`.
@@ -79,4 +98,4 @@ On the card, at 2560 × 1440, timed alone twice with the suns so and as they wer
 
 ## State
 
-Built, the plan's steps 2 to 4. Steps 5 and 6 are in hand (docs/rust-plan/19-the-suns/04-the-steps.md at the root).
+Built, the plan's steps 2 to 5. Step 6, before and after for the owner's yes, is in hand (docs/rust-plan/19-the-suns/04-the-steps.md at the root).

@@ -254,7 +254,7 @@ impl Sky {
         for (k, s) in h.suns.iter().enumerate() {
             eclipsed = eclipsed.max(s.hides);
             let light = self.sun_tint((k, s), s.share, (&out.faces, out.star));
-            out.suns.push(SunOther { at: in_sky(frame, s.way), way: s.way, radius: s.radius, light, at_home: light, behind: s.behind, hidden: s.hidden });
+            out.suns.push(SunOther { at: in_sky(frame, s.way), way: s.way, radius: self.wide_from(s.body, s.radius, s.far), light, at_home: light, behind: s.behind, hidden: s.hidden });
         }
         out.eclipsed = eclipsed;
         out.sun = Sun { at: in_sky(frame, h.sun), glare: in_sky(frame, seen_middle(h.sun, h.sun_radius, &covers[..many])), radius: h.sun_radius, light: 1.0 };
@@ -359,7 +359,7 @@ impl Sky {
             let to = sub3(scale3(s.way, s.far), at);
             let its = length(to);
             shown.at = in_sky(frame, unit(to));
-            shown.radius = asin(((s.radius * s.far) / its).min(0.9999)).max(1e-7);
+            shown.radius = self.wide_from(s.body, asin(((s.radius * s.far) / its).min(0.9999)).max(1e-7), its);
             shown.light = self.sun_tint((k, s), s.share * pow(s.far / its, 2.0), (&out.faces, out.star));
             shown.behind = its > far;
         }

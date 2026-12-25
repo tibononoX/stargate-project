@@ -6,6 +6,7 @@ const BANDS_: i32 = 2;
 const POLES_: i32 = 3;
 const HOLE_DISC_: i32 = 4;
 const HOLE_: i32 = 5;
+const HOLE_BARE_: i32 = 6;
 
 // A share of a turn, 0 to 1, cut in `n`, a number each, and what goes softly from one to the next.
 fn sunNumber_(i: u32, which: u32) -> f32 {
@@ -64,13 +65,26 @@ fn sunTones_(k: i32, n: vec3f, fine: f32) -> vec3f {
   return mix(vec3f(1.0), mix(suns_.sun[k].low.xyz, suns_.sun[k].high.xyz, m), shows);
 }
 
+// A black hole's disc's light so far out, a share of its radius, beside its mean: its middle's as far as `low.w`, then cooler as the radius to the power -3/4. The log of
+// each colour of a body's light goes straight by one over its warmth, so it is white, then yellow-white, then orange, as it truly is. `shift`: how much bluer it comes.
+fn holeWarm_(k: i32, r: f32, shift: f32) -> vec3f {
+  let from_ = suns_.sun[k].low.w;
+  let all = pow(1.0 / from_, 0.75) - 1.0;
+  let u = min((min(pow(max(r, from_) / from_, 0.75), 1.0 + all) / shift - 1.0) / all, 1.5);
+  return exp2(mix(log2(suns_.sun[k].high.xyz), log2(suns_.sun[k].low.xyz), u));
+}
 // A black hole's disc from its world, far off: a thin bright line with a swollen middle where it is seen by its edge, an open ring's face where it is not; white within,
 // orange at its rim. `at`: along its line and up from it, in its radii. Its light beside its mean; how much of the pixel it takes.
-fn holeDisc_(k: i32, at: vec2f, fine: f32) -> vec4f {
+fn holeDisc_(k: i32, t: vec3f, way: vec3f, rs: f32, at: vec2f, fine: f32) -> vec4f {
   let told_ = suns_.sun[k].shape;
-  let far_ = suns_.sun[k].low.w;
-  let near_ = log2(suns_.sun[k].high.xyz);
-  let rim = log2(suns_.sun[k].low.xyz);
+  if (rs > 0.06) {
+    // (Wide in the view: where the look meets its plane, its near side nearer.)
+    let s = dot(way, suns_.sun[k].north.xyz) / (sin(rs) * dot(t, suns_.sun[k].north.xyz));
+    let r = select(9.0, length(t * s - way / sin(rs)), s > 0.0);
+    return vec4f(holeWarm_(k, r, 1.0), 1.0 - smoothstep(1.0 - 0.5 * min(fine, 1.0), 1.0 + 0.5 * min(fine, 1.0), r));
+  }
+  // (Its swollen middle gone by the time its plane is met.)
+  let swollen = told_.z * (1.0 - smoothstep(0.03, 0.06, rs));
   // (By how much of the pixel is in it: its line is often thinner than one, its middle hardly wider.)
   let across = select(1, 4, fine > 0.02);
   var sum = vec4f(0.0);
@@ -78,44 +92,10 @@ fn holeDisc_(k: i32, at: vec2f, fine: f32) -> vec4f {
     let y = at.y + (f32(j % 8) - 3.5) * 0.125 * fine;
     let x = at.x + ((f32(j / 8) + 0.5) / f32(across) - 0.5) * fine;
     var r = length(vec2f(x, y / told_.x));
-    if (told_.z > 0.0) { r = min(r, length(vec2f(x, y)) / told_.z); }
-    let u = clamp(log(max(r, far_) / far_) / log(1.0 / far_), 0.0, 1.0);
+    if (swollen > 0.0) { r = min(r, length(vec2f(x, y)) / swollen); }
     let takes = 1.0 - smoothstep(1.0 - 0.5 * min(fine, 1.0), 1.0 + 0.5 * min(fine, 1.0), r);
-    sum += vec4f(exp2(mix(near_, rim, u)), 1.0) * takes;
+    sum += vec4f(holeWarm_(k, r, 1.0), 1.0) * takes;
   }
   return vec4f(sum.xyz / max(sum.w, 1e-6), sum.w / f32(8 * across));
 }
 
-// The one hole that is seen from its world, as the show has it: a great disc lying over, wound in long streaks and two broad arms, its light bent round the dark middle
-// (the star map's own sum, map/made/hole.wgsl). `at` as above. Its light, and how much of the sky behind it hides.
-fn holeShown_(k: i32, at: vec2f, fine: f32) -> vec4f {
-  let told_ = suns_.sun[k].shape;
-  let inner = suns_.sun[k].low.w;
-  let outer = told_.z;
-  let b = max(length(at), 1e-5) * outer;
-  let w = fine * outer;
-  let e = at / max(length(at), 1e-5);
-  let ci = told_.x;
-  let si = sqrt(1.0 - ci * ci);
-  // Where the light at this place came from on the disc: how far round from the way to us, then how far out, its path bent by the hole's pull.
-  let up = e.y * si;
-  let c = inverseSqrt(ci * ci + up * up);
-  let cosPsi = -up * c;
-  let s2 = max(1e-5, ci * ci * c * c);
-  let q = (1.0 - cosPsi) * (1.0 - cosPsi);
-  let r = (sqrt(q * q + 4.0 * s2 * b * b) - q) / (2.0 * s2);
-  let on = smoothstep(inner - w, inner + w + 0.4, r) * (1.0 - smoothstep(0.45 * outer, outer, r));
-  let t = clamp(log(r / inner) / log(outer / inner), 0.0, 1.0);
-  // (Round its axis, and wound the more the nearer: a storm's arms.)
-  let round_ = atan2(e.y / ci, e.x) / 6.2831853;
-  let wound = round_ - 0.85 * log(max(r, inner));
-  let arms = 0.5 + 0.5 * cos(6.2831853 * 2.0 * wound);
-  let streaks = 0.6 * sunRound_(fract(wound + 0.13 * log(r)), 23u, 41u) + 0.4 * sunRound_(fract(wound - 0.21 * log(r)), 71u, 42u);
-  // The side coming towards us brighter.
-  let toward = clamp(1.0 - 0.5 * e.x * si * inverseSqrt(max(r, inner) / inner), 0.5, 1.5);
-  let light = mix(suns_.sun[k].high.xyz, suns_.sun[k].low.xyz, smoothstep(0.05, 0.5, t)) * mix(1.0, 0.12, smoothstep(0.35, 1.0, t)) * (0.35 + 0.65 * arms) * (0.55 + 0.9 * streaks) * toward;
-  // The ring of light that circled it, thin round its shadow.
-  let ring = clamp((0.5 * max(0.3, 1.2 * w) - abs(b - 2.66)) / w + 0.5, 0.0, 1.0);
-  let dark = clamp((2.6 - b) / w + 0.5, 0.0, 1.0);
-  return vec4f(mix(ring * suns_.sun[k].high.xyz * 0.8, light, on), max(max(dark, ring), on));
-}

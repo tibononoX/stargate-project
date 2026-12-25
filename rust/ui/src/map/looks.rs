@@ -9,7 +9,7 @@ use rules::environment::Biome;
 use rules::face::{HoleDisc, color_of, face_of};
 use rules::giant::{GiantKind, giant_colors, ring_colors};
 use rules::light::star_light::{SUN_SURFACE, eye_share, glow_color, surface};
-use rules::light::{V3, written};
+use rules::light::{V3, lum, reflects, written};
 use rules::moons::MoonSurface;
 use rules::oval::Oval;
 use rules::sky::BodyAir;
@@ -61,12 +61,14 @@ pub struct Pressed {
     pub tall: f64,
     pub power: f64,
 }
-/// (Its waist's dark shown by less than its edge's is, a quarter of it: it is a white less blue, not a grey belt.)
+/// (Its waist's dark shown by less than its edge's is, a quarter of it: it is a white less blue, not a grey belt; but never brighter than its poles, whose blue is dimmer.)
 fn pressed(own: f64, o: &Oval) -> Pressed {
     let core = on_screen(glow_color(own));
+    let bright = |k: f64| lum(on_screen(glow_color(k)).map(reflects));
     let tone = |k: f64| {
-        let (light, shade) = (on_screen(glow_color(k)), written((surface(k) / surface(o.pole_k)).powf(0.5 * EDGED)));
-        [0, 1, 2].map(|c| light[c] * shade / core[c].max(1e-6))
+        let dark = (surface(k) / surface(o.pole_k)).powf(0.5 * EDGED) * (bright(o.pole_k) / bright(k)).min(1.0);
+        let light = on_screen(glow_color(k));
+        [0, 1, 2].map(|c| written(reflects(light[c]) * dark) / core[c].max(1e-6))
     };
     Pressed { waist: tone(o.waist_k), pole: tone(o.pole_k), broad: o.waist, tall: o.waist / o.pole, power: o.power() }
 }
@@ -561,10 +563,11 @@ mod tests {
             for star in &system.stars {
                 let oval = oval_of(&system, star, seed);
                 let (look, face) = (star_look(star, oval, seed, NOW), face_of(star, seed, NOW));
-                // (An oval's poles are paler than its waist, and no more than white.)
+                // (An oval's waist is cooler than its poles: redder, never brighter; they are no more than white.)
                 if let Some(o) = look.oval {
                     let [waist, pole] = [o.waist, o.pole].map(|t| [0, 1, 2].map(|c| t[c] * look.core[c]));
-                    assert!(o.tall > 1.009 && o.broad > 1.0 && (0..3).all(|c| waist[c] < pole[c] + 1e-9 && pole[c] < 1.02), "seed {seed}: {look:?}");
+                    assert!(o.tall > 1.009 && o.broad > 1.0 && pole.iter().all(|c| *c < 1.02), "seed {seed}: {look:?}");
+                    assert!(lum(waist.map(reflects)) <= lum(pole.map(reflects)) + 1e-9 && waist[2] * pole[0] <= pole[2] * waist[0] + 1e-9, "seed {seed}: {look:?}");
                     ovals += 1;
                 }
                 assert_eq!((look.seed, look.bands, look.disc.is_some()), (face.own, face.bands, face.disc.is_some()));

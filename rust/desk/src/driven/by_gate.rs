@@ -27,7 +27,8 @@ pub fn toward(f: &Flown, name: &str) -> Result<[f64; 2], String> {
     let want = name.to_lowercase();
     if want.ends_with("sun") {
         // (As the land lies, the sky's third way is its other way round.)
-        let [x, y, z] = f.over.light.hour.sun.at;
+        let hour = &f.over.light.hour;
+        let [x, y, z] = if want.contains("other") { hour.suns.first().ok_or("no other sun")?.at } else { hour.sun.at };
         let d = f.walking.own_way([x, y, -z]);
         let (far, right) = aside([0.0; 2], f.at.yaw, [d[0], d[2]]);
         return Ok([right, d[1].atan2(far).to_degrees() - way(f)[1]]);

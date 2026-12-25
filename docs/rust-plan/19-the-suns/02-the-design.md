@@ -115,7 +115,7 @@ as it takes a flare: one more input. Building the stories is not this plan's.
 | **The dark glass**: a sun's face reads on a wide disc and from near | Under its glare an eye sees no face on any sun but the dimmest | The owner asked for suns from close; a white glare alone is nothing to look at | Recommended |
 | **The streaks** are an eye's, and steady | A true eye's streaks shimmer | Shimmer over the sky is restless | Recommended |
 | **A black hole's disc is as wide as a sun from its world** | True only if it has a mate that feeds it; the rules give it none | The rules' holes are lone; a disc needs its light from somewhere | Kept from today |
-| **P3W-451's hole shows its shadow from the planet** | A hole one could see so would tear the planet | The show: the hole is that world's story | For that world alone |
+| **P3W-451's hole shows its shadow from the planet** | A hole one could see so would tear the planet | The show: the hole is that world's story, the dead one of its two suns (step 5b) | For that world alone |
 | **A pulsar's beams on the star map** | Not seen in empty space | The map is a diagram | Kept from today |
 | Colours pushed, loops and corona by day, shadows of holes on every hole's world | None of it is seen | A science-fiction look | Only at the third level (choice 1) |
 
