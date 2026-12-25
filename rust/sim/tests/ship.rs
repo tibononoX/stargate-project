@@ -26,7 +26,8 @@ fn fly(run: usize, beats: usize, mut each: impl FnMut(usize, &Body, f64)) {
         if beat == 5000 {
             b = b.running(false);
         }
-        if beat == 1200 || beat == 7400 {
+        // (Only as high as today's lets it: ours takes flight mode at any height, the owner, 2026-12-24.)
+        if (beat == 1200 || beat == 7400) && b.height_over(&radio) >= FLIGHT.high[0] {
             b = b.flight_mode(true);
         }
         if beat == 4000 {

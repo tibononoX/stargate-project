@@ -125,6 +125,8 @@ pub const EDGE: f64 = 3.0;
 pub const STAR_EDGE: f64 = 2.0;
 /// Its speed grows by so much of itself a second; above the most, it falls to it in about `FALL` s.
 pub const GROW: f64 = 2.0;
+/// The same by a body's ground, s (`drive::grows_in`).
+pub const GROW_NEAR: f64 = 4.5;
 pub const FALL: f64 = 1.0;
 
 /// How far out from its middle a body's edge is (m); the body whose edge a place is within, if any.
