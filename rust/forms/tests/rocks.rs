@@ -94,7 +94,7 @@ fn every_stone_is_whole_and_in_its_ball() {
 #[test]
 fn what_stands_on_ice_is_tall_and_of_its_ice() {
     for way in [Way::Tower, Way::Blade] {
-        for seed in 0..6 {
+        for seed in 0..16 {
             let k = Stone::of(5200 + seed, (Family::Ice, way), &COLD, (false, true));
             let mut seen: Vec<[f64; 3]> = Vec::new();
             for (n, f) in forms(&k).into_iter().enumerate() {

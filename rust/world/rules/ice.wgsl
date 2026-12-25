@@ -104,12 +104,15 @@ fn iceDust_(p: vec2f, k: i32, px: f32) -> f32 {
   return mix(0.65 * same(r / vec2f(170.0, 11.0), 4741) + 0.35 * same(r / vec2f(60.0, 3.6), 4742), 0.5, lost(px, 9.0));
 }
 
-// The way up by which its ground's cover is told: a glacier's own wall is no rock face, nor too steep for its ice.
+// The way up by which its ground's cover is told: a glacier's own wall is no rock face, nor too steep for its ice; and it is as its land's big forms lie, not as it faces:
+// far from the equator a wall that faced the sun was told too warm for ice, so that one panel in two of a crack was white with its season's snow.
 fn iceLevel_(n: vec3f) -> vec3f {
-  if (bareIce_ < 0.004 || n.y > 0.92) {
+  if (bareIce_ < 0.004 || n.y > 0.96) {
     return n;
   }
-  return vec3f(n.xz * (0.391918 / max(length(n.xz), 1e-3)), 0.92);
+  let big: vec3f = normalize(v_out);
+  let leans: vec3f = select(big, vec3f(big.xz * (0.391918 / max(length(big.xz), 1e-3)), 0.92), big.y < 0.92);
+  return normalize(mix(leans, n, smoothstep(0.92, 0.96, n.y)));
 }
 // A wall of it, where a glacier ends or a crack is open (I6, I7): broken in blocks some 5 by 8 m, each its own tone, slid a little from the next; the years' snows one bed on
 // another, straight, the dust of a dry one a thin grey line; blue where it broke lately, white where the sun has eaten it. `c`: what lies on it where it is less steep.

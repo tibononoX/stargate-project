@@ -9,7 +9,7 @@ use super::breaks::{Cut, Piece, Solid, bedded, between, block, column, laid, lum
 use super::families::{Breaks, Family};
 use super::kinds::{SHOWN, Stone, Way};
 use super::solid::{Side, solid};
-use super::{V3, unit};
+use super::{SUNK, V3, unit};
 
 const UP: V3 = [0.0, 1.0, 0.0];
 const ALONG: V3 = [0.0, 0.0, 1.0];
@@ -181,19 +181,49 @@ fn slid(r: &mut Stream, (sides, up): Solid, s: &Spire) -> [Solid; 2] {
     let way = [cos(a), -0.3, sin(a)].map(|v| v * by);
     [(low, up), moved((top, up), way)]
 }
-/// A tower: one spire, on most of its forms cracked across and slid, thin on some; what split from it beside it, lower, leaning on it or away.
+/// Whether solids together stand about as tall over their ground as they are wide, or taller: what is drawn of them, their foot in the ground too.
+fn tall(all: &[Solid]) -> bool {
+    let mut held = [[f64::INFINITY, f64::NEG_INFINITY]; 3];
+    for (sides, _) in all {
+        let over: Vec<Side> = sides.iter().copied().chain([Side { n: [0.0, -1.0, 0.0], d: SUNK + 0.12 }]).collect();
+        for p in solid(&over).iter().flat_map(|f| &f.round) {
+            held = core::array::from_fn(|k| [held[k][0].min(p[k]), held[k][1].max(p[k])]);
+        }
+    }
+    let [x, y, z] = held;
+    y[1] > 0.95 * (x[1] - x[0]).max(z[1] - z[0])
+}
+/// A tower: one spire, on most of its forms cracked across and slid, thin on some; what split from it beside it, lower, leaning on it or away, as near it as the whole
+/// must have it to stay tall, or not at all.
 fn tower(k: &Stone, nth: usize, r: &mut Stream) -> Vec<Piece> {
-    let wide = between(r, 0.2, 0.36);
-    let main = Spire { high: 1.0, wide, thin: if nth % 3 == 1 { between(r, 2.1, 2.8) } else { between(r, 1.05, 1.5) }, about: r.share() * ROUND, lean: [between(r, -0.13, 0.13), between(r, -0.13, 0.13)] };
-    let whole_ = spire(r, &main, [0.0; 2]);
-    let mut out: Vec<Solid> = if nth % 4 != 3 { slid(r, whole_, &main).into() } else { vec![whole_] };
+    let mut wide = between(r, 0.2, 0.36);
+    let mut main = Spire { high: 1.0, wide, thin: if nth % 3 == 1 { between(r, 2.1, 2.8) } else { between(r, 1.05, 1.5) }, about: r.share() * ROUND, lean: [between(r, -0.13, 0.13), between(r, -0.13, 0.13)] };
+    let draws = r.clone();
+    let mut out: Vec<Solid> = loop {
+        let whole_ = spire(r, &main, [0.0; 2]);
+        let made: Vec<Solid> = if nth % 4 != 3 { slid(r, whole_, &main).into() } else { vec![whole_] };
+        if wide < 0.15 || tall(&made) {
+            break made;
+        }
+        // (The same again, slimmer.)
+        (wide, *r) = (0.9 * wide, draws.clone());
+        main.wide = wide;
+    };
     let (from, many) = (r.share() * ROUND, 1 + (r.share() * 2.6).floor() as usize);
     for i in 0..many {
         let a = from + (i as f64 + 0.4 * (r.share() - 0.5)) * ROUND / many.max(2) as f64;
         let high = between(r, 0.18, 0.56);
         let lean = -between(r, -0.3, 0.34);
         let one = Spire { high, wide: 0.3 * high + 0.03, thin: between(r, 1.0, 1.9), about: r.share() * ROUND, lean: [lean * cos(a), lean * sin(a)] };
-        out.push(spire(r, &one, [cos(a) * wide, sin(a) * wide]));
+        let beside = spire(r, &one, [cos(a) * wide, sin(a) * wide]);
+        for step in 0..4 {
+            let nearer = -0.22 * wide * f64::from(step);
+            out.push(moved((beside.0.clone(), beside.1), [cos(a) * nearer, 0.0, sin(a) * nearer]));
+            if tall(&out) {
+                break;
+            }
+            out.pop();
+        }
     }
     out.into_iter().map(|s| whole(s, k, 0, between(r, 0.96, 1.04))).collect()
 }

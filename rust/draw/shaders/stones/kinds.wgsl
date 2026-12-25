@@ -39,7 +39,8 @@ fn stoneLess_(px: f32) -> f32 { return clamp((130.0 - px) / 8.0, 0.0, 1.0); }
 fn stoneGone_(px: f32) -> f32 { return clamp((24.0 - px) / 2.0, 0.0, 1.0); }
 
 // From its own frame to the world's: turned, then laid as its ground lies (g: its way up), as its kind came to rest. Any way; the bedrock itself all
-// alike, half as steep as its ground; a river's down its slope, dipping up it; a fallen one's length down its slope, either end first. A CHANGE TO
+// alike, half as steep as its ground; a river's down its slope, dipping up it; a fallen one's length down its slope, either end first; a tower of ice upright, a seventh
+// as steep as its ground. A CHANGE TO
 // THIS IS A CHANGE TO sim/src/met.rs `laid`: whoever walks meets it where it is drawn.
 fn stoneLaid_(kind: i32, turn_in: f32, g_in: vec3f) -> mat3x3f {
   let how: vec4f = stoneTold_(kind, 2);
@@ -49,6 +50,8 @@ fn stoneLaid_(kind: i32, turn_in: f32, g_in: vec3f) -> mat3x3f {
   if (turned == 1) {
     g = normalize(g + vec3f(0.0, 1.0, 0.0));
     turn *= 0.05;
+  } else if (turned == 4) {
+    g = normalize(g + vec3f(0.0, 6.0, 0.0));
   } else {
     if (how.y > 0.0) {
       g = normalize(g + how.y * vec3f(sin(7.0 * turn), 0.0, cos(7.0 * turn)));

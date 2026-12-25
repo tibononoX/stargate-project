@@ -125,13 +125,15 @@ pub struct Grounds {
     pub ways: Vec<(Way, Place)>,
 }
 
-/// How a lying stone is turned: any way; all alike, as the beds they are part of; its dip up its slope, a river's; its length down its slope.
+/// How a lying stone is turned: any way; all alike, as the beds they are part of; its dip up its slope, a river's; its length down its slope; any way, upright
+/// however its ground falls.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Turned {
     Any = 0,
     Alike = 1,
     UpSlope = 2,
     DownSlope = 3,
+    Upright = 4,
 }
 /// What is painted on it: its colour as written, its own or how its world's rock is tinted (`of_world`); its rock's sheen; then
 /// its skin: how much varnish it has to the sky, salt at its foot, streaks down its sides, flutes on its tops, scratches along its length, how polished;
@@ -256,7 +258,7 @@ impl Stone {
         // been in its soil or in an old crater the deepest, over half of it under.)
         let (buried, dip, turned, lean, forms) = match way {
             // (The sun's blades all one way, as the bedrock.)
-            Way::InPlace | Way::Tower | Way::Blade => ([0.3, 0.3], [0.0, 0.0], if way == Way::Tower { Turned::Any } else { Turned::Alike }, 0.0, 4),
+            Way::InPlace | Way::Tower | Way::Blade => ([0.3, 0.3], [0.0, 0.0], if way == Way::Tower { Turned::Upright } else { Turned::Alike }, 0.0, 4),
             Way::Fallen => ([0.2, 0.55], [0.0, 0.14], Turned::DownSlope, 0.12, 3),
             Way::River => ([0.32, 0.62], [0.26, 0.61], Turned::UpSlope, 0.0, 3),
             Way::Shore => ([0.24, 0.62], [0.0, 0.0], Turned::Any, 0.05, 2),
