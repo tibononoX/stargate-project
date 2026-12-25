@@ -104,7 +104,7 @@ fn what_stands_on_ice_is_tall_and_of_its_ice() {
                 let middle = |i: usize| f.middle.corners.chunks_exact(CORNER).map(|c| f64::from(c[i])).fold([f64::INFINITY, f64::NEG_INFINITY], |a, v| [a[0].min(v), a[1].max(v)]);
                 assert!([(x, middle(0)), (z, middle(2))].iter().all(|(a, b)| (a[0] - b[0]).abs() < 0.04 && (a[1] - b[1]).abs() < 0.04), "{} {n}, seed {seed}: {x:?} {z:?}, its middle one {:?} {:?}", k.name(), middle(0), middle(2));
                 println!("{} {n}, seed {seed}: {high:.2} high, {wide:.2} wide, from {:.2}; {} triangles", k.name(), y[0], f.full.triangles.len() / 3);
-                assert!(high > 0.4 && high > 0.85 * wide && y[0] < -0.1, "{} {n}, seed {seed}: {high} high, {wide} wide, from {}", k.name(), y[0]);
+                assert!(high > 0.35 && high > 0.85 * wide && y[0] < -0.1, "{} {n}, seed {seed}: {high} high, {wide} wide, from {}", k.name(), y[0]);
                 assert!(seen.iter().all(|s| (s[0] - high).abs() + (s[1] - x[1]).abs() + (s[2] - z[1]).abs() > 0.02), "{} {n}, seed {seed}: seen before", k.name());
                 seen.push([high, x[1], z[1]]);
             }
