@@ -210,8 +210,7 @@ impl Flown {
         self.unboard();
         (self.ship, self.shipped) = (None, None);
         self.start = (START, None);
-        let [x, z, high, yaw, pitch] = START;
-        self.at = At::on_chart(&Chart::default(), [x, z], high, yaw.to_radians(), pitch.to_radians(), self.over.radius());
+        self.stand(START);
         // (At a latitude and longitude, as `--at` puts the eye: the chart laid under it there.)
         let asked = crate::start::From { on: self.opening.on.take(), ..Default::default() };
         if let Some((way, [y, yaw, pitch])) = asked.on_map(which.seed) {
@@ -228,5 +227,9 @@ impl Flown {
         if !self.others.holds(world) {
             self.made.let_go(world);
         }
+    }
+    /// The eye put on the gate's own chart: how far right of it and before it, how high, m; round and down, degrees.
+    pub fn stand(&mut self, [x, z, high, yaw, pitch]: [f64; 5]) {
+        self.at = At::on_chart(&Chart::default(), [x, z], high, yaw.to_radians(), pitch.to_radians(), self.over.radius());
     }
 }

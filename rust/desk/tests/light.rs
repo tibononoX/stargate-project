@@ -14,7 +14,6 @@ use desk::told::By;
 use draw::layers::{Layer, Layers};
 use draw::scene::Scene;
 use draw::smooth::Edges;
-use world::moment::{At, Chart};
 use world::worlds::Which;
 
 /// The mean difference, of 255, and the most.
@@ -69,8 +68,7 @@ fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
         assert!(back < 24.0, "its sun is never low, before or behind the gate");
     };
     let long = right.hypot(ahead);
-    let radius = f.over.place().globe.radius;
-    f.at = At::on_chart(&Chart::default(), [-4.0 * right / long, 4.0 * ahead / long], 1.7, (-right).atan2(ahead), -up.asin(), radius);
+    f.stand([-4.0 * right / long, 4.0 * ahead / long, 1.7, (-right).atan2(ahead).to_degrees(), -up.asin().to_degrees()]);
     println!("the sun behind the gate, {back} hours before noon, right, up, ahead: {:.2?}", [right, up, ahead]);
     for (light, water) in [(false, true), (true, true), (true, false)] {
         turned(card, pool, scene, light);

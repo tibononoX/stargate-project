@@ -47,7 +47,7 @@ color of the event horizon itself tho".
   holds that it never does again, nor the kawoosh's (`draw/src/glow.rs`).
 - **No sun shines through it**, in either light: seen in an open copy at 8 h on Chulak, the sun behind the gate made a white ball over its water, and its second sun a red one. Two causes. How much of the sun is seen was
   counted before that water was drawn, and another sun's was held by nothing at all, not by a hill: all the suns are counted now, once the water's place is there (`draw/src/sunseen.rs`). And the sun's rays, spread from what is
-  bright round it in the view, took the water's white glints for a bright sky: none come from its disc now (`offPool_`, `draw/shaders/shafts.wgsl`). (A first mend, of the water's cover, did nothing: its test passed with
+  bright round it in the view (`Shafts.pool`: the water's middle, m), took the water's white glints for a bright sky: none come from its disc now (`offPool_`, `draw/shaders/shafts.wgsl`). (A first mend, of the water's cover, did nothing: its test passed with
   the fault put back, and it is out.) The burst of the kawoosh itself still hides none.
 
 
@@ -61,7 +61,7 @@ amount". With the switch off too.
   (`STRONGER`, `world/src/sky/northern.rs`, one number for them and their light on the land), held under `RICHEST_` (`draw/shaders/northern.wgsl`) so that a strong one keeps its colour, laid after the night sight. Their colours are still their world's gases' (`rules/src/light/aurora.rs`).
 - **Their light on the land**: it was told as weak as it is, by the gate's own place for the whole planet, and greyed by the night sight. Now it is worked out under the middle of their ring, every two seconds, and falls on each
   pixel of the land by how far under the ring it stands (`northernOn_`, `world/rules/northernOn.wgsl`; `share`, the same for what stands by the eye), from the ground or from orbit alike; as the sky's light: no sharp shadow, for they
-  are half a sky wide. The eye sees its colours by it (`COLOURS`), and is not closed by it, or the stars would go out. Thick cloud keeps `CLOUDED` of it.
+  are half a sky wide. As true as they are shown it was not to be seen: `CAST` times that, held under `RICHEST` (four strengths looked at side by side, from the ground and from 300 km up; at more, the land glares from orbit). The eye sees its colours by it (`COLOURS`), and is not closed by it, or the stars would go out. Thick cloud keeps `CLOUDED` of it.
 - **Not touched**: where and when there are any.
 
 ## Bands in the soft skies
