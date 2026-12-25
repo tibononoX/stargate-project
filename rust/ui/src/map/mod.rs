@@ -36,14 +36,13 @@ impl Level {
     pub fn name(self) -> &'static str {
         ["Ground", "Planet", "Star system", "Galaxy"][self as usize]
     }
-    /// The level that fits: on foot or under 100 km over the ground, Ground; up to 30 of its planet's radii, Planet; farther out, Star system.
-    pub fn fitting(walks: bool, high_m: f64, radius_m: f64) -> Level {
-        if walks || high_m < 100_000.0 {
-            Level::Ground
-        } else if high_m < 30.0 * radius_m {
-            Level::Planet
-        } else {
-            Level::System
+    /// The level that fits (the owner, 2026-12-25: "flying jumper should open planet map, on foot the ground map, flying in space the system map"): on the
+    /// land, on foot or in a jumper that stands; flying; in space.
+    pub fn fitting(land: bool, space: bool) -> Level {
+        match (land, space) {
+            (true, _) => Level::Ground,
+            (_, false) => Level::Planet,
+            (_, true) => Level::System,
         }
     }
 }
@@ -112,6 +111,8 @@ pub struct State {
     sys: Option<system::Sys>,
     /// Another world's system, come down into from the galaxy.
     visiting: Option<u32>,
+    /// The body one is on, as the Planet level opened framed on it: Esc shuts the map from there.
+    home: Option<usize>,
     galaxy: galaxy::Gal,
     /// Where the rules place each address: made once.
     placed: Option<Arc<rules::galaxy::Galaxy>>,
@@ -134,7 +135,7 @@ pub struct State {
 impl State {
     /// Opened: it starts on the whole system or the gate's world, the clock on now, the galaxy on the whole of it.
     pub fn opened(&mut self) {
-        (self.sys, self.visiting, self.last, self.drawn) = (None, None, None, None);
+        (self.sys, self.visiting, self.home, self.last, self.drawn) = (None, None, None, None, None);
         self.galaxy = galaxy::Gal::default();
     }
     fn made(&mut self, seed: u32, own: bool) -> Arc<SystemBodies> {
@@ -149,6 +150,7 @@ impl State {
     /// Esc: back a step inside the map. False: nothing to go back from, the map is shut.
     pub fn back(&mut self, level: &mut Level) -> bool {
         match *level {
+            Level::Planet if self.home.is_some() && self.visiting.is_none() && self.sys.as_ref().and_then(system::Sys::picked) == self.home => false,
             Level::Planet | Level::System => {
                 if self.sys.as_mut().is_some_and(system::Sys::up_a_step) {
                     *level = if self.sys.as_ref().is_some_and(system::Sys::framed) { Level::Planet } else { Level::System };
@@ -296,6 +298,7 @@ fn systems(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, level: &mut Leve
             let on = m.on.as_ref().and_then(|id| x.b.bodies.iter().position(|y| y.id == *id));
             x.pick(on.unwrap_or(x.gate()));
             x.cam.now = x.cam.to;
+            state.home = if state.visiting.is_none() { x.picked() } else { None };
         }
         state.sys = Some(x);
     }
@@ -403,11 +406,24 @@ mod tests {
 
     #[test]
     fn it_opens_on_the_level_that_fits() {
-        let r = 6.4e6;
-        assert_eq!(Level::fitting(true, 3.0e6, r), Level::Ground, "on foot, whatever the height");
-        assert_eq!(Level::fitting(false, 99_000.0, r), Level::Ground);
-        assert_eq!(Level::fitting(false, 100_000.0, r), Level::Planet);
-        assert_eq!(Level::fitting(false, 31.0 * r, r), Level::System);
+        assert_eq!([(true, false), (false, false), (false, true)].map(|(l, s)| Level::fitting(l, s)), [Level::Ground, Level::Planet, Level::System]);
+    }
+    /// Opened on the world one is on, Esc shuts it; another body looked at, back up a step first.
+    #[test]
+    fn esc_shuts_it_from_where_it_opened() {
+        let mut s = State::default();
+        let b = s.made(3000, true);
+        let mut x = system::Sys::new(3000, b, true);
+        let gate = x.gate();
+        x.pick(gate);
+        (s.home, s.sys) = (x.picked(), Some(x));
+        let mut l = Level::Planet;
+        assert!(!s.back(&mut l), "shut");
+        let other = (0..).find(|i| *i != gate).unwrap_or(1);
+        if let Some(x) = s.sys.as_mut() {
+            x.pick(other);
+        }
+        assert!(s.back(&mut l), "up a step");
     }
 
     #[test]

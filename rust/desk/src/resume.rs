@@ -238,7 +238,7 @@ pub(crate) fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
     let b = &mut p.flying.ship;
     (b.at, b.q, b.on, b.flies) = (j.at, j.q, j.on, j.flies);
     // (Made parked, it would stand on the ground: in flight mode it is aloft, high in space too, where only aloft does it go out of its world.)
-    b.touching &= !j.flies;
+    b.touching &= !(j.on && j.flies);
     (f.ship, f.seated) = (Some(p), false);
     if seated {
         sat_in(f, sim::seated::pilot());

@@ -10,9 +10,15 @@ pub fn ground_frame(p: &world::worlds::Placed) -> [f64; 9] {
     p.ground_frame()
 }
 
+/// The free camera is in space from so high, m.
+const FREE_IN_SPACE: f64 = 100_000.0;
 /// The level of the star map that fits where one is (`ui::MapLevel::fitting`).
 pub fn fits(f: &Flown) -> ui::MapLevel {
-    ui::MapLevel::fitting(f.walks, f.high(), f.over.radius())
+    let ship = f.ship.as_ref().map(|s| &s.flying);
+    let stands = f.seated && ship.is_some_and(|s| s.ship.touching);
+    // (Aboard, the jumper's own say; the free camera, by its height.)
+    let space = if f.seated || f.walks { ship.is_some_and(|s| s.aloft.is_some() || s.far.is_some()) } else { f.high() > FREE_IN_SPACE };
+    ui::MapLevel::fitting(f.on_the_land() || stands, space)
 }
 
 /// Where one is, its world, its system, as the screens tell them; `on` the world last named in its system, and the body the rules call it.
