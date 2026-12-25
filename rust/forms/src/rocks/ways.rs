@@ -80,6 +80,8 @@ fn stone(k: &Stone, r: &mut Stream, size: V3) -> Vec<Piece> {
 }
 /// How much of a stone is its end, m.
 const BAND: f64 = 0.12;
+/// An end no higher over its ground than this lies on it, m.
+const CLEAR: f64 = 0.03;
 /// How high over the level of its middle its most raised end stands, were it to lean by `lean` that way: how low what is outermost comes, all round, and a little more; and its top.
 fn stands(pieces: &[Piece], lean: f64, band: f64) -> (f64, f64) {
     let at: Vec<V3> = pieces.iter().flat_map(|p| solid(&p.sides)).flat_map(|f| f.round).collect();
@@ -92,7 +94,22 @@ fn stands(pieces: &[Piece], lean: f64, band: f64) -> (f64, f64) {
     (raised.fold(f64::NEG_INFINITY, f64::max) + 0.02, at.iter().fold(f64::NEG_INFINITY, |t, p| t.max(p[1])))
 }
 /// One stone laid: turned about, leaning a little, dipped, its lowest so far under its ground.
+/// A thin plate broken so aslant that its top reaches far out over its foot stands clear of its ground even flat: broken again, the lowest of six kept.
 fn one(k: &Stone, r: &mut Stream, dip: f64, buried: f64) -> Laid {
+    let mut best = tried(k, r, dip, buried);
+    for _ in 0..5 {
+        if best.1 < CLEAR || dip > 0.5 || k.thick >= 0.2 {
+            break;
+        }
+        let next = tried(k, r, dip, buried);
+        if next.1 < best.1 {
+            best = next;
+        }
+    }
+    best.0
+}
+/// One broken and laid; how high its most raised end stands over its ground.
+fn tried(k: &Stone, r: &mut Stream, dip: f64, buried: f64) -> (Laid, f64) {
     let size = halves(k, r);
     let level = stone(k, r, size);
     let (way, by) = (unit([r.share() - 0.5, 0.0, r.share() - 0.5]), f64::min(0.12, 0.5 * k.thick) * (r.share() - 0.5));
@@ -100,8 +117,8 @@ fn one(k: &Stone, r: &mut Stream, dip: f64, buried: f64) -> Laid {
     let mut tilt = 1.0;
     loop {
         let laid = settled(k, size, &level, (way, by * tilt), dip * tilt, buried);
-        if laid.1 < 0.03 || dip > 0.5 || tilt < 0.1 {
-            return laid.0;
+        if laid.1 < CLEAR || dip > 0.5 || tilt < 0.1 {
+            return laid;
         }
         tilt *= 0.5;
     }
