@@ -61,6 +61,9 @@ impl crate::flown::Flown {
             if let Some(foot) = ground.foot(&place, squares, f, &self.over.light.sky.colors) {
                 gated.foot = foot;
             }
+            if gated.along.is_none() {
+                gated.along = ground.along(&place, squares, world::moment::gate_foot::WATER);
+            }
             if gated.dhd_high.is_none() {
                 gated.dhd_high = ground.high_at(&place, squares, [forms::dhd::told::SPOT[0], forms::dhd::told::SPOT[1]]);
             }
