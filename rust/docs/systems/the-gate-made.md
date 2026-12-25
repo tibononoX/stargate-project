@@ -54,7 +54,7 @@ The Stargate's own shape and the DHD's, as today's game makes them: the gate's n
 
 **Door**: `gate` (its `lit`: [the displays'](the-jumpers-hud-displays.md)): `sector_mesh`, `side_mesh`, `back_mesh` (`back`: `EDGE_CUTS`, `edge_cut`), `ring_mesh` (its signs: `signs::ring_signs` a gate's, from `sign_of` a letter's and `origin_sign` a point of origin's), `rules::ring` (`ring_of`, `ring_slot_of`, `ring_angle_of`, `origin_key`, `GateSymbols`), `rules::origin` (`origin_of`, `turned_origin`, `address_seed`), `blade_mesh`, `blade_edges`, `raise`, `Build`, `Mesh`, `cut_angle`, `past_edge`, `SIGN`, `part`, `moves`, `stone`, `CORNER`, `LINE`, `LIT`, `joined`, `JOINED`; its pieces for the gate's back (`frame`, `chevron`, `maze`, `rim`). `dhd`: `mesh::dhd_mesh` (its keys given: `layout::dhd_keys`, `symbols::dhd_glyphs`), `DhdMesh`, `PART`; `look`, `place`, `pose`, `rise`.
 
-Door sum: `56b075f5`
+Door sum: `a6ad8475`
 
 ## In and out
 
@@ -81,7 +81,7 @@ A gate's own ring: other signs given to `ring_mesh`. A DHD's own keys: other gly
 
 ## Why so
 
-To the bit, as the rocks and the trees: the gate is the same gate in both games. **But its scales** (`frame.rs` `scale`, the frame's and the rim's small ones), since 2026-12-25: today's are two flat halves parted by a crest of five straight bits; here the crest is one clean bend, a sharp fold worn pale, and each side of it a smooth hollow, as on the replica's photographs (the owner: "these rectangles split in two shouldn't be ridgy"; of a first try as one pillow: "the middle line crossing it isn't sharp anymore like it should").
+To the bit, as the rocks and the trees: the gate is the same gate in both games. **But its scales** (`frame.rs` `scale`, the frame's and the rim's small ones), since 2026-12-25: today's are two flat halves parted by a crest of five straight bits; here the crest is one clean bend, a sharp fold hardly worn, and each side of it a smooth slope, as on the replica's photographs (the owner: "these rectangles split in two shouldn't be ridgy"; of a first try as one pillow: "the middle line crossing it isn't sharp anymore like it should").
 
 **Its lines drawn finer than its meshes have them** (`joined`), the meshes staying today's: today's arch of the comb is six straight strokes, each laid by itself, and where two overlapped the light was laid on twice (the owner, 2026-12-25: "less jagged"). Curved is what its builder marked so (half its width below 0) and turns by less than 63 degrees.
 

@@ -69,7 +69,7 @@ fn crest_at(u: f64) -> f64 {
     (1.0 - t * t * (3.0 - 2.0 * t)).clamp(0.02, 0.98)
 }
 /// A scale between its corners (left and right at its top, then at its foot), parted by its crest: a sharp fold in one clean bend, highest at its middle and melting
-/// into both corners; on either side of it a smooth hollow, one looking up and right, the other down and left (the replica's photographs; the owner, 2026-12-25:
+/// into both corners; on either side of it a hardly hollow slope, one looking up and right, the other down and left, for the light to tell them apart (the replica's photographs; the owner, 2026-12-25:
 /// not "ridgy", the line across it sharp). `pieces`: how many across, and from its crest to its edge.
 pub fn scale(b: &mut Build, [tl, tr, br, bl]: [V3; 4], up: f64, stone: f64, pieces: [usize; 2]) {
     let flat = |u: f64, v: f64, high: f64| -> V3 {
@@ -79,7 +79,7 @@ pub fn scale(b: &mut Build, [tl, tr, br, bl]: [V3; 4], up: f64, stone: f64, piec
     // So far across it, so far from its crest (0) to one of its edges (1).
     let place = |u: f64, off: f64, edge: f64| -> V3 {
         let crest = crest_at(u);
-        flat(u, mix(crest, edge, off), up * power(4.0 * crest * (1.0 - crest), 1.3) * power(1.0 - off, 1.4))
+        flat(u, mix(crest, edge, off), up * power(4.0 * crest * (1.0 - crest), 1.3) * power(1.0 - off, 1.15))
     };
     let [wide, deep] = pieces;
     for edge in [1.0, 0.0] {
@@ -103,7 +103,7 @@ pub fn scale(b: &mut Build, [tl, tr, br, bl]: [V3; 4], up: f64, stone: f64, piec
     }
     // Its fold, worn pale.
     let fold: Vec<V3> = (1..wide).map(|i| place(i as f64 / wide as f64, 0.0, 1.0)).collect();
-    b.line(&fold, -0.0004, 1.4, 0.2);
+    b.line(&fold, -0.00025, 1.2, 0.2);
 }
 
 /// How far round a cut of the frame's plain edge is (degrees) once over the rounding behind it, where the gate's outer side begins.
@@ -216,7 +216,7 @@ pub fn scales(b: &mut Build, side: f64) {
             let angle = (a + way * (STEP_SCALES / 2.0 - 0.13)) * DEG;
             raised(r, side * (side * angle).max(cut_angle(r) + 0.0008), slope_at(r))
         };
-        scale(b, [at(s1 - 0.0004, -1.0), at(s1 - 0.0004, 1.0), at(s0 + 0.0004, 1.0), at(s0 + 0.0004, -1.0)], 0.0042, stone::RIDGE, [14, 4]);
+        scale(b, [at(s1 - 0.0004, -1.0), at(s1 - 0.0004, 1.0), at(s0 + 0.0004, 1.0), at(s0 + 0.0004, -1.0)], 0.0048, stone::RIDGE, [14, 4]);
         // The rib past it, between two grooves (the middle one's is the next ninth's).
         if i == 0 {
             continue;

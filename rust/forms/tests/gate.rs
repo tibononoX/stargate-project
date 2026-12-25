@@ -139,7 +139,7 @@ fn edges(pieces: &[Vec<Edge>]) -> Value {
 #[test]
 fn a_scale_is_smooth_but_for_its_fold() {
     let mut b = Build::default();
-    frame::scale(&mut b, [[0.0, 0.0125, 0.0], [0.0377, 0.0125, 0.0], [0.0377, 0.0, 0.0], [0.0, 0.0, 0.0]], 0.0042, stone::RIDGE, [14, 4]);
+    frame::scale(&mut b, [[0.0, 0.0125, 0.0], [0.0377, 0.0125, 0.0], [0.0377, 0.0, 0.0], [0.0, 0.0, 0.0]], 0.0048, stone::RIDGE, [14, 4]);
     let mesh = b.done();
     let corners: Vec<&[f32]> = mesh.corners.chunks_exact(CORNER).collect();
     let dot = |a: &[f32], b: &[f32]| a[3] * b[3] + a[4] * b[4] + a[5] * b[5];
