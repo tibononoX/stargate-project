@@ -7,10 +7,10 @@
 // How much broader and taller than its model one of each look stands.
 const SHAPES_: array<vec2f, 16> = array<vec2f, 16>(vec2f(1.0, 1.0), vec2f(1.08, 0.94), vec2f(0.93, 1.06), vec2f(1.04, 1.08), vec2f(0.96, 0.92), vec2f(1.1, 1.0), vec2f(0.9, 1.0), vec2f(1.0, 1.1), vec2f(1.06, 1.04), vec2f(0.94, 0.97), vec2f(1.02, 0.9), vec2f(0.97, 1.12), vec2f(1.12, 0.96), vec2f(0.92, 1.09), vec2f(1.0, 0.95), vec2f(1.05, 1.02));
 
-// How far it has given way to its pictures, seen from so far in its own sizes, m (`seenBig`): 0 to 1. Its middle level goes on till there (desk/src/forest.rs
+// How far it has given way to its pictures, seen from so far in its own sizes, m (`seenBig`): 0 to 1. Its last level goes on till there (desk/src/forest.rs
 // `LEVEL_AT`, `FADE_OVER`: held alike by its test).
-const PICTURED_FROM_: f32 = 94.0;
-const PICTURED_OVER_: f32 = 12.0;
+const PICTURED_FROM_: f32 = 142.0;
+const PICTURED_OVER_: f32 = 16.0;
 fn pictured_(seen: f32) -> f32 { return clamp((seen - PICTURED_FROM_) / PICTURED_OVER_, 0.0, 1.0); }
 
 // What a place in its model's frame is times, before it is turned: across it, up it; under 0 along its x, its mirror image: every other look.

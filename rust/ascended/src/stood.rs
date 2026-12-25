@@ -150,7 +150,7 @@ impl Stood {
             if self.dressed.len() <= k {
                 self.dressed.resize_with(k + 1, || None);
             }
-            let levels = [(&p.full.corners[..], &p.full.index[..], p.full.twigs), (&p.mid.corners[..], &p.mid.index[..], p.mid.twigs)];
+            let levels = [&p.full, &p.mid, &p.far].map(|l| (&l.corners[..], &l.index[..], l.twigs));
             scene.tree((&card.device, &card.queue), FIRST + k, levels, &numbers);
             scene.supple_told(&card.queue, FIRST + k, dressed.whole.supple(p.top, dressed.age.dead()));
             self.dressed[k] = Some((numbers, dressed));

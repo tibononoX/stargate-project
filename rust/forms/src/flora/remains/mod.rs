@@ -214,7 +214,7 @@ impl Remains {
             wood: bare,
             // (The big are built of what lies deep, the small of the darker soil at the top; both dried pale: as dark as the damp earth, they were lumps of tar
             // on orange ground, 2026-12-25.)
-            earth: tone(ground.earth, light * if form == Form::SmallNest { 1.04 } else { 1.15 }),
+            earth: tone(ground.earth, light * if form == Form::SmallNest { 1.3 } else { 1.38 }),
             // (Moss is duller than the grass it is told by, and glows as leaves do.)
             green: tone(core::array::from_fn(|i| lerp(ground.green[i], ground.green.iter().sum::<f64>() / 3.0, 0.25)), 0.62),
             sized,

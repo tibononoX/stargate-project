@@ -197,7 +197,7 @@ impl Grown {
                 State::Done(p) => {
                     self.asked.swap_remove(k);
                     let numbers = numbers_of(&p);
-                    scene.tree(card, which, [(&p.full.corners, &p.full.index, p.full.twigs), (&p.mid.corners, &p.mid.index, p.mid.twigs)], &numbers);
+                    scene.tree(card, which, [&p.full, &p.mid, &p.far].map(|l| (&l.corners[..], &l.index[..], l.twigs)), &numbers);
                     if let Some(Some((whole, _))) = self.species.get(which / AGES.len()) {
                         scene.supple_told(card.1, which, whole.supple(p.top, AGES[which % AGES.len()].dead()));
                     }

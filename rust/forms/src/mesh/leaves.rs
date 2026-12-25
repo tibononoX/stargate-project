@@ -18,6 +18,9 @@ const TWIG_SHARE: f64 = 0.16;
 /// A crown's masses of leaves: every bough bearing at least so much of its last shoots is one, lit as one round heap (some 12 to 30 a tree).
 const MASS: f64 = 1.0 / 16.0;
 const GOLDEN: f64 = 2.39996;
+/// A crown's sprays at its far level: so many of the full one's, so many times as long, so much of it behind their shoot: as many leaves as the middle one
+/// shows, out to where its own end, or a crown would swell as it changed level.
+const FAR: (f64, f64, f64) = (0.14, 2.4, 0.41);
 
 /// How long a card is, m: by its shoots' own reach and its leaves.
 pub(crate) fn card_for(t: &Skeleton, o: &Matter) -> f64 {
@@ -148,9 +151,11 @@ impl Leafing<'_> {
         let want = (20.0 * many * 1f64.min(layers / 5.0)).max((layers * covers) / (leaf.on(&spray) * size * size));
         let share: Vec<f64> = s.young.iter().map(|i| power(coarse_at(joints[*i].p[1]), -2.0)).collect();
         let all_shares = share.iter().fold(0.0, |s, k| s + k);
-        let asked = (all_shares / many) * want * if mid { 0.36 } else { 1.0 };
+        let (share_of, larger, behind) = if self.level.far { FAR } else { (if mid { 0.36 } else { 1.0 }, if mid { 1.5 } else { 1.0 }, 0.06) };
+        let asked = (all_shares / many) * want * share_of;
         let cards = ((self.limit - m.triangles() - 2.0 * twigs.len() as f64 - 2.0) / 2.0).min(asked).floor();
-        let bigger = if mid { 1.5 } else { 1.0 } * 1.35f64.min((asked / cards).sqrt());
+        // (Far off, where it has room for few, larger still: its crown thick, its leaves too small to be told apart.)
+        let bigger = larger * if self.level.far { 1.8f64 } else { 1.35 }.min((asked / cards).sqrt());
         let way_of = |i: usize| unit(sub(joints[i].p, joints[joints[i].parent as usize].p));
         // (How far its short side twigs, too thin to draw, hold its sprays out: half way to the next shoot.)
         let held = 1.25 * length(sub(joints[1].p, joints[0].p));
@@ -195,7 +200,7 @@ impl Leafing<'_> {
             let lies = 0.22 * long * high;
             let off = add(mul(add(add(mul(u, cos(a1)), mul(cross(way, u), sin(a1))), mul(out, 0.35)), reach), [out[0] * lies, 0.75 * lies, out[2] * lies]);
             let foot = add(add(add(j.p, off), mul(sub(joints[j.parent as usize].p, j.p), if k == 0 { 0.1 } else { back })), mul(normal, lift * 0.4 * long));
-            let a = add(foot, mul(to, -0.06 * long));
+            let a = add(foot, mul(to, -behind * long));
             let tip = add(a, mul(to, long));
             // Its colour mostly its mass's, darker under it.
             let under = 1f64.min(0f64.max((sub(mul(add(a, tip), 0.5), heap.at)[1] / heap.wide + 0.35) / 1.1));
@@ -273,7 +278,7 @@ impl Leafing<'_> {
         let twigs = twigs_drawn(all, self.limit, false);
         let cards = 0f64.max(((self.limit - m.triangles() - 2.0 * twigs.len() as f64 - 2.0) / 2.0).floor());
         let each = cards / 1f64.max(spots.len() as f64);
-        let bigger = 1.9f64.min(1f64.max(if each < 1.0 { 1.0 / each.sqrt() } else { 1.0 }));
+        let bigger = if self.level.far { 2.3f64 } else { 1.9 }.min(1f64.max(if each < 1.0 { 1.0 / each.sqrt() } else { 1.0 }));
         let mut tones = Stream::new(spots.len() as u32, 44);
         let mut tone: HashMap<usize, f64> = HashMap::new();
         let mut put = |m: &mut Mesh, s: &Spot, roll: f64, r: &mut Stream, level: &mut Level| {

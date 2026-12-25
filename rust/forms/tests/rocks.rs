@@ -120,7 +120,7 @@ fn stones_lie_well_down_in_their_ground_each_its_own_way() {
 /// leaning as far as its kind does, how low what is outermost comes, all round.
 #[test]
 fn no_end_of_a_broken_stone_stands_clear_of_its_ground() {
-    let mut worst = (0.0, String::new());
+    let (mut worst, mut clear) = ((0.0, String::new()), Vec::new());
     for (_, family) in FAMILIES {
         for way in [Way::Fallen, Way::Crater, Way::Lava, Way::Field, Way::OldCrater] {
             for seed in 0..3 {
@@ -134,13 +134,16 @@ fn no_end_of_a_broken_stone_stands_clear_of_its_ground() {
                         if low > worst.0 {
                             worst = (low, format!("{} {n}, seed {seed}", k.name()));
                         }
-                        assert!(low < 0.05, "{} {n}, seed {seed}: {low:.3} m clear of its ground, a stone 1 m long, thick {:.2}", k.name(), k.thick);
+                        if low >= 0.05 {
+                            clear.push(format!("{} {n}, seed {seed}: {low:.3} m clear of its ground, a stone 1 m long, thick {:.2}", k.name(), k.thick));
+                        }
                     }
                 }
             }
         }
     }
     println!("the clearest end: {:.3} m, {}", worst.0, worst.1);
+    assert!(clear.is_empty(), "{}", clear.join("\n"));
 }
 
 /// A river's and a shore's are round, what fell or frost split has its edges, whatever the rock; what the ice left is between.

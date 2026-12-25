@@ -98,7 +98,7 @@ fn one(k: &Stone, r: &mut Stream, dip: f64, buried: f64) -> Laid {
     let mut tilt = 1.0;
     loop {
         let laid = settled(k, size, &level, (way, by * tilt), dip * tilt, buried);
-        if laid.1 < 0.045 || dip > 0.5 || tilt < 0.1 {
+        if laid.1 < 0.03 || dip > 0.5 || tilt < 0.1 {
             return laid.0;
         }
         tilt *= 0.5;
