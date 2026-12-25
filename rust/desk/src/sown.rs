@@ -3,13 +3,15 @@
 //! (`quarry.rs`): each kind's model (a bush's, one a plant: `Own::plants`), its corners told once, put on the card as the kind its rules write it by
 //! (`draw::sown`), drawn by their own programs (`draw::sown`); their numbers in their block (each one's ball, scale, how it is turned, its look far
 //! off now) and their years in the trees' list, told again as the season goes on.
+mod own;
+
 use std::collections::HashMap;
 
 use base::bytemuck::Zeroable;
 use base::num::{Pad, V2, V3, V4};
 use draw::bound::made::{Painted, Tree};
 use draw::scene::Scene;
-use draw::sown::{AT, BLOWN, Kinds, LEVELS, MANY, MIDDLE, Turned};
+use draw::sown::{AT, BLOWN, Kinds, LEVELS, MANY, MIDDLE};
 use draw::stones::{Level, slot};
 use draw::strewn::{Drawn, Triangles};
 pub use forms::flora::cacti::LowCactus;
@@ -18,235 +20,17 @@ pub use forms::flora::fungi::Mushroom;
 pub use forms::flora::herbs::Herb;
 pub use forms::flora::remains::Remains;
 pub use forms::flora::shrubs::Shrub;
-use forms::flora::year::{Blooms, Look, LookNow};
-use forms::flora::remains::Nest;
-use forms::flora::shrubs::{GROWN, Marked, STANDS};
+use forms::flora::shrubs::GROWN;
+use forms::flora::year::{Blooms, LookNow};
 use forms::flora::supple::{STILL, Supple};
-use forms::flora::{Plant, STRIDE};
+use forms::flora::STRIDE;
 use forms::things::{Ball, stone_of};
+pub use own::{Left, Lies, Own};
 
-/// The first of the things' kinds shown apart, the Ascended Editor's (`Sown::show`): past any world's own.
+/// The first of the things' kinds shown apart, the Ascended Editor's (`Sown::show`): past any world's own but what creeps, the last of all
+/// (`world::numbers::creeping::KIND`), which is not drawn while five are (`lying.rs` `draws`).
 pub const SHOWN: usize = AT + 16;
 
-/// How far a prickly pear's pads stray from facing east and west, radians, one standard deviation (~: some twist of their own on top, in its model).
-const PADS_SPREAD: f64 = 0.35;
-/// How far a termites' blade strays from north and south: they build it by the sun, each within some ten degrees.
-const BLADE_SPREAD: f64 = 0.12;
-
-/// One of a world's own kinds, whichever maker's: what the card is told of it, asked alike.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Own {
-    Cactus(Box<LowCactus>),
-    Mushroom(Box<Mushroom>),
-    Bush(Box<Shrub>),
-    Herb(Box<Herb>),
-    Left(Box<Remains>),
-}
-/// What lies among a world's trees, by the sorts a viewer's boxes name (the Ascended Editor's: `Lying::leave_out`): its bushes, its small plants, its
-/// mushrooms, its low cacti, its stones, and what is left on its ground (stumps, driftwood, uprooted and termites' mounds).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Lies {
-    Bushes,
-    SmallPlants,
-    Mushrooms,
-    Cacti,
-    Stones,
-    Wood,
-}
-/// Which of them are left out, in that order.
-pub type Left = [bool; 6];
-impl From<LowCactus> for Own {
-    fn from(k: LowCactus) -> Own {
-        Own::Cactus(Box::new(k))
-    }
-}
-impl From<Mushroom> for Own {
-    fn from(k: Mushroom) -> Own {
-        Own::Mushroom(Box::new(k))
-    }
-}
-impl From<Shrub> for Own {
-    fn from(k: Shrub) -> Own {
-        Own::Bush(Box::new(k))
-    }
-}
-impl From<Herb> for Own {
-    fn from(k: Herb) -> Own {
-        Own::Herb(Box::new(k))
-    }
-}
-impl From<Remains> for Own {
-    fn from(k: Remains) -> Own {
-        Own::Left(Box::new(k))
-    }
-}
-/// How many points a side a thing's picture has (`draw::specks`): its model is drawn down to no less.
-const PICTURED: f64 = 32.0;
-impl Own {
-    /// Its models: one; a bush's, its few plants, and the ball and the leaves' colour they have; a cholla's few.
-    fn plants(&self) -> (Vec<Plant>, Option<(Ball, [f64; 3])>) {
-        match self {
-            Own::Cactus(k) => (k.plants(), None),
-            Own::Mushroom(k) => (vec![k.made()], None),
-            Own::Herb(k) => (vec![k.made()], None),
-            Own::Left(k) => (k.plants(), None),
-            Own::Bush(k) => {
-                let made = k.made();
-                (made.plants, Some((made.ball, made.mean)))
-            }
-        }
-    }
-    /// How many plants it is, each at two levels (`draw::stones::slot`); none: one model, its kind's.
-    fn stands(&self) -> usize {
-        match self {
-            Own::Bush(_) => STANDS,
-            Own::Left(_) => forms::flora::remains::EACH,
-            Own::Cactus(k) if k.stands() > 1 => k.stands(),
-            _ => 0,
-        }
-    }
-    /// Whether one of its plants is one the wind has shaped.
-    fn blown(&self, nth: usize) -> bool {
-        matches!(self, Own::Bush(k) if nth == GROWN + 1 && matches!(k.ranges.marked, Marked::Blown(_)))
-    }
-    fn ball(&self) -> Ball {
-        match self {
-            Own::Cactus(k) => k.ball,
-            Own::Mushroom(k) => k.ball,
-            Own::Bush(k) => k.ball,
-            Own::Herb(k) => k.ball,
-            Own::Left(k) => k.ball,
-        }
-    }
-    fn scale(&self) -> f64 {
-        match self {
-            Own::Cactus(k) => k.scale,
-            Own::Mushroom(k) => k.scale,
-            Own::Bush(k) => k.scale,
-            Own::Herb(k) => k.scale,
-            Own::Left(k) => k.scale,
-        }
-    }
-    fn sized(&self) -> [f64; 2] {
-        match self {
-            Own::Cactus(k) => k.sized,
-            Own::Mushroom(k) => k.sized,
-            Own::Bush(k) => k.sized,
-            Own::Herb(k) => k.sized,
-            Own::Left(k) => k.sized,
-        }
-    }
-    /// What its pictures far off are tinted from: a cactus's skin (its only leaves are its buds' cards), a cholla's through its spines, a mushroom's mean, a bush's leaves'.
-    fn tint(&self) -> [f64; 3] {
-        match self {
-            Own::Cactus(k) => k.seen(),
-            Own::Mushroom(k) => k.mean,
-            Own::Bush(k) => k.mean,
-            Own::Herb(k) => k.mean,
-            Own::Left(k) => k.mean,
-        }
-    }
-    /// Its year's look its pictures are painted in: most in flower.
-    fn picture_look(&self, blooms: &Blooms) -> Look {
-        match self {
-            Own::Cactus(k) => k.picture_look(Some(blooms)),
-            Own::Mushroom(k) => k.picture_look(),
-            Own::Bush(k) => k.picture_look(),
-            Own::Herb(k) => k.picture_look(),
-            Own::Left(k) => k.picture_look(),
-        }
-    }
-    fn look(&self, phase: f64, blooms: &Blooms) -> LookNow {
-        match self {
-            Own::Cactus(k) => k.look(phase, Some(blooms)),
-            Own::Mushroom(k) => k.look(),
-            Own::Bush(k) => k.look(phase),
-            Own::Herb(k) => k.look(phase),
-            Own::Left(k) => k.look(),
-        }
-    }
-    fn lies(&self) -> Lies {
-        match self {
-            Own::Cactus(_) => Lies::Cacti,
-            Own::Mushroom(_) => Lies::Mushrooms,
-            Own::Bush(_) => Lies::Bushes,
-            Own::Herb(_) => Lies::SmallPlants,
-            Own::Left(_) => Lies::Wood,
-        }
-    }
-    /// How many of it stand at `phase` of its year where there are winters; how many all year where there are none (0: every one, always).
-    fn standing(&self, phase: f64) -> f64 {
-        match self {
-            Own::Cactus(_) | Own::Bush(_) | Own::Herb(_) | Own::Left(_) => 1.0,
-            Own::Mushroom(k) => k.standing(phase),
-        }
-    }
-    fn steady(&self) -> f64 {
-        match self {
-            Own::Cactus(_) | Own::Bush(_) | Own::Herb(_) | Own::Left(_) => 0.0,
-            Own::Mushroom(k) => k.steady,
-        }
-    }
-    /// How many pixels wide its model is still drawn, its picture from there on (what carpets the ground sooner, what is thin farther): its middle level
-    /// is some hundreds of triangles, and the change is seen the less the smaller it comes (the owner, 2026-12-25: "do it for everything using impostors";
-    /// docs/plant-maker-plan/26). None by a picture larger than its own 32 points; one of the big cells, few on the ground, to near half as wide as it was;
-    /// at the lowest quality (`soon`) as wide as it was till then.
-    fn reach(&self, soon: bool) -> f64 {
-        let was = match self {
-            Own::Bush(k) if k.low() => 48.0,
-            Own::Cactus(_) | Own::Bush(_) | Own::Mushroom(_) | Own::Left(_) => 22.0,
-            Own::Herb(k) => k.ranges.reach,
-        };
-        let kept = if !soon && was > PICTURED { PICTURED } else if soon || self.small() || matches!(self, Own::Left(_)) { was } else { 0.55 * was };
-        // (A wide one is a picture sooner, before it is farther than anything near is looked for, `lying::REACH`, in a window as high as there are.)
-        let widest = 2.0 * self.ball().radius * self.sized().iter().sum::<f64>();
-        kept.max(widest * 1875.0 / (1.27 * 0.95 * crate::lying::REACH[usize::from(self.small())]))
-    }
-    /// As which of today's kinds the snow and the cold hide it (draw/shaders/sown/kinds.wgsl `sownAs`).
-    fn follows(&self) -> u8 {
-        match self {
-            Own::Bush(k) if k.low() => 18,
-            Own::Cactus(_) | Own::Bush(_) | Own::Left(_) => 22,
-            Own::Mushroom(_) => 17,
-            Own::Herb(k) => k.part,
-        }
-    }
-    /// How it is turned, by how much it strays from that, radians.
-    fn turned(&self) -> (Turned, f64) {
-        match self {
-            Own::Cactus(k) if k.form == LowForm::Barrel => (Turned::ToTheSun, forms::flora::cacti::LEAN_SPREAD),
-            Own::Cactus(k) if k.form == LowForm::Pads => (Turned::EastWest, PADS_SPREAD),
-            Own::Left(k) if k.nest == Some(Nest::Blade) => (Turned::EastWest, BLADE_SPREAD),
-            Own::Left(k) if k.nest == Some(Nest::Spire) => (Turned::ToTheSun, forms::flora::cacti::LEAN_SPREAD),
-            Own::Cactus(_) | Own::Mushroom(_) | Own::Bush(_) | Own::Herb(_) | Own::Left(_) => (Turned::Any, 0.0),
-        }
-    }
-    /// Whether it stands in beds so close that its middle level is its model, as today's reeds were.
-    fn beds(&self) -> bool {
-        matches!(self, Own::Herb(k) if k.beds())
-    }
-    /// Whether it lies in the small things' cells, looked for no farther than they are.
-    fn small(&self) -> bool {
-        match self {
-            Own::Cactus(_) => false,
-            Own::Left(k) => k.form == forms::flora::remains::Form::SmallNest,
-            Own::Mushroom(_) => true,
-            Own::Bush(k) => k.low(),
-            Own::Herb(k) => k.low(),
-        }
-    }
-    /// Its colour far off now, before how many of it stand: a cactus's and a mushroom's in its tones, a bush's its twigs' too, its flowers', a small plant's its flowers' too.
-    fn far(&self, now: &LookNow) -> [f64; 3] {
-        match self {
-            Own::Bush(k) => k.far(now),
-            Own::Herb(k) => k.far(now),
-            Own::Cactus(_) | Own::Mushroom(_) | Own::Left(_) => {
-                let t = self.tint();
-                core::array::from_fn(|c| t[c] * 0.5 * (now.tone_a[c] + now.tone_b[c]) * now.leaves)
-            }
-        }
-    }
-}
 /// A world's own kinds, each with the things' kind its rules write it by: its low cacti, its mushrooms, its bushes, its small plants, what is left on its ground.
 pub fn of_world(low: Vec<LowCactus>, fungi: Vec<Mushroom>, bushes: Vec<Shrub>, herbs: Vec<(usize, Herb)>, left: Vec<(usize, Remains)>) -> Vec<(usize, Own)> {
     let low = low.into_iter().enumerate().map(|(i, k)| (world::numbers::trees::LOW_AT + i, Own::from(k)));
@@ -288,7 +72,7 @@ fn of(kind: &Own) -> Made {
         Own::Herb(k) => k.painted(),
         Own::Cactus(k) => k.painted(),
         Own::Left(k) => k.painted(),
-        Own::Mushroom(_) => ([0.0; 12], [0.0; 12]),
+        Own::Mushroom(_) | Own::Creeper(_) => ([0.0; 12], [0.0; 12]),
     };
     let part = |of: &[f64; 12], k: usize| four([of[4 * k], of[4 * k + 1], of[4 * k + 2], of[4 * k + 3]]);
     let numbers = Tree {

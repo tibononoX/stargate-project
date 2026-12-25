@@ -2,6 +2,7 @@
 //! ground, up the gate's outer ring and the DHD's legs, with the leaves and the stems of what climbs its trees; and the same as the gate's first
 //! opening leaves it, cut at its horizon and where its splash went.
 mod habit;
+pub mod patch;
 pub mod stands;
 
 use std::f64::consts::PI;
@@ -9,7 +10,7 @@ use std::f64::consts::PI;
 use base::stream::Stream;
 use base::sums::{atan2, cos, length, sin, sqrt};
 
-pub use habit::much_of;
+pub use habit::{much_of, spread_of};
 use habit::{Habit, Spot, lush};
 pub use stands::Land;
 use stands::Stood;
@@ -144,7 +145,7 @@ impl Growing<'_> {
     }
     /// The half-width a mat may have nearest to one wanted, its leaves as big as they are.
     fn half(&self, want: f64) -> f64 {
-        LOTS.map(|n| n * self.big).into_iter().min_by(|a, b| (a / want).max(want / a).total_cmp(&(b / want).max(want / b))).unwrap_or(want).clamp(0.15, 0.6)
+        half_of(self.big, want)
     }
     /// Whether a mat lies within so far of a place.
     fn near(&self, p: V3, far: f64) -> bool {
@@ -188,8 +189,7 @@ impl Growing<'_> {
             return false;
         }
         let [tone, light]: [f64; 2] = std::array::from_fn(|_| self.r.share());
-        let n = half / self.big;
-        let lot = if n < sqrt(LOTS[0] * LOTS[1]) { 0.0 } else if n < sqrt(LOTS[1] * LOTS[2]) { 1.0 } else { 2.0 };
+        let lot = lot_of(half, self.big);
         self.flats.push(Flat { at, young: 0.6 * self.young, lot, tone, light: 0.82 + 0.26 * light });
         self.lie.entry(p.map(|v| v.floor() as i32)).or_default().push((p, half));
         true
@@ -489,13 +489,8 @@ impl Growing<'_> {
     }
     /// Laid as corners at a level: its mats, each a square alone from afar; its loose cards fewer and bigger the farther it is seen from; its stems the
     /// thickest alone, near.
-    fn laid(&self, c: &Climber, (cols, shoot): &([V3; 2], V3), level: usize) -> Mesh {
-        let of = |tone: f64, light: f64, young: f64| {
-            let own = add(mul(cols[0], tone), mul(cols[1], 1.0 - tone));
-            mul(add(mul(own, 1.0 - young), mul(*shoot, young)), light)
-        };
+    fn laid(&self, c: &Climber, cols: &([V3; 2], V3), level: usize) -> Mesh {
         let mut m = Mesh { out: Vec::new() };
-        let (each, bigger) = [(1, 1.0), (4, 1.5), (9, 2.0)][level];
         let seen = [lerp(0.5, 0.9, self.lush), 0.9, 9.0][level];
         // (Under a heap of leaves few of them show.)
         let every = 1 + (3.0 * self.lush) as usize;
@@ -509,33 +504,61 @@ impl Growing<'_> {
             let radii: Vec<f64> = (0..pts.len()).map(|i| s.girth * lerp(1.0, 0.35, i as f64 / n)).collect();
             rope(&mut m, &Rope { pts: &pts, radii: &radii, sides: 3, flat: 1.0, twist: 0.0, aside: None }, c.wood, mat::ROPE + 0.449);
         }
-        // (Its kinds of leaves as they are painted on a mat: a big one's as a heart's, a rosette's as an oval.)
-        let row = 2.5 * ([0.0, 1.0, 2.0, 1.0, 2.0][c.leaf as usize] - 2.0);
-        let squares: &[[usize; 4]] = if level == 0 { &[[0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 7, 6], [4, 5, 8, 7]] } else { &[[0, 2, 8, 6]] };
-        for f in &self.flats {
-            let col = of(f.tone, f.light, f.young);
-            let uv = |k: usize| [-1.5 - 2.5 * f.lot + (k % 3) as f64 - 1.0, row + (k / 3) as f64 - 1.0];
-            if level == 1 {
-                // (Its four corners about its middle.)
-                for k in [[0, 2, 4], [2, 8, 4], [8, 6, 4], [6, 0, 4]] {
-                    m.tri(k.map(|k| f.at[k].0), k.map(uv), col, mat::CREEPER + 0.449, k.map(|k| f.at[k].1));
-                }
-                continue;
-            }
-            for k in squares {
-                m.quad(k.map(|k| f.at[k].0), k.map(uv), col, mat::CREEPER + 0.449, k.map(|k| f.at[k].1));
-            }
-        }
-        for q in self.cards.iter().step_by(each) {
-            let col = of(q.tone, q.light, q.young);
-            let (long, from) = (q.long * bigger, m.out.len());
-            card(&mut m, [q.a, add(q.a, mul(q.to, long))], HALF * long, q.face, col, mat::CREEPER + 0.449, |_| unit(add(q.face, [0.0, 0.3, 0.0])));
-            for corner in m.out[from..].chunks_exact_mut(STRIDE) {
-                corner[10] += 2.0 * f64::from(c.leaf as u8);
-            }
-        }
+        leaves(&mut m, (&self.flats, &self.cards), c, cols, level);
         m
     }
+}
+
+/// Mats and loose cards laid as corners at a level: its mats each a square alone from afar; its loose cards fewer and bigger the farther it is seen from.
+fn leaves(m: &mut Mesh, (flats, cards): (&[Flat], &[Card]), c: &Climber, (cols, shoot): &([V3; 2], V3), level: usize) {
+    let of = |tone: f64, light: f64, young: f64| {
+        let own = add(mul(cols[0], tone), mul(cols[1], 1.0 - tone));
+        mul(add(mul(own, 1.0 - young), mul(*shoot, young)), light)
+    };
+    let (each, bigger) = [(1, 1.0), (4, 1.5), (9, 2.0)][level];
+    // (Its kinds of leaves as they are painted on a mat: a big one's as a heart's, a rosette's as an oval.)
+    let row = 2.5 * ([0.0, 1.0, 2.0, 1.0, 2.0][c.leaf as usize] - 2.0);
+    let squares: &[[usize; 4]] = if level == 0 { &[[0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 7, 6], [4, 5, 8, 7]] } else { &[[0, 2, 8, 6]] };
+    for f in flats {
+        let col = of(f.tone, f.light, f.young);
+        let uv = |k: usize| [-1.5 - 2.5 * f.lot + (k % 3) as f64 - 1.0, row + (k / 3) as f64 - 1.0];
+        if level == 1 {
+            // (Its four corners about its middle.)
+            for k in [[0, 2, 4], [2, 8, 4], [8, 6, 4], [6, 0, 4]] {
+                m.tri(k.map(|k| f.at[k].0), k.map(uv), col, mat::CREEPER + 0.449, k.map(|k| f.at[k].1));
+            }
+            continue;
+        }
+        for k in squares {
+            m.quad(k.map(|k| f.at[k].0), k.map(uv), col, mat::CREEPER + 0.449, k.map(|k| f.at[k].1));
+        }
+    }
+    for q in cards.iter().step_by(each) {
+        let col = of(q.tone, q.light, q.young);
+        let (long, from) = (q.long * bigger, m.out.len());
+        card(m, [q.a, add(q.a, mul(q.to, long))], HALF * long, q.face, col, mat::CREEPER + 0.449, |_| unit(add(q.face, [0.0, 0.3, 0.0])));
+        for corner in m.out[from..].chunks_exact_mut(STRIDE) {
+            corner[10] += 2.0 * f64::from(c.leaf as u8);
+        }
+    }
+}
+/// The half-width a mat may have nearest to one wanted, its leaves so long.
+fn half_of(long: f64, want: f64) -> f64 {
+    LOTS.map(|n| n * long).into_iter().min_by(|a, b| (a / want).max(want / a).total_cmp(&(b / want).max(want / b))).unwrap_or(want).clamp(0.15, 0.6)
+}
+/// How many leaves are painted on a mat so wide, as its place tells it.
+fn lot_of(half: f64, long: f64) -> f64 {
+    let n = half / long;
+    if n < sqrt(LOTS[0] * LOTS[1]) { 0.0 } else if n < sqrt(LOTS[1] * LOTS[2]) { 1.0 } else { 2.0 }
+}
+/// How long its leaves are, by its kind's and its world's own draw; how long a loose card of them is: it holds nine of a small one's, or one big.
+fn long_of(its: &Climber, draw: f64) -> [f64; 2] {
+    if its.leaf == Leaf::Sail {
+        let long = (0.4 * its.long * draw).clamp(0.12, 0.28);
+        return [long, 1.15 * long];
+    }
+    let long = (0.33 * its.long * draw).clamp(0.065, 0.2);
+    [long, (2.8 * long).clamp(0.2, 0.42)]
 }
 
 /// What is left of a mesh where `keeps` is over nothing: each triangle that crosses it cut there.
@@ -586,14 +609,10 @@ fn spared(p: V3, at: &Where<'_>) -> f64 {
 
 /// A world's plant at its gate, as its numbers grow it: whole; and as the gate's first opening leaves it.
 pub fn crept(seed: u32, c: &Creep, at: &Where<'_>) -> [Made; 2] {
-    let big = c.its.leaf == Leaf::Sail;
     let dhd = crate::dhd::told::place_at(at.dhd);
     let s = Stood { land: at.land, gate: at.gate, dhd };
     let h = Habit::of(seed, clamp(c.much), &dhd);
-    // (As long as its kind's, by its world's own draw; a big leaf's young ones, as they are on what they have not long climbed.)
-    let long = if big { (0.4 * c.its.long * h.leaf).clamp(0.12, 0.28) } else { (0.33 * c.its.long * h.leaf).clamp(0.065, 0.2) };
-    // (A loose card holds nine of a small one's, or one big.)
-    let leaf = if big { 1.15 * long } else { (2.8 * long).clamp(0.2, 0.42) };
+    let [long, leaf] = long_of(&c.its, h.leaf);
     let mut g = Growing { s, h, lush: lush(clamp(c.much)), much: clamp(c.much), young: 0.0, big: long, r: Stream::new(seed, GROWN), leaf, girth: c.its.girth.clamp(0.009, 0.02), stems: Vec::new(), cards: Vec::new(), flats: Vec::new(), lie: Default::default(), held: Default::default(), perches: Vec::new() };
     g.all(clamp(c.much));
     let cols = crate::pigment::crept(c.its.cols, &mut Stream::new(seed, COLOURS));

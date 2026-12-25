@@ -17,7 +17,11 @@ fn main_() {
   let now: f32 = warmNow(a_own.z, a_own.w, south);
   let snow: f32 = snowOn(cover, now, where_ >> 6u);
   let to: mat3x3f = sownLaid(i, a_how.x, sownBlown(a_own.x));
-  let at: vec3f = to * a_at * (a_place.w * sownKinds.own[i].x) + a_place.xyz;
+  var from_: vec3f = to * a_at * (a_place.w * sownKinds.own[i].x);
+  if (sownCreeps(i)) {
+    from_.y += dot(a_how.zw, from_.xz);
+  }
+  let at: vec3f = from_ + a_place.xyz;
   let px: f32 = 2.0 * ball.w * a_place.w * fr.u_focal / max(length(a_place.xyz + to * ball.xyz * a_place.w - fr.u_eyeAt), 0.01);
   v_local = a_at;
   v_normal = a_normal;

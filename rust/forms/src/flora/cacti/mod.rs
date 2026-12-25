@@ -489,7 +489,7 @@ fn year_of(f: &Ranges, flower: V3, fruit: V3) -> [Look; 4] {
 
 /// The ball that holds what of it is over its ground, whichever of its plants it is and however it is turned (one plant: as it stands), for a model a
 /// metre high.
-pub(super) fn ball_from(plants: &[&[f32]], scale: f64) -> Ball {
+pub(crate) fn ball_from(plants: &[&[f32]], scale: f64) -> Ball {
     let at = |c: &[f32]| -> V3 {
         let p: [f32; 3] = core::array::from_fn(|k| (f64::from(c[k]) * scale) as f32);
         [f64::from(p[0]), f64::from(p[1]).max(0.0), f64::from(p[2])]

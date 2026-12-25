@@ -2838,6 +2838,10 @@ fn cutFlora_plant(m: i32, uv: vec2f, is: i32) -> bool {
   if (m >= 69) {
     return offCholla_(m, uv, v_k_plant);
   }
+  // (What creeps over the ground.)
+  if (m == 65) {
+    return climbCut_(m, uv, v_k_plant, 1.0);
+  }
   if (m >= 60) {
     return offHerb_(m, uv, is);
   }
@@ -2964,6 +2968,9 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
   }
   if (mat >= 69) {
     return chollaPaint_(mat, uv, colour, k, foliage);
+  }
+  if (mat == 65) {
+    return foldedClimber_(mat, n, uv, at, k, climbPaint_(mat, uv, colour, k, vec3f(1.0), foliage));
   }
   if (mat >= 60) {
     *foliage = 1.0;
@@ -3335,6 +3342,10 @@ fn cutFlora_plantshade(m: i32, uv: vec2f, is: i32) -> bool {
   }
   if (m >= 69) {
     return offChollaShade_(m, uv, v_k_plantshade);
+  }
+  // (What creeps over the ground.)
+  if (m == 65) {
+    return climbCut_(m, uv, v_k_plantshade, 1.0);
   }
   if (m >= 60) {
     return offHerb_(m, uv, is);

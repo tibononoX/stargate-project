@@ -86,6 +86,10 @@ impl Mapped {
         let f = &self.facts;
         numbers::remains::of_map(&self.map, &Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved }, self.trees().as_ref(), self.grass().as_ref())
     }
+    /// The patches of what creeps over its woods' ground (none where nothing does).
+    pub fn creepers(&self) -> Option<forms::climbers::creep::patch::Patch> {
+        numbers::creeping::patches(self.facts.seed, self.trees().as_ref())
+    }
     /// Its own stones (its bedrock's, a river's, those of its ice, of its wind...).
     pub fn stones(&self) -> Vec<numbers::stones::Stone> {
         let f = &self.facts;
