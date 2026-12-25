@@ -156,7 +156,7 @@ fn spire(r: &mut Stream, s: &Spire, at: [f64; 2]) -> Solid {
         Side { n: raw.map(|v| v * k), d: (out + x * at[0] + z * at[1]) * k }
     };
     let (keen, from) = (s.thin > 2.0, r.share() * ROUND);
-    let steep = if keen { 1.1 } else { between(r, 0.6, 1.1) };
+    let steep = if keen { 1.1 } else { between(r, 0.5, 0.85) };
     let mut sides = Vec::new();
     for i in 0..7 {
         let a = from + (f64::from(i) + 0.8 * (r.share() - 0.5)) * ROUND / 7.0;
@@ -166,7 +166,7 @@ fn spire(r: &mut Stream, s: &Spire, at: [f64; 2]) -> Solid {
     }
     for _ in 0..2 {
         let (a, up) = (r.share() * ROUND, if keen { 0.5 } else { between(r, 1.0, 3.0) });
-        sides.push(side(a, up, up * s.high * between(r, 0.66, 0.98)));
+        sides.push(side(a, up, up * s.high * between(r, 0.78, 0.98)));
     }
     (sides, UP)
 }

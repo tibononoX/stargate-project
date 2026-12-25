@@ -9,6 +9,8 @@ seen, the patterns themselves etc, all biomes needs improvement on that scale".
 
 So three things, each for every biome: **how they bend the ground**, **how they are seen**, **the patterns themselves**.
 
+And a fourth, on 2026-12-25, as the second drawings were made: "you'll make sure those don't abruptly appear when coming down from space, if possible, it should actually help coloring things from space too and blend seamlessly in the LODs". See "From space down", below.
+
 ## What there is today [read in the code]
 
 At that size the land has, in every biome alike, smooth noise of 130, 47, 13 and 3 m (`relief.wgsl` `fineOf`), the gullies of 60 m and more down its slopes (`gullies.wgsl`), rock's ledges on what is steep (`ledges.wgsl`). Two patterns
@@ -30,7 +32,7 @@ And the other biomes have no shape of their own at all: a savanna, a wood, a des
 4. **Seen four ways at once**: by its height, its light, its colour (damp and dark low, dry and stony high), and what grows and lies on it: the ground's kinds, the grass, the stones and the snow ask one rule how low, how high and how sheltered a place is
    (part 4's "kinds laid by the land's shape", which has waited for such a rule).
 5. **No stairs**: a side in the land's heights is at least three of the mesh's points wide; what is narrower is told by the pixel, in light and colour. Its edge never follows the mesh.
-6. **Near is as far**: from the air it is a pattern in light and colour till it is smaller than two pixels, then its mean.
+6. **Near is as far, from space down** (the owner, 2026-12-25): each size of a form comes in from its own mean and goes back to it, never to nought, in its height, its light, its colour and its water alike; and its mean colours the world from space.
 7. **No wavy lines along the slopes, no marbling** (the owner's standing no); no form copied from a picture; walked on as it is drawn.
 
 ## The forms, biome by biome [sizes from the docs named, else from what is commonly told of them, to be checked as each is built]
@@ -58,9 +60,24 @@ And the other biomes have no shape of their own at all: a savanna, a wood, a des
 | Step | What it brings | State |
 |---|---|---|
 | **F1. The forms drawn** | The frozen plain in snow and in summer, the moor, the stony desert, the sand sea, the badlands, the lava, a savanna: each drawn as a piece of land from the air, outside the game. Not drawn: the woods, a meadow, a beach, bare rock, seen in the game as each is built | **Drawn and shown to the owner on 2026-12-25**: "They're much much better already, but I'm not a fan of the frozen ones still"; to be researched, then drawn again, each kind |
-| **F1b. Researched and drawn again** | "Have Doc - Research and plans do some researches to help you out and improve each types of ground shapes again": what each kind really is, how it lies, how it is made; then all eight again, the frozen ones made anew | **In hand**, 2026-12-25: the research by Doc - Research and plans, the drawings by Game - Rust conversion |
-| **F2. The rule they share** | How low, how high, how sheltered, how wet a place is by its form; read by the ground's kinds, the grass, the stones, the snow | |
-| **F3. Into the game**, a biome at a time, whole each time: the frozen plain and the moor first (the picture's) | The land's heights, its light and colour, what grows and lies on it, near and far; timed | On the owner's word on F1b |
+| **F1b. Researched and drawn again** | "Have Doc - Research and plans do some researches to help you out and improve each types of ground shapes again": what each kind really is, how it lies, how it is made; then all eight again, the frozen ones made anew | **In hand**, 2026-12-25: researched ([19](19-frozen-shapes.md), [20](20-the-other-shapes.md)); all drawn anew from it once, the faults seen put right, being drawn again |
+| **F2. The rule they share** | How low, how high, how sheltered, how wet a place is by its form; read by the ground's kinds, the grass, the stones, the snow. The shares of it first, for the whole world, then the form that fills them ("From space down") | |
+| **F3. Into the game**, a biome at a time, whole each time: the frozen plain and the moor first (the picture's) | The land's heights, its light and colour, what grows and lies on it, near and far; the world in its colours from space; one way down from space over each with nothing that appears; timed | On the owner's word on F1b |
+
+## From space down [the design, 2026-12-25; nothing of it built]
+
+One rule at every height, worked from the largest down (docs/rust-plan/13-one-flow-from-space.md: "a thing keeps its place, width, height and mean colour at every distance; coming nearer only adds to it"):
+
+1. **The shares first.** For each place, by its climate, its broad slope and a slow chance of its own (fields of 1 to 8 km), the rule says how much of the ground is which form, and how much of that lies low, stands wet, is bare, is water. It takes no pixel's width, so it is the same from
+   300 km up and on foot. A frozen plain's lakes, a sand sea's sand and its floors, a lava field's young and old flows, a moor's bare peat are so seen from space, as fields of their own colour, which the world lacks today.
+2. **Then the form fills them**, one size after another (a field, its lakes or valleys of 100 m and more, its cells of 10 to 30 m, its edges): each size gives, over its own cells, the shares it was told. So a field from high up has the colour its lakes, sides and floors have together.
+3. **Each size comes in between four pixels wide and two, from its mean.** Today's two do not: `frostOf` and `peatOf` (`made/relief.wgsl`) go to nought as `lost` takes them, so the ground rises by the mean depth of its cuts as they go, and their colour never was there.
+   Whatever a threshold is put to (water, snow, bare earth) fades by the share of the pixel it covers, never by the height's mean put to the same threshold.
+4. **Its light too**: what is too small to be seen still darkens the ground by the shade its sides cast, and spreads its glints: the share of the ground that is steep, told with the others.
+5. **What grows and lies on it** thins and thickens by the same shares, so the far trees, the grass's colour and the stones' agree with the near ones.
+6. **The mesh** takes a size only once it holds it (three of its points a side) and turns into its parent as today; from the size's coming in until then the pixel alone tells it (`draw/shaders/finer.wgsl`, the pages: they keep slopes and heights, and would keep how low a place lies beside them).
+
+**How it is checked**, for each biome before it is handed over: the same place from 300 km, 100, 30, 10, 3 and 1 km, 300 m, 100 m and 30 m, the mean colour of the ground under the middle of each held against the next's; and one way down flown in an open copy, watched for anything that appears (`desk --pops`).
 
 ## How they go in the game [read in the code, 2026-12-25; nothing of it built]
 
