@@ -17,7 +17,6 @@ use base::glam::Vec3;
 use base::stream::Stream;
 use rules::environment::{Biome, Variant};
 
-use crate::beasts::Beast;
 use crate::beds::{self, Heard, Land, Ring, Spread};
 use crate::blown::Through;
 use crate::clips::Clips;
@@ -731,7 +730,7 @@ impl Hearing {
             let source = self.sung(&s, pitch, seed);
             match &source {
                 Gen::Beast(b) => self.living.lasts(s.kind, b.length()),
-                Gen::Sung(g) if Beast::is(s.kind) => self.living.lasts(s.kind, g.length()),
+                Gen::Sung(g) if far => self.living.lasts(s.kind, g.length()),
                 _ => {}
             }
             self.start(named(name), Some(at), db, source, how);

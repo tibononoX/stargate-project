@@ -61,9 +61,9 @@ const SPECS = {
   'songs/tawny owl': { src: '735744', part: [0.3, 9], how: 'gaps', least: 14, down: 28, gap: 0.05, under: 400, over: 4000 },
   'songs/spotted owl': { src: 'nri-SpottedOwl', part: [0.3, 5], how: 'gaps', least: 30, down: 22, gap: 0.1, under: 350, over: 2500 },
   'songs/poorwill': { src: 'nri-CommonPoorwill', part: [0.9, 6.1], how: 'gaps', least: 30, down: 26, gap: 0.12, under: 900, over: 7000 },
-  'songs/wolves': { src: 'nri-Wolf', part: [0, 8.2], how: 'given', at: [[0.24, 8.05], [0.24, 4.6], [3.4, 8.05]], under: 200, soft: 0.5 },
+  'songs/wolves': { src: 'nri-Wolf', part: [0, 8.2], how: 'given', at: [[0.24, 8.05], [0.24, 4.6]], under: 200, soft: 0.5 },
   'songs/elk': { src: 'nri-ElkBugling', part: [0, 19], how: 'given', at: [[1.5, 3.85], [7.45, 12.25], [12.4, 16.4]], under: 300, soft: 0.2 },
-  'songs/bison': { src: 'nri-BisonYELL', part: [0, 6.3], how: 'given', at: [[0.94, 2.26], [2.65, 4.08], [5.35, 5.97]], under: 50, soft: 0.08 },
+  'songs/bison': { src: 'nri-BisonYELL', part: [0, 6.3], how: 'given', at: [[0.94, 2.26], [3.2, 4.08], [5.35, 5.97]], under: 50, soft: 0.08 },
   // Frogs, one alone.
   'frogs/pig frog': { src: 'nri-PigFrog', part: [0.5, 1.4], how: 'gaps', least: 20, down: 30, gap: 0.05, under: 80 },
   'frogs/bullfrog': { src: '799266', part: [0, 13], how: 'given', at: [[3.14, 3.74], [4.14, 4.84], [10.4, 11.28], [12.28, 12.85]], under: 110, over: 2500, soft: 0.05 },

@@ -8,6 +8,8 @@ use crate::songs::Of;
 use crate::takes::Cut;
 
 const NOTES: usize = 28;
+/// So many sound at once: a pack's, or a note that dies away as the next begins.
+const VOICES: usize = 3;
 
 /// How a singer's notes are put together. A take is told by its number in the recording.
 #[derive(Clone, Copy, Debug)]
@@ -16,6 +18,8 @@ enum Way {
     Runs { runs: [u32; 2], notes: [u32; 2], twice: f32 },
     /// Parts in their order.
     Parts(&'static [Part]),
+    /// One howls, up to so many come in on it, each at a pitch of its own, so long after the last, s.
+    Pack(u32, [f32; 2]),
     /// One of its own phrases, as it was sung: takes, each with the silence after it, s; so many times over, so long between.
     Said { phrases: &'static [&'static [(u8, f32)]], times: [u32; 2], between: f32 },
 }
@@ -106,7 +110,7 @@ fn singers(kind: SongKind) -> &'static [Singer] {
             Singer("takes/songs/spotted owl", Said { phrases: &[&[(0, 1.0), (1, 0.9), (2, 0.0)], &[(0, 0.9), (2, 0.0)]], times: [1, 1], between: 0.0 }, 12.7),
         ],
         SongKind::Churr => &[Singer("takes/songs/poorwill", Parts(&[Any([0, 3], [3, 8], 0.95)]), 8.4)],
-        SongKind::Howl => &[Singer("takes/songs/wolves", Parts(&[Any([0, 2], [1, 1], 0.0)]), 10.9)],
+        SongKind::Howl => &[Singer("takes/songs/wolves", Pack(VOICES as u32, [0.7, 2.4]), 11.3)],
         SongKind::Bugle => &[Singer("takes/songs/elk", Parts(&[Any([0, 2], [1, 1], 0.0)]), 15.1)],
         SongKind::Bellow => &[Singer("takes/songs/bison", Parts(&[Any([0, 2], [1, 3], 0.7)]), 10.8)],
         _ => &[],
@@ -120,6 +124,7 @@ pub fn asked() -> impl Iterator<Item = (&'static str, u8)> {
     all.into_iter().flat_map(singers).map(|s| {
         let most = match s.1 {
             Way::Runs { notes, .. } => notes[1] as u8 - 1,
+            Way::Pack(..) => 1,
             Way::Parts(parts) => parts.iter().map(|(Part::Same(of, ..) | Part::Any(of, ..))| of[1]).max().unwrap_or(0),
             Way::Said { phrases, .. } => phrases.iter().flat_map(|p| p.iter()).map(|n| n.0).max().unwrap_or(0),
         };
@@ -144,14 +149,16 @@ pub struct Sung {
     i: usize,
     t: f32,
     long: f32,
-    /// Those that sound now: one may still die away as the next begins.
-    on: [Option<Cut>; 2],
+    /// Those that sound now.
+    on: [Option<Cut>; VOICES],
 }
 struct Sheet<'a> {
     clips: &'a Clips,
     clip: usize,
     of: Of,
     pace: f32,
+    /// This one's pitch against its kind's.
+    stray: f32,
     notes: [Note; NOTES],
     n: usize,
     at: f32,
@@ -166,7 +173,7 @@ impl Sheet<'_> {
         if self.n == NOTES {
             return;
         }
-        let pitch = self.of.p * self.of.now(100 + n, 0.99, 1.01);
+        let pitch = self.of.p * self.stray * self.of.now(100 + n, 0.99, 1.01);
         let Some(cut) = Cut::new(self.clips, self.clip, take as usize, pitch) else { return };
         self.notes[self.n] = Note { take: take as u16, at: self.at, pitch, gain: gain * self.of.now(200 + n, 0.8, 1.0) };
         self.n += 1;
@@ -220,12 +227,30 @@ impl Sung {
         // (No further from what it was than a bird of its kind might be.)
         let (lo, hi) = song(kind).0;
         let p = (pitch / (lo * hi).sqrt()).powf(0.5).clamp(0.8, 1.25) * who.now(7002, 0.985, 1.015);
-        let mut s = Sheet { clips, clip, pace: who.it(7003, 0.85, 1.25), of: Of { p, ..who }, notes: [Note::default(); NOTES], n: 0, at: 0.0 };
+        let mut s = Sheet {
+            clips,
+            clip,
+            pace: who.it(7003, 0.85, 1.25),
+            stray: if song(kind).2 { who.now(7007, 0.92, 1.08) } else { 1.0 },
+            of: Of { p, ..who },
+            notes: [Note::default(); NOTES],
+            n: 0,
+            at: 0.0,
+        };
         // (Which of its few tunes.)
         let tune = 1000 * (1 + (who.now(7004, 0.0, 0.999) * who.some(7005, 3, 5) as f32) as u32);
         match its.1 {
             Way::Runs { runs, notes, twice } => s.runs(tune, (runs, notes, twice)),
             Way::Parts(parts) => s.parts(tune, parts),
+            Way::Pack(most, [soon, late]) => {
+                for j in 0..1 + (who.now(7008, 0.0, 0.999) * most as f32) as u32 {
+                    let from = s.at;
+                    s.stray = who.now(7020 + j, 0.86, 1.18);
+                    // (The first one longest and loudest: the others come in on it.)
+                    s.put(u32::from(j > 0), 1.0 - 0.25 * j as f32, 0.0);
+                    s.at = from + who.now(7030 + j, soon, late);
+                }
+            }
             Way::Said { phrases, times, between } => {
                 for j in 0..times[0] + (who.now(7006, 0.0, 0.999) * (times[1] - times[0] + 1) as f32) as u32 {
                     let which = (who.now(7010 + j, 0.0, 0.999) * phrases.len() as f32) as usize;
@@ -236,8 +261,11 @@ impl Sung {
         }
         let gain = crate::dsp::gain(its.2);
         s.notes.iter_mut().for_each(|n| n.gain *= gain);
-        let mut song = Sung { clip, notes: s.notes, n: s.n, i: 0, t: 0.0, long: 0.0, on: [None; 2] };
-        song.long = song.notes().last().and_then(|n| Some(n.at + Cut::new(clips, clip, usize::from(n.take), n.pitch)?.length()))?;
+        let mut song = Sung { clip, notes: s.notes, n: s.n, i: 0, t: 0.0, long: 0.0, on: [None; VOICES] };
+        song.long = song.notes().iter().filter_map(|n| Some(n.at + Cut::new(clips, clip, usize::from(n.take), n.pitch)?.length())).fold(0.0, f32::max);
+        if song.n == 0 {
+            return None;
+        }
         Some(song)
     }
     pub fn notes(&self) -> &[Note] {
@@ -258,7 +286,7 @@ impl Sung {
             let ends = self.t + o.len() as f32 / rate;
             while self.i < self.n && self.notes[self.i].at < ends {
                 let note = self.notes[self.i];
-                let slot = usize::from(self.on[0].is_some() && (self.on[1].is_none() || self.i % 2 == 1));
+                let slot = self.on.iter().position(Option::is_none).unwrap_or(self.i % VOICES);
                 self.on[slot] = Cut::new(clips, self.clip, usize::from(note.take), note.pitch).map(|c| c.heard(note.gain, 20_000.0, (note.at - self.t).max(0.0)));
                 self.i += 1;
             }

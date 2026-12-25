@@ -29,7 +29,7 @@ Who lives there, one by one, **in the game since 2026-12-24**: the night's calle
 
 **Door**: `nights`: `Voice` (`of`, `over`, `bird`), `ALL`, `Nature`, `Callers`, `nature`, `Caller` (`new`, `sings`, `fill`), `Bird` (`new`, `length`, `fill`); `swarm`: `Swarm` (`new`, `fill`); `strange`: `Strange` (`is`, `new`, `fill`); `wings`: `Wings` (`new`, `fill`), `FEW`; `flock`: `Flock` (`new`, `fill`), `Kinds`, `KINDS`; `beasts`: `Beast` (`is`, `new`, `throats`, `length`, `fill`), `Knot`; `songs`: `Song` (`is`, `new`, `notes`, `length`, `fill`), `Note`.
 
-Door sum: `f1af1570`
+Door sum: `cb7581d8`
 
 ## In and out
 

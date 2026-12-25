@@ -87,7 +87,7 @@ fn each_singer_is_as_loud_as_the_made_voice_it_takes_the_place_of() {
             }
         }
         println!("{k:?}: the longest {longest:.1} s, peak {peak:.2}");
-        assert!((0.1..14.0).contains(&longest), "{k:?}: {longest:.1} s");
+        assert!((0.1..16.0).contains(&longest), "{k:?}: {longest:.1} s");
     }
     assert!(wrong.is_empty(), "{wrong:.1?}");
 }

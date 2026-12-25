@@ -11,14 +11,13 @@ Recordings of real things, cut into single takes and dealt one at a time, never 
 - `sound/src/boots.rs`: which ground and act is which recording
 - `sound/src/sung.rs`: a song of real notes, by who sang them
 - `sound/src/score/taken.rs`: the next take dealt; a real step whole from its heel
-- `sound/recordings/`: the takes themselves, and where each comes from (`README.md`)
 - `tools/recordings.mjs`: cuts what was fetched into takes
 - `sound/tests/takes.rs`: the steps
 - `sound/tests/sung.rs`: the singers
 
 **Door**: `takes`: `TAKES`, `EVEN`, `Takes` (`of`), `weighed`, `Cut` (`new`, `heard`, `length`, `fill`); `boots`: `recorded`, `leapt`, `BRUSHED`; `sung`: `Sung` (`new`, `notes`, `by`, `length`, `fill`), `Note`, `asked`; `score`: `Trod`, `Hearing` (`dealt`, `trod`).
 
-Door sum: `00000000`
+Door sum: `016c91fe`
 
 ## In and out
 
@@ -26,7 +25,7 @@ In: a file of takes under `sound/recordings/takes/`, a tenth of a second of noth
 
 ## How it is built
 
-`tools/recordings.mjs` holds a line for each file: which original, which part of it, how its takes are told apart (`gaps`, `strikes`, `land`, `jump`, `middle`, `dips`), which are left out. It cuts the hum under them, begins each as it is struck, brings their levels nearer to each other, and writes one mp3. The originals are not kept in the repository, which is public and small.
+`tools/recordings.mjs` holds a line for each file: which original, which part of it, how its takes are told apart (`gaps`, `strikes`, `land`, `jump`, `middle`, `dips`), which are left out. It cuts the hum under them, begins each as it is struck, brings their levels nearer to each other, and writes one mp3. The takes are in the crate's folder recordings, whose README says where each comes from; the originals are not kept in the repository, which is public and small.
 
 `Clips` finds the takes by the silences between them as it reads the file, and measures what brings them to `EVEN`, the level every made step has: so a ground keeps its own loudness, whichever way it is made. Each is played at a pitch of its own, 4.5 % either way at most.
 
