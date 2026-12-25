@@ -14,6 +14,9 @@ use sim::vortex::{Passage, VORTEX_DEFAULTS};
 use crate::card::Card;
 use crate::gated::Seen;
 
+/// How strong the wave is that one's own touch sends over it, of a click's in the 2D game (the owner, 2026-12-25: "WAAAY too strong", by a clip where none goes over it).
+const TOUCHES: f64 = 0.25;
+
 pub struct Horizoned {
     room: Room,
     picture: Box<made::Horizon>,
@@ -44,7 +47,7 @@ impl Horizoned {
         if self.ripples.len() >= sim::horizon::MAX_WAVES {
             self.ripples.remove(0);
         }
-        self.ripples.push(sim::horizon::Wave { x, y, at: now, strong: None });
+        self.ripples.push(sim::horizon::Wave { x, y, at: now, strong: Some(TOUCHES) });
     }
     /// No ripple left on it; its last one begun so long ago, ms (a viewer's: `wading.rs`).
     pub(crate) fn calmed(&mut self) {

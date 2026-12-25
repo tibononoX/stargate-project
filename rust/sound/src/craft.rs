@@ -1,11 +1,13 @@
 //! The jumper heard (docs/systems/the-jumper-heard.md): its hum and its pods' drive, the notes and the noise measured in the show and in the owner's reference as
 //! the web made them, from each side of it, unlike each other; its power up and down, its pods, its ramp, its lamps. Inside, its walls keep most of its highs
-//! out and its cabin's own air is round one, in space too; outside, all of it, from where it is. How fast and how hard it goes is told by ear.
+//! out and its cabin's own air is round one, in space too; outside, all of it, from where it is. How hard it goes is told by ear, and from outside how
+//! fast: the air torn past it (`air.rs`), of which its cabin has a trace.
 use crate::BLOCK;
 use crate::clips::Clips;
-use crate::dsp::{Biquad, Kind, Noise, OnePole, Swell, smooth, turn};
+use crate::dsp::{Biquad, Kind, Noise, OnePole, Swell, turn};
 use crate::made::{ClipPlay, Drive};
 
+mod air;
 mod made;
 pub use made::{MADE, recording};
 
@@ -22,10 +24,12 @@ const APART: f32 = 0.0011;
 const COASTS: f32 = 0.18;
 /// Its hum, so much louder as it is pushed hardest.
 const PUSHED: f32 = 0.55;
-/// Inside, over so many Hz its walls keep it out, by two filters in a row, its ramp down so many; the air rushing over its hull, over so many.
+/// Inside, over so many Hz its walls keep it out, by two filters in a row, its ramp down so many.
 const WALLS: f32 = 1000.0;
 const OPEN: f32 = 6000.0;
-const HULL: f32 = 2000.0;
+/// What of the air outside is felt in its cabin at its most speed: dull, under so many Hz, and well under its engine at rest.
+const HULL: f32 = 220.0;
+const TRACE: f32 = 0.09;
 
 /// One of its sides (0 its left, 1 its right): its hum, its drive, the air over its hull; `aboard`, through its walls, its cabin's own air with it.
 #[derive(Clone, Copy, Debug)]
@@ -45,10 +49,10 @@ pub struct Engine {
     eased: [OnePole; 6],
     noise: Noise,
     whine: Biquad,
-    rush: [Biquad; 2],
+    air: air::Air,
     walls: [Biquad; 3],
     vent: [Biquad; 2],
-    swells: [Swell; 3],
+    swells: [Swell; 2],
     phase: [f32; 2],
     /// The rate its filters are made for.
     rate: f32,
@@ -65,7 +69,8 @@ impl Engine {
             // (Begun in the middle of it for one of its sides: the two never meet.)
             ClipPlay { clip, at: clips.pcm.get(clip).map_or(0.0, |p| 0.37 * side as f64 * p.len() as f64), pitch: 1.0, looped: true }
         };
-        let swells = [Swell::new(0.13, 0.12, &mut noise), Swell::new(0.21, 0.14, &mut noise), Swell::new(2.6, 0.3, &mut noise)];
+        let swells = [Swell::new(0.13, 0.12, &mut noise), Swell::new(0.21, 0.14, &mut noise)];
+        let air = air::Air::new(&mut noise);
         let mut e = Engine {
             strain: 0.0,
             press: 0.0,
@@ -79,7 +84,7 @@ impl Engine {
             eased: Default::default(),
             noise,
             whine: Biquad::default(),
-            rush: Default::default(),
+            air,
             walls: Default::default(),
             vent: Default::default(),
             swells,
@@ -113,7 +118,7 @@ impl Engine {
         let was: [f32; 6] = std::array::from_fn(|k| self.eased[k].y);
         let now: [f32; 6] = std::array::from_fn(|k| self.eased[k].low(asked[k].clamp(0.0, 1.0)));
         let dt = out.len() as f32 / rate;
-        let breath: [f32; 3] = std::array::from_fn(|k| self.swells[k].on(dt, &mut self.noise));
+        let breath: [f32; 2] = std::array::from_fn(|k| self.swells[k].on(dt, &mut self.noise));
         // How loud each is, for what it does then: its hum, its drive, its turbines winding, the air over it, its cabin's.
         let levels = |[strain, press, up, pods, moves, _]: [f32; 6]| {
             let over = press.sqrt();
@@ -122,7 +127,7 @@ impl Engine {
                 up2 * (1.0 - (1.0 - HUM_OUT) * pods) * (1.0 + HOVERING[1] * moves) * (1.0 + PUSHED * strain) * 0.62,
                 up2 * (COASTS + (1.0 - COASTS) * strain.powf(0.8)) * (0.5 + 0.5 * pods),
                 0.24 * up * (1.0 - up) + 0.025 * up * strain,
-                2.85 * smooth(0.02, 0.95, over) * (0.4 + 0.6 * over),
+                if self.aboard { TRACE * over * over.sqrt() } else { 0.0 },
                 if self.aboard { 0.14 } else { 0.0 },
             ]
         };
@@ -143,8 +148,10 @@ impl Engine {
             self.walls[1].set(Kind::Low, 1.4 * hz, 0.6, rate);
         }
         self.whine.set(Kind::Band, (2200.0 + 1500.0 * strain) * (0.2 + 0.8 * up), 2.5, rate);
-        self.rush[0].set(Kind::Low, 260.0 + 4200.0 * over, 0.6, rate);
-        self.rush[1].set(Kind::Band, 420.0 + 900.0 * over, 0.8, rate);
+        let mut torn = [0.0f32; BLOCK];
+        if !self.aboard {
+            self.air.add(&mut torn[..n], over, &mut self.noise, rate);
+        }
         for (k, o) in out[..n].iter_mut().enumerate() {
             let t = k as f32 / n as f32;
             let l = |i: usize| a[i] + (b[i] - a[i]) * t;
@@ -152,13 +159,11 @@ impl Engine {
             let labours = 1.0 + 0.16 * strain * turn(&mut self.phase[0], 17.0 + 7.0 * strain, rate) + 0.06 * turn(&mut self.phase[1], 0.7 + 0.5 * strain, rate);
             let (white, pink) = (self.noise.white(), self.noise.pink());
             let engine = both[0][k] * l(0) * breath[0] + both[1][k] * l(1) * breath[1] * labours + self.whine.run(white) * l(2);
-            // (The air tears past in gusts the faster it goes.)
-            let air = (self.rush[0].run(pink) + 1.1 * self.rush[1].run(white)) * l(3) * (1.0 + over * (breath[2] - 1.0));
             *o = if self.aboard {
                 let x = self.walls[0].run(engine);
-                self.walls[1].run(x) * 1.25 + self.walls[2].run(air) + self.vented(pink) * l(4)
+                self.walls[1].run(x) * 1.25 + self.walls[2].run(pink) * l(3) + self.vented(pink) * l(4)
             } else {
-                engine + air
+                engine + torn[k]
             };
             *o = (0.9 * *o).tanh();
         }

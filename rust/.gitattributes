@@ -5,5 +5,7 @@
 *.i32 binary
 *.u32 binary
 *.u8 binary
+*.u16 binary
+*.mp3 binary
 *.bin binary
 *.ttf binary

@@ -23,7 +23,7 @@ impl super::Heard {
     /// (On the way out of the tunnel one stands in there already, unseen: it is heard as the tunnel's white thins.)
     pub(super) fn water_heard(&mut self, f: &Flown, taken: Option<f32>) {
         let (ear, near) = f.crossing.heard();
-        let water = Water { ear: ear as f32, body: f.crossing.within, near: near as f32, taken };
+        let water = Water { ear: ear as f32, body: f.crossing.within, near: near as f32, taken, out_in: f.out_in().map(|s| s as f32) };
         self.way.behind.set(&mut self.aloud.hearing, &water, self.beats.wrapping_mul(2_654_435_761));
     }
     /// The ride through the wormhole: its moments told as they stand, its bands of light some seconds ahead.
@@ -55,7 +55,7 @@ impl super::Heard {
     pub fn taken_elsewhere(&mut self) {
         let h = &mut self.aloud.hearing;
         // (By no ear in there, its sounds that go round are stopped; `taken`: with no sound of going through. Let go of as they are, they would never end.)
-        self.way.behind.set(h, &Water { ear: 0.0, body: false, near: 0.0, taken: Some(0.0) }, 0);
+        self.way.behind.set(h, &Water { ear: 0.0, body: false, near: 0.0, taken: Some(0.0), out_in: None }, 0);
         if self.way.ride.take().is_some() {
             h.ride(Told::Over);
         }
