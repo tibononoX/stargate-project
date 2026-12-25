@@ -193,8 +193,11 @@ fn the_far_air_s_shade_is_of_the_land_as_it_came() {
     assert!(air.draws && air.quarters.len() == last.len(), "a scene that had none is given it at once");
 }
 fn opened(pool: &Pool) -> (Worlds, Id<World>, std::sync::Arc<Placed>) {
+    opened_of(3000, pool)
+}
+fn opened_of(seed: u32, pool: &Pool) -> (Worlds, Id<World>, std::sync::Arc<Placed>) {
     let mut worlds = Worlds::new(1, 128, pool.threads());
-    let id = worlds.ask(Which::gate(3000), Need::Ahead, pool).unwrap();
+    let id = worlds.ask(Which::gate(seed), Need::Ahead, pool).unwrap();
     while !worlds.get(id).unwrap().ready() {
         worlds.beat(&[], pool);
         std::thread::sleep(Duration::from_millis(1));
@@ -244,4 +247,34 @@ fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
     assert!(land.come().0 <= asked, "{} held as made, {asked} asked for", land.come().0);
     println!("{beats} beats, {} quarters, {} in its shadow, {:?}, {:.1} s", land.quarters.len(), shade.quarters.len(), land.paged(), from.elapsed().as_secs_f64());
     land.quarters.len()
+}
+/// Where room is short no piece is made twice: what its shadow goes through to come to its own was let go between two of its pictures, then made again in the place of
+/// what had just been made (world 59, the sun halfway up: 8,088 made to hold 1,019, 2026-12-25).
+#[test]
+fn a_land_short_of_room_makes_each_piece_once() {
+    let pool = Pool::for_this_computer();
+    let (mut worlds, id, p) = opened_of(59, &pool);
+    let (mut eye, on) = over(&p, 1.7, [[1.0, 0.0, -1.03, 0.0], [-1.0, 0.0, -1.03, 0.0], [0.0, 1.0, -0.58, 0.0], [0.0, -1.0, -0.58, 0.0]]);
+    eye.axes = [[-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0]];
+    let half = 0.5f64.sqrt();
+    for round in [1.0, -1.0] {
+        let (mut land, mut shade) = (Land::new(&p, Detail::default()), Shade::default());
+        land.hurried = true;
+        let (from, mut now, mut made) = (Instant::now(), 100.0, 0);
+        loop {
+            worlds.beat(&[(id, on)], &pool);
+            now += 1.0 / 60.0;
+            land.beat(&p, &worlds.get(id).unwrap().squares, &eye, now, 16);
+            shade.beat(&mut land, &p, &eye, &By { sun: [half * round, half, 0.0], bright: 1.0, pixel: 1.0, now });
+            made += land.making.len();
+            worlds.also(id, &land.wanted);
+            if land.waiting() == 0 && !(shade.owes && land.shade_comes()) {
+                break;
+            }
+            assert!(from.elapsed() < Duration::from_secs(40), "{made} made: {}", land.told());
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        println!("{made} made: {}", land.told());
+        assert!(made <= 1_024, "{made} made: {}", land.told());
+    }
 }
