@@ -61,7 +61,7 @@ fn brought(from: V3, to: &To, bodies: &[space::Body], set: f64, ground: &dyn Fn(
         let out = |v: V3| [0, 1, 2].map(|c| frame[0][c] * v[0] + frame[1][c] * v[1] + frame[2][c] * v[2]);
         let (at, v) = match f.aloft {
             Some(a) => (a.p, f.goes(EARTH.spin).unwrap()),
-            None => (way.map(|c| c * (EARTH.radius + f.ship.at[1])), out(f.ship.v)),
+            None => (way.map(|c| c * (EARTH.radius + f.ship.at[1])), out(by_hand::going(&f))),
         };
         let high = f.ship.at[1] - ground(f.ship.at[0], f.ship.at[2]);
         least = least.min(high);

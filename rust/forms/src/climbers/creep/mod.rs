@@ -16,7 +16,6 @@ use stands::Stood;
 
 use super::lay::{HALF, Rope, rope};
 use super::{Climber, Leaf};
-use crate::dhd::place::DhdPlace;
 use crate::grow::{V3, add, cross, mul, sub, unit};
 use crate::mesh::tree::{Made, Tree};
 use crate::mesh::{Mesh, STRIDE, card, mat};
@@ -42,11 +41,11 @@ pub struct Creep {
     pub its: Climber,
     pub much: f64,
 }
-/// Where: the ground, how high the gate's middle is, its DHD; how far out its splash goes and how wide its head is, m.
+/// Where: the ground, how high the gate's middle is, its DHD's ground; how far out its splash goes and how wide its head is, m.
 pub struct Where<'a> {
     pub land: &'a Land,
     pub gate: f64,
-    pub dhd: DhdPlace,
+    pub dhd: f64,
     pub splash: [f64; 2],
 }
 
@@ -569,8 +568,9 @@ fn spared(p: V3, at: &Where<'_>) -> f64 {
 /// A world's plant at its gate, as its numbers grow it: whole; and as the gate's first opening leaves it.
 pub fn crept(seed: u32, c: &Creep, at: &Where<'_>) -> [Made; 2] {
     let big = c.its.leaf == Leaf::Sail;
-    let s = Stood { land: at.land, gate: at.gate, dhd: at.dhd };
-    let h = Habit::of(seed, clamp(c.much), &at.dhd);
+    let dhd = crate::dhd::told::place_at(at.dhd);
+    let s = Stood { land: at.land, gate: at.gate, dhd };
+    let h = Habit::of(seed, clamp(c.much), &dhd);
     // (As long as its kind's, by its world's own draw; a big leaf's young ones, as they are on what they have not long climbed.)
     let long = if big { (0.4 * c.its.long * h.leaf).clamp(0.12, 0.28) } else { (0.33 * c.its.long * h.leaf).clamp(0.065, 0.2) };
     // (A loose card holds nine of a small one's, or one big.)
@@ -609,7 +609,7 @@ mod tests {
             cols: [[0.2, 0.35, 0.12], [0.12, 0.25, 0.08]], wood: [0.4, 0.33, 0.27],
         };
         let land = Land { high: vec![0.0; Land::SIZE[0] * Land::SIZE[1]] };
-        crept(seed, &Creep { its, much }, &Where { land: &land, gate: 2.135, dhd: crate::dhd::told::place_at(0.0), splash: [6.0, 2.3] })
+        crept(seed, &Creep { its, much }, &Where { land: &land, gate: 2.135, dhd: 0.0, splash: [6.0, 2.3] })
     }
     fn corners(m: &Made) -> impl Iterator<Item = V3> {
         m.tree.full.chunks_exact(STRIDE).map(|c| [f64::from(c[0]), f64::from(c[1]), f64::from(c[2])])
@@ -639,6 +639,7 @@ mod tests {
         let land = Land { high: vec![0.0; Land::SIZE[0] * Land::SIZE[1]] };
         let s = Stood { land: &land, gate: 2.135, dhd: crate::dhd::told::place_at(0.0) };
         let floats = |p: &V3| p[2] > 0.0 && p[1] > 0.7 && s.off(*p) > 0.75;
-        assert_eq!(all.iter().map(|m| corners(&m[1]).filter(floats).count()).sum::<usize>(), 0);
+        let left: Vec<V3> = all.iter().flat_map(|m| corners(&m[1]).filter(floats)).collect();
+        assert!(left.is_empty(), "{left:?} {:?}", left.iter().map(|p| s.off(*p)).collect::<Vec<_>>());
     }
 }

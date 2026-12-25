@@ -24,6 +24,12 @@ pub struct Creepers {
     /// Whether the gate has opened since: for good.
     cut: bool,
 }
+/// What `--creepers` says: how much of it, and the seed its habit is drawn from.
+pub(crate) fn told(value: &str) -> Option<(f64, Option<u32>)> {
+    let (much, seed) = value.split_once(',').map_or((value, None), |(m, s)| (m, Some(s)));
+    let much = much.parse().ok().filter(|v| (0.0..=1.0).contains(v))?;
+    Some((much, seed.map(|s| s.parse()).transpose().ok()?))
+}
 impl Creepers {
     /// The one that stands now.
     fn shown(&self) -> Option<Shown> {
@@ -70,7 +76,7 @@ impl crate::flown::Flown {
         Some(pool.ask(Need::Ahead, move |_| {
             let c = world::numbers::creeping::creeping(seed, (&stands.shares, stands.lives), &mapped.trees()?, told.map(|t| t.0))?;
             let splash = roomiest(&VORTEX_DEFAULTS);
-            let at = Where { land: &Land { high }, gate, dhd: forms::dhd::told::place_at(dhd_high), splash: [splash.length, splash.head] };
+            let at = Where { land: &Land { high }, gate, dhd: dhd_high, splash: [splash.length, splash.head] };
             Some(crept(told.and_then(|t| t.1).unwrap_or(seed), &c, &at).map(|m| m.packed()))
         }))
     }

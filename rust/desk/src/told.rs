@@ -268,11 +268,7 @@ impl Told {
                 "--drive" if cfg!(feature = "driven") && !value.is_empty() => t.drive = Some(value.into()),
                 "--rings" => t.rings = Some(value.into()),
                 "--edges" => t.edges = Some([("off", Edges::Off), ("simple", Edges::Simple), ("frames", Edges::Frames)].into_iter().find(|e| e.0 == value).ok_or_else(wrong)?.1),
-                "--creepers" => {
-                    let (much, seed) = value.split_once(',').map_or((value, None), |(m, s)| (m, Some(s)));
-                    let much = much.parse().ok().filter(|v| (0.0..=1.0).contains(v)).ok_or_else(wrong)?;
-                    t.creepers = Some((much, seed.map(|s| s.parse().map_err(|_| wrong())).transpose()?));
-                }
+                "--creepers" => t.creepers = Some(crate::creepers::told(value).ok_or_else(wrong)?),
                 "--glow" => t.glow = Some(value.parse().ok().filter(|v| (0.0..=10.0).contains(v)).ok_or_else(wrong)?),
                 "--fault" => t.fault = Some(value.into()),
                 "--from-report" => {

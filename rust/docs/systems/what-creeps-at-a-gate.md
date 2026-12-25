@@ -10,7 +10,6 @@ A world's own creeping plant round its gate: over the ground, up the gate's oute
 - `forms/src/climbers/creep/mod.rs`
 - `forms/src/climbers/creep/habit.rs`
 - `forms/src/climbers/creep/stands.rs`
-- `world/src/numbers/creeping.rs`
 - `desk/src/creepers.rs`
 
 **Door**: `forms::climbers::creep`: `Creep` (which climber, how much of it, 0 to 1), `Land` (`places`: where the ground is read), `Where`, `crept` (whole, and as the first opening leaves it), `much_of`; `world::numbers::creeping::creeping`; `Forest::creep`; `--creepers=0.6` (`0.6,7`: as world 7 has it).
