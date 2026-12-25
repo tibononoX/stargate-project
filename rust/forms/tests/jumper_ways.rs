@@ -198,7 +198,7 @@ fn its_pods_shut_close_their_bays_at_the_rear() {
         let (mut open, mut all) = (0, 0);
         for a in 0..40 {
             for b in 0..60 {
-                let y = mouth[0][1] + (mouth[5][1] - mouth[0][1]) * (f64::from(b) + 0.5) / 60.0;
+                let y = mouth[0][1] + (mouth[mouth.len() - 1][1] - mouth[0][1]) * (f64::from(b) + 0.5) / 60.0;
                 let Some(x0) = across(y) else { continue };
                 let x = x0 + (1.64 - x0) * (f64::from(a) + 0.5) / 40.0;
                 let first = near.iter().filter_map(|t| through([x, y, -9.0], [0.0, 0.0, 1.0], t)).filter(|k| *k > 0.0).fold(f64::MAX, f64::min) - 9.0;

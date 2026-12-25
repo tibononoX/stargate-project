@@ -14,7 +14,7 @@ use super::measures::{Hull, ROOF_FROM, TailZone, WING, shell_deep};
 use base::sums::length;
 
 /// The same as the face's, on its rear and its rim.
-const REAR_CELL: f64 = 0.16;
+pub const REAR_CELL: f64 = 0.16;
 const REAR_RIM: f64 = 0.2;
 const REAR_CUT_DEEP: f64 = 0.05;
 /// Over the door a band standing out of the set-back rear round the door's head, from so far to so far off the door's edge, from so far under
@@ -74,6 +74,29 @@ fn tail<'a>(solid: &Mesh, hull: &'a Hull, flank: &[Round]) -> Vec<Screen<'a>> {
     screens
 }
 
+/// How much of the day's light reaches a place on the rear, under the tail (across, up it): `screens`, the tail's walls.
+fn day_on<'a>(hull: &'a Hull, screens: Vec<Screen<'a>>) -> Daylight<'a> {
+    let (e, up) = (hull.e, unit([0.0, hull.s.tall, -hull.s.rear_run]));
+    Daylight::new(e.rear_out, move |x, v| [x, up[1] * v], move |y| e.rear_at(y), screens)
+}
+/// The same for what closes a pod's bay there, made with the pod.
+pub fn rear_day<'a>(hull: &'a Hull, flank: &[Round]) -> Daylight<'a> {
+    day_on(hull, tail(&Mesh::new(0), hull, flank))
+}
+/// The rim's inner edge up the port side, across and up, from the hull's foot to where the roof begins (`rear`'s own, by the pods' bays).
+pub fn rim_inside(flank: &[Round], up: f64) -> Vec<P2> {
+    let port: Vec<P2> = flank.iter().map(|c| [c.p[0], c.p[1] / up]).collect();
+    let ring: Vec<P2> = port.iter().copied().chain(port.iter().rev().filter(|p| p[0] > 1e-9).map(|&[x, v]| [-x, v])).collect();
+    let edge = inset(&plain(&ring), REAR_RIM);
+    let mut out: Vec<P2> = Vec::new();
+    for p in edge.iter().filter(|p| p[0] > 1.0).map(|&[x, v]| [x, v * up]) {
+        if out.last().is_none_or(|last| p[1] > last[1] + 1e-6) {
+            out.push(p);
+        }
+    }
+    out
+}
+
 /// The rear. `ring`: the hull's section all round; `flank`: its port side, from its foot up; `door`: the ramp's mesh.
 pub fn rear(solid: &Mesh, door_mesh: &Mesh, hull: &Hull, ring: &[P2], flank: &[Round]) {
     let (s, e) = (&hull.s, hull.e);
@@ -81,7 +104,7 @@ pub fn rear(solid: &Mesh, door_mesh: &Mesh, hull: &Hull, ring: &[P2], flank: &[R
     let surf = rear_surface(s);
     let col = colour(mat::HULL);
     let screens = tail(solid, hull, flank);
-    let day = Daylight::new(e.rear_out, move |x, v| [x, up[1] * v], move |y| e.rear_at(y), screens);
+    let day = day_on(hull, screens);
     let light = |x: f64, v: f64| day.lit(x, v);
     let flat = |[x, y]: P2| [x, y / up[1]];
     // (The rim's inner edge, its foot open to the slot the ramp's root turns in.)

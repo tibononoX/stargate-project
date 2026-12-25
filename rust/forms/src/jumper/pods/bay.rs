@@ -45,6 +45,8 @@ pub fn open_at(lo: f64, hi: f64) -> Option<Open> {
     let aft = edge(&AFT);
     (aft.is_some() || (MOUTH[0] < middle && middle < MOUTH[1])).then_some(Open { aft, fore: edge(&FORE)? })
 }
+/// The corner cut off that mouth, its upper inner one, from so high to so far across: the raised engine's foot comes over what closes it (`closing`).
+const CUT: P2 = [1.078, 1.4766];
 /// The mouth in the hull's rear, across and up, its port side: from the base at its foot in, up and out again to the base at its head; how deep its
 /// edge is, straight along the ship.
 pub fn mouth(flank: &[Round]) -> Vec<P2> {
@@ -53,7 +55,7 @@ pub fn mouth(flank: &[Round]) -> Vec<P2> {
         [q.x - q.n[0] * SIDE_DEEP, q.y - q.n[1] * SIDE_DEEP]
     };
     let (foot, head) = (base(MOUTH[0]), base(MOUTH[1]));
-    vec![foot, [1.43, foot[1]], [1.4, 0.9], [1.335, 1.02], [1.335, head[1]], head]
+    vec![foot, [1.43, foot[1]], [1.4, 0.9], [1.335, 1.02], [1.335, CUT[0]], [CUT[1], head[1]], head]
 }
 pub const MOUTH_DEEP: f64 = 0.17;
 /// The way out of a wall straight across the hull, from one place up it to another, facing fore (1) or aft (-1).
@@ -146,7 +148,6 @@ pub fn bay(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     well(mesh, dark);
     let mouth = mouth(flank);
     behind_the_rear(mesh, s, &mouth, dark);
-    super::closing::wedge(mesh, s, flank);
     // (What is laid in it: not at the coarser levels of detail.)
     if mesh.level < 2 {
         laid_in(mesh, s, &mouth);
@@ -193,7 +194,7 @@ fn laid_in(mesh: &Mesh, s: &Shape, mouth: &[P2]) {
         }
         mesh.rod([x, 1.208, -2.7], [x, 1.208, -1.12], 0.018, mul(pale, 0.4), mat::BELLY);
     }
-    // (The root's top, in the mouth: a groove across it, a pale line along it, a raised block by the back.)
+    // (The root's top, in the mouth: a groove across it, a pale line along it, a raised block by the back: all lower than the seam under what closes it, `closing`.)
     let (foot, z) = (mouth[0], ends(s).rear_at(mouth[0][1]));
     let on = level(foot[1]);
     let patch = |x: P2, z: P2| [[x[0], z[0]], [x[1], z[0]], [x[1], z[1]], [x[0], z[1]]];
@@ -201,5 +202,5 @@ fn laid_in(mesh: &Mesh, s: &Shape, mouth: &[P2]) {
     let fore = AFT[1][0] + ends(s).rear;
     mesh.body(&on, &patch([1.17, foot[0] - 0.02], [z + MOUTH_DEEP + 0.004, fore - 0.012]), &[], [0.0, 0.006], Paint::of(mat::HULL, hull));
     mesh.laid(&on, &patch([1.17, foot[0] - 0.02], [z + 0.255, z + 0.275]), 0.0075, colour(mat::GAP), mat::GAP, false, None);
-    mesh.body(&on, &patch([1.545, 1.557], [z + 0.012, fore - 0.012]), &[], [0.0, 0.009], Paint::of(METAL, WHITE));
+    mesh.body(&on, &patch([1.545, 1.557], [z + 0.012, fore - 0.012]), &[], [0.0, 0.004], Paint::of(METAL, WHITE));
 }

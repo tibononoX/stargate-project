@@ -5156,7 +5156,12 @@ fn within_ship(col: vec3f, n: vec3f, ramp: bool, sheen: f32, near: vec2f) -> vec
   }
   let sun: f32 = t2_;
   let v: vec3f = normalize(shp.u_shipEye - v_world);
-  let lamp: vec3f = vec3f(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + SIDE_WARM * (1.5 * near.x) * panels(v_hull, n).x + paleOf(v_hull, n) * near.y * panels(v_hull, n).y;
+  // (The ramp shut, none of its lamps' gets past where it seats on the rear: its edge stands in the gap round it, seen from outside.)
+  var kept: f32 = 1.0;
+  if (ramp) {
+    kept = mix(smoothstep(-0.0585, -0.0598, onRear(v_hull).z), 1.0, smoothstep(0.02, 0.3, shp.u_turn.w));
+  }
+  let lamp: vec3f = kept * (vec3f(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + SIDE_WARM * (1.5 * near.x) * panels(v_hull, n).x + paleOf(v_hull, n) * near.y * panels(v_hull, n).y);
   var lit: vec3f = reflects(col) * (open__ship(n) * min(day, 1.0) + fallsShip_().direct * sun + (lamp * 318.3098861837907 * shp.u_cd) + lamps_(n));
   lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * sun + sky_ship(reflect(-v, n)) * 0.25 * min(day, 1.0) * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
   return seen__ship(lit, 1.0);
