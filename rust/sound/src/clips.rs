@@ -1,4 +1,4 @@
-//! Today's recordings (`web/src/assets/sounds`), read once, made good (`mend`), one channel, kept at the nominal level by their loudest part; those we make
+//! Today's recordings (`web/src/assets/sounds`), read once, tidied (`mend`), one channel, kept at the nominal level by their loudest part; those we make
 //! ourselves as recordings are, the jumper's (`craft`), with them.
 use std::path::Path;
 
@@ -22,7 +22,7 @@ impl Clips {
         let mut files = Vec::new();
         walk(dir, &mut files);
         files.sort();
-        // (A few at a time, where there are threads: making them good takes longer than reading them.)
+        // (A few at a time, where there are threads.)
         let many = files.len() + crate::craft::MADE;
         let one = |k: usize| {
             let mut own = Clips::default();
@@ -70,7 +70,7 @@ impl Clips {
             self.add(name, pcm, crate::RATE);
         }
     }
-    /// A recording by its bytes, made good; what was found wrong with it.
+    /// A recording by its bytes, tidied; what was found wrong with it.
     pub fn take(&mut self, name: &str, mp3: &[u8]) -> Result<Found, String> {
         let (channels, rate) = channels(mp3)?;
         let (pcm, found) = mended(channels, rate, heard(name));

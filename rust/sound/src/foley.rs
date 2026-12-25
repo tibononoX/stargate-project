@@ -31,10 +31,12 @@ pub enum Ground {
     Stone,
     /// The bottom, under the water.
     Seabed,
+    /// No ground one could name: behind a gate's water.
+    Pale,
 }
-pub const GROUNDS: [Ground; 22] = {
+pub const GROUNDS: [Ground; 23] = {
     use Ground::*;
-    [Grass, Dirt, Gravel, Rock, Sand, Snow, Ice, Mud, Water, Metal, Wood, Litter, Moss, Ash, Salt, Crystal, DampSand, WetLitter, HardSnow, Slush, Stone, Seabed]
+    [Grass, Dirt, Gravel, Rock, Sand, Snow, Ice, Mud, Water, Metal, Wood, Litter, Moss, Ash, Salt, Crystal, DampSand, WetLitter, HardSnow, Slush, Stone, Seabed, Pale]
 };
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum HitKind {
