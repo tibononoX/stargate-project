@@ -249,7 +249,7 @@ fn nothing_of_the_world_one_left_is_heard_on_the_other_side() {
         let pcm = render(&mut m, 14.0, |m, t| {
             if t > 2.0 && did == 0 {
                 did = 1;
-                m.order(Order::Ride(Told::Begins(77, None)));
+                m.order(Order::Ride(Told::Begins(77)));
             }
             if t > 6.0 && did == 1 {
                 did = 2;

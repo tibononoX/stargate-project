@@ -30,6 +30,8 @@ Each frame desk says where it is, how far its engine is wound up, how hard it st
 
 **What is heard once** (`Shot`): its power and its pods from both its sides at once, its ramp from aft and never muffled aboard, its lamps from over one, aft then fore, then its sides, then its dashboard, each a row of small clicks and hums as they light.
 
+**No room of its own put on it**: each of its two sides is heard from where it is, as it is, and nothing widens it; outside, the place it is in sends it back as it does the rest. On 2026-12-25 the owner found it "a bit too "reverby", sound tincanny": its width and its air had been made by short delays, which ring; its cabin's own air was all in the middle pitches, as in a tin, and is now low (90 to 700 Hz); its whine, a near note, is a breath now, and half as loud.
+
 ## What is modular
 
 Another sound of it: a line in `made.txt` (or notes in `made.rs`), a `Shot` with its row, its level aboard and its place, and what sets it off in `Does::heard`. How far its walls muffle: `WALLS`, `OPEN`, `HULL`. How loud it is aboard and beside it: the rows `cabin`, `engine` and `jumper's …` of `TABLE`.
@@ -53,4 +55,4 @@ The owner, 2026-12-24: "Jumper sounds will need improvement too"; and of the web
 
 ## State
 
-Works; tried in an open copy (2026-12-24, world 3000: sat in it, powered, hovering, its pods out, at 1490 km/h from inside and from behind), measured from what it sends out: -33 dB hovering, -25 at that speed. **Not yet heard by the owner.** The door between its two rooms makes no sound.
+Works; tried in an open copy (2026-12-24, world 3000: sat in it, powered, hovering, its pods out, at 1490 km/h from inside and from behind), measured from what it sends out: -33 dB hovering, -25 at that speed. Heard by the owner on 2026-12-25: "nice, but a bit too "reverby""; mended since, not heard again. The door between its two rooms makes no sound.

@@ -2,11 +2,9 @@
 //! in, the tube closing round one again, the end. Layers of noise through filters, their pitch, loudness and side told moment by moment, made as they are heard.
 use crate::dsp::{Noise, Swell, Swept, smooth};
 
-/// The trip's own moments (`sim::trip`: `ENTRY`, `ARRIVAL`, `MOUTH`, `SLIT`; held to them by a test of desk's), s.
-/// One's last view: out of the white, all streaks, gone; the eye turned into the tunnel from, to.
-pub const BACK: f32 = 0.5;
-pub const DRAWN: f32 = 0.95;
-pub const GONE: f32 = 1.75;
+/// The trip's own moments (`sim::trip`: `LINES`, `ENTRY`, `ARRIVAL`, `MOUTH`, `SLIT`; held to them by a test of desk's), s.
+/// The place behind the water, breaking up from the first moment on: all lines, gone; the eye turned into the tunnel from, to.
+pub const LINES: [f32; 2] = [1.15, 1.95];
 pub const TURNS: [f32; 2] = [0.8, 2.05];
 /// The end comes so long before all is white.
 pub const COMES: f32 = 2.6;
@@ -16,7 +14,7 @@ pub const MOUTH: [f32; 2] = [0.4, 1.6];
 pub const STARS: [f32; 3] = [2.8, 3.5, 4.9];
 /// Heard from so long before the first star.
 pub const LEAD: f32 = 0.4;
-/// s stepping in, the end after its white, and the tube's closing are heard.
+/// s being taken, the end after its white, and the tube's closing are heard.
 pub const ENTRY_LONG: f32 = 3.6;
 pub const END_LONG: f32 = 3.8;
 pub const CLOSE_LONG: f32 = MOUTH[1] + 1.15;
@@ -84,8 +82,13 @@ fn whoom(t: f32, [from, to]: [f32; 2], k: f32, q: f32, gain: f32) -> [f32; 3] {
     let loud = smooth(0.15, 0.75, t).powf(1.2) * (1.0 - smooth(1.12, 1.42, t));
     [(from + (to - from) * smooth(0.25, 0.8, t)) * waver, gain * (q / 6.0).sqrt() * loud, -0.9 + 1.65 * smooth(0.3, 1.15, t)]
 }
+/// The place torn into lines: drawn out harder and harder, let go of as the tunnel has one.
+fn torn(t: f32) -> f32 {
+    smooth(-0.2, 0.95 * LINES[0], t).powf(1.4) * (1.0 - smooth(LINES[0], LINES[1] + 0.1, t))
+}
 fn blow_in(t: f32) -> f32 {
-    smooth(0.0, 0.012, t) * e(-t / 0.42)
+    let x = t - LINES[0] + 0.05;
+    smooth(0.0, 0.06, x) * e(-x.max(0.0) / 0.42)
 }
 /// The end's: s after all is white.
 fn after(t: f32) -> f32 {
@@ -129,21 +132,22 @@ fn sweep(t: f32) -> f32 {
 }
 
 pub const PARTS: &[Part] = &[
-    // What one saw bursts into streaks under the white, thinning out as they go; the pull into the tunnel from the side it is on; a swell under it all.
+    // The place behind the water torn into lines, no flash: they rise as they are drawn out and thin as they go; the pull into the tunnel from the side it is on; a
+    // swell under it all.
     Part {
-        name: "the burst",
+        name: "the tearing",
         when: When::Entry,
         loud: 0.1,
-        raw: 0.140,
+        raw: 0.150,
         layers: &[
-            high(0.3, |t, _| [5200.0 - 1400.0 * smooth(0.0, 1.2, t), 0.1 * smooth(0.0, 0.03, t) * e(-t / 0.36), 0.0]),
-            band(0.8, SHARED, |t, _| [3300.0 * e(-0.42 * t), 0.16 * smooth(0.0, 0.02, t) * e(-t / 0.55), 0.0]),
+            high(0.3, |t, _| [3800.0 + 1800.0 * smooth(0.0, LINES[0], t), 0.05 * torn(t), 0.0]),
+            band(0.8, SHARED, |t, _| [650.0 * 5f32.powf(smooth(0.0, LINES[0], t)), 0.13 * torn(t), 0.0]),
             Layer {
                 takes: Takes::Band,
                 q: 2.2,
                 shared: 0.2,
                 torn: [24.0, 0.75],
-                now: |t, _| [4600.0 - 2100.0 * smooth(0.0, GONE, t), 0.12 * smooth(0.05, BACK, t) * (1.0 - smooth(DRAWN, GONE + 0.3, t)), 0.0],
+                now: |t, _| [2300.0 + 2500.0 * smooth(0.0, LINES[0], t) - 2100.0 * smooth(LINES[0], LINES[1], t), 0.13 * torn(t), 0.0],
             },
             band(1.5, SHARED, |t, _| [320.0 + 1500.0 * smooth(0.3, 1.4, t) - 900.0 * smooth(1.5, 3.0, t), 0.3 * pull(t), aside(t)]),
             band(5.0, SHARED, |t, _| [700.0 + 1500.0 * smooth(0.4, 1.5, t) - 700.0 * smooth(1.5, 2.8, t), 0.16 * pull(t), aside(t)]),
@@ -172,20 +176,20 @@ pub const PARTS: &[Part] = &[
         raw: 0.046,
         layers: &[low(0.95, |t, _| [62.0, smooth(1.05, 1.7, t) * e(-(t - 1.9).max(0.0) / 0.45) * (1.0 - smooth(ENTRY_LONG - 0.4, ENTRY_LONG, t)), 0.0])],
     },
-    // The punch as one is through, and the rush that pulls one in.
+    // The punch as the tunnel has one, and the rush that pulls one in.
     Part {
         name: "the blow",
         when: When::Entry,
-        loud: 0.13,
+        loud: 0.1,
         raw: 0.054,
-        layers: &[low(0.95, |t, _| [80.0 - 35.0 * smooth(0.0, 0.5, t), blow_in(t), 0.0]), band(1.2, 0.8, |t, _| [180.0 - 70.0 * smooth(0.0, 0.4, t), 0.45 * blow_in(t), 0.0])],
+        layers: &[low(0.95, |t, _| [80.0 - 35.0 * smooth(LINES[0], LINES[0] + 0.5, t), blow_in(t), 0.0]), band(1.2, 0.8, |t, _| [180.0 - 70.0 * smooth(LINES[0], LINES[0] + 0.4, t), 0.45 * blow_in(t), 0.0])],
     },
     Part {
         name: "the rush in",
         when: When::Entry,
         loud: 0.06,
         raw: 0.431,
-        layers: &[band(0.8, 0.5, |t, _| [200.0 * 17f32.powf(smooth(0.0, 0.7, t)), smooth(0.0, 0.5, t).powf(1.3) * (1.0 - smooth(0.6, 0.95, t)), 0.0])],
+        layers: &[band(0.8, 0.5, |t, _| [200.0 * 17f32.powf(smooth(0.0, LINES[0], t)), smooth(0.0, 0.85, t).powf(1.3) * (1.0 - smooth(1.0, 1.45, t)), 0.0])],
     },
     // The stars: into the dark as the tunnel's mouth goes by; their sizzle, a hum under it; the bands rushing in over the last of them, the swish as it goes.
     Part {

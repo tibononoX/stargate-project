@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS, Layout, decode_gain, virtual_ring};
-use sound::made::{ClipPlay, Gen, Wind};
+use sound::made::{Gen, Wind};
 use sound::mixer::{HERE, Mixer, Order, Placing};
 use sound::render::{band, channel, level, longest_gap, render, worst_click};
 use sound::ride::parts::{CLOSE_LONG, COMES, LEAD, MOUTH, PARTS, When};
@@ -23,18 +23,18 @@ fn powers(out: &[[f32; BLOCK]; 4]) -> f64 {
         / (2 * BLOCK) as f64
 }
 /// How loud each block of it is, told as it goes from one time to another.
-fn heard(r: &mut Ride, clips: &Clips, now: Riding, from: f32, to: f32) -> Vec<f64> {
+fn heard(r: &mut Ride, now: Riding, from: f32, to: f32) -> Vec<f64> {
     (0..((to - from) * RATE / BLOCK as f32) as usize)
         .map(|k| {
             r.told(Told::Goes(Riding { t: from + k as f32 * BLOCK as f32 / RATE, ..now }));
-            r.run(clips);
+            r.run();
             powers(&r.out)
         })
         .collect()
 }
 /// Its loudest quarter of a second, RMS, from one time to another of a ride told so.
-fn loudest(r: &mut Ride, clips: &Clips, now: Riding, from: f32, to: f32) -> f32 {
-    let blocks = heard(r, clips, now, from, to);
+fn loudest(r: &mut Ride, now: Riding, from: f32, to: f32) -> f32 {
+    let blocks = heard(r, now, from, to);
     let w = (0.24 * RATE / BLOCK as f32) as usize;
     blocks.windows(w.min(blocks.len())).map(|w| w.iter().sum::<f64>() / w.len() as f64).fold(0.0, f64::max).sqrt() as f32
 }
@@ -45,7 +45,6 @@ fn todays() -> Arc<Clips> {
 /// Each part's own loudness as made is what `raw` says: so that `loud` is what one hears.
 #[test]
 fn each_part_is_as_loud_as_said() {
-    let clips = Clips::default();
     let mut wrong = Vec::new();
     for (i, p) in PARTS.iter().enumerate() {
         let (now, level) = match p.when {
@@ -62,9 +61,9 @@ fn each_part_is_as_loud_as_said() {
         };
         // (Not held in: so far under it that nothing is.)
         let mut r = Ride::new(RATE);
-        r.told(Told::Begins(5, None));
+        r.told(Told::Begins(5));
         r.alone = Some(i);
-        let got = loudest(&mut r, &clips, now, from, from + 6.3) / sound::dsp::gain(level);
+        let got = loudest(&mut r, now, from, from + 6.3) / sound::dsp::gain(level);
         println!("{}: {:.3} of {:.3}, raw {:.3}", p.name, got, p.loud, p.raw * got / p.loud);
         if (0.8..1.25).contains(&(got / p.loud)) {
             continue;
@@ -73,12 +72,12 @@ fn each_part_is_as_loud_as_said() {
     }
     for (k, name) in ["the roar", "the whooshes", "the sweeps", "the tones"].iter().enumerate() {
         let mut r = Ride::new(RATE);
-        r.told(Told::Begins(5, None));
+        r.told(Told::Begins(5));
         r.alone = Some(PARTS.len() + k);
         for b in 0..6 {
             r.told(Told::Passes(Band { at: 4.0 + 2.0 * b as f32, goes: -7.0, long: 3.0, bright: 1.0 }));
         }
-        println!("{name}: {:.4}", loudest(&mut r, &clips, STILL, 2.5, 16.0));
+        println!("{name}: {:.4}", loudest(&mut r, STILL, 2.5, 16.0));
     }
     assert!(wrong.is_empty(), "{wrong:?}");
 }
@@ -88,7 +87,6 @@ fn ride(ears: Ears, stalls: bool) -> (Vec<f32>, usize) {
     let clips = todays();
     let mut m = Mixer::new(ears, RATE, clips.clone());
     m.order(Order::Start(0, Gen::Wind(Wind::new(3, 8.0)), Placing { gain: 0.03, ..HERE }));
-    let clip = clips.find("stargate/teleport_3").unwrap_or_else(|| panic!("a way through"));
     let at = |b: usize| 1.0 + 1.15 * b as f32;
     let mut told = 0;
     let pcm = render(&mut m, 23.0, |m, s| {
@@ -101,7 +99,7 @@ fn ride(ears: Ears, stalls: bool) -> (Vec<f32>, usize) {
             return;
         }
         if told == 0 {
-            m.order(Order::Ride(Told::Begins(77, Some((ClipPlay { clip, at: 0.0, pitch: 1.0, looped: false }, 0.28)))));
+            m.order(Order::Ride(Told::Begins(77)));
         }
         let stands = stalls && (2.0..2.4).contains(&t);
         if stands {
@@ -124,7 +122,7 @@ fn a_ride_rises_over_the_world_ends_on_its_white_and_gives_the_world_back() {
     let s = RATE as usize;
     let of = |a: f32, b: f32| level(&l[(a * s as f32) as usize..(b * s as f32) as usize]);
     println!("each half second, dB: {:?}", l.chunks(s / 2).map(|x| level(x).round()).collect::<Vec<_>>());
-    let (before, steps, tunnel, white, after) = (of(1.0, 2.0), of(2.0, 3.2), of(4.2, 6.5), of(17.0, 17.4), of(21.5, 23.0));
+    let (before, steps, tunnel, white, after) = (of(1.0, 2.0), of(2.7, 4.0), of(4.2, 6.5), of(17.0, 17.4), of(21.5, 23.0));
     println!("the world {before:.1}, stepping in {steps:.1}, its tunnel {tunnel:.1}, all white {white:.1}, the world again {after:.1}");
     assert!(tunnel > before + 8.0 && steps > tunnel + 3.0 && white > tunnel + 1.5 && (after - before).abs() < 2.0);
     assert!((-25.0..-18.0).contains(&tunnel) && l.iter().chain(&r).all(|x| x.abs() <= 1.0));
@@ -160,17 +158,16 @@ fn a_ride_held_up_a_moment_goes_on_with_no_click_on_every_kind_of_ears() {
 /// A band of light that comes at one is heard ahead, then all round, then behind; the other way, behind first; its loudest as it passes.
 #[test]
 fn a_band_of_light_goes_by_from_ahead_to_behind() {
-    let clips = Clips::default();
     for goes in [-8.0, 8.0] {
         let mut r = Ride::new(RATE);
-        r.told(Told::Begins(5, None));
+        r.told(Told::Begins(5));
         r.alone = Some(PARTS.len() + 1);
         r.told(Told::Passes(Band { at: 4.0, goes, long: 2.0, bright: 1.0 }));
         let (mut ahead, mut loud) = ([0.0f64; 2], (0.0, 0.0));
         for k in 0..(2.0 * RATE / BLOCK as f32) as usize {
             let t = 3.0 + k as f32 * BLOCK as f32 / RATE;
             r.told(Told::Goes(Riding { t, ..STILL }));
-            r.run(&clips);
+            r.run();
             // (How much of it is ahead: its way ahead against all of it.)
             let sum = |a: usize, b: usize| (0..BLOCK).map(|n| f64::from(r.out[a][n] * r.out[b][n])).sum::<f64>();
             ahead[usize::from(t > 4.0)] += sum(3, 0);
@@ -193,7 +190,7 @@ fn a_ride_let_go_of_gives_the_world_back_at_once() {
     let pcm = render(&mut m, 5.0, |m, s| {
         if s >= 1.0 && told == 0 {
             told = 1;
-            m.order(Order::Ride(Told::Begins(3, None)));
+            m.order(Order::Ride(Told::Begins(3)));
         }
         if s >= 3.0 && told == 1 {
             told = 2;
@@ -209,14 +206,13 @@ fn a_ride_let_go_of_gives_the_world_back_at_once() {
 /// The trip has done with the tube's closing before its sound is over: it is heard out all the same, with no fall from one moment to the next.
 #[test]
 fn the_tube_s_closing_is_heard_out() {
-    let clips = Clips::default();
     for (i, p) in PARTS.iter().enumerate().filter(|(_, p)| p.when == When::Close) {
         let mut r = Ride::new(RATE);
-        r.told(Told::Begins(5, None));
+        r.told(Told::Begins(5));
         r.alone = Some(i);
         let now = Riding { stars: Some(6.0), ..STILL };
-        let mut all = heard(&mut r, &clips, Riding { closes: Some(14.0), ..now }, 14.0, 14.0 + MOUTH[1]);
-        all.extend(heard(&mut r, &clips, now, 14.0 + MOUTH[1], 14.0 + CLOSE_LONG + 0.3));
+        let mut all = heard(&mut r, Riding { closes: Some(14.0), ..now }, 14.0, 14.0 + MOUTH[1]);
+        all.extend(heard(&mut r, now, 14.0 + MOUTH[1], 14.0 + CLOSE_LONG + 0.3));
         let levels: Vec<f64> = all.chunks(20).map(|c| 10.0 * (c.iter().sum::<f64>() / c.len() as f64).max(1e-12).log10()).collect();
         println!("{}: {:.0?}", p.name, levels);
         let most = levels.iter().copied().fold(-120.0, f64::max);
@@ -227,19 +223,18 @@ fn the_tube_s_closing_is_heard_out() {
 /// Its picture stands still for three seconds: it waits, and its end is heard on its white.
 #[test]
 fn a_ride_whose_picture_stands_still_waits_for_it() {
-    let clips = Clips::default();
     let mut r = Ride::new(RATE);
-    r.told(Told::Begins(5, None));
+    r.told(Told::Begins(5));
     let now = Riding { white: Some(12.0), ..STILL };
-    heard(&mut r, &clips, now, 0.0, 9.0);
+    heard(&mut r, now, 0.0, 9.0);
     let stands: Vec<f64> = (0..(3.0 * RATE / BLOCK as f32) as usize)
         .map(|_| {
-            r.run(&clips);
+            r.run();
             powers(&r.out)
         })
         .collect();
     assert!(r.live() && r.world() < 0.01 && stands.iter().all(|p| *p > 1e-7), "it goes on sounding, where it was");
-    let end = heard(&mut r, &clips, now, 9.0, 14.0);
+    let end = heard(&mut r, now, 9.0, 14.0);
     let blow = end.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map_or(0.0, |b| 9.0 + b.0 as f32 * BLOCK as f32 / RATE);
     println!("the blow at {blow:.2} s, all white at 12");
     assert!((11.9..12.3).contains(&blow));
@@ -248,12 +243,11 @@ fn a_ride_whose_picture_stands_still_waits_for_it() {
 /// Taken up again on its way (another device): no stepping in, and the world is still silent.
 #[test]
 fn a_ride_taken_up_on_its_way_does_not_begin_again() {
-    let clips = Clips::default();
     let entry = |from: f32| {
         let mut r = Ride::new(RATE);
-        r.told(Told::Begins(5, None));
+        r.told(Told::Begins(5));
         r.alone = Some(PARTS.len() + 3);
-        let all = heard(&mut r, &clips, STILL, from, from + 0.2);
+        let all = heard(&mut r, STILL, from, from + 1.2);
         (all.iter().sum::<f64>(), r.world())
     };
     let ((begun, _), (taken, world)) = (entry(0.0), entry(20.0));

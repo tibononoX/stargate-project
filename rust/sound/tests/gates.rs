@@ -1,21 +1,22 @@
-//! The gate and the DHD as they stand: as wide as they look, the air round them, what is made under their recordings in step with these and under them.
+//! The gate and the DHD: what is heard of them is their recordings, each as it was made, and nothing else; as wide as they look.
 use std::path::Path;
 use std::sync::Arc;
 
 use base::glam::Vec3;
 use rules::gate::CueName;
 use sound::beds::{BARE, Land, Patch};
-use sound::clips::Clips;
+use sound::clips::{Clips, decode};
 use sound::ears::{Ears, HEADS, Layout};
 use sound::events::{self, GateLoops, GateNow, Stands, of_cue};
 use sound::frame::Frame;
-use sound::gates::{ALL, Great, Under};
 use sound::life::Moment;
 use sound::loudness::Range;
+use sound::made::{ClipPlay, Gen};
 use sound::mixer::flanks;
 use sound::place::{EARTH, Nothing};
 use sound::render::{Between, band, channel, level, longest_gap, worst_click};
 use sound::score::Listener;
+use sound::table::{Family, Src};
 use sound::wind::{BREEZE, Spot};
 use sound::{BLOCK, RATE};
 
@@ -36,8 +37,7 @@ fn before_a_gate(clips: &Arc<Clips>, ears: Ears, far: f32, seconds: f32, mut eac
     let mut b = Between::new(ears, Range::Normal, clips.clone(), RATE);
     let f = Frame::at(AT, [1.0, 0.0, 0.0]);
     let of = |v: Vec3| f.planet(v);
-    let way = |v: Vec3| f.planet_way(v);
-    let s = Stands { gate: of(Vec3::new(0.0, 1.5, far)), dhd: of(Vec3::new(0.0, -0.6, 0.5)), ways: [way(Vec3::X), way(Vec3::Y), way(-Vec3::Z)] };
+    let s = Stands { gate: of(Vec3::new(0.0, 1.5, far)), dhd: of(Vec3::new(0.0, -0.6, 0.5)) };
     let l = Listener { at: AT, ahead: f.planet_way(Vec3::Z), top: f.planet_way(Vec3::Y), up: [1.0, 0.0, 0.0], air: EARTH };
     b.render(seconds, |h, t| {
         h.beat(t, &l, &Nothing, &Flat, &NOON, &STILL);
@@ -71,58 +71,122 @@ fn a_gate_is_wide_near_by_and_one_place_far_off() {
     let (chev, key) = (at(8.0, CueName::DhdChev), at(8.0, CueName::DhdInput));
     println!("how alike the two ears are: a kawoosh at 6 m {near:.2}, 20 m {mid:.2}, 150 m {away:.2}; a chevron at 8 m {chev:.2}, a key at one's hand {key:.2}");
     assert!(near < 0.75 && near < mid && mid < away && chev < 0.8 && key < 0.85, "{near} {mid} {away} {chev} {key}");
-    assert!(flanks(0.0) == 0.0 && flanks(1.2) > 0.6);
+    assert!(flanks(0.0) == 0.0 && flanks(1.2) > 0.5);
 }
 
+/// A recording as its file has it, one channel, at the rate it is heard at.
+fn file(path: &str) -> Vec<f32> {
+    let bytes = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../web/src/assets/sounds/{path}.mp3"))).unwrap_or_default();
+    let (pcm, rate) = decode(&bytes).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let long = (pcm.len() as f32 / rate * RATE) as usize / BLOCK * BLOCK;
+    let mut only = Clips::default();
+    only.add("it".into(), pcm, rate);
+    let (mut g, mut x) = (Gen::Clip(ClipPlay { clip: 0, at: 0.0, pitch: 1.0, looped: false }), vec![0.0; long]);
+    x.chunks_exact_mut(BLOCK).for_each(|b| {
+        g.fill(b, &only, RATE);
+    });
+    x
+}
+/// How much of what is heard is that recording, 0 to 1: over the loudest half second of it, wherever that falls in what is heard.
+fn is_it(rec: &[f32], heard: &[f32]) -> f32 {
+    // (Over 40 Hz, both alike: what is under hearing is taken out of a recording, `mend`.)
+    let over = |x: &[f32]| {
+        let (mut high, mut y) = (sound::dsp::Biquad::new(sound::dsp::Kind::High, 40.0, 0.7, RATE), x.to_vec());
+        high.block(&mut y);
+        y
+    };
+    let (rec, heard) = (&over(rec)[..], &over(heard)[..]);
+    let long = (0.5 * RATE) as usize;
+    let from = (0..rec.len().saturating_sub(long)).step_by(480).max_by(|a, b| level(&rec[*a..a + long]).total_cmp(&level(&rec[*b..b + long]))).unwrap_or(0);
+    let part = &rec[from..(from + long).min(rec.len())];
+    let own = part.iter().map(|x| f64::from(x * x)).sum::<f64>();
+    // (What silence was before it is not played, up to 0.4 s; its way here takes some hundredths.)
+    let first = from.saturating_sub((0.4 * RATE) as usize);
+    (first..(from + (0.1 * RATE) as usize).min(heard.len().saturating_sub(part.len())))
+        .map(|at| {
+            let h = &heard[at..at + part.len()];
+            let (both, theirs) = part.iter().zip(h).fold((0.0f64, 0.0f64), |(b, t), (x, y)| (b + f64::from(x * y), t + f64::from(y * y)));
+            both / (own * theirs).sqrt().max(1e-12)
+        })
+        .fold(0.0, f64::max) as f32
+}
+const OCTAVES: [f32; 8] = [60.0, 120.0, 240.0, 480.0, 960.0, 1920.0, 3840.0, 7680.0];
+/// Its octaves against the recording's, dB, as loud on the whole.
+fn colour(rec: &[f32], heard: &[f32]) -> [f32; 8] {
+    let by = level(heard) - level(rec);
+    OCTAVES.map(|lo| band(heard, lo, 2.0 * lo, RATE) - band(rec, lo, 2.0 * lo, RATE) - by)
+}
+
+/// The owner, 2026-12-25: "needs to be MUCH closer to the original recordings". Each of the gate's, from 6 m before it (the DHD's at one's hand): the two ears together
+/// are the recording, and so is each by itself but for what makes it wide; no pitch of it louder or softer.
 #[test]
-fn what_is_made_lands_with_its_recording_and_stays_under_it() {
+fn what_is_heard_of_the_gate_is_its_recordings() {
     let clips = todays();
-    let tenth = (RATE * 0.05) as usize;
-    let loud = |x: &[f32]| x.chunks(tenth).map(level).enumerate().max_by(|a, b| a.1.total_cmp(&b.1)).unwrap_or((0, -200.0));
-    for (name, n, under, after) in [(CueName::DhdChev, Some(0), Under::Chevron, 0.29), (CueName::DhdOpen, None, Under::Dome, 0.0)] {
-        let path = of_cue(name, n, 0).1;
-        let c = clips.find(path).unwrap_or_else(|| panic!("{path}"));
-        let rec = &clips.pcm[c];
-        let burst = rec.chunks((clips.rates[c] * 0.05) as usize).map(level).enumerate().max_by(|a, b| a.1.total_cmp(&b.1)).unwrap_or((0, 0.0)).0 as f32 * 0.05;
-        let mut g = Great::new(under, after, 1.0, 5);
-        let mut x = vec![0.0; BLOCK * (g.length() * RATE / BLOCK as f32) as usize];
-        x.chunks_mut(BLOCK).for_each(|b| {
-            g.fill(b, RATE);
-        });
-        let made = loud(&x).0 as f32 * 0.05;
-        println!("{name:?}: the recording's burst at {burst:.2} s, what is made under it at {made:.2} s");
-        assert!((made - burst).abs() < 0.16, "{name:?}: {made} for {burst}");
-    }
-}
-
-#[test]
-fn each_of_what_is_made_is_as_loud_as_the_others_and_ends_with_no_click() {
-    for of in ALL {
-        let mut g = Great::new(of, 0.0, 1.0, 9);
-        let mut x = Vec::new();
-        let mut b = [0.0; BLOCK];
-        while g.fill(&mut b, RATE) {
-            x.extend_from_slice(&b);
-            assert!(x.len() < 12 * RATE as usize, "{of:?} goes on");
+    let cues = [
+        (CueName::DhdInput, Some(1)),
+        (CueName::DhdInput, Some(5)),
+        (CueName::DhdOpen, None),
+        (CueName::DialFail, None),
+        (CueName::DhdChev, Some(1)),
+        (CueName::DhdChev, Some(4)),
+        (CueName::DhdLock, None),
+        (CueName::EarthChev, None),
+        (CueName::EarthLock, None),
+        (CueName::ChevEnd, None),
+        (CueName::GateOpen, None),
+        (CueName::GateClose, None),
+        (CueName::IrisClose, None),
+        (CueName::IrisHit, None),
+        (CueName::TravelWormhole, Some(1)),
+        (CueName::TravelWormhole, Some(6)),
+    ];
+    let mut wrong = Vec::new();
+    for ears in [Ears::Headphones(HEADS[1]), Ears::Speakers(Layout::Stereo)] {
+        for (name, n) in cues {
+            let path = of_cue(name, n, 0).1;
+            let rec = file(path);
+            let mut others = Vec::new();
+            let pcm = before_a_gate(&clips, ears, 6.0, (rec.len() as f32 / RATE + 0.3).min(4.0), |h, s, t| {
+                if t == 0.0 {
+                    events::cue(h, name, n, 0, s);
+                }
+                others.extend(h.told().iter().filter(|x| x.row.family == Family::Gate && x.row.src == Src::Made).map(|x| x.row.name));
+            });
+            let (l, r) = (channel(&pcm, 2, 0), channel(&pcm, 2, 1));
+            let both: Vec<f32> = l.iter().zip(&r).map(|(a, b)| 0.5 * (a + b)).collect();
+            let (all, left, right) = (is_it(&rec, &both), is_it(&rec, &l), is_it(&rec, &r));
+            let c = colour(&rec, &both);
+            // (Those of its octaves that count: within 25 dB of all of it.)
+            let off = OCTAVES.iter().zip(c).filter(|(lo, _)| band(&rec, **lo, 2.0 * **lo, RATE) > level(&rec) - 25.0).map(|x| x.1.abs()).fold(0.0, f32::max);
+            println!(
+                "{path} ({ears:?}): it is the recording, both {all:.3}, left {left:.2}, right {right:.2}; octaves from 60 Hz {c:.1?}; {:.1} dB, the file {:.1}",
+                level(&both),
+                level(&rec)
+            );
+            // (A key at one's hand: the ground under it sends it back too, some 9 dB under it, as it should.)
+            let least = if name == CueName::DhdInput { 0.93 } else { 0.97 };
+            if all < least || left.min(right) < 0.7 || off > 3.0 || !others.is_empty() {
+                wrong.push(format!("{path} ({ears:?}): {all:.3} {left:.2} {right:.2} {off:.1} {others:?}"));
+            }
         }
-        let most = x.chunks((RATE * 0.05) as usize).map(level).fold(-200.0, f32::max);
-        let tail = level(&x[x.len() - 480..]);
-        println!("{of:?}: {:.2} s, loudest {most:.1} dB, its last hundredth {tail:.0}", x.len() as f32 / RATE);
-        assert!((-19.0..-7.0).contains(&most) && tail < -60.0, "{of:?} {most} {tail}");
     }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// Its water open and calm: the pitches of its one recording, and wide, from three moments of it at once.
 #[test]
-fn the_open_wormhole_shimmers_over_its_hum() {
+fn the_open_water_is_its_recording_and_as_wide_as_the_ring() {
     let clips = todays();
-    for ears in [Ears::Headphones(HEADS[1]), Ears::Speakers(Layout::Seven1)] {
+    let rec = file("stargate/wormholeLoop");
+    for ears in [Ears::Headphones(HEADS[1]), Ears::Speakers(Layout::Stereo)] {
         let mut g = GateLoops::default();
-        let pcm = before_a_gate(&clips, ears, 10.0, 4.0, |h, s, _| g.set(h, &GateNow { at: s.gate, wormhole: true, iris: false, alarm: None, ring: None }));
-        let ch = ears.channels();
-        let x: Vec<f32> = pcm.chunks(ch).skip(RATE as usize).map(|f| f.iter().sum()).collect();
-        let (hum, highs) = (band(&x, 40.0, 400.0, RATE), band(&x, 1000.0, 8000.0, RATE));
-        println!("{ears:?}: the hum {hum:.1} dB, over it from 1 to 8 kHz {highs:.1}");
-        assert!(highs > hum - 26.0 && highs < hum - 4.0, "{hum} {highs}");
-        assert!(longest_gap(&x, RATE) < 0.02 && worst_click(&x) < 24.0, "{} {}", longest_gap(&x, RATE), worst_click(&x));
+        g.side = Frame::at(AT, [1.0, 0.0, 0.0]).planet_way(Vec3::X);
+        let pcm = before_a_gate(&clips, ears, 6.0, 20.0, |h, s, _| g.set(h, &GateNow { at: s.gate, wormhole: true, iris: false, alarm: None, ring: None }));
+        let one = channel(&pcm[2 * RATE as usize..], 2, 0);
+        let (c, same) = (colour(&rec, &one), alike(&pcm[2 * RATE as usize..]));
+        println!("{ears:?}: octaves from 60 Hz against the recording's {c:.1?}; the ears alike {same:.2}; {:.1} dB", level(&one));
+        let off = OCTAVES.iter().zip(c).filter(|(lo, _)| band(&rec, **lo, 2.0 * **lo, RATE) > level(&rec) - 25.0).map(|x| x.1.abs()).fold(0.0, f32::max);
+        assert!(off < 3.0 && same < 0.8, "{off} {same}");
+        assert!(longest_gap(&one, RATE) < 0.02 && worst_click(&one) < 24.0, "{} {}", longest_gap(&one, RATE), worst_click(&one));
     }
 }

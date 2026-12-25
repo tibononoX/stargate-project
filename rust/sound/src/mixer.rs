@@ -6,7 +6,7 @@ use base::glam::{Quat, Vec3};
 
 use crate::BLOCK;
 use crate::clips::Clips;
-use crate::dsp::{Biquad, Delay, Kind, OnePole, Unlike, smooth};
+use crate::dsp::{Biquad, Delay, Kind, OnePole, Turned, smooth};
 use crate::ears::{Binaural, Ears, Layout, Round, decode_gain, encode, pan, speaker_dir, virtual_ring};
 use crate::echoes::{Bloom, Echoes, Room};
 use crate::made::{Drive, Gen};
@@ -53,12 +53,17 @@ pub struct Placing {
     pub bloom: f32,
     pub lfe: f32,
     pub own: bool,
+    /// A recording: heard as it was made, no ear's colour put on it but to a side.
+    pub as_is: bool,
 }
-pub const HERE: Placing = Placing { dir: Vec3::Z, gain: 0.0, body: 0.0, cut: 20_000.0, late: 0.0, wide: 0.0, send: 0.0, bloom: 0.0, lfe: 0.0, own: false };
-/// How much of a thing so wide (the half of its angle, radians) comes from its flanks, by power: the rest from its middle.
+pub const HERE: Placing = Placing { dir: Vec3::Z, gain: 0.0, body: 0.0, cut: 20_000.0, late: 0.0, wide: 0.0, send: 0.0, bloom: 0.0, lfe: 0.0, own: false, as_is: false };
+/// How unlike the two sides of a thing so wide are (the half of its angle, radians), 0 to 1: so much of it, turned about (`Turned`), is put over its middle on the one
+/// and taken off on the other. The two together are what it is, and nothing of it is late.
 pub fn flanks(wide: f32) -> f32 {
-    0.72 * smooth(0.02, 0.55, wide)
+    0.65 * smooth(0.01, 0.4, wide)
 }
+/// Of that, what a flank is given: on speakers, half its power to each; to the ears, less, the near one hearing its own side's highs the more.
+const GIVEN: [f32; 2] = [0.707, 0.42];
 /// A wide sound's sides: each a direction and its share; how spread they are; its gain, highs kept, sends.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sides {
@@ -109,11 +114,11 @@ struct Point {
     line: Delay,
     ear: Binaural,
     pans: [f32; 8],
+    turned: Turned,
     flanks: [Flank; 2],
 }
-/// One side of a wide thing: what makes it unlike the other, its own way to the ears.
+/// One side of a wide thing: its own way to the ears.
 struct Flank {
-    unlike: Unlike,
     ear: Binaural,
     pans: [f32; 8],
 }
@@ -180,7 +185,8 @@ impl Mixer {
             line: Delay::new((LATEST * rate) as usize + 4),
             ear: Binaural::new(head, rate),
             pans: [0.0; 8],
-            flanks: [[3.1, 5.3, 8.3], [3.7, 4.7, 9.7]].map(|ms| Flank { unlike: Unlike::new(ms, rate), ear: Binaural::new(head, rate), pans: [0.0; 8] }),
+            turned: Turned::new(rate),
+            flanks: [(); 2].map(|_| Flank { ear: Binaural::new(head, rate), pans: [0.0; 8] }),
         };
         let bed = || Bed {
             gens: Default::default(),
@@ -268,7 +274,7 @@ impl Mixer {
                     p.now = Placing { gain: 0.0, body: 0.0, ..at };
                     p.line.clear();
                     p.lp.clear();
-                    p.flanks.iter_mut().for_each(|f| f.unlike.clear());
+                    p.turned.clear();
                 }
             }
             Order::Place(i, at) => {
@@ -351,7 +357,7 @@ impl Mixer {
         self.blooms.fill(0.0);
         self.lfe.fill(0.0);
         self.body.fill(0.0);
-        self.ride.run(&self.clips);
+        self.ride.run();
         self.world = [self.world[1], self.ride.world()];
         for i in 0..self.points.len() {
             if self.points[i].live {
@@ -395,21 +401,22 @@ impl Mixer {
         let (b0, b1) = (p.now.body * s0, p.to.body * s1);
         let (l0, l1) = (p.now.late * rate, p.to.late.min(LATEST) * rate);
         let dir = head * p.now.dir.lerp(p.to.dir, 0.5).normalize_or(Vec3::Z);
-        // (A wide thing: its middle as a point, and two flanks unlike it and each other, each from its side.)
+        // (A wide thing: all of it from its middle, and from its flanks what makes the one unlike the other.)
         let share = flanks(p.to.wide);
-        let (middle, flank) = ((1.0 - share).sqrt(), (0.5 * share).sqrt());
+        let middle = 1.0 / (1.0 + share * share).sqrt();
+        let flank = share * middle * GIVEN[usize::from(matches!(ears, Ears::Headphones(_)))];
         let old = p.pans;
         let was = [p.flanks[0].pans, p.flanks[1].pans];
         match ears {
             Ears::Speakers(l) => pan(l, dir, 0.0, &mut p.pans),
-            Ears::Headphones(_) => p.ear.toward(dir),
+            Ears::Headphones(_) => p.ear.toward_as(dir, p.to.as_is),
         }
         if share > 0.0 {
             for (f, side) in p.flanks.iter_mut().zip([-1.0f32, 1.0]) {
                 let dir = Quat::from_rotation_y(side * p.to.wide) * dir;
                 match ears {
                     Ears::Speakers(l) => pan(l, dir, 0.0, &mut f.pans),
-                    Ears::Headphones(_) => f.ear.toward(dir),
+                    Ears::Headphones(_) => f.ear.toward_as(dir, p.to.as_is),
                 }
             }
         }
@@ -426,8 +433,8 @@ impl Mixer {
             loud = loud.max(all.abs());
             let a = all * middle;
             if share > 0.0 {
-                for (f, was) in p.flanks.iter_mut().zip(&was) {
-                    let v = f.unlike.run(all) * flank;
+                let apart = p.turned.run(all) * flank;
+                for ((f, was), v) in p.flanks.iter_mut().zip(&was).zip([apart, -apart]) {
                     match ears {
                         Ears::Speakers(l) => {
                             for (c, _) in l.speakers() {
