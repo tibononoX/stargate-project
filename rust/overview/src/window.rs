@@ -60,6 +60,10 @@ impl Drawn {
         ctx.all_styles_mut(|s| {
             s.animation_time = 0.0;
             s.visuals.text_cursor.blink = false;
+            // (A bar pointed at is brighter, never wider: the owner, 2026-12-25, "turn the bar a bit brighter, but not enlarge it". It is caught from a little beside it too.)
+            let bar = &mut s.spacing.scroll;
+            bar.bar_width = bar.floating_width;
+            bar.interact_background_opacity = bar.active_background_opacity;
         });
         Drawn { ctx, painter: Painter::default(), kept: Kept::default() }
     }
