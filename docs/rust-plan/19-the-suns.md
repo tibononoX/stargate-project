@@ -2,7 +2,7 @@
 
 Part of [RUST_PLAN](../RUST_PLAN.md); the plan of the phase "The suns" of [finishing the game](14-finishing-the-game.md), which comes right
 after [the new light](15-the-new-light.md) and sits on it. **Researched and planned on 2026-12-23; step 1 done on 2026-12-24, with [the measures asked for before step 2](19-the-suns/04-the-steps.md#to-measure-first); the owner took every choice
-as recommended, the same day; steps 2 and 3 done on 2026-12-25; steps 4 and 5 the same day, with P3W-451 as in its episode and the gas a storm throws; dead stars from close (5d) added to it that day, not begun; step 6, the owner's yes, waits for their eye. On the owner's word of that day: "Finish the sun plan, the new light is fully done".** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
+as recommended, the same day; steps 2 and 3 done on 2026-12-25; steps 4 and 5 the same day, with P3W-451 as in its episode, the gas a storm throws and the loops its flare leaves (5e, asked for with NASA's film that day); dead stars from close (5d) added to it that day, not begun; step 6, the owner's yes, waits for their eye. On the owner's word of that day: "Finish the sun plan, the new light is fully done".** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
 into account stargate's lore"; and 2026-12-21 ([06](06-the-phases.md), "To do after phase 9"): rework the sun as it is drawn, its colour and its
 light in space, and how it lights the ground; there realism may give way a little, for worlds that look more of science fiction.
 
@@ -15,7 +15,7 @@ light in space, and how it lights the ground; there realism may give way a littl
 | [03-the-lore.md](19-the-suns/03-the-lore.md) | Every episode and film found where a sun matters, as a table; where the show and the science differ, and which we take |
 | [04-the-steps.md](19-the-suns/04-the-steps.md) | The steps with what done means, hours as guesses, what to measure first, the risks, what is left out |
 | [05-flares-and-ovals.md](19-the-suns/05-flares-and-ovals.md) | The two rules the owner said yes to on 2026-12-24, ready to build: red dwarfs' daily flares, hot stars' oval; what a player will meet of each; a great flare's figure to put right |
-| [06-from-close.md](19-the-suns/06-from-close.md) | Steps 5 to 5d: the suns from close, P3W-451 as in its episode, the gas a storm throws, all built; neutron stars, pulsars and magnetars from close, planned |
+| [06-from-close.md](19-the-suns/06-from-close.md) | Steps 5 to 5e: the suns from close, P3W-451 as in its episode, the gas a storm throws, the loops that rain after it, all built; neutron stars, pulsars and magnetars from close, planned |
 
 ## In short
 

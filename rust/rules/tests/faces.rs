@@ -202,6 +202,12 @@ fn a_flare_s_gas_is_the_storm_the_aurora_reads() {
                 met += 1;
             }
             assert!(seen.out < rules::face::THROWN_SEEN);
+            // (And its loops stand where it left, from its flash on, for ten hours of life.)
+            let hours = |h: f64| flares.rained(flash + h * 60.0 * MINUTE).filter(|r| r.strength == storm.strength).map(|r| (r.hours, r.at));
+            if let (Some((h, at)), Some(gas)) = (hours(1.0), flares.thrown(flash).filter(|g| g.strength == storm.strength)) {
+                assert!((h - 1.0).abs() < 1e-6 && at == gas.at, "seed {seed}: {h} h, {at:?}");
+            }
+            assert!(hours(-0.1).is_none() && hours(10.1).is_none(), "seed {seed}");
         }
     }
     assert!(met > 200, "{met} storms' gas");

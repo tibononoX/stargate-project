@@ -1,4 +1,4 @@
-# The suns from close: steps 5 to 5d
+# The suns from close: steps 5 to 5e
 
 Part of [the suns](../19-the-suns.md); the steps themselves are in [04-the-steps.md](04-the-steps.md).
 
@@ -41,6 +41,16 @@ The owner, 2026-12-25: "Are you gonna add visual solar flares?"; "Gas ejected in
 - **When relevant**: the stars that send storms, those that boil (F to M). A star too hot to boil, a dead one, a giant throw none; a red dwarf's small daily flares neither, having no storm.
 - **What is drawn** (`sunThrown_`, `close.wgsl`): an arch of twisted threads on two feet, pink, paler as it thins; a faint front before it; a dark red shade over the disc. From close alone, out of any air.
 - **Put right with it**: a flare stood on the side of its star the eye was on, and went round with it; it stands where its world sees it.
+
+## Step 5e, loops that rain (2026-12-25)
+
+The owner, 2026-12-25, with NASA's film of the flare of 19 July 2012 (kept: `clips/coronal-rain…` and six moments of it, tag "Coronal rain"): "We also need this kind of effect".
+
+- **What it shows**: a flare leaves a row of loops standing on two lines of feet, white hot and full at first; new ones form over the old, so the whole grows; as each cools its gas gathers in drops and falls down both its legs, brighter and brighter near the ground, for most of a day.
+- **What is built**: a storm's flare leaves them where it stood (`Flares::rained`, `rules/src/face.rs`), ten hours of life, ten minutes of play: some eighteen loops of three strands, turned and leaning each a little; the drops fall the whole way in some twenty seconds of play (`sunRain_`, `sunDrops_`, `close.wgsl`). The small
+  arches a stormy sun always has rain a little too.
+- **Liberties**: they are seen with the eye alone (in truth in one far ultraviolet color; to the eye the drops are the pink of hydrogen), warm white to orange-pink rather than the film's false red; and twice as high as the greatest, a quarter of the star's radius, or one would have to be very near to see them.
+- **When relevant**: as the gas, on the stars that send storms alone; for ten minutes of play after a flash.
 
 ## Step 5d, dead stars from close (planned)
 

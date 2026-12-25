@@ -5,7 +5,7 @@ use base::sums::{asin, atan2, exp, log, log10, pow, sin, sin_cos, smooth};
 use rules::bodies::SystemBody;
 use rules::collapsed::{collapsed, from_its_world};
 use rules::ephemeris::EARTH_PACE;
-use rules::face::{Face, Flare, Flares, SmallFlares, THROWN_SEEN, Thrown, both, color_of, face_of, flare_of};
+use rules::face::{Face, Flare, Flares, RAINS, Rained, SmallFlares, THROWN_SEEN, Thrown, both, color_of, face_of, flare_of};
 use rules::heavens::{AU_M, SkySystem};
 use rules::light::air::{SUN_WIDE, sun_left};
 use rules::light::star_light::eye_share;
@@ -59,6 +59,8 @@ const CLOSE: [f64; 2] = [2.5 * PI / 180.0, 6.0 * PI / 180.0];
 const CLOSE_HELD: f64 = 0.7;
 const CLOSE_WHITE: f64 = 0.35;
 const BOILS: f64 = 1.2e6;
+/// How high the greatest flare's loops stand in the end, in the star's radii.
+const LOOPS: f64 = 0.27;
 /// A black hole's radius, m, for each of the Sun's mass; from how many of them away its bending of the light is drawn (past them, by no more than a pixel or two), or once its
 /// disc is so wide in the view, its radius in radians; its disc's streaks from so many to so many.
 const HOLE_WIDE: f64 = 2953.0;
@@ -144,6 +146,8 @@ pub struct SunFace {
     pub flare: Option<Flare>,
     /// The gas its last storm threw, while it is seen.
     pub thrown: Option<Thrown>,
+    /// The loops its last flare left, down which gas rains.
+    pub rained: Option<Rained>,
     /// The ways to its zero meridian, a quarter turn on and to its north, the sky's.
     axes: [V3; 3],
     /// The way from it to its world, the sky's too: the side of it that flares.
@@ -188,6 +192,8 @@ pub struct SunTold {
     pub burns: [f32; 4],
     pub thrown: [f32; 4],
     pub gas: [f32; 4],
+    pub loops: [f32; 4],
+    pub rain: [f32; 4],
     pub seen: [f32; 4],
     pub prime: [f32; 4],
     pub shape: [f32; 4],
@@ -272,10 +278,12 @@ impl Sky {
             f.axes = axes.map(|v| in_sky(frame, v));
             f.flare = both(f.great.as_ref().and_then(|g| g.at(time)), f.small.as_mut().and_then(|s| s.at(time)));
             f.thrown = f.great.as_ref().and_then(|g| g.thrown(time));
+            f.rained = f.great.as_ref().and_then(|g| g.rained(time));
             if let Some(o) = self.ordered.filter(|_| n == 0) {
                 let after = (time - o.at) * EARTH_PACE / 60_000.0;
                 f.flare = both(f.flare, flare_of(&f.face, o.adds, after));
                 f.thrown = f.great.as_ref().filter(|_| o.adds > 0.0).and_then(|g| g.thrown_of(after)).or(f.thrown);
+                f.rained = f.great.as_ref().filter(|_| o.adds > 0.0).and_then(|g| g.rained_of(after)).or(f.rained);
             }
             // (As much of them as the player's comfort has.)
             let much = self.rays.clamp(0.0, 1.0);
@@ -309,7 +317,7 @@ impl Sky {
         let small = SmallFlares::of(star, self.suns.seed);
         let look = Look::of(star, &face, oval_of(home, star, self.suns.seed), self.suns.seed);
         into.truncate(n);
-        into.push(SunFace { body, made: time, face, look, spots, many, great, small, flare: None, thrown: None, axes: [[0.0; 3]; 3], to_world: UP, flares: [1.0; 3] });
+        into.push(SunFace { body, made: time, face, look, spots, many, great, small, flare: None, thrown: None, rained: None, axes: [[0.0; 3]; 3], to_world: UP, flares: [1.0; 3] });
     }
     /// Another sun's light beside the sun's, `share` what it warms beside it, `k` its place among them; the faces now, and the sun's light with its flare.
     pub(super) fn beside(&self, body: usize, k: usize, share: f64, (faces, star): (&[SunFace], V3)) -> V3 {
@@ -491,12 +499,22 @@ impl Sky {
             // (The sky's ways are the land's in a mirror.)
             let along = cross3(to_world, across);
             let stands = |[x, y]: [f64; 2]| add3(add3(scale3(along, x), scale3(across, y)), scale3(to_world, (1.0 - x * x - y * y).max(0.0).sqrt()));
+            let lying = |up: V3, lies: f64| {
+                let east = unit(cross3(across, up));
+                let (sin, cos) = sin_cos(lies);
+                add3(scale3(east, cos), scale3(cross3(up, east), sin))
+            };
+            if let Some(x) = f.rained.filter(|_| near > 0.0) {
+                let up = stands(x.at);
+                // (They grow while they stand, new ones over the old: fast, then slower. Twice as high as the Sun's own: a liberty, or they are seen from very close alone.)
+                let high = LOOPS * (0.45 + 0.55 * x.strength) * (0.45 + 0.55 * (x.hours / RAINS).sqrt()) * smooth(-0.05, 0.25, x.hours);
+                s.loops = four(up, high);
+                s.rain = four(lying(up, x.lies), x.hours);
+            }
             if let Some(x) = f.thrown.filter(|_| near > 0.0) {
                 let up = stands(x.at);
-                let east = unit(cross3(across, up));
-                let (sin, cos) = sin_cos(x.lies);
                 s.thrown = four(up, x.out);
-                s.gas = four(add3(scale3(east, cos), scale3(cross3(up, east), sin)), x.strength * smooth(1.0, 0.45, x.out / THROWN_SEEN));
+                s.gas = four(lying(up, x.lies), x.strength * smooth(1.0, 0.45, x.out / THROWN_SEEN));
             }
             if let Some(x) = f.flare {
                 let way = stands(x.at);

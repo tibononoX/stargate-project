@@ -208,6 +208,16 @@ pub struct Thrown {
     /// Its storm's strength.
     pub strength: f64,
 }
+/// The loops a storm's flare leaves standing on its star, down which its gas rains for hours of life once it cools.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rained {
+    /// Where, and which way they lie: as `Thrown`, for they stand where its gas left.
+    pub at: [f64; 2],
+    pub lies: f64,
+    /// How long since the flash, in hours of life: up to `RAINS`.
+    pub hours: f64,
+    pub strength: f64,
+}
 /// Which of a system's stars flares at its gate's world, and by what clock: the one whose wind its field feels most (`SpaceWeather::of`). Kept; asked each beat.
 #[derive(Clone, Copy, Debug)]
 pub struct Flares {
@@ -241,7 +251,9 @@ const FAINTEST: f64 = 1e-6;
 /// The numbers of where a flare stands: a stream of its own.
 const PLACE: u32 = 2031;
 /// Where one made to order does.
-const ORDERED_AT: [f64; 2] = [0.5, 0.0];
+const ORDERED_AT: [f64; 2] = [0.86, 0.15];
+/// How long the loops a flare leaves stand and rain, hours of life (19 July 2012: the better part of a day, most of it in the first ten hours).
+pub const RAINS: f64 = 10.0;
 /// The Sun's radius, AU.
 const SUN_RADIUS: f64 = 1.0 / 215.03;
 /// A storm's gas is seen from so far over its star's ground to so far, in its radii: past that it is too thin.
@@ -350,6 +362,22 @@ impl Flares {
         let (flash, slot, strength) = last?;
         let (at, lies) = self.stands(slot);
         Some(Thrown { at, lies, out: self.gone(strength, now - flash), strength })
+    }
+    /// The loops its last storm's flare left, while they rain.
+    pub fn rained(&self, now: f64) -> Option<Rained> {
+        let hour = HOUR * LIFE;
+        // (A storm begins as long after its flash as its wind takes: in one of these slots.)
+        let (soonest, latest) = (now - RAINS * hour + self.crosses(1.0), now + self.crosses(0.0));
+        let storms = (SpaceWeather::slot(soonest) - 1..=SpaceWeather::slot(latest) + 1).filter_map(|slot| Some((slot, self.weather.from_its_star(slot)?)));
+        let since = |storm: &Storm| (now - self.flash(storm)) / hour;
+        let (slot, storm) = storms.filter(|(_, s)| (0.0..RAINS).contains(&since(s))).min_by(|a, b| since(&a.1).total_cmp(&since(&b.1)))?;
+        let (at, lies) = self.stands(slot);
+        Some(Rained { at, lies, hours: since(&storm), strength: storm.strength })
+    }
+    /// Those of a flare made to order, the greatest storm's.
+    pub fn rained_of(&self, minutes: f64) -> Option<Rained> {
+        let hours = minutes / 60.0;
+        (0.0..RAINS).contains(&hours).then_some(Rained { at: ORDERED_AT, lies: 0.35, hours, strength: 1.0 })
     }
     /// The gas of a flare made to order (`flare_of`), of the greatest storm's, so many minutes of life after it.
     pub fn thrown_of(&self, minutes: f64) -> Option<Thrown> {
