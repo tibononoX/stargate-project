@@ -358,6 +358,23 @@ impl Screens {
             }
         }
     }
+    /// So much later: a screen on its way in or out.
+    fn goes_on(&mut self, dt: f64) {
+        let still = self.settings.game.motion <= 0.0;
+        let want = if self.shown.is_some() { 1.0 } else { 0.0 };
+        self.open = if still {
+            want
+        } else if want > self.open {
+            (self.open + (dt / OPENS) as f32).min(1.0)
+        } else if want < self.open {
+            (self.open - (dt / SHUTS) as f32).max(0.0)
+        } else {
+            want
+        };
+        if self.open <= 0.0 && self.shown.is_none() {
+            self.drawn = None;
+        }
+    }
     /// A frame: what was done to the window, where one is. Gives what is to be drawn, and what is asked.
     pub fn frame(&mut self, input: &mut Input, here: &Here) -> (&Shapes, Asked) {
         let mut asked = Asked::default();
@@ -412,20 +429,7 @@ impl Screens {
         self.booked = here.book.is_some() && self.shown.is_none() && !here.tunnel;
         let dt = (input.time - self.last).clamp(0.0, 0.1);
         self.last = input.time;
-        let still = self.settings.game.motion <= 0.0;
-        let want = if self.shown.is_some() { 1.0 } else { 0.0 };
-        self.open = if still {
-            want
-        } else if want > self.open {
-            (self.open + (dt / OPENS) as f32).min(1.0)
-        } else if want < self.open {
-            (self.open - (dt / SHUTS) as f32).max(0.0)
-        } else {
-            want
-        };
-        if self.open <= 0.0 && self.shown.is_none() {
-            self.drawn = None;
-        }
+        self.goes_on(dt);
         self.out.clear();
         if here.toast != self.toasted.0 {
             self.toasted = (here.toast, input.time);
