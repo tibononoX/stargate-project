@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { behind, commands, heavy, named, ours, paceTold, planAsked, shortName, unfinished, untold } from './workflowHook.mjs';
+import { behind, commands, heavy, named, ours, paceTold, planAsked, shortName, unfinished, untold, wideReads } from './workflowHook.mjs';
 
 // (Each of these starts programs, and beside two builds a start takes seconds: the usual 5 s and 10 s are too short there.)
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
@@ -148,7 +148,7 @@ beforeAll(() => {
   mkdirSync(path.join(repo, 'scripts'), { recursive: true });
   mkdirSync(path.join(repo, 'rust'));
   mkdirSync(turns, { recursive: true });
-  cpSync(path.join(import.meta.dirname, 'workflowHook.mjs'), path.join(repo, 'scripts', 'workflowHook.mjs'));
+  for (const f of ['workflowHook.mjs', 'piece.mjs']) cpSync(path.join(import.meta.dirname, f), path.join(repo, 'scripts', f));
   writeFileSync(path.join(repo, 'rust', 'Cargo.toml'), '');
   git('init', '-q', '-b', 'rust-conversion');
   git('add', '.');
@@ -305,6 +305,49 @@ test('a list of the game too long is told as it is committed or handed over, to 
   expect(does('git commit -am x')).not.toContain('letters');
   for (const [at, was] of were) git(at, 'reset', '-q', '--hard', was);
   rmSync(path.join(repo, 'scripts', 'docsCheck.mjs'));
+});
+
+test('files of code read by hundreds of lines are told from the rest', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'wide-'));
+  mkdirSync(path.join(at, 'rust'));
+  for (const f of ['rust/a.rs', 'b.md', 'c.mjs']) writeFileSync(path.join(at, f), 'x\n'.repeat(400));
+  writeFileSync(path.join(at, 'few.rs'), 'x\n'.repeat(40));
+  const lines = (line) => wideReads(line, at).map((f) => f.lines);
+  try {
+    for (const line of ['cat rust/a.rs', 'cd rust && cat a.rs', 'cat c.mjs | cut -c1-200', "sed -n '1,$p' rust/a.rs", `cat "${at}/rust/a.rs" 2>/dev/null`]) expect([line, lines(line)]).toEqual([line, [401]]);
+    expect(lines('sed -n 20,300p rust/a.rs')).toEqual([281]);
+    expect(lines("sed -n '1,150p;200,320p' rust/a.rs")).toEqual([271]);
+    expect(lines('cat rust/a.rs | head -300; head -n 260 c.mjs')).toEqual([300, 260]);
+    for (const line of ['cat few.rs b.md', 'sed -n 1,250p rust/a.rs', 'cat rust/a.rs | grep x', 'cat rust/a.rs | head', 'cat rust/a.rs > c.mjs', 'cat $S/a.rs', "sed -i 's/x/y/' rust/a.rs", 'grep -n x rust/a.rs', 'cat gone.rs', 'git log | head -400']) expect([line, lines(line)]).toEqual([line, []]);
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
+});
+
+test('a file read wide has its outline spoken of once, and what was in hand is given back after a summing up', () => {
+  const git = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: tree, stdio: 'ignore' });
+  const looks = (command, at = tree) => run({ hook_event_name: 'PreToolUse', session_id: 'reads', tool_input: { command } }, at).additionalContext;
+  const wide = 'cat rust/moss.rs';
+  writeFileSync(path.join(tree, 'rust', 'moss.rs'), `/// Grows.\nfn grow() {}\n${'// x\n'.repeat(300)}`);
+  git('add', '.');
+  git('commit', '-q', '-m', 'Moss, not built yet');
+  writeFileSync(path.join(tree, 'rust', 'fern.rs'), 'fn unrolls() {}\n');
+  looks('git status');
+  expect(looks(wide)).toMatch(/^303 lines of moss\.rs at once\. .*scripts\/piece\.mjs <file>/);
+  expect(looks(wide)).toBeUndefined();
+  // (Summed up: said again, and its files in short, the uncommitted and the committed, once.)
+  expect(run({ hook_event_name: 'SessionStart', source: 'compact', session_id: 'reads' }).additionalContext).toContain('scripts/piece.mjs <file>');
+  const back = looks(wide);
+  expect(back).toMatch(/lines of moss\.rs at once/);
+  expect(back).toMatch(/changing before the summing up[\s\S]*rust\/moss\.rs \(303 lines\)\n +2 fn grow\(\) {2}\/\/ Grows/);
+  expect(back).toContain('1 fn unrolls()');
+  expect(back.length).toBeLessThan(10_000);
+  expect(looks('git status')).toBeUndefined();
+  // (A start of another kind gives nothing back.)
+  run({ hook_event_name: 'SessionStart', source: 'resume', session_id: 'reads' });
+  expect(looks('git status')).toBeUndefined();
+  rmSync(path.join(tree, 'rust', 'fern.rs'));
+  git('reset', '-q', '--hard', 'HEAD~1');
 });
 
 test('what it cannot read never stops a session', () => {
