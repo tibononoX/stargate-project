@@ -156,7 +156,7 @@ used to that lamp sees it; the land and the stars outside its light stay as they
   through the water; a thin white line and a soft pale glow as it goes through.
 - **The water has no rim seen from in there** (the owner, the same day: "The way the event horizon blend with what's behind should be improved"): whole in its middle, thinner and thinner outwards, the
   place's streaks showing through it more and more, its glints finer, then gone, its light going on into the place. Never a disc with an edge.
-- **Its foot goes softly into the ground** (the owner, the same day: "a little 'blending' effect at the bottom of the EH where it meets the ground"): it thins out over its last 7 cm (13 were "a bit too soft"), a little unevenly, along the ground
+- **Its foot goes softly into the ground** (the owner, the same day: "a little 'blending' effect at the bottom of the EH where it meets the ground"): it goes down into it ("more 'in the ground'", never cut over it) and thins out there over 7 cm (13 were "a bit too soft"), a little unevenly, along the ground
   as it lies, that ground seen through it; no line, no foam, nothing painted on either.
 - **The water ripples round whatever is in it for as long as it is** (the owner, the same day: "a constant ripple effect playing, visible in 1st and 3rd person, shaping like what is getting
   inside"): small waves of the water itself, tilting its glints and its blue, close round the body's own cut in it, a rim or two a hand wide and none 0.3 m away, as in the owner's clip; seen from
