@@ -115,7 +115,7 @@ pub fn back(r: &Read, over: Span, clock: Clock, now: i64) -> Back {
     let tiles = tiles(&jobs, &stretches, caught.len(), from, now);
     let row = |t: &&Past, good: bool| Row {
         when: clock.when(t.ended, now),
-        job: Some(jobbed(if t.kind == SEVERAL { does(t).1 } else { &t.kind }, t.timing, false)),
+        job: Some(jobbed(&t.who, if t.kind == SEVERAL { does(t).1 } else { &t.kind }, t.timing, false)),
         who: who[t.who.as_str()].clone(),
         text: t.about.to_string(),
         end: took(t.ended - t.started),

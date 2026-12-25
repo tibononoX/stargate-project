@@ -87,15 +87,18 @@ pub enum Job {
     Pictures,
     Tests,
     Build,
+    /// Whatever the session that merges does: a finished work on its way into the game.
+    Merge,
     Other,
 }
 fn job(t: &turns::Ticket) -> Job {
-    jobbed(&t.kind, t.timing, t.play)
+    jobbed(&t.who, &t.kind, t.timing, t.play)
 }
-fn jobbed(kind: &str, timing: bool, play: bool) -> Job {
+fn jobbed(who: &str, kind: &str, timing: bool, play: bool) -> Job {
     match kind {
         _ if play => Job::Yours,
         _ if timing => Job::Timing,
+        _ if who == turns::MERGES => Job::Merge,
         turns::OPENS => Job::Copy,
         "pictures" => Job::Pictures,
         "tests" => Job::Tests,
@@ -570,6 +573,7 @@ fn about(t: &turns::Ticket) -> String {
         Job::Pictures => "It runs the game to take pictures.",
         Job::Tests => "It runs tests or checks.",
         Job::Build => "It builds a program.",
+        Job::Merge => "It brings sessions' finished work into the game: put together, built, tested, looked at.",
         Job::Copy => "It opens a copy of the game or of the editor, for the session to drive.",
         Job::Other => return plain(t),
     };

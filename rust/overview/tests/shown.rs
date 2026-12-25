@@ -529,8 +529,8 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
 #[test]
 fn each_kind_of_job_has_an_icon_of_its_own() {
     let of = |kind: &str, timing: bool, play: bool| Ticket { id: format!("{kind}{timing}{play}"), kind: kind.into(), timing, play, started: Some(NOW), ..Ticket::default() };
-    let tickets = [of("", true, true), of("", true, false), of("open", false, false), of("pictures", false, false), of("tests", false, false), of("build", false, false), of("", false, false)];
-    let kinds = [Job::Yours, Job::Timing, Job::Copy, Job::Pictures, Job::Tests, Job::Build, Job::Other];
+    let tickets = [of("", true, true), of("", true, false), of("open", false, false), of("pictures", false, false), of("tests", false, false), of("build", false, false), Ticket { id: "m".into(), who: "merging".into(), ..of("tests", false, false) }, of("", false, false)];
+    let kinds = [Job::Yours, Job::Timing, Job::Copy, Job::Pictures, Job::Tests, Job::Build, Job::Merge, Job::Other];
     let mut all = All::made();
     all.turns.done = tickets.iter().rev().map(|t| Done { ticket: t.clone(), ended: NOW, good: true, load: None }).collect();
     (all.turns.running, all.turns.next) = (tickets.to_vec(), tickets.to_vec());
