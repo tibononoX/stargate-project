@@ -31,8 +31,6 @@ fn main_() {
   // Its own light, and what of it spreads.
   var glow: vec3f = vec3f(0.0);
   var halo: vec3f = vec3f(0.0);
-  // How much of the light side's tone.
-  var tone: f32 = past_dhd(lit, 0.42);
   let grained: vec3f = grain_dhd(n) * select(bronze.tint, vec3f(mix(1.0, dot(bronze.tint, vec3f(0.3, 0.59, 0.11)), 0.35)), v_part_dhd == 3);
   if (v_part_dhd == 3 || v_part_dhd == 4) {
     var k: vec4f = dh.u_keys[v_key];
@@ -89,7 +87,6 @@ fn main_() {
       glow = bright * (mix(mix(COPPER, PEACH, 0.62), PEACH, ink) * k.x + mix(mix(BLUE, ICE, 0.4), ICE, ink) * k.y);
       halo = mix(0.6 * bright, 1.0, ink) * (ORANGE * k.x + BLUE * k.y);
     }
-    tone = 1.0;
   } else if (v_part_dhd == 0) {
     c = vec3f(0.184, 0.168, 0.156) * grained;
     var lines: f32 = max(max(arc(p, vec2f(-0.575, -0.03), 0.085), arc(p, vec2f(-0.3, 0.62), 0.6)), max(arc(p, vec2f(-0.98, 0.42), 0.56), arc(p, vec2f(-0.2, -0.95), 0.62)));
@@ -98,7 +95,6 @@ fn main_() {
     // The shade the dial and the rim make on it.
     let r: f32 = length(p);
     c *= 1.0 - 0.45 * (1.0 - past_dhd(r, 0.438));
-    tone = past_dhd(lit, 0.7);
   } else if (v_part_dhd == 1) {
     c = vec3f(0.214, 0.195, 0.18) * grained;
     // Strokes cut across it, in pairs, a little aslant.
@@ -107,7 +103,6 @@ fn main_() {
     var strokes: f32 = max(max(line_dhd(at0 + 0.1, 0.0016), line_dhd(at0 + 0.14, 0.0016)), max(line_dhd(at0 + 0.21, 0.0016), line_dhd(at0 - 0.17, 0.0016)));
     strokes = max(strokes, max(max(line_dhd(at0 - 0.23, 0.0016), line_dhd(at0 - 0.86, 0.0016)), max(line_dhd(at0 + 0.84, 0.0016), line_dhd(at0 + 0.9, 0.0016))));
     c = mix(c, vec3f(0.484, 0.437, 0.377), 0.6 * strokes);
-    tone = past_dhd(lit, 0.5);
     body = c;
     // The small pattern round its foot: a band of close-set cuts, outside and below.
     let outside: f32 = dot(normalize(p), n.xz);
@@ -132,10 +127,8 @@ fn main_() {
     lines = max(lines, line_dhd(tall - 0.656 - 0.9 * lean2 + 0.06, 0.0024));
     c = vec3f(0.215, 0.194, 0.178) * grained;
     c = mix(c, vec3f(0.607, 0.551, 0.47), 0.75 * lines);
-    // Under the dish's shadow, a crisp edge to it.
-    c *= 1.0 - 0.42 * (1.0 - past_dhd(tall + 0.12 * flat_.x, 0.410));
+    // (No shade of the dish painted on it: what the light does there is the sun's maps' to say.)
     c *= 1.0 - 0.45 * past_dhd(tall, 0.808);
-    tone = past_dhd(lit, 0.2);
   } else if (v_part_dhd == 8) {
     let tall: f32 = -dot(v_at, UP);
     c = mix(vec3f(0.049, 0.046, 0.043), vec3f(0.106, 0.097, 0.091), line_dhd(fract(tall * 26.0) - 0.5, 0.18));
@@ -144,15 +137,12 @@ fn main_() {
   } else if (v_part_dhd == 2) {
     // Its top nearly black between the keys, a lighter edge, dark walls.
     c = select(select(vec3f(0.076, 0.072, 0.069), vec3f(0.237, 0.218, 0.197), n.y > 0.3), vec3f(0.05, 0.048, 0.047), n.y > 0.97);
-    tone = 1.0;
   } else if (v_part_dhd == 5) {
     // The pleats: nearly black.
     c = vec3f(0.235, 0.217, 0.200);
-    tone = 1.0;
   } else if (v_part_dhd == 11) {
     // The band and its teeth, a dark line_dhd where the dome goes in; lit by the dome, blue when it is the next thing to press.
     c = mix(vec3f(0.045, 0.042, 0.04), vec3f(0.354, 0.329, 0.301), past_dhd(length(p), 0.1163));
-    tone = 1.0;
     glow = 0.85 * BLUE * dh.u_dome.w;
     halo = 0.4 * glow;
   } else {
@@ -178,7 +168,6 @@ fn main_() {
   }
   let hollow_: f32 = select(select(select(0.0, 0.35, v_part_dhd == 9), 0.45, v_part_dhd == 0), 0.75, v_part_dhd == 4);
   c = standsIn_(c, v_world, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.25, hollow_, 0.7 * length(fwidth(v_world)), dh.u_foot, dh.u_aged, dh.u_moss);
-  tone *= openAt(v_world, mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n) * v_shine_dhd.w;
   // (Lit, a key, its symbol, the dome are of their lamp's colours by the day's light too; what glows is added below.)
   if (inLight()) {
     c = min(c + glow, vec3f(1.0));

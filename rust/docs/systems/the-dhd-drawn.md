@@ -57,7 +57,7 @@ Another gate's DHD: `Dhded::new` with its address and point of origin.
 
 The font read here, not a picture kept: each gate has its own keys and its own point of origin.
 
-**Not today's, on purpose, since 2026-12-25**: its bronze, from the owner's photographs of a prop (the show's references, tag `DHD: its metal close up`), and its light (the owner: "the way the jumper reflects light isn't the same as the rest"). Its keys stay brown: the prop's blue, violet and ochre were the owner's "awful" (2026-12-08).
+**Not today's, on purpose, since 2026-12-25**: its bronze, from the owner's photographs of a prop (the show's references, tag `DHD: its metal close up`), and its light (the owner: "the way the jumper reflects light isn't the same as the rest"). Its stand has no shade of its dish painted on it: today's darkens its upper half by 0.42 with a crisp edge, at any hour (the owner, the same day: "this weird shadow, darker half that shouldn't be here"). Its keys stay brown: the prop's blue, violet and ochre were the owner's "awful" (2026-12-08).
 
 ## Cost
 

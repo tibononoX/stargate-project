@@ -25,7 +25,7 @@ one dials on, and standing in front of the gate. One phase at a time (the workin
 - The look is the game's: flat, crisp tones, never marbled. In line with the gate since 2026-12-08 (the owner's request: "dark and a little brownish compared to the gate"; the keys'
   blue, violet and ochre patches "awful"): the gate's dark stone and grain (`gl3d.ts` `SPANGLE_GLSL`), a little browner, the keys' patches hardly apart, the unlit dome a little duller.
 
-- **In the Rust game, since 2026-12-25**: a bronze from the owner's photographs of a prop (near black, soft golden brown clouds, satin), lit as the jumper is; its keys as they were, never the
+- **In the Rust game, since 2026-12-25**: a bronze from the owner's photographs of a prop (near black, soft golden brown clouds, satin), lit as the jumper is; no painted shade over its stand's upper half; its keys as they were, never the
   prop's colours. rust/docs/systems/the-dhd-drawn.md.
 
 ## Phase 1: the dialling panel (done 2026-12-07, for the owner to try)
