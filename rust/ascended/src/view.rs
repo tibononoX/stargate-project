@@ -164,7 +164,7 @@ impl View {
     /// turned round a spot.
     pub fn of(card: &Card, (told, root): (&desk::told::Told, &Path), (mut flown, mut scene): (Flown, Scene), orbit: Option<crate::orbit::Aim>) -> Result<View, String> {
         flown.look_from_high(!told.old_look, card, &scene);
-        flown.old_suns = told.by.old_suns;
+        flown.old_suns = !told.by.new_suns;
         let size = scene.size();
         scene.resize(&card.device, &card.queue, size)?;
         let mut screened = Screened::reading(&root.join(desk::screened::FILE));
@@ -265,14 +265,14 @@ impl View {
         self.ran = loads || seen;
         // (Silenced where it is while it is not seen: its last beat's sounds would go on for ever.)
         if let Some(h) = &mut self.heard {
-            h.silence(!seen || self.its == Its::Hushed);
+            h.silence(!seen || self.its == Its::Hushed || self.flown.is_waded());
         }
         if !self.ran {
             return Ok(());
         }
         self.sized(card)?;
         self.watch.look(card, pool, &mut self.scene);
-        if let Some(h) = self.heard.as_mut().filter(|_| seen && self.its != Its::Hushed) {
+        if let Some(h) = self.heard.as_mut().filter(|_| seen && self.its != Its::Hushed && !self.flown.is_waded()) {
             h.beat(&self.flown, self.screened.input.time);
         }
         self.pads.read(&mut self.screened.input.pad);

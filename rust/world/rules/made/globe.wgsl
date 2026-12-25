@@ -218,11 +218,9 @@ var<private> canopyFar_: f32 = 0.0;
 
 var<private> woodsFar_: f32 = 0.0;
 
-// How the game's light is shown (docs/rust-plan/15-the-new-light, rust/docs/systems/the-light-shown.md). `fr.u_light.x` over a half: the scene's picture holds
-// light, in the eye's own units, and one pass gives it to the screen at the end (pass/tone.wgsl); else, as today, each program gives its own (`shown`) and the
-// picture holds the screen's numbers. A program that only lights ends in `dithered(asSeen(light))` in both; one that mixes what is painted in the screen's
-// numbers calls `shown`, and `painted` on what it mixed.
-fn inLight() -> bool { return fr.u_light.x > 0.5; }
+// How the game's light is shown (docs/rust-plan/15-the-new-light, rust/docs/systems/the-light-shown.md): the scene's picture holds light, in the eye's own units, and
+// one pass gives it to the screen at the end (pass/tone.wgsl). A program that only lights ends in `dithered(asSeen(light))`; one that mixes what is painted in the
+// screen's numbers calls `shown`, and `painted` on what it mixed.
 
 // The most a picture of light holds: 16 bits end at 65,504, and what is laid over it adds to it.
 const CEILING_: f32 = 60000.0;
@@ -233,12 +231,9 @@ fn noised(c: vec3f) -> vec3f {
   return c + (n - 0.5) / 255.0;
 }
 
-// What a program ends with: held to what its picture may hold (eight bits did it by themselves; a float keeps what is no number, and what passes white).
+// What a program ends with: held to what its picture may hold (a float keeps what is no number, and what passes white).
 fn dithered(c: vec3f) -> vec3f {
-  if (inLight()) {
-    return clamp(c, vec3f(0.0), vec3f(CEILING_));
-  }
-  return clamp(noised(c), vec3f(0.0), vec3f(1.0));
+  return clamp(c, vec3f(0.0), vec3f(CEILING_));
 }
 
 // The eye's night sight, a light for a light: what the rods see of it, as a blue-grey. Laid by each program, not once for the whole picture: a program alone knows how
@@ -277,10 +272,7 @@ fn shown(x: vec3f) -> vec3f { return encoded(curved(rodded(x))); }
 
 // Light, as the scene's picture holds it.
 fn asSeen(x: vec3f) -> vec3f {
-  if (inLight()) {
-    return min(rodded(x), vec3f(CEILING_));
-  }
-  return shown(x);
+  return min(rodded(x), vec3f(CEILING_));
 }
 
 // The curve undone: the brightest of the three has the same share of it in both its halves; the others by two steps of Newton's. (White is then 9.2 of the eye's
@@ -319,26 +311,17 @@ fn unencoded(c_in: vec3f) -> vec3f {
 
 // What is painted in the screen's numbers, as the scene's picture holds it: the light that is shown so.
 fn painted(c: vec3f) -> vec3f {
-  if (inLight()) {
-    return uncurved(unencoded(c));
-  }
-  return c;
+  return uncurved(unencoded(c));
 }
 // The same of a light that is added: none where it is painted black. (`encoded` shows all light under 0.0008 as black, so black is painted as that much of it:
 // added over a whole view, it lifted every dark place by one or two of 255.)
 fn paintedOn(c: vec3f) -> vec3f {
-  if (inLight()) {
-    return max(painted(c) - painted(vec3f(0.0)), vec3f(0.0));
-  }
-  return c;
+  return max(painted(c) - painted(vec3f(0.0)), vec3f(0.0));
 }
 // The same of what is laid over what is there, its colour told times how much of it there is (its fourth): nothing where there is none. (White held a little under:
 // at its full it is 9.2 of the eye's units, of which a tenth laid over the dark is half way to white already; at 0.98, 3.1.)
 fn paintedOver(c_in: vec4f) -> vec4f {
   let c: vec4f = clamp(c_in, vec4f(0.0), vec4f(1.0));
-  if (!inLight()) {
-    return c;
-  }
   if (c.w <= 0.0) {
     return vec4f(0.0);
   }
@@ -453,6 +436,10 @@ fn sunOnLand(up: f32, sun: f32) -> vec3f {
   return select(left, left * clamp(sun / 0.0094 + 0.5, 0.0, 1.0), isDry() > 0.5);
 }
 
+// The strongest other sun there, once `starLitAt` is asked: the way to it, its light, which `ambient` has as it falls on level ground (draw/shaders/falls/suns.wgsl).
+var<private> besideTo_: vec3f;
+var<private> besideLight_: vec3f;
+
 fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<function, vec3f>, from_: ptr<function, vec3f>) {
   let up: f32 = max(0.0, high - fr.u_land.x) / world_.R_;
   let sun: vec3f = carried(fr.u_sunAt, d, fr.u_chart[1]) * fr.u_chart;
@@ -461,6 +448,8 @@ fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<fun
   *ambient = star * fr.u_skyShows * skyLightAt(up, sun.y);
   *direct = sunDirect;
   *from_ = sun;
+  besideLight_ = vec3f(0.0);
+  var strong_: bool = true;
   // (Its other bodies' (light.ts starLight): by day only the bright (a second sun, a lit giant), a moon's a hundred-thousandth of the sun's or less. Each
   // through the air its own way; the strongest down its way, one within 3 degrees of it with it (a close pair's: one shadow), the rest as they light level
   // ground.)
@@ -483,11 +472,26 @@ fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<fun
       *direct += bodyDirect;
     } else if (dot(bodyDirect, vec3f(0.2126, 0.7152, 0.0722)) > now) {
       *ambient += (*direct) * max(0.0, (*from_).y);
+      if (strong_ && (*direct).y > besideLight_.y) {
+        besideLight_ = *direct;
+        besideTo_ = *from_;
+      }
       *direct = bodyDirect;
       *from_ = body;
+      strong_ = fr.u_bodyLight[m].w > 1.5;
     } else {
       *ambient += bodyDirect * max(0.0, body.y);
+      if (fr.u_bodyLight[m].w > 1.5 && bodyDirect.y > besideLight_.y) {
+        besideLight_ = bodyDirect;
+        besideTo_ = body;
+      }
     }
+  }
+  if (besideLight_.y > 0.0) {
+    var its_: vec3f = besideLight_;
+    var gone_: vec3f = vec3f(0.0);
+    mistVeil(high, &its_, &gone_, besideTo_.y);
+    besideLight_ = its_;
   }
   // (Through the weather's fog and dust over it: its direct light dimmed, the shade given what they scatter on down; docs/real-sky-plan/05 phase 6.)
   mistVeil(high, direct, ambient, (*from_).y);
@@ -792,23 +796,9 @@ fn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: ve
   return c;
 }
 
-// A light over what is there, both as `asSeen` gives them: added, as light is; by the screen's numbers, one laid over the other as a screen, which made the
-// added one up to three and a half times what it is (docs/render-tricks/07-light-in-true-amounts.md, 15.3).
-fn lightOver(c: vec3f, shines: vec3f) -> vec3f {
-  if (inLight()) {
-    return c + shines;
-  }
-  return 1.0 - (1.0 - min(c, vec3f(1.0))) * (1.0 - shines);
-}
-// What an air lets through of what is seen behind it, by colour: as it is on light; on the screen's numbers mostly grey, or what is behind turned orange.
-fn letThrough(through: vec3f) -> vec3f {
-  if (inLight()) {
-    return through;
-  }
-  return mix(vec3f(dot(through, vec3f(0.2126, 0.7152, 0.0722))), through, 0.25);
-}
+// What is seen through an air, by what it lets through of it, by colour, and the light it adds (all as `asSeen` gives them).
 fn throughAir(c: vec3f, through: vec3f, shines: vec3f) -> vec3f {
-  return lightOver(c * through, shines);
+  return c * through + shines;
 }
 
 // All of the planet and its air the way d (as the planet has it), over what is behind it; px: how much of the way a pixel is.
@@ -841,7 +831,7 @@ fn globeOver(behind: vec3f, d: vec3f, px: f32) -> vec3f {
       through *= far;
     }
   }
-  return throughAir(behind, letThrough(through), asSeen(fr.u_globe.z * light));
+  return throughAir(behind, through, asSeen(fr.u_globe.z * light));
 }
 
 fn ruggedHere(x: vec3f, m: vec4f) -> f32 {

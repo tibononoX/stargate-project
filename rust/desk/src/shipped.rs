@@ -124,10 +124,10 @@ impl Shipped {
     pub fn level(&self) -> usize {
         self.level
     }
-    /// A frame: where it is parked and how it is shown, the sun's way on the chart, the light where it is, the sun's near map's view (none:
-    /// it casts nothing there), the eye (none: out of the view).
+    /// A frame: where it is parked and how it is shown, the sun's way on the chart, the light where it is, the view of the sun's map drawn this frame, the near one or the other
+    /// sun's (none: it casts nothing there), the eye (none: out of the view).
     #[allow(clippy::too_many_arguments)]
-    pub fn beat(&mut self, (card, pool, now): (&Card, &Pool, bool), scene: &mut Scene, (parked, look): (&Parked, &Look), sun: [f64; 3], lit: &WorldLight, map: Option<&[f32; 16]>, seen: Option<&Seen>) -> Result<(), String> {
+    pub fn beat(&mut self, (card, pool, now): (&Card, &Pool, bool), scene: &mut Scene, (parked, look): (&Parked, &Look), sun: [f64; 3], lit: &WorldLight, map: Option<(usize, &[f32; 16])>, seen: Option<&Seen>) -> Result<(), String> {
         let by = (&card.device, &card.queue);
         scene.ship_begun();
         if let Some(s) = seen {
@@ -166,7 +166,7 @@ impl Shipped {
             scene.ship_put(by, &given, &glyphs)?;
             self.given[level] = true;
         }
-        if map.is_some() {
+        if map.is_some_and(|m| m.0 == draw::suns::NEAR) {
             self.cast = Some(*parked);
         }
         // (Drawn into the map as it moves, it stands there for that frame alone: what shades it from near by would blink.)
@@ -183,7 +183,7 @@ impl Shipped {
             Step::Draw(pass, part, table) => {
                 let (program, onto) = match pass {
                     Pass::Sun => ("shipSun", Onto::Sun),
-                    Pass::Cast => ("shipShade", Onto::Cast),
+                    Pass::Cast => ("shipShade", Onto::Cast(map.map_or(0, |m| m.0))),
                     Pass::Solid => ("ship", Onto::View),
                     Pass::Glass => ("shipGlass", Onto::View),
                     Pass::Glow => ("shipGlow", Onto::View),
@@ -195,7 +195,7 @@ impl Shipped {
             _ => {}
         };
         self.room.prepare((level, ship), parked, sun, look, &mut sink);
-        if let Some(m) = map {
+        if let Some((_, m)) = map {
             self.room.cast(ship, &m.map(f64::from), &mut sink);
         }
         if let Some(s) = seen {

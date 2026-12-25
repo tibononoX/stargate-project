@@ -222,7 +222,7 @@ impl Flown {
         if !a.scene.land(&card.queue, encoder, &place, squares, &a.over.land) {
             return None;
         }
-        a.over.light.look_at_suns(scene.new_light() && !self.old_suns, self.rays);
+        a.over.light.look_at_suns(!self.old_suns, self.rays);
         a.over.at(&b.at, view, squares, &self.when, &mut a.moment);
         if !a.scene.told(&card.queue, encoder, &a.moment, &a.over) {
             return None;

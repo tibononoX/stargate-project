@@ -1,23 +1,27 @@
 //! The Wormhole Viewer (docs/ascended-editor-plan/11-the-wormhole-viewer.md): a trip from one world's gate to another's as the game draws it
 //! (`desk::tunnelled`), in the place of the World's picture, on a bar: played, held, slower, looped, taken to any moment; the world it leads to there after as
-//! long as is asked; its numbers tried as they are moved. What is drawn out into lines as one steps in is the World's view as it was left (in the game, the
-//! place behind the water: AW2), and what one comes out on, its world too.
+//! long as is asked; its numbers tried as they are moved. Before it and after it, one goes in through the water and comes out of it at the gate of the world the
+//! World's view shows, by the game's own walk (`desk::wading`).
 pub mod asked;
 pub mod bar;
 pub mod clock;
 pub mod map;
 pub mod numbers;
+pub mod water;
 
 use std::time::Instant;
 
 use desk::card::Card;
 use desk::tunnelled::{EXPECTED, Shows, Tunnelled};
+use desk::wading::{self, Long, Waded, Way};
 use rules::canon::{CANON, Canon};
 use rules::galaxy::Galaxy;
 use sim::trip::{Ends, Trip, WORMHOLE, WormholeParams, seed_of};
 
 use crate::view::{Rides, View};
-use clock::{Clock, Moments, stepped};
+use asked::When;
+use clock::{Clock, Moments, Span, stepped};
+use water::Water;
 
 type V3 = [f64; 3];
 
@@ -25,6 +29,10 @@ type V3 = [f64; 3];
 pub const TAKES: f64 = 60.0;
 /// A clock gone on by more than this in a frame is gone to, s: the tunnel's own frames are no longer.
 const GOES: f64 = 0.2;
+/// Frames of a moment held before it is told to be seen, or kept as the last view left: its edges are smoothed over some.
+const STILL: u32 = 8;
+/// Played on into the tunnel, the last view of the water is no further than this from the moment one is taken, s.
+const NEAR: f64 = 0.12;
 
 /// What trip is asked: between which of `Wormhole::worlds`; how long the world there takes, s; for who asks for less motion; by which numbers.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -37,7 +45,7 @@ pub struct Asked {
 }
 
 /// That trip: the way its address draws through the galaxy, light years, how long it is, how far apart its ends are; as it begins; its moments.
-pub struct Way {
+pub struct Trail {
     of: Asked,
     pub points: Vec<V3>,
     pub long: f64,
@@ -52,13 +60,24 @@ pub struct Wormhole {
     /// The worlds a trip may be between: the canon ones with a place in the galaxy, by their names.
     pub worlds: Vec<(&'static Canon, V3)>,
     galaxy: Galaxy,
-    way: Option<Way>,
+    way: Option<Trail>,
+    /// In through the water and out of it: how one is seen there, its numbers; how long each takes in the world shown, if it has a gate.
+    pub water: Water,
+    pub ways: [Long; 2],
+    pub gate: bool,
+    /// The moment an order asked for, till those are known.
+    wanted: Option<When>,
+    /// Where one stands at the water, and the eye, while they are what is shown.
+    pub stood: Option<Waded>,
     tunnel: Option<Tunnelled>,
-    /// Which scene's picture was kept as the last view left: its world's seed, how many worlds its view has gone over to.
-    left: Option<(u32, u32)>,
+    /// Which scene a last view left was given of: its world's seed, how many worlds its view has gone over to. Which view of the water that was.
+    begun: Option<(u32, u32)>,
+    left: Option<((u32, u32), wading::Asked)>,
+    /// Frames the world has shown the same moment at its gate.
+    still: u32,
     beaten: Option<Instant>,
     /// The moment last drawn, by what was asked then.
-    drawn: Option<(f64, Asked)>,
+    drawn: Option<(f64, Asked, Water)>,
     /// Whether the picture it was drawn in is the one seen.
     seen: bool,
     pub rect: Option<[u32; 4]>,
@@ -69,7 +88,26 @@ impl Default for Wormhole {
         let galaxy = Galaxy::new();
         let mut worlds: Vec<_> = CANON.iter().filter_map(|c| Some((c, galaxy.place_of_seed(c.seed)?))).collect();
         worlds.sort_by_key(|w| w.0.name);
-        Wormhole { asked: first(&worlds), clock: Clock::default(), worlds, galaxy, way: None, tunnel: None, left: None, beaten: None, drawn: None, seen: false, rect: None }
+        Wormhole {
+            asked: first(&worlds),
+            clock: Clock::default(),
+            worlds,
+            galaxy,
+            way: None,
+            water: Water::default(),
+            ways: Default::default(),
+            gate: false,
+            wanted: None,
+            stood: None,
+            tunnel: None,
+            begun: None,
+            left: None,
+            still: 0,
+            beaten: None,
+            drawn: None,
+            seen: false,
+            rect: None,
+        }
     }
 }
 
@@ -84,7 +122,7 @@ fn between(a: V3, b: V3) -> f64 {
 
 impl Wormhole {
     /// The trip asked, worked out anew where something of it is another.
-    pub fn way(&mut self) -> &Way {
+    pub fn way(&mut self) -> &Trail {
         if self.way.as_ref().is_none_or(|w| w.of != self.asked) {
             let a = self.asked;
             let [from, to] = [a.from, a.to].map(|k| self.worlds[k]);
@@ -93,10 +131,20 @@ impl Wormhole {
             let moments = Moments::of(&begins, a.takes);
             // (Its own ends': where the game has the worlds, not where the map's dots are.)
             let (long, apart) = (points.windows(2).map(|p| between(p[0], p[1])).sum(), between(points[0], points[points.len() - 1]));
-            self.clock.at = self.clock.at.min(moments.span());
-            self.way = Some(Way { of: a, points, long, apart, begins, moments });
+            let [from, to] = moments.span(self.ways[0].all, self.ways[1].all);
+            self.clock.at = self.clock.at.clamp(from, to);
+            self.way = Some(Trail { of: a, points, long, apart, begins, moments });
         }
         self.way.as_ref().expect("just made")
+    }
+    /// From when to when its bar goes: going in through the water before the tunnel takes one, coming out after, where the world shown has a gate.
+    pub fn span(&mut self) -> Span {
+        let [into, out] = self.ways.map(|w| w.all);
+        self.way().moments.span(into, out)
+    }
+    /// Whether the world by its gate is what is shown: going in or coming out, not the tunnel.
+    pub fn is_wet(&self) -> bool {
+        self.gate && (self.clock.at < 0.0 || self.way.as_ref().is_some_and(|w| self.clock.at >= w.moments.white))
     }
     /// The trip as it stands.
     pub fn trip(&self) -> Option<&Trip> {
@@ -111,43 +159,130 @@ impl Wormhole {
     }
     /// Whether the moment asked for is the one drawn, and seen.
     pub fn settled(&self) -> bool {
-        self.seen && self.drawn.is_some_and(|(at, of)| of == self.asked && (self.clock.plays || at == self.clock.at))
+        self.wanted.is_none() && self.seen && self.drawn.is_some_and(|(at, of, water)| (of, water) == (self.asked, self.water) && (self.clock.plays || at == self.clock.at))
     }
     /// Another card: all of it drawn anew.
     pub fn again(&mut self) {
-        (self.tunnel, self.left, self.drawn) = (None, None, None);
+        (self.tunnel, self.begun, self.left, self.drawn) = (None, None, None, None);
     }
 
-    /// A frame of the editor's: while it is `shown`, gone on and drawn in the World's picture, whose world waits meanwhile; else that picture the world's again.
+    /// A frame of the editor's: while it is `shown`, gone on and drawn in the World's picture; else that picture the world's again, one where one was in it.
     pub fn frame(&mut self, world: &mut View, card: &Card, encoder: &mut wgpu::CommandEncoder, shown: bool) -> Result<(), String> {
         self.seen = false;
         if !shown || self.rect.is_none() || world.flown.loading().is_some() {
-            self.beaten = None;
-            self.left = None;
+            (self.beaten, self.left) = (None, None);
+            world.flown.ashore();
             return world.rides_as(card, Rides::Not);
         }
         let s = self.beaten.replace(Instant::now()).map_or(0.0, |b| b.elapsed().as_secs_f64()).min(0.1);
-        let span = self.way().moments.span();
-        self.clock.on(s, span);
-        let on = self.goes_on();
-        let Some(tunnel) = &mut self.tunnel else { return Ok(()) };
-        // (The last view left: the World's as it was when this view was come to.)
-        let of = (world.flown.which().seed, world.flown.switches());
-        if self.left.replace(of) != Some(of) {
-            tunnel.begin(card, &mut world.scene)?;
+        if !self.measured(world) {
+            // (How long each way takes is known once its ground is there and it has been gone through.)
+            let now = self.at_the_water();
+            world.flown.wade(now);
+            return world.rides_as(card, Rides::Not);
         }
-        let shows = tunnel.beat(card, &mut world.scene, on)?;
-        let rides = match shows {
+        let (was, span) = (self.clock.at, self.span());
+        self.clock.on(s, span);
+        self.stood = world.flown.waded().copied().filter(|_| self.is_wet());
+        if self.clock.at < 0.0 {
+            // (The tunnel over: another view to be left.)
+            self.left = None;
+            let now = self.at_the_water();
+            let there = self.wades(world, now);
+            self.shows(world, there, false);
+            return world.rides_as(card, Rides::Not);
+        }
+        let on = self.goes_on();
+        if !self.leaves(world, card, was < 0.0)? {
+            self.clock.at = was.max(0.0);
+            return Ok(());
+        }
+        let Some(tunnel) = &mut self.tunnel else { return Ok(()) };
+        tunnel.lines = self.water.lines;
+        let rides = match tunnel.beat(card, &mut world.scene, on)? {
             Shows::Tunnel => Rides::Covers,
             Shows::White(w) => Rides::White(w),
             Shows::Over => Rides::Not,
         };
         world.rides_as(card, rides)?;
+        // (In the tunnel or all white, none of that world is seen.)
+        let hidden = match rides {
+            Rides::Covers => true,
+            Rides::White(w) => w >= 1.0,
+            Rides::Not => false,
+        };
+        let mut there = true;
         if rides == Rides::Covers {
+            // (Its picture is the tunnel's now: whatever is asked of that world is to be drawn again.)
+            self.still = 0;
             world.ridden(card, encoder)?;
+        } else if self.gate {
+            let now = self.at_the_water();
+            there = self.wades(world, now) || hidden;
         }
-        (self.drawn, self.seen) = (Some((self.clock.at, self.asked)), world.seen());
+        self.shows(world, there, hidden);
         Ok(())
+    }
+    /// Whether it is known how long going in and coming out take in this world, seen as they are; the clock at its start stays there, one held at a moment asked
+    /// for is taken to it.
+    fn measured(&mut self, world: &View) -> bool {
+        self.gate = world.flown.has_gate();
+        let ways = if self.gate { world.flown.wade_long(self.water.asked(Way::In, 0.0).view) } else { Some([Long::default(); 2]) };
+        let Some(ways) = ways else { return false };
+        let starts = self.clock.at <= -self.ways[0].all;
+        if std::mem::replace(&mut self.ways, ways) != ways && starts {
+            self.clock.at = -ways[0].all;
+        }
+        if let Some(when) = self.wanted.take() {
+            let _ = self.taken_to(when);
+        }
+        true
+    }
+    /// Where one is at the water at the clock's moment: on one's way in till one is taken, on one's way out from all white on.
+    fn at_the_water(&mut self) -> wading::Asked {
+        let (at, white, into) = (self.clock.at, self.way().moments.white, self.ways[0].all);
+        if at < white { self.water.asked(Way::In, (into + at).min(into)) } else { self.water.asked(Way::Out, at - white) }
+    }
+    /// The world with one in its gate's water, as asked, from the next frame on; whether this one shows it so already.
+    fn wades(&mut self, world: &mut View, asked: wading::Asked) -> bool {
+        let there = world.flown.waded().is_some_and(|w| w.asked == asked);
+        world.flown.wade(asked);
+        self.still = if there { self.still + 1 } else { 0 };
+        there
+    }
+    /// What the world's picture shows now is the clock's moment (`there`): told so once it is seen, all of that world in, its edges smoothed over some frames; at
+    /// once where none of it is seen (`hidden`).
+    fn shows(&mut self, world: &View, there: bool, hidden: bool) {
+        let whole = || self.still >= STILL && world.flown.waited().iter().all(|w| !w.0);
+        let wet = self.is_wet() && !hidden;
+        self.seen = world.seen() && (self.clock.plays || !wet || there && whole());
+        self.drawn = Some((self.clock.at, self.asked, self.water));
+    }
+    /// The last view left kept, that is drawn out into lines: the place behind the water as the wormhole takes one (`goes`: one goes on in, this frame); on a world
+    /// with no gate, the World's as it was. False: still to be drawn.
+    fn leaves(&mut self, world: &mut View, card: &Card, goes: bool) -> Result<bool, String> {
+        let of = (world.flown.which().seed, world.flown.switches());
+        let left = (of, self.water.asked(Way::In, self.ways[0].all));
+        if self.left == Some(left) {
+            return Ok(true);
+        }
+        // (None of it is seen any more: whatever view there is will do.)
+        let gone = self.clock.at >= self.water.lines.gone;
+        if gone && self.begun == Some(of) {
+            return Ok(true);
+        }
+        if self.gate && !gone {
+            let drawn = world.flown.waded().map(|w| w.asked);
+            let near = drawn.is_some_and(|d| d.same(&left.1) && d.look == left.1.look && left.1.s - d.s < NEAR);
+            if !(near && goes && self.clock.plays) && !(self.wades(world, left.1) && self.still >= STILL) {
+                world.rides_as(card, Rides::Not)?;
+                return Ok(false);
+            }
+        }
+        let Some(tunnel) = &mut self.tunnel else { return Ok(false) };
+        tunnel.begin(card, &mut world.scene)?;
+        (self.begun, self.left) = (Some(of), (!gone || !self.gate).then_some(left));
+        Ok(true)
     }
     /// The tunnel's trip brought to the clock's moment, all but the frame it is still to go on by, s: made again where what is asked is another, or where that
     /// moment is behind it or far ahead.
@@ -176,6 +311,10 @@ impl Wormhole {
     /// How it stands, for whom it is told: in the tunnel, all white, out of it.
     pub fn stands(&self) -> &'static str {
         match self.trip() {
+            _ if self.gate && self.clock.at < 0.0 => match self.stood {
+                Some(w) if w.eye.at[2] < 0.0 => "in the place behind the water",
+                _ => "before the water",
+            },
             None => "nothing drawn yet",
             Some(t) if t.over() => "over the world there",
             Some(t) => match t.state() {
@@ -216,7 +355,8 @@ mod tests {
         for takes in ["takes 0 s", "takes 8 s", "takes 30 s"] {
             w.ask(&["Earth".into(), "Chulak".into(), takes.into(), "all white".into()]).expect("a trip");
             let m = w.way().moments;
-            assert!(0.0 < m.within && m.within < m.white && m.there <= m.white && m.white < m.over && m.over < m.span(), "{takes}: {m:?}");
+            assert!(0.0 < m.within && m.within < m.white && m.there <= m.white && m.white < m.over && m.over < m.span(0.0, 0.0)[1], "{takes}: {m:?}");
+            assert_eq!((m.span(1.5, 0.0)[0], m.span(1.5, 9.0)[1]), (-1.5, m.white + 9.0 + clock::REST), "going in comes before it, coming out from the white on");
             assert_eq!((w.clock.at, w.clock.plays), (m.white, false));
             assert!(w.said().contains("Earth to Chulak"), "{}", w.said());
         }

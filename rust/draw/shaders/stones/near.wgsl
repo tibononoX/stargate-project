@@ -27,7 +27,7 @@ fn main_() {
   v_thin_things = f32(kind);
   v_at = at;
   v_out = n;
-  let with_: Carries_ = carries_(at, hillOff_());
+  let with_: Carries_ = carries_(at);
   v_air_things = with_.air;
   v_shine_things = with_.shine;
   var blue: vec3f;

@@ -134,7 +134,7 @@ impl Sky {
         };
         let space = eye.aloft.is_some() && eye.y > super::ORBIT_FROM;
         if let Some(room) = round.room.filter(|r| r.share > 0.0) {
-            let day = if space { m.star * h.sun.light * h.left() } else { m.land_lit };
+            let day = if space { m.star * h.sun.light * h.left_there() } else { m.land_lit };
             let walls = (self.exposure * 0.25 * (room.lux / SUN_CD + room.day * day)) / PI;
             let inside = eye_for(&Metered { sky: walls, land: walls, ..Metered::default() }, 0.0, cd);
             open = exp(log(open) + (log(inside) - log(open)) * room.share);
@@ -166,12 +166,12 @@ impl Sky {
         // (The land far under the eye, in the sun; from very far, its day side as a whole.)
         let lit = (mu + (0.5 - mu) * smooth(100_000.0, 3_000_000.0, eye.high)).max(0.0);
         let ground = (e * lum(left(0.0, lit)) * lit * (0.12 + 0.5 * h.cover)) / PI;
-        let others = h.suns.iter().fold(0.0, |sum, o| {
+        let others = h.suns.iter().zip(&h.hides[1..]).fold(0.0, |sum, (o, hidden)| {
             let its = left(high, dot3(eye.up, o.way));
-            sum + e * lum(core::array::from_fn(|i| its[i] * o.at_home[i])) * (1.0 - o.hidden)
+            sum + e * lum(core::array::from_fn(|i| its[i] * o.at_home[i])) * (1.0 - hidden)
         });
         let star = lum(left(high, mu));
-        let sun = e * star * h.left() + others;
+        let sun = e * star * h.left_there() + others;
         let (through, sky) = (sun_left(a, 0.0, mu), table.on(0.0, mu));
         let mut land: V3 = core::array::from_fn(|i| h.star[i] * h.told * ((1.0 - h.eclipsed) * through[i] * mu.max(0.0) + h.over_land() * sky[i]) + self.night[i] + round.lamps[i]);
         let mut giants = 0.0;

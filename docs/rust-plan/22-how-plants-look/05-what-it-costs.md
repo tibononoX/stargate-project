@@ -72,4 +72,29 @@ One step, PL1 ([part 6](06-steps-risks-choices.md)), in the way the ground's G1 
 
 PL1 also reads, in the Nature Viewer and with nothing timed, what each family's leaves give back of the light beside their ground: by the formulas that, and not the light rule, is the likely cause of plants much brighter than their ground ([part 1](01-the-causes.md)). It costs nothing a frame whichever way it falls.
 
-Until then this page is a list of guesses, in order.
+**What plants give back of the light, measured on 2026-12-25** (world 3000, `desk --tries`, their own colours with no light, beside the ground at the same pixels; ferns, trees and grass at 7.4696, 46.7641, 1280x720). One place alone:
+two others had snow on their ground, and three were not reached (ticket 172).
+
+| | Gives back | Its ground | Shown, beside its ground |
+|---|---|---|---|
+| **Bushes, ferns and trees** | 0.05 to 0.10, a real leaf's tenth | not told: behind them were snow, sky and far land | |
+| **Grass** | 0.20 | 0.12 (its sward, painted) | 1.5 times as light |
+
+- **So leaves are not painted too light, and stay as they are**: the third of PL2's propositions falls. What stands out as "much brighter than the ground" is the grass, its dry tips first: 1.7 times its own sward.
+- **The grass's is PL4's to mend**: its foot darker by its sward, its ground in the blades' own colour. Its straw against its green is its kind's.
+
+**What the parts cost, timed on 2026-12-25** (the same machine, 2560 x 1440, 60 frames a version, one start; the whole frame's ms on the card, and what each part taken out or done twice moved). Before and after agreed within 0.02.
+
+| | Heath 43.0001, -57.1645 | Tall grass 7.4696, 46.7641 | Jungle 0.1146, -33.4844 |
+|---|---|---|---|
+| The whole frame | 8.4 | 6.5 | 10.2 |
+| Its plants (depth, light) | 0.5, 1.3 | 0.7, 0.7 | 2.2, 3.1 |
+| A leaf's outline worked out twice | +0.25 | +0.4 | **+1.3** |
+| Leaves as plain ovals | -0.2 | -0.1 | **-0.8** |
+| One more picture read a lit leaf | +0.07 | +0.03 | +0.1 |
+| **Bark with none of its noises** | **-0.4** | -0.1 | **-0.8** |
+| The new shade on the ground taken out | -0.05 | 0 | 0 |
+
+- **Bark by sheets pays for itself** (PL5): its noises take as much as the leaves' whole outline in a jungle; one or two reads would give back most of 0.8 ms.
+- **The outline read from a picture may pay** (PL7): 0.8 ms at the very most in a jungle, less its read (0.1 in each pass), nothing to speak of elsewhere. After the bark.
+- The rings' paint with things laid a tile (5) was not timed: the shade is laid each frame, not in the rings.

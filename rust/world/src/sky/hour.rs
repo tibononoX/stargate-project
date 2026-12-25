@@ -1,5 +1,5 @@
 //! A world's sky at a moment, from where an eye is.
-use base::sums::{acos, asin, cos, length, pow, sin};
+use base::sums::{acos, asin, cos, length, pow, sin, smooth};
 use rules::heavens::{
     Cover, GiantFace, Heavens, MoonNow, PhaseLaw, Round, SunNow, albedo_of, apart, covered, gate_basis, law_of, lit_share, moon_phase, planetshine, seen_middle, sun_on_moon,
 };
@@ -29,7 +29,7 @@ const CORONA: f64 = 0.34;
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Sun {
     pub at: V3,
-    /// Where its glare comes from: the middle of what is seen of it.
+    /// Where its glare comes from: the middle of what is seen of it, raised by the air as its disc is.
     pub glare: V3,
     /// Radians.
     pub radius: f64,
@@ -120,6 +120,9 @@ pub struct Hour {
     pub planets: Vec<SkyPlanet>,
     /// How much of the sun is hidden.
     pub eclipsed: f64,
+    /// How much of each of its suns is hidden from the eye, the sun's first, then as `suns`: from the ground `eclipsed` and theirs; out in space, by the world
+    /// flown over too and by every body as it lies from there.
+    pub hides: [f64; 3],
     pub weather: Option<Weather>,
     /// How much it is night; how much of the sky its clouds hide; how much of the planet they cover.
     pub night: f64,
@@ -144,6 +147,10 @@ impl Hour {
     pub fn left(&self) -> f64 {
         1.0 - self.dark * self.eclipsed
     }
+    /// The same, of what comes straight to the eye, wherever it is.
+    pub fn left_there(&self) -> f64 {
+        1.0 - self.dark * self.hides[0]
+    }
     /// How much of the day's sky an eclipse leaves its land: what it leaves in the sky; of its suns as they were, none of it once the sun is wholly hidden.
     pub(super) fn over_land(&self) -> f64 {
         if self.faces.is_empty() { 1.0 - self.eclipsed } else { self.left() }
@@ -151,7 +158,7 @@ impl Hour {
     /// How much of its sun's light comes straight to the eye, for its glare there: what is not hidden of the disc, or its corona's. (Never what is left in the
     /// sky: a thousand times a corona's, it drew a white sun over the moon before it.) Of its suns as they were, as much as in the sky.
     pub fn straight(&self) -> f64 {
-        self.faces.first().map_or(self.left(), |f| (1.0 - self.eclipsed).max(CORONA * f.face.corona.map_or(0.0, |c| c.bright)))
+        self.faces.first().map_or(self.left(), |f| (1.0 - self.hides[0]).max(CORONA * f.face.corona.map_or(0.0, |c| c.bright)))
     }
 }
 
@@ -184,6 +191,13 @@ impl Sky {
             self.seen_from_space(at, &frame, out);
         }
         self.planets(space.then_some(at), (eye.up, eye.y), out);
+        out.hides = core::array::from_fn(|k| k.checked_sub(1).map_or(out.eclipsed, |k| out.suns.get(k).map_or(0.0, |s| s.hidden)));
+        if space && self.true_suns {
+            self.hidden_in_space(at, smooth(ORBIT_FROM, 2.0 * ORBIT_FROM, eye.y), &frame, out);
+        }
+        if self.true_suns {
+            out.sun.glare = self.raised(out.sun.glare, eye.y);
+        }
     }
     /// An other sun's light, unhidden, a share of the sun's; `k`, its place among them; `now`: their faces, the sun's light with its flare.
     fn sun_tint(&self, (k, s): (usize, &SunNow), share: f64, now: (&[SunFace], V3)) -> V3 {
@@ -348,6 +362,27 @@ impl Sky {
             shown.radius = asin(((s.radius * s.far) / its).min(0.9999)).max(1e-7);
             shown.light = self.sun_tint((k, s), s.share * pow(s.far / its, 2.0), (&out.faces, out.star));
             shown.behind = its > far;
+        }
+    }
+    /// How much of each sun is hidden from an eye there: by the world itself (`much`, by degrees from where its ground's edge hid them), its moons, its giant and
+    /// its planets, each as it lies from there; and the middle of what is seen of the first.
+    fn hidden_in_space(&self, at: V3, much: f64, frame: &[V3; 3], out: &mut Hour) {
+        let (h, planets) = (&out.heavens, &out.planets);
+        let disc = |to: V3, radius: f64| (unit(to), asin((radius / length(to)).min(0.9999)));
+        let world = disc(scale3(at, -1.0), self.radius);
+        let giant = h.giant.zip(self.system.giant.as_ref()).map(|(g, of)| disc(sub3(g.at, at), of.radius));
+        let bodies = || h.moons_of(Round::Home).map(|m| disc(sub3(m.at, at), m.radius)).chain(giant).chain(planets.iter().filter(|p| p.before && !p.home).map(|p| (p.at, p.wide)));
+        let suns = core::iter::once((scale3(h.sun, h.sun_far), h.sun_radius * h.sun_far)).chain(h.suns.iter().map(|s| (scale3(s.way, s.far), s.radius * s.far)));
+        for (k, (hides, (sun, radius))) in out.hides.iter_mut().zip(suns).enumerate() {
+            let (way, wide) = disc(sub3(sun, at), radius);
+            let by = |(its, broad): (V3, f64)| covered(wide.max(1e-7), broad, apart(way, its));
+            *hides = bodies().fold(much * by(world), |all, b| all.max(by(b)));
+            if k == 0 && *hides > 0.0 && *hides < 1.0 {
+                let mut covers = [Cover { way: UP, radius: 0.0 }; 8];
+                let before = Some(world).filter(|_| much > 0.0).into_iter().chain(bodies()).filter(|b| by(*b) > 0.0);
+                covers.iter_mut().zip(before).for_each(|(c, (way, radius))| *c = Cover { way, radius });
+                out.sun.glare = in_sky(frame, seen_middle(way, wide, &covers));
+            }
         }
     }
     /// The giant's face, for who draws it.

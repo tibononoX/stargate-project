@@ -3009,11 +3009,20 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
   }
   if (mat == 55) {
     *foliage = 1.0;
-    let tone: f32 = sprayTone_(uv);
-    if (tone < 0.0) {
-      return colour * -tone;
+    let leaf_: Leaf_ = sprayLeaf_(uv, k);
+    if (leaf_.tone < 0.0) {
+      return colour * -leaf_.tone;
     }
-    return year_plant(colour * tone, uv, k, is);
+    if (any(leaf_.lean != vec2f(0.0))) {
+      // (Its card's own two ways, from how its place and its uv go over the picture.)
+      let ux: vec2f = dpdx(uv);
+      let uy: vec2f = dpdy(uv);
+      let turned_: f32 = select(1.0, -1.0, ux.x * uy.y < ux.y * uy.x);
+      let along: vec3f = turned_ * (dpdx(at) * uy.y - dpdy(at) * ux.y);
+      let across: vec3f = turned_ * (dpdy(at) * ux.x - dpdx(at) * uy.x);
+      *n = normalize((*n) + leaf_.lean.x * along / max(length(along), 1e-9) + leaf_.lean.y * across / max(length(across), 1e-9));
+    }
+    return worn_(year_plant(colour * leaf_.tone, uv, k, is), leaf_.worn);
   }
   if (mat >= 72) {
     return leftPaint_(mat, uv, at, colour, n, foliage);
@@ -3664,7 +3673,7 @@ fn placed_gateLines(p: vec3f) -> vec4f {
 
 fn lined(world: vec3f) {
   v_world = world;
-  let with_: Carries_ = carries_(world, 30.0);
+  let with_: Carries_ = carries_(world);
   v_air_gateLines = with_.air;
   v_shine_gateLines = with_.shine;
 }
@@ -4796,7 +4805,7 @@ fn round__ship(at: vec3f) {
   way /= max(off, 0.001);
   var through_ship: vec3f;
   v_air_ship = airAt_ship(at, way, off, 1.0, &through_ship);
-  v_shine_ship = vec4f(through_ship, hillOpen_(at - fr.u_eyeAt, 30.0));
+  v_shine_ship = vec4f(through_ship, hillOpen_(at - fr.u_eyeAt));
 }
 
 fn turned_ship(d: vec3f) -> vec3f {
@@ -4868,7 +4877,7 @@ fn open__ship(n: vec3f) -> vec3f {
 fn paint_ship(col: vec3f, n: vec3f, sheen: f32) -> vec3f {
   let v: vec3f = normalize(shp.u_shipEye - v_world);
   let nl: f32 = dot(n, fallsShip_().to);
-  var lit: vec3f = reflects(col) * (open__ship(n) + fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n));
+  var lit: vec3f = reflects(col) * (open__ship(n) + besideShip_(n) + fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n));
   lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * step(0.0, nl) * sunShip_ + sky_ship(reflect(-v, n)) * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
   return seen__ship(lit, 1.0);
 }

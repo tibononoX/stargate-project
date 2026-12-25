@@ -10,7 +10,6 @@ fn pixels(in: SquareSeen) -> LaidOut {
   var deep = 0.0;
   for (var s = 0; s < 4; s++) { deep = max(deep, textureLoad(u_plumeDeep, at, s)); }
   let c = clamp(textureSampleLevel(u_picture, surfaced, in.v_p, 0.0) * vec4f(vec3f(lyd.x), 1.0), vec4f(0.0), vec4f(1.0));
-  if (!inLight()) { return LaidOut(c, deep); }
   if (c.w <= 0.0) { return LaidOut(vec4f(0.0), deep); }
   // (Its own light, never lit from outside (docs/LOOK_RULES.md), past the rods: it is far brighter than they see by, whatever the night's own light.)
   return LaidOut(vec4f(dithered(glows_(c.xyz / c.w)) * c.w, c.w), deep);

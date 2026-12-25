@@ -307,8 +307,8 @@ fn main_() {
     let e: f32 = degrees(asin(clamp(d.y, -1.0, 1.0)));
     let lifted: f32 = fr.u_refract * 0.0166667 / tan(radians(max(e, -1.0) + 7.31 / (max(e, -1.0) + 4.4)));
     let t: vec3f = normalize(vec3f(d.x, 0.0, d.z) * cos(radians(e - lifted)) / max(1e-6, length(d.xz)) + vec3f(0.0, sin(radians(e - lifted)), 0.0));
-    let off: f32 = acos(clamp(dot(t, fr.u_sunway), -1.0, 1.0));
-    let rs: f32 = fr.u_seen.x;
+    let off: f32 = select(acos(clamp(dot(t, fr.u_sunway), -1.0, 1.0)), sunOff_(t, fr.u_sunway), sunsTold_());
+    let rs: f32 = select(fr.u_seen.x, sunWide_(fr.u_seen.x, px), sunsTold_());
     // (Its other suns, each as bright as all its light over its disc, a point one over a pixel: one before the sun hides it where they meet, one behind it
     // is hidden.)
     let sunDisc: f32 = 1.0 - smoothstep(rs - px, rs + px, off);
@@ -318,7 +318,7 @@ fn main_() {
         break;
       }
       let rs2: f32 = max(fr.u_suns[i].w, 0.7 * px);
-      let off2: f32 = acos(clamp(dot(t, fr.u_suns[i].xyz), -1.0, 1.0));
+      let off2: f32 = select(acos(clamp(dot(t, fr.u_suns[i].xyz), -1.0, 1.0)), sunOff_(t, fr.u_suns[i].xyz), sunsTold_());
       if (sunsTold_()) {
         // (As it truly is: suns.wgsl.)
         let its: vec4f = sunDisc_(i + 1, t, fr.u_suns[i].xyz, off2, rs2, px);
@@ -368,7 +368,6 @@ fn main_() {
     moons = heldEach_(moons * fr.u_globe.z, suns_.glow.z, suns_.glow.w) / fr.u_globe.z;
   }
   beyond += moons;
-  let glare: vec3f = glareAt(d);
   // Seen through all of the air that way (as much as the sun's light comes down that way: the same air), with the sky's own light, as the eye takes them.
   var c: vec3f;
   // (Far out, where the planet is a disc among the others, nothing of its air round the eye: its own air is on its disc, space.ts HOME_DISC.)
@@ -399,12 +398,9 @@ fn main_() {
     c = mix(c, globeOver(asSeen(fr.u_globe.z * beyond), normalize(way), px), fr.u_globe.x);
   }
   if (fr.u_auroraOn.x > 0.0) {
-    c = lightOver(c, northernSeen_(fr.u_globe.z * aurora * mix(through * veiled_, vec3f(1.0), fr.u_auroraOn.y)));
+    c += northernSeen_(fr.u_globe.z * aurora * mix(through * veiled_, vec3f(1.0), fr.u_auroraOn.y));
   }
-  // The sun's glare in the eye, over all. (In light, the last pass lays it: pass/tone.wgsl.)
-  if (!inLight()) {
-    c = lightOver(c, asSeen(glare));
-  }
+  // (The sun's glare in the eye, over all: the last pass lays it, pass/tone.wgsl.)
   o = vec4f(dithered(c), 1.0);
 }
 

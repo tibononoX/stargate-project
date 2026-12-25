@@ -33,7 +33,7 @@ pub(crate) struct Whole {
     /// How high the eye is over its land, m, and how wide a pixel is at the least, a share of how far it is (`ground_rings`).
     over: (f64, f64),
     shade: Shade,
-    /// The far air's, wider and coarser, made with the new light alone (`Scene::air_shade_made`).
+    /// The far air's, wider and coarser (`Scene::air_shade_made`).
     pub(crate) air_shade: Option<Shade>,
     aurora: Aurora,
     globed: Globed,
@@ -128,8 +128,15 @@ impl Scene {
     }
     /// What a moment tells. False: its programs are not there yet.
     pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, o: &Over) -> bool {
-        // (Its others as the frame tells them: their ways as the sky has them, turned to the land's frame.)
-        let other = |i: usize| Some(m.frame.u_suns[i]).filter(|_| (i as i32) < m.frame.u_sunCount).map_or([0.0; 4], |s| [s.x, s.y, -s.z, s.w]);
+        // (Its others where they are seen, or as the frame tells them: their ways as the sky has them, turned to the land's frame.)
+        let other = |i: usize| {
+            if i as i32 >= m.frame.u_sunCount {
+                return [0.0; 4];
+            }
+            let s = m.frame.u_suns[i];
+            let [x, y, z, _] = if m.faces.white[3] > 0.5 { m.faces.sun[i + 1].seen } else { [s.x, s.y, s.z, s.w] };
+            [x, y, -z, s.w]
+        };
         self.sun_seen.ask(queue, &m.see, [m.sun, other(0), other(1)]);
         let Some(w) = &self.whole else { return false };
         for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices)), ("suns_", bytemuck::bytes_of(&m.faces))] {
@@ -150,7 +157,6 @@ impl Scene {
             queue.write_buffer(into, 0, bytemuck::bytes_of(&b));
         }
         self.sun_laid = laid;
-        self.light_told(queue);
         self.aside.standing = Some(Standing { see: m.see, way: bytemuck::cast(m.frame.u_way), sky: Some(bytemuck::cast(m.sky.u_way)), stood: Some(m.stood), clock: m.frame.u_wind.w, open: m.frame.u_adapted.y });
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));
@@ -161,7 +167,7 @@ impl Scene {
             return false;
         }
         if let (Some(a), Some(b)) = (&w.air_shade, self.data.buffers.get(shade::AIR_SEES)) {
-            let ([x, y, z, at], much) = (bytemuck::cast::<[f32; 16], [[f32; 4]; 4]>(m.air_sees.0), if self.new_light { m.air_sees.1 } else { 0.0 });
+            let ([x, y, z, at], much) = (bytemuck::cast::<[f32; 16], [[f32; 4]; 4]>(m.air_sees.0), m.air_sees.1);
             queue.write_buffer(b, 0, bytemuck::bytes_of::<shade::AirSees>(&[x, y, z, at, [much, 0.0, 0.0, 0.0]]));
             if airs.draws && !a.draw(queue, encoder, &self.programs, &self.groups.shared, &self.data, (&airs.quarters, &airs.see)) {
                 return false;

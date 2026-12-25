@@ -46,7 +46,7 @@ fn binds(p: &Parsed, groups: std::ops::Range<u32>, into: &mut BTreeMap<(u32, u32
 
 /// The blocks' structs and what the shared groups bind: a running program can take new texts only while this is what it was built with.
 pub fn shared(p: &Programs) -> Result<String, String> {
-    let modules = ["made/blocks", "bound", "world", "lattice", "suns"].iter().flat_map(|m| p.library.modules.get(*m));
+    let modules = ["made/blocks", "bound", "world", "lattice", "suns_told"].iter().flat_map(|m| p.library.modules.get(*m));
     let items = modules.flat_map(|m| &m.items).filter(|i| !i.text.starts_with("const") && !i.text.contains("fn "));
     let all: String = items.map(|i| i.text.clone() + "\n").collect();
     let whole = parsed("bound.wgsl", &(all + &p.library.tables.block()))?;

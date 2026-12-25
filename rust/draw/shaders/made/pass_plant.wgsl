@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, foot, made/blocks, made/flora, made/globe
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, made/blocks, made/flora, made/globe
 
 var<private> v_at: vec3f;
 
@@ -12,6 +12,9 @@ fn ownWood_(c: vec3f) -> vec3f {
 
 // How much of the season's snow lies on it (sown/near).
 var<private> v_snowed: f32;
+
+// How much of the sky's light is left there inside its plant, as its corners have it (falls/leaves `keptOf_`).
+var<private> v_kept: f32;
 
 fn main_() {
   let is_: i32 = yearOf_plant(v_mat, v_k_plant);
@@ -58,7 +61,7 @@ fn main_() {
     soiled_ = max(soiled_, snow_);
   }
   // (That ground lit as the ground beside it is, from above: as a wall in the shade, a trunk looked dipped in dark paint.)
-  let ao: f32 = mix(crownShade(v_local, foliage), 1.0, soiled_);
+  let ao: f32 = mix(select(crownShade(v_local, foliage), keptShade_(v_kept), v_kept < 1.5), 1.0, soiled_);
   let world: vec3f = normalize(mix(normalize(spin(n, v_how.x)), vec3f(0.0, 1.0, 0.0), 0.65 * soiled_));
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   let open_: f32 = openAt(v_at, world) * v_shine_plant.w;
@@ -68,7 +71,7 @@ fn main_() {
     o = vec4f(min(col, vec3f(1.0)), 1.0);
     return;
   }
-  o = vec4f(dithered(aired(litTree(fallsHere_(), reflects(col), world, foliage, ao, vec4f(0.0), way, open_) + reflects(col) * ao * lampsFall_(v_at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(v_at, world)), v_air_plant, v_shine_plant)), 1.0);
+  o = vec4f(dithered(aired(litTree(fallsHere_(), reflects(col), world, foliage, ao, vec4f(0.0), way, open_) + reflects(col) * ao * (lampsFall_(v_at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(v_at, world) + besideFalls_(v_at, world))), v_air_plant, v_shine_plant)), 1.0);
 }
 
 var<private> o: vec4f;
