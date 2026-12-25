@@ -31,6 +31,29 @@ What stands out:
   but only Tool - Merging works at `medium`, on simpler things, so this alone proves nothing.
 - **Merging.** $86 a day; 50 of its 135 merges touch nothing but docs.
 
+## Looked at again, over the plan's week (2026-12-25)
+
+The owner: "a more thorough analysis of what uses tokens the most during development, and have statistics based on that so we can highlight which sessions or categories uses the most". By Tool -
+Overview app: 449 records, 59,400 answers, $6,680; the last 48 hours of it, $3,050. Each thing is followed from when it comes in to the last answer that reads it again, so its share is all it costs;
+99 % is told. The overview's tokens tab tells it from now on by category, by session and by what was done (`rust/overview/src/read/acts.rs`).
+
+| What it goes to, 48 hours | Share | |
+|---|---|---|
+| What commands and files gave | 32 % | Files read and searched are 17 of it, git 4.5, builds and tests 1 |
+| Thinking | 25 % | 14 to write it, the rest to keep it and read it again |
+| Summing up, and what is taken in after | 16 % | 460 times in 48 hours: some $1 each |
+| Its own commands, code and words | 13 % | What it says to the owner is half a percent |
+| Given by the app and the project: tools, skills, rules | 12 % | T2 above; most of it is again after each summing up |
+| Messages, the owner's and the sessions' | 1 % | |
+
+- **By what an answer was at** (a week / 48 hours): reading files 37 / 27 %, builds and tests 14 / 12, writing 12 / 13, git and merging 12 / 19, notes and other sessions 10 / 17. So reading has gone
+  down with T3 and T4 (answers that only look, one after another: $761 in the week, $120 of it in the last 48 hours), while **git, notes and other sessions have grown to over a third**: that is what working side by side costs,
+  and the next place to look.
+- **By category**, the week: Game 34 %, World 22, Tool 12, Debug 8, UI 8, Doc 4, before the names had one 12. **By session**: Game - Rust conversion 28 %, World - Plant generator 17, UI - Jumper HUD
+  8, Tool - Ascended Editor 7, Debug - Optimization 5: two sessions are 45 %.
+- **Helpers were a quarter of the week, 8 % of its last 48 hours.**
+- An answer costs 11 to 15 cents whatever it does, for it reads 250,000 tokens again: fewer answers is still what saves the most.
+
 ## Already right: leave it
 
 - **What is kept lasts an hour**, not five minutes. It costs more to keep ($330), but waits of 5 to 60 minutes would else cost some $760. Anthropic advises the same for long commands.

@@ -156,9 +156,37 @@ fn tokens_are_told_by_the_hour_the_session_and_the_model() {
     let said = |p: &[overview::view::tokens::Part]| p.iter().map(|p| format!("{} {} {}", p.name, p.spent.written, p.helpers > 0.0)).collect::<Vec<_>>();
     assert_eq!(said(&u.sessions), ["Sessions deleted, or long idle 900 false", "Sea waves 400 true"]);
     assert_eq!(said(&u.models), ["Opus 5.6 1200 false", "Haiku 5.5 100 true"]);
+    assert_eq!(said(&u.categories), ["No category 1300 true"]);
+    assert_eq!((u.acts.len(), u.categories[0].was), (1, Some(0.0)), "kept for as long before: nothing then");
     assert_eq!((u.all.again, u.all.answers, u.unpriced, u.stretches.len()), (3000, 6, 0, 2));
     assert_eq!((u.sessions[1].model.as_str(), u.sessions[1].spent.held()), ("Opus 5.6, high", 505), "the one that cost the most");
     assert_eq!([count(850), count(12_400), count(999_960), count(3_440_000), count(1_204_000_000)], ["850", "12.4 k", "1.0 M", "3.4 M", "1.20 billion"]);
+}
+
+/// What weighs the most: by the first word of the sessions' names, by what the answers were at, each against as long a time before.
+#[test]
+fn tokens_are_told_by_category_and_by_what_was_done() {
+    use overview::read::acts::Act;
+    use overview::read::tokens::{Of, Spent};
+    use overview::view::tokens::{Part, used};
+    let mut all = All::made();
+    let mut add = |hours: i64, who: &str, act: Act, millions: i64| {
+        let of = Of { hour: (NOW - hours * HOUR).div_euclid(HOUR) * HOUR, who: who.into(), model: "claude-opus-5-6".into(), act, ..Of::default() };
+        all.tokens.by.insert(of, Spent { written: millions * 1_000_000, answers: 1, ..Spent::default() });
+    };
+    for (hours, who, act, millions) in [(1, "a", Act::Look, 3), (2, "b", Act::Build, 1), (3, "c", Act::Look, 2), (30, "a", Act::Look, 1), (90, "c", Act::Look, 9)] {
+        add(hours, who, act, millions);
+    }
+    for (id, title) in [("a", "World - Suns"), ("b", "World - Plants"), ("c", "A trial - of mine")] {
+        all.tokens.names.insert(id.into(), title.into());
+    }
+    let of = |over| used(&all.read(None), over, Clock::default(), NOW);
+    let said = |p: &[Part]| p.iter().map(|p| (p.name.clone(), p.cost.all().round() as i64, p.was)).collect::<Vec<_>>();
+    let u = of(Span::Day);
+    assert_eq!(said(&u.categories), [("World".into(), 80, Some(20.0)), ("No category".into(), 40, Some(0.0))]);
+    assert_eq!(said(&u.acts), [("Reading files".into(), 100, Some(20.0)), ("Builds and tests".into(), 20, Some(0.0))]);
+    assert!(u.categories[0].tip.contains("World - Suns: $60.00\nWorld - Plants: $20.00") && u.categories[0].tip.ends_with("before: $20.00"), "{}", u.categories[0].tip);
+    assert_eq!((of(Span::All).categories[0].was, of(Span::Week).categories[0].was), (None, None), "not kept that far back");
 }
 
 /// A trend is told like for like: the same world, size and way of going; a place run once, a short run and one that goes on count for nothing.

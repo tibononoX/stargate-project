@@ -1,12 +1,12 @@
 //! The turns at the computer: the places they run in, side by side; under them who waits and until when, what is done, and the computer itself, live; further
 //! down, the turns looked back on.
 use egui::epaint::{PathShape, PathStroke};
-use egui::{Align2, Color32, Painter, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
+use egui::{Align2, Color32, Painter, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use super::{Asked, Shown, computer, issues::at_right, jobs, line, past};
 use crate::clock::{between, near, now, since};
-use crate::parts::{ALL, OPEN, Shape, YOURS, bar, columns, counting, fading, filled, heading, laid, row, say, tip, under};
+use crate::parts::{ALL, OPEN, Shape, YOURS, bar, columns, counting, filled, heading, laid, row, say, sheet, tip, under};
 use crate::read::guess::whole;
 use crate::read::turns::Mode;
 use crate::view::third::Told;
@@ -33,16 +33,8 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     if !(v.slots.is_empty() && v.next.is_empty()) {
         ui.request_repaint_after(std::time::Duration::from_millis(1010 - now().rem_euclid(1000) as u64));
     }
-    // (Its bar in the margin, beside what it holds.)
-    let sheet = Rect::from_min_max(r.min, pos2(r.right() + 1.6 * UNIT, r.bottom()));
-    ui.scope_builder(UiBuilder::new().max_rect(sheet), |ui| {
-        ui.set_clip_rect(sheet.expand2(vec2(UNIT, 1.0)));
-        let mut area = ScrollArea::vertical().id_salt("turns").auto_shrink([false, false]);
-        if let Some(down) = shown.down.take() {
-            area = area.vertical_scroll_offset(down * UNIT);
-        }
-        shown.at = fading(ui, area, |ui| page(ui, Rect::from_min_size(ui.max_rect().min, r.size()), v, shown)) / UNIT;
-    });
+    let down = shown.down.take();
+    shown.at = sheet(ui, r, "turns", down, |ui, r| page(ui, r, v, shown));
 }
 fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     at_right(ui, Rect::from_min_size(pos2(r.right() - 24.0 * UNIT, r.top()), vec2(24.0, 1.8) * UNIT), |ui| {

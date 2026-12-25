@@ -58,6 +58,19 @@ pub fn badge(p: &Painter, c: Pos2, words: &str) -> Rect {
     say(p, mark.center() - words.size() / 2.0, words);
     mark
 }
+/// A whole page scrolled, its bar in the margin beside what it holds: from `down` it, if told, units; how far down it is.
+pub fn sheet(ui: &mut Ui, r: Rect, name: &str, down: Option<f32>, page: impl FnOnce(&mut Ui, Rect)) -> f32 {
+    let sheet = Rect::from_min_max(r.min, pos2(r.right() + 1.6 * UNIT, r.bottom()));
+    let drawn = ui.scope_builder(UiBuilder::new().max_rect(sheet), |ui| {
+        ui.set_clip_rect(sheet.expand2(vec2(UNIT, 1.0)));
+        let mut area = ScrollArea::vertical().id_salt(name).auto_shrink([false, false]);
+        if let Some(down) = down {
+            area = area.vertical_scroll_offset(down * UNIT);
+        }
+        fading(ui, area, |ui| page(ui, Rect::from_min_size(ui.max_rect().min, r.size()))) / UNIT
+    });
+    drawn.inner
+}
 /// The rest of a place under a heading, scrolled when it holds more.
 pub fn scrolled(ui: &mut Ui, r: Rect, name: &str, inside: impl FnOnce(&mut Ui)) {
     ui.scope_builder(UiBuilder::new().max_rect(r), |ui| {
