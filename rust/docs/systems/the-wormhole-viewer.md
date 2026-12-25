@@ -18,7 +18,7 @@ A tool of the Ascended Editor (the owner, 2026-12-25: "add a wormhole viewer in 
 
 **Door**: in the editor, Windows › Tools › Wormhole Viewer: its tab, and "Wormhole" over the View; by orders, `wormhole` ([a copy driven](a-copy-driven.md)). In the crates: `Views::want_wormhole`, `Views::trip`, `Wormhole` (`ask`, `said`, `settled`, `trip_at`, `frame`), `View::rides_as`, `View::ridden`; the game's `Tunnelled::trip`, `Tunnelled::goes_to`, `WormholeParams::values`.
 
-Door sum: `0`
+Door sum: `43451908`
 
 ## In and out
 
@@ -42,7 +42,6 @@ In: two canon worlds with a place in the galaxy (`rules::canon`, `rules::galaxy`
 - It is the game's own trip, number for number, at its start and at any moment: `it_is_the_games_own_trip`; a moment gone to is the one played to: `a_moment_gone_to_is_the_one_played_to`.
 - Its marks come in their order, whatever the world there takes: `its_moments_come_in_order`.
 - It is seen, not only drawn, the View of another size since the world was last drawn (that world makes no picture anew while it waits); told to be there only once it is: `the_tunnel_is_seen_in_the_worlds_picture`.
-- Nothing it tries is in the game: its numbers are the trip's alone.
 
 ## Why so
 
