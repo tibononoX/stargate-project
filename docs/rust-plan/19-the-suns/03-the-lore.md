@@ -72,6 +72,6 @@ was opened. **How a sun looked on screen is not in any of these**: it needs the 
 
 ## What is missing
 
-How each of these suns looked on screen. The owner's tagged pictures of the show are out of the repository (`D:\Stargate\ShowRefs`); pictures
+How each of these suns looked on screen. The owner's tagged pictures of the show are out of the repository (`F:\Stargate\shows-refs`); pictures
 of Chulak's sky, P9Q-281's second sunrise, K'Tau's red sky, P3W-451's hole, the Destiny in a star and Lantea's sun would settle the look where
 the show has one. Asked for by seven tags in the frame tiles (2026-12-23).
