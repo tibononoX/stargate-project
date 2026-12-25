@@ -312,6 +312,19 @@ test('the plan\'s pace is told as a session starts and once at each change, neve
     expect(paceTold(turns, 'a', () => 'sea', now)).toContain('back to the usual');
     pace('more', now - 4 * 36e5);
     expect(paceTold(turns, 'a', () => 'sea', now)).toBeUndefined();
+    // How much, and what this session took; again within a level once it has moved by a quarter, two hours later.
+    const tight = (times, at) => writeFileSync(path.join(turns, 'pace.json'), JSON.stringify({ level: 'tight', at, used: 70, day: 29, may: 15, goal: 99, times, took: { a: 48, c: 2, d: 48, e: 9, f: 8, g: 7 } }));
+    tight(48, now);
+    const told = paceTold(turns, 'a', () => 'sea', now);
+    expect(told).toContain('All sessions together: about 50 % less than now. Yours took 4.8 % in those 24 hours, 1 of 6: one of the four that took the most');
+    expect(told).toContain('go much easier');
+    expect(paceTold(turns, 'c', () => 'land', now)).toContain('Yours took 0.2 % in those 24 hours, 6 of 6. So');
+    expect(paceTold(turns, 'h', () => 'new', now)).toContain('less than now. So');
+    tight(30, now + 36e5);
+    expect(paceTold(turns, 'a', () => 'sea', now + 36e5)).toBeUndefined();
+    expect(paceTold(turns, 'a', () => 'sea', now + 2.5 * 36e5)).toContain('70 % less');
+    tight(28, now + 5 * 36e5);
+    expect(paceTold(turns, 'a', () => 'sea', now + 5 * 36e5)).toBeUndefined();
     writeFileSync(path.join(turns, 'pace.json'), '{"lev');
     expect(paceTold(turns, 'a', () => 'sea', now)).toBeUndefined();
   } finally {
