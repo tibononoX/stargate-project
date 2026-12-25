@@ -38,11 +38,13 @@ pub struct Outs {
 
 impl Outs {
     /// A window made for each tab out that has none, those put back let go of (shut with them). `owner`: the editor's window, kept under them.
-    pub fn sync(&mut self, events: &ActiveEventLoop, layout: &Layout, owner: &Window, (card, format): (&Card, wgpu::TextureFormat)) -> Result<(), String> {
+    /// `driven`: behind the others, as the editor's.
+    pub fn sync(&mut self, events: &ActiveEventLoop, layout: &Layout, owner: &Window, (card, format): (&Card, wgpu::TextureFormat), driven: bool) -> Result<(), String> {
         self.windows.retain(|w| layout.out.iter().any(|o| o.which == w.which));
         for o in &layout.out {
             if self.windows.iter().all(|w| w.which != o.which) {
-                let window = Arc::new(events.create_window(attributes(o, owner, layout.whose.as_ref())).map_err(|e| e.to_string())?);
+                let a = attributes(o, owner, layout.whose.as_ref());
+                let window = Arc::new(events.create_window(if driven { desk::driven::behind(a) } else { a }).map_err(|e| e.to_string())?);
                 let (surface, config) = surface(card, &window, format)?;
                 self.windows.push(Win {
                     which: o.which,
@@ -58,6 +60,8 @@ impl Outs {
                 });
             }
         }
+        // (The Sound Map goes with the world, frame by frame.)
+        self.windows.iter().filter(|w| w.which == Which::SoundMap).for_each(|w| w.window.request_redraw());
         if let Some(w) = layout.raise.and_then(|r| self.windows.iter().find(|w| w.which == r)) {
             w.window.focus_window();
         }

@@ -2,8 +2,9 @@
 //! "show-resources" folder that you can go through later on for references"; "Let me paste screens manually inside [...] too, so I can
 //! organize from external resources too that aren't videos"; "Labels should be more like TAGS, that I can assign a picture or frame
 //! selection to, tags can be manually created or created by you for me to research later"; "keep a databse of these on
-//! D:/Stargate/ShowRefs"). Outside the repository, which is public: `pictures/` (the frames and pictures the tool keeps), `tags.json`
-//! (the tags, the owner's and those the sessions ask for), `index.json` (each picture's tags and where it came from), README.md
+//! D:/Stargate/ShowRefs", since moved: `HOME`). Outside the repository, which is public: `pictures/` (the frames and pictures the tool
+//! keeps), `clips/` (videos the sessions keep there by `scripts/showRef.mjs`: in the index, not shown), `tags.json` (the tags, the
+//! owner's and those the sessions ask for), `index.json` (each picture's tags and where it came from), README.md
 //! (docs/systems/frame-tiles.md, "The show's resources"). Every read and write in a thread, its answer a message: no frame waits on them.
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -19,8 +20,8 @@ use crate::probe::{Tools, Video};
 use crate::spacing::time_written;
 use crate::{Msg, Sent};
 
-/// The owner's database of them, where its drive is.
-pub const HOME: &str = r"D:\Stargate\ShowRefs";
+/// The owner's database of them, where its drive is (the folder the owner chose in the tool: 2026-12-25).
+pub const HOME: &str = r"F:\Stargate\shows-refs";
 /// The folder's name, where the owner's drive isn't.
 pub const NAME: &str = "show-resources";
 /// The tags, a JSON array.
@@ -47,6 +48,8 @@ a light), for the sessions to come to work from. Kept with the frame tiles (`rus
   name's first words; the tags as many as fit in 40 letters), each once; pictures pasted from the clipboard
   (`pasted <YYYY-MM-DD hh-mm-ss>.png`, UTC) or picture files copied (their own names). Frames kept before these names were made are
   given them when the folder is chosen again (the same one, or another, where they all move).
+- `clips/`: videos the owner sent to work from, kept whole by the sessions (`scripts/showRef.mjs` in the repository, which writes these
+  lists as the frame tiles do): in the index, not shown by the tool.
 - **Pictures the owner put in by hand**, of anything (other sources than the show's videos): anywhere in this folder, in folders of
   the owner's own. Look at every picture here, not only those of the index. Tagged in the frame tiles' resources, they join the index.
 - `tags.json`: the tags, a JSON array: `{"tag": "DHD", "about": "what it is for, or what to look for", "by": "owner" or "claude",
@@ -60,7 +63,8 @@ a light), for the sessions to come to work from. Kept with the frame tiles (`rus
   - `source`: the video's path on this computer, `clipboard` for a picture pasted, the path of a file copied, `by hand` for one put here;
   - for a frame of a video, `video`: its file name (its episode); `time`: from its start, `mm:ss.mmm`; `seconds`; `frame`: its number
     from 0; `size`: [width, height] in pixels;
-  - `day`: when it was kept, `YYYY-MM-DD` (UTC).
+  - `day`: when it was kept, `YYYY-MM-DD` (UTC);
+  - `by`: which session kept it, if one did.
 
 To go through a subject: the lines of `index.json` whose `tags` hold it, and the pictures put here by hand not yet tagged.
 The frame tiles never writes over a picture. This page is written again by it: notes of your own go in `NOTES.md`.

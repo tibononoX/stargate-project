@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS, Layout};
+use sound::layers::Layers;
 use sound::loudness::Range;
 use sound::mixer::{Mixer, Order};
 use sound::rates::Rates;
@@ -193,6 +194,15 @@ impl Aloud {
             b.owed -= sound::BLOCK as f64;
             next(&mut block[..long]);
         }
+    }
+    /// All of it heard again, by the figures saved, once the Ascended Editor's audio tuner asked for less or for others.
+    pub fn given_back(&mut self) {
+        // (Another of the heads: the player's own again.)
+        if self.headphones.is_some() {
+            self.through(Some(HEAD));
+        }
+        self.hearing.layers = Layers::ALL;
+        self.hearing.heard_by(&crate::saved::heard_built());
     }
     pub fn recorded(&self) -> &Arc<Clips> {
         &self.clips

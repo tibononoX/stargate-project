@@ -15,7 +15,8 @@ use winit::keyboard::KeyCode;
 use winit::window::WindowAttributes;
 
 use super::Program;
-use crate::layout::Layout;
+use crate::layout::{Layout, Out};
+use crate::tabs::Which;
 use crate::views::Views;
 
 const NOT_THERE: &str = "its first world is still being made";
@@ -23,6 +24,8 @@ const NOT_THERE: &str = "its first world is still being made";
 pub(super) struct Driving {
     driver: Driver,
     seen: Seen,
+    /// The windows out to be pictured with the editor's, each into its own file.
+    outs: Vec<(Which, PathBuf)>,
 }
 /// What it is asked from one frame to the next.
 struct Seen {
@@ -43,15 +46,22 @@ impl Driving {
         let driver = Driver::new(folder, t.who.as_deref())?;
         let folder = driver.folder().into();
         let seen = Seen { folder, shooting: Shooting::default(), main: Screen::default(), screen: Screen::default(), over: Over::default(), grounds: Default::default(), began: Instant::now() };
-        Ok(Some(Driving { driver, seen }))
+        Ok(Some(Driving { driver, seen, outs: Vec::new() }))
     }
     /// A pass of the editor's window, as it was laid out.
     pub fn laid(&mut self, ctx: &egui::Context, full: &egui::FullOutput) {
         self.seen.main.read(ctx, full);
     }
     /// A frame about to be shown, the view at `view` in it: its picture kept, if an order asked for it.
-    pub fn shown(&mut self, card: &desk::card::Card, picture: &wgpu::Texture, view: Option<[u32; 4]>) {
+    pub fn shown(&mut self, card: &desk::card::Card, picture: &wgpu::Texture, view: Option<[u32; 4]>, out: &[Out]) {
+        if let Some(to) = self.seen.shooting.wanted() {
+            self.outs = out.iter().map(|o| (o.which, to.with_extension(format!("{}.png", o.which.name().replace(' ', "-"))))).collect();
+        }
         self.seen.shooting.taken(card, picture, view);
+    }
+    /// The file a window out is pictured into now, if one was asked for since it was last drawn.
+    pub fn out(&mut self, which: Which) -> Option<PathBuf> {
+        self.outs.iter().position(|o| o.0 == which).map(|k| self.outs.swap_remove(k).1)
     }
 }
 
