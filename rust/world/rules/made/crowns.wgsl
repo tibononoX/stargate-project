@@ -165,13 +165,11 @@ fn crownsShown(full: f32, up: f32, off: f32) -> f32 {
   return 1.0 - t1_;
 }
 
-// What wet ground gives back of what is over it (docs/render-tricks/15-reflections.md): where crowns close over it by `cover`, their own colour in the light they
+// What wet ground gives back of what is over it (docs/render-tricks/15-reflections.md): where crowns close over it by `shut`, their own colour in the light they
 // have, and of the sky (`sky`) no more than their gaps let through that way; in the open, the sky alone. As rough as wet ground is, no lower than some
 // 13 degrees up: far off it mirrors higher than still water does. (The owner, 2026-12-25: it "ignores completely the trees".)
 // n: its finest slope; look: to the eye; open_: how much of the light no hill keeps from it.
-fn woodsMirrored_(l: Falls_, cover: f32, n: vec3f, look: vec3f, sky: vec3f, open_: f32) -> vec3f {
-  // (A few trees far apart stand beside the sky it mirrors, not before it: they darkened a whole slope at dusk.)
-  let shut: f32 = cover * smoothstep(0.15, 0.6, cover);
+fn woodsMirrored_(l: Falls_, shut: f32, n: vec3f, look: vec3f, sky: vec3f, open_: f32) -> vec3f {
   if (shut <= 0.0) { return sky; }
   let to: vec3f = reflect(-look, n);
   crownUp_ = 0.0;
@@ -181,7 +179,8 @@ fn woodsMirrored_(l: Falls_, cover: f32, n: vec3f, look: vec3f, sky: vec3f, open
   let over_: f32 = 0.6 * shut;
   let sunlit: f32 = open_ * woodGaps(over_, l.to.y, 0.30);
   let crowns: vec3f = reflects(crown_) * crownLight(underCrowns_(l, over_, open_), to, sunlit);
-  return mix(crowns, sky, woodGaps(shut, max(to.y, 0.22), 0.95));
+  // (A few trees far apart stand beside the sky it mirrors, not before it: they darkened a whole slope at dusk, in patches.)
+  return mix(crowns, sky, mix(1.0, woodGaps(shut, max(to.y, 0.22), 0.95), smoothstep(0.3, 0.8, shut)));
 }
 
 fn floorShare(wood: f32, soil: f32) -> f32 {

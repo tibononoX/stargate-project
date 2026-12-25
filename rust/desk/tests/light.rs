@@ -167,13 +167,20 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         assert_eq!(apart(&today, &desk::bench::picture(&card, &mut scene).expect("today's again")), (0.0, 0), "{name}: turned back");
         // (Then the glow, told with the next frame: a little more light round what shines, no less anywhere.)
         turned(&card, &pool, &mut scene, true);
-        scene.glow_as(1.0);
-        // (At the same moment: the gate's water sways, and its light on the ground with it.)
-        let mut encoder = card.device.create_command_encoder(&Default::default());
-        f.beat(&card, &pool, &mut scene, &mut encoder, 0.0).expect("a beat");
-        card.queue.submit([encoder.finish()]);
-        f.sent(&mut scene);
-        let glowing = desk::bench::picture(&card, &mut scene).expect("with its glow");
+        // (Both a beat later with no time gone by, but for it.)
+        let mut told = |glow: f32| {
+            scene.glow_as(glow);
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            f.beat(&card, &pool, &mut scene, &mut encoder, 0.0).expect("a beat");
+            card.queue.submit([encoder.finish()]);
+            f.sent(&mut scene);
+            desk::bench::picture(&card, &mut scene).expect("with its glow, or without")
+        };
+        let (new, was, glowing) = (told(0.0), new, told(1.0));
+        println!("{name}: a beat later {:?}, {} darker", apart(&was, &new), darker(&new, &was));
+        for k in (0..new.len()).filter(|k| glowing[*k].saturating_add(3) < new[*k]).take(12) {
+            println!("  at {}, {}: {} for {}, {:?} for {:?}", k / 4 % 640, k / 2560, glowing[k], new[k], &glowing[k / 4 * 4..][..3], &new[k / 4 * 4..][..3]);
+        }
         let (more, at_most) = apart(&new, &glowing);
         println!("{name}: its glow {more:.3} of 255, {at_most} at the most");
         assert!(more > 0.0 && more < 1.5 && sum(&glowing) > sum(&new), "{name}: its glow {more} of 255");
