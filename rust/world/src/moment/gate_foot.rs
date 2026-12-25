@@ -20,6 +20,8 @@ use crate::worlds::{Ground, Placed, Squares};
 const N: usize = COVERS.len();
 /// Its legs stand so far to each side of its middle, m (today's `GATE_LEGS`).
 pub const LEGS: f64 = 2.4;
+/// Its water so far, m.
+pub const WATER: f64 = 2.6005;
 /// What lies on the rocks of each cover, 0 to 1, in `COVERS`' order: moss, lichens, a desert's varnish (today's `rocks/paint.ts` `GROWS`; the cards
 /// have it in `strewn.wgsl`).
 pub const GROWS: [V3; N] = [
@@ -155,6 +157,15 @@ impl GateFoot {
     /// How high the land is drawn at a place of the gate's own chart (m east and south of it), once its squares are there.
     pub fn high_at(&mut self, place: &Placed, squares: &Squares, at: [f64; 2]) -> Option<f64> {
         drawn(&mut self.reader, place, Chart::default().way(at, place.globe.radius), squares)
+    }
+    /// How high the land is drawn along the gate's water, `wide` m to each side of its middle: so many heights, evenly from its left to its right.
+    pub fn along<const M: usize>(&mut self, place: &Placed, squares: &Squares, wide: f64) -> Option<[f32; M]> {
+        self.stands(place, squares)?;
+        let mut line = [0.0; M];
+        for (k, to) in line.iter_mut().enumerate() {
+            *to = self.high_at(place, squares, [wide * (2.0 * k as f64 / (M - 1) as f64 - 1.0), 0.0])? as f32;
+        }
+        Some(line)
     }
     /// The gate's foot this beat, once its squares are there: `frame`, the moment's, given its seasons (`Over::at`); `colors`: its sky's.
     pub fn foot(&mut self, place: &Placed, squares: &Squares, frame: &Frame, colors: &Colors) -> Option<Foot> {

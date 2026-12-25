@@ -21,7 +21,7 @@ What one meets and sees between the open gate's water and the tunnel, going in a
 
 **Door**: `desk::crossing`: `Crossing` (`within`, `told`, `leaves`), `Seen`, `Limbs`, `CLOSES`; `Flown::crosses`, `Flown::eye_by_the_water`, `Flown::eye_before`, `Flown::beyond_beat`, `Flown::out_of_sight`, `Flown::is_led`, `Flown::led_way`, `Flown::out_in`; `desk::stirring`: `cut`, `Cuts`, `Stir`; `draw::through`: `Block`, `Look`, `LOOK`, `Shown`, `Cut`, `LIMBS`, `Scene::through_told`; `cutAway_` (`through.wgsl`).
 
-Door sum: `21446ac7`
+Door sum: `9fb68429`
 
 ## In and out
 
@@ -38,6 +38,8 @@ In: where one on foot is from the gate at each frame, whether its wormhole is ca
 **The cut** (`cutAway_`): a thing's program tells where its pixel is, and how the thing stands to the water (`Cut`): not in it; gone in from before it (seen on the eye's own side alone); behind the gate (nothing of it out of the water's face). His shadow keeps to the world's side the same way (`pass/personShade.wgsl`). **For another thing** (the jumper): a `Cut` of its own in the block, one line at the head of its pixels, the same in its shadow's.
 
 **The outline** (`pass/imprint.wgsl`): his limbs as he stood as he came out, sixteen lines laid flat in the water (`Personed::outline`), drawn as one shape, a hollow of deeper water with a thin glint round it, its limbs melting into one another as it draws in, gone in 0.6 s.
+
+**Its foot** (`pass/sheet.wgsl`, `waterFoot_`): the water thins out over its last 7 cm above the ground, a little unevenly, its light a little farther down than itself, and the ground behind it, drawn before it, shows through; seen from the place behind it, none of that. How high the ground is comes along the water, 16 heights from its left to its right (`Block::ground`), read once from the land as it is drawn there (`GateFoot::along`, `Gated::along`).
 
 **The ripples** (`stirring.rs`, `stirred.wgsl`): for as long as anything of one is in the water, moving or not, small waves stand close round it: 8 cm long, a rim or two along the body's outline, nothing of them 0.3 m away; through one's own eyes, whose view one's own cut is under, they reach farther (`STIR_OWN`, by `stir.z`) (the owner's clip; waves over the whole of it were "WAAAY too strong"). They tilt the water its picture's glints and blue are made by, as a touch's waves do (`touchedAt`): nothing is drawn over it, and its sheet is not lifted. Each limb is cut by the water's plane (`cut`: an arm held through it a spot, one along it a line), its cut comes up in 0.07 s and goes in 0.35; the shader has one distance to all of them, the softer the farther out. Seen from both sides, the water's back being the same picture. The one wave one's touch sends over it as one crosses is a quarter of a click's in the 2D game (`horizoned.rs`, `TOUCHES`). **For another thing** (the jumper): its own lines given to `cut`.
 

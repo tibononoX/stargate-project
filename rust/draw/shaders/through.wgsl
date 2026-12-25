@@ -18,6 +18,8 @@ struct Through {
   across: array<vec4f, 16>,
   wide: array<vec4f, 4>,
   strong: array<vec4f, 4>,
+  // How high the ground is along the water, evenly from its left edge to its right, m.
+  ground: array<vec4f, 4>,
   // The place's look (`through.rs`, `Look`): its pale, its streaks', its brightest and the water's back's colours; with each: how much its streaks deepen it, how
   // much its light brightens it, how much of him it lies over, how bright the water's edge is.
   pale: vec4f,

@@ -53,6 +53,23 @@ fn lampsNear_(at: vec3f, n: vec3f) -> vec3f {
 // How far the gate's own light shows, m (1.5 at the least).
 fn gateReach_() -> f32 { return gate_.gateOn_.x; }
 
+// The event horizon's light on what lies at its foot, as a wall of light standing on the ground gives it: summed from its twelve points below, next to none of
+// it fell right by the water, where most does, and by night a dark line lay there (the owner, 2026-12-25: "that dark 'shadow' shouldn't happen as the EH still
+// emits light"). From the form factor of a square standing on what it lights, as wide as the water at the ground; the same as the sum's from some 2 m on.
+fn gateFoot_(at: vec3f, n: vec3f) -> f32 {
+  let low: f32 = gate_.gateOn_.w - gate_.gateOn_.z;
+  let there: f32 = (1.0 - smoothstep(0.4, 1.2, at.y - gate_.gateOn_.z)) * (1.0 - smoothstep(2.0, 4.0, abs(at.z)));
+  if (there <= 0.0 || abs(low) >= gate_.gateDisc_.w) {
+    return 0.0;
+  }
+  let half_: f32 = sqrt(gate_.gateDisc_.w * gate_.gateDisc_.w - low * low);
+  let z: f32 = max(abs(at.z), 0.01);
+  let up: f32 = length(vec2f(z, low + gate_.gateDisc_.w));
+  let wide: vec2f = vec2f(half_ - at.x, half_ + at.x);
+  let e: vec2f = atan(wide / z) - z / up * atan(wide / up);
+  return there * 0.5 * max(0.0, e.x + e.y) * min(1.0, max(0.0, n.y) + max(0.0, -n.z * sign(at.z)));
+}
+
 // The gate's light there: the event horizon's (its waves not yet: `gateWaved_`), and the small lamps', its chevrons'. At a corner, for what is drawn by the thousand.
 fn gateOn(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<function, vec3f>) {
   *blue = vec3f(0.0);
@@ -74,7 +91,7 @@ fn gateOn(at: vec3f, n: vec3f, blue: ptr<function, vec3f>, orange: ptr<function,
     let d2: f32 = dot(v, v) + 0.5;
     e += shows * max(0.0, dot(n, v)) * abs(v.z) / (d2 * d2);
   }
-  *blue = gate_.gateDisc_.xyz * min(3.1415927, e * 3.1415927 * gate_.gateDisc_.w * gate_.gateDisc_.w / 12.0);
+  *blue = gate_.gateDisc_.xyz * min(3.1415927, max(gateFoot_(at, n), e * 3.1415927 * gate_.gateDisc_.w * gate_.gateDisc_.w / 12.0));
   // (The kawoosh: a big soft ball of the same light, a little round what faces away; the ring and its disc hide half of it from behind them.)
   if (gate_.gatePlume_.y > 0.0) {
     var v: vec3f = vec3f(0.0, gate_.gateOn_.w, gate_.gatePlume_.x) - at;
