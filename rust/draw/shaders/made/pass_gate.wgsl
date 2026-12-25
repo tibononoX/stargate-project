@@ -78,7 +78,7 @@ fn main_() {
   let ring_: bool = gt.u_sector < -0.5;
   let metal: Metal_ = metal_(vec3f(select(turned_gate(v_own_gate), v_own_gate, ring_), v_at.z) * 3.3, 0.7 * length(fwidth(v_world)));
   if (part < 5) {
-    c *= metal.tone;
+    c *= metal.tones_;
   }
   // (Lit, its glass is of its lamp's colours, by the day's light too; what glows is added to it.)
   if (inLight()) {
