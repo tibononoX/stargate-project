@@ -2,6 +2,7 @@
 pub mod gate_foot;
 mod light;
 mod meadow;
+pub use meadow::fronts;
 mod place;
 pub mod suns;
 mod things;

@@ -110,6 +110,8 @@ fn options_is_opened_by_a_click() {
     let ppp = ui::look::pixels_per_point(SIZE);
     let x = (5.0 + 10.0) * ui::look::UNIT * ppp;
     let mut y = 0.0;
+    // (A click on a button is heard, one beside them is not.)
+    let (mut heard, mut quiet) = (false, false);
     while y < SIZE[1] as f32 && !matches!(s.shown, Some(Shown::Options(_))) {
         if s.shown.is_none() {
             s.show(Some(Shown::Paused));
@@ -118,10 +120,15 @@ fn options_is_opened_by_a_click() {
             }
         }
         at(&mut s, &mut t, [x, y], Vec::new());
+        let was = s.shown;
+        s.did = ui::Did::default();
         at(&mut s, &mut t, [x, y], vec![(0, true)]);
         at(&mut s, &mut t, [x, y], vec![(0, false)]);
+        assert!(s.shown == was || s.did.pressed, "a button pressed and not heard, {y} down");
+        (heard, quiet) = (heard | s.did.pressed, quiet | !s.did.pressed);
         y += 6.0;
     }
+    assert!(heard && quiet, "every click heard, or none");
     assert!(matches!(s.shown, Some(Shown::Options(_))), "a click on Options opens them");
     for _ in 0..20 {
         at(&mut s, &mut t, [0.0, 0.0], Vec::new());

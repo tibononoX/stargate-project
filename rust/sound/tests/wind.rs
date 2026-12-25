@@ -17,7 +17,7 @@ use sound::own::Own;
 use sound::place::{EARTH, Nothing};
 use sound::render::{Between, channel, level, longest_gap, worst_click};
 use sound::score::{Hearing, Listener};
-use sound::wind::{BREEZE, Spot, Wind, gust, gust_at};
+use sound::wind::{BREEZE, FRONTS, FRONTS_PASS, Fronts, Spot, Wind, gust, gust_at};
 
 fn cover(name: &str) -> Of {
     Of::Cover(COVERS.iter().position(|c| c.name == name).unwrap_or_else(|| panic!("no cover {name}")) as u8)
@@ -56,7 +56,7 @@ fn a_gust_comes_and_goes_and_is_one_in_the_mean() {
 fn a_gust_goes_by_with_the_wind() {
     let w = Wind { speed: 5.0, from: Vec3::X };
     let late = |to: Vec3| {
-        let of = |k: usize, by: f64| gust_at(f64::from(k as u32) * 0.1 + by, &w, to);
+        let of = |k: usize, by: f64| gust_at(f64::from(k as u32) * 0.1 + by, &w, None, to);
         (-80..80).min_by_key(|d| ((0..3000).map(|k| (gust(f64::from(k) * 0.1) - of(k as usize, f64::from(*d) * 0.1)).abs()).sum::<f32>() * 1e4) as u64).unwrap_or(0)
     };
     assert_eq!([late(Vec3::X * 20.0), late(Vec3::ZERO), late(-Vec3::X * 20.0)], [-40, 0, 40]);
@@ -157,4 +157,35 @@ fn grass_is_heard_from_round_ones_feet_and_leaves_from_over_one() {
     let (steppe, pines) = (height(-300.0), height(300.0));
     println!("how high it is heard from: the steppe {steppe:.2}, the pines {pines:.2}");
     assert!(steppe < -0.1 && pines > 0.4);
+}
+
+/// What is heard of the gusts is what is seen of them: the numbers are the shaders' own; a front is heard on the side it comes from first, and goes as fast as it is drawn.
+#[test]
+fn the_gusts_heard_are_those_seen() {
+    let read = |name: &str| std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../draw/shaders").join(name)).unwrap_or_default();
+    let (trees, grass, tuft) = (read("sway.wgsl"), read("grass/blade_corners.wgsl"), read("grass/tuft.wgsl"));
+    for (text, has) in [
+        (&trees, "fr.u_wind.xy) * 0.045"),
+        (&trees, "- t * 0.16"),
+        (&trees, "(0.25 + gust * (0.45 + 0.55 * fract(floor(along) * 0.6180340)))"),
+        (&grass, "fract(a_form.w - fr.u_wind.w * 0.16)"),
+        (&grass, "smoothstep(1.0, 0.86, front) * smoothstep(0.0, 0.86, front)"),
+        (&tuft, "fr.u_wind.xy) * 0.045"),
+    ] {
+        assert!(text.contains(has), "the shader's gusts are others now: {has}");
+    }
+    let at = |t: f64| Fronts { at: 1000.0 - t * FRONTS_PASS, from: Vec3::X };
+    let (every, n) = (0.05, 20_000);
+    let mean = |to: Vec3| (0..n).map(|k| at(f64::from(k) * every).blows(to)).sum::<f32>() / n as f32;
+    assert!((mean(Vec3::ZERO) - 0.6125).abs() < 0.01, "{}", mean(Vec3::ZERO));
+    // (Seven metres up the wind it is there two seconds sooner: 3.6 m/s.)
+    for t in 0..200 {
+        let t = f64::from(t) * 0.1;
+        let (there, here) = (at(t).blows(Vec3::X * 7.0), at(t + 7.0 * FRONTS / FRONTS_PASS).blows(Vec3::ZERO));
+        assert!((there - here).abs() < 0.02, "{t}: {there} {here}");
+    }
+    let all: Vec<f32> = (0..n).map(|k| at(f64::from(k) * every).heard(Vec3::X * 22.0)).collect();
+    let (least, most) = all.iter().fold((9.0f32, 0.0f32), |(a, b), g| (a.min(*g), b.max(*g)));
+    println!("the gusts seen, heard: {least:.2} to {most:.2}, {:.2} in the mean", all.iter().sum::<f32>() / n as f32);
+    assert!(least > 0.4 && most < 1.8 && most / least > 1.5 && all.windows(2).all(|w| (w[1] - w[0]).abs() < 0.1));
 }
