@@ -102,7 +102,7 @@ impl Standing {
         fact(ui, "Height", &format!("{:.1} m", f.tall), look::TEXT);
         fact(ui, "Its foot", &format!("{:.2} m across", 2.0 * f.foot), look::TEXT);
         fact(ui, "Across", &format!("{:.1} m", f.across), look::TEXT);
-        fact(ui, "Triangles", &format!("{} in full, {} at the middle level", f.triangles[0], f.triangles[1]), look::TEXT);
+        fact(ui, "Triangles", &format!("{} in full, {} at the middle level, {} at the far one", f.triangles[0], f.triangles[1], f.triangles[2]), look::TEXT);
         fact(ui, "Grown in", &format!("{:.1} ms, one thread", f.took), look::TEXT);
     }
 }

@@ -26,8 +26,8 @@ const PEBBLES: u32 = 6086;
 
 /// The most kinds a world has, the most forms a kind and a world.
 pub const MOST: usize = 16;
-pub const FORMS_MOST: usize = 4;
-pub const ALL_FORMS: usize = 40;
+pub const FORMS_MOST: usize = 6;
+pub const ALL_FORMS: usize = 80;
 /// The least that stands out of its ground of a stone 1 m across, m.
 pub(super) const SHOWN: f64 = 0.07;
 
@@ -227,19 +227,20 @@ impl Stone {
         let wear = base::sums::round(wear) as u32;
         // (Each on one of its faces, settled into its ground; a river's dipped, the frost's stood up on end. Its forms from the deepest to the shallowest,
         // `ways::laid_out`: "way more rocks needs to be a bit burried", the owner, 2026-12-24. What fell or was thrown lately lies the shallowest, what has
-        // been in its soil or in an old crater the deepest, over half of it under.)
+        // been in its soil or in an old crater the deepest, over half of it under. Six forms a kind, each its mirror image too, `sim::met::laid`; of a
+        // shore's, all alike but in size, four. By threes where some are heaps, `ways::laid_out`: their share stays.)
         let (buried, dip, turned, lean, forms) = match way {
-            Way::InPlace => ([0.3, 0.3], [0.0, 0.0], Turned::Alike, 0.0, 4),
-            Way::Fallen => ([0.2, 0.55], [0.0, 0.14], Turned::DownSlope, 0.12, 3),
-            Way::River => ([0.32, 0.62], [0.26, 0.61], Turned::UpSlope, 0.0, 3),
-            Way::Shore => ([0.24, 0.62], [0.0, 0.0], Turned::Any, 0.05, 2),
-            Way::Ice => ([0.24, 0.66], [0.0, 0.12], Turned::Any, 0.08, 3),
-            Way::Wind => ([0.2, 0.6], [0.0, 0.0], Turned::Any, 0.04, 3),
-            Way::Frost => ([0.25, 0.55], [0.6, 1.35], Turned::Any, 0.1, 3),
-            Way::Crater => ([0.22, 0.55], [0.0, 0.25], Turned::Any, 0.14, 3),
-            Way::OldCrater => ([0.35, 0.72], [0.0, 0.1], Turned::Any, 0.08, 3),
-            Way::Field => ([0.26, 0.7], [0.0, 0.2], Turned::Any, 0.12, 4),
-            Way::Lava => ([0.2, 0.55], [0.0, 0.2], Turned::Any, 0.14, 3),
+            Way::InPlace => ([0.3, 0.3], [0.0, 0.0], Turned::Alike, 0.0, 6),
+            Way::Fallen => ([0.2, 0.55], [0.0, 0.14], Turned::DownSlope, 0.12, 6),
+            Way::River => ([0.32, 0.62], [0.26, 0.61], Turned::UpSlope, 0.0, 6),
+            Way::Shore => ([0.24, 0.62], [0.0, 0.0], Turned::Any, 0.05, 4),
+            Way::Ice => ([0.24, 0.66], [0.0, 0.12], Turned::Any, 0.08, 6),
+            Way::Wind => ([0.2, 0.6], [0.0, 0.0], Turned::Any, 0.04, 6),
+            Way::Frost => ([0.25, 0.55], [0.6, 1.35], Turned::Any, 0.1, 6),
+            Way::Crater => ([0.22, 0.55], [0.0, 0.25], Turned::Any, 0.14, 6),
+            Way::OldCrater => ([0.35, 0.72], [0.0, 0.1], Turned::Any, 0.08, 6),
+            Way::Field => ([0.26, 0.7], [0.0, 0.2], Turned::Any, 0.12, 6),
+            Way::Lava => ([0.2, 0.55], [0.0, 0.2], Turned::Any, 0.14, 6),
         };
         // (A thin plate lies flatter: leaning as a block does, one end of it stood clear of its ground.)
         let (dip, lean) = if dip[1] > 0.5 { (dip, lean) } else { (dip.map(|d: f64| d.min(0.6 * thick)), f64::min(lean, 0.3 * thick)) };
@@ -293,6 +294,12 @@ impl Stone {
             paint: paint_of(seed, (family, way), place, (its_own, oxygen), g),
             wears: worn_by(seed, (family, way), (wide, wear > 0), oxygen),
         }
+    }
+    /// The form all of its kind are seen as from afar: of middling depth, so that one neither sinks nor rises much as its model gives way to its picture; no
+    /// heap, every third of what fell, was thrown or came out of a vent.
+    pub fn afar(&self) -> usize {
+        let middling = self.forms / 2;
+        if middling % 3 == 2 { middling - 1 } else { middling }
     }
     /// How big it is a share of the way from its least to its most: by the logarithm of its size, as its seven bits keep it.
     pub fn size_at(&self, share: f64) -> f64 {
@@ -418,7 +425,7 @@ pub fn stones_in(seed: u32, grounds: &Grounds, table: &Rocks) -> Vec<Stone> {
         out.sort_by_key(|(_, k)| (k.of, k.family as u32));
     }
     let mut all: Vec<Stone> = out.into_iter().map(|o| o.1).collect();
-    // (Forty forms in all at the most: those with the most give one up first.)
+    // (Eighty forms in all at the most: those with the most give one up first.)
     while all.iter().map(|k| k.forms).sum::<usize>() > ALL_FORMS {
         let most = all.iter().map(|k| k.forms).max().unwrap_or(0);
         if let Some(k) = all.iter_mut().rev().find(|k| k.forms == most) {

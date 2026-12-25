@@ -34,6 +34,9 @@ pub(super) enum Sort {
     Seed,
     DeadSeed,
 }
+/// How far a seed stem leans, of what a leaf does: a stalk is stiff (as near: grass/blade_corners.wgsl `STEM_STIFF_`). As far as one, a field of tall grass had its
+/// ears lying every way, like leaves fallen on it (World 27, 2026-12-25).
+const STEM_STIFF: f64 = 0.6;
 /// A blade in a picture: where its foot stands, how high, how tall, half its width (its turn not yet counted), how far its tip leans (shares of
 /// the picture); how much it droops (0 to 1); its brightness; its turn's sine and cosine; which side its head's spikes are on.
 #[derive(Clone, Copy, Debug)]
@@ -170,7 +173,7 @@ fn blade(random: &mut Stream, own: &mut Stream, (k, g, shape): (&Kind, &Grass, &
         return None;
     }
     let high = if mat { 0.85 + 0.3 * high } else { 0.65 + 0.7 * high } * if seed { STEM_OVER } else { 1.0 } * t.dome;
-    let bends = ((0.25 + 0.5 * bend) * g.lean * leans).min(1.0);
+    let bends = ((0.25 + 0.5 * bend) * g.lean * leans * if seed { STEM_STIFF } else { 1.0 }).min(1.0);
     let (sin, cos) = sin_cos(turn);
     // (Long soft blades droop: by their length cubed over their stiffness, as gravity bends them; seed stems stand.)
     let droop = if seed { 0.0 } else { (((g.tall * high / DROOPS).powi(3) - 1.0).max(0.0) * shape.soft).min(1.0) };

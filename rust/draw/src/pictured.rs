@@ -111,8 +111,9 @@ impl Pictured {
         Ok(Pictured { far, near, fine, deep, lists, first })
     }
 
-    /// Each side's own numbers for a tree of the pool: its ball (its middle, how far round), how it is stretched to fill its pictures.
-    fn sides(which: usize, centre: [f64; 3], radius: f64, squash: [f64; 3]) -> [made::Bake; (FRAMES * FRAMES) as usize] {
+    /// Each side's own numbers for a tree of the pool: its ball (its middle, how far round), how it is stretched to fill its pictures, how many of its leaves
+    /// it bears (1: in full leaf; the boughs of a bare one are then seen).
+    fn sides(which: usize, centre: [f64; 3], radius: f64, (squash, leaves): ([f64; 3], f32)) -> [made::Bake; (FRAMES * FRAMES) as usize] {
         let cs: [f64; 3] = core::array::from_fn(|k| centre[k] * squash[k]);
         core::array::from_fn(|n| {
             let n = n as u32;
@@ -130,16 +131,16 @@ impl Pictured {
             (b.u_frameRight, b.u_frameUp, b.u_frameBack) = (three(right), three(up), three(way));
             (b.u_pass, b.u_size, b.u_shown, b.which) = (2, 1.0, V2::new(0.0, 1.0), which as u32);
             (b.u_sun, b.u_centre, b.u_radius, b.u_squash) = (three(unit(SUN)), three(centre), radius as f32, three(squash));
-            // (In full leaf, as it is painted.)
-            (b.u_toneA, b.u_toneB, b.u_leaves) = (V3::from([1.0; 3]), V3::from([1.0; 3]), 1.0);
+            // (As it is painted: its season's tones are the shader's.)
+            (b.u_toneA, b.u_toneB, b.u_leaves) = (V3::from([1.0; 3]), V3::from([1.0; 3]), leaves);
             (b.u_bloom, b.u_fruit) = (V4::new(1.0, 1.0, 1.0, 0.0), V4::new(1.0, 1.0, 1.0, 0.0));
             b
         })
     }
 
-    /// One tree's pictures made, into its layer (`larger`: of the larger ones): its wood and its leaves first, then its twigs only where nothing stands, each adding what it covers; then
+    /// One tree's pictures made, into its layer (`larger`: of the larger ones): its wood and its leaves first, then its twigs only where nothing stands; then
     /// brought to their size, and to their half sizes.
-    pub fn bake(&self, card: (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, by: (&Programs, &[wgpu::BindGroup; 3], &Data, &Trees), of: (usize, u32, bool), ball: ([f64; 3], f64), squash: [f64; 3]) {
+    pub fn bake(&self, card: (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, by: (&Programs, &[wgpu::BindGroup; 3], &Data, &Trees), of: (usize, u32, bool), ball: ([f64; 3], f64), worn: ([f64; 3], f32)) {
         let ((device, queue), (programs, shared, data, trees), (which, layer, larger)) = (card, by, of);
         let (into, px, sizes) = if larger { (&self.near, NEAR_PX, NEAR_SIZES) } else { (&self.far, PX, SIZES) };
         let get = |name| match programs.get(name, None) {
@@ -147,7 +148,7 @@ impl Pictured {
             _ => None,
         };
         let (Some(bake), Some(twigs), Some(list)) = (get("bake"), get("bake_twigs"), data.buffers.get(LIST)) else { return };
-        queue.write_buffer(list, 0, bytemuck::cast_slice(&Pictured::sides(which, ball.0, ball.1, squash)));
+        queue.write_buffer(list, 0, bytemuck::cast_slice(&Pictured::sides(which, ball.0, ball.1, worn)));
         let fine = [self.fine[0].create_view(&Default::default()), self.fine[1].create_view(&Default::default())];
         {
             let depth_ops = Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Discard });
@@ -217,9 +218,8 @@ pub(crate) fn smaller(device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder,
 
 impl crate::scene::Scene {
     /// One of the pool's pictures made into its layer (of so many, as the first is made; or, the last of `of` true, its larger ones into one of theirs); its
-    /// ball, how it is stretched. False: what makes them is not
-    /// there yet.
-    pub fn tree_pictured(&mut self, card: (&wgpu::Device, &wgpu::Queue), of: (usize, u32, bool), layers: u32, ball: ([f64; 3], f64), squash: [f64; 3]) -> bool {
+    /// ball; how it is stretched and how many of its leaves it bears (`worn`). False: what makes them is not there yet.
+    pub fn tree_pictured(&mut self, card: (&wgpu::Device, &wgpu::Queue), of: (usize, u32, bool), layers: u32, ball: ([f64; 3], f64), worn: ([f64; 3], f32)) -> bool {
         if ["bake", "bake_twigs", "mean4", "mean2"].iter().any(|n| self.programs.get(n, None).is_none()) {
             return false;
         }
@@ -232,7 +232,7 @@ impl crate::scene::Scene {
         }
         let Some(p) = &self.pictured else { return false };
         let mut encoder = card.0.create_command_encoder(&Default::default());
-        p.bake(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.trees), of, ball, squash);
+        p.bake(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.trees), of, ball, worn);
         card.1.submit([encoder.finish()]);
         true
     }

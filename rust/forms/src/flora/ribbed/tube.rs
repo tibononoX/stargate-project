@@ -228,10 +228,13 @@ pub(super) fn tree_of(g: &Ribbed, seed: u32, tree: u32, age: Age, o: &Matter) ->
     let radius = full.out.chunks_exact(STRIDE).filter(|c| c[1] >= 0.0).fold(0f64, |r, c| r.max(length([c[0] - centre[0], c[1] - centre[1], c[2] - centre[2]])));
     let narrow = |m: Mesh| m.out.iter().map(|v| *v as f32).collect();
     let foot = laid.foot() * if age.dead() { 0.75 } else { 1.0 };
+    // (Its middle level is its far one too: under a third of what a tree's may have already.)
+    let mid: Vec<f32> = narrow(mid);
     let tree = Tree {
         full: narrow(full),
-        mid: narrow(mid),
-        ends: [0; 2],
+        far: mid.clone(),
+        mid,
+        ends: [0; 3],
         bark: o.bark.col,
         crown: centre,
         crown_size: mul(sub(hi, lo), 0.5),

@@ -116,6 +116,10 @@ fn ofCoverOwn_(kind_in: i32, cover: i32, k_in: f32) -> i32 {
   if (world_.bushMany_ <= 0.0 || (kind_in != 0 && kind_in != 13 && kind_in != 18 && kind_in != 34)) {
     return ofCoverToday(kind_in, cover, k_in);
   }
+  // (A savanna keeps none of the berries its small cells draw: its termites' small mounds have them.)
+  if (kind_in == 18 && cover == 7) {
+    return SMALL_NEST_;
+  }
   // (What takes a big cell's bush's place and is none, in its own share of them: a jungle's big leaves, driftwood, bracken, a desert's cacti.)
   let big: bool = kind_in == 0;
   if (big && herbBig_(cover, k_in)) {
@@ -183,6 +187,7 @@ fn ofCoverToday(kind: i32, cover: i32, k: f32) -> i32 {
 fn keptAt(kind_in: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f32, big: f32, cover: i32, summer: f32, rock: f32, wets: f32, near: f32, clump: f32) -> f32 {
   if (isStone_(kind_in)) { return 1.0; } // (As often as it is already: stonePlaces.wgsl `stoneHere_`.)
   if (kind_in < 0) { return 0.0; }
+  if (kind_in == SMALL_NEST_) { return smallNestKept_(q, cover, rock); }
   if (isFungus_(kind_in)) { return fungusKept(kind_in, wooded, trees, grows, cover, rock, wets); }
   if (isBush_(kind_in)) { return bushKept_(kind_in, q, wooded, grows, cover, rock, wets, near, clump); }
   // (A world's own low cacti: a big one kept as the grey shrub it takes the place of, so that no other moves; a small one by its own.)
@@ -193,6 +198,14 @@ fn keptAt(kind_in: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f3
     return herbKept_(kind_in, keptToday_(herbPart_, q, wooded, trees, grows, steep, big, cover, summer, rock, wets, near, clump), q, wooded, grows, cover, rock, wets);
   }
   return keptToday_(select(kind_in, 24, kind_in >= CACTUS_AT_), q, wooded, trees, grows, steep, big, cover, summer, rock, wets, near, clump);
+}
+
+// A savanna's small termites' mounds, domes and mushrooms of mud in its grass (docs/plant-maker-plan/25-termite-mounds.md): their kind (world/src/numbers/remains.rs
+// `kind_of`); how many of the cells that draw one keep it: in groups some 13 m wide, about a hundred a hectare; none on bare rock.
+const SMALL_NEST_: i32 = 58;
+fn smallNestKept_(q: vec3f, cover: i32, rock: f32) -> f32 {
+  if (isBare() > 0.5 || cover != 7) { return 0.0; }
+  return 0.28 * (1.0 - rock) * smoothstep(0.5, 0.72, lookAt_(7, LOOK7_, q, 6170));
 }
 
 // (As today's were kept.)

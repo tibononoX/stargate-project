@@ -26,8 +26,9 @@ var<private> v_air_things: vec4f;
 
 var<private> v_shine_things: vec4f;
 
-// What lies on a rock on each cover: moss, lichens, a desert's dark skin (rocks/paint.ts GROWS).
-const GROWS: array<vec3f, 32> = array<vec3f, 32>(vec3f(0.0, 0.05, 0.0), vec3f(0.06, 0.6, 0.0), vec3f(0.34, 0.9, 0.0), vec3f(0.64, 0.6, 0.0), vec3f(0.52, 0.35, 0.0), vec3f(0.3, 0.5, 0.0), vec3f(0.08, 0.5, 0.1), vec3f(0.04, 0.28, 0.3), vec3f(0.9, 0.16, 0.0), vec3f(0.0, 0.04, 0.75), vec3f(0.0, 0.0, 0.3), vec3f(0.0, 0.0, 0.2), vec3f(0.0, 0.0, 0.1), vec3f(0.0, 0.0, 0.0), vec3f(0.0, 0.0, 0.1), vec3f(0.0, 0.02, 0.6), vec3f(0.0, 0.2, 0.0), vec3f(0.1, 0.9, 0.0), vec3f(0.0, 0.2, 0.4), vec3f(0.6, 0.5, 0.0), vec3f(0.6, 0.3, 0.0), vec3f(0.1, 0.5, 0.15), vec3f(0.5, 0.8, 0.0), vec3f(0.9, 0.2, 0.0), vec3f(0.6, 0.2, 0.0), vec3f(0.9, 0.2, 0.0), vec3f(0.9, 0.4, 0.0), vec3f(0.2, 0.1, 0.0), vec3f(0.1, 0.2, 0.0), vec3f(0.2, 0.3, 0.1), vec3f(0.0, 0.0, 0.0), vec3f(0.5, 0.6, 0.0));
+// What lies on a rock on each cover: moss, lichens, a desert's dark skin (rocks/paint.ts GROWS). A jungle's moss less than it was there, 0.9: a boulder in its ground
+// shows its top above all, and was green all over (the owner, 2026-12-25); the gate's years keep theirs (world/src/moment/gate_foot.rs).
+const GROWS: array<vec3f, 32> = array<vec3f, 32>(vec3f(0.0, 0.05, 0.0), vec3f(0.06, 0.6, 0.0), vec3f(0.34, 0.9, 0.0), vec3f(0.64, 0.6, 0.0), vec3f(0.52, 0.35, 0.0), vec3f(0.3, 0.5, 0.0), vec3f(0.08, 0.5, 0.1), vec3f(0.04, 0.28, 0.3), vec3f(0.7, 0.16, 0.0), vec3f(0.0, 0.04, 0.75), vec3f(0.0, 0.0, 0.3), vec3f(0.0, 0.0, 0.2), vec3f(0.0, 0.0, 0.1), vec3f(0.0, 0.0, 0.0), vec3f(0.0, 0.0, 0.1), vec3f(0.0, 0.02, 0.6), vec3f(0.0, 0.2, 0.0), vec3f(0.1, 0.9, 0.0), vec3f(0.0, 0.2, 0.4), vec3f(0.6, 0.5, 0.0), vec3f(0.6, 0.3, 0.0), vec3f(0.1, 0.5, 0.15), vec3f(0.5, 0.8, 0.0), vec3f(0.9, 0.2, 0.0), vec3f(0.6, 0.2, 0.0), vec3f(0.9, 0.2, 0.0), vec3f(0.9, 0.4, 0.0), vec3f(0.2, 0.1, 0.0), vec3f(0.1, 0.2, 0.0), vec3f(0.2, 0.3, 0.1), vec3f(0.0, 0.0, 0.0), vec3f(0.5, 0.6, 0.0));
 
 // The ground on a stone's foot, by its cover. (Of earth's, sand's and scree's looks the plainest, packed, smooth, fine: which one lies round it is not told to the stone.)
 fn footMaterial(cover: i32) -> i32 {

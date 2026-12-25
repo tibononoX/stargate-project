@@ -1,5 +1,5 @@
 //! The shapes of what is left (`super`), each laid as skins of rings: a stump's trunk, its torn or hollow top, its roots; a drifted trunk, its boughs'
-//! stubs, its butt's roots; a mound of torn earth and its pit; six ways of building with mud. Told in a corner's colour: how much of its bark is left
+//! stubs, its butt's roots; a mound of torn earth and its pit (the termites': `mounds`). Told in a corner's colour: how much of its bark is left
 //! there (wood), how dark and damp it is (earth); its own share; how much moss or litter lies on it. Its uv: how far round; metres along.
 use core::f64::consts::{PI, TAU};
 
@@ -8,12 +8,12 @@ use base::sums::{cos, exp, length, power, sin, smooth, sqrt};
 
 use super::super::cacti::side_of;
 use super::super::{Level, Mesh, Uv, V3, add, cross, dot, mul, sub, unit};
-use super::{Nest, Remains, at_level, round_};
+use super::{Remains, at_level, round_};
 use crate::mesh::mat::{LEFT_EARTH, LEFT_WOOD};
 use crate::place::{clamp, lerp};
 
 /// A skin over rings of as many corners each, their last their first: lit by the way it lies, out from a ring that goes round as x to z does.
-fn skin(m: &mut Mesh, rows: &[Vec<V3>], mat: f64, told: impl Fn(usize, usize) -> (V3, Uv)) {
+pub(super) fn skin(m: &mut Mesh, rows: &[Vec<V3>], mat: f64, told: impl Fn(usize, usize) -> (V3, Uv)) {
     let (many, round) = (rows.len(), rows[0].len() - 1);
     let normal = |i: usize, k: usize| -> V3 {
         let du = sub(rows[i][(k + 1) % round], rows[i][(k + round - 1) % round]);
@@ -275,138 +275,6 @@ pub(super) fn uprooted(w: &Remains, nth: usize, l: &Level, r: &mut Stream) -> Me
         let long = big * r.between(0.3, 0.7);
         let line = bent(r, from, way, long, (0.25, 0.6), if l.mid { 2 } else { 3 });
         limb(&mut m, &line, (0.035 * big, 0.012 * big), 4, (0.7, r.share(), 0.0));
-    }
-    m
-}
-
-/// One body of a termites' mound: its foot, how high, how far round it is at its foot; how it narrows going up (its radius by its height, both of its
-/// whole); its ribs, how deep; how flat it is front to back; the way it leans.
-struct Body<'a> {
-    foot: V3,
-    high: f64,
-    wide: f64,
-    narrows: &'a dyn Fn(f64) -> f64,
-    ribs: f64,
-    deep: f64,
-    flat: f64,
-    lean: V3,
-    turned: f64,
-}
-impl Body<'_> {
-    fn laid(&self, m: &mut Mesh, (rings, sides): (u32, u32), own: f64) {
-        let rows: Vec<Vec<V3>> = (0..=rings + 1)
-            .map(|i| {
-                // (Its first ring under the ground, its last its top.)
-                let t = if i == 0 { 0.0 } else { f64::from(i - 1) / f64::from(rings) };
-                (0..=sides)
-                    .map(|k| {
-                        let a = TAU * f64::from(k % sides) / f64::from(sides);
-                        let rib = 1.0 + self.deep * (power(0.5 + 0.5 * cos(self.ribs * a + self.turned), 1.6) - 0.4) * (1.0 - t);
-                        let rough = 1.0 + 0.05 * sin(3.0 * a + 9.0 * t + self.turned) + 0.035 * sin(7.0 * a - 13.0 * t);
-                        let out = self.wide * (self.narrows)(t) * rib * rough * if i == 0 { 1.12 } else { 1.0 };
-                        let up = if i == 0 { -0.3 } else { self.high * t };
-                        add(add(self.foot, mul(self.lean, self.high * t * t)), [out * cos(a) * self.flat, up, out * sin(a)])
-                    })
-                    .collect()
-            })
-            .collect();
-        skin(m, &rows, LEFT_EARTH, |i, k| ([0.5 * exp(-(rows[i][k][1].max(0.0)) / 0.25), own, 0.0], [k as f64 / f64::from(sides), rows[i][k][1]]));
-    }
-}
-/// Mud built up by one of six habits; the four of a kind of four ages: the third young and low, the fourth old, worn round.
-pub(super) fn nest(w: &Remains, by: Nest, nth: usize, l: &Level, r: &mut Stream) -> Mesh {
-    let mut m = Mesh::default();
-    let old = nth == 3;
-    let high = w.high * [1.0, 0.85, 0.55, 0.72][nth] * r.between(0.95, 1.05);
-    let grid = |rings: u32, sides: u32| (at_level(l.mid, rings, 4), at_level(l.mid, sides, 8));
-    let turned = TAU * r.share();
-    let lean = |r: &mut Stream, k: f64| mul(round_(TAU * r.share()), k * r.share());
-    let plain = |t: f64, by: f64, end: f64| power((1.0 - t).max(0.0), by) * (1.0 - end) + end * sqrt((1.0 - t * t * t * t).max(0.0));
-    match by {
-        Nest::Cathedral => {
-            let worn = if old { 0.3 } else { 0.16 };
-            let main = |t: f64| plain(t, 1.1, worn);
-            Body { foot: [0.0; 3], high, wide: 0.36 * high, narrows: &main, ribs: 5.0 + (4.0 * r.share()).floor(), deep: 0.55, flat: 1.0, lean: lean(r, 0.1), turned }.laid(&mut m, grid(12, 26), r.share());
-            // (Its spires, each off the hall's shoulder, lower the farther out.)
-            let many = [5, 4, 2, 3][nth];
-            for i in 0..many {
-                let a = turned + TAU * (f64::from(i) + 0.5 * r.share()) / f64::from(many);
-                let far = r.between(0.1, 0.24) * high;
-                let tall = high * lerp(0.92, 0.42, far / (0.24 * high)) * r.between(0.85, 1.05);
-                let spire = |t: f64| plain(t, 0.95, worn + 0.08);
-                Body { foot: mul(round_(a), far), high: tall, wide: 0.15 * high, narrows: &spire, ribs: 3.0, deep: 0.3, flat: 1.0, lean: mul(round_(a), 0.08), turned: 5.0 * r.share() }.laid(&mut m, grid(8, 12), r.share());
-            }
-        }
-        Nest::Chimney => {
-            // (A low apron of what the rain washed off it, then one wall straight up, open at its top.)
-            let apron = |t: f64| plain(t, 0.8, 0.3);
-            Body { foot: [0.0; 3], high: 0.2 * high, wide: 0.3 * high, narrows: &apron, ribs: 5.0, deep: 0.2, flat: 1.0, lean: [0.0; 3], turned }.laid(&mut m, grid(5, 18), r.share());
-            let (tall, wide) = (if old { 0.7 * high } else { high }, 0.115 * high);
-            let shaft = |t: f64| 1.0 - 0.34 * t + 0.1 * sin(7.0 * t);
-            let (leans, own) = (lean(r, 0.12), r.share());
-            Body { foot: [0.0; 3], high: tall, wide, narrows: &shaft, ribs: 3.0, deep: 0.16, flat: 1.0, lean: leans, turned }.laid(&mut m, grid(9, 14), own);
-            let (top, sides) = (add(mul(leans, tall), [0.0, tall, 0.0]), at_level(l.mid, 14, 8));
-            let hole: Vec<Vec<V3>> = [(0.7, 0.0), (0.46, 0.015), (0.4, -0.12), (0.0, -0.16)]
-                .iter()
-                .map(|(o, h)| (0..=sides).map(|k| add(top, add(mul(round_(TAU * f64::from(k % sides) / f64::from(sides)), o * wide), [0.0, h * high, 0.0]))).collect())
-                .collect();
-            skin(&mut m, &hole, LEFT_EARTH, |i, k| ([[0.0, 0.1, 0.9, 1.0][i], own, 0.0], [k as f64 / f64::from(sides), tall]));
-        }
-        Nest::Cone => {
-            let cone = |t: f64| plain(t, if old { 0.8 } else { 1.05 }, if old { 0.34 } else { 0.2 });
-            Body { foot: [0.0; 3], high, wide: 0.42 * high, narrows: &cone, ribs: 4.0 + (3.0 * r.share()).floor(), deep: 0.26, flat: 1.0, lean: lean(r, 0.14), turned }.laid(&mut m, grid(12, 22), r.share());
-            if nth == 0 {
-                let knob = |t: f64| plain(t, 0.7, 0.3);
-                let a = TAU * r.share();
-                Body { foot: mul(round_(a), 0.24 * high), high: 0.55 * high, wide: 0.17 * high, narrows: &knob, ribs: 3.0, deep: 0.2, flat: 1.0, lean: mul(round_(a), 0.06), turned }.laid(&mut m, grid(7, 12), r.share());
-            }
-        }
-        Nest::Dome => {
-            let dome = |t: f64| sqrt((1.0 - t * t).max(0.0)) * (1.0 + 0.12 * exp(-9.0 * t));
-            let swell = [1.0, 1.1, 0.85, 1.25][nth];
-            Body { foot: [0.0; 3], high, wide: 1.05 * w.high * swell, narrows: &dome, ribs: 4.0, deep: 0.1, flat: 0.9, lean: lean(r, 0.06), turned }.laid(&mut m, grid(9, 24), r.share());
-        }
-        Nest::Blade => {
-            // (Long north and south, thin east and west, its crest notched into teeth.)
-            let own = r.share();
-            for i in 0..3 {
-                let aside = (f64::from(i) - 1.0) * 0.26 * high + 0.05 * high * (r.share() - 0.5);
-                let tall = high * [r.between(0.72, 0.88), 1.0, r.between(0.66, 0.84)][i as usize];
-                let edge = |t: f64| sqrt((1.0 - power(t, 2.6)).max(0.0)) * (1.0 - 0.25 * t);
-                Body { foot: [0.0, 0.0, aside], high: tall, wide: 0.27 * high, narrows: &edge, ribs: 4.0, deep: 0.12, flat: 0.36, lean: [0.0, 0.0, 0.14 * (f64::from(i) - 1.0)], turned: 0.0 }.laid(&mut m, grid(9, 18), own);
-            }
-        }
-        Nest::Capped => {
-            let own = r.share();
-            let post = |t: f64| 1.0 - 0.22 * t + 0.35 * exp(-8.0 * t);
-            Body { foot: [0.0; 3], high: 0.72 * high, wide: 0.19 * high, narrows: &post, ribs: 3.0, deep: 0.12, flat: 1.0, lean: [0.0; 3], turned }.laid(&mut m, grid(6, 14), own);
-            // (Its caps, each wider than the post, one over another where rain after rain had it built up.)
-            let sides = at_level(l.mid, 18, 10);
-            for i in 0..[1, 2, 1, 2][nth] {
-                let (at, out) = (high * (0.62 + 0.24 * f64::from(i)), high * (0.44 - 0.06 * f64::from(i)));
-                let rows: Vec<Vec<V3>> = [(0.4, 0.02), (0.96, -0.05), (1.0, 0.03), (0.8, 0.17), (0.42, 0.27), (0.0, 0.3)]
-                    .iter()
-                    .map(|(o, h)| {
-                        (0..=sides)
-                            .map(|k| {
-                                let a = TAU * f64::from(k % sides) / f64::from(sides);
-                                add(mul(round_(a), o * out * (1.0 + 0.06 * sin(3.0 * a + turned))), [0.0, at + h * high, 0.0])
-                            })
-                            .collect()
-                    })
-                    .collect();
-                skin(&mut m, &rows, LEFT_EARTH, |i, k| ([if i < 2 { 0.7 } else { 0.0 }, own, 0.0], [k as f64 / f64::from(sides), rows[i][k][1]]));
-            }
-        }
-    }
-    if old && by != Nest::Dome {
-        // (What has fallen off it, at its foot.)
-        for _ in 0..if l.mid { 2 } else { 4 } {
-            let far = mul(round_(TAU * r.share()), high * r.between(0.34, 0.5));
-            let clod = |t: f64| sqrt((1.0 - t * t).max(0.0));
-            let big = high * r.between(0.05, 0.1);
-            Body { foot: far, high: big, wide: big, narrows: &clod, ribs: 2.0, deep: 0.2, flat: 1.0, lean: [0.0; 3], turned: far[0] }.laid(&mut m, (3, 7), r.share());
-        }
     }
     m
 }

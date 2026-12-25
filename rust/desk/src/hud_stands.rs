@@ -141,14 +141,16 @@ pub fn around(forest: &crate::forest::Forest, (gate, at_gate): ([f64; 2], bool),
     for t in forest.tiles().filter(|(t, _)| near.holds(*t)).flat_map(|(_, trees)| trees.iter().skip(near.share).step_by(SHARES)) {
         let (Some(at), Some((which, m, trunk))) = (near.on(t.face, t.cell), forest.model(t.tree)) else { continue };
         let (k, [x, y, z], [sx, sy, sz]) = (t.size, m.crown, m.crown_size);
+        // (Its own height and breadth: `Standing::shape`.)
+        let [_, up, out_] = t.shape().map(|s| s * k);
         let form = if m.lies {
             // (Fallen: a log as long as it reaches, as high as it is thick.)
-            Form::Round { wide: m.radius * k, high: 2.0 * trunk * k }
+            Form::Round { wide: m.radius * out_, high: 2.0 * trunk * up }
         } else if [x, y, z, sx, sy, sz].iter().all(|v| v.is_finite()) {
-            Form::Crown { low: (y - sy) * k, high: (y + sy) * k, wide: sx.max(sz) * k, trunk: trunk * k }
+            Form::Crown { low: (y - sy) * up, high: (y + sy) * up, wide: sx.max(sz) * out_, trunk: trunk * out_ }
         } else {
             // (No leaves: as high as it goes, its branches half as wide as its ball.)
-            Form::Crown { low: 0.4 * m.top * k, high: m.top * k, wide: 0.5 * m.radius * k, trunk: trunk * k }
+            Form::Crown { low: 0.4 * m.top * up, high: m.top * up, wide: 0.5 * m.radius * out_, trunk: trunk * out_ }
         };
         let tree = Tree { which: which as u32, turn: t.turn as f32, size: t.size as f32, lies: m.lies, south: t.south, tall: m.top * k };
         out(Stands { at, foot: t.foot, form, what: "TREES", drawn: true, tree: Some(tree) });

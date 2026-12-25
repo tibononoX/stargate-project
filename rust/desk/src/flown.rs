@@ -337,8 +337,9 @@ impl Flown {
     pub fn held_clear(&self) -> bool {
         self.when.held_clear()
     }
-    /// All its near trees drawn in full (false) or at their middle level (true); none, each by its size on the screen (the Ascended Editor's Level).
-    pub fn trees_at(&mut self, level: Option<bool>) {
+    /// All its near trees drawn at one level, in full (0), their middle one (1) or their far one (2); none, each by its size on the screen (the Ascended
+    /// Editor's Level).
+    pub fn trees_at(&mut self, level: Option<u8>) {
         self.forest.drawn_at(level);
     }
     /// Low cacti of any form shown apart, past its world's own (the Ascended Editor's Nature Viewer): made and put on the card with the next beat,
@@ -568,7 +569,7 @@ impl Flown {
             let part = (&"the woods", Instant::now());
             if let Some(alone) = self.trees_yet() {
                 self.forest.trees_alone = alone;
-                self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), self.over.under.reach.trees), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
+                self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), (self.over.under.reach.trees, self.over.under.reach.models)), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
             }
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.parts.append(&mut self.forest.parts);

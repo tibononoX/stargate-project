@@ -21,7 +21,7 @@ const MOST: usize = 8192;
 /// How far the big things and the small ones are drawn at all, by their pictures, m (today's `things` of its detail, 3 km; `SMALL_REACH`).
 const FAR: [f64; 2] = [3000.0, 250.0];
 /// How far the big things and the small ones are looked for at the most, m.
-const REACH: [f64; 2] = [420.0, 60.0];
+pub(crate) const REACH: [f64; 2] = [420.0, 60.0];
 
 /// Where each of a tile's things lies on a chart and how its ground leans there (`world::strewn::Lying::on`), in the tile's order: made with the
 /// tile, on the jobs' threads, for the chart it was asked on. Worked out each beat for each thing, for the view and again for the sun's maps, it took
@@ -146,6 +146,10 @@ impl Lying {
             self.quarry.sown.leave_out(left);
         }
         changed
+    }
+    /// Whether its plants are pictures sooner, at the lowest quality: from the next beat.
+    pub fn sooner(&mut self, soon: bool) {
+        self.quarry.sown.sooner(soon);
     }
     /// Whether a kind of the world's own is drawn: what draws it is on the card, and its sort is not left out.
     fn draws(&self, scene: &Scene, kind: usize) -> bool {
