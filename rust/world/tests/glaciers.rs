@@ -77,6 +77,21 @@ fn the_ground_on_a_glacier_is_its_ice() {
     assert!(thickest < GLACIERS + 80.0 && deepest <= 80.5);
 }
 
+/// A crack open in a glacier's ice (docs/rust-plan/20, part 15, I7): over 40 m of world 3000's, some 8 m deep at least between its lips, ice from its top to its
+/// floor, never cut into the ground the ice lies on.
+#[test]
+fn a_crack_is_open_in_the_ice_alone() {
+    let pool = Pool::for_this_computer();
+    let all = grounds([-6.9, 47.25], [-6.952_465, 47.308_524], 2.5, &pool);
+    let beds = all.iter().map(|(a, ..)| a.bed).fold([f64::INFINITY, f64::NEG_INFINITY], |m, h| [m[0].min(h), m[1].max(h)]);
+    println!("from {:.1} to {:.1} m; at most {:.1} m into the ground", beds[0], beds[1], all.iter().map(|(a, b, _)| b.bed - a.bed).fold(0.0, f64::max));
+    assert!(beds[1] - beds[0] > 8.0, "no crack there");
+    for (a, b, at) in &all {
+        assert_eq!(a.cover, COVERS[0], "no ice at {at:?}");
+        assert!(a.water <= -59.0 && a.bed > b.bed - 0.5, "at {at:?}: {:.1} m, the ground under its ice {:.1} m", a.bed, b.bed);
+    }
+}
+
 /// Where to stand to look at a tongue's bare ice: the barest points of one, far from its sides (`--ignored --nocapture`; `ICE_AT` a place, latitude then longitude).
 #[test]
 #[ignore = "a look for a spot"]
