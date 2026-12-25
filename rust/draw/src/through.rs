@@ -34,8 +34,11 @@ pub struct Block {
     pub across: [[f32; 4]; LIMBS],
     pub wide: [f32; LIMBS],
     pub strong: [f32; LIMBS],
+    /// How high the ground is along the water, evenly from its left edge to its right, m: its foot goes into it (`pass/sheet.wgsl`).
+    pub ground: [f32; GROUND],
     pub look: Look,
 }
+pub const GROUND: usize = 16;
 pub const LIMBS: usize = 16;
 
 /// How the place looks, as numbers told to its program, none in its text: colours as the screen shows them, 0 to 1.
