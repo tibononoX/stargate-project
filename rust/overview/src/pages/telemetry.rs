@@ -5,9 +5,10 @@ use egui::text::{LayoutJob, TextFormat};
 use egui::{Align2, Color32, Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
+use super::past::times;
 use super::turns::choice;
 use super::{Shown, figures, jobs, together, trends};
-use crate::parts::{Shape, clicked, columns, dropdown, heading, laid, lit, none, row, say, scrolled, tip, under};
+use crate::parts::{Shape, clicked, columns, heading, laid, lit, none, row, say, scrolled, tip, under};
 use crate::read::kept::MARKS;
 use crate::read::paces::STEPS;
 use crate::read::runs::{MOST, Point, Run};
@@ -31,9 +32,8 @@ pub const RED: Color32 = Color32::from_rgb(0xff, 0x4d, 0x3d);
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let [left, right] = columns(r, [33.0, 78.0], 3.2);
     ui.painter().vline(right.left() - 1.6 * UNIT, r.y_range(), Stroke::new(1.0, look::faded(look::LINE, 0.4)));
-    let names = SPANS.map(|s| s.1.to_string());
     let mut span = SPANS.iter().position(|s| s.0 == shown.span).unwrap_or(0);
-    dropdown(ui, Rect::from_min_size(left.min, vec2(18.0, 2.0) * UNIT), "span", &names, &mut span);
+    times(ui, left.min, "span", v, &SPANS, &mut span);
     shown.span = SPANS[span].0;
     // (Not read yet: nothing is said of them, for a moment.)
     let runs = v.runs.as_ref().filter(|r| r.span == shown.span);
