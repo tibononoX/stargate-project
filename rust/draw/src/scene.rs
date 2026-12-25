@@ -133,6 +133,7 @@ impl Scene {
         }
         programs.ask(device, pool, &trust, None);
         let mut data = Data::new(device, queue, &given)?;
+        crate::shade::none_in_the_air(device, &mut data);
         if !beside_only {
             data.grass(device);
         }
@@ -303,6 +304,7 @@ impl Scene {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
         let mut data = Data::new(device, queue, &given)?;
+        crate::shade::none_in_the_air(device, &mut data);
         if self.data.has_grass() {
             data.grass(device);
         }

@@ -60,9 +60,7 @@ impl Data {
             device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: &whole, usage: usage | wgpu::BufferUsages::COPY_DST })
         };
         let uniform = wgpu::BufferUsages::UNIFORM;
-        let blocks: [(&str, &[u8]); 12] = [
-            // (None of the land's shade in the far air, till a new light's scene has a picture of it: `Scene::air_shade_made`.)
-            (crate::shade::AIR_SEES, bytemuck::bytes_of(&[[0.0f32; 4]; 5])),
+        let blocks: [(&str, &[u8]); 11] = [
             // (None laid in beside: `Scene::beside_airs`.)
             (crate::scene::BESIDES, bytemuck::bytes_of(&[[-1.0f32; 4], [1.0; 4]])),
             // (No ring painted, till those of a whole world are: `Rings`.)
@@ -108,7 +106,6 @@ impl Data {
         // (Always of its own size: a pass draws it, whatever a view recorded holds of today's.)
         let (whole, airs) = air(device);
         pictures.insert(DRAWN.to_string(), whole);
-        pictures.insert(crate::shade::AIR.0.to_string(), crate::shade::picture(device, crate::shade::AIR.0, 1));
         for p in g.pictures.iter().filter(|p| p.name != DRAWN) {
             let (view, size) = match p.format {
                 Format::Depth => depths.get_or_insert_with(|| Depths::new(device)).made(device, queue, p)?,

@@ -486,8 +486,7 @@ impl Flown {
         (self.over.suns.on, self.over.suns.stood, self.over.suns.unmade) = (!self.bare && self.shadows && self.over.light.casts(), self.forest.stood(), !scene.suns_there());
         let part = (&"the moment, its light and air", Instant::now());
         // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
-        self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });
-        self.over.air_shade.on = scene.new_light();
+        (self.over.light.room, self.over.air_shade.on) = (self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting }), scene.new_light());
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
