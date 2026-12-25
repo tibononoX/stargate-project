@@ -46,7 +46,11 @@ Timed on 2026-12-25 on world 3000, 2560 by 1440, High, the shared game against V
 | The gate among its trees | 8.7 | 9.5 | +1.1 | -0.4 |
 
 Over the half millisecond said below on the slope and at the gate, so the distance goes by the Graphics setting's Trees (`Reach::models`, `rust/desk/src/screened.rs`): High and Ultra 150 m,
-Medium 100, Low 60 as before, its bushes too (`Sown::sooner`). Low and Medium are not timed.
+Medium 100, Low 60 as before, its bushes too (`Sown::sooner`). Low and Medium are not timed. The setting changed in the game's own menu, High to Low, over the snowy wood and
+the jungle: the trees change at once and the wood holds together; at Low the very largest jungle trees, 45 m off, show smeared leaves, their picture stretched.
+
+**What is left**, taken up only if the owner asks: bare trees seen as dots (trunks with no crown: the small pictures are in full leaf all year, `rust/desk/src/pool.rs` `taken`; the land's
+colour from afar is read off them).
 
 ## What it might have cost, thought out first
 
