@@ -69,6 +69,15 @@ amount". With the switch off too.
 The owner, the same day: "some faint banding on in the skies, is it fixable?" Standing still there is none to measure (0.03 of a step of the screen; 0.3 with no noise at all). Today's end put its noise in before the frames were
 averaged, which wipes it out as one looks round; what is shown takes it at the very end now (`pass/smooth.wgsl`), as the new light's does (`tone`).
 
+## The woods in wet ground
+
+The owner, 2026-12-25: "the wet ground reflects a bit the sky but ignores completely the trees, making it look weird", then "Build step one" ([reflections](../../render-tricks/15-reflections.md)). With the switch off too.
+
+- **What it does**: where crowns close over wet ground it gives back their own colour in the light they have, and of the sky no more than their gaps let through (`woodsMirrored_`, `world/rules/made/crowns.wgsl`; the crowns' colour round the eye: `world/src/moment/woods.rs`). In the open, the sky alone, as before.
+- **Its one number**: no lower than 20 degrees up, rough as such ground is. At 13 a slope with a few trees went black at dusk; held to dense woods alone, the jungle's ground was blue again.
+- **Seen**: the jungle by world 3000's gate at 10 h and 14 h, a wood at 15 h, a slope with few trees by day and at dusk, before and now. Not timed by itself.
+- **Not begun**: trunks, the gate and the jumper in their place (step two), and still water (step three): on the owner's word.
+
 ## What the whole of it costs
 
 Measured on 2026-12-25 with all its steps in, the switch off and on (2560 x 1440, the card's time a frame, ms, standing still):
