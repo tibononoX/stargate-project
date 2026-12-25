@@ -1,12 +1,7 @@
-//! uses: bound, made/blocks, made/strewn, stones/kinds
+//! uses: bound, made/blocks, made/strewn, stones/kinds, stones/looked
 
 // A stone wearing a picture of its rock (docs/plant-maker-plan/23-rocks-painted-better.md): as it broke, each flat side its own piece of it up to the very edge, or
 // worn, laid from three sides; its beds straight planes through it; its edges chipped and rubbed. Which picture, by its kind's last row (stones/kinds):
-// Its world's pictures of them, a layer each (draw/src/looks.rs): a tone, how high it stands, how it climbs across and up.
-@group(3) @binding(123) var u_looks: texture_2d_array<f32>;
-fn look_u_looks(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_looks, paint, p.xy, i32(p.z + 0.5), lod); }
-fn lookBy_u_looks(p: vec3f, dx: vec2f, dy: vec2f) -> vec4f { return textureSampleGrad(u_looks, paint, p.xy, i32(p.z + 0.5), dx, dy); }
-
 // Where one is on it, m, and how that changes from one of the screen's points to the next, across and down; how deep in its beds, m, and the same of that; how fast
 // what tells how much of an edge it is changes; its side's own way out, the same all over it (none: it is worn).
 struct On_ {
