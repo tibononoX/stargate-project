@@ -100,7 +100,7 @@ draw sownFar pass/sownFar_corners pass/specks world
 draw sownShade pass/sownShade_corners pass/plantshade
 # A world's own stones (the plant maker's slice 5): by their models; past them by their pictures; in the sun's maps; those pictures made. Each kind's
 # numbers its world's (`stoneKinds`): draw/src/stones.rs.
-draw stones pass/stones_corners pass/stones
+draw stones pass/stones_corners pass/stones world
 draw stoneFar pass/stoneFar_corners pass/specks world
 draw stoneShade pass/stoneShade_corners pass/rockshade
 draw stonePainter pass/painter_corners pass/stonePainter

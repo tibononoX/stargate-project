@@ -73,13 +73,14 @@ pub struct View {
     bounded: Option<crate::bounded::Bounded>,
     /// A viewer's: which of the world's own grow in its patch (the Nature Viewer's boxes; its rows alone, none).
     pub grown: Grown,
-    /// A viewer's: the level all its trees are drawn at, in full (false) or their middle level (true); none, each by how far it is (its Level).
-    pub level: Option<bool>,
+    /// A viewer's: the level all its trees are drawn at, in full (0), their middle one (1), their far one (2); none, each by how far it is (its Level).
+    pub level: Option<u8>,
     /// The patches the forest was last told to keep its trees and its things to (each its middle a place of the planet, its reach).
     kept: Option<Kept>,
     /// egui's ids of its two pictures.
     pub ids: [u64; 2],
-    heard: Option<desk::heard::Heard>,
+    /// (Boxed: a view is handed on by value, each time a copy on the stack.)
+    heard: Option<Box<desk::heard::Heard>>,
     /// Whose that is now; none ever opened of its own (a viewer's, a copy given orders).
     its: Its,
     pub(crate) quiet: bool,
@@ -176,7 +177,7 @@ impl View {
         if flown.walks {
             flown.walk();
         }
-        let mut heard = (!told.quiet && orbit.is_none()).then(|| desk::heard::Heard::measured(root));
+        let mut heard = (!told.quiet && orbit.is_none()).then(|| Box::new(desk::heard::Heard::measured(root)));
         if let Some(h) = &mut heard {
             screened.heard(h);
         }
@@ -396,7 +397,7 @@ impl View {
     }
     /// The game's own sound of it (none: it is silent).
     pub fn sounding(&self) -> Option<&desk::heard::Heard> {
-        self.heard.as_ref()
+        self.heard.as_deref()
     }
 
     /// Its sound is this from now on: as the game has it again, all of it, once it was lent.
@@ -415,7 +416,7 @@ impl View {
     pub fn lends(&mut self, silent: impl FnOnce() -> desk::heard::Heard) -> Option<(&Flown, bool, &mut desk::heard::Heard)> {
         self.sounds_as(Its::Lent);
         let (_, rises) = self.sounded()?;
-        Some((&self.flown, rises, self.heard.get_or_insert_with(silent)))
+        Some((&self.flown, rises, &mut **self.heard.get_or_insert_with(|| Box::new(silent()))))
     }
     /// Its last frame was beaten: it is shown, one of the editor's windows looked at.
     pub fn runs(&self) -> bool {

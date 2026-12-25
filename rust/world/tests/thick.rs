@@ -35,6 +35,32 @@ fn a_desert_s_big_low_cacti_stand_some_tens_a_hectare() {
     assert!((10.0..100.0).contains(&mean) && stood.iter().all(|s| *s > 3.0), "{stood:?}");
 }
 
+/// A savanna's small termites' mounds stand some hundred a hectare, in groups, its big ones a few (docs/plant-maker-plan/25-termite-mounds.md: 698 of all sizes
+/// counted on a hectare in Burkina Faso, 0.5 to 5 big ones): counted as the game lists them, at three places of World 27's.
+#[test]
+fn a_savanna_s_small_mounds_stand_in_groups() {
+    let pool = Pool::for_this_computer();
+    let facts = Facts::new(Which::gate(27)).expect("known");
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(facts), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
+    let (r, reach) = (p.globe.radius, 60.0);
+    let hectares = std::f64::consts::PI * reach * reach / 1e4;
+    let mut stood = Vec::new();
+    for [latitude, longitude] in [[5.1943, 53.7906], [5.21, 53.80], [5.17, 53.78]] {
+        let mut at = world::moment::At { up: p.globe.from_map(world::other_world::way_on_planet(27, latitude, longitude)), y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
+        let mut chart = world::moment::Chart::default();
+        chart.follow(&mut at, r);
+        let mut strewn = Strewn::new(p.mapped.map.size, What::Small);
+        assert!(strewn.hold(&p, at.up, reach, 99));
+        let middle = chart.flat(at.up, r);
+        let near = |[x, z]: [f64; 2]| (x - middle[0]).hypot(z - middle[1]) < reach;
+        let small = strewn.lying().filter(|t| t.kind == world::numbers::remains::kind_of(forms::flora::remains::Form::SmallNest) && near(t.on(&p, &chart).0)).count();
+        stood.push(small as f64 / hectares);
+    }
+    let mean = stood.iter().sum::<f64>() / stood.len() as f64;
+    println!("a hectare of world 27's savanna: {stood:.0?} small mounds, {mean:.0} on the mean");
+    assert!((40.0..220.0).contains(&mean), "{stood:?}");
+}
+
 /// A monsoon forest's bamboo stands in tracts, none between them (world/rules/bamboo.wgsl), counted as the game lists its trees over 800 m a side
 /// of world 2's, by squares of 50 m: some 30 clumps a hectare where it stands (40 asked, biomes-plan/08; a giant's clump is 20 m wide), over a
 /// third of the forest or so. Measured on 2026-12-22 at five places of worlds 2, 6 and 66: 24 to 34 a hectare, over 25 to 41 %.

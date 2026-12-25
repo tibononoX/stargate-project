@@ -121,7 +121,7 @@ pub fn aurora_at(env: &Environment, seed: u32, body: &PlanetBody, giant: bool, n
 }
 
 /// How far poleward of the oval's edge its last ribbon is, km.
-const LAST_RIBBON: f64 = 360.0;
+pub const LAST_RIBBON: f64 = 360.0;
 /// Where a way from `o` leaves a ball of that radius about the middle.
 fn sphere(o: V3, d: V3, r: f64) -> f64 {
     let b = dot3(o, d);

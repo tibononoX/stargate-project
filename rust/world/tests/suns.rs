@@ -21,7 +21,7 @@ use world::worlds::{Facts, Which};
 mod frame;
 
 const NOW: f64 = 1.765e12;
-const SEEN: Seen = Seen { adapt: 1.0, drawn_at: 1.0, stars: 1.0, sun_seen: 1.0, look: None };
+const SEEN: Seen = Seen { adapt: 1.0, drawn_at: 1.0, stars: 1.0, suns_seen: [1.0; 3], look: None };
 
 /// A gate's world whose suns are so, rise high there and set, its sky, and its noon: many a red sun's world keeps one face to it, its gate in the dark or in
 /// the day for good.

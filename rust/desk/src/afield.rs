@@ -218,7 +218,7 @@ pub fn stood(t: &Standing, [x, z]: [f64; 2], lean: [f64; 2], which: usize, bend:
     let l = (lean[0] * lean[0] + 1.0 + lean[1] * lean[1]).sqrt();
     Stood {
         place: [x as f32, t.foot as f32, z as f32, t.size as f32],
-        how: [t.turn as f32, t.light as f32, t.chance as f32, t.thick as f32],
+        how: [t.told() as f32, t.light as f32, t.chance as f32, t.thick as f32],
         how2: [(-lean[0] / l) as f32, (1.0 / l) as f32, (-lean[1] / l) as f32, f32::from(u8::from(t.south)) + 2.0 * f32::from(t.grove)],
         which: which as u32,
         bend,
@@ -242,15 +242,16 @@ fn tiled(room: &mut Room, _: &Wanted<'_>) {
         let Some(which) = own.get(s.tree / 7).copied().filter(|o| *o != usize::MAX).map(|o| o * 7 + s.tree % 7) else { continue };
         let (at, lean) = s.on(p, chart);
         let high = room.heights.get(which).copied().filter(|h| h.is_finite()).unwrap_or(0.0);
+        let size = s.size * s.shape()[1];
         // (Its true top, as its model is grown; one that lies is no matter to whoever flies.)
         if high > 0.0 {
-            crests.stands([t.i * TILE, t.j * TILE], s.cell, s.foot + high * s.size);
+            crests.stands([t.i * TILE, t.j * TILE], s.cell, s.foot + high * size);
         }
-        room.stood.push(stood(s, at, lean, which, crate::bent::tall(crate::bent::told(b), high * s.size, high <= 0.0)));
+        room.stood.push(stood(s, at, lean, which, crate::bent::tall(crate::bent::told(b), high * size, high <= 0.0)));
         let of = |c: f64, first: i32| (((c - f64::from(first * TILE)) / f64::from(PATCH)).floor() as usize).min(across - 1);
         let k = of(s.cell[1], t.j) * across + of(s.cell[0], t.i);
         patches[k] = (patches[k].0 + 1, patches[k].1.min(s.foot));
-        let tall = room.tops.get(which).copied().filter(|t| t.is_finite()).map_or(TALLEST, |t| t * s.size);
+        let tall = room.tops.get(which).copied().filter(|t| t.is_finite()).map_or(TALLEST, |t| t * size);
         room.by.push((k, s.foot + tall, *room.stood.last().expect("just put")));
     }
     room.crests = Some(crests);

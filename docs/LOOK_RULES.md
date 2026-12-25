@@ -30,9 +30,11 @@ A rule the owner replaced is taken out of here, not left beside the new one.
 - A biome shown in one season is shown in all of its seasons.
 - What stands on the ground takes its ground at its foot (the owner, 2026-12-13; camera/foot.ts): its colour and grain, most at the very base, less and less up
   it, ragged; a rock's up to some 45 cm, the gate's a metre, the DHD's half that, wholly its ground at the base. Rocks lie sunk in it, the worn ones the deepest.
-- The ground is pushed up round the gate's legs and the DHD's feet, and round each rock sunk in (the owner, 2026-12-13; camera/bulges.ts, mounds.ts): a low,
-  narrow, ragged berm, a few centimetres high and a decimetre or so wide, little of it inside the ring; each world its own; darker where it meets them, on
-  the ground and the stone. Never a wide mound ("it shouldn't be that wide"), never the mesh moved ("pure displacement ... tanks framerate"): seen in depth.
+- The ground is pushed up round each rock sunk in, and as little round the gate's legs and the DHD's feet (the owner, 2026-12-13): a low, narrow, ragged lip, a few
+  centimetres high and a decimetre or so wide; each world its own; a little darker where it meets them, on the ground and the stone, softly. Round the gate it is the rocks'
+  own, by the true outline of its legs, which are thin inside the ring (the owner, 2026-12-25, ticket 155: "it looks black and squary because of an old parallax bulged
+  I asked in the webgl version, but it doesn't look right"; the Rust game). Never a wide mound ("it shouldn't be that wide"), never the mesh moved ("pure displacement
+  ... tanks framerate"): seen in depth.
 - The ground's relief is seen in depth near (the owner, 2026-12-13; glTrial.ts GROUND_LAY, detail.ts parallax): its painted stones, grit and ripples stand out,
   hide what lies behind them as one moves and shade themselves from the sun, a decimetre or so deep at most (groundPaint.ts DEPTHS), where they are painted.
 - No small debris scattered as things on the ground near (twigs, branches, pebbles, sprigs): the owner's no, 2026-12-13 ("not individual branches"); small sticks are painted in a wood's floor (their yes on pictures, 2026-12-25). In
@@ -86,6 +88,7 @@ Players whose graphics card doesn't draw the scene keep the SVG gate and its fla
 
 - Water lit from behind its middle, as in the show: solid white glints scattered over it, merging in the middle, small and close along the ring, where it curves away; soft
   steel blues measured in the clips. Calm, no rings: only what touches it makes some.
+- **By day it clearly gives off light, as the chevrons do, and no shadow shows on it** (Rust game; the owner, 2026-12-25): stronger than by night, its colour untouched, as built that day (`glows.wgsl`): "stay on that line".
 - Its back kills, in the 2D game and in 3D. In 3D it is a little see-through from behind once calm, never while it is deep water (`seeThrough`, vortex.ts `clearAt`).
 - **In 3D it is a real sheet held by the ring** (gateWorld.ts `SHEET`, vortex.ts `bendAt`): drawn out to the kawoosh, then swinging back, its ripples and its wave standing on
   it, and its calm water's waves, the very ones its picture draws: one function for both (`CALM_WATER`, `TOUCHED`), as high as the editor's "Waves in 3D" (`relief`). Where its
@@ -208,6 +211,7 @@ used to that lamp sees it; the land and the stars outside its light stay as they
 Real, nothing in it set by hand (2026-12-10; [REAL_SKY_PLAN](REAL_SKY_PLAN.md)): the planet turns on its axis as it goes round its sun, its moons go round it on their own orbits,
 all at their real sizes; its sky from the ground is its own air, the same as from space. The 2D game keeps its own sky.
 
+- The northern lights are shown stronger than they are, in the colours of their own gases, never greyed (the owner, 2026-12-25: "bumped visually", then "a bit too strong"), and light their land ("they should light up their ground"; `northern.wgsl`, `world/src/sky/northern.rs`).
 - The sun's glare is as strong as its disc is seen (the owner, 2026-12-13): none through the gate's stone, the land or what stands on it, broken by the
   crowns as the leaves hide it. Its light comes through the gaps of what stands before it and round its edges, spread from the bright sky round it
   (camera/sunSeen.ts, sunShafts.ts; render tricks part 04). Behind a moon or the giant, its glare comes from what is seen of it, never from its hidden middle

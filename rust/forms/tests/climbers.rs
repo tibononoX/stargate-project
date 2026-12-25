@@ -86,11 +86,12 @@ fn a_place_has_its_own() {
 fn bounds(m: &Made) -> ([f32; 3], [f32; 3], [f32; 3], f32) {
     (m.tree.crown.map(|v| v as f32), m.tree.crown_size.map(|v| v as f32), m.tree.centre.map(|v| v as f32), m.tree.radius as f32)
 }
-/// Climbed trees of every age: within `LIMITS`, at both levels; its climbers' own there from half-grown on (the shelves when old); its bounds near
+/// Climbed trees of every age: within `LIMITS`, at each level; its climbers' own there from half-grown on (the shelves when old); its bounds near
 /// those of the same tree bare, its climbers within its ball; its twigs last still; made again, the same to the bit.
 #[test]
 fn a_climbed_tree_holds() {
-    let (mut most, mut moved, mut out) = ([0usize; 2], 0f32, [0f32; 2]);
+    let (mut most, mut moved, mut out) = ([0usize; 3], 0f32, [0f32; 3]);
+    let mut over = Vec::new();
     for (k, form) in FORMS.into_iter().enumerate() {
         let (sort, p) = if form == Form::Beard { (Sort::Spire, &COLD) } else if matches!(form, Form::Ivy | Form::Twiner | Form::Shelf) { (Sort::Broad, &MILD) } else { (Sort::Broad, &MONSOON) };
         for seed in [11, 12, 13] {
@@ -98,16 +99,17 @@ fn a_climbed_tree_holds() {
             for age in if k % 3 == seed as usize % 3 { AGES.to_vec() } else { vec![Age::Grown, Age::Old] } {
                 let (a, b) = (made_in(&bare, 0, age, 1.0), made_in(&with, 0, age, 1.0));
                 let at = format!("{} {seed} {age:?}", form.name());
-                let own = [laid(&b.tree.full), laid(&b.tree.mid)];
-                for (lvl, m) in [&b.tree.full, &b.tree.mid].into_iter().enumerate() {
+                let own = [&b.tree.full, &b.tree.mid, &b.tree.far].map(|m| laid(m));
+                for (lvl, m) in [&b.tree.full, &b.tree.mid, &b.tree.far].into_iter().enumerate() {
                     let limit = LIMITS[age as usize][lvl];
                     let its = m.len() / 36 - b.tree.ends[lvl] / 3;
-                    assert!(its as f64 <= limit, "{at}: {its} of {limit}");
-                    assert!(own[lvl] as f64 <= 0.18 * limit + 1.0, "{at}: {} of its own", own[lvl]);
+                    if its as f64 > limit || own[lvl] as f64 > 0.18 * limit + 1.0 {
+                        over.push(format!("{at}, level {lvl}: {its} of {limit}, {} of its climbers'", own[lvl]));
+                    }
                     most[lvl] = most[lvl].max(own[lvl]);
                     assert!(m.chunks_exact(12).all(|c| c.iter().all(|v| v.is_finite())), "{at}");
                 }
-                assert!(age != Age::Young || own == [0; 2], "{at}: a sapling climbed");
+                assert!(age != Age::Young || own == [0; 3], "{at}: a sapling climbed");
                 assert!(!matches!(age, Age::Old) || own[0] > 0, "{at}: none laid");
                 // (Its leaves have what its climbers leave them of its triangles: a few cards fewer, its box a little other.)
                 let ((c, s, _, r), (c2, s2, mid, r2)) = (bounds(&a), bounds(&b));
@@ -116,7 +118,7 @@ fn a_climbed_tree_holds() {
                 assert!(off < 0.12, "{at}: its bounds moved by {off} of its ball");
                 // (What is under the ground is not seen, nor in a ball: a rope's foot, as a root's.)
                 let far = |t: &[f32]| (0..3).filter(|k| t[12 * k + 1] >= 0.0).map(|k| (0..3).map(|i| (t[12 * k + i] - mid[i]).powi(2)).sum::<f32>().sqrt()).fold(0f32, f32::max);
-                for (lvl, m) in [&b.tree.full, &b.tree.mid].into_iter().enumerate() {
+                for (lvl, m) in [&b.tree.full, &b.tree.mid, &b.tree.far].into_iter().enumerate() {
                     let furthest = m.chunks_exact(36).filter(|t| t[9] > ROPE).map(far).fold(0f32, f32::max) / r2;
                     out[lvl] = out[lvl].max(furthest);
                     assert!(furthest <= 1.0001, "{at}: its climbers out to {furthest} of its ball, level {lvl}");
@@ -129,5 +131,6 @@ fn a_climbed_tree_holds() {
             assert_eq!(again.tree.full, made_in(&with, 0, Age::Old, 1.0).tree.full);
         }
     }
+    assert!(over.is_empty(), "{}", over.join("\n"));
     println!("{} triangles of its climbers at the most, {} at the middle level; its bounds moved by {moved:.3} of its ball at the most, its climbers out to {out:.4?} of it", most[0], most[1]);
 }

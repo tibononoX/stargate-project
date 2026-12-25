@@ -1,5 +1,5 @@
 // A grown tree's thick wood as one smooth surface: its limbs tapered capsules blended into one another, meshed by surface nets and simplified; worked out
-// near the wood alone (a tall crown is nearly all air), and once for both its levels. Each corner's colour the way the wood runs. Its field is kept in 32
+// near the wood alone (a tall crown is nearly all air), and once for all its levels. Each corner's colour the way the wood runs. Its field is kept in 32
 // bits, as today's: what is read back from it is what today's reads.
 use std::collections::HashMap;
 
@@ -15,8 +15,8 @@ use crate::grow::breaks::Cut;
 const MOST: f64 = 7e6;
 /// Nothing meshed deeper than this under the ground, m: the open end of its foot, out of sight.
 const UNDER: f64 = -0.45;
-/// How far its surface may stray from the wood's own, m, in full and at its middle level; how many times that high up (no one stands near).
-const STRAYS: [f64; 2] = [0.015, 0.045];
+/// How far its surface may stray from the wood's own, m, in full, at its middle level and at its far one; how many times that high up (no one stands near).
+const STRAYS: [f64; 3] = [0.015, 0.045, 0.12];
 fn high_up(y: f64) -> f64 {
     3.2f64.min(1.0 + 0f64.max(y - 4.0) / 4.0)
 }
@@ -307,7 +307,7 @@ impl Wood {
         let lw = or_one(length(w));
         [x, y, z, n[0] / ln, n[1] / ln, n[2] / ln, w[0] / lw, w[1] / lw, w[2] / lw, mat, 0.0, 0.0]
     }
-    /// Laid at a level (0 full, then 1 its middle one), in `most` triangles or so. Where a break took the wood, each triangle wholly on it is flat, torn.
+    /// Laid at a level (0 full, then 1 its middle one, then 2 its far one), in `most` triangles or so. Where a break took the wood, each triangle wholly on it is flat, torn.
     pub fn lay(&mut self, m: &mut Mesh, level: usize, most: f64) {
         self.folder.down(STRAYS[level], most);
         let mut tol = 2.0 * STRAYS[level];

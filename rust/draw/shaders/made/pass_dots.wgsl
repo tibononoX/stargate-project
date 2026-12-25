@@ -62,7 +62,7 @@ fn main_() {
   if (is_ < 0) {
     discard;
   }
-  let ao: f32 = select(STEM_AO, clamp((s.w - 0.25) / 0.75, 0.0, 1.0), leaf);
+  let ao: f32 = select(stemLeft(leaves_), clamp((s.w - 0.25) / 0.75, 0.0, 1.0), leaf);
   let facing: f32 = dot(vec3f(xy, z), sun);
   let d: f32 = litFacing(facing, select(0.0, 1.0, leaf));
   var t2_: f32;

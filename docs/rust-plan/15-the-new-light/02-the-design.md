@@ -72,9 +72,9 @@ and is given exactly what it reads: light, depth, motion, the jitter, the exposu
 
 | Thing | Today | With the switch on |
 |---|---|---|
-| A chevron, a DHD key | Lit as stone; a glow added after the curve | Lit as it is; **its own light added before**, the lamp's own luminance (1.5 cd over its glass) × the exposure |
-| The event horizon, its foam | Painted, × a gain | **Its glow, 300 cd/m² × the exposure, plus what it reflects of the sun and sky as water does**: bright to an eye open in the dark, a lit pool at noon. Glow alone would be a dim screen in sunlight (settled so by the owner: [the index](../15-the-new-light.md)) |
-| The kawoosh | Painted, into its own picture | The same, at 600 cd/m² |
+| A chevron, a DHD key | Lit as stone; a glow added after the curve | Lit as it is; **its own light added before**, as it is painted, twice that by day (the owner, 2026-12-25) |
+| The event horizon, its foam | Painted, × a gain | **Its glow, 300 cd/m² × the exposure, plus what it reflects of the sun and sky as water does**: bright to an eye open in the dark, a lit pool at noon. Glow alone would be a dim screen in sunlight (settled so by the owner: [the index](../15-the-new-light.md)). **Not so any more**: seen by day it was too dim for the owner (2026-12-25): its own light alone, as it is painted, twice that by day ([part 07](07-the-last-steps.md#the-open-gate-by-day)) |
+| The kawoosh | Painted, into its own picture | The same rule |
 | The jumper's nozzles, headlight, cabin lamps | **True amounts already** (20,000 cd/m² and less, × the exposure), toned one by one, then laid over | The same amounts, their curve and their blend no more the screen's: done as L2a turns them to light. Left for L2c: that what they cast is the same number |
 | Stars, the aurora, lava, fires, the sun | Light already | Unchanged |
 | The HUD, holograms, menus, the trip | Painted | Painted, after the curve |
@@ -111,6 +111,8 @@ them its halo, with no drawing of lights alone.
   alone; beyond the last slice, none. A first size to try: 24 × 14 × 16 boxes.
 - **What `sort` already writes** (`Tiles`, `Drawn`, `Burning`; read on 2026-12-24): the land's squares of 8 × 8 pixels by their kind, and which volcanoes' fires reach each. Land alone, no slices
   of depth, nothing for trees or things: the lamps' boxes are lists of their own.
+- **Built otherwise** (L3c, [part 05](05-what-each-step-came-to.md)): boxes of the ground the lamps light, not of the screen. What stands on the ground asks for its light at its corners, before a pixel is
+  known; the reeds, the stones, the far things have no square of the screen then.
 - Its worth is measured, not assumed: today's lists cost every lit pixel the whole list while the gate is on; the boxes cost one reading where no lamp is.
 
 ## Shade in the air between peaks

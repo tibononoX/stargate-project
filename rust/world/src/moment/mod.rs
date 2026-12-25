@@ -8,6 +8,7 @@ pub mod suns;
 mod things;
 pub mod trodden;
 mod under;
+mod woods;
 
 use std::sync::Arc;
 
@@ -17,6 +18,7 @@ use base::sums::smooth;
 use packet::{Stood, eye};
 
 use crate::given::{Frame, Lattices};
+use crate::pieces::air_shade::AirShade;
 use crate::pieces::shade::{By, Shade};
 use crate::pieces::{Land, Seen};
 use crate::sky::eye::Read;
@@ -28,6 +30,7 @@ use crate::worlds::{Placed, Squares};
 pub use light::{CARRIED, LAMP_LOWEST, LAMP_SKY, Lamp, Light, USED, Used, When};
 /// A room the eye is in, as its `Light` is told it.
 pub use crate::sky::eye::Room;
+pub use woods::Woods;
 pub use place::{At, Chart, LOOKS, moved_by};
 pub use under::{Reach, Under};
 
@@ -58,7 +61,7 @@ pub struct Back {
     /// The ground's textures' means, once they are painted.
     pub ground: Option<[V4<f32>; LAYERS]>,
     /// How much of the sun's disc all that stands leaves seen, 0 to 1, once read (draw/src/sunseen.rs).
-    pub sun_seen: Option<f64>,
+    pub sun_seen: Option<[f64; 3]>,
 }
 /// The ground's looks (draw/shaders/ground/looks.wgsl `LOOKS_`), two ways each; then its small stones' two sheets (stone_sheets.wgsl), its fallen leaves'
 /// and needles', two each (leaf_sheets.wgsl), and the two that clear ice's cracks are read from (cracked.wgsl).
@@ -83,6 +86,8 @@ pub struct Moment {
     pub opened: f64,
     /// The other planets' airs, a row each.
     pub airs: [[V4<f32>; AIR_TEXELS]; PLANETS],
+    /// From the eye to the picture of the land's shadow the far air asks, and how much of it shows (`AirShade`).
+    pub air_sees: ([f32; 16], f32),
 }
 /// The woods' crowns as their trees' own pictures have them (`desk/src/crowns.rs`, read once the pool's are made); or a view of today's, where the
 /// land alone is held to it.
@@ -100,6 +105,8 @@ pub struct Over {
     pub light: Light,
     pub land: Land,
     pub shade: Shade,
+    pub air_shade: AirShade,
+    pub woods: Woods,
     pub back: Back,
     /// What its ground is painted of (`Mapped::stuff`).
     pub stuff: (i32, f32),
@@ -111,7 +118,7 @@ pub struct Over {
 impl Over {
     /// None: its system cannot say where it is. Some tenth of a second's work: aside.
     pub fn new(place: Arc<Placed>, land: Land) -> Option<Over> {
-        Some(Over { light: Light::new(&place)?, stuff: place.mapped.stuff(), under: Under::new(place), land, shade: Shade::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
+        Some(Over { light: Light::new(&place)?, stuff: place.mapped.stuff(), under: Under::new(place), land, shade: Shade::default(), air_shade: AirShade::default(), woods: Woods::default(), back: Back::default(), clock: 0.0, suns: Default::default() })
     }
     pub fn place(&self) -> &Arc<Placed> {
         &self.under.place
@@ -129,6 +136,7 @@ impl Over {
     /// Its shadows, the land's own and those of what stands, drawn again at the next beat: the pictures they were in are gone (a lost card's).
     pub fn shaded_anew(&mut self) {
         self.shade = Shade::default();
+        self.air_shade.anew();
         self.suns.again();
     }
     /// Its land and its shadows made again for the eye there is now, nothing left of what was seen before (a picture's: `Land::afresh`).
@@ -175,6 +183,7 @@ impl Over {
         self.under.wet(here.0, at.y);
         self.under.time = when.played / 1000.0;
         self.under.give(at, v, eye.aloft, squares, self.clock, f);
+        self.woods.give(here.0, when.since, f);
         (f.u_paint_rock, f.u_paint_life) = self.stuff;
         if let Some(means) = &self.back.ground {
             (f.u_groundMeans, f.u_groundOn) = (*means, 1.0);
@@ -195,6 +204,10 @@ impl Over {
         let axes = own.map(|a| core::array::from_fn(|i| (0..3).map(|k| f64::from(a[k]) * of_eye.axes[k][i]).sum()));
         out.stood = Stood { at: at.up.map(|c| c * (self.radius() + at.y)), axes, wide: [v.wide, v.wide * v.tall] };
         self.land.give(&self.under.place, &of_eye, f, &mut out.lattices);
+        // (The far air's own shade, by the star, while one flies; none where the hills' are left out.)
+        let [x, y, z] = self.light.hour.sun.at;
+        let flies = f.u_farAir.w > 0.5 && !self.light.no_hills && self.light.casts() && !self.light.sky.airless();
+        out.air_sees = self.air_shade.beat(&mut self.land, &self.under.place, &of_eye, ([x, y, -z], flies, self.clock));
         if let Some(l) = light {
             let [x, z] = self.under.chart.flat(at.up, self.radius());
             let pixel = eye.high * f64::from(2.0 * v.wide / v.across as f32);
@@ -241,6 +254,7 @@ impl Default for Moment {
             adapt: 1.0,
             opened: 1.0,
             airs: planet_airs(&[]),
+            air_sees: ([0.0; 16], 0.0),
         }
     }
 }

@@ -2043,6 +2043,10 @@ fn shadeUnder(n: vec3f, thick: f32, chance: f32) -> f32 {
 
 // How much light is left on a far tree's stem and its boughs, under its own crown (near, the sun's maps shade them).
 const STEM_AO: f32 = 0.55;
+// The same by how many of its leaves are on it: a bare crown shades its own boughs no more than near.
+fn stemLeft(leaves: f32) -> f32 {
+  return mix(1.0, STEM_AO, smoothstep(0.0, 0.5, leaves));
+}
 
 var<private> o_clip: vec4f;
 
@@ -3012,7 +3016,7 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
     return year_plant(colour * tone, uv, k, is);
   }
   if (mat >= 72) {
-    return leftPaint_(mat, uv, at, colour, *n, foliage);
+    return leftPaint_(mat, uv, at, colour, n, foliage);
   }
   if (mat >= 69) {
     return chollaPaint_(mat, uv, colour, k, foliage);
@@ -4756,6 +4760,8 @@ var<private> v_local_ship: vec4f;
 var<private> v_how_ship: vec3f;
 
 var<private> v_chart: vec3f;
+// How much of the light no hill, tree nor gate keeps from here (`shipOpen_`).
+var<private> sunShip_: f32;
 
 var<private> v_air_ship: vec4f;
 
@@ -4862,8 +4868,8 @@ fn open__ship(n: vec3f) -> vec3f {
 fn paint_ship(col: vec3f, n: vec3f, sheen: f32) -> vec3f {
   let v: vec3f = normalize(shp.u_shipEye - v_world);
   let nl: f32 = dot(n, fallsShip_().to);
-  var lit: vec3f = reflects(col) * (open__ship(n) + fallsShip_().direct * max(nl, 0.0) * v_shine_ship.w + lamps_(n));
-  lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * step(0.0, nl) * v_shine_ship.w + sky_ship(reflect(-v, n)) * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
+  var lit: vec3f = reflects(col) * (open__ship(n) + fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n));
+  lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * step(0.0, nl) * sunShip_ + sky_ship(reflect(-v, n)) * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
   return seen__ship(lit, 1.0);
 }
 
@@ -5138,33 +5144,24 @@ fn pool_ship(g: vec3f) -> f32 {
   return shp.u_head * smoothstep(0.866, 0.9703, dot(d / far, vec3f(0.0, -0.2149, 0.9766))) * max(-d.y / far, 0.0) * 4.5 / (1.0 + 0.25 * far * far);
 }
 
-// What can be shut in, the cabin and the ramp's inner side_ship: the day as far as it reaches, and the lamps, those overhead and those near by. On the ramp, the
-// open sky_ship but for what the hull's back hides of it, and none once it is shut.
-fn within_ship(col: vec3f, n: vec3f, ramp: bool, sheen: f32, near: vec2f) -> vec3f {
-  var t1_: f32;
+// What light reaches a place that can be shut in (`v_hull`), and what faces `n` there: the day as far as it reaches, and the lamps, those overhead and those near by
+// (`near`). On the ramp, the open sky but for what the hull's back hides of it, and none once it is shut.
+struct ShutIn_ {
+  // How much it sees of the sky and the ground through the openings; its lamps', lux.
+  day: f32,
+  lamp: vec3f,
+}
+fn shutIn_(n: vec3f, ramp: bool, near: vec2f) -> ShutIn_ {
+  var outside: f32 = 0.0;
   if (ramp) {
-    t1_ = smoothstep(-0.06, 0.12, onRear(v_hull).z);
-  } else {
-    t1_ = 0.0;
+    outside = smoothstep(-0.06, 0.12, onRear(v_hull).z);
   }
-  let outside: f32 = t1_;
   var day: f32 = 0.8 * faced(through_ship(1, v_hull), n) * across_ship(v_hull, n, vec3f(0.0, 1.578, 2.3));
   if (ramp) {
     day += outside * (1.0 - faced(through_ship(2, v_hull), n));
   } else {
     day += max(faced(through_ship(0, v_hull), n) - faced(through_ship(3, v_hull), n), 0.0) * across_ship(v_hull, n, vec3f(0.0, 1.436, -3.332));
   }
-  // (The sky_ship's and the ground's light as much as it sees of them through_ship the openings; the star's where it falls through_ship them, as square as it falls;
-  // its lamps', lux.)
-  let nl: f32 = dot(n, fallsShip_().to);
-  var t2_: f32;
-  if (nl > 0.0) {
-    t2_ = nl * sunny_ship(v_hull, n) * v_shine_ship.w;
-  } else {
-    t2_ = 0.0;
-  }
-  let sun: f32 = t2_;
-  let v: vec3f = normalize(shp.u_shipEye - v_world);
   // (The ramp shut, none of its lamps' gets past where it seats on the rear: its edge stands in the gap round it, seen from outside. There only what faces in
   // is lit, or the edge's last millimetre was a row of dots.)
   var kept: f32 = 1.0;
@@ -5174,9 +5171,36 @@ fn within_ship(col: vec3f, n: vec3f, ramp: bool, sheen: f32, near: vec2f) -> vec
     kept = mix(max(smoothstep(-0.0605, -0.0615, out), facing * smoothstep(-0.055, -0.0595, out)), 1.0, smoothstep(0.02, 0.3, shp.u_turn.w));
   }
   let lamp: vec3f = kept * (vec3f(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + SIDE_WARM * (1.5 * near.x) * panels(v_hull, n).x + paleOf(v_hull, n) * near.y * panels(v_hull, n).y);
-  var lit: vec3f = reflects(col) * (open__ship(n) * min(day, 1.0) + fallsShip_().direct * sun + (lamp * 318.3098861837907 * shp.u_cd) + lamps_(n));
-  lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * sun + sky_ship(reflect(-v, n)) * 0.25 * min(day, 1.0) * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
+  return ShutIn_(min(day, 1.0), lamp * 318.3098861837907 * shp.u_cd);
+}
+
+// The cabin, and the ramp's inner side.
+fn within_ship(col: vec3f, n: vec3f, ramp: bool, sheen: f32, near: vec2f) -> vec3f {
+  let in_: ShutIn_ = shutIn_(n, ramp, near);
+  // (The star's where it falls through the openings, as square as it falls.)
+  let nl: f32 = dot(n, fallsShip_().to);
+  var sun: f32 = 0.0;
+  if (nl > 0.0) {
+    sun = nl * sunny_ship(v_hull, n) * sunShip_;
+  }
+  let v: vec3f = normalize(shp.u_shipEye - v_world);
+  var lit: vec3f = reflects(col) * (open__ship(n) * in_.day + fallsShip_().direct * sun + in_.lamp + lamps_(n));
+  lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * sun + sky_ship(reflect(-v, n)) * 0.25 * in_.day * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
   return seen__ship(lit, 1.0);
+}
+
+// The same for who is in it, at `at` on the chart, facing `n` there: what falls on him, the sun's as much as comes in (`hills`: no hill's shade), its lamps'. (The lamps near by as
+// they fall on the seats, on the mean: forms/tests/jumper_ways.rs holds the two together.)
+const NEAR_FORE_: vec2f = vec2f(0.105, 0.006);
+const NEAR_AFT_: vec2f = vec2f(0.107, 0.000);
+fn fallsAboard_(at: vec3f, n: vec3f, hills: f32, lamp: ptr<function, vec3f>) -> Falls_ {
+  let turn: mat3x3f = mat3x3f(shp.u_park[0].xyz, shp.u_park[1].xyz, shp.u_park[2].xyz);
+  v_hull = (at - shp.u_park[3].xyz) * turn - vec3f(0.0, shp.u_lift, 0.0);
+  let its: vec3f = n * turn;
+  let in_: ShutIn_ = shutIn_(its, v_hull.z < -2.622826178072111, select(NEAR_AFT_, NEAR_FORE_, fore(v_hull) >= 0.0));
+  *lamp = in_.lamp;
+  let l: Falls_ = fallsShip_();
+  return Falls_(turn * l.to, l.direct * (sunny_ship(v_hull, its) * shipOpen_(v_hull, at, hills)), l.ambient * in_.day, l.ground * in_.day);
 }
 
 // How much of a pixel so wide lies on the bars of a grid, one unit apart, so wide themselves.

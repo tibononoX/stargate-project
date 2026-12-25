@@ -166,7 +166,7 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
     let parts: [(&str, &str, &mut Level); 4] = [
         ("Land", "How fine the land is drawn round one and how far off it stays fine: its hills' and its mountains' shape, its coasts.", &mut g.land),
         ("Ground up close", "How far round one the ground has its fine look, its grass, earth and stones painted on it, and how deep its stones and ripples seem.", &mut g.ground),
-        ("Trees", "How far the trees are drawn one by one: 3 km at Low, 5 at Medium, 6.5 at High, 8 at Ultra; past it, their woods are painted.", &mut g.trees),
+        ("Trees", "How far the trees are drawn one by one: 3 km at Low, 5 at Medium, 6.5 at High, 8 at Ultra; past it, their woods are painted. And how far they are models before flat pictures, one 20 m across: 60 m at Low, bushes sooner too, 100 at Medium, 150 at High and Ultra.", &mut g.trees),
         ("Grass and small things", "How far the grass is drawn: 200 m at Low, 500 at Medium, 750 at High, 1 km at Ultra.", &mut g.grass),
     ];
     let mut part = false;

@@ -16,7 +16,8 @@ pub struct Lies {
     pub turned: Turned,
     pub lean: f64,
 }
-/// From a stone's own frame to the world's, nine numbers by columns: turned by its own share (`turn`, 0 to 2π), on ground whose way up is `ground`.
+/// From a stone's own frame to the world's, nine numbers by columns: turned by its own share (`turn`, 0 to 2π, one of 1024), on ground whose way up is
+/// `ground`; every other one but the bedrock its form's mirror image, across it.
 /// A CHANGE TO THIS IS A CHANGE TO draw/shaders/stones/kinds.wgsl `stoneLaid_`: it is drawn where it is met.
 pub fn laid(lies: Lies, turn_in: f64, ground: [f64; 3]) -> [f64; 9] {
     let unit = |v: [f64; 3]| v.map(|c| c / length(v));
@@ -39,10 +40,11 @@ pub fn laid(lies: Lies, turn_in: f64, ground: [f64; 3]) -> [f64; 9] {
             turn = (if slope > 1e-5 { atan2(up[2], up[0]) } else { 0.0 }) + PI * off + if either { PI } else { 0.0 };
         }
     }
-    let (c, s) = (cos(turn), sin(turn));
+    let mirrored = lies.turned != Turned::Alike && round(turn_in / PI * 512.0) as i64 & 1 == 1;
+    let (c, s, side) = (cos(turn), sin(turn), if mirrored { -1.0 } else { 1.0 });
     let x = unit([g[1], -g[0], 0.0]);
     let z = [x[1] * g[2] - x[2] * g[1], x[2] * g[0] - x[0] * g[2], x[0] * g[1] - x[1] * g[0]];
-    [c * x[0] + s * z[0], c * x[1] + s * z[1], c * x[2] + s * z[2], g[0], g[1], g[2], -s * x[0] + c * z[0], -s * x[1] + c * z[1], -s * x[2] + c * z[2]]
+    [c * x[0] + s * z[0], c * x[1] + s * z[1], c * x[2] + s * z[2], g[0], g[1], g[2], side * (c * z[0] - s * x[0]), side * (c * z[1] - s * x[1]), side * (c * z[2] - s * x[2])]
 }
 
 /// A rock where it lies: its foot on the chart, m; how big; from its own frame to the world's; its shape.

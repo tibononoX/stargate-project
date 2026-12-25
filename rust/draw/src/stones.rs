@@ -7,8 +7,8 @@ use base::bytemuck;
 /// The block, as the shaders name it; how many rows a kind has in it.
 pub const BLOCK: &str = "stoneKinds";
 pub const ROWS: usize = 8;
-/// A kind's forms at the most.
-pub const FORMS: usize = 4;
+/// A kind's forms at the most (`forms::rocks::kinds::FORMS_MOST`: desk's `stones` holds the two alike).
+pub const FORMS: usize = 6;
 /// Its models' levels: whole; folded, its outline kept; in a few faces, for the sun's far map alone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Level {

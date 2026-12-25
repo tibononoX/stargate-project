@@ -1,4 +1,4 @@
-//! The trees drawn by their corners, near and in the middle distance: each tree of a world's pool at two levels on the card, the trees standing in view as
+//! The trees drawn by their corners, near and in the middle distance: each tree of a world's pool at three levels on the card, the trees standing in view as
 //! a list of places, a draw a tree and level.
 use base::bytemuck::{self, Pod, Zeroable};
 
@@ -8,9 +8,13 @@ use crate::data::Data;
 /// The list of the pool's trees' own numbers, as the shaders name it; how many it has room for (a tree's number is told in 9 bits).
 pub const LIST: &str = "treesOf";
 pub const MOST: usize = 512;
-/// So many runs at the most, one of the pool's at each of its two levels: a list of them is made this large once, then kept (a frame asks for no
+/// Its levels: in full, its middle one, its far one, the last before its pictures.
+pub const LEVELS: usize = 3;
+/// One of them as it is given: its corners, which makes each corner of each triangle, where its twigs begin among those.
+pub type Given<'a> = (&'a [u8], &'a [u32], usize);
+/// So many runs at the most, one of the pool's at each of its levels: a list of them is made this large once, then kept (a frame asks for no
 /// memory).
-pub const RUNS: usize = 2 * MOST;
+pub const RUNS: usize = LEVELS * MOST;
 /// Where the plants among the things have their own numbers in it, a kind after another: after the trees' (`shaders/plants.wgsl`).
 pub const PLANTS_AT: usize = 448;
 /// A corner's bytes, as it is kept (`forms::mesh::packed`).
@@ -50,7 +54,7 @@ struct Level {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Run {
     pub tree: usize,
-    pub mid: bool,
+    pub level: u8,
     pub first: u32,
     pub count: u32,
 }
@@ -61,7 +65,7 @@ fn tiled(p: &mut wgpu::RenderPass<'_>, b: &wgpu::Buffer) {
 }
 #[derive(Default)]
 pub struct Trees {
-    made: Vec<Option<[Level; 2]>>,
+    made: Vec<Option<[Level; LEVELS]>>,
     places: Option<wgpu::Buffer>,
     runs: Vec<Run>,
     /// Those farther, by the tile: each tile's trees, kept; the tiles shown this frame (their trees seen as dots).
@@ -72,7 +76,7 @@ pub struct Trees {
     afar: (Option<wgpu::Buffer>, u32),
 }
 
-fn level(device: &wgpu::Device, (corners, index, twigs): (&[u8], &[u32], usize)) -> Level {
+fn level(device: &wgpu::Device, (corners, index, twigs): Given<'_>) -> Level {
     use wgpu::util::DeviceExt;
     let wide = corners.len() as u64 / CORNER > 65535;
     let narrow: Vec<u16> = if wide { Vec::new() } else { index.iter().map(|i| *i as u16).collect() };
@@ -89,15 +93,15 @@ fn level(device: &wgpu::Device, (corners, index, twigs): (&[u8], &[u32], usize))
 }
 
 impl Trees {
-    /// One of the pool put on the card: its two levels (each its corners and its triangles), its own numbers.
-    pub(crate) fn put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), data: &Data, which: usize, [full, mid]: [(&[u8], &[u32], usize); 2], numbers: &made::Tree) {
+    /// One of the pool put on the card: its levels, its own numbers.
+    pub(crate) fn put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), data: &Data, which: usize, levels: [Given<'_>; LEVELS], numbers: &made::Tree) {
         if which >= MOST {
             return;
         }
         if self.made.len() <= which {
             self.made.resize_with(which + 1, || None);
         }
-        self.made[which] = Some([level(device, full), level(device, mid)]);
+        self.made[which] = Some(levels.map(|l| level(device, l)));
         if let Some(list) = data.buffers.get(LIST) {
             queue.write_buffer(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
         }
@@ -217,7 +221,7 @@ impl Trees {
     }
     /// One of the pool in full, alone, for its pictures: its wood and its leaves (`solid`), or its twigs; `side`, the draw's own number.
     pub(crate) fn draw_full(&self, p: &mut wgpu::RenderPass<'_>, which: usize, solid: bool, side: u32) {
-        let Some(Some([l, _])) = self.made.get(which) else { return };
+        let Some(Some([l, ..])) = self.made.get(which) else { return };
         let some = if solid { 0..l.twigs } else { l.twigs..l.count };
         if some.is_empty() {
             return;
@@ -235,7 +239,7 @@ impl Trees {
         let each = size_of::<Stood>() as u64;
         for r in runs {
             let Some(Some(levels)) = self.made.get(r.tree) else { continue };
-            let l = &levels[usize::from(r.mid)];
+            let l = &levels[usize::from(r.level)];
             p.set_vertex_buffer(0, l.corners.slice(..));
             p.set_vertex_buffer(1, places.slice(u64::from(r.first) * each..u64::from(r.first + r.count) * each));
             p.set_index_buffer(l.index.slice(..), if l.wide { wgpu::IndexFormat::Uint32 } else { wgpu::IndexFormat::Uint16 });
@@ -245,8 +249,8 @@ impl Trees {
 }
 
 impl crate::scene::Scene {
-    /// One of the pool put on the card: its two levels (each its corners and its triangles), its own numbers.
-    pub fn tree(&mut self, card: (&wgpu::Device, &wgpu::Queue), which: usize, levels: [(&[u8], &[u32], usize); 2], numbers: &made::Tree) {
+    /// One of the pool put on the card: its levels, its own numbers.
+    pub fn tree(&mut self, card: (&wgpu::Device, &wgpu::Queue), which: usize, levels: [Given<'_>; LEVELS], numbers: &made::Tree) {
         self.trees.put(card, &self.data, which, levels, numbers);
     }
     /// A tree's own numbers told anew: its year's.

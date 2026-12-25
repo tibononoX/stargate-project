@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, suns, made/air, made/blocks, made/globe, made/inputs, made/sky, relief
+//! uses: bound, suns, northern, made/air, made/blocks, made/globe, made/inputs, made/sky, relief
 
 var<private> v_at: vec2f;
 
@@ -355,7 +355,7 @@ fn main_() {
       beyond += fr.u_sun.xyz * fr.u_sun.w * dim * sunDisc * (1.0 - cover) * (1.0 - before) * (1.0 - planetOver) / (3.1415927 * rs * rs);
     }
   }
-  // (And the aurora, in front of them all, over the air: seen through it as they are, before the eye's curve; from above its floor, laid over all below.)
+  // (And the aurora, in front of them all, over the air: laid over all, seen through the air from under its floor.)
   var t3_: vec3f;
   if (fr.u_auroraOn.x > 0.0) {
     t3_ = look_u_aurora(v_at * 0.5 + 0.5, 0.0).xyz * fr.u_auroraOn.x;
@@ -367,7 +367,7 @@ fn main_() {
     // (What is still in the sun over an eclipse's dusk: suns.wgsl.)
     moons = heldEach_(moons * fr.u_globe.z, suns_.glow.z, suns_.glow.w) / fr.u_globe.z;
   }
-  beyond += moons + aurora * (1.0 - fr.u_auroraOn.y);
+  beyond += moons;
   let glare: vec3f = glareAt(d);
   // Seen through all of the air that way (as much as the sun's light comes down that way: the same air), with the sky's own light, as the eye takes them.
   var c: vec3f;
@@ -398,8 +398,8 @@ fn main_() {
   if (fr.u_globe.x > 0.0 && fr.u_globe.y < 199.0) {
     c = mix(c, globeOver(asSeen(fr.u_globe.z * beyond), normalize(way), px), fr.u_globe.x);
   }
-  if (fr.u_auroraOn.y > 0.5) {
-    c = lightOver(c, asSeen(fr.u_globe.z * aurora));
+  if (fr.u_auroraOn.x > 0.0) {
+    c = lightOver(c, northernSeen_(fr.u_globe.z * aurora * mix(through * veiled_, vec3f(1.0), fr.u_auroraOn.y)));
   }
   // The sun's glare in the eye, over all. (In light, the last pass lays it: pass/tone.wgsl.)
   if (!inLight()) {

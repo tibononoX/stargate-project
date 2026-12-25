@@ -218,5 +218,5 @@ fn opening(sky: &Sky, hour: &Hour, eye: &Eye, table: &SkyLight, line: &Value, no
         note("lift", off(&[num(&beat["lift"])], &[stars], 1, 1e-7));
     }
     note("drawn at", off(&[num(&line["drawnAt"])], &[drawn_at], 1, 1e-7));
-    (round, opened, Seen { adapt: opened.adapt, drawn_at, stars, sun_seen: 1.0, look: round.look.filter(|_| in_space) })
+    (round, opened, Seen { adapt: opened.adapt, drawn_at, stars, suns_seen: [1.0; 3], look: round.look.filter(|_| in_space) })
 }

@@ -37,7 +37,7 @@ fn he_stops_at_an_ancient_trunk_as_it_is_drawn() {
     let tree = *woods.standing().filter(ancient).min_by(|a, b| away(a).total_cmp(&away(b))).expect("an ancient tree near the gate");
     let trees = place.mapped.trees().expect("its trees");
     let k = trees.species.iter().position(|(kind, _)| *kind as usize == tree.tree / world::woods::AGES).expect("its species");
-    let drawn = forms::mesh::tree::made(&trees.wholes[k], 0, forms::age::Age::Ancient).foot * tree.size;
+    let drawn = forms::mesh::tree::made(&trees.wholes[k], 0, forms::age::Age::Ancient).foot * tree.shape()[2] * tree.size;
     let [tx, tz] = tree.on(&place, &chart).0;
     println!("an ancient tree {:.1} m off, its trunk drawn {drawn:.3} m thick at its foot, today's number {:.3}", away(&tree), world::woods::trunk_of(&trees.foot, tree.tree) * tree.size);
     // (Run at it, turned to its middle every beat, till he stops: as long as it is off, wherever the climate has it stand, and two seconds more.)
@@ -129,8 +129,8 @@ fn a_grove_s_culms_stop_him_one_by_one() {
     let bamboo = |t: &&world::woods::Standing| t.tree / world::woods::AGES == world::numbers::kinds::Kind::Bamboo as usize && t.tree % world::woods::AGES == 2;
     let tree = *woods.standing().filter(bamboo).min_by(|a, b| off(a).total_cmp(&off(b))).expect("a grown grove near");
     let made = forms::mesh::tree::made_in(&trees.wholes[k], 0, forms::age::Age::Grown, trees.world.gravity);
-    let ([tx, tz], (s, c)) = (tree.on(&place, &chart).0, tree.turn.sin_cos());
-    let culms: Vec<[f64; 3]> = made.feet.iter().map(|[x, z, r]| [tx + (x * c - z * s) * tree.size, tz + (x * s + z * c) * tree.size, r * tree.size]).collect();
+    let [tx, tz] = tree.on(&place, &chart).0;
+    let culms: Vec<[f64; 3]> = made.feet.iter().map(|[x, z, r]| (tree.stood([*x, 0.0, *z]), r * tree.shape()[2] * tree.size)).map(|([x, _, z], r)| [tx + x, tz + z, r]).collect();
     let mut posts = Vec::new();
     f.forest().trunks(&place, &chart, [tx, tz], 6.0, |x, z, r, _| posts.push([x, z, r]));
     println!("a grove {:.1} m off, {} culms, {} posts within 6 m of its middle", off(&tree), culms.len(), posts.len());

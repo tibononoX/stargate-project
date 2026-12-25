@@ -40,34 +40,61 @@ fn offFeet(p: vec2f) -> f32 {
   return select(d, 0.0, inside);
 }
 
-fn contactShade(d: f32) -> f32 {
-  return min(1.0, exp(-d / 0.035) + 0.25 * exp(-d / 0.16));
-}
+// Where the gate's legs come out of the ground, m from its middle along it, from the ring's inner edge to its outer one; how high its middle stands over that ground.
+// Then how thick half of the ring is, m (y), so far out from its middle (x): five times thinner at its inner edge than at its outer one. As
+// forms/src/gate/layout.rs has it, held to it by desk/src/lips.rs. (Taken as thick all along as at its outer edge, each leg had a black square on the ground at its
+// thin end: ticket 155.)
+const LEG_: vec3f = vec3f(1.4315, 2.5161, 2.1351);
+const LEG_THICK_: array<vec2f, 5> = array<vec2f, 5>(vec2f(2.571, 0.046), vec2f(2.706, 0.11), vec2f(3.0, 0.135), vec2f(3.06, 0.183), vec2f(3.3, 0.236));
+// The DHD's foot, as wide as a stone so many m from its middle to its side.
+const FEET_WIDE_: f32 = 0.25;
 
-fn contactAt(p: vec2f) -> f32 {
-  if (length(p) > 3.006072 && length(p - vec2f(-4.1, 4.6)) > 0.89) {
-    return 0.0;
+// How far from the gate's nearer leg a place is, m, by that leg's own outline at the ground, 0 within it; how thick half of the leg is there, m.
+fn offLegs_(p: vec2f) -> vec2f {
+  let x: f32 = clamp(abs(p.x), LEG_.x, LEG_.y);
+  let r: f32 = length(vec2f(x, LEG_.z));
+  var thick: f32 = LEG_THICK_[0].y;
+  for (var i: i32 = 1; i < 5; i++) {
+    let a: vec2f = LEG_THICK_[i - 1];
+    let b: vec2f = LEG_THICK_[i];
+    thick = select(thick, mix(a.y, b.y, min((r - a.x) / (b.x - a.x), 1.0)), r > a.x);
   }
-  let dz: f32 = max(0.0, abs(p.y) - 0.23595);
-  let leg: f32 = min(length(vec2f(max(0.0, max(1.431474 + p.x, -p.x - 2.516072)), dz)), length(vec2f(max(0.0, max(1.431474 - p.x, p.x - 2.516072)), dz)));
-  return max(contactShade(leg), 0.85 * contactShade(offFeet(p)));
+  return vec2f(length(vec2f(abs(p.x) - x, max(abs(p.y) - thick, 0.0))), thick);
 }
 
+// Whether a place is too far from both for any of it.
+fn offGate_(p: vec2f) -> bool {
+  return length(p) > 3.006072 && length(p - vec2f(-4.1, 4.6)) > 0.89;
+}
+
+// What the ground does round the gate's legs and the DHD's feet, as round a stone as wide as they are there (`stoneBy`): how shut in it is against them (x), how
+// far its wind's ripples have died down (y), 0 to 1.
+fn gateBy_(p: vec2f) -> vec2f {
+  if (offGate_(p)) {
+    return vec2f(0.0);
+  }
+  let leg: vec2f = offLegs_(p);
+  let legs: vec2f = vec2f(leg.x) / (vec2f(0.34, 0.55) * leg.y + vec2f(0.01, 0.02));
+  let feet: vec2f = vec2f(offFeet(p)) / (vec2f(0.34, 0.55) * FEET_WIDE_ + vec2f(0.01, 0.02));
+  return max(exp(-legs * legs), exp(-feet * feet));
+}
+
+// The ground settled against them, m: a low lip, as round a stone; each world its own, how high, how wide and how ragged, a little higher on one face, and of
+// the leg's thin end so many times less (world/src/numbers `bulges_of`). The highest it is on this world; then how high there.
+fn bermTop_() -> f32 {
+  return 0.6 * max(world_.bulge_.x * (1.0 + abs(world_.bulgeLook_.w)), world_.bulge_.z) * (1.0 + 0.5 * world_.bulgeLook_.x);
+}
 fn bulgeAt(p: vec2f) -> f32 {
-  if (length(p) > 3.006072 && length(p - vec2f(-4.1, 4.6)) > 0.89) {
+  if (offGate_(p)) {
     return 0.0;
   }
   let ragged: f32 = 1.0 + world_.bulgeLook_.x * (bulgeSmooth(p, world_.bulgeLook_.y) - 0.5);
-  let dz: f32 = max(0.0, abs(p.y) - 0.23595);
-  let lean: f32 = 1.0 + world_.bulgeLook_.w * sign(p.y);
-  var most: f32 = 0.0;
-  for (var s: i32 = 0; s < 2; s++) {
-    let side: f32 = select(1.0, -1.0, s == 0);
-    let dx: f32 = max(0.0, max(world_.bulgeLook_.z * (1.431474 - side * p.x), side * p.x - 2.516072));
-    most = max(most, world_.bulge_.x * lean * bulgeBump(length(vec2f(dx, dz)), world_.bulge_.y));
-  }
-  most = max(most, world_.bulge_.z * bulgeBump(offFeet(p), world_.bulge_.w));
-  return most * ragged;
+  let lean: f32 = 1.0 + world_.bulgeLook_.w * clamp(p.y / 0.1, -1.0, 1.0);
+  let leg: vec2f = offLegs_(p);
+  let whole: f32 = leg.y / LEG_THICK_[4].y;
+  let legs: f32 = world_.bulge_.x * lean * mix(1.0 / world_.bulgeLook_.z, 1.0, whole) * bulgeBump(leg.x, 1.5 * world_.bulge_.y * mix(0.4, 1.0, whole));
+  let feet: f32 = world_.bulge_.z * bulgeBump(offFeet(p), 1.5 * world_.bulge_.w);
+  return 0.6 * max(legs, feet) * ragged;
 }
 
 fn moundsNear(p: vec2f) -> vec4i {

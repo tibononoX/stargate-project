@@ -13,6 +13,7 @@ use crate::numbers::covers::COVERS;
 use crate::sky::eye::{Opened, Room, Round, settled_to};
 use crate::sky::given::{Seen, give_first_crowns, give_galaxy, give_light};
 use crate::sky::light::{LandLight, land_around, north_of};
+use crate::sky::northern::Northern;
 use crate::sky::seasons::{Now, Year, snow_on};
 use crate::sky::{Eye, Hour, Sky};
 use crate::worlds::{Here, Placed};
@@ -64,6 +65,8 @@ pub struct Light {
     /// The world's own light on its land this beat, under a lamp: what its sky's own pass is told.
     own: Option<LandLight>,
     northern: [f64; 2],
+    /// What they cast on the land.
+    cast: Northern,
     opened: Opened,
     stars: f64,
     tones: Box<Now>,
@@ -155,6 +158,7 @@ impl Light {
             no_hills: false,
             own: None,
             northern: [0.0; 2],
+            cast: Northern::default(),
             opened: Opened::default(),
             stars: 1.0,
             tones: Box::new([[0.0; 3]; 2 * COVERS.len() * 3]),
@@ -216,7 +220,7 @@ impl Light {
         self.settle(here, when.since);
         if let Some(t) = &back.light {
             let lamps = self.lamp.map_or([0.0; 3], |l| l.round(self.sky.star));
-            let round = Round { reflects: lum(self.around), lamps, sun_seen: back.sun_seen.unwrap_or(1.0), look, room: self.room };
+            let round = Round { reflects: lum(self.around), lamps, sun_seen: back.sun_seen.map_or(1.0, |s| s[0]), look, room: self.room };
             let mut want = self.sky.wanted(&self.hour, e, t, back.read, &round);
             // (The lamps one carries close it a little: some of the way, `CARRIED`, never to less than a share of how open it is without them.)
             if self.carried != [0.0; 3] {
@@ -233,7 +237,7 @@ impl Light {
             self.stars = want.stars;
         }
         let [adapt, open] = self.open();
-        let seen = Seen { adapt, drawn_at: adapt, stars: self.stars, sun_seen: back.sun_seen.unwrap_or(1.0), look };
+        let seen = Seen { adapt, drawn_at: adapt, stars: self.stars, suns_seen: back.sun_seen.unwrap_or([1.0; 3]), look };
         self.sky.give(&self.hour, e, &seen, f);
         // (The northern lights flow up to three times as fast as they break up.)
         self.northern[0] += when.since;
@@ -242,13 +246,19 @@ impl Light {
         if self.no_northern {
             f.u_auroraOn = V2::new(0.0, 0.0);
         }
+        let km = self.sky.radius / 1000.0;
+        self.cast.beat(&self.hour, km, when.since);
+        let cast = self.cast.give(&self.hour, e, km, open, f);
         self.sky.give_seasons(&self.hour, &self.tones, f);
         give_galaxy(self.galaxy.as_deref(), f);
         match &self.crowns {
             Some(c) => c.give(f),
             None => give_first_crowns(f),
         }
-        let land = back.light.as_ref().map(|t| self.sky.land_light(&self.hour, e, t, over_sea, open));
+        let mut land = back.light.as_ref().map(|t| self.sky.land_light(&self.hour, e, t, over_sea, open));
+        if let Some(l) = &mut land {
+            (0..3).for_each(|k| l.ambient[k] += cast[k]);
+        }
         // (Under a lamp, the world's kept for its sky's own pass.)
         self.own = land.filter(|_| self.lamp.is_some());
         let land = land.map(|l| self.lamp.map_or(l, |lamp| lamp.over(&l, self.sky.star, open)));

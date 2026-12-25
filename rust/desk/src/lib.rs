@@ -93,6 +93,7 @@ pub mod dress;
 pub mod quarry;
 pub mod specked;
 pub mod sped;
+mod small_lamps;
 pub mod stands;
 pub mod stones;
 pub mod stood;
