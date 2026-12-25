@@ -1,9 +1,10 @@
-//! Today's recordings (`web/src/assets/sounds`), read once, tidied (`mend`), one channel, kept at the nominal level by their loudest part; those we make
-//! ourselves as recordings are, the jumper's (`craft`), with them.
+//! Today's recordings (`web/src/assets/sounds`) and the real sounds in takes (`sound/recordings`), read once, tidied (`mend`), one channel, kept at the nominal
+//! level by their loudest part; those we make ourselves as recordings are, the jumper's (`craft`), with them.
 use std::path::Path;
 
 use crate::loudness::NOMINAL;
 use crate::mend::{Found, heard, mended};
+use crate::takes::{TAKES, Takes};
 
 #[derive(Clone, Debug, Default)]
 pub struct Clips {
@@ -11,6 +12,8 @@ pub struct Clips {
     pub pcm: Vec<Vec<f32>>,
     /// Hz, each its own.
     pub rates: Vec<f32>,
+    /// Each one's takes, where it holds several; else none.
+    pub takes: Vec<Takes>,
 }
 /// So many are read at once.
 const AT_ONCE: usize = 4;
@@ -19,14 +22,22 @@ const LOUDEST: f32 = 0.1;
 impl Clips {
     /// Every `.mp3` under `dir`, by its path there without `.mp3`; one that cannot be read is said and left out.
     pub fn read(dir: &Path) -> (Clips, Vec<String>) {
+        Clips::read_all(&[dir])
+    }
+    /// The same of more than one.
+    pub fn read_all(dirs: &[&Path]) -> (Clips, Vec<String>) {
         let mut files = Vec::new();
-        walk(dir, &mut files);
-        files.sort();
+        for dir in dirs {
+            let mut own = Vec::new();
+            walk(dir, &mut own);
+            own.sort();
+            files.extend(own.into_iter().map(|f| (*dir, f)));
+        }
         // (A few at a time, where there are threads.)
         let many = files.len() + crate::craft::MADE;
         let one = |k: usize| {
             let mut own = Clips::default();
-            let Some(f) = files.get(k) else {
+            let Some((dir, f)) = files.get(k) else {
                 own.make(k - files.len());
                 return (own, None);
             };
@@ -56,6 +67,7 @@ impl Clips {
             clips.names.extend(own.names);
             clips.pcm.extend(own.pcm);
             clips.rates.extend(own.rates);
+            clips.takes.extend(own.takes);
             wrong.extend(e);
         }
         (clips, wrong)
@@ -81,6 +93,7 @@ impl Clips {
     pub fn add(&mut self, name: String, mut pcm: Vec<f32>, rate: f32) {
         let k = crate::dsp::gain(NOMINAL - loudest(&pcm, rate));
         pcm.iter_mut().for_each(|x| *x *= k);
+        self.takes.push(if name.starts_with(TAKES) { Takes::of(&pcm, rate) } else { Takes::default() });
         self.names.push(name);
         self.pcm.push(pcm);
         self.rates.push(rate);

@@ -12,7 +12,7 @@ The recordings the game plays (the gate, the DHD, the alarms: 40 mp3, `web/src/a
 
 **Door**: `mend`: `mended`, `Heard`, `heard`, `Found` (`off`, `silent`, `fades`).
 
-Door sum: `84c94ddf`
+Door sum: `88a1bd33`
 
 ## In and out
 

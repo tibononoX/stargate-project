@@ -4,11 +4,12 @@ use base::glam::Vec3;
 
 use rules::gate::CueName;
 
+use crate::boots;
 use crate::craft::{Does, Engine, Shot, THROUGH_WALLS};
 use crate::foley::{Ground, Hit, HitKind};
 use crate::grains::Take;
 use crate::made::{ClipPlay, Drive, Gen};
-use crate::score::{Hearing, Ticket};
+use crate::score::{Hearing, Ticket, Trod};
 use crate::treads::{self, Act, tread};
 use crate::worn::{self, Breath};
 
@@ -398,6 +399,8 @@ const CLOTH: f32 = -15.0;
 const GEAR: f32 = -14.0;
 const BRUSH: f32 = -6.0;
 const BREATH: f32 = -4.6;
+/// What brings the real leg through grass to the level of the made one (`tests/takes.rs`).
+pub const BRUSHED: f32 = 1.5;
 /// Voices kept for what matters more than one's clothes.
 const FEW: usize = 7;
 /// Nothing sharp in a step quieter than a walk's: the highs it keeps, Hz.
@@ -413,8 +416,14 @@ pub fn body(h: &mut Hearing, did: Body, ground: Ground, force: f32, seconds: f32
     let f = force.clamp(0.02, 1.0);
     // (Never twice as loud either.)
     let by = 3.0 * (crate::dsp::Noise::new(seed ^ 0x5bd1).share() - 0.5);
-    let boot = |act: Act| tread(ground, act, seed, crate::RATE).heard(1.0, softened(f), 0.0);
+    // (Real where there is a recording of it, made elsewhere; none: its step, begun, has it in it.)
+    let boot = |h: &mut Hearing, act: Act| match h.trod(ground, act, seed) {
+        Trod::Made => Some(Gen::Take(tread(ground, act, seed, crate::RATE).heard(1.0, softened(f), 0.0))),
+        Trod::Real(cut) => Some(Gen::Cut(cut.heard(1.0, softened(f), 0.0))),
+        Trod::Heard => None,
+    };
     let on = |act: Act| act.loud() + treads::loud(ground) + harder(f, 0.9) + by;
+    let trod = |h: &mut Hearing, row: &str, act: Act| boot(h, act).map_or(Ticket(0), |g| h.play(row, at, on(act), g, false));
     let worn = |h: &mut Hearing, t: Take, db: f32, later: f32| h.play("step", at, db + by, Gen::Take(t.heard(1.0, 20_000.0, later)), false);
     let breath =
         |h: &mut Hearing, out: bool, hard: bool, long: f32, k: f32| h.play("step", None, crate::dsp::db(k) + BREATH, Gen::Breath(Breath::new((out, hard), long, seed)), false);
@@ -423,17 +432,19 @@ pub fn body(h: &mut Hearing, did: Body, ground: Ground, force: f32, seconds: f32
         return Ticket(0);
     }
     match did {
-        Body::Step => h.play("step", at, on(Act::Heel), Gen::Take(boot(Act::Heel)), false),
-        Body::Ball => {
-            let act = if f >= STRIKE { Act::Run } else { Act::Ball };
-            h.play("step", at, on(act), Gen::Take(boot(act)), false)
-        }
-        Body::Push => h.play("step", at, on(Act::Push), Gen::Take(boot(Act::Push)), false),
-        Body::Scuff => h.play("step", at, on(Act::Scuff), Gen::Take(boot(Act::Scuff)), false),
-        Body::Skid => h.play("step", at, on(Act::Skid), Gen::Take(boot(Act::Skid).cut((seconds + 0.12).clamp(0.3, 1.15))), false),
+        Body::Step => trod(h, "step", Act::Heel),
+        Body::Ball => trod(h, "step", if f >= STRIKE { Act::Run } else { Act::Ball }),
+        Body::Push => trod(h, "step", Act::Push),
+        Body::Scuff => trod(h, "step", Act::Scuff),
+        Body::Skid => match boot(h, Act::Skid) {
+            Some(Gen::Take(t)) => h.play("step", at, on(Act::Skid), Gen::Take(t.cut((seconds + 0.12).clamp(0.3, 1.15))), false),
+            real => real.map_or(Ticket(0), |g| h.play("step", at, on(Act::Skid), g, false)),
+        },
         Body::Jump => {
             worn(h, worn::cloth(seed ^ 1, crate::RATE), CLOTH + 5.0, 0.0);
-            h.play("step", at, on(Act::Push) + 4.0, Gen::Take(boot(Act::Push)), false)
+            let real = boots::leapt(ground).and_then(|name| h.dealt(name, 1.0, seed)).map(Gen::Cut);
+            let g = real.unwrap_or_else(|| Gen::Take(tread(ground, Act::Push, seed, crate::RATE).heard(1.0, softened(f), 0.0)));
+            h.play("step", at, on(Act::Push) + 4.0, g, false)
         }
         // (What one carries comes down after one.)
         Body::Land => {
@@ -441,7 +452,7 @@ pub fn body(h: &mut Hearing, did: Body, ground: Ground, force: f32, seconds: f32
             if f > 0.35 {
                 worn(h, worn::cloth(seed ^ 2, crate::RATE), CLOTH + 6.6 + crate::dsp::db(f), 0.03);
             }
-            h.play("landing", at, on(Act::Land), Gen::Take(boot(Act::Land)), false)
+            trod(h, "landing", Act::Land)
         }
         Body::Cloth => worn(h, worn::cloth(seed, crate::RATE), CLOTH + harder(f, 0.7), 0.0),
         Body::Gear => worn(h, worn::gear(seed, crate::RATE), GEAR + harder(f, 0.8), 0.0),
@@ -454,12 +465,17 @@ pub fn body(h: &mut Hearing, did: Body, ground: Ground, force: f32, seconds: f32
 /// A leg swinging through what grows there, 0 to 1 (1: to the knees).
 pub fn brushed(h: &mut Hearing, much: f32, force: f32, at: Option<[f64; 3]>, seed: u32) {
     if much > 0.02 && h.free() >= FEW {
-        h.play("step", at, BRUSH + crate::dsp::db(much) + harder(force.clamp(0.02, 1.0), 0.8), Gen::Take(worn::brush(seed, crate::RATE).heard(1.0, 20_000.0, 0.02)), false);
+        let made = |s| Gen::Take(worn::brush(s, crate::RATE).heard(1.0, 20_000.0, 0.02));
+        let g = h.dealt(boots::BRUSHED, 1.15, seed).map_or_else(|| made(seed), |c| Gen::Cut(c.heard(BRUSHED, 20_000.0, 0.0)));
+        h.play("step", at, BRUSH + crate::dsp::db(much) + harder(force.clamp(0.02, 1.0), 0.8), g, false);
     }
 }
 /// A whole step of a walk, where no body says what its feet do (a tool's, a measure's): the heel, the ball after it.
 pub fn stride(h: &mut Hearing, ground: Ground, force: f32, at: Option<[f64; 3]>, seed: u32) {
     body(h, Body::Step, ground, force, 0.0, at, seed);
+    if matches!(h.trod(ground, Act::Ball, seed), Trod::Heard) {
+        return;
+    }
     let ball = tread(ground, Act::Ball, seed ^ 7, crate::RATE).heard(1.0, softened(force), 0.13);
     h.play("step", at, Act::Ball.loud() + treads::loud(ground) + harder(force.clamp(0.02, 1.0), 0.9), Gen::Take(ball), false);
 }
