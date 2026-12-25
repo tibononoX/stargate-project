@@ -43,6 +43,11 @@ Everything here is the owner's rule. Every session loads this page, so it holds 
   open one, look for others (`Get-CimInstance Win32_Process -Filter "Name='Stargate 3D Dev.exe'"`, each one's `--who`). If yours is to time something, wait until every
   other is closed; if another is timing, wait until it is closed, whatever yours is for. A copy that times says so: `--who="<its session's title>, timing"`; close it at once after.
 
+## Compact instructions
+
+When this conversation is summed up, name what is in hand so that it is not looked for again: each file being changed, by its path, with the functions concerned and their lines; what was found out
+about them, and what was ruled out; the step of the plan one is at, and what is left of it. Name files and functions, never copy their text (docs/workflow/12-reading-less.md).
+
 ## In the same change
 
 | You change or add | Put right with it | What fails if you forget |

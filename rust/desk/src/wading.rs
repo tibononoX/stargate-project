@@ -220,6 +220,8 @@ impl Flown {
         self.afoot(&Beat { walks: true, yaw: self.at.yaw, pitch: self.at.pitch, foot, pace: u8::from(a.way == Way::In), ..Beat::default() });
         let (at, within) = (self.by_gate(), self.crossing.within);
         self.crosses(at, before, true);
+        let cuts = self.cuts(self.crossing.round);
+        self.crossing.stir.goes(&cuts, BEAT);
         // (Coming out, nothing leads one further in: `led_way`.)
         if a.way == Way::In {
             self.crossing.leads_on(at);

@@ -13,7 +13,7 @@ use sound::score::Hearing;
 use sound::{BLOCK, RATE};
 
 mod through;
-use through::{AGAIN, IN, LONG, OUT, TAKEN, THERE, WHITE, gone_through};
+use through::{AGAIN, IN, LONG, OUT, TAKEN, THERE, WHITE, gone_through, led_out};
 
 fn made(near: f32, seed: u32, seconds: f32) -> Vec<f32> {
     let (mut g, clips) = (Gen::Beyond(Beyond::new(seed)), Clips::default());
@@ -80,10 +80,28 @@ fn the_water_is_touched_each_way_once() {
     let mut many = |body: bool, taken: Option<f32>| {
         let count = |h: &Hearing| h.told().iter().filter(|t| t.row.name == "through").count();
         let was = count(&h);
-        b.set(&mut h, &Water { ear: f32::from(body), body, near: 0.0, taken }, 9);
+        b.set(&mut h, &Water { ear: f32::from(body), body, near: 0.0, taken, out_in: None }, 9);
         count(&h) - was
     };
     assert_eq!([many(true, None), many(true, None), many(false, None), many(false, None), many(true, None), many(true, Some(0.1)), many(false, None)], [0, 0, 1, 0, 1, 0, 1]);
+}
+
+/// Coming out by oneself, the splash of whichever recording it is falls as one's body goes through the water, however slowly the game is drawn; and it is heard once.
+#[test]
+fn each_way_through_splashes_as_one_comes_out() {
+    let clips = Arc::new(Clips::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web/src/assets/sounds")).0);
+    let (out, mut off) = (1.03, Vec::new());
+    for pick in 0..7 {
+        for frames in [60.0, 10.0] {
+            let l = channel(&led_out(&clips, pick, frames, out), 2, 0);
+            let each: Vec<f32> = l.chunks(RATE as usize / 200).map(|x| (x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32).sqrt()).collect();
+            let most = each.iter().fold(0.0f32, |m, v| m.max(*v));
+            let at = |k: f32| each.iter().position(|v| *v > k * most).map_or(f32::INFINITY, |i| i as f32 / 200.0 - out);
+            println!("recording {}, {frames} frames a second: its splash from {:+.3} s, half as loud as it gets at {:+.3} s of the water", pick + 1, at(0.25), at(0.5));
+            off.push(0.5 * (at(0.25) + at(0.5)));
+        }
+    }
+    assert!(off.iter().all(|s| s.abs() < 0.02), "the middle of its rise, s from the water: {off:.3?}");
 }
 
 #[test]

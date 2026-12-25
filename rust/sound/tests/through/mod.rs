@@ -45,6 +45,30 @@ pub fn before(t: f32) -> f32 {
     }
     way.windows(2).find(|w| t < w[1][0]).map_or(-1.3, |w| w[0][1] + (w[1][1] - w[0][1]) * (t - w[0][0]) / (w[1][0] - w[0][0]))
 }
+/// Led out through the water at `out` s by the way through that `pick` chooses, the game drawing so many frames a second; nothing else heard. (Its test's alone.)
+#[allow(dead_code)]
+pub fn led_out(clips: &Arc<Clips>, pick: u32, frames: f32, out: f32) -> Vec<f32> {
+    let mut b = Between::new(Ears::Headphones(sound::ears::HEADS[1]), Range::Normal, clips.clone(), RATE);
+    let f = Frame::at(AT, [1.0, 0.0, 0.0]);
+    let (mut behind, mut told) = (Behind::default(), -1i32);
+    let moment = Moment { sun: 40.0, rising: Some(false), season: None, celsius: 18.0, wind: 0.0 };
+    let spot = Spot { breeze: 0.0, high: 1.7, rough: 0.03, rise: 0.0, from: Vec3::X };
+    let Between { hearing: h, mixer, orders } = &mut b;
+    sound::render::render(mixer, out + 1.0, |m, t| {
+        // (Told at each picture the game draws, and no sooner.)
+        let frame = (t * frames) as i32;
+        if std::mem::replace(&mut told, frame) != frame {
+            let ways = |v: Vec3| f.planet_way(v);
+            let l = Listener { at: f.planet(Vec3::ZERO), ahead: ways(Vec3::Z), top: ways(Vec3::Y), up: [1.0, 0.0, 0.0], air: EARTH };
+            h.beat(f64::from(t), &l, &Nothing, &Meadow, &moment, &spot);
+            let within = t < out;
+            behind.set(h, &Water { ear: 0.0, body: within, near: 0.0, taken: None, out_in: within.then_some(out - t) }, pick);
+            while let Ok(o) = orders.pop() {
+                m.order(o);
+            }
+        }
+    })
+}
 /// Heard so, one's own eyes the ear's place; `each`: what is heard at each beat, asked.
 pub fn gone_through(clips: &Arc<Clips>, ears: Ears, mut each: impl FnMut(&Hearing, f32)) -> Vec<f32> {
     let mut b = Between::new(ears, Range::Normal, clips.clone(), RATE);
@@ -64,7 +88,7 @@ pub fn gone_through(clips: &Arc<Clips>, ears: Ears, mut each: impl FnMut(&Hearin
         gate.set(h, &GateNow { at: ring, wormhole: true, iris: false, alarm: None, ring: None });
         let riding = (TAKEN..WHITE + 0.3).contains(&t);
         let near = if within { smooth(0.7, 1.3, -z) } else { 0.0 };
-        behind.set(h, &Water { ear: f32::from(within), body: within, near, taken: riding.then_some(t - TAKEN) }, 3);
+        behind.set(h, &Water { ear: f32::from(within), body: within, near, taken: riding.then_some(t - TAKEN), out_in: None }, 3);
         // (A step every 0.55 s, but where one stands or rides.)
         if !riding && (z - before(t + 0.05)).abs() > 1e-3 && t / 0.55 > strides as f32 {
             strides = (t / 0.55) as u32 + 1;
