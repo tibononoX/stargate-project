@@ -1,7 +1,7 @@
 //! The Wormhole Viewer (docs/ascended-editor-plan/11-the-wormhole-viewer.md): a trip from one world's gate to another's as the game draws it
 //! (`desk::tunnelled`), in the place of the World's picture, on a bar: played, held, slower, looped, taken to any moment; the world it leads to there after as
-//! long as is asked; its numbers tried as they are moved. What breaks up as one steps in is the World's view as it was left, and what one comes out on, its
-//! world too.
+//! long as is asked; its numbers tried as they are moved. What is drawn out into lines as one steps in is the World's view as it was left (in the game, the
+//! place behind the water: AW2), and what one comes out on, its world too.
 pub mod asked;
 pub mod bar;
 pub mod clock;
@@ -59,6 +59,8 @@ pub struct Wormhole {
     beaten: Option<Instant>,
     /// The moment last drawn, by what was asked then.
     drawn: Option<(f64, Asked)>,
+    /// Whether the picture it was drawn in is the one seen.
+    seen: bool,
     pub rect: Option<[u32; 4]>,
 }
 
@@ -67,7 +69,7 @@ impl Default for Wormhole {
         let galaxy = Galaxy::new();
         let mut worlds: Vec<_> = CANON.iter().filter_map(|c| Some((c, galaxy.place_of_seed(c.seed)?))).collect();
         worlds.sort_by_key(|w| w.0.name);
-        Wormhole { asked: first(&worlds), clock: Clock::default(), worlds, galaxy, way: None, tunnel: None, left: None, beaten: None, drawn: None, rect: None }
+        Wormhole { asked: first(&worlds), clock: Clock::default(), worlds, galaxy, way: None, tunnel: None, left: None, beaten: None, drawn: None, seen: false, rect: None }
     }
 }
 
@@ -106,9 +108,9 @@ impl Wormhole {
         stepped(&mut trip, takes, at);
         trip
     }
-    /// Whether the moment asked for is the one drawn.
+    /// Whether the moment asked for is the one drawn, and seen.
     pub fn settled(&self) -> bool {
-        self.drawn.is_some_and(|(at, of)| of == self.asked && (self.clock.plays || at == self.clock.at))
+        self.seen && self.drawn.is_some_and(|(at, of)| of == self.asked && (self.clock.plays || at == self.clock.at))
     }
     /// Another card: all of it drawn anew.
     pub fn again(&mut self) {
@@ -117,6 +119,7 @@ impl Wormhole {
 
     /// A frame of the editor's: while it is `shown`, gone on and drawn in the World's picture, whose world waits meanwhile; else that picture the world's again.
     pub fn frame(&mut self, world: &mut View, card: &Card, encoder: &mut wgpu::CommandEncoder, shown: bool) -> Result<(), String> {
+        self.seen = false;
         if !shown || self.rect.is_none() || world.flown.loading().is_some() {
             self.beaten = None;
             self.left = None;
@@ -142,7 +145,7 @@ impl Wormhole {
         if rides == Rides::Covers {
             world.ridden(card, encoder)?;
         }
-        self.drawn = Some((self.clock.at, self.asked));
+        (self.drawn, self.seen) = (Some((self.clock.at, self.asked)), world.seen());
         Ok(())
     }
     /// The tunnel's trip brought to the clock's moment, all but the frame it is still to go on by, s: made again where what is asked is another, or where that
@@ -196,7 +199,7 @@ mod tests {
     fn it_is_the_games_own_trip() {
         let mut w = Wormhole::default();
         for (from, to) in [("Earth", "Chulak"), ("Chulak", "Earth"), ("Abydos", "Earth")] {
-            w.ask(&[from.into(), to.into()]).unwrap();
+            w.ask(&[from.into(), to.into()]).expect("two worlds");
             let [here, there] = [w.asked.from, w.asked.to].map(|k| w.worlds[k].0.seed);
             let mut game = Tunnelled::between(here, there).trip().clone();
             assert_eq!(format!("{:?}", w.way().begins), format!("{game:?}"), "{from} to {to}, as it begins");
@@ -209,7 +212,7 @@ mod tests {
     fn its_moments_come_in_order() {
         let mut w = Wormhole::default();
         for takes in ["takes 0 s", "takes 8 s", "takes 30 s"] {
-            w.ask(&["Earth".into(), "Chulak".into(), takes.into(), "all white".into()]).unwrap();
+            w.ask(&["Earth".into(), "Chulak".into(), takes.into(), "all white".into()]).expect("a trip");
             let m = w.way().moments;
             assert!(0.0 < m.within && m.within < m.white && m.there <= m.white && m.white < m.over && m.over < m.span(), "{takes}: {m:?}");
             assert_eq!((w.clock.at, w.clock.plays), (m.white, false));

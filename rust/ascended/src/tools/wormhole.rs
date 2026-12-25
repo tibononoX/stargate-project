@@ -57,8 +57,8 @@ impl Tab for Wormhole {
         parts: &[
             Part {
                 name: "The bar",
-                does: "Under the View: what comes when is marked on it. What breaks up as one steps in is the World's view as it was left; what one comes out on is that world too. Going in through \
-                       the water and out of it is not there yet.",
+                does: "Under the View: what comes when is marked on it. It begins on the World's view as it was left, drawn out into lines; in the game, on the pale place behind the water, \
+                       that is not here yet, nor is coming out through the water. What one comes out on is the World's too.",
             },
             Part { name: "From, to", does: "Canon worlds, as their addresses place them in the galaxy. The same two make the same trip each time, in the game too." },
             Part {

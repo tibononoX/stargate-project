@@ -46,18 +46,21 @@ pub fn ui(ui: &mut egui::Ui, w: &mut Wormhole) {
             p.circle_filled(one, 0.28 * u, Color32::WHITE);
         }
     }
-    let ends = w.names().into_iter().zip([points.first(), points.last()]);
-    for (name, q) in ends.filter_map(|(n, q)| Some((n, q?))) {
-        named(&p, r, at(q[0], q[1]), name);
+    // (Each name on the side its way does not go.)
+    if let ([one, next, ..], [.., before, last]) = (&points[..], &points[..]) {
+        for (name, [q, by]) in w.names().into_iter().zip([[one, next], [last, before]]) {
+            named(&p, r, (at(q[0], q[1]), by[1] > q[1]), name);
+        }
     }
 }
 
-/// A world's dot, its name by it, inside the map.
-fn named(p: &egui::Painter, r: Rect, at: Pos2, name: &str) {
+/// A world's dot, its name by it, at its left where asked and there is room, inside the map.
+fn named(p: &egui::Painter, r: Rect, (at, left): (Pos2, bool), name: &str) {
     let u = look::UNIT;
     p.circle_filled(at, 0.18 * u, look::WHITE);
     let g = p.layout_no_wrap(name.into(), look::strong(0.8), look::TEXT);
-    let right = at.x + 0.5 * u + g.size().x < r.right();
+    let wide = 0.5 * u + g.size().x;
+    let right = at.x + wide < r.right() && !(left && at.x - wide > r.left());
     let x = if right { at.x + 0.5 * u } else { at.x - 0.5 * u - g.size().x };
     p.galley(pos2(x, (at.y - 0.5 * g.size().y).clamp(r.top(), r.bottom() - g.size().y)), g, look::TEXT);
 }

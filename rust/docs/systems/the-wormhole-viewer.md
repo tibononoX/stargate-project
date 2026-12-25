@@ -27,7 +27,7 @@ In: two canon worlds with a place in the galaxy (`rules::canon`, `rules::galaxy`
 
 **The trip is the game's** (`mod.rs`): the way the address draws through the galaxy, the two addresses' seed and the numbers make a `sim::trip::Trip`, the same each time, and `desk::tunnelled` draws it by the game's own passes. **A moment** (`clock.rs`) is reached by the trip made again and stepped there a sixtieth of a second at a time, nothing drawn on the way; played, it is gone on with, and made again only where it is taken back, or on by more than a fifth of a second, or where something asked is another.
 
-**In the World's picture** (`Rides`): while the tunnel covers it that world waits, neither beaten nor heard, and only the view's picture is put on the screen; in the last white it is beaten again under it. What breaks up as one steps in is that view as it was left, kept each time the trip is come to, or its world is another. Nothing of the game's own screens is drawn over it.
+**In the World's picture** (`Rides`): while the tunnel covers it that world waits, neither beaten nor heard, and only the view's picture is put on the screen; in the last white it is beaten again under it. What is drawn out into lines as one steps in is that view as it was left, kept each time the trip is come to, or its world is another; in the game it is [the place behind the water](through-the-water.md), its next phase's. Nothing of the game's own screens is drawn over it.
 
 **Its bar** (`bar.rs`), in the day bar's place: what comes when is marked as the trip's own rules tell it once gone through to its end (`Moments`). **Its map** (`map.rs`): the galaxy from above, as near as the way needs.
 

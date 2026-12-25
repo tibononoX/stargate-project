@@ -95,8 +95,8 @@ pub struct View {
     /// The overlays' picture, the view's size.
     pub(crate) over: Option<wgpu::Texture>,
     /// The size last lent to the painter, and the worlds gone over to by then: lent again once the pictures are made anew, or are
-    /// another scene's (a world opened in place, or gone to through the gate).
-    pub lent: Option<([u32; 2], u32)>,
+    /// another scene's (a world opened in place, or gone to through the gate), or the overlays' own is there at last.
+    pub lent: Option<([u32; 2], u32, bool)>,
     /// The keys are the view's (it was clicked last, and no field types).
     pub keyed: bool,
     /// The right button held over it: the mouse looks round while it is.
@@ -366,13 +366,22 @@ impl View {
 
     /// Its two pictures lent to the painter, once they are made anew.
     pub fn lend(&mut self, painter: &mut draw::screens::Screens, device: &wgpu::Device) {
-        let now = (self.scene.size(), self.flown.switches());
-        if self.lent == Some(now) || self.over.is_none() {
+        let now = self.pictured();
+        // (The overlays' is made as the world is beaten: not waited for while the wormhole covers it, or a view of another size would show nothing.)
+        if self.lent == Some(now) || (self.over.is_none() && self.rides != Rides::Covers) {
             return;
         }
         painter.lend(device, self.ids[0], Some(self.scene.picture()), false);
         painter.lend(device, self.ids[1], self.over.as_ref(), false);
         self.lent = Some(now);
+    }
+
+    fn pictured(&self) -> ([u32; 2], u32, bool) {
+        (self.scene.size(), self.flown.switches(), self.over.is_some())
+    }
+    /// Whether what is drawn is what is seen: its picture the size its rectangle asks, and lent.
+    pub(crate) fn seen(&self) -> bool {
+        self.wanted.is_none() && self.lent == Some(self.pictured())
     }
 
     /// The focus of the editor's window: without it the world waits and is silent.

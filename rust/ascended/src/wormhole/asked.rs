@@ -144,7 +144,7 @@ mod tests {
     #[test]
     fn a_trip_is_asked_by_the_words_of_its_tab() {
         assert_eq!(of(&[]), Ok((OWN, When::Plays, 0)), "as the game has it");
-        let (a, when, pace) = of(&["chulak", "Abydos", "6.2 s", "takes 12 s", "less motion", "speed 30", "The first star 0", "A quarter"]).unwrap();
+        let (a, when, pace) = of(&["chulak", "Abydos", "6.2 s", "takes 12 s", "less motion", "speed 30", "The first star 0", "A quarter"]).expect("its tab's own words");
         assert_eq!((a.from, a.to, a.takes, a.calm, when, pace), (1, 0, 12.0, true, When::At(6.2), 2));
         assert_eq!((a.numbers.speed, a.numbers.slit_at, a.numbers.least), (30.0, 0.0, WORMHOLE.least));
         assert_eq!(of(&["from 3 s to 5"]).map(|t| t.1), Ok(When::Piece(3.0, 5.0)));

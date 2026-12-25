@@ -110,7 +110,7 @@ mod tests {
         (0..372).for_each(|_| stepped(&mut played, 8.0, STEP));
         stepped(&mut gone, 8.0, 6.2);
         assert!((played.time - gone.time).abs() < 1e-6 && (played.along - gone.along).abs() < 1e-9, "{} {}", played.along, gone.along);
-        assert!(moments.within < moments.stars.unwrap() && moments.there <= moments.white && moments.white < moments.over, "{moments:?}");
+        assert!(moments.stars.is_some_and(|s| moments.within < s) && moments.there <= moments.white && moments.white < moments.over, "{moments:?}");
         while !gone.over() {
             stepped(&mut gone, 8.0, STEP);
         }

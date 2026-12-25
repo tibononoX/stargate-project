@@ -79,7 +79,7 @@ impl Tab for Seen {
         parts: &[
             Part {
                 name: "Its views",
-                does: "The world's; the Nature Viewer's and the Model Viewer's own once each is open, another copy of the world: round a patch of its woods, round what stands by its gate; the Planet Viewer's planet; the Texture Viewer's piece of ground; the Audio Tuner's place, heard, seen from above; the Wormhole Viewer's trip, what it breaks up the world's view as it was left. The one shown alone runs.",
+                does: "The world's; the Nature Viewer's and the Model Viewer's own once each is open, another copy of the world: round a patch of its woods, round what stands by its gate; the Planet Viewer's planet; the Texture Viewer's piece of ground; the Audio Tuner's place, heard, seen from above; the Wormhole Viewer's trip, that begins on the world's view as it was left. The one shown alone runs.",
             },
             Part {
                 name: "Its seed",
