@@ -33,11 +33,17 @@ pub fn warmed(t: &Told, root: &Path, reports: &Reports) -> Result<(), String> {
     Ok(())
 }
 
-/// As it is told; its colours as `format` has them.
+/// As it is told; its colours as `format` has them. Seen in a window meanwhile, if the owner asks for it (`shown.rs`).
 pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Reports) -> Result<(), String> {
+    let done = drawn(t, root, format, reports);
+    crate::shown::ends();
+    done
+}
+fn drawn(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Reports) -> Result<(), String> {
     let (pool, card) = (Pool::for_this_computer(), Card::new(t.by)?);
     println!("{}", card.name);
     reports.card(&card);
+    crate::shown::begins(&card);
     let which = t.world.ok_or("no world")?;
     let window = (t.size.unwrap_or([2560, 1440]), format);
     let start = crate::start::From { cache: Some(root.join("cache")), ..t.from.clone() };
