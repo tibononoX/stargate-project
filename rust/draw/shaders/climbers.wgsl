@@ -34,12 +34,12 @@ fn climbIn_(shape: i32, p: vec2f) -> bool {
   }
   return abs(p.y) < climbWide_(shape, p.x);
 }
-// Which leaf of its card a point is in, 0 to 8, 20 its stem, under 0 none; `q` its place in it. The card: 1 long, 0.35 to each side; its leaf's shape told
+// Which leaf of its card a point is in, 0 to 8, 20 its stem, under 0 none; `q` its place in it, along and across, which side of its rib, how it is turned on its card. The card: 1 long, 0.35 to each side; its leaf's shape told
 // by twos along it (forms::climbers `Leaf`): nine to a card, or one, a big leaf's sail or a rosette's strap.
-fn climbLeaf_(uv: vec2f, q: ptr<function, vec2f>) -> i32 {
+fn climbLeaf_(uv: vec2f, q: ptr<function, vec4f>) -> i32 {
   let shape: i32 = i32(floor(0.5 * uv.x + 0.02));
   let x: f32 = uv.x - 2.0 * f32(shape);
-  *q = vec2f(x, abs(uv.y));
+  *q = vec4f(x, abs(uv.y), select(1.0, -1.0, uv.y < 0.0), 0.0);
   if (shape == 4) {
     let wide: f32 = smoothstep(0.0, 0.35, x) * 0.55 + 0.45;
     return select(-1, 0, abs(uv.y) < wide * sqrt(max(0.0, 1.0 - pow(x, 3.0))));
@@ -62,7 +62,7 @@ fn climbLeaf_(uv: vec2f, q: ptr<function, vec2f>) -> i32 {
     // (Each on its stalk, a fifth of its length.)
     let in_: vec2f = vec2f((l.x - 0.18) / 0.82, l.y);
     if (climbIn_(shape, in_)) {
-      *q = vec2f(in_.x, abs(in_.y));
+      *q = vec4f(in_.x, abs(in_.y), select(1.0, -1.0, in_.y < 0.0), a);
       return i;
     }
   }
@@ -85,7 +85,7 @@ fn climbStrands_(uv: vec2f) -> f32 {
 // Whether a point of a climber is cut out. `on`: how much of its host's leaves are on it now.
 fn climbCut_(mat: i32, uv: vec2f, k: f32, on: f32) -> bool {
   if (mat == 65 || mat == 66) {
-    var q: vec2f;
+    var q: vec4f;
     let i: i32 = climbLeaf_(uv, &q);
     return i < 0 || (mat == 66 && i != 20 && fract(k * 517.3 + 0.618034 * f32(i)) > on);
   }
@@ -103,7 +103,7 @@ fn climbCutFar_(mat: i32, uv: vec2f, k: f32, on: f32) -> bool {
   if (mat == 67) {
     return fract(climbStrands_(uv) * 7.31 + k * 91.7) > k;
   }
-  var q: vec2f;
+  var q: vec4f;
   return fract(k * 977.1 + 0.618034 * f32(climbLeaf_(uv, &q))) > k;
 }
 
@@ -126,7 +126,7 @@ fn climbPaint_(mat: i32, uv: vec2f, colour: vec3f, k: f32, year: vec3f, foliage:
   if (mat == 67) {
     return colour * (0.78 + 0.34 * climbHash_(vec2f(floor(uv.y * 4.5), 2.2))) * (0.86 + 0.22 * uv.x);
   }
-  var q: vec2f;
+  var q: vec4f;
   let i: i32 = climbLeaf_(uv, &q);
   if (i == 20) {
     return colour * 0.5;
