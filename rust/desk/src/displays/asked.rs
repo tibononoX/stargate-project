@@ -39,6 +39,11 @@ impl crate::flown::Flown {
         let [keys, ring] = self.hud.displays.takes();
         [self.hud.up, self.hud.up && keys, self.hud.up && ring]
     }
+    /// Whether the display that has the keys has tabs: which places are listed.
+    pub fn hud_tabs(&self) -> bool {
+        let called = &self.hud.displays.called;
+        self.hud.up && called.takes_keys() && !called.ringing() && called.hand == super::Icon::Go
+    }
     /// For its hints, the HUD up: what the displays' keys do now; what the cursor would be freed for.
     pub fn hud_keys(&self) -> Option<(super::Hints, Free)> {
         self.hud.up.then(|| (self.hud.displays.hints(), self.hud.displays.free()))

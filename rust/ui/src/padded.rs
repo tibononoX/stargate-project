@@ -1,8 +1,9 @@
 //! The screens by a controller (rust/docs/systems/screens.md; the owner, 2026-12-25: "make use of D-pad to navigate through menus, and classic X/A to
 //! validate, O to go back"): its cross goes from one control to the nearest that way, A does it, B goes back a step as Esc does, Menu opens and shuts Esc's
-//! menu, its bumpers turn the options' pages and the map's levels. The control in hand is lit as one pointed at is: the pointer is told to be on it. On the star map its cross and A are the arrows and Enter.
+//! menu, the tabs' own keys (its bumpers) turn the options' pages and the map's
+//! levels. The control in hand is lit as one pointed at is: the pointer is told to be on it. On the star map its cross and A are the arrows and Enter.
 use egui::{Context, Event, EventFilter, Id, Modifiers, Order, Popup, Pos2, Rect, Response, Sense, Ui, Vec2};
-use sim::binds::Key;
+use sim::binds::{Key, Press};
 
 use crate::look::{UNIT, WHITE};
 use crate::{Input, MapLevel, Page, Shown};
@@ -10,8 +11,6 @@ use crate::{Input, MapLevel, Page, Shown};
 const A: usize = 0;
 const B: usize = 1;
 const MENU: usize = 9;
-/// Its bumpers: the page, or the map's level, before and after.
-const SIDES: [usize; 2] = [4, 5];
 /// The cross: up, down, left, right, from this one on.
 const CROSS: usize = 12;
 const WAYS: [(Vec2, &str, egui::Key); 4] = [
@@ -175,10 +174,15 @@ impl Padded {
         ctx.viewport(|v| v.prev_pass.widgets.get(id).map(|w| w.interact_rect)).filter(Rect::is_positive).map(|r| r.center())
     }
 }
-/// Its bumpers: the options' page or the map's level before or after the one shown; the first and the last are ends.
-pub fn turned(input: &Input, shown: Option<Shown>) -> Option<Shown> {
-    let by = |k: usize| input.pad.iter().any(|(device, b)| device.is_none() && *b == k);
-    let on = |i: usize, n: usize| match SIDES.map(by) {
+/// The tabs' own keys, to the left and to the right, as they are bound: the options' page or the map's level before or after the one shown; the first and the
+/// last are ends.
+pub fn turned(input: &Input, shown: Option<Shown>, binds: &sim::binds::Binds) -> Option<Shown> {
+    let by = |which: usize| {
+        let its = &binds.buttons[which];
+        let keyed = input.keys.iter().any(|(k, down)| *down && its.contains(&Press::Key(*k)));
+        keyed || input.pad.iter().any(|(device, b)| its.contains(&Press::Button(device.clone(), *b)))
+    };
+    let on = |i: usize, n: usize| match [by(sim::binds::TAB_LEFT), by(sim::binds::TAB_RIGHT)] {
         [true, false] => i.checked_sub(1),
         [false, true] => Some(i + 1).filter(|i| *i < n),
         _ => None,

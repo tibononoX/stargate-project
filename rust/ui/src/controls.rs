@@ -65,7 +65,7 @@ pub const FOOT: [&str; 8] = ["Forward", "Back", "Left", "Right", "Sprint (held)"
 pub const AXES: [&str; 6] = ["Forward / back", "Left / right", "Up / down", "Yaw (nose left / right)", "Pitch (nose down / up)", "Roll (left / right)"];
 /// Each pair's two ways, as they are said: the minus, the plus.
 pub const WAYS: [[&str; 2]; 6] = [["Back", "Forward"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"]];
-pub const BUTTONS: [&str; 20] = [
+pub const BUTTONS: [&str; 22] = [
     "Engine on / off",
     "Hover / flight mode",
     "Throttle reverse",
@@ -86,6 +86,8 @@ pub const BUTTONS: [&str; 20] = [
     "Look round the jumper from outside (held; tapped, on or off)",
     "Marks on the land: all, landing alone, none",
     "Go back from a display",
+    "Tab to the left (displays, menus)",
+    "Tab to the right (displays, menus)",
 ];
 
 /// The rows of the list, in the order it shows them.
@@ -105,7 +107,7 @@ pub fn rows(c: &Controls) -> Vec<Row> {
     }
     // (Reverse only once a throttle has its full range, as today's.)
     let full = c.binds.axes[0].iter().any(|b| matches!(b, AxisBind::Axis(_, t) if t.full));
-    let order = (0..sim::binds::DISPLAYS).chain([sim::binds::ORBIT]).chain(sim::binds::DISPLAYS..sim::binds::ORBIT).chain([sim::binds::DISPLAY_BACK, sim::binds::ON_LAND]);
+    let order = (0..sim::binds::DISPLAYS).chain([sim::binds::ORBIT]).chain(sim::binds::DISPLAYS..sim::binds::ORBIT).chain([sim::binds::DISPLAY_BACK, sim::binds::TAB_LEFT, sim::binds::TAB_RIGHT, sim::binds::ON_LAND]);
     for (button, name) in order.map(|b| (b, BUTTONS[b])).filter(|(b, _)| *b != sim::binds::REVERSE || full) {
         let n = c.binds.buttons[button].len().max(1);
         let group = if button < sim::binds::DISPLAYS || button == sim::binds::ORBIT { "In the jumper" } else { "The jumper's displays" };
@@ -205,6 +207,8 @@ pub fn key_name(k: &Key) -> String {
         }
     }
     match code {
+        "Comma" => ",".into(),
+        "Period" => ".".into(),
         "ArrowUp" => "Up Arrow".into(),
         "ArrowDown" => "Down Arrow".into(),
         "Escape" => "Esc".into(),

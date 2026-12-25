@@ -1,7 +1,7 @@
 //! The key hints at the bottom right (rust/docs/systems/window-and-devices.md): what they are made for, and what they say, each key as the player has it.
 //! Few, and of the moment (the owner, 2026-12-25: "declutter the hints at the bottom right and make them more contextual"): what the moment calls for stays;
 //! what works at any time is told for a few seconds as one comes to where it does, then goes.
-use sim::binds::{DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, Press, RAMP};
+use sim::binds::{DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, Press, RAMP, TAB_LEFT, TAB_RIGHT};
 use ui::help::Verb;
 
 use crate::displays::hand::Icon;
@@ -94,6 +94,7 @@ impl Hinted {
                 let (verb, k) = match with {
                     With::Along => (Verb::Press, joined(&[DISPLAY_UP, DISPLAY_DOWN])),
                     With::Aside => (Verb::Press, joined(&[DISPLAY_LEFT, DISPLAY_RIGHT])),
+                    With::Tabs => (Verb::Press, joined(&[TAB_LEFT, TAB_RIGHT])),
                     With::Do => (Verb::Press, key(&b[DISPLAY_DO])),
                     With::DoHeld => (Verb::Hold, key(&b[DISPLAY_DO])),
                     // (On a controller, the button that goes back.)
@@ -114,7 +115,7 @@ impl Hinted {
             let out = hud.is_some_and(|h| h.1 == Free::Shown) || all.iter().any(|(with, _)| matches!(with, With::Push));
             if out {
                 // (Its ways told as it comes: with the mouse they are clicked, with a controller pushed.)
-                let ways = |w: &With| matches!(w, With::Along | With::Aside | With::DoHeld);
+                let ways = |w: &With| matches!(w, With::Along | With::Aside | With::Tabs | With::DoHeld);
                 let stays = all.iter().rev().filter(|(w, _)| !ways(w));
                 let told = stays.map(|h| shown(*h)).chain(cursor.filter(|_| new)).chain(all.iter().filter(|(w, _)| new && ways(w)).map(|h| shown(*h)));
                 return told.filter_map(|(v, k, d)| Some((v, k?, d))).take(MOST[1]).collect();
@@ -184,6 +185,10 @@ mod tests {
         let said = Hinted { pad: true, ..of(&d) }.said(&c);
         let keys: Vec<&str> = said.iter().map(|h| h.1.as_str()).collect();
         assert_eq!(keys, ["B", "A", "D-pad ↑↓", "D-pad ←→"], "{said:?}");
+        let mut d = Displays::default();
+        d.called.call(Icon::Go);
+        let said = Hinted { pad: true, ..of(&d) }.said(&c);
+        assert!(said.iter().any(|h| h.1 == "LB / RB" && h.2 == "Which places"), "{said:?}");
         let said = Hinted { pad: true, uses: Some("Sit down"), ..Hinted::default() }.said(&c);
         assert_eq!(said, [(Verb::Press, "Y".to_string(), "Sit down")]);
         for (outside, cam, does) in [(None, true, "Back to flying"), (Some(true), false, "Look round"), (Some(true), true, "Back to flying")] {

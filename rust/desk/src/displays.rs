@@ -288,7 +288,7 @@ impl Displays {
                 Act::Right => self.called.pushed([40.0 * self.side, 0.0]),
                 Act::Down => self.called.pushed([0.0, 40.0]),
                 Act::Up => self.called.pushed([0.0; 2]),
-                Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Back => {}
+                Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Back | Act::Tab(_) => {}
                 Act::OnLand => self.fewer = true,
             }
             return;
@@ -304,6 +304,8 @@ impl Displays {
             Act::Down => self.on(1),
             Act::Left => self.aside(-1.0),
             Act::Right => self.aside(1.0),
+            Act::Tab(by) if self.called.takes_keys() && self.called.hand == Icon::Go => self.go.aside((self.side * f64::from(by)) as isize),
+            Act::Tab(_) => {}
             // (A mark of one's own in hand: held, it is taken off; let go before, it is picked.)
             Act::Do if self.called.takes_keys() && self.called.hand == Icon::Go && self.go.begins() => {}
             Act::Do => self.done(),
@@ -332,7 +334,8 @@ impl Displays {
             return;
         }
         match self.called.hand {
-            Icon::Go => self.go.aside((self.side * by) as isize),
+            // (Its tabs have their own keys.)
+            Icon::Go => {}
             Icon::Ship => self.ship.turned(by),
             Icon::Under => self.under.aside(by),
         }
@@ -573,6 +576,8 @@ pub enum With {
     /// Up and down in the one in hand; left and right; what is in hand done, by its key, by it held; their key tapped, held, let go; the ring pushed.
     Along,
     Aside,
+    /// The tabs' own keys.
+    Tabs,
     Do,
     DoHeld,
     Key,
@@ -625,7 +630,7 @@ impl Displays {
             // (So many hints at the most: with a mark in hand, how it is taken off is told in the place of which places are listed.)
             match self.go.marked_in_hand() {
                 Some(_) => put(With::DoHeld, "Take it off"),
-                None => put(With::Aside, "Which places"),
+                None => put(With::Tabs, "Which places"),
             }
             put(With::Do, self.go.does());
         }

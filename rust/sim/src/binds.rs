@@ -82,8 +82,8 @@ pub struct FootKeys {
 pub const AXES: [&str; 6] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll"];
 /// The jumper's buttons, in this order; then, from `DISPLAYS` on, its displays' at the controls (the owner, 2026-12-23: "Dont forget to add proper
 /// bindings for the new functions"): their key (tapped, or held for their ring), the ways in the one in hand, what is done there; each one by itself.
-pub const BUTTONS: [&str; 20] =
-    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back"];
+pub const BUTTONS: [&str; 22] =
+    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back", "tab-left", "tab-right"];
 pub const ENGINE: usize = 0;
 pub const MODE: usize = 1;
 pub const REVERSE: usize = 2;
@@ -108,6 +108,10 @@ pub const ORBIT: usize = 17;
 pub const ON_LAND: usize = 18;
 /// The display in hand put away.
 pub const DISPLAY_BACK: usize = 19;
+/// The tabs of what is open, to the left and to the right: a display's, the options' pages, the map's levels (the owner, 2026-12-25: "a left/right binding
+/// dedicated when the menu is open"). What they share with the jumper's own ways is theirs while such a display is out.
+pub const TAB_LEFT: usize = 20;
+pub const TAB_RIGHT: usize = 21;
 /// The binds: `ramp`, how long a key held takes to give all of its axis, s; `mouse`, how far the mouse as a stick goes, px, from the middle to all
 /// of its way; `recenter`, how soon it comes back to the middle by itself as it rests, s (0: never).
 #[derive(Clone, Debug, PartialEq)]
@@ -160,6 +164,8 @@ impl Default for Binds {
                 vec![key("AltLeft"), button(11)],
                 vec![key("KeyL")],
                 vec![key("Backspace"), button(1)],
+                vec![key("Comma"), button(4)],
+                vec![key("Period"), button(5)],
             ],
             ramp: 0.3,
             mouse: 250.0,
@@ -243,8 +249,8 @@ pub fn held_of(presses: &[Press], now: &Now) -> bool {
     presses.iter().any(|p| press_of(Some(p), now) > 0.5)
 }
 /// Whether a button action is held by a key or a button that is not also one of those actions' (what a display out takes from the jumper's).
-pub fn held_past(presses: &[Press], taken: &[Vec<Press>], now: &Now) -> bool {
-    presses.iter().any(|p| press_of(Some(p), now) > 0.5 && !taken.iter().any(|t| t.contains(p)))
+pub fn held_past(presses: &[Press], taken: &[&[Vec<Press>]], now: &Now) -> bool {
+    presses.iter().any(|p| press_of(Some(p), now) > 0.5 && !taken.iter().copied().flatten().any(|t| t.contains(p)))
 }
 /// Whether a key or a button flies it: one of a pair on any of its ways.
 pub fn flies(b: &Binds, p: &Press) -> bool {
@@ -257,12 +263,17 @@ pub fn ramped(now: f64, to: f64, dt: f64, time: f64) -> f64 {
 /// What each axis of flight asks this beat (-1 to 1): the strongest of its axes, tuned, and of its keys and buttons together, ramped (`ramps`:
 /// the keys' share of each axis, on its way; moved on). `reversed`: a throttle's whole way turned to back.
 pub fn flight_of(b: &Binds, now: &Now, ramps: &mut [f64; 6], dt: f64, reversed: bool) -> [f64; 6] {
+    flight_past(b, &[], now, ramps, dt, reversed)
+}
+/// The same, but for the keys and the buttons that are something else's now (a display's tabs).
+pub fn flight_past(b: &Binds, taken: &[Vec<Press>], now: &Now, ramps: &mut [f64; 6], dt: f64, reversed: bool) -> [f64; 6] {
+    let of = |p: &Option<Press>| p.as_ref().filter(|p| !taken.iter().any(|t| t.contains(p))).map_or(0.0, |p| press_of(Some(p), now));
     let mut asks = [0.0; 6];
     for a in 0..6 {
         let (mut pressed, mut strongest) = (0.0, 0.0f64);
         for bind in &b.axes[a] {
             match bind {
-                AxisBind::Keys(minus, plus) => pressed += press_of(plus.as_ref(), now) - press_of(minus.as_ref(), now),
+                AxisBind::Keys(minus, plus) => pressed += of(plus) - of(minus),
                 AxisBind::Axis(from, tune) if heard(from, now) => {
                     let v = tuned(raw_of(from, now), tune) * if tune.full && reversed { -1.0 } else { 1.0 };
                     if v.abs() > strongest.abs() {

@@ -356,8 +356,13 @@ impl Screens {
                     None => padded::Of::Nothing,
                 };
                 self.did.pressed |= self.padded.read(input, of, &self.ctx);
-                if let Some(next) = padded::turned(input, self.shown) {
-                    self.show(Some(next));
+                // (Not while words are typed.)
+                let tabbed = matches!(self.shown, Some(Shown::Options(_) | Shown::Map(_))) && !self.typing;
+                if tabbed && !(input.keys.is_empty() && input.pad.is_empty()) {
+                    let binds = self.settings.controls.controls().binds;
+                    if let Some(next) = padded::turned(input, self.shown, &binds) {
+                        self.show(Some(next));
+                    }
                 }
             }
             if here.tunnel {
@@ -618,11 +623,23 @@ impl Screens {
             None if here.book.is_some() && !here.tunnel => &[("Esc", "Close the address book")],
             None => &[],
         };
+        // (On a controller, what turns the tabs, as it is bound.)
+        let turns = match self.shown {
+            Some(Shown::Options(_)) => Some("Another page"),
+            Some(Shown::Map(_)) => Some("Another level"),
+            _ => None,
+        };
+        let turns = turns.filter(|_| self.padded.on && !self.pick.taking()).and_then(|does| {
+            let b = self.settings.controls.controls().binds;
+            let pad = |w: usize| b.buttons[w].iter().find(|p| matches!(p, sim::binds::Press::Button(None, _))).cloned();
+            let name = |w: usize| pad(w).map(|p| controls::bound_name(&controls::Bound::Press(p)));
+            Some((format!("{} / {}", name(sim::binds::TAB_LEFT)?, name(sim::binds::TAB_RIGHT)?), does))
+        });
         let mut y = screen.bottom() - 1.6 * look::UNIT;
         let right = screen.right() - 2.0 * look::UNIT;
         let p = ui.painter();
         let game_hints = if self.shown.is_none() && playing { here.hints.iter().map(|(v, k, d)| (*v, k.as_str(), *d)).collect() } else { Vec::new() };
-        for (verb, k, does) in menu_hints.iter().map(|(k, d)| (help::Verb::Press, if self.padded.on && *k == "Esc" && !self.pick.taking() { "B" } else { *k }, *d)).chain(game_hints).filter(|_| !here.hints_apart) {
+        for (verb, k, does) in menu_hints.iter().map(|(k, d)| (help::Verb::Press, if self.padded.on && *k == "Esc" && !self.pick.taking() { "B" } else { *k }, *d)).chain(turns.iter().map(|(k, d)| (help::Verb::Press, k.as_str(), *d))).chain(game_hints).filter(|_| !here.hints_apart) {
             look::hinted(p, pos2(right, y), verb.word(), k, does, 1.0);
             y -= 2.0 * look::UNIT;
         }
