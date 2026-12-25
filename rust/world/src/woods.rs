@@ -92,21 +92,33 @@ pub fn draw_of(h: u32, k: u32) -> u32 {
     v = (v ^ (v >> 13)).wrapping_mul(0xc2b2_ae35);
     v ^ (v >> 16)
 }
+/// Which of sixteen looks a tree has, by its cell (one tree at most stands in each, 5.6 m across): one never comes back within the three cells beside it, over
+/// tiles and blocks alike, so that no two neighbours are one tree twice (docs/seeded-trees-plan/11-no-two-neighbours-alike.md). Its first two bits are
+/// another's than any of the eight cells' round it.
+pub fn look_of([i, j]: [f64; 2]) -> u32 {
+    let [i, j] = [i, j].map(|v| v.floor() as i64);
+    (((i + 2 * j) & 3) + 4 * (j & 3)) as u32
+}
+/// How a tree of a look is turned, radians, by a share of its own: into its look's quarter of the way round, clear of the next one's.
+fn turned(look: u32, share: f64) -> f64 {
+    (f64::from(look & 3) + 0.15 + 0.7 * share) * PI / 2.0
+}
 impl Standing {
     fn of(c: &Cell, t: Tile) -> Standing {
         let across = |w: u32, tile: i32| (f64::from(tile.div_euclid(BLOCK / TILE)) + ((f64::from(w) + 0.5) / 32768.0 - 1.0 + 1.0) / 2.0) * f64::from(BLOCK);
         let h = draw_of(c.x, 1);
         let climb = |b: u32| (f64::from(b & 255) - CLIMB.1) / CLIMB.0;
+        let cell = [across(c.x & 65535, t.i), across(c.x >> 16, t.j)];
         Standing {
             place: c.x,
             face: t.face,
-            cell: [across(c.x & 65535, t.i), across(c.x >> 16, t.j)],
+            cell,
             foot: f64::from(f32::from_bits(c.y)),
             size: f64::from(c.z & 127) * SIZE_STEP,
             tree: ((c.z >> 7) & 511) as usize,
             south: (c.z >> 19) & 1 == 1,
             climb: [climb(c.w >> 8), climb(c.w >> 16)],
-            turn: f64::from(h & 1023) / 1024.0 * 2.0 * PI,
+            turn: turned(look_of(cell), f64::from(h & 1023) / 1024.0),
             light: 0.82 + 0.34 * f64::from((h >> 10) & 1023) / 1023.0,
             chance: f64::from(h >> 20) / 4096.0,
             thick: f64::from(c.w >> 24) / 255.0,

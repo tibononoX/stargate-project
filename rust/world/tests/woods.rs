@@ -43,6 +43,38 @@ fn the_trees_near_a_gate_stand_on_its_ground() {
     }
     println!("their feet {worst:.3} m from their ground at most; kinds {kinds:?}; a tile is {TILE} cells");
     assert!(worst < 0.6, "{worst}");
+    // (How often the nearest of a tree's own species and age, within 15 m, shows the same side: the very same tree twice. By chance, one in nine.)
+    let (mut twins, mut pairs) = (0, 0);
+    for t in &all {
+        let off = |o: &&world::woods::Standing| (o.cell[0] - t.cell[0]).hypot(o.cell[1] - t.cell[1]);
+        let nearest = all.iter().filter(|o| o.tree == t.tree && o.face == t.face && off(o) > 0.01 && off(o) < 2.7).min_by(|a, b| off(a).total_cmp(&off(b)));
+        let Some(o) = nearest else { continue };
+        pairs += 1;
+        twins += usize::from((o.turn - t.turn).cos() > 0.94);
+    }
+    println!("of {pairs} trees with one of their own species and age within 15 m, {twins} show the same side as it, within 20 degrees");
+    assert!(twins * 11 < pairs, "{twins} of {pairs}");
+}
+
+/// No two trees within three cells of one another have one look, over tiles, blocks and the middle of a face; none of the eight round one is turned as it is.
+#[test]
+fn no_two_neighbours_have_one_look() {
+    use world::woods::look_of;
+    let at = |i: i32, j: i32| look_of([f64::from(i) + 0.4, f64::from(j) + 0.7]);
+    for i in -20..20 {
+        for j in -20..20 {
+            for a in -3..=3i32 {
+                for b in -3..=3i32 {
+                    if (a, b) != (0, 0) {
+                        assert_ne!(at(i, j), at(i + a, j + b), "{i} {j}, {a} {b}");
+                    }
+                    if (a, b) != (0, 0) && a.abs() < 2 && b.abs() < 2 {
+                        assert_ne!(at(i, j) & 3, at(i + a, j + b) & 3, "{i} {j}, {a} {b}: the same side");
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// Every species of world 3000 is grown and meshed at each of its ages.
