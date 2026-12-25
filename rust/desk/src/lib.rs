@@ -118,9 +118,11 @@ pub mod shown;
 /// A player's game, and a page, have no hidden run to show.
 #[cfg(not(all(windows, feature = "watch")))]
 pub mod shown {
+    #[derive(Clone, Default)]
+    pub struct Shown;
     pub fn begins(_: &crate::card::Card) {}
     pub fn frame(_: &crate::card::Card, _: &draw::scene::Scene) {}
-    pub fn ends() {}
+    pub fn ends(_: &crate::card::Card) {}
 }
 pub mod sight;
 pub mod start;

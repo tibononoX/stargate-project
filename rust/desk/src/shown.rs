@@ -2,7 +2,7 @@
 //! do"): a file their overview writes, named by the turn a session's job runs in (`STARGATE_SHOW`, scripts/turn.mjs; a timing is told none). What was drawn is
 //! only read: a picture written out is the same to the bit, seen or not. Nothing in here ever stops the run it shows.
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
-use std::sync::{Arc, LazyLock, Mutex, mpsc};
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
 use draw::scene::Scene;
@@ -39,11 +39,19 @@ struct At { @builtin(position) at: vec4f, @location(0) uv: vec2f }
 }";
 
 /// The owner shut the window: none again in this run.
-static SHUT: AtomicBool = AtomicBool::new(false);
-static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| Mutex::new(State { asked: Asked::told("STARGATE_SHOW"), loops: None, seen: None, drew: None }));
+/// A run's window, carried by its card; the cards of one program may share it (`desk/tests/common`: Windows gives a program one thread for its windows).
+#[derive(Clone)]
+pub struct Shown(Arc<Mutex<State>>);
+impl Default for Shown {
+    fn default() -> Shown {
+        Shown(Arc::new(Mutex::new(State { asked: Asked::told("STARGATE_SHOW"), shut: Default::default(), loops: None, seen: None, drew: None })))
+    }
+}
 
 struct State {
     asked: Asked,
+    /// Shut by its owner: not opened again in this run.
+    shut: Arc<AtomicBool>,
     /// The windows' own thread, once there is one.
     loops: Option<EventLoopProxy<Ask>>,
     seen: Option<Seen>,
@@ -75,10 +83,10 @@ pub fn frame(card: &Card, scene: &Scene) {
     shows(card, Some(scene.picture()));
 }
 /// A run ends: its last picture left on for a moment, then its window shut.
-pub fn ends() {
-    let Ok(mut s) = STATE.lock() else { return };
+pub fn ends(card: &Card) {
+    let Ok(mut s) = card.shown.0.lock() else { return };
     while let (Some(_), Some(t)) = (&s.seen, s.drew) {
-        if t.elapsed() >= RESTS || SHUT.load(Relaxed) || !s.asked.on(Instant::now()) {
+        if t.elapsed() >= RESTS || s.shut.load(Relaxed) || !s.asked.on(Instant::now()) {
             break;
         }
         std::thread::sleep(EACH);
@@ -88,9 +96,9 @@ pub fn ends() {
 
 fn shows(card: &Card, picture: Option<&wgpu::Texture>) {
     // (Another thread's world is being shown: this frame goes unseen.)
-    let Ok(mut s) = STATE.try_lock() else { return };
+    let Ok(mut s) = card.shown.0.try_lock() else { return };
     let now = Instant::now();
-    if SHUT.load(Relaxed) || !s.asked.on(now) {
+    if s.shut.load(Relaxed) || !s.asked.on(now) {
         s.seen = None;
         return;
     }
@@ -117,11 +125,12 @@ impl State {
     fn opened(&mut self, card: &Card, window: Option<Arc<Window>>) -> Option<Seen> {
         if self.loops.is_none() {
             let (to, from) = mpsc::channel();
+            let shut = self.shut.clone();
             std::thread::spawn(move || {
                 let Ok(events) = EventLoop::<Ask>::with_user_event().with_any_thread(true).build() else { return };
                 events.set_control_flow(ControlFlow::Wait);
                 if to.send(events.create_proxy()).is_ok() {
-                    events.run_app(&mut Windows).ok();
+                    events.run_app(&mut Windows(shut)).ok();
                 }
             });
             self.loops = Some(from.recv().ok()?);
@@ -133,7 +142,7 @@ impl State {
     }
 }
 
-struct Windows;
+struct Windows(Arc<AtomicBool>);
 impl ApplicationHandler<Ask> for Windows {
     fn resumed(&mut self, _: &ActiveEventLoop) {}
     fn user_event(&mut self, events: &ActiveEventLoop, a: Ask) {
@@ -148,7 +157,7 @@ impl ApplicationHandler<Ask> for Windows {
     }
     fn window_event(&mut self, _: &ActiveEventLoop, _: WindowId, e: WindowEvent) {
         if matches!(e, WindowEvent::CloseRequested) {
-            SHUT.store(true, Relaxed);
+            self.0.store(true, Relaxed);
         }
     }
 }
