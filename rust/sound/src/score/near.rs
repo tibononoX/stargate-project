@@ -105,13 +105,17 @@ impl Hearing {
             std::array::from_fn(|s| Drive { a: v, b: if own { gust_at(self.now, &self.wind, self.fronts, from.sides[s].0 * LEAVES_FAR) } else { 0.0 }, ..Drive::default() });
         self.bed(LEAVES, from, db, make, drives);
     }
-    /// The waters' wide sounds, `base` dB over their rows' levels in a wind of `v` m/s: the surf, the sea, the rivers; less where their banks have voices of their own.
-    pub(super) fn waters(&mut self, r: &Ring, base: f32, v: f32) {
+    /// The waters' wide sounds, by the air and by how `high` one is (dB each, then m), in a wind of `v` m/s: the surf, the sea, the rivers; less where their banks have voices of their own.
+    pub(super) fn waters(&mut self, r: &Ring, (air, ground, high): (f32, f32, f32), v: f32) {
+        let base = air + ground;
         let less = self.banks.less;
         let rough = heavy(v);
         // (A still water that laps by its own voice is no part of the surf's.)
         let surf = beds::heard(r, Spread::Line(if self.own.flows(Voice::Lap).is_some() { beds::shore } else { beds::breaks }));
-        let db = base + less[1] + self.spl("surf") + 6.0 * (rough - 0.5);
+        // (From high over it, as far off as that: a line's, half its power at twice as far.)
+        let far = surf.far.max(1.0);
+        let over = 10.0 * (far / far.hypot((high - 1.7).max(0.0))).log10();
+        let db = air + ground.min(over) + less[1] + self.spl("surf") + 6.0 * (rough - 0.5);
         // (Where a beach has a voice of its own, the shore beyond it and the open water have theirs, of the same swell.)
         let own = self.own.beaches();
         let now = self.now;

@@ -30,7 +30,7 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 
 **Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `ride`, `with_one`, `turned`, `about`, `shut_in`, `beyond`, `ear_at`, `own`, `heard_by`, `set_ears`, `silence`, `told`, `clips`, `frame`, `here`, `free`, `is_played`; its fields `levels`, `layers`, `ear`, `ears`, `wind`, `bed_db`, `lasting`, `unplayed`); `layers`: `Layer`, `Layers`, `Told`, `Place`, `Voice`, `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `Of`, `BARE`, `within`, `REACH`, `UNDERFOOT`, `Ring` (`nearest`, `all`, `flow`, `stands`), `ring`, `asked`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, `over_area`, `along_line`, the covers (`trees`, `green`, `shore`, `lake`, `breaks`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `covers`: `COVERS`, `Cover`, `CROWDS`, `Lot`, `lot_of`; `living`: `Living`, `HUMS`; `events`: `of_cue`, `cue`, `through`, `clip`, `From`, `Stands` (`upright`), `GateLoops`, `GateNow`, `Alarm`, `Jumper` (`set`, `more`, `does`, `mode`: its drive going over, `gone`), `JumperNow` (`up`: how far its engine is wound up; how hard it strains, how hard the air presses), `More`, `Body`, `body`, `brushed`, `stride`, `key`, `beep`, `chat`, `on_screen`; desk's `round`: `Round` (`new`, `high`, `spot`), `There` (`of`, `moment`), `season_of`, `ground_of`, `boots`, `cover`, `spot_over`, `spot_on`, `spot_in`, `air_of`, `met`; `lay`: `Lay` (`beat`, `at`, `ring`, `underfoot`, `warmth`, `swing`, `whole`), `patch`, `told`, `underfoot`, `number`, `carried`; `cold`: `Year` (`of`), `warmth`, `snowed`, `iced`, `Frost` (`at`); `taped`: `Taped` (`new`, `goes`, `written`), `said`; `aloud`: `Aloud` (`of`, `given`, `keep`, `set`, `through`, `played`, `given_back`), `ears_for`, `recordings`, `HEAD`.
 
-Door sum: `49f29df7`
+Door sum: `28302f5b`
 
 ## In and out
 
@@ -62,7 +62,7 @@ For a tool, never the game ([the Audio Tuner](the-audio-tuner.md)): each sound h
 
 ## What is modular
 
-A wide sound's level: `Hearing::wide` in `score.rs`, its row's level and what the place gives (the air, how high one is; the surf by how heavy it breaks). Another gate cue: its `CueName` in `rules/src/gate.rs`, its line in `of_cue` (`events.rs`: which row, which clip, from where), its row in `TABLE` and its clip among today's, and the cue in the `ALL` of `tests/events.rs`; desk plays it with no change. Another event: a function in `events.rs`. Another family of wide sounds: its bed, its `Spread`. The weather: its rows, its beds, driven by what it will say.
+A wide sound's level: `Hearing::wide` in `score.rs`, its row's level and what the place gives (the air, how high one is, the surf as far off as that; the surf by how heavy it breaks). Another gate cue: its `CueName` in `rules/src/gate.rs`, its line in `of_cue` (`events.rs`: which row, which clip, from where), its row in `TABLE` and its clip among today's, and the cue in the `ALL` of `tests/events.rs`; desk plays it with no change. Another event: a function in `events.rs`. Another family of wide sounds: its bed, its `Spread`. The weather: its rows, its beds, driven by what it will say.
 
 Another line of a cover's voices: its row in `covers.rs`, and what would be false there in `each_cover_has_its_own_and_none_what_would_be_false_there`.
 
