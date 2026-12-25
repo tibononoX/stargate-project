@@ -31,6 +31,7 @@ pub struct Person {
 impl Person {
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
         if self.shown {
+            p.set_stencil_reference(crate::frame::OF_HIM);
             self.body(p);
         }
     }
