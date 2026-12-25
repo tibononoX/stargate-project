@@ -295,12 +295,20 @@ impl Drives for Playing<'_> {
                 _ => self.seen.grounds.heard(views, words, first),
             };
         }
-        if let Order::Wormhole(words) = order {
+        if let (Order::Wormhole(words) | Order::Wormholes(words, _), Some(s)) = (order, &p.screen) {
             if first {
                 p.layout.dock.show(crate::tabs::Which::Wormhole);
                 p.layout.dock.show(crate::tabs::Which::View);
             }
-            return self.seen.grounds.ridden(views, words, first);
+            return match order {
+                Order::Wormholes(_, to) => self.seen.grounds.moments(views, &s.card, (words, &self.seen.folder.join(to)), first),
+                _ => self.seen.grounds.ridden(views, words, first),
+            };
+        }
+        // (The Wormhole Viewer's own: what it left before is lit anew.)
+        if let (Order::Hour(h), Some(w)) = (order, views.trip()) {
+            w.to_hour = Some(h.clamp(0.0, 23.99));
+            return Poll::Ready(w.hour.map(|_| String::new()).ok_or("no day goes by there".into()));
         }
         let v = if matches!(order, Order::World(_)) { &mut views.world } else { views.shown() };
         if v.orbit.is_some() && matches!(order, Order::Go(..)) {

@@ -14,7 +14,7 @@ Made from the code by `tools docs`, never by hand.
 | 8 | trees | trees, sown | FarAir | Colour, as it was left | Depth, read | Always |
 | 9 | afar | afar | FarAir | Colour, as it was left | Depth, gone on with | Always |
 | 10 | dots | dots | FarAir | Colour, as it was left | Depth, gone on with | Always |
-| 11 | colour | colour, gateLines | Packed, Normal, Burning, FarAir, Depth | Colour, as it was left | Depth, read | Always |
+| 11 | colour | colour, under, gateLines | Packed, Normal, Burning, FarAir, Depth | Colour, as it was left | Depth, read | Always |
 | 12 | sky | others, sky, over |  | Colour, as it was left | Depth, gone on with | Always |
 | 13 | through | sheetdeep, sunseen, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
 | 14 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
