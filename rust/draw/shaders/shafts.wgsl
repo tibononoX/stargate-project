@@ -20,7 +20,7 @@ struct Shafts {
   suns: array<vec4f, 2>,
 }
 @group(3) @binding(46) var<uniform> shafts: Shafts;
-// Its light spread toward it, at a quarter of the size (pass/rays.wgsl, pass/raysLight.wgsl).
+// Its light spread toward it, at a quarter of the size (pass/rays.wgsl).
 @group(3) @binding(48) var u_shafts: texture_2d<f32>;
 
 // 0 where one looks at the open gate's water, 1 round it: no light of the sun's comes through it, however white its own glints are (they were
@@ -57,5 +57,5 @@ fn sunInEye_(uv: vec2f) -> vec3f {
   if (shafts.on > 0.5) {
     s = beamsHeld_(paintedOn(min(vec3f(1.0), textureSampleLevel(u_shafts, held, uv, 0.0).r * whitened_(shafts.colour))), normalize(fr.u_way * vec3f(uv * 2.0 - 1.0, 1.0)));
   }
-  return lightOver(g, s);
+  return g + s;
 }

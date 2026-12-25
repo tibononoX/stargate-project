@@ -97,7 +97,7 @@ fn main_() {
     v_color = mix(v_color, its_, select(0.25 * up, 0.9, head || up > 0.99));
   }
   v_thin_blades = up;
-  let with_: Carries_ = carries_(v_at, 30.0);
+  let with_: Carries_ = carries_(v_at);
   v_air_blades = with_.air;
   v_shine_blades = with_.shine;
   // (Blades stand: they turn a side to the gate.)

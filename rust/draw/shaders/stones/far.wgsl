@@ -88,7 +88,7 @@ fn main_() {
   v_soil = vec4f(soil_.xyz, 4.0 * soil_.w + 2.0 + clamp(dot(foot - centre, to[1]) / r, -1.9, 1.9));
   v_snow = snowOn(cover, warmNow(a_own.z, a_own.w, south), where_ >> 6u);
   v_shown = vec2f(0.0, shown);
-  let with_: Carries_ = carries_(centre, hillOff_());
+  let with_: Carries_ = carries_(centre);
   v_air_specks = with_.air;
   v_shine_specks = with_.shine;
   var blue: vec3f;

@@ -39,7 +39,7 @@ waves laid together, 0.08° and 2 mm at the most. All of it times the player's c
 **In space mode the view from the seat is still** (the owner, 2026-12-24: "the interior camera shouldn't move anymore, or just subtly following the INPUT not the Gs, just to give feedback"): no turning after the jumper, let go in 1 s as the mode
 changes, no push, none of the widening by push. One's hand alone moves it (`Moves::hand`): it leans the way one steers, by 1° at the most, and one's head goes the way one pushes, by 8 mm, both in 0.6 s.
 
-**On the card** (pass `sped`, after `shafts`, before the HUD's marks): the grains, 130 to 380 of them, in a tube round the jumper's way that comes along with it: they go by faster and are longer the
+**On the card** (pass `sped`, after `tone`, before the HUD's marks): the grains, 130 to 380 of them, in a tube round the jumper's way that comes along with it: they go by faster and are longer the
 faster it cruises, and are put ahead again once past. Each a line in the eye's frame, laid on the window by its two ends, its light added, hidden by what is nearer. None within 3° of the middle of the view, nor at its sides.
 
 **Heard**: the engine's hum and whine by how hard it strains whichever way it pushes (`Feeling::strain`), the rush by how hard the air presses, so silent in space; a low note felt through the hull as its mode changes, one a mode.

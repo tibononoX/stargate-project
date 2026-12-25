@@ -29,6 +29,7 @@ struct Frame {
   u_aurora_time: vec2f,
   u_aurora_top: vec3f,
   u_auroraOn: vec2f,
+  // (Its first: free. Its second: draw/src/smooth.rs `grain`.)
   u_light: vec2f,
   u_b: vec3f,
   u_bandCount: i32,
@@ -613,11 +614,12 @@ struct Gate_ {
   gateDisc_: vec4f,
   gatePlume_: vec4f,
   gatePlumeLight_: vec4f,
+  // (The chevrons' light and their places: read by the processor alone, sim/src/gate_light.rs; the card has them among the small lamps.)
   gateChevrons_: vec4f,
   gateLamps_: array<vec4f, 9>,
   lavaOn_: vec4f,
   lavaAt_: array<vec4f, 8>,
-  // The small lamps, with the new light (sim/src/lamps.rs): the first corner of the ground they light, x and z, how many of its boxes a metre is, how many lamps there are;
+  // The small lamps (sim/src/lamps.rs): the first corner of the ground they light, x and z, how many of its boxes a metre is, how many lamps there are;
   // each one's place and reach, then its light; each box's lamps, a bit each.
   lampsBy_: vec4f,
   lampsAre_: array<vec4f, 256>,

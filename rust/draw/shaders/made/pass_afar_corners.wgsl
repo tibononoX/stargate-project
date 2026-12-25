@@ -47,7 +47,7 @@ fn main_() {
   let foot_: vec3f = stood_(sphere.xyz, own.x) * size + v_p;
   v_low = -fa.u_pool[kind].w * dot(ground_.xz / ground_.y, foot_.xz);
   let at: vec3f = centre + v_p + vec3f(0.0, v_low, 0.0);
-  let with_: Carries_ = carries_(at, hillOff_());
+  let with_: Carries_ = carries_(at);
   v_air_afar = with_.air;
   v_shine_afar = with_.shine;
   v_own = vec4f(v_look_afar.xyz, centre.y + (fa.u_pool[kind].z - sphere.y) * size - shadeUnder(a_ground.xyz, a_how.w, own.z));

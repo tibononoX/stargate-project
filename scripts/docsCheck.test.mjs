@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { check, faults, headings, links, slug } from './docsCheck.mjs';
+import { check, faults, gameList, headings, links, slug } from './docsCheck.mjs';
 
 // (Two of these start git, which takes seconds beside builds.)
 vi.setConfig({ testTimeout: 60_000 });
@@ -20,6 +20,19 @@ test('a heading is named as GitHub names it, a second of the same name counted',
 
 test('links are read, but not the web\'s nor what is shown as code', () => {
   expect(links('[a](b.md#c) [w](https://x.y) `[n](o.md)`\n```\n[n](o.md)\n```\n[s](<d.md>)')).toEqual(['b.md#c', 'd.md']);
+});
+
+test('the list of what is in the game keeps to what the overview has room for', () => {
+  const lines = (n) => Array.from({ length: n }, (_, i) => `- **Line ${i}**: ${'more of it '.repeat(9)}`).join('\n');
+  const plans = '# Plans\n| The land | here |\n';
+  const page = (body) => `# In the game\n\n- **${'A rule of the page itself, long. '.repeat(3)}** More.\n\n## 1. The land\n\n${body}\n\n## 2. Plants\n\n- **Trees**: many\n`;
+  expect(gameList(page(`${lines(7)}\n- **${'é'.repeat(40)}**: x`.replace('- **Line 0**', 'Line 0')), plans)).toEqual([]);
+  expect(gameList(page(lines(8)), plans)).toEqual([expect.stringContaining('8 lines under "1. The land", 7 at most')]);
+  expect(gameList(page(`- **${'a'.repeat(41)}**: x`), plans)).toEqual([expect.stringContaining('41 letters, 40 at most')]);
+  expect(gameList(page('- To come: frost (The land); animals').replaceAll('\n', '\r\n'), plans)).toEqual([]);
+  expect(gameList(page(`- To come: frost (The lands); ${'b'.repeat(41)}`), plans)).toEqual([expect.stringContaining('does not have, The lands'), expect.stringContaining('41 letters')]);
+  // (And it is one of the docs' faults.)
+  expect(held({ 'docs/KNOWLEDGE.md': '[a](IN_THE_GAME.md)', 'docs/IN_THE_GAME.md': page(lines(8)) })).toHaveLength(1);
 });
 
 test('docs in order have nothing wrong', () => {
