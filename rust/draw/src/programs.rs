@@ -616,6 +616,15 @@ mod tests {
         assert_eq!(deep("sunseen", Res::Depth, Deep::On).stencil, wgpu::StencilState::default(), "the sun's points stand before nothing");
     }
 
+    /// Whatever stands on a world with no air is drawn by a program with none in it: a stone's, made once for all worlds, had each one's air, and the farther
+    /// off a moon's stones stood the blacker they were (ticket 143). Its trees' alone, since it has none.
+    #[test]
+    fn what_stands_with_no_air_has_none_in_its_program() {
+        for base in FRAME.iter().filter(|p| p.name == "things").flat_map(|p| p.programs) {
+            assert!(made::PROGRAMS.iter().any(|p| p.name == format!("{base}.airless")), "{base}: programs.txt has no `world` after it");
+        }
+    }
+
     #[test]
     fn one_being_made_is_told_ever_nearer_its_end() {
         let told: Vec<f64> = (0..400).map(|k| made_of(f64::from(k) * 0.01)).collect();
