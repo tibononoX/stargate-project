@@ -9,8 +9,8 @@ use rules::bodies::Role;
 use sim::drive::{moon_reach, nose_of};
 use sim::near::{HeldAs, May, Near, Own, SCENES_MOST, Wanted, worlds_near, worlds_wanted};
 use sim::space;
-use world::moment::{At, View};
-use world::worlds::{Begun, Body, Facts, Which};
+use world::moment::{At, Over, View};
+use world::worlds::{Begun, Body, Facts, Which, World};
 
 use crate::ahead::{Ahead, Making, WorldId};
 use crate::card::Card;
@@ -23,6 +23,15 @@ const WHOLE_FROM: f64 = 1.25;
 struct Held {
     id: u32,
     world: WorldId,
+}
+/// What is left at a switch: the scene that drew the world left, with its woods; that world's sky and its land, and those held beside it (some GB of the
+/// computer's memory and of the card's, 100 to 220 ms of the frame that let go of them itself: the owner's five trips through a gate, 2026-12-25).
+#[expect(dead_code, reason = "kept only to be let go of, some frames on")]
+pub(crate) enum Left {
+    Drawn(Box<(Scene, crate::forest::Forest)>),
+    Over(Box<Over>),
+    Beside(Box<Others>),
+    Held(Box<World>),
 }
 #[derive(Default)]
 pub struct Others {
@@ -59,8 +68,8 @@ pub struct Others {
     pub(crate) bound: bool,
     /// How many times one went over to another world.
     pub gone: u32,
-    /// The scene that drew the world left, its woods: the card may draw from them yet.
-    pub(crate) leaving: crate::laying::Leaving<(Scene, crate::forest::Forest)>,
+    /// What drew the worlds left, and they: the card may draw from it yet.
+    pub(crate) leaving: crate::laying::Leaving<Left>,
     /// What the ground of the world left sent up to the jumper, for an eye open as by day; how long ago it was left, s (`Flown::in_space`).
     pub(crate) from_below: Option<([f64; 3], f64)>,
     /// Those drawn beside by their own scenes, the world left at the last switch among them: drawn so however small they are, till out of the
@@ -276,19 +285,22 @@ impl Flown {
             if seed != old.place().mapped.facts.which.seed {
                 self.made.stars_of(seed, pool);
             }
-            for h in self.others.held.drain(..) {
-                self.made.let_go(h.world);
+            let mut was = std::mem::take(&mut self.others);
+            (self.others.gone, self.others.leaving) = (was.gone, std::mem::take(&mut was.leaving));
+            for id in was.held.drain(..).map(|h| h.world).chain([left]) {
+                if let Some(world) = self.made.taken(id) {
+                    self.others.leaving.let_go(Left::Held(Box::new(world)));
+                }
             }
-            self.made.let_go(left);
-            self.others = Others { gone: self.others.gone, ..Default::default() };
+            self.others.leaving.let_go(Left::Beside(Box::new(was)));
+            self.others.leaving.let_go(Left::Over(Box::new(old)));
         }
         // (Its woods as far as they were grown ahead: `Ahead::grow`. The scene that drew the world left, its pieces' lists copied to the one that draws it
-        // beside now: let go of.)
-        // (Some frames on, on a job's thread, its woods with it: no frame waits for that.)
+        // beside now, goes with its woods some frames on, on a job's thread: no frame waits for that.)
         let mut new_woods = forest.unwrap_or_else(|| crate::forest::Forest::new(self.over.place(), pool));
         new_woods.room_from(scene, &mut self.forest, &was_drawn);
         let was_woods = std::mem::replace(&mut self.forest, new_woods);
-        self.others.leaving.let_go(pool, (was_drawn, was_woods));
+        self.others.leaving.let_go(Left::Drawn(Box::new((was_drawn, was_woods))));
         if let Some(g) = &galaxy {
             scene.stars(&card.device, &card.queue, g)?;
             self.over.light.galaxy = Some(g.clone());

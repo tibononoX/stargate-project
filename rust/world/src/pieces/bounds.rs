@@ -1,7 +1,7 @@
 //! How high and how low the land goes under a piece, over the whole map: what hides it, and what it hides.
-use super::nodes::{Node, across};
+use super::nodes::{Node, across, side_of};
 use crate::map::GlobeMap;
-use crate::map::ways::{CHANNELS, cell_around};
+use crate::map::ways::{CHANNELS, V3, cell_around, way_face};
 
 /// What the relief and the map's finer levels may add under and over the map, m.
 pub const LIFT: [f64; 2] = [-1500.0, 4000.0];
@@ -47,5 +47,27 @@ impl Bounds {
         let (i, j) = ((n.i >> by) as usize, (n.j >> by) as usize);
         let [low, high] = self.levels[d][(usize::from(n.face) * size + j) * size + i];
         [f64::from(low) + LIFT[0], (f64::from(high) + LIFT[1]).max(0.0)]
+    }
+    /// The highest the land may be within `reach` m of the way `q` (the map's frame, unit), m over the map's sea, on a planet so big: who flies higher over
+    /// it than something of it is drawn to sees none of that, whatever mountains stand round.
+    pub fn highest_round(&self, q: V3, reach: f64, radius: f64) -> f64 {
+        // (Pieces at least as wide as that, by a face's corners too, where they are a third as wide: the nine such a step apart are all it touches.)
+        let depth = (0..self.levels.len()).rev().find(|d| side_of(*d, radius) / 3.0 >= reach).unwrap_or(0);
+        let side = if q[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] };
+        let cross = |a: V3, b: V3| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        let u = {
+            let u = cross(side, q);
+            let l = (u[0] * u[0] + u[1] * u[1] + u[2] * u[2]).sqrt();
+            u.map(|c| c / l)
+        };
+        let v = cross(q, u);
+        let (step, size) = (reach / radius, f64::from(across(depth)));
+        let at = |a: i32, b: i32| {
+            let way = core::array::from_fn(|k| q[k] + step * (f64::from(a) * u[k] + f64::from(b) * v[k]));
+            let (face, s, t) = way_face(way);
+            let of = |c: f64| ((c * size) as u32).min(across(depth) - 1);
+            self.of(Node { face: face as u8, depth: depth as u8, i: of(s), j: of(t) })[1]
+        };
+        (0..9).map(|k| at(k % 3 - 1, k / 3 - 1)).fold(f64::NEG_INFINITY, f64::max)
     }
 }

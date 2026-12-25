@@ -55,7 +55,7 @@ pub fn waits(name: &str) -> bool {
     matches!(name, "the screen's picture" | "shown")
 }
 
-/// Where one is, as each line says it: the world, how high, whether on foot.
+/// Where one is, as each line says it: the world, how high, whether on foot on its land (not sat in a jumper, nor aboard one in the air).
 #[derive(Default)]
 pub struct Place {
     pub world: String,
@@ -63,16 +63,21 @@ pub struct Place {
     pub foot: bool,
 }
 
-/// Sums by name, in the order they came.
-type Sums = Vec<(&'static str, f64)>;
+/// Sums by name, and of their squares, in the order they came.
+type Sums = Vec<(&'static str, f64, f64)>;
 fn add(to: &mut Sums, name: &'static str, ms: f64) {
     match to.iter_mut().find(|s| s.0 == name) {
-        Some(s) => s.1 += ms,
-        None => to.push((name, ms)),
+        Some(s) => (s.1, s.2) = (s.1 + ms, s.2 + ms * ms),
+        None => to.push((name, ms, ms * ms)),
     }
 }
 fn means(of: &Sums, by: f64) -> Value {
-    of.iter().map(|(name, ms)| json!([name, thousandth(ms / by.max(1.0))])).collect()
+    of.iter().map(|(name, ms, _)| json!([name, thousandth(ms / by.max(1.0))])).collect()
+}
+/// The same, and how far from its mean a frame's is, as a rule (its standard deviation): what is dear on some frames alone makes them uneven.
+fn spreads(of: &Sums, by: f64) -> Value {
+    let by = by.max(1.0);
+    of.iter().map(|(name, ms, squares)| json!([name, thousandth(ms / by), thousandth((squares / by - (ms / by).powi(2)).max(0.0).sqrt())])).collect()
 }
 fn thousandth(v: f64) -> f64 {
     (v * 1000.0).round() / 1000.0
@@ -186,7 +191,7 @@ impl Telemetry {
             return;
         }
         let frames = f64::from(self.cpu.0.max(1));
-        let of = |by: &dyn Fn(&str) -> f64| thousandth(self.cpu.1.iter().map(|(n, ms)| by(n) * ms).sum::<f64>().max(0.0) / frames);
+        let of = |by: &dyn Fn(&str) -> f64| thousandth(self.cpu.1.iter().map(|(n, ms, _)| by(n) * ms).sum::<f64>().max(0.0) / frames);
         let Place { world, high, foot } = place();
         let times = self.times.told();
         self.tell(json!({
@@ -194,7 +199,7 @@ impl Telemetry {
             "world": world, "high": thousandth(high), "foot": foot,
             "card": means(&self.card.1, f64::from(self.card.0)),
             "work": of(&|n| works(n) as f64), "wait": of(&|n| f64::from(u8::from(waits(n)))),
-            "cpu": means(&self.cpu.1, frames),
+            "cpu": spreads(&self.cpu.1, frames),
         }));
         (self.since, self.frames, self.longest) = (Instant::now(), 0, 0.0);
         self.card.0 = 0;
@@ -292,7 +297,7 @@ mod tests {
         let l = &lines[3];
         assert_eq!((&l["frames"], &l["longest"], &l["foot"], &l["card"]), (&json!(5), &json!(9000.0), &json!(true), &json!([["sky", 0.5], ["the land", 2.0]])));
         assert_eq!(l["times"], json!([[16.0, 1], [40.0, 2], [140.0, 1], [2000.0, 1]]), "how many frames took how long");
-        assert_eq!((&l["work"], &l["wait"], &l["cpu"][0]), (&json!(3.0), &json!(1.0), &json!(["drawn", 4.0])));
+        assert_eq!((&l["work"], &l["wait"], &l["cpu"][0]), (&json!(3.0), &json!(1.0), &json!(["drawn", 4.0, 0.0])));
         assert_eq!(lines[4]["end"], json!(true));
         Ok(())
     }

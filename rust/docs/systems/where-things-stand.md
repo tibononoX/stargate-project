@@ -25,6 +25,7 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/rules/herbPlaces.wgsl`
 - `world/rules/thingSizes.wgsl`
 - `world/src/patch/trees.rs`
+- `world/src/patch/around.rs`
 - `world/src/patch/stand.rs`
 - `world/tests/places.rs`
 - `world/tests/common/stand.rs`
@@ -40,7 +41,7 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 
 **Door**: `world::places`, `roof`, `under`, `lies`: their `State`, then `grownCell`, `roofCell`, `underCell`, `liesCell` of (a, b), each leaving four whole numbers in `o`, the last 0 where nothing stands. What they are given: `world::patch::Globe` (a planet with its gate placed) and `patch::trees::give` (a square of it). The trees standing near an eye, read apart: `woods::Woods` (`hold`, `wants`, `put`, `tile`, `standing`, `tiles` (the same by the tile), `kept` (every tile kept, asked for last or not), `lying` (how those of a tile that lie are laid along the land from end to end, its squares read once; none while the land there is not at its finest), `lean_on` (that rule alone, today's `trees/lay.ts` `leanOn`); `lows`: a tile's ground at its lowest in each of its 16 patches, `PATCH`, `PATCHES`, what hides what is behind it; `round`: the tiles within reach of a place, the nearest first; `tile`: one tile's trees, for a thread of its own; `held`: a number that changes as tiles are made); what lies among them, read apart the same way: `strewn::Strewn` (`new` for big things or small ones, `hold`, `wants`, `put`, `away`, `lying`, `tiles` (the same by the tile), `round`, `tile`, `tile_into`, `held`; its tiles' lists have their room from the first, a tile made asks for no memory), `Lying` (`way`, `on` a chart; its kind, its size, its cover, its year's warmth, how snow lies there), `Standing` (`way`, `on` a chart; its turn, its light, a chance of its own, how thick its wood is round it, how full its wood is there), `draw_of`, `AGES`; `trunk_of`: how thick one of the pool's trunk is at its foot (its world's own species' of its kind, else `numbers::kinds::TRUNK` by hand, at its age: today's `footOfTree`), what whoever walks bumps into. All of it at once: `patch::stand::Maker::make`, a tile and what its world is read by (`worlds::Ground::hold_for`, `read`). How each tree bends for good: `bend::bend` (a `Tree` and its neighbours' places on the chart within `NEAR`: a `Bend`, its way on the chart, the tan of its lean, how much its windward side is shorn and its wind's way), `Here` (`of` a world once, `tree` for one `Standing` on a chart, of a `Habit`, `Habit::of` one of the pool; `round`, what is the same for the trees round a place, a `Round`: its sun's side, its wind's way, its map's height; `with`, a tree by it), `bend::tile` (a tile's trees' bends at once, by its middle's `Round`, its neighbours past its edges mirrored over it), `sun_side` and `lee_of` (on its map's frame).
 
-Door sum: `73e40e43`
+Door sum: `c4268fba`
 
 ## In and out
 
@@ -73,6 +74,7 @@ A kind more, or where it grows: in today's tables while today's game leads, and 
 
 ## What must hold
 
+- A tile asked whether it is within reach is one of the list's, and none is missing from it: `a_tile_within_reach_is_one_of_the_list_s`.
 - The same things stand in the same cells as in today's game, the same kinds, on the same ground; eight cells answer as one: `trees_and_stones_stand_where_today_s_do`.
 - The same from the seed alone, its map and its squares made here: `what_stands_by_a_seed_alone_is_today_s`.
 - A ground's small stones as its kinds have them, none on ice, a river's worn round: `a_ground_is_painted_with_the_stones_too_small_to_be_things`; none lost by gathering: `a_ground_loses_no_stone_by_gathering_them`.

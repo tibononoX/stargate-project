@@ -52,6 +52,22 @@ const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 /// Over what is there, each colour already multiplied by how opaque it is (today's `blendFunc(ONE, ONE_MINUS_SRC_ALPHA)`).
 const OVER: wgpu::BlendComponent =
     wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add };
+/// What the maps are drawn with (ui/src/map: `Meets::`), for them to be made ahead: a test holds the list to what they ask.
+const READY: [(Program, Meets); 13] = [
+    (Program::Space, Meets::Over),
+    (Program::Points, Meets::Over),
+    (Program::Stars, Meets::Over),
+    (Program::Marks, Meets::Over),
+    (Program::Disc, Meets::Over),
+    (Program::Line, Meets::Hidden),
+    (Program::Line, Meets::Over),
+    (Program::Star, Meets::Body),
+    (Program::Star, Meets::Solid),
+    (Program::Hole, Meets::Body),
+    (Program::Hole, Meets::Solid),
+    (Program::World, Meets::Body),
+    (Program::World, Meets::Solid),
+];
 /// Each draw's numbers begin on so many bytes.
 const STEP: u64 = 256;
 
@@ -132,6 +148,19 @@ pub struct Mapper {
 }
 
 impl Mapper {
+    /// All it draws with made, on a job's thread before any map is opened: its programs, the galaxy's glow, Earth's land. Made as a map was first opened,
+    /// they were 95 and 200 ms of that frame (2026-12-25).
+    pub fn ready(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Mapper {
+        let mut m = Mapper::new(device, format);
+        for (p, meets) in READY {
+            m.pipeline(device, p, meets);
+        }
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("map glow") });
+        m.glow(device, &mut encoder);
+        m.earth(queue);
+        queue.submit([encoder.finish()]);
+        m
+    }
     pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Mapper {
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("map told"),
@@ -317,6 +346,21 @@ impl Mapper {
             entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&whole) }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.smooth) }],
         });
         self.glow = Some((texture, group));
+    }
+
+    /// How many programs it has made: none more, once ready.
+    pub fn programs(&self) -> usize {
+        self.pipelines.len()
+    }
+
+    /// Earth's land put on the card, once.
+    fn earth(&mut self, queue: &wgpu::Queue) {
+        if !self.earth.3 {
+            let [w, h] = earth::SIZE;
+            let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w as u32 * 4), rows_per_image: Some(h as u32) };
+            queue.write_texture(self.earth.0.as_image_copy(), &earth::picture(earth::SIZE), layout, self.earth.0.size());
+            self.earth.3 = true;
+        }
     }
 
     fn pipeline(&mut self, device: &wgpu::Device, p: Program, meets: Meets) -> &wgpu::RenderPipeline {
@@ -515,12 +559,9 @@ impl Mapper {
                 self.grounds.insert(*k, ((*g).clone(), cube_group(device, &self.cubes, (g, &self.smooth), &self.earth)));
             }
         }
-        // (Earth's land put on the card the first time a world is drawn, as today's does once Earth is.)
-        if !self.earth.3 && map.draws.iter().any(|d| matches!(d, Draw::Quad { program: Program::World, .. })) {
-            let [w, h] = earth::SIZE;
-            let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w as u32 * 4), rows_per_image: Some(h as u32) };
-            queue.write_texture(self.earth.0.as_image_copy(), &earth::picture(earth::SIZE), layout, self.earth.0.size());
-            self.earth.3 = true;
+        // (Earth's land put on the card the first time a world is drawn, as today's does once Earth is; made ahead, it is there: `ready`.)
+        if map.draws.iter().any(|d| matches!(d, Draw::Quad { program: Program::World, .. })) {
+            self.earth(queue);
         }
         let (bytes, drawn) = self.sent(device, queue, map);
         if map.draws.iter().any(|d| matches!(d, Draw::Quad { program: Program::Disc, .. })) {

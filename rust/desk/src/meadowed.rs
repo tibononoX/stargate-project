@@ -19,6 +19,7 @@ use crate::card::Card;
 use crate::laying::Laying;
 use crate::loading::Haste;
 use crate::sight::Sight;
+use crate::turfed::ALOFT;
 
 /// How far grass is drawn at all, m; where the next ones come (shares of where a ring begins) and from where a ring goes (of where it ends).
 const REACH: f64 = 750.0;
@@ -29,6 +30,8 @@ const DEEP: [f32; 4] = [0.0, 1.0, 3.0, 7.0];
 const CUT: f32 = 0.45;
 /// How long its cells may take to make a beat.
 const MAKING: Duration = Duration::from_millis(3);
+/// Those out of the view, seen from over the land (`turfed::ALOFT`), are made after those in it, in no more time than this.
+const REST: Duration = Duration::from_millis(1);
 
 /// A cell kept: its place in its ring's rows; its middle and how far round it its cards reach; whether their numbers are worked out, whether it
 /// is in view.
@@ -53,7 +56,8 @@ pub struct Meadowed {
     rings: Vec<Vec<Option<Cell>>>,
     /// The cells round the one the eye is in, the nearest first: their steps from it.
     steps: Vec<(i32, i32)>,
-    wanted: Vec<Vec<(i32, i32)>>,
+    /// Those to be made, each ring's, the nearest first; whether before the others (in the view).
+    wanted: Vec<Vec<((i32, i32), bool)>>,
     /// What the cards' numbers were last worked out from, beside where they stand: the year's moment, whether the ground's textures are read.
     from: Option<(f64, bool)>,
     cards: Vec<f32>,
@@ -194,7 +198,12 @@ impl Meadowed {
                 }
                 match &mut self.rings[r][slot(at)] {
                     Some(c) if c.at == at => c.seen = shows(&c.round),
-                    _ => self.wanted[r].push(at),
+                    _ => {
+                        let middle = [dx + 0.5 * cell, dz + 0.5 * cell];
+                        let there = [eye[0] + middle[0] + by[0], eye[2] + middle[1] + by[1]];
+                        let first = high < ALOFT || sight.may_see(there, eye[1] - high, middle[0].hypot(middle[1]), 0.8 * cell);
+                        self.wanted[r].push((at, first));
+                    }
                 }
             }
             let ends = if outer < REACH { [outer * GOES, outer] } else { [1e6, 2e6] };
@@ -202,13 +211,13 @@ impl Meadowed {
             told[1][r] = [(EACH * r.min(KINDS.len() - 1)) as f32, DEEP[r.min(DEEP.len() - 1)], CUT, 0.0];
         }
         // (Made a few a beat, the rings taking turns, each one's nearest first.)
-        let (began, may) = (Instant::now(), haste.may_take(MAKING));
+        let began = Instant::now();
         let most = self.wanted.iter().map(Vec::len).max().unwrap_or(0);
-        'making: for k in 0..most {
-            for r in 0..shown {
-                let Some(at) = self.wanted[r].get(k).copied() else { continue };
+        for (in_view, may) in [(true, haste.may_take(MAKING)), (false, haste.may_take(REST))] {
+            for (k, r) in (0..most).flat_map(|k| (0..shown).map(move |r| (k, r))) {
+                let Some((at, _)) = self.wanted[r].get(k).copied().filter(|w| w.1 == in_view) else { continue };
                 if began.elapsed() > may {
-                    break 'making;
+                    break;
                 }
                 let Some(round) = self.turf.cell(p, chart, squares, r, at, &mut self.cards) else { continue };
                 scene.meadow_cell(&card.queue, (r, slot(at)), &self.cards);

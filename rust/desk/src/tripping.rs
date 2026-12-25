@@ -80,6 +80,8 @@ pub struct Trip {
     pub(crate) ahead: Making,
     /// The tunnel to it, worked out meanwhile.
     tunnel: Option<Asked<Tunnelled>>,
+    /// The gate there, worked out and put on the card meanwhile (`gate_ahead.rs`).
+    gate: Option<Asked<Option<Gated>>>,
     /// How far before the gate one was at the last frame, m.
     pub(crate) before: Option<f64>,
     going: Option<Going>,
@@ -109,6 +111,7 @@ impl Trip {
     /// The card lost: the world there made ready on it, to be made ready again on the next.
     pub(crate) fn lost(&mut self) {
         self.ahead.let_go(ID);
+        self.gate = None;
     }
     /// For the developer's panel: how long since one stepped into the wormhole, s, and since the world there is, unseen.
     pub fn told(&self) -> Option<(f64, Option<f64>)> {
@@ -212,6 +215,7 @@ impl Flown {
             }
             t.aimed = leads.and_then(|l| Some((l.seed, self.made.ahead(Which::gate(l.seed), pool)?)));
             t.tunnel = t.aimed.map(|(there, _)| pool.ask(Need::UnderTheFeet, move |_| Tunnelled::worked_out(here, there)));
+            t.gate = t.aimed.map(|(there, _)| crate::gate_ahead::made(card, pool, there, None));
         }
         let at = self.by_gate().filter(|_| self.walks && !self.seated);
         let before = std::mem::replace(&mut self.trip.before, at.map(|a| a[1]));
@@ -318,8 +322,12 @@ impl Flown {
         let Some((aside, planet)) = self.trip.going.as_ref().map(|g| (g.aside, g.planet)) else { return Ok(()) };
         // (Seen as one saw oneself on the way in: one's own eyes, or from behind.)
         let (old, view) = (self.gated.take(), self.walking.view);
+        let gate = self.trip.gate.take().map(|mut g| g.take());
         self.over_to(card, pool, scene, ahead, None)?;
-        let mut gated = Gated::of_seed(self.over.place().mapped.facts.which.seed);
+        let mut gated = match gate {
+            Some(State::Done(g)) => g,
+            _ => Gated::of_seed(self.over.place().mapped.facts.which.seed),
+        };
         if let (Some(g), Some(d)) = (gated.as_mut(), old.and_then(|o| o.dialled)) {
             g.dialled = Some(d.there(planet));
         }

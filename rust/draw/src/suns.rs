@@ -20,6 +20,9 @@ const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 /// The programs what lies among the trees is drawn into a map by: those of a world's own kinds (`sown.rs`), its stones' (`stones.rs`).
 const STREWN: [&str; 2] = ["sownShade", "stoneShade"];
 
+/// The room, bytes, a map's trees and its things have from the first: more than a wood seen from a jumper asks for, so that it grows in no frame.
+const ROOM: [u64; 2] = [1 << 22, 1 << 20];
+
 pub struct Suns {
     pub(crate) maps: [wgpu::TextureView; 3],
     /// Whether the other sun's is a map, no more a point.
@@ -35,6 +38,9 @@ pub struct Suns {
     lain: [Option<wgpu::Buffer>; 2],
     /// Their own times on the card, once asked where it tells them (none where it does not).
     clock: Option<Option<Clock>>,
+    /// The first map's drawing, or the other sun's, begun this beat and not sent yet; whether it is timed: what casts into it is drawn on in it
+    /// (`Scene::casts`), all in one sending (one each took 4 ms of a frame flown fast, when it is drawn again at every beat: 2026-12-25).
+    begun: Option<(wgpu::CommandEncoder, bool)>,
 }
 
 /// Two marks a map on the card, each map's read back a few frames later; a map is timed again only once its last time is read.
@@ -130,7 +136,7 @@ impl Suns {
         for (name, map) in NAMES.iter().zip(&maps) {
             data.pictures.insert((*name).to_string(), map.clone());
         }
-        Ok(Suns { maps, beside: false, sees, groups, places: None, strewn, lain: [None, None], clock: None })
+        Ok(Suns { maps, beside: false, sees, groups, places: None, strewn, lain: [None, None], clock: None, begun: None })
     }
 
     /// Those lying in a map told to the card.
@@ -139,7 +145,7 @@ impl Suns {
         if self.lain[k].as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
             self.lain[k] = Some(device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("the things in a sun's map"),
-                size: (bytes.len() as u64).next_power_of_two().max(1 << 16),
+                size: (bytes.len() as u64).next_power_of_two().max(ROOM[1]),
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }));
@@ -199,7 +205,7 @@ impl Suns {
         if self.places.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
             self.places = Some(device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("the trees in the sun's map"),
-                size: (bytes.len() as u64).next_power_of_two().max(1 << 16),
+                size: (bytes.len() as u64).next_power_of_two().max(ROOM[0]),
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }));
@@ -218,8 +224,14 @@ impl Suns {
             trees.draw_with(&mut p, places, runs);
             self.strew(&mut p, (programs, shared, things), 0, lying.1);
         }
-        self.timed(queue, encoder, 0, timed);
+        self.begun = Some((encoder, timed));
         true
+    }
+    /// And sent, all that casts into it drawn.
+    fn sent(&mut self, queue: &wgpu::Queue) {
+        if let Some((encoder, timed)) = self.begun.take() {
+            self.timed(queue, encoder, 0, timed);
+        }
     }
     /// The far map drawn again: the tiles of trees within it, each tree by its pictures turned to the sun.
     pub fn far(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), by: (&Programs, &[wgpu::BindGroup; 3], &Trees, &Things), see: &[f32; 16], tiles: &[u64], lying: Strewn<'_>) -> bool {
@@ -265,6 +277,24 @@ impl crate::scene::Scene {
     /// The far one, with the tiles of trees within it.
     pub fn trees_shade_far(&mut self, card: (&wgpu::Device, &wgpu::Queue), points: ([u32; 2], bool), see: &[f32; 16], tiles: &[u64], lying: Strewn<'_>) -> bool {
         self.sunned(card.0, points) && self.suns.as_mut().is_some_and(|s| s.far(card, (&self.programs, &self.groups.shared, &self.trees, &self.things), see, tiles, lying))
+    }
+    /// What casts its shadow of its own added to the sun's near map (or the other sun's, `onto`), just begun again as the light sees by `see`: the gate, its
+    /// DHD, him on foot, the jumper.
+    pub fn casts(&mut self, card: (&wgpu::Device, &wgpu::Queue), onto: usize, see: &[f32; 16]) {
+        let Some((mut encoder, timed)) = self.suns.as_mut().and_then(|s| s.begun.take()) else { return };
+        self.gate_cast(card, &mut encoder, onto, see);
+        self.dhd_cast(card, &mut encoder, onto, see);
+        self.person_cast(card, &mut encoder, onto, see);
+        self.ship_laid(&mut encoder, crate::ship::Onto::Cast(onto), false);
+        if let Some(s) = &mut self.suns {
+            s.begun = Some((encoder, timed));
+        }
+    }
+    /// That map sent to the card, all that casts into it in it.
+    pub fn shade_sent(&mut self, queue: &wgpu::Queue) {
+        if let Some(s) = &mut self.suns {
+            s.sent(queue);
+        }
     }
     /// Whether the sun's maps are on the card: till then nothing is to be read as in their shadow.
     pub fn suns_there(&self) -> bool {

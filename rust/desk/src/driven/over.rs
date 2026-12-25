@@ -83,7 +83,7 @@ impl Over {
                 if self.frames < 2 {
                     return Some(Poll::Pending);
                 }
-                near(f, *radii);
+                f.near_its_sun(*radii);
                 self.holds = true;
                 Poll::Ready(Ok("its worlds' clock held, till another world, a place or an hour is asked".into()))
             }
@@ -167,23 +167,26 @@ pub fn facing(f: &Flown, wide: u32) -> Facing {
 pub fn way(f: &Flown) -> [f64; 2] {
     [crate::whereabouts::heading(f, &f.at), -f.at.pitch.to_degrees()]
 }
-/// The eye, flying, on the way from the world's middle to its sun, so many of that sun's radii from its middle.
-pub fn near(f: &mut Flown, radii: f64) {
-    let h = &f.over.light.hour.heavens;
-    let (up, y) = (h.sun, h.sun_far - radii * f.over.light.sky.sun_across(h) - f.over.radius());
-    if f.seated {
-        put_flown(f, up, y);
-        // (Its nose to the sun, which is over that place.)
-        if let Some(p) = f.ship.as_mut() {
-            p.flying.ship.q = sim::aloft::quat_of([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]);
+impl Flown {
+    /// The eye, flying, on the way from the world's middle to its sun, so many of that sun's radii from its middle.
+    pub(crate) fn near_its_sun(&mut self, radii: f64) {
+        let f = self;
+        let h = &f.over.light.hour.heavens;
+        let (up, y) = (h.sun, h.sun_far - radii * f.over.light.sky.sun_across(h) - f.over.radius());
+        if f.seated {
+            put_flown(f, up, y);
+            // (Its nose to the sun, which is over that place.)
+            if let Some(p) = f.ship.as_mut() {
+                p.flying.ship.q = sim::aloft::quat_of([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]);
+            }
+            return;
         }
-        return;
+        if f.walks {
+            f.walk();
+        }
+        f.at = world::moment::At { up, y, yaw: f.at.yaw, pitch: f.at.pitch, roll: 0.0 };
+        f.over.follow(&mut f.at);
     }
-    if f.walks {
-        f.walk();
-    }
-    f.at = world::moment::At { up, y, yaw: f.at.yaw, pitch: f.at.pitch, roll: 0.0 };
-    f.over.follow(&mut f.at);
 }
 
 /// The eye put over a latitude and longitude, so high over its ground, flying, as `--at` puts it.

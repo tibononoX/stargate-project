@@ -14,7 +14,7 @@ use crate::flown::Flown;
 use crate::told::which;
 
 mod alone;
-use alone::{anew, boarded, drawn, held, near_told, parked, ridden, stood};
+use alone::{anew, boarded, by_its_sun, drawn, held, near_told, parked, ridden, stood};
 
 /// A view: its name, where (latitude and longitude, degrees; none: by the gate), the hour its gate's clock shows, how high over its ground (m), turned
 /// left and down (degrees); `stone` in the place of left: 2.5 m from the sunk stone near there whose soil shows best, looking at it (`lips.rs`).
@@ -192,10 +192,7 @@ pub fn seen(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, views: &
             boarded(f, far);
             f.settled(card, pool, scene)?;
         }
-        if let Some(radii) = v.with.near {
-            crate::driven::over::near(f, radii);
-            f.settled(card, pool, scene)?;
-        }
+        by_its_sun(card, pool, (f, scene), v.with.near)?;
         if v.with.beside {
             // (Told where they are now, by the jumper's own beat.)
             near_told(f);

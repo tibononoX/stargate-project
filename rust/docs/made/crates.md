@@ -5,19 +5,19 @@ Made from the code by `tools docs`, never by hand.
 | Crate | Stands on | Built or tried with | Files | Lines |
 |---|---|---|---|---|
 | `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 177 | 25720 |
-| `base` |  |  | 19 | 3560 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 228 | 50588 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 379 | 27591 |
+| `base` |  |  | 20 | 3613 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 231 | 50892 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 380 | 27744 |
 | `forms` | `base`, `rules` | `today` | 225 | 43462 |
 | `frames` | `draw`, `packet`, `ui` |  | 25 | 6315 |
 | `make` |  |  | 13 | 2181 |
 | `overview` | `ui` |  | 87 | 20063 |
 | `packet` |  |  | 4 | 284 |
 | `rules` | `base` | `today` | 83 | 16543 |
-| `sim` | `base`, `rules`, `forms` | `today` | 119 | 23075 |
+| `sim` | `base`, `rules`, `forms` | `today` | 119 | 23076 |
 | `site` |  | `base`, `desk`, `sound` | 7 | 440 |
 | `sound` | `base`, `rules` |  | 102 | 21292 |
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 98 | 11508 |
 | `ui` | `base`, `packet`, `rules`, `sim` |  | 33 | 10088 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 240 | 42227 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 241 | 42328 |

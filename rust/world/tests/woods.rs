@@ -106,3 +106,28 @@ fn a_trunk_is_as_thick_as_its_kind_and_age() {
     assert!((trunk_of(&feet, oak + 3) - 1.6 * 0.75).abs() < 1e-6, "its world's own oak, old");
     assert!((trunk_of(&feet, Kind::Birch as usize * AGES + 2) - TRUNK[Kind::Birch as usize]).abs() < 1e-12, "none of its own: by hand");
 }
+
+/// The tiles round a place asked one at a time are those of its list, and the list is all whose nearest side is within reach: none missing, the nearest first.
+#[test]
+fn a_tile_within_reach_is_one_of_the_list_s() {
+    use world::patch::around::Around;
+    use world::patch::trees::{Tile, What};
+    let pool = Pool::for_this_computer();
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
+    let mut near = Vec::new();
+    for (up, reach) in [([0.0, 1.0, 0.0], 5000.0), ([0.6, 0.64, 0.48], 900.0), ([0.7071, 0.70710678, 0.001], 2500.0)] {
+        for what in [What::Trees, What::Big] {
+            let a = Around::of(&p, up, reach, what);
+            a.list(&mut near);
+            assert!(near.len() > 4, "{} within {reach} m", near.len());
+            assert!(near.iter().all(|t| a.holds(*t)), "one of the list's asked alone");
+            let at = near[0];
+            let far = |t: &Tile| (t.i - at.i).pow(2) + (t.j - at.j).pow(2);
+            assert!(near.is_sorted_by_key(far), "the nearest first");
+            let wide = near.iter().map(|t| (t.i - at.i).abs().max((t.j - at.j).abs())).max().unwrap();
+            let all = (-2 * wide..=2 * wide).flat_map(|j| (-2 * wide..=2 * wide).map(move |i| Tile { i: at.i + i, j: at.j + j, ..at }));
+            assert_eq!(all.filter(|t| a.holds(*t)).count(), near.len(), "none held that the list has not");
+            assert!(!a.holds(Tile { face: (at.face + 1) % 6, ..at }), "none of another face's");
+        }
+    }
+}

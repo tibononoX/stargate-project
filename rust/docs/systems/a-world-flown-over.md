@@ -23,6 +23,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 - `desk/src/forest.rs`, `desk/src/lain.rs`, `desk/src/bent.rs`
 - `desk/src/afield.rs`
 - `desk/src/sight.rs`
+- `desk/src/spread.rs`, `desk/src/gate_ahead.rs`
 - `desk/src/groups.rs`, `desk/src/crowns.rs`, `desk/src/canopy.rs`
 - `desk/src/blossom.rs`
 - `desk/src/lips.rs`
@@ -66,7 +67,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 
 **Shown as a viewer asks** (`posed.rs`, 2026-12-22): `Flown::posed` (`Posed`: the jumper's look and level, the gate's ring, chevrons and footing (`gate_high`), the DHD lit, the man at a spot; the eye then not kept over the ground), none in the game: [the Model Viewer](the-model-viewer.md); `Flown::ship_level`, `dhd_foot`.
 
-Door sum: `227c9583`
+Door sum: `6113fb71`
 
 ## In and out
 

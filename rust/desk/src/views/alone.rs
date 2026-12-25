@@ -77,6 +77,12 @@ pub(super) fn anew(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, (
     }
     Ok(())
 }
+/// Put so many of its sun's radii from that sun, if the view asks for it, as an open copy's `near` does.
+pub(super) fn by_its_sun(card: &Card, pool: &Pool, (f, scene): (&mut Flown, &mut Scene), radii: Option<f64>) -> Result<(), String> {
+    let Some(radii) = radii else { return Ok(()) };
+    f.near_its_sun(radii);
+    f.settled(card, pool, scene).map(|_| ())
+}
 /// One in the jumper's pilot's seat where the eye was put, flying level the way it looked, looking so far down; or outside it, `far` off.
 pub(super) fn boarded(f: &mut Flown, far: f64) {
     let (at, chart) = (f.at, f.over.under.chart);

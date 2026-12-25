@@ -48,42 +48,52 @@ impl<A: Send + 'static, B: Send + 'static> Laying<A, B> {
 }
 /// What the card may still draw from in the frames sent already, let go of on a job's thread once none of them does: let go of at once, its last holder
 /// was the card's list of those frames, and the frame that next looked there gave back a world's gigabyte itself (456 ms, 2026-12-25).
-pub struct Leaving<T>(Option<(T, u32)>);
+/// Each when its own time comes, one a frame.
+pub struct Leaving<T>(std::collections::VecDeque<(T, u32)>);
 /// So many frames after its last: more than are ever on their way to the window.
 const GONE: u32 = 12;
 impl<T> Default for Leaving<T> {
     fn default() -> Self {
-        Leaving(None)
+        Leaving(Default::default())
+    }
+}
+impl<T> Leaving<T> {
+    pub fn let_go(&mut self, what: T) {
+        self.0.push_back((what, 0));
+    }
+    /// A frame more: the first of them, if its time has come.
+    fn gone(&mut self) -> Option<T> {
+        self.0.iter_mut().for_each(|w| w.1 += 1);
+        self.0.pop_front_if(|w| w.1 > GONE).map(|w| w.0)
     }
 }
 #[cfg(not(all(target_arch = "wasm32", target_feature = "atomics")))]
 impl<T: Send + 'static> Leaving<T> {
-    pub fn let_go(&mut self, pool: &Pool, what: T) {
-        let before = self.0.replace((what, 0));
-        if before.is_some() {
-            drop(beside(pool, Need::Ahead, move || drop(before)));
-        }
-    }
-    /// A frame more.
+    /// A frame more: what may go let go of on a job's thread.
     pub fn beat(&mut self, pool: &Pool) {
-        if let Some((_, frames)) = &mut self.0 {
-            *frames += 1;
-        }
-        let gone = self.0.take_if(|w| w.1 > GONE);
-        if gone.is_some() {
+        if let Some(gone) = self.gone() {
             drop(beside(pool, Need::Ahead, move || drop(gone)));
         }
     }
 }
 #[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
 impl<T> Leaving<T> {
-    pub fn let_go(&mut self, _: &Pool, what: T) {
-        self.0 = Some((what, 0));
-    }
     pub fn beat(&mut self, _: &Pool) {
-        if let Some((_, frames)) = &mut self.0 {
-            *frames += 1;
-        }
-        self.0.take_if(|w| w.1 > GONE);
+        self.gone();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// All let go of at once goes some frames on, one a frame, none forgotten nor before its time.
+    #[test]
+    fn what_is_left_goes_one_a_frame_once_no_frame_draws_from_it() {
+        let mut l = Leaving::default();
+        (0..3).for_each(|k| l.let_go(k));
+        let gone: Vec<Option<i32>> = (0..GONE + 5).map(|_| l.gone()).collect();
+        assert!(gone[..GONE as usize].iter().all(Option::is_none));
+        assert_eq!(gone[GONE as usize..], [Some(0), Some(1), Some(2), None, None]);
     }
 }
