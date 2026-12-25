@@ -80,7 +80,7 @@ pub const GROUPS: [(&str, &[Row]); 4] = [
             row(26, "How thick", [0.4, 2.5], 0.05, " ×"),
             none(row(27, "Streaming on", [0.0, 2.0], 0.05, " ×"), "none"),
             row(28, "The bands last", [1.0, 15.0], 0.5, " s"),
-            row(29, "Its bends meanwhile", [1.0, 4.0], 0.05, " × wider"),
+            row(29, "Its bends meanwhile", [1.0, 4.0], 0.05, " ×"),
             row(30, "How wide they are", [0.2, 2.5], 0.05, " ×"),
             row(31, "How bright the bands", [0.0, 2.5], 0.05, ""),
             row(32, "How pale a blue", [0.0, 1.0], 0.05, ""),
