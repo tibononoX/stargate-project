@@ -93,7 +93,7 @@ fn the_card_is_given_what_today_s_is() {
         // (The light round the eye is worked out before that opens: as it was when the sky's picture was drawn.)
         let drawn_at = adapt / given(&view, "u_skyHdr").0[1];
         let mut f: Box<Frame> = Box::new(Frame::zeroed());
-        sky.give(&hour, &eye, &Seen { adapt, drawn_at, stars: 1.0, sun_seen: 1.0, look: None }, &mut f);
+        sky.give(&hour, &eye, &Seen { adapt, drawn_at, stars: 1.0, suns_seen: [1.0; 3], look: None }, &mut f);
         let mut tones = Box::new([[0.0; 3]; 192]);
         sky.tones.now(hour.season, &mut tones);
         sky.give_seasons(&hour, &tones, &mut f);
@@ -136,7 +136,7 @@ fn the_land_is_seen_through_its_gas_alone() {
     let (p, mut sky) = world(Which::gate(3000), &pool);
     let time = time_at(&p.gate.env.day, 10.0, 0.0, 1.765e12);
     let eye = Eye { y: 2000.0, high: 2000.0, aloft: Some(2000.0 / sky.radius), ..Eye::GATE };
-    let seen = Seen { adapt: 1.0, drawn_at: 1.0, stars: 1.0, sun_seen: 1.0, look: None };
+    let seen = Seen { adapt: 1.0, drawn_at: 1.0, stars: 1.0, suns_seen: [1.0; 3], look: None };
     for from_high in [true, false] {
         sky.from_high = from_high;
         let mut hour = Hour::default();

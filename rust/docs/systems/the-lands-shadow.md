@@ -2,18 +2,20 @@
 
 ## Job
 
-Hills shading the land: when their shadow is drawn again, of which pieces, how it is seen from the light and looked up from the eye.
+Hills shading the land, and the air behind them: when their shadow is drawn again, of which pieces, how it is seen from the light and looked up from the eye.
 **Not its job**: the shadows of what stands on the land (phase 4); how a pixel reads it ([the light that falls](the-light-that-falls.md), `landOpen`).
 
 ## Owns
 
 - `world/src/pieces/shade.rs`
+- `world/src/pieces/air_shade.rs`
 - `draw/src/shade.rs`
+- `draw/shaders/falls/airs.wgsl`
 - `draw/shaders/pass/shade_corners.wgsl`
 
-**Door**: `pieces::shade::Shade` (`beat`, `quarters`, `see`, `draws`, `owes`: whether what is there is yet to be drawn again, for a picture that waits for it; owed, never drawn, while its land's `lacks`), `By`, `SIDE`; `draw::shade::Shade` (`new`, `draw`).
+**Door**: `pieces::shade::Shade` (`beat`, `quarters`, `see`, `draws`, `owes`: whether what is there is yet to be drawn again, for a picture that waits for it; owed, never drawn, while its land's `lacks`), `By`, `SIDE`; `pieces::air_shade::AirShade` (`on`, `beat`, `anew`; the same three), `SIDE`; `draw::shade`: `Shade` (`new`, `draw`), `LAND`, `AIR` (which picture, its side), `AIR_SEES`, `AirSees`; in the shaders `landInAir_`.
 
-Door sum: `0777c23b`
+Door sum: `fd9d0f6e`
 
 ## In and out
 
@@ -25,6 +27,8 @@ In: the light's way and brightness, the eye, the ground under it; when each piec
 - Drawn again once the eye has gone a fiftieth of its height (of 2 km at the least, `GONE`), any way, once it should reach otherwise (`OTHER`), as pieces come and while they turn from their parents' shape into their own, when its light begins or ceases to shine, or as the sun has turned enough to move a mountain's shadow by a point: 0.03 s after the last at the soonest. While pieces are waited for: a quarter of a second (`WAITS`). From 1,000 km up it fades, and is gone at 2,500 km, where the forms a pixel hides shade the land (`hiddenShade`).
 - Its pieces: those there already, none finer than some 30 m between points, whether the eye sees them or not. What it lacks out of the eye's sight is made too, as fine as near the ground, once all in sight is and while there is room (`round.rs`, `shading`; one in sight as well counts once against the room, ticket 130): the mountains behind one threw the shade of whatever coarse shape the way there had left.
 - Read three quarters of its point off the ground (`landOpen`), 30 m where it reaches 40 km. The sea alone, level all over, reads it held to its own plane (`seaOpen`, `open_sea.wgsl` and the near kinds): under a low sun it lay in its own shade here and there, in triangles seen on its ice (ticket 91).
+
+- **The far air's own** (`air_shade.rs`, `falls/airs.wgsl`; [the new light](../../../docs/rust-plan/15-the-new-light.md), L4a: with the new light and in flight alone): a second picture, wider and coarser, 100 km each way at the least, twelve times the eye's height, 1,000 km at the most, of the pieces that are there, none asked for. Seen by the star alone, whatever lights the ground, and for as long as it lights the air before the eye. `landInAir_` lays, for each step of the `airLight` that comes next, how much of the star's own light the land lets through to it, asked at four places along the step; that share alone is taken from what the air scatters once. Asked by the far air's picture (`pass_air`) and by the far trees' dots, which sum their own air.
 
 ## What is modular
 

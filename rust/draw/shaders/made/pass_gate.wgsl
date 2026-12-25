@@ -111,7 +111,7 @@ fn main_() {
     + reflects(c) * lampsFall_(v_world - fr.u_eyeAt, out_, 0.0, t2_);
   let seen_: vec3f = asSeen(lit * v_shine_gate.xyz + v_air_gate.xyz);
   if (inLight()) {
-    o = vec4f(dithered(seen_ + select(vec3f(0.0), glows_(glow, LAMP_PAINTED_, LAMP_CD_) * v_shine_gate.xyz, part == 5 || part == 6)), 1.0);
+    o = vec4f(dithered(seen_ + select(vec3f(0.0), glows_(glow) * v_shine_gate.xyz, part == 5 || part == 6)), 1.0);
     return;
   }
   o = vec4f(min(seen_ + glow * (1.0 - 0.5 * v_air_gate.w), vec3f(1.0)), 1.0);
