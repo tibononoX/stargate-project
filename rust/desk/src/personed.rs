@@ -79,6 +79,25 @@ impl Personed {
         let at = self.walker.as_ref().map(|w| sim::person::body::point_of(w, &self.model, forms::person::skeleton::bone::UPPER_CHEST, p))?;
         Some(self.held.map_or(at, |h| h.at(at)))
     }
+    /// His outline as he stands now, in the plane of a gate's water (its own frame: to its side, over its ground, m): his limbs, each a line and how thick.
+    pub fn outline(&self) -> Option<crate::crossing::Limbs> {
+        use forms::person::skeleton::{Sided as S, bone, reference, sided};
+        let w = self.walker.as_ref()?;
+        let at = |b: usize| [w.pose.at[b][0], w.pose.at[b][1]];
+        let [hx, hy, hz] = reference(bone::HEAD);
+        let crown = sim::person::body::point_of(w, &self.model, bone::HEAD, [hx, hy + 0.11, hz]);
+        let (mut limbs, mut thick) = ([[0.0; 4]; draw::through::LIMBS], [0.0; draw::through::LIMBS]);
+        let of = |s: S, side: usize| at(sided(s, side));
+        let trunk = [(at(bone::HIPS), at(bone::NECK), 0.135), (at(bone::HEAD), [crown[0], crown[1]], 0.095), (of(S::UpperArm, 0), of(S::UpperArm, 1), 0.08), (of(S::UpperLeg, 0), of(S::UpperLeg, 1), 0.10)];
+        let sides = [0, 1].into_iter().flat_map(|k| {
+            [(S::UpperArm, S::LowerArm, 0.055), (S::LowerArm, S::Hand, 0.045), (S::Hand, S::Fingertips, 0.04), (S::UpperLeg, S::LowerLeg, 0.085), (S::LowerLeg, S::Foot, 0.06), (S::Foot, S::Toes, 0.05)].map(|(a, b, r)| (of(a, k), of(b, k), r))
+        });
+        for (k, (a, b, r)) in trunk.into_iter().chain(sides).enumerate() {
+            limbs[k] = [a[0], a[1], b[0], b[1]].map(|v| v as f32);
+            thick[k] = (r * self.model.size) as f32;
+        }
+        Some((limbs, thick))
+    }
     /// What he did as he last moved, where he is reckoned.
     pub fn did(&self) -> &[Did] {
         self.walker.as_ref().map_or(&[], |w| &w.did[..])

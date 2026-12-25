@@ -59,6 +59,13 @@ pub fn made_blind(queue: &wgpu::Queue, into: &wgpu::Buffer, f: &world::given::Fr
     ([g.x * g.w, g.y * g.w, g.z * g.w, 0.0], suns.map(|s| [s.x, s.y, s.z, s.w]))
 }
 
+/// None of it laid this frame, whatever was told: where the sun is not what the eye sees (`through.rs`).
+pub fn none_laid(queue: &wgpu::Queue, into: &wgpu::Buffer) {
+    for at in [core::mem::offset_of!(Block, on), core::mem::offset_of!(Block, glows), core::mem::offset_of!(Block, glare) + 12] {
+        queue.write_buffer(into, at as u64, &[0; 4]);
+    }
+}
+
 /// What they are told for a view `see` (column after column) of a window so large: the sun's way `sun` in the land's frame (its fourth: its radius, 0 none),
 /// the colour of its light through what stands as strong as it is laid (`Moment.shafts`), the suns' glare (`made_blind`). Whether the light through what
 /// stands is drawn, and whether anything is laid.
