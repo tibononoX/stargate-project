@@ -9,6 +9,8 @@ put them in"), by [step](06-the-steps.md#the-steps). Judged by the owner's ear s
 
 - **Real birds** (2026-12-25, the owner: "Also yes for this"): the notes of 13 day birds, two owls, a poorwill, a wolf pack, an elk, a bison and two frogs, put together anew: a species is one
   singer, its pitch and pace moved for good, its own few tunes. Alien woods, roars, whoops, insects and the other frogs stay made.
+- **Heard in an open copy**: world 500's savanna at six in the morning, on foot: a step every 0.35 s at a walk, every 0.27 s at a run, some 10 dB over the insects and the surf, the grass brushed with each;
+  a jump's push and its landing; a tit's two notes and a sparrow's song over them. On world 200, whose air hums at 66 dB, one's steps are all but lost in it: the world's own hum to be judged by ear.
 
 - **Each bird has its own songs**, its species' for good, sung a little otherwise each time; each world's and each cover's birds have others. Eight kinds: whistlers, trillers, warblers, sparrows' chirps, doves, crows, gulls' cries, shore birds' pipes.
 - **To judge**: whether a wood at dawn sounds of birds; whether one's song comes back too often; the crow, which has two caws only, and the wolves, one pack's howl of eight seconds.
