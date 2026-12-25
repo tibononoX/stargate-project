@@ -41,6 +41,8 @@ pub struct Heard {
     ticked: f64,
     rises: bool,
     beats: u32,
+    /// Its world is being loaded: nothing is heard.
+    waits: bool,
     /// No device plays it: mixed and kept here, to be written (a copy given orders); when it was last mixed, s.
     taped: Option<(Taped, f64)>,
 }
@@ -98,6 +100,7 @@ impl Heard {
             ticked: 0.0,
             rises: false,
             beats: 0,
+            waits: false,
         }
     }
     /// The player's sound settings, heard from the next beat.
@@ -118,7 +121,9 @@ impl Heard {
     }
     /// What was done on the screens: a screen opened or shut before a press, which it came by; a bar moved, some fifteen times a second at the most.
     pub fn screens(&mut self, did: ui::Did) {
-        let kind = if did.opened {
+        let kind = if self.waits {
+            return;
+        } else if did.opened {
             HitKind::Opens
         } else if did.shut {
             HitKind::Shuts
@@ -144,7 +149,7 @@ impl Heard {
         self.aloud.hearing.silence(on);
     }
 
-    /// A frame, at `s` seconds by a clock that only ever goes on. (It was given the one the frames' figures are told by, begun again every half second, so nothing
+    /// A frame, at `s` seconds by a clock that only ever goes on; nothing while its world is being loaded. (It was given the one the frames' figures are told by, begun again every half second, so nothing
     /// heard was ever over: some twenty steps on, nothing else had a voice; nor was the land round the ear asked again.)
     pub fn beat(&mut self, f: &Flown, s: f64) -> &mut Heard {
         self.beat_by(f, s, f.trip.ridden().map(|t| (t, f.trip.going())))
@@ -156,6 +161,19 @@ impl Heard {
             (self.gate, self.jumper, self.way) = (GateLoops::default(), Jumper::default(), water::Way::default());
         }
         self.beats = self.beats.wrapping_add(1);
+        self.waits = f.loading().is_some();
+        if self.waits {
+            self.aloud.hearing.waits();
+        } else {
+            self.all_heard(f, s, ride);
+        }
+        if let Some((t, was)) = &mut self.taped {
+            t.goes((s - was.min(s)).min(0.5));
+            *was = s;
+        }
+        self
+    }
+    fn all_heard(&mut self, f: &Flown, s: f64, ride: water::Ride) {
         let there = There::of(f);
         if self.world != Some(there.world.seed) {
             self.world = Some(there.world.seed);
@@ -180,11 +198,6 @@ impl Heard {
         self.ride_heard(ride.map(|r| r.0));
         self.ship_heard(f, s);
         self.body_heard(f, (underfoot, stands), drowned);
-        if let Some((t, was)) = &mut self.taped {
-            t.goes((s - was.min(s)).min(0.5));
-            *was = s;
-        }
-        self
     }
     fn gate_heard(&mut self, f: &Flown, now: f64) {
         let Some((g, d)) = f.gated.as_ref().and_then(|g| Some((g, g.dialled.as_ref()?))) else {

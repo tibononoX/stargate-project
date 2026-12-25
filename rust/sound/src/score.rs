@@ -1,5 +1,6 @@
 //! What is heard, on the game's side: each sound's way to the ear worked out, the loudest at the ear keeping their voices (the rest counted, not
 //! played), the wide sounds placed from the land, the living things calling as their hour and warmth say; all sent to the mixer as orders.
+mod begun;
 mod calm;
 mod crowds;
 mod near;
@@ -191,8 +192,7 @@ pub struct Hearing {
     wide_now: [Heard; BEDS],
     /// What lasts at the ear, all of it together, dB SPL.
     pub lasting: f32,
-    /// All of it silenced (`silent`): what the mixer was last told.
-    silent: bool,
+    begun: begun::Begun,
     living: Living,
     /// What keeps the world out of the ear (`shut_in`, `beyond`).
     shut: shut::Shut,
@@ -251,7 +251,7 @@ impl Hearing {
             bed_db: [UNHEARD; BEDS],
             wide_now: [beds::NONE; BEDS],
             lasting: UNHEARD,
-            silent: false,
+            begun: begun::Begun::default(),
             living: Living::default(),
             shut: shut::Shut::default(),
             due: Vec::new(),
@@ -289,13 +289,7 @@ impl Hearing {
         self.beds_on = [false; BEDS];
         self.banks = near::Waters::default();
         self.room_at = -1.0;
-        self.silent = false;
-    }
-    /// All of it silenced where it is, or going on from there: for what is heard while its world waits, which would else sound on as it was last told.
-    pub fn silence(&mut self, on: bool) {
-        if self.silent != on && self.tx.push(Order::Out(if on { 0.0 } else { 1.0 })).is_ok() {
-            self.silent = on;
-        }
+        self.begun.told = 1.0;
     }
     /// Speakers or headphones changed.
     pub fn set_ears(&mut self, ears: Ears) {
@@ -566,7 +560,7 @@ impl Hearing {
             _ => s.heard,
         });
         self.lasting = sum(lasting.chain(self.bed_db.iter().copied()));
-        self.ear.hear(self.lasting, dt);
+        self.gets_used(dt);
     }
     /// Those whose time is over let go.
     fn ended(&mut self) {
