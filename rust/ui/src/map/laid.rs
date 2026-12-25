@@ -119,6 +119,7 @@ pub fn kind(x: &SystemBody) -> String {
             Some((StellarKind::Supergiant, c)) => format!("{c:?}-class supergiant"),
             Some((StellarKind::WolfRayet, _)) => "Wolf-Rayet star".into(),
             Some((StellarKind::NeutronStar, _)) => "neutron star".into(),
+            Some((StellarKind::BlackHole, _)) => "black hole".into(),
             Some((k, _)) => format!("{k:?}").to_lowercase(),
             None => "star".into(),
         },

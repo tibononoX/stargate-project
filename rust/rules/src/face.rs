@@ -197,6 +197,27 @@ pub struct Flare {
     pub light: f64,
     pub color: V3,
 }
+/// The gas a storm throws off its star as it flares, on its way: the very cloud that brings the aurora when it comes (`Flares::crosses`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Thrown {
+    /// Where it left, as `Flare::at`; which way its arch lies there, radians from along the star's turning.
+    pub at: [f64; 2],
+    pub lies: f64,
+    /// How far its top is over the star's ground, in the star's radii.
+    pub out: f64,
+    /// Its storm's strength.
+    pub strength: f64,
+}
+/// The loops a storm's flare leaves standing on its star, down which its gas rains for hours of life once it cools.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rained {
+    /// Where, and which way they lie: as `Thrown`, for they stand where its gas left.
+    pub at: [f64; 2],
+    pub lies: f64,
+    /// How long since the flash, in hours of life: up to `RAINS`.
+    pub hours: f64,
+    pub strength: f64,
+}
 /// Which of a system's stars flares at its gate's world, and by what clock: the one whose wind its field feels most (`SpaceWeather::of`). Kept; asked each beat.
 #[derive(Clone, Copy, Debug)]
 pub struct Flares {
@@ -205,6 +226,8 @@ pub struct Flares {
     pub star: usize,
     /// How far, AU.
     distance: f64,
+    /// How wide its star, its radius in AU.
+    radius: f64,
     /// The most a flare adds, the star's own light = 1.
     most: f64,
     surface: f64,
@@ -227,6 +250,22 @@ const LEAST: f64 = 0.35;
 const FAINTEST: f64 = 1e-6;
 /// The numbers of where a flare stands: a stream of its own.
 const PLACE: u32 = 2031;
+/// Where one made to order does.
+const ORDERED_AT: [f64; 2] = [0.86, 0.15];
+/// How long the loops a flare leaves stand and rain, hours of life (19 July 2012: the better part of a day, most of it in the first ten hours).
+pub const RAINS: f64 = 10.0;
+/// The Sun's radius, AU.
+const SUN_RADIUS: f64 = 1.0 / 215.03;
+/// A storm's gas is seen from so far over its star's ground to so far, in its radii: past that it is too thin.
+const THROWN_FROM: f64 = 0.03;
+pub const THROWN_SEEN: f64 = 12.0;
+/// How high it stands by the time it has its speed, in radii; how much of its way at that speed it has been swelling for at the flash.
+const LOOSE: f64 = 0.35;
+const SWELLS: f64 = 0.9;
+/// How far gas is, `x` the way it would have gone since the flash had it always had its speed: a soft start of that line.
+fn gone(x: f64) -> f64 {
+    if x > 20.0 * LOOSE { x } else { LOOSE * log(1.0 + exp(x / LOOSE)) }
+}
 
 /// How strong a flare is, `t` in the time it stays over half its height: up as fast as it falls to half, then slower (Davenport and others, 2014, for the
 /// fall); 0 once 12 of them have passed.
@@ -263,7 +302,7 @@ impl Flares {
         }
         let most = most_of(star.temperature);
         let at = system.stars.iter().position(|s| s.id == star.id)?;
-        Some(Flares { weather: SpaceWeather::of(system, seed), star: at, distance, most, surface: surface(star.temperature), seed })
+        Some(Flares { weather: SpaceWeather::of(system, seed), star: at, distance, radius: star.radius * SUN_RADIUS, most, surface: surface(star.temperature), seed })
     }
     /// What its wind takes to reach the gate's world, ms: the stronger, the sooner.
     fn crosses(&self, strength: f64) -> f64 {
@@ -291,12 +330,59 @@ impl Flares {
             }
         }
         let (light, slot, strength) = best?;
+        let kelvin = burns_at(strength);
+        Some(Flare { at: self.stands(slot).0, wide: patch(light, self.surface, surface(kelvin)), light, color: glow_color(kelvin) })
+    }
+    /// Where a slot's flare stands, as `Flare::at`; which way its gas lies.
+    fn stands(&self, slot: i64) -> ([f64; 2], f64) {
         let mut random = Stream::new(self.seed.wrapping_mul(2_654_435_761) ^ (slot as u32).wrapping_mul(40503), PLACE);
         // (On the side the planet sees, or its storm would go elsewhere; in the spots' belts.)
         let along = random.between(-0.6, 0.6);
         let north = random.between(0.1, 0.45) * if random.share() < 0.5 { -1.0 } else { 1.0 };
-        let kelvin = burns_at(strength);
-        Some(Flare { at: [along, north], wide: patch(light, self.surface, surface(kelvin)), light, color: glow_color(kelvin) })
+        ([along, north], random.between(-1.4, 1.4))
+    }
+    /// How far a storm's gas is over its star's ground so long after its flash, ms, in the star's radii: it swells, breaks loose at the flash, then goes at the
+    /// speed its wind crosses at, so that it comes to the planet as the storm begins.
+    pub fn gone(&self, strength: f64, after: f64) -> f64 {
+        gone(after * self.distance / (self.crosses(strength) * self.radius))
+    }
+    /// The last gas its storms threw, while it can be seen: from its first swelling till it is `THROWN_SEEN` radii out.
+    pub fn thrown(&self, now: f64) -> Option<Thrown> {
+        // (A flash is so long before its storm begins, a storm at its height a slot after that at most: as in `at`.)
+        let one = |strength: f64| self.crosses(strength) * self.radius / self.distance;
+        let (soonest, latest) = (now - THROWN_SEEN * one(0.0) + self.crosses(1.0), now + SWELLS * one(0.0) + self.crosses(0.0));
+        let mut last: Option<(f64, i64, f64)> = None;
+        for slot in SpaceWeather::slot(soonest)..=SpaceWeather::slot(latest) + 1 {
+            let Some(storm) = self.weather.from_its_star(slot) else { continue };
+            let flash = self.flash(&storm);
+            if last.is_none_or(|l| flash > l.0) && (THROWN_FROM..THROWN_SEEN).contains(&self.gone(storm.strength, now - flash)) {
+                last = Some((flash, slot, storm.strength));
+            }
+        }
+        let (flash, slot, strength) = last?;
+        let (at, lies) = self.stands(slot);
+        Some(Thrown { at, lies, out: self.gone(strength, now - flash), strength })
+    }
+    /// The loops its last storm's flare left, while they rain.
+    pub fn rained(&self, now: f64) -> Option<Rained> {
+        let hour = HOUR * LIFE;
+        // (A storm begins as long after its flash as its wind takes: in one of these slots.)
+        let (soonest, latest) = (now - RAINS * hour + self.crosses(1.0), now + self.crosses(0.0));
+        let storms = (SpaceWeather::slot(soonest) - 1..=SpaceWeather::slot(latest) + 1).filter_map(|slot| Some((slot, self.weather.from_its_star(slot)?)));
+        let since = |storm: &Storm| (now - self.flash(storm)) / hour;
+        let (slot, storm) = storms.filter(|(_, s)| (0.0..RAINS).contains(&since(s))).min_by(|a, b| since(&a.1).total_cmp(&since(&b.1)))?;
+        let (at, lies) = self.stands(slot);
+        Some(Rained { at, lies, hours: since(&storm), strength: storm.strength })
+    }
+    /// Those of a flare made to order, the greatest storm's.
+    pub fn rained_of(&self, minutes: f64) -> Option<Rained> {
+        let hours = minutes / 60.0;
+        (0.0..RAINS).contains(&hours).then_some(Rained { at: ORDERED_AT, lies: 1.3, hours, strength: 1.0 })
+    }
+    /// The gas of a flare made to order (`flare_of`), of the greatest storm's, so many minutes of life after it.
+    pub fn thrown_of(&self, minutes: f64) -> Option<Thrown> {
+        let out = self.gone(1.0, minutes * MINUTE * LIFE);
+        (THROWN_FROM..THROWN_SEEN).contains(&out).then_some(Thrown { at: ORDERED_AT, lies: 1.3, out, strength: 1.0 })
     }
 }
 
@@ -474,7 +560,7 @@ pub fn flare_of(face: &Face, adds: f64, minutes: f64) -> Option<Flare> {
         (lasts(strength), burns_at(strength))
     };
     let light = adds * burst(minutes * MINUTE * LIFE / lasts);
-    (light >= FAINTEST).then(|| Flare { at: [0.5, 0.0], wide: patch(light, face.surface, surface(kelvin)), light, color: glow_color(kelvin) })
+    (light >= FAINTEST).then(|| Flare { at: ORDERED_AT, wide: patch(light, face.surface, surface(kelvin)), light, color: glow_color(kelvin) })
 }
 /// A star's light with its flare's in it: its colour, as bright as 1; how many times brighter it is.
 pub fn with_flare(face: &Face, flare: Option<&Flare>) -> (V3, f64) {

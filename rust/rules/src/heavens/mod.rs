@@ -21,7 +21,7 @@ use crate::stars::StarLayout;
 use crate::vec3::{Vec3, add3, cross3, dot3, scale3, unit3};
 use crate::{RAD, TURN, clamp};
 
-const AU_M: f64 = AU_KM * 1000.0;
+pub const AU_M: f64 = AU_KM * 1000.0;
 /// How flat a world is by its turning, as Earth: its pull on a near moon's way.
 const J2: f64 = 1.08e-3;
 /// How far a moon's way leans off its own plane at most, degrees.
