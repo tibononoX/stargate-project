@@ -9,6 +9,7 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 
 - `sound/src/score.rs`
 - `sound/src/score/sent.rs`: what is said to the mixer, once or again
+- `sound/src/score/shut.rs`: what keeps the world from the ear: a cabin's walls, a gate's water
 - `sound/src/beds.rs`
 - `sound/src/life.rs`
 - `sound/src/covers.rs`
@@ -24,11 +25,12 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 - `desk/src/cold.rs`: how warm a place is now, its snow, its ice
 - `desk/examples/land_walk/*`: a walk on a real world with no window, heard by its biome and by its land
 - `desk/src/aloud.rs`
+- `desk/src/aloud/found.rs`: what the device is, and what the player chose over it
 - `desk/src/taped.rs`: what a copy given orders hears, kept and written
 
-**Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `ride`, `with_one`, `turned`, `shut_in`, `ear_at`, `own`, `heard_by`, `set_ears`, `silence`, `told`, `clips`, `frame`, `here`, `free`, `is_played`; its fields `levels`, `layers`, `ear`, `ears`, `wind`, `bed_db`, `lasting`, `unplayed`); `layers`: `Layer`, `Layers`, `Told`, `Place`, `Voice`, `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `Of`, `BARE`, `within`, `REACH`, `UNDERFOOT`, `Ring` (`nearest`, `all`, `flow`, `stands`), `ring`, `asked`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, `over_area`, `along_line`, the covers (`trees`, `green`, `shore`, `lake`, `breaks`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `covers`: `COVERS`, `Cover`, `CROWDS`, `Lot`, `lot_of`; `living`: `Living`, `HUMS`; `events`: `of_cue`, `cue`, `through`, `clip`, `From`, `Stands` (`upright`), `GateLoops`, `GateNow`, `Alarm`, `Jumper` (`set`, `more`, `does`, `mode`: its drive going over, `gone`), `JumperNow` (`up`: how far its engine is wound up; how hard it strains, how hard the air presses), `More`, `Body`, `body`, `brushed`, `stride`, `key`, `beep`, `chat`; desk's `round`: `Round` (`new`, `high`, `spot`), `There` (`of`, `moment`), `season_of`, `ground_of`, `boots`, `cover`, `spot_over`, `spot_on`, `spot_in`, `air_of`, `met`; `lay`: `Lay` (`beat`, `at`, `ring`, `underfoot`, `warmth`, `swing`, `whole`), `patch`, `told`, `underfoot`, `number`, `carried`; `cold`: `Year` (`of`), `warmth`, `snowed`, `iced`, `Frost` (`at`); `taped`: `Taped` (`new`, `goes`, `written`), `said`; `aloud`: `Aloud` (`of`, `given`, `keep`, `set`, `through`, `played`, `given_back`), `ears_for`, `recordings`, `HEAD`.
+**Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `ride`, `with_one`, `turned`, `about`, `shut_in`, `beyond`, `ear_at`, `own`, `heard_by`, `set_ears`, `silence`, `told`, `clips`, `frame`, `here`, `free`, `is_played`; its fields `levels`, `layers`, `ear`, `ears`, `wind`, `bed_db`, `lasting`, `unplayed`); `layers`: `Layer`, `Layers`, `Told`, `Place`, `Voice`, `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `Of`, `BARE`, `within`, `REACH`, `UNDERFOOT`, `Ring` (`nearest`, `all`, `flow`, `stands`), `ring`, `asked`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, `over_area`, `along_line`, the covers (`trees`, `green`, `shore`, `lake`, `breaks`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `covers`: `COVERS`, `Cover`, `CROWDS`, `Lot`, `lot_of`; `living`: `Living`, `HUMS`; `events`: `of_cue`, `cue`, `through`, `clip`, `From`, `Stands` (`upright`), `GateLoops`, `GateNow`, `Alarm`, `Jumper` (`set`, `more`, `does`, `mode`: its drive going over, `gone`), `JumperNow` (`up`: how far its engine is wound up; how hard it strains, how hard the air presses), `More`, `Body`, `body`, `brushed`, `stride`, `key`, `beep`, `chat`; desk's `round`: `Round` (`new`, `high`, `spot`), `There` (`of`, `moment`), `season_of`, `ground_of`, `boots`, `cover`, `spot_over`, `spot_on`, `spot_in`, `air_of`, `met`; `lay`: `Lay` (`beat`, `at`, `ring`, `underfoot`, `warmth`, `swing`, `whole`), `patch`, `told`, `underfoot`, `number`, `carried`; `cold`: `Year` (`of`), `warmth`, `snowed`, `iced`, `Frost` (`at`); `taped`: `Taped` (`new`, `goes`, `written`), `said`; `aloud`: `Aloud` (`of`, `given`, `keep`, `set`, `through`, `played`, `given_back`), `ears_for`, `recordings`, `HEAD`.
 
-Door sum: `be31f43b`
+Door sum: `3219fd97`
 
 ## In and out
 
@@ -52,9 +54,11 @@ For a tool, never the game ([the Audio Tuner](the-audio-tuner.md)): each sound h
 
 **Said once, never lost**: where the mixer takes nothing for a while (its device stands still), what is said again each beat is dropped and a quarter of the ring kept for what is said once, which then waits its turn (`owed`); what would be heard once is not kept for later. Who plays it by a device says so at once (`is_played`): else, a device late to wake was taken for none, and all it had missed began together. A hearing nobody ever takes from (a tool's, a test's) goes on telling what would be heard.
 
-**Sat in the jumper** (`shut_in`): the world outside comes through its walls, softer and dull, by how far its ramp is up. The ear gets less used to a ship's own sounds than to the rest (`A_SHIP`): it is to be heard all the time.
+**Sat in the jumper** (`shut_in`): the world outside comes through its walls, softer and dull, by how far its ramp is up; not one's own steps in it. Behind a gate's water (`beyond`) the same, by far more ([the ride heard](the-ride-heard.md)). The ear gets less used to a ship's own sounds than to the rest (`A_SHIP`): it is to be heard all the time.
 
 **In a copy given orders** no device plays anything: `Aloud::given` hands what is sent to a mixer that `Taped` runs by the frame's clock and keeps, for the orders `sound` and `sounds a.wav` ([a copy driven](a-copy-driven.md)).
+
+**What it is heard through** (`aloud/found.rs`, 2026-12-25): the device says what it is, headphones, a headset or speakers, and how many channels it is set to in the system: two are a pair, three 2.1, four, 5.1, 7.1. Headphones the system takes for speakers are known by their name. Found again whenever another device becomes the default, or its set-up changes. The player may choose instead, among those the device can play (`offered`): no other is listed (the owner, 2026-12-25). Chosen on one device and gone with it, speakers are never played to: it is heard through what there is, the options say so, and they are back when it is. What cannot be found: a 2.1 set on a stereo plug says it is a pair (it shares out the lows itself); a browser says nothing but the channels, so two are a pair of speakers there. (Till then two channels were always taken for headphones: the owner had "very weird results on headphone's mode while on speaker".)
 
 ## What is modular
 
@@ -64,6 +68,7 @@ Another line of a cover's voices: its row in `covers.rs`, and what would be fals
 
 ## What must hold
 
+- The device is taken for what it is, the player's choice wins where the device can, each speaker is given its own channel: `the_device_is_taken_for_what_it_is`, `the_players_choice_wins_where_the_device_can`, `only_what_the_device_can_play_is_offered`, `each_speaker_is_given_its_own_channel`.
 - A river on the left is heard on the left, a land without water has no water's sound: `a_river_on_the_left_is_heard_on_the_left_and_a_dry_land_has_no_water`; no stream slips between the places asked: `a_stream_however_narrow_is_met_from_wherever_it_runs`; a marsh's pools do not break as a shore does: `a_marsh_s_pools_do_not_break_as_a_shore_does`; a great river is not a brook: `a_great_river_is_louder_and_lower_than_a_brook`.
 - From a wood onto a meadow each is heard where it is: `from_a_wood_onto_a_meadow_each_is_heard_where_it_is`; insects from their grass, frogs from their marsh: `the_meadow_s_insects_come_from_the_meadow_and_the_frogs_from_the_marsh`.
 - Each cover has its own life and none what would be false there: `each_cover_has_its_own_and_none_what_would_be_false_there`; a world's covers share its kinds: `a_world_s_covers_share_their_kinds_and_two_worlds_do_not`; a made life stays its world's: `a_made_life_stays_its_world_s_whatever_covers_its_land_has`.

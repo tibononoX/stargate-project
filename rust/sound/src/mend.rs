@@ -1,10 +1,6 @@
-//! Today's recordings made good as they are read (docs/systems/the-recordings.md); their files, the 2D game's too, are left as they are. Most were cut from the
-//! show too loud, their tops flat: harsh, and shut in. Their tops are worked out again where they were cut (`tops`); what is under hearing and off the middle is taken
-//! out; the hiss under their ends sinks away; no silence before them, no end cut short; those that go round, round with no seam.
+//! Today's recordings tidied as they are read (docs/systems/the-recordings.md), what is heard in them let be, as loud, as harsh and as full as they were made: what is
+//! under hearing and off the middle taken out; no silence before them, no end cut short; those that go round, round with no seam. Their files are left as they are.
 use crate::dsp::{Biquad, Kind};
-
-mod tops;
-pub use tops::{flat, tops};
 
 /// How a recording is heard: once, or round and round, so many s of its end laid over its beginning.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -20,47 +16,41 @@ pub fn heard(name: &str) -> Heard {
         _ => Heard::Once,
     }
 }
-/// What was found wrong with one: how flat its tops were (0 to 1) and how much of it is drawn again, how far off the middle it was, s of silence taken
-/// from before it, s its end was made to fade.
+/// What was found wrong with one: how far off the middle it was, s of silence taken from before it, s its end was made to fade.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Found {
-    pub flat: f32,
-    pub drawn: f32,
     pub off: f32,
     pub silent: f32,
     pub fades: f32,
 }
 /// Under so many Hz nothing is meant to be heard.
-const UNDER: f32 = 24.0;
+const UNDER: f32 = 20.0;
 /// It begins where it first is so far under its loudest, dB, and is over where it last is so far under.
 const BEGINS: f32 = -52.0;
 const OVER: f32 = -66.0;
-/// What is so far under its loudest is hiss, and goes twice as far under.
-const HISS: f32 = -46.0;
 
 /// One channel of all of them, made good.
-pub fn mended(mut channels: Vec<Vec<f32>>, rate: f32, heard: Heard) -> (Vec<f32>, Found) {
+pub fn mended(channels: Vec<Vec<f32>>, rate: f32, heard: Heard) -> (Vec<f32>, Found) {
     let mut found = Found::default();
     let many = channels.len().max(1) as f32;
-    for c in &mut channels {
-        let [flat, drawn] = tops(c);
-        found.flat = found.flat.max(flat);
-        found.drawn += drawn / many;
-    }
     let n = channels.iter().map(Vec::len).min().unwrap_or(0);
     let mut x: Vec<f32> = (0..n).map(|k| channels.iter().map(|c| c[k]).sum::<f32>() / many).collect();
     if n < 64 {
         return (x, found);
     }
     found.off = x.iter().sum::<f32>() / n as f32;
-    let mut low = Biquad::new(Kind::High, UNDER, 0.71, rate);
-    if heard != Heard::Once {
-        // (What goes round has its end before its beginning.)
-        x[n.saturating_sub(rate as usize)..].iter().for_each(|v| {
-            low.run(*v);
-        });
+    // (There and back over it: once alone, it holds the lows back against the rest, and it is not the recording any more.)
+    for _ in 0..2 {
+        let mut low = Biquad::new(Kind::High, UNDER, 0.71, rate);
+        if heard != Heard::Once {
+            // (What goes round has its end before its beginning.)
+            x[n.saturating_sub(rate as usize)..].iter().for_each(|v| {
+                low.run(*v);
+            });
+        }
+        low.block(&mut x);
+        x.reverse();
     }
-    low.block(&mut x);
     match heard {
         Heard::Once => once(&mut x, rate, &mut found),
         Heard::Round(s) => round(&mut x, rate, s, &mut found),
@@ -78,14 +68,6 @@ fn once(x: &mut Vec<f32>, rate: f32, found: &mut Found) {
     let w = (rate * 0.01) as usize;
     let e = levels(x, w);
     let (Some(first), Some(last)) = (e.iter().position(|l| *l > BEGINS), e.iter().rposition(|l| *l > OVER)) else { return };
-    // Its hiss, by the loudest of what is just round it, so that a blow's own beginning is let be.
-    let held: Vec<f32> = (0..e.len()).map(|k| e[k.saturating_sub(2)..(k + 6).min(e.len())].iter().fold(-200.0, |a: f32, b| a.max(*b))).collect();
-    let by = |k: usize| crate::dsp::gain((held[k.min(held.len() - 1)] - HISS).clamp(-40.0, 0.0));
-    for (k, v) in x.iter_mut().enumerate() {
-        let at = (k as f32 / w as f32 - 0.5).max(0.0);
-        let (i, f) = (at as usize, at.fract());
-        *v *= by(i) * (1.0 - f) + by(i + 1) * f;
-    }
     let from = (first * w).saturating_sub((rate * 0.003) as usize);
     x.truncate(((last + 1) * w).min(x.len()));
     x.drain(..from);

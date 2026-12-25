@@ -144,7 +144,8 @@ impl Reader {
         }
         if machine {
             self.clock = machine::clock();
-            new |= taken(&mut self.machine, machine::read());
+            let read = machine::read(&self.machine);
+            new |= taken(&mut self.machine, read);
             new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo));
         }
         new |= taken(&mut self.issues.1, self.issues.0.read(&place.issues));

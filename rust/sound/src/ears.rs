@@ -34,18 +34,32 @@ impl Ears {
             Ears::Speakers(l) => l.channels(),
         }
     }
-    /// What a device of `n` channels is taken for, where nothing is said: two are headphones.
-    pub fn for_channels(n: usize) -> Ears {
-        match n {
-            0..=2 => Ears::Headphones(HEADS[1]),
-            3 => Ears::Speakers(Layout::Two1),
-            4..=5 => Ears::Speakers(Layout::Quad),
-            6..=7 => Ears::Speakers(Layout::Five1),
-            _ => Ears::Speakers(Layout::Seven1),
-        }
-    }
 }
 impl Layout {
+    /// The speakers a device of `n` channels has, where nothing else is said of it.
+    pub fn of(n: usize) -> Layout {
+        match n {
+            0..=2 => Layout::Stereo,
+            3 => Layout::Two1,
+            4..=5 => Layout::Quad,
+            6..=7 => Layout::Five1,
+            _ => Layout::Seven1,
+        }
+    }
+    /// Which of a device's `n` channels each of these speakers is; none where it has not all of them.
+    pub fn on(self, n: usize) -> Option<&'static [usize]> {
+        match (self, n) {
+            (Layout::Stereo, 2..) => Some(&[0, 1]),
+            (Layout::Two1, 3) => Some(&[0, 1, 2]),
+            (Layout::Two1, 6..) => Some(&[0, 1, 3]),
+            (Layout::Quad, 4) => Some(&[0, 1, 2, 3]),
+            (Layout::Quad, 5) => Some(&[0, 1, 3, 4]),
+            (Layout::Quad, 6..) => Some(&[0, 1, 4, 5]),
+            (Layout::Five1, 6..) => Some(&[0, 1, 2, 3, 4, 5]),
+            (Layout::Seven1, 8..) => Some(&[0, 1, 2, 3, 4, 5, 6, 7]),
+            _ => None,
+        }
+    }
     /// Each speaker that is not the deep one: its channel and its angle to the right of ahead, degrees.
     pub fn speakers(self) -> &'static [(usize, f32)] {
         match self {
@@ -149,6 +163,11 @@ impl Binaural {
     }
     /// Its filters for a sound from `d` (a unit, in the head's frame).
     pub fn toward(&mut self, d: Vec3) {
+        self.toward_as(d, false);
+    }
+    /// The same; `as_is`: a recording, which had its colour from the ears it was made by: straight ahead it is let be, and has the head's shadow only as it is to a side.
+    pub fn toward_as(&mut self, d: Vec3, as_is: bool) {
+        let ahead = if as_is { 1.05 + 0.95 * (0.6 * std::f32::consts::PI).cos() } else { 1.0 };
         let r = self.head.radius;
         let lateral = d.x.clamp(-1.0, 1.0).asin();
         let itd = r / SOUND * (lateral.abs() + lateral.abs().sin()) * self.rate;
@@ -158,11 +177,11 @@ impl Binaural {
         for (e, side) in [(0usize, -1.0f32), (1, 1.0)] {
             let cos = (d.x * side).clamp(-1.0, 1.0);
             let theta = cos.acos().to_degrees();
-            let alpha = (1.05 + 0.95 * (theta / 150.0 * std::f32::consts::PI).cos()).max(0.1);
+            let alpha = (1.05 + 0.95 * (theta / 150.0 * std::f32::consts::PI).cos()).max(0.1) / ahead;
             let (b0, b1, a0, a1) = (alpha * k + beta, beta - alpha * k, k + beta, beta - k);
             self.shadow[e] = [b0 / a0, b1 / a0, a1 / a0, 0.0];
         }
-        let p = self.head.pinna;
+        let p = if as_is { 0.0 } else { self.head.pinna };
         self.back.set(Kind::HighShelf(-5.0 * p * (-d.z).max(0.0)), 3500.0, 0.7, self.rate);
         let up = d.y.clamp(-1.0, 1.0);
         self.above.set(Kind::Peak(-9.0 * p * (1.0 - up.abs() * 0.5)), 6500.0 + 3500.0 * up.max(0.0) - 1500.0 * (-up).max(0.0), 4.0, self.rate);

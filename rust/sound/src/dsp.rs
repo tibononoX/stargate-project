@@ -41,6 +41,8 @@ pub enum Kind {
     HighShelf(f32),
     LowShelf(f32),
     Peak(f32),
+    /// All of it let through, its phase alone turned, once round from under it to over it.
+    Turn,
 }
 impl Biquad {
     pub fn new(kind: Kind, hz: f32, q: f32, rate: f32) -> Biquad {
@@ -57,6 +59,7 @@ impl Biquad {
             Kind::Low => ([(1.0 - c) / 2.0, 1.0 - c, (1.0 - c) / 2.0], [1.0 + al, -2.0 * c, 1.0 - al]),
             Kind::High => ([(1.0 + c) / 2.0, -(1.0 + c), (1.0 + c) / 2.0], [1.0 + al, -2.0 * c, 1.0 - al]),
             Kind::Band => ([al, 0.0, -al], [1.0 + al, -2.0 * c, 1.0 - al]),
+            Kind::Turn => ([1.0 - al, -2.0 * c, 1.0 + al], [1.0 + al, -2.0 * c, 1.0 - al]),
             Kind::Peak(db) => {
                 let g = 10f32.powf(db / 40.0);
                 ([1.0 + al * g, -2.0 * c, 1.0 - al * g], [1.0 + al / g, -2.0 * c, 1.0 - al / g])
@@ -201,8 +204,7 @@ impl Delay {
     }
 }
 
-/// A sound made unlike itself, as loud at every pitch: three lines in a row, each passing all of it on, late by its own (some ms, no echo heard). Two of
-/// them with other lengths are the two flanks of a thing that is wide.
+/// A sound made unlike itself, as loud at every pitch: three lines in a row, each passing all of it on, late by its own (some ms).
 #[derive(Clone, Debug)]
 pub struct Unlike {
     lines: [Delay; 3],
@@ -228,6 +230,24 @@ impl Unlike {
     }
     pub fn clear(&mut self) {
         self.lines.iter_mut().for_each(Delay::clear);
+    }
+}
+
+/// A sound turned about, as loud at every pitch and none of it late (no line in it that could ring or be heard as a room): more to one ear here and to the other there by
+/// its pitches, it makes a thing wide, and leaves of the two together what it was.
+#[derive(Clone, Copy, Debug)]
+pub struct Turned([Biquad; 6]);
+const TURNS: [f32; 6] = [170.0, 390.0, 880.0, 1950.0, 4200.0, 9000.0];
+impl Turned {
+    pub fn new(rate: f32) -> Turned {
+        Turned(TURNS.map(|hz| Biquad::new(Kind::Turn, hz, 0.8, rate)))
+    }
+    #[inline]
+    pub fn run(&mut self, x: f32) -> f32 {
+        self.0.iter_mut().fold(x, |x, f| f.run(x))
+    }
+    pub fn clear(&mut self) {
+        self.0.iter_mut().for_each(Biquad::clear);
     }
 }
 

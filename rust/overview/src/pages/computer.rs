@@ -100,7 +100,7 @@ fn disks(ui: &mut Ui, r: Rect, v: &View, live: &Live) -> f32 {
     let mut y = place.top();
     for d in &v.machine.disks {
         p.text(pos2(place.left(), y), Align2::LEFT_TOP, format!("{}:", d.name), look::read(1.0), look::TEXT);
-        let few = d.free < 30;
+        let few = d.few();
         p.text(pos2(place.right(), y), Align2::RIGHT_TOP, format!("{} GB free", d.free), look::read(1.0), if few { look::AMBER } else { look::WHITE });
         let full = 1.0 - d.free as f32 / d.whole.max(1) as f32;
         bar(p, Rect::from_min_size(pos2(place.left(), y + 1.5 * UNIT), vec2(place.width(), 0.4 * UNIT)), lit(full), if few { look::AMBER } else { look::CYAN });

@@ -245,8 +245,14 @@ impl Screened {
 
     /// The settings put to work: in the world flown, its scene, the window.
     /// The Sound page's settings, heard from the next beat.
-    pub fn heard(&self, h: &mut crate::heard::Heard) {
+    pub fn heard(&mut self, h: &mut crate::heard::Heard) {
         h.set(&self.ui.settings.sound);
+        self.heard_by(h);
+    }
+    /// What it is heard through in fact, for its page to say: another device may be plugged in at any time.
+    pub fn heard_by(&mut self, h: &crate::heard::Heard) {
+        let (s, by) = (&mut self.ui.settings.sound, h.through());
+        (s.found, s.offered, s.headphones) = (by, h.offered(), by == ui::settings::Through::Headphones);
     }
     pub fn apply(&mut self, flown: Option<&mut Flown>, scene: Option<&mut Scene>, window: &winit::window::Window) {
         self.applied(flown, scene);

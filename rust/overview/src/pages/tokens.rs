@@ -4,7 +4,7 @@ use ui::look::{self, UNIT};
 
 use super::{Asked, Shown};
 use super::past::{Curve, curve};
-use crate::parts::{columns, dropdown, heading, laid, none, plaque, say, scrolled, tip, under};
+use crate::parts::{columns, dropdown, heading, laid, none, plaque, say, scrolled, sheet, tip, under};
 use crate::read::prices::Cost;
 use crate::read::tokens::Spent;
 use crate::view::past::OVER;
@@ -15,6 +15,8 @@ use crate::view::{Tile, View};
 
 /// A row, units: its cost and its bar, and under them the tokens these are of (the owner, 2026-12-24: "see the tokens counts alongside the costs").
 const ROW: f32 = 3.6;
+/// One of the shares, a line.
+const LINE: f32 = 2.0;
 /// The columns of a table, from its right edge: what each is called, how far its end is, what it says.
 type Column = (&'static str, f32, fn(&Part) -> String);
 const SESSIONS: [Column; 6] = [
@@ -48,7 +50,11 @@ fn share(part: f64, of: f64) -> String {
     if part <= 0.0 { "\u{2013}".into() } else { format!("{:.0} %", 100.0 * part / of) }
 }
 
+/// The page, on one sheet that is scrolled: what weighs the most first, by category and by what was done, then when, then each session.
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
+    sheet(ui, r, "tokens", None, |ui, r| page(ui, r, v, shown));
+}
+fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let read = v.spent.as_ref().and_then(|u| u.part).map_or(String::new(), |p| format!("; the records read so far, {p} %"));
     let rest = heading(ui, r, &format!("Tokens, every session of the project, at list prices{read}"));
     let names = OVER.map(|o| o.1.to_string());
@@ -67,6 +73,13 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     for (t, r) in tiles(u).iter().zip(columns(place, [1.0; 4], 1.2)) {
         plaque(ui.painter(), r, t, false);
     }
+    // (As high as the longer of the two; whatever there is under them is further down the sheet.)
+    let long = |rows: usize, row: f32| 4.6 + rows.max(2) as f32 * row;
+    let (place, rest) = under(under(rest, 1.6).1, long(u.categories.len().max(u.acts.len()), LINE));
+    let [left, right] = columns(place, [1.0; 2], 3.0);
+    ranked(ui, left, "By category", &u.categories);
+    ranked(ui, right, "By what was done", &u.acts);
+    tones(ui, left);
     // (All four on one scale: the three are parts of the first.)
     let (place, rest) = under(under(rest, 1.4).1, 13.6);
     let most = nice(u.stretches.iter().map(|s| s.cost.all()).fold(0.0, f64::max));
@@ -77,15 +90,61 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
             curve(ui, r, &Curve { name, marks: [money(most), money(most / 2.0)], of: &part, hot: 2.0, says: |s| [s.when.clone(), s.tip.clone()] }, &u.stretches);
         }
     }
-    let [left, right] = columns(under(rest, 1.6).1, [2.25, 1.0], 3.0);
+    let (place, _) = under(under(rest, 1.6).1, long(u.sessions.len().max(u.models.len()), ROW));
+    let [left, right] = columns(place, [2.25, 1.0], 3.0);
     table(ui, left, "By session", &u.sessions, &SESSIONS);
     table(ui, right, "By model", &u.models, &MODELS);
-    // The bars' tones, over the first of them.
-    let mut x = left.right() - 0.6 * UNIT;
+    tones(ui, left);
+    // (What the sheet holds, so that it is scrolled to its end.)
+    ui.allocate_rect(place, egui::Sense::hover());
+}
+/// What the bars' tones are, over the right end of a table.
+fn tones(ui: &Ui, r: Rect) {
+    let mut x = r.right() - 0.6 * UNIT;
     for (name, _, _, colour) in KINDS.iter().rev() {
-        let words = ui.painter().text(pos2(x, left.top() + 0.1 * UNIT), Align2::RIGHT_TOP, name, look::read(0.95), look::SECOND);
+        let words = ui.painter().text(pos2(x, r.top() + 0.1 * UNIT), Align2::RIGHT_TOP, name, look::read(0.95), look::SECOND);
         ui.painter().rect_filled(Rect::from_min_size(pos2(words.left() - 1.1 * UNIT, words.center().y - 0.3 * UNIT), vec2(0.6, 0.6) * UNIT), 0.0, *colour);
         x = words.left() - 2.1 * UNIT;
+    }
+}
+/// How a cost stands to the one before it: "+20 %"; a dash, where either is too little to tell.
+fn change(p: &Part) -> String {
+    match p.was {
+        Some(was) if was >= 1.0 && p.cost.all() >= 1.0 => format!("{:+.0} %", 100.0 * (p.cost.all() / was - 1.0)),
+        _ => "\u{2013}".into(),
+    }
+}
+/// Parts of the whole, the largest first: a line each, its bar, its share and its cost, and how it stands to as long a time before.
+fn ranked(ui: &mut Ui, r: Rect, name: &str, all: &[Part]) {
+    let place = heading(ui, r, name);
+    let sum: f64 = all.iter().map(|p| p.cost.all()).sum();
+    let most = all.first().map_or(1.0, |p| p.cost.all().max(1e-9));
+    let ends: [(&str, f32); 3] = [("Than before", 0.4), ("Cost", 7.6), ("Share", 12.6)];
+    let p = ui.painter();
+    for (word, far) in ends {
+        p.text(pos2(place.right() - far * UNIT, place.top()), Align2::RIGHT_TOP, word, look::read(0.9), look::SECOND);
+    }
+    let top = place.top() + 1.7 * UNIT;
+    for (k, one) in all.iter().enumerate() {
+        let r = Rect::from_min_size(pos2(place.left(), top + k as f32 * LINE * UNIT), vec2(place.width(), LINE * UNIT));
+        let seen = ui.interact(r, ui.scope_id().with((name, k)), egui::Sense::hover());
+        let (p, y) = (ui.painter(), r.center().y);
+        if seen.hovered() {
+            p.rect_filled(r, 0.0, look::faded(look::LINE, 0.08));
+        }
+        p.hline(r.x_range(), r.top(), Stroke::new(1.0, look::faded(look::LINE, 0.25)));
+        p.text(pos2(r.left(), y), Align2::LEFT_CENTER, &one.name, look::strong(1.0), look::TEXT);
+        let mut x = r.left() + NAME * UNIT;
+        let room = (r.right() - 15.6 * UNIT - x).max(0.0);
+        for (_, of, _, colour) in &KINDS {
+            let wide = room * (of(&one.cost) / most) as f32;
+            p.rect_filled(Rect::from_min_size(pos2(x, y - 0.35 * UNIT), vec2(wide, 0.7 * UNIT)), 0.0, *colour);
+            x += wide;
+        }
+        for ((_, far), (words, colour)) in ends.iter().zip([(change(one), look::SECOND), (money(one.cost.all()), look::TEXT), (share(one.cost.all(), sum.max(1e-9)), look::WHITE)]) {
+            p.text(pos2(r.right() - far * UNIT, y), Align2::RIGHT_CENTER, words, look::read(1.0), colour);
+        }
+        seen.on_hover_ui_at_pointer(|ui| tip(ui, &one.tip));
     }
 }
 

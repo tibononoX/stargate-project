@@ -1,5 +1,6 @@
 //! What is read, each from where it is kept already. Nothing is asked of a session, nothing leaves the computer, nothing is changed but
 //! the owner's own tickets (`issues`).
+pub mod acts;
 pub mod docs;
 pub mod features;
 pub mod git;
