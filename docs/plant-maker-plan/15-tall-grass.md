@@ -86,3 +86,12 @@ not part: they begin at 32 m.
 - **Timed** (alone, by turns, each twice, that wood at 2560 x 1440): 134 frames a second before, 133 after; the grass and things 0.12 ms more.
 - **For whoever goes on**: near, an ear covers about half of what its picture does where one takes over from the other (as the old triangle did); wider
   near, it was a club. A head near is a flat strip that keeps its turn: seen edge-on it is thin.
+
+## Slimmer, straighter ears
+
+2026-12-25, with the owner's OK. On world 27 the ears close by were broad red leaves lying every way on the grass. Three causes, three mends:
+
+- **As wide as a finger**: an ear near is a third of its triangle wide now, not half (`heads.wgsl`), and fills out to its picture's width by the time that takes over.
+- **Leaning as far as leaves do**: a stalk is stiff. Seed stems lean 0.6 of what a leaf does, near (`blade_corners.wgsl` `STEM_STIFF_`) and in the pictures seen far off
+  (`forms/src/grass/stems.rs` `STEM_STIFF`) alike.
+- **All of one colour**: each ear keeps some of its young colour or has gone to straw, as many of each.

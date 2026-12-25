@@ -6,6 +6,9 @@ var<private> v_at: vec3f;
 
 var<private> v_head: vec4f;
 
+// How far a seed stem leans, of what a leaf does: a stalk is stiff (as painted far off: forms::grass::stems `STEM_STIFF`).
+const STEM_STIFF_: f32 = 0.6;
+
 fn main_() {
   // (None of it there, or gone so far off: left out before anything else is worked out for it. Most of a patch's farther tufts, and all of those a bare place has none of.)
   if (a_tone.w <= 0.0 || a_lie.z <= 0.0) {
@@ -45,7 +48,7 @@ fn main_() {
   // (Gusts cross it: quick to bend, slow to let go.)
   let front: f32 = fract(a_form.w - fr.u_wind.w * 0.16);
   let gust: f32 = smoothstep(1.0, 0.86, front) * smoothstep(0.0, 0.86, front);
-  var lean: vec2f = to * (0.25 + 0.5 * fract(w_ * 11.7)) * k1.x + fr.u_wind.xy * fr.u_wind.z * (0.25 + gust + 0.08 * sin(fr.u_wind.w * 5.0 + w_ * 40.0));
+  var lean: vec2f = to * (0.25 + 0.5 * fract(w_ * 11.7)) * k1.x * select(1.0, STEM_STIFF_, stem) + fr.u_wind.xy * fr.u_wind.z * (0.25 + gust + 0.08 * sin(fr.u_wind.w * 5.0 + w_ * 40.0));
   // (Pushed aside by whoever walks through it, and where they went these last seconds, standing again by and by: short grass trodden down
   // underfoot, tall grass parted round their body: `trodden_`.)
   let pushed: vec3f = trodden_(p, y, a_form.x);
@@ -70,7 +73,7 @@ fn main_() {
   // (A stem's stalk thin; its head's triangle wide enough for the head cut out of it, a plain blade's corners 1.15 out as wide as a bent one's: heads.wgsl.)
   let form: f32 = grassRow(kind, 4).w;
   // (Three quarters as wide as painted: as wide, near the eye, they were clubs.)
-  let shape: f32 = select(1.0, select(0.35, 0.75 * headWide_(i32(form + 0.5)) * select(1.0, 0.87, plain) / HEAD_, head), stem);
+  let shape: f32 = select(1.0, select(0.35, 0.75 * headWide_(i32(form + 0.5)) * select(1.0, 0.87, plain) / HEAD_ * headThin_(wide, p), head), stem);
   v_head = vec4f(0.0);
   if (stem && (head || up > 0.99)) {
     v_head = vec4f(a_blade.x * select(1.0, 0.87, plain), select(1.0, 0.0, head), form, fract(w_ * 9.1 + a_form.z));
@@ -88,7 +91,10 @@ fn main_() {
     v_color = mix(v_color, grassRow(kind, 3).xyz * mix(0.85, 1.1, up), 0.7);
   }
   if (stem) {
-    v_color = mix(v_color, grassRow(kind, 4).xyz * (0.92 + 0.16 * fract(w_ * 9.1)), select(0.25 * up, 0.9, head || up > 0.99));
+    // (No two alike: some of their young colour still, some gone to straw, as many of each. All of one, they were a sheet laid over the grass.)
+    let ripe_: vec3f = clamp(grassRow(kind, 3).xyz / max(grassRow(kind, 4).xyz, vec3f(0.02)), vec3f(0.6), vec3f(1.6));
+    let its_: vec3f = grassRow(kind, 4).xyz * pow(ripe_, vec3f(1.1 * (fract(w_ * 23.7) - 0.5))) * (0.86 + 0.28 * fract(w_ * 9.1));
+    v_color = mix(v_color, its_, select(0.25 * up, 0.9, head || up > 0.99));
   }
   v_thin_blades = up;
   let with_: Carries_ = carries_(v_at, 30.0);
@@ -102,6 +108,12 @@ fn main_() {
   v_orange = t2_;
   // (A blade past those of the six its kind shows: left out.)
   gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(v_at, 1.0), a_blade.z * 6.0 + 0.5 < k1.w);
+}
+
+// How much slimmer a head is near the eye than its kind's leaves' breadth makes it: no wider there than an ear on a leaf of 24 mm, its pictures' width by 18 m
+// (far as near). As broad as its leaves, a broad-leaved grass had ears 6 cm wide: leaves themselves (World 27, 2026-12-25).
+fn headThin_(wide: f32, p: vec2f) -> f32 {
+  return mix(min(1.0, 0.012 / max(wide, 1e-4)), 1.0, smoothstep(5.0, 18.0, length(p - fr.u_eyeAt.xz)));
 }
 
 // How wide a head of its form is, of its blade's half width, as its pictures paint them (forms::grass::paint `head_line`): an ear of wheat slender, a
