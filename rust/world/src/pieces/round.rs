@@ -174,6 +174,8 @@ pub struct Land {
     drawn: Vec<Drawn>,
     missing: Vec<(Node, f64)>,
     boxed: Vec<Drawn>,
+    /// All its shadow goes through to come to them, they among them: a piece not held on is made again, and what comes from it.
+    through: Vec<Node>,
     /// What its shadow lacks, out of the eye's sight.
     shading: Vec<(Node, f64)>,
     reads: Vec<TileKey>,
@@ -267,6 +269,7 @@ impl Land {
             drawn: Vec::with_capacity(ROOM),
             missing: Vec::with_capacity(4 * ROOM),
             boxed: Vec::with_capacity(ROOM),
+            through: Vec::with_capacity(ROOM),
             shading: Vec::with_capacity(ROOM / 4),
             reads: Vec::with_capacity(32),
             sorted: Vec::with_capacity(4 * ROOM),
@@ -311,6 +314,7 @@ impl Land {
         (self.held, self.pages) = (Cache::growing("pieces of land", self.held.room(), ROOM), Cache::new("pages", PAGES));
         self.afar.afresh();
         self.boxed.clear();
+        self.through.clear();
         self.shading.clear();
         self.burning = Burning::default();
     }
@@ -353,8 +357,9 @@ impl Land {
         });
         let bounds = &self.bounds;
         let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
-        let (held, shading, making, hurried) = (&mut self.held, &mut self.shading, &self.making, self.hurried);
+        let (held, shading, through, making, hurried) = (&mut self.held, &mut self.shading, &mut self.through, &self.making, self.hurried);
         shading.clear();
+        through.clear();
         let near_ground = Ranges::new(g.radius + sea, self.detail.nearer(self.share));
         let mut coming = false;
         let mut there = |n: Node, near: f64| {
@@ -362,6 +367,9 @@ impl Land {
             let made = if let Found::Own(piece) = held.get(n) { Some(piece.since < now && !(hurried && making.iter().any(|m| m.node == n))) } else { None };
             if let Some(there) = made {
                 held.want(n, SHADES);
+                if through.len() < through.capacity() {
+                    through.push(n);
+                }
                 coming |= !there;
             } else if near <= near_ground.range[usize::from(n.depth)] && shading.len() < shading.capacity() {
                 shading.push((n, near));
@@ -441,12 +449,13 @@ impl Land {
         choice.choose(&mut asked, &mut self.drawn);
         let used = asked.used;
         // (What stands in the light's way out of sight: held on, and what it lacks made once all in sight is, while there is room.)
-        // (Counted once where it is in sight as well: ticket 130.)
+        // (Counted once where it is in sight as well: ticket 130. With what it goes through to come to it: let go between two of its pictures where room was
+        // short, that was made again in the place of what had just been, up to eight times over: ticket 168.)
         let mut aside = self.shading.len();
-        for d in &self.boxed {
-            aside += usize::from(!self.held.wanted(d.node));
-            if matches!(self.held.get(d.node), Found::Own(_)) {
-                self.held.want(d.node, SHADES);
+        for n in &self.through {
+            aside += usize::from(!self.held.wanted(*n));
+            if matches!(self.held.get(*n), Found::Own(_)) {
+                self.held.want(*n, SHADES);
             }
         }
         self.crowded = self.missing.is_empty() && used + aside >= ROOM;
