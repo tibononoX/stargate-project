@@ -168,7 +168,7 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         // (Then the glow, told with the next frame: a little more light round what shines, no less anywhere.)
         turned(&card, &pool, &mut scene, true);
         // (Both a beat later with no time gone by, but for it.)
-        let mut told = |glow: f32| {
+        let mut told = |glow: f64| {
             scene.glow_as(glow);
             let mut encoder = card.device.create_command_encoder(&Default::default());
             f.beat(&card, &pool, &mut scene, &mut encoder, 0.0).expect("a beat");
