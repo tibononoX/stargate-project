@@ -85,8 +85,8 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | trees_early.airless | 2311 | bound, carries, climbers, culms, falls, falls/{lamps, leaves, shade}, foot, lattice, made/{blocks, crowns, flora, globe, inputs, pass_trees, pass_trees_corners, sky}, no_air, pass/{trees_corners, trees_early}, piece, relief, rings, shaped, sums_card, sway, tables, trees |
 | trees.living | 2533 | bound, carries, climbers, culms, falls, falls/{lamps, leaves, shade}, foot, fromHigh, lattice, made/{air, airFar, airNear, blocks, crowns, flora, globe, inputs, pass_trees, pass_trees_corners, sky}, pass/{trees, trees_corners}, piece, relief, rings, shaped, sums_card, sway, swift, tables, trees, world |
 | trees.airless | 2328 | bound, carries, climbers, culms, falls, falls/{lamps, leaves, shade}, foot, lattice, made/{blocks, crowns, flora, globe, inputs, pass_trees, pass_trees_corners, sky}, no_air, pass/{trees, trees_corners}, piece, relief, rings, shaped, sums_card, sway, swift, tables, trees |
-| afar | 1479 | afar, bound, carries, falls, falls/{lamps, leaves, shade}, fromHigh, lattice, made/{afar, air, airFar, airNear, blocks, crowns, flora, globe, inputs, pass_afar, pass_afar_corners, sky}, pass/{afar, afar_corners}, piece, relief, shaped, sway, tables, world |
-| dots | 1619 | afar, bound, carries, dots, falls, falls/{lamps, leaves, shade}, fromHigh, lattice, made/{air, airFar, airNear, blocks, crowns, dots, flora, globe, pass_dots, pass_dots_corners, sky}, pass/{dots, dots_corners}, piece, relief, shaped, tables, world |
+| afar | 1482 | afar, bound, carries, falls, falls/{lamps, leaves, shade}, fromHigh, lattice, made/{afar, air, airFar, airNear, blocks, crowns, flora, globe, inputs, pass_afar, pass_afar_corners, sky}, pass/{afar, afar_corners}, piece, relief, shaped, sway, tables, world |
+| dots | 1622 | afar, bound, carries, dots, falls, falls/{lamps, leaves, shade}, fromHigh, lattice, made/{air, airFar, airNear, blocks, crowns, dots, flora, globe, pass_dots, pass_dots_corners, sky}, pass/{dots, dots_corners}, piece, relief, shaped, tables, world |
 | sunseen | 11 | bound, pass/{sunseen, sunseen_corners} |
 | rays | 41 | bound, pass/{rays, window}, shafts |
 | shafts | 419 | bound, made/{blocks, globe}, pass/{shafts, window}, shafts, suns |
@@ -126,8 +126,8 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | sprigged | 1802 | chollas, fungi, herbs, lattice, made/{blocks, cover, crowns, flora, painted, pass_sprigged, pass_sprigged_corners}, painted, pass/{sprigged, sprigged_corners}, plants, remains, shrubs, sums_card, trees |
 | shady | 1029 | bound, climbers, made/{blocks, flora, pass_shady, pass_shady_corners}, pass/{shady, shady_corners}, shades, shaped, tables, trees |
 | shadow | 826 | afar, bound, dots, made/{blocks, crowns, flora, globe, pass_shadow, pass_shadow_corners, shadow}, pass/{shadow, shadow_corners}, relief, shades, shaped, tables |
-| bake | 1676 | bake, climbers, culms, lattice, made/{blocks, crowns, flora, globe, pass_bake, pass_bake_corners}, pass/{bake, bake_corners}, trees |
-| bake_twigs | 1676 | bake, climbers, culms, lattice, made/{blocks, crowns, flora, globe, pass_bake, pass_bake_corners}, pass/{bake, bake_twigs_corners}, trees |
+| bake | 1683 | bake, climbers, culms, lattice, made/{blocks, crowns, flora, globe, pass_bake, pass_bake_corners}, pass/{bake, bake_corners}, trees |
+| bake_twigs | 1683 | bake, climbers, culms, lattice, made/{blocks, crowns, flora, globe, pass_bake, pass_bake_corners}, pass/{bake, bake_twigs_corners}, trees |
 | grouper | 39 | bound, groups, pass/{grouper, grouper_corners}, tables |
 | mean4 | 25 | means, pass/{mean4, window} |
 | mean2 | 25 | means, pass/{mean2, window} |
