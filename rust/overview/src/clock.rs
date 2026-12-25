@@ -1,5 +1,7 @@
 //! Times as they are said: the hour here, the day, how long.
 
+use crate::read::guess::whole;
+
 const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 pub const MINUTE: i64 = 60_000;
@@ -96,31 +98,30 @@ pub fn near(ms: i64) -> i64 {
     let step = if ms < 10 * MINUTE { 5_000 } else { MINUTE };
     ((ms + step / 2) / step * step).max(5_000)
 }
-/// The same in words: "for 4min 15s (estimated)", "for 12min (estimated)".
-pub fn nearly(ms: i64) -> String {
-    let ms = near(ms);
-    format!("for {} (estimated)", if ms % MINUTE == 0 { minutes(ms) } else { counted(ms) })
+/// How long a turn guessed to take `ms` should take in all, once it has run for `ran`: "for 2 to 8min (estimated)", then "for up to 8min (estimated)" (the owner,
+/// 2026-12-25: "the actual turns cards display of estimates in ranges"). From half of the guess to three quarters more: of the 1529 turns of 2026-12-23 to 25
+/// two in three took that long, one in six less; past it, on by as much as those that went on did (`guess::whole`).
+pub fn between(ms: i64, ran: i64) -> String {
+    let (least, most) = (ms / 2, whole(ms * 7 / 4, ran));
+    let last = if most < MINUTE { format!("{}s", (most + 9_999) / 10_000 * 10) } else { minutes(most + MINUTE - 1) };
+    let first = match least {
+        _ if ran >= least => return format!("for up to {last} (estimated)"),
+        ..MINUTE => (least / 10_000 * 10).max(5),
+        _ => least / MINUTE,
+    };
+    // (Its unit once, where both have the same.)
+    let unit = if least < MINUTE { "s" } else { "min" };
+    let unit = if last.ends_with(unit) && most < HOUR { "" } else { unit };
+    format!("for {first}{unit} to {last} (estimated)")
 }
 /// Whole minutes: "4min", "1h 04min".
 fn minutes(ms: i64) -> String {
     let m = ms / MINUTE;
     if m < 60 { format!("{m}min") } else { format!("{}h {:02}min", m / 60, m % 60) }
 }
-/// In how long a thing starts, by a guess: "in 2 to 8min" (the owner, 2026-12-25: "Show a range"; "in ~4min" before). From half of what is guessed to half more
-/// and two minutes: of the times in line of 2026-12-23 to 25, two in three came within that, one in eight sooner (`how_far_off_the_line_was`, tests/guess.rs).
+/// In how long a thing starts, by a guess: "in ~4min".
 pub fn left(ms: i64) -> String {
-    let ms = ms.max(0);
-    let (least, most) = (ms / 2 / MINUTE, (ms * 3 / 2 + 2 * MINUTE + MINUTE - 1) / MINUTE);
-    // (No finer than it is known: by five minutes, then by the hour.)
-    let least = if least > 10 { least / 5 * 5 } else { least };
-    let most = if most > 20 { (most + 4) / 5 * 5 } else { most };
-    let last = if most < 60 { format!("{most}min") } else { format!("{}h", (most + 59) / 60) };
-    match least {
-        0 => format!("within {last}"),
-        1..60 if most < 60 => format!("in {least} to {last}"),
-        1..60 => format!("in {least}min to {last}"),
-        _ => format!("in {} to {last}", least / 60),
-    }
+    if ms < MINUTE / 2 { "any moment now".into() } else { format!("in ~{}", minutes(ms + MINUTE / 2)) }
 }
 /// How long since, all of them passing to the next second together.
 pub fn since(at: i64, now: i64) -> String {
@@ -152,10 +153,12 @@ mod tests {
         assert_eq!([span(30_000), span(3 * MINUTE), span(125 * MINUTE), span(4 * DAY)], ["under a minute", "3 min", "2 h 05", "4 days"]);
         assert_eq!([took(12_400), took(90_000)], ["12 s", "2 min"]);
         assert_eq!([counted(-5), counted(59_999), counted(365_000), counted(3_725_000)], ["0s", "59s", "6min 05s", "1h 02min 05s"]);
-        assert_eq!([nearly(1_000), nearly(254_000), nearly(118_000)], ["for 5s (estimated)", "for 4min 15s (estimated)", "for 2min (estimated)"]);
-        assert_eq!([nearly(12 * MINUTE + 29_000), nearly(64 * MINUTE)], ["for 12min (estimated)", "for 1h 04min (estimated)"]);
-        assert_eq!([left(-9), left(30_000), left(100_000), left(4 * MINUTE)], ["within 2min", "within 3min", "within 5min", "in 2 to 8min"]);
-        assert_eq!([12, 30, 64, 130].map(|m| left(m * MINUTE)), ["in 6 to 20min", "in 15 to 50min", "in 30min to 2h", "in 1 to 4h"]);
+        let of = |ms: i64| between(ms, 0);
+        assert_eq!([12_000, 30_000, 254_000].map(of), ["for 5 to 30s (estimated)", "for 10 to 60s (estimated)", "for 2 to 8min (estimated)"]);
+        assert_eq!([80_000, 40 * MINUTE].map(of), ["for 40s to 3min (estimated)", "for 20min to 1h 10min (estimated)"]);
+        // Past its least, only the most is told; past that, more.
+        assert_eq!([3, 8, 11].map(|m| between(4 * MINUTE, m * MINUTE)), ["for up to 7min (estimated)", "for up to 11min (estimated)", "for up to 15min (estimated)"]);
+        assert_eq!([left(-9), left(30_000), left(100_000), left(64 * MINUTE)], ["any moment now", "in ~1min", "in ~2min", "in ~1h 04min"]);
         assert_eq!([since(1_900, 3_000), since(1_100, 3_000), since(1_100, 3_999)], ["2s", "2s", "2s"]);
     }
 }

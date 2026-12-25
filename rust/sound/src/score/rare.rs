@@ -5,6 +5,8 @@ use base::stream::Stream;
 
 use super::{Hearing, How, named};
 use crate::beds::{Of, Ring, Water};
+use crate::covers::COVERS;
+use crate::foley::Ground;
 use crate::life::{Class, Moment};
 use crate::made::Gen;
 use crate::place::{Around, Trees};
@@ -35,6 +37,11 @@ impl Seldom {
         *self = Seldom { next: None, stream: Stream::new(seed, 5) };
     }
 }
+/// Whether it may happen in water; m from a river's edge at which something slides into it.
+fn of_water(e: Event) -> bool {
+    matches!(e, Event::IceCrack | Event::IceGroan | Event::Bubble | Event::Plunge | Event::Wings)
+}
+const EDGE: f32 = 12.0;
 /// Whether it is a tree's own.
 fn of_tree(e: Event) -> bool {
     matches!(e, Event::Branch | Event::Cone | Event::TrunkCrack | Event::TrunkGroan | Event::SnowSlide)
@@ -49,7 +56,7 @@ impl Hearing {
         let much = if let Of::Cover(c) = r.here.of { f64::from(OF_COVERS[usize::from(c) % OF_COVERS.len()].0) } else { 1.0 };
         let wait = |s: &mut Stream| now + LEAST.max(LEAST / much) + MORE / much * -(1.0 - s.share()).max(1e-6).ln();
         let Some(next) = self.seldom.next else {
-            // (Where one has just come: within a minute or so.)
+            // (Where one has just come: the first one sooner.)
             self.seldom.next = Some(wait(&mut self.seldom.stream) - 0.4 * LEAST);
             return;
         };
@@ -74,11 +81,17 @@ impl Hearing {
         if p.water == Water::Sea {
             return None;
         }
-        let (life, calm) = (self.living.richness > 0.0, self.fright.calm(Class::Bird) >= 1.0);
+        // (Where life is of no Earth's kind, no wings beat, and what stands there is no tree.)
+        let earthly = self.living.earthly();
+        let (life, calm) = (earthly && self.living.richness > 0.0, self.fright.calm(Class::Bird) >= 1.0);
+        let river = matches!(p.water, Water::River(_));
+        let (inside, beside) = (p.water == Water::Lake || river && p.away <= 0.0, p.water == Water::Lake || river && p.away < EDGE);
+        let muddy = COVERS[usize::from(c) % COVERS.len()].ground == Ground::Mud;
         let its = OF_COVERS[usize::from(c) % OF_COVERS.len()].1;
         let may = |e: Event| {
             let n = nature(e);
-            (n.far[0]..=n.far[1]).contains(&d) && n.may(m, life && calm)
+            let there = if e == Event::Plunge { beside || muddy } else { !inside || of_water(e) };
+            there && (earthly || !of_tree(e) && e != Event::Pod) && (n.far[0]..=n.far[1]).contains(&d) && n.may(m, life && calm)
         };
         let all: f32 = its.iter().filter(|(e, _)| may(*e)).map(|(_, share)| share).sum();
         let mut left = pick * all;
@@ -92,6 +105,8 @@ impl Hearing {
             Trees::None | Trees::Later if of_tree(e.0) => return None,
             _ => Vec3::new(east, ground + 0.2, north),
         };
-        Some((e.0, at))
+        // (The tree may stand nearer than where it was looked for, or farther.)
+        let far = nature(e.0).far;
+        (0.9 * far[0]..=1.1 * far[1]).contains(&at.length()).then_some((e.0, at))
     }
 }

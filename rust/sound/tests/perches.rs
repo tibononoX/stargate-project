@@ -1,4 +1,4 @@
-//! Birds in their places (docs/systems/the-lands-voices.md): in a tree that stands there, answered by another, silent as one comes near and after the kawoosh.
+//! Birds in their places (docs/systems/the-animals-voices.md): in a tree that stands there, answered by another, silent as one comes near and after the kawoosh.
 use std::collections::BTreeMap;
 use std::sync::Arc;
 

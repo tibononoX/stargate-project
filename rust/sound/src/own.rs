@@ -2,6 +2,7 @@
 //! shares of air, body, deep, echo and the air round it), the wind's voices, water's, what hides a sound, the night's callers. The game's are what its owner saved, a thing at a
 //! time (`rust/saved/<family>/`: desk reads them); a tool's, what it tries. Empty, all is as the code has it.
 use crate::blown::{ALL, Nature, Through, VOICES};
+use crate::calls::ChorusKind;
 use crate::table::{Row, TABLE};
 use crate::voiced::{self, Voiced};
 use crate::{flowing, hides, nights};
@@ -86,7 +87,7 @@ pub struct Own {
     pub water: [Option<flowing::Nature>; flowing::ALL.len()],
     pub hides: [Option<hides::Nature>; hides::ALL.len()],
     pub night: [Option<nights::Nature>; nights::ALL.len()],
-    /// The day's birds each sing their own songs (`songs.rs`), not a phrase drawn from nothing.
+    /// The day's birds each sing their own songs (`songs.rs`), the far beasts call by a throat (`beasts.rs`), not a phrase drawn from nothing.
     pub songs: bool,
 }
 impl Default for Own {
@@ -195,11 +196,19 @@ impl Own {
     pub fn flows(&self, v: flowing::Voice) -> Option<flowing::Nature> {
         voiced::of(&self.water, v)
     }
+    /// Whether a beach has a voice of its own, of whatever it is made: the sea beyond it has one then.
+    pub fn beaches(&self) -> bool {
+        [flowing::Voice::Sand, flowing::Voice::Shingle, flowing::Voice::Rocks].into_iter().any(|v| self.flows(v).is_some())
+    }
     pub fn veils(&self, v: hides::Veil) -> Option<hides::Nature> {
         voiced::of(&self.hides, v)
     }
     pub fn calls(&self, v: nights::Voice) -> Option<nights::Nature> {
         voiced::of(&self.night, v)
+    }
+    /// Whether a chorus has callers of its own near, and so a crowd of its own afar.
+    pub fn crowds(&self, kind: ChorusKind) -> bool {
+        nights::Voice::of(kind).is_some_and(|v| self.calls(v).is_some())
     }
     /// Every voice there is proposed for the wind.
     pub fn voiced() -> Own {
