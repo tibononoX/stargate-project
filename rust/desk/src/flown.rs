@@ -128,6 +128,8 @@ pub struct Flown {
     pub rays: f64,
     /// Its suns drawn and lighting as they were, not as they truly are: so till the owner's yes to them (Insert, `--new-suns`).
     pub old_suns: bool,
+    /// How much of its creeping plant a gate wears, whatever its world's draw (`--creepers`).
+    pub creepers: Option<(f64, Option<u32>)>,
     /// How fine the land is drawn, as the player's graphics set it.
     detail: Detail,
     /// Where its year stood when the near ground kept was last painted whole again.
@@ -195,7 +197,7 @@ impl Flown {
     }
     /// A world waited for, and the scene it is drawn in.
     pub fn new(card: &Card, pool: &Pool, which: Which, from: &From, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<(Flown, Scene), String> {
-        let (flown, mut scene) = Flown::new_told(card, pool, which, from, window, trust, &mut |_, _| {})?;
+        let (flown, mut scene) = Flown::new_told(card, pool, which, from, window, trust, &mut |step, within| Flown::making_told(card, which, step, within))?;
         open::whole(&mut scene, pool)?;
         Ok((flown, scene))
     }
@@ -237,7 +239,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, fires: Vec::new(), uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, old_suns: true, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, fires: Vec::new(), uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, old_suns: true, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
@@ -558,6 +560,7 @@ impl Flown {
             let part = (&"the gate", Instant::now());
             self.gate_beat(&mut gated, card, scene, &seen, focal);
             self.parts.push((part.0, part.1, part.1.elapsed()));
+            self.forest.creep(self.creepers_beat((card, scene, pool), &place, squares, &mut gated));
             self.gated = gated;
             let mut crossing = std::mem::take(&mut self.crossing);
             if self.wading.is_some() { self.wade_told(&mut crossing, scene, &card.queue) } else { self.beyond_beat(&mut crossing, scene, &card.queue, s) }
@@ -621,10 +624,12 @@ impl Flown {
     /// All it wants waited for: its land whole, its light read back, the eye settled.
     pub fn settled(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         let from = Instant::now();
+        let mut come = crate::loading::Forward::default();
         pool.all_hands(true);
         // (Its trees first, grown on the pool's threads.)
-        while !self.bare && self.forest.waits() && from.elapsed() < LONG {
+        while !self.bare && (self.forest.waits() || self.creepers_wait()) && from.elapsed() < LONG {
             self.forest.taken(card, scene);
+            self.waits_told(card, &mut come);
             std::thread::sleep(Duration::from_millis(1));
         }
         // (The land its own while after the trees: grown slowly, with the processor busy, they had taken all of it, and the land failed at once.)
@@ -642,6 +647,7 @@ impl Flown {
             if !self.bare && self.forest.waits_afield() {
                 std::thread::sleep(Duration::from_millis(5));
             }
+            self.waits_told(card, &mut come);
             let waiting = self.waited();
             still = if waiting.iter().any(|w| w.0) { 0 } else { still + 1 };
             if from.elapsed() > LONG {

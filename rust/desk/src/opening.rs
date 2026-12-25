@@ -52,6 +52,10 @@ pub struct Opening {
 }
 
 impl Flown {
+    /// How far a world being made has come (`Flown::new`), told to the window a hidden run is seen in.
+    pub(crate) fn making_told(card: &Card, which: Which, step: usize, within: f64) {
+        crate::shown::loads(card, || crate::loading::shown_whole(Loading { which, step, within }));
+    }
     /// A world asked to be opened in place, from the next beats on (the one asked before let go of); the eye at its start, or at `on` (latitude,
     /// longitude, degrees, as `--at`; its gate's world only). False: there is no room for it (the worlds held ahead, as a ship nears them, are
     /// as many as there may be: "busy"), or no such world to stand on.
@@ -110,9 +114,25 @@ impl Flown {
             _ => (0, 1),
         }
     }
+    /// How far a wait for all of it (`settled`) has come, told to the window a hidden run is seen in: its trees, then its land and what stands on it, then its light.
+    pub(crate) fn waits_told(&self, card: &Card, come: &mut Forward) {
+        crate::shown::loads(card, || {
+            let growing = !self.whole;
+            let left = self.waited().into_iter().filter(|w| w.0).map(|w| w.2).min();
+            let first = if growing { Some(ROUND) } else { left.map(|k| if k > ROUND + 1 { k } else { ROUND + 1 }) };
+            come.beat(first, |k| self.come([ROUND + 1, ROUND, ROUND + 2][k - ROUND]));
+            crate::loading::shown_whole(Loading { which: self.which(), step: come.step, within: come.within })
+        });
+    }
+    /// The same of a world opened in place there (`loading`).
+    pub(crate) fn opening_told(&self, card: &Card) {
+        if let Some(l) = self.loading() {
+            crate::shown::loads(card, || crate::loading::shown(l));
+        }
+    }
     /// All that a world is waited for round the eye before it is ready, whoever waits (the loading screen, a picture, a trip): whether it is
     /// waited for now, what it is, which of the loading screen's steps (`STEPS`) it is of. The one rule of it.
-    pub fn waited(&self) -> [(bool, &'static str, usize); 12] {
+    pub fn waited(&self) -> [(bool, &'static str, usize); 13] {
         let back = &self.over.back;
         [
             (!self.drawn, "its frame, not drawn", ROUND),
@@ -120,6 +140,7 @@ impl Flown {
             (self.over.land.afar.waits(), "its land baked for afar", ROUND),
             ((self.over.shade.owes || self.over.air_shade.owes) && self.over.land.shade_comes(), "its land's shadow", ROUND),
             (!self.bare && self.forest.waits(), "its trees, growing", ROUND + 1),
+            (!self.bare && self.creepers_wait(), "what creeps up its gate", ROUND + 1),
             (!self.bare && self.forest.waits_near(), "its near trees' and things' tiles", ROUND + 1),
             (!self.bare && self.forest.waits_afield(), "its far trees' tiles", ROUND + 1),
             (!self.bare && self.forest.waits_grass(), "its grass", ROUND + 1),

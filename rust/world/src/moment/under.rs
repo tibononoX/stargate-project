@@ -118,7 +118,7 @@ impl Under {
         let gate = [0.0, 1.0, 0.0];
         if self.shut.is_none() && way[1] > 0.0 && way[0].hypot(way[2]) * self.radius() < 500.0 && self.reader.hold(&self.place, gate, |k| squares.get(k)) {
             let cover = self.reader.here(&self.place, gate).cover;
-            self.shut = Some((cover.wooded() * (1.0 - cover.open())) as f32);
+            self.shut = Some(super::woods::closed(cover));
         }
         if self.reader.hold(&self.place, way, |k| squares.get(k)) {
             self.high = self.or_sea(self.reader.bed(&self.place, way));

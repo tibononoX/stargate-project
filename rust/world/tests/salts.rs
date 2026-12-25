@@ -10,7 +10,7 @@ const FAMILIES: [(&str, u32, &[&str]); 9] = [
     ("cacti", 6020, &["forms/src/flora/ribbed/", "forms/src/flora/cacti/"]),
     ("bamboo", 6040, &["forms/src/flora/culms/", "world/rules/bamboo.wgsl"]),
     ("mushrooms", 6060, &["forms/src/flora/fungi/"]),
-    ("stones", 6080, &["forms/src/rocks/"]),
+    ("stones", 6080, &["forms/src/rocks/", "forms/src/pigment.rs"]),
     ("bushes", 6100, &["forms/src/flora/shrubs/"]),
     ("small plants", 6120, &["forms/src/flora/herbs/"]),
     ("climbers", 6140, &["forms/src/climbers/"]),

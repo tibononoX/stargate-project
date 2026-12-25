@@ -7,7 +7,7 @@ use super::turns::{column, kinds, lower};
 use super::{Asked, Shown, issues::at_right, jobs, openers};
 use crate::clock::{DAY, HOUR, MINUTE, left, near, now, since, took};
 use crate::paint::FADES;
-use crate::parts::{ALL, YOURS, heading, laid, none, say, tip, under};
+use crate::parts::{ALL, Bit, YOURS, heading, laid, none, pointed, say, tip, under};
 use crate::view::{Row, View};
 
 /// A row's height, the room at its ends, whose it is, the measure of time, in how long it starts, what is said at the end of one done: units.
@@ -166,19 +166,24 @@ fn waits(ui: &mut Ui, n: &Row, time: &Time, shown: &mut Shown) -> (Rect, Option<
     let seen = held.clone().unwrap_or(seen);
     let (p, g) = (ui.painter(), track(r));
     let (y, x) = (r.center().y, time.x(g, time.now));
-    let bar = |from: f32, to: f32, colour| p.rect_filled(Rect::from_min_max(pos2(from, y - 0.35 * UNIT), pos2(to.max(from + 2.0), y + 0.35 * UNIT)), 0.0, colour);
+    let mut bits: Vec<Bit> = Vec::new();
+    let mut bar = |from: f32, to: f32, colour, says: String| {
+        let one = Rect::from_min_max(pos2(from, y - 0.35 * UNIT), pos2(to.max(from + 2.0), y + 0.35 * UNIT));
+        p.rect_filled(one, 0.0, colour);
+        bits.push((one, says));
+    };
     if let Some(asked) = n.since {
-        bar(time.x(g, asked).min(x - 2.0), x, look::BLUE);
+        bar(time.x(g, asked).min(x - 2.0), x, look::BLUE, format!("Has waited {}", since(asked, now())));
     }
     if let Some(at) = n.starts {
         let from = time.x(g, at.max(time.now));
         p.hline(x..=from, y, Stroke::new(1.0, look::faded(look::LINE, 0.45)));
-        bar(from, time.x(g, at.max(time.now) + n.long.unwrap_or(0)), if n.timing { look::AMBER } else { look::LINE });
+        bar(from, time.x(g, at.max(time.now) + n.long.unwrap_or(0)), if n.timing { look::AMBER } else { look::LINE }, format!("Should run {}{}", left(at - now()), n.long.map_or(String::new(), |l| format!(", for {}", took(near(l))))));
         p.text(pos2(g.right() + (0.8 + SOON) * UNIT, y), Align2::RIGHT_CENTER, left(at - now()), look::read(0.95), look::TEXT);
     }
     p.vline(x, r.y_range(), Stroke::new(1.0, look::faded(look::LIME, 0.6)));
     if !seen.dragged() {
-        seen.on_hover_ui(|ui| tip(ui, &told(n)));
+        pointed(ui, seen, &bits, &told(n));
     }
     if let Some((id, on)) = &n.put {
         let at = Rect::from_center_size(pos2(r.right() - (PAD + 0.5 * openers::SIDE) * UNIT, y), Vec2::splat(openers::SIDE * UNIT));

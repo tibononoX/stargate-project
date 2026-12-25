@@ -61,6 +61,10 @@ fn foldedClimber_(mat: i32, n: ptr<function, vec3f>, uv: vec2f, at: vec3f, k: f3
     leant_(n, near_ * 0.3 * q.z * vec2f(-sin(q.w), cos(q.w)), uv, at);
     c *= 1.0 + near_ * vein_(select(4.0, 5.0, one) * (q.x - 0.2 * y - 0.12 * y * y) + 0.37 * f32(i), min(y, 1.0));
   }
+  if (uv.x < -0.2) {
+    // (Of a mat, each lies its own way, seen as far as it is.)
+    leant_(n, 0.42 * vec2f(cos(q.w), sin(q.w)), uv, at);
+  }
   let old_: f32 = climbHash_(vec2f(f32(i) + 0.5, 7.0 + 61.0 * k));
   return worn_(c, select(0.0, smoothstep(0.1, -0.1, 1.2 - 9.0 * (old_ - 0.95) - q.x - q.y), old_ > 0.95));
 }

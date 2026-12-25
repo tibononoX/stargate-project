@@ -1,25 +1,35 @@
 //! The turns looked back on, under the turns' page: their figures, the time cut in stretches, whose time and what for, what failed and what took the longest.
-use egui::{Align2, Color32, Painter, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
+use egui::{Align2, Color32, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use super::turns::{column, lower};
 use super::{Shown, line};
 use crate::clock::{DAY, HOUR, MINUTE, took};
-use crate::parts::{columns, dropdown, heading, laid, none, plaque, say, tip, under};
+use crate::parts::{Bit, columns, dropdown, heading, laid, none, plaque, pointed, say, tip, under};
 use crate::view::View;
 use crate::view::past::{Back, OVER, Share, Stretch};
+use crate::view::runs::Span;
 
-/// What a session's turns ran and what they waited: the two of a pair, told apart by eyes that see colours otherwise too.
+/// What a session's turns ran, of it what those that failed ran (the owner, 2026-12-25), and what they waited: told apart by eyes that see colours otherwise too.
 const RAN: Color32 = look::LINE;
+const LOST: Color32 = look::AMBER;
 const WAITED: Color32 = look::BLUE;
 /// A row of the two tables, units.
 const ROW: f32 = 2.3;
 
+/// The menu of the times to look back over. "This week" is the plan's, from when it last started again (the owner, 2026-12-25: "from reset to reset"): one to
+/// pick once that is known; picked already, it stays, whatever was read first.
+pub(super) fn times(ui: &mut Ui, at: Pos2, id: &str, v: &View, all: &[(Span, &str)], picked: &mut usize) {
+    let there: Vec<usize> = (0..all.len()).filter(|k| all[*k].0 != Span::Plan || v.week.is_some() || k == picked).collect();
+    let names: Vec<String> = there.iter().map(|k| all[*k].1.to_string()).collect();
+    let mut k = there.iter().position(|k| k == picked).unwrap_or(0);
+    dropdown(ui, Rect::from_min_size(at, vec2(18.0, 2.0) * UNIT), id, &names, &mut k);
+    *picked = there[k];
+}
 /// Draws them from the top of `r`, as far down as they need; gives where they end.
 pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> f32 {
     let rest = heading(ui, r, "Looking back");
-    let names = OVER.map(|o| o.1.to_string());
-    dropdown(ui, Rect::from_min_size(pos2(r.right() - 18.0 * UNIT, r.top() - 0.3 * UNIT), vec2(18.0, 2.0) * UNIT), "over", &names, &mut shown.over);
+    times(ui, pos2(r.right() - 18.0 * UNIT, r.top() - 0.3 * UNIT), "over", v, &OVER, &mut shown.over);
     let rest = under(rest, 0.9).1;
     let Some(b) = &v.past else { return said(ui, rest, "Looking.") };
     if b.tiles.is_empty() {
@@ -132,7 +142,7 @@ pub(super) fn curve<T>(ui: &mut Ui, r: Rect, c: &Curve<T>, all: &[T]) -> Rect {
 const ENDS: [(&str, f32); 4] = [("Failed", 0.4), ("Waits", 5.0), ("Runs", 10.4), ("Jobs", 15.4)];
 const NAME: f32 = 14.4;
 
-/// Whose time, and what for: a bar each, what they ran, then what they waited; one job's usual times beside.
+/// Whose time, and what for: a bar each, what they ran, those that failed last, then what they waited; one job's usual times beside.
 fn tables(ui: &mut Ui, r: Rect, b: &Back) -> f32 {
     let mut end = r.top();
     for ((name, all), r) in [("By session", &b.sessions), ("By what they do", &b.kinds)].into_iter().zip(columns(r, [1.0; 2], 3.4)) {
@@ -143,7 +153,7 @@ fn tables(ui: &mut Ui, r: Rect, b: &Back) -> f32 {
         }
         // (Which part of the bar is which: a square of each colour, its word.)
         let mut x = place.left() + NAME * UNIT;
-        for (word, colour) in [("Ran", RAN), ("Waited", WAITED)] {
+        for (word, colour) in [("Ran", RAN), ("Failed", LOST), ("Waited", WAITED)] {
             p.rect_filled(Rect::from_min_size(pos2(x, place.top() + 0.4 * UNIT), vec2(0.6, 0.6) * UNIT), 0.0, colour);
             x = p.text(pos2(x + 0.9 * UNIT, place.top()), Align2::LEFT_TOP, word, look::read(0.9), look::SECOND).right() + 0.9 * UNIT;
         }
@@ -152,15 +162,15 @@ fn tables(ui: &mut Ui, r: Rect, b: &Back) -> f32 {
         for s in all {
             let r = Rect::from_min_max(pos2(place.left(), y), pos2(place.right(), y + ROW * UNIT));
             let seen = ui.interact(r, ui.scope_id().with((name, s.name.as_str())), Sense::hover());
-            share(ui.painter(), r, s, most, seen.hovered());
-            seen.on_hover_ui_at_pointer(|ui| tip(ui, &format!("{}\n\n{}", s.name, s.tip)));
+            let bits = share(ui.painter(), r, s, most, seen.hovered());
+            pointed(ui, seen, &bits, &format!("{}\n\n{}", s.name, s.tip));
             y += ROW * UNIT;
         }
         end = end.max(y);
     }
     end
 }
-fn share(p: &Painter, r: Rect, s: &Share, most: i64, over: bool) {
+fn share(p: &Painter, r: Rect, s: &Share, most: i64, over: bool) -> Vec<Bit> {
     let y = r.center().y;
     if over {
         p.rect_filled(r, 0.0, look::faded(look::LINE, 0.08));
@@ -169,10 +179,20 @@ fn share(p: &Painter, r: Rect, s: &Share, most: i64, over: bool) {
     let name = laid(p, &s.name, look::strong(1.0), look::TEXT, (NAME - 0.8) * UNIT, 1);
     say(p, pos2(r.left(), y - name.size().y / 2.0), name);
     let (from, to) = (r.left() + NAME * UNIT, r.right() - (ENDS[3].1 + 3.6) * UNIT);
-    let wide = |long: i64| ((to - from).max(0.0) * long as f32 / most as f32).max(1.0);
-    let ran = Rect::from_min_size(pos2(from, y - 0.45 * UNIT), vec2(wide(s.ran), 0.9 * UNIT));
-    p.rect_filled(ran, 0.0, RAN);
-    p.rect_filled(Rect::from_min_size(pos2(ran.right() + 2.0, ran.top()), vec2(wide(s.waited), ran.height())), 0.0, WAITED);
+    let jobs = |n: usize| if n == 1 { "1 job".to_string() } else { format!("{n} jobs") };
+    let went = s.turns - s.failed;
+    let parts = [
+        (s.ran - s.lost, went, RAN, format!("Ran: {}, {} that went well", took(s.ran - s.lost), jobs(went))),
+        (s.lost, s.failed, LOST, format!("Failed: {}, {}", took(s.lost), jobs(s.failed))),
+        (s.waited, s.turns, WAITED, format!("Waited: {} in line, {}", took(s.waited), jobs(s.turns))),
+    ];
+    let (mut x, mut bits) = (from, Vec::new());
+    for (long, _, colour, says) in parts.into_iter().filter(|b| b.1 > 0) {
+        let one = Rect::from_min_size(pos2(x, y - 0.45 * UNIT), vec2(((to - from).max(0.0) * long as f32 / most as f32).max(1.0), 0.9 * UNIT));
+        p.rect_filled(one, 0.0, colour);
+        x = one.right() + 2.0;
+        bits.push((one, says));
+    }
     let words = [
         (s.failed.to_string(), if s.failed > 0 { look::AMBER } else { look::SECOND }),
         (took(s.waits), look::TEXT),
@@ -182,4 +202,5 @@ fn share(p: &Painter, r: Rect, s: &Share, most: i64, over: bool) {
     for ((_, far), (words, colour)) in ENDS.into_iter().zip(words) {
         p.text(pos2(r.right() - far * UNIT, y), Align2::RIGHT_CENTER, words, look::read(1.0), colour);
     }
+    bits
 }

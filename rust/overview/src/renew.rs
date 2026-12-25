@@ -8,7 +8,6 @@ use crate::pages::{PAGES, Page, Shown};
 use crate::read::issues::Draft;
 use crate::read::mark;
 use crate::view::past::OVER;
-use crate::view::tokens::TIMES;
 use crate::view::runs::SPANS;
 
 /// How often its own file is looked at: its date and its size alone.
@@ -76,9 +75,7 @@ pub fn args(s: &Shown, at: Stands) -> Vec<String> {
     more("place", s.place.clone());
     more("down", (s.at >= 1.0).then(|| format!("{:.1}", s.at)));
     more("ticket", if let Some(Picked::Ticket(n)) = &s.issue { Some(n.to_string()) } else { None });
-    if s.all {
-        out.push("--all".into());
-    }
+    out.extend([(s.all, "--all"), (s.trends, "--trends")].into_iter().filter(|w| w.0).map(|w| w.1.to_string()));
     out
 }
 fn told(args: &[String], k: &str) -> Option<String> {
@@ -101,7 +98,8 @@ pub fn shown(args: &[String]) -> Shown {
         run: told("opened"),
         span: told("span").and_then(|k| SPANS.get(k.parse::<usize>().ok()?)).map(|s| s.0).unwrap_or_default(),
         over: told("over").and_then(|k| k.parse().ok()).filter(|k| *k < OVER.len()).unwrap_or(0),
-        used: told("used").and_then(|k| k.parse().ok()).filter(|k| *k < TIMES.len()).unwrap_or(0),
+        used: told("used").and_then(|k| k.parse().ok()).filter(|k| *k < OVER.len()).unwrap_or(0),
+        trends: args.iter().any(|a| a == "--trends"),
         place: told("place"),
         down: told("down").and_then(|d| d.parse().ok()),
         ..Shown::default()

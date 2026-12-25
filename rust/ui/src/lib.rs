@@ -37,6 +37,8 @@ pub use settings::Settings;
 #[derive(Clone, Debug, Default)]
 pub struct Input {
     pub size: [u32; 2],
+    /// How many times larger than a window that size has them, a small one read from afar; under 1, as it has them.
+    pub larger: f32,
     /// Seconds since the program began.
     pub time: f64,
     /// Where the pointer is, px from the window's top left; none, out of it.
@@ -525,7 +527,7 @@ impl Screens {
     }
 
     fn raw_from(&mut self, input: &Input) {
-        let ppp = look::pixels_per_point(input.size);
+        let ppp = look::pixels_per_point(input.size) * input.larger.max(1.0);
         let r = &mut self.raw;
         r.viewport_id = ViewportId::ROOT;
         r.viewports.entry(ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);

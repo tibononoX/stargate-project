@@ -183,7 +183,7 @@ impl Over {
         self.under.wet(here.0, at.y);
         self.under.time = when.played / 1000.0;
         self.under.give(at, v, eye.aloft, squares, self.clock, f);
-        self.woods.give(here.0, when.since, f);
+        self.woods.give((here.0, self.under.high), when.since, f);
         (f.u_paint_rock, f.u_paint_life) = self.stuff;
         if let Some(means) = &self.back.ground {
             (f.u_groundMeans, f.u_groundOn) = (*means, 1.0);

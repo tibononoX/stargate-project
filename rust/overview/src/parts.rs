@@ -169,13 +169,40 @@ pub fn bar(p: &Painter, r: Rect, lit: usize, colour: Color32) {
 }
 /// A bar of steps, a piece a step, those done lit.
 pub fn steps(p: &Painter, r: Rect, done: usize, of: usize) {
+    (0..of).for_each(|k| _ = p.rect_filled(piece(r, k, of), 0.0, if k < done { look::GREEN } else { look::DEEP }));
+}
+fn piece(r: Rect, k: usize, of: usize) -> Rect {
     let each = r.width() / of.max(1) as f32;
     // (As far apart as the segments of the other bars, closer where there are many.)
     let gap = (0.28 * r.width() / SEGMENTS as f32).min(0.3 * each);
-    for k in 0..of {
-        let one = Rect::from_min_size(pos2(r.left() + k as f32 * each, r.top()), vec2(each - gap, r.height()));
-        p.rect_filled(one, 0.0, if k < done { look::GREEN } else { look::DEEP });
+    Rect::from_min_size(pos2(r.left() + k as f32 * each, r.top()), vec2(each - gap, r.height()))
+}
+/// A part of a bar, and what it stands for in a few words.
+pub type Bit = (Rect, String);
+/// Those of a bar of steps. (The bar lights as many as are done, the first of them: so are they told.)
+pub fn step_bits<'a>(r: Rect, all: impl Iterator<Item = (&'a str, At)>) -> Vec<Bit> {
+    let mut all: Vec<(&str, At)> = all.collect();
+    all.sort_by_key(|s| s.1 != At::Done);
+    all.iter().enumerate().map(|(k, (name, at))| (piece(r, k, all.len()), format!("{name}: {}", stands(*at)))).collect()
+}
+pub fn stands(at: At) -> &'static str {
+    match at {
+        At::Done => "done",
+        At::Now => "in hand",
+        At::Ahead => "still ahead",
     }
+}
+/// Tells the part of a bar pointed at, and edges it (the owner, 2026-12-25: "when such bars exists, hovering your mouse about a part of it should show you what
+/// the part is representing concisely"); beside them all, `whole`.
+pub fn pointed(ui: &Ui, seen: Response, bits: &[Bit], whole: &str) -> Response {
+    // (The nearest: one of a point's width is met too, and one drawn over others is told first.)
+    let near = |m: Pos2| bits.iter().filter(|b| b.0.is_positive() && b.0.expand2(vec2(2.0, 0.35 * UNIT)).contains(m)).min_by(|a, b| a.0.distance_to_pos(m).total_cmp(&b.0.distance_to_pos(m)));
+    let on = seen.hover_pos().and_then(near);
+    if let Some((r, _)) = on {
+        ui.painter().rect_stroke(*r, 0.0, Stroke::new(1.0, look::WHITE), StrokeKind::Outside);
+    }
+    let words = on.map_or(whole, |b| &b.1);
+    if words.is_empty() { seen } else { seen.on_hover_ui_at_pointer(|ui| tip(ui, words)) }
 }
 pub fn lit(part: f32) -> usize {
     (part.clamp(0.0, 1.0) * SEGMENTS as f32).round() as usize

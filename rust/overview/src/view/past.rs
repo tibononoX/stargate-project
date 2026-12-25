@@ -3,15 +3,17 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::runs::Span;
+use super::week::began;
 use super::{Read, Row, Tile, jobbed, many, turned};
 use crate::clock::{Clock, DAY, HOUR, MINUTE, took};
 use crate::read::turns::{AT_ONCE, WITH_ROOM, Past, SEVERAL, Turns};
 
 /// The times they are looked at over, by the menu's line.
-pub const OVER: [(Span, &str); 6] = [
+pub const OVER: [(Span, &str); 7] = [
     (Span::Today, "Today"),
     (Span::Hour, "The last hour"),
     (Span::Day, "The last 24 hours"),
+    (Span::Plan, "This week"),
     (Span::Week, "The last 7 days"),
     (Span::Month, "The last 30 days"),
     (Span::All, "All time"),
@@ -47,6 +49,8 @@ pub struct Share {
     pub at_once: usize,
     pub caught: usize,
     pub ran: i64,
+    /// Of that, what those that failed ran.
+    pub lost: i64,
     pub waited: i64,
     /// What one takes, the middle of those that went well; and what one waits.
     pub usual: Option<i64>,
@@ -83,7 +87,7 @@ fn processor<'a>(all: impl Iterator<Item = &'a Past>) -> Option<i64> {
 /// What is told of the turns ended in a time. Said by the minute, as all that moves by itself.
 pub fn back(r: &Read, over: Span, clock: Clock, now: i64) -> Back {
     let now = now - now.rem_euclid(MINUTE);
-    let from = over.from(clock, now);
+    let from = began(r, over, clock, now);
     let all: Vec<&Past> = r.turns.past.iter().filter(|t| t.ended >= from).collect();
     // (Not from before any was kept: it would count as a time without turns.)
     let from = r.turns.past.iter().map(|t| t.asked).min().map_or(from, |first| from.max(first));
@@ -111,7 +115,7 @@ pub fn back(r: &Read, over: Span, clock: Clock, now: i64) -> Back {
     let tiles = tiles(&jobs, &stretches, caught.len(), from, now);
     let row = |t: &&Past, good: bool| Row {
         when: clock.when(t.ended, now),
-        job: Some(jobbed(if t.kind == SEVERAL { does(t).1 } else { &t.kind }, t.timing, false)),
+        job: Some(jobbed(&t.who, if t.kind == SEVERAL { does(t).1 } else { &t.kind }, t.timing, false)),
         who: who[t.who.as_str()].clone(),
         text: t.about.to_string(),
         end: took(t.ended - t.started),
@@ -175,6 +179,7 @@ fn shares(all: &[&Past], name: impl Fn(&Past) -> String) -> Vec<Share> {
         at_once: of.iter().filter(|t| at_once(t)).count(),
         caught: 0,
         ran: of.iter().map(|t| t.ended - t.started).sum(),
+        lost: of.iter().filter(|t| !t.good).map(|t| t.ended - t.started).sum(),
         waited: of.iter().map(|t| t.started - t.asked).sum(),
         usual: middle(of.iter().filter(|t| t.good).map(|t| t.ended - t.started).collect()),
         waits: middle(of.iter().map(|t| t.started - t.asked).collect()).unwrap_or(0),
