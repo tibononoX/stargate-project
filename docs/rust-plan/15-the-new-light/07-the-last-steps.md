@@ -75,25 +75,25 @@ The owner, 2026-12-25: "the wet ground reflects a bit the sky but ignores comple
 
 - **What it does**: where crowns close over wet ground it gives back their own colour in the light they have, and of the sky no more than their gaps let through (`woodsMirrored_`, `world/rules/made/crowns.wgsl`; the crowns' colour round the eye: `world/src/moment/woods.rs`). In the open, the sky alone, as before.
 - **Its one number**: no lower than 20 degrees up, rough as such ground is. At 13 a slope with a few trees went black at dusk; held to dense woods alone, the jungle's ground was blue again.
-- **Seen**: the jungle by world 3000's gate at 10 h and 14 h, a wood at 15 h, a slope with few trees by day and at dusk, before and now. Not timed by itself.
+- **Seen**: the jungle by world 3000's gate at 10 h and 14 h, a wood at 15 h, a slope with few trees by day and at dusk, before and now.
+- **Its cost, found and taken out** (2560 x 1440): by the gate 0.7 ms a frame, in a wood 0.4, in the jungle nothing that shows. All of it was one value, the ground's light from below, worked out at the shader's start and held on the card until the crowns' light asked for it; read where the eye is (`u_groundLight`), it takes nothing that can be measured, and its pictures differ from the ones before no more than two of the same build do. To know for the next shader: what looks like many sums may be one value held long; leave out one word at a time (`tools/today/tries.mjs`).
 - **Not begun**: trunks, the gate and the jumper in their place (step two), and still water (step three): on the owner's word.
 
 ## What the whole of it costs
 
-Measured on 2026-12-25 with all its steps in, the switch off and on (2560 x 1440, the card's time a frame, ms, standing still):
+Measured on 2026-12-25, last thing, with all its steps in and the wet ground's mend, the switch off and on (2560 x 1440, the card's time a frame, ms, standing still):
 
 | View | Off | On | |
 |---|---|---|---|
-| 1 the gate | 10.08 | 10.35 | +0.27 |
-| 3 dusk | 10.85 | 11.51 | +0.66 |
-| 5 the kawoosh | 11.63 | 12.25 | +0.62 |
-| 6 the open gate | 13.07 | 12.96 | -0.11 |
-| 7 a wood | 7.46 | 8.07 | +0.61 |
-| 8 mountains, a low sun | 10.98 | 11.96 | +0.98 |
-| 9 from 400 km | 5.64 | 5.89 | +0.25 |
-| 11 the cabin by night | 7.65 | 7.98 | +0.33 |
-| 12 under the sea | 18.86 | 19.36 | +0.50 |
-| 14 far trees | 9.24 | 9.48 | +0.24 |
-| 18 the last light | 9.40 | 9.64 | +0.24 |
+| 1 the gate | 10.89 | 11.21 | +0.33 |
+| 3 dusk | 11.60 | 12.25 | +0.65 |
+| 5 the kawoosh | 12.43 | 12.99 | +0.56 |
+| 6 the open gate | 13.83 | 13.94 | +0.12 |
+| 7 a wood | 7.99 | 8.43 | +0.45 |
+| 8 mountains, a low sun | 11.06 | 12.06 | +1.00 |
+| 9 from 400 km | 5.70 | 5.97 | +0.27 |
+| 11 the cabin by night | 9.11 | 9.54 | +0.42 |
+| 12 under the sea | 18.99 | 19.42 | +0.42 |
+| 18 the last light | 9.59 | 9.86 | +0.27 |
 
 Where the sun is in the view it is dearest: its light spread (0.3), the pass that tones asking for it (0.2 more), the glow (0.16 to 0.34 under water), the scene drawn into floats (0.1 to 0.4).
