@@ -75,7 +75,8 @@ var<private> tonesToo_: bool = true;
 // Whether rock or snow hides all of its covers there.
 var<private> bareAll_: bool = false;
 
-fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
+fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
+  let n: vec3f = iceLevel_(n_in);
   nearWay_ = way;
   toneQ_ = q;
   // (Where it lies and how its slope faces: docs/LAND_UP_CLOSE_PLAN.md phase 4.)

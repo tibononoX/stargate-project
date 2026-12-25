@@ -1,0 +1,71 @@
+//! uses: glaciers, hash, lattice, made/blocks, made/pieces, made/relief, world
+
+// Cracks open in its ice (rust-plan/20-the-ground, part 15, I7): 5 to 11 m wide, 10 to 32 m deep, cut in the land itself, so that one walks round them, sees down into them and
+// may fall in; in sets where a glacier falls steeply, seldom on a sheet; on an icy world with no air long ones, a low ridge along either side. Straight runs with
+// sudden kinks, no curve. Both ends of each rise to the ground: one who fell in walks out by them. Their walls are painted as a glacier's end is (ice.wgsl iceWall_).
+
+// How wide a cell with a crack or none is, m: the lattice's of that size.
+const OPENS_: f32 = 130.0;
+
+// How far a crack strays from straight so far along it, m: from one corner to the next, some 14 m apart, straight between them.
+fn iceKinks_(along: f32, id: vec3i, n: i32) -> f32 {
+  let x: f32 = along / 14.0;
+  let i: i32 = i32(floor(x));
+  let of_: vec3i = id * 7 + vec3i(i, 0, 0);
+  return 5.0 * (mix(one3(of_, n), one3(of_ + vec3i(1, 0, 0), n), x - floor(x)) - 0.5);
+}
+
+// How much lower they make the land there, m (under 0: a ridge). q: the place, as its relief has it; up: its way up; thick: how thick its glacier's ice is there, m (none: 0);
+// summer: its land's own there, °C; steep: its big forms' slope, squared; px: the spacing what draws it has; gate: how far from the gate, m.
+fn iceOpens_(q: vec3f, up: vec3f, thick: f32, summer: f32, steep: f32, px: f32, gate: f32) -> f32 {
+  let left_: f32 = (1.0 - lost(px, 14.0)) * smoothstep(120.0, 220.0, gate);
+  if (left_ <= 0.0 || (world_.glaciers_ <= 0.0 && world_.stoneIce_.z < 0.5)) {
+    return 0.0;
+  }
+  let airless: bool = world_.stoneIce_.z > 0.5;
+  // (Only as deep as its ice; a sheet's is deep enough; none on ground too steep to be one's.)
+  let deepest: f32 = select(max(0.75 * thick, 40.0 * smoothstep(-3.0, -6.0, summer)), 40.0, airless) * (1.0 - smoothstep(0.12, 0.3, steep));
+  if (deepest < 8.0) {
+    return 0.0;
+  }
+  let share: f32 = max(0.42 * smoothstep(0.012, 0.04, steep) * f32(!airless), 0.3 * smoothstep(0.6, 0.72, lattice_(5, R5_, q, 6091)));
+  if (share <= 0.0) {
+    return 0.0;
+  }
+  let p: vec3f = lattices.within[0].xyz + R0_ * q;
+  let u: vec3f = normalize(R0_ * up);
+  let cell: vec3f = floor(p);
+  let c: vec3i = lattices.cell[0].xyz + vec3i(cell);
+  let f: vec3f = p - cell;
+  var low: f32 = 0.0;
+  for (var k: i32 = 0; k < 27 + fr.u_zero; k++) {
+    let o: vec3i = vec3i(k % 3 - 1, (k / 3) % 3 - 1, k / 9 - 1);
+    let id: vec3i = c + o;
+    if (one3(id, 6092) >= share) {
+      continue;
+    }
+    let off: vec3f = (f - vec3f(o) - vec3f(one3(id, 6093), one3(id, 6094), one3(id, 6095))) * OPENS_;
+    // (All those of some two kilometres lie nearly one way.)
+    let set: vec3i = id >> vec3u(4u);
+    let a: vec3f = vec3f(one3(set, 6096), one3(set, 6097), one3(set, 6098)) - 0.5 + 0.16 * (vec3f(one3(id, 6099), one3(id, 6100), one3(id, 6101)) - 0.5);
+    let across: vec3f = normalize(a - u * dot(a, u) + vec3f(1e-4, 0.0, 0.0));
+    let along: f32 = dot(off, cross(u, across));
+    let long_: f32 = OPENS_ * mix(0.4, 0.95, one3(id, 6102));
+    let s: f32 = abs(along) / long_;
+    if (s >= 1.0) {
+      continue;
+    }
+    let half_: f32 = mix(2.6, 5.5, pow(one3(id, 6103), 1.6)) * sqrt(1.0 - s * s);
+    let x: f32 = dot(off, across) + iceKinks_(along, id, 6104);
+    // (Each lip broken by itself.)
+    let from_: f32 = abs(x) - half_ - 0.16 * iceKinks_(3.1 * along, id, select(6105, 6106, x > 0.0));
+    let deep: f32 = min(deepest, mix(12.0, 32.0, one3(id, 6107))) * smoothstep(1.0, 0.55, s);
+    let in_: f32 = 1.0 - smoothstep(-0.42 * half_ - 0.3 * px, 0.3 * px, from_);
+    var here: f32 = deep * in_;
+    if (airless) {
+      here -= 2.6 * smoothstep(1.0, 0.7, s) * smoothstep(-0.5, 2.0, from_) * (1.0 - smoothstep(2.0, 15.0, from_));
+    }
+    low = select(low, here, abs(here) > abs(low));
+  }
+  return low * left_;
+}

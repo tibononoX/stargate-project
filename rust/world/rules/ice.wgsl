@@ -17,8 +17,12 @@ const ICE_CLEAR_: vec3f = vec3f(0.16, 0.42, 0.52);
 // How bare its ice is where clear ice begins.
 const ICE_CLEARS_: f32 = 0.12;
 
-// Read from what a point of the land tells of its water (glaciers.wgsl iceTold_); `rain`: its climate's, m a year.
-fn iceRead(rain: f32) {
+// How steep the ground itself is there, a slope: its finest known, not its big forms alone.
+var<private> iceFalls_: f32 = 0.0;
+fn iceSteep_(n: vec3f) -> f32 { return length(n.xz) / max(n.y, 0.05); }
+// Read from what a point of the land tells of its water (glaciers.wgsl iceTold_); `rain`: its climate's, m a year; `n`: its way up, its finest.
+fn iceRead(rain: f32, n: vec3f) {
+  iceFalls_ = iceSteep_(n);
   iceDry_ = 1.0 - smoothstep(0.2, 0.45, rain);
   let on: bool = pieceWater_.x < -60.02;
   bareIce_ = select(0.0, clamp(0.25 * (-60.0 - pieceWater_.x), 0.0, 1.0), on);
@@ -93,6 +97,52 @@ fn crevasses_(p: vec2f, k: i32, by: f32, px: f32) -> vec2f {
 fn iceDust_(p: vec2f, k: i32, px: f32) -> f32 {
   let r: vec2f = iceWay_(p, k);
   return mix(0.65 * same(r / vec2f(170.0, 11.0), 4741) + 0.35 * same(r / vec2f(60.0, 3.6), 4742), 0.5, lost(px, 9.0));
+}
+
+// The way up by which its ground's cover is told: a glacier's own wall is no rock face, nor too steep for its ice.
+fn iceLevel_(n: vec3f) -> vec3f {
+  if (bareIce_ < 0.004 || n.y > 0.92) {
+    return n;
+  }
+  return vec3f(n.xz * (0.391918 / max(length(n.xz), 1e-3)), 0.92);
+}
+// A wall of it, where a glacier ends or a crack is open (I6, I7): broken in blocks some 5 by 8 m, each its own tone, slid a little from the next; the years' snows one bed on
+// another, straight, the dust of a dry one a thin grey line; blue where it broke lately, white where the sun has eaten it. `c`: what lies on it where it is less steep.
+fn iceWall_(c: vec3f, q: vec3f, p: vec2f, px: f32) -> vec3f {
+  // (A glacier's or a crack's alone, which are told; on a world with no water nothing is, and any face so steep is its ice's.)
+  let told: f32 = max(smoothstep(0.004, 0.016, bareIce_) * smoothstep(0.75, 1.35, iceFalls_), isDry() * smoothstep(1.0, 1.6, iceFalls_));
+  let wall: f32 = told * (1.0 - smoothstep(8.0, 14.0, px));
+  if (wall <= 0.0) {
+    return c;
+  }
+  // (Cut aslant to all three ways, so that no side of theirs is along one.)
+  let high: f32 = v_at.y;
+  let at: vec3f = mat3x3f(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64) * vec3f(p.x, 0.62 * high, p.y) / 5.0;
+  let from_: vec3f = floor(at - 0.5);
+  var least: f32 = 9.0;
+  var own: vec3i = vec3i(0);
+  for (var k: i32 = 0; k < 8; k++) {
+    let cell: vec3f = from_ + vec3f(f32(k & 1), f32((k >> 1u) & 1), f32(k >> 2u));
+    let id: vec3i = vec3i(cell);
+    let d: vec3f = abs(at - cell - 0.5 - 0.6 * (vec3f(lookHash_(id, 6081), lookHash_(id, 6082), lookHash_(id, 6083)) - 0.5));
+    let far: f32 = max(d.x, max(d.y, d.z)) + 0.25 * lookHash_(id, 6084);
+    if (far < least) {
+      least = far;
+      own = id;
+    }
+  }
+  let blocks: f32 = 1.0 - lost(px, 5.0);
+  let slid: f32 = blocks * (lookHash_(own, 6085) - 0.5);
+  let bed: f32 = (high + 0.045 * p.x + 0.03 * p.y + 1.1 * slid) / 1.35;
+  let row: i32 = i32(floor(bed));
+  let this_: f32 = lookHash_(vec3i(row, 0, 1), 6086);
+  let layer: f32 = (mix(this_, lookHash_(vec3i(row + 1, 0, 1), 6086), smoothstep(0.82, 1.0, fract(bed))) - 0.5) * (1.0 - lost(px, 1.35));
+  let fresh: f32 = blocks * smoothstep(0.62, 0.9, lookHash_(own, 6087));
+  let eaten: f32 = clamp(0.44 + 0.55 * layer - 0.5 * fresh + 0.7 * iceNoise_(22, q, 6088, px) + 0.4 * iceNoise_(3, q, 6089, px), 0.0, 1.0);
+  let dust: f32 = 0.6 * smoothstep(0.90, 0.95, this_) * smoothstep(0.30, 0.16, abs(fract(bed) - 0.4)) * (1.0 - lost(px, 0.6));
+  let ice: vec3f = mix(vec3f(0.22, 0.50, 0.63), vec3f(0.79, 0.86, 0.90), eaten) * (1.0 + 0.2 * slid);
+  iceGrounds_ = mix(iceGrounds_, vec3f(1.0, 0.0, 0.0), wall);
+  return mix(c, mix(ice, vec3f(0.33, 0.34, 0.33), dust), wall);
 }
 
 // `q`: the planet's point; `p`: the chart's; `lean`: how its big forms lean there, along the chart's axes, a slope (none: not told); `snowed`: how much snow of
@@ -180,16 +230,18 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
     c = mix(c, mix(vec3f(0.26, 0.55, 0.64), vec3f(0.06, 0.28, 0.39), split.y), into);
     iceGrounds_ = mix(iceGrounds_, vec3f(1.0, 0.0, 0.0), into);
   }
-  return c;
+  return iceWall_(c, q, p, px);
 }
 // The same as the globe is painted, from its map: how bare and how dry alone are told.
 fn iceFar_(q: vec3f, bare: f32, rain: f32, px: f32, stone: vec3f) -> vec3f {
-  let was: vec2f = vec2f(bareIce_, acrossIce_);
+  let was: vec3f = vec3f(bareIce_, acrossIce_, iceFalls_);
   bareIce_ = bare;
   acrossIce_ = 2.0;
+  iceFalls_ = 0.0;
   iceDry_ = (1.0 - smoothstep(0.2, 0.45, rain)) * (1.0 - isDry());
   let c: vec3f = iceSeen_(q, vec2f(0.0), vec2f(0.0), px, stone, 0.0);
   bareIce_ = was.x;
   acrossIce_ = was.y;
+  iceFalls_ = was.z;
   return c;
 }

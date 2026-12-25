@@ -57,10 +57,11 @@ fn main_() {
   var w_: vec4f = vec4f(0.0);
   var t1_: f32;
   if (waterKept()) {
-    iceRead(own_.y);
+    iceRead(own_.y, n);
     own_.x += iceEdge_(v_q, v_at.xz, px);
     t1_ = sealess(pieceWater_.w);
   } else {
+    iceFalls_ = iceSteep_(n);
     t1_ = 0.0;
   }
   sealess_ = t1_;

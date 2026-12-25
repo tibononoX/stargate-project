@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, sums, world
+//! uses: bound, glaciers, iceOpens, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, sums, world
 
 fn climateKept(k: vec2u) -> vec2f {
   return vec2f(f32(k.x & 1048575u) / 2048.0 + -200.0, f32(k.y & 1048575u) / 65536.0);
@@ -344,7 +344,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   let cut: f32 = (frostOf(own, g, lastMap.y, lastMap.y + year.x) + peatOf(own, g, lastMap.y, lastMap.y + year.x, wets, slopes_)) * clamp(over / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);
   // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
   h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);
-  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high) + cut;
+  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high, own) + cut;
   h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
   // (Its rivers' beds cut into it, its water: nearWater.ts.)
   let lies: vec2f = threadsOf(own, water);
@@ -355,6 +355,13 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   lastRivers = riversKept(water, lies, px);
   seaHere_ = water.a.x > -0.5;
   h = glacierOn(wet.x);
+  // (Its ice's open cracks: iceOpens.wgsl.)
+  let opens: f32 = iceOpens_(own, d, h - wet.x, lastMap.y + year.x + glacierCold_ - fr.u_land.z * (h + fr.u_high - lastMap.x), slopes_, px, gate);
+  h -= opens;
+  // (Told, so that its walls are painted as its ice's: ice.wgsl iceWall_; as little bare as is told.)
+  if (abs(opens) > 0.2 && lastWater.x < -5.0 && lastWater.x > -60.08) {
+    lastWater = iceTold_(0.02, 0.0, 0.0);
+  }
   // (The gate on its own ground from any distance: round it, as far as the piece is coarse, its land at the gate's height, so that the triangles
   // under the gate lie there; some 1 degree across from wherever such a piece is drawn, a few tens of metres high. None at the finest: the land
   // walked on. docs/PLANET_TERRAIN_PLAN.md phase 3: 89 m over it from 100 km before.)
