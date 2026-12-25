@@ -12,7 +12,7 @@ use crate::sown::Own;
 use crate::stones::Stone;
 
 /// The things' pictures' layers, one a kind a world may have (its stones, its plants, what is left on its ground), the same on every world.
-pub const LAYERS: usize = 58;
+pub const LAYERS: usize = 59;
 
 /// A world's stones and their forms, and their grain with its smaller blocks; its own kinds and theirs.
 struct Quarried {
@@ -91,7 +91,7 @@ impl Quarry {
                 if self.dressing {
                     break;
                 }
-                (draw::stones::slot(kind, 0, draw::stones::Level::Full), Paints::Stone, of, ball)
+                (draw::stones::slot(kind, self.stones.afar(kind), draw::stones::Level::Full), Paints::Stone, of, ball)
             } else {
                 (self.sown.pictured(kind), Paints::Plant, self.sown.painted(kind), self.sown.ball(kind))
             };

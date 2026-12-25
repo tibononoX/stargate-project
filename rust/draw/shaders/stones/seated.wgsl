@@ -19,6 +19,12 @@ fn groundAt_(cover: i32, south: f32, snow: f32, p: vec2f) -> vec4f {
   return vec4f(mix(ground_, kept_.xyz, kept_.w), f32(mat_));
 }
 
+// The earth itself there: what a termites' mound or an uprooted tree's is made of, dug from under what grows. Under grass, that ground's colour is half its grass's
+// already: a mound was olive green on orange earth (World 27, 2026-12-25).
+fn earthAt_(cover: i32, south: f32, p: vec2f) -> vec3f {
+  return mix(groundAt_(cover, south, 0.0, p).xyz, toneAt(cover, south, 2), select(0.25, 0.8, footMaterial(cover) == 0));
+}
+
 // By what its ground is made of (made/groundPaint MATERIALS: grass's, earth, litter, rock, scree, snow, sand, humus, gravel, crust, mud): how loose it is,
 // so how far it banks up against a stone; how much of its dust lies on one.
 const LOOSE_: array<vec2f, 11> = array<vec2f, 11>(vec2f(0.5, 0.1), vec2f(0.6, 0.35), vec2f(0.6, 0.05), vec2f(0.1, 0.1), vec2f(0.3, 0.15), vec2f(1.0, 0.0), vec2f(1.0, 0.8), vec2f(0.6, 0.0), vec2f(0.45, 0.35), vec2f(0.5, 0.7), vec2f(0.6, 0.0));

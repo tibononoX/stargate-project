@@ -413,12 +413,8 @@ impl Order {
             // (The hologram's trees over what is behind them, as much as they cover: the jumper seen a little through one before it.)
             "holocards" => vec![Some(wgpu::ColorTargetState { format: crate::holo::FORMAT, blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })],
             base if crate::solids::is(base) => vec![Some(crate::solids::target(base))],
-            // (A tree's pictures: its colour and its surface; its twigs added where nothing stands.)
-            "bake" | "mean4" | "mean2" | "grouper" | "stonePainter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
-            "bake_twigs" => {
-                let add = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add };
-                vec![Some(wgpu::ColorTargetState { format: crate::pictured::FORMAT, blend: Some(wgpu::BlendState { color: add, alpha: add }), write_mask: wgpu::ColorWrites::ALL }); 2]
-            }
+            // (A tree's pictures: its colour and its surface; its twigs where nothing stands.)
+            "bake" | "bake_twigs" | "mean4" | "mean2" | "grouper" | "stonePainter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
             "ringed" => vec![Some(crate::rings::FORMAT.into()), Some(crate::rings::FORMAT.into()), Some(crate::rings::MORE.into())],
             "many" | "skylight" | "skyview" => vec![Some(crate::tables::FORMAT.into())],
             // (A line engraved, over the stone it is in: as much of it as it covers, what was told of how far that lies kept.)
@@ -634,6 +630,15 @@ mod tests {
             assert_eq!(clears, !matches!(base, "trees" | "sown"), "{base}");
         }
         assert_eq!(deep("sunseen", Res::Depth, Deep::On).stencil, wgpu::StencilState::default(), "the sun's points stand before nothing");
+    }
+
+    /// Whatever stands on a world with no air is drawn by a program with none in it: a stone's, made once for all worlds, had each one's air, and the farther
+    /// off a moon's stones stood the blacker they were (ticket 143). Its trees' alone, since it has none.
+    #[test]
+    fn what_stands_with_no_air_has_none_in_its_program() {
+        for base in FRAME.iter().filter(|p| p.name == "things").flat_map(|p| p.programs) {
+            assert!(made::PROGRAMS.iter().any(|p| p.name == format!("{base}.airless")), "{base}: programs.txt has no `world` after it");
+        }
     }
 
     #[test]

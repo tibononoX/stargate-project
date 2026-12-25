@@ -73,14 +73,16 @@ impl Mesh {
         (self.out.len() / (3 * STRIDE)) as f64
     }
 }
-/// The level being made, and the leaves' own numbers as they are laid: a stream apart from the tree's.
+/// The level being made (0 in full, 1 its middle one, 2 its far one, made as the middle one is, simpler still), and the leaves' own numbers as they are
+/// laid: a stream apart from the tree's.
 pub(crate) struct Level {
     pub mid: bool,
+    pub far: bool,
     loose: u32,
 }
 impl Level {
-    pub fn new(mid: bool) -> Level {
-        Level { mid, loose: 4099 }
+    pub fn new(level: usize) -> Level {
+        Level { mid: level > 0, far: level > 1, loose: 4099 }
     }
     /// A leaf's material with its own number over it, 0 to 1 as 0.449 times it: what the season does to it.
     pub fn own_leaf(&mut self, mat: f64) -> f64 {

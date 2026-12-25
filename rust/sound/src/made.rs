@@ -7,6 +7,7 @@ use crate::calls::{Chorus, Phrase};
 use crate::clips::Clips;
 pub use crate::craft::Engine;
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth, turn};
+use crate::flock::Flock;
 use crate::flowing::Flowing;
 use crate::foley::Hit;
 use crate::grains::Take;
@@ -16,6 +17,7 @@ use crate::shore::{Open, Shore};
 use crate::songs::Song;
 use crate::strange::Strange;
 use crate::swarm::Swarm;
+use crate::wings::Wings;
 use crate::worn::Breath;
 
 /// A source, all its state kept here (none on the heap: it goes to the mixer's thread as it is).
@@ -53,6 +55,10 @@ pub enum Gen {
     Swarm(Swarm),
     /// An alien wood's, afar (`strange.rs`).
     Strange(Strange),
+    /// Insects on the wing (`wings.rs`).
+    Wings(Wings),
+    /// The birds afar (`flock.rs`).
+    Flock(Flock),
     /// The sea from afar: a shore, the open water (`shore.rs`).
     Shore(Shore),
     Open(Open),
@@ -109,6 +115,8 @@ impl Gen {
             Gen::Shore(g) => g.fill(out, rate),
             Gen::Swarm(g) => g.fill(out, rate),
             Gen::Strange(g) => g.fill(out, rate),
+            Gen::Wings(g) => g.fill(out, rate),
+            Gen::Flock(g) => g.fill(out, rate),
             Gen::Open(g) => g.fill(out, rate),
         }
     }
@@ -127,6 +135,7 @@ impl Gen {
             Gen::Chorus(g) => g.pace = d.a.max(0.1),
             Gen::Swarm(g) => g.pace = d.a.max(0.1),
             Gen::Strange(g) => g.pace = d.a.max(0.1),
+            Gen::Flock(g) => g.busy = d.a,
             Gen::Beyond(g) => g.to = [d.a, d.b],
             Gen::Engine(g) => [g.strain, g.press, g.up, g.pods, g.moves, g.open] = [d.a, d.b, d.c, d.d, d.e, d.f],
             _ => {}

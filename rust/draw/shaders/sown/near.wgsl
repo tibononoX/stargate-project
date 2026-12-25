@@ -40,9 +40,9 @@ fn main_() {
   v_lain = select(0.0, snow, sownLeft(i));
   // (Its leaves in their own colours, made for its star already: not the world's tint over today's green ones, which would be twice.)
   v_leaf = vec3f(1.0);
-  // (A mound's: its ground's colour in their place, for its earth, seen from farther than its ground is kept: made/pass_plant.)
-  if (i == 23 || i == 32) {
-    v_leaf = groundAt_(cover, south, snow, a_place.xz).xyz;
+  // (A mound's: its earth in their place, stones/seated: made/pass_plant.)
+  if (sownEarth(i)) {
+    v_leaf = earthAt_(cover, south, a_place.xz);
   }
   // (Its chance its light's: each its own, 0.82 to 1.16. None of a kind its world has not.)
   gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(at, 1.0), ball.w > 0.0 && shown.x < shown.y && thereNow(sownAs(i), snow, now, clamp((a_how.y - 0.82) / 0.34, 0.0, 0.999)) && sownNow(i, south, a_own.w, now, snow, clamp((a_how.y - 0.82) / 0.34, 0.0, 0.999)));

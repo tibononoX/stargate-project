@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, made/blocks, made/flora, made/shadow, relief
+//! uses: afar, bound, made/blocks, made/flora, made/shadow, relief, shaped
 
 fn main_() {
   let kind: i32 = i32(a_which + 0.5);
@@ -11,7 +11,7 @@ fn main_() {
   let sphere: vec4f = fa.u_spheres[kind];
   let own: vec3f = a_how.xyz;
   let size: f32 = a_place.w;
-  let centre: vec3f = a_place.xyz + spin(sphere.xyz, own.x) * size;
+  let centre: vec3f = a_place.xyz + stood_(sphere.xyz, own.x) * size;
   let r: f32 = sphere.w * size;
   let toward: vec3f = select(normalize(fr.u_eyeAt - centre), fr.u_sunTo, true);
   let side: vec3f = cross(vec3f(0.0, 1.0, 0.0), toward);
@@ -20,7 +20,7 @@ fn main_() {
   let off: f32 = length(fr.u_eyeAt - centre);
   let big_: f32 = size * seenBig(sphere.w);
   // Its share of the dither: as its middle level gives way, by its size on the screen; as its block came; gone where trees end, each a little its own.
-  var k: f32 = min(1.0, clamp((off * fa.u_zoom / big_ - 54.0) / 12.0, 0.0, 1.0));
+  var k: f32 = pictured_(off * fa.u_zoom / big_, fa.u_models);
   k *= 1.0 - clamp((off / fa.u_reach - 0.84 - 0.12 * own.z) / 0.04, 0.0, 1.0);
   // (And how far it has given way to a dot: from there on, the other pixels.)
   var gone: f32 = clamp((off * fa.u_zoom / big_ - 400.0) / 80.0, 0.0, 1.0);
@@ -36,13 +36,15 @@ fn main_() {
   v_how = vec4f(own.x, own.y, f32(layer_), k);
   v_year = kind / 7 * 2 + (i32(a_ground.w + 0.5) & 1);
   v_look_shadow = fa.u_looks[v_year];
-  v_squash = vec3f(1.0);
-  v_p = (right * a_corner.x + up * a_corner.y) * r;
+  v_squash = 1.0 / shape_(own.x);
+  // (Its square as wide as its shape makes it; its pictures read as they were made, shaped.)
+  let own_: vec3f = shape_(own.x);
+  v_p = (right * a_corner.x + up * a_corner.y) * r * max(max(own_.z, own_.y), 1.0);
   v_centre = centre;
   v_radius = r;
   v_toward = toward;
   let ground_: vec3f = a_ground.xyz;
-  let foot_: vec3f = spin(sphere.xyz, own.x) * size + v_p;
+  let foot_: vec3f = stood_(sphere.xyz, own.x) * size + v_p;
   v_low = -fa.u_pool[kind].w * dot(ground_.xz / ground_.y, foot_.xz);
   let at: vec3f = centre + v_p + vec3f(0.0, v_low, 0.0);
   gl_Position = dr.u_see * vec4f(at, 1.0);

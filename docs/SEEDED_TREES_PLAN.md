@@ -27,7 +27,7 @@ in its trees; each with its levels of detail and a name; colours by their planet
 |---|---|
 | 1 to 4 | In the game: each world its own species, their seven ages, their year, how they stand; no hand-made tree is left. They lean, sag and fall too ([part 10](seeded-trees-plan/10-light-wind-and-weight.md)) and move in the wind |
 | 5, those that glow at night | Not built, and in no phase: [the backlog](backlog/03-the-3d-game.md) |
-| 6, no two neighbours alike | **Agreed by the owner on 2026-12-25** ("you have my ok for the three items waiting for me"), planned ([part 11](seeded-trees-plan/11-no-two-neighbours-alike.md)), nothing built yet |
+| 6, no two neighbours alike | **Agreed by the owner on 2026-12-25** ("you have my ok for the three items waiting for me"), planned ([part 11](seeded-trees-plan/11-no-two-neighbours-alike.md)); turned apart, mirrored, taller and broader built that night (N1, N2), being looked at |
 | 7, all that grows | [The plant maker](PLANT_MAKER_PLAN.md)'s, done |
 
 What follows was written of the web game, before.

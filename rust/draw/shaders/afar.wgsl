@@ -7,6 +7,10 @@
 @group(3) @binding(26) var u_surfaces: texture_2d_array<f32>;
 fn lookHere_u_colours(p: vec3f) -> vec4f { return textureSample(u_colours, held, p.xy, i32(round(p.z))); }
 fn lookHere_u_surfaces(p: vec3f) -> vec4f { return textureSample(u_surfaces, held, p.xy, i32(round(p.z))); }
+// Read as fine as the screen has them along each way of the picture apart: a narrow tree is stretched to fill its picture, some three points of it to a
+// pixel across and one up it, and read by the coarser of the two it was a soft cone.
+fn lookFine_u_colours(p: vec3f, x: vec2f, y: vec2f) -> vec4f { return textureSampleGrad(u_colours, paint, p.xy, i32(round(p.z)), x, y); }
+fn lookFine_u_surfaces(p: vec3f, x: vec2f, y: vec2f) -> vec4f { return textureSampleGrad(u_surfaces, paint, p.xy, i32(round(p.z)), x, y); }
 
 // A tree standing far, as the processor lists it: its foot and its size; its turn, how light it is, a chance of its own, how thick its wood is round
 // it; its ground's way up, and its half of the planet; which of the pool it is. A corner of the square it is drawn on, by the draw's own number.

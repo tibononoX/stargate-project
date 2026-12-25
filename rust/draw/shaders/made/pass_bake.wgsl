@@ -12,9 +12,17 @@ fn main_() {
   } else {
     t1_ = 1.0;
   }
-  let cover_: f32 = t1_;
+  var cover_: f32 = t1_;
   if (cover_ < 0.03 || (v_mat != 20 && cutFlora_bake(v_mat, v_uv, is_))) {
     discard;
+  }
+  // (In a picture a twig is there or not, point by point, each card's own, as its model has it: laid over one another by how much each covers, those of a bare
+  // crown came to more than a whole, and were read as leaves.)
+  if (bk.u_pass == 2 && v_mat == 20) {
+    if (cover_ < 0.06 + 0.88 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2f(0.06711056, 0.00583715))) + 7.31 * v_k_bake)) {
+      discard;
+    }
+    cover_ = 1.0;
   }
   if (bk.u_pass != 2 && !shownBy(bk.u_shown)) {
     discard;
@@ -43,8 +51,11 @@ fn main_() {
     return;
   }
   if (bk.u_pass == 2) {
-    o = vec4f(col, 1.0);
-    o1 = vec4f(0.5 + 0.5 * vec2f(dot(n, bk.u_frameRight), dot(n, bk.u_frameUp)), 0.5 + 0.5 * dot((v_at - bk.u_centre) * bk.u_squash, bk.u_frameBack) / bk.u_radius, select(0.0, 0.25 + 0.75 * ao, foliage > 0.5));
+    // (What climbs it green all year and the beards that hang from it are kept as its wood is, as bright as its leaves would be there: its leaves' season is
+    // not theirs, and on a bare crown they came out the brown of its dead ones.)
+    let always_: bool = v_mat == 65 || v_mat == 67;
+    o = vec4f(select(col, min(col * ao / stemLeft(bk.u_leaves), vec3f(1.0)), always_), 1.0);
+    o1 = vec4f(0.5 + 0.5 * vec2f(dot(n, bk.u_frameRight), dot(n, bk.u_frameUp)), 0.5 + 0.5 * dot((v_at - bk.u_centre) * bk.u_squash, bk.u_frameBack) / bk.u_radius, select(0.0, 0.25 + 0.75 * ao, foliage > 0.5 && !always_));
     return;
   }
   o = vec4f(paint_bake(col, n, foliage, ao), dithered_bake(cover_));

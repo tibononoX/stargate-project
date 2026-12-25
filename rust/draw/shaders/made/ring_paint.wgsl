@@ -246,7 +246,7 @@ fn main_() {
       let gGate: vec2f = v_at.xz - fr.u_gateAt;
       let gBerm: bool = length(gGate) < 3.31 || length(gGate - vec2f(-4.10, 4.60)) < 1.19;
       let gLips: vec4i = moundsNear(v_at.xz);
-      var gTop: f32 = max(select(0.0, max(world_.bulge_.x * (1.0 + abs(world_.bulgeLook_.w)), world_.bulge_.z) * (1.0 + 0.5 * world_.bulgeLook_.x), gBerm), select(0.0, 0.10, gLips.x > 0));
+      var gTop: f32 = max(select(0.0, bermTop_(), gBerm), select(0.0, 0.10, gLips.x > 0));
       gTop = min(gDeep * gTop, 0.50 / max(length(gAlong), 1e-4));
       // (The view's steps, fewer the more it looks down (shorter there); then the sun's from where the view met the relief, back up through it: what stands
       // between takes the sun from it, the sky's light left, the shade of the Witness-like look (docs/LOOK_RULES.md). Both in one loop, one reading of the
@@ -363,6 +363,9 @@ fn main_() {
     c *= mix(select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gKb == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gKb == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * (1.0 - bared_)), gKb == 8), vec3f(0.76, 0.73, 0.7), gKb == 7), select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gKa == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gKa == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), 0.4 * (1.0 - bared_)), gKa == 8), vec3f(0.76, 0.73, 0.7), gKa == 7), gBy);
     c = mix(c, meadow_ * vec3f(0.80, 0.96, 0.60), gMoss);
     var gT: vec4f = groundOf(vec2i(gA, gB), vec2f(gBy, select(0.0, 1.0 - gBy, gWb > 0.01)) * (gWa + max(gWb, 0.0)), gCanopy + 0.0001, gAt, gdx, gdy, gPlanes, px);
+    // (Round the gate's legs and the DHD's feet its wind's ripples die down, sand alone, as round a stone: made/bulges `gateBy_`.)
+    let gGateBy: vec2f = gateBy_(gAt.xz - fr.u_gateAt);
+    gT = mix(gT, vec4f(1.0, 0.0, 0.0, 0.0), 0.85 * gGateBy.y * (gBy * f32(gKa == 6) + (1.0 - gBy) * f32(gKb == 6)));
     // (Each size faded into its mean by GROUND_GLSL before GROUND_PX: nothing ends at a line.)
     if (gKa == 0 || gKb == 0) {
       swardHere_(soilC_, summerOwn(v_at.y));
@@ -370,8 +373,8 @@ fn main_() {
     c = groundToned_(c, stone_, gT.x, gA, gB, gBy, (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);
     stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);
     leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, mesh.y), px);
-    // (Shut in where it meets the gate's legs and the DHD's feet: darker against them, bulges.ts contactAt.)
-    c *= 1.0 - 0.55 * contactAt(gAt.xz - fr.u_gateAt);
+    // (Shut in where it meets the gate's legs and the DHD's feet, as against a stone: a little darker against them, made/bulges `gateBy_`.)
+    c *= 1.0 - 0.3 * gGateBy.x;
     // (Its tone and warmth over a few sizes, broad and soft: ground's own patches, stains.wgsl.)
     c = broadly_(c, v_at.xz, gKa, gKb, gBy, px);
     let gKeep: f32 = 1.0 - smoothstep(1.29, 2.58, px);

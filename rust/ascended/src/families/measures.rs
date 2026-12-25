@@ -158,8 +158,8 @@ pub fn stands_of(view: &crate::view::View) -> (Vec<Stand>, usize) {
             match forest.model(t.tree) {
                 Some((_, m, _)) => out.push(Stand {
                     at,
-                    reach: m.crown_size[0].max(m.crown_size[2]).max(0.0) * t.size,
-                    top: m.top * t.size,
+                    reach: m.crown_size[0].max(m.crown_size[2]).max(0.0) * t.shape()[2] * t.size,
+                    top: m.top * t.shape()[1] * t.size,
                     kind: t.tree / world::woods::AGES,
                     age: t.tree % world::woods::AGES,
                 }),
