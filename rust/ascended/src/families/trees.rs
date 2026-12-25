@@ -84,8 +84,8 @@ pub struct Facts {
     pub across: f64,
     /// How many tries its check took.
     pub tries: u32,
-    /// Its triangles in full and at the middle level.
-    pub triangles: [usize; 2],
+    /// Its triangles in full, at the middle level and at the far one.
+    pub triangles: [usize; 3],
     /// How long it took to grow and mesh, one thread, ms.
     pub took: f64,
 }
@@ -98,8 +98,8 @@ pub fn grown(whole: &Whole, tree: u32, age: usize, gravity: f64) -> (Facts, Pack
     let took = from.elapsed().as_secs_f64() * 1000.0;
     let corners = forms::mesh::STRIDE * 3;
     let reach = made.tree.full.chunks_exact(forms::mesh::STRIDE).map(|c| f64::from(c[0]).hypot(f64::from(c[2]))).fold(0.0, f64::max);
-    let facts =
-        Facts { tall: made.tall, foot: made.foot, across: 2.0 * reach, tries: made.tries, triangles: [made.tree.full.len() / corners, made.tree.mid.len() / corners], took };
+    let triangles = [&made.tree.full, &made.tree.mid, &made.tree.far].map(|l| l.len() / corners);
+    let facts = Facts { tall: made.tall, foot: made.foot, across: 2.0 * reach, tries: made.tries, triangles, took };
     (facts, made.packed())
 }
 

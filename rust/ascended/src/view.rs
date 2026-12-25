@@ -73,8 +73,8 @@ pub struct View {
     bounded: Option<crate::bounded::Bounded>,
     /// A viewer's: which of the world's own grow in its patch (the Nature Viewer's boxes; its rows alone, none).
     pub grown: Grown,
-    /// A viewer's: the level all its trees are drawn at, in full (false) or their middle level (true); none, each by how far it is (its Level).
-    pub level: Option<bool>,
+    /// A viewer's: the level all its trees are drawn at, in full (0), their middle one (1), their far one (2); none, each by how far it is (its Level).
+    pub level: Option<u8>,
     /// The patches the forest was last told to keep its trees and its things to (each its middle a place of the planet, its reach).
     kept: Option<Kept>,
     /// egui's ids of its two pictures.

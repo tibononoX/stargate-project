@@ -32,8 +32,9 @@ fn stoneLess_(px: f32) -> f32 { return clamp((130.0 - px) / 8.0, 0.0, 1.0); }
 fn stoneGone_(px: f32) -> f32 { return clamp((24.0 - px) / 2.0, 0.0, 1.0); }
 
 // From its own frame to the world's: turned, then laid as its ground lies (g: its way up), as its kind came to rest. Any way; the bedrock itself all
-// alike, half as steep as its ground; a river's down its slope, dipping up it; a fallen one's length down its slope, either end first. A CHANGE TO
-// THIS IS A CHANGE TO sim/src/met.rs `laid`: whoever walks meets it where it is drawn.
+// alike, half as steep as its ground; a river's down its slope, dipping up it; a fallen one's length down its slope, either end first. Every other one but
+// the bedrock (by the last bit of its turn, one of 1024) its form's mirror image, across it, its dip as it was: twice the shapes for nothing. A CHANGE
+// TO THIS IS A CHANGE TO sim/src/met.rs `laid`: whoever walks meets it where it is drawn.
 fn stoneLaid_(kind: i32, turn_in: f32, g_in: vec3f) -> mat3x3f {
   let how: vec4f = stoneTold_(kind, 2);
   let turned: i32 = i32(how.x + 0.5);
@@ -55,7 +56,8 @@ fn stoneLaid_(kind: i32, turn_in: f32, g_in: vec3f) -> mat3x3f {
   let c: f32 = cos(turn);
   let s: f32 = sin(turn);
   let x: vec3f = normalize(vec3f(g.y, -g.x, 0.0));
-  return mat3x3f(x, g, cross(x, g)) * mat3x3f(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c);
+  let side: f32 = select(1.0, -1.0, turned != 1 && (i32(turn_in * 162.97466 + 0.5) & 1) == 1);
+  return mat3x3f(x, g, cross(x, g)) * mat3x3f(c, 0.0, s, 0.0, 1.0, 0.0, -s * side, 0.0, c * side);
 }
 
 // Its own colour before anything is laid on it: its rock's as written, or its world's rock's, made its own; on a flow and its ash the flow's (as `tintOf`).

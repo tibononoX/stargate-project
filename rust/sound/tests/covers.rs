@@ -135,7 +135,12 @@ fn from_a_wood_onto_a_meadow_each_is_heard_where_it_is() {
     assert!(of_wood.len() > 100 && of_meadow.len() > 100, "{} of the wood's, {} of the meadow's", of_wood.len(), of_meadow.len());
     // (The land is asked in sixteen ways: an edge is known to some fifth of how far off it is.)
     let far = |all: &[f32], side: f32| all.iter().map(|e| e * side).fold(f32::MIN, f32::max);
-    assert!(far(&of_wood, 1.0) < 40.0 && far(&of_meadow, -1.0) < 40.0, "the wood's as far as {:.0} m in the meadow, the meadow's {:.0} m in the wood", far(&of_wood, 1.0), far(&of_meadow, -1.0));
+    assert!(
+        far(&of_wood, 1.0) < 40.0 && far(&of_meadow, -1.0) < 40.0,
+        "the wood's as far as {:.0} m in the meadow, the meadow's {:.0} m in the wood",
+        far(&of_wood, 1.0),
+        far(&of_meadow, -1.0)
+    );
     // Far out on the meadow the wood is no longer heard.
     let w = world(Biome::Forest);
     let [woods, meadow] = [WOODS, MEADOWS].map(|c| lot_of(usize::from(c), &w).singers.iter().map(|s| s.kind).collect::<Vec<_>>());
@@ -237,4 +242,19 @@ fn a_made_life_stays_its_world_s_whatever_covers_its_land_has() {
         told = h.told();
     });
     assert!(told.iter().any(|t| t.voice == Voice::Chorus(ChorusKind::Glass)) && !told.iter().any(|t| matches!(t.layer, Layer::Birds | Layer::Insects)), "{told:?}");
+}
+
+/// Flies and midges over the bog and the tundra, in a mild calm hour, not in the cold nor in a wind; none over a meadow.
+#[test]
+fn flies_are_over_the_bog_and_the_tundra_when_it_is_mild_and_calm() {
+    let named = |name: &str| COVERS.iter().position(|c| c.name == name).unwrap_or_default() as u8;
+    let flies = |cover: u8, celsius: f32, wind: f32| {
+        let mut heard = false;
+        walked(|_, _| of(cover), &Moment { celsius, wind, ..MORNING }, (3.0, 0.0), |_, told| heard |= told.iter().any(|t| t.voice == Voice::Flies));
+        heard
+    };
+    for cover in [named("bog"), named("tundra")] {
+        assert!(flies(cover, 13.0, 2.0) && !flies(cover, 3.0, 2.0) && !flies(cover, 13.0, 11.0), "{cover}");
+    }
+    assert!(!flies(MEADOWS, 20.0, 2.0));
 }

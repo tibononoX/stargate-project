@@ -266,8 +266,16 @@ impl Living {
         for (k, (of, thick)) in lot.crowds.into_iter().enumerate().filter_map(|(k, c)| Some((k, c?))) {
             self.crowds[k].get_or_insert(Crowd { of, thick: [0.0; HOMES] }).thick[home] = thick;
         }
-        if let Some(of) = lot.bees {
-            self.hums[0].get_or_insert(Hum { of, thick: [0.0; HOMES] }).thick[home] = 1.0;
+        for (hum, of) in self.hums.iter_mut().zip([lot.bees, lot.flies]) {
+            if let Some(of) = of {
+                hum.get_or_insert(Hum { of, thick: [0.0; HOMES] }).thick[home] = 1.0;
+            }
+        }
+        // (Three lands' birds at once at the most; a fourth's join those of another.)
+        if let Some(of) = lot.flock {
+            let slots = 2..HUMS;
+            let its = slots.clone().find(|k| self.hums[*k].is_none_or(|h| h.of == of)).unwrap_or(slots.start + home % slots.len());
+            self.hums[its].get_or_insert(Hum { of, thick: [0.0; HOMES] }).thick[home] = 1.0;
         }
     }
     fn hum(&mut self, life: &Life, home: usize) {
@@ -409,9 +417,10 @@ impl Living {
         let Some((h, home)) = self.hums[k].as_ref().zip(self.home(p.of)) else { return 0.0 };
         h.thick[home]
             * match h.of {
-                DroneOf::Bees(_) => crate::beds::green(p),
+                DroneOf::Bees(_) | DroneOf::Flies(_) => crate::beds::green(p),
                 DroneOf::Bladders(_) => crate::beds::trees(p),
                 DroneOf::Pipes(..) => 1.0,
+                DroneOf::Flock(..) => crate::beds::trees(p).max(0.5 * crate::beds::green(p)),
             }
     }
 }

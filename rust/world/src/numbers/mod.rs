@@ -93,8 +93,8 @@ fn three(v: [f64; 3]) -> V3<f32> {
     V3 { x, y, z }
 }
 
-/// How high and how wide the ground is pushed up round the gate's legs and the dialling device's, m; how ragged, in shapes so wide, how many times narrower
-/// inside the ring, how much higher on one face; where its noise is read.
+/// How high and how wide the ground is pushed up round the gate's legs and the dialling device's, m; how ragged, in shapes so wide, how many times lower
+/// against a leg's thin end, inside the ring, how much higher on one face; where its noise is read.
 pub fn bulges_of(seed: u32) -> ([f64; 4], [f64; 4], f64) {
     let mut random = Stream::new(seed, 0xb01e);
     let mut pick = |lo: f64, hi: f64| random.between(lo, hi);

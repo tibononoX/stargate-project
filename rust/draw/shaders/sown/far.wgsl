@@ -83,7 +83,7 @@ fn main_() {
   // (What is left on the ground, a stump, driftwood, a mound: its ground on its foot, as near; told as a stone's far off: stones/far.)
   if (sownLeft(i)) {
     let soil_: vec4f = groundAt_(cover, south, snow, foot.xz);
-    v_soil = vec4f(soil_.xyz, 4.0 * soil_.w + 2.0 + clamp(dot(foot - centre, to[1]) / r, -1.9, 1.9));
+    v_soil = vec4f(select(soil_.xyz, earthAt_(cover, south, foot.xz), sownEarth(i)), 4.0 * soil_.w + 2.0 + clamp(dot(foot - centre, to[1]) / r, -1.9, 1.9));
     // (Its ground's slope, in place of a stone's moss and skin.)
     v_much = a_how.zw;
   }

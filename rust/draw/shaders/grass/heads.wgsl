@@ -76,16 +76,20 @@ fn headCut_(h: vec4f, px: vec2f) -> vec2f {
     }
     default: {}
   }
-  // (An ear: scales one over the other up both its sides, their tips out and up, dark where one goes under the next.)
-  let many: f32 = select(select(17.0, 14.0, form == 3), 12.0, form == 7);
-  let q: f32 = t * many - 0.7 * a + side + own;
+  // (An ear: scales one over the other up both its sides, their tips out and up, dark where one goes under the next, a bristle off many a tip. Round, so
+  // darker to its sides, one of them its light one. Slender near the eye, by degrees nearly as wide as its pictures: as wide there, it was a flat leaf with
+  // teeth, and a meadow of them weighed more than its blades: World 27, 2026-12-24.)
+  let many: f32 = select(select(26.0, 22.0, form == 3), 17.0, form == 7);
+  let q: f32 = t * many - 1.1 * a + side + own;
   let f: f32 = fract(q);
   let r: f32 = headHash_(floor(q), own);
   let mean: f32 = smoothstep(0.15, 0.4, max(py * many, 0.7 * ax));
-  let full: f32 = select(min((1.0 - t) * 5.0, 1.0) * min(1.0, 0.5 + 6.0 * t), bell, form == 2);
-  let edge_: f32 = min(full, room) * mix(0.6 + 0.4 * f, mix(0.82, 1.0, whole), mean);
-  let tone_: f32 = (0.7 + 0.38 * smoothstep(0.0, 0.4, f) - 0.12 * smoothstep(0.7, 1.0, f)) * (0.92 + 0.16 * r) * (0.86 + 0.14 * smoothstep(0.02, 0.14, a));
-  return vec2f(select(0.0, 1.0, a < edge_), mix(tone_, 0.9, mean));
+  let slender: f32 = min(select(min((1.0 - t) * 5.0, 1.0) * min(1.0, 0.5 + 6.0 * t), bell, form == 2), room) * mix(0.34, 0.78, whole);
+  let edge_: f32 = slender * mix(0.66 + 0.34 * f, mix(0.82, 1.0, whole), mean);
+  let bristle: bool = r > 0.35 && a < slender * (1.0 + 0.9 * r * (1.0 - mean)) && abs(f - 0.86) < 0.09 * (1.0 - mean);
+  let out_: f32 = min(a / max(edge_, 1e-3), 1.0);
+  let tone_: f32 = (0.78 + 0.32 * smoothstep(0.0, 0.45, f) - 0.1 * smoothstep(0.75, 1.0, f)) * (0.92 + 0.16 * r) * (1.05 - 0.26 * out_ * out_ + select(-0.07, 0.07, h.x > 0.0) * out_);
+  return vec2f(select(0.0, 1.0, a < edge_ || (bristle && form != 7)), mix(tone_, 0.9, mean));
 }
 
 // A plume, cotton: tufts of fine hairs, out and up from its stalk, thinner to their tips. `t` up it, `a` aside (its full width 1), `px` a pixel aside, up.

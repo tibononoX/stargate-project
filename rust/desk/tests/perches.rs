@@ -30,7 +30,7 @@ fn a_bird_is_given_a_tree_that_stands_there() {
                 let all = |trees: &[world::woods::Standing]| {
                     let one = |t: &world::woods::Standing| {
                         let [x, z] = t.on(place, &chart).0;
-                        let tall = f.forest().model(t.tree).filter(|(_, m, _)| !m.lies).map_or(0.0, |(_, m, _)| m.top * t.size);
+                        let tall = f.forest().model(t.tree).filter(|(_, m, _)| !m.lies).map_or(0.0, |(_, m, _)| m.top * t.shape()[1] * t.size);
                         ((x - at[0]).hypot(z - at[1]), (x - asked[0]).hypot(z - asked[1]), t.foot - ey, tall)
                     };
                     trees.iter().map(one).collect::<Vec<_>>()

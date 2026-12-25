@@ -20,7 +20,7 @@ pub const CORNER: usize = 9;
 /// How far across a stone's model is, m: what its size is times.
 pub const ACROSS: f64 = 1.0;
 /// Triangles a form at the most, in full and at its middle level.
-pub const FULL_MOST: usize = 3300;
+pub const FULL_MOST: usize = 3400;
 pub const MIDDLE_MOST: usize = 800;
 /// A mesh: its corners, `CORNER` numbers each; its triangles, three corners' each.
 #[derive(Clone, Debug, Default, PartialEq)]

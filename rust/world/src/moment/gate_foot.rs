@@ -10,6 +10,7 @@ use super::place::Chart;
 use super::things::LIVES;
 use super::under::drawn;
 use crate::given::Frame;
+use crate::map::ways::dot;
 use crate::numbers::covers::COVERS;
 use crate::sky::Colors;
 use crate::sky::light::{Lays, lays};
@@ -107,8 +108,12 @@ pub fn foot_of(stands: &Stands, tones: &Now, colors: &Colors) -> Foot {
 /// How much of the north's seasons the gate has (today's `coversAt`'s `north` at the chart's middle): by its latitude; on a world locked to its sun,
 /// by how far it is from the way to that.
 pub fn north_of(place: &Placed) -> f64 {
+    north_at(place, [0.0, 1.0, 0.0])
+}
+/// The same anywhere on its world: `up`, the place's way up in the gate's land's frame (`At::up`: its north is not that frame's up, the gate's own is).
+pub fn north_at(place: &Placed, up: V3) -> f64 {
     let sunward = place.mapped.map.sunward;
-    let lat = place.globe.from_map(sunward.unwrap_or([0.0, 1.0, 0.0]))[1];
+    let lat = dot(place.globe.from_map(sunward.unwrap_or([0.0, 1.0, 0.0])), up);
     let lat = if sunward.is_some() { -sqrt((1.0 - lat * lat).max(0.0)) * smooth(-0.1, 0.05, lat) } else { lat };
     smooth(-0.05, 0.05, lat)
 }
