@@ -125,6 +125,10 @@ impl Over {
     pub fn told_so_far(&mut self, s: f64) {
         self.under.came_by(s - self.clock);
         self.clock = s;
+        self.shaded_anew();
+    }
+    /// Its shadows, the land's own and those of what stands, drawn again at the next beat: the pictures they were in are gone (a lost card's).
+    pub fn shaded_anew(&mut self) {
         self.shade = Shade::default();
         self.air_shade.anew();
         self.suns.again();
@@ -132,9 +136,7 @@ impl Over {
     /// Its land and its shadows made again for the eye there is now, nothing left of what was seen before (a picture's: `Land::afresh`).
     pub fn afresh(&mut self) {
         self.land.afresh();
-        self.shade = Shade::default();
-        self.air_shade.anew();
-        self.suns.again();
+        self.shaded_anew();
     }
     /// The eye carried to the chart that is its own there (`Chart::follow`); the sun's maps of what stands moved onto it, not
     /// drawn again (the woods' shadows were gone for two beats each time, 2026-12-21).

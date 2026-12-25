@@ -1,5 +1,5 @@
 //! Stepping through the gate (`sim::passing`): through its water, back out of it or taken; out of the gate there; where the camera is meanwhile.
-use sim::passing::{STEPS_OUT, TAKES, aside, eye_held, eye_within, goes_through, steps_in_behind, steps_out, takes};
+use sim::passing::{CLOSE, STEPS_OUT, TAKES, aside, close_by, eye_held, eye_within, goes_through, steps_in_behind, steps_out, takes};
 
 #[test]
 fn one_goes_through_it_from_before_it_only() {
@@ -65,4 +65,28 @@ fn the_camera_goes_through_after_one() {
     let aside_of_it = [6.0, 3.0, -2.0];
     assert_eq!(eye_held(own, aside_of_it, CENTRE), aside_of_it, "past the ring, not through it: left alone");
     assert!(!eye_within(own, aside_of_it, CENTRE));
+}
+
+#[test]
+fn one_is_close_to_the_event_horizon_within_a_few_metres_of_it() {
+    assert!(close_by(0.0, STEPS_OUT.stops, 1.7), "where one comes out");
+    assert!(close_by(0.0, CLOSE - 0.1, 1.7) && close_by(0.0, 0.1 - CLOSE, 1.7), "before it and behind it");
+    assert!(!close_by(0.0, CLOSE + 0.1, 1.7) && !close_by(0.0, -CLOSE - 0.1, 1.7));
+    assert!(close_by(5.0, 0.5, 1.7) && !close_by(7.0, 0.5, 1.7), "by its side, past its edge");
+    assert!(!close_by(0.0, 0.0, 30.0), "far over it");
+}
+
+/// Whoever is at the DHD, anywhere its keys can be reached from, does not keep the gate open.
+#[test]
+fn nobody_at_the_dhd_is_close_to_the_event_horizon() {
+    let dhd = forms::dhd::told::place_at(0.0);
+    let mut reached = 0;
+    for (i, k) in (-20..=20).flat_map(|i| (-20..=20).map(move |k| (i, k))) {
+        let (x, z) = (dhd.x + 0.1 * f64::from(i), dhd.z + 0.1 * f64::from(k));
+        if forms::dhd::place::at_dhd(&dhd, [x, 0.0, z]) {
+            reached += 1;
+            assert!(!close_by(x, z, 1.7), "at {x:.1}, {z:.1}");
+        }
+    }
+    assert!(reached > 300, "{reached}");
 }

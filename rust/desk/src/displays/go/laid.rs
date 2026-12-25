@@ -359,7 +359,7 @@ pub fn on_the_land(h: &mut Hand<'_>, s: &State, n: &Near<'_>) {
         *p = on(h, m.at).map(|p| (p, far));
     }
     // (The gate's own name before any mark's.)
-    seen[MARKS] = on(h, n.here.gate).map(|p| (p, 0.0));
+    seen[MARKS] = n.here.gate.and_then(|g| on(h, g)).map(|p| (p, 0.0));
     for (k, m) in s.marks.iter().enumerate().take(MARKS) {
         let chosen = s.picked == Some(Of::Mark(m.n));
         if let Some(([x, y], _)) = seen[k] {

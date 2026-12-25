@@ -250,7 +250,10 @@ impl Flown {
         self.over.land = Land::new(self.over.place(), self.detail);
         self.over.air_shade.anew();
         self.over.back = Back::default();
+        self.over.shaded_anew();
         self.trip.lost();
+        self.others.ahead.lost();
+        self.opening.ahead.lost();
         let mut scene = scene_of(card, pool, &self.over, window, trust)?;
         open::waited_told(&mut scene, pool, &mut |_| {})?;
         if let Some(g) = &self.over.light.galaxy {

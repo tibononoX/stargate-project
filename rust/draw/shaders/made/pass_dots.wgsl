@@ -3,7 +3,10 @@
 
 fn main_() {
   let its: u32 = v_its.x;
-  if (!shownBy(vec2f(0.0, f32((its >> 23u) & 255u) / 255.0))) {
+  // (It takes its picture's place, or its model's, some ten to fifty pixels wide: other pixels each frame, as theirs. Where trees end it is one or two:
+  // the same ones, or it would flicker.)
+  let shown_: vec2f = vec2f(0.0, f32((its >> 23u) & 255u) / 255.0);
+  if (!select(shownBy(shown_), shownNow(shown_), fwidth(v_on.x) < 1.0 / 6.0)) {
     discard;
   }
   let lies: vec2f = unpack2x16snorm(v_its.y);
