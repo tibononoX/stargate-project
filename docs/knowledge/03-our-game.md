@@ -11,6 +11,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](.
 | **The gate**: its 3D model; the event horizon and the kawoosh | [GATE_PLAN](../GATE_PLAN.md); [rebuild-plan/04](../rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md) |
 | Dialling, the server's rules, the socket protocol, the database | [rebuild-plan/01](../rebuild-plan/01-1-target-architecture.md), [02](../rebuild-plan/02-3-phases.md) |
 | **Travelling to the world dialled**, in Play in 3D: the tunnel, its way from the address, how a world loads behind it, what it sounds like; how the stars move in the 1994 movie's and season 1's trip, measured | [WORMHOLE_PLAN](../WORMHOLE_PLAN.md) |
+| **Going into the wormhole and coming out of it**, in the Rust game: two clips measured (2026-12-25), the place behind the water, the steps proposed | [wormhole-plan/in-and-out](../wormhole-plan/in-and-out.md) |
 | The DHD and the SGC's keyboard | [DHD_PLAN](../DHD_PLAN.md) |
 | **The character** | [CHARACTER_PLAN](../CHARACTER_PLAN.md) |
 | **Sound**: all of it; Play in 3D's | [SOUND_PLAN](../SOUND_PLAN.md); [sound-plan/06](../sound-plan/06-the-spatial-sound-engine.md) |
