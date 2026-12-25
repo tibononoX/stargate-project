@@ -991,18 +991,13 @@ fn paintedFlora(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: pt
   }
   if (mat == 55) {
     *foliage = 1.0;
-    var q: vec2f;
-    let i: i32 = sprayOf(uv, &q);
-    if (i == 20) {
-      return colour * 0.55;
+    let leaf_: Leaf_ = sprayLeaf_(uv, k);
+    if (leaf_.tone < 0.0) {
+      return colour * -leaf_.tone;
     }
-    // (Each leaf a little lighter or darker, paler along its midrib and towards its tip.)
-    let rib: f32 = select(smoothstep(0.03, 0.0, q.y) * 0.14, 0.0, tr.u_leafC.x > 0.5 || tr.u_leafC.w > 0.5);
-    // (Needles: each shoot's end, this year_trees's, paler; its heart dark.)
-    if (tr.u_leafC.w > 0.5) {
-      return year_trees(colour * (0.74 + 0.16 * h_trees(vec2f(f32(i), 1.7)) + 0.34 * smoothstep(0.55, 1.0, q.x) + 0.14 * q.y), uv, k, is);
-    }
-    return year_trees(colour * (0.84 + 0.24 * h_trees(vec2f(f32(i), 1.7)) + 0.1 * q.x + rib), uv, k, is);
+    // (Its crown is lit as one mass: a leaf leans half as much as a bush's.)
+    leant_(n, 0.5 * leaf_.lean, uv, at);
+    return worn_(year_trees(colour * leaf_.tone, uv, k, is), select(0.0, leaf_.worn, is == 0));
   }
   if (smallLeaves(mat)) {
     *foliage = 1.0;
@@ -2951,15 +2946,7 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
     if (leaf_.tone < 0.0) {
       return colour * -leaf_.tone;
     }
-    if (any(leaf_.lean != vec2f(0.0))) {
-      // (Its card's own two ways, from how its place and its uv go over the picture.)
-      let ux: vec2f = dpdx(uv);
-      let uy: vec2f = dpdy(uv);
-      let turned_: f32 = select(1.0, -1.0, ux.x * uy.y < ux.y * uy.x);
-      let along: vec3f = turned_ * (dpdx(at) * uy.y - dpdy(at) * ux.y);
-      let across: vec3f = turned_ * (dpdy(at) * ux.x - dpdx(at) * uy.x);
-      *n = normalize((*n) + leaf_.lean.x * along / max(length(along), 1e-9) + leaf_.lean.y * across / max(length(across), 1e-9));
-    }
+    leant_(n, leaf_.lean, uv, at);
     return worn_(year_plant(colour * leaf_.tone, uv, k, is), leaf_.worn);
   }
   if (mat >= 72) {

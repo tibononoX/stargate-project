@@ -7,5 +7,5 @@ fn painted(uv: vec2f) -> vec2f {
   let torn: vec2f = facets_(at, 13, 1887, 0.12);
   let lines: f32 = swells_(vec2f(uv.x, 9.0 * uv.y), 7, 1889, 2);
   let stain: f32 = swells_(uv, 5, 1891, 3);
-  return vec2f(0.5 + 0.16 * lines + 0.2 * stain, clamp(0.5 + 0.42 * patch_ + 0.16 * torn.x + 0.03 * lines, 0.0, 1.0));
+  return vec2f(0.5 + 0.07 * lines + 0.1 * swells_(uv, 30, 1893, 2) + 0.2 * stain, clamp(0.5 + 0.42 * patch_ + 0.07 * torn.x, 0.0, 1.0));
 }

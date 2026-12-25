@@ -34,6 +34,33 @@ fn barkRound_(at: vec3f, dx: vec3f, dy: vec3f, a: vec3f, n: vec3f, wide: vec2f, 
   }
   return barkMixed_(first, barkSide_(at, dx, dy, s2, a, wide, layer), k);
 }
+// Which of thirteen fixed ways (a cube's sides, edges and corners) its wood runs nearest to, and how much of the next one shows, where it is nearly as near. Laid along
+// the very way it runs, a picture slid as that turned: at a bend its ridges swirled like a finger's print.
+struct Ways_ {
+  one: vec3f,
+  two: vec3f,
+  other: f32,
+}
+fn barkWays_(along: vec3f) -> Ways_ {
+  let m: vec3f = abs(along);
+  let least: f32 = min(m.x, min(m.y, m.z));
+  let most: f32 = max(m.x, max(m.y, m.z));
+  let s: vec3f = select(vec3f(-1.0), vec3f(1.0), along >= vec3f(0.0));
+  let side: vec3f = s * vec3f(m == vec3f(most));
+  let edge: vec3f = 0.70711 * s * vec3f(m > vec3f(least));
+  let corner: vec3f = 0.57735 * s;
+  let near: vec3f = vec3f(most, dot(along, edge), dot(along, corner));
+  var w: Ways_;
+  if (near.x >= max(near.y, near.z)) {
+    w = Ways_(side, select(corner, edge, near.y >= near.z), near.x - max(near.y, near.z));
+  } else if (near.y >= near.z) {
+    w = Ways_(edge, select(corner, side, near.x >= near.z), near.y - max(near.x, near.z));
+  } else {
+    w = Ways_(corner, select(edge, side, near.x >= near.y), near.z - max(near.x, near.y));
+  }
+  w.other = 0.5 * smoothstep(0.03, 0.0, w.other);
+  return w;
+}
 // The same with no way of its own, for what has no grain: from the side of the three it faces most, round it or above; from two where they meet.
 fn barkAnyWay_(at: vec3f, dx: vec3f, dy: vec3f, n: vec3f, wide: vec2f, layer: i32) -> Barked_ {
   var s: array<vec3f, 3> = array<vec3f, 3>(vec3f(0.86, 0.0, 0.51), vec3f(-0.51, 0.0, 0.86), vec3f(0.0, 1.0, 0.0));
@@ -71,20 +98,18 @@ fn grownBark(at: vec3f, runs: vec3f, sun: vec3f, n: ptr<function, vec3f>) -> vec
   let dy: vec3f = dpdy(at);
   let step_: f32 = length(abs(dx) + abs(dy));
   let along: vec3f = normalize(runs);
-  // (Where the way its wood runs turns fast, at a root's or a fork's shoulder, its ridges would swirl round it: there they run straight up, whatever the wood does.)
-  let turns: f32 = smoothstep(0.55, 1.6, length(fwidth(along)) * length(at) / max(step_, 1e-6));
   let near: f32 = smoothstep(0.9, 0.3, step_ / tr.u_barkA.y);
   let worn: vec3f = barkWorn_();
   let layer: i32 = BARKS_ + i32(worn.z);
   var b: Barked_;
   if (worn.z == 2.0 || worn.z == 3.0) {
     b = barkAnyWay_(at, dx, dy, n0, worn.xy, layer);
-  } else if (turns < 0.99) {
-    b = barkRound_(at, dx, dy, along, n0, worn.xy, layer);
-  }
-  if (turns > 0.01 && (worn.z < 2.0 || worn.z > 3.0)) {
-    let up: Barked_ = barkRound_(at, dx, dy, vec3f(0.0, 1.0, 0.0), n0, vec2f(worn.x, min(worn.y, 3.0 * worn.x)), layer);
-    b = barkMixed_(b, up, select(turns, 1.0, turns >= 0.99));
+  } else {
+    let ways: Ways_ = barkWays_(along);
+    b = barkRound_(at, dx, dy, ways.one, n0, worn.xy, layer);
+    if (ways.other > 0.001) {
+      b = barkMixed_(b, barkRound_(at, dx, dy, ways.two, n0, worn.xy, layer), ways.other);
+    }
   }
   // (Its own broad shade, an arm's length and more across.)
   var col: vec3f = tr.u_bark * (0.86 + 0.28 * vn3(at * 1.5)) * (0.72 + 0.56 * b.tone);
@@ -106,10 +131,10 @@ fn grownBark(at: vec3f, runs: vec3f, sun: vec3f, n: ptr<function, vec3f>) -> vec
     let ring: f32 = abs(fract(dot(at, along) / tr.u_barkC.z + 0.22 * vn3(at * 2.2)) - 0.5) * 2.0;
     col *= 1.0 - 0.5 * smoothstep(0.72, 0.97, ring) * tr.u_barkC.w * smoothstep(0.9, 0.25, step_ / (0.4 * tr.u_barkC.z));
   }
-  if (tr.u_barkB.w > 0.01 && near * (1.0 - turns) > 0.0) {
+  if (tr.u_barkB.w > 0.01 && near > 0.0) {
     let s1: vec3f = normalize(cross(along, normalize(vec3f(0.31, 0.52, 0.79))));
     let q: vec3f = vec3f(dot(at, s1), dot(at, cross(along, s1)), dot(at, along));
-    col = mix(col, under * 0.6, 0.8 * near * (1.0 - turns) * smoothstep(1.0 - 0.3 * tr.u_barkB.w, 1.06 - 0.3 * tr.u_barkB.w, vn3(q * vec3f(9.0, 9.0, 34.0))));
+    col = mix(col, under * 0.6, 0.8 * near * smoothstep(1.0 - 0.3 * tr.u_barkB.w, 1.06 - 0.3 * tr.u_barkB.w, vn3(q * vec3f(9.0, 9.0, 34.0))));
   }
   *n = normalize(n0 - near * steep * (b.climb - n0 * dot(n0, b.climb)));
   if (tr.u_barkC.y > 0.02) {
