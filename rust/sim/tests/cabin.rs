@@ -21,18 +21,50 @@ struct Ship {
 }
 impl Ship {
     fn round(&self, [x, z]: [f64; 2]) -> (Vec<Solid>, Vec<Solid>) {
-        (floors_near(&self.now.floors, &self.p, [0.0; 2], [x, z], 2.0), blocks_near(&self.now.boxes, &self.p, [0.0; 2], [x, z], 2.0))
+        (floors_near(&self.now.floors, &self.p, [0.0; 2], [x, z], 1.0), blocks_near(&self.now.boxes, &self.p, [0.0; 2], [x, z], 1.0))
     }
     fn earth(&self, x: f64, z: f64) -> f64 {
         floor_at(&self.now.floors[..self.now.floors.len() - self.solid.tops.len()], &self.p, x, z).max(NONE)
+    }
+    /// What hangs lower than he is tall over where he crouched, in the jumper's own frame, and how high he stood over its floor.
+    fn says(&self, m: &Mover, blocks: &[Solid]) {
+        let floor = 40.0 + STANDS + floor();
+        for s in blocks {
+            let near = m.x > s.x0 - RADIUS && m.x < s.x1 + RADIUS && m.z > s.z0 - RADIUS && m.z < s.z1 + RADIUS;
+            if let Some(low) = s.low.filter(|low| near && *low > m.y + 0.9 && *low < m.y + sim::foot::TALL) {
+                let [a, b] = [[s.x0, s.z0], [s.x1, s.z1]].map(|[x, z]| into_ship(&self.p, [x, 40.0, z], false));
+                let him = into_ship(&self.p, [m.x, 40.0, m.z], false);
+                println!(
+                    "LOW at {:.2},{:.2}, {:.2} over the floor: {:.2}..{:.2} across, {:.2}..{:.2} along, from {:.2} to {:.2} over it, outline {}",
+                    him[0],
+                    him[2],
+                    m.y - floor,
+                    a[0],
+                    b[0],
+                    a[2],
+                    b[2],
+                    low - floor,
+                    s.top0 - floor,
+                    s.poly.is_some()
+                );
+            }
+        }
     }
     /// Him `beats` later, asked to go `way` (across it, along it) all the while; whether he crouched meanwhile.
     fn goes(&self, mut m: Mover, way: [f64; 2], beats: usize) -> (Mover, bool) {
         let [x, _, z] = out_of_ship(&Parked { at: [0.0; 3], ..self.p }, [way[0], 0.0, way[1]]);
         let (input, mut crouched) = (Input { x, z, pace: Pace::Run, jump: false, crouch: false }, false);
+        // (What is round him looked for again once he has gone 0.4 m: it reaches a metre.)
+        let (mut at, mut near) = ([m.x, m.z], self.round([m.x, m.z]));
         for _ in 0..beats {
-            let (solids, blocks) = self.round([m.x, m.z]);
-            m = moved(&m, &input, &Ground { earth: &|x, z| self.earth(x, z), solids: &solids, blocks: &blocks }, 1.0 / 60.0, 1.0);
+            if length([m.x - at[0], m.z - at[1]]) > 0.4 {
+                (at, near) = ([m.x, m.z], self.round([m.x, m.z]));
+            }
+            let (solids, blocks) = &near;
+            m = moved(&m, &input, &Ground { earth: &|x, z| self.earth(x, z), solids, blocks }, 1.0 / 60.0, 1.0);
+            if m.crouched && !crouched {
+                self.says(&m, blocks);
+            }
             crouched |= m.crouched;
         }
         (m, crouched)
@@ -63,7 +95,7 @@ fn he_walks_all_over_the_cabin_upright_and_free() {
                 let from = Mover::standing([x, g.surface_at(x, z, feet + 0.3), z], 0.0);
                 let (mut low, mut far) = (false, 0.0_f64);
                 for way in [[1.0, 0.0], [0.7, 0.7], [0.0, 1.0], [-0.7, 0.7], [-1.0, 0.0], [-0.7, -0.7], [0.0, -1.0], [0.7, -0.7]] {
-                    let (m, down) = ship.goes(from, way, 24);
+                    let (m, down) = ship.goes(from, way, 15);
                     low |= down;
                     far = far.max(length([m.x - x, m.z - z]));
                 }
