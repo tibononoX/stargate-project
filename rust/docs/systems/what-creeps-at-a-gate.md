@@ -14,7 +14,7 @@ A world's own creeping plant round its gate: over the ground, up the gate's oute
 
 **Door**: `forms::climbers::creep`: `Creep` (which climber, how much of it, 0 to 1), `Land` (`places`: where the ground is read), `Where`, `crept` (whole, and as the first opening leaves it), `much_of`; `world::numbers::creeping::creeping`; `Forest::creep`; `--creepers=0.6` (`0.6,7`: as world 7 has it).
 
-Door sum: `f555d33e`
+Door sum: `e9388e26`
 
 ## In and out
 
@@ -30,7 +30,7 @@ In: the world's seed, the climbers of its trees, its covers at the gate and how 
 
 **Buried** (`lush`, over half of all): from the ground up, never from the top alone. A `mound` at each foot; `wrap`: the gate's edge and frame whole below, thinner where it ends, and mats standing before the ring that turns, clear of it (`touches`), to under half its height. The chevrons are left to be seen (`hides_chevron`; the owner: "chevrons should still see a bit").
 
-**Cut** (`cut`, `spared`): every triangle in the opening from the horizon's plane forward, as wide as the splash and as far, cut at that edge. What hangs ends where it is first cut, all below gone with it, and a mat without its middle or a card without its foot goes whole (`cleared`): nothing floats. The whole one is changed for the cut one while the splash hides it, or at once where the gate is seen open already. It stays so till the world is left.
+**Cut** (`cut`, `spared`): every triangle in the opening from the horizon's plane forward, as wide as the splash and as far, cut at that edge. What hangs ends where it is first cut, all below gone with it, and a mat without its middle or a card without its foot goes whole (`cleared`), as does a mat that laps over none borne by the stone or the ground (`borne`, before the cut too): nothing floats. The whole one is changed for the cut one while the splash hides it, or at once where the gate is seen open already. It stays so till the world is left.
 
 **Which worlds**: those whose woods carry an ivy, a big-leaved climber or a twiner green all year, the gate among woods, jungle or swamp, less in meadows and marshes.
 

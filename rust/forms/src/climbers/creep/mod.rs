@@ -337,6 +337,7 @@ impl Growing<'_> {
             self.wrap(side, share);
         }
         self.dial(much, h.dhd);
+        self.borne();
         self.hung(many(60.0 * much * (1.0 + 0.8 * self.lush) * h.hangs[0], false), much * h.hangs[1] * (1.0 + 0.7 * self.lush));
     }
     /// Where it buries the gate, a mound of it over the gate's foot: as high as a man at its most, before the ring and behind it.
@@ -467,6 +468,24 @@ impl Growing<'_> {
         self.stems.retain(|s| s.pts.len() > 1);
         self.cards.retain(|c| spared(c.a, at) >= 0.0 && c.hung.and_then(|h| ends.get(&h)).is_none_or(|end| c.a[1] > *end));
         self.flats.retain(|f| spared(f.at[4].0, at) >= 0.0);
+        self.borne();
+    }
+    /// Leaves out the mats that stand off what they grow on with no other between: each is on it, or laps over one that is borne.
+    fn borne(&mut self) {
+        let wide = |f: &Flat| 0.5 * length(sub(f.at[3].0, f.at[5].0));
+        let mut is: Vec<bool> = self.flats.iter().map(|f| self.s.off(f.at[4].0) < 0.12).collect();
+        let mut from: Vec<usize> = (0..is.len()).filter(|k| is[*k]).collect();
+        while let Some(k) = from.pop() {
+            let f = &self.flats[k];
+            for (i, g) in self.flats.iter().enumerate() {
+                if !is[i] && length(sub(f.at[4].0, g.at[4].0)) < 0.8 * (wide(f) + wide(g)) {
+                    is[i] = true;
+                    from.push(i);
+                }
+            }
+        }
+        let mut is = is.into_iter();
+        self.flats.retain(|_| is.next().unwrap_or(false));
     }
     /// Laid as corners at a level: its mats, each a square alone from afar; its loose cards fewer and bigger the farther it is seen from; its stems the
     /// thickest alone, near.
@@ -635,10 +654,10 @@ mod tests {
         let all: Vec<[Made; 2]> = (0..12).map(|seed| grown(seed, 1.0)).collect();
         assert!(all.iter().filter(|m| corners(&m[0]).filter(within).count() > 100).count() > 5);
         assert!(all.iter().all(|m| corners(&m[1]).filter(within).count() == 0 && m[1].tree.full.len() * 2 > m[0].tree.full.len()));
-        // (Before the gate, over the ground and off its stone, nothing without what it hangs from: all of it is on the ring or higher, or low.)
+        // (Before the gate, over the mounds at its feet, nothing stands off its stone with nothing to hang from.)
         let land = Land { high: vec![0.0; Land::SIZE[0] * Land::SIZE[1]] };
         let s = Stood { land: &land, gate: 2.135, dhd: crate::dhd::told::place_at(0.0) };
-        let floats = |p: &V3| p[2] > 0.0 && p[1] > 0.7 && s.off(*p) > 0.75;
+        let floats = |p: &V3| p[2] > 0.0 && p[1] > 1.0 && s.off(*p) > 0.6;
         let left: Vec<V3> = all.iter().flat_map(|m| corners(&m[1]).filter(floats)).collect();
         assert!(left.is_empty(), "{left:?} {:?}", left.iter().map(|p| s.off(*p)).collect::<Vec<_>>());
     }
