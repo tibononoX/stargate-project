@@ -4,6 +4,7 @@
 use rules::bodies::{Role, SystemBodies, system_bodies};
 use rules::environment::seeded_planet;
 use rules::calendar::{Year, year_of};
+use rules::moons::{AU_KM, EARTH_SUNS, HILL_SHARE, hill_radius, roche_km};
 use rules::orbits::{Lie, ahead_of_even, around_both_oval, orbits_of};
 use rules::sky::system_motion;
 use rules::solar::earth_environment;
@@ -257,4 +258,44 @@ fn the_gate_s_card_is_the_scene_s_sky() {
     }
     println!("{told} planets told as the sky shows them, at most {worst:.1e}° apart");
     assert!(told > 100);
+}
+
+/// The owner, 2026-12-25: "the planets drawn in the sky should be their real size based on orbits". A giant is as wide in the sky of the gate's world as its radius over
+/// how far that world goes round it, by Kepler's third law in the days it takes; outside what would tear it apart, the giant's rings, and within its hold.
+#[test]
+fn a_giant_is_as_wide_in_its_moon_s_sky_as_its_orbit_has_it() {
+    let (mut wide, mut out_of_hold) = (Vec::new(), Vec::new());
+    for seed in 0..SEEDS {
+        let env = seeded_planet(seed);
+        let system = star_system(&env, seed);
+        let Some(giant) = &system.giant else { continue };
+        let map = system_bodies(&system, &env, seed);
+        let (gate, host) = (map.gate(), map.parent(map.gate()).unwrap());
+        let (world, o) = (host.world().unwrap(), gate.orbit.as_ref().unwrap());
+        let km = o.distance * AU_KM;
+        let days = system.planet.day_hours / 24.0;
+        assert!((o.days / days - 1.0).abs() < 0.01, "seed {seed}: round in {} days, Kepler's {days}", o.days);
+        let seen = (world.radius_km / km).asin();
+        assert!((rules::giant::giant_angular_radius(giant) / seen - 1.0).abs() < 0.01, "seed {seed}: {} px drawn", giant.size);
+        assert!(km > 1.15 * roche_km(world.radius_km, world.density, 3.0), "seed {seed}: torn apart, {km} km off");
+        assert!(world.rings.as_ref().is_none_or(|r| km > r.outer * world.radius_km), "seed {seed}: in its rings");
+        // (The stars it goes round, by its year.)
+        let its = host.orbit.as_ref().unwrap();
+        let stars = its.distance.powi(3) / (system.orbit.period_days / 365.25).powi(2);
+        let hold = HILL_SHARE * hill_radius(its.distance * AU_KM, world.mass * EARTH_SUNS, stars);
+        // (A giant so near its star that it holds nothing: its moon as near as one may go, three of its radii.)
+        if km > hold {
+            assert!(km < 3.001 * world.radius_km, "seed {seed}: {km} km off, held within {hold}");
+            out_of_hold.push(seed);
+        }
+        if [114, 11].contains(&seed) {
+            println!("world {seed}: {:.1} degrees wide, {km:.0} km off, round in {days:.2} days", 2.0 * seen.to_degrees());
+        }
+        wide.push(2.0 * seen.to_degrees());
+    }
+    wide.sort_by(f64::total_cmp);
+    let at = |s: f64| wide[(s * (wide.len() - 1) as f64) as usize];
+    println!("{} giants, {:.1} to {:.1} degrees wide, a middle one {:.1}, one in ten over {:.1}", wide.len(), at(0.0), at(1.0), at(0.5), at(0.9));
+    println!("out of their hold: {} {:?}", out_of_hold.len(), &out_of_hold[..out_of_hold.len().min(12)]);
+    assert!(out_of_hold.len() * 10 < wide.len(), "{} moons their giant cannot keep", out_of_hold.len());
 }

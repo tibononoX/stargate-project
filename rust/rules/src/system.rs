@@ -7,7 +7,7 @@ use serde::{Serialize, Serializer};
 use crate::calendar::{Year, tidal_heat, year_of};
 use crate::environment::{ALIEN_BIOMES, Biome, Biome::*, Environment, Made, Variant, mean_molar_mass, normalized_gases, surface_temperature, variant_of};
 use crate::geology::{Bulk, Regime, regime_of, spin_of};
-use crate::giant::{GasGiant, GiantKind, planet_giant};
+use crate::giant::{GasGiant, GiantKind, moon_round, planet_giant};
 use crate::solar::solar_system;
 use crate::stars::{Star, StarLayout, Stars, chosen_stars, detached, main_star, seeded_stars};
 use crate::{HOUR, clamp, log_at, log_pick, whole};
@@ -332,7 +332,7 @@ fn body_of(env: &Environment, seed: u32, age: f64, giant: Option<&GasGiant>, win
     let (life, habitability) = life_of(env, seed, kelvin - 273.15, magnetic, gravity);
     let core = if molten { Core::Molten } else { Core::Solid };
     let regime = regime_of(env, Bulk { mass, radius, gravity, core }, age, heat);
-    let turning = spin_of(seed, orbit.locked, orbit.period_days, giant.map(|g| g.orbit));
+    let turning = spin_of(seed, orbit.locked, orbit.period_days, giant.map(|g| moon_round(g, seed, orbit.period_days).1));
     PlanetBody {
         id: format!("body-{seed}"),
         radius: fixed(radius, 3),
@@ -478,6 +478,12 @@ fn lit_by(env: &Environment, seed: u32, giant: bool) -> Lit {
     Lit { layout, lit, light, shine, mass, distance, separation, stars: alone.unwrap_or(sky.stars) }
 }
 
+/// How long the giant a world goes round takes round its star, days.
+pub(crate) fn giant_year(env: &Environment, seed: u32) -> f64 {
+    let by = lit_by(env, seed, true);
+    precise(365.25 * (power(by.distance, 3.0) / 1e-3f64.max(by.mass)).sqrt(), 4)
+}
+
 /// Whether one face is always to its star, and how long its star took to stop it, years.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 pub struct TidalLock {
@@ -490,7 +496,7 @@ fn endless<S: Serializer>(v: &f64, to: S) -> Result<S::Ok, S::Error> {
 }
 pub fn tidal_lock(env: &Environment, seed: u32) -> TidalLock {
     const NEVER: TidalLock = TidalLock { locked: false, years: f64::INFINITY };
-    if planet_giant(seed, Some(env)).is_some() {
+    if planet_giant(seed, env).is_some() {
         return NEVER;
     }
     let by = lit_by(env, seed, false);
@@ -511,7 +517,7 @@ pub fn star_system(env: &Environment, seed: u32) -> StarSystem {
     if env.world == Some(Made::Earth) {
         return solar_system();
     }
-    let giant = planet_giant(seed, Some(env));
+    let giant = planet_giant(seed, env);
     let by = lit_by(env, seed, giant.is_some());
     let Lit { lit, light, mass, distance, separation, .. } = by;
     let lighting = &by.stars[..lit];

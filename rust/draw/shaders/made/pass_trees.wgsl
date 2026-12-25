@@ -5,17 +5,17 @@ var<private> v_at: vec3f;
 
 fn main_() {
   let is_: i32 = yearOf(v_mat, v_k_trees);
-  // (A bare twig as much of a pixel as it covers: some of its pixels, the same in both passes.)
+  // (A bare twig as much of a pixel as it covers: some of its pixels, the same in both passes, others each frame, as `shownNow`'s.)
   var t1_: bool;
   if (v_mat == 20) {
-    t1_ = twigCover(v_uv) < 0.06 + 0.88 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2f(0.06711056, 0.00583715))));
+    t1_ = twigCover(v_uv) < 0.06 + 0.88 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2f(0.06711056, 0.00583715))) + fr.u_light.y);
   } else {
     t1_ = cutFlora(v_mat, v_uv, is_);
   }
   if (t1_) {
     discard;
   }
-  if (!shownBy(v_how.zw)) {
+  if (!shownNow(v_how.zw)) {
     discard;
   }
   // (The first of its two passes in the view: its depth alone, so that the second lights each pixel once, the nearest leaf's: Forest.draw.)

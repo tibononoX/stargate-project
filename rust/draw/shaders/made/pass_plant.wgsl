@@ -18,7 +18,7 @@ fn main_() {
   if (cutFlora_plant(v_mat, v_uv, is_)) {
     discard;
   }
-  if (!shownBy(v_how.zw)) {
+  if (!shownNow(v_how.zw)) {
     discard;
   }
   // (The first of its two passes in the view: its depth alone, so that the second lights each pixel once, the nearest leaf's: Forest.draw.)

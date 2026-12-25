@@ -23,8 +23,9 @@ fn pixels(in: Bladed) -> @location(0) vec4f {
   v_blue = in.v_blue;
   v_orange = in.v_orange;
   main_();
-  // (No samples here for a blade to cover some of: a pixel of it is there or not, as many of them as it is faded, scattered from one to the next.)
-  let grain: f32 = fract(52.9829189 * fract(dot(in.at.xy, vec2f(0.06711056, 0.00583715))));
+  // (No samples here for a blade to cover some of: a pixel of it is there or not, as many of them as it is faded, scattered from one to the next,
+  // others each frame: made/flora.wgsl `shownNow`.)
+  let grain: f32 = fract(52.9829189 * fract(dot(in.at.xy, vec2f(0.06711056, 0.00583715))) + fr.u_light.y);
   if (v_fade < 1.0 && v_fade * 1.25 <= grain) { discard; }
   return vec4f(o.rgb, 1.0);
 }

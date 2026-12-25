@@ -8,7 +8,8 @@ fn main_() {
   var rock_: bool = false;
   var left_: f32 = 1.0;
   var soiled_: f32 = 0.0;
-  if (!shownBy(v_shown)) {
+  // (Over some seven pixels wide, by `v_ball.y`, as the model it takes over from; smaller, as it goes, the same ones each frame.)
+  if (!select(shownBy(v_shown), shownNow(v_shown), v_ball.y < 0.3)) {
     discard;
   }
   let p_: vec2f = vec2f(2.0 * v_on.x - 1.0, 1.0 - 2.0 * v_on.y);
