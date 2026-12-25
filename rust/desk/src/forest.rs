@@ -469,7 +469,8 @@ impl Forest {
                 if off > most || !sight.shows(middle, m.radius * SHAPED * t.size) {
                     continue;
                 }
-                let far = forced(to, self.level, off * zoom / (t.size * (m.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2])));
+                let big = t.size * (m.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]);
+                let far = forced(to, self.level, seen_far(eye, ([x, t.foot, z], middle), (off, zoom / big), to[0]));
                 let stood = |from: f64, to: f64| Stood {
                     place: [x as f32, t.foot as f32, z as f32, t.size as f32],
                     how: [t.told() as f32, t.light as f32, from as f32, to as f32],
@@ -508,8 +509,7 @@ impl Forest {
         if self.tops.0 != self.grown.there() {
             self.tops = (self.grown.there(), self.grown.tops(), self.grown.heights());
         }
-        let size = scene.size();
-        self.grown.dots(&card.queue, scene, [size[0] as f32, size[1] as f32]);
+        self.grown.dots(&card.queue, scene, window);
         self.lap(&"the woods: tops, dots");
         let (own, (_, tops, heights)) = (self.grown.own(), &self.tops);
         let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, pictured: reach, own: &own, tops, heights, all, grown: !self.grown.grows(), zoom };
@@ -585,7 +585,9 @@ fn listed(shown: &[Shown], lists: &mut Vec<(usize, u8, Stood)>, (chart, sight): 
             continue;
         }
         // (They have no pictures: past their far level they stay at it.)
-        let far = forced(to, level, (off * zoom / (s.size * (s.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]))).min(to[LEVELS - 1] - FADE_OVER[LEVELS - 1]));
+        let by = zoom / (s.size * (s.radius / SEEN_BIG[0]).clamp(SEEN_BIG[1], SEEN_BIG[2]));
+        let far = seen_far(eye, ([s.at[0], s.foot, s.at[1]], middle), (off, by), to[0]).min(to[LEVELS - 1] - FADE_OVER[LEVELS - 1]);
+        let far = forced(to, level, far);
         let how2 = [if s.lies { 1.0 } else { 0.0 }, if s.south { 1.0 } else { 0.0 }, 0.0, 0.0];
         let stood = |from: f64, to: f64| Stood {
             place: [s.at[0] as f32, s.foot as f32, s.at[1] as f32, s.size as f32],
@@ -596,6 +598,17 @@ fn listed(shown: &[Shown], lists: &mut Vec<(usize, u8, Stood)>, (chart, sight): 
         };
         levelled(lists, s.slot, (to, far), stood);
     }
+}
+/// How far a tree is seen, in its own sizes (`by` a metre): from its middle, `off` m; but near, where it is still in full (to `full`), from the nearest of it from its
+/// foot to its middle. (A giant's middle is 20 m up: at its foot one saw two levels of it through each other, its lianas see-through, 2026-12-25.)
+fn seen_far(eye: [f64; 3], (foot, middle): ([f64; 3], [f64; 3]), (off, by): (f64, f64), full: f64) -> f64 {
+    let along: [f64; 3] = std::array::from_fn(|k| middle[k] - foot[k]);
+    let dot = |a: [f64; 3], b: [f64; 3]| (0..3).map(|k| a[k] * b[k]).sum::<f64>();
+    let from: [f64; 3] = std::array::from_fn(|k| eye[k] - foot[k]);
+    let up = (dot(from, along) / dot(along, along).max(1e-9)).clamp(0.0, 1.0);
+    let near: [f64; 3] = std::array::from_fn(|k| from[k] - up * along[k]);
+    let (near, whole) = (dot(near, near).sqrt() * by, full + FADE_OVER[0] / 2.0);
+    if near < whole { near } else { (off * by).max(whole) }
 }
 /// How far a tree is taken to be, in its own sizes: as it is, or where a level told is all of it (`Forest::drawn_at`), each going on to `to`.
 fn forced(to: &[f64; LEVELS], level: Option<u8>, far: f64) -> f64 {
@@ -680,6 +693,17 @@ mod tests {
         assert_eq!(seen.len(), 16);
     }
 
+    /// At a giant's foot it is in full, though its middle is far over him; each step away is seen farther, with no leap back; far off it is seen by its middle.
+    #[test]
+    fn a_giant_is_in_full_at_its_foot() {
+        let tall = |x: f64| {
+            let (foot, middle) = ([0.0; 3], [0.0, 24.0, 0.0]);
+            seen_far([x, 1.7, 0.0], (foot, middle), (x.hypot(22.3), 1.3), level_at(150.0)[0])
+        };
+        assert!(tall(2.0) < 3.0 && tall(8.0) < 15.0, "{} {}", tall(2.0), tall(8.0));
+        assert!((1..900).all(|k| tall(f64::from(k) * 0.1) >= tall(f64::from(k - 1) * 0.1)));
+        assert!((tall(60.0) - 1.3 * 60f64.hypot(22.3)).abs() < 1e-9);
+    }
     /// A level told is all of a tree however far it is; none told, by how far it is (in full near, its middle level farther, then its far one, by its
     /// pictures past that), two of them as one gives way to the next, the one going and the one coming the other's pixels.
     #[test]
