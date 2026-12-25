@@ -89,7 +89,7 @@ fn stays(r: &Read, s: &Session, over: &[(&Past, String)], now: i64, clock: Clock
         .filter(|(_, who)| *who == s.title)
         .map(|(p, _)| {
             let known = r.turns.done.iter().rev().find(|d| d.ended == p.ended && d.ticket.who == p.who).map(|d| plain(&d.ticket));
-            let what = known.unwrap_or_else(|| jobbed(&p.kind, p.timing, p.play).name().into());
+            let what = known.unwrap_or_else(|| jobbed(&p.who, &p.kind, p.timing, p.play).name().into());
             Stay { asked: p.asked, from: p.started, to: p.ended, good: p.good, tip: words(&what, p.good, p.asked, p.started, Some(p.ended)) }
         })
         .collect();
@@ -249,6 +249,7 @@ impl Job {
             Job::Pictures => "Pictures",
             Job::Tests => "Tests",
             Job::Build => "A build",
+            Job::Merge => "A merge",
             Job::Other => "A job of its own",
         }
     }

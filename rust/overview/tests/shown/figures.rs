@@ -83,6 +83,26 @@ fn a_late_frame_is_told_by_the_part_that_made_it() {
     assert_eq!((deep.cause(), wide.cause()), ("the meadow", "the screen's picture"));
 }
 
+/// This week, from when the plan last started again: the turns and the runs of it, and none from before.
+#[test]
+fn this_week_begins_when_the_plan_started_again() {
+    use overview::clock::DAY;
+    use overview::read::told::Limit;
+    let mut all = All::made();
+    all.turns.past = Arc::new(vec![turn("plants", 60 * 60, 59 * 60, 58 * 60), turn("plants", 50, 40, 20)]);
+    let points = vec![Point { t: 1.0, rate: 60.0, longest: 18.0, card: 6.0, ..Point::default() }; 4];
+    all.runs = [60, 2].map(|h| Arc::new(Run { at: NOW - h * HOUR, last: NOW - h * HOUR + MINUTE, points: points.clone(), ..Run::default() })).to_vec();
+    let of = |all: &All| {
+        let mut read = all.read(Some(Span::Plan));
+        read.over = Some(Span::Plan);
+        let v = view(&read, Clock::default(), NOW);
+        (v.past.expect("turns").sessions[0].turns, v.runs.expect("runs").each.len())
+    };
+    assert_eq!(of(&all), (2, 2), "not told when it starts again: the last seven days");
+    all.told.limits = vec![Limit { at: NOW, of: String::new(), used: 20.0, resets: NOW + 5 * DAY }];
+    assert_eq!(of(&all), (1, 1), "it began two days ago");
+}
+
 /// Each kind at its own price, by its model, as Anthropic lists them; one not listed is told as such.
 #[test]
 fn a_cost_is_told_at_list_prices() {
