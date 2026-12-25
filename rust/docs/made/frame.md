@@ -23,7 +23,7 @@ Made from the code by `tools docs`, never by hand.
 | 17 | smoothLight | smoothLight | Colour, Depth, History | Smoothed |  | NewLight |
 | 18 | raysLight | raysLight | Smoothed, Depth | Shafts |  | NewLight |
 | 19 | tone | tone | Smoothed, Shafts, Depth | View |  | NewLight |
-| 20 | hud | sped, hud | Depth | View, as it was left | Depth, read | Always |
+| 20 | hud | onland, sped, hud | Depth | View, as it was left | Depth, read | Always |
 | 21 | keep | keep | Smoothed | History |  | Always |
 | 22 | show | show | View | Screen |  | Shown |
 

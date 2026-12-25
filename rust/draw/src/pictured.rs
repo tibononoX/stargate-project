@@ -138,7 +138,7 @@ impl Pictured {
         })
     }
 
-    /// One tree's pictures made, into its layer (`larger`: of the larger ones): its wood and its leaves first, then its twigs only where nothing stands, each adding what it covers; then
+    /// One tree's pictures made, into its layer (`larger`: of the larger ones): its wood and its leaves first, then its twigs only where nothing stands; then
     /// brought to their size, and to their half sizes.
     pub fn bake(&self, card: (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, by: (&Programs, &[wgpu::BindGroup; 3], &Data, &Trees), of: (usize, u32, bool), ball: ([f64; 3], f64), worn: ([f64; 3], f32)) {
         let ((device, queue), (programs, shared, data, trees), (which, layer, larger)) = (card, by, of);

@@ -328,8 +328,11 @@ impl Grown {
             }
         }
     }
-    /// How many of its leaves one of the pool bears now, those that are flowers among them, in the north or the south; not told yet, none.
+    /// How many of its leaves one of the pool bears now, those that are flowers among them, in the north or the south (a dead one, no leaf); not told yet, none.
     fn leaves(&self, which: usize, south: bool) -> Option<f32> {
+        if AGES[which % AGES.len()].dead() {
+            return Some(0.0);
+        }
         let at = which / AGES.len() * 2 + usize::from(south);
         let look = self.afar.u_looks.get(at).filter(|l| l.x + l.y + l.z > 0.0)?;
         let years = self.afar.u_kindYears.get(at * 2..at * 2 + 2)?;

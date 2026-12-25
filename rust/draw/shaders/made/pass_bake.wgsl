@@ -12,9 +12,17 @@ fn main_() {
   } else {
     t1_ = 1.0;
   }
-  let cover_: f32 = t1_;
+  var cover_: f32 = t1_;
   if (cover_ < 0.03 || (v_mat != 20 && cutFlora_bake(v_mat, v_uv, is_))) {
     discard;
+  }
+  // (In a picture a twig is there or not, point by point, each card's own, as its model has it: laid over one another by how much each covers, those of a bare
+  // crown came to more than a whole, and were read as leaves.)
+  if (bk.u_pass == 2 && v_mat == 20) {
+    if (cover_ < 0.06 + 0.88 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2f(0.06711056, 0.00583715))) + 7.31 * v_k_bake)) {
+      discard;
+    }
+    cover_ = 1.0;
   }
   if (bk.u_pass != 2 && !shownBy(bk.u_shown)) {
     discard;
