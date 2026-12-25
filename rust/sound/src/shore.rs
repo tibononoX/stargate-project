@@ -48,7 +48,17 @@ impl Shore {
         let wave = (clock / f64::from(every)).floor();
         let bands = [Biquad::new(Kind::Low, 300.0, 0.6, rate), Biquad::new(Kind::Band, 750.0, 0.45, rate), Biquad::new(Kind::Band, 2900.0, 0.45, rate)];
         let t = (clock - wave * f64::from(every)) as f32;
-        Shore { heavy, swell, every, wave: wave as i64 as u32, t, late, was: None, noise, bands, tumbles: OnePole::new(9.0, rate), deep: OnePole::new(150.0, rate) }
+        Shore { heavy, swell, every, wave: wave.max(0.0) as u32, t, late, was: None, noise, bands, tumbles: OnePole::new(9.0, rate), deep: OnePole::new(150.0, rate) }
+    }
+    /// The sea's size; what the clock says, in whole seconds, and one (0: not told). A side turned away from the shore is not played, and its waves stand still:
+    /// taken back to where all the others are.
+    pub fn told(&mut self, heavy: f32, clock: f32) {
+        self.heavy = heavy;
+        let (now, its) = (f64::from(clock) - 0.5, f64::from(self.wave) * f64::from(self.every) + f64::from(self.t));
+        if clock > 0.0 && (now - its).abs() > 1.5 {
+            let wave = (now / f64::from(self.every)).floor().max(0.0);
+            (self.wave, self.t, self.was) = (wave as u32, (now - wave * f64::from(self.every)) as f32, None);
+        }
     }
     /// All its waves together, now.
     fn now(&self) -> [f32; 3] {
@@ -79,7 +89,7 @@ impl Shore {
             // (One noise for all three, each its own band of it.)
             let white = self.noise.white();
             // (Water that tumbles: never an even hiss.)
-            let tumbling = 0.85 + 3.0 * self.tumbles.low(white);
+            let tumbling = (0.95 + 18.0 * self.tumbles.low(white)).max(0.1);
             let low = self.bands[0].run(self.deep.low(white)) * at(0) * 6.6;
             let crash = self.bands[1].run(white) * at(1) * 0.75;
             let foam = self.bands[2].run(white) * at(2) * 0.72;
@@ -90,7 +100,7 @@ impl Shore {
 }
 
 /// So many crests at once are heard to break on the open water, each somewhere between two pitches, Hz.
-const CRESTS: usize = 6;
+const CRESTS: usize = 32;
 const PITCHES: [f32; 2] = [650.0, 1800.0];
 /// One: how long since it began, its rise and its fall, s; how loud in each of the two.
 #[derive(Clone, Copy, Debug)]
@@ -132,17 +142,18 @@ impl Open {
             let (high, loud) = (n.share(), 0.08 + 0.27 * n.share().powi(2));
             *free = Some(Crest { t: 0.0, rises: 0.35 + 0.7 * n.share(), falls: 0.5 + 0.9 * n.share(), loud: [1.15 * loud * (1.0 - high).sqrt(), 0.6 * loud * high.sqrt()] });
         }
-        let mut sum = [0.004 * self.wind.clamp(0.0, 10.0).sqrt(); 2];
+        let mut sum = [0.004f32.powi(2) * self.wind.clamp(0.0, 10.0); 2];
         for crest in &mut self.crests {
             let Some(c) = crest else { continue };
             c.t += step;
             let now = smooth(0.0, c.rises, c.t) * (-(c.t - c.rises).max(0.0) / c.falls).exp();
-            sum.iter_mut().zip(c.loud).for_each(|(s, l)| *s += l * now);
-            if c.t > c.rises + 7.0 * c.falls {
+            // (Each breaks in its own time: their powers add up.)
+            sum.iter_mut().zip(c.loud).for_each(|(s, l)| *s += (l * now).powi(2));
+            if c.t > c.rises + 6.0 * c.falls {
                 *crest = None;
             }
         }
-        sum
+        sum.map(f32::sqrt)
     }
     pub fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
         let (long, blocks) = (out.len() as f32, rate / out.len() as f32);

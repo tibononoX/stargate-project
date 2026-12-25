@@ -67,6 +67,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 7. The sound
 
+- **Beasts far off**: now and then a pack howls, or something whoops, bugles or roars, up to three kilometres away, and at times another answers
 - **Birds, insects and frogs of each land**: each kind of land its own, by the hour; birds sing from trees that stand there and fall silent at the gate's burst; now and then a branch falls, a stone ticks
 - **Rivers, lakes and surf where they lie**: and the sea, each heard from its place
 - **Footsteps that follow the ground**: twelve grounds, one's clothes and one's breath

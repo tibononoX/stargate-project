@@ -30,6 +30,8 @@ const ROUND_OVER: f32 = 5.3;
 const RIDE_DEEP: f32 = 0.35;
 /// s a point may be late by its way (longer ones start late instead).
 pub const LATEST: f32 = 1.0;
+/// A side of a wide sound with a lesser share of it is not heard.
+const SHARE: f32 = 1e-6;
 /// s: a sound that lasts comes over so long, and any that is stopped goes over it.
 const COMES: f32 = 0.04;
 /// A wide sound's sides follow the land in so long, s; one becomes another sound over so long.
@@ -285,16 +287,21 @@ impl Mixer {
                 }
             }
             Order::BedOf(i, s, g) => {
+                // (In the wormhole nothing round is heard: what was is gone, and another world's begins anew.)
+                let heard = self.world != [0.0; 2];
                 if let Some(b) = self.beds.get_mut(i).filter(|_| s < STREAMS) {
-                    (b.gens[s], b.was[s]) = (g, (Gen::Silent, 0.0));
+                    // (Still heard: it dies away under the new one.)
+                    let old = std::mem::replace(&mut b.gens[s], g);
+                    b.was[s] = if heard && b.live && b.gain > 0.0 && b.now[s].1 > SHARE { (old, 1.0) } else { (Gen::Silent, 0.0) };
                 }
             }
             Order::Bed(i, sides) => {
+                let heard = self.world != [0.0; 2];
                 if let Some(b) = self.beds.get_mut(i) {
-                    b.live = true;
                     b.to = sides;
-                    b.now = sides.sides;
-                    b.gain = 0.0;
+                    if !heard || !b.live || b.gain <= 0.0 {
+                        (b.live, b.now, b.gain) = (true, sides.sides, 0.0);
+                    }
                 }
             }
             Order::BedSides(i, s) => {
@@ -476,7 +483,8 @@ impl Mixer {
             let ((dir, share), to) = (b.now[s], b.to.sides[s]);
             let next = share + (to.1 - share) * eases;
             b.now[s] = ((dir * share.max(1e-6) + (to.0 * to.1 - dir * share) * eases).normalize_or(to.0), next);
-            if share <= 1e-6 && to.1 <= 0.0 {
+            if share <= SHARE && to.1 <= 0.0 {
+                b.was[s] = (Gen::Silent, 0.0);
                 continue;
             }
             b.gens[s].fill(&mut self.buf, &self.clips, rate);

@@ -62,7 +62,7 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 
 | | Read |
 |---|---|
-| a sound: what is heard and from where; its level, its clip; echoes, muffling, the wind; speakers, headphones, loudness | [what is heard](systems/what-is-heard.md), [sounds made](systems/sounds-made.md), [the body heard](systems/the-body-heard.md), [the jumper heard](systems/the-jumper-heard.md), [the ride heard](systems/the-ride-heard.md), [the recordings](systems/the-recordings.md), [the land's voices](systems/the-lands-voices.md) (not in the game), [the ways to the ear](systems/the-ways-to-the-ear.md), [the sound mixer](systems/the-sound-mixer.md) |
+| a sound: what is heard and from where; its level, its clip; echoes, muffling, the wind; speakers, headphones, loudness | [what is heard](systems/what-is-heard.md), [sounds made](systems/sounds-made.md), [the body heard](systems/the-body-heard.md), [the jumper heard](systems/the-jumper-heard.md), [the ride heard](systems/the-ride-heard.md), [the recordings](systems/the-recordings.md), [the land's voices](systems/the-lands-voices.md), [the animals' voices](systems/the-animals-voices.md), [the ways to the ear](systems/the-ways-to-the-ear.md), [the sound mixer](systems/the-sound-mixer.md) |
 | the land's shape: hills, craters, gullies | [relief](systems/relief.md), [the shapes water makes](systems/water-s-shapes.md), [a rule of land](recipes/a-rule-of-land.md) |
 | how a rule is run by both sides, or eight at a time | [rules once](systems/rules-once.md) |
 | a volcano's lava, its ash, its hot springs | [its plates and its sea](systems/plates-and-sea.md), State |

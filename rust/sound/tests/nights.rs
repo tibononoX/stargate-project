@@ -1,4 +1,4 @@
-//! The night's callers (docs/systems/the-lands-voices.md): no window, no world, no device.
+//! The night's callers (docs/systems/the-animals-voices.md): no window, no world, no device.
 use std::sync::Arc;
 
 use base::glam::Vec3;
@@ -65,7 +65,13 @@ fn caller(v: Voice, kind: ChorusKind, seed: u32, which: u32, celsius: f32, warmt
 #[test]
 fn each_calls_near_its_level_and_has_no_click() {
     let mut off = Vec::new();
-    for (v, kind) in [(Voice::Cricket, ChorusKind::Crickets), (Voice::BushCricket, ChorusKind::Katydids), (Voice::Frog, ChorusKind::Frogs)] {
+    for (v, kind) in [
+        (Voice::Cricket, ChorusKind::Crickets),
+        (Voice::BushCricket, ChorusKind::Katydids),
+        (Voice::Frog, ChorusKind::Frogs),
+        (Voice::Cicada, ChorusKind::Cicadas),
+        (Voice::Grasshopper, ChorusKind::Grasshoppers),
+    ] {
         for seed in 1..9 {
             let x = played(Gen::Caller(caller(v, kind, seed, 0, 20.0, Warmth::None)), 40.0);
             let (l, c) = (calling(&x), call_of(kind, &mut Stream::new(seed, 1)));
