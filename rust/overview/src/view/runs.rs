@@ -145,6 +145,8 @@ pub struct Runs {
     pub people: Vec<Group>,
     /// Those played by the owner, and the sessions', by what they were for.
     pub kinds: Vec<Group>,
+    /// The owner's own, and all the sessions' together; none, where there is no such run.
+    pub whose: [Option<Group>; 2],
     /// What changed from the earlier ones to the later.
     pub trend: Trend,
 }
@@ -180,9 +182,13 @@ pub fn all(r: &Read, span: Span, clock: Clock, now: i64) -> Runs {
     for g in &mut kinds {
         g.job = each.iter().map(|r| r.job).find(|j| by(*j) == g.name);
     }
+    let whose = [true, false].map(|yours| {
+        let of: Vec<Ran> = each.iter().filter(|r| (r.job == Job::Yours) == yours).cloned().collect();
+        grouped(&of, |_| String::new()).pop()
+    });
     let trend = trend(&each);
     each.sort_by_key(|r| !r.going);
-    Runs { span, timed: by_age.iter().filter(|r| r.times.frames() > 0).count(), since: clock.when(all.at, now), long: length(all.time), worlds, people, kinds, trend, all, each }
+    Runs { span, timed: by_age.iter().filter(|r| r.times.frames() > 0).count(), since: clock.when(all.at, now), long: length(all.time), worlds, people, kinds, whose, trend, all, each }
 }
 fn world(run: &Run) -> String {
     if run.world.is_empty() { "A view of its own".into() } else { format!("World {}", run.world) }
