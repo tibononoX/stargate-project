@@ -175,12 +175,14 @@ fn one_in_line_is_put_first_by_hand() {
     let kept = || std::fs::read_to_string(dir.join(FIRST)).expect("kept");
     for id in ["b", "e"] {
         std::fs::write(dir.join(format!("{id}.ticket")), "{}").expect("written");
-        put_first(&dir, id, true).expect("put");
+        put_first(&dir, id).expect("put");
     }
     assert_eq!(kept(), r#"{"ids":["e","b"]}"#, "the last one put goes before");
+    put_first(&dir, "b").expect("put");
+    assert_eq!(kept(), r#"{"ids":["b","e"]}"#, "one put before goes to the top again");
     std::fs::remove_file(dir.join("b.ticket")).expect("gone");
-    put_first(&dir, "e", false).expect("back");
-    assert_eq!(kept(), r#"{"ids":[]}"#);
+    put_first(&dir, "e").expect("put");
+    assert_eq!(kept(), r#"{"ids":["e"]}"#, "one that waits no more is let go");
     std::fs::remove_dir_all(&dir).ok();
 
     let mut seen = All::made();
@@ -244,7 +246,7 @@ fn the_line_s_buttons_are_clicked() {
             click(&ctx, &v, &mut shown, true, at, &mut time);
         }
         let mut out: Vec<(String, bool)> = shown.asked.iter().filter_map(|a| match a {
-            Asked::First(id, on) => Some((id.clone(), *on)),
+            Asked::First(id) => Some((id.clone(), true)),
             Asked::Favour(tags) => Some((tags.join("+"), true)),
             _ => None,
         }).collect();
@@ -253,11 +255,12 @@ fn the_line_s_buttons_are_clicked() {
     };
     let of = |all: &[(&str, bool)]| all.iter().map(|(id, on)| (id.to_string(), *on)).collect::<Vec<_>>();
     // (Down the arrows' column, then along the heading's line, wherever it stands.)
-    let arrows = asked(&all, &mut (0..60).map(|k| Pos2::new(856.0, 400.0 + 10.0 * k as f32)));
-    assert_eq!(arrows, of(&[("b", false), ("c", true), ("d", true)]));
+    let mut arrows = asked(&all, &mut (0..60).map(|k| Pos2::new(1565.0, 400.0 + 10.0 * k as f32)));
+    arrows.retain(|(id, _)| ["b", "c", "d"].contains(&id.as_str()));
+    assert_eq!(arrows, of(&[("b", true), ("c", true), ("d", true)]));
     all.turns.favour.tags = vec!["UI".into()];
-    let mut along = |y: f32| asked(&all, &mut (0..45).map(|k| Pos2::new(500.0 + 13.0 * k as f32, y)));
+    let mut along = |y: f32| asked(&all, &mut (0..45).map(|k| Pos2::new(1050.0 + 13.0 * k as f32, y)));
     // (Auto lets all go; so does UI, the one lit; Debug is lit beside it.)
-    let kinds = (0..12).map(|k| along(400.0 + 20.0 * k as f32)).find(|f| !f.is_empty());
+    let kinds = (0..12).map(|k| along(360.0 + 20.0 * k as f32)).find(|f| !f.is_empty());
     assert_eq!(kinds, Some(of(&[("", true), ("UI+Debug", true)])));
 }

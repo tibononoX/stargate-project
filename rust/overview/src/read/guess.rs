@@ -1,6 +1,9 @@
 //! How long a turn should take, and what is left of one that runs: by what its session says of it ("two or three minutes"), put right by how its last
 //! ones turned out, else by those before it. Tried on the 737 turns that ended well of 2026-12-23 and 24, each by those before it alone, by
 //! `how_far_off_the_guesses_were`: two in three within twice, where by the last three alike it was fewer than one in two, and none for one in four.
+//! Tried again on the 1571 of 2026-12-23 to 25, with no lean either way and seven in ten within twice: other weights, the words alike, the kind, the same command
+//! before, what ran beside, a merge just before: none did better by more than a hundredth. The line's own times (`how_far_off_the_line_was`) are off by two
+//! minutes, the middle one; by one with every length known, the rest being those that come later and pass before. So: what a session tells is what counts.
 use super::turns::{Done, OPENS, Ticket, plain};
 
 /// The time told in some words, ms, the last one told: "half a minute", "some two minutes", "a minute and a half", "two or three minutes".
