@@ -142,12 +142,18 @@ fn a_boiling_sun_gives_its_own_light() {
     told.white[3] = 1.0;
     let its = &mut told.sun[0];
     (its.edge, its.disc, its.shape) = ([0.397, 0.503, 0.652, 2e-4], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 1.0]);
-    (its.north, its.prime, its.low, its.high) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0], [1.0, 1.0, 1.0, 1000.0], [1.0; 4]);
+    (its.north, its.prime, its.low, its.high) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0], [1.0, 1.0, 1.0, 1000.0], [1.0, 1.0, 1.0, 0.0]);
     its.close = [12.3, 0.0, 1.0, 0.0];
     let Some(all) = summed(&told, 0.15) else { return println!("no card") };
     println!("{:?}", &all[28..]);
     let off = all.iter().find(|(_, l)| l.iter().any(|c| (c - 1.0).abs() > 0.03));
     assert!(off.is_none(), "so many pixels its radius: {off:?}");
+    // (Burning, as it does from close, it is redder, its embers and its edge taken off it, and still most of it.)
+    told.sun[0].high[3] = 1.0;
+    let Some(all) = summed(&told, 0.15) else { return };
+    println!("{:?}", &all[28..]);
+    let off = all.iter().skip(8).find(|(_, [r, g, b])| !(0.7..1.05).contains(r) || !(0.55..*r).contains(g) || !(0.4..*g).contains(b));
+    assert!(off.is_none(), "burning, so many pixels its radius: {off:?}");
 }
 
 /// Past a black hole a star is seen where its light truly comes from, by the exact sum of its bend; and what goes nearer than 2.6 of the hole's radii is lost in it.

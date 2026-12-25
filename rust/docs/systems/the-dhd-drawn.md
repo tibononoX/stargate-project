@@ -38,7 +38,7 @@ In: the gate's address and point of origin (which keys it has, which symbol each
 
 **The program is today's, translated** (from `worlds/places/dhd`), but: where it is put is a whole matrix; it is seen from the eye (today's `u_view` is the view's matrix times where it is put); its own sun's way is in its block, not the frame's. One block (`dh`), written each frame by the uniforms' names.
 
-**Its bronze** (`metal.wgsl` `bronze_`, [the gate's](the-gate-drawn.md)): near black, soft golden brown clouds blown over it, a fine grain; on its keys a third of that, in tones alone, their signs to be read. **Its light** is the jumper's (`metalLit_`), its dome polished: no band painted along its rim or its dish, no side in one flat tone. What it is still told of its light (`u_light`, `u_shade`) is read by nothing.
+**Its bronze** (`metal.wgsl` `bronze_`, [the gate's](the-gate-drawn.md)): near black, soft golden brown clouds blown over it, a fine grain; on its keys a third of that, in tones alone, their signs to be read. **Its light** is the jumper's (`metalLit_`; its gloss, the sky that way and the trees round it: [mirrored.wgsl](the-sea-seen.md)), its dome polished: no band painted along its rim or its dish, no side in one flat tone. What it is still told of its light (`u_light`, `u_shade`) is read by nothing.
 
 **Its shadow**: its solid corners into the sun's near map, their depth alone (`dhdshade`), its keys not pressed, as today's.
 

@@ -172,14 +172,17 @@ fn crownsShown(full: f32, up: f32, off: f32) -> f32 {
 fn woodsMirrored_(l: Falls_, shut: f32, n: vec3f, look: vec3f, sky: vec3f, open_: f32) -> vec3f {
   if (shut <= 0.0) { return sky; }
   let to: vec3f = reflect(-look, n);
+  return mix(crownsBeside_(l, shut, to, open_), sky, woodGaps(shut, max(to.y, 0.35), 0.95));
+}
+// The crowns of the wood the eye is in, or was in last, as they are seen from beside the way `to`, closed by `shut`: as light.
+fn crownsBeside_(l: Falls_, shut: f32, to: vec3f, open_: f32) -> vec3f {
   crownUp_ = 0.0;
   crown_ = fr.u_beside.xyz;
   firs_ = fr.u_beside.w;
   // (Those crowns stand higher than the floor, in less of their own shade.)
   let over_: f32 = 0.6 * shut;
   let sunlit: f32 = open_ * woodGaps(over_, l.to.y, 0.30);
-  let crowns: vec3f = reflects(crown_) * crownLight(groundHere_(underCrowns_(l, over_, open_)), to, sunlit);
-  return mix(crowns, sky, woodGaps(shut, max(to.y, 0.35), 0.95));
+  return reflects(crown_) * crownLight(groundHere_(underCrowns_(l, over_, open_)), to, sunlit);
 }
 
 fn floorShare(wood: f32, soil: f32) -> f32 {

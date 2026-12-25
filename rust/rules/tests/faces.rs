@@ -7,6 +7,7 @@ use rules::ephemeris::EARTH_PACE;
 use rules::face::{Flare, Flares, SUN_EDGE, SmallFlare, SmallFlares, both, face_of, flare_of, with_flare};
 use rules::light::star_light::{SUN_SURFACE, dwarf_color, eye_share, glow_color, surface};
 use rules::light::{V3, lum};
+use rules::showers::{SHOWER_LASTS, SHOWERS, Shower, showers_on};
 use rules::sky::system_sky;
 use rules::solar::sun;
 use rules::stars::{Star, StellarKind, main_star};
@@ -469,4 +470,38 @@ fn a_flare_made_to_order_is_the_rules_own() {
     }
     let dark = Star { temperature: 0.0, kind: StellarKind::BlackHole, ..dwarf(3000.0) };
     assert!(flare_of(&face_of(&dark, 1, NOW), 1.0, 0.0).is_none(), "none on a hole");
+}
+
+/// The small rains no flare begins: on the stars that boil alone, more of them and higher ones on a restless star, each standing where it is while it lasts, begun and over by degrees.
+#[test]
+fn small_rains_come_and_go() {
+    let at = |star: &Star, now: f64| {
+        let mut all = [Shower::default(); SHOWERS];
+        let n = showers_on(star, 7, now, &mut all);
+        all[..n].to_vec()
+    };
+    let hour = HOUR / EARTH_PACE;
+    let many = |star: &Star| (0..400).map(|k| at(star, NOW + f64::from(k) * 7.0 * hour).len() as f64).sum::<f64>() / 400.0;
+    let (quiet, stormy) = (many(&restless(5800.0, 0.5)), many(&restless(3000.0, 20.0)));
+    assert!((2.5..5.0).contains(&quiet) && (5.5..9.0).contains(&stormy), "{quiet} on a quiet one, {stormy} on a restless one");
+    let star = restless(5800.0, 2.0);
+    // (Of every kind in a week or two: some far wider than they are high, some of a few strands, some thick.)
+    let seen: Vec<Shower> = (0..60).flat_map(|k| at(&star, NOW + f64::from(k) * 11.0 * hour)).collect();
+    let share = |is: fn(&Shower) -> bool| seen.iter().filter(|s| is(s)).count() as f64 / seen.len() as f64;
+    let kinds = [share(|s| s.shape[0] > 3.5), share(|s| s.shape[1] > 2.5), share(|s| s.shape[2] < 9.0), share(|s| s.shape[3] > 2.4), share(|s| s.made[1] < 0.55)];
+    assert!(kinds.iter().all(|k| (0.05..0.5).contains(k)), "{kinds:?}");
+    for k in 0..2000 {
+        let now = NOW + f64::from(k) * 0.37 * hour;
+        for one in at(&star, now) {
+            assert!((lum_of(one.way) - 1.0).abs() < 1e-9 && (0.03..0.27).contains(&one.high) && one.shape[0] * one.high < 0.86 && (4.0..=24.0).contains(&one.shape[2]) && (0.0..SHOWER_LASTS).contains(&one.hours), "{one:?}");
+            // (A tenth of an hour on it is the same one, so much older, or it is over.)
+            let later = at(&star, now + 0.1 * hour);
+            let same = later.iter().find(|l| l.way == one.way && l.high == one.high && l.lies == one.lies);
+            assert!(same.map_or(one.hours > SHOWER_LASTS - 0.11, |l| (l.hours - one.hours - 0.1).abs() < 1e-4), "{one:?}, then {later:?}");
+        }
+    }
+    assert!(at(&restless(9000.0, 5.0), NOW).is_empty() && at(&Star { kind: StellarKind::Giant, ..restless(4000.0, 5.0) }, NOW).is_empty());
+}
+fn lum_of(way: V3) -> f64 {
+    way.iter().map(|v| v * v).sum::<f64>().sqrt()
 }
