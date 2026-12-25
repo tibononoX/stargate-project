@@ -314,6 +314,11 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
   before), so is that of the world one leaves, as its switch comes near; what a world begins with is worked out on one, and a moon's map goes on the card four squares a frame. From the planet to seed 107's small
   moon, 1600x900: the switch 55 to 6 ms, the slowest frame 126 to 39. All the worlds drawn in a frame are drawn in the same pictures but for their colour and their depth: some 120 MB less of the card's memory a near
   world, 280 at 2560x1440. The picture the same.
+  The day's second part: the grounds of the other planets of one's sky, 13 to 23 ms of a frame each, are made on a job's thread, their mean taken from a table, and one come in no longer has every
+  planet's light worked out again; a world drawn beside has its far land asked for once all it needs to be drawn whole is there; at the switch the other planets' balls keep their ground (for one frame they stood
+  plain, without their bands).
+- **A small moon of ice white from afar and near** (2026-12-25; [the land's plates and its sea](../../../rust/docs/systems/plates-and-sea.md)): it went dark, then dark in patches, as one came near: its lumps stand kilometres over its
+  sphere, and the near land took all of it for mountains, bare rock over its ice (`ground.wgsl` `coversHere`). And a moon whose ice begins under -200 degC had none of it near (`KEPT_COLDEST_`).
 - **The far planet's colours** (2026-12-24): its covers' tones summed over those there are, not all 32 each time: 0.1 ms less from 12 km up and over wooded slopes. The picture the same to 1 of 255.
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
