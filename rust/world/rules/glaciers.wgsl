@@ -134,6 +134,8 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
   }
   let front: f32 = over - APRON_ - ends.z;
   let wall: f32 = ends.x * mix(ends.y, 1.0, smoothstep(1.5, 6.0, front)) * smoothstep(0.0, max(0.5, 0.12 * px), front) * (1.0 - smoothstep(150.0, 400.0, over));
+  // (What lies before such a wall thins out to nothing over that fall: ended at once, it was a step a metre or two high, cut in teeth by the cells of its mesh.)
+  let foot: f32 = mix(1.0, smoothstep(0.0, APRON_ + 0.6, over), smoothstep(0.0, 6.0, ends.x));
   var most: f32 = -30000.0;
   for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
     let r: vec4f = w.r[i];
@@ -150,7 +152,7 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     let held: f32 = r.w * smoothstep(1.0, 3.0, W) * smoothstep(3.0, 8.0, 2.0 * wide / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate);
     worn = max(worn, held * worn0 * (1.0 - smoothstep(0.35, 1.0, x)));
     let most_: f32 = 20.0 + 0.65 * max(0.0, glacierDeep_ + 0.4 * mean_ + 20.0);
-    let thick: f32 = min(max(glacierThick(W, along), wall), most_) * held;
+    let thick: f32 = min(max(foot * glacierThick(W, along), wall), most_) * held;
     let iced: f32 = glacierWide(W, along);
     let within: f32 = glacierIn(iced - abs(r.x), reach - 1.0 - summer, max(thick, ends.x * held), px);
     inside = max(inside, within);
