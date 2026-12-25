@@ -99,7 +99,7 @@ fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
         let (mean, most) = apart(&middle(&with), &middle(&without));
         println!("the suns behind the open gate, the new light {light}, its water {water}, so much of each seen {:?}: {mean:.3} of 255 for their glare, {most} at the most", f.over.back.sun_seen);
         assert!(f.over.back.sun_seen.is_some(), "the suns are in the view, and counted");
-        assert!(if water { most < 12 } else { most > 60 }, "the suns do not shine through the event horizon");
+        assert!(if water { mean < 0.1 } else { mean > 2.0 }, "the suns do not shine through the event horizon");
     }
     f.later(back);
 }
