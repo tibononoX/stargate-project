@@ -93,7 +93,7 @@ fn changed(ui: &mut Ui, r: Rect, of: &Runs, shown: &mut Shown) {
         p.text(inside.left_center() + vec2(0.0, 0.6 * UNIT), Align2::LEFT_CENTER, "No place was run twice alike", look::read(1.0), look::SECOND);
     } else {
         p.text(inside.right_top(), Align2::RIGHT_TOP, format!("{} compared", counted(t.runs)), look::read(0.95), look::SECOND);
-        let mut of = changes(t.before, t.after).into_iter().map(trends::words);
+        let mut of = changes(t.before, t.after).into_iter().map(trends::changed);
         let all = trends::NAMES.map(|name| {
             let (words, colour) = of.next().unwrap_or_default();
             (words, name, colour)

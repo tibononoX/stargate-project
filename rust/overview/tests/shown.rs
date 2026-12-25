@@ -32,6 +32,8 @@ mod issues;
 mod modes;
 #[path = "shown/pages.rs"]
 mod pages_of;
+#[path = "shown/spending.rs"]
+mod spending;
 #[path = "shown/sessions.rs"]
 mod sessions;
 
@@ -321,6 +323,7 @@ fn the_turns_looked_back_on_add_up() {
     assert_eq!(b.failed.iter().chain(&b.longest).map(|r| (r.who.as_str(), r.end.as_str())).collect::<Vec<_>>(), [("Plants", "20 min"), ("Plants", "20 min"), ("Sea waves", "20 min")]);
     assert_eq!((b.stretches[0].processor, b.stretches[5].processor), (Some(0.6), None));
     assert_eq!(b.sessions.iter().map(|s| (s.name.as_str(), s.turns, s.failed)).collect::<Vec<_>>(), [("Plants", 1, 1), ("Sea waves", 1, 0)]);
+    assert_eq!(b.sessions.iter().map(|s| (s.ran, s.lost)).collect::<Vec<_>>(), [(20 * MINUTE, 20 * MINUTE), (20 * MINUTE, 0)], "what failed ran as long as it did");
     assert_eq!(b.kinds.iter().map(|k| (k.name.as_str(), k.usual)).collect::<Vec<_>>(), [("Timings", None), ("Tests and checks", Some(20 * MINUTE))]);
     all.turns.past = Arc::default();
     assert!(all.view(NOW).past.is_some_and(|b| b.tiles.is_empty() && b.stretches.is_empty()));
@@ -526,8 +529,8 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
 #[test]
 fn each_kind_of_job_has_an_icon_of_its_own() {
     let of = |kind: &str, timing: bool, play: bool| Ticket { id: format!("{kind}{timing}{play}"), kind: kind.into(), timing, play, started: Some(NOW), ..Ticket::default() };
-    let tickets = [of("", true, true), of("", true, false), of("open", false, false), of("pictures", false, false), of("tests", false, false), of("build", false, false), of("", false, false)];
-    let kinds = [Job::Yours, Job::Timing, Job::Copy, Job::Pictures, Job::Tests, Job::Build, Job::Other];
+    let tickets = [of("", true, true), of("", true, false), of("open", false, false), of("pictures", false, false), of("tests", false, false), of("build", false, false), Ticket { id: "m".into(), who: "merging".into(), ..of("tests", false, false) }, of("", false, false)];
+    let kinds = [Job::Yours, Job::Timing, Job::Copy, Job::Pictures, Job::Tests, Job::Build, Job::Merge, Job::Other];
     let mut all = All::made();
     all.turns.done = tickets.iter().rev().map(|t| Done { ticket: t.clone(), ended: NOW, good: true, load: None }).collect();
     (all.turns.running, all.turns.next) = (tickets.to_vec(), tickets.to_vec());

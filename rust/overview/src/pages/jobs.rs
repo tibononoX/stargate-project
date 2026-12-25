@@ -71,6 +71,16 @@ pub fn icon(p: &Painter, job: Job, c: Pos2, size: f32, over: bool) {
             closed([[-0.13, -0.3], [0.13, -0.3], [0.13, 1.1], [-0.13, 1.1]].map(|[x, y]| at(x, y)).to_vec());
             full([[-0.62, -0.85], [0.62, -0.85], [0.62, -0.3], [-0.62, -0.3]].map(|[x, y]| at(x, y)).to_vec());
         }
+        // Two ways that come to one (the owner, 2026-12-25: "Have a special icon for merging").
+        Job::Merge => {
+            for side in [-1.0, 1.0] {
+                p.circle_stroke(at(0.68 * side, -0.7), 0.24 * size, pen);
+                let turn = (0..=8).map(|k| k as f32 / 8.0).map(|t| at(0.68 * side * (1.0 - t * t), -0.36 + 0.5 * (2.0 * t - t * t)));
+                line(turn.collect());
+            }
+            line(vec![at(0.0, 0.12), at(0.0, 0.5)]);
+            p.circle_filled(at(0.0, 0.68), 0.29 * size, amber);
+        }
         // Lines one writes to a computer.
         Job::Other => {
             line(vec![at(-0.8, -0.55), at(-0.2, 0.0), at(-0.8, 0.55)]);
