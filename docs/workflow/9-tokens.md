@@ -31,6 +31,14 @@ What stands out:
   but only Tool - Merging works at `medium`, on simpler things, so this alone proves nothing.
 - **Merging.** $86 a day; 50 of its 135 merges touch nothing but docs.
 
+**Looked at again on 2026-12-25**, the 21.6 hours since the changes against the 21.6 before:
+
+- **Looking one after another fell by a quarter** (1,647 answers to 1,254), results over 16,000 characters by 17 % (803 to 666): T3 and T4 are kept to.
+- **T2 did not reach what the app hands over**: the claude.ai skills it names are still listed and the connector Claude Docs still there. The app counts 21,700 tokens of connectors' tools and
+  6,700 of skills in each answer: some 7 % of all cost, part of it tools in use. What is left to switch off is about 1 %, and only in the owner's own settings.
+- **A long skill stays for good.** Once called, its text is given again after each summing up: `update-config` and `claude-api` some 18,000 tokens each, `workflow-authoring` 5,000. Some $12 a day.
+  Call those in a helper, which ends with them.
+
 ## Already right: leave it
 
 - **What is kept lasts an hour**, not five minutes. It costs more to keep ($330), but waits of 5 to 60 minutes would else cost some $760. Anthropic advises the same for long commands.
