@@ -162,4 +162,6 @@ measured from what comes out, and there to be made better as they hear it.
 - **The place answers both as it does any sound** (the owner: "will the gate's sound still reverb and echo properly depending on the environment, like other sounds?"): its echoes, its hills, its air.
 - **Behind the gate's water (S17)**: the water's calm sound round one, dulled; the world all but gone, one's steps close; a rush as the wormhole nears, and the ride begun by the place
   torn into lines, where its flash and its bang were.
-- **To judge**: is the gate right now, one by one; is the jumper dry enough; is the place behind the water too quiet or too loud.
+- **The jumper's wind** (2026-12-25, the owner: "Improve the wind sound of the flying jumper, and make it audible only from outside, and only very lightly from inside, if at all"): made
+  anew, a wake, a roar, torn air and a hiss that climb with its speed and gust each by itself ([how](../../../rust/docs/systems/the-jumper-heard.md)); in the cabin a trace, where it had drowned the engine.
+- **To judge**: is the wind right from outside, and little enough inside; is the gate right now, one by one; is the jumper dry enough; is the place behind the water too quiet or too loud.
