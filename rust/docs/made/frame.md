@@ -13,19 +13,16 @@ Made from the code by `tools docs`, never by hand.
 | 7 | early | trees_early, sown_early | FarAir |  | Depth, gone on with | Always |
 | 8 | trees | trees, sown | FarAir | Colour, as it was left | Depth, read | Always |
 | 9 | afar | afar | FarAir | Colour, as it was left | Depth, gone on with | Always |
-| 10 | dots | dots, sunseen | FarAir | Colour, as it was left | Depth, gone on with | Always |
-| 11 | colour | colour, gateLines | Packed, Normal, Burning, FarAir, Depth | Colour, as it was left | Depth, read | Always |
-| 12 | sky | others, sky, over, overLight |  | Colour, as it was left | Depth, gone on with | Always |
-| 13 | through | sheetdeep, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
-| 14 | smooth | smooth | Colour, Depth, History | View; Smoothed |  | Today |
-| 15 | rays | rays | View | Shafts |  | Today |
-| 16 | shafts | shafts | Shafts | View, as it was left |  | Today |
-| 17 | smoothLight | smoothLight | Colour, Depth, History | Smoothed |  | NewLight |
-| 18 | raysLight | raysLight | Smoothed, Depth | Shafts |  | NewLight |
-| 19 | tone | tone | Smoothed, Shafts, Depth | View |  | NewLight |
-| 20 | hud | sped, hud | Depth | View, as it was left | Depth, read | Always |
-| 21 | keep | keep | Smoothed | History |  | Always |
-| 22 | show | show | View | Screen |  | Shown |
+| 10 | dots | dots | FarAir | Colour, as it was left | Depth, gone on with | Always |
+| 11 | colour | colour, under, gateLines | Packed, Normal, Burning, FarAir, Depth | Colour, as it was left | Depth, read | Always |
+| 12 | sky | others, sky, over |  | Colour, as it was left | Depth, gone on with | Always |
+| 13 | through | sheetdeep, sunseen, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
+| 14 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
+| 15 | rays | rays | Smoothed, Depth | Shafts |  | Always |
+| 16 | tone | tone | Smoothed, Shafts, Depth | View |  | Always |
+| 17 | hud | onland, sped, hud | Depth | View, as it was left | Depth, read | Always |
+| 18 | keep | keep | Smoothed | History |  | Always |
+| 19 | show | show | View | Screen |  | Shown |
 
 ## What they make
 
@@ -36,8 +33,8 @@ Two in one place share its memory: they are never in use at once. Left out: `Far
 | Packed | Rgba32Uint | 4 | 1 | 64 | pack | colour | 0 |
 | Normal | Rg32Uint | 1 | 1 | 8 | coarse | colour | 1 |
 | Depth | Depth32FloatStencil8 | 1 | 1 | 8 | pack | hud | 2 |
-| Colour | Rgba16Float | 1 | 1 | 8 | things | smoothLight | 3 |
-| View | Rgba8Unorm | 1 | 1 | 4 | smooth | show | 4 |
+| Colour | Rgba16Float | 1 | 1 | 8 | things | smooth | 3 |
+| View | Rgba8Unorm | 1 | 1 | 4 | tone | show | 4 |
 | Smoothed | Rgba16Float | 1 | 1 | 8 | smooth | keep | 5 |
 | History | Rgba16Float | 1 | 1 | 8 | smooth | keep | 6 |
 | Shafts | R8Unorm | 1 | 1 | 1 | rays | tone | 7 |

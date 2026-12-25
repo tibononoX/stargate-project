@@ -145,6 +145,15 @@ impl Things {
         let Some(lying) = &self.lying else { return };
         self.draw_with(p, by, lying, &self.lots);
     }
+    /// The ground under each of a world's own kinds near, a part of the window each (`under`).
+    pub(crate) fn draw_under(&self, p: &mut wgpu::RenderPass<'_>) {
+        let Some(lying) = &self.lying else { return };
+        let each = size_of::<Lain>() as u64;
+        for l in self.lots.iter().filter(|l| self.models.get(l.kind).is_some_and(|m| m.as_ref().is_some_and(|m| m.by == Drawn::Sown))) {
+            p.set_vertex_buffer(0, lying.slice(u64::from(l.first) * each..u64::from(l.first + l.count) * each));
+            p.draw(0..4, 0..l.count);
+        }
+    }
     /// Some of them, told in a list of their own (`lying`, by `lots`): those drawn by those programs.
     pub(crate) fn draw_with(&self, p: &mut wgpu::RenderPass<'_>, by: Drawn, lying: &wgpu::Buffer, lots: &[Lot]) {
         let each = size_of::<Lain>() as u64;

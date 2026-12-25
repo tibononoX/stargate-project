@@ -5,7 +5,7 @@ use base::glam::Vec3;
 
 use crate::craft::THROUGH_WALLS;
 use crate::dsp::{Noise, Swell, Swept, even, hann, smooth, turn};
-use crate::events::through;
+use crate::events::{splashes, through, through_from};
 use crate::made::{ClipPlay, Drive, Gen};
 use crate::score::{Hearing, Ticket};
 
@@ -17,6 +17,8 @@ pub struct Water {
     pub body: bool,
     pub near: f32,
     pub taken: Option<f32>,
+    /// How soon one comes out through the water by oneself, s; none: not by oneself.
+    pub out_in: Option<f32>,
 }
 /// Its four sides: the ways to them, along the gate (its side, up, before it), so that they stay where they are as one looks round.
 const SIDES: [Vec3; 4] = [Vec3::new(-0.8, 0.1, -0.6), Vec3::new(0.8, 0.1, -0.6), Vec3::new(0.8, 0.0, 0.6), Vec3::new(-0.8, 0.0, 0.6)];
@@ -36,6 +38,8 @@ pub struct Behind {
     calm: Option<[Ticket; 2]>,
     /// Whether one's body was in there, as last told.
     body: Option<bool>,
+    /// The way out through the water is heard already, begun ahead of it.
+    ahead: bool,
 }
 impl Behind {
     /// `seed`: which of the seven ways through is heard, where one goes through the water.
@@ -58,9 +62,15 @@ impl Behind {
             self.calm.into_iter().flatten().for_each(|t| h.louder(t, crate::dsp::db(loud.max(1e-4))));
         }
         // (Taken, it is the tunnel's to say; what one had done before one listened is not heard.)
-        if self.body.replace(w.body).is_some_and(|was| was != w.body) && w.taken.is_none() {
+        let crossed = self.body.replace(w.body).is_some_and(|was| was != w.body) && w.taken.is_none();
+        // (Coming out by oneself, the moment is known: its recording begun so much ahead that its splash falls as one's body goes through.)
+        if let Some(early) = w.out_in.filter(|_| w.body && w.taken.is_none() && !self.ahead).map(|s| splashes(seed) - s).filter(|e| *e >= 0.0) {
+            through_from(h, None, seed, early);
+            self.ahead = true;
+        } else if crossed && !self.ahead {
             through(h, None, seed);
         }
+        self.ahead &= w.body;
     }
 }
 fn calm(h: &mut Hearing) -> Option<[Ticket; 2]> {

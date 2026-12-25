@@ -13,7 +13,7 @@ use world::sky::eye::{Read, Round, Wanted};
 use world::sky::faces::Ordered;
 use world::sky::given::Seen;
 use world::sky::light::SkyLight;
-use world::sky::{Eye, Hour, Sky};
+use world::sky::{Eye, Hour, Sky, frame_at};
 use world::worlds::{Facts, Which};
 
 #[path = "common/frame.rs"]
@@ -112,7 +112,7 @@ fn two_suns_give_what_both_do() {
     // (The one hidden, the sky is still lit by the other: what lights it is told beside its star's light, which an eclipse all but takes away.)
     let mut f: Box<Frame> = Box::new(Frame::zeroed());
     let mut lit = |much: f64| {
-        hour.eclipsed = much;
+        (hour.eclipsed, hour.hides[0]) = (much, much);
         sky.give(&hour, &Eye::GATE, &SEEN, &mut f);
         assert_eq!((f.u_sunShows, f.u_skyShows), ((1.0 - much) as f32, hour.left() as f32), "its land's sky as dark as its sky");
         sky.give_own(&hour, &Eye::GATE, &SEEN, &mut f);
@@ -123,9 +123,58 @@ fn two_suns_give_what_both_do() {
     assert!(dusk.0 < 1e-3 * day.0 && day.1 > 0.0 && (dusk.1 / day.1 - 1.0).abs() < 1e-4, "{seed}: {day:?} {dusk:?}");
     // (As its suns were, its land has none of either.)
     hour.faces.clear();
-    hour.eclipsed = 0.7;
+    (hour.eclipsed, hour.hides[0]) = (0.7, 0.7);
     sky.give(&hour, &Eye::GATE, &SEEN, &mut f);
     assert_eq!(f.u_skyShows, f.u_sunShows);
+}
+
+/// Of two suns that light the days, the lesser has its own way: what is told of it apart is what level ground has of it already, so that only what is
+/// turned to it or from it changes. None under one sun, none as the suns were.
+#[test]
+fn the_other_sun_lights_from_its_own_side() {
+    // (World 182, whose suns go some 20° apart: nearer than 3° they cast one shadow, and are one light.)
+    let seed = 182;
+    let (mut sky, mut hour) = (sky_of(seed), Hour::default());
+    let table = SkyLight { values: vec![[0.05; 3]; 1024], top: sky.air.top };
+    sky.look_at_suns(true);
+    let day = sky.env.day.minutes * 60_000.0;
+    let (l, second) = (0..4000)
+        .find_map(|k| {
+            sky.at(NOW + day * f64::from(k) / 24.0, None, &Eye::GATE, &mut hour);
+            let (first, second) = (hour.sun.at, hour.suns.first()?.at);
+            let clear = first[1] > 0.3 && second[1] > 0.3 && hour.eclipsed == 0.0 && hour.suns[0].hidden == 0.0;
+            let near = (0..3).map(|c| first[c] * second[c]).sum::<f64>();
+            let l = clear.then(|| sky.land_light(&hour, &Eye::GATE, &table, 0.0, 1.0))?;
+            if near > 0.9987 {
+                assert_eq!(l.beside, [[0.0; 3]; 2], "one light, one shadow");
+            }
+            (near < 0.98).then_some((l, second))
+        })
+        .unwrap();
+    let [way, light] = l.beside;
+    assert!(lum(light) > 0.0 && lum(light) < lum(l.direct), "{seed}: {light:?} beside {:?}", l.direct);
+    assert!((way[0] * second[0] + way[1] * second[1] - way[2] * second[2] - 1.0).abs() < 1e-3, "{seed}: {way:?} for {second:?}");
+    // (Level ground: the same as when it was all in the sky's light. A slope that faces it has more of it, one turned away none.)
+    let more = |n: V3| (0..3).map(|c| way[c] * n[c]).sum::<f64>().max(0.0) - way[1].max(0.0);
+    assert!(more([0.0, 1.0, 0.0]).abs() < 1e-12 && more(way) > 0.0 && more(way.map(|c| -c)) < 0.0);
+    // (And the sky's light has at least that much, or a slope turned away would be darker than dark.)
+    assert!((0..3).all(|c| l.ambient[c] >= light[c] * way[1] * 0.999), "{seed}: {:?} for {light:?}", l.ambient);
+    let mut told = sky.give_faces(&hour, &Eye::GATE, &SEEN, None);
+    told.lit_beside(&l, true, None);
+    assert_eq!((told.beside_to[3], told.beside[3]), (1.0, 1.0));
+    assert!(told.beside[1] > 0.0);
+
+    let one = first(|f| alone(f, StellarKind::Main, 5000.0..6500.0));
+    let mut sky = sky_of(one);
+    sky.look_at_suns(true);
+    for k in 0..24 {
+        sky.at(NOW + day * f64::from(k) / 24.0, None, &Eye::GATE, &mut hour);
+        assert_eq!(sky.land_light(&hour, &Eye::GATE, &table, 0.0, 1.0).beside, [[0.0; 3]; 2], "{one}: under one sun");
+    }
+    let mut was = sky.give_faces(&hour, &Eye::GATE, &SEEN, None);
+    was.white[3] = 0.0;
+    was.lit_beside(&l, true, None);
+    assert_eq!((was.beside_to, was.beside), ([0.0; 4], [0.0; 4]), "none as the suns were");
 }
 
 fn opened(sky: &Sky, hour: &Hour) -> Wanted {
@@ -167,7 +216,7 @@ fn an_eclipse_shows_a_corona() {
     let mut hidden = |truly: bool, much: f64| {
         sky.look_at_suns(truly);
         sky.at(at, None, &Eye::GATE, &mut hour);
-        hour.eclipsed = much;
+        (hour.eclipsed, hour.hides[0]) = (much, much);
         let told = sky.give_faces(&hour, &Eye::GATE, &SEEN, None);
         let light = sky.land_light(&hour, &Eye::GATE, &SkyLight { values: vec![[0.05; 3]; 1024], top: sky.air.top }, 0.0, sky.exposure);
         assert!(told.glow[2] > 20.0 || much > 0.9, "what is lit out there is held in an eclipse alone");
@@ -187,6 +236,71 @@ fn an_eclipse_shows_a_corona() {
     // (Neither it nor its pink edge is seen through the disc's dark glass, which is told by what its disc is shown by.)
     let whole = told[3];
     assert!((whole.north[3] * whole.disc[1] - 1.0).abs() < 1e-3 && whole.corona[1] > 1.0, "{whole:?}");
+}
+
+/// From an orbit's night the corona comes before the disc, and the disc by degrees: the world hides its sun as a moon does. Under the air's top it is not asked: its
+/// ground's edge does it.
+#[test]
+fn from_orbit_the_corona_rises_first() {
+    let mut hour = Hour::default();
+    let (_, mut sky, at) = by_day(|f| alone(f, StellarKind::Main, 5000.0..6000.0), &mut hour);
+    sky.look_at_suns(true);
+    sky.at(at, None, &Eye::GATE, &mut hour);
+    let sun = hour.heavens.sun;
+    let side = { let v = [sun[1], -sun[0], 0.0]; let l = v.iter().map(|c| c * c).sum::<f64>().sqrt(); v.map(|c| c / l) };
+    // (Its way up so far round from right behind the world.)
+    let mut from = |round: f64, y: f64| {
+        let (s, c) = round.to_radians().sin_cos();
+        let up = each(|k| side[k] * s - sun[k] * c);
+        let eye = Eye { up, frame: frame_at(up), y, high: y, aloft: Some(1.0) };
+        sky.at(at, None, &eye, &mut hour);
+        let told = sky.give_faces(&hour, &eye, &SEEN, None);
+        // (Its glare is where the sun is seen: over its middle while the world hides the lower part of it.)
+        assert!(!(0.02..0.98).contains(&hour.hides[0]) || y < 2e5 || hour.sun.glare[1] > hour.sun.at[1], "{round}");
+        (hour.hides[0], told.sun[0].corona[0], hour.straight())
+    };
+    let steps: Vec<(f64, f32, f64)> = (0..=9000).map(|k| from(f64::from(k) / 100.0, 1e6)).collect();
+    assert!(steps[0].0 == 1.0 && steps[0].1 > 0.0, "{:?}", steps[0]);
+    let first = steps.iter().position(|s| s.0 < 1.0).unwrap();
+    let whole = steps.iter().position(|s| s.0 == 0.0).unwrap();
+    assert!((20..200).contains(&(whole - first)) && steps[..first].iter().all(|s| s.1 > 0.0) && steps[whole..].iter().all(|s| s.1 == 0.0), "{first} to {whole}");
+    assert!(steps.windows(2).all(|w| w[1].0 <= w[0].0 && w[0].0 - w[1].0 < 0.06 && w[1].2 >= w[0].2), "by degrees");
+    assert_eq!(from(0.0, 90_000.0).0, 0.0);
+}
+
+/// A sun's glare is round its disc as its sky's pass draws it, raised by the air as much, from the ground to orbit: less the higher the eye, and not at all out there,
+/// where a disc stood its own width over its glare. As the suns were drawn, all is as it was.
+#[test]
+fn the_air_raises_a_sun_and_its_glare_as_much() {
+    let mut hour = Hour::default();
+    let (_, mut sky, at) = by_day(|f| alone(f, StellarKind::Main, 5000.0..6000.0) && f.env.atmosphere.pressure > 0.5, &mut hour);
+    let mut f = Frame::zeroed();
+    let day = sky.env.day.minutes * 60_000.0;
+    let mut low = 0;
+    for truly in [false, true] {
+        sky.look_at_suns(truly);
+        for (y, k) in [0.0, 3000.0, 12_000.0, 60_000.0, 1e6].into_iter().flat_map(|y| (0..300).map(move |k| (y, k))) {
+            let eye = Eye { y, high: y, aloft: (y > 0.0).then_some(1.0), ..Eye::GATE };
+            sky.at(at + day * f64::from(k) / 600.0, None, &eye, &mut hour);
+            sky.give(&hour, &eye, &SEEN, &mut f);
+            let sine = |v: V3| v[1].clamp(-1.0, 1.0).asin().to_degrees();
+            let (there, seen, bends) = (sine(hour.sun.at), sine(hour.sun.glare), f64::from(f.u_refract));
+            if hour.eclipsed > 0.0 || hour.hides[0] > 0.0 || there < -20.0 {
+                continue;
+            }
+            if !truly {
+                assert!((there - seen).abs() < 1e-4 && (bends - sky.refract).abs() < 1e-6, "{y} m, {there}");
+                continue;
+            }
+            assert!(bends <= sky.refract + 1e-6 && (y < 1e5 || bends < 1e-6), "{y} m: {bends}");
+            // (Bennett's, as pass_sky.wgsl has it: from where a pixel is to what it shows.)
+            let e = seen.max(-1.0);
+            let shows = seen - bends / 60.0 / (e + 7.31 / (e + 4.4)).to_radians().tan();
+            assert!((shows - there).abs() < 0.01, "{y} m: at {there}, seen at {seen}, where the sky has {shows}");
+            low += i32::from(y == 0.0 && seen - there > 0.3);
+        }
+    }
+    assert!(low > 0, "seen setting");
 }
 
 /// A wide red sun is never drawn brighter than its dark glass has it, down to the last of it: its spots are seen as it sets.

@@ -3,7 +3,7 @@
 //! today's nine, given as genes, seen far off as they were on screen. A sheet of a few kinds' pictures, for the eye: `--ignored`.
 #![allow(clippy::unwrap_used)]
 use forms::grass::genes::{Family, Grass, Habit, Head, Section};
-use forms::grass::{EACH, GRASSES, HIGH, KINDS, PER_KIND, SLANTS, WIDE, card_pictures, seen_of, todays};
+use forms::grass::{EACH, GRASSES, HIGH, KINDS, PER_KIND, SLANTS, WIDE, card_pictures, card_sizes, seen_of, todays};
 
 /// Today's nine as the game showed them far off (`grassy.wgsl` `SEEN0_` to `SEEN2_`, from `grassSeen.ts`, read on screen on 2026-12-16): how much
 /// of their ground's colour and of straw, at each of `SLANTS`; `GRASSES`' order; and today's straw.
@@ -225,4 +225,19 @@ fn writes_a_sheet_of_kinds() {
     let file = to.join(format!("grass-kinds-{wide}x{high}.rgba"));
     std::fs::write(&file, &sheet).unwrap();
     println!("written: {} ({} bytes)", file.display(), sheet.len());
+}
+
+/// A picture's smaller sizes show as much of it as the full one, however thin its blades (within a twentieth of the picture, to sixteen texels across).
+#[test]
+fn a_smaller_picture_shows_as_much() {
+    let kinds: Vec<Grass> = (0..4).map(|k| sort(k, 7)).collect();
+    let sizes = card_sizes(&kinds);
+    let past = |of: &[u8]| of.chunks_exact(4).filter(|t| f64::from(t[3]) >= 0.45 * 255.0).count() as f64 / (of.len() / 4) as f64;
+    let full: Vec<f64> = sizes[0].chunks_exact(WIDE * HIGH * 4).map(past).collect();
+    for (k, size) in sizes.iter().enumerate().take(4).skip(1) {
+        let off: Vec<f64> = size.chunks_exact((WIDE >> k) * (HIGH >> k) * 4).zip(&full).map(|(l, f)| (past(l) - f).abs()).collect();
+        let most = off.iter().copied().fold(0.0, f64::max);
+        println!("{} texels across: {most:.3} of a picture at the most", WIDE >> k);
+        assert!(most < 0.05, "{} texels across: {most}", WIDE >> k);
+    }
 }

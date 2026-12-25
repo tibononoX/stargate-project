@@ -17,7 +17,7 @@ fn main_() {
   v_at = at;
   v_out = a_out;
   v_world = (dh.u_put * vec4f(at, 1.0)).xyz;
-  let with_: Carries_ = carries_(v_world, 30.0);
+  let with_: Carries_ = carries_(v_world);
   v_air_dhd = with_.air;
   v_shine_dhd = with_.shine;
   gl_Position = dr.u_see * vec4f(v_world - fr.u_eyeAt, 1.0);

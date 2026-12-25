@@ -45,7 +45,7 @@ fn main_() {
   v_out = vec3f(turned_gate(t4_) * select(1.0, gt.u_bulge, blade), a_out.z);
   let world: vec3f = (gt.u_place * vec4f(at * 3.300, 1.0)).xyz;
   v_world = world;
-  let with_: Carries_ = carries_(world, 30.0);
+  let with_: Carries_ = carries_(world);
   v_air_gate = with_.air;
   v_shine_gate = with_.shine;
   gl_Position = placed_gate(at);

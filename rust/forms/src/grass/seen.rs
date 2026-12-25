@@ -15,7 +15,7 @@ const RING: usize = 3;
 const CARDS: f64 = 168.0 / 4096.0;
 const CARD_WIDE: f64 = 8.0;
 const CARD_DEEP: f64 = 7.0;
-const CUT: f64 = 0.45;
+pub(super) const CUT: f64 = 0.45;
 /// Fitted to today's nine as the game showed them (grassSeen.ts), their own pictures within 0.028 of it at every slant: how many more cards a
 /// ray meets on screen than their mean crossings say; how strongly the tops of a sward as deep as a meadow's hide the rest.
 const MORE: [f64; 3] = [1.725, 2.225, 1.725];

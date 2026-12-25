@@ -30,7 +30,6 @@ draw skyview pass/window pass/skyview
 # Northern lights: draw/src/aurora.rs.
 draw aurora pass/sky_corners pass/aurora
 draw over pass/sky_corners pass/over
-draw overLight pass/sky_corners pass/over
 # The land's own shadow: draw/src/shade.rs.
 draw shade pass/shade_corners -
 # The ground's textures: draw/src/paint.rs. A painter for each family of its grounds, made side by side: one for all of them was the longest there is, 31 s, and held a first start up (2026-12-24).
@@ -44,7 +43,7 @@ draw paint.6 pass/window pass/paint ground/faces=ground/parts/grown
 draw paint.7 pass/window pass/paint ground/faces=ground/parts/laid
 draw paint.8 pass/window pass/paint made/pass_paint=ground/parts/cracked
 draw halve pass/window pass/halve
-# The pictures a world's stones wear, a look each in the place of `stones/look`: each made for a world that wears it alone (draw/src/looks.rs).
+# The pictures a world's stones and barks wear, a look each in the place of `stones/look`: each made for a world that wears it alone (draw/src/looks.rs).
 draw look.granite.a pass/window pass/look stones/look=stones/looks/granite/a
 draw look.granite.b pass/window pass/look stones/look=stones/looks/granite/b
 draw look.granite.c pass/window pass/look stones/look=stones/looks/granite/c
@@ -68,6 +67,11 @@ draw look.conglomerate.a pass/window pass/look stones/look=stones/looks/conglome
 draw look.conglomerate.b pass/window pass/look stones/look=stones/looks/conglomerate/b
 draw look.lichen.a pass/window pass/look stones/look=stones/looks/lichen/a
 draw look.moss.a pass/window pass/look stones/look=stones/looks/moss/a
+draw look.bark.a pass/window pass/look stones/look=stones/looks/bark/a
+draw look.bark.b pass/window pass/look stones/look=stones/looks/bark/b
+draw look.bark.c pass/window pass/look stones/look=stones/looks/bark/c
+draw look.bark.d pass/window pass/look stones/look=stones/looks/bark/d
+draw look.bark.e pass/window pass/look stones/look=stones/looks/bark/e
 # The planet's ground from afar, unlit, on a cube for the star map: draw/src/globed.rs. One for
 # every world, by its own numbers: from an airless moon the sky's planets are painted too, and with a program of airless worlds had no woods, no desert
 # nor grass, one pale land (ticket 24).
@@ -87,9 +91,8 @@ draw afar pass/afar_corners pass/afar
 draw dots pass/dots_corners pass/dots
 # How much of the sun's disc all that stands leaves seen: draw/src/sunseen.rs.
 draw sunseen pass/sunseen_corners pass/sunseen
-# The sun's light through what stands before it, then laid over the view: draw/src/shafts.rs.
+# The sun's light through what stands before it, which `tone` lays over the view: draw/src/shafts.rs.
 draw rays pass/window pass/rays
-draw shafts pass/window pass/shafts
 # The things of a world's own kinds (the plant maker's, its low cacti first): by their models, as a plant's, their depth first; past them by their
 # pictures; in the sun's maps. Each kind's numbers its world's (`sownKinds`): draw/src/sown.rs.
 draw sown_early pass/sown_corners pass/sown_early world
@@ -104,6 +107,8 @@ draw stoneShade pass/stoneShade_corners pass/rockshade
 draw stonePainter pass/painter_corners pass/stonePainter
 # The gate by its model's corners, then the lines engraved in it: draw/src/gate.rs.
 draw gate pass/gate_corners pass/gate world
+# The shade of what grows near on its ground.
+draw under pass/under_corners pass/under world
 draw gateLines pass/gateLines_corners pass/gateLines world
 draw gateshade pass/gateshade_corners pass/rockshade
 # Its DHD, and its shadow: draw/src/dhd.rs.
@@ -138,9 +143,7 @@ draw mean2 pass/window pass/mean2
 draw others pass/sky_corners pass/others
 draw sky pass/sky_corners pass/sky
 draw smooth pass/window pass/smooth
-# The new light's end: edges in light, the sun's light spread, one pass that gives it to the screen (docs/rust-plan/15-the-new-light).
-draw smoothLight pass/window pass/smoothLight
-draw raysLight pass/window pass/raysLight
+# The one pass that gives the light to the screen (docs/rust-plan/15-the-new-light).
 draw tone pass/window pass/tone
 # The glow round what is brighter than the screen can show: draw/src/glow.rs.
 draw glowFrom pass/window pass/glowFrom

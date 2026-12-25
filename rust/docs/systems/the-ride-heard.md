@@ -20,7 +20,7 @@ What the way through the wormhole sounds like from inside: the water as one goes
 
 **Door**: `beyond`: `Behind` (`set`), `Water`, `Beyond`, `THROUGH_WATER`; `ride`: `Ride` (`new`, `told`, `run`, `live`, `world`; `out`, `deep`, `alone`), `Told` (`Begins`, `Goes`, `Passes`, `Over`), `Riding`, `STILL`, `Band`, `around_stars`, `parts`.
 
-Door sum: `ee660e2d`
+Door sum: `975b91d7`
 
 ## In and out
 
@@ -28,7 +28,7 @@ Desk tells it by `Behind::set` each frame (`Water`): how much of what the ear ha
 
 ## How it is built
 
-**The water gone through**, each way, the moment one's body goes through it: one of the gate's own seven recordings of it, whole and as it is, all round one (`events::through`); it is heard there and not again as the wormhole takes one. **Behind the water** (`beyond.rs`, 2026-12-25): the open water's own calm recording to each side of one, from two other moments of it, dulled over 650 Hz (`CALM`, `DULLED`). Under it, made, four sides, each its own: a soft hush, streaks of air that come and go, never a note, and something very low that draws; next to nothing (`AT_REST`) till the wormhole nears (the picture's own measure, 0.7 to 1.3 m in), then a rush, which gives way to the tunnel in 0.9 s. **The world is all but gone there** (`Hearing::beyond`, `score/shut.rs`): 34 dB down and nothing over 400 Hz, but the gate's own sounds, dulled, 14; what one's own body does is as clear as ever, or as dull as the world while it is on the other side of the water than the ear (seen from behind one, the camera comes after). One's boots meet nothing one could name (`Ground::Pale`): a soft low give.
+**The water gone through**, each way, the moment one's body goes through it: one of the gate's own seven recordings of it, whole and as it is, all round one (`events::through`); it is heard there and not again as the wormhole takes one. Each has 0.22 to 0.26 s of near silence before its splash (`events::splashes`, measured): coming out one is led, so that the moment is known (`Flown::out_in`), and it is begun so much ahead that its splash falls as the body goes through; a picture late, so much further into that silence. Going in, by one's own keys, it begins at the touch. **Behind the water** (`beyond.rs`, 2026-12-25): the open water's own calm recording to each side of one, from two other moments of it, dulled over 650 Hz (`CALM`, `DULLED`). Under it, made, four sides, each its own: a soft hush, streaks of air that come and go, never a note, and something very low that draws; next to nothing (`AT_REST`) till the wormhole nears (the picture's own measure, 0.7 to 1.3 m in), then a rush, which gives way to the tunnel in 0.9 s. **The world is all but gone there** (`Hearing::beyond`, `score/shut.rs`): 34 dB down and nothing over 400 Hz, but the gate's own sounds, dulled, 14; what one's own body does is as clear as ever, or as dull as the world while it is on the other side of the water than the ear (seen from behind one, the camera comes after). One's boots meet nothing one could name (`Ground::Pale`): a soft low give.
 
 **The ride.** After the web's trip (`web/src/lib/wormhole/sound.ts`, `tunnelSound.ts`), whose measures come from the films and whose levels are the owner's own (`web/src/defaults/wormholeSound.ts`); there one stream in the middle, here all round one. **The roar**: four sides, each its own noise in three depths that swell each by itself, a jet's comb that follows the bends, and nine soft notes of the tube slowly turning round one. **A band of light**: a whoosh that comes from ahead, passes on every side and is gone behind, its pitch falling as it goes by, timed on the band that is drawn. **Set moments** (`parts`): the place torn into lines, no flash, all lines at 1.15 s, where the tunnel's roar is up and has one; the plunge, the stars, the end's rise and its blow, which falls on the white itself; when it falls is told by the trip, so that a longer loading stretches the roar and never the blow. All of it is held under a ceiling by one gain, in 5 ms.
 
@@ -52,5 +52,7 @@ The owner, 2026-12-24: "Bring back the sound of the wormhole (webgl version had 
 Only while one rides, the world's own voices silent meanwhile.
 
 ## State
+
+The times the owner saves for the lines (`all`, `gone`: `rust/saved/wormhole/drawn-out-into-lines.json`, by [the Wormhole Viewer](the-wormhole-viewer.md)) are not followed by the sound yet: they are to be told in `Riding`. `ride::parts::LINES` is held to the code's `sim::trip::LINES`, not to what is saved.
 
 Works, by its tests, and wired to the trip in the game; its parts measured against the web's. **Not yet heard by the owner.** Its beginning made again and the place behind the water made on 2026-12-25, after [the new way in and out](../../../docs/wormhole-plan/in-and-out.md): its sound follows what the trip and the crossing tell, whatever is drawn.

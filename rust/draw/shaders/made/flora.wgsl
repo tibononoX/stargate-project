@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, carries, chollas, climbers, culms, dhd, falls/lamps, falls/shade, falls/ship, fungi, herbs, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/sky, metal, remains, ship, shrubs, trip, world
+//! uses: afar, bark, bound, carries, chollas, climbers, culms, dhd, falls/lamps, falls/shade, falls/ship, folded, fungi, herbs, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/sky, metal, remains, ship, shrubs, trip, world
 
 var<private> p_at: vec4f;
 
@@ -487,68 +487,6 @@ fn tornWood(at: vec3f, runs: vec3f) -> vec3f {
   return mix(tr.u_bark, vec3f(0.5, 0.42, 0.32), 0.6) * (0.66 + 0.34 * vn3(q * vec3f(38.0, 38.0, 2.5)) + 0.16 * vn3(q * vec3f(9.0, 9.0, 1.2)));
 }
 
-fn grownBark(at: vec3f, runs: vec3f, sun: vec3f, n: ptr<function, vec3f>) -> vec3f {
-  let A: vec3f = normalize(runs);
-  let s1: vec3f = normalize(cross(A, normalize(vec3f(0.31, 0.52, 0.79))));
-  let s2: vec3f = cross(A, s1);
-  let n0: vec3f = (*n);
-  let q: vec3f = vec3f(dot(at, s1), dot(at, s2), dot(at, A));
-  var col: vec3f = tr.u_bark * (0.84 + 0.3 * fbm3(at * 1.5)) * (0.96 + 0.08 * vn3(at * 17.0));
-  // (Finer than a pixel, its detail goes: it would only tremble.)
-  let step_: f32 = length(fwidth(at));
-  let near: f32 = smoothstep(0.9, 0.3, step_ / tr.u_barkA.y);
-  // (Where the way its wood runs turns fast, at a root's or a fork's shoulder, its ridges would swirl round it: there they run straight up, whatever the wood does. Faded there, as they were at first,
-  // an old trunk's shoulders were blots.)
-  let turns: f32 = smoothstep(1.15, 1.9, length(fwidth(q)) / max(step_, 1e-6));
-  var H: f32 = 1.0;
-  var shed: f32 = 0.0;
-  // (Rings where leaves have stood, all the way up: a palm's.)
-  if (tr.u_barkC.z > 0.0) {
-    let ring: f32 = abs(fract(q.z / tr.u_barkC.z + 0.22 * vn3(at * 2.2)) - 0.5) * 2.0;
-    let line: f32 = smoothstep(0.72, 0.97, ring) * tr.u_barkC.w * smoothstep(0.9, 0.25, step_ / (0.4 * tr.u_barkC.z));
-    col *= 1.0 - 0.5 * line;
-    H -= 0.6 * line;
-  }
-  if (tr.u_barkA.w > 0.01) {
-    let p: f32 = fbm3(at * vec3f(3.1, 2.2, 3.1) + 4.0);
-    let t: f32 = mix(0.74, 0.3, tr.u_barkA.w);
-    shed = smoothstep(t, t + 0.025, p);
-    col = mix(col, tr.u_barkB.xyz * (0.9 + 0.18 * vn3(at * 6.0)), shed);
-    col *= 1.0 - 0.3 * near * smoothstep(0.03, 0.0, abs(p - t - 0.012));
-    H -= 0.5 * shed;
-  }
-  if (tr.u_barkA.x > 0.01) {
-    var qq: vec3f = q / vec3f(tr.u_barkA.yy, tr.u_barkA.y * tr.u_barkA.z);
-    let t1_: vec2f = 0.3 * vec2f(vn3(q * vec3f(2.0, 2.0, 0.4)), vn3(q * vec3f(2.0, 2.0, 0.4) + 5.0));
-    qq.x += t1_.x;
-    qq.y += t1_.y;
-    var cell: vec2f = vor3(qq);
-    var ridge: f32 = smoothstep(0.0, 0.1 + 0.16 * tr.u_barkA.x, cell.x);
-    if (turns > 0.01) {
-      let up: vec2f = vor3(at.xzy / vec3f(tr.u_barkA.yy, tr.u_barkA.y * min(tr.u_barkA.z, 3.0)) + 7.3);
-      ridge = mix(ridge, smoothstep(0.0, 0.1 + 0.16 * tr.u_barkA.x, up.x), turns);
-      cell.y = mix(cell.y, up.y, turns);
-    }
-    let deep: f32 = tr.u_barkA.x * (1.0 - 0.8 * shed);
-    ridge = mix(0.8, ridge, near);
-    col = mix(mix(col, tr.u_barkB.xyz * 0.9, 0.85 * deep), col * (0.95 + 0.1 * cell.y * near), ridge);
-    H += deep * (ridge - 1.0);
-  }
-  if (tr.u_barkB.w > 0.01) {
-    col = mix(col, tr.u_barkB.xyz * 0.6, 0.8 * near * (1.0 - turns) * smoothstep(1.0 - 0.3 * tr.u_barkB.w, 1.06 - 0.3 * tr.u_barkB.w, vn3(q * vec3f(9.0, 9.0, 34.0))));
-  }
-  let dpx: vec3f = dpdx(at);
-  let dpy: vec3f = dpdy(at);
-  let r1: vec3f = cross(dpy, (*n));
-  let r2: vec3f = cross((*n), dpx);
-  let det: f32 = dot(dpx, r1);
-  *n = normalize(abs(det) * (*n) - sign(det) * (dpdx(H) * r1 + dpdy(H) * r2) * 0.05 * tr.u_barkA.y * near);
-  col = mix(col, vec3f(0.5, 0.53, 0.44), 0.55 * smoothstep(0.82 - 0.3 * tr.u_barkC.y, 0.88 - 0.3 * tr.u_barkC.y, fbm3(at * 5.0 + 11.0)));
-  let shade: f32 = smoothstep(0.25, -0.4, dot(n0, sun));
-  let low: f32 = smoothstep(0.6 + 3.0 * tr.u_barkC.x, 0.05, at.y);
-  return mix(col, vec3f(0.28, 0.38, 0.15) * (0.8 + 0.4 * vn3(at * 24.0)), 0.75 * tr.u_barkC.x * max(low, 0.5 * shade) * smoothstep(0.4, 0.62, fbm3(at * 3.6)));
-}
-
 fn leafy(m: i32) -> bool {
   return m == 55 || m == 58 || m == 12 || m == 15 || m == 17 || m == 13 || m == 18 || m == 19 || m == 21 || m == 22 || m == 24 || m == 25 || m == 26 || m == 27 || m == 34 || m == 38 || m == 39 || head(m) || m == 46 || m == 48 || m == 49 || m == 50 || m == 51 || m == 53;
 }
@@ -1012,20 +950,23 @@ fn paintedFlora(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: pt
   if (mat == 49 || mat == 50) {
     *foliage = 1.0;
     let rib: f32 = select(smoothstep(0.05, 0.0, abs(abs(uv.y) - 0.5 * uv.x) * (1.0 - uv.x)) * 0.5, smoothstep(0.07, 0.03, abs(uv.y)), mat == 49);
-    return year_trees(mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
+    return year_trees(foldedLeaf_(n, uv, at, 9.0) * mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
   }
   // The big leaves: paler towards their tips, a fan's pleats in light and shade.
   if (bigLeaf(mat)) {
     *foliage = 1.0;
     let pleat: f32 = select(1.0, 0.9 + 0.2 * abs(sin(atan2(uv.y * 0.8, uv.x) * 26.0)), mat == 24);
-    return year_trees(colour * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
+    return year_trees(colour * foldedLeaf_(n, uv, at, 7.0) * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
   }
   if (mat >= 64) {
-    return climbPaint_(mat, uv, colour, k, year_trees(vec3f(1.0), uv, k, is), foliage);
+    if (mat == 64) {
+      return colour * 0.97 * stranded_(n, uv, at, 1.0, 0.4, 0.7);
+    }
+    return foldedClimber_(mat, n, uv, at, k, climbPaint_(mat, uv, colour, k, year_trees(vec3f(1.0), uv, k, is), foliage));
   }
   if (mat == 18 || mat == 19) {
     *foliage = 1.0;
-    return year_trees(colour * (0.88 + 0.22 * uv.x) * (1.0 + 0.08 * smoothstep(0.05, 0.0, abs(uv.y))), uv, k, is);
+    return year_trees(colour * foldedLeaf_(n, uv, at, 6.0) * (0.88 + 0.22 * uv.x) * (1.0 + 0.08 * smoothstep(0.05, 0.0, abs(uv.y))), uv, k, is);
   }
   // (Its leaves each a little lighter or darker, its twig darker.)
   if (mat == 56) {
@@ -1038,6 +979,9 @@ fn paintedFlora(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: pt
   }
   if (mat == 58) {
     *foliage = 1.0;
+    if (tr.u_leafA.x < 3.5) {
+      foldedFrond_(n, uv, at, uv.x * tr.u_leafA.y - uv.y * select(0.0, tr.u_leafA.w, tr.u_leafA.x < 2.5));
+    }
     // (Each leaflet, each fold of a fan, a little lighter or darker; a sword's edges paler.)
     var n: f32 = select(tr.u_leafA.y, 1.0, tr.u_leafA.x > 3.5);
     let strip: f32 = floor(uv.x * n - uv.y * select(0.0, tr.u_leafA.w, tr.u_leafA.x < 2.5));
@@ -1053,18 +997,13 @@ fn paintedFlora(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f, n: pt
   }
   if (mat == 55) {
     *foliage = 1.0;
-    var q: vec2f;
-    let i: i32 = sprayOf(uv, &q);
-    if (i == 20) {
-      return colour * 0.55;
+    let leaf_: Leaf_ = sprayLeaf_(uv, k);
+    if (leaf_.tone < 0.0) {
+      return colour * -leaf_.tone;
     }
-    // (Each leaf a little lighter or darker, paler along its midrib and towards its tip.)
-    let rib: f32 = select(smoothstep(0.03, 0.0, q.y) * 0.14, 0.0, tr.u_leafC.x > 0.5 || tr.u_leafC.w > 0.5);
-    // (Needles: each shoot's end, this year_trees's, paler; its heart dark.)
-    if (tr.u_leafC.w > 0.5) {
-      return year_trees(colour * (0.74 + 0.16 * h_trees(vec2f(f32(i), 1.7)) + 0.34 * smoothstep(0.55, 1.0, q.x) + 0.14 * q.y), uv, k, is);
-    }
-    return year_trees(colour * (0.84 + 0.24 * h_trees(vec2f(f32(i), 1.7)) + 0.1 * q.x + rib), uv, k, is);
+    // (Its crown is lit as one mass: a leaf leans half as much as a bush's.)
+    leant_(n, 0.5 * leaf_.lean, uv, at);
+    return worn_(year_trees(colour * leaf_.tone, uv, k, is), select(0.0, leaf_.worn, is == 0));
   }
   if (smallLeaves(mat)) {
     *foliage = 1.0;
@@ -3009,20 +2948,26 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
   }
   if (mat == 55) {
     *foliage = 1.0;
-    let tone: f32 = sprayTone_(uv);
-    if (tone < 0.0) {
-      return colour * -tone;
+    let leaf_: Leaf_ = sprayLeaf_(uv, k);
+    if (leaf_.tone < 0.0) {
+      return colour * -leaf_.tone;
     }
-    return year_plant(colour * tone, uv, k, is);
+    leant_(n, leaf_.lean, uv, at);
+    return worn_(year_plant(colour * leaf_.tone, uv, k, is), leaf_.worn);
   }
   if (mat >= 72) {
-    return leftPaint_(mat, uv, at, colour, n, foliage);
+    let left_: vec3f = leftPaint_(mat, uv, at, colour, n, foliage);
+    if (mat != 72) {
+      return left_;
+    }
+    return left_ * mix(stranded_(n, uv, at, 3.0, 1.2, 0.6 * (1.0 - (*foliage))), 1.0, (*foliage));
   }
   if (mat >= 69) {
     return chollaPaint_(mat, uv, colour, k, foliage);
   }
   if (mat >= 60) {
     *foliage = 1.0;
+    foldedHerb_(mat, n, uv, at);
     return herbHead_(mat, uv, year_plant(herbTone_(mat, uv, colour), uv, k, is), is);
   }
   if (mat == 30 || mat == 31) {
@@ -3169,17 +3114,17 @@ fn paintedFlora_plant(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec3f,
   if (mat == 49 || mat == 50) {
     *foliage = 1.0;
     let rib: f32 = select(smoothstep(0.05, 0.0, abs(abs(uv.y) - 0.5 * uv.x) * (1.0 - uv.x)) * 0.5, smoothstep(0.07, 0.03, abs(uv.y)), mat == 49);
-    return year_plant(mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
+    return year_plant(foldedLeaf_(n, uv, at, 9.0) * mix(colour * (0.88 + 0.2 * uv.x), colour * 1.45 + 0.08, rib), uv, k, is);
   }
   // The big leaves: paler towards their tips, a fan's pleats in light and shade.
   if (bigLeaf(mat)) {
     *foliage = 1.0;
     let pleat: f32 = select(1.0, 0.9 + 0.2 * abs(sin(atan2(uv.y * 0.8, uv.x) * 26.0)), mat == 24);
-    return year_plant(colour * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
+    return year_plant(colour * foldedLeaf_(n, uv, at, 7.0) * (0.86 + 0.22 * uv.x) * pleat, uv, k, is);
   }
   if (mat == 18 || mat == 19) {
     *foliage = 1.0;
-    return year_plant(colour * (0.88 + 0.22 * uv.x) * (1.0 + 0.08 * smoothstep(0.05, 0.0, abs(uv.y))), uv, k, is);
+    return year_plant(colour * foldedLeaf_(n, uv, at, 6.0) * (0.88 + 0.22 * uv.x) * (1.0 + 0.08 * smoothstep(0.05, 0.0, abs(uv.y))), uv, k, is);
   }
   // (Its leaves each a little lighter or darker, its twig darker.)
   if (smallLeaves(mat)) {
@@ -3664,7 +3609,7 @@ fn placed_gateLines(p: vec3f) -> vec4f {
 
 fn lined(world: vec3f) {
   v_world = world;
-  let with_: Carries_ = carries_(world, 30.0);
+  let with_: Carries_ = carries_(world);
   v_air_gateLines = with_.air;
   v_shine_gateLines = with_.shine;
 }
@@ -4796,7 +4741,7 @@ fn round__ship(at: vec3f) {
   way /= max(off, 0.001);
   var through_ship: vec3f;
   v_air_ship = airAt_ship(at, way, off, 1.0, &through_ship);
-  v_shine_ship = vec4f(through_ship, hillOpen_(at - fr.u_eyeAt, 30.0));
+  v_shine_ship = vec4f(through_ship, hillOpen_(at - fr.u_eyeAt));
 }
 
 fn turned_ship(d: vec3f) -> vec3f {
@@ -4868,7 +4813,7 @@ fn open__ship(n: vec3f) -> vec3f {
 fn paint_ship(col: vec3f, n: vec3f, sheen: f32) -> vec3f {
   let v: vec3f = normalize(shp.u_shipEye - v_world);
   let nl: f32 = dot(n, fallsShip_().to);
-  var lit: vec3f = reflects(col) * (open__ship(n) + fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n));
+  var lit: vec3f = reflects(col) * (open__ship(n) + besideShip_(n) + fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n));
   lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * step(0.0, nl) * sunShip_ + sky_ship(reflect(-v, n)) * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
   return seen__ship(lit, 1.0);
 }

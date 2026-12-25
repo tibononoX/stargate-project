@@ -8,13 +8,9 @@ const FIRE_CD: [f64; 3] = [160.0, 72.0, 18.0];
 const BY_IT: f64 = 3.0;
 
 impl crate::flown::Flown {
-    /// The gate's light and the small lamps' given to the card: today's numbers, or, with the new light, as far as each shows and as many as there are.
+    /// The gate's light and the small lamps' given to the card: as far as each shows and as many as there are.
     /// (`at_gate`: whether the chart is the gate's, on which the fires are.)
     pub(crate) fn lamps_told(&self, card: &Card, scene: &mut Scene, mut gate: sim::gate_light::Block, at_gate: bool) {
-        if !scene.new_light() {
-            scene.gate_light(&card.queue, &gate.flat());
-            return scene.small_lamps(&card.queue, ([0.0; 4], &[], &[]));
-        }
         // (The gate's chevrons first: past as many as there is room for, the last are left out.)
         let (told, mut lamps) = gate.as_far_as_it_shows();
         gate = told;
@@ -22,14 +18,14 @@ impl crate::flown::Flown {
             // (Told as the gate's are, for an eye used to it, `Light::used_to`: by day, as all light is.)
             let told = |open: f64| FIRE_CD.map(|c| c * open / (core::f64::consts::PI * sim::gate_light::SUN_LUX));
             let used = self.over.light.used_to(told(core::f64::consts::PI).map(|c| c / (BY_IT * BY_IT)));
-            lamps.extend(self.fires.iter().map(|at| sim::lamps::Lamp { at: *at, light: told(used.open) }));
+            lamps.extend(self.fires.iter().map(|at| sim::lamps::Lamp { at: *at, light: told(used.open), far: f64::INFINITY }));
             gate = gate.brighter(f64::from(gate.gate_plume[2]).max(used.cd));
         }
         let b = sim::lamps::block(&lamps);
         scene.gate_light(&card.queue, &gate.flat());
         scene.small_lamps(&card.queue, (b.grid, base::bytemuck::cast_slice(b.lamps.as_flattened().as_flattened()), &b.boxes));
     }
-    /// So many fires laid on the ground before the gate, in two rings (`fires=30` in a list of views: the new light's lamps, as many as wanted; nothing of theirs is drawn).
+    /// So many fires laid on the ground before the gate, in two rings (`fires=30` in a list of views: small lamps, as many as wanted; nothing of theirs is drawn).
     pub(crate) fn camp(&mut self, many: usize) {
         self.fires.clear();
         let place = self.over.place().clone();

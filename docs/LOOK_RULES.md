@@ -20,7 +20,7 @@ A rule the owner replaced is taken out of here, not left beside the new one.
 
 - **The game as it is now is the reference** (2026-12-12). Never change or simplify how it looks unless the owner asked, not even with a stand-in for a while. What was
   never redone (the page's layout, its menus, the SVG gate) still matches the live app: `git show origin/dev:frontend/...`, or the site itself. Play in 3D is not held to
-  the 2D game's look.
+  the 2D game's look. **In the Rust game its light is the new one** since the owner's yes of 2026-12-25 (rust-plan/15-the-new-light.md).
 - Flat, crisp, one coherent art style: never photographic, never marbled (no wavy contour lines).
 - **No light comes from nowhere** (2026-12-08): the land, the gate, the DHD and its panel, the characters, the clouds and the rain have only what shines there (the suns,
   the moons, a giant, the aurora, the night sky as it is drawn, the gate's lamps, his flashlight in Play in 3D): never a minimum, though a night without a moon or a dark cave be pitch black. The clouds
@@ -135,6 +135,8 @@ Players whose graphics card doesn't draw the scene keep the SVG gate and its fla
 It lights what is round it: the event horizon both ways, throwing its own waves out of focus, soft drifting patches, the whole evenly lit; the kawoosh floods the place blue, once
 up and once down; the chevrons warm what is by them. Violet-blue, strong at night, faint by day.
 
+In the Rust game, in the colour of what gives it (the owner, 2026-12-25: "should light up based on the color of the light source, right now it's only white/pale"): the water's own blue, white while the disc is white, the chevrons' orange; and in step with how big and how bright the disc and the kawoosh are seen, as it opens and as it shuts ("really in synch with the volume and brightness").
+
 In the Rust game, by night (the owner, 2026-12-24: "fix the gate's overly bright issue and the flashlight at night too", then the jumper's headlight): what a lamp lights is never washed to white, its colours kept, as an eye
 used to that lamp sees it; the land and the stars outside its light stay as they are without it (2026-12-22: "not make anything outside the beam dark"); by day nothing of it changes.
 
@@ -148,6 +150,12 @@ used to that lamp sees it; the land and the stars outside its light stay as they
 - **Behind the water there is a place first** (the owner, 2026-12-25, by two clips; the Rust game: [In and out](wormhole-plan/in-and-out.md)): bright pale cyan, lit by itself, the same by day
   and by night, no floor nor far end, long soft straight streaks drifting, the water's back with its glints behind one. Seen as soon as the eye, one's own or the camera, is
   through the water; a thin white line and a soft pale glow as it goes through.
+- **The water has no rim seen from in there** (the owner, the same day: "The way the event horizon blend with what's behind should be improved"): whole in its middle, thinner and thinner outwards, the
+  place's streaks showing through it more and more, its glints finer, then gone, its light going on into the place. Never a disc with an edge.
+- **The water ripples round whatever is in it for as long as it is** (the owner, the same day: "a constant ripple effect playing, visible in 1st and 3rd person, shaping like what is getting
+  inside"): small waves of the water itself, tilting its glints and its blue, close round the body's own cut in it, a rim or two a hand wide and none 0.3 m away, as in the owner's clip; seen from
+  both its sides; standing still in it too. Never rings drawn over it ("not fake ripples on top"), never waves over the whole of it ("WAAAY too strong").
+- **Coming out, the water's splash is heard as the body goes through it** (the same day: "perfectly synced"), not after.
 - **One may step back out of it as long as one's body is not all through the water** (the owner, 2026-12-25): one is one's own master to 0.5 m past it, for as long as one likes; from there one goes
   on by oneself, and the tunnel takes one 1.3 m in. By how far in one is, never at the touch nor by the time. No white flash going in.
 - **The view stays as the player has it** (the same day), one's own eyes or from behind, in, through and out: never changed by itself.
@@ -160,8 +168,9 @@ used to that lamp sees it; the land and the stars outside its light stay as they
   day: "make it feel faster overall"): 25 radii a second, specks of light rushing past one, a slight tremble.
 - **Half way, the stars close in to a slit**, as in the 1994 movie and season 1 (slit.ts): a black hole ringed with stars, squeezed flat (its width stays, its height goes), then a band of
   bluish cloud above and one below, a paler steel blue than the tunnel but as crisp as it; the light at the end comes between them, or the tunnel closes round one again.
-  **All of it follows the way's bends** (the owner: "The star effect needs movement too, it should continue after the stars are gone and curve to follow the path"), and
-  stars go on streaming out of the slit between the bands: never a straight stretch drawn where the way turns, never a still moment.
+  **Straight, then bending, as in the film** (the owner, 2026-12-25: "stars appear, spread as the top and bottom bands go straight, then the stars disappear gradually as the bands starts
+  bending"): the way runs straight ahead from the first star till the slit has spread and the bands stand above and below; then the stars go out one after another, and only once almost
+  none is left do its own bends come back ("the bending should start really when the stars are really almost not there anymore"); none is left between the bands. Never a jump from the one to the other, never a still moment.
 - It hides that world's loading: its end never comes before that world is there, and nothing holds its drawing up (a thread of its own).
 - Its bands of light, each lighting the whole view, pass one at a time, never more than 1.5 a second whatever the sliders say (trip.ts `FLASHES`).
 

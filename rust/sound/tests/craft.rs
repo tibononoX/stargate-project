@@ -6,7 +6,7 @@ use base::glam::Vec3;
 use sound::RATE;
 use sound::beds::{BARE, Land, Patch};
 use sound::clips::Clips;
-use sound::craft::{Does, Shot};
+use sound::craft::{Does, Engine, Shot};
 use sound::ears::{Ears, HEADS, Layout};
 use sound::events::{Jumper, JumperNow, More};
 use sound::frame::Frame;
@@ -240,4 +240,41 @@ fn what_is_over_is_let_go() {
     });
     println!("at once at the most {most}, ten seconds after the last {left}");
     assert!(most < 14 && left <= 2 + 1, "{most} {left}");
+}
+
+/// The air torn past it, from outside: louder and higher the faster it goes, in gusts, never the same from its two sides; none as it stands. In its cabin a trace, far
+/// under its engine at rest.
+#[test]
+fn the_air_is_torn_past_it_outside_and_a_trace_in_its_cabin() {
+    let clips = made();
+    let of = |aboard: bool, up: f32, fast: f32| {
+        let side = |k: usize| {
+            let mut e = Engine::new(&clips, k, aboard, 77, RATE);
+            (e.up, e.press, e.pods) = (up, fast * fast, 1.0);
+            let mut x = vec![0.0; 6 * RATE as usize / 128 * 128];
+            x.chunks_exact_mut(128).for_each(|c| {
+                e.fill(c, &clips, RATE);
+            });
+            x.split_off(RATE as usize)
+        };
+        (side(0), side(1))
+    };
+    let mut was = (-200.0f32, 0.0f32);
+    for fast in [0.1, 0.3, 0.6, 1.0] {
+        let (l, r) = of(false, 0.0, fast);
+        // (Its middle: as many dB over it as under; and how it swells, each twentieth of a second.)
+        let (loud, high) = (level(&l), band(&l, 1400.0, 11_000.0, RATE) - band(&l, 45.0, 700.0, RATE));
+        let each: Vec<f32> = l.chunks((0.05 * RATE) as usize).map(level).collect();
+        let mean = each.iter().sum::<f32>() / each.len() as f32;
+        let swells = (each.iter().map(|v| (v - mean).powi(2)).sum::<f32>() / each.len() as f32).sqrt();
+        let same = alike(&l.iter().zip(&r).flat_map(|(a, b)| [*a, *b]).collect::<Vec<_>>());
+        println!("{fast}: {loud:.1} dB, its highs {high:+.1} over its lows, swells {swells:.1} dB, its two sides alike {same:.2}");
+        assert!(loud > was.0 + 3.0 && (was.0 < -199.0 || high > was.1 + 1.0), "faster, louder and higher: {loud} {high} after {was:?}");
+        assert!(swells > 1.4 && same < 0.2, "{fast}: gusts {swells}, alike {same}");
+        was = (loud, high);
+    }
+    assert!(level(&of(false, 0.0, 0.0).0) < -150.0, "none as it stands");
+    let (rest, most) = (level(&of(true, 1.0, 0.0).0), level(&of(true, 1.0, 1.0).0));
+    println!("in its cabin, coasting: {rest:.1} dB in space, {most:.1} at its most in the air");
+    assert!(most < rest + 1.0, "a trace: {most} over {rest}");
 }

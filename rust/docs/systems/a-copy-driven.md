@@ -26,15 +26,16 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/tests/driven.rs`
 - `desk/src/driven/tests.rs`
 - `desk/src/window/driven.rs`
+- `desk/src/ear.rs`
 - `ascended/src/host/driven.rs`
 - `desk/src/driven/by_gate.rs`
 - `ui/src/told.rs`
 - `tools/drive.mjs`
 - `tools/drive.test.mjs`
 
-**Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer).
+**Door**: `desk::driven` (`Driver`, `Drives`, `Input`, `Facing`, `Order` (`Flare`: one made on [the suns](the-suns-in-a-sky.md)), `HELP`, `Over`, `Shooting` (`wanted`: into which file), `of_card` (a picture of another window's, written), `behind`, `windows_own`; `ear::Ear` (`beat`: heard or not, each frame) and `ear::Asked` (what the owner's file says); `Driver::doing` (what it is at, for its window's title); `reads` (`--reads=<file>`: a list read and no more); `round::gate`, `round::seat`, `round::use_key`, `over::waits`: the gate, a seat, what the use key does and what the world waits for in words, which [the developer's panel](screens.md) tells too; `engine on` and `engine off`, once `power`: the jumper's power is its own, [play](play.md)), `ui::told` (`Screen`: what a pass of egui shows, as text), `tools/drive.mjs` (sends orders, waits for the answer; `--do`: opens a copy, has a list done, closes it).
 
-Door sum: `7496214e`
+Door sum: `5941fc6c`
 
 ## In and out
 
@@ -54,6 +55,10 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 
 **Out of its owner's way**: its window opens behind the others and never takes the focus; events from its owner's hands are not heard, but the window's own (its size, its end); the pointer never caught nor hidden, no pad read, no sound; settings, state and where the game was read, never written; ten frames a second while no order is in hand.
 
+**Never left standing** (2026-12-25; the owner: "some session recently seems to just hang and nothing moves even tho the game is open fine"). Three times in one day a copy stood with no order in hand, or waiting five minutes for nothing, while others waited for its turn: a mistyped line had its whole list refused, the `close` at its end too; a `close` sent behind a long `wait` was heard once that was over; a script that was stopped closed nothing. So a list that ends in `close` closes the copy whatever went wrong before (`CLOSED`); `close` alone goes before what is in hand (`Files::closing`, looked for each quarter of a second); with no order for `LEFT` it closes by itself, later if told to `stay`; a wait in seconds has a most (`RESTS`). A page does none of the last two: whoever opened it shuts it. The title says what it is at; the editor's heading does not, as its words would be among those an order waits for.
+
+**Its owner's ear** (`ear.rs`; the owner, 2026-12-25: "a toggle for window sounds too (only the one I focus manually tho, and muted if not focused)"): while "Sound" is lit on the overview's page Turns (`sound.json`, beside the turns, told by `STARGATE_SOUND`; a timing is told none), the copy whose window its owner has clicked plays its world as the game does, till another window is. A hearing of its own, beside what `sound` keeps, so the orders' answers are the same; its device let go of as the focus goes.
+
 ## What is modular
 
 - **A thing to walk to and use**: its name, its place, from where F acts on it (`things.rs`).
@@ -64,17 +69,18 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 ## What must hold
 
 - Every order read as written, each with its line of help: `every_order_is_read_as_it_is_written`, `each_order_has_its_line_of_help`; one not understood refused with why, and none done: `what_is_not_understood_is_refused_with_why`.
+- Never left standing: `a_list_that_ends_in_close_closes_whatever_goes_wrong_before_it`, `close_sent_alone_is_heard_while_a_list_is_in_hand`, `left_with_no_order_it_closes_by_itself_later_if_told_to_stay`.
 - Keys held as long as asked and let go of, a tap seen by a beat: `keys_are_held_as_long_as_asked_and_let_go_of`.
 - A control by its name; a wrong order stops the rest and says so: `a_control_is_clicked_by_its_name_and_a_wrong_order_stops_the_rest`; what leans away from the pointer pressed where it comes to rest: `what_leans_away_from_the_pointer_is_pressed_where_it_comes_to_rest`.
 - A turn exact: `the_view_turned_ends_where_it_was_asked`; a thing of the world faced: `a_thing_of_the_world_is_faced_by_its_name`; a bar set by its figure: `a_bar_is_moved_till_its_figure_is_the_one_asked`.
-- Silent, the game and the editor (the owner's word), and nothing resumed: `a_driven_copy_is_silent_and_resumes_nothing`.
+- Silent, the game and the editor (the owner's word), but at its owner's ear while they ask for it (`a_copy_does_as_the_owner_s_file_says_and_never_told_of_none`), and nothing resumed: `a_driven_copy_is_silent_and_resumes_nothing`.
 - What an order changed told, one gone wrong with where one is and a picture: `an_order_tells_what_it_changed_and_one_gone_wrong_where_one_is_with_a_picture`, `only_what_an_order_changed_is_told_after_it`; each seat by a name of its own: `each_seat_has_a_name_of_its_own`; what the use key would do, near the ramp, too far, turned away: `what_the_use_key_would_do_is_told_as_it_is` (desk/tests/driven.rs).
 - The view clicked by itself, never a menu: `the_view_is_clicked_by_itself_when_the_mouse_is_to_turn_it`; the compass's figures aside: `what_slides_by_is_told_only_where_all_is_asked`; the pictures in one sheet: `the_pictures_since_the_last_sheet_lie_side_by_side_each_with_its_name`.
 - By goal: a way straight over open ground, round a wall and through a door, none, to the squares' edge, up a ramp and not under its floor: `over_open_ground_it_goes_straight`, `round_a_wall_and_through_a_door_one_wide`, `shut_in_it_says_how_near_one_comes`, `a_place_far_off_is_gone_toward_to_the_squares_edge`, `a_floor_is_come_onto_by_its_ramp_never_from_under_it`; a thing by its name: `a_thing_is_found_by_its_name_or_its_beginning_and_several_are_told`; the jumper boarded from its nose, powered, left, shut in it, out to the DHD: `the_jumper_is_boarded_from_its_nose_by_one_order`; the DHD used from flight, a world dialled, he put in the seat and before the gate, then into it: `a_world_is_dialled_and_the_gate_gone_into_by_one_order_each` (both desk/tests/driven.rs); what is pressed next, from a gate at rest, with another's symbols on it, open to elsewhere: `what_is_told_next_opens_the_gate_there`; a world by its name: `a_world_is_found_by_its_name_its_address_or_its_number`; every symbol pressed from before the dial, on a slope too: `every_symbol_is_pressed_from_level_ground_and_from_a_slope`; where one may be put: `a_place_to_be_put_is_a_seat_or_the_gate`.
 - One program alone driven from a folder: `a_folder_drives_one_program_alone`.
 - A control named by its row, two alike told apart: `a_dropdown_and_a_bar_are_named_by_their_row`, `two_alike_are_told_apart_by_their_rows_or_their_number`; one out of sight told so, brought into view: `one_scrolled_out_of_sight_cannot_be_reached_till_it_is_brought_into_view`; figures read in metres: `a_figure_is_read_out_of_its_words_lengths_in_metres`.
 
-And `tools/drive.test.mjs`: orders given whole, answered, told apart when none answers; another session's timing known, begun or waiting for the open copies.
+And `tools/drive.test.mjs`: orders given whole, answered, told apart when none answers; another session's timing known, begun or waiting for the open copies; a list done in a copy opened for it ends with its close, once, and one that does not close is ended.
 
 ## Why so
 

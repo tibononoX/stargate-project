@@ -27,14 +27,14 @@ with its parts 10 to 14, begun on the branch `claude/rust-game-15e4e2` and not m
 | **The sheets of fallen leaves and needles** (part 12; the first of its order done in the viewer) | **Not the same sheet as a live leaf's**, as part 3 had it: a fallen leaf is a whole shape with its own outline; a leaf on its twig has its species' outline, and needs only what is inside it, laid along and across | Take 14 MB as shared: the ten layers are the plants' own, the painter is what is shared |
 | **The colour of what falls**: from the trees' leaves at that time of year (part 12) | Nothing to do: leaves painted less light on the tree are so on the ground | Set fallen leaves' colours |
 | **The layers of the ground in the game** (T4, M4) | The plants' programs read their sheets as the ground reads its own: the same array, the same way of painting them while a world is made, one a beat | Bring another way to keep pictures |
-| **One rule for every thing** (G14): a surface's card, a foot whose colour is read from the ground under it, in the ground's paint | **The shade under a plant is laid by G14**, for trunks, bushes and tufts together: this plan gives it one number a plant, its cover seen from above. Leaves and barks each get that card: how rough, how they take wet and dust | Paint the ground |
+| **One rule for every thing** (G14): a surface's card, a foot whose colour is read from the ground under it, in the ground's paint | **The shade under a plant was to be laid by G14**, from one number a plant; since 2026-12-25 it is laid each frame from the plant's own pictures seen from above (`shade_under.wgsl`). Leaves and barks each get that card: how rough, how they take wet and dust | Paint the ground |
 | **"Grass's ground"** (T3's kind, in the game by T4 and M5) | It **is** the low sward under the blades (the owner's third choice, yes): chosen there, laid there where grass grows. The plants bring its colour, their blades' own | Paint a sward |
 | **What lies where** (M5): litter under woods and bushes, bare ground under dense crowns | As it is | Lay litter |
 | **Gloss and wet** (G6), **the weather's amounts** (G8, G16) | PL8 is G6's rule asked with a leaf's card; rain on leaves comes with G16, by the same card | Make a second gloss, or a wet of its own |
 
 ## The order
 
-**Since 2026-12-24 PL1 waits for the new light to be merged** (the owner's word, part 6): what row 1 gives the plants moves after L5, with PL7, which goes by what PL1 finds, and so do the propositions of PL2 that lean on its figures.
+**PL1 waited for the new light** (the owner's word, 2026-12-24), and began on 2026-12-25 once it had their yes: what row 1 gives the plants moves after L5, with PL7, which goes by what PL1 finds, and so do the propositions of PL2 that lean on its figures.
 
 | When | The light | The ground | The plants |
 |---|---|---|---|

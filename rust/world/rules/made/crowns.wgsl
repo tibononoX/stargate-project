@@ -146,7 +146,7 @@ fn crownLight(l: Falls_, way: vec3f, open_: f32) -> vec3f {
   let facing: f32 = n.x * (sun.y - crownUp_ * to) / flat_ + n.y * to;
   // (Their faces round, not one flat: some turned more to the sun than the whole, some less.)
   let d: f32 = (litFacing(0.8 * facing - 0.4, 1.0) + litFacing(0.8 * facing, 1.0) + litFacing(0.8 * facing + 0.4, 1.0)) / 3.0;
-  return richer(litLight(l, crown_, d, n.x * flat_ + n.y * crownUp_, 1.0, ao, max(-to, 0.0), open_)) / max(crown_, vec3f(0.02));
+  return litLight(l, crown_, d, n.x * flat_ + n.y * crownUp_, 1.0, ao, max(-to, 0.0), open_) / max(crown_, vec3f(0.02));
 }
 
 fn woodGaps(full: f32, up: f32, hides: f32) -> f32 {
@@ -178,7 +178,7 @@ fn woodsMirrored_(l: Falls_, shut: f32, n: vec3f, look: vec3f, sky: vec3f, open_
   // (Those crowns stand higher than the floor, in less of their own shade.)
   let over_: f32 = 0.6 * shut;
   let sunlit: f32 = open_ * woodGaps(over_, l.to.y, 0.30);
-  let crowns: vec3f = reflects(crown_) * crownLight(underCrowns_(l, over_, open_), to, sunlit);
+  let crowns: vec3f = reflects(crown_) * crownLight(groundHere_(underCrowns_(l, over_, open_)), to, sunlit);
   return mix(crowns, sky, woodGaps(shut, max(to.y, 0.35), 0.95));
 }
 

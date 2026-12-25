@@ -98,5 +98,6 @@ fn drawn(card: &Card, scene: &mut Scene) -> Result<(), String> {
         return Err("a program is missing".into());
     }
     card.queue.submit([encoder.finish()]);
+    crate::shown::frame(card, scene);
     Ok(())
 }

@@ -6,7 +6,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **A piece that gives the player something new, or takes it away, changes its line here in the same commit.** A piece that makes one better changes nothing here, unless its words are no longer true.
 - Only what is in the game as one plays it: nothing proposed, planned, in a tool alone or behind a switch.
 - A line: in bold what one can do or see, clear by itself to one who never read the rest (the owner, 2026-12-24, of "Aboard", "Its glass", "Wind": "those aren't clear"), 40 letters at most; then more of it, shown under
-  the mouse. Five lines an area or so, seven at most: put with a line what belongs to it. The nine areas are the plans' own, in the same words; never a tenth.
+  the mouse. Five lines an area or so, seven at most: put with a line what belongs to it (`node scripts/docsCheck.mjs` says what is too long). The nine areas are the plans' own, in the same words; never a tenth.
 - **"To come"**, one line an area: what is missing, in the player's words, few words each: all of an area's fit in a line of some 48 letters; then its plan in brackets as [the plans](RUST_PLANS.md) name it. The overview says by the plan whether it is
   being built now or comes later, and leaves out what a finished plan brought. Taken off as it comes in, by the piece that brings it.
 - A name kept is a feature kept: the overview marks as new those whose name came in since the owner last played (not where many change at once: the page is then only written again).
@@ -39,7 +39,8 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Every planet and moon can be landed on**: whole star systems, each a world one can fly to
 - **Stars, Milky Way and northern lights**: as seen from where the world lies in the galaxy; northern lights on the worlds that have them
 - **Shadows from trees, hills and mountains**: cast on the land, from the ground up to orbit
-- To come: lamps that light the night (The new light); sun flares (The suns)
+- **Lamps and lava that light the night**: and the open gate, each by its true amount on all that stands near, the jumper's and the flashlight's too; what is bright glows, and wet ground mirrors the trees
+- To come: sun flares (The suns)
 
 ## 4. The weather
 
@@ -67,9 +68,9 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 7. The sound
 
-- **Birds, insects and frogs of each land**: each kind of land its own, by the hour; birds sing from trees that stand there and fall silent at the gate's burst, many more in the distance at dawn; bees fly past, midges over bogs and tundra on calm days; an alien wood's calls run through it; now and then a branch falls, a stone ticks; far off, up to three kilometres away, a pack howls or something whoops, bugles or roars, and at times another answers; in alien woods a call begun by one is taken up by its neighbours and runs through the wood, each world its own
+- **Birds, insects and frogs of each land**: each kind of land its own, by the hour; birds, owls and wolves by real ones' notes, each world's its own songs; they sing from trees that stand there and fall silent at the gate's burst, many more in the distance at dawn; bees fly past, midges over bogs and tundra on calm days; an alien wood's calls run through it; now and then a branch falls, a stone ticks; far off, up to three kilometres away, a pack howls or something whoops, bugles or roars, and at times another answers; in alien woods a call begun by one is taken up by its neighbours and runs through the wood, each world its own
 - **Rivers, lakes and surf where they lie**: and the sea, each heard from its place; the wind too, its gusts those one sees cross the grass and sway the trees
-- **Footsteps that follow the ground**: twenty-two grounds, one's clothes and one's breath
+- **Footsteps that follow the ground**: twenty-two grounds, real boots on grass, gravel, rock, sand, mud, snow and leaves; one's clothes and one's breath
 - **Echoes, and hills that hide a sound**: woods too; the place round you sends its echo back
 - **Muffled under water, silent in space**: thinner in thin air; in space nothing but through the hull; behind the gate's water the world is all but gone, one's own steps close, then a rush as the wormhole takes one
 - **The gate and the jumper**: the show's own sounds for dialling, the kawoosh, the open wormhole and going through; the jumper's engines, ramp and cabin

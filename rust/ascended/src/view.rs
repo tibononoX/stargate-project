@@ -110,6 +110,8 @@ pub struct View {
     /// Its last frame was beaten: what it sent is read back.
     ran: bool,
     pub(crate) rides: Rides,
+    /// What is heard of it is told by its viewer (`hears_ride`).
+    ridden: bool,
     /// Frames drawn since the last count, and when it began; frames a second.
     frames: (u32, Instant),
     pub rate: f64,
@@ -164,7 +166,7 @@ impl View {
     /// turned round a spot.
     pub fn of(card: &Card, (told, root): (&desk::told::Told, &Path), (mut flown, mut scene): (Flown, Scene), orbit: Option<crate::orbit::Aim>) -> Result<View, String> {
         flown.look_from_high(!told.old_look, card, &scene);
-        flown.old_suns = told.by.old_suns;
+        flown.old_suns = !told.by.new_suns;
         let size = scene.size();
         scene.resize(&card.device, &card.queue, size)?;
         let mut screened = Screened::reading(&root.join(desk::screened::FILE));
@@ -219,6 +221,7 @@ impl View {
             focused: true,
             ran: false,
             rides: Rides::Not,
+            ridden: false,
             frames: (0, Instant::now()),
             rate: 0.0,
         })
@@ -264,15 +267,15 @@ impl View {
         let seen = self.rect.is_some() && self.focused && self.rides != Rides::Covers;
         self.ran = loads || seen;
         // (Silenced where it is while it is not seen: its last beat's sounds would go on for ever.)
-        if let Some(h) = &mut self.heard {
-            h.silence(!seen || self.its == Its::Hushed);
+        if let Some(h) = self.heard.as_mut().filter(|_| !(self.ridden && self.its == Its::Own)) {
+            h.silence(!seen || self.its == Its::Hushed || self.flown.is_waded());
         }
         if !self.ran {
             return Ok(());
         }
         self.sized(card)?;
         self.watch.look(card, pool, &mut self.scene);
-        if let Some(h) = self.heard.as_mut().filter(|_| seen && self.its != Its::Hushed) {
+        if let Some(h) = self.heard.as_mut().filter(|_| seen && self.its != Its::Hushed && !self.ridden && !self.flown.is_waded()) {
             h.beat(&self.flown, self.screened.input.time);
         }
         self.pads.read(&mut self.screened.input.pad);
@@ -417,6 +420,34 @@ impl View {
         self.sounds_as(Its::Lent);
         let (_, rises) = self.sounded()?;
         Some((&self.flown, rises, &mut **self.heard.get_or_insert_with(|| Box::new(silent()))))
+    }
+    /// Heard as one goes through the wormhole (`crate::wormhole`), as its viewer has it told (`beat`: by its own trip, in place of the game's); or not (`on`), silent where it
+    /// is. `anew`: its bar was taken elsewhere since. (The Audio Tuner has it, or hushed it: not a word.)
+    pub(crate) fn hears_ride(&mut self, (on, anew): (bool, bool), beat: impl FnOnce(&mut desk::heard::Heard, &Flown, f64)) {
+        let on = on && self.rect.is_some() && self.focused;
+        let began = !std::mem::replace(&mut self.ridden, true);
+        let Some(h) = self.heard.as_mut().filter(|_| self.its == Its::Own) else { return };
+        if anew || began {
+            h.taken_elsewhere();
+        }
+        h.silence(!on);
+        if on {
+            beat(h, &self.flown, self.screened.input.time);
+        }
+    }
+    /// The world's own again.
+    pub(crate) fn hears_no_ride(&mut self) {
+        if std::mem::take(&mut self.ridden) {
+            self.heard.iter_mut().for_each(|h| h.taken_elsewhere());
+        }
+    }
+    pub fn hearing(&mut self) -> Option<&mut desk::heard::Heard> {
+        self.heard.as_deref_mut()
+    }
+    /// Heard by this from now on: what a test measures.
+    pub fn heard_by(&mut self, h: desk::heard::Heard) {
+        self.quiet = false;
+        self.heard = Some(Box::new(h));
     }
     /// Its last frame was beaten: it is shown, one of the editor's windows looked at.
     pub fn runs(&self) -> bool {

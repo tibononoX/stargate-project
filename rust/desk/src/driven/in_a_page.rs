@@ -24,6 +24,10 @@ impl Files {
         self.looked = now;
         web::taken(ORDERS).map(|text| (ORDERS.into(), text))
     }
+    /// (One lot at a time: none comes behind the one in hand.)
+    pub fn closing(&mut self, _: f64) -> Option<String> {
+        None
+    }
     pub fn answer(&self, _: &str, text: &str) {
         web::write(ANSWER, text);
     }

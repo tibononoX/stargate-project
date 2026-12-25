@@ -31,8 +31,9 @@ scripts/turnCap.ps1   holds all that a turn runs to the mode's share of the proc
 scripts/turnBoard.mjs stopped since 2026-12-23, the owner's overview has taken its place: a page that showed them live (turnBoard.html); its test beside it
 scripts/mergeDocs.mjs a finished piece that is docs alone, merged into rust-conversion by its own session (docs/WORKFLOW.md, 3); its test beside it
 scripts/showRef.mjs   references (what the owner sends, pictures and clips of the show) kept in their folder, tagged, found again (docs/WORKFLOW.md, 10); its test beside it
-scripts/workflowHook.mjs run by Claude Code itself in every session here: the rules given at its start, heavy work outside a turn refused, untold commits told (docs/WORKFLOW.md, 7); its test beside it
-scripts/docsCheck.mjs what is wrong in the docs: links that lead nowhere, pages no link leads to or too long to be read, days with no journal; before a commit by hand,
+scripts/workflowHook.mjs run by Claude Code itself in every session here: the rules given at its start, heavy work outside a turn refused, untold commits told, a feature list too long told, what was in hand given back after a summing up (docs/WORKFLOW.md, 7); its test beside it
+scripts/piece.mjs     a file of code or a page in short (its pieces, each with its line), or one piece whole and where it is used (docs/workflow/12-reading-less.md); its test beside it
+scripts/docsCheck.mjs what is wrong in the docs: links that lead nowhere, pages no link leads to or too long to be read, days with no journal, a feature list too long; before a commit by hand,
                       at each merge by workflowHook.mjs; its test beside it
 scripts/bench/        the benches and shots run in a browser of their own; browser.mjs starts every such browser (`launchBrowser`, or
                       `throwawayProfile` alone), the repo's scripts and one-off ones alike: a throwaway profile in the temp folder, taken

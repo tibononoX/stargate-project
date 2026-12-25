@@ -50,6 +50,8 @@ pub mod dialling;
 pub mod displays;
 #[cfg(feature = "driven")]
 pub mod driven;
+#[cfg(feature = "driven")]
+pub mod ear;
 pub mod gated;
 pub mod horizoned;
 pub mod hud;
@@ -97,6 +99,7 @@ pub mod specked;
 pub mod sped;
 mod small_lamps;
 pub mod stands;
+pub mod stirring;
 pub mod stones;
 pub mod stood;
 pub(crate) mod coming;
@@ -113,6 +116,17 @@ pub mod screened;
 pub mod shaped;
 pub mod shipped;
 pub mod shot;
+#[cfg(all(windows, feature = "watch"))]
+pub mod shown;
+/// A player's game, and a page, have no hidden run to show.
+#[cfg(not(all(windows, feature = "watch")))]
+pub mod shown {
+    #[derive(Clone, Default)]
+    pub struct Shown;
+    pub fn begins(_: &crate::card::Card) {}
+    pub fn frame(_: &crate::card::Card, _: &draw::scene::Scene) {}
+    pub fn ends(_: &crate::card::Card) {}
+}
 pub mod sight;
 pub mod start;
 pub mod told;
@@ -122,6 +136,8 @@ pub mod tunnelled;
 pub mod turfed;
 pub mod underfoot;
 pub mod views;
+pub mod wading;
+mod wading_water;
 pub mod walking;
 pub mod whereabouts;
 pub mod watched;

@@ -42,6 +42,8 @@ impl Running {
             self.screen.card.name,
             self.fly.speed
         );
+        #[cfg(feature = "driven")]
+        let figures = self.driven.as_ref().map(|d| format!("{} | {figures}", d.doing())).unwrap_or(figures);
         self.title = o.told.titled("Stargate Galaxy", &figures);
         o.reports
             .black

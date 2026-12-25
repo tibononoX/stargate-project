@@ -38,7 +38,7 @@ pub(crate) fn picture(device: &wgpu::Device, name: &str, side: usize) -> wgpu::T
 }
 
 impl Data {
-    /// None of the land's shade in the far air, till a new light's scene has a picture of it (`Scene::air_shade_made`): a point, and a block of noughts.
+    /// None of the land's shade in the far air, till its scene has a picture of it (`Scene::air_shade_made`): a point, and a block of noughts.
     pub(crate) fn no_shade_in_the_air(&mut self, device: &wgpu::Device) {
         let usage = wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST;
         let size = size_of::<AirSees>() as u64;
@@ -48,9 +48,9 @@ impl Data {
 }
 
 impl Scene {
-    /// The far air's picture made (some 17 MB), once its light is the new one's and it is drawn by itself: none before.
+    /// The far air's picture made (some 17 MB), once it is drawn by itself: none before.
     pub(crate) fn air_shade_made(&mut self, device: &wgpu::Device) -> Result<(), String> {
-        let wanted = self.new_light && !self.beside_only;
+        let wanted = !self.beside_only;
         let Some(w) = self.whole.as_mut().filter(|w| wanted && w.air_shade.is_none()) else { return Ok(()) };
         w.air_shade = Some(Shade::new(device, &self.programs, &mut self.data, AIR)?);
         self.regroup(device)?;

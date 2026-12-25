@@ -112,7 +112,8 @@ struct Now {
     frames: u32,
     since: Option<f64>,
     at: Option<[f32; 4]>,
-    asked: bool,
+    /// The control asked into view: it, and no other of its name, whichever comes first once all has moved.
+    asked: Option<u64>,
     from: [f64; 2],
     done: [f64; 2],
     tries: u32,
@@ -120,6 +121,8 @@ struct Now {
     last_way: Option<[f64; 2]>,
     longest: f64,
     last: f64,
+    /// What was waited for last.
+    lacked: String,
 }
 
 /// An order as acts in a row.
@@ -164,8 +167,8 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         // (The view first, for those that look at what they use.)
         Order::Goal(Goal::Engine(_) | Goal::Leave) => vec![Act::Goal],
         Order::Goal(_) => vec![Act::Catch(true), Act::Goal],
-        Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Go(..) | Order::Spot(_) | Order::Be(_) | Order::Hour(_) | Order::Flare(..) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) | Order::Sounds(..) | Order::Wormhole(_) => vec![Act::Own],
-        Order::Close => Vec::new(),
+        Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Go(..) | Order::Spot(_) | Order::Be(_) | Order::Hour(_) | Order::Flare(..) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) | Order::Sounds(..) | Order::Wormhole(_) | Order::Wormholes(..) => vec![Act::Own],
+        Order::Stay(_) | Order::Close => Vec::new(),
     }
 }
 
@@ -302,7 +305,8 @@ impl Hand {
             Place::At([x, y]) => return Poll::Ready(Ok([*x as f32, *y as f32, 0.0, 0.0])),
             Place::Named(name, nth) => (name, *nth),
         };
-        let (at, id, dimmed) = match p.screen().named(name, nth) {
+        let own = self.now.asked.and_then(|id| p.screen().numbered(id));
+        let (at, id, dimmed) = match own.map_or_else(|| p.screen().named(name, nth), Ok) {
             Err(e) if gone >= LOOKED => return Poll::Ready(Err(e)),
             Err(_) => return Poll::Pending,
             Ok(f) => (f.at(), f.id(), f.dimmed()),
@@ -318,8 +322,8 @@ impl Hand {
                 self.now.at = Some(at);
                 Poll::Pending
             }
-            (None, Some(id)) if !self.now.asked => {
-                self.now.asked = true;
+            (None, Some(id)) if self.now.asked.is_none() => {
+                self.now.asked = Some(id);
                 p.hears(Input::Ask(into_view(id)));
                 Poll::Pending
             }
@@ -515,7 +519,10 @@ impl Hand {
             For::Settled => {
                 let waits = p.waits();
                 match (&waits, self.now.quiet) {
-                    (Some(_), _) => self.now.quiet = None,
+                    (Some(w), _) => {
+                        self.now.quiet = None;
+                        self.now.lacked.clone_from(w);
+                    }
                     (None, None) => self.now.quiet = Some((self.now.frames, now)),
                     _ => {}
                 }
@@ -525,7 +532,8 @@ impl Hand {
         };
         match there {
             true => {
-                self.said.push(format!("after {gone:.1} s"));
+                let last = if self.now.lacked.is_empty() { String::new() } else { format!(", the last of it {}", self.now.lacked) };
+                self.said.push(format!("after {gone:.1} s{last}"));
                 Poll::Ready(Ok(()))
             }
             false if gone >= most => Poll::Ready(Err(format!("{lacks}, after {gone:.1} s"))),

@@ -215,6 +215,11 @@ impl Trees {
             p.draw(0..6, 0..self.afar.1);
         }
     }
+    /// How many corners those runs draw.
+    pub(crate) fn corners(&self, runs: &[Run]) -> u64 {
+        let of = |r: &Run| self.made.get(r.tree).and_then(Option::as_ref).map_or(0, |l| u64::from(l[usize::from(r.level)].count) * u64::from(r.count));
+        runs.iter().map(of).sum()
+    }
     /// How many stand drawn, and in how many draws.
     pub fn count(&self) -> (u32, usize) {
         (self.runs.iter().map(|r| r.count).sum(), self.runs.len())
@@ -252,6 +257,10 @@ impl crate::scene::Scene {
     /// One of the pool put on the card: its levels, its own numbers.
     pub fn tree(&mut self, card: (&wgpu::Device, &wgpu::Queue), which: usize, levels: [Given<'_>; LEVELS], numbers: &made::Tree) {
         self.trees.put(card, &self.data, which, levels, numbers);
+    }
+    /// How many corners those runs of trees draw.
+    pub fn trees_corners(&self, runs: &[Run]) -> u64 {
+        self.trees.corners(runs)
     }
     /// A tree's own numbers told anew: its year's.
     pub fn tree_told(&self, queue: &wgpu::Queue, which: usize, numbers: &made::Tree) {

@@ -20,12 +20,16 @@ fn strewn_(line: f32, x: f32) -> f32 {
   let f = run - cell;
   return mix(chance_(vec2f(cell, line)), chance_(vec2f(cell + 1.0, line)), f * f * (3.0 - 2.0 * f));
 }
+// A line past the last one is the first again. (Not by `%`: a card may give 21 for 21 % 21, and the tube has a seam.)
+fn nextLine_(line: f32, lines: f32) -> f32 {
+  return select(line, line - lines, line > lines - 0.5) + lines;
+}
 // Straight streaks on a tube round the way ahead: so many lines round it, one going softly into the next.
 fn lined_(turn: f32, lines: f32, x: f32) -> f32 {
   let y = turn * lines;
   let line = floor(y);
   let f = y - line;
-  return mix(strewn_(line % lines + lines, x), strewn_((line + 1.0) % lines + lines, x), f * f * (3.0 - 2.0 * f));
+  return mix(strewn_(nextLine_(line, lines), x), strewn_(nextLine_(line + 1.0, lines), x), f * f * (3.0 - 2.0 * f));
 }
 fn placeSeen_(from_: vec2f, z: f32, d: vec3f) -> vec3f {
   let out_ = max(dot(d.xy, d.xy), 1e-6);
@@ -71,12 +75,24 @@ fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> @location
   } else {
     c = placeSeen_(e.xy, e.z, d);
     a = 1.0;
+    // How far the ring is the way one looks, and how far up from the water's plane it is seen (a sine).
+    let flat_ = max(length(d.xy), 1e-3);
+    let b = dot(e.xy, d.xy) / flat_;
+    let ring = max(sqrt(max(b * b + wide * wide - dot(e.xy, e.xy), 1e-3)) - b, 0.05);
     if (within && d.z > 0.0) {
       // The water's back; the world still seen through it by an eye just past it.
-      let edge = smoothstep(wide, wide - 0.14, out_);
+      // (It has no rim there: whole in its middle, thinner and thinner outwards, the place's own streaks more and more seen through it. By the angle, not
+      // the metres: near it its last metre is seen as a line.)
+      let past = smoothstep(0.0, 0.30, -e.z);
+      let rim = -e.z / length(vec2f(e.z, ring));
+      let edge = smoothstep(rim, mix(rim, 1.0, mix(0.05, 0.75, past)), d.z);
+      // Its light, going on into the place past the ring.
+      c = mix(c, thr.bright.rgb, 0.60 * past * smoothstep(0.0, mix(rim, 1.0, 0.6), d.z));
       let water = look_u_disc_(0.5 + 0.5 * hit / wide, 0.0);
-      let glint = smoothstep(0.50, 0.95, dot(water.rgb, vec3f(0.3, 0.45, 0.25)));
-      c = mix(c, mix(thr.back.rgb - 0.10 * (1.0 - water.rgb), vec3f(0.985, 1.0, 1.0), glint), 0.85 * edge);
+      // (Its glints finer outwards, then gone.)
+      let glint = smoothstep(0.50 + 0.38 * (1.0 - edge), 0.95, dot(water.rgb, vec3f(0.3, 0.45, 0.25)));
+      c = mix(c, thr.back.rgb - 0.10 * (1.0 - water.rgb), 0.85 * edge);
+      c = mix(c, vec3f(0.985, 1.0, 1.0), 0.85 * glint * sqrt(edge));
       a = 1.0 - smoothstep(0.40, 0.0, -e.z) * edge;
     }
     if (!within) {
@@ -87,22 +103,19 @@ fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> @location
       a *= thr.eye.y;
     }
     // The water from its edge: where the far side of its ring is seen from here.
-    let flat_ = max(length(d.xy), 1e-3);
-    let b = dot(e.xy, d.xy) / flat_;
-    let ring = sqrt(max(b * b + wide * wide - dot(e.xy, e.xy), 1e-3)) - b;
-    let off = abs(d.z / flat_ + e.z / max(ring, 0.05));
-    let line = smoothstep(0.45, 0.04, abs(e.z)) * doorway * thr.eye.w * thr.back.w * (exp(-off / 0.010) + 0.60 * exp(-off / 0.17));
+    let off = abs(d.z / flat_ + e.z / ring);
+    // (The line itself only as the eye is in the plane: from further in it would draw the water's rim.)
+    let line = doorway * thr.eye.w * thr.back.w * (smoothstep(0.14, 0.02, abs(e.z)) * exp(-off / 0.010) + 0.60 * smoothstep(0.45, 0.04, abs(e.z)) * exp(-off / 0.17));
     c = mix(c * a, vec3f(0.985, 1.0, 1.0), min(line, 1.0));
     a = a + (1.0 - a) * min(line, 1.0);
     c = c / max(a, 1e-4);
   }
   if (a <= 0.0) { discard; }
-  if (HIM_ && inLight()) {
+  if (HIM_) {
     // (Laid over him by the colours the screen shows, as without it: laid over light, a man in shade is lost in anything so bright.)
     let shade = vec3f(0.22);
     return vec4f(max(paintedOn(mix(shade, c, a)) - paintedOn(shade), vec3f(0.0)), 0.0);
   }
   // (In the scene's light: what shows as that colour, whatever the hour.)
-  if (inLight()) { return vec4f(paintedOn(min(c, vec3f(0.98))) * a, a); }
-  return vec4f(noised(c) * a, a);
+  return vec4f(paintedOn(min(c, vec3f(0.98))) * a, a);
 }

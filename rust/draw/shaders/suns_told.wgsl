@@ -1,0 +1,40 @@
+//! uses: bound
+
+// The suns as they truly are (world/src/sky/faces.rs `Told`), told with the new light on: each one's disc by its own edge, colour and spots, its corona at an
+// eclipse, a flare on it; its rays in the eye; the eye's own white. All noughts: they are drawn as they were. The sun's first, then the frame's others.
+struct SunFace {
+  // Its edge: how fast each colour fades to it (Hestroffer and Magnan's powers); how soft it is, a share of its radius.
+  edge: vec4f,
+  // What is shown of its light, by colour: less its flare's, less what the dark glass takes; how many spots it has.
+  disc: vec4f,
+  // What light is left in the middle of a spot; how strong its rays in the eye.
+  left: vec4f,
+  // Its corona: how bright by its edge, its disc's middle = 1 (0: none is told); how far out it is seen, in radii; how round it is; the star's own number.
+  corona: vec4f,
+  // The way to its north, the sky's; how much of its pink edge is shown.
+  north: vec4f,
+  // A flare's place on its ball, a way; its radius, in the star's. How bright it is beside the disc's mean; 1 where there is one.
+  flare: vec4f,
+  burns: vec4f,
+  // The way to where it is seen, raised by the air: where its glare is; how much of it nothing hides.
+  seen: vec4f,
+  // Its spots' places, ways too, and their radii.
+  spots: array<vec4f, 14>,
+}
+struct SunFaces {
+  // What makes white what they light, for an eye used to them; 1 where they are told.
+  white: vec4f,
+  // What each one's glare in the eye is held under; 0: nothing holds it.
+  held: vec4f,
+  // The sky's own glow is held past the first, by no more than the second in all; what is lit out there past the third, by no more than the fourth.
+  glow: vec4f,
+  // The strongest other sun, for what it lights from its own side (falls/suns.wgsl): the way to it as the land lies, 1 where its picture of what stands is there; its
+  // light, how much of it is in the sky's light as it falls on level ground (1 in an air's reach, 0 out in space).
+  besideTo: vec4f,
+  beside: vec4f,
+  sun: array<SunFace, 3>,
+}
+@group(3) @binding(129) var<uniform> suns_: SunFaces;
+
+fn sunsTold_() -> bool { return suns_.white.w > 0.5; }
+fn whitened_(x: vec3f) -> vec3f { return select(x, x * suns_.white.xyz, sunsTold_()); }

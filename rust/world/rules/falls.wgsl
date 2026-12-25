@@ -27,6 +27,11 @@ fn fallsAt_(d: vec3f, high: f32) -> Falls_ {
 fn overGround_(l: Falls_) -> Falls_ {
   return Falls_(l.to, l.direct, l.ambient, fr.u_around * levelLit_(l));
 }
+// The same with the ground's where the eye is, no other to be told near it: `l`'s own, held through the whole of the ground's shader for what it mirrors alone, took
+// 0.4 to 0.7 ms a frame.
+fn groundHere_(l: Falls_) -> Falls_ {
+  return Falls_(l.to, l.direct, l.ambient, fallsHere_().ground);
+}
 // Under crowns that close over it by `wood`: the sky's through what gaps they leave, a quarter of it where they close, and what falls on the crowns that their leaves let
 // down to it, by their colour: some 5 % of its red, 9 % of its green, 3 % of its blue (a leaf lets through a tenth of the green, less of the others, and gives back as
 // much, from one to the next). So at noon as bright as today's four fifths of an open sky, and no more blue.

@@ -10,6 +10,7 @@ pub mod parts;
 pub mod remains;
 pub mod ribbed;
 pub mod shrubs;
+pub mod shut;
 pub mod supple;
 pub mod year;
 

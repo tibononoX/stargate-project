@@ -234,15 +234,16 @@ impl crate::scene::Scene {
     }
     /// What stands by the gate added to the sun's near map, just drawn again as the light sees by `see`: the gate, its DHD, the person, the
     /// jumper.
-    pub fn casts(&mut self, card: (&wgpu::Device, &wgpu::Queue), see: &[f32; 16]) {
-        self.gate_cast(card, see);
-        self.dhd_cast(card, see);
-        self.person_cast(card, see);
-        self.ship_sent(card, crate::ship::Onto::Cast, false);
+    /// (`onto`: which map, `suns::NEAR` or `suns::BESIDE`.)
+    pub fn casts(&mut self, card: (&wgpu::Device, &wgpu::Queue), onto: usize, see: &[f32; 16]) {
+        self.gate_cast(card, onto, see);
+        self.dhd_cast(card, onto, see);
+        self.person_cast(card, onto, see);
+        self.ship_sent(card, crate::ship::Onto::Cast(onto), false);
     }
     /// The gate's shadow added to the sun's near map, just drawn again as the light sees by `see`: where it stands, as it was last told. Nothing
     /// where there is none, or before the maps or its program are there.
-    pub fn gate_cast(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), see: &[f32; 16]) {
+    pub fn gate_cast(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), onto: usize, see: &[f32; 16]) {
         const NAME: &str = "gateshade";
         let (Some(suns), Some(Made::Draws(program)), true) = (&self.suns, self.programs.get(NAME, None), self.gate.here && self.gate_has()) else { return };
         if self.gate.cast.is_none() {
@@ -256,7 +257,7 @@ impl crate::scene::Scene {
         queue.write_buffer(sees, 0, bytemuck::bytes_of(see));
         let mut encoder = device.create_command_encoder(&Default::default());
         {
-            let depth = wgpu::RenderPassDepthStencilAttachment { view: &suns.maps[0], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None };
+            let depth = wgpu::RenderPassDepthStencilAttachment { view: &suns.maps[onto], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None };
             let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("the gate in the sun's map"), depth_stencil_attachment: Some(depth), ..Default::default() });
             p.set_pipeline(program);
             for (g, shared) in self.groups.shared.iter().enumerate() {

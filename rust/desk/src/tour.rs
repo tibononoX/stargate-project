@@ -33,6 +33,7 @@ pub fn level(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, [second
             f.sent(scene);
             card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
             took.push(sent.elapsed().as_secs_f64() * 1000.0);
+            crate::shown::frame(card, scene);
             ground = f.over.under.high;
             std::thread::sleep(std::time::Duration::from_secs_f64((BEAT - from.elapsed().as_secs_f64()).max(0.0)));
         }
@@ -72,6 +73,9 @@ pub fn flown(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, seconds
         card.queue.submit([encoder.finish()]);
         f.sent(scene);
         card.device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+        if there {
+            crate::shown::frame(card, scene);
+        }
         let left = f.over.land.waiting();
         (waits, most) = (waits + usize::from(left > 0), most.max(left));
         std::thread::sleep(std::time::Duration::from_secs_f64((BEAT - from.elapsed().as_secs_f64()).max(0.0)));

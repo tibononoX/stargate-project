@@ -9,7 +9,7 @@ fn main_() {
   v_color = a_color;
   v_paint_person = a_paint;
   v_look_person = a_look;
-  let with_: Carries_ = carries_(v_at, 30.0);
+  let with_: Carries_ = carries_(v_at);
   v_air_person = with_.air;
   v_shine_person = with_.shine;
   gl_Position = dr.u_see * vec4f(v_at - fr.u_eyeAt, 1.0);

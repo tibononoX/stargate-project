@@ -50,8 +50,8 @@ impl Heard {
         Heard::of(recordings(rust))
     }
     /// The clips given (a page fetches them), the default device opened.
-    pub fn of(clips: Clips) -> Heard {
-        Heard::with(Aloud::of(Arc::new(clips), false), None)
+    pub fn of(clips: impl Into<Arc<Clips>>) -> Heard {
+        Heard::with(Aloud::of(clips.into(), false), None)
     }
     /// The Ascended Editor's: as `open`, what comes out handed back, to be measured.
     pub fn measured(rust: &Path) -> Heard {
@@ -147,6 +147,10 @@ impl Heard {
     /// A frame, at `s` seconds by a clock that only ever goes on. (It was given the one the frames' figures are told by, begun again every half second, so nothing
     /// heard was ever over: some twenty steps on, nothing else had a voice; nor was the land round the ear asked again.)
     pub fn beat(&mut self, f: &Flown, s: f64) -> &mut Heard {
+        self.beat_by(f, s, f.trip.ridden().map(|t| (t, f.trip.going())))
+    }
+    /// The same, by this ride through the wormhole, and whether one is still in it, whoever has it: the game's own; the Ascended Editor's, its bar's.
+    pub fn beat_by(&mut self, f: &Flown, s: f64, ride: water::Ride) -> &mut Heard {
         self.now = s;
         if self.aloud.keep(s) {
             (self.gate, self.jumper, self.way) = (GateLoops::default(), Jumper::default(), water::Way::default());
@@ -172,8 +176,8 @@ impl Heard {
         self.aloud.hearing.beat(s, &there.listener, &there.land, &there.land, &moment, &there.spot);
         let (underfoot, stands, drowned) = (there.underfoot, there.gate, there.drowned);
         self.gate_heard(f, f.when.played);
-        self.water_heard(f);
-        self.ride_heard(f);
+        self.water_heard(f, ride.filter(|r| r.1).map(|r| r.0.riding().t));
+        self.ride_heard(ride.map(|r| r.0));
         self.ship_heard(f, s);
         self.body_heard(f, (underfoot, stands), drowned);
         if let Some((t, was)) = &mut self.taped {

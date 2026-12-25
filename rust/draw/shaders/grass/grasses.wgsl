@@ -14,6 +14,13 @@ var<private> t_tone: vec4f;
 
 var<private> t_lie: vec4f;
 
+// How much of its light a sward's blades have, from their foot (up 0) to their tips: tall thick grass lets little down to its foot, a lawn most of it
+// (docs/rust-plan/22-how-plants-look, PL4). One rule for the blades near and the cards.
+fn swardLit_(tall: f32, thick: f32, up: f32) -> f32 {
+  let shut_: f32 = smoothstep(0.08, 0.7, tall) * clamp(1.6 * thick, 0.0, 1.0);
+  return mix(mix(0.72, 0.30, shut_), 1.12, pow(up, mix(1.0, 0.8, shut_)));
+}
+
 fn summerHere(high: f32) -> f32 {
   return fr.u_here.x - fr.u_here.z * high;
 }

@@ -16,6 +16,9 @@ fn main() {
 }
 
 fn run() -> Result<(), String> {
+    if let Some(all) = desk::driven::reads(std::env::args()) {
+        std::process::exit(i32::from(!all));
+    }
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
         println!("{}\n\nOrders (--drive), {}", ascended::HELP, desk::driven::HELP);

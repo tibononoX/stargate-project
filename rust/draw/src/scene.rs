@@ -101,23 +101,17 @@ pub struct Scene {
     pub(crate) pictured: Option<crate::pictured::Pictured>,
     /// How much of the sun's disc all that stands leaves seen.
     pub(crate) sun_seen: crate::sunseen::SunSeen,
-    /// Whether the sun's light through what stands is drawn this frame; whether anything of the sun in the eye is laid.
-    pub(crate) sun_laid: [bool; 2],
+    /// Whether the sun's light through what stands is drawn this frame.
+    pub(crate) sun_laid: bool,
     /// The layers hidden (`layers.rs`): none in the game.
     pub(crate) hidden: crate::layers::Layers,
-    /// Whether its picture holds light, given to the screen by one pass at the end (`light_turned`).
-    pub(crate) new_light: bool,
-    /// Its programs for the other end, once that is asked for.
-    pub(crate) other_end: Option<Programs>,
 }
 
-/// What a scene lends one drawn beside it, to be opened with on any thread (`Scene::new_beside`): its programs, what their pictures have in common,
-/// whether its picture holds light.
+/// What a scene lends one drawn beside it, to be opened with on any thread (`Scene::new_beside`): its programs, what their pictures have in common.
 #[derive(Clone)]
 pub struct Lends {
     programs: Lent,
     pictures: Common,
-    light: bool,
 }
 
 /// What changes on the card as the eye moves, worked out before any of it is told: nothing here asks the computer for memory.
@@ -142,15 +136,15 @@ impl Scene {
     }
     /// What it lends one drawn beside it.
     pub fn lends(&self) -> Lends {
-        Lends { programs: self.programs.lent(), pictures: self.pictures.common(), light: self.new_light }
+        Lends { programs: self.programs.lent(), pictures: self.pictures.common() }
     }
     /// Its programs asked for, those it has not.
     pub fn asks(&mut self, device: &wgpu::Device, pool: &Pool) {
         self.programs.ask(device, pool, &self.trust, None);
     }
     fn made(device: &wgpu::Device, queue: &wgpu::Queue, given: Given, (screen, trust): (wgpu::TextureFormat, Trust), beside: Option<&Lends>) -> Result<Scene, String> {
-        let (beside_only, new_light) = (beside.is_some(), beside.map_or(trust.light, |by| by.light));
-        let mut programs = Programs::new(device, &given.kind, given.has_near(), (screen, new_light));
+        let beside_only = beside.is_some();
+        let mut programs = Programs::new(device, &given.kind, given.has_near(), screen);
         if let Some(by) = beside {
             programs.share(&by.programs);
         }
@@ -161,7 +155,7 @@ impl Scene {
         }
         // (None but where a world's land is made: `live`.)
         Pages::new(device, &mut data, 1, false);
-        let pictures = Pictures::new(device, queue, given.size, (beside_only, new_light), beside.map(|by| &by.pictures)).ok_or("no pictures")?;
+        let pictures = Pictures::new(device, queue, given.size, beside_only, beside.map(|by| &by.pictures)).ok_or("no pictures")?;
         let draws = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("draws"),
             size: size_of::<made::Draw>() as u64,
@@ -224,13 +218,10 @@ impl Scene {
             land_clear: f64::INFINITY,
             land_under: Default::default(),
             sun_seen: crate::sunseen::SunSeen::new(device),
-            sun_laid: [false; 2],
+            sun_laid: false,
             hidden: crate::layers::Layers::ALL,
-            new_light,
-            other_end: None,
         };
         queue.write_buffer(&s.draws, 0, bytemuck::bytes_of(&s.given.see));
-        s.light_told(queue);
         s.eye = Some((first, s.given.size));
         Ok(s)
     }
@@ -238,8 +229,8 @@ impl Scene {
     /// The same on a card that took the place of a lost one: all made again from what the processor kept, the eye where it was.
     pub fn again(self, device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, screen: wgpu::TextureFormat) -> Result<Scene, String> {
         let glows = self.glows();
-        let (eye, size, marks, edges, hidden, new_light) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden, self.new_light);
-        let mut s = Scene::new(device, queue, pool, self.given, screen, Trust { light: new_light, ..self.trust })?;
+        let (eye, size, marks, edges, hidden) = (self.eye, self.pictures.size, self.marks, self.aside.smooth.edges, self.hidden);
+        let mut s = Scene::new(device, queue, pool, self.given, screen, self.trust)?;
         (s.marks, s.aside.smooth.edges, s.hidden) = (marks, edges, hidden);
         s.glow_as(glows);
         s.resize(device, queue, size)?;
@@ -297,11 +288,11 @@ impl Scene {
             self.beside_only = false;
             self.made_whole(device, queue);
             // (That one's own, which it draws in no more: none made in the switch's frame, some 370 MB of the card's at 2560 x 1440, nothing copied.)
-            let whole = !from.beside_only && from.new_light == self.new_light;
+            let whole = !from.beside_only;
             if whole {
                 std::mem::swap(&mut self.pictures, &mut from.pictures);
             } else {
-                self.pictures = Pictures::new(device, queue, from.pictures.size, (false, self.new_light), Some(&from.pictures.common())).ok_or("no pictures")?;
+                self.pictures = Pictures::new(device, queue, from.pictures.size, false, Some(&from.pictures.common())).ok_or("no pictures")?;
             }
             self.glow_sized(device, from.glows())?;
             self.regroup(device)?;
@@ -350,7 +341,6 @@ impl Scene {
         self.pictured = None;
         self.specks = None;
         self.suns = None;
-        self.light_told(queue);
         self.glow_sized(device, self.glows())?;
         self.regroup(device)?;
         if let Some((eye, _)) = self.eye.take() {
@@ -372,7 +362,7 @@ impl Scene {
     /// The same of one drawn beside another's (`by`): what they share of their pictures, that one's (`pictures::SHARED`).
     pub fn resize_by(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, size: [u32; 2], by: Option<&Scene>) -> Result<(), String> {
         if size != self.pictures.size && size[0] > 0 && size[1] > 0 {
-            self.pictures = Pictures::new(device, queue, size, (self.beside_only, self.new_light), by.map(|b| b.pictures.common()).as_ref()).ok_or("no pictures")?;
+            self.pictures = Pictures::new(device, queue, size, self.beside_only, by.map(|b| b.pictures.common()).as_ref()).ok_or("no pictures")?;
             if let Some(w) = &mut self.whole {
                 w.sized(device, &mut self.data, size);
             }
@@ -452,7 +442,6 @@ impl Scene {
         if let Some(b) = self.data.buffers.get("fr") {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&frame));
         }
-        self.light_told(queue);
         if let Some(pieces) = moved.pieces {
             queue.write_buffer(&self.data.pieces, 0, bytemuck::cast_slice(pieces));
         }

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/shade, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, ship
+//! uses: falls, falls/lamps, falls/shade, falls/suns, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, ship
 
 var<private> v_at: vec3f;
 
@@ -15,7 +15,7 @@ fn main_() {
   var c: vec3f = v_color;
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   // (In the jumper, what comes in to him there, and its lamps.)
-  let aboard_: bool = inLight() && prs.u_there > 1.5;
+  let aboard_: bool = prs.u_there > 1.5;
   // What stands in the way of the light.
   var open_: f32 = 1.0;
   if (!aboard_) {
@@ -34,10 +34,14 @@ fn main_() {
   if (aboard_) {
     l = fallsAboard_(v_at, n, v_shine_person.w, &its_);
   }
+  var beside_: vec3f = vec3f(0.0);
+  if (!aboard_) {
+    beside_ = besideFalls_(v_at, n);
+  }
   c = person_person(l, n, -way, open_);
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
-  c += reflects(mix(v_paint_person.xyz, v_color, tone(v_paint_person.w - 0.5, 0.002))) * (lampsFall_(v_at - fr.u_eyeAt, n, 0.0, gateFalls_(v_at, n)) + its_);
+  c += reflects(mix(v_paint_person.xyz, v_color, tone(v_paint_person.w - 0.5, 0.002))) * (lampsFall_(v_at - fr.u_eyeAt, n, 0.0, gateFalls_(v_at, n)) + its_ + beside_);
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine_person.xyz + v_air_person.xyz);
   o = vec4f(dithered(c), 1.0);

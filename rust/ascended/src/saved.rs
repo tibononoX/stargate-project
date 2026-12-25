@@ -3,6 +3,7 @@
 //! from the files there, not from what this copy was built with.
 use std::path::{Path, PathBuf};
 
+use desk::saved::{WORMHOLE, Way};
 use sound::own::Own;
 use world::saved::{Saved, file_of, rows_of};
 
@@ -31,8 +32,16 @@ pub fn write(root: &Path, family: &str, thing: &str, saved: &Saved) -> Result<Pa
 /// One of the sound's own families (`sound::own`), a thing's numbers as this has them, written whole the same way.
 pub fn write_heard(root: &Path, own: &Own, family: &str, thing: &str) -> Result<PathBuf, String> {
     let numbers = own.numbers_of(family, thing).ok_or(format!("{family}: no {thing}"))?;
-    let m = numbers.into_iter().map(|(n, v)| (n.to_string(), if let [one] = v[..] { serde_json::json!(one) } else { serde_json::json!(v) })).collect();
-    written(root, (family, thing), m)
+    written(root, (family, thing), numbers.into_iter().map(|(n, v)| (n.to_string(), told(&v))).collect())
+}
+/// A group of the wormhole's own numbers (`desk::saved::Way`), written whole the same way.
+pub fn write_way(root: &Path, way: &Way, thing: &str) -> Result<PathBuf, String> {
+    let numbers = way.of(thing).ok_or(format!("{WORMHOLE}: no {thing}"))?;
+    written(root, (WORMHOLE, thing), numbers.into_iter().map(|(n, v)| (n.to_string(), told(&v))).collect())
+}
+/// One number, or a list of them.
+fn told(v: &[f64]) -> serde_json::Value {
+    if let [one] = v { serde_json::json!(one) } else { serde_json::json!(v) }
 }
 /// Beside, then renamed over.
 fn written(root: &Path, (family, thing): (&str, &str), m: serde_json::Map<String, serde_json::Value>) -> Result<PathBuf, String> {

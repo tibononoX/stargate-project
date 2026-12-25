@@ -54,21 +54,12 @@ fn main_() {
   let pushed: vec3f = trodden_(p, y, a_form.x);
   let near: f32 = pushed.z * (1.0 - smoothstep(0.3, 0.9, a_form.x));
   lean += pushed.xy * 1.6;
-  // (Pressed down under the puddle jumper parked by the gate, as where one stands, out from under its middle: under its belly no higher than it, under its
-  // ramp once down flat on the ground; never into its cabin. Turned half a turn, its nose along -z: SHIP_GRASS.)
-  // (Into its own frame, turned as it stands, u_shipYaw its yaw's cosine and sine: glShip.ts intoShip.)
-  let d: vec2f = p - fr.u_shipAt.xy;
-  let s: vec2f = vec2f(fr.u_shipYaw.x * d.x - fr.u_shipYaw.y * d.y, fr.u_shipYaw.y * d.x + fr.u_shipYaw.x * d.y);
-  let aside: f32 = 1.0 - smoothstep(1.81 - 0.1, 1.81 + 0.15, abs(s.x));
-  let hull: f32 = aside * smoothstep(-2.62 - 0.15, -2.62 + 0.1, s.y) * (1.0 - smoothstep(4.56 - 0.1, 4.56 + 0.15, s.y));
-  let ramp: f32 = aside * fr.u_shipAt.z * smoothstep(-5.08 - 0.15, -5.08, s.y) * (1.0 - smoothstep(-2.62, -2.62 + 0.2, s.y));
-  var pressed: f32 = max(hull, ramp);
-  let cap: f32 = select(0.30, mix(0.03, 0.43, clamp((s.y - -5.08) / 2.46, 0.0, 1.0)), ramp > hull);
+  let ship: vec3f = underShip_(p);
+  let cap: f32 = ship.y;
   // (Only what is taller than what is over it is bent: as much as it is.)
-  pressed *= clamp(1.0 - cap / max(tall, 1e-3), 0.0, 1.0) * 2.0;
-  pressed = min(pressed, 1.0);
-  lean += vec2f(sign(-s.x + 1e-3), 0.0) * pressed * 1.6;
-  tall = mix(tall, min(tall, cap), min(1.0, max(hull, ramp)));
+  let pressed: f32 = min(ship.x * clamp(1.0 - cap / max(tall, 1e-3), 0.0, 1.0) * 2.0, 1.0);
+  lean += vec2f(sign(-ship.z + 1e-3), 0.0) * pressed * 1.6;
+  tall = mix(tall, min(tall, cap), min(1.0, ship.x));
   let bend: f32 = up * up * tall;
   // (A stem's stalk thin; its head's triangle wide enough for the head cut out of it, a plain blade's corners 1.15 out as wide as a bent one's: heads.wgsl.)
   let form: f32 = grassRow(kind, 4).w;
@@ -83,9 +74,13 @@ fn main_() {
   v_at = vec3f(p.x, y - 0.01, p.y) + vec3f(-to.y, 0.0, to.x) * a_blade.x * wide * shape * select(1.0 - up * 1.5 * grassRow(kind, 2).w, 1.0, stem && head) * twist + vec3f(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
   v_ground_blades = normalize(vec3f(a_lie.x, sqrt(max(0.0, 1.0 - dot(a_lie.xy, a_lie.xy))), a_lie.y));
   v_fade = a_lie.z;
-  v_out = normalize(v_ground_blades + 0.25 * vec3f(to.x, 0.0, to.y));
+  // (Folded along its middle: one half of it turned to the light, the other away.)
+  v_out = normalize(v_ground_blades + 0.25 * vec3f(to.x, 0.0, to.y) + 0.45 * sign(a_blade.x) * vec3f(-to.y, 0.0, to.x));
   // (Darker at its foot, lighter at its tip, a field of them its ground's colour.)
-  v_color = a_tone.xyz * mix(0.74, 1.22, up) * (0.94 + 0.12 * fract(w_ * 5.7));
+  v_color = a_tone.xyz * (0.94 + 0.12 * fract(w_ * 5.7));
+  // (Each a little its own: yellower or bluer, as light on the whole.)
+  let hue_: f32 = 2.0 * fract(w_ * 41.3) - 1.0;
+  v_color *= vec3f(1.0 + 0.07 * hue_, 1.0 - 0.01 * hue_, 1.0 - 0.16 * hue_);
   // (Straw where it is dead; a stem's head at its tip.)
   if (dead) {
     v_color = mix(v_color, grassRow(kind, 3).xyz * mix(0.85, 1.1, up), 0.7);
@@ -96,8 +91,9 @@ fn main_() {
     let its_: vec3f = grassRow(kind, 4).xyz * pow(ripe_, vec3f(1.1 * (fract(w_ * 23.7) - 0.5))) * (0.86 + 0.28 * fract(w_ * 9.1));
     v_color = mix(v_color, its_, select(0.25 * up, 0.9, head || up > 0.99));
   }
+  v_color *= swardLit_(a_form.x, a_tone.w, select(up, max(up, 0.85), head));
   v_thin_blades = up;
-  let with_: Carries_ = carries_(v_at, 30.0);
+  let with_: Carries_ = carries_(v_at);
   v_air_blades = with_.air;
   v_shine_blades = with_.shine;
   // (Blades stand: they turn a side to the gate.)
@@ -108,6 +104,19 @@ fn main_() {
   v_orange = t2_;
   // (A blade past those of the six its kind shows: left out.)
   gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(v_at, 1.0), a_blade.z * 6.0 + 0.5 < k1.w);
+}
+
+// How much a tuft at `p` is pressed, how high what is over it stands, m, how far aside of the ship's middle it is.
+fn underShip_(p: vec2f) -> vec3f {
+  // (Pressed down under the puddle jumper parked by the gate, as where one stands, out from under its middle: under its belly no higher than it, under its
+  // ramp once down flat on the ground; never into its cabin. Turned half a turn, its nose along -z: SHIP_GRASS.)
+  // (Into its own frame, turned as it stands, u_shipYaw its yaw's cosine and sine: glShip.ts intoShip.)
+  let d: vec2f = p - fr.u_shipAt.xy;
+  let s: vec2f = vec2f(fr.u_shipYaw.x * d.x - fr.u_shipYaw.y * d.y, fr.u_shipYaw.y * d.x + fr.u_shipYaw.x * d.y);
+  let aside: f32 = 1.0 - smoothstep(1.81 - 0.1, 1.81 + 0.15, abs(s.x));
+  let hull: f32 = aside * smoothstep(-2.62 - 0.15, -2.62 + 0.1, s.y) * (1.0 - smoothstep(4.56 - 0.1, 4.56 + 0.15, s.y));
+  let ramp: f32 = aside * fr.u_shipAt.z * smoothstep(-5.08 - 0.15, -5.08, s.y) * (1.0 - smoothstep(-2.62, -2.62 + 0.2, s.y));
+  return vec3f(max(hull, ramp), select(0.30, mix(0.03, 0.43, clamp((s.y - -5.08) / 2.46, 0.0, 1.0)), ramp > hull), s.x);
 }
 
 // How much slimmer a head is near the eye than its kind's leaves' breadth makes it: no wider there than an ear on a leaf of 24 mm, its pictures' width by 18 m

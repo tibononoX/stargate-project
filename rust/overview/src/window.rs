@@ -495,6 +495,14 @@ impl Program {
                 turns::pause(&self.place.turns, on, now()).ok();
                 self.look();
             }
+            Asked::Heard(on) => {
+                turns::hear(&self.place.turns, on, now()).ok();
+                self.look();
+            }
+            Asked::Seen(on) => {
+                turns::show(&self.place.turns, on, now()).ok();
+                self.look();
+            }
             Asked::Mode(mode) => {
                 turns::pick(&self.place.turns, mode, now()).ok();
                 self.look();

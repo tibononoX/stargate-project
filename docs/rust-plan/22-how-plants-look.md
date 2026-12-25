@@ -1,6 +1,6 @@
 # 22. How plants look: at home on the new ground, at no more a frame
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Researched on 2026-12-24 and agreed by the owner the same day, all five choices as recommended; no step is started.** The owner: "Have a high intensity research
+Part of [RUST_PLAN](../RUST_PLAN.md). **Researched on 2026-12-24 and agreed by the owner the same day, all five choices as recommended; all of its steps given the owner's word on 2026-12-25 ("you have my go ahead to do it all"): PL1 and PL2 are done, PL3 but for its bark, PL4 begun.** The owner: "Have a high intensity research
 on how we can improve our current vegetation's look, to make it more inline with [the Rust game's] new ground details, all while staying cheap enough to be playable". Docs only: nothing was built, run or
 timed for it. It builds on [the ground](20-the-ground.md) (its parts 8, 9 and 10), [the plant maker](../PLANT_MAKER_PLAN.md) and [the new light](15-the-new-light.md).
 
@@ -81,4 +81,21 @@ back (not found); whether the plants' programs can read the ground's layers (not
 - 2026-12-24: researched and written by Doc - High Intensity, for Doc - Research and plans to read first.
 - 2026-12-24, later: read against the code by Doc - Research and plans. One claim put right: the light rule makes plants stronger in colour, hardly brighter (worked out from the formulas, not measured), so
   "much brighter than the ground" is likely the leaves' own colours, for PL1 to measure. Broad shade under woods is there already; what lacks is shade at one plant's scale.
+- 2026-12-25, begun: the owner's go-ahead for the whole of it, one step after the other. What it waited for is there: the new light has the owner's yes (the switch goes as World - New light merges it), G14 and the ground's
+  textures are in the game.
+- 2026-12-25, **PL2 done**: no stronger colours, the yellow-green glow only where the sun is behind the leaf; leaves painted as light as before, since they give back a real leaf's tenth (PL1). One text for leaves, crowns and far woods (`world/rules/falls/leaves.wgsl`).
+- 2026-12-25, **PL3's bushes**: the light left inside kept at each corner, their two tones by it, a tone a leaf, worn tips, a fold and faint veins, the ground darker under them. Two things built otherwise than planned: the inside of a leaf is a **formula, not a
+  painted sheet** (14 MB less on the card, nothing to paint as a world is made); the **shade on the ground is laid each frame** from the plant's own pictures seen from above, not in the ground's kept rings, which G14 would have painted (it moves with a
+  plant's year, and costs nothing as one walks). Their stems' bark comes with the trees' (PL5), one maker for both.
+- 2026-12-25, **PL5's bark built**, for trees and bushes both: five pictures painted as a world is made (ridges, plates, peeling, smooth, strings), chosen and scaled by each species' own numbers; the net of drawn lines and its noises are gone
+  (`draw/shaders/bark.wgsl`, `draw/shaders/stones/looks/bark/`). Colours, kinds, rings, dashes, lichen and moss as they were, the moss in the furrows first. The owner on its pictures, 2026-12-25: "Yes, put it in". `world/examples/plants.rs` now also tells
+  a trunk of each kind and where to stand before it. The crowns' leaves with it: the bushes' own rule (a tone a leaf, worn tips, veins, a fold half as
+  strong), those out in the sun a little paler, those inside deeper (`shrubs.wgsl` `sunned_`), in a tree's own pictures from afar too. The strings' picture is there for dead wood and climbers (PL6).
+- 2026-12-25, **PL6 built** (`draw/shaders/folded.wgsl`): climbers' leaves, fronds and big leaves folded, a few thin pale side veins, a climber's leaf in twenty browned; ropes and dead wood in the bark's strings. Looked at close: cacti and mushrooms
+  needed nothing (a cap is dark under already), small plants keep their own cut and tone. Next: the time of PL5 and PL6 (`desk --tries --time`, once timings are allowed), which says whether PL7 pays; PL8 waits for the ground's gloss (G6).
+- 2026-12-25, **PL4 done**: a blade's foot in its sward's shade, its fold, a hue of its own, the cards by the same rule and their cover kept through their smaller sizes. The turn at 32 m looked at with blades and cards marked in two
+  colours, a wood's meadow from the boots, 12 m and 60 m up: no line. The low sward is the ground's own grass (`ground/sward.wgsl`), there since the new grounds; a heath's keeps its colour from 3 m to 60 m up. A crease in the cards' pictures
+  was left out: a blade is under a pixel wide where they begin.
+- 2026-12-25, **PL1 done**: its costs and what plants give back are in [part 5](22-how-plants-look/05-what-it-costs.md). The next to begin is the bark (PL5, for trees and bushes both), since it gives time back: `grownBark` (`draw/shaders/made/flora.wgsl`), sheets as the ground's.
+- PL1 was timed with `desk --tries`, one start of the game with several versions of its shaders, and today's look is shown beside a proposition the same way, in the game's own views: no new part of the Nature Viewer for it.
 - 2026-12-24, agreed: all five choices, and that it be built on top of the light and the ground: [part 7](22-how-plants-look/07-on-the-light-and-the-ground.md), its row in [RUST_PLANS](../RUST_PLANS.md), its steps named PL1 to PL8 (they were V1 to V8, names "Speed" has already).

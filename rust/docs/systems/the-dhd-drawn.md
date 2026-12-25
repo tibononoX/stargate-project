@@ -22,9 +22,9 @@ The DHD where it stands beside its gate, drawn as today's Play in 3D draws it (`
 - `forms/tests/dhd_picture.rs`
 - `tools/today/symbols.mjs`
 
-**Door**: `draw::dhd`: `Dhd` (`tell`), `put` (a uniform laid by today's name), `BLOCK`, `SYMBOLS`; `Scene::dhd_put` (its model, its symbols' picture, room for its block), `dhd_has`, `dhd_told`, `dhd_cast`. `desk::dhded`: `Dhded` (`new`, `beat`, `keys`, `look`, `triangles`). `forms::dhd::told`: `told` and `draws` (`Now`, `Light`, `Foot`, `Ranges`, `Kind`, `Draw`, `Room`, `Sink`, `Table`), `DhdLights` (`step`, `shine`), `Look`, `Spot`, `key_places`, `place_at`, `SPOT`, `put`, `put_whole`, `view`, `strong_of`. `forms::dhd::picture`: `symbol_picture`, `smaller`, `Picture`, `letter_outline`, `letter_turned`, `origin_lines`, `fitted`, `told_box`.
+**Door**: `draw::dhd`: `Dhd` (`tell`), `put` (a uniform laid by today's name), `BLOCK`, `SYMBOLS`; `Scene::dhd_put` (its model, its symbols' picture, room for its block), `dhd_has`, `dhd_told`, `dhd_cast` (onto one of the suns' maps). `desk::dhded`: `Dhded` (`new`, `beat`, `keys`, `look`, `triangles`). `forms::dhd::told`: `told` and `draws` (`Now`, `Light`, `Foot`, `Ranges`, `Kind`, `Draw`, `Room`, `Sink`, `Table`), `DhdLights` (`step`, `shine`), `Look`, `Spot`, `key_places`, `place_at`, `SPOT`, `put`, `put_whole`, `view`, `strong_of`. `forms::dhd::picture`: `symbol_picture`, `smaller`, `Picture`, `letter_outline`, `letter_turned`, `origin_lines`, `fitted`, `told_box`.
 
-Door sum: `e2231efa`
+Door sum: `d16d6dae`
 
 ## In and out
 

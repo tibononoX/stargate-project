@@ -192,7 +192,9 @@ impl Screen {
             let (name, value) = if what == "label" && name.is_empty() { (value, String::new()) } else { (name, value) };
             self.controls.push(Control { id: id.0, what, name, value, row, at, clicks: clicks && what_clicks(n.role()), dimmed: n.is_disabled() });
         }
-        let by = |c: &Control| c.at.map_or((i32::MAX, 0, c.id), |[l, t, ..]| (t as i32 / 6, l as i32, c.id));
+        // (Those out of sight after the others, as they are laid out.)
+        let laid: HashMap<u64, [f32; 4]> = tree.nodes.iter().filter_map(|(id, n)| Some((id.0, place(n, ppp)?))).collect();
+        let by = |c: &Control| c.at.or(laid.get(&c.id).copied()).map_or((true, i32::MAX, 0, c.id), |[l, t, ..]| (c.at.is_none(), t as i32 / 6, l as i32, c.id));
         self.controls.sort_by_key(by);
     }
 
@@ -250,6 +252,11 @@ impl Screen {
             (None, [one], _) | (None, _, [one]) => Ok(*one),
             (None, all, _) => Err(format!("{0} named \"{name}\": {1}; say which, 1 to {0}", all.len(), all.iter().map(Found::told).collect::<Vec<_>>().join("; "))),
         }
+    }
+
+    /// The control of this number (`Found::id`), wherever it has been scrolled to since.
+    pub fn numbered(&self, id: u64) -> Option<Found<'_>> {
+        self.controls.iter().find(|c| c.id == id).map(Found::Control)
     }
 
     /// Whether these words are drawn, or name a control or its value.
@@ -456,6 +463,8 @@ mod tests {
         p.screen.controls.push(other);
         assert!(p.screen.named("Row 30", None).is_ok_and(|f| f.at().is_some()) && p.screen.named("Row 30", Some(1)).is_ok_and(|f| f.at().is_none()));
         p.screen.controls.pop();
+        let rows: Vec<usize> = p.screen.controls.iter().filter(|c| c.at.is_none()).filter_map(|c| c.name.strip_prefix("Row ")?.parse().ok()).collect();
+        assert!(rows.len() > 3 && rows.is_sorted(), "those out of sight told as they are laid out: {rows:?}");
         p.pass(vec![into_view(id.expect("a control"))]);
         for _ in 0..40 {
             p.pass(vec![]);

@@ -22,7 +22,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   hold W, release W  held till let go of (release: all of them)
   type \"3000\"       typed
   turn 40 -5 [1]    the view turned right and up, degrees, over so many seconds, by the mouse, while it is caught
-  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat
+  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat, \"the sun\"
   mouse 300 -20 [1] the mouse moved so far right and down, as the device counts
   point 812,300     the pointer put there, px of the window; point \"Grass\": on what is so named
   click [right|double] [812,300 | \"Grass\" 2]   pressed there, or where the pointer is
@@ -30,7 +30,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   wheel -3          turned, lines
   pick \"Page\" \"Cacti\"   one of a dropdown's: opened, then clicked
   set \"Height\" 2.5  a bar moved till its figure is that one (a length in m); set \"Height\" 40%: so far along it
-  wait 2            seconds; wait settled [120]: till all is in round the eye; wait \"Saved\" [10]: till it is on the screen; wait no \"Saved\" [10]
+  wait 2            seconds, 60 at the most; wait settled [120]: till all is in round the eye; wait \"Saved\" [10]: till it is on the screen; wait no \"Saved\" [10]
   here [all]        where one is, what stands round one, what F would do; all: the frames' figures, the clock and the like too
   screen [all | \"words\"]  the same, then the screen as text, its controls and its words (all: the compass's too); or its lines with those words alone
   shot a.png [view] the window's picture, or the view's alone, written in the folder the orders come from
@@ -53,11 +53,16 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     now. \"Past a jumper\", \"An owl, in a wood\": the places where one thing is heard. A copy given orders is silent
   sounds woods.png [\"Woods\" \"Dawn\" \"30 s\"]   the same, then a minute of it (or so long) written: its sound (.wav), its picture in time and
                     by pitch, its figures (.txt)
-  wormhole \"Earth\" \"Chulak\" \"6.2 s\"   the editor's Wormhole Viewer: that trip held at that moment (or \"the stars\", \"all white\", \"from 3 s to 5 s\" over and over; none:
-                    played), all else as the game has it but for the words of its tab (\"takes 12 s\", \"Half as fast\", \"less motion\", \"Speed 30\"); no words: as it is
+  wormhole \"Earth\" \"Chulak\" \"6.2 s\"   the editor's Wormhole Viewer: that trip held at that moment (or \"-0.4 s\", before one is taken, \"into the water\", \"the stars\", \"the blue bands\", \"all white\",
+                    \"out of the water\", \"from 3 s to 5 s\" over and over; none: played), all else as the game has it but for the words of its tab (\"takes 12 s\",
+                    \"Half as fast\", \"less motion\", \"Speed 30\"), and at the water \"from behind\", \"looking -40 5\" (to the right, up), \"the eye at 2.6 1.7 -0.5\" (aside, high,
+                    before it), \"its streaks #80ccea\"; no words: as it is
+  wormholes in.png [\"-0.4 s\" \"the stars\" \"from behind\"]   those moments of it on one sheet, from one start (none named: nine, from half through the water to out of it): each at
+                    the gate's water at noon, in low sun and at midnight, the tunnel's once; its other words as wormhole's; then all as it was
   sound             in the game: what is heard now, each sound's loudness and where it is (the first time: it is heard from then on, by no device)
   sounds trip.wav   in the game: all that was heard since the last time, written, and how loud it was
-  close             the program closed";
+  stay 10           kept open so many minutes with no order (else it closes by itself after 3), 30 at the most
+  close             the program closed: heard at once if it is sent alone, whatever is in hand; the last of a list, done even if one before it goes wrong";
 
 /// A place of the window: px, or what is so named (which of several, from 1).
 #[derive(Clone, Debug, PartialEq)]
@@ -141,9 +146,15 @@ pub enum Order {
     Sounds(Vec<String>, PathBuf),
     /// Its Wormhole Viewer's trip shown, as its tab's words say.
     Wormhole(Vec<String>),
+    /// Several moments of it, those at the water by three lights, on one sheet; each by itself in a folder of its name.
+    Wormholes(Vec<String>, PathBuf),
+    /// How long it is kept open with no order, s.
+    Stay(f64),
     Close,
 }
 
+/// Seconds waited for by their number, at the most: one of 300, meant as frames, left the game standing still on its owner's screen (2026-12-25).
+const RESTS: f64 = 60.0;
 /// How long what is waited for may take where nothing is said, s.
 const SETTLES: f64 = 120.0;
 const COMES: f64 = 10.0;
@@ -278,6 +289,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         },
         "frames" => Order::Frames(w.number().unwrap_or(5.0)),
         "wait" => match w.number() {
+            Some(s) if s > RESTS => return Err(format!("{s} seconds of nothing, {RESTS} at the most: wait for what you need (settled, \"words\", \"the ramp\" down)")),
             Some(s) => Order::Wait(For::Seconds(s), s),
             None if w.word("settled") => Order::Wait(For::Settled, w.number().unwrap_or(SETTLES)),
             None => {
@@ -315,9 +327,20 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         }
         "sound" => Order::Sound(w.rest()),
         "wormhole" => Order::Wormhole(w.rest()),
+        "wormholes" => {
+            let to = w.text("into which file")?;
+            Order::Wormholes(w.rest(), to.into())
+        }
         "sounds" => {
             let to = w.text("into which file")?;
             Order::Sounds(w.rest(), to.into())
+        }
+        "stay" => {
+            let minutes = w.needed("how many minutes")?;
+            if !(0.0..=30.0).contains(&minutes) {
+                return Err(format!("{minutes} minutes: 30 at the most"));
+            }
+            Order::Stay(60.0 * minutes)
         }
         "close" => Order::Close,
         _ => return Err(format!("no order \"{first}\"")),
@@ -504,8 +527,10 @@ mod tests {
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
             ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),
             ("sound Woods \"A wind\"", Order::Sound(["Woods", "A wind"].map(String::from).into())),
+            ("wormholes in.png \"6.2 s\"", Order::Wormholes(vec!["6.2 s".into()], "in.png".into())),
             ("wormhole Earth Chulak \"6.2 s\"", Order::Wormhole(["Earth", "Chulak", "6.2 s"].map(String::from).into())),
             ("sounds w.png Woods Dusk \"30 s\"", Order::Sounds(["Woods", "Dusk", "30 s"].map(String::from).into(), "w.png".into())),
+            ("stay 10", Order::Stay(600.0)),
             ("close", Order::Close),
         ] {
             assert_eq!(one(line), order, "{line}");
@@ -523,6 +548,8 @@ mod tests {
             ("point", "where?"),
             ("point 3", "where?"),
             ("wait", "for what"),
+            ("wait 300", "60 at the most"),
+            ("stay 60", "30 at the most"),
             ("engine", "on, or off"),
             ("sit", "in which seat"),
             ("dial", "which world"),
@@ -552,7 +579,7 @@ mod tests {
     fn each_order_has_its_line_of_help() {
         for word in [
             "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour",
-            "state", "close", "wormhole",
+            "state", "stay", "close", "wormhole",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");
         }

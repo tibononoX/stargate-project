@@ -139,10 +139,6 @@ impl Making {
         }
         self.kept = left.map(|(world, over)| (world, Opens::of(card, over, by_what, by).asked(pool)));
     }
-    /// What is being opened for a scene's picture as it was, no more: asked for again.
-    pub(crate) fn opened_anew(&mut self) {
-        (self.opening, self.kept) = (None, None);
-    }
     /// A frame: what was made taken, its scene opened (`window`: its size and the screen's colours; `by`: the one drawn now, whose programs it draws
     /// with where they are the same), its programs taken as they come.
     pub fn beat(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: &Trust, by: &Scene) -> Result<(), String> {

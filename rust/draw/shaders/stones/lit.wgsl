@@ -1,4 +1,4 @@
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, foot, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/strewn, relief, stones/dressed, stones/faced, stones/kinds, stones/seated
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/strewn, relief, stones/dressed, stones/faced, stones/kinds, stones/seated
 
 // A world's own stone lit, a pixel: as today's rocks are (made/pass_things), in the trees' light as their wood; painted by its kind, in its rock's pictures
 // (stones/dressed), or plain where they are still to be painted; then its polish and its sheen, where its star shines off it.
@@ -59,7 +59,7 @@ fn main_() {
   if (bank_.x > 0.0) {
     c = mix(c, bankLit_(sand_, bankWay_(out_, v_to[1], v_over.x, v_over.y), open_), bank_.x);
   }
-  c += reflects(min(own_, vec3f(1.0))) * lampsFall_(v_at - fr.u_eyeAt, n, 0.0, gateWaved_(v_at, v_blue, v_orange));
+  c += reflects(min(own_, vec3f(1.0))) * (lampsFall_(v_at - fr.u_eyeAt, n, 0.0, gateWaved_(v_at, v_blue, v_orange)) + besideFalls_(v_at, n) * mix(0.5, 1.0, left_));
   c = asSeen(c * v_shine_things.xyz + v_air_things.xyz);
   o = vec4f(dithered(c), 1.0);
 }
