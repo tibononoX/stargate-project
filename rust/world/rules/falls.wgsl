@@ -27,6 +27,22 @@ fn fallsAt_(d: vec3f, high: f32) -> Falls_ {
 fn overGround_(l: Falls_) -> Falls_ {
   return Falls_(l.to, l.direct, l.ambient, fr.u_around * levelLit_(l));
 }
+// Under crowns that close over it by `wood`: the sky's through what gaps they leave, a quarter of it where they close, and what falls on the crowns that their leaves let
+// down to it, by their colour: some 5 % of its red, 9 % of its green, 3 % of its blue (a leaf lets through a tenth of the green, less of the others, and gives back as
+// much, from one to the next). So at noon as bright as today's four fifths of an open sky, and no more blue.
+// (`open_`: how much of the light no hill keeps from those crowns.)
+fn underCrowns_(l: Falls_, wood: f32, open_: f32) -> Falls_ {
+  let over: vec3f = l.direct * (max(l.to.y, 0.0) * open_) + l.ambient;
+  return Falls_(l.to, l.direct, l.ambient * (1.0 - 0.75 * wood) + over * vec3f(0.05, 0.09, 0.03) * wood, l.ground);
+}
+// How closed the crowns are over the ground, by the wood its colours say there (`wood`, as much as `near` shows of them) and by what lies between the trees farther
+// off (`floor`). The colours say none within 24 m of the gate, all of it from 62 (`woodAt_1`), where its trees stand to some 10 m of it: theirs there is told
+// (`fr.u_shut`), and half of all of it where nothing stands, before the gate.
+fn shutOver_(p: vec2f, wood: f32, near: f32, between: f32) -> f32 {
+  let off: f32 = length(p - fr.u_gateAt - vec2f(0.0, 4.0));
+  let shut: f32 = wood + fr.u_shut * (1.0 - smoothstep(24.0, 62.0, off));
+  return min(1.0, shut * near + between) * mix(0.5, 1.0, smoothstep(8.0, 20.0, off));
+}
 // On level ground, nothing in its way.
 fn levelLit_(l: Falls_) -> vec3f {
   return l.direct * max(l.to.y, 0.0) + l.ambient;

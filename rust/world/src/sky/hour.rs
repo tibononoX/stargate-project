@@ -96,7 +96,7 @@ pub struct Aurora {
     pub night: V3,
     /// What it gives the land, a share of its star's light now; the same, by itself.
     pub land: V3,
-    sent: V3,
+    pub(super) sent: V3,
     pub from: V3,
     pub sky: V3,
 }

@@ -183,7 +183,7 @@ fn main_() {
   if (v_part_dhd != 6) {
     let way: vec3f = LAMP + vec3f(0.0, 0.05, 0.0) - v_at;
     // (As strong as it is told; in light, as the dome is bright.)
-    let strong_: f32 = select(1.0, lampSeenAs_(LAMP_PAINTED_, LAMP_CD_), inLight());
+    let strong_: f32 = select(1.0, lampStrong_(), inLight());
     seen += (c + 0.012) * vec3f(1.0, 0.41, 0.09) * strong_ * (0.12 * dh.u_dome.x + dh.u_dome.y) * exp(-max(0.0, length(way) - 0.1) * 8.0) * max(0.0, 0.35 + dot(n, normalize(way)));
   }
   // (Its lights come through the air better than it does.)
@@ -191,7 +191,7 @@ fn main_() {
   seen += c * lampsFall_(v_world - fr.u_eyeAt, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.0, gateFalls_(v_world, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n)));
   let seen_: vec3f = asSeen(seen * v_shine_dhd.xyz + v_air_dhd.xyz);
   if (inLight()) {
-    o = vec4f(dithered(seen_ + glows_(glow, LAMP_PAINTED_, LAMP_CD_) * v_shine_dhd.xyz), 1.0);
+    o = vec4f(dithered(seen_ + glows_(glow) * v_shine_dhd.xyz), 1.0);
     return;
   }
   o = vec4f(min(seen_ + glow * (1.0 - 0.5 * v_air_dhd.w), vec3f(1.0)), 1.0);

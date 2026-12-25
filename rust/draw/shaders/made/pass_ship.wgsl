@@ -28,6 +28,7 @@ fn main_() {
     o = vec4f(glow, 0.0);
     return;
   }
+  sunShip_ = shipOpen_(v_hull, v_chart, v_shine_ship.w);
   var mat: i32 = i32(v_how_ship.x + 0.5);
   var n: vec3f = normalize(v_normal);
   var col: vec3f = v_colour;
@@ -44,7 +45,7 @@ fn main_() {
     let r: vec3f = reflect(-v, n);
     let tint: f32 = 0.2;
     // (The sky_ship and the ground in it as bright as they light level ground; the star's glint as a mirror's, a rough one's; its own tint lit by the sky_ship.)
-    let seen_ship: vec3f = sky_ship(r) + fallsShip_().direct * pow(max(dot(r, fallsShip_().to), 0.0), 400.0) * 64.0 * v_shine_ship.w;
+    let seen_ship: vec3f = sky_ship(r) + fallsShip_().direct * pow(max(dot(r, fallsShip_().to), 0.0), 400.0) * 64.0 * sunShip_;
     let shows: f32 = mirror + tint * (1.0 - mirror);
     o = vec4f(seen__ship(seen_ship * mirror + reflects(col) * (open__ship(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
     return;

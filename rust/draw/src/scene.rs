@@ -136,6 +136,7 @@ impl Scene {
         }
         programs.ask(device, pool, &trust, None);
         let mut data = Data::new(device, queue, &given)?;
+        data.no_shade_in_the_air(device);
         if !beside_only {
             data.grass(device);
         }
@@ -231,6 +232,7 @@ impl Scene {
 
     pub(crate) fn regroup(&mut self, device: &wgpu::Device) -> Result<(), String> {
         self.groups = grouped(device, &self.programs, &Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] })?;
+        self.ship_regrouped(device)?;
         // (The sky's own numbers' group with them, as on a new size: else its pass reads the land's from then on.)
         self.sky_group(device)
     }
@@ -275,6 +277,7 @@ impl Scene {
             self.pictures = Pictures::new(device, queue, from.pictures.size, (false, self.new_light)).ok_or("no pictures")?;
             self.glow_sized(device, from.glows())?;
             self.regroup(device)?;
+            self.air_shade_made(device)?;
         }
         if let (Some(kept), Some(into)) = (from.pictures.view(Res::History), self.pictures.view(Res::History))
             && from.pictures.size == self.pictures.size
@@ -306,6 +309,7 @@ impl Scene {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
         let mut data = Data::new(device, queue, &given)?;
+        data.no_shade_in_the_air(device);
         if self.data.has_grass() {
             data.grass(device);
         }

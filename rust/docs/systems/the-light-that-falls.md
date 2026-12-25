@@ -12,11 +12,14 @@ What light falls on a place, one text for all that is drawn: the strongest light
 - `world/rules/falls/lamps.wgsl`
 - `world/rules/falls/leaves.wgsl`
 - `draw/shaders/falls/ship.wgsl`
+- `sim/src/lamps.rs`
+- `desk/src/small_lamps.rs`
+- `sim/tests/lamps.rs`
 - `draw/shaders/carries.wgsl`
 
-**Door**: in the shaders, `Falls_` and who makes one: `fallsHere_`, `fallsAt_`, `overGround_`, `fallsShip_`; what stands in its way: `openAt`, `hillOpen_`, `landOpen`, `seaOpen`; the lamps': `lampsFall_`, `lampsBare_`, `gateOn` with `gateWaved_`, `gateFalls_`; the answers many share: `plainLit_`, `thinLit_`, `litTree`, `litLight`; `carries_`.
+**Door**: `sim::lamps` (a small lamp told: `Lamp`; `block`: all of them as the card has them, `Block`; `reach`, `face_reach`: how far a light shows; `light_at`, `asked`: the shader's own sum, for a test). In the shaders, `Falls_` and who makes one: `fallsHere_`, `fallsAt_`, `overGround_`, `fallsShip_`, `underCrowns_`; what stands in its way: `openAt`, `hillOpen_`, `landOpen`, `seaOpen`, `standsOpen_`, `shipOpen_`; the lamps': `lampsFall_`, `lampsBare_`, `gateOn` with `gateWaved_`, `gateFalls_`; the answers many share: `plainLit_`, `thinLit_`, `litTree`, `litLight`; `carries_`.
 
-Door sum: `4fd0bfc1`
+Door sum: `384d9f6d`
 
 ## In and out
 
@@ -25,15 +28,20 @@ In: the frame's block (`fr.u_direct`, `u_ambient`, `u_groundLight`, `u_sunTo`), 
 ## How it is built
 
 - **Which light**: `fallsHere_`, where the eye is, for what stands near it; `fallsAt_`, at a way of the planet and a height, for the land lit pixel by pixel and all that is seen as part of it from afar; `fallsShip_`, where the jumper is, in the air or out of it. The same four numbers, so that a sum is written once for all three.
-- **What stands in its way**: `openAt`, the sun's pictures (two round the eye, one of what stands far and tall), and how far they hold the place (`sunMapped_`: past them a pass has a shade of its own for what stands close); the land's shadow, `hillOpen_` at a corner (yes or no at four points, so far up from it), `landOpen` at a pixel of the land, softened, `seaOpen` on level water.
+- **What stands in its way**: `openAt`, the sun's pictures (two round the eye, one of what stands far and tall), and how far they hold the place (`sunMapped_`: past them a pass has a shade of its own for what stands close); the land's shadow, `landOpen` at a pixel of the land, softened, `seaOpen` on level water, `hillOpen_` at a corner (with the new light as `landOpen`; without, yes or no at four points, so far up from it).
+- **The jumper** is in the sun's near picture itself: `shipOpen_` asks for what stands in its light from where that light has left the box that holds it (`standsOpen_`); while it moves, of the wide picture alone, which it is never in. Its own shade on itself is its own picture's (`sunny_ship`). With the new light only.
+- **Who sits in it** is lit by what comes in to him and by its lamps, the sum the cabin's walls have (`fallsAboard_`, `shutIn_`, in `made/flora.wgsl`). With the new light only.
+- **The ground under closed crowns** (`underCrowns_`): a quarter of the sky's light, and what the leaves let through, by their colour. With the new light only.
 - **The lamps**: the flashlight or the headlight, the gate's disc, plume and chevrons, molten rock. The gate's in two halves for what is drawn by the thousand: `gateOn` at a corner, `gateWaved_` at a pixel, its waves thrown over it. `lampsBare_` is the land's, whose molten rock lights it by itself.
+- **The small lamps** (`lampsNear_`, `sim::lamps`; with the new light only): the chevrons, and whatever else is told in the one list (`Flown::lamps_told`), 128 at most, each lighting as far as its light shows (`reach`). The ground they light is cut in 24 x 24 boxes, each with the list of its own, a bit a lamp: a place asks those alone. The disc and the kawoosh, which are no points, are asked for as far as theirs shows (`as_far_as_it_shows`). Without it, today's: nine chevrons, 100 m.
 - **`carries_`**: what goes from a corner to its pixels with it: the air between it and the eye, and the hills' shade.
 - **In this order**: `openAt` before `sunMapped_`, the lamps before `asSeen` (which reads how much brighter they truly are).
-- Two tell their light on the processor, and are told it here as numbers: the DHD (`dh.u_light`, `u_shade`, by `forms/src/dhd/told.rs`) and the gate's engraved lines (`sim`'s `seen_grey`).
+- Two tell their light on the processor, and are told it here as numbers: the gate's engraved lines (`sim`'s `seen_grey`), and without the new light the DHD (`dh.u_light`, `u_shade`, by `forms/src/dhd/told.rs`), which with it is lit as the gate beside it (`stone_gate`).
 
 ## What is modular
 
 - **A light more, or a shade more** (a second sun, a cloud's shadow): here alone, for all.
+- **A lamp more** (a fire, a torch in a wall): a `Lamp` pushed in the list by `lamps_told`, told as open as the eye is (`used_to`).
 - **A material**: a sum of its own out of a `Falls_`, in its own program. It asks for its light, never for the numbers.
 - **A leaf's own slope and shade**: `litTree`'s `its`, nought for all yet, for [how plants look](../../../docs/rust-plan/22-how-plants-look/07-on-the-light-and-the-ground.md).
 
@@ -52,4 +60,4 @@ The same sums as before it, in one text, and the same time: with the switch off,
 
 ## State
 
-Step L3a of the plan. What still differs from one thing to the next (the jumper takes no shade but the hills', the DHD is painted in two tones): L3b.
+Steps L3a and L3b of the plan. L3b's are with the new light alone.
