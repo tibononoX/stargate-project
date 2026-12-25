@@ -180,7 +180,7 @@ Built on 2026-12-25 ([the land's shadow](../../../rust/docs/systems/the-lands-sh
 
 ## The open gate by day
 
-The owner, 2026-12-25, of L2c's gate, with a clip of the show: "Gate's chevrons and event horizon itself looks too dim during the day (it should clearly emit light and be stronger than this)"; then "Don't touch the
+The owner, 2026-12-25, of L2c's gate, with a clip of the show (SG-1 9.03; kept in their references, `clips/gate-opening-by-day_gate.mkv` and three of its frames, for the light and not the colour): "Gate's chevrons and event horizon itself looks too dim during the day (it should clearly emit light and be stronger than this)"; then "Don't touch the
 color of the event horizon itself tho".
 
 - **What was wrong**: by day each lamp was drawn by the little it casts (their dimming of 2026-12-20), so the pool was lit water, a dull blue with grey glints; and that went against [LOOK_RULES](../../LOOK_RULES.md):
@@ -194,7 +194,9 @@ color of the event horizon itself tho".
   | The show | 0.50 | 0.38 | 0.23 | 0.09 |
   | L2c's | 0.16 | 0.09 | 0.03 | 0.02 |
   | Today's | 0.56 | 0.30 | 0.11 | 0.05 |
-  | 1.6 times | 0.65 | 0.39 | 0.17 | 0.08 |
-  | 2.5 times | 0.74 | 0.46 | 0.22 | 0.11 |
+  | Twice, as built | 0.64 | 0.40 | 0.19 | 0.09 |
 
-- **Its colour**: the shares of red, green and blue in the pool's light are today's within 2 of a hundred, ring by ring (L2c's were off by up to 6). Held by a test, with its strength (`desk/tests/light.rs`).
+- **Its colour**: the eye's curve pales what is bright (twice the light alone moved the blue by 4 of a hundred), so what is made stronger is the light the screen gives, its red, green and blue in the painting's own
+  proportions: within 1.2 of a hundred of today's, ring by ring (L2c's were off by up to 6). Held by a test, with its strength (`desk/tests/light.rs`).
+- **No shadow on it** (the owner, 2026-12-25: "it is emitting light, can't be shadowed"): L2c's took the sun's light, so the ring's shadow fell on it. Its shader asks for no sun, no sky and no shade now, and a test
+  holds that it never does again, nor the kawoosh's (`draw/src/glow.rs`).

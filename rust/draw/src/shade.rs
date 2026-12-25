@@ -37,12 +37,14 @@ pub(crate) fn picture(device: &wgpu::Device, name: &str, side: usize) -> wgpu::T
     t.create_view(&Default::default())
 }
 
-/// None of the land's shade in the far air, till a new light's scene has a picture of it (`Scene::air_shade_made`): a point, and a block of noughts.
-pub(crate) fn none_in_the_air(device: &wgpu::Device, data: &mut Data) {
-    let usage = wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST;
-    let size = size_of::<AirSees>() as u64;
-    data.buffers.insert(AIR_SEES.into(), device.create_buffer(&wgpu::BufferDescriptor { label: Some(AIR_SEES), size, usage, mapped_at_creation: false }));
-    data.pictures.insert(AIR.0.into(), picture(device, AIR.0, 1));
+impl Data {
+    /// None of the land's shade in the far air, till a new light's scene has a picture of it (`Scene::air_shade_made`): a point, and a block of noughts.
+    pub(crate) fn no_shade_in_the_air(&mut self, device: &wgpu::Device) {
+        let usage = wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST;
+        let size = size_of::<AirSees>() as u64;
+        self.buffers.insert(AIR_SEES.into(), device.create_buffer(&wgpu::BufferDescriptor { label: Some(AIR_SEES), size, usage, mapped_at_creation: false }));
+        self.pictures.insert(AIR.0.into(), picture(device, AIR.0, 1));
+    }
 }
 
 impl Scene {

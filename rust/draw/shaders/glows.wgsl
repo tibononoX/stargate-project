@@ -14,7 +14,13 @@ const DAY_CD_: f32 = 300.0;
 fn lampStrong_() -> f32 {
   return mix(1.0, BY_DAY_, smoothstep(log(DUSK_CD_), log(DAY_CD_), log(max(fr.u_adapted.y, 1e-6))));
 }
-// Its light where it is painted so. (White held a little under, as `paintedOver` has it.)
+// Its light where it is painted so. (White held a little under, as `paintedOver` has it.) Stronger, it keeps on the screen the colour it is painted: the eye's curve
+// pales what is bright, so its brightest part is given that many times its light, and the others in proportion of what the screen shows of them.
 fn glows_(painted_: vec3f) -> vec3f {
-  return painted(min(painted_, vec3f(0.98))) * lampStrong_();
+  let shows: vec3f = unencoded(min(painted_, vec3f(0.98)));
+  let most: f32 = max(shows.x, max(shows.y, shows.z));
+  if (most <= 0.0) {
+    return vec3f(0.0);
+  }
+  return uncurved(shows * ((1.0 - pow(1.0 - most, lampStrong_())) / most));
 }

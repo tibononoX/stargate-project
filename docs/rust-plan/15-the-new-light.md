@@ -10,7 +10,7 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 - The plan's law since 2026-12-17 ([RUST_PLAN](../RUST_PLAN.md), 7): one light, one scene in linear light, one tone at the end.
 - 2026-12-24, with L1 done: "Continue onto the plan until it's done, you have my green light": the steps follow one another with no question before each; the look itself is still shown for a yes at L5.
 - 2026-12-25, of the open gate by day with the switch on, with a clip of the show: "Gate's chevrons and event horizon itself looks too dim during the day (it should clearly emit light and be stronger than this)"; "Don't touch the color of
-  the event horizon itself tho". **Done the same day** ([part 05](15-the-new-light/05-what-each-step-came-to.md), "The open gate by day").
+  the event horizon itself tho"; "No shadow should show on the event horizon, it is emitting light, can't be shadowed". **Done the same day** ([part 05](15-the-new-light/05-what-each-step-came-to.md), "The open gate by day").
 - 2026-12-14, of the web game's light ([the real sky's plan](../real-sky-plan/07-the-light-where-it-began.md)): "I just want REALISTIC light behavior".
 - 2026-12-20, of the gate ([part 06](06-the-phases.md)): its lights "should be much dimmer than the current webgl version"; "Just make its light behave
   realistically, don't make a special rule for the night, just dim it overall".
