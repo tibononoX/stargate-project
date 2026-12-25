@@ -6,11 +6,11 @@ struct Carries_ {
   air: vec4f,
   shine: vec4f,
 }
-fn carries_(at: vec3f, off: f32) -> Carries_ {
+fn carries_(at: vec3f) -> Carries_ {
   var way: vec3f = at - fr.u_eyeAt;
   let far: f32 = length(way);
   way /= max(far, 0.001);
   var through: vec3f;
   let air: vec4f = airAt(at, way, far, 1.0, &through);
-  return Carries_(air, vec4f(through, hillOpen_(at - fr.u_eyeAt, off)));
+  return Carries_(air, vec4f(through, hillOpen_(at - fr.u_eyeAt)));
 }

@@ -168,27 +168,6 @@ impl Flown {
         worlds_near(at, ahead, &own, bodies, &may, &mut o.near);
         Some(aloft.is_some())
     }
-    /// Every world made ahead, whatever for: neared by ship, past the open gate, opened by its name, made again as it was saved.
-    fn all_ahead(&mut self) -> impl Iterator<Item = &mut Ahead> {
-        let more = [&mut self.trip.ahead, &mut self.opening.ahead, &mut self.remade.ahead];
-        self.others.ahead.all_mut().chain(more.into_iter().flat_map(Making::all_mut))
-    }
-    /// Whether the new light can be turned in the scenes of the worlds made ahead (`Scene::light_ready`), each asked, with what this one's (`scene`) has for it.
-    pub fn light_ready(&mut self, card: &Card, pool: &Pool, scene: &Scene, on: bool) -> Result<bool, String> {
-        let mut ready = true;
-        for a in self.all_ahead() {
-            ready &= a.scene.light_ready(&card.device, pool, on, Some(scene))?;
-        }
-        Ok(ready)
-    }
-    /// It turned in them: what they draw is laid into this one's, in its own numbers, and told to it anew, their pictures being others.
-    pub fn light_turned(&mut self, card: &Card, on: bool) -> Result<(), String> {
-        for a in self.all_ahead() {
-            a.scene.light_turned((&card.device, &card.queue), on)?;
-        }
-        self.others.bound = false;
-        Ok(())
-    }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
         let Ahead { id, world, mut over, scene: mut next, forest, .. } = ahead;
@@ -267,7 +246,7 @@ impl Flown {
         let view = View { walks: false, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
         self.at = At { up: [0.0, 1.0, 0.0], y: 10.0 * self.over.radius(), yaw: 0.0, pitch: 0.0, roll: 0.0 };
         let squares = self.made.squares().ok_or("no world")?;
-        self.over.light.look_at_suns(scene.new_light() && !self.old_suns, self.rays);
+        self.over.light.look_at_suns(!self.old_suns, self.rays);
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         let held = self.clock_held();
         if let (Some(ship), Some(to)) = (&mut self.ship, to)

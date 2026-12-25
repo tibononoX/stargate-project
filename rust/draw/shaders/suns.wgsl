@@ -1,6 +1,6 @@
 //! uses: bound, made/blocks
 
-// The suns as they truly are (world/src/sky/faces.rs `Told`), told with the new light on: each one's disc by its own edge, colour and spots, its corona at an
+// The suns as they truly are (world/src/sky/faces.rs `Told`): each one's disc by its own edge, colour and spots, its corona at an
 // eclipse, a flare on it; its rays in the eye; the eye's own white. All noughts: they are drawn as they were. The sun's first, then the frame's others.
 struct SunFace {
   // Its edge: how fast each colour fades to it (Hestroffer and Magnan's powers); how soft it is, a share of its radius.

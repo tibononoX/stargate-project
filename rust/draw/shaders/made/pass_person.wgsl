@@ -15,7 +15,7 @@ fn main_() {
   var c: vec3f = v_color;
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   // (In the jumper, what comes in to him there, and its lamps.)
-  let aboard_: bool = inLight() && prs.u_there > 1.5;
+  let aboard_: bool = prs.u_there > 1.5;
   // What stands in the way of the light.
   var open_: f32 = 1.0;
   if (!aboard_) {

@@ -1,14 +1,8 @@
-//! The new light's switch (docs/rust-plan/15-the-new-light, `--new-light`, F1): off, each program gives the screen's numbers by itself and they are smoothed, as
-//! today; on, the scene's picture holds light, in the eye's own units, and one pass gives it to the screen at the end (`pass/tone.wgsl`). The same programs draw
-//! both: a number of the frame's block says which (`u_light`, made/globe.wgsl `inLight`), and the frame's list has an end for each (`list::When`).
-use base::bytemuck;
-use base::jobs::Pool;
-
-use crate::bound::made;
+//! The scene's picture holds light, in the eye's own units, and one pass gives it to the screen at the end (`pass/tone.wgsl`; docs/rust-plan/15-the-new-light): the
+//! glow it lays, and what every program is held to so that it is so.
 use crate::data::Data;
 use crate::frame::Aside;
 use crate::glow::Glow;
-use crate::pictures::Pictures;
 use crate::programs::Programs;
 use crate::scene::Scene;
 
@@ -21,49 +15,7 @@ impl Aside {
 }
 
 impl Scene {
-    /// Whether its picture holds light, which one pass gives to the screen at the end.
-    pub fn new_light(&self) -> bool {
-        self.new_light
-    }
-    /// Whether it can be turned so: the programs that draw into its picture are made for one end, by what that holds (`pictures::colour`), and asked for the
-    /// other here, the first time and after a text changed; asked again and again till they are there. Those another scene (`of`) has for that end are its own too.
-    /// One that cannot be made: said, and all of them let go of.
-    pub fn light_ready(&mut self, device: &wgpu::Device, pool: &Pool, on: bool, of: Option<&Scene>) -> Result<bool, String> {
-        if on == self.new_light {
-            return Ok(true);
-        }
-        self.other_end.take_if(|p| !p.of_the_texts_of(&self.programs));
-        let p = self.other_end.get_or_insert_with(|| {
-            let mut p = self.programs.other_end(device, &self.given.kind, self.given.has_near());
-            if let Some(theirs) = of.and_then(|s| s.other_end.as_ref()) {
-                p.share(theirs);
-            }
-            p.ask(device, pool, &self.trust, None);
-            p
-        });
-        let (wrong, waits) = (p.take().1.into_iter().next(), p.waiting());
-        if let Some((name, wrong)) = wrong {
-            self.other_end = None;
-            return Err(format!("{name}: {wrong}"));
-        }
-        Ok(!waits)
-    }
-    /// Turned on or off between two frames, once it is ready to be (`light_ready`): its picture made anew for what it holds then, told to its shaders at once, its
-    /// past, kept in the other's numbers, thrown away.
-    pub fn light_turned(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), on: bool) -> Result<(), String> {
-        if on != self.new_light {
-            let other = self.other_end.take().filter(|p| !p.waiting()).ok_or("the light's other end: its programs are not there")?;
-            self.other_end = Some(core::mem::replace(&mut self.programs, other));
-            self.new_light = on;
-            self.pictures = Pictures::new(device, queue, self.pictures.size, (self.beside_only, on)).ok_or("no pictures")?;
-            self.regroup(device)?;
-            self.air_shade_made(device)?;
-            self.smoothing().anew();
-        }
-        self.light_told(queue);
-        Ok(())
-    }
-    /// How much of the glow round what is brighter than the screen can show is laid, with the light in its picture: 1, as the eye has it; 0, none.
+    /// How much of the glow round what is brighter than the screen can show is laid: 1, as the eye has it; 0, none.
     pub fn glows(&self) -> f64 {
         self.aside.glow.as_ref().map_or(1.0, |g| g.much)
     }
@@ -79,13 +31,6 @@ impl Scene {
             self.aside.glow = Some(Glow::new(device, &self.programs, &mut self.data, much, self.pictures.size)?);
         }
         Ok(())
-    }
-    /// Which it is, told to the blocks its programs read it in, over what a moment has just written there. (On the card alone: a copy of the block made by
-    /// others, for a picture no last pass gives to the screen, holds 0.)
-    pub(crate) fn light_told(&self, queue: &wgpu::Queue) {
-        let (at, on) = (core::mem::offset_of!(made::Frame, u_light) as u64, f32::from(u8::from(self.new_light)));
-        let into = [self.data.buffers.get("fr"), self.whole.as_ref().map(|w| &w.sky)];
-        into.into_iter().flatten().for_each(|b| queue.write_buffer(b, at, bytemuck::bytes_of(&on)));
     }
 }
 
@@ -123,8 +68,8 @@ mod tests {
         for (base, text) in texts() {
             let own = ["shown", "curved", "encoded"].iter().map(|f| calls(text, f, &["shown", "asSeen", "northernSeen_"])).sum::<usize>();
             // (The northern lights are held to their colours before the curve is laid: `northernSeen_`, as `asSeen` a function of its own.)
-            // (`raysLight` asks them what the screen shows bright, and lays nothing.)
-            assert!(own == 0 || base == "tone" || base == "raysLight" || MIX.contains(&base), "{base} lays the eye's curve by itself, {own} times: it ends in dithered(asSeen(light))");
+            // (`rays` asks them what the screen shows bright, and lays nothing.)
+            assert!(own == 0 || base == "tone" || base == "rays" || MIX.contains(&base), "{base} lays the eye's curve by itself, {own} times: it ends in dithered(asSeen(light))");
         }
         for base in MIX {
             assert!(texts().any(|(b, t)| b == base && (calls(t, "shown", &["shown", "asSeen"]) > 0)), "{base} no longer does: off the list");
@@ -173,13 +118,13 @@ mod tests {
             (&["shp.u_direct", "shp.u_ambient", "shp.u_groundLight"], &["fallsShip_"]),
             (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "hillOpen_", "hillOff_", "landOpen", "seaOpen", "standsOpen_"]),
             (
-                &["torch_.torchLight_", "torch_.torchMore_", "gate_.gateDisc_", "gate_.gateLamps_", "gate_.gateChevrons_", "gate_.gatePlumeLight_", "gate_.lavaAt_", "gate_.lampsAre_", "gate_.lampsIn_"],
+                &["torch_.torchLight_", "torch_.torchMore_", "gate_.gateDisc_", "gate_.gatePlumeLight_", "gate_.lavaAt_", "gate_.lampsAre_", "gate_.lampsIn_"],
                 &["gateOn", "torchOn", "lampsSeen", "lavaLit", "lampsNear_"],
             ),
             // (The pictures themselves, by what reads them: whatever a new text sees them by.)
             (
-                &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "look_u_landDepth", "shade_u_landMap", "shade_u_airMap"],
-                &["shade_u_airMap", "landInAir_", "shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "look_u_landDepth", "shade_u_landMap", "openAt", "hillOpen_", "landOpen", "seaOpen", "standsOpen_"],
+                &["shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "shade_u_airMap"],
+                &["shade_u_airMap", "landInAir_", "shadowAt_sunMap", "shadowAt_sunMap2", "shadowAt_sunMap3", "shade_u_landMap", "openAt", "hillOpen_", "landOpen", "seaOpen", "standsOpen_"],
             ),
         ];
         let mut wrong = Vec::new();

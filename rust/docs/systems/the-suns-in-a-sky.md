@@ -2,7 +2,7 @@
 
 ## Job
 
-Each sun of a sky as it truly is, once [the new light](the-light-shown.md) is on: how much light it gives an eye and of what colour, its disc by its own edge and spots, its corona at an eclipse, its flares, its rays in the eye; what an eye used to it takes for white.
+Each sun of a sky as it truly is, in [the light shown](the-light-shown.md): how much light it gives an eye and of what colour, its disc by its own edge and spots, its corona at an eclipse, its flares, its rays in the eye; what an eye used to it takes for white.
 **Not its job**: what a star's face is ([a sun's face](a-suns-face.md)); where the suns are ([the bodies of a sky](the-bodies-of-a-sky.md)); what an air leaves of their light ([the air's light](the-airs-light.md)); the light on the land ([the light that falls](the-light-that-falls.md)); a star on the map ([the screens](screens.md)).
 
 ## Owns
@@ -18,7 +18,7 @@ Door sum: `91ff1b0b`
 
 ## In and out
 
-In: a sky, told each beat whether its suns are so (`Scene::new_light`, and not `Flown::old_suns`: the key Insert, `--old-suns`) and how strong the player wants their rays (Settings, Game). Out: `Hour::star`, read by all that read a star's light; `Told`, written to the card with the frame (`Scene::told`), read by the sky's pass and by the last one. All noughts, it changes nothing: the pictures and tests held to today's answers have it so.
+In: a sky, told each beat whether its suns are so (not `Flown::old_suns`: the key Insert, `--new-suns`; off till the owner's yes to them) and how strong the player wants their rays (Settings, Game). Out: `Hour::star`, read by all that read a star's light; `Told`, written to the card with the frame (`Scene::told`), read by the sky's pass and by the last one. All noughts, it changes nothing: the pictures and tests held to today's answers have it so.
 **It lives**: the faces in the `Hour`, made again each hour of life, their flares asked each beat; no memory asked for once made.
 
 ## How it is built
@@ -48,7 +48,7 @@ A thing more on a disc: its numbers in `SunTold` and in `SunFace` of suns.wgsl (
 
 ## Why so
 
-- How it looks is judged by seventeen views, each with what it is for: `node tools/today/light.mjs take <folder> --list=suns --clear --new-light` (`tools/today/suns.views`; `--old-suns`: as they were).
+- How it looks is judged by seventeen views, each with what it is for: `node tools/today/light.mjs take <folder> --list=suns --clear` (`tools/today/suns.views`; `--new-suns`: as they truly are; else as they were).
 - Its design, the liberties, the figures: docs/rust-plan/19-the-suns.md at the root; the science: docs/render-tricks/09-what-a-sun-looks-like.md.
 - A block of its own, not fields of the frame's: the frame's is laid out as today's programs have it, and the views recorded with it stay readable.
 - **What waits for the plan's step 4**, by one line (`waits`): the light of brown dwarfs, neutron stars and black holes, as strong as their warmth till their worlds have their dusk.

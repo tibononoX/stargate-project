@@ -39,7 +39,8 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Every planet and moon can be landed on**: whole star systems, each a world one can fly to
 - **Stars, Milky Way and northern lights**: as seen from where the world lies in the galaxy; northern lights on the worlds that have them
 - **Shadows from trees, hills and mountains**: cast on the land, from the ground up to orbit
-- To come: lamps that light the night (The new light); sun flares (The suns)
+- **Lamps and lava that light the night**: and the open gate, each by its true amount on all that stands near, the jumper's and the flashlight's too; what is bright glows, and wet ground mirrors the trees
+- To come: sun flares (The suns)
 
 ## 4. The weather
 

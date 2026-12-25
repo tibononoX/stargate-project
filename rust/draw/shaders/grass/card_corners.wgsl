@@ -46,7 +46,7 @@ fn main_() {
   // (Its picture has a foot of 0.74 and a tip of 1.22 painted in it: what its sward makes of that, over it.)
   v_color *= mix(1.0, swardLit_(a_form.x, a_tone.w, a_corner.y) / mix(0.74, 1.22, a_corner.y), v_grain);
   v_card = vec3f(0.5 + 0.5 * a_corner.x * select(1.0, -1.0, fract(a_form.z * 29.3) < 0.5), a_corner.y, f32(kind * 32) + crd.u_picture + floor(fract(a_form.z * 13.7) * 8.0));
-  let with_: Carries_ = carries_(v_at, 30.0);
+  let with_: Carries_ = carries_(v_at);
   v_air_cards = with_.air;
   v_shine_cards = with_.shine;
   // (Blades stand: they turn a side to the gate.)

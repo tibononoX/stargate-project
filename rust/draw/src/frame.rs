@@ -75,7 +75,7 @@ impl Scene {
     fn aside(&mut self, queue: &wgpu::Queue) {
         let Some(s) = self.aside.standing else { return };
         self.aside.smooth.clock = s.clock;
-        self.aside.smooth.open = if self.new_light { s.open } else { 0.0 };
+        self.aside.smooth.open = s.open;
         let (by, block) = self.aside.smooth.step(s.stood, self.pictures.size);
         let (mut see, mut way) = (s.see, s.way);
         packet::eye::shifted(&mut see, &mut way, by);
@@ -100,8 +100,6 @@ impl Scene {
         let lane = if self.beside_only { 2 } else { usize::from(!screen) };
         let now = match FRAME[k].when {
             When::Climbing => self.climbed && self.given.kind != "airless",
-            When::Today => !self.new_light,
-            When::NewLight => self.new_light,
             When::Always | When::Shown => true,
         };
         self.runs[lane][k] && now && (!self.covered || FRAME[k].when == When::Shown)
@@ -323,8 +321,8 @@ impl Scene {
             }
             "sunseen" if self.sun_seen.counting().is_some() && self.with(p, base, None).is_some() => self.sun_seen.draw(p),
             "sunseen" => {}
-            "over" | "overLight" if !self.northern || self.new_light != (base == "overLight") => {}
-            "rays" | "raysLight" | "shafts" if !self.sun_laid[usize::from(base == "shafts")] => {}
+            "over" if !self.northern => {}
+            "rays" if !self.sun_laid => {}
             "onland" if !self.onland.drawn() => {}
             "sped" if self.sped.drawn() && self.with(p, base, None).is_some() => self.sped.draw(p),
             "hud" if self.hud.drawn() && self.with(p, base, None).is_some() => self.hud.draw(p),
@@ -337,7 +335,7 @@ impl Scene {
                         "beyond" | "beyondHim" => OF_HIM,
                         _ => 1,
                     });
-                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "overLight" | "imprint") { 4 } else { 3 }, 0..1);
+                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "imprint") { 4 } else { 3 }, 0..1);
                 }
             }
         }

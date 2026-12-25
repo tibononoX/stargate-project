@@ -102,7 +102,7 @@ fn main_() {
   }
   v_color *= swardLit_(a_form.x, a_tone.w, select(up, max(up, 0.85), head));
   v_thin_blades = up;
-  let with_: Carries_ = carries_(v_at, 30.0);
+  let with_: Carries_ = carries_(v_at);
   v_air_blades = with_.air;
   v_shine_blades = with_.shine;
   // (Blades stand: they turn a side to the gate.)
