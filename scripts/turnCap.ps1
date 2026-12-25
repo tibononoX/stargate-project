@@ -102,6 +102,7 @@ public static class Turns {
     public static void Marked(string ticket, uint first) { mark = System.Text.Encoding.Unicode.GetBytes(";" + ticket + ";"); began = Made(first); }
     // Those looked at, and when each was made: none is asked twice.
     static readonly Dictionary<uint, long> asked = new Dictionary<uint, long>();
+    public static void Anew() { asked.Clear(); }
     // Adds those that carry the turn's ticket, whoever started them.
     static void Carry(List<Entry> all, Dictionary<uint, long> there) {
         if (mark == null || IntPtr.Size != 8) return;
@@ -288,7 +289,9 @@ foreach ($id in ($Also -split ',' | Where-Object { $_ })) { [void][Turns]::Add([
 $file = Join-Path $Dir 'mode.json'
 $mode = ''
 $worked = 0.0
-$quiet = [Diagnostics.Stopwatch]::StartNew()
+$quiet = 0.0
+$last = 0.0
+$sure = 0
 $whole = [Diagnostics.Stopwatch]::StartNew()
 for ($k = 0; -not $turn.HasExited; $k++) {
     if (Test-Path -LiteralPath $file) { try { $mode = (Get-Content -Raw -LiteralPath $file | ConvertFrom-Json).mode } catch { } } else { $mode = '' }
@@ -299,8 +302,15 @@ for ($k = 0; -not $turn.HasExited; $k++) {
     if ($Ticket) { try { [Turns]::Steps((Join-Path $Dir "$Ticket.steps"), $whole.ElapsedMilliseconds) } catch { } }
     # (Next to nothing: under 1.5 % of one thread. A hung program's own clock ticks on.)
     $worked += [Turns]::Worked($Of)
-    if ($worked -gt 0.15 + 0.015 * $quiet.Elapsed.TotalSeconds) { $worked = 0; $quiet.Restart() }
-    $why = if ($Still -and $quiet.Elapsed.TotalSeconds -ge $Still) { 'still' } elseif ($Long -and $whole.Elapsed.TotalSeconds -ge $Long) { 'long' }
+    # (By what was looked at, two seconds a look at most: where the computer is full this waits for its own turn, and that time says nothing of the others.)
+    $at = $whole.Elapsed.TotalSeconds
+    $quiet += [Math]::Min(2, $at - $last)
+    $last = $at
+    if ($worked -gt 0.15 + 0.015 * $quiet) { $worked = $quiet = 0.0; $sure = 0 }
+    # (Before it is stopped every program is asked anew whether it is the turn's, and three more looks are had: one missed once, that works, would be stopped with
+    # it. 2026-12-25, a test beside three heavy jobs.)
+    if ($Still -and $quiet -ge $Still) { if ($sure -eq 0) { [Turns]::Anew() }; $sure++ }
+    $why = if ($sure -gt 3) { 'still' } elseif ($Long -and $whole.Elapsed.TotalSeconds -ge $Long) { 'long' }
     if ($why) {
         [IO.File]::WriteAllText((Join-Path $Dir "$Of.stopped"), $why)
         [Turns]::Stop($Of)
