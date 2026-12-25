@@ -10,6 +10,7 @@ use crate::{Input, MapLevel, Page, Shown};
 
 const A: usize = 0;
 const B: usize = 1;
+pub const VIEW: usize = 8;
 const MENU: usize = 9;
 /// The cross: up, down, left, right, from this one on.
 const CROSS: usize = 12;

@@ -178,8 +178,8 @@ fn key_row(ui: &mut Ui, c: &Controls, pick: &mut Pick, seek: &Seek, (name, help)
 const KEY_HELP: &str = "Its key: click it, then press another. Esc keeps the one it has.";
 const OWN_HELP: [&str; 5] = [
     "What is in front of you: the gate's ring, the DHD, the jumper's seat and ramp. At the jumper's controls, held: the cursor, to pick a row of its displays or mark a place of the land. Its key: click it, then press another.",
-    "The next way of seeing: from behind, near or far, or through one's own eyes. Its key: click it, then press another.",
-    "The star map: the ground round you, the system, the galaxy. Its key: click it, then press another.",
+    "The next way of seeing: from behind, near or far, or through one's own eyes. On a controller, View tapped. Its key: click it, then press another.",
+    "The star map: the ground round you, the system, the galaxy. On a controller, View held; pressed again, it shuts. Its key: click it, then press another.",
     "The address book: the worlds and their addresses. At the jumper's controls, its power up, a key that is also its displays' is theirs. Its key: click it, then press another.",
     "Your flashlight on or off, anywhere: a lamp on your vest, its beam where you look, or where you face seen from behind. At the jumper's controls, if the headlight has the same key, that key is the headlight's. Its key: click it, then press another.",
 ];

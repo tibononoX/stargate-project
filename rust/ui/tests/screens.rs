@@ -101,6 +101,12 @@ fn a_controller_goes_about_in_the_menus() {
     s.show(Some(Shown::Map(ui::MapLevel::Ground)));
     press(&mut s, after);
     assert_eq!(s.shown, Some(Shown::Map(ui::MapLevel::Planet)));
+    press(&mut s, 8);
+    assert_eq!(s.shown, None, "View shuts the map");
+    press(&mut s, 8);
+    assert_eq!(s.shown, None, "in play it is play's, which asks for the map as it is held");
+    s.frame(&mut Input { size: [1920, 1080], time: 60.0, map: true, ..Input::default() }, &Here::default());
+    assert!(matches!(s.shown, Some(Shown::Map(_))), "{:?}", s.shown);
 }
 
 #[test]
