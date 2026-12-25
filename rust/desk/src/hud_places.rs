@@ -69,7 +69,7 @@ pub struct Here<'a> {
     pub glass: &'a Glass<'a>,
     pub figures: Option<[f64; 4]>,
     pub space: bool,
-    pub gate: [f64; 3],
+    pub gate: Option<[f64; 3]>,
     pub bodies: &'a [Body],
     pub going: Option<[f64; 3]>,
     /// The body kept as the target (a display's row picked): marked even where it is not seen.
@@ -98,8 +98,8 @@ impl Places {
         self.places(p, h);
         // (Those seen through the glass first, so that the docks keep clear of their words.)
         for docked in [false, true] {
-            if is_docked(h, h.gate) == docked {
-                destination(p, h, h.gate, ("Stargate", 0.0));
+            if let Some(gate) = h.gate.filter(|g| is_docked(h, *g) == docked) {
+                destination(p, h, gate, ("Stargate", 0.0));
             }
             if !h.space {
                 continue;

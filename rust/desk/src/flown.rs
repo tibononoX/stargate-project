@@ -247,7 +247,10 @@ impl Flown {
     pub fn again(&mut self, card: &Card, pool: &Pool, window: ([u32; 2], wgpu::TextureFormat), trust: Trust) -> Result<Scene, String> {
         self.over.land = Land::new(self.over.place(), self.detail);
         self.over.back = Back::default();
+        self.over.shaded_anew();
         self.trip.lost();
+        self.others.ahead.lost();
+        self.opening.ahead.lost();
         let mut scene = scene_of(card, pool, &self.over, window, trust)?;
         open::waited_told(&mut scene, pool, &mut |_| {})?;
         if let Some(g) = &self.over.light.galaxy {

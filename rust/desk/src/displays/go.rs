@@ -366,10 +366,12 @@ impl State {
         self.rows.clear();
         let h = n.here;
         let none = Words::default();
-        if self.keep <= LAND_ONLY {
+        if self.keep <= LAND_ONLY
+            && let Some(at) = h.gate
+        {
             let mut fact = none;
             let _ = write!(fact, "its DHD dials it");
-            self.rows.push(Row { of: Of::Gate, kind: Kind::Gate, name: words("Stargate"), fact, at: h.gate, radius: 0.0, wide: 0.0 });
+            self.rows.push(Row { of: Of::Gate, kind: Kind::Gate, name: words("Stargate"), fact, at, radius: 0.0, wide: 0.0 });
         }
         if self.keep == 0 || self.keep == MARKS_ONLY {
             for m in self.marks.iter().rev() {
@@ -419,7 +421,9 @@ impl State {
     }
     /// The gate, one's marks and the land's places: where each is from the planet's middle, its kind, whether it is picked.
     pub fn near(&self, n: &Near<'_>, out: &mut dyn FnMut(V3, Kind, bool)) {
-        out(n.here.gate, Kind::Gate, self.picked == Some(Of::Gate));
+        if let Some(gate) = n.here.gate {
+            out(gate, Kind::Gate, self.picked == Some(Of::Gate));
+        }
         for m in &self.marks {
             out(m.at, Kind::Mark, self.picked == Some(Of::Mark(m.n)));
         }
@@ -460,7 +464,7 @@ impl State {
     /// What is kept as the target, the gate too: which, where, its radius.
     pub fn aim(&self, n: &Near<'_>) -> Option<Aim> {
         let of = self.picked?;
-        let (at, radius) = if of == Of::Gate { (n.here.gate, 0.0) } else { self.target(n).map(|(at, radius, _)| (at, radius))? };
+        let (at, radius) = if of == Of::Gate { (n.here.gate?, 0.0) } else { self.target(n).map(|(at, radius, _)| (at, radius))? };
         Some(Aim { of, at, radius })
     }
     /// Where what is picked is now, from the planet's middle, its radius, its name; none for the gate, which has its own mark.

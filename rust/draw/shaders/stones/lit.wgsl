@@ -6,7 +6,7 @@ var<private> v_at: vec3f;
 var<private> v_itsSide: f32;
 
 fn main_() {
-  if (!shownBy(v_shown)) {
+  if (!shownNow(v_shown)) {
     discard;
   }
   let kind: i32 = i32(v_thin_things + 0.5);
