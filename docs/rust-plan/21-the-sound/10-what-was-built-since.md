@@ -97,7 +97,7 @@ put them in"), by [step](06-the-steps.md#the-steps). **None of it judged by the 
 
 - **Before**: eight frogs on a steady beat, the most a night by a marsh costs (1.1 % of a core each chorus).
 - **Now** one begins, the others join in, all of them call, then fewer and fewer, for as long as chance has it; each at a pitch of its own, by the four calls a world may have given them. As loud as before, at a fifth of the cost.
-- **Heard in an open copy**: @@FROGS@@
+- **Heard in an open copy**: world 3000's jungle at eleven at night: peeps climbing at 2.5 to 3 kHz, each at a pitch of its own, now few, now many; under them a deep snoring of others; three frogs near, 7 to 22 m off, an owl. The two crowds 56 and 57 dB, the nearest frog 71.
 - **To judge**: how far it sinks between two swells, how long they are (`pond` in `swarm.rs`).
 
 **A fresh reader went through the sea, the rare sounds and the insects** before the insects were handed over, and found fourteen faults, mended with the beasts: the near beach's waves still began as if switched on (each part of them
