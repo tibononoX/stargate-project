@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use frames::names::{MOST, episode_of, frame_name, free, show_of, slug, video_short};
-use frames::resources::{Files, INDEX, TAGS, load, pictures_in, tags_of};
+use frames::resources::{Files, INDEX, TAGS, kept_line, load, pictures_in, tag_all, tags_of};
 use frames::transfer::{Moved, same_folder, transfer};
 
 fn shelf_folder(test: &str) -> PathBuf {
@@ -110,4 +110,28 @@ fn the_same_folder_chosen_again_renames_its_frames_and_a_folder_whose_lists_cant
     assert!(files.contains(&"pictures/sga-s01e02_00-02.002.png".to_string()) && !files.iter().any(|f| f.contains(' ')));
     assert!(refused.is_err_and(|e| e.contains("index.json")));
     assert_eq!(still, files, "nothing moved");
+}
+
+/// A video a session kept there (`scripts/showRef.mjs`) is no picture: not shown, its line left whole, who kept it with it, as pictures are tagged; it moves with
+/// the folder, under its own name.
+#[test]
+fn a_session_s_clip_keeps_its_line_and_moves_with_the_folder() {
+    let (from, to) = (shelf_folder("clip-from"), shelf_folder("clip-to"));
+    old_resources(&from);
+    let clip = serde_json::json!({ "file": "clips/through-the-water_wormhole.mkv", "source": "the owner", "day": "2026-12-25", "by": "wormhole", "tags": ["Wormhole"] });
+    std::fs::create_dir_all(from.join("clips")).ok();
+    std::fs::write(from.join("clips/through-the-water_wormhole.mkv"), b"a clip").ok();
+    let (_, mut index) = load(&from).unwrap_or_default();
+    index.push(clip.clone());
+    std::fs::write(from.join(INDEX), serde_json::to_string(&index).unwrap_or_default()).ok();
+    let shown = pictures_in(&from);
+    let tagged = tag_all(&Files::new(from.clone()), vec![kept_line("mine/untagged.png", "by hand", "2026-12-25")], &["DHD".to_string()], "");
+    let after = load(&from).unwrap_or_default().1;
+    let moved = transfer(&Files::new(from.clone()), &to);
+    let (there, is) = (load(&to).unwrap_or_default().1, to.join("clips/through-the-water_wormhole.mkv").is_file());
+    std::fs::remove_dir_all(&from).ok();
+    std::fs::remove_dir_all(&to).ok();
+    assert!(tagged.is_ok() && moved.is_ok_and(|m| m.refused.is_empty()));
+    assert!(shown.iter().all(|f| !f.starts_with("clips/")), "{shown:?}");
+    assert!(after.contains(&clip) && there.contains(&clip) && is, "whole, before and after: {there:?}");
 }

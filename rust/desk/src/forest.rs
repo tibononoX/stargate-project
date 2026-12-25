@@ -55,6 +55,8 @@ pub struct Forest {
     shown: Vec<Shown>,
     /// A clearing among the world's own trees, on the gate's chart: its middle and its reach, m.
     cleared: Option<([f64; 2], f64)>,
+    /// Its trees alone this beat, nothing that lies among them (a world just gone over to: `tripping.rs`).
+    pub(crate) trees_alone: bool,
     /// A patch the world's own trees and things are kept to, round a place of the planet (its unit way from the middle), on whatever chart the
     /// eye is on: its reach, m; none of them past it, nor their shadows; none at all with none (the Ascended Editor's Nature Viewer).
     kept: Option<([f64; 3], f64)>,
@@ -159,7 +161,7 @@ impl Forest {
         self.bent.keep(|t| self.woods.kept().any(|k| k == t));
     }
     pub fn new(p: &Placed, pool: &Pool) -> Forest {
-        Forest { shown: Vec::new(), cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::with_capacity(NEAR), runs: Vec::new(), lists: Vec::with_capacity(NEAR), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::new(), from: Instant::now() }
+        Forest { shown: Vec::new(), trees_alone: false, cleared: None, kept: None, level: None, shown_told: 0, grown: Grown::new(p, pool), woods: Woods::new(p.mapped.map.size), stood: Vec::with_capacity(NEAR), runs: Vec::new(), lists: Vec::with_capacity(NEAR), nearest: Vec::new(), wanted: Vec::new(), afield: Default::default(), shaded: Default::default(), made: 0, tiler: (Hand::new(Tiling::default(), tiled), None), things: crate::lying::Lying::new(p, pool), lain: Default::default(), bent: Default::default(), tops: (usize::MAX, Arc::from([]), Arc::from([])), parts: Vec::new(), from: Instant::now() }
     }
     /// Whether some of its trees are still being grown; those grown since, onto the card.
     pub fn waits(&self) -> bool {
@@ -474,6 +476,9 @@ impl Forest {
         self.lists = lists;
         scene.trees.stand(&card.device, &card.queue, &self.stood, &self.runs);
         self.lap(&"the woods: near trees listed");
+        if self.trees_alone {
+            return;
+        }
         // (What lies among them, near enough for its model.)
         let window = scene.size().map(|v| v as f32);
         self.things.beat((card, scene, pool), (p, squares), (at, (chart, grass), eye), (focal, high, window), sight, (haste, phase, later, painted));
@@ -490,16 +495,19 @@ impl Forest {
         let asks = crate::afield::Asks { place: p, up: at.up, chart, eye, reach: trees, pictured: reach, own: &own, tops, heights, all, grown: !self.grown.grows(), zoom };
         self.afield.beat((card, scene), pool, &asks, sight, &mut self.nearest);
         self.lap(&"the woods: afield");
-        // (Their larger pictures for those standing nearest: one more a beat; drawn by them from the beat after.)
+        self.wants((card, scene), all);
+        self.grown.afar(&card.queue, scene, zoom, trees, (phase, later));
+        self.lap(&"the woods: pictures wanted, afar");
+        self.shade((card, scene), p, chart, suns);
+        self.lap(&"the woods: shade");
+    }
+    /// Their larger pictures for those standing nearest: one more a beat; drawn by them from the beat after.
+    fn wants(&mut self, (card, scene): (&Card, &mut Scene), all: bool) {
         self.wanted.clear();
         self.wanted.extend((0..self.nearest.len()).filter(|w| self.nearest[*w].is_finite()));
         let nearest = &self.nearest;
         self.wanted.sort_unstable_by(|a, b| nearest[*a].total_cmp(&nearest[*b]));
         self.grown.want((&card.device, &card.queue), scene, &self.wanted, all);
-        self.grown.afar(&card.queue, scene, zoom, trees, (phase, later));
-        self.lap(&"the woods: pictures wanted, afar");
-        self.shade((card, scene), p, chart, suns);
-        self.lap(&"the woods: shade");
     }
     /// The near trees listed, sorted, told as the card draws them: each, and the runs of one model.
     fn run(&mut self, lists: &[(usize, u8, Stood)]) {

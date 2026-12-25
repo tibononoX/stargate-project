@@ -20,6 +20,8 @@ use crate::start::From;
 
 /// How far the squares reach round an eye, times their own: as far as the finest pieces are drawn (today's reachFor).
 pub(crate) const REACH: f64 = 4.2353;
+/// A part of a beat timed: its name, when it began, how long it took.
+pub type Timed = (&'static &'static str, Instant, Duration);
 /// The near ground kept (`draw::rings`) holds its colours as the season had them: painted again once its year has turned by so much (as life
 /// goes, every half an hour on the shortest year, 20 days; its tiles four a frame, the land worked out at each pixel meanwhile).
 const SEASON_STEP: f64 = 1e-3;
@@ -66,6 +68,8 @@ pub struct Flown {
     pub walking: crate::walking::Walking,
     /// From world to world through the gate.
     pub trip: crate::tripping::Trip,
+    /// One in the water of the open gate (`crossing.rs`).
+    pub crossing: crate::crossing::Crossing,
     /// Its beats, and what was asked in each while that is kept.
     pub(crate) paced: crate::beats::Paced,
     /// The puddle jumper by its gate, once its ground is there; whether one sits in its pilot's seat; the hands on its controls.
@@ -92,7 +96,7 @@ pub struct Flown {
     /// What one walks on in the jumper, made ahead.
     pub(crate) solid: crate::boarding::Readied,
     /// The last beat's parts, what each took: told to the developer's panel.
-    pub parts: Vec<(&'static &'static str, Instant, Duration)>,
+    pub parts: Vec<Timed>,
     pub moment: Moment,
     pub(crate) began: Instant,
     last: Instant,
@@ -177,6 +181,7 @@ impl Flown {
         self.at = started(self.start, self.over.radius());
         (self.seated, self.chased, self.walks) = (false, None, true);
         self.unboard();
+        self.trip.stands();
         self.walking.anew();
     }
     /// A world waited for, and the scene it is drawn in.
@@ -223,7 +228,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
@@ -387,7 +392,7 @@ impl Flown {
             (at.yaw, at.pitch) = (at.yaw + yaw, at.pitch + pitch);
             at = h.over(|p| chart.way(p, r)).unwrap_or(at);
         }
-        Some(at)
+        Some(self.eye_by_the_water(at))
     }
     /// A beat of it: what was made taken in, its moment told, the frame before it begun. False: something it is drawn with is not there yet.
     pub fn beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<bool, String> {
@@ -518,27 +523,27 @@ impl Flown {
             self.gate_beat(&mut gated, card, scene, &seen, focal);
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.gated = gated;
+            let mut crossing = std::mem::take(&mut self.crossing);
+            self.beyond_beat(&mut crossing, scene, &card.queue, s);
+            self.crossing = crossing;
             // (Taken out while it is drawn, the rest of the world read meanwhile; made the first time there is a jumper.)
             let mut shipped = self.shipped.take();
-            let part = (&"the jumper", Instant::now());
-            let drawn = match (&mut shipped, &self.ship) {
-                (Some(s), _) => self.jumper_beat(s, (card, pool), scene, &seen, focal),
-                (None, Some(_)) => self.jumper_beat(shipped.insert(Default::default()), (card, pool), scene, &seen, focal),
-                (None, None) => Ok(()),
-            };
-            self.parts.push((part.0, part.1, part.1.elapsed()));
+            let drawn = self.ships_beat(&mut shipped, (card, pool), scene, &seen, focal);
             self.shipped = shipped;
-            drawn?;
+            self.parts.push(drawn?);
             let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
             let (here, aboard, behind) = ((self.walks || sits || posed) && !self.trip.going(), self.walking.is_aboard(), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
             // (Seen from behind, never from a seat, and where the eye sees him: his body's ball, 1.3 m round his middle.)
-            let seen_him = behind && self.walking.feet().filter(|_| !posed).is_none_or(|f| self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
+            let seen_him = behind && !self.out_of_sight() && self.walking.feet().filter(|_| !posed).is_none_or(|f| self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
             if let Some(p) = &mut self.walking.person {
                 p.beat(card, scene, (here, aboard), seen_him)?;
             }
             self.uses = false;
             let part = (&"the woods", Instant::now());
-            self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), self.over.under.reach.trees), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
+            if let Some(alone) = self.trees_yet() {
+                self.forest.trees_alone = alone;
+                self.forest.beat((card, scene, pool), (&place, squares), (&self.at, (&self.over.under.chart, (&self.over.under.grass, self.over.under.grass_by)), &self.sight), (focal, self.high(), self.over.under.reach.trees), year, (self.haste(), &self.over.suns.draws, self.over.back.ground.is_some()));
+            }
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.parts.append(&mut self.forest.parts);
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)

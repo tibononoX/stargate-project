@@ -1,9 +1,11 @@
-//! uses: bound, person, swift, made/pass_person
+//! uses: bound, person, swift, through, made/pass_person
 
 var<private> gl_FragCoord: vec4f;
 
 @fragment
 fn pixels(in: PersonSeen) -> @location(0) vec4f {
+  // (Nothing of him shows on the other side of the gate's water.)
+  if (cutAway_(in.v_at, thr.ring.z)) { discard; }
   gl_FragCoord = in.at;
   v_at = in.v_at;
   v_out = in.v_out;

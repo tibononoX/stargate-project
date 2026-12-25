@@ -32,7 +32,7 @@ pub(crate) fn targets(base: &str) -> Option<Vec<Option<wgpu::ColorTargetState>>>
         "tripHalf" => (LIT, None),
         "tripShown" | "tripHalfSeen" => (COLOUR, None),
         "tripStar" | "tripSlitOver" | "tripStreakOver" => (COLOUR, Some(ADDED)),
-        "tripPicture" | "tripWhite" => (COLOUR, Some(OVER)),
+        "tripLines" | "tripWhite" => (COLOUR, Some(OVER)),
         _ => return None,
     };
     Some(vec![Some(wgpu::ColorTargetState { format, blend: blend.map(|c| wgpu::BlendState { color: c, alpha: c }), write_mask: wgpu::ColorWrites::ALL })])
@@ -121,7 +121,7 @@ pub struct Trip {
     white: Option<wgpu::BindGroup>,
     whitens: bool,
 }
-const PROGRAMS: [&str; 9] = ["tripTube", "tripSlit", "tripSlitOver", "tripLight", "tripStreak", "tripStreakOver", "tripShown", "tripStar", "tripPicture"];
+const PROGRAMS: [&str; 9] = ["tripTube", "tripSlit", "tripSlitOver", "tripLight", "tripStreak", "tripStreakOver", "tripShown", "tripStar", "tripLines"];
 
 impl crate::scene::Scene {
     /// What it is drawn with, once: the tube's mesh (two numbers a corner), its wall's clouds (a block of `side` each way, four bytes a

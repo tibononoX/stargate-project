@@ -80,6 +80,9 @@ pub struct View {
     /// egui's ids of its two pictures.
     pub ids: [u64; 2],
     heard: Option<desk::heard::Heard>,
+    /// Whose that is now; none ever opened of its own (a viewer's, a copy given orders).
+    its: Its,
+    pub(crate) quiet: bool,
     watch: desk::watch::Watch,
     pads: desk::pads::Pads,
     profiler: Profiler,
@@ -108,6 +111,16 @@ pub struct View {
     /// Frames drawn since the last count, and when it began; frames a second.
     frames: (u32, Instant),
     pub rate: f64,
+}
+
+/// Whose a view's sound is: its world's as the game plays it; lent to the Audio Tuner's map, which is heard by it as one flies; or nobody's, another place heard
+/// in its stead.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+pub enum Its {
+    #[default]
+    Own,
+    Lent,
+    Hushed,
 }
 
 impl View {
@@ -151,7 +164,7 @@ impl View {
         if flown.walks {
             flown.walk();
         }
-        let mut heard = (!told.quiet && orbit.is_none()).then(|| desk::heard::Heard::open(root));
+        let mut heard = (!told.quiet && orbit.is_none()).then(|| desk::heard::Heard::measured(root));
         if let Some(h) = &mut heard {
             screened.heard(h);
         }
@@ -175,6 +188,8 @@ impl View {
             grown: Grown::ALL,
             level: None,
             kept: None,
+            its: Its::Own,
+            quiet: heard.is_none(),
             heard,
             watch: desk::watch::Watch::new(root, folder),
             pads: Default::default(),
@@ -236,14 +251,14 @@ impl View {
         self.ran = loads || seen;
         // (Silenced where it is while it is not seen: its last beat's sounds would go on for ever.)
         if let Some(h) = &mut self.heard {
-            h.silence(!seen);
+            h.silence(!seen || self.its == Its::Hushed);
         }
         if !self.ran {
             return Ok(());
         }
         self.sized(card)?;
         self.watch.look(card, pool, &mut self.scene);
-        if let Some(h) = self.heard.as_mut().filter(|_| seen) {
+        if let Some(h) = self.heard.as_mut().filter(|_| seen && self.its != Its::Hushed) {
             h.beat(&self.flown, self.screened.input.time);
         }
         self.pads.read(&mut self.screened.input.pad);
@@ -345,6 +360,29 @@ impl View {
     /// The game's own sound of it (none: it is silent).
     pub fn sounding(&self) -> Option<&desk::heard::Heard> {
         self.heard.as_ref()
+    }
+
+    /// Its sound is this from now on: as the game has it again, all of it, once it was lent.
+    pub fn sounds_as(&mut self, its: Its) {
+        if std::mem::replace(&mut self.its, its) != Its::Lent || its == Its::Lent {
+            return;
+        }
+        if self.quiet {
+            self.heard = None;
+        } else if let Some(h) = &mut self.heard {
+            h.given_back();
+            self.screened.heard(h);
+        }
+    }
+    /// Its sound lent, with its world and whether its sun rises there; `silent`, made where it had none of its own. None while its world is not in.
+    pub fn lends(&mut self, silent: impl FnOnce() -> desk::heard::Heard) -> Option<(&Flown, bool, &mut desk::heard::Heard)> {
+        self.sounds_as(Its::Lent);
+        let (_, rises) = self.sounded()?;
+        Some((&self.flown, rises, self.heard.get_or_insert_with(silent)))
+    }
+    /// Its last frame was beaten: it is shown, one of the editor's windows looked at.
+    pub fn runs(&self) -> bool {
+        self.ran
     }
 
     /// Its world and whether its sun rises there, for the Audio Tuner; none while it is not in.

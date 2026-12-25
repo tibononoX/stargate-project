@@ -63,7 +63,8 @@ impl Flown {
         // (In the wormhole, to the end of its flash, nothing is taken from the player: one stands as one is put, and steps out by oneself (the owner,
         // 2026-12-23: "the player is basically locked out"). The jumper left flying keeps its throttle.)
         let still = Asked { walks: self.walks, yaw: self.at.yaw, pitch: self.at.pitch, throttle: a.throttle, ..Asked::default() };
-        let a = if self.trip.covers() { &still } else { a };
+        // (Nor as one goes on in, all of one's body through the water, nor as one comes out of it: the owner, 2026-12-25.)
+        let a = if self.trip.covers() || self.is_led() { &still } else { a };
         if a.walks != self.walks {
             self.timed(&"play: on foot or flying again", Self::walk);
         }
@@ -186,18 +187,18 @@ impl Flown {
     }
     /// On foot: carried on over the land as it is drawn and what lies on it (`walking.rs`).
     fn afoot(&mut self, a: &Asked) {
+        // (Between two gates nothing of one's own moves, but one is stood before the gate there once over its world, unseen: what is made round one is made there. Out of it, straight out through its water by oneself, whichever way one looks, till right outside.)
+        if self.trip.going() && !self.trip.there() {
+            return;
+        }
+        let a = &self.led_way(BEAT).map_or(*a, |foot| Asked { foot, pace: 0, ..*a });
         let Some(squares) = self.made.squares() else { return };
         let place = self.over.place().clone();
         let forest = (!self.bare).then_some(&self.forest);
         // (The gate's own where the chart is its: its event horizon a wall till its wormhole is calm.)
         let wormhole = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole);
         let gate = self.by_gate().map(|_| wormhole.is_some_and(|w| !w.ready));
-        // (Between two gates nothing of one's own moves, but one is stood before the gate there once over its world, unseen: what is made round one is made there. Out of it, forward by oneself till right in front of it.)
-        if self.trip.going() && !self.trip.there() {
-            return;
-        }
-        let out = self.by_gate().is_some_and(|at| self.trip.steps_out(at[1], BEAT, a.foot != [0.0; 2]));
-        let a = if out { &Asked { foot: [0.0, -1.0], pace: 0, ..*a } } else { a };
+        self.walking.within = self.crossing.within;
         let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
         let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| {
             let (now, chart, r) = (crate::boarding::parked_of(&s.flying.ship), self.over.under.chart, self.over.radius());
@@ -214,6 +215,7 @@ impl Flown {
     /// On foot, or flying again from there.
     pub fn walk(&mut self) {
         self.walks = !self.walks;
+        self.trip.stands();
         self.walking.anew();
     }
 }
