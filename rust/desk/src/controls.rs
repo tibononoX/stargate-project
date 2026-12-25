@@ -286,8 +286,8 @@ impl Controls {
         let b = &self.binds.buttons;
         // (While a display is out, or their key held for the ring, a key that is also one of its own is the display's.)
         let taken = if seen.shows[1] || seen.shows[2] || pilots && held_of(&b[binds::DISPLAYS], &now) { &b[binds::DISPLAYS..binds::DISPLAY_ONE] } else { &[] };
-        let tabs: &[Vec<Press>] = if pilots && seen.tabs { &b[binds::DISPLAY_BACK..] } else { &[] };
-        let taken = &[taken, tabs][..];
+        let past = if pilots && seen.tabs { binds::DISPLAY_BACK } else { b.len() };
+        let taken = &[taken, &b[past..]][..];
         let down = [binds::ENGINE, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(pilots && held_past(&b[*which], taken, &now)) << k);
         let [up, takes, rings] = seen.shows.map(|s| s && pilots);
         self.displays.read(&self.binds, &now, [up, takes, rings, pilots, pilots && seen.tabs], dt);
@@ -345,7 +345,7 @@ impl Controls {
         let bare = sticks_kept(&pads, if self.lent { 0 } else { 2 });
         // (A controller's right stick is the view's in free view.)
         let flying = if self.lent || looking { Now { pads: &bare[..now.pads.len()], ..now } } else { now };
-        let mut fly = flight_past(&self.binds, tabs, &flying, &mut self.ramps, dt, self.reversed);
+        let mut fly = flight_past(&self.binds, &self.binds.buttons[past..], &flying, &mut self.ramps, dt, self.reversed);
         // (While their ring is out, a controller's sticks and what turns its nose push it, a stick as it stands, the mouse by how far it moved.)
         self.displays.stick = None;
         if seen.shows[2] {
