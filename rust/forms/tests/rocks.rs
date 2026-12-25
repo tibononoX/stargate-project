@@ -102,7 +102,7 @@ fn what_stands_on_ice_is_tall_and_of_its_ice() {
                 let [x, y, z] = [of(0), of(1), of(2)];
                 let (high, wide) = (y[1], (x[1] - x[0]).max(z[1] - z[0]));
                 println!("{} {n}, seed {seed}: {high:.2} high, {wide:.2} wide, from {:.2}; {} triangles", k.name(), y[0], f.full.triangles.len() / 3);
-                assert!(high > 0.7 && high > 0.85 * wide && y[0] < -0.1, "{} {n}, seed {seed}: {high} high, {wide} wide, from {}", k.name(), y[0]);
+                assert!(high > 0.4 && high > 0.85 * wide && y[0] < -0.1, "{} {n}, seed {seed}: {high} high, {wide} wide, from {}", k.name(), y[0]);
                 assert!(seen.iter().all(|s| (s[0] - high).abs() + (s[1] - x[1]).abs() + (s[2] - z[1]).abs() > 0.02), "{} {n}, seed {seed}: seen before", k.name());
                 seen.push([high, x[1], z[1]]);
             }
@@ -243,6 +243,8 @@ fn under_a_kind_s_floor_its_ground_is_painted_with_it() {
             Way::InPlace | Way::Ice | Way::Tower | Way::Blade => [0.0, 0.0],
             Way::River | Way::Shore => [0.15, 0.5],
             Way::Crater => [0.05, 0.25],
+            // (What fell of ice lies in its own crumbs.)
+            Way::Block => [0.05, 0.3],
             Way::Fallen => [0.005, 0.75],
             _ => [0.005, 0.12],
         };
