@@ -316,7 +316,7 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
   world, 280 at 2560x1440. The picture the same.
   The day's second part: the grounds of the other planets of one's sky, 13 to 23 ms of a frame each, are made on a job's thread, their mean taken from a table, and one come in no longer has every
   planet's light worked out again; a world drawn beside has its far land asked for once all it needs to be drawn whole is there; at the switch the other planets' balls keep their ground (for one frame they stood
-  plain, without their bands).
+  plain, without their bands). That flight timed alone: half its frames in 2.2 ms, the switch 7.8, three over 14 on the way (34, 27, 17), one after another.
 - **A small moon of ice white from afar and near** (2026-12-25; [the land's plates and its sea](../../../rust/docs/systems/plates-and-sea.md)): it went dark, then dark in patches, as one came near: its lumps stand kilometres over its
   sphere, and the near land took all of it for mountains, bare rock over its ice (`ground.wgsl` `coversHere`). And a moon whose ice begins under -200 degC had none of it near (`KEPT_COLDEST_`).
 - **The far planet's colours** (2026-12-24): its covers' tones summed over those there are, not all 32 each time: 0.1 ms less from 12 km up and over wooded slopes. The picture the same to 1 of 255.

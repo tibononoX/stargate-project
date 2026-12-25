@@ -37,7 +37,7 @@ fn ringFor(p: vec2f, narrow: f32) -> i32 {
 }
 // Whether a rock's lip of soil (made/bulges moundAt) may be met from a place of the chart, `off` m from the eye: one of its square's four stands over 1.5 mm
 // somewhere on the way a pixel's ray goes there, from as high as the lip (nearer the eye) down through the ground's depth (farther), or from there up towards the
-// sun (0.5 m each way at the most). None past where they end (stonesEnd_). What is met is painted anew, dear: asked for three widths and half a metre round
+// sun (0.5 m each way at the most). None past where they end (stonesEnd_). Where one is, the covers are asked for and the lip stood on what is kept (sand's ripples die down against a rock: painted anew there, dear). Asked for three widths and half a metre round
 // each, wherever it lay, a stony desert's ground was painted anew nearly all (2.1 ms of its frame, 2026-12-24); then as far on every side as it is along the
 // ray, twice the ground there is to paint (1.5 ms).
 fn lipMet(p: vec2f, off: f32) -> bool {
@@ -62,6 +62,13 @@ fn lipMet(p: vec2f, off: f32) -> bool {
     if (length(rest - look * clamp(dot(rest, look), ends.x, ends.y)) - m.z < lipReach_(m)) { return true; }
   }
   return false;
+}
+// How high over the ground stands what is against the gate's legs and the DHD's feet (`berm`) and round the rocks (`lips`, so much of them left), m.
+fn stoodAt_(p: vec2f, berm: bool, lips: vec4i, left: f32) -> f32 {
+  var high = 0.0;
+  if (berm) { high = bulgeAt(p - fr.u_gateAt); }
+  if (lips.x > 0) { high = max(high, left * moundAt(p, lips)); }
+  return high;
 }
 fn ringUv(k: i32, p: vec2f) -> vec2f { return p / (RING_SIDE_ * rings.points[k].x); }
 // Read as a pixel sees it, dx and dy its steps on the chart, m.
