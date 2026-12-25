@@ -37,9 +37,10 @@ fn ringFor(p: vec2f, narrow: f32) -> i32 {
 }
 // Whether a rock's lip of soil (made/bulges moundAt) may be met from a place of the chart, `off` m from the eye: one of its square's four stands over 1.5 mm
 // somewhere on the way a pixel's ray goes there, from as high as the lip (nearer the eye) down through the ground's depth (farther), or from there up towards the
-// sun (0.5 m each way at the most). None past where they end (stonesEnd_). Where one is, the covers are asked for and the lip stood on what is kept (sand's ripples die down against a rock: painted anew there, dear). Asked for three widths and half a metre round
-// each, wherever it lay, a stony desert's ground was painted anew nearly all (2.1 ms of its frame, 2026-12-24); then as far on every side as it is along the
-// ray, twice the ground there is to paint (1.5 ms).
+// sun (0.5 m each way at the most). None past where they end (stonesEnd_). Where one may, the lip is stood on what is kept (`stoodAt_`) and the covers are asked
+// for: sand against a rock is painted anew, dear, its ripples dying down there. Asked for three widths and half a metre round each, wherever it lay, a stony
+// desert's ground was painted anew nearly all (2.1 ms of its frame, 2026-12-24); then as far on every side as it is along the ray, twice the ground there is to
+// paint (1.5 ms).
 fn lipMet(p: vec2f, off: f32) -> bool {
   if (off > stonesEnd_()) { return false; }
   let near = moundsNear(p);
