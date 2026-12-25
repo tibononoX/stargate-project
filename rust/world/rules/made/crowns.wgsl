@@ -178,7 +178,7 @@ fn woodsMirrored_(l: Falls_, shut: f32, n: vec3f, look: vec3f, sky: vec3f, open_
   // (Those crowns stand higher than the floor, in less of their own shade.)
   let over_: f32 = 0.6 * shut;
   let sunlit: f32 = open_ * woodGaps(over_, l.to.y, 0.30);
-  let crowns: vec3f = reflects(crown_) * crownLight(underCrowns_(l, over_, open_), to, sunlit);
+  let crowns: vec3f = reflects(crown_) * crownLight(groundHere_(underCrowns_(l, over_, open_)), to, sunlit);
   return mix(crowns, sky, woodGaps(shut, max(to.y, 0.35), 0.95));
 }
 
