@@ -32,8 +32,8 @@ What grows and lives on each world, its own kinds; animals too, once they have a
 
 | Plan | In plain words | Its phases | How it stands |
 |---|---|---|---|
-| The plant maker | Grass, cacti, bamboo, mushrooms, stones, bushes, small plants and climbers, each world its own | [slices](PLANT_MAKER_PLAN.md#the-slices) | Slices 0 to 8 done, and all that was left of them (2026-12-23). |
-| Trees from a seed | Each world its own species of trees, no two alike | [phases](SEEDED_TREES_PLAN.md#the-phases) | Phases 1 to 4 and 7 done: the trees are in the game, and all that grows was the plant maker's. Left: trees that glow at night (5), after the new light, and trees that never look like their neighbour (6). |
+| The plant maker | Grass, cacti, bamboo, mushrooms, stones, bushes, small plants and climbers, each world its own | [slices](PLANT_MAKER_PLAN.md#the-slices) | Slices 0 to 8 done, and all that was left of them (2026-12-23). In hand since 2026-12-25, with the owner's OK: slimmer grass ears near, a termite mound in its ground's colour, more shapes for stones, more bare rock on a jungle's boulder. |
+| Trees from a seed | Each world its own species of trees, no two alike | [phases](SEEDED_TREES_PLAN.md#the-phases) | Phases 1 to 4 and 7 done: the trees are in the game, and all that grows was the plant maker's. Left: trees that glow at night (5), after the new light, and trees that never look like their neighbour (6: agreed by the owner on 2026-12-25, begun next). |
 | Trees that bend, sag and fall | Trees that lean to the light and the wind, boughs that sag, fallen trunks laid along the ground | [phases](seeded-trees-plan/10-light-wind-and-weight.md#phases) | |
 | How plants look | Plants at home on the new ground: lit by its rule, shade in them and under them, a little inside each leaf and bark, no two alike; the far grass with no line where it changes | [steps](rust-plan/22-how-plants-look/06-steps-risks-choices.md#the-steps), [in short](rust-plan/22-how-plants-look.md) | Researched and agreed on 2026-12-24, all five choices as recommended. Built on top of the new light and the ground ([the order](rust-plan/22-how-plants-look/07-on-the-light-and-the-ground.md#the-order)): its measure (PL1) too, since 2026-12-24 (the owner: after the new light is merged); what one sees is shown in the editor first. |
 
@@ -70,7 +70,7 @@ Flying it, reading it, looking at it.
 | Plan | In plain words | Its phases | How it stands |
 |---|---|---|---|
 | The jumper's HUD | Flight, hover, space and places shown on the jumper's own glass | [phases](rust-plan/12-the-jumpers-hud.md#the-phases) | |
-| Flying better | The jumper: a better outside camera, speed that is felt and read, quicker displays, marks laid on the land | [phases](rust-plan/16-flying-better.md#the-phases), each phase's steps in its parts 3 to 7 | Agreed on 2026-12-23. Four of its five phases done on 2026-12-24: the displays, with the owner's OK, the feel of speed, the arrival, the outside camera, whose figures are theirs to judge from the seat. The marks on the land (5) wait for their word. |
+| Flying better | The jumper: a better outside camera, speed that is felt and read, quicker displays, marks laid on the land | [phases](rust-plan/16-flying-better.md#the-phases), each phase's steps in its parts 3 to 7 | Agreed on 2026-12-23. Four of its five phases done on 2026-12-24: the displays, with the owner's OK, the feel of speed, the arrival, the outside camera, whose figures are theirs to judge from the seat. The marks on the land (5) begun on 2026-12-25, on their word. |
 
 ## 7. The sound
 
@@ -86,7 +86,7 @@ What the owner makes, sees and hears the game's things with.
 
 | Plan | In plain words | Its phases | How it stands |
 |---|---|---|---|
-| The Ascended Editor | A program of its own to see and set all that the game makes: worlds, plants, stones, models | [phases](ascended-editor-plan/04-the-phases.md), [the Planet Viewer's](ascended-editor-plan/05-the-planet-viewer.md#phases), [the Model Viewer's](ascended-editor-plan/06-the-model-viewer.md#its-phase), [driven while open](ascended-editor-plan/07-driven-while-open.md), [driven by goals](ascended-editor-plan/08-driving-by-goals.md#the-phases), [the Texture Viewer's](ascended-editor-plan/09-the-texture-viewer.md#its-phase), [the audio tuner's](ascended-editor-plan/10-the-audio-tuner.md#its-phases), [in short](ASCENDED_EDITOR_PLAN.md) | A1, A2 and A3 done. All its viewers are there; the Audio Tuner's two phases wait for the owner's ear alone. Left: flying by one order (DG4), when they say so, and a planet edited (AP), a plan of its own later. |
+| The Ascended Editor | A program of its own to see and set all that the game makes: worlds, plants, stones, models | [phases](ascended-editor-plan/04-the-phases.md), [the Planet Viewer's](ascended-editor-plan/05-the-planet-viewer.md#phases), [the Model Viewer's](ascended-editor-plan/06-the-model-viewer.md#its-phase), [driven while open](ascended-editor-plan/07-driven-while-open.md), [driven by goals](ascended-editor-plan/08-driving-by-goals.md#the-phases), [the Texture Viewer's](ascended-editor-plan/09-the-texture-viewer.md#its-phase), [the audio tuner's](ascended-editor-plan/10-the-audio-tuner.md#its-phases), [the Wormhole Viewer's](ascended-editor-plan/11-the-wormhole-viewer.md#its-phases), [in short](ASCENDED_EDITOR_PLAN.md) | A1, A2 and A3 done. All its viewers are there but the Wormhole Viewer, asked on 2026-12-25; the Audio Tuner's first two phases wait for the owner's ear alone, its map beside the world is in hand. Left: that viewer (AW1 to AW3), flying by one order (DG4), when they say so, and a planet edited (AP), a plan of its own later. |
 
 ## 9. Ready to play
 
@@ -120,6 +120,7 @@ Only those given to a session, and not finished.
 | The suns | World - Suns |
 | How plants look | World - Plant generator |
 | The plant maker | World - Plant generator |
+| Through the gate | Game - Wormhole look |
 | The jumper's HUD | UI - Jumper HUD |
 | Flying better | UI - Jumper HUD |
 | The Ascended Editor | Tool - Ascended Editor |

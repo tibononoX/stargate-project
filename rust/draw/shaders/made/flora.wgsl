@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, carries, chollas, climbers, culms, dhd, falls/lamps, falls/shade, falls/ship, fungi, herbs, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/sky, remains, ship, shrubs, trip, world
+//! uses: afar, bound, carries, chollas, climbers, culms, dhd, falls/lamps, falls/shade, falls/ship, fungi, herbs, horizon, made/air, made/airNear, made/blocks, made/cover, made/crowns, made/globe, made/groundPaint, made/inputs, made/sky, metal, remains, ship, shrubs, trip, world
 
 var<private> p_at: vec4f;
 
@@ -4916,30 +4916,20 @@ fn grained_ship(col_in: vec3f, much: f32) -> vec3f {
   return col * (1.0 + 0.07 * much * (vn3_ship(v_at * 17.0 + 4.0) - 0.5) * smoothstep(0.04, 0.014, px));
 }
 
-// The hull's paint_ship, as the show's films of the set piece have it, kept clean (`PAINT`): an olive brown gone a little verdigris in places and rusty in
-// others, in broad soft patches, brushed on in smaller ones, grained_ship; a little grimier low down.
+// The hull's paint_ship (the owner, 2026-12-25: "the same texture improvements to the jumper too after, both inside and out"), worked as the gate's metal is
+// (metal.wgsl), and kept clean as they asked before: one brushed olive bronze, a little warmer here and greener there with no patch to be seen, softly rubbed,
+// grained_ship; a little grimier low down.
 fn worn_ship(col_in: vec3f) -> vec3f {
-  var col = col_in;
-  let green: f32 = fbm3_ship(v_at * 1.3 + 3.1);
-  let rust: f32 = fbm3_ship(v_at * 1.7 + 17.3);
-  let brush: f32 = fbm3_ship(v_at * vec3f(6.0, 11.0, 7.0) + 5.0);
-  col *= mix(vec3f(1.0), vec3f(0.87, 0.97, 0.95), 0.25 * smoothstep(0.44, 0.72, green + 0.4 * (brush - 0.5)));
-  col *= mix(vec3f(1.0), vec3f(1.09, 1.0, 0.9), 0.25 * smoothstep(0.46, 0.72, rust + 0.5 * (brush - 0.5)));
-  col *= 1.0 + 0.08 * (brush - 0.5);
-  col = grained_ship(col, 0.7);
-  return col * mix(0.972, 1.0, smoothstep(0.0, 1.1, v_at.y));
+  let metal: Metal_ = metal_(0.8 * v_at + 2.0, 0.8 * pixel());
+  let warm: f32 = 0.6 * metalNoise_(v_at * 1.1 + 3.0).w + 0.4 * metalNoise_(v_at * 2.9 + 17.0).w;
+  let col: vec3f = col_in * mix(vec3f(0.96, 1.0, 0.98), vec3f(1.04, 1.0, 0.95), smoothstep(0.2, 0.8, warm)) * (1.0 + 0.38 * (metal.tones_ - 1.0));
+  return col * mix(0.95, 1.0, smoothstep(0.0, 1.1, v_at.y));
 }
 
-// The inside's metal, as the films of the set have it, kept clean (`METAL`): a dull bronze gone a little green in soft patches and golden in others,
-// brushed on, grained_ship.
+// The inside's metal: the DHD's bronze, its clouds a third as strong, so that it stays clean.
 fn patina_ship(col_in: vec3f) -> vec3f {
-  var col = col_in;
-  let brush: f32 = fbm3_ship(v_at * vec3f(9.0, 15.0, 9.0) + 5.0);
-  let green: f32 = fbm3_ship(v_at * 2.3 + 11.0) + 0.35 * (brush - 0.5);
-  let gold: f32 = fbm3_ship(v_at * 2.9 + 23.0) + 0.4 * (brush - 0.5);
-  col *= mix(vec3f(1.0), vec3f(0.89, 0.97, 0.94), 0.2 * smoothstep(0.42, 0.7, green));
-  col *= mix(vec3f(1.0), vec3f(1.08, 1.0, 0.87), 0.2 * smoothstep(0.45, 0.72, gold));
-  return grained_ship(col * (1.0 + 0.096 * (brush - 0.5)), 0.6);
+  let bronze: Bronze_ = bronze_(v_at + 9.0, pixel());
+  return col_in * mix(vec3f(1.0), bronze.tint, 0.38);
 }
 
 // A plate's edge so far in from it (m): its paint_ship rubbed off in a thin pale line, here more, there hardly, and thinner a little way in.

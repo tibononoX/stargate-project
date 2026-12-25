@@ -201,8 +201,8 @@ impl Screened {
         self.here.tunnel = flown.is_some_and(|f| f.trip.covers());
         let loading = self.here.loading.is_some();
         self.here.aim &= !loading;
-        // (The compass at the top of the view on foot, no screen open.)
-        self.here.compass = flown.filter(|_| self.ui.shown.is_none() && !loading).and_then(crate::whereabouts::compass_of);
+        // (The compass at the top of the view on foot, no screen open; none in the place behind a gate's water, which has no north.)
+        self.here.compass = flown.filter(|f| self.ui.shown.is_none() && !loading && !f.crossing.within).and_then(crate::whereabouts::compass_of);
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
         if let Some(map) = &shapes.map {
             let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));

@@ -23,26 +23,6 @@ fn fps(of: Option<f32>) -> String {
     of.map_or("\u{2013}".into(), |v| format!("{v:.0}fps"))
 }
 
-/// Its line among the runs: the three changes, in the order of the frames a second.
-pub fn line(ui: &mut Ui, t: &Trend, on: bool) -> bool {
-    let (r, seen) = clicked(ui, 3.7, on);
-    let p = ui.painter();
-    p.text(r.min, Align2::LEFT_TOP, "Trends", look::strong(1.1), look::WHITE);
-    let told = if t.places.is_empty() { "Nothing run twice alike".into() } else { format!("{} compared, like for like", counted(t.runs)) };
-    p.text(r.min + vec2(0.0, 1.45 * UNIT), Align2::LEFT_TOP, told, look::read(0.9), look::SECOND);
-    if !t.places.is_empty() {
-        let mut x = r.right();
-        for (k, c) in changes(t.before, t.after).into_iter().enumerate().rev() {
-            let (words, colour) = words(c);
-            x = p.text(pos2(x, r.top()), Align2::RIGHT_TOP, words, look::strong(0.95), colour).left();
-            if k > 0 {
-                x = p.text(pos2(x, r.top()), Align2::RIGHT_TOP, " / ", look::read(0.95), look::SECOND).left();
-            }
-        }
-    }
-    seen.clicked()
-}
-
 pub fn draw(ui: &mut Ui, r: Rect, t: &Trend, shown: &mut Shown) {
     let p = ui.painter();
     let below = r.top() + say(p, r.min, laid(p, "Trends", look::titled(1.3), look::WHITE, r.width(), 1)) + 0.4 * UNIT;

@@ -9,7 +9,7 @@ use sound::calls::SongKind;
 use sound::flowing::{Flowing, Voice, nature};
 use sound::hides::Thing;
 use sound::made::Gen;
-use sound::place::{Around, Met};
+use sound::place::{Around, Met, Trees};
 use sound::score::{Hearing, Ticket};
 
 use super::look::Look;
@@ -82,6 +82,9 @@ impl Around for With<'_> {
     fn ground(&self, east: f32, north: f32) -> Option<f32> {
         self.around.ground(east, north)
     }
+    fn tree(&self, at: [f32; 2], within: f32) -> Trees {
+        self.around.tree(at, within)
+    }
     fn things(&self, each: &mut dyn FnMut(Thing)) {
         self.around.things(each);
         self.things.into_iter().flatten().for_each(each);
@@ -107,7 +110,6 @@ impl Sounding {
         match self.spring.filter(|t| h.playing(*t)) {
             None if runs => {
                 let (at, up, db) = SPRING;
-                // (The same water by both ways, whatever is proposed for water.)
                 let water = Flowing::new((Voice::Brook, nature(Voice::Brook)), 5, 0.3, 0.0, sound::RATE);
                 self.spring = Some(h.play("bank", Some(by(at, up)), db, Gen::Flowing(water), true));
             }

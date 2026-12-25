@@ -1,11 +1,10 @@
-//! A place told to a hearing for a beat, and what one does in it: one's steps, a gate open, a jumper by it or overhead. The same for the way heard as for
-//! the one beside it, and for a place heard with no device (`Kept`): to bring two ways to one loudness, to write a minute of it to a file.
+//! A place told to a hearing for a beat, and what one does in it: one's steps, a gate open, a jumper by it or overhead. The same as it plays and for a place
+//! heard with no device (`Kept`), to write a minute of it to a file.
 use std::sync::Arc;
 
 use base::glam::Vec3;
 use desk::flown::Flown;
 use desk::round::{There, boots};
-use rules::environment::Biome;
 use sound::beds::{Land, Of, Patch, Ring, ring};
 use sound::clips::Clips;
 use sound::ears::Ears;
@@ -40,8 +39,6 @@ const OVER: (f64, f64, f64) = (45.0, 90.0, 16.0);
 /// All a hearing is told of a place for a beat.
 pub struct Told<'a> {
     pub world: World,
-    /// All of it heard as a biome, whatever its land; none: by its land, each cover its own.
-    pub biome: Option<Biome>,
     pub listener: Listener,
     pub spot: Spot,
     pub moment: Moment,
@@ -52,7 +49,7 @@ pub struct Told<'a> {
     pub underfoot: Ground,
     pub gate: Option<[f64; 3]>,
 }
-/// What one does there that sounds, for one hearing: kept going from beat to beat.
+/// What one does there that sounds: kept going from beat to beat.
 #[derive(Default)]
 pub struct Doing {
     gate: GateLoops,
@@ -150,7 +147,7 @@ impl Land for Near {
         *self.ring.nearest(east, north)
     }
 }
-/// A place kept whole, to be heard again with no device and no world: by any ways, as long as one likes.
+/// A place kept whole, to be heard again with no device and no world, as long as one likes.
 pub enum Kept {
     /// One of the covers' own, with the seed of the world opened.
     Cover(Look, u32),
@@ -162,14 +159,11 @@ pub struct By {
     pub ears: Ears,
     pub range: Range,
     pub layers: Layers,
-    /// All the ways by one ear (`one_ear`).
-    pub one_ear: bool,
 }
 /// The world opened's own, as its view's eye has it: what the game's sound is told, but for the season, the wind and the seed asked (none asked: its own).
 pub fn opened<'a>(l: &Look, t: &'a There<'a>, rises: bool, wind: f32) -> Told<'a> {
     Told {
         world: World { seed: l.seed.unwrap_or(t.world.seed), ..t.world },
-        biome: None,
         listener: Listener { ahead: ahead(l.turned), ..t.listener },
         spot: Spot { breeze: l.wind, ..t.spot },
         moment: Moment { season: SEASONS[l.season].1.or(t.season), ..t.moment(rises, wind) },
@@ -180,15 +174,24 @@ pub fn opened<'a>(l: &Look, t: &'a There<'a>, rises: bool, wind: f32) -> Told<'a
         gate: t.gate,
     }
 }
+/// Where a world's eye looks on its land's own chart, degrees by east of up it.
+pub fn turned(t: &There<'_>) -> f64 {
+    let [east, _, south] = t.listener.ahead;
+    east.atan2(-south).to_degrees().rem_euclid(360.0)
+}
+/// Where the north is on that chart, the same way: by the compass one has on foot, in the jumper and in an order's answer.
+pub fn north(f: &Flown, t: &There<'_>) -> f64 {
+    turned(t) - desk::whereabouts::heading(f, &f.at)
+}
 /// What the boots meet in a place: its cover's own ground, or its snow.
 pub fn underfoot(s: &Set) -> Ground {
-    boots(s.land.of, s.land.frost.snow, s.world.biome)
+    boots(Of::Cover(s.land.cover), s.land.frost.snow, s.world.biome)
 }
 /// One of the covers' own places told, as `l` asks for it, the wind at its ear as it was last.
 pub fn placed<T>(l: &Look, seed: u32, wind: f32, then: impl FnOnce(&Told<'_>, (f64, bool)) -> T) -> T {
     let s = places::of(l, seed);
     let (moment, underfoot) = (s.moment(SEASONS[l.season].1, wind), underfoot(&s));
-    then(&Told { world: s.world, biome: l.biome, listener: s.listener, spot: s.spot, moment, land: &s.land, around: &s.land, high: 0.0, underfoot, gate: None }, s.sun)
+    then(&Told { world: s.world, listener: s.listener, spot: s.spot, moment, land: &s.land, around: &s.land, high: 0.0, underfoot, gate: None }, s.sun)
 }
 /// Which cover the ear is over, by the land; none: it does not say.
 pub fn cover_at(p: &Told<'_>) -> Option<usize> {
@@ -219,56 +222,30 @@ impl Kept {
             }
             Kept::Opened(l, n) => {
                 let moment = Moment { wind, ..n.moment };
-                then(&Told { world: n.world, biome: None, listener: n.listener, spot: n.spot, moment, land: &**n, around: &**n, high: n.high, underfoot: n.underfoot, gate: n.gate }, l)
+                then(&Told { world: n.world, listener: n.listener, spot: n.spot, moment, land: &**n, around: &**n, high: n.high, underfoot: n.underfoot, gate: n.gate }, l)
             }
         }
     }
-    /// So many seconds of it by each of these ways, in step, its first moments left out (`QUIETS`); each its channels one after another per sample.
-    pub fn heard(&self, ways: &[(Own, Arc<Clips>)], by: By, seconds: f32) -> Vec<Vec<f32>> {
-        let mut all: Vec<_> = ways
-            .iter()
-            .map(|(own, clips)| {
-                let mut b = Between::new(by.ears, by.range, clips.clone(), sound::RATE);
-                (b.hearing.layers, b.hearing.levels.whole, b.hearing.levels.kinds) = (by.layers, self.look().whole, self.look().kinds);
-                b.hearing.heard_by(own);
-                (b, Doing::default(), Vec::new())
-            })
-            .collect();
-        let (mut last, long) = (None, by.ears.channels() as f64 * f64::from(sound::RATE));
-        let whole = f64::from(QUIETS + seconds) * long;
-        // (A beat of each, then of each again: what the ear is used to is told from one to the other between them.)
-        while all.first().is_some_and(|w| (w.2.len() as f64) < whole) {
-            let now = all[0].2.len() as f64 / long;
-            let dt = now - last.unwrap_or(now);
-            for (b, doing, pcm) in &mut all {
-                pcm.extend(b.render(BEAT, |h, _| {
-                    let wind = h.wind.speed;
-                    self.told(now, wind, |p, l| {
-                        if last.is_none() {
-                            h.world(&p.world);
-                        }
-                        doing.beat(h, (now, dt, now < TAKEN), p, l);
-                    });
-                }));
-            }
-            if by.one_ear {
-                one_ear(all.iter_mut().map(|w| &mut w.0.hearing));
-            }
+    /// So many seconds of it, its first moments left out (`QUIETS`): its channels one after another per sample.
+    pub fn heard(&self, own: &Own, clips: Arc<Clips>, by: By, seconds: f32) -> Vec<f32> {
+        let mut b = Between::new(by.ears, by.range, clips, sound::RATE);
+        (b.hearing.layers, b.hearing.levels.whole, b.hearing.levels.kinds) = (by.layers, self.look().whole, self.look().kinds);
+        b.hearing.heard_by(own);
+        let (mut doing, mut last) = (Doing::default(), None);
+        let mut pcm = b.render(QUIETS + seconds, |h, now| {
+            let wind = h.wind.speed;
+            self.told(now, wind, |p, l| {
+                if last.is_none() {
+                    h.world(&p.world);
+                }
+                doing.beat(h, (now, now - last.unwrap_or(now), now < TAKEN), p, l);
+            });
             last = Some(now);
-        }
-        let from = (QUIETS * sound::RATE) as usize * by.ears.channels();
-        all.into_iter().map(|w| w.2[from.min(w.2.len())..whole as usize].to_vec()).collect()
+        });
+        pcm.drain(..(QUIETS * sound::RATE) as usize * by.ears.channels());
+        pcm
     }
 }
-/// The ear of each of these used to one thing, the most any of them is used to: what is brought to one loudness is told apart by its sound alone, and all else
-/// comes out the same by every one of them.
-pub fn one_ear<'a>(each: impl Iterator<Item = &'a mut Hearing>) {
-    let mut each: Vec<_> = each.collect();
-    let most = each.iter().map(|h| h.ear.used).fold(QUIET, f32::max);
-    each.iter_mut().for_each(|h| h.ear.used = most);
-}
-/// s: how long what is heard with no device goes on between two beats.
-const BEAT: f32 = 0.1;
 /// s: a place's first moments, as its sounds come in one after another.
 pub const QUIETS: f32 = 2.0;
 

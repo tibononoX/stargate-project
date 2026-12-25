@@ -28,7 +28,7 @@ struct SunFaces {
   glow: vec4f,
   sun: array<SunFace, 3>,
 }
-@group(3) @binding(126) var<uniform> suns_: SunFaces;
+@group(3) @binding(127) var<uniform> suns_: SunFaces;
 
 fn sunsTold_() -> bool { return suns_.white.w > 0.5; }
 fn whitened_(x: vec3f) -> vec3f { return select(x, x * suns_.white.xyz, sunsTold_()); }

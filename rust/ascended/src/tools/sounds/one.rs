@@ -1,11 +1,11 @@
-//! The tab's "One sound": a row of the game's table, its figures by their bars (the other way is heard by them), its level against how far it is, saved for
-//! the game; and how often one of the place's voices calls, by the hour and the season.
+//! The tab's "One sound": a row of the game's table, its figures by their bars, heard as they are moved, its level against how far it is, saved for the game;
+//! and how often one of the place's voices calls, by the hour and the season.
 use egui::Ui;
 use sound::own::{FIGURES, Figures, figures_of, wide};
 use sound::table::{Src, TABLE};
 use ui::look;
 
-use super::{between, help, ways};
+use super::{between, help};
 use crate::families::rows::{buttons, fact, offered, pick, words};
 use crate::sounds::Sounds as Heard;
 use crate::sounds::curves::{callers, falls};
@@ -18,7 +18,7 @@ pub(super) struct One {
     note: Option<(usize, bool, String)>,
 }
 impl Default for One {
-    /// On the leaves: whose propositions are heard to begin with.
+    /// On the leaves: there are some nearly everywhere.
     fn default() -> One {
         One { row: TABLE.iter().position(|r| r.name == "leaves").unwrap_or(0), voice: 0, note: None }
     }
@@ -52,10 +52,7 @@ impl One {
         }
         let (k, row) = (self.row, &TABLE[self.row]);
         fact(ui, "From", if matches!(row.src, Src::Clip(_)) { "a recording" } else { "made as it plays" }, look::TEXT);
-        let game = s.ways.game.rows[k];
-        // (As tried, at once: the hearing has it at its next beat. Else over the proposition's, if it has this one.)
-        let tried = s.ways.tried.iter().find(|t| t.0 == k).map(|t| t.1);
-        let begun = tried.unwrap_or_else(|| s.hearing_other().map_or(game, |own| own.rows[k]));
+        let (game, begun) = (s.tried.game.rows[k], s.tried.own().rows[k]);
         let mut f: Figures = begun;
         let mut moved = false;
         for (n, of) in FIGURES[..figures_of(row)].iter().enumerate() {
@@ -73,9 +70,8 @@ impl One {
             }
         }
         if moved && f != begun {
-            s.ways.tried.retain(|t| t.0 != k);
-            s.ways.tried.push((k, f));
-            (s.look.other, self.note) = (true, None);
+            s.tried.tries(k, f);
+            self.note = None;
         }
         self.kept(ui, s, root);
         let v = volume(row);
@@ -84,22 +80,21 @@ impl One {
         }
         if !wide(row) && row.ways.air > 0.0 {
             look::heading(ui, "Its level by how far it is");
-            falls(ui, (&game, &f), &s.air());
+            falls(ui, &f, &s.air());
         }
         self.voices(ui, s);
     }
     /// Its figures tried: saved, or let go of.
     fn kept(&mut self, ui: &mut Ui, s: &mut Heard, root: &std::path::Path) {
         let k = self.row;
-        let tried = s.ways.tried.iter().any(|t| t.0 == k);
+        let tried = s.tried.rows.iter().any(|t| t.0 == k);
         buttons(ui, |ui| {
             if offered(ui, "Save it for the game", tried).on_hover_text(help("For the game")).clicked() {
-                let went = ways::saved(s, root, k);
-                self.note = Some((k, went.is_ok(), went.unwrap_or_else(|e| e)));
+                let went = s.tried.save(root, k);
+                self.note = Some((k, went.is_ok(), went.err().unwrap_or("heard in the game once it is built again".into())));
             }
             if offered(ui, "Back to the game's", tried).clicked() {
-                s.ways.tried.retain(|t| t.0 != k);
-                s.look.other &= s.look.proposed.is_some() || !s.ways.tried.is_empty();
+                s.tried.lets_go(k);
             }
         });
         if let Some((_, well, said)) = self.note.as_ref().filter(|n| n.0 == k) {
@@ -108,7 +103,7 @@ impl One {
     }
     /// How often one of the voices of the world heard calls.
     fn voices(&mut self, ui: &mut Ui, s: &Heard) {
-        let Some((w, cover)) = s.lives() else { return };
+        let Some((w, cover)) = s.life() else { return };
         look::heading(ui, "When a voice calls");
         let all = callers(&w, cover);
         if all.is_empty() {

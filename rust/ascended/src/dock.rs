@@ -96,17 +96,21 @@ impl Dock {
     pub fn rect_of(&self, which: Which) -> Option<egui::Rect> {
         self.tree.tiles.rect(self.tree.tiles.find_pane(&which)?)
     }
-    /// A tab taken away (into a window of its own): its place given to the others.
+    /// A tab taken away (into a window of its own): its place given to the others, to the View if they were side by side.
     pub fn remove(&mut self, which: Which) {
         if let Some(id) = self.tree.tiles.find_pane(&which) {
+            yields(&mut self.tree.tiles, id);
             self.tree.remove_recursively(id);
         }
     }
     /// A tab brought in front: where it is, or with the tabs of the column at the right (beside the last tab that is not the View nor the
-    /// Helpbook, else the Helpbook's).
+    /// Helpbook, else the Helpbook's); the Sound Map beside the View.
     pub fn show(&mut self, which: Which) {
+        if !self.has(which) && which == Which::SoundMap {
+            self.beside(which);
+        }
         if !self.has(which) {
-            let beside = self.tree.tiles.iter().filter_map(|(_, t)| if let Tile::Pane(w) = t { Some(*w) } else { None }).filter(|w| *w != Which::View);
+            let beside = self.tree.tiles.iter().filter_map(|(_, t)| if let Tile::Pane(w) = t { Some(*w) } else { None }).filter(|w| !matches!(w, Which::View | Which::SoundMap));
             let beside = beside.fold(None, |a: Option<Which>, w| if w == Which::Helpbook && a.is_some() { a } else { Some(w) });
             let id = self.tree.tiles.insert_pane(which);
             let parent = beside.and_then(|w| self.tree.tiles.find_pane(&w)).and_then(|p| self.tree.tiles.parent_of(p));
@@ -156,6 +160,41 @@ impl Dock {
                 }
             }
             child = parent;
+        }
+    }
+    /// A tab at the right of the View, each half as wide as the View was; the others as they were.
+    fn beside(&mut self, which: Which) {
+        let tiles = &mut self.tree.tiles;
+        let Some(view) = tiles.find_pane(&Which::View) else { return };
+        // (The View with its title over it, and what is under tabs with it.)
+        let view = tiles.parent_of(view).filter(|p| matches!(tiles.get(*p), Some(Tile::Container(Container::Tabs(_))))).unwrap_or(view);
+        let parent = tiles.parent_of(view);
+        let pane = tiles.insert_pane(which);
+        let own = tiles.insert_tab_tile(vec![pane]);
+        if let Some(Tile::Container(Container::Linear(l))) = parent.and_then(|p| tiles.get_mut(p))
+            && l.dir == LinearDir::Horizontal
+        {
+            let half = 0.5 * l.shares[view];
+            l.shares.set_share(view, half);
+            l.shares.set_share(own, half);
+            let at = l.children.iter().position(|c| *c == view).map_or(l.children.len(), |k| k + 1);
+            return l.children.insert(at, own);
+        }
+        let row = tiles.insert_horizontal_tile(vec![view, own]);
+        match parent.and_then(|p| tiles.get_mut(p)) {
+            Some(Tile::Container(Container::Linear(l))) => {
+                l.shares.replace_with(view, row);
+                l.children.iter_mut().filter(|c| **c == view).for_each(|c| *c = row);
+            }
+            Some(Tile::Container(Container::Tabs(t))) => {
+                t.children.iter_mut().filter(|c| **c == view).for_each(|c| *c = row);
+                t.set_active(row);
+            }
+            Some(Tile::Container(Container::Grid(g))) => {
+                let at = g.children().position(|c| *c == view).unwrap_or(0);
+                _ = g.replace_at(at, row);
+            }
+            _ => self.tree.root = Some(row),
         }
     }
     /// A tab at the right of all, the root made a row if it is not.
@@ -219,6 +258,24 @@ fn joined(v: &Value) -> Value {
         (!parts.is_empty()).then(|| if key == "tabs" { json!({ "tabs": parts, "front": at }) } else { json!({ key: parts }) })
     }
     left(v, &mut there).unwrap_or(Value::Null)
+}
+
+/// A tab about to go, the only one in its place of a row or a column that has the View too: that place given to the View, the others kept as large as they
+/// were (as `Dock::held`).
+fn yields(tiles: &mut Tiles<Which>, tab: TileId) {
+    let alone = |id: &TileId| matches!(tiles.get(*id), Some(Tile::Container(Container::Tabs(t))) if t.children.len() == 1);
+    let Some(place) = tiles.parent_of(tab).filter(alone) else { return };
+    let (Some(row), Some(mut view)) = (tiles.parent_of(place), tiles.find_pane(&Which::View)) else { return };
+    while let Some(up) = tiles.parent_of(view).filter(|up| *up != row) {
+        view = up;
+    }
+    if tiles.parent_of(view) != Some(row) || view == place {
+        return;
+    }
+    if let Some(Tile::Container(Container::Linear(l))) = tiles.get_mut(row) {
+        let both = l.shares[view] + l.shares[place];
+        l.shares.set_share(view, both);
+    }
 }
 
 /// The tiles of an arrangement, the root's id.
@@ -311,6 +368,7 @@ impl<F: FnMut(&mut Ui, Which)> Behavior<Which> for Laid<'_, F> {
     }
     fn on_tab_close(&mut self, tiles: &mut Tiles<Which>, id: TileId) -> bool {
         self.done.shut.extend(tiles.get_pane(&id).copied());
+        yields(tiles, id);
         true
     }
     fn simplification_options(&self) -> SimplificationOptions {

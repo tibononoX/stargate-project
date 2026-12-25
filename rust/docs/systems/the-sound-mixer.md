@@ -18,16 +18,14 @@ Every sound mixed into the device's channels on the sound thread: points placed 
 - `sound/src/render.rs`
 - `sound/src/meter.rs`
 - `sound/src/spectrum.rs`
-- `sound/src/two.rs`
 - `sound/tests/mixer.rs`
 - `sound/tests/meter.rs`
-- `sound/tests/two.rs`
-- `sound/examples/cost.rs`: what each part of the mixer costs, timed alone
+- `sound/examples/cost/*`: what each part of the mixer costs, timed alone
 - `desk/examples/half_hour.rs`: how loud half an hour of play is, with no window
 
 **Door**: `Mixer` (`new`, `order`, `block`, `channels`, `ears`, `free`), `Order`, `Placing`, `Sides`, `HERE`, `POINTS`, `BEDS`, `STREAMS`, `LATEST`; `Ears` (`channels`, `for_channels`), `Layout` (`speakers`), `HeadSet`, `HEADS`, `Binaural`, `pan`, `azimuth`, `Round`, `encode`, `decode_gain`, `virtual_ring`, `speaker_dir`; `Room`, `Tap`, `TAPS`, `OPEN`, `Echoes`; `Ear` (`minding`), `Range`, `sum`, the loudness constants; `Top` (`new`, `hold`, `gain`, `held`), `TOP`; `Rates` (`to`, `next`); `bed` (a wide sound begun, all its orders); `render`, `channel`, `level`, `band`, `write_wav`, `Between` (a hearing and its mixer with no device between them); `Order::Out`, `HUSHED`; `Meter` (`new`, `hear`, `steps`, `now`, `all`, `over`), `Loud`, `SILENT`; `BLOCK`, `RATE`; the filters of `dsp`; the crate's own list, `covers` and `living` in it ([what is heard](what-is-heard.md)).
 
-Door sum: `e8e6cf79`
+Door sum: `7ae59df3`
 
 ## In and out
 
@@ -41,7 +39,7 @@ Loudness (`Ear`): what the ear is used to (what lasts round it, up in 1.2 s, dow
 
 The meter (`meter.rs`, 2026-12-23): how loud what comes out is, as others measure it (ITU-R BS.1770-4, EBU R 128): the whole in LUFS, its quiet left out by the two gates; how far its quiet stands from its loud (LU); its loudest 0.4 s and 3 s; its true peak, looked for between the samples too (dBTP). A stretch of it alone (`over`), or its last moment (`now`). Measured by whoever renders; the game itself never runs it.
 
-For a tool, never the game: the spectrum (`spectrum.rs`), a level a sixth of an octave from 34 Hz up, held or as columns in time, and how alike two stretches are at the most (`most_alike`: a loop is like itself); two mixers in step (`two.rs`), both mixed, one let out, crossed over in 30 ms when the other is asked for, what comes out handed back to be measured.
+For a tool, never the game: the spectrum (`spectrum.rs`), a level a sixth of an octave from 34 Hz up, held or as columns in time, and how alike two stretches are at the most (`most_alike`: a loop is like itself).
 
 ## What is modular
 
@@ -49,6 +47,7 @@ Another layout: its speakers' angles in `ears.rs`. Another set of ears: a `HeadS
 
 ## What must hold
 
+- A wide sound begun again while the one before is still heard dies away under it, no hole between: `a_wide_sound_begun_again_leaves_no_hole`; but out of the wormhole nothing is left of the world before: `nothing_of_the_world_one_left_is_heard_on_the_other_side`.
 - Through headphones a sound on the right comes first and louder there: `headphones_hear_a_sound_on_the_right_first_and_louder_there`.
 - On speakers a point is between the two nearest, its lows go to the deep one: `speakers_place_a_point_between_the_two_nearest_and_lows_go_to_the_deep_one`.
 - A huge sound is loud, then the ear is used to it, and hears the quiet again in a minute: `a_huge_sound_is_loud_and_then_the_ear_is_used_to_it`.
@@ -60,7 +59,7 @@ Another layout: its speakers' angles in `ears.rs`. Another set of ears: a `HeadS
 - A voice taken from a sound lets it die away: `a_voice_taken_from_a_sound_lets_it_die_away`.
 - Every point, every bed, the echoes: a minute of it in under 5 % of a core, with no gap and no click: `a_full_scene_plays_with_no_gap_under_a_twentieth_of_a_core`.
 
-- The meter reads a known tone right, and quiet beside it does not count: `a_known_tone_is_read_right_and_quiet_beside_it_does_not_count`; how far quiet stands from loud: `how_far_quiet_stands_from_loud_is_read_right`; a peak between two samples: `a_peak_between_two_samples_is_seen`; two mixers stay in step and part only where they are told to: `two_ways_stay_in_step_and_part_only_where_they_were_told_to`; a loop is like itself, what is made anew is not: `a_loop_is_like_itself_and_what_is_made_anew_is_not`; a stretch alone, and the last moment: `a_stretch_is_told_apart_from_the_rest_and_the_last_moment_by_itself`.
+- The meter reads a known tone right, and quiet beside it does not count: `a_known_tone_is_read_right_and_quiet_beside_it_does_not_count`; how far quiet stands from loud: `how_far_quiet_stands_from_loud_is_read_right`; a peak between two samples: `a_peak_between_two_samples_is_seen`; a loop is like itself, what is made anew is not: `a_loop_is_like_itself_and_what_is_made_anew_is_not`; a stretch alone, and the last moment: `a_stretch_is_told_apart_from_the_rest_and_the_last_moment_by_itself`.
 
 ## Why so
 
@@ -79,10 +78,10 @@ Timed alone, no other game open, 2026-12-23, and again on the 24th with the top 
 | A wide sound: leaves, the sea, surf, the wind | 0.16 to 0.22 | the same | the same |
 | A wide sound: a river; cicadas | 0.51; 0.64 | the same | the same |
 | A wide sound: frogs; crickets; bees | 1.13; 1.24; 1.31 | the same | the same |
-| **The full scene of its test** (24 points, 8 wide sounds, the echoes) | **4.8** | 3.4 | 3.9 |
+| **The full scene of its test** (24 points, 8 wide sounds, the echoes) | **5.0** | 3.5 | 4.3 |
 | A wood at dawn by a brook, as the game has it | 1.7 | 1.2 | 1.3 |
 
-- **The test's aim, 5 % of a core, holds, with little to spare**: 4.8 % through headphones, the dearest way out. It passes alone and fails on a busy machine (3.6 to 3.9 s a minute at 79 % of other work): run it in a turn with `--timing`. What is proposed to the owner: leave the aim at 5 %.
+- **The test's aim, 5 % of a core, holds, with nothing to spare**: 4.96 % through headphones on the 25th (4.8 on the 24th), the dearest way out. It passes alone and fails on a busy machine (3.6 to 3.9 s a minute at 79 % of other work): run it in a turn with `--timing`. What is proposed to the owner: leave the aim at 5 %.
 - **A point costs 0.1 to 0.4 %, 0.2 as a rule.** Sixteen more than the 24 there are would take some 3 %: over the aim. What a step wants more of is found in the wide insects, frogs and bees: each costs as much as five to eight points, for being twelve callers and more on four sides (what the sound's plan makes of them as near callers, S6, takes their place).
 - **Quiet costs no more than nothing playing**: no slowing of the processor by numbers near nought was found.
 - The game's side, what is heard worked out and sent: 8 µs a beat. The meter, on two channels: 0.16 %.

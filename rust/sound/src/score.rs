@@ -1,6 +1,7 @@
 //! What is heard, on the game's side: each sound's way to the ear worked out, the loudest at the ear keeping their voices (the rest counted, not
 //! played), the wide sounds placed from the land, the living things calling as their hour and warmth say; all sent to the mixer as orders.
 mod calm;
+mod crowds;
 mod near;
 mod nights;
 mod rare;
@@ -15,19 +16,18 @@ use rules::environment::{Biome, Variant};
 
 use crate::beds::{self, Heard, Land, Ring, Spread};
 use crate::blown::Through;
-use crate::calls::Chorus;
 use crate::clips::Clips;
-use crate::echoes::Room;
 use crate::covers::CROWDS;
 use crate::ears::Ears;
+use crate::echoes::Room;
 use crate::frame::{Frame, KEPT};
 use crate::layers::{Layer, Layers, Place, Told, Voice};
-use crate::life::{self, Active, Moment, Singer};
-use crate::living::{HUMS, Living};
+use crate::life::{self, Moment, Singer};
+use crate::living::Living;
 use crate::loudness::{Ear, NOMINAL, Range, sum};
-use crate::made::{ClipPlay, Drive, DroneKind, Gen, Wind as WindGen};
+use crate::made::{Drive, Gen, Wind as WindGen};
 use crate::mixer::{BEDS, LATEST, Order, POINTS, Placing, STREAMS, Sides};
-use crate::own::{Own, WIDE, place_of};
+use crate::own::{Own, place_of};
 use crate::place::{Air, Around, EARTH, UNHEARD, Way, room, way};
 use crate::ride::{self, Riding};
 use crate::table::{Family, Row, TABLE, row};
@@ -297,11 +297,17 @@ impl Hearing {
     pub fn own(&self) -> &Own {
         &self.own
     }
-    /// Heard by other figures, voices or recordings from the next beat on: a wide sound made otherwise begins again.
+    /// Heard by other figures and voices from the next beat on: the leaves, where the wind's are others, begin again.
     pub fn heard_by(&mut self, own: &Own) {
         let was = std::mem::replace(&mut self.own, *own);
-        for b in 0..WIDE.len() {
-            let other = was.recorded[b] != own.recorded[b] || (b == LEAVES && was.voices != own.voices);
+        for b in 0..BEDS {
+            let other = match b {
+                LEAVES => was.voices != own.voices,
+                SURF | SEA => was.beaches() != own.beaches(),
+                // (Its kind has callers of its own now, or no more: its numbers changed are not the crowd's.)
+                CHORUSES..DRONES => self.living.crowd(b - CHORUSES).is_some_and(|c| was.crowds(c.kind) != own.crowds(c.kind)),
+                _ => false,
+            };
             if other && self.beds_on[b] {
                 self.beds_on[b] = false;
                 self.send(Order::BedStop(b));
@@ -372,6 +378,7 @@ impl Hearing {
             Gen::Song(s) => f64::from(s.length()),
             Gen::Great(g) => f64::from(g.length()),
             Gen::Rare(r) => f64::from(r.length()),
+            Gen::Beast(b) => f64::from(b.length()),
             Gen::Hit(_) => 2.0,
             Gen::Take(t) => f64::from(t.length()),
             Gen::Breath(b) => f64::from(b.length()),
@@ -384,7 +391,18 @@ impl Hearing {
             self.unplayed += 1;
             return Ticket(ticket);
         }
-        let mut s = Slot { ticket, row, k: place_of(row), at, db, way: Way { spl: UNHEARD, dir: Vec3::Z, cut: 20_000.0, late: 0.0, hidden: 0.0 }, heard: UNHEARD, playing: None, ends: self.now + long, how };
+        let mut s = Slot {
+            ticket,
+            row,
+            k: place_of(row),
+            at,
+            db,
+            way: Way { spl: UNHEARD, dir: Vec3::Z, cut: 20_000.0, late: 0.0, hidden: 0.0 },
+            heard: UNHEARD,
+            playing: None,
+            ends: self.now + long,
+            how,
+        };
         self.place_one(&mut s, &crate::place::Nothing);
         let Some(v) = self.voice_for(s.heard, how.looped) else {
             self.unplayed += 1;
@@ -411,7 +429,12 @@ impl Hearing {
         if let Some(v) = (0..POINTS).map(|k| (k + self.tickets as usize) % POINTS).find(|v| self.voices[*v].is_none()) {
             return Some(v);
         }
-        let (v, quiet) = self.voices.iter().enumerate().filter_map(|(v, t)| t.and_then(|t| self.slots.iter().find(|s| s.ticket == t && (lasts || !s.how.looped))).map(|s| (v, s.heard))).min_by(|a, b| a.1.total_cmp(&b.1))?;
+        let (v, quiet) = self
+            .voices
+            .iter()
+            .enumerate()
+            .filter_map(|(v, t)| t.and_then(|t| self.slots.iter().find(|s| s.ticket == t && (lasts || !s.how.looped))).map(|s| (v, s.heard)))
+            .min_by(|a, b| a.1.total_cmp(&b.1))?;
         if quiet >= heard {
             return None;
         }
@@ -617,9 +640,9 @@ impl Hearing {
         let bloom = if f.bloom > 0.0 && f.air > 0.0 && self.air.carries() { ear.gain(s.way.spl) * f.bloom } else { 0.0 };
         Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late: s.way.late.min(LATEST), wide, send: echo, bloom, lfe: gain * f.low, own: f.air <= 0.0 }
     }
-    /// What a sound of a layer is multiplied by: whether it is heard at all, and how it is brought to another way's loudness.
+    /// What a sound of a layer is multiplied by: whether it is heard at all.
     fn let_out(&self, l: Layer) -> f32 {
-        self.layers.gain(l) * self.own.brought.filter(|b| b.0.has(l)).map_or(1.0, |b| crate::dsp::gain(b.1))
+        self.layers.gain(l)
     }
     fn spl(&self, name: &str) -> f32 {
         self.own.named(name).spl
@@ -643,40 +666,6 @@ impl Hearing {
         self.waters(&r, air + ground, v);
         self.choruses(&r, m, air + ground, dt);
     }
-    fn choruses(&mut self, r: &Ring, m: &Moment, base: f32, dt: f32) {
-        let rich = 0.5 + 0.5 * self.living.richness;
-        for i in 0..CROWDS {
-            let Some(c) = self.living.crowd(i) else {
-                self.bed(CHORUSES + i, beds::NONE, 0.0, |_, _| Gen::Silent, [Drive::default(); STREAMS]);
-                continue;
-            };
-            // (Nobody falls silent at once, all together, as a season turns or a line is flown over.)
-            let to = self.fright.lives(c.class, c.active, m) * rich;
-            let on = self.lively[i].map_or(to, |was| was + (to - was) * (dt / 1.2).min(1.0));
-            self.lively[i] = Some(on);
-            let (hush, over) = if c.class == life::Class::Frog { (120.0, 0.0) } else { (150.0, 0.4) };
-            let h = beds::over_area(r, |p| self.living.crowded(i, p), hush, over);
-            let db = base + self.spl("chorus") + 20.0 * (c.level / 0.07).log10() + 10.0 * on.max(1e-6).log10() - self.beside(i, dt);
-            let pace = life::pace(c.warmth, m.celsius);
-            let (call, many) = (c.call, c.many as usize);
-            self.bed(CHORUSES + i, if on > 0.01 { h } else { beds::NONE }, db, |_, seed| Gen::Chorus(Chorus::new(call, many.div_ceil(STREAMS).max(1), seed ^ c.seed, crate::RATE)), [Drive { a: pace, ..Drive::default() }; STREAMS]);
-        }
-        for i in 0..HUMS {
-            let Some(d) = self.living.drone(i) else {
-                self.bed(DRONES + i, beds::NONE, 0.0, |_, _| Gen::Silent, [Drive::default(); STREAMS]);
-                continue;
-            };
-            let (kind, (hush, over), on) = match d {
-                life::DroneOf::Bees(hz) => (DroneKind::Bees(hz), (30.0, 0.5), self.fright.lives(life::Class::Insect, Active::Day, m)),
-                life::DroneOf::Bladders(p) => (DroneKind::Bladders(p), (150.0, 0.5), 1.0),
-                life::DroneOf::Pipes(p, q) => (DroneKind::Pipes(p, q), (250.0, 0.0), 1.0),
-            };
-            let h = beds::over_area(r, |p| self.living.hums(i, p), hush, over);
-            let db = base + self.spl("drone") + 10.0 * (on * rich).max(1e-6).log10();
-            let w = self.wind.speed;
-            self.bed(DRONES + i, if on > 0.01 { h } else { beds::NONE }, db, |_, seed| Gen::Drone(crate::made::Drone::new(kind, seed, crate::RATE)), [Drive { a: w, ..Drive::default() }; STREAMS]);
-        }
-    }
     /// One wide sound: begun where it is heard, its sides and level kept, let go where it is not.
     fn bed(&mut self, b: usize, h: Heard, db: f32, make: impl Fn(usize, u32) -> Gen, drives: [Drive; STREAMS]) {
         let (less, cut) = self.kept_out();
@@ -697,12 +686,7 @@ impl Hearing {
         };
         if heard && !self.beds_on[b] {
             let seed = self.wides.whole();
-            // (A recording in its place: each side at another place in it, so that they are not one.)
-            let recorded = self.own.recorded.get(b).copied().flatten();
-            let gens: [Gen; STREAMS] = std::array::from_fn(|k| match recorded {
-                Some(clip) => Gen::Clip(ClipPlay { clip, at: k as f64 / STREAMS as f64 * self.clips.pcm.get(clip).map_or(0.0, |p| p.len() as f64), pitch: 1.0, looped: true }),
-                None => make(k, seed.wrapping_add(k as u32 * 7919)),
-            });
+            let gens: [Gen; STREAMS] = std::array::from_fn(|k| make(k, seed.wrapping_add(k as u32 * 7919)));
             self.beds_on[b] = true;
             crate::mixer::bed(b, gens, sides).for_each(|o| self.send(o));
         } else if self.beds_on[b] {
@@ -713,6 +697,11 @@ impl Hearing {
                 self.send(Order::BedStop(b));
             }
         }
+    }
+    /// Each kind that sings or calls round the ear: how many are there, how often one of them does now, a minute.
+    pub fn singers(&self, m: &Moment) -> Vec<(Singer, usize, f32)> {
+        let (rich, all) = (0.5 + 0.5 * self.living.richness, |s: &Singer| s.many.clamp(1, 4) as f32);
+        self.living.round_one().map(|(s, there)| (*s, there, s.rate * self.fright.lives(s.class, s.active, m) * rich * there as f32 / all(s))).collect()
     }
     /// Each singer's phrases, as often as it sings now; one of its own, from one of them.
     fn life_calls(&mut self, m: &Moment, dt: f32) {
@@ -730,6 +719,9 @@ impl Hearing {
             let seed = s.seed ^ self.stream.whole();
             let how = How { layer: Layer::sung(s.class), voice: Voice::Song(s.kind), ..How::of(named(name), false) };
             let source = self.sung(&s, pitch, seed);
+            if let Gen::Beast(b) = &source {
+                self.living.lasts(s.kind, b.length());
+            }
             self.start(named(name), Some(at), db, source, how);
         }
     }
@@ -771,7 +763,9 @@ impl Hearing {
         let points = self.slots.iter().filter(|s| !s.how.screen).map(|s| {
             let from = if s.how.with.is_some() { Vec3::ZERO } else { self.here };
             let place = s.at.map_or(Place::Here, |at| Place::At(at - from));
-            let open = s.at.filter(|_| s.how.with.is_none()).map_or(s.heard, |at| way(at - self.here, self.own.row(s.k).spl + s.db, self.own.row(s.k).width, &self.air, &crate::place::Nothing).spl);
+            let open =
+                s.at.filter(|_| s.how.with.is_none())
+                    .map_or(s.heard, |at| way(at - self.here, self.own.row(s.k).spl + s.db, self.own.row(s.k).width, &self.air, &crate::place::Nothing).spl);
             Told { id: s.ticket, layer: s.how.layer, row: s.row, voice: s.how.voice, place, spl: s.heard, open, played: s.playing.is_some() && self.layers.has(s.how.layer) }
         });
         wide.chain(points).collect()

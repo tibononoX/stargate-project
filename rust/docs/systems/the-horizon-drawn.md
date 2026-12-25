@@ -3,7 +3,7 @@
 ## Job
 
 The open gate's water on the card: its picture, a square one of the surface drawn each frame as today's `HorizonRenderer` tells it, off a map of each place's own moment in its shimmer made once a size; and its sheet, that picture laid on a bent, waved disc in the gate, over what is behind it.
-**Not its job**: what they are told ([the wormhole opening and closing](the-wormhole-opening.md): `sim::horizon::told`); when a wormhole is there ([the gate dialled](the-gate-dialled.md)).
+**Not its job**: the place behind it, and whatever goes through it ([through the gate's water](through-the-water.md)); what they are told ([the wormhole opening and closing](the-wormhole-opening.md): `sim::horizon::told`); when a wormhole is there ([the gate dialled](the-gate-dialled.md)).
 
 ## Owns
 

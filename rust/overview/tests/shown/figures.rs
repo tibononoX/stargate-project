@@ -226,7 +226,7 @@ fn a_picture_opens_in_the_page_s_place() {
     // The turns' button, clicked where it stands: it asks for the pause, then for its end.
     for paused in [false, true] {
         let v = View { paused, ..all.view(NOW) };
-        let mut asked = (0..60).flat_map(|k| (0..4).map(move |j| Pos2::new(400.0 + 12.0 * k as f32, 74.0 + 12.0 * j as f32))).filter_map(|at| {
+        let mut asked = (0..60).flat_map(|k| (0..4).map(move |j| Pos2::new(700.0 + 12.0 * k as f32, 74.0 + 12.0 * j as f32))).filter_map(|at| {
             let mut shown = Shown { page: Page::Turns, ..Shown::default() };
             let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
             for events in [vec![], vec![egui::Event::PointerMoved(at)], vec![press(true)], vec![press(false)]] {
