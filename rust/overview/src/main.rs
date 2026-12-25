@@ -1,5 +1,5 @@
 //! `overview`: the owner's overview of the Rust project in a window of its own (docs/systems/the-overview.md), no console beside it.
-//! `overview --shot=<file.ppm> [--page=sessions|turns|plans|game|issues|telemetry|tokens] [--size=2560x1440] [--all] [--plan=<name>] [--phase=1] [--menu=1] [--ticket=4 [--large=0]] [--new] [--branch=<name or commit>] [--session=<its name in the Claude app>] [--run=<part of its file's way>] [--span=<its place in the menu>] [--point=x,y]`: the same drawn once into a picture,
+//! `overview --shot=<file.ppm> [--page=sessions|turns|plans|game|issues|telemetry|tokens] [--size=2560x1440] [--all] [--plan=<name>] [--phase=1] [--menu=1] [--ticket=4 [--large=0]] [--new] [--branch=<name or commit>] [--session=<its name in the Claude app>] [--run=<part of its file's way>] [--span=<its place in the menu>] [--point=x,y [--held=x,y]]`: the same drawn once into a picture,
 //! the mouse there, no window opened.
 //! `overview --renews=<x,y,wide,high,full,keys>`: opened by an older one, in its place (`renew`).
 //! `overview --time [--size=…]`: how long a look and a picture take, whole, with the mouse going over it and scrolled, ms, written in `overview-time.txt` where it is run (it has no console to say it in).
@@ -44,7 +44,7 @@ fn main() {
         return written("overview-time.txt", timed(&place, &shown, size).as_bytes());
     }
     let Some(file) = told("shot") else { return window::run(place, shown, renew::stands(&args)) };
-    let point = told("point").and_then(|p| p.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?))));
+    let [point, held] = ["point", "held"].map(|k| told(k).and_then(|p| p.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))));
     let mut reader = Reader::default();
     reader.ask(shown.want(usize::MAX));
     let view = reader.look(&place, now()).unwrap_or_default();
@@ -60,7 +60,7 @@ fn main() {
         shown.live = overview::live::a_while(5);
     }
     let mut bytes = format!("P6 {} {} 255\n", size[0], size[1]).into_bytes();
-    bytes.extend(overview::paint::rgb(&window::still(&view, &shown, size, point)));
+    bytes.extend(overview::paint::rgb(&window::still(&view, &shown, size, point, held)));
     written(&file, &bytes);
 }
 

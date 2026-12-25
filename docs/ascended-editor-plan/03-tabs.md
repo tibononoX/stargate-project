@@ -192,7 +192,7 @@ impl Tab for Frames {
     some 40 lines of winit glue: a key's name, `Edge` to `ResizeDirection`, egui's cursor to winit's (`chrome.rs:7, 87, 113`, `main.rs:287`). `side.rs`'s copied rows
     give way to `ui`'s kit once it is public.
 12. Tests: its own (`cargo test -p frames`); AE's `tests/tabs.rs` opens it with no video, draws it at both sizes (rule 7), shuts it: nothing left, nothing waits.
-13. Nothing leaves the computer; no frame or picture of the show in the repository: its resources are in `D:\Stargate\ShowRefs`, or the folder the owner chose.
+13. Nothing leaves the computer; no frame or picture of the show in the repository: its resources are in `F:\Stargate\shows-refs`, the folder the owner chose.
 14. Who does what: 3 to 7 and 9 the frame tiles session, at any time; `ui::help` (§1) and 11 the session that needs them first (`ui::input` is in AE's A1, `ui::chrome`
     in its A3), said to the other; 8 and 10 AE's; the adapter the session that comes second.
 
