@@ -418,7 +418,7 @@ fn tab_words(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Opt
     // (Bringing itself in, that in the mode's place, closer, its bar shorter.)
     let (mode, ink) = match f.read.brings {
         Some((says, warns)) => (says, Ink { size: SAID, colour: if warns { AMBER } else { GOLD }, alpha: 1.0, spacing: 0.6 }),
-        None => (mode, Ink { size: SAID, colour: LIGHT, alpha: 1.0, spacing: 2.6 }),
+        None => (mode, Ink { size: SAID, colour: if f.read.free && f.mode == Mode::Flight { AMBER } else { LIGHT }, alpha: 1.0, spacing: 2.6 }),
     };
     let wide = p.word([from, start[1]], mode, &ink, Align::Start);
     if let Some(goes) = f.read.goes {
@@ -581,7 +581,7 @@ mod tests {
                 let _ = core::fmt::Write::write_str(&mut most, if mode == Mode::Space { "Planet 11 VIII" } else { "888.8 km/s" });
                 let set = f64::abs(throttle);
                 let brings = left.filter(|_| mode != Mode::Hover).map(|l| if l > 60.0 { ("BRINGING IN", false) } else { ("NO WAY IN", true) });
-                let read = Read { goes: Some(set), asks: (mode != Mode::Hover).then_some([set, 0.75]), most, left, brings, climb: (mode == Mode::Flight && height.1 > 50_000.0).then_some([0.9, 98_800.0]) };
+                let read = Read { goes: Some(set), asks: (mode != Mode::Hover).then_some([set, 0.75]), most, left, brings, free: false, climb: (mode == Mode::Flight && height.1 > 50_000.0).then_some([0.9, 98_800.0]) };
                 let flight = Flight { mode, throttle, nose: [0.0, 0.0, -1.0], going: None, speed, height, under, engine: Engine { on: runs, ..Engine::RUNS }, read };
                 p.begin(1.0 / wider);
                 p.own = 1.0;

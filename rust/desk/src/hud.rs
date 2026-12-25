@@ -53,6 +53,8 @@ pub struct Hud {
     took: std::time::Duration,
     /// As one sees the jumper from outside (`hud_outside.rs`).
     pub(crate) outside: crate::hud_outside::Outside,
+    /// Whether the jumper keeps itself off the ground, as the player has it.
+    pub(crate) avoids: crate::piloting::Avoids,
     /// Laid this frame: at the controls, its power up.
     pub(crate) up: bool,
     /// Laid and not shown (F5): to feel its speed by all the rest.
@@ -84,6 +86,7 @@ impl Default for Hud {
             onland: Default::default(),
             displays: Default::default(),
             outside: Default::default(),
+            avoids: Default::default(),
             took: std::time::Duration::ZERO,
             up: false,
             hid: false,
@@ -106,6 +109,19 @@ impl Hud {
         Ok(())
     }
 }
+impl Hud {
+    /// What the player has of it turned by its key, on or off: itself, seen from outside; whether the jumper keeps itself off the ground.
+    fn turned(&mut self, a: crate::controls::Act, outside: bool) {
+        use crate::controls::Act;
+        let (on, turned) = match a {
+            Act::Outside if outside => (&mut self.outside.on, &self.outside.turned),
+            Act::Avoids => (&mut self.avoids.on, &self.avoids.turned),
+            _ => return,
+        };
+        *on = !*on;
+        turned.set(true);
+    }
+}
 impl crate::flown::Flown {
     /// The HUD this frame, told the scene: none but from the seat the jumper is flown from, its power up or going down (its engine
     /// on or off); seen from outside it, the window's own, as the player has it.
@@ -114,9 +130,8 @@ impl crate::flown::Flown {
         // (None on a bare world's frames, as no jumper is drawn there: the land and the sky alone, compared frame to frame.)
         let asked = self.controls.displays.take();
         let (outside, much) = self.chased.as_ref().map_or((false, 1.0), |c| c.hud());
-        if self.chased.is_some() && asked.acts().any(|a| a == crate::controls::Act::Outside) {
-            self.hud.outside.on = !self.hud.outside.on;
-            self.hud.outside.turned.set(true);
+        for a in asked.acts() {
+            self.hud.turned(a, self.chased.is_some());
         }
         let shown = !self.bare && self.seated && self.walking.map.is_none() && self.pilots() && (!outside || self.hud.outside.on);
         let power = self.power;
@@ -152,7 +167,7 @@ impl crate::flown::Flown {
         // (The eye's place across the glass: its own frame's port way, from the jumper's middle.)
         let across = if outside { 0.0 } else { dot(sub(lens.eye, b.at), [turn[0], turn[1], turn[2]]) };
         let set = (self.controls.throttle(), self.over.radius());
-        let flight = Flight { engine: Engine::of(&power, !b.touching), read: h.modes.read(p, set), ..flight_of(p, set.0, set.1, self.over.under.sea()) };
+        let flight = Flight { engine: Engine::of(&power, !b.touching), read: h.modes.read(p, set, !h.avoids.on), ..flight_of(p, set.0, set.1, self.over.under.sea()) };
         let rail = if outside { &h.outside.rail } else { &h.rails[usize::from(across < 0.0)] };
         let outline = if outside { &h.outside.edge[..] } else { &h.outline[..] };
         h.painter.begin(unit);

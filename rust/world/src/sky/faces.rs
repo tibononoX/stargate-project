@@ -60,7 +60,7 @@ const CLOSE_HELD: f64 = 0.7;
 const CLOSE_WHITE: f64 = 0.35;
 const BOILS: f64 = 1.2e6;
 /// How high the greatest flare's loops stand in the end, in the star's radii.
-const LOOPS: f64 = 0.27;
+const LOOPS: f64 = 0.36;
 /// A black hole's radius, m, for each of the Sun's mass; from how many of them away its bending of the light is drawn (past them, by no more than a pixel or two), or once its
 /// disc is so wide in the view, its radius in radians; its disc's streaks from so many to so many.
 const HOLE_WIDE: f64 = 2953.0;
@@ -506,7 +506,7 @@ impl Sky {
             };
             if let Some(x) = f.rained.filter(|_| near > 0.0) {
                 let up = stands(x.at);
-                // (They grow while they stand, new ones over the old: fast, then slower. Twice as high as the Sun's own: a liberty, or they are seen from very close alone.)
+                // (They grow while they stand, new ones over the old: fast, then slower. Some twice as high as the Sun's own: a liberty, or they are seen from very close alone.)
                 let high = LOOPS * (0.45 + 0.55 * x.strength) * (0.45 + 0.55 * (x.hours / RAINS).sqrt()) * smooth(-0.05, 0.25, x.hours);
                 s.loops = four(up, high);
                 s.rain = four(lying(up, x.lies), x.hours);

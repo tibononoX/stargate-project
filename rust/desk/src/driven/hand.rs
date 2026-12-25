@@ -142,6 +142,8 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         Order::Turn(by, s) => vec![Act::Catch(true), Act::Turn(*by, *s)],
         Order::Face(name, s) => vec![Act::Catch(true), Act::Face(name.clone(), *s)],
         Order::Mouse(by, s) => vec![Act::Catch(false), Act::Move(*by, *s), rest(0.0)],
+        Order::Pad(p, None) => vec![Act::Now(Input::Pad(p.clone())), rest(0.0)],
+        Order::Pad(p, Some(s)) => vec![Act::Now(Input::Pad(p.clone())), rest(s.max(TAPPED)), Act::Now(Input::Pad(super::Pad::default())), rest(0.0)],
         Order::Point(at) => vec![Act::Aim(at.clone()), rest(0.0)],
         Order::Click(b, times, at) => {
             let aim = at.iter().flat_map(|at| [Act::Aim(at.clone()), rest(0.0)]);

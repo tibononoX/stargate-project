@@ -339,7 +339,7 @@ impl Flares {
         // (On the side the planet sees, or its storm would go elsewhere; in the spots' belts.)
         let along = random.between(-0.6, 0.6);
         let north = random.between(0.1, 0.45) * if random.share() < 0.5 { -1.0 } else { 1.0 };
-        ([along, north], random.between(-0.7, 0.7))
+        ([along, north], random.between(-1.4, 1.4))
     }
     /// How far a storm's gas is over its star's ground so long after its flash, ms, in the star's radii: it swells, breaks loose at the flash, then goes at the
     /// speed its wind crosses at, so that it comes to the planet as the storm begins.
@@ -377,12 +377,12 @@ impl Flares {
     /// Those of a flare made to order, the greatest storm's.
     pub fn rained_of(&self, minutes: f64) -> Option<Rained> {
         let hours = minutes / 60.0;
-        (0.0..RAINS).contains(&hours).then_some(Rained { at: ORDERED_AT, lies: 0.35, hours, strength: 1.0 })
+        (0.0..RAINS).contains(&hours).then_some(Rained { at: ORDERED_AT, lies: 1.3, hours, strength: 1.0 })
     }
     /// The gas of a flare made to order (`flare_of`), of the greatest storm's, so many minutes of life after it.
     pub fn thrown_of(&self, minutes: f64) -> Option<Thrown> {
         let out = self.gone(1.0, minutes * MINUTE * LIFE);
-        (THROWN_FROM..THROWN_SEEN).contains(&out).then_some(Thrown { at: ORDERED_AT, lies: 0.35, out, strength: 1.0 })
+        (THROWN_FROM..THROWN_SEEN).contains(&out).then_some(Thrown { at: ORDERED_AT, lies: 1.3, out, strength: 1.0 })
     }
 }
 

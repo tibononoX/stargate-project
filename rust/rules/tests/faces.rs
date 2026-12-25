@@ -461,7 +461,8 @@ fn a_flare_made_to_order_is_the_rules_own() {
             near(at(-0.5 * lasts).expect("on its way").light, 0.5 * adds, 1e-3, &what);
             near(at(lasts).expect("on its way down").light, adds * (0.69 * (-1.6f64).exp() + 0.31 * (-0.28f64).exp()), 1e-3, &what);
             assert!(at(-1.001 * lasts).is_none() && at(12.001 * lasts).is_none() && at(-0.9 * lasts).is_some() && at(9.0 * lasts).is_some(), "{what}");
-            assert_eq!(top.at, [0.5, 0.0]);
+            // (Near its star's edge, where its gas and its loops stand against the dark.)
+            assert_eq!(top.at, [0.86, 0.15]);
             assert!(top.wide > 0.0 && top.wide <= 0.6 && (lum(top.color) - 1.0).abs() < 1e-9 && top.color[2] > face.color[2], "{what}: {top:?}");
         }
         assert!([0.0, -1.0, f64::NAN].iter().all(|adds| flare_of(&face, *adds, 0.0).is_none()));

@@ -32,6 +32,8 @@ pub struct Game {
     pub rays: f32,
     /// The jumper brings itself in to the place picked, the stick left alone.
     pub brings: bool,
+    /// In flight mode it keeps itself off the ground.
+    pub avoids: bool,
     /// Its HUD is shown as one sees it from outside too.
     pub hud_outside: bool,
     /// What of it lies on the land.
@@ -43,7 +45,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { wide: WIDE, motion: 1.0, rays: 1.0, brings: true, hud_outside: true, on_land: OnLand::All, units: Units::Metres }
+        Game { wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, hud_outside: true, on_land: OnLand::All, units: Units::Metres }
     }
 }
 

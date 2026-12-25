@@ -36,6 +36,41 @@ pub struct Stored {
     pub curve_y: f64,
     pub curve_walk: f64,
     pub dead: f64,
+    /// Which of the game's own layouts of a controller it was kept with (a file without it: the first).
+    #[serde(default)]
+    pub laid: u8,
+}
+/// The layout now, the owner's of 2026-12-25 (`Binds::default`).
+const LAID: u8 = 1;
+/// How a controller flew it in the first layout, a way each: its left stick to go, its triggers down and up, its right stick to yaw and for its nose, its
+/// bumpers to roll.
+fn first_layout() -> [AxisBind; 6] {
+    let axis = |i, invert| AxisBind::Axis(Source::Axis(None, i), Tuning { invert, ..sim::binds::TUNING });
+    let pair = |a, b| AxisBind::Keys(Some(Press::Button(None, a)), Some(Press::Button(None, b)));
+    [axis(1, true), axis(0, false), pair(6, 7), axis(2, false), axis(3, true), pair(4, 5)]
+}
+/// The jumper's buttons on a controller that were elsewhere in the first layout, or had none.
+const FIRST_BUTTONS: [(usize, Option<usize>); 4] = [(sim::binds::ENGINE, Some(3)), (sim::binds::RAMP, None), (sim::binds::LEAVE, Some(1)), (sim::binds::LOOK, None)];
+/// Kept with the first layout and the player changed none of its ways to fly: the one now, its buttons with it.
+fn laid_anew(b: &mut Binds) {
+    let (first, now) = (first_layout(), Binds::default());
+    let at: Vec<usize> = first.iter().zip(&b.axes).filter_map(|(f, axis)| axis.iter().position(|a| a == f)).collect();
+    if at.len() < first.len() {
+        return;
+    }
+    let pads = |a: &&AxisBind| matches!(a, AxisBind::Axis(Source::Axis(None, _), _) | AxisBind::Keys(Some(Press::Button(None, _)), _));
+    for ((axis, at), now) in b.axes.iter_mut().zip(at).zip(&now.axes) {
+        axis[at] = now.iter().find(pads).expect("a controller's").clone();
+    }
+    // (Its buttons that moved, each where a controller's part of it was the first's; the player's keys as they are.)
+    let pad = |p: &Press| matches!(p, Press::Button(None, _));
+    for (which, was) in FIRST_BUTTONS {
+        let list = &mut b.buttons[which];
+        if list.iter().filter(|p| pad(p)).eq(was.map(|i| Press::Button(None, i)).iter()) {
+            list.retain(|p| !pad(p));
+            list.extend(now.buttons[which].iter().filter(|p| pad(p)).cloned());
+        }
+    }
 }
 impl Default for Stored {
     fn default() -> Stored {
@@ -109,6 +144,7 @@ impl From<&Controls> for Stored {
             curve_y: c.looks.curve_y,
             curve_walk: c.looks.curve_walk,
             dead: c.looks.dead,
+            laid: LAID,
         }
     }
 }
@@ -136,7 +172,7 @@ impl Stored {
                 .collect()
         });
         let buttons = std::array::from_fn(|b| self.buttons.get(b).map_or_else(|| d.binds.buttons[b].clone(), |list| list.iter().filter_map(|w| press_of(w)).collect()));
-        let binds = Binds {
+        let mut binds = Binds {
             foot: FootKeys { forward, back, left, right, sprint, walk, jump, crouch },
             axes,
             buttons,
@@ -144,6 +180,9 @@ impl Stored {
             mouse: self.mouse.clamp(50.0, 2000.0),
             recenter: self.recenter.clamp(0.0, 10.0),
         };
+        if self.laid < LAID {
+            laid_anew(&mut binds);
+        }
         Controls { binds, own: std::array::from_fn(|i| self.own.get(i).map_or(d.own[i], |w| key(w, d.own[i]))), look: self.look.clamp(0.1, 4.0), looks: self.looks() }
     }
     /// Looking round as kept, each brought within the page's bounds (today's).
@@ -174,6 +213,29 @@ mod tests {
         assert_eq!(kept.controls().own[4], Key::of("KeyT"));
         kept.own = ["KeyF", "KeyV", "KeyM", "KeyH", "KeyL"].map(String::from).into();
         assert_eq!(kept.controls().own[4], Key::of("KeyL"));
+    }
+
+    /// Controls kept with a controller's first layout have the one now; not where the player changed a part of it, nor once kept anew.
+    #[test]
+    fn a_controller_s_first_layout_is_laid_anew_where_it_was_left() {
+        let now = Controls::default();
+        let mut first = now.clone();
+        for (axis, was) in first.binds.axes.iter_mut().zip(first_layout()) {
+            axis[1] = was;
+        }
+        for (which, was) in FIRST_BUTTONS {
+            first.binds.buttons[which].truncate(1);
+            first.binds.buttons[which].extend(was.map(|i| Press::Button(None, i)));
+        }
+        let kept = Stored { laid: 0, ..Stored::from(&first) };
+        assert_eq!(kept.controls().binds, now.binds);
+        assert_eq!(Stored::from(&first).controls().binds, first.binds, "put back so by the player: left so");
+        let mut own = first;
+        own.binds.axes[5].pop();
+        assert_eq!(Stored { laid: 0, ..Stored::from(&own) }.controls().binds, own.binds, "changed by the player: left alone");
+        let mut file = serde_json::to_value(Stored::default()).expect("written");
+        file.as_object_mut().expect("its fields").remove("laid");
+        assert_eq!(serde_json::from_value::<Stored>(file).expect("read").laid, 0, "a file from before");
     }
 
     /// Controls kept before the jumper's displays had bindings of their own (seven buttons): what the player bound is kept, the displays' are the game's.
