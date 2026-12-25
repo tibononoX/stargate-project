@@ -47,6 +47,7 @@ Another kind of place: a `put` in `found`, its word and fact. Another destinatio
 
 ## What must hold
 
+- On a moon the gate of the planet left is not told: `it_flies_to_a_moon_and_lands_on_it`.
 - A number parted by thousands, a distance in its units, `a_number_is_parted_by_thousands`; mountains are the highest cell round,
   `mountains_are_the_highest_cell_round`; what is out of sight is docked on the glass's edge, toward it, `what_is_out_of_sight_is_docked_on_the_glass_s_edge`.
 - World 3000's places found, the gate docked from the pilot's seat hovering by it: `it_shows_from_the_pilot_s_seat_in_each_mode` (`desk/tests/hud.rs`).

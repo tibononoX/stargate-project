@@ -424,6 +424,7 @@ fn it_flies_to_a_moon_and_lands_on_it() {
     let b = f.ship.as_ref().unwrap().flying.ship;
     assert_eq!(f.others.gone, 1, "its moon's frame took it once");
     assert!(matches!(f.over.place().mapped.facts.which.body, world::other_world::Body::Moon(_)), "on its moon");
+    assert!(f.gated.is_none(), "its planet's gate and DHD are not told there (ticket 118)");
     assert!(landed && b.touching, "landed: {b:?}");
     // (Its scene, drawn beside first without the pages of its relief, had them before any was wanted.)
     assert_eq!(f.pages_missed(), 0, "pages wanted before its scene held them");
