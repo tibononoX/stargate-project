@@ -130,7 +130,7 @@ impl Flown {
         }
         self.over.follow(&mut self.at);
         if let Some(squares) = self.made.squares().filter(|_| self.posed.is_none())
-            && let Some(ground) = self.over.under.bottom(self.at.up, squares)
+            && let Some(ground) = self.over.under.bottom(self.at.up, squares, self.at.y - self.lowest)
         {
             // (On foot on it; flying never in it, but through its water down to its bed, but round what a viewer shows, from under it too.)
             self.at.y = self.at.y.max(ground + self.lowest);
@@ -150,11 +150,11 @@ impl Flown {
         }
         let (Some(squares), chart, r) = (self.made.squares(), self.over.under.chart, self.over.radius()) else { return };
         let ([x, z], _) = crate::piloting::SPOT;
-        if self.over.under.bed(chart.way([x, z], r), squares).is_none() {
+        if self.over.under.bed(chart.way([x, z], r), squares, f64::INFINITY).is_none() {
             return;
         }
         let under = core::cell::RefCell::new(&mut self.over.under);
-        self.ship = Some(Piloting::parked(&chart, r, |x, z| under.borrow_mut().bed(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY)));
+        self.ship = Some(Piloting::parked(&chart, r, |x, z| under.borrow_mut().bed(chart.way([x, z], r), squares, f64::INFINITY).unwrap_or(f64::NEG_INFINITY)));
     }
     /// What is done at its seat: its engine, its mode, its headlight (sitting down and standing up: `aboarding.rs`); on foot, the view key and the
     /// use key kept for the gate; his flashlight anywhere (`torch.rs`).

@@ -97,9 +97,10 @@ impl Piloting {
         self.here = Some(here);
         // (Where its squares are not at hand, from high up or not there yet, the land as its whole map has it.)
         let under = RefCell::new(&mut over.under);
+        let from = self.flying.ship.at[1];
         let ground = |x: f64, z: f64| {
             let (way, mut under) = (chart.way([x, z], r), under.borrow_mut());
-            under.bed(way, squares).unwrap_or_else(|| under.coarse(way))
+            under.bed(way, squares, from).unwrap_or_else(|| under.coarse(way))
         };
         let radio = |x: f64, z: f64| sea.map_or_else(|| ground(x, z), |s| ground(x, z).max(s));
         let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way(p, r), |w: [f64; 3]| chart.flat(w, r), |w: [f64; 3]| chart.frame(w));
@@ -171,7 +172,7 @@ impl Piloting {
         let under = RefCell::new(&mut over.under);
         let ground = |x: f64, z: f64| {
             let (way, mut under) = (chart.way([x, z], r), under.borrow_mut());
-            under.bed(way, squares).unwrap_or_else(|| under.coarse(way))
+            under.bed(way, squares, f64::INFINITY).unwrap_or_else(|| under.coarse(way))
         };
         let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way(p, r), |w: [f64; 3]| chart.flat(w, r), |w: [f64; 3]| chart.frame(w));
         let land = Land { ground: &ground, radio: &ground, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };

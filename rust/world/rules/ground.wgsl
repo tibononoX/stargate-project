@@ -108,6 +108,25 @@ fn groundBy(e: vec2f, wide: f32) {
   ground_ = Ground_(vec4f(bed, water.x, water.z, water.w), vec4f(summer, map.z, k.x, k.y), vec4f(warm, wets, shape.x, shape.y), vec4f(most.x, most.y, steep, select(0.0, 1.0, tides)));
 }
 
+// How much of the water that stands there is ice, 0 to 1, as it is drawn (`waterOver`, made/nearWaterPaint.wgsl), in that `season` (`u_season`): what holds one up.
+fn icedAt(e: vec2f, season: f32) -> f32 {
+  let bed: f32 = bedAt(e);
+  let deep: f32 = lastWater.x;
+  if (deep <= 0.0 || isDry() > 0.5) {
+    return 0.0;
+  }
+  let x: vec3f = stepIn(e);
+  let d: vec3f = normalize(fr.u_middle + x);
+  // (Its climate at its water's top, which is level: no side of it faces the sun.)
+  let high: f32 = bed + deep + level_();
+  let half_: f32 = look_u_climate(asideOf(fr.u_toMap * d), 0.0).x;
+  let summer: f32 = lastMap.y + fr.u_land.z * (lastMap.x + fr.u_land.x - high) + half_;
+  let warm: f32 = shiftedBy(summer, lastMap.z, lastShape.x, lastShape.y, lastShape.z, 0.0).x - half_;
+  let now: f32 = warm + half_ * mix(-season, season, smoothstep(-0.05, 0.05, northBy(dot(poleOf(), d))));
+  nearWay_ = d;
+  return iceBy_(summer, now, deep, high - fr.u_land.x, stepTo(x), 0.0);
+}
+
 // A place's covers as the grass on it reads them (today's `coversAt`): their borders soft over `wide` m; bare rock in a hot springs' field, and
 // where water bars grass: in its lakes and its rivers, on their salt and their gravel (a wet cover's, down to its water's edge), and where a
 // river's water comes within 0.7 `wide`.

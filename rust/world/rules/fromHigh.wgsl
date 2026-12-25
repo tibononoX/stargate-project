@@ -253,6 +253,10 @@ fn floesBy(today: f32, t: f32, d: vec3f, q: vec3f, px: f32) -> f32 {
   if (fr.u_globe.w < 1.5) {
     return today;
   }
+  return floesOf_(t, d, q, px);
+}
+// The same whatever the switch.
+fn floesOf_(t: f32, d: vec3f, q: vec3f, px: f32) -> f32 {
   // (So far from its edge that no floe of it can lie there, nor any gap.)
   if (abs(t) >= 2.0) {
     return step(0.0, t);
@@ -297,6 +301,10 @@ fn iceNear(today: f32, summer: f32, now: f32, deep: f32, over: f32, q: vec3f, px
   if (fr.u_globe.w < 1.5) {
     return today;
   }
+  return iceBy_(summer, now, deep, over, q, px);
+}
+// The same whatever the switch: what one stands on asks it (ground.wgsl `icedAt`).
+fn iceBy_(summer: f32, now: f32, deep: f32, over: f32, q: vec3f, px: f32) -> f32 {
   // (Too warm for any, whatever its country and its depth: `sooner` 3 at the most.)
   if (summer > 6.5 && now > 2.6) {
     return 0.0;
@@ -304,7 +312,7 @@ fn iceNear(today: f32, summer: f32, now: f32, deep: f32, over: f32, q: vec3f, px
   let country: f32 = 0.6 * lookAt_(20, LOOK20_, q, 97) + 0.4 * lookAt_(21, LOOK21_, q, 98);
   let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, -deep) - 3.0 * (country - 0.5);
   let lakes: f32 = smoothstep(1.0, 3.0, abs(over));
-  return max(floesBy(0.0, (0.5 - (summer - sooner)) / 1.5, nearWay_, q, px), 0.97 * floesBy(0.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / 0.3, nearWay_, q, px));
+  return max(floesOf_((0.5 - (summer - sooner)) / 1.5, nearWay_, q, px), 0.97 * floesOf_((-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / 0.3, nearWay_, q, px));
 }
 
 // Water (part 11, A5), behind the same switch. A lake district's lakes (tileShapes.wgsl districtLake: three sizes, 16, 4 and 1 km apart, each some

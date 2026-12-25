@@ -60,7 +60,7 @@ impl Meets {
         let parked = f.boarding.as_ref().zip(f.ship.as_ref()).map(|(b, s)| (b, s.flying.ship));
         let (squares, under) = (f.made.squares()?, std::cell::RefCell::new(&mut f.over.under));
         let earth = |x: f64, z: f64| {
-            let land = under.borrow_mut().bottom(self.chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY);
+            let land = under.borrow_mut().bottom(self.chart.way([x, z], r), squares, f64::INFINITY).unwrap_or(f64::NEG_INFINITY);
             land.max(rocks_top(&self.rocks, x, z)).max(parked.as_ref().map_or(f64::NEG_INFINITY, |(b, s)| b.floor_at(s, x, z)))
         };
         Some(with(&Ground { earth: &earth, solids: &self.floors, blocks: &self.blocks }))

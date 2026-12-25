@@ -171,6 +171,9 @@ fn main_() {
   }
   // (The star in its water, as in the sea: globeGlsl.ts litGround.)
   // (And a salt flat's film of still water, as much of the sky as its slant gives back: its light all round, no air being dead calm.)
+  if (lakeK_ > 0.0) {
+    c = lakeShone_(c, -way.y, falls_.ambient, planet);
+  }
   if (filmK_ > 0.0) {
     c = mix(c, falls_.ambient, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
   }

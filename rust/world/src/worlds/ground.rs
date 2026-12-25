@@ -51,6 +51,8 @@ pub struct Here {
     /// The river nearest it, where its map's finest squares know of one (some 2 km off at least); none on a world without water.
     pub river: Option<River>,
 }
+/// What is so far under an ice's top, m, is under it: it holds that up no more.
+const UNDER: f64 = 0.6;
 /// A river as a place knows it: how far off the middle of its water is, and half as wide as it runs, m.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct River {
@@ -145,12 +147,19 @@ impl Ground {
         let (e, level) = self.on(p, d);
         f64::from(self.state(p).bedAt(e)) + level
     }
-    /// The same as it is drawn to an eye under water: no more than so deep, m, under its water's top.
-    pub fn bottom(&self, p: &Placed, d: V3, deepest: f64) -> f64 {
+    /// Whether the water that stands there is ice in the north's `season` (`Year::season`), as it is drawn; its squares held.
+    pub fn iced(&self, p: &Placed, d: V3, season: f32) -> bool {
+        self.state(p).icedAt(self.on(p, d).0, season) > 0.5
+    }
+    /// What holds up there what comes down on it from so high (`from`, m over the gate's ground): its water's top where that is ice in the north's `season`, unless
+    /// it is under it already; else its bed, as it is drawn to an eye under water: no more than so deep, m, under its top.
+    pub fn bottom(&self, p: &Placed, d: V3, deepest: f64, (season, from): (f32, f64)) -> f64 {
         let (e, level) = self.on(p, d);
         let mut s = self.state(p);
         let bed = f64::from(s.bedAt(e));
-        bed + (f64::from(s.lastWater.x) - deepest).max(0.0) + level
+        let deep = f64::from(s.lastWater.x);
+        let top = bed + deep + level;
+        if deep > 0.0 && from > top - UNDER && s.icedAt(e, season) > 0.5 { top } else { bed + (deep - deepest).max(0.0) + level }
     }
     /// Its covers there, their borders soft over `wide` m: as the grass on it reads them (`world/rules/ground.wgsl` `groundCovers`).
     pub fn covers(&self, p: &Placed, d: V3, wide: f64) -> Covered {

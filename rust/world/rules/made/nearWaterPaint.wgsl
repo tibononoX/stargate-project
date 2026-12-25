@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/wetGround, meresPaint
+//! uses: lakeIce, made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/wetGround, meresPaint
 
 // Of its ground, how much is bare for its water's sake, its salt's crust, its gravel, its shore's wet edge, its water and its ice (nearWaterPaint.ts).
 var<private> bared_: f32 = 0.0;
@@ -17,6 +17,13 @@ var<private> riverK_: f32 = 0.0;
 var<private> filmK_: f32 = 0.0;
 
 var<private> iceK_: f32 = 0.0;
+
+// How much of it a lake's or a river's ice is, not the sea's; what its water shows under that; how much of it is under snow.
+var<private> lakeK_: f32 = 0.0;
+
+var<private> underIce_: vec3f = vec3f(0.0);
+
+var<private> lakeSnow_: f32 = 0.0;
 
 // Its wet ground's mud, bare at its water's edge, and a bog's pools (wetGround.ts).
 var<private> mudK_: f32 = 0.0;
@@ -109,11 +116,24 @@ fn waterOver(c_in: vec3f, q: vec3f, high: f32, px: f32) -> vec3f {
   own = mix(own, vec3f(0.100, 0.100, 0.070), (1.0 - riverK_ * step(w.x, 0.0)) * (1.0 - smoothstep(0.7, 1.9, deep)) * clamp(0.9 * (cw25_ + cw26_) + 0.5 * cw24_, 0.0, 1.0));
   own = mix(c, own, max(1.0 - exp(-1.6 * deep), shareK_ / max(waterK_, 1e-3)));
   let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, -deep);
-  let ice: f32 = iceNear(max(smoothstep(2.0, -1.0, own_.x - fr.u_land.z * high - sooner), smoothstep(-1.0, 1.0, (-1.0 - (seasonC_ - 1.5 * fieldC_) + sooner) / 0.3)), own_.x - fr.u_land.z * high, seasonC_ - 1.5 * fieldC_, deep, high + w.x - fr.u_land.x, q, px);
+  let summer: f32 = own_.x - fr.u_land.z * high;
+  let ice: f32 = iceNear(max(smoothstep(2.0, -1.0, summer - sooner), smoothstep(-1.0, 1.0, (-1.0 - (seasonC_ - 1.5 * fieldC_) + sooner) / 0.3)), summer, seasonC_ - 1.5 * fieldC_, deep, high - fr.u_land.x, q, px);
   iceK_ = waterK_ * ice;
   if (ice > 0.0) {
     let blown: f32 = mix(0.5 * lookAt_(13, LOOK13_, q, 43) + 0.5 * lookAt_(11, LOOK11_, q, 41), 0.5, smoothstep(8.0, 60.0, px));
-    own = mix(own, mix(vec3f(0.660, 0.770, 0.820), fr.u_snow * 0.97, clamp(0.3 + 0.9 * blown, 0.0, 1.0)), ice);
+    // (The sea's white and grey; a lake's clear, snow blown together on it, a river's most of it under snow.)
+    let lakes: f32 = smoothstep(1.0, 3.0, abs(high - fr.u_land.x));
+    let some: f32 = max(lakeSnowed_(summer), 0.8 * riverK_);
+    let from_: f32 = 0.66 - 0.36 * some;
+    lakeSnow_ = mix(smoothstep(from_ - 0.09, from_ + 0.09, blown), some, smoothstep(8.0, 60.0, px));
+    lakeK_ = iceK_ * lakes;
+    underIce_ = own;
+    own = mix(own, mix(mix(vec3f(0.660, 0.770, 0.820), fr.u_snow * 0.97, clamp(0.3 + 0.9 * blown, 0.0, 1.0)), lakeIceOf_(own, lakeSnow_), lakes), ice);
   }
   return mix(c, own, waterK_);
+}
+
+// The sky in a lake's ice by its slant, as in its water; none in its snow. (`c`: its light; `up`: how steeply one looks down on it.)
+fn lakeShone_(c: vec3f, up: f32, ambient: vec3f, planet: f32) -> vec3f {
+  return mix(c, ambient, lakeK_ * (1.0 - lakeSnow_) * (1.0 - planet) * (0.02 + 0.8 * pow(1.0 - clamp(up, 0.0, 1.0), 5.0)));
 }

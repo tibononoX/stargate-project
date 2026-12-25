@@ -128,9 +128,10 @@ impl Flown {
         let arriving = &mut self.hud.modes.arriving;
         let Some((p, squares)) = self.ship.as_ref().filter(|_| pilots).zip(self.made.squares()) else { return arriving.bringing.let_go() };
         let under = core::cell::RefCell::new(&mut self.over.under);
+        let from = p.flying.ship.at[1];
         let ground = |way: V3| {
             let mut under = under.borrow_mut();
-            let bed = under.bed(way, squares).unwrap_or_else(|| under.coarse(way));
+            let bed = under.bed(way, squares, from).unwrap_or_else(|| under.coarse(way));
             under.sea().map_or(bed, |s| bed.max(s))
         };
         if let Some(set) = arriving.bringing.beat(a, (p, &ground), arriving.target, (self.controls.throttle(), radius), dt) {

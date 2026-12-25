@@ -68,12 +68,29 @@ It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a gues
 | **I5. Ice standing** | Spires, leaning blades, broken blocks and their rubble: solid, walked against, on ice sheets, tongues' snouts and icy moons; made in the Nature Viewer with World - Plant generator | The owner's yes, 2026-12-25, but for the rubble, to match its ground (below) |
 | **I6. Ice cliffs** | A glacier's snout and an ice sheet's end as a wall of blue ice, 10 to 60 m, its rubble at its foot | The owner's yes, 2026-12-25 |
 | **I7. Open cracks** | Crevasses one can fall into, 5 m and wider, on tongues, ice sheets and icy moons; long ridges and cracks on the moons | The owner's yes, 2026-12-25 |
-| **I8. Frozen lakes** | D on the lakes that freeze, over the lake's own bed as its water shows it, the shore mirrored as in its water; pale blue and flat today (`made/nearWaterPaint`) | The owner's yes, 2026-12-25; the first of the four |
+| **I8. Frozen lakes** | D on the lakes that freeze, over the lake's own bed as its water shows it, the sky mirrored as in its water; stood on. Pale blue and flat till then | The owner's yes, 2026-12-25; **in hand**, written the same day, not built nor looked at yet |
 
 **I5 to I8 drawn as ideas** (2026-12-25: each a scene told by a shader alone, outside the game, none of it built): towers broken by a glacier's fall and blades on an airless moon; a wall 31 m high
 with its blocks at its foot; a crack 5.6 m wide and 30 m deep, a bridge of snow over it; a lake in plates. The owner, shown them the same day: "All are amazing, but this on the picture looks off, it doesn't match the ground well visually", of the rubble on the moon.
 
 **What fell belongs to the ground it lies on.** That rubble was turquoise and lit from inside even in the shade of a tower, clean, set on a near black ground it had nothing of. So: more than half of its ground's colour in it,
 the more the smaller; its foot in the ground, raggedly; the ground's dust or snow on its flat tops; most of it small, few large; ice lets light through only where the sun reaches it. The same for the cliff's.
+
+## How the frozen lakes are made (I8, begun 2026-12-25)
+
+- **Its rule is one** (`iceNear`, `world/rules/fromHigh.wgsl`: summer, warmth now, depth, floes): the card draws by it, and what one stands on asks it too (`icedAt`, `world/rules/ground.wgsl`). One walked through a
+  frozen lake onto its bed; its ice holds up one's feet and the jumper's legs now (`Under::bottom`, `Under::bed`), the sea's too, but not what is under it already. Open water still lets one through
+  (the owner, 2026-12-23). The boots and the ear are told of standing water's ice by it as well (`Lay`), no more by a shorter rule of their own.
+- **Seen into near**, by the program that sees into a glacier's clear ice: its tiles are those with a frozen lake in them too (`pass/sort.wgsl` `ICE`), no other land paying. The plates of the Texture Viewer's D
+  (`ground/plates.wgsl`), over the lake's own bed as its water shows it.
+- **Its snow**: thin straight drifts, some three tenths of a lake that thaws in summer, most of one that never does and of a river; from afar the same share and the same mean (`world/rules/lakeIce.wgsl`, read near, by
+  the smallest lakes and from space), no line where near ends. The sea's ice keeps its look.
+- **Its shine**: the sky by its slant, the star small and bright. No trees mirrored: the game mirrors nothing but the sky in its water.
+
+## How the ice towers will be made (I5, next)
+
+Solid stones of a tenth family, **ice**, come three ways of their own: **tower** (5 to 40 m, in crowds where a tongue falls or a sheet breaks), **blade** (thin, leaning, the sun's work, on airless moons), **block** (their rubble).
+Shapes in `forms/src/rocks` (`families.rs`, `kinds.rs` `Way`, `ways.rs`, `laws.rs`); where, in `world/src/numbers/stones.rs` and `world/rules/stonePlaces.wgsl`, by the ground's own ice (`iceGrounds_`); their look in
+`draw/shaders/stones/looks/ice`; the light through their edges where the sun reaches; a block's colour from its ground by its size (`foot.wgsl`, `footed_`). World - Plant generator was asked, 2026-12-25, who makes the shapes, and when its S1 to S4 come.
 
 **Not in it**: the sea's ice, melt pools (the weather's).
