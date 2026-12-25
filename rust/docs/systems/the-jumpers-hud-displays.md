@@ -19,12 +19,12 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 - `forms/src/gate/lit.rs`
 
 **Door**: `displays::clear::State::on_land` and `prints`, `Displays::swept`, `Displays::fewer` (for [the marks on the land](marks-on-the-land.md)); `displays::point::met_along`, `Ray`, `FAR` (where a way looked along meets the ground, what is there: [the developer's panel](screens.md) asks it too); `desk::displays`: `Displays` (`asked`, `begun`, `lay`, `hints`, `free`, `takes`, `named`, `point`, `click`, `wheel`, `boxes`, `let_go`, `lost`; `presses`, `hurry`), `Flown` (`of`), `Told`,
-`Glass` (`flat`: from outside, the window's own points; `sheet`), `Hints`, `With`, `Free`, `SOON`; on the game (`asked.rs`): `Flown::hud_act`, `hud_takes`, `hud_keys`, `hud_cursor`, `hud_pointer`, `hud_click`, `hud_wheel`, `hud_keeps`, and for the tests
+`Glass` (`flat`: from outside, the window's own points; `sheet`), `Hints`, `With`, `Free`, `SOON`; on the game (`asked.rs`): `Flown::hud_act`, `hud_takes`, `hud_keys`, `hud_cursor`, `hud_pointer`, `hud_click`, `hud_wheel`, `hud_keeps`, `hud_tabs` (whether one that is out has tabs), and for the tests
 `hud_hurry`, `hud_list`, `hud_out`. `called::Called` (which are out, the ring), `hand::Hand` (what they are drawn with on the sheet), `hand::rooted` (a strength as the glass's light takes it, which goes by its square), `sheet::Sheet` (`flat`, `moves`), `sheet::Rest`, `small::Small` (their solids),
 `go::State` (`aim`: where the place kept is, for [the arrival](the-arrival.md)), `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `ship::engine_does`, `under::State` (`holo`: how much of the hover's hologram there is, none over 200 m), `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
 `point::Point`. `desk::hud_land`: `cover_name`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`; `forms::gate::lit`: `lit` (the gate as they draw it), `FRAME`, `RING`, `STONES`, `LAMPS`, `PARTS`.
 
-Door sum: `0809b908`
+Door sum: `0acdfa07`
 
 ## In and out
 

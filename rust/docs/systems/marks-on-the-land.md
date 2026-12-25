@@ -15,7 +15,7 @@ down ([its displays](the-jumpers-hud-displays.md), `clear.rs`, and `hud_relief.r
 **Door**: `desk::onland`: `OnLand` (`much`, `next`, `names`), `Print`; `Flown::onland_laid`. `draw::onland`: `Block`, `Print`, `BLOCK`; `Scene::onland_put`, `onland_has`, `onland_told`.
 What others give it: `State::prints` (`displays/clear.rs`); `Displays::swept`, `fewer`.
 
-Door sum: `d0ffebe3`
+Door sum: `d4cbcc54`
 
 ## In and out
 

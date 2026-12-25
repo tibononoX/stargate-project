@@ -55,9 +55,9 @@ pub struct ByMode {
     pub arriving: Arriving,
 }
 impl ByMode {
-    /// What the tabs read of its speed and its way, at that throttle, on a planet of that radius.
-    pub fn read(&self, p: &crate::piloting::Piloting, now: (f64, f64)) -> Read {
-        Read::of(p, now, &self.places, &self.arriving)
+    /// What the tabs read of its speed and its way, at that throttle, on a planet of that radius; whether nothing keeps it off the ground.
+    pub fn read(&self, p: &crate::piloting::Piloting, now: (f64, f64), free: bool) -> Read {
+        Read { free, ..Read::of(p, now, &self.places, &self.arriving) }
     }
     /// What the mode lays past the edge this frame (the edge laid: `laid`, `edged`; the flight it tells of), on the land under the eye `at`, of the
     /// jumper's body and its radio height: in flight the horizon, north on the chart at the eye (the planet's pole, its map's

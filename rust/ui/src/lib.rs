@@ -339,6 +339,25 @@ impl Screens {
         self.shown.is_some() || on_dev || (self.booked && self.ctx.is_pointer_over_egui())
     }
 
+    /// What a controller does in them, and the keys that turn what is open, its pages or its levels.
+    fn by_pad(&mut self, input: &mut Input, here: &Here) {
+        let of = match self.shown {
+            // (On the ground's map, its buttons; on the others, what is on them, by the arrows.)
+            Some(Shown::Map(l)) if l != MapLevel::Ground => padded::Of::Map,
+            Some(_) => padded::Of::Controls,
+            None if here.book.is_some() && !here.tunnel => padded::Of::Controls,
+            None => padded::Of::Nothing,
+        };
+        self.did.pressed |= self.padded.read(input, of, &self.ctx);
+        // (Not while words are typed.)
+        let tabbed = matches!(self.shown, Some(Shown::Options(_) | Shown::Map(_))) && !self.typing;
+        if tabbed && !(input.keys.is_empty() && input.pad.is_empty()) {
+            let binds = self.settings.controls.controls().binds;
+            if let Some(next) = padded::turned(input, self.shown, &binds) {
+                self.show(Some(next));
+            }
+        }
+    }
     /// A frame: what was done to the window, where one is. Gives what is to be drawn, and what is asked.
     pub fn frame(&mut self, input: &mut Input, here: &Here) -> (&Shapes, Asked) {
         let mut asked = Asked::default();
@@ -348,22 +367,7 @@ impl Screens {
         } else {
             // (A binding being taken has a controller's buttons itself.)
             if !self.pick.taking() {
-                let of = match self.shown {
-                    // (On the ground's map, its buttons; on the others, what is on them, by the arrows.)
-                    Some(Shown::Map(l)) if l != MapLevel::Ground => padded::Of::Map,
-                    Some(_) => padded::Of::Controls,
-                    None if here.book.is_some() && !here.tunnel => padded::Of::Controls,
-                    None => padded::Of::Nothing,
-                };
-                self.did.pressed |= self.padded.read(input, of, &self.ctx);
-                // (Not while words are typed.)
-                let tabbed = matches!(self.shown, Some(Shown::Options(_) | Shown::Map(_))) && !self.typing;
-                if tabbed && !(input.keys.is_empty() && input.pad.is_empty()) {
-                    let binds = self.settings.controls.controls().binds;
-                    if let Some(next) = padded::turned(input, self.shown, &binds) {
-                        self.show(Some(next));
-                    }
-                }
+                self.by_pad(input, here);
             }
             if here.tunnel {
                 self.tunnelled(input);
