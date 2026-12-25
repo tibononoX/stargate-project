@@ -47,7 +47,7 @@ impl Mode {
     }
     /// A third turn may start while the processor stays under this, percent; never, 0; whatever it does, `FREE`.
     pub fn third(self) -> i64 {
-        [0, 70, FREE][self as usize]
+        [0, 120, FREE][self as usize]
     }
 }
 /// The session that merges every branch (scripts/workflowHook.mjs), by its short name; those that did before it, whose notes still stand.

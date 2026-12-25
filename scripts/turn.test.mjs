@@ -454,14 +454,14 @@ test('a third job starts beside two only where there is room for it, in its turn
 });
 
 test('there is room by the processor of late, what has just started and what the job takes, under the share of the mode', () => {
-  const at = { busy: 50, young: [], need: 25, free: 30, third: MODES.normal.third };
-  expect(roomy(at)).toBe(false);
+  const at = { busy: 90, young: [], need: 25, free: 30, third: MODES.normal.third };
+  expect(roomy(at)).toBe(true);
+  expect(roomy({ ...at, busy: 96 })).toBe(false);
   expect(roomy({ ...at, third: MODES.full.third })).toBe(true);
   // (In Normal whatever the processor does, or before it was looked at; the memory still counts.)
   for (const busy of [100, undefined]) expect(roomy({ ...at, busy, young: [90], third: MODES.full.third })).toBe(true);
   expect(roomy({ ...at, busy: 10, free: 8, third: MODES.full.third })).toBe(false);
-  expect(roomy({ ...at, busy: 40 })).toBe(true);
-  expect(roomy({ ...at, busy: 40, young: [10] })).toBe(false);
+  expect(roomy({ ...at, young: [10] })).toBe(false);
   expect(roomy({ ...at, busy: undefined })).toBe(false);
   expect(roomy({ ...at, busy: 10, free: 8 })).toBe(false);
 });
