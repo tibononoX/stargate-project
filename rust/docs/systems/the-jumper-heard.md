@@ -2,19 +2,21 @@
 
 ## Job
 
-The puddle jumper's sounds: its hum and its pods' drive, its turbines winding, the air torn over its hull, its cabin's own air; and what is heard of it once: its power up and down, its pods out and in, its ramp, its lamps. From its cabin (sat or on foot), from behind it as one flies it seen from outside, and from the ground beside it; how fast and how hard it goes told by ear.
+The puddle jumper's sounds: its hum and its pods' drive, its turbines winding, the air torn over its hull, its cabin's own air; and what is heard of it once: its power up and down, its pods out and in, its ramp, its lamps. From its cabin (sat or on foot), from behind it as one flies it seen from outside, and from the ground beside it; how hard it goes told by ear, and from outside how fast.
 **Not its job**: how it flies, strains and is pressed on ([play](play.md), [the feel of speed](the-feel-of-speed.md)); its walls to the rest of the world's sounds, its voices' places and levels ([what is heard](what-is-heard.md)).
 
 ## Owns
 
 - `sound/src/craft.rs`: what lasts, as it is heard; what is heard once, and when
 - `sound/src/craft/made.rs`: its recordings, made as the game starts
+- `sound/src/craft/air.rs`: the air torn past it, from outside
+- `sound/examples/jumper_heard.rs`: it, faster and faster, from outside and from its cabin, written as recordings and measured
 - `sound/tests/craft.rs`
 - `desk/src/heard/ship.rs`: the ship flown read into it, each frame
 
 **Door**: `craft`: `Engine` (`new`, `as_it_is`, `fill`; its fields `strain`, `press`, `up`, `pods`, `moves`, `open`), `Shot` (`told`, `from_within`), `Does` (`heard`), `THROUGH_WALLS`, `MADE`, `recording`. What tells it: `events::Jumper` (`set`, `more`, `does`, `mode`, `gone`), `JumperNow`, `More`, in [what is heard](what-is-heard.md).
 
-Door sum: `c019a7b5`
+Door sum: `59d7898b`
 
 ## In and out
 
@@ -24,9 +26,11 @@ Each frame desk says where it is, how far its engine is wound up, how hard it st
 
 **What it is made of** (`made.txt`, from the web's `lib/ambience/craftMade.ts`): the notes and the noise measured in the show and in the owner's reference, as the web's app made them; no recording. Hum and drive last 5.9 s, their two sides drawn from the same notes with other phases, each note wandering a little: no seam, and never the same in both ears. They are played some thousandths apart in pitch, so that they turn slowly round one. Made at the start of the game on the threads that read the recordings (0.5 s of one thread; all of them read and made in 0.33 s, 2026-12-24).
 
-**How it follows the ship** (`Engine::fill`, each value eased): its pitch climbs as its power comes up; its hum sinks as its pods go out and its drive comes up; coasting, its drive falls to a fifth however fast it goes; pushed, it labours, some twenty beats a second. The air over its hull goes by how hard it presses, in gusts.
+**How it follows the ship** (`Engine::fill`, each value eased): its pitch climbs as its power comes up; its hum sinks as its pods go out and its drive comes up; coasting, its drive falls to a fifth however fast it goes; pushed, it labours, some twenty beats a second.
 
-**From inside**: its walls keep most over 1 kHz out (to 6 kHz with its ramp down), one is between its two sides, its cabin's air is round one; the world outside is kept out, 20 dB and its highs, 5 with its ramp down. In space its engine is heard through its body. **From outside**: all of it, from where it is, its two sides apart by its own width; followed by who flies it, by a level of its own (`FOLLOWED` in `events.rs`). At a change of view it goes on as it was.
+**The air torn past it** (`Air`, by its share of the most speed the air there lets it have; from outside alone): four wide bands of noise, its blunt body's wake (50 to 120 Hz), the roar along its hull (150 to 570), the air torn off its pods and edges (600 to 2300), the hiss over it (3200 to 6500). Each climbs in pitch with its speed, the higher ones come in later; each swells by itself, from once a second to nine times, on each side otherwise, all of it in long and short gusts too, deeper the faster it goes; the highs come and go with the roar under them. No narrow note in it: those ring as a can does. As it stands nothing of it is worked out.
+
+**From inside**: its walls keep most over 1 kHz out (to 6 kHz with its ramp down), one is between its two sides, its cabin's air is round one; of the air torn past, a trace under 220 Hz (`TRACE`), well under its engine at rest; the world outside is kept out, 20 dB and its highs, 5 with its ramp down. In space its engine is heard through its body. **From outside**: all of it, from where it is, its two sides apart by its own width; followed by who flies it, by a level of its own (`FOLLOWED` in `events.rs`). At a change of view it goes on as it was.
 
 **What is heard once** (`Shot`): its power and its pods from both its sides at once, its ramp from aft and never muffled aboard, its lamps from over one, aft then fore, then its sides, then its dashboard, each a row of small clicks and hums as they light.
 
@@ -34,7 +38,7 @@ Each frame desk says where it is, how far its engine is wound up, how hard it st
 
 ## What is modular
 
-Another sound of it: a line in `made.txt` (or notes in `made.rs`), a `Shot` with its row, its level aboard and its place, and what sets it off in `Does::heard`. How far its walls muffle: `WALLS`, `OPEN`, `HULL`. How loud it is aboard and beside it: the rows `cabin`, `engine` and `jumper's …` of `TABLE`.
+Another sound of it: a line in `made.txt` (or notes in `made.rs`), a `Shot` with its row, its level aboard and its place, and what sets it off in `Does::heard`. How far its walls muffle: `WALLS`, `OPEN`. The air: a line of `BANDS` (`air.rs`); how much of it is felt in the cabin: `TRACE`. How loud it is aboard and beside it: the rows `cabin`, `engine` and `jumper's …` of `TABLE`.
 
 ## What must hold
 
@@ -42,12 +46,13 @@ Another sound of it: a line in `made.txt` (or notes in `made.rs`), a `Shot` with
 - Wide from its seat, whole from outside, heard in space: `it_is_wide_from_its_seat_and_whole_from_outside_it_in_space_too`.
 - Heard once as it does each thing: `it_is_heard_once_as_it_does_each_thing`; from the cabin too: `its_moments_are_heard_from_the_cabin`.
 - No start again at a change of view: `it_goes_on_from_one_view_to_the_other`.
-- Its speed is told by ear: `the_jumper_s_speed_is_told_by_ear` ([what is heard](what-is-heard.md)).
+- The air past it is louder and higher the faster it goes, in gusts, from outside; a trace in its cabin: `the_air_is_torn_past_it_outside_and_a_trace_in_its_cabin`.
+- Its engine pushing is told by ear in its cabin, the air from space from outside it: `the_jumper_s_speed_is_told_by_ear` ([what is heard](what-is-heard.md)).
 - What is over is let go: `what_is_over_is_let_go`.
 
 ## Why so
 
-The owner, 2026-12-24: "Jumper sounds will need improvement too"; and of the web's, 2026-12: that it should sound all the time, muffled in the cockpit and whole outside. One place in the middle was why it sounded shut in: the two ears heard the same (alike 1.0; now 0.3 hovering, 0.5 flown hard, 0.7 from behind it).
+The owner, 2026-12-24: "Jumper sounds will need improvement too"; and of the web's, 2026-12: that it should sound all the time, muffled in the cockpit and whole outside. On 2026-12-25: "Improve the wind sound of the flying jumper, and make it audible only from outside, and only very lightly from inside, if at all": in the cabin at its most speed the wind stood 15 dB over the engine, a hiss that hardly moved (0.8 dB from one moment to the next). One place in the middle was why it sounded shut in: the two ears heard the same (alike 1.0; now 0.3 hovering, 0.5 flown hard, 0.7 from behind it).
 
 ## Cost
 
