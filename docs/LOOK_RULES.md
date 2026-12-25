@@ -150,6 +150,9 @@ used to that lamp sees it; the land and the stars outside its light stay as they
   through the water; a thin white line and a soft pale glow as it goes through.
 - **The water has no rim seen from in there** (the owner, the same day: "The way the event horizon blend with what's behind should be improved"): whole in its middle, thinner and thinner outwards, the
   place's streaks showing through it more and more, its glints finer, then gone, its light going on into the place. Never a disc with an edge.
+- **The water ripples round whatever is in it for as long as it is** (the owner, the same day: "a constant ripple effect playing, visible in 1st and 3rd person, shaping like what is getting
+  inside"): soft rings going out from the body's own cut in the water, limb by limb, seen from both its sides; standing still in it too.
+- **Coming out, the water's splash is heard as the body goes through it** (the same day: "perfectly synced"), not after.
 - **One may step back out of it as long as one's body is not all through the water** (the owner, 2026-12-25): one is one's own master to 0.5 m past it, for as long as one likes; from there one goes
   on by oneself, and the tunnel takes one 1.3 m in. By how far in one is, never at the touch nor by the time. No white flash going in.
 - **The view stays as the player has it** (the same day), one's own eyes or from behind, in, through and out: never changed by itself.

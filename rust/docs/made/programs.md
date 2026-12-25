@@ -114,9 +114,9 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | ship.living, ship.airless, shipGlass.living, shipGlass.airless, shipGlow.living, shipGlow.airless | 1741 | bound, falls, falls/{lamps, shade, ship}, made/{air, blocks, flora, globe, inputs, pass_ship, pass_ship_corners, sky}, metal, pass/{ship, ship_corners}, piece, ship, suns_told, swift, tables, world |
 | shipSun | 527 | bound, falls/shade, made/{air, blocks, flora, pass_ship_corners, sky}, pass/{rockshade, shipSun_corners}, ship, tables, world |
 | shipShade | 528 | bound, falls/shade, made/{air, blocks, flora, pass_ship_corners, sky}, pass/{rockshade, shipShade_corners}, shades, ship, tables, world |
-| person.living | 1448 | bound, carries, falls, falls/{lamps, shade, ship, suns}, fromHigh, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, pass/{person, person_corners}, person, piece, ship, suns_told, swift, tables, through, world |
-| person.airless | 1243 | bound, carries, falls, falls/{lamps, shade, ship, suns}, made/{blocks, cover, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, no_air, pass/{person, person_corners}, person, piece, ship, suns_told, swift, tables, through |
-| personshade | 74 | bound, made/{blocks, flora}, pass/{personShade, personShade_corners}, person, shades, through |
+| person.living | 1454 | bound, carries, falls, falls/{lamps, shade, ship, suns}, fromHigh, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, pass/{person, person_corners}, person, piece, ship, suns_told, swift, tables, through, world |
+| person.airless | 1249 | bound, carries, falls, falls/{lamps, shade, ship, suns}, made/{blocks, cover, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, no_air, pass/{person, person_corners}, person, piece, ship, suns_told, swift, tables, through |
+| personshade | 80 | bound, made/{blocks, flora}, pass/{personShade, personShade_corners}, person, shades, through |
 | tufts.living, tufts.airless | 979 | bound, fromHigh, grass/{grasses, tuft}, hash, lattice, made/{blocks, cover, flora, globe, ground, groundPaint, inputs, look, turf}, pass/tufts, soils, tables, tufts, world |
 | blades.living | 1483 | bound, carries, falls, falls/{lamps, shade, suns}, fromHigh, grass/{blade_corners, blade_pixels, grasses, heads}, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, inputs, sky}, pass/{blades, blades_corners}, piece, suns_told, tufts, world |
 | blades.airless | 1377 | bound, carries, falls, falls/{lamps, shade, suns}, grass/{blade_corners, blade_pixels, grasses, heads}, made/{blocks, cover, crowns, flora, globe, inputs, sky}, no_air, pass/{blades, blades_corners}, piece, suns_told, tufts, world |
@@ -159,9 +159,9 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | smear | 312 | horizon, made/{blocks, flora, pass_smear}, pass/{smear, triangle_corners} |
 | sheetdeep.living, sheet.living | 1142 | bound, carries, falls/shade, fromHigh, glows, horizon, lattice, made/{air, airFar, airNear, blocks, crowns, flora, globe, pass_sheet, pass_sheet_corners, sky}, pass/{sheet, sheet_corners}, piece, world |
 | sheetdeep.airless, sheet.airless | 937 | bound, carries, falls/shade, glows, horizon, made/{blocks, flora, globe, pass_sheet, pass_sheet_corners, sky}, no_air, pass/{sheet, sheet_corners}, piece |
-| beyond | 407 | beyond/place, horizon, made/{blocks, crowns, globe}, pass/{beyond, beyond_corners}, through |
-| beyondHim | 407 | beyond/him, horizon, made/{blocks, crowns, globe}, pass/{beyond, beyond_corners}, through |
-| imprint | 360 | bound, made/{blocks, globe, inputs, turf}, pass/{imprint, imprint_corners}, piece, through |
+| beyond | 416 | beyond/place, horizon, made/{blocks, crowns, globe}, pass/{beyond, beyond_corners}, through |
+| beyondHim | 416 | beyond/him, horizon, made/{blocks, crowns, globe}, pass/{beyond, beyond_corners}, through |
+| imprint | 649 | bound, made/{blocks, crowns, globe, inputs, turf}, pass/{imprint, imprint_corners}, piece, through |
 | puffs0.living, puffs1.living | 1468 | bound, fromHigh, horizon, lattice, made/{air, airFar, airNear, blocks, crowns, flora, globe, inputs, pass_puffs, pass_puffs_corners, sky}, pass/{puffs, puffs_corners}, piece, world |
 | puffs0.airless, puffs1.airless | 1263 | bound, horizon, made/{blocks, crowns, flora, globe, inputs, pass_puffs, pass_puffs_corners, sky}, no_air, pass/{puffs, puffs_corners}, piece |
 | lay | 306 | glows, horizon, made/{blocks, globe}, pass/{lay, unit_corners} |

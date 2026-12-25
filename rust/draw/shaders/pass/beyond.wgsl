@@ -21,7 +21,7 @@ fn strewn_(line: f32, x: f32) -> f32 {
   return mix(chance_(vec2f(cell, line)), chance_(vec2f(cell + 1.0, line)), f * f * (3.0 - 2.0 * f));
 }
 // A line past the last one is the first again. (Not by `%`: a card may give 21 for 21 % 21, and the tube has a seam.)
-fn round_(line: f32, lines: f32) -> f32 {
+fn nextLine_(line: f32, lines: f32) -> f32 {
   return select(line, line - lines, line > lines - 0.5) + lines;
 }
 // Straight streaks on a tube round the way ahead: so many lines round it, one going softly into the next.
@@ -29,7 +29,7 @@ fn lined_(turn: f32, lines: f32, x: f32) -> f32 {
   let y = turn * lines;
   let line = floor(y);
   let f = y - line;
-  return mix(strewn_(round_(line, lines), x), strewn_(round_(line + 1.0, lines), x), f * f * (3.0 - 2.0 * f));
+  return mix(strewn_(nextLine_(line, lines), x), strewn_(nextLine_(line + 1.0, lines), x), f * f * (3.0 - 2.0 * f));
 }
 fn placeSeen_(from_: vec2f, z: f32, d: vec3f) -> vec3f {
   let out_ = max(dot(d.xy, d.xy), 1e-6);

@@ -23,11 +23,17 @@ pub struct Block {
     pub eye: [f32; 4],
     /// How high the water's middle is, its radius; how the person is cut.
     pub ring: [f32; 4],
-    /// The outline left: how much of its time is gone.
+    /// The outline left: how much of its time is gone (1: none left).
     pub left: [f32; 4],
     /// Its limbs, each a line in the water, and how thick each is.
     pub limbs: [[f32; 4]; LIMBS],
     pub thick: [f32; LIMBS],
+    /// The water stirred by what is in it: how much; since when, s; how far out its ripples are by now, m.
+    pub stir: [f32; 4],
+    /// Each limb's cut in the water, a line and how thick, and how much it stirs it.
+    pub across: [[f32; 4]; LIMBS],
+    pub wide: [f32; LIMBS],
+    pub strong: [f32; LIMBS],
     pub look: Look,
 }
 pub const LIMBS: usize = 16;
@@ -60,7 +66,7 @@ pub const LOOK: Look =
 pub struct Shown {
     /// The place, or the water paling before it.
     pub place: bool,
-    /// The outline.
+    /// The outline left in the water, or its ripples round what is in it.
     pub outline: bool,
     /// The place is all the eye sees: nothing of the world is drawn.
     pub alone: bool,

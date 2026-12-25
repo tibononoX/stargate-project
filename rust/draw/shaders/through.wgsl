@@ -12,6 +12,12 @@ struct Through {
   // Its limbs, each a line from here to there in the water; how thick each is, m.
   limbs: array<vec4f, 16>,
   thick: array<vec4f, 4>,
+  // The water stirred by what is in it: how much; since when, s; how far out its ripples are by now, m. Each limb's cut in it, a line; how thick each is; how
+  // much each stirs it.
+  stir: vec4f,
+  across: array<vec4f, 16>,
+  wide: array<vec4f, 4>,
+  strong: array<vec4f, 4>,
   // The place's look (`through.rs`, `Look`): its pale, its streaks', its brightest and the water's back's colours; with each: how much its streaks deepen it, how
   // much its light brightens it, how much of him it lies over, how bright the water's edge is.
   pale: vec4f,

@@ -8,6 +8,7 @@ What one meets and sees between the open gate's water and the tunnel, going in a
 ## Owns
 
 - `desk/src/crossing.rs`
+- `desk/src/stirring.rs`
 - `draw/src/through.rs`
 - `draw/shaders/through.wgsl`
 - `draw/shaders/beyond/place.wgsl`
@@ -17,9 +18,9 @@ What one meets and sees between the open gate's water and the tunnel, going in a
 - `draw/shaders/pass/imprint_corners.wgsl`
 - `draw/shaders/pass/imprint.wgsl`
 
-**Door**: `desk::crossing`: `Crossing` (`within`, `told`, `leaves`), `Seen`, `Limbs`, `CLOSES`; `Flown::crosses`, `Flown::eye_by_the_water`, `Flown::eye_before`, `Flown::beyond_beat`, `Flown::out_of_sight`, `Flown::is_led`, `Flown::led_way`; `draw::through`: `Block`, `Look`, `LOOK`, `Shown`, `Cut`, `LIMBS`, `Scene::through_told`; `cutAway_` (`through.wgsl`).
+**Door**: `desk::crossing`: `Crossing` (`within`, `told`, `leaves`), `Seen`, `Limbs`, `CLOSES`; `Flown::crosses`, `Flown::eye_by_the_water`, `Flown::eye_before`, `Flown::beyond_beat`, `Flown::out_of_sight`, `Flown::is_led`, `Flown::led_way`, `Flown::out_in`; `desk::stirring`: `cut`, `Cuts`, `Stir`; `draw::through`: `Block`, `Look`, `LOOK`, `Shown`, `Cut`, `LIMBS`, `Scene::through_told`; `cutAway_` (`through.wgsl`).
 
-Door sum: `3c24df9a`
+Door sum: `21446ac7`
 
 ## In and out
 
@@ -36,6 +37,8 @@ In: where one on foot is from the gate at each frame, whether its wormhole is ca
 **The cut** (`cutAway_`): a thing's program tells where its pixel is, and how the thing stands to the water (`Cut`): not in it; gone in from before it (seen on the eye's own side alone); behind the gate (nothing of it out of the water's face). His shadow keeps to the world's side the same way (`pass/personShade.wgsl`). **For another thing** (the jumper): a `Cut` of its own in the block, one line at the head of its pixels, the same in its shadow's.
 
 **The outline** (`pass/imprint.wgsl`): his limbs as he stood as he came out, sixteen lines laid flat in the water (`Personed::outline`), drawn as one shape, a hollow of deeper water with a thin glint round it, its limbs melting into one another as it draws in, gone in 0.6 s.
+
+**The ripples** (`stirring.rs`, drawn by the same program): for as long as anything of one is in the water, moving or not, soft rings go out from it. Each limb is cut by the water's plane (`cut`: an arm held through it a spot, one along it a line), its cut comes up in 0.07 s and goes in 0.35; the shader has one smooth distance to all of them, so that the rings have the body's shape near it and round off as they go out, 20 cm apart, gone by 1 m or so. The same from both sides, over the pale water too. **For another thing** (the jumper): its own lines given to `cut`.
 
 ## What is modular
 
