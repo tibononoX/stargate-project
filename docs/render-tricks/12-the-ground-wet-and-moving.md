@@ -31,8 +31,9 @@ the weather. **The rule suits us as it is**, and makes materials differ at once:
 - **Where**: a material's own height says where its hollows are; water lies wherever the height is under a level that rises with the rain (Lagarde's "flood
   level" against the height map, and a painted mask where an artist wants one) [R, 2b]. Four stages, after Nakamae: dry; wet (darker); drenched (a film: the
   glint of water, the bumps still there); a puddle (flat as water, water's own faint mirror of 2 % seen from above, the ground under it seen through).
-- **What it mirrors**: the sky, and whatever a game can afford of the rest. Ours has the sky's light by direction and the star; that is enough for a puddle,
-  whose mirror is mostly sky at the low angle one sees it from.
+- **What it mirrors**: the sky, and whatever a game can afford of the rest. Ours has the sky's light, as one
+  colour, and the star. This page once called that enough for a puddle; the owner has since seen that it is not (2026-12-25: "ignores completely the trees, making it look
+  weird"). At the low angle one sees it from, a puddle in a wood mirrors trees, not sky. What to do about it: [section 23](15-reflections.md).
 - **Rain on it**: one small picture of rings for the whole world, 256 points a side, each ring spreading from a drop's place by a clock of its own; four copies
   of it at shifted times, one more for each quarter of the rain's strength. 0.14 ms on a PlayStation 3. Shrunk by mip-maps the rings vanish: it is read only
   near [R, 2b]. For us the rings may be told from a hash a cell with no picture at all; **never regular** (the owner's rule on flashes and bands holds for
