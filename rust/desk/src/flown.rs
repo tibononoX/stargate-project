@@ -160,6 +160,8 @@ pub struct Flown {
     pub(crate) drawn: bool,
     /// What stands by the gate shown as a viewer asks (the Ascended Editor's Model Viewer: `posed.rs`); none: as play has it.
     pub posed: Option<crate::posed::Posed>,
+    /// One taken through the gate's water to a moment, as a viewer asks (the Ascended Editor's Wormhole Viewer: `wading.rs`); none: as play has it.
+    pub(crate) wading: Option<Box<crate::wading::Wading>>,
     /// How near its ground a flying eye may come, m: one standing's height (`walking::EYES`), but where a viewer looks at what is small.
     pub lowest: f64,
 }
@@ -235,7 +237,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, fires: Vec::new(), uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, old_suns: true, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { posed: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, fires: Vec::new(), uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, old_suns: true, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
@@ -413,6 +415,9 @@ impl Flown {
     /// On foot, the eye the frame is drawn from: the camera after him; the DHD used by hand, over its dial or turned a little after the mouse.
     pub fn eye_on_foot(&self) -> Option<At> {
         let mut at = self.walking.drawn.filter(|_| self.walks && !self.seated)?;
+        if let Some(put) = self.eye_put() {
+            return Some(put);
+        }
         if let Some(h) = self.gated.as_ref().map(|g| &g.hand) {
             let (chart, r) = (self.over.under.chart, self.over.radius());
             let [yaw, pitch] = h.turned();
@@ -432,7 +437,7 @@ impl Flown {
         self.stops_told();
         let part = (&"the worlds beside, the trip", Instant::now());
         self.others(card, pool, scene)?;
-        self.trip(card, pool, scene)?;
+        if self.wading.is_some() { self.wades(scene) } else { self.trip(card, pool, scene)? }
         self.opened(card, pool, scene)?;
         self.made_again(card, pool, scene)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
@@ -551,7 +556,7 @@ impl Flown {
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.gated = gated;
             let mut crossing = std::mem::take(&mut self.crossing);
-            self.beyond_beat(&mut crossing, scene, &card.queue, s);
+            if self.wading.is_some() { self.wade_told(&mut crossing, scene, &card.queue) } else { self.beyond_beat(&mut crossing, scene, &card.queue, s) }
             self.crossing = crossing;
             // (Taken out while it is drawn, the rest of the world read meanwhile; made the first time there is a jumper.)
             let mut shipped = self.shipped.take();
