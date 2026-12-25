@@ -24,8 +24,3 @@ fn glows_(painted_: vec3f) -> vec3f {
   }
   return uncurved(shows * ((1.0 - pow(1.0 - most, lampStrong_())) / most));
 }
-// How much of what lies behind what glows is hidden. (Its cover comes out of a picture of eight bits, a hair under whole; and the sun is some hundred thousand times what
-// a screen shows as white: with that hair it shone through the open gate's water, 2026-12-25.)
-fn wholly_(cover_: f32) -> f32 {
-  return select(cover_, 1.0, cover_ > 0.97);
-}

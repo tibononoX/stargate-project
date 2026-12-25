@@ -33,6 +33,8 @@ pub fn put_sheet(block: &mut made::Sheet, name: &str, v: &[f32]) {
     crate::gate::lay(bytemuck::bytes_of_mut(block), made::Sheet::PARTS, name, v, false);
 }
 
+/// Its radius, m: the unit of what its sheet is told (`pass_sheet_corners`).
+const RADIUS: f32 = 2.6005;
 /// The kawoosh's own depth; so many samples a pixel of its picture.
 pub const PLUME_DEEP: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 pub const PLUME_SAMPLES: u32 = 4;
@@ -94,6 +96,8 @@ pub struct Horizon {
     /// Whether the sheet is drawn this frame, and whether as calm water: what lies behind hidden by it.
     shown: bool,
     solid: bool,
+    /// How high its middle stands, m, while it is drawn; else 0.
+    pub(crate) middle: f32,
 }
 impl Horizon {
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>, deep: bool) {
@@ -188,6 +192,7 @@ impl crate::scene::Scene {
     /// This frame's sheet: what it is told (none: no wormhole, or out of the view); `solid`: calm water, what lies behind it hidden.
     pub fn horizon_told(&mut self, queue: &wgpu::Queue, now: Option<&made::Sheet>, solid: bool) {
         (self.horizon.shown, self.horizon.solid) = (now.is_some(), solid);
+        self.horizon.middle = now.map_or(0.0, |s| s.u_centre * RADIUS);
         if let (Some(told), Some(b)) = (now, self.data.buffers.get(SHEET)) {
             queue.write_buffer(b, 0, bytemuck::bytes_of(told));
         }

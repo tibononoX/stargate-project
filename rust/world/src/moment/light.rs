@@ -207,7 +207,7 @@ impl Light {
         self.settle(here, when.since);
         if let Some(t) = &back.light {
             let lamps = self.lamp.map_or([0.0; 3], |l| l.round(self.sky.star));
-            let round = Round { reflects: lum(self.around), lamps, sun_seen: back.sun_seen.unwrap_or(1.0), look, room: self.room };
+            let round = Round { reflects: lum(self.around), lamps, sun_seen: back.sun_seen.map_or(1.0, |s| s[0]), look, room: self.room };
             let mut want = self.sky.wanted(&self.hour, e, t, back.read, &round);
             // (The lamps one carries close it a little: some of the way, `CARRIED`, never to less than a share of how open it is without them.)
             if self.carried != [0.0; 3] {
@@ -224,7 +224,7 @@ impl Light {
             self.stars = want.stars;
         }
         let [adapt, open] = self.open();
-        let seen = Seen { adapt, drawn_at: adapt, stars: self.stars, sun_seen: back.sun_seen.unwrap_or(1.0), look };
+        let seen = Seen { adapt, drawn_at: adapt, stars: self.stars, suns_seen: back.sun_seen.unwrap_or([1.0; 3]), look };
         self.sky.give(&self.hour, e, &seen, f);
         // (The northern lights flow up to three times as fast as they break up.)
         self.northern[0] += when.since;

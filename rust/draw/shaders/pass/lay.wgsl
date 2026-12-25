@@ -13,5 +13,5 @@ fn pixels(in: SquareSeen) -> LaidOut {
   if (!inLight()) { return LaidOut(c, deep); }
   if (c.w <= 0.0) { return LaidOut(vec4f(0.0), deep); }
   // (Its own light, never lit from outside (docs/LOOK_RULES.md), past the rods: it is far brighter than they see by, whatever the night's own light.)
-  return LaidOut(vec4f(dithered(glows_(c.xyz / c.w)) * wholly_(c.w), wholly_(c.w)), deep);
+  return LaidOut(vec4f(dithered(glows_(c.xyz / c.w)) * c.w, c.w), deep);
 }

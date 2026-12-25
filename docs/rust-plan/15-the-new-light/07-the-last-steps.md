@@ -45,9 +45,24 @@ color of the event horizon itself tho".
   the same day, to come nearer the clip's flatter pool: what is dark 2.6 to 3 times, what is brightest 1 to 1.2. The middle came down from 0.64 to 0.61 alone, and the rim lost its deep blue: left as it was.
 - **No shadow on it** (the owner, 2026-12-25: "it is emitting light, can't be shadowed"): L2c's took the sun's light, so the ring's shadow fell on it. Its shader asks for no sun, no sky and no shade now, and a test
   holds that it never does again, nor the kawoosh's (`draw/src/glow.rs`).
-- **Nothing shines through it**: seen in an open copy at 8 h on Chulak, the sun behind the gate made a white ball in its water. The pool's cover comes out of a picture of eight bits, a hair under whole, and in this light the
-  sun is some hundred thousand times a screen's white: the hair was enough. All but whole is whole now (`glows.wgsl`, `wholly_`), the kawoosh too; the light's test stands before the gate with the sun right behind it.
+- **No sun shines through it**, in either light: seen in an open copy at 8 h on Chulak, the sun behind the gate made a white ball over its water, and its second sun a red one. It was their glare in the eye: how much of the
+  sun is seen was counted before that water was drawn, and another sun's was held by nothing at all, not by a hill. All the suns are counted now, once the water's place is there (`draw/src/sunseen.rs`). (A first mend, of the
+  water's cover, did nothing: its test passed with the fault put back, and it is out.) The burst of the kawoosh itself still hides none.
 
+
+## The northern lights
+
+The owner, 2026-12-25, of their pictures: "Aurora borealis can be bumped visually and follow their colors, on your screen it looks too faint and not pretty enough". This takes the place of the plan's "aurora at its true
+amount". With the switch off too.
+
+- **What was wrong**: they were drawn as bright as they are, a few hundredths of what a screen shows, then greyed with the whole sky by the eye's night sight.
+- **Now** (`draw/shaders/northern.wgsl`): `STRONGER_` times as bright, held under `RICHEST_` so that a strong one keeps its colour, laid after the night sight. Their colours are still their world's gases' (`rules/src/light/aurora.rs`).
+- **Not touched**: what they cast on the land, and where and when there are any.
+
+## Bands in the soft skies
+
+The owner, the same day: "some faint banding on in the skies, is it fixable?" Standing still there is none to measure (0.03 of a step of the screen; 0.3 with no noise at all). Today's end put its noise in before the frames were
+averaged, which wipes it out as one looks round; what is shown takes it at the very end now (`pass/smooth.wgsl`), as the new light's does (`tone`).
 
 ## What the whole of it costs
 

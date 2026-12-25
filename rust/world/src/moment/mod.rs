@@ -58,7 +58,7 @@ pub struct Back {
     /// The ground's textures' means, once they are painted.
     pub ground: Option<[V4<f32>; LAYERS]>,
     /// How much of the sun's disc all that stands leaves seen, 0 to 1, once read (draw/src/sunseen.rs).
-    pub sun_seen: Option<f64>,
+    pub sun_seen: Option<[f64; 3]>,
 }
 /// The ground's looks (draw/shaders/ground/looks.wgsl `LOOKS_`), two ways each; then its small stones' two sheets (stone_sheets.wgsl), its fallen leaves'
 /// and needles', two each (leaf_sheets.wgsl), and the two that clear ice's cracks are read from (cracked.wgsl).

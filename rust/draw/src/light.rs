@@ -121,7 +121,8 @@ mod tests {
     fn one_pass_gives_the_light_to_the_screen() {
         const MIX: [&str; 1] = ["sky"];
         for (base, text) in texts() {
-            let own = ["shown", "curved", "encoded"].iter().map(|f| calls(text, f, &["shown", "asSeen"])).sum::<usize>();
+            let own = ["shown", "curved", "encoded"].iter().map(|f| calls(text, f, &["shown", "asSeen", "northernSeen_"])).sum::<usize>();
+            // (The northern lights are held to their colours before the curve is laid: `northernSeen_`, as `asSeen` a function of its own.)
             // (`raysLight` asks them what the screen shows bright, and lays nothing.)
             assert!(own == 0 || base == "tone" || base == "raysLight" || MIX.contains(&base), "{base} lays the eye's curve by itself, {own} times: it ends in dithered(asSeen(light))");
         }

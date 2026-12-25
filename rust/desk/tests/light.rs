@@ -76,17 +76,25 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     println!("the open gate at noon: {:.2} times today's light, its colours {:.1?} of a hundred for {:.1?}", is[1] / was[1], share(is), share(was));
     assert!(is[1] > 1.33 * was[1] && was[1] > 1.0, "the open gate by day gives off its light");
     assert!(share(is).iter().zip(share(was)).all(|(a, b)| (a - b).abs() < 3.0), "the event horizon's colour is not touched");
-    // (And in the morning, the sun right behind it: nothing shows through its water, however bright. It did, a hair of it, 2026-12-25.)
+    // (And in the morning, two of its suns right behind it: no glare of theirs over its water. There was, in either light, till 2026-12-25: how much of a sun is seen was
+    // counted before that water was drawn, and another sun's glare was held by nothing. With the water away, the same view is full of it.)
     f.later(-MORNING);
     f.at.pitch = 0.2;
-    f.settled(&card, &pool, &mut scene).expect("settled");
-    let today = desk::bench::picture(&card, &mut scene).expect("today's");
-    turned(&card, &pool, &mut scene, true);
-    let new = desk::bench::picture(&card, &mut scene).expect("the new light's");
+    for (light, water) in [(false, true), (true, true), (true, false)] {
+        turned(&card, &pool, &mut scene, light);
+        let [with, without] = [true, false].map(|glare| {
+            scene.hide(Layers::ALL.with(Layer::SunInTheEye, !glare).with(Layer::Wormhole, !water));
+            f.settled(&card, &pool, &mut scene).expect("settled");
+            desk::bench::picture(&card, &mut scene).expect("behind the gate")
+        });
+        // (On the water alone: its middle, whatever is seen beside it.)
+        let middle = |p: &[u8]| p.chunks_exact(4 * 640).skip(60).take(200).flat_map(|r| r[4 * 220..4 * 460].to_vec()).collect::<Vec<u8>>();
+        let (mean, most) = apart(&middle(&with), &middle(&without));
+        println!("the suns behind the open gate, the new light {light}, its water {water}: {mean:.3} of 255 for their glare, {most} at the most");
+        assert!(if water { most < 12 } else { most > 60 }, "the suns do not shine through the event horizon");
+    }
+    scene.hide(Layers::ALL);
     turned(&card, &pool, &mut scene, false);
-    let through = today.chunks_exact(4).zip(new.chunks_exact(4)).filter(|(a, b)| a[2] > 100 && a[0] < 80 && b[0] > 225).count();
-    println!("the sun behind the open gate: {through} dark blue pixels of it turned white");
-    assert!(through < 40, "the sun does not shine through the event horizon");
     f.later(MORNING + NOON);
     f.at = away;
     // (With the whole sun in the view, its glare is what differs: 2.7 of 255.)

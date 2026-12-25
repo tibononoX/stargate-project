@@ -31,7 +31,7 @@ fn a_sky_asks_for_no_memory() {
             ON.set(k > 200);
             sky.at(1.765e12 + step * f64::from(k), None, &eye, &mut hour);
             sky.tones.now(hour.season, &mut tones);
-            let seen = Seen { adapt: 0.2, drawn_at: 0.2, stars: 1.0, sun_seen: 1.0, look: None };
+            let seen = Seen { adapt: 0.2, drawn_at: 0.2, stars: 1.0, suns_seen: [1.0; 3], look: None };
             sky.give(&hour, &eye, &seen, &mut frame);
             sky.give_seasons(&hour, &tones, &mut frame);
             give_light(&sky.land_light(&hour, &eye, &table, 100.0, 3.0), [0.1; 3], &mut frame);

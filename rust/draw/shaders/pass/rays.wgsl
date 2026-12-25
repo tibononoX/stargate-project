@@ -20,7 +20,7 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   for (var i = 0; i < STEPS_; i++) {
     let p = uv + to * ((f32(i) + jitter) / f32(STEPS_));
     let inside = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
-    sum += inside * bright_(textureSampleLevel(u_view, held, p, 0.0).rgb) * exp(-offSun_(p) / 16.0);
+    sum += inside * offPool_(p) * bright_(textureSampleLevel(u_view, held, p, 0.0).rgb) * exp(-offSun_(p) / 16.0);
   }
   return vec4f(sum / f32(STEPS_) * exp(-offSun_(uv) / 18.0), 0.0, 0.0, 1.0);
 }

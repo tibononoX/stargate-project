@@ -42,7 +42,8 @@ pub struct Block {
     window: [f32; 2],
     /// How much of the glow's picture is laid (`glow.rs`).
     pub glows: f32,
-    pad: f32,
+    /// How high the middle of the open gate's water stands, m (0: none is drawn): no light comes through it.
+    pub pool: f32,
     glare: [f32; 4],
     suns: [[f32; 4]; 2],
 }

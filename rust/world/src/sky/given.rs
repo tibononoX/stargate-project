@@ -19,9 +19,10 @@ const MOONS: usize = 4;
 const SUNS: usize = 2;
 const GIANT_BANDS: usize = 12;
 const RINGLETS: usize = 10;
-/// The aurora's picture holds its light in billionths; it is drawn if its brightest is so much in the eye.
+/// The aurora's picture holds its light in billionths; it is drawn if its brightest is so much in the eye (it is shown twelve times
+/// as strong: `northern.wgsl`).
 const AURORA_STORE: f64 = 1e9;
-const FAINT: f64 = 3e-4;
+const FAINT: f64 = 2e-5;
 /// How strong the sun's light through what stands before it is laid (today's SHAFTS.strength, its detail at 100).
 const SHAFTS: f64 = 2.2;
 /// The sun's glare in a camera, a share of an eye's.
@@ -58,13 +59,13 @@ fn two(a: f64, b: f64) -> V2<f32> {
 }
 
 /// What else the sky is drawn by: how far the eye has adapted, 1 in the pictures of the sky itself, which are drawn for a day's eye; how far it had when the
-/// sky's picture was drawn; how much brighter the stars (`eye::Wanted`); how much of the sun nothing hides; where it looks (the sky's ways), out in space alone.
+/// sky's picture was drawn; how much brighter the stars (`eye::Wanted`); how much of its sun nothing hides, and of the others; where it looks (the sky's ways), out in space alone.
 #[derive(Clone, Copy, Debug)]
 pub struct Seen {
     pub adapt: f64,
     pub drawn_at: f64,
     pub stars: f64,
-    pub sun_seen: f64,
+    pub suns_seen: [f64; 3],
     pub look: Option<V3>,
 }
 impl Seen {
@@ -165,11 +166,11 @@ impl Sky {
             f.u_suns[i] = four(s.at, s.radius);
             f.u_sunsLight[i] = four(s.light, if s.behind { 1.0 } else { 0.0 });
             let through = sun_left(self.air_now(), high, s.at[1]);
-            let by = k * (1.0 - h.overcast) * veiled(s.at[1]) * seen.glare_in_view(s.at);
+            let by = k * (1.0 - h.overcast) * veiled(s.at[1]) * seen.suns_seen[i + 1] * seen.glare_in_view(s.at);
             f.u_sunsGlare[i] = four(each(|c| through[c] * self.star[c] * s.light[c] * by), 0.0);
         }
         let through = sun_left(self.air_now(), high, dot3(eye.up, h.heavens.sun));
-        let left = (1.0 - h.overcast) * (1.0 - 0.98 * h.eclipsed) * veiled(h.sun.at[1]) * seen.sun_seen * seen.glare_in_view(h.sun.at);
+        let left = (1.0 - h.overcast) * (1.0 - 0.98 * h.eclipsed) * veiled(h.sun.at[1]) * seen.suns_seen[0] * seen.glare_in_view(h.sun.at);
         f.u_glare = four(each(|c| self.star[c] * through[c] * k * h.sun.light), left);
     }
     /// The sun's light through what stands before it, as today's sunShafts.ts lays it: its colour through the air to the eye, its brightest 1, as much as

@@ -13,7 +13,8 @@ struct Shafts {
   window: vec2f,
   // How much of the glow's picture is laid over the view (glow.rs); 0: none.
   glows: f32,
-  pad: f32,
+  // How high the middle of the open gate's water stands, m; 0: none is drawn.
+  pool: f32,
   // Each sun's glare in the eye, as the frame told it (`glareAt`: the first the sun's, held to how much of it is seen; the other suns' after); 1 where any is.
   glare: vec4f,
   suns: array<vec4f, 2>,
@@ -22,6 +23,15 @@ struct Shafts {
 // Its light spread toward it, at a quarter of the size (pass/rays.wgsl, pass/raysLight.wgsl).
 @group(3) @binding(48) var u_shafts: texture_2d<f32>;
 
+// 0 where one looks at the open gate's water, 1 round it: no light of the sun's comes through it, however white its own glints are (they were
+// gathered into a ball where the sun stood behind it: 2026-12-25). Its disc as `pass_sheet_corners` lays it, 2.6005 m wide each way, across z = 0.
+fn offPool_(uv: vec2f) -> f32 {
+  if (shafts.pool <= 0.0) { return 1.0; }
+  let d = fr.u_way * vec3f(uv * 2.0 - 1.0, 1.0) * vec3f(1.0, 1.0, -1.0);
+  let far = -fr.u_eyeAt.z / select(d.z, 1e-6, abs(d.z) < 1e-6);
+  let at = fr.u_eyeAt.xy + far * d.xy - vec2f(0.0, shafts.pool);
+  return select(1.0, 0.0, far > 0.0 && dot(at, at) < 2.6005 * 2.6005);
+}
 fn glareFrom_(d: vec3f, way: vec3f, light: vec3f) -> vec3f {
   let off = max(0.3, degrees(acos(clamp(dot(d, way), -1.0, 1.0))));
   return light * (10.0 / (off * off * off) + 0.6 / (off * off));
