@@ -25,7 +25,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) -> f32 {
         return said(ui, rest, "No turn ended in that time.");
     }
     let (place, rest) = under(rest, 7.0);
-    for (t, r) in b.tiles.iter().zip(columns(place, [1.0; 6], 1.2)) {
+    for (t, r) in b.tiles.iter().zip(columns(place, [1.0; 7], 1.2)) {
         plaque(ui.painter(), r, t, false);
     }
     let (place, rest) = under(under(rest, 1.4).1, 13.6);
@@ -135,7 +135,12 @@ fn tables(ui: &mut Ui, r: Rect, b: &Back) -> f32 {
         let most = all.iter().map(|s| s.ran.max(s.waited)).max().unwrap_or(1).max(1);
         let mut y = place.top() + 1.7 * UNIT;
         for s in all {
-            share(p, Rect::from_min_max(pos2(place.left(), y), pos2(place.right(), y + ROW * UNIT)), s, most);
+            let r = Rect::from_min_max(pos2(place.left(), y), pos2(place.right(), y + ROW * UNIT));
+            share(ui.painter(), r, s, most);
+            if s.failed + s.caught > 0 {
+                let seen = ui.interact(r, ui.scope_id().with((name, s.name.as_str())), Sense::hover());
+                seen.on_hover_ui_at_pointer(|ui| tip(ui, &format!("{} failed, {} of them within a minute\n{} more did not compile, seen while in line", s.failed, s.at_once, s.caught)));
+            }
             y += ROW * UNIT;
         }
         end = end.max(y);

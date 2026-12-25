@@ -116,16 +116,18 @@ fn the_third_turn_says_what_opens_it() {
     let told = |t: &Turns, l: &Live| third(t).told(l, NOW).map(|t| (t.open, t.words));
     let of = |open, words: &str| Some((open, words.to_string()));
     let quiet = live(0.4, 30.0);
-    let normal = all(Mode::Slow, &two, std::slice::from_ref(&build));
-    assert_eq!(told(&normal, &quiet), of(true, "processor at 40 %, shuts over 48 %"));
-    assert_eq!(told(&normal, &live(0.61, 30.0)), of(false, "processor at 61 %, opens under 48 %"));
-    assert_eq!(told(&all(Mode::Normal, &two, std::slice::from_ref(&build)), &live(0.61, 30.0)), of(true, "processor at 61 %, shuts over 98 %"));
-    let light = Turns { done: vec![ran("c", 12); 3], ..all(Mode::Normal, &two, std::slice::from_ref(&build)) };
+    let slow = all(Mode::Slow, &two, std::slice::from_ref(&build));
+    assert_eq!(told(&slow, &quiet), of(true, "processor at 40 %, shuts over 98 %"));
+    assert_eq!(told(&slow, &live(0.99, 30.0)), of(false, "processor at 99 %, opens under 98 %"));
+    let light = Turns { done: vec![ran("c", 12); 3], ..slow.clone() };
     assert_eq!(told(&light, &live(1.0, 30.0)), of(true, "processor at 100 %, room for one more"));
-    assert_eq!(told(&normal, &live(0.4, 9.0)), of(false, "9 GB of memory free, opens from 12"));
-    assert_eq!(told(&normal, &Live::default()), of(false, "the computer is being read"));
+    assert_eq!(told(&all(Mode::Normal, &two, std::slice::from_ref(&build)), &live(0.61, 30.0)), of(true, "30 GB of memory free, shuts under 12"));
+    assert_eq!(told(&slow, &live(0.4, 9.0)), of(false, "9 GB of memory free, opens from 12"));
+    assert_eq!(told(&slow, &Live::default()), of(false, "the computer is being read"));
     let young = [two[0].clone(), on("c", "build", 5000)];
-    assert_eq!(told(&all(Mode::Slow, &young, std::slice::from_ref(&build)), &quiet), of(false, "processor at 40 %, opens under 26 %"), "the one begun isn't seen yet");
+    let free = all(Mode::Normal, &young, std::slice::from_ref(&build));
+    assert_eq!([told(&free, &live(1.0, 30.0)), told(&free, &live(0.1, 9.0))], [of(true, "30 GB of memory free, shuts under 12"), of(false, "9 GB of memory free, opens from 12")]);
+    assert_eq!(told(&all(Mode::Slow, &young, std::slice::from_ref(&build)), &live(0.8, 30.0)), of(false, "processor at 80 %, opens under 76 %"), "the one begun isn't seen yet");
     // (By the turns alone, whatever the computer does.)
     let timing = Ticket { timing: true, ..ticket("t", "t", 1) };
     let timing_waits = timing.clone();

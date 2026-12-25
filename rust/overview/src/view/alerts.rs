@@ -15,17 +15,31 @@ pub struct Alert {
     pub late: bool,
 }
 
+/// A disk with little left. Put away, it comes back at the next mark down, or the next day.
+fn disks(r: &Read, clock: Clock, now: i64) -> Vec<Alert> {
+    let one = |(name, mark): &(char, u64)| {
+        let d = r.machine.disks.iter().find(|d| d.name == *name)?;
+        let id = format!("disk-{name}-{mark}-{}", clock.day(now));
+        let text = "Once it is full, builds and the game can no longer write their files.".into();
+        Some(Alert { id, title: format!("{name}: has {} GB left", d.free), text, under: format!("of {} GB", d.whole), ..Alert::default() })
+    };
+    r.machine.low.iter().filter_map(one).filter(|a| !r.told.away.contains(&a.id)).collect()
+}
 /// Those not put away: the ones that still hold first, the newest first.
 pub fn alerts(r: &Read, clock: Clock, now: i64) -> Vec<Alert> {
     let mut all: Vec<_> = r.told.alerts.iter().filter(|a| !r.told.away.contains(&a.id)).collect();
     let late = |a: &crate::read::told::Alert| a.until.is_some_and(|u| u <= now);
     all.sort_by_key(|a| (late(a), -a.at));
-    all.into_iter()
+    let mut out: Vec<Alert> = all
+        .into_iter()
         .map(|a| {
             let until = a.until.map_or(String::new(), |u| format!(", {} {}", if late(a) { "too late since" } else { "until" }, clock.when(u, now)));
             Alert { id: a.id.clone(), title: a.title.clone(), text: a.text.clone(), under: format!("{}, {}{until}", called(r, &a.who), ago(now - a.at)), open: a.open.clone(), late: late(a) }
         })
-        .collect()
+        .collect();
+    let holds = out.iter().take_while(|a| !a.late).count();
+    out.splice(holds..holds, disks(r, clock, now));
+    out
 }
 /// Whether one came that was not there before and still holds.
 pub fn came(before: &[Alert], after: &[Alert]) -> bool {

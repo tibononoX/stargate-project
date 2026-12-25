@@ -352,7 +352,7 @@ fn computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let mut x = rest.left();
     for d in &v.machine.disks {
         let words = format!("{}: {} GB free", d.name, d.free);
-        x = p.text(pos2(x, rest.top() + 0.4 * UNIT), Align2::LEFT_TOP, words, look::read(1.0), if d.free < 30 { look::AMBER } else { look::TEXT }).right() + 2.0 * UNIT;
+        x = p.text(pos2(x, rest.top() + 0.4 * UNIT), Align2::LEFT_TOP, words, look::read(1.0), if d.few() { look::AMBER } else { look::TEXT }).right() + 2.0 * UNIT;
     }
 }
 
