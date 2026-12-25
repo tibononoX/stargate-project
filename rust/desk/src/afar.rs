@@ -113,6 +113,10 @@ pub fn want_of(w: Which) -> Option<ui::Want> {
 }
 
 impl Afar {
+    /// The card lost, and every cube with it: those still wanted are baked again on the next.
+    pub fn lost(&mut self) {
+        self.kept.clear();
+    }
     /// A frame: those asked for (by the map and the sky) marked wanted, finer ones not let go, the last of those not kept made (`time`: the game's, its
     /// seasons'), baked by `scene` once made.
     pub fn beat(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), pool: &Pool, scene: &Scene, wanted: &[Ask], time: f64) {

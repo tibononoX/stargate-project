@@ -442,6 +442,7 @@ fn it_flies_to_a_moon_and_lands_on_it() {
     let b = f.ship.as_ref().unwrap().flying.ship;
     assert_eq!(f.others.gone, 1, "its moon's frame took it once");
     assert!(matches!(f.over.place().mapped.facts.which.body, world::other_world::Body::Moon(_)), "on its moon");
+    assert!(f.gated.is_none(), "its planet's gate and DHD are not told there (ticket 118)");
     assert!(landed && b.touching, "landed: {b:?}");
     // (Its scene, drawn beside first without the pages of its relief, had them before any was wanted.)
     assert_eq!(f.pages_missed(), 0, "pages wanted before its scene held them");
@@ -533,6 +534,59 @@ fn two_worlds_are_drawn_beside_at_once() {
     }
     println!("the middle moon laid in at step {first:?}; both at once in {two} beats");
     assert!(two > 8, "both laid in at once: {two} beats");
+}
+
+/// The card lost while a moon's land is drawn beside its planet's, by a scene of its own (ticket 151): that scene goes with the card, another is made on
+/// the next, and the moon is seen there again as it was. Seed 107's middle moon, looked at from 1,500 km.
+#[test]
+fn a_card_lost_near_a_moon_is_met() {
+    let (Some(first), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = |c: &desk::card::Card| open::trust(c, By::default(), &PathBuf::from("../cache"));
+    let from = From { now: Some(27.15e6), ..From::default() };
+    let (mut f, mut scene) = Flown::new(&first, &pool, Which::gate(107), &from, ([320, 180], common::PLAIN), trust(&first)).expect("a world");
+    f.bare = true;
+    f.settled(&first, &pool, &mut scene).expect("settled");
+    f.step(&Asked { walks: true, ..Asked::default() });
+    // (Till the moon's land has been laid in for so many beats: that frame.)
+    let near = |f: &mut Flown, card: &desk::card::Card, scene: &mut draw::scene::Scene| -> Vec<u8> {
+        let (mut sky, mut laid) = (desk::skyward::Skyward::default(), 0);
+        for k in 0..12_000usize {
+            f.step(&Asked::default());
+            let m = f.ship.as_ref().unwrap().bodies().iter().find(|o| o.id == Some(13)).copied().unwrap();
+            let out = m.at.map(|c| c / length(m.at));
+            look_from(f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 1.5e6)), out);
+            if k % 8 != 0 {
+                continue;
+            }
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            sky.tell(f);
+            let there = f.beat(card, &pool, scene, &mut encoder, 8.0 / 120.0).expect("a beat");
+            sky.beat((&card.device, &card.queue, &mut encoder), &pool, scene, f, 320).expect("the grounds");
+            if there {
+                scene.draw(&card.queue, &mut encoder, None, None);
+            }
+            card.queue.submit([encoder.finish()]);
+            f.sent(scene);
+            card.device.poll(wgpu::PollType::Poll).expect("drawn");
+            in_its_time(f, std::time::Instant::now());
+            laid += usize::from(there && f.laid_beside().any(|id| id == 13));
+            if laid > 120 {
+                return draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
+            }
+        }
+        panic!("the moon's land was never laid in");
+    };
+    let was = near(&mut f, &first, &mut scene);
+    first.lose();
+    assert!(first.lost() && f.drawn_beside());
+    let next = common::card(false).expect("the card again");
+    let mut scene = f.again(&next, &pool, ([320, 180], common::PLAIN), trust(&next)).expect("all made again");
+    let now = near(&mut f, &next, &mut scene);
+    let lit = was.chunks(4).filter(|p| p[..3].iter().map(|&c| u32::from(c)).sum::<u32>() > 3 * 16).count();
+    let (off, _) = lit_off(&was, &now);
+    println!("{lit} pixels lit; off by {off:.2} of 255 over them");
+    // (Its lit side a crescent from there, some 700 pixels; a sky alone, a few stars.)
+    assert!(lit > 400 && off < 6.0, "{lit} pixels lit, {off:.2} of 255 off");
 }
 
 /// A world beside is drawn only in its part of the window (`beside::part_of`): the same picture as over all of it, wherever in the window it is.

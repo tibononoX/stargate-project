@@ -78,10 +78,10 @@ pub fn follows(u: Use, menu: bool) -> bool {
 pub fn idle(gate: Option<&GateState>) -> bool {
     gate.is_none_or(|g| g.phase == GatePhase::Idle && (g.direction != Some(Direction::Outbound) || g.dialed.is_empty()))
 }
-/// What pressing a part of it asks of the gate's rules (today's `useDialling.ts` `press`): its red button, or a key's symbol. None: no such key.
-pub fn pressed(part: Spot, keys: &[DhdKey], planet_id: u32) -> Option<GateEvent> {
+/// What pressing a part of it asks of the gate's rules, by one who came through the wormhole that stands there or not (`came`: he may shut it) (today's `useDialling.ts` `press`): its red button, or a key's symbol. None: no such key.
+pub fn pressed(part: Spot, keys: &[DhdKey], planet_id: u32, came: bool) -> Option<GateEvent> {
     match part {
-        Spot::Dome => Some(GateEvent::PressActivate { planet_id, can_close_inbound: false }),
+        Spot::Dome => Some(GateEvent::PressActivate { planet_id, can_close_inbound: came }),
         Spot::Key(k) => keys.get(k).map(|key| GateEvent::PressGlyph { planet_id, glyph: key.glyph.id }),
     }
 }

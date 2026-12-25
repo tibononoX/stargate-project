@@ -15,7 +15,7 @@ the sky's bodies ([play](play.md), `Piloting::bodies`); [the displays](the-jumpe
 **Door**: `desk::hud_places`: `Places` (`of`, `lay`, `list`, `name_of`), `Place` (`soon`: how long it still is there), `Here` (`kept`: the body kept as the
 target, marked even where not seen), `distance`, `destination` (the target kept, [displays](the-jumpers-hud-displays.md)).
 
-Door sum: `25036ce1`
+Door sum: `a036594c`
 
 ## In and out
 
@@ -33,7 +33,7 @@ a moon "Moon II", a planet's moon by its planet.
 
 **Each frame** (`Places::lay`): those within 400 km, or nearer than 40 times their size (fewer as one climbs: lakes and mountains from orbit), not
 behind the planet, seen through the glass; the 24 nearest the view's middle kept (a list kept); within 12° of it, three at most open (not over the
-figures): a stalk, the name white, the fact cyan; the rest a bare diamond. The gate (3.3 m over its ground) in every mode; in space its world's moons and
+figures): a stalk, the name white, the fact cyan; the rest a bare diamond. The gate (3.3 m over its ground) in every mode, on the gate's own world alone (`has_gate`: a moon or another planet has none, ticket 118); in space its world's moons and
 the giant always, the system's planets where seen: bracketed as wide as they are seen, the name gold, how far to its ground and, closing on it within an
 hour, how soon; behind a display out its brackets are fainter, its words on its other side or left out, never over that one's; else docked, the same said. Docks are kept 130 points apart and off the display out,
 turned about the middle till clear ([docked](the-jumpers-hud-space.md)).
@@ -47,6 +47,7 @@ Another kind of place: a `put` in `found`, its word and fact. Another destinatio
 
 ## What must hold
 
+- On a moon the gate of the planet left is not told: `it_flies_to_a_moon_and_lands_on_it`.
 - A number parted by thousands, a distance in its units, `a_number_is_parted_by_thousands`; mountains are the highest cell round,
   `mountains_are_the_highest_cell_round`; what is out of sight is docked on the glass's edge, toward it, `what_is_out_of_sight_is_docked_on_the_glass_s_edge`.
 - World 3000's places found, the gate docked from the pilot's seat hovering by it: `it_shows_from_the_pilot_s_seat_in_each_mode` (`desk/tests/hud.rs`).

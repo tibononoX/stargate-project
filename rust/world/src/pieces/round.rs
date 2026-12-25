@@ -441,12 +441,15 @@ impl Land {
         choice.choose(&mut asked, &mut self.drawn);
         let used = asked.used;
         // (What stands in the light's way out of sight: held on, and what it lacks made once all in sight is, while there is room.)
+        // (Counted once where it is in sight as well: ticket 130.)
+        let mut aside = self.shading.len();
         for d in &self.boxed {
+            aside += usize::from(!self.held.wanted(d.node));
             if matches!(self.held.get(d.node), Found::Own(_)) {
                 self.held.want(d.node, SHADES);
             }
         }
-        self.crowded = self.missing.is_empty() && used + self.boxed.len() + self.shading.len() >= ROOM;
+        self.crowded = self.missing.is_empty() && used + aside >= ROOM;
         if self.missing.is_empty() && !self.crowded {
             self.missing.extend(self.shading.iter().filter(|(n, _)| !matches!(self.held.get(*n), Found::Own(_))));
         }

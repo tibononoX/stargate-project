@@ -110,10 +110,10 @@ fn heads(h: &Here<'_>) -> Option<Aim> {
         let (far, along) = (base::sums::length(e), e[0] * way[0] + e[1] * way[1] + e[2] * way[2]);
         (along / (far * base::sums::length(way)).max(1e-9)).clamp(-1.0, 1.0).acos() - (a.radius / far.max(1.0)).min(1.0).asin()
     };
-    let gate = Aim { of: Of::Gate, at: h.gate, radius: 0.0 };
+    let gate = h.gate.map(|at| Aim { of: Of::Gate, at, radius: 0.0 });
     let marked = |b: &&sim::space::Body| matches!(b.key, Which::Moon(_) | Which::Planet(_) | Which::Giant | Which::GiantMoon(_));
     let bodies = h.bodies.iter().filter(|_| h.space).filter(marked).filter_map(|b| Some(Aim { of: Of::Body(b.id?), at: b.at, radius: b.radius }));
-    core::iter::once(gate).chain(bodies).map(|a| (off(&a), a)).filter(|a| a.0 < HEADS).min_by(|a, b| a.0.total_cmp(&b.0)).map(|a| a.1)
+    gate.into_iter().chain(bodies).map(|a| (off(&a), a)).filter(|a| a.0 < HEADS).min_by(|a, b| a.0.total_cmp(&b.0)).map(|a| a.1)
 }
 
 /// What the tabs read of its speed: of the most it may go here at full throttle, how much it goes, how much the throttle asks and where the throttle's

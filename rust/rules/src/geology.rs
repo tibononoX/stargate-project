@@ -111,20 +111,27 @@ pub struct Spin {
     pub hours: f64,
     pub retrograde: bool,
 }
-pub fn spin_of(seed: u32, locked: bool, year_days: f64, giant_orbit: Option<GiantOrbit>) -> Spin {
+/// How long a giant's moon would take round it, days, by how near it goes and by its seed.
+pub fn moon_days(seed: u32, orbit: GiantOrbit) -> f64 {
+    let mut random = Stream::new(seed, 2020);
+    random.share();
+    let (lo, hi) = match orbit {
+        GiantOrbit::VeryClose => (1.5, 4.0),
+        GiantOrbit::Close => (4.0, 10.0),
+        GiantOrbit::Far => (10.0, 20.0),
+    };
+    lo + random.share() * (hi - lo)
+}
+/// `round`: the days a giant's moon takes round it (`giant::moon_round`), one face to it.
+pub fn spin_of(seed: u32, locked: bool, year_days: f64, round: Option<f64>) -> Spin {
     let mut random = Stream::new(seed, 2020);
     let (slow, pace, backwards) = (random.share(), random.share(), random.share());
     let turn = |hours: f64, retrograde: bool| Spin { hours: precise(hours, 4), retrograde };
     if locked {
         return turn(year_days * 24.0, false);
     }
-    if let Some(orbit) = giant_orbit {
-        let (lo, hi) = match orbit {
-            GiantOrbit::VeryClose => (1.5, 4.0),
-            GiantOrbit::Close => (4.0, 10.0),
-            GiantOrbit::Far => (10.0, 20.0),
-        };
-        return turn(24.0 * (lo + pace * (hi - lo)), false);
+    if let Some(days) = round {
+        return turn(24.0 * days, false);
     }
     if slow < 0.05 { turn(24.0 * (100.0 + pace * 150.0), backwards < 0.5) } else { turn(log_at(pace, 10.0, 60.0), backwards < 0.03) }
 }

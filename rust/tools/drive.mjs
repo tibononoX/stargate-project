@@ -4,7 +4,7 @@
 //   ... --most=600     how long its answer is waited for, s (110 if none: under the two minutes a command is given); after it, it goes on by itself
 // It ends with 0: all done; 1: one could not be done, those after it left; 2: no copy is driven from there; 3: still at it.
 import { spawn } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -98,6 +98,11 @@ function tickets() {
   }
 }
 
+/** What was left there for the copy before, never taken or never read, taken away: its orders would be the new copy's first (ticket 110: a `close` shut it). */
+export function cleared(folder) {
+  for (const f of readdirSync(folder)) if (/^\d+-\d+-\d+\.(new|orders|taken|answer)$/.test(f)) rmSync(path.join(folder, f), { force: true });
+}
+
 async function opened(folder, exe, options, most) {
   const who = timing(tickets());
   if (who) return { code: 1, answer: `${who} is timing now, and a copy open beside it spoils its figures: open yours once it is over (turn.mjs list)\n` };
@@ -108,6 +113,7 @@ async function opened(folder, exe, options, most) {
   const all = turn.gamesNow?.() ?? 1;
   if (others.length >= all) return { code: 1, answer: `open already: a copy of ${others.join(', and of ')}, ${all === 1 ? 'and one is at a time' : 'and two are at once at most'}: ask for yours in a turn of --kind=open, which waits for one to be closed (docs/WORKFLOW.md, 1)\n` };
   mkdirSync(folder, { recursive: true });
+  cleared(folder);
   const file = path.join(folder, 'log.txt');
   const log = openSync(file, 'w');
   const child = spawn(path.resolve(exe), [`--drive=${folder}`, ...options], { cwd: RUST, detached: true, stdio: ['ignore', log, log] });

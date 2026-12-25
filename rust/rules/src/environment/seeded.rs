@@ -6,7 +6,7 @@ use super::kinds::{Range, buried, worlds};
 use super::{Biome::*, *};
 use crate::calendar::{giant_tides, is_seasonal, year_of};
 use crate::geology::IO_TIDES;
-use crate::giant::gas_giant;
+use crate::giant::rolled_orbit;
 use crate::stars::seeded_stars;
 use crate::system::tidal_lock;
 use crate::{RAD, log_at, weighted, whole};
@@ -248,7 +248,7 @@ pub fn seeded_planet(seed: u32) -> Environment {
     let stars = seeded_stars(seed);
     let mut random = Stream::new(seed, 125);
     let light = stars.light.temperature;
-    let io = giant_tides(gas_giant(seed).map(|g| g.orbit), seed) >= IO_TIDES;
+    let io = giant_tides(rolled_orbit(seed), seed) >= IO_TIDES;
     let hostile = random.share() < stars.hostile || io;
     let alien = random.share() < ALIEN_ODDS;
     let roll = random.share();
