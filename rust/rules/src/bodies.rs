@@ -513,14 +513,14 @@ impl Making<'_> {
         self.bodies.extend(moons);
     }
 
-    /// The giant on the planet's way, the gate's world round it, as far past it as its sun is.
+    /// The giant on the planet's way, the gate's world round it where its real width in the sky puts it, as far past it as its sun is.
     fn giants_moon(&mut self, planet: &SystemPlanet, i: usize, giant: &GasGiant, tilt: f64) {
         let (system, env, day_ms) = (self.system, self.env, self.motion.day_ms);
         let axis = self.sun.axis;
         let (world, mass) = giant_world(system, giant, self.seed, tilt);
         let radius_km = world.radius_km;
         let orbit = self.planets_way(planet, i);
-        let gate_km = radius_km / 0.94f64.min(sin(1.5f64.min(giant_angular_radius(giant))));
+        let gate_km = radius_km / sin(giant_angular_radius(giant));
         let hours = match giant.motion {
             GiantMotion::Locked { .. } if env.day.locked.is_some() => f64::INFINITY,
             GiantMotion::Locked { .. } => day_ms / HOUR,

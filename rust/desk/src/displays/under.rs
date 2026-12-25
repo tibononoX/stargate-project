@@ -69,7 +69,7 @@ pub struct Below<'a> {
     /// How much faster it must go to stay up, m/s; its sun's way; the gate's.
     pub need: f64,
     pub sun: V3,
-    pub gate: V3,
+    pub gate: Option<V3>,
 }
 
 /// The way ahead: how long a strip (m); how fast along it, m/s; where it meets the ground and in how long (m, s); the highest it passes in the strip (how far, how high, m); by
