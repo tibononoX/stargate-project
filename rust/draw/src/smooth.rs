@@ -87,9 +87,10 @@ pub struct Smooth {
     /// as what is kept was drawn for.
     pub(crate) open: f32,
     kept: f32,
-    /// Where the jumper is this frame, told before it; and where it was at the last one drawn.
+    /// Where the jumper is this frame, told before it; and where it was at the last one drawn, with the eye's place then, both in the frame of the world
+    /// flown over then.
     pub ridden: Option<Ridden>,
-    rode: Option<Ridden>,
+    rode: Option<(Stood, Ridden)>,
 }
 impl Smooth {
     /// The next way of smoothing, as a key goes through them; its name.
@@ -123,9 +124,9 @@ impl Smooth {
     pub fn as_with(&mut self, other: &Smooth) {
         (self.frame, self.edges) = (other.frame, other.edges);
     }
-    /// What another kept taken as its own (`Scene::take_over`): for an eye as open as that one's.
+    /// What another kept taken as its own (`Scene::take_over`): for an eye as open as that one's, and what goes with the jumper where that one saw it.
     pub fn kept_of(&mut self, other: &Smooth) {
-        self.kept = other.kept;
+        (self.kept, self.rode) = (other.kept, other.rode);
     }
     /// Its past thrown away: a jump (a gate's trip, another camera, another world).
     pub fn anew(&mut self) {
@@ -146,7 +147,7 @@ impl Smooth {
             let high = dot(s.at, s.at).sqrt().max(1e-9);
             (b.wide, b.up) = (s.wide, s.axes.map(|a| (dot(a, s.at) / high) as f32));
         }
-        let (ridden, rode) = (self.ridden, core::mem::replace(&mut self.rode, self.ridden));
+        let (ridden, rode) = (self.ridden, core::mem::replace(&mut self.rode, now.zip(self.ridden)));
         let Some(now) = now.filter(|_| self.edges == Edges::Frames) else {
             self.last = None;
             b.mode = if self.edges == Edges::Simple { 1.0 } else { 0.0 };
@@ -162,8 +163,8 @@ impl Smooth {
                 b.went[c] = dot(was.axes[c], gone) as f32;
             }
             (b.mode, b.was) = (2.0, was.wide);
-            if let (Some(r), Some(w)) = (ridden, rode) {
-                rides(&mut b, (&was, &w), (&now, &r));
+            if let (Some(r), Some((eye, w))) = (ridden, rode) {
+                rides(&mut b, (&eye, &w), (&now, &r));
             }
         }
         self.last = Some((now, size, self.edges));

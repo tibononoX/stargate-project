@@ -240,6 +240,8 @@ impl Flown {
         if to.is_some() {
             self.over.light.sky.grounds_from(&old.light.sky);
             self.over.light.eye_from(&old.light);
+            // (What the cabin leaves seen of the sun, till this one's scene has read it: its rays would come on for those beats.)
+            self.over.back.sun_seen = old.back.sun_seen;
         }
         let galaxy = old.light.galaxy.clone();
         // (The world left stays held, the nearest way back.)

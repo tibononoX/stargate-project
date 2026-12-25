@@ -1,6 +1,8 @@
 //! The jumper's HUD (rust/docs/systems/the-jumpers-hud.md) as desk lays it each frame: from the seat it is flown from, its power up or going, out of
 //! the eye the frame is drawn from (not from the chase view); the pane as that eye sees it, the flight's figures; laid by `hud_edge.rs` with
 //! `hud_painter.rs`, told the scene, which draws it on the glass (`draw::hud`). Its letters made where the window or the view's width changes.
+use web_time::Instant;
+
 use draw::hud::Block;
 use draw::scene::Scene;
 use forms::jumper::hull::measures::{SUNK, face_surface};
@@ -59,6 +61,35 @@ pub struct Hud {
     pub(crate) up: bool,
     /// Laid and not shown (F5): to feel its speed by all the rest.
     pub(crate) hid: bool,
+    heights: Heights,
+}
+/// Its height's figures as they give way to those over another world, softly: 231,208 km over a moon was 9,001 km over its planet from one frame to the
+/// next, and told which one its frame had taken the jumper in (2026-12-25).
+#[derive(Default)]
+struct Heights {
+    /// How many worlds were gone over to; when they were last told; since when they give way.
+    gone: usize,
+    laid: Option<Instant>,
+    since: Option<Instant>,
+    now: HeightTold,
+    was: HeightTold,
+}
+type HeightTold = ((Option<&'static str>, f64), Option<(&'static str, f64)>);
+/// So long the old ones take to go, then the new ones to come, s.
+const GIVES_WAY: f64 = 0.4;
+impl Heights {
+    /// What of them is shown this frame, how much less of it.
+    fn told(&mut self, f: &mut Flight, gone: usize) {
+        if core::mem::replace(&mut self.gone, gone) != gone && self.laid.is_some_and(|l| l.elapsed().as_secs_f64() < 0.5) {
+            (self.was, self.since) = (self.now, Some(Instant::now()));
+        }
+        (self.now, self.laid) = ((f.height, f.under), Some(Instant::now()));
+        match self.since.map(|s| s.elapsed().as_secs_f64() / GIVES_WAY) {
+            Some(t) if t < 1.0 => ((f.height, f.under), f.read.less) = (self.was, t as f32),
+            Some(t) if t < 2.0 => f.read.less = (2.0 - t) as f32,
+            _ => self.since = None,
+        }
+    }
 }
 impl Default for Hud {
     fn default() -> Hud {
@@ -90,6 +121,7 @@ impl Default for Hud {
             took: std::time::Duration::ZERO,
             up: false,
             hid: false,
+            heights: Default::default(),
         }
     }
 }
@@ -126,7 +158,7 @@ impl crate::flown::Flown {
     /// The HUD this frame, told the scene: none but from the seat the jumper is flown from, its power up or going down (its engine
     /// on or off); seen from outside it, the window's own, as the player has it.
     pub(crate) fn hud_laid(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
-        let started = web_time::Instant::now();
+        let started = Instant::now();
         // (None on a bare world's frames, as no jumper is drawn there: the land and the sky alone, compared frame to frame.)
         let asked = self.controls.displays.take();
         let (outside, much) = self.chased.as_ref().map_or((false, 1.0), |c| c.hud());
@@ -167,7 +199,8 @@ impl crate::flown::Flown {
         // (The eye's place across the glass: its own frame's port way, from the jumper's middle.)
         let across = if outside { 0.0 } else { dot(sub(lens.eye, b.at), [turn[0], turn[1], turn[2]]) };
         let set = (self.controls.throttle(), self.over.radius());
-        let flight = Flight { engine: Engine::of(&power, !b.touching), read: h.modes.read(p, set, !h.avoids.on), ..flight_of(p, set.0, set.1, self.over.under.sea()) };
+        let mut flight = Flight { engine: Engine::of(&power, !b.touching), read: h.modes.read(p, set, !h.avoids.on), ..flight_of(p, set.0, set.1, self.over.under.sea()) };
+        h.heights.told(&mut flight, self.others.gone as usize);
         let rail = if outside { &h.outside.rail } else { &h.rails[usize::from(across < 0.0)] };
         let outline = if outside { &h.outside.edge[..] } else { &h.outline[..] };
         h.painter.begin(unit);

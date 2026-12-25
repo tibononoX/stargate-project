@@ -28,15 +28,16 @@ const SMALLER: u32 = 2;
 
 impl Canopy {
     /// The pool's living trees' small pictures asked back of the card, smaller still. `trees`: each one's kind, its ball's radius, its layer of the
-    /// pictures. Waited for here, so that `taken` has them at once; but for a page, which cannot wait: there its frames go on till they come.
-    pub fn ask(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &Scene, trees: Vec<(usize, f64, u32)>) {
+    /// pictures. Waited for here (`waits`), so that `taken` has them at once; but played on, its frames go on till they come (the card waited for, one
+    /// frame took 77 ms: 2026-12-25), and for a page, which cannot wait.
+    pub fn ask(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &Scene, trees: Vec<(usize, f64, u32)>, waits: bool) {
         let Some(far) = scene.trees_pictures() else { return };
         let mut small = HashMap::new();
         for (_, _, layer) in &trees {
             small.entry(*layer).or_insert_with(|| [0, 1].map(|k: usize| draw::pictures::ask_layers_at(device, queue, &far[k], (*layer, 1), SMALLER)));
         }
         self.asked = Some(Asked { trees, small });
-        if !cfg!(target_arch = "wasm32") {
+        if waits && !cfg!(target_arch = "wasm32") {
             device.poll(wgpu::PollType::wait_indefinitely()).ok();
         }
     }

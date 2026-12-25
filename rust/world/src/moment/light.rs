@@ -201,9 +201,11 @@ impl Light {
         }
     }
     /// Over to this world from the one left, in one frame: the eye as open as it was, and only then used to what it sees here, slowly. (On its own, it
-    /// was as open as whoever is far off this world: at the switch the cockpit went twice as bright and came back in a second and a half, 2026-12-25.)
+    /// was as open as whoever is far off this world: at the switch the cockpit went twice as bright and came back in a second and a half, 2026-12-25;
+    /// and the stars went out for the beats its sky's light was not read back yet.)
     pub fn eye_from(&mut self, left: &Light) {
         self.opened = left.opened.handed(left.sky.exposure, self.sky.exposure);
+        self.stars = left.stars;
     }
     /// How far the eye is open, 1 as by day; by how much its light is told then.
     pub fn open(&self) -> [f64; 2] {
@@ -251,8 +253,11 @@ impl Light {
                 let least = want.open.min(self.sky.opened_by_lamp(l.round(self.sky.star), e.high));
                 least * (want.open / least).powf(self.room.map_or(0.0, |r| r.share.clamp(0.0, 1.0)))
             });
-            self.opened = self.opened.settled(open, self.room, when.since);
-            self.stars = want.stars;
+            // (Just come from another world, whose sky's light is not read back yet: held as it was.)
+            if back.read.is_some() || !self.opened.from_another() {
+                self.stars = self.opened.stars(self.stars, want.stars, when.since);
+                self.opened = self.opened.settled(open, self.room, when.since);
+            }
         }
         let [adapt, open] = self.open();
         let seen = Seen { adapt, drawn_at: adapt, stars: self.stars, suns_seen: back.sun_seen.unwrap_or([1.0; 3]), look };

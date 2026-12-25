@@ -88,6 +88,8 @@ pub struct Painter {
     pub marks: Vec<Mark>,
     pub letters: Option<Letters>,
     pub unit: f64,
+    /// How much less of what is laid now there is, 0 to 1: it is on its way in or out.
+    pub less: f32,
     /// The same at the width of the view the player set (0: not told, the same): what is made once and kept, letters and small pictures, is made for it.
     pub own: f64,
 }
@@ -102,9 +104,12 @@ impl Painter {
             self.marks.reserve(MOST);
         }
         self.marks.clear();
-        self.unit = unit;
+        (self.unit, self.less) = (unit, 0.0);
     }
-    fn push(&mut self, m: Mark) {
+    fn push(&mut self, mut m: Mark) {
+        if self.less > 0.0 {
+            m[2] = m[2].map(|c| c * (1.0 - self.less));
+        }
         if self.marks.len() < MOST {
             self.marks.push(m);
         }

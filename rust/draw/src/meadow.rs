@@ -113,11 +113,12 @@ impl Meadow {
     }
 }
 
-impl crate::scene::Scene {
-    /// The far grass's pictures given, with their smaller ones (`sizes`: each size's layers one after another, the first `wide` by `high`): from
-    /// then on they are what its cards read.
-    pub fn meadow_pictured(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, (wide, high, layers): (u32, u32, u32), sizes: &[&[u8]]) -> Result<(), String> {
-        let bytes: Vec<u8> = sizes.iter().flat_map(|s| s.iter().copied()).collect();
+/// The far grass's pictures on the card, with their smaller ones, made on any thread that has it; how many layers they have.
+pub struct Pictures(wgpu::TextureView, u32);
+impl Pictures {
+    /// `sizes`: each size's layers one after another, the first `wide` by `high`.
+    pub fn of(device: &wgpu::Device, queue: &wgpu::Queue, (wide, high, layers): (u32, u32, u32), sizes: &[&[u8]]) -> Pictures {
+        let bytes = sizes.concat();
         let d = wgpu::TextureDescriptor {
             label: Some(PICTURES),
             size: wgpu::Extent3d { width: wide, height: high, depth_or_array_layers: layers },
@@ -130,8 +131,14 @@ impl crate::scene::Scene {
             texture_binding_view_dimension: None,
         };
         let t = device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, &bytes);
-        self.data.pictures.insert(PICTURES.to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
-        self.meadow.layers = layers;
+        Pictures(t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }), layers)
+    }
+}
+impl crate::scene::Scene {
+    /// The far grass's pictures given: from then on they are what its cards read.
+    pub fn meadow_pictured(&mut self, device: &wgpu::Device, pictures: Pictures) -> Result<(), String> {
+        self.data.pictures.insert(PICTURES.to_string(), pictures.0);
+        self.meadow.layers = pictures.1;
         self.regroup(device)
     }
     /// Each of its world's kinds of grass's seen shares at three slants, measured on its pictures (forms::grass), written into its rows of the

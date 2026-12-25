@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
-use base::jobs::{Asked, Need, Pool};
+use base::jobs::{Asked, Need, Pool, State};
 use winit::window::Window;
 
 use crate::files::dxc;
@@ -17,6 +17,29 @@ pub fn beside<T: Send + 'static>(pool: &Pool, need: Need, f: impl FnOnce() -> T 
 #[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
 pub fn beside<T>(_: &Pool, _: Need, f: impl FnOnce() -> T) -> Asked<T> {
     Asked::there(f())
+}
+/// What a job makes (`A`), then as it is on the card (`B`: its buffers, its pictures): played on, put there on a job's thread too, and no frame waits
+/// for it (the woods' own took 200 ms of the frame another world's frame takes the jumper in, 2026-12-25).
+pub enum Laying<A, B> {
+    Made(Asked<A>),
+    Laid(Asked<B>),
+}
+impl<A: Send + 'static, B: Send + 'static> Laying<A, B> {
+    /// It, once it is on the card: `lay` puts it there, on the pool's threads where there is a frame to keep (`played`); else here, at once.
+    pub fn take(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), played: Option<&Pool>, lay: fn(&wgpu::Device, &wgpu::Queue, A) -> B) -> State<B> {
+        let made = match self {
+            Laying::Laid(b) => return b.take(),
+            Laying::Made(a) => match a.take() {
+                State::Done(made) => made,
+                State::Waiting => return State::Waiting,
+                State::Failed => return State::Failed,
+            },
+        };
+        let Some(pool) = played else { return State::Done(lay(device, queue, made)) };
+        let (device, queue) = (device.clone(), queue.clone());
+        *self = Laying::Laid(beside(pool, Need::Ahead, move || lay(&device, &queue, made)));
+        State::Waiting
+    }
 }
 
 #[derive(Clone)]

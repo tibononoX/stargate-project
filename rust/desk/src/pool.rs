@@ -6,8 +6,10 @@ use base::bytemuck::Zeroable;
 use std::sync::Arc;
 
 use draw::bound::made::{Afar, Dots, Tree};
-use draw::pictured::NEAR_LAYERS;
+use draw::pictured::{NEAR_LAYERS, Room};
+use draw::trees::Levels;
 
+use crate::card::{Laying, beside};
 use crate::groups::{CONIFERS, PAGES};
 use draw::scene::Scene;
 use forms::age::AGES;
@@ -46,7 +48,9 @@ fn turned(were: f32, are: f32) -> bool {
 /// the pool that is there, by its kind times seven and its age.
 pub struct Grown {
     species: Vec<Option<(Whole, usize)>>,
-    asked: Vec<(usize, Asked<Packed>)>,
+    asked: Vec<(usize, Laying<Packed, (Packed, Levels)>)>,
+    /// The room for its pictures, being made on a job's thread.
+    room: Option<Asked<Room>>,
     models: Vec<Option<Model>>,
     /// The year's moment its looks were last told at.
     told: Option<f64>,
@@ -63,8 +67,9 @@ pub struct Grown {
     /// Its blossoming trees' flowers' colour, its world's own.
     blossom: [f32; 3],
     dots: Box<Dots>,
-    /// How many layers the small pictures have for its trees: the groups' pages come after them. Whether those are made.
+    /// How many layers the small pictures have for its trees: the groups' pages come after them. How many of those are made; whether all are.
     all: u32,
+    pages: usize,
     grouped: bool,
     /// The woods' crowns as its trees' own pictures have them.
     canopy: crate::canopy::Canopy,
@@ -125,6 +130,11 @@ pub fn dress(numbers: &mut Tree, (whole, age): (&Whole, forms::age::Age), (phase
     }
 }
 
+/// A tree grown with its levels on the card.
+fn laid(device: &wgpu::Device, _: &wgpu::Queue, p: Packed) -> (Packed, Levels) {
+    let levels = Levels::of(device, [&p.full, &p.mid, &p.far].map(|l| (&l.corners[..], &l.index[..], l.twigs)));
+    (p, levels)
+}
 impl Grown {
     /// Its world's trees asked for, the oldest first: they take the longest.
     pub fn new(p: &Placed, pool: &Pool) -> Grown {
@@ -149,7 +159,7 @@ impl Grown {
                 let Some((whole, own)) = s else { continue };
                 if *own == kind {
                     let (whole, age) = (whole.clone(), *age);
-                    asked.push((kind * AGES.len() + age as usize, pool.ask(Need::Ahead, move |_| made_in(&whole, 0, age, gravity).packed())));
+                    asked.push((kind * AGES.len() + age as usize, Laying::Made(pool.ask(Need::Ahead, move |_| made_in(&whole, 0, age, gravity).packed()))));
                 }
             }
         }
@@ -162,7 +172,7 @@ impl Grown {
         afar.u_kindYears.fill(V4::new(1.0, 1.0, 1.0, 0.0));
         let own = species.iter().map(|s| s.as_ref().map_or(usize::MAX, |s| s.1)).collect();
         let blossom = crate::blossom::colour(p);
-        Grown { blossom, species, asked, models, told: None, unpictured: Vec::new(), layers, afar, near: [(None, 0, 1.0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false, canopy: Default::default(), feet }
+        Grown { blossom, species, asked, room: None, pages: 0, models, told: None, unpictured: Vec::new(), layers, afar, near: [(None, 0, 1.0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false, canopy: Default::default(), feet }
     }
     /// Whether some of its trees are still being grown.
     /// Which layer of the trees' pictures one of the pool has, once made.
@@ -189,20 +199,21 @@ impl Grown {
         let growing: Vec<usize> = self.asked.iter().map(|a| a.0).collect();
         format!("growing {growing:?}, no picture yet {:?}, grouped {}, their colours from afar asked for {}", self.unpictured, self.grouped, self.canopy.waits())
     }
-    /// Those grown since it was last asked, onto the card; one of them pictured, or all of them.
-    pub fn taken(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, all: bool) {
+    /// Those grown since it was last asked, onto the card, one of them pictured (`played`: a frame is to be kept, what goes there made on the pool's
+    /// threads), or all of them.
+    pub fn taken(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, played: Option<&Pool>) {
         let mut k = 0;
         while k < self.asked.len() {
-            let (which, state) = (self.asked[k].0, self.asked[k].1.take());
+            let (which, state) = (self.asked[k].0, self.asked[k].1.take(card, played, laid));
             match state {
                 State::Waiting => k += 1,
                 State::Failed => {
                     self.asked.swap_remove(k);
                 }
-                State::Done(p) => {
+                State::Done((p, levels)) => {
                     self.asked.swap_remove(k);
                     let numbers = numbers_of(&p);
-                    scene.tree(card, which, [&p.full, &p.mid, &p.far].map(|l| (&l.corners[..], &l.index[..], l.twigs)), &numbers);
+                    scene.tree_given(card.1, which, levels, &numbers);
                     if let Some(Some((whole, _))) = self.species.get(which / AGES.len()) {
                         scene.supple_told(card.1, which, whole.supple(p.top, AGES[which % AGES.len()].dead()));
                     }
@@ -211,26 +222,39 @@ impl Grown {
                     self.told = None;
                     self.unpictured.push(which);
                     // (Played on, one a beat: a whole pool grown ahead, a world gone over to by ship's, took 40 ms put there in one.)
-                    if !all {
+                    if played.is_some() {
                         break;
                     }
                 }
             }
         }
         // (Its pictures from all sides: one tree's a call in play, once what makes them is there.)
-        while self.pictured(card, scene) && all {}
-        self.group(card, scene);
+        while self.pictured(card, scene, played) && played.is_none() {}
+        self.group(card, scene, played.is_some());
         if self.canopy.taken() {
             self.told = None;
         }
     }
     /// One tree's pictures made, if one has none and they can be.
-    fn pictured(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene) -> bool {
+    fn pictured(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, played: Option<&Pool>) -> bool {
         if let Some(which) = self.unpictured.last().copied()
             && let Some(Some(m)) = self.models.get(which)
         {
             let layer = self.layers.iter().flatten().count() as u32;
             self.all = (self.species.iter().flatten().count() * AGES.len()) as u32;
+            // (The room for them all first: some 400 MB of the card's.)
+            if let Some(pool) = played.filter(|_| !scene.has_trees_room()) {
+                let (device, layers) = (card.0.clone(), self.all + PAGES as u32);
+                match self.room.get_or_insert_with(|| beside(pool, Need::Ahead, move || Room::of(&device, layers))).take() {
+                    State::Waiting => {}
+                    State::Done(room) => {
+                        self.room = None;
+                        scene.trees_room(card.0, room);
+                    }
+                    State::Failed => self.room = None,
+                }
+                return false;
+            }
             if scene.tree_pictured(card, (which, layer, false), self.all + PAGES as u32, (m.centre, m.radius), ([1.0; 3], 1.0)) {
                 self.layers[which] = Some(layer);
                 self.unpictured.pop();
@@ -260,8 +284,8 @@ impl Grown {
         let look = |at: f64, kind: usize| species.get(kind).and_then(Option::as_ref).map(|s| s.0.look(at, AGES[2]));
         self.canopy.tell(&look, phase, later);
     }
-    /// The far trees' groups' pictures, once every tree of the pool has its own: made from them.
-    fn group(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene) {
+    /// The far trees' groups' pictures, once every tree of the pool has its own: made from them, all of them or, played on, a page a beat.
+    fn group(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, played: bool) {
         if self.grouped || !self.asked.is_empty() || !self.unpictured.is_empty() || self.layers.iter().all(Option::is_none) {
             return;
         }
@@ -270,10 +294,14 @@ impl Grown {
             let (m, layer) = (self.models.get(which)?.as_ref()?, self.layers.get(which).copied().flatten()?);
             Some((m.centre, m.radius, layer))
         };
-        let pages: Vec<_> = (0..PAGES).map(|p| crate::groups::page(p, &tree)).collect();
-        self.grouped = scene.trees_grouped(card, self.all, &pages);
+        let to = if played { (self.pages + 1).min(PAGES) } else { PAGES };
+        let pages: Vec<_> = (self.pages..to).map(|p| crate::groups::page(p, &tree)).collect();
+        if scene.trees_grouped(card, self.all + self.pages as u32, &pages) {
+            self.pages = to;
+        }
+        self.grouped = self.pages >= PAGES;
         if self.grouped {
-            self.canopy.ask(card, scene, self.living());
+            self.canopy.ask(card, scene, self.living(), !played);
         }
     }
     /// Each kind's living trees for the crowns' reading: its kind, its ball's radius, its layer of the small pictures.

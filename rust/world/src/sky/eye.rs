@@ -224,6 +224,14 @@ impl Opened {
     pub fn handed(self, was: f64, exposure: f64) -> Opened {
         Opened { adapt: self.adapt * was / exposure, settling: HANDED_FOR }
     }
+    /// Whether it comes from another world's frame, and settles slowly still.
+    pub fn from_another(&self) -> bool {
+        self.settling > 0.0
+    }
+    /// How much brighter the stars are drawn, `s` later: as wanted; as slowly as it settles itself, where it comes from another world's frame.
+    pub fn stars(&self, was: f64, want: f64, s: f64) -> f64 {
+        if self.from_another() && was > 0.0 && want > 0.0 { exp(log(was) + (log(want) - log(was)) * (1.0 - exp(-s.max(0.0).min(1.0) / HANDED_TAU))) } else { want }
+    }
     /// Its world's own exposure changed under it, where it had settled to one: it sees no less and no more.
     pub fn told_anew(self, was: f64, exposure: f64) -> Opened {
         if self.adapt == 1.0 { self } else { Opened { adapt: self.adapt * was / exposure, ..self } }

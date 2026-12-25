@@ -154,7 +154,15 @@ fn no_one_can_tell_when_a_planet_takes_the_jumper() {
     let (mut last, mut later) = (first, Vec::new());
     for k in 1..=600 {
         let took = drawn(&mut f, &mut scene);
+        if took > 14.0 {
+            let mut parts: Vec<_> = f.parts.iter().map(|p| (p.2.as_secs_f64() * 1000.0, *p.0)).filter(|p| p.0 > 1.5).collect();
+            parts.sort_by(|a, b| b.0.total_cmp(&a.0));
+            println!("  frame {k} after it took {took:.1} ms: {}", parts.iter().take(7).map(|(ms, name)| format!("{ms:.1} {name}")).collect::<Vec<_>>().join("; "));
+        }
         let now = seen(&scene);
+        if [1, 20, 60].contains(&k) {
+            kept(&format!("after{k}"), &now);
+        }
         let (mean, most, at) = apart(&last, &now);
         later.push((most, mean, at, k, took));
         last = now;

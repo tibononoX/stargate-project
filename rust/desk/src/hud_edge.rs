@@ -490,6 +490,7 @@ fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Optio
     let said = speed(f.speed, &mut words);
     let ends = say(p, said, &words, (&of_speed, if f.read.left.is_some() { &of_speed } else { &unit }));
     let mut x = if f.read.left.is_some() { ends + 4.0 * u } else { start[0] + HEIGHT * u };
+    p.less = f.read.less;
     if let Some(what) = f.height.0 {
         x += p.word([x, line], what, &Ink { colour: CYAN, ..unit }, Align::Start) + gap;
     }
@@ -520,6 +521,7 @@ fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Optio
             p.word([x, line], said, &small, Align::Start);
         }
     }
+    p.less = 0.0;
     Some([start[0], line - p.cap(FIGURE) - 6.0 * u, end[0], line + 6.0 * u])
 }
 
@@ -581,7 +583,7 @@ mod tests {
                 let _ = core::fmt::Write::write_str(&mut most, if mode == Mode::Space { "Planet 11 VIII" } else { "888.8 km/s" });
                 let set = f64::abs(throttle);
                 let brings = left.filter(|_| mode != Mode::Hover).map(|l| if l > 60.0 { ("BRINGING IN", false) } else { ("NO WAY IN", true) });
-                let read = Read { goes: Some(set), asks: (mode != Mode::Hover).then_some([set, 0.75]), most, left, brings, free: false, climb: (mode == Mode::Flight && height.1 > 50_000.0).then_some([0.9, 98_800.0]) };
+                let read = Read { goes: Some(set), asks: (mode != Mode::Hover).then_some([set, 0.75]), most, left, brings, free: false, climb: (mode == Mode::Flight && height.1 > 50_000.0).then_some([0.9, 98_800.0]), less: 0.0 };
                 let flight = Flight { mode, throttle, nose: [0.0, 0.0, -1.0], going: None, speed, height, under, engine: Engine { on: runs, ..Engine::RUNS }, read };
                 p.begin(1.0 / wider);
                 p.own = 1.0;

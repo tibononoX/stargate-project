@@ -4,6 +4,7 @@
 //! near the view's middle its name and its fact; big ones seen from farther, as one climbs. Destinations, gold, never folded: the gate, and in space its
 //! world's moons and the system's planets, bracketed where they are, how far and how soon; out of sight, docked on the glass's edge.
 use core::fmt::Write;
+use web_time::Instant;
 
 use rules::bodies::Role;
 use sim::space::{Body, Which as Key};
@@ -60,6 +61,22 @@ pub struct Places {
     /// The names on its rivers and its ranges (`hud_names.rs`), whether they are wanted.
     names: Names,
     pub named: bool,
+    /// The destinations marked this frame, and when; those of the world left as it was left, since when.
+    marked: Vec<Marking>,
+    laid: Option<Instant>,
+    was: Vec<Marking>,
+    left: Option<Instant>,
+}
+/// So long the marks of one world take to give way to another's, s: at once, they told the frame in which its own took the jumper (the owner, 2026-12-25:
+/// "user shouldn't be able to tell when it happens").
+const GIVES_WAY: f64 = 0.8;
+/// A destination as it is marked: which of the system's bodies (none: the gate), its way from the eye as the window has it, m, its radius, what is said.
+#[derive(Clone, Copy)]
+struct Marking {
+    of: Option<u32>,
+    way: [f64; 3],
+    radius: f64,
+    said: Words,
 }
 
 /// What it is laid on this frame: the eye (`From`), the glass, the box the figures take (kept clear), the mode's being space, where the gate is (its way
@@ -86,6 +103,12 @@ impl Places {
             return;
         }
         self.of = Some(which);
+        // (Those marked as it was left go by and by, if any were a moment ago.)
+        self.was.clear();
+        self.left = self.laid.filter(|l| l.elapsed().as_secs_f64() < 0.5).map(|_| Instant::now());
+        if self.left.is_some() {
+            self.was.append(&mut self.marked);
+        }
         self.list.clear();
         found(place, under, &mut self.list);
         self.bodies = (0..bodies.bodies.len()).map(|i| name(bodies, i)).collect();
@@ -95,11 +118,25 @@ impl Places {
 
     /// The places and the destinations this frame.
     pub fn lay(&mut self, p: &mut Painter, h: &Here<'_>) {
+        // (Just come from another world: how much of its marks there is still, `less` of this one's.)
+        let less = self.left.map_or(0.0, |l| (1.0 - l.elapsed().as_secs_f64() / GIVES_WAY).max(0.0) as f32);
+        if less == 0.0 {
+            (self.left, _) = (None, self.was.clear());
+        }
+        p.less = less;
         self.places(p, h);
+        self.marked.clear();
+        let (marked, was) = (&mut self.marked, &self.was);
+        let mut marks = |p: &mut Painter, of: Option<u32>, at: [f64; 3], (name, radius): (&str, f64)| {
+            let m = Marking { of, ..destined(h, at, radius) };
+            p.less = if was.iter().any(|w| w.of == of) { 0.0 } else { less };
+            self::marks(p, h, &m, name);
+            marked.push(m);
+        };
         // (Those seen through the glass first, so that the docks keep clear of their words.)
         for docked in [false, true] {
             if let Some(gate) = h.gate.filter(|g| is_docked(h, *g) == docked) {
-                destination(p, h, gate, ("Stargate", 0.0));
+                marks(p, None, gate, ("Stargate", 0.0));
             }
             if !h.space {
                 continue;
@@ -109,10 +146,18 @@ impl Places {
                 // (A planet of the system marked only where it is seen; its own moons and the giant always.)
                 let always = !matches!(b.key, Key::Planet(_)) || b.id.is_some() && b.id == h.kept;
                 if (always || on_glass(h, b.at)) && is_docked(h, b.at) == docked {
-                    destination(p, h, b.at, (name, b.radius));
+                    marks(p, b.id, b.at, (name, b.radius));
                 }
             }
         }
+        // (Those of the world left, where they were seen last.)
+        p.less = 1.0 - less;
+        for w in self.was.iter().filter(|w| !self.marked.iter().any(|m| m.of == w.of)) {
+            let name = w.of.map_or("Stargate", |i| self.bodies.get(i as usize).map_or("", String::as_str));
+            self::marks(p, h, w, name);
+        }
+        p.less = 0.0;
+        self.laid = Some(Instant::now());
     }
 
     /// The names on its rivers and its ranges, the places laid: the jumper so high over the ground, m.
@@ -192,7 +237,10 @@ fn is_docked(h: &Here<'_>, at: [f64; 3]) -> bool {
 /// A destination (its place from the planet's middle; its name and radius, m): bracketed where it is seen through the glass, its name, how far to it
 /// (to its ground) and how soon one is there, where that is known; else docked on the glass's edge, the same said.
 pub(crate) fn destination(p: &mut Painter, h: &Here<'_>, at: [f64; 3], (name, radius): (&str, f64)) {
-    let (lens, u) = (h.glass.lens, p.unit);
+    marks(p, h, &destined(h, at, radius), name);
+}
+/// The same, as it is to be marked.
+fn destined(h: &Here<'_>, at: [f64; 3], radius: f64) -> Marking {
     let e = h.from.way(at);
     let far = (length(e) - radius).max(0.0);
     let mut said = Words::default();
@@ -205,11 +253,16 @@ pub(crate) fn destination(p: &mut Painter, h: &Here<'_>, at: [f64; 3], (name, ra
         let _ = write!(said, " · ");
         time(t, &mut said);
     }
-    let t = lens.turned(e);
+    Marking { of: None, way: h.glass.lens.turned(e), radius, said }
+}
+/// A destination marked: `destination`.
+fn marks(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str) {
+    let (lens, u) = (h.glass.lens, p.unit);
+    let Marking { way: t, radius, said, .. } = *m;
     match h.glass.marked_clear(t) {
         Some(Marked::Seen(w)) => {
             // (As wide as it is seen, at least so wide.)
-            let seen = if t[2] > 0.0 { lens.focal * radius / length(e).max(1.0) } else { 0.0 };
+            let seen = if t[2] > 0.0 { lens.focal * radius / length(t).max(1.0) } else { 0.0 };
             let r = (seen / u + 6.0).max(13.0);
             let (first, second) = (Ink { size: 2, colour: GOLD, alpha: 1.0, spacing: 0.0 }, Ink { size: 3, colour: PALE, alpha: 1.0, spacing: 0.0 });
             let off = (r + 9.0) * u;

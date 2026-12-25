@@ -4,8 +4,8 @@
 use std::time::Duration;
 use web_time::Instant;
 
-use base::jobs::{Asked, Need, Pool, State};
-use draw::meadow::{ACROSS, CELLS, RINGS, each, first};
+use base::jobs::{Need, Pool, State};
+use draw::meadow::{ACROSS, CELLS, Pictures, RINGS, each, first};
 use draw::scene::Scene;
 use forms::grass::{EACH, HIGH, KINDS, PER_KIND, WIDE, card_sizes, seen_of};
 use forms::place::TreeWorld;
@@ -15,7 +15,7 @@ use world::numbers::grass::{Forms, WorldGrass, grass_with};
 use world::turf::{Turf, ring};
 use world::worlds::{Placed, Squares};
 
-use crate::card::Card;
+use crate::card::{Card, Laying};
 use crate::loading::Haste;
 use crate::sight::Sight;
 
@@ -44,7 +44,7 @@ pub struct Meadowed {
     turf: Turf,
     chart: Option<Chart>,
     /// Its pictures, painted on a job's thread, till they are given: each size's, and what each of its world's kinds is seen as far off.
-    pictures: Option<Asked<Painted>>,
+    pictures: Option<Laying<Painted, Laid>>,
     pictured: bool,
     /// The grass's forms as last read again by a running copy (`Flown::saved_anew`): its grass made again from them, on another card too.
     forms: Option<Forms>,
@@ -75,6 +75,17 @@ fn painted(kinds: &[forms::grass::genes::Grass]) -> Painted {
     let seen = kinds.iter().enumerate().map(|(k, g)| seen_of(g, &sizes[0][k * each..(k + 1) * each])).collect();
     Painted { sizes, seen, grass: None }
 }
+/// The same, its pictures on the card (none: a world where no grass grows).
+struct Laid {
+    pictures: Option<Pictures>,
+    seen: Vec<[[f32; 2]; 3]>,
+    grass: Option<Option<WorldGrass>>,
+}
+fn laid(device: &wgpu::Device, queue: &wgpu::Queue, Painted { sizes, seen, grass }: Painted) -> Laid {
+    let sizes: Vec<&[u8]> = sizes.iter().map(Vec::as_slice).collect();
+    let layers = (seen.len() * PER_KIND) as u32;
+    Laid { pictures: (layers > 0).then(|| Pictures::of(device, queue, (WIDE as u32, HIGH as u32, layers), &sizes)), seen, grass }
+}
 fn slot((i, j): (i32, i32)) -> usize {
     let a = ACROSS as i32;
     (i.rem_euclid(a) * a + j.rem_euclid(a)) as usize
@@ -88,10 +99,10 @@ impl Meadowed {
             off: false,
             turf: Turf::new(p.mapped.map.size),
             chart: None,
-            pictures: Some(pool.ask(Need::Ahead, {
+            pictures: Some(Laying::Made(pool.ask(Need::Ahead, {
                 let mapped = p.mapped.clone();
                 move |_| painted(&mapped.grass().map(|g| g.kinds).unwrap_or_default())
-            })),
+            }))),
             pictured: false,
             forms: None,
             rings: (0..RINGS).map(|_| vec![None; CELLS]).collect(),
@@ -108,11 +119,11 @@ impl Meadowed {
     pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Forms) {
         self.forms = Some(forms);
         let mapped = p.mapped.clone();
-        self.pictures = Some(pool.ask(Need::Ahead, move |_| {
+        self.pictures = Some(Laying::Made(pool.ask(Need::Ahead, move |_| {
             let (f, map) = (&mapped.facts, &mapped.map);
             let g = grass_with(map, &covers_of(map), f.seed, &TreeWorld::of(&f.env, &f.system, &f.body), &forms);
             Painted { grass: Some(g.clone()), ..painted(&g.map(|g| g.kinds).unwrap_or_default()) }
-        }));
+        })));
     }
     /// On another card: its grass made again from the forms last read again, if any (the new card's block has the world's as it was built).
     pub fn again(&mut self, p: &Placed, pool: &Pool) {
@@ -120,13 +131,13 @@ impl Meadowed {
             self.regrow(p, pool, forms);
         }
     }
-    /// Its pictures given to the card once they are painted.
-    fn painted(&mut self, card: &Card, scene: &mut Scene) {
+    /// Its pictures given to the card once they are painted (`played`: on the pool's threads).
+    fn painted(&mut self, card: &Card, scene: &mut Scene, played: Option<&Pool>) {
         let Some(asked) = &mut self.pictures else { return };
-        match asked.take() {
+        match asked.take((&card.device, &card.queue), played, laid) {
             State::Waiting => {}
             State::Failed => self.pictures = None,
-            State::Done(Painted { sizes, seen, grass }) => {
+            State::Done(Laid { pictures, seen, grass }) => {
                 self.pictures = None;
                 if let Some(g) = grass {
                     let mut w = *scene.world_block();
@@ -135,12 +146,8 @@ impl Meadowed {
                     self.rings.iter_mut().flatten().flatten().for_each(|c| c.done = false);
                 }
                 // (A world where no grass grows has none: its grass is never drawn.)
-                if seen.is_empty() {
-                    return;
-                }
-                let sizes: Vec<&[u8]> = sizes.iter().map(Vec::as_slice).collect();
-                let layers = (seen.len() * PER_KIND) as u32;
-                self.pictured = scene.meadow_pictured(&card.device, &card.queue, (WIDE as u32, HIGH as u32, layers), &sizes).is_ok();
+                let Some(pictures) = pictures else { return };
+                self.pictured = scene.meadow_pictured(&card.device, pictures).is_ok();
                 scene.grass_seen(&card.queue, &seen);
             }
         }
@@ -149,9 +156,9 @@ impl Meadowed {
     /// the card by the frame's `u_unrolled`: shaders/pass/tufts.wgsl, cards_corners.wgsl); `eye`, where it is on the chart now; `high`, how high over its
     /// ground, m; `sight`: whether the eye sees a ball of the chart now; `from`: the year's moment and whether the ground's textures are read (the
     /// cards' numbers are worked out again as these change); `haste`: how long it may be at its cells.
-    pub fn beat(&mut self, (card, scene): (&Card, &mut Scene), (p, squares): (&Placed, &Squares), ((chart, by), eye, high): ((&Chart, [f64; 2]), [f64; 3], f64), sight: &Sight, (from, haste): ((f64, bool), Haste)) {
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Placed, &Squares), ((chart, by), eye, high): ((&Chart, [f64; 2]), [f64; 3], f64), sight: &Sight, (from, haste): ((f64, bool), Haste)) {
         let eye = [eye[0] - by[0], eye[1], eye[2] - by[1]];
-        self.painted(card, scene);
+        self.painted(card, scene, (haste == Haste::Played).then_some(pool));
         if self.chart != Some(*chart) {
             self.chart = Some(*chart);
             self.rings.iter_mut().for_each(|r| r.fill(None));

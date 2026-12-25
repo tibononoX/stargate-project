@@ -413,8 +413,8 @@ impl Forest {
         self.grown.layer(which)
     }
     pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
-        self.things.taken(card, scene);
-        self.grown.taken((&card.device, &card.queue), scene, true);
+        self.things.taken(card, scene, None);
+        self.grown.taken((&card.device, &card.queue), scene, None);
     }
 
     /// A beat: `eye`, where it is on the chart (x, its height, z); `focal`, a metre's pixels a metre away, `high`, how high the eye is over its ground, m, `trees`, how far trees are drawn, m (today's
@@ -425,7 +425,7 @@ impl Forest {
         self.parts.clear();
         self.from = Instant::now();
         let (all, zoom) = (haste != Haste::Played, SEEN_AT / focal.max(1.0));
-        self.grown.taken((&card.device, &card.queue), scene, all);
+        self.grown.taken((&card.device, &card.queue), scene, (!all).then_some(pool));
         self.grown.looks(&card.queue, scene, phase, later);
         let to = &level_at(models);
         let most = (models + FADE_OVER[LEVELS - 1] / 2.0) * BIGGEST * SEEN_BIG[2] / zoom;
@@ -547,7 +547,7 @@ impl Forest {
     /// What needs none of the card's programs, made while they are compiled (`Flown::meanwhile`): its trees onto the card as they are grown, then its
     /// tiles far off and its things', as many at once as in a loading screen's beat; what the eye sees of them is not asked yet.
     pub fn meanwhile(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart): (&At, &Chart), (high, trees): (f64, f64)) {
-        self.grown.taken((&card.device, &card.queue), scene, true);
+        self.grown.taken((&card.device, &card.queue), scene, None);
         let (own, tops, heights) = (self.grown.own(), self.grown.tops(), self.grown.heights());
         let asks = crate::afield::Asks {
             place: p,

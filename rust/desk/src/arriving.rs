@@ -136,6 +136,8 @@ pub struct Read {
     pub brings: Option<(&'static str, bool)>,
     /// Nothing keeps it off the ground: its mode in amber.
     pub free: bool,
+    /// How much less of its height's figures there is, 0 to 1: just told over another world (`hud::Heights`).
+    pub less: f32,
 }
 /// From how far up to there that is said, and to how far: the end of its bar.
 const CLIMBS: f64 = 0.25;

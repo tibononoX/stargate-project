@@ -11,7 +11,7 @@ use draw::bound::made::{Painted, Tree};
 use draw::scene::Scene;
 use draw::sown::{AT, BLOWN, Kinds, LEVELS, MANY, MIDDLE, Turned};
 use draw::stones::{Level, slot};
-use draw::strewn::{Drawn, Triangles};
+use draw::strewn::{Drawn, Model, Triangles};
 pub use forms::flora::cacti::LowCactus;
 use forms::flora::cacti::LowForm;
 pub use forms::flora::fungi::Mushroom;
@@ -373,12 +373,9 @@ impl Sown {
     fn get(&self, kind: usize) -> Option<&Own> {
         self.kinds.iter().chain(&self.shown).find(|k| k.0 == kind).map(|k| &k.1)
     }
-    /// Their models onto the card, their numbers into their block, told at once (the season's looks with the next beat).
-    pub fn put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<(usize, Own)>, made: &[Made]) {
+    /// Its world's, their models given to the scene: their numbers into their block, told at once (the season's looks with the next beat).
+    pub fn put(&mut self, queue: &wgpu::Queue, scene: &Scene, kinds: Vec<(usize, Own)>, made: &[Made]) {
         self.take(kinds, made);
-        for (kind, m) in self.kinds().zip(made) {
-            put(device, scene, kind, m);
-        }
         scene.sown_told(queue, &self.block);
         self.sway(queue, scene);
     }
@@ -391,9 +388,7 @@ impl Sown {
     /// Kinds shown apart, past the world's own (the Ascended Editor's, any form whatever its world): their models onto the card as kinds
     /// `SHOWN` on, their numbers into their block; those shown before let go.
     pub fn show(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<Own>, made: &[Made]) {
-        for (kind, m) in self.keep_shown(kinds, made).zip(made) {
-            put(device, scene, kind, m);
-        }
+        modelled(device, self.keep_shown(kinds, made), made).into_iter().for_each(|(at, m)| scene.things.put(at, m));
         scene.sown_told(queue, &self.block);
         self.sway(queue, scene);
     }
@@ -525,13 +520,17 @@ impl Sown {
     }
 }
 
-/// A kind's models onto the card: its own, or each of its plants' at its two levels.
-fn put(device: &wgpu::Device, scene: &mut Scene, kind: usize, made: &Made) {
-    let several = made.models.len() > 1;
-    for (i, (corners, triangles)) in made.models.iter().enumerate() {
-        let at = if several { slot(kind, i / 2, if i % 2 == 0 { Level::Full } else { Level::Middle }) } else { kind };
-        scene.things.put(device, at, corners, Triangles::Wide(triangles), Drawn::Sown);
+/// Some kinds' models on the card, each by the number it is given as: a kind's own, or each of its plants' at its two levels. On any thread that has the card.
+pub(crate) fn modelled(device: &wgpu::Device, kinds: impl Iterator<Item = usize>, made: &[Made]) -> Vec<(usize, Model)> {
+    let mut out = Vec::new();
+    for (kind, m) in kinds.zip(made) {
+        let several = m.models.len() > 1;
+        for (i, (corners, triangles)) in m.models.iter().enumerate() {
+            let at = if several { slot(kind, i / 2, if i % 2 == 0 { Level::Full } else { Level::Middle }) } else { kind };
+            out.push((at, Model::of(device, corners, Triangles::Wide(triangles), Drawn::Sown)));
+        }
     }
+    out
 }
 /// As many kinds as are made, each bush with the ball and the leaves' colour its plants have.
 fn measured(kinds: Vec<(usize, Own)>, made: &[Made]) -> Vec<(usize, Own)> {
