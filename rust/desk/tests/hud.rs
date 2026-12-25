@@ -179,6 +179,29 @@ fn outside(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &Ask
     assert!(!f.outside_wheel(0.0), "from one's eyes again");
 }
 
+/// In space: leaving for good, then slowed onto a path that falls back, warned of. How many marks it laid.
+fn fallen(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &Asked) -> usize {
+    // (Up at full throttle it leaves for good, its drive helping it since low in the air: no ground met, none warned of.)
+    pictured(card, pool, (f, s), "space-away");
+    let (meets, apses) = f.hud_path().expect("its path in space");
+    println!("in space, its drive at {:.0} m/s: its path meets the ground in {meets:?} s, its highest and lowest {apses:?} m", f.ship.as_ref().unwrap().flying.drive);
+    assert!(meets.is_none() && apses[0].is_infinite(), "leaving for good, no ground is met");
+    // (Its throttle closed, its drive lets go of it: too slow to stay up.)
+    let mut slowed = 0;
+    while slowed < 6000 && f.ship.as_ref().unwrap().flying.drive > 1000.0 {
+        f.step(sat);
+        slowed += 1;
+    }
+    assert!(f.ship.as_ref().unwrap().flying.space.is_some(), "still in space, slowed for {slowed} beats");
+    let space = pictured(card, pool, (f, s), "space");
+    // (On a path that falls back: where it meets the ground known, ahead of it, while it is still high.)
+    let (meets, apses) = f.hud_path().expect("its path in space");
+    let high = f.ship.as_ref().unwrap().flying.ship.at[1];
+    println!("in space at {high:.0} m: its path meets the ground in {meets:?} s, its highest and lowest {apses:?} m");
+    assert!(meets.is_some_and(|t| t > 0.0) && apses[1] < 0.0 && high > 0.0, "a path into the ground marked before it gets there");
+    space
+}
+
 /// Sat in its pilot's seat: powered and lifted, in hover; in flight mode, climbing ahead, then level, fast, slow and turning gently (its horizon
 /// laid: `out/hud-flight.rgba`, `-slow`, `-turn`); nose up into space: the HUD is laid in each, more than its rail alone; its engine off, there still; up from the seat, none.
 /// How long the HUD takes to lay in flight is told.
@@ -246,12 +269,7 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
         f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, -0.6, 0.0], throttle: 0.2, ..sat });
     }
     assert!(f.ship.as_ref().unwrap().flying.space.is_some(), "in space mode after {k} beats");
-    let space = pictured(&card, &pool, (&mut f, &mut s), "space");
-    // (Climbing out on a path that falls back: where it meets the ground known, ahead of it, while it is still high.)
-    let (meets, apses) = f.hud_path().expect("its path in space");
-    let high = f.ship.as_ref().unwrap().flying.ship.at[1];
-    println!("in space at {high:.0} m: its path meets the ground in {meets:?} s, its highest and lowest {apses:?} m");
-    assert!(meets.is_some_and(|t| t > 0.0) && apses[1] < 0.0 && high > 0.0, "a path into the ground marked before it gets there");
+    let space = fallen(&card, &pool, (&mut f, &mut s), &sat);
     // (Its path coming down is warned of; no display comes out by itself: its key brings it. The list has the sky's bodies.)
     assert_eq!(f.hud_out(), [0.0; 3], "none by itself");
     f.hud_act(Act::One(0));
