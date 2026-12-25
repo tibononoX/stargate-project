@@ -42,7 +42,7 @@ Two recordings, 60 pictures a second, seen from behind the one walking. Times ar
 **Drawn out into lines** ("The Ark of Truth", 22.6 s, the clip [the plan](../WORMHOLE_PLAN.md) began with): from 2.5 s on what is ahead breaks up first, into fine level lines, each keeping the colour of the picture it came from, a
 head's shape still told at 3.7 s; all is lines by 4.2 s; from 4.7 s the dark comes between them, and they thin out and close in ahead as the tunnel's mouth comes into sight, gone at 5.4 s.
 
-## What the game does today (read in the code, not looked at beside the clips)
+## What the game did before (read in the code)
 
 - **In** (`sim/src/passing.rs`, `DEEP` and `EYES`): one is taken 0.47 m **before** the water, never through it. All white in one picture, half a second of it, then one's last view comes back bleached and breaks up into streaks (`ENTRY`).
 - **Out**: the white fades straight over the world, 0.3 s held and 0.85 s going (`ARRIVAL`); one starts 0.3 m **outside** the water already, so never comes through it, and stops 1.1 m from it (`STEPS_OUT`).
@@ -54,7 +54,7 @@ head's shape still told at 3.7 s; all is lines by 4.2 s; from 4.7 s the dark com
 | W3a | **Nothing shows through the water**: of whatever crosses it only the part on the eye's own side is drawn, its shadow with it; one rule, for the jumper to take later | Built and seen, 2026-12-25 | 0.5 |
 | W3b | **The place behind the water**: bright pale cyan, long soft streaks drifting, the water's back with its glints behind one. The same by day and by night: it is lit by itself. The white line and its glow as the eye crosses the water | Built and seen, by day and by night | 0.5 to 1 |
 | W3c | **Going in**: one walks through the water and may stand there, look round and step back out; only further in does the tunnel take one, by how far in one is. No white flash: the place itself is drawn out into lines, the traveller with it | Built and seen, from behind and by one's own eyes | 0.5 to 1 |
-| W3d | **Coming out**: the tunnel's white thins into that place, the water ahead; one walks through it by oneself, and stops right outside, 0.7 m from it in place of 1.1. The water ripples, and the outline of one's body closes in it | Built; the way out seen by one's own eyes, the outline only drawn apart yet | 0.5 to 1 |
+| W3d | **Coming out**: the tunnel's white thins into that place, the water ahead; one walks through it by oneself, and stops right outside, 0.7 m from it in place of 1.1. The water ripples, and the outline of one's body closes in it | Built and seen, by one's own eyes and from behind | 0.5 to 1 |
 | W3e | **Seen and timed**: through one's own eyes and from behind, both sides, by day and by night, the new light off and on, the browser; no freeze; the sound put in step by Game - Sound | **Begun**, 2026-12-25 | 0.5 to 1 |
 
 **Asked for since** (the owner, 2026-12-25): a Wormhole Viewer in the Ascended Editor, after the web's (`web/src/tuner/wormhole/`), so that all this is judged without a trip each time: Tool - Ascended Editor's, told the same day.
@@ -66,6 +66,16 @@ head's shape still told at 3.7 s; all is lines by 4.2 s; from 4.7 s the dark com
   a browser refuses is known at once.
 - **The view's way** (`fr.u_way`) is the sky's: its last number to the north, against the land's z.
 - **One's view** (own eyes, from behind) was lost at each trip, and is kept now.
+- **The camera behind one jumped** at the water (a fresh reader's finding, then summed): 0.2 m as it left the water behind, metres where one looked along the gate, and at once as the gate opened or shut behind one. Its rule
+  (`sim/src/passing.rs`, `eye_held`) is continuous now, and it takes 0.3 s to come round as the gate opens or shuts. One case is left: a camera looking along the gate within some 6° of its plane, going past the ring's edge.
+- **Laid over him in the new light**, the place washed him out whole: a share laid over light is not the share the screen shows. It is worked out by the screen's colours (`pass/beyond.wgsl`).
+
+## For who comes next
+
+- **The Wormhole Viewer** (Tool - Ascended Editor, AW1 to AW3 of its plan): the doors it needs are there: `Tunnelled::with` (its `numbers`, its `lines`), `draw::through::Look`, `Crossing::told` with a `Seen` of plain figures, and the
+  moments: `sim::passing::{TAKES, STEPS_OUT}`, `sim::trip::{LINES, ENTRY, ARRIVAL}`, `desk::crossing::CLOSES`. The streaks' own sizes and counts are still in `pass/beyond.wgsl`.
+- **The jumper through the gate**: a `Cut` of its own in the block, `cutAway_` at the head of its pixels and of its shadow's.
+- **The sound** (Game - Sound): the place behind the water a medium of its own; no flash to mark any more.
 
 ## What must hold, and where it may go wrong
 
