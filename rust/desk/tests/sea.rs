@@ -22,15 +22,11 @@ fn lightness(picture: &[u8]) -> Vec<f64> {
 /// air: its floor shows, pale sand a metre or two down, coral and sea grass on it, its edge falling into blue water, where today's sea was one
 /// flat green whatever its depth. Measured on 2026-12-22, from the tenth darkest pixels to the tenth lightest: 36 to 134 of 255 (98 apart);
 /// today's look over the same floor 47 to 76 (29 apart). (112 and 22 before its map's levels were one land, rust-plan/13, step 1: the bank moved a little.)
-fn tried() -> ([f64; 2], f64) {
-    let t: Vec<f64> = std::env::var("SHELF").map(|s| s.split(',').map(|v| v.parse().unwrap()).collect()).unwrap_or_default();
-    if t.len() == 3 { ([t[0], t[1]], t[2]) } else { (SHELF, 13.0) }
-}
 #[test]
 fn a_warm_bank_shows_its_floor() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 0.0, 2000.0, 0.0, 90.0], on: Some(tried().0), hour: Some(tried().1), now: Some(1.765e12), clear: true, ..From::default() };
+    let from = From { place: [0.0, 0.0, 2000.0, 0.0, 90.0], on: Some(BANK), hour: Some(3.0), now: Some(1.765e12), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     flown.before_air = true;
     let mut spread = |on: bool| {
@@ -83,6 +79,8 @@ fn the_open_sea_gives_back_its_star_and_its_sky() {
     }
 }
 
+/// A bank of its warm sea that rises to some 2.5 m under it from deeper water, seen from high up: found by the same example.
+const BANK: [f64; 2] = [-11.74357, -113.87645];
 /// A shelf of world 3000's warm sea, its sand 2.5 m down: found the same way.
 const SHELF: [f64; 2] = [-9.92405, 87.06820];
 /// A warm river of world 3000's, 42 m wide, from its western bank: found anew each time the land moves by `world/examples/waters.rs` (ticket 122: two tests by a river
