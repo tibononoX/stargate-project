@@ -40,7 +40,7 @@ It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a gues
 
 ## The owner's pictures, 2026-12-24
 
-"Inspiration for some ice variations": three pictures of another game's ice, then a fourth, a frozen lake; never to be copied. What each says, and where it goes:
+"Inspiration for some ice variations": three pictures of another game's ice, then a fourth, a frozen lake; never to be copied (kept in F:/Stargate/shows-refs, tags `Ground, Ice`). What each says, and where it goes:
 
 | Picture | What is in it | Goes to |
 |---|---|---|
@@ -69,5 +69,8 @@ It brings G7's ice forward. Marks: [C] read in the code; [M] from memory, a gues
 | **I6. Ice cliffs** | A glacier's snout and an ice sheet's end as a wall of blue ice, 10 to 60 m, its rubble at its foot | Proposed: the owner's word |
 | **I7. Open cracks** | Crevasses one can fall into, 5 m and wider, on tongues, ice sheets and icy moons; long ridges and cracks on the moons | Proposed: the owner's word |
 | **I8. Frozen lakes** | D on the lakes that freeze, over the lake's own bed as its water shows it, the shore mirrored as in its water; pale blue and flat today (`made/nearWaterPaint`) | Proposed: the owner's word |
+
+**I5 to I8 drawn as ideas** (2026-12-25: each a scene told by a shader alone, outside the game, none of it built): towers broken by a glacier's fall and blades on an airless moon; a wall 31 m high
+with its blocks at its foot; a crack 5.6 m wide and 30 m deep, a bridge of snow over it; a lake in plates. To be shown to the owner, who says which are built.
 
 **Not in it**: the sea's ice, melt pools (the weather's).

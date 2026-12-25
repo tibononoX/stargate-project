@@ -2,7 +2,7 @@
 
 Part of [the ground](../20-the-ground.md). The owner, 2026-12-24, with fifteen pictures of a game's ground textures: "These are exemples of how textures can be improved, to look more
 natural etc, you can see some actuall draws small stones with parallax etc, so maybe you can build a system to ahve to textures be procedurally generated too, and modular so you can
-have like "stones texture" that can mix with snow/dirt/sand etc". Asked for by Game - Rust conversion, whose first idea it starts from. **Proposed, 2026-12-24; M1 and most of M2
+have like "stones texture" that can mix with snow/dirt/sand etc" (kept in F:/Stargate/shows-refs, tag `Ground`). Asked for by Game - Rust conversion, whose first idea it starts from. **Proposed, 2026-12-24; M1 and most of M2
 written the same day for stones, in the editor's viewer alone ([what they showed](#what-the-first-stones-showed)), seen and tested there.** Marks: **[C]** read in our code that day; [R] a page read that day; [S] a search's summary of a page, the page itself not opened; [M] from memory,
 a guess. Hours and costs are guesses.
 
@@ -206,7 +206,8 @@ M1 comes before T3, since it settles what a base must leave out.
 
 1. **Stones on three grounds** (M1): is this the manner? Everything after hangs on it.
 2. **Small sticks painted in the ground?** The rule since 2026-12-13 is "not individual branches", said of branches as things strewn on the ground. These would be painted in its relief, a finger thick
-   and a forearm long. The pictures sent show some. Recommended: try them in M3, and leave them out if the answer is still no.
+   and a forearm long. The pictures sent show some. Recommended: try them in M3, and leave them out if the answer is still no. **Tried in the game on 2026-12-25** (its shaders alone,
+   nothing committed), World 3000's autumn wood, few and many: broken twigs of three straight lengths, some 13 to 60 cm long, up to 2 cm thick, some under the leaves; to be shown.
 
 ## Sources
 

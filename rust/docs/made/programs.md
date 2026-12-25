@@ -15,6 +15,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | skyview | 595 | bound, fromHigh, made/airFar, made/blocks, made/globe, made/pass_skyview, pass/skyview, pass/window, world |
 | aurora | 407 | lattice, made/blocks, made/crowns, made/pass_aurora, made/pass_sky_corners, made/sky, pass/aurora, pass/sky_corners |
 | over | 289 | bound, made/blocks, made/globe, made/pass_sky_corners, pass/over, pass/sky_corners |
+| overLight | 289 | bound, made/blocks, made/globe, made/pass_sky_corners, pass/over, pass/sky_corners |
 | shade | 577 | bound, kit, made/blocks, made/globe, made/ground, made/inputs, made/pass_copy_corners, made/pieces, pass/shade_corners, piece, world |
 | paint.0 | 630 | ground/broad_faces, ground/earth_faces, ground/laid_by, ground/painting, ground/parts/earth, ground/stone, lattice, made/blocks, made/crowns, made/groundPaint, made/inputs, made/pass_paint, made/turf, pass/paint, pass/window |
 | paint.1 | 938 | ground/broad_faces, ground/laid_by, ground/painting, ground/parts/rock, ground/rock_faces, ground/stone, lattice, made/blocks, made/cover, made/crowns, made/groundPaint, made/inputs, made/pass_paint, made/turf, pass/paint, pass/window |
@@ -151,6 +152,12 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | others | 773 | bound, fromHigh, made/air, made/airFar, made/blocks, made/globe, made/pass_sky_corners, made/sky, pass/others, pass/sky_corners, world |
 | sky | 1358 | bound, fromHigh, gullies, hash, made/air, made/airFar, made/blocks, made/globe, made/inputs, made/pass_sky, made/pass_sky_corners, made/sky, pass/sky, pass/sky_corners, relief, world |
 | smooth | 418 | bound, falls, made/blocks, made/globe, pass/smooth, pass/window, piece, smoothing, swift, tables |
+| smoothLight | 380 | bound, made/blocks, made/globe, pass/smoothLight, pass/window, piece, smoothing, swift, tables |
+| raysLight | 331 | bound, falls, made/blocks, made/globe, pass/raysLight, pass/window, piece, shafts, smoothing |
+| tone | 418 | bound, falls, made/blocks, made/globe, pass/tone, pass/window, piece, shafts, smoothing |
+| glowFrom | 319 | bound, falls, made/blocks, pass/glowFrom, pass/window, piece, shafts, smoothing |
+| glowDown | 18 | bound, glowing, pass/glowDown, pass/window |
+| glowUp | 17 | bound, glowing, pass/glowUp, pass/window |
 | keep | 9 | pass/keep, pass/window |
 | sped | 78 | pass/sped, pass/sped_corners, sped |
 | hud | 299 | bound, hud, pass/hud, pass/hud_corners |
