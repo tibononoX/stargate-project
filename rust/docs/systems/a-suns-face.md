@@ -11,12 +11,14 @@ What a star looks like, whatever draws it: the colour of its light, how much of 
 - `rules/src/light/star_light.rs`
 - `rules/tests/faces.rs`
 - `rules/src/showers.rs`
+- `rules/src/dead.rs`
+- `rules/tests/dead.rs`
 - `rules/src/oval.rs`
 - `rules/tests/ovals.rs`
 
 **Door**: `face_of` (a star's `Face` at a moment), `color_of` (its light's colour alone), `Flares` (`of` a system, once; `at` a moment, a `Flare` or none; `flash`, when a storm's was; `of_strength`; `thrown`, the gas its last storm threw, a `Thrown` or none; `gone`, how far a storm's is so long after; `rained`, the loops its flare left, a `Rained` or none, for `RAINS` hours of life), `showers::showers_on` (the small rains no flare begins, up to `SHOWERS` of them, a `Shower` each, for `SHOWER_LASTS` hours of life), `SmallFlares` (`of` a star, once; `at` a moment, all that burn as one `Flare`, or none; `slot`, `of_slot`, a `SmallFlare`), `both` (the great one and the small ones as one), `with_flare`, `flare_of` (one made to order, for an order and for pictures); `Edge`, `SUN_EDGE`, `Spots`, `SPOTS_MOST`, `Cells`, `Corona`, `HoleDisc`; `oval::oval_of` (a hot star's `Oval`, or none: its two radii, its two warmths, `warmth` between them, `bright`, `wider`, `power`), `Oval::of_share`; `star_light`: `surface`, `eye_share`, `glow_color`, `dwarf_color`, `SUN_SURFACE`, `SUN_K`.
 
-Door sum: `46b9e660`
+Door sum: `541f61bc`
 
 ## In and out
 
@@ -28,7 +30,7 @@ In: a `Star`, its system's seed, the server's ms; for flares, the `StarSystem`. 
 - `face_of` reads the star's warmth, size, mass, storms and where it is in its storms' cycle. It changes over days: whoever draws each beat keeps one and asks again now and then.
 - **Flares and the aurora have one clock**, `SpaceWeather`: each storm its star sends (`from_its_star`, none of a giant's own field) has its flash before it begins, by the time its wind takes: a day of life an AU for the greatest, some two for the least. The storm's strength says how much light the flash adds, how long it stays, how wide its patch is; where on the disc is drawn from stream 2031, on the side the planet sees.
 - **A red dwarf's small flares have no storm and no clock but chance**: a slot of five minutes of life has one or none, by the star's warmth and how often it storms, drawn from stream 2032 by the world's seed, the star's id and the slot. It begins in its slot and is over within thirteen times its length, so all that burn began in the last 64: `SmallFlares` looks through them as a slot ends, keeps the few still alight, and adds those up each beat. What it answers hangs on the moment alone, never on what was asked before. From 0.02 of the star's light to 3; over that they are the storms'.
-
+- **A dead star turns and flashes as an eye can bear** (`dead.rs`, for the map and the sky alike): a pulsar's turn is slowed to 2.4 to 9 seconds, the fastest still the fastest; a magnetar's is its own. `beam` is the way one of its two beams goes, half a radian off what it turns round; `flash` a magnetar's, seven in ten slots of 50 seconds have one, by stream 2034.
 - **A hot star that spins fast is oval** (`oval.rs`): its waist's speed by its warmth and a share of its own (stream 2033, the world's seed and the star's id), its two radii and the warmth of its waist and poles from that speed; none cooler than 6,450 K, none held round by a mate that goes round it in under ten days, none under a hundredth wider than tall.
 
 ## What is modular
@@ -47,6 +49,7 @@ A thing more on a face: its field, a struct of plain numbers, and what gives it 
 - Small flares come as often as the plan's table has it, within a tenth over a thousand years: `small_flares_are_as_many_as_the_table_says`; on red dwarfs alone: `only_red_dwarfs_flare_by_the_day`; a star's own, not its neighbour's: `small_flares_of_neighbours_have_nothing_in_common`.
 - They are the same forwards, backwards and by leaps, none left out: `small_flares_are_the_same_in_any_order`; they add up with no step, by some 1 % of the light a second at the most where a great one may have 6: `small_flares_add_up_with_no_step`.
 - An oval's width and warmths are the plan's table's, no cool star has one: `an_oval_is_as_the_table_says`; a quarter of the hot suns are a tenth wider than tall, no close pair is: `one_hot_sun_in_four_is_a_tenth_wider_than_tall`.
+- A dead star's turn takes 2.4 to 9 seconds: `each_turns_as_an_eye_can_bear`; its beam and its flash go softly: `its_beam_sweeps_softly`, `a_magnetar_flashes_now_and_then`.
 - `both` leaves out no light: `a_great_flare_and_the_small_ones_are_told_as_one`; `flare_of` is as long as the rules' own: `a_flare_made_to_order_is_the_rules_own`.
 
 ## Why so
@@ -64,4 +67,4 @@ A thing more on a face: its field, a struct of plain numbers, and what gives it 
 
 ## State
 
-Works. Read by the star map; and by the sky (`world/src/sky/faces.rs`). The ovals: built and tested on 2026-12-25, drawn by nothing yet.
+Works. Read by the star map; and by the sky (`world/src/sky/faces.rs`). The ovals: built and tested on 2026-12-25, drawn by the sky since that day (kinds.wgsl).

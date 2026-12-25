@@ -12,7 +12,7 @@ use rules::vec3::{dot3, scale3, sub3};
 use rules::weather::{Skies, Weather, WeatherKind, decks_of};
 use std::f64::consts::PI;
 
-use super::faces::SunFace;
+use super::faces::{Cast, SunFace};
 use super::{Eye, ORBIT_FROM, Sky, SkyPlanet, UP};
 
 /// The Sun's radius from Earth, radians: what moons' sizes are told in.
@@ -125,6 +125,8 @@ pub struct Hour {
     /// How much of each of its suns is hidden from the eye, the sun's first, then as `suns`: from the ground `eclipsed` and theirs; out in space, by the world
     /// flown over too and by every body as it lies from there.
     pub hides: [f64; 3],
+    /// What each one's light is on what flies near it, in the same order.
+    pub cast: [Cast; 3],
     pub weather: Option<Weather>,
     /// How much it is night; how much of the sky its clouds hide; how much of the planet they cover.
     pub night: f64,
@@ -178,6 +180,7 @@ impl Sky {
     /// `forced`: a weather chosen by hand, at all hours.
     pub fn at(&self, time: f64, forced: Option<WeatherKind>, eye: &Eye, out: &mut Hour) {
         out.time = time;
+        out.cast = Default::default();
         self.system.at(time, self.latitude, self.facing, self.longitude, &mut out.heavens);
         out.season = self.tones.season(&self.env, self.seed, time);
         out.umbra = if self.airy() { COPPER } else { [0.0; 3] };
@@ -193,6 +196,8 @@ impl Sky {
         let at = scale3(eye.up, self.radius + eye.y);
         if space {
             self.seen_from_space(at, &frame, out);
+            self.swells(out);
+            self.casts(eye.y, out);
         }
         self.planets(space.then_some(at), (eye.up, eye.y), out);
         out.hides = core::array::from_fn(|k| k.checked_sub(1).map_or(out.eclipsed, |k| out.suns.get(k).map_or(0.0, |s| s.hidden)));
@@ -263,7 +268,7 @@ impl Sky {
             out.suns.push(SunOther { at: in_sky(frame, s.way), way: s.way, radius: self.wide_from(s.body, s.radius, s.far), light, at_home: light, behind: s.behind, hidden: s.hidden });
         }
         out.eclipsed = eclipsed;
-        out.sun = Sun { at: in_sky(frame, h.sun), glare: in_sky(frame, seen_middle(h.sun, h.sun_radius, &covers[..many])), radius: h.sun_radius, light: 1.0 };
+        out.sun = Sun { at: in_sky(frame, h.sun), glare: in_sky(frame, seen_middle(h.sun, h.sun_radius, &covers[..many])), radius: asin((self.sun_across(h) / h.sun_far).min(0.9999)), light: 1.0 };
     }
     /// Its own, one half minute more worked out as each goes by.
     fn natural(&self, time: f64, round: &mut Option<(f64, [Weather; 4])>) -> Weather {
@@ -360,7 +365,7 @@ impl Sky {
         let to = sub3(scale3(h.sun, h.sun_far), at);
         let far = length(to);
         let way = in_sky(frame, unit(to));
-        out.sun = Sun { at: way, glare: way, radius: asin(((h.sun_radius * h.sun_far) / far).min(0.9999)), light: pow(h.sun_far / far, 2.0) };
+        out.sun = Sun { at: way, glare: way, radius: asin((self.sun_across(h) / far).min(0.9999)), light: pow(h.sun_far / far, 2.0) };
         for ((k, s), shown) in h.suns.iter().enumerate().zip(&mut out.suns) {
             let to = sub3(scale3(s.way, s.far), at);
             let its = length(to);
@@ -378,7 +383,7 @@ impl Sky {
         let world = disc(scale3(at, -1.0), self.radius);
         let giant = h.giant.zip(self.system.giant.as_ref()).map(|(g, of)| disc(sub3(g.at, at), of.radius));
         let bodies = || h.moons_of(Round::Home).map(|m| disc(sub3(m.at, at), m.radius)).chain(giant).chain(planets.iter().filter(|p| p.before && !p.home).map(|p| (p.at, p.wide)));
-        let suns = core::iter::once((scale3(h.sun, h.sun_far), h.sun_radius * h.sun_far)).chain(h.suns.iter().map(|s| (scale3(s.way, s.far), s.radius * s.far)));
+        let suns = core::iter::once((scale3(h.sun, h.sun_far), self.sun_across(h))).chain(h.suns.iter().map(|s| (scale3(s.way, s.far), s.radius * s.far)));
         for (k, (hides, (sun, radius))) in out.hides.iter_mut().zip(suns).enumerate() {
             let (way, wide) = disc(sub3(sun, at), radius);
             let by = |(its, broad): (V3, f64)| covered(wide.max(1e-7), broad, apart(way, its));

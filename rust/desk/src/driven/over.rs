@@ -77,7 +77,6 @@ impl Over {
                 }
                 landed
             }
-            Order::Near(_) if f.seated => wrong("out of the jumper first: its own flight takes it"),
             Order::Near(radii) => {
                 // (The worlds' clock held first: a sun goes round its world's sky by hundreds of thousands of km a second.)
                 f.paced(crate::clocked::Pace::Times(0.0));
@@ -169,13 +168,21 @@ pub fn way(f: &Flown) -> [f64; 2] {
     [crate::whereabouts::heading(f, &f.at), -f.at.pitch.to_degrees()]
 }
 /// The eye, flying, on the way from the world's middle to its sun, so many of that sun's radii from its middle.
-fn near(f: &mut Flown, radii: f64) {
+pub fn near(f: &mut Flown, radii: f64) {
+    let h = &f.over.light.hour.heavens;
+    let (up, y) = (h.sun, h.sun_far - radii * f.over.light.sky.sun_across(h) - f.over.radius());
+    if f.seated {
+        put_flown(f, up, y);
+        // (Its nose to the sun, which is over that place.)
+        if let Some(p) = f.ship.as_mut() {
+            p.flying.ship.q = sim::aloft::quat_of([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]);
+        }
+        return;
+    }
     if f.walks {
         f.walk();
     }
-    let h = &f.over.light.hour.heavens;
-    let y = h.sun_far * (1.0 - radii * h.sun_radius.sin()) - f.over.radius();
-    f.at = world::moment::At { up: h.sun, y, yaw: f.at.yaw, pitch: f.at.pitch, roll: 0.0 };
+    f.at = world::moment::At { up, y, yaw: f.at.yaw, pitch: f.at.pitch, roll: 0.0 };
     f.over.follow(&mut f.at);
 }
 

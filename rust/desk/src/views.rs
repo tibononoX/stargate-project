@@ -46,6 +46,8 @@ pub struct With {
     pub jumper: Option<f64>,
     /// `trip=2.5`: so many seconds after one stepped into the open gate.
     pub trip: Option<f64>,
+    /// `near=3000`: out in space, so many of its sun's radii from that sun's middle, at that hour, looking up at it with -88.8 down.
+    pub near: Option<f64>,
 }
 
 /// The views a list holds, one a line: `name latitude,longitude hour metres,left,down`, or `name gate hour metres,left,down` (`gate:2.5,14`: so far to its side
@@ -71,7 +73,7 @@ fn view(line: &str) -> Result<View, String> {
     Ok(View { name: (*name).into(), with: with_of(with)?, ..placed(on, hour, from).ok_or(wrong)? })
 }
 /// What may be told of a view after its first four words.
-const WORDS: &str = "on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s, a minute at the most)";
+const WORDS: &str = "on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s, a minute at the most), near=12 (radii from its sun)";
 fn with_of(words: &[&str]) -> Result<With, String> {
     let mut w = With::default();
     let number = |v: &str| v.parse::<f64>().ok().filter(|n| n.is_finite() && *n >= 0.0);
@@ -101,6 +103,10 @@ fn with_of(words: &[&str]) -> Result<With, String> {
             ("jumper", v) => {
                 w.jumper = if v == "inside" { Some(0.0) } else { number(v).filter(|far| *far > 0.0) };
                 w.jumper.is_some()
+            }
+            ("near", v) => {
+                w.near = number(v).filter(|radii| *radii > 1.0);
+                w.near.is_some()
             }
             ("trip", v) => {
                 w.trip = number(v).filter(|s| *s <= 60.0);
@@ -186,6 +192,10 @@ pub fn seen(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, views: &
             boarded(f, far);
             f.settled(card, pool, scene)?;
         }
+        if let Some(radii) = v.with.near {
+            crate::driven::over::near(f, radii);
+            f.settled(card, pool, scene)?;
+        }
         if v.with.beside {
             // (Told where they are now, by the jumper's own beat.)
             near_told(f);
@@ -243,6 +253,7 @@ mod tests {
         assert_eq!(of(0), Some((true, [2.5, 14.0], With { dialled: Some(13_500.0), ..With::default() })));
         assert_eq!(of(1), Some((false, [0.0; 2], With { world: Some(Which::gate(12)), jumper: Some(31.0), ..With::default() })));
         assert_eq!((of(2).and_then(|v| v.2.jumper), of(3).and_then(|v| v.2.trip)), (Some(0.0), Some(2.5)));
+        assert!(listed("sun 0,0 12 0,0,-88.8 near=6").is_ok_and(|v| v[0].with.near == Some(6.0)) && listed("sun 0,0 12 0,0,-88.8 near=1").is_err());
         let near = listed("wood 1,2 12 1.7,0,0 on=foot\nmoon 1,2 12 9e7,0,-5 worlds=beside");
         assert!(near.is_ok_and(|v| v[0].with == With { foot: true, ..With::default() } && v[1].with == With { beside: true, ..With::default() }));
         for wrong in ["on=hands", "jumper=-3", "dialed=3", "dialled=-5", "trip", "trip=inf", "worlds=2", "world=there"] {
