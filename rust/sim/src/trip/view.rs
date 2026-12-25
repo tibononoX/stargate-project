@@ -63,6 +63,26 @@ pub struct View<'a> {
     pub there: f64,
 }
 
+/// Taken from the place behind the water, whose view it is: that place breaks up into lines from the first moment on, all lines, then gone (s since one was
+/// taken).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lines {
+    /// (Before one is taken: it is breaking up already in the first picture.)
+    pub begins: f64,
+    pub all: f64,
+    pub thin: f64,
+    pub gone: f64,
+}
+pub const LINES: Lines = Lines { begins: -0.3, all: 1.15, thin: 1.0, gone: 1.95 };
+impl View<'_> {
+    /// The same begun with no flash (the owner, 2026-12-25): one's last view as it was, drawn out into lines, no white over it.
+    pub fn from_within(self, l: &Lines) -> Self {
+        let t = self.time;
+        let picture = if self.picture > 0.0 || t < l.gone { 1.0 - smooth(l.thin, l.gone, t) } else { 0.0 };
+        View { picture, smear: smooth(l.begins, l.all, t), white: if t < ENTRY.back { 0.0 } else { self.white }, ..self }
+    }
+}
+
 /// The bands of light now: the `BANDS` nearest the eye of those in sight, the nearest first; none with the tunnel's mouth, as bright a ring going by.
 fn lit(bands: &[Band], time: f64, slit: Option<f64>) -> [f32; 3 * BANDS] {
     let mut near = [(0f64, Band { at: 0.0, goes: 0.0, long: 0.0, bright: 0.0 }); BANDS];
