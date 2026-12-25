@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/crowns, made/inputs, made/pieces, made/rivers, world
+//! uses: bound, iceWalls, made/blocks, made/crowns, made/inputs, made/pieces, made/rivers, world
 
 var<private> v_at: vec3f;
 
@@ -45,16 +45,69 @@ fn main_() {
     n = normalize(back_ * carried(s.x * e1 + s.y * e2 + sqrt(max(0.0, 1.0 - dot(s.xy, s.xy))) * d, d, fr.u_origin[1]));
     mesh = normalize(back_ * carried(s.z * e1 + s.w * e2 + sqrt(max(0.0, 1.0 - dot(s.zw, s.zw))) * d, d, fr.u_origin[1]));
   }
-  g0 = vec4u(bitcast<vec3u>(v_q), bitcast<u32>(max(length(fwidth(v_at.xz)), 1e-30)));
+  // (Broken ice: followed on by the pixel's own way, iceWalls.wgsl. Its way changes from a pixel to the next, taken before any branch.)
+  var wide_: f32 = length(fwidth(v_at.xz));
+  let rel_: vec3f = relHere_();
+  let step_: f32 = length(fwidth(normalize(rel_)));
+  cutKept_ = 0u;
+  if (waterKept() && pieceWater_.x < -60.02 && !drowned() && (cutNear_ || n.y < 0.62)) {
+    iceMet_(&n, mesh, rel_, step_, &wide_);
+  }
+  g0 = vec4u(bitcast<vec3u>(v_q), bitcast<u32>(max(wide_, 1e-30)));
   var t1_: u32;
   if (waterKept()) {
-    t1_ = waterPacked(pieceWater_.x, pieceWater_.y, pieceWater_.z, pieceWater_.w);
+    t1_ = waterPacked(pieceWater_.x, pieceWater_.y, pieceWater_.z, pieceWater_.w) | cutKept_;
   } else {
     t1_ = 0u;
   }
   g1 = vec4u(bitcast<u32>(v_at.y), t1_, bitcast<vec2u>(v_climate));
   g2 = vec4u(pack2x16float(v_k.xy), pack2x16float(vec2f(v_k.z, v_lie.z)), pack2x16float(v_lie.xy), octOf(mesh));
   g3 = vec4u(octOf(n), pack2x16float(v_north.xy), pack2x16float(vec2f(v_north.z, v_shape.z)), pack2x16float(vec2f(v_shape.x - v_shape.y, v_depth)));
+}
+
+// How a pixel of broken ice is kept: 1 more than how much of the sun comes to it, of fourteen (none: 0), where its ice keeps no gravel; and how deep it is, m, in its finer rise's place.
+var<private> cutKept_: u32 = 0u;
+var<private> cutDown_: f32 = 0.0;
+
+// From the eye to it, m, in the eye's axes (as `fromG` has it).
+fn relHere_() -> vec3f {
+  let bent: f32 = (2.0 * dot(fr.u_up, v_q) + dot(v_q, v_q) / world_.R_) / world_.R_;
+  let long_: f32 = sqrt(1.0 + bent);
+  return (v_q - fr.u_lift + (v_at.y - world_.R_ * bent / (long_ * (1.0 + long_))) * v_way) * fr.u_eyeFrame;
+}
+// A pixel of the ice's wall, or of a crack in it: where its own way goes on to, what it meets there (`n`: its way out, bent so; `big`: its ground's, its big forms').
+fn iceMet_(n: ptr<function, vec3f>, big: vec3f, rel: vec3f, step_: f32, wide: ptr<function, f32>) {
+  let far: f32 = length(rel);
+  let way: vec3f = rel / far;
+  // (Seen from straight above, for the ground's kept paint: no way of the eye's there, all of it the level ground it is seen beside.)
+  let above: bool = dr.u_see[0].w == 0.0 && dr.u_see[1].w == 0.0 && dr.u_see[2].w == 0.0;
+  var met: Broke_;
+  if (cutNear_) {
+    let cut: vec2f = cutUnder_(v_slots, v_abk);
+    if (above) {
+      v_at.y += cut.x;
+      *n = big;
+      return;
+    }
+    let steep: f32 = dot(big.xz, big.xz) / max(big.y * big.y, 0.01);
+    met = riftMet_(v_q, normalize(v_way), steep, vec3f(v_at.x, v_at.y, v_at.z), way, far, big, cut.x, cut.y, *n, fr.u_sunTo, step_);
+  } else {
+    if (above || far > 2500.0) {
+      return;
+    }
+    let steep: f32 = smoothstep(1.2, 2.2, length((*n).xz) / max((*n).y, 0.05));
+    met = iceWallMet_(v_at, way, *n, 2.1 * steep, fr.u_sunTo, 0.7 * far * step_ / max(-dot(*n, way), 0.3));
+    met.n = normalize(mix(*n, met.n, smoothstep(0.0, 0.3, steep)));
+  }
+  *n = met.n;
+  v_at += met.by;
+  v_q += fr.u_eyeFrame * vec3f(met.by.x, 0.0, met.by.z);
+  *wide = far * step_ / max(-dot(met.n, way), 0.3);
+  if (met.ice) {
+    cutKept_ = 1u + u32(clamp(met.sun, 0.0, 1.0) * 14.0 + 0.5);
+    // (A wall's, how far its block stands back: under 0.)
+    cutDown_ = select(-met.down - 0.01, max(met.down, 0.01), cutNear_);
+  }
 }
 
 var<private> g0: vec4u;

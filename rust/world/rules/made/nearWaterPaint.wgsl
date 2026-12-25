@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: lakeIce, made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/wetGround, meresPaint
+//! uses: bound, lakeIce, made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/sky, made/wetGround, meresPaint
 
 // Of its ground, how much is bare for its water's sake, its salt's crust, its gravel, its shore's wet edge, its water and its ice (nearWaterPaint.ts).
 var<private> bared_: f32 = 0.0;
@@ -133,7 +133,9 @@ fn waterOver(c_in: vec3f, q: vec3f, p: vec2f, high: f32, px: f32) -> vec3f {
   return mix(c, own, waterK_);
 }
 
-// The sky in a lake's ice by its slant, as in its water; none in its snow. (`c`: its light; `up`: how steeply one looks down on it.)
-fn lakeShone_(c: vec3f, up: f32, ambient: vec3f, planet: f32) -> vec3f {
-  return mix(c, ambient, lakeK_ * (1.0 - lakeSnow_) * (1.0 - planet) * (0.02 + 0.8 * pow(1.0 - clamp(up, 0.0, 1.0), 5.0)));
+// The sky in a lake's ice by its slant, as in its water, that way's own (sea.wgsl `seaWaved`), all of it from high up; none in its snow. (`c`: its light; `look`: the way to the eye.)
+fn lakeShone_(c: vec3f, look: vec3f, ambient: vec3f, planet: f32) -> vec3f {
+  let to: vec3f = normalize(vec3f(-look.x, max(look.y, 0.02), -look.z));
+  let sky: vec3f = mix(fr.u_skyHdr.y * look_u_skyView(skyAt(to), 0.0).xyz, ambient, smoothstep(0.0003, 0.002, fr.u_globe.y));
+  return mix(c, sky, lakeK_ * (1.0 - lakeSnow_) * (1.0 - planet) * (0.02 + 0.9 * pow(1.0 - clamp(look.y, 0.0, 1.0), 5.0)));
 }

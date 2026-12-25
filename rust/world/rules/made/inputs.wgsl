@@ -62,6 +62,8 @@ fn noSalt_(a: vec4f) -> vec4f { return vec4f(a.xy, select(a.z, 0.0, a.x < -60.02
 fn waterBetween_(a: vec4f, b: vec4f, k: f32) -> vec4f {
   return besideIce_(mix(noSalt_(a), noSalt_(b), k), ofIce_(a, 1.0 - k) + ofIce_(b, k));
 }
+// Whether a crack in the ice is near, by the points its slopes were read from (pieces.wgsl cutPacked_).
+var<private> cutNear_: bool = false;
 // Of a cell's four points, `w` the way across it.
 fn waterIn_(by_: vec4u, w: vec2f) -> vec4f {
   let a: vec4f = waterFrom(by_.x);
@@ -70,6 +72,9 @@ fn waterIn_(by_: vec4u, w: vec2f) -> vec4f {
   let d: vec4f = waterFrom(by_.w);
   if (!any((by_ >> vec4u(19u)) <= vec4u(ICE_PACKED_))) {
     return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
+  }
+  if (any((by_ & vec4u(CUT_BITS_)) != vec4u(0u))) {
+    cutNear_ = cutNear_ || max(max(cutOf_(by_.x), cutOf_(by_.y)), max(cutOf_(by_.z), cutOf_(by_.w))) >= 0.0;
   }
   let raw: vec4f = mix(mix(noSalt_(a), noSalt_(b), w.x), mix(noSalt_(c), noSalt_(d), w.x), w.y);
   let v: vec2f = 1.0 - w;
@@ -126,6 +131,29 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   let c: vec2u = c_.xy;
   let e: vec2u = e_.xy;
   return slopesFrom(mix(mix(slopesRaw(a), slopesRaw(b), w.x), mix(slopesRaw(c), slopesRaw(e), w.x), w.y));
+}
+
+// How much lower than its ground a crack makes a piece's triangles there, m, by their corners (given.rs `triangles`); how deep it is so far along it, by the points between them.
+fn cutOn_(slot: i32, ab: vec2f) -> vec2f {
+  let f: vec2f = clamp(ab, vec2f(0.0), vec2f(32.0));
+  let i: vec2i = min(vec2i(f), vec2i(31));
+  let w: vec2f = f - vec2f(i);
+  let at: vec2i = vec2i(slot % 32, slot / 32) * 65 + 2 * i;
+  let one: vec2i = select(vec2i(0, 1), vec2i(1, 0), w.x > w.y);
+  let a: f32 = max(0.0, cutOf_(fetch_u_slopes(at, 0).z));
+  let b: f32 = max(0.0, cutOf_(fetch_u_slopes(at + 2 * one, 0).z));
+  let c: f32 = max(0.0, cutOf_(fetch_u_slopes(at + 2, 0).z));
+  let deep: f32 = max(cutOf_(fetch_u_slopes(at + 1, 0).z), max(cutOf_(fetch_u_slopes(at + one, 0).z), cutOf_(fetch_u_slopes(at + one + 1, 0).z)));
+  return vec2f(a + max(w.x, w.y) * (b - a) + min(w.x, w.y) * (c - b), deep);
+}
+// The same on a piece as it is drawn, as far as it has turned into its parent its parent's (slots, abk: v_slots, v_abk).
+fn cutUnder_(slots: vec4i, abk: vec3f) -> vec2f {
+  let own: vec2f = cutOn_(slots.x, abk.xy);
+  if (slots.y < 0 || abk.z <= 0.0) {
+    return own;
+  }
+  let of_: vec2f = cutOn_(slots.y, 0.5 * (vec2f(slots.zw) * 32.0 + abk.xy));
+  return vec2f(mix(own.x, of_.x, abk.z), max(own.y, of_.y));
 }
 
 // How deep the water is over a place of a piece (its points twice as fine as its mesh's), m, none under 0.

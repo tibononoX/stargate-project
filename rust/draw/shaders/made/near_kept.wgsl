@@ -296,6 +296,7 @@ fn main_() {
     let gSeep: f32 = seepAt(pieceWater_.x, 0.5 * dDeep_) * (1.0 - gSnow) * (1.0 - saltK_);
     gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));
     // (Its small stones: hardly one in the grass and the litter, which hide them; none in mud, in water, on salt: ground/stones_laid.wgsl.)
+    laidYear_ = vec2f(own_.x - fr.u_land.z * v_at.y, own_.y);
     stonesTold_(q_, v_at.xz, normalize(v_way), mesh.y, (1.0 - 0.85 * gGround * (gGrass + gLitter)) * (1.0 - clamp(gMud + waterK_ + saltK_, 0.0, 1.0)), gSnow, bared_ * (1.0 - saltK_), overSea(v_at.y + finerRise_ - fr.u_land.x, sealess_), px);
     let gMoss: f32 = mossed(v_at.xz, own_.y, gBareE * gHum, gGround * gLitter, stony_ * gOpen, px) * (1.0 - gSnow);
     // (Each kind of its ground in two or three looks, by the place: ground/looks.wgsl.)
@@ -529,7 +530,7 @@ fn main_() {
   // What stands in the way of the light.
   var t13_: f32;
   if (ground_ > 0.0) {
-    t13_ = mix(1.0, openAt(v_at, n), ground_);
+    t13_ = mix(1.0, openAt(v_at + iceOver_(normalize(v_rel)), n), ground_);
   } else {
     t13_ = 1.0;
   }
@@ -539,8 +540,10 @@ fn main_() {
   if (waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5) {
     hills_ = seaOpen(v_rel, normalize(normalize(v_way) * fr.u_eyeFrame));
   } else {
-    hills_ = landOpen(v_rel, n);
+    hills_ = landOpen(v_rel + iceOver_(normalize(v_rel)), n);
   }
+  iceHills_ = hills_;
+  hills_ *= iceSunned_();
   open_ *= hills_;
   let under: Falls_ = underCrowns_(falls_, under_, hills_);
   // (Its woods' floor in their shade, where no map of the sun's has it.)
@@ -556,6 +559,7 @@ fn main_() {
     crownLit_ = crownLight(falls_, -look_, openOver_ * mix(crownsLit(mesh, min(1.0, crownsC_), look_, from_), 1.0, select(0.0, ground_ * sunMapped_, ground_ > 0.0)));
     light = mix(light, crownLit_, canopy_);
   }
+  light = iceDark_(light);
   let own_: vec3f = c;
   // (What it reflects, lit by its star and the sky through its air, seen through the eye's curve as the sky is: docs/real-sky-plan/05 phase 2. The 2D's
   // low sun's wash gone with its light.)
@@ -578,6 +582,7 @@ fn main_() {
     o = vec4f(c, 1.0);
     return;
   }
+  c += (1.0 - planet) * iceGlow_(falls_, n, look_);
   c += (1.0 - planet) * iceGlint_(v_at.xz, look_, from_, under.ambient * sky, falls_.direct * open_, px);
   if (wetGround_ > 0.0) {
     let over_: vec3f = woodsMirrored_(falls_, shut_, wetN_, look_, falls_.ambient * sky, hills_);
@@ -586,7 +591,7 @@ fn main_() {
   // (The star in its water, as in the sea: globeGlsl.ts litGround.)
   // (And a salt flat's film of still water, as much of the sky as its slant gives back: its light all round, no air being dead calm.)
   if (lakeK_ > 0.0) {
-    c = lakeShone_(c, -way.y, falls_.ambient, planet);
+    c = lakeShone_(c, look_, falls_.ambient, planet);
   }
   if (filmK_ > 0.0) {
     c = mix(c, under.ambient, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
@@ -677,6 +682,9 @@ fn fromG() {
   let ns: vec2f = unpack2x16float(d.y);
   v_north = vec3f(northFrom_(ns.x), zs.x);
   finerKept_ = ns.y;
+  if (waterKept()) {
+    cutRead_(b.y, ns.y);
+  }
   let ld: vec2f = unpack2x16float(d.w);
   v_depth = ld.y;
   v_shape = vec3f(max(ld.x, 0.0), max(-ld.x, 0.0), zs.y);

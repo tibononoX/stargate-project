@@ -141,8 +141,10 @@ fn main_() {
   if (waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5) {
     hills_ = seaOpen(v_rel, normalize(normalize(v_way) * fr.u_eyeFrame));
   } else {
-    hills_ = landOpen(v_rel, n);
+    hills_ = landOpen(v_rel + iceOver_(normalize(v_rel)), n);
   }
+  iceHills_ = hills_;
+  hills_ *= iceSunned_();
   open_ *= hills_;
   let under: Falls_ = underCrowns_(falls_, under_, hills_);
   // (Its woods' floor in their shade, where no map of the sun's has it.)
@@ -158,6 +160,7 @@ fn main_() {
     crownLit_ = crownLight(falls_, -look_, openOver_ * crownsLit(mesh, min(1.0, crownsC_), look_, from_));
     light = mix(light, crownLit_, canopy_);
   }
+  light = iceDark_(light);
   let own_: vec3f = c;
   // (What it reflects, lit by its star and the sky through its air, seen through the eye's curve as the sky is: docs/real-sky-plan/05 phase 2. The 2D's
   // low sun's wash gone with its light.)
@@ -180,10 +183,11 @@ fn main_() {
     o = vec4f(c, 1.0);
     return;
   }
+  c += (1.0 - planet) * iceGlow_(falls_, n, look_);
   // (The star in its water, as in the sea: globeGlsl.ts litGround.)
   // (And a salt flat's film of still water, as much of the sky as its slant gives back: its light all round, no air being dead calm.)
   if (lakeK_ > 0.0) {
-    c = lakeShone_(c, -way.y, falls_.ambient, planet);
+    c = lakeShone_(c, look_, falls_.ambient, planet);
   }
   if (filmK_ > 0.0) {
     c = mix(c, under.ambient, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
@@ -267,6 +271,9 @@ fn fromG() {
   let ns: vec2f = unpack2x16float(d.y);
   v_north = vec3f(northFrom_(ns.x), zs.x);
   finerKept_ = ns.y;
+  if (waterKept()) {
+    cutRead_(b.y, ns.y);
+  }
   let ld: vec2f = unpack2x16float(d.w);
   v_depth = ld.y;
   v_shape = vec3f(max(ld.x, 0.0), max(-ld.x, 0.0), zs.y);

@@ -4,7 +4,7 @@
 // Frost is heaped along each seam, which goes down as a wall, milky and scuffed, as deep as the slab is thick; under its foot, clear water and the lake's bed.
 // A seam is open here and healed there, along the whole net. Found by the way one looks, as ground/clear's cracks: the wall
 // one sees is that of the far side of the plate one looks into.
-const SLAB_: f32 = 0.5;
+const SLAB_: f32 = 0.62;
 const PLATE_: f32 = 2.7;
 
 // A soft cloud, ragged: down to forms of some 2 cm, as many of them as can be seen.
@@ -56,16 +56,47 @@ fn wallIn_(u: f32, d: f32, foot: f32, lit: f32, k: u32, px: f32) -> vec4f {
   let layers: f32 = 0.14 * (alongIt_(d / 0.05 + 0.4 * milk, k + 11u) - 0.5);
   let white: f32 = clamp(0.8 * smoothstep(0.44, 0.62, milk) + 0.35 * hangs * smoothstep(0.35, 0.6, milk + 0.1) + 0.5 * scuff + layers + 0.4 * exp(-d / 0.02), 0.0, 1.0);
   let edge: f32 = smoothstep(foot - 0.022, foot - 0.006, d) * (1.0 - smoothstep(foot - 0.002, foot + 0.008, d));
-  let blue: vec3f = mix(vec3f(0.05, 0.36, 0.54), vec3f(0.34, 0.64, 0.80), lit);
+  let blue: vec3f = mix(vec3f(0.07, 0.42, 0.56), vec3f(0.38, 0.72, 0.84), lit);
   let pale: vec3f = mix(vec3f(0.50, 0.76, 0.89), vec3f(0.93, 0.97, 0.98), lit);
-  let met: f32 = clamp((1.0 - smoothstep(foot - 0.008, foot + 0.008, d)) * (0.26 + 0.68 * white + 0.2 * edge), 0.0, 0.95);
-  return vec4f(mix(mix(blue, pale, white), vec3f(0.93, 0.97, 0.98), 0.5 * edge * (0.4 + 0.6 * lit)), met);
+  let met: f32 = clamp((1.0 - smoothstep(foot - 0.008, foot + 0.008, d)) * (0.34 + 0.62 * white + 0.1 * edge), 0.0, 0.95);
+  return vec4f(mix(mix(blue, pale, white), vec3f(0.93, 0.97, 0.98), 0.25 * edge * (0.4 + 0.6 * lit)), met);
+}
+// What the lake shows under its ice, through some two metres of water: dark where it is deep, blue and green where its bed comes near, in soft broad forms that slide under the ice as one
+// goes; its mean the same as `lakeIceOf_` has it (lakeIce.wgsl).
+fn underPlates_(bed: vec3f, p: vec2f, in_: vec3f, px: f32) -> vec3f {
+  let at: vec2f = p + in_.xy / in_.z * 2.2;
+  let deep: f32 = smoothstep(0.30, 0.68, 0.62 * cloudIn_(at, 3.6, 985u, px) + 0.38 * cloudIn_(at, 0.9, 986u, px));
+  return bed * mix(vec3f(0.26, 0.40, 0.56), vec3f(1.02, 1.10, 1.02), deep);
+}
+// The gas its bed gave off, caught as it froze: flat white discs of 1 to 6 cm, one stack over another, some four depths of them, in patches. How much of them is met.
+fn discsIn_(p: vec2f, in_: vec3f, px: f32) -> f32 {
+  let near: f32 = 1.0 - smoothstep(0.004, 0.016, px);
+  let some: f32 = smoothstep(0.56, 0.72, cloudIn_(p, 1.7, 987u, px));
+  if (near * some <= 0.01) {
+    return 0.0;
+  }
+  var met: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    // (The deeper the wider, a little aside of the one over it.)
+    let q: vec2f = (p + in_.xy / in_.z * (0.05 + 0.11 * f32(i))) / 0.17;
+    let c: vec2i = vec2i(floor(q));
+    let e: u32 = iceMixed_(c, 988u);
+    if (highOf_(e, 7919u) > 0.62) {
+      continue;
+    }
+    let mid: vec2f = vec2f(c) + 0.5 + 0.36 * (vec2f(highOf_(e, 1u), highOf_(e, 40503u)) - 0.5) + 0.05 * vec2f(f32(i % 2), f32(i / 2));
+    let r: f32 = mix(0.07, 0.30, pow(highOf_(e, 30011u), 2.0)) * (0.55 + 0.15 * f32(i));
+    let off: f32 = length(q - mid);
+    let soft_: f32 = 0.03 + px / 0.17;
+    met = max(met, (1.0 - smoothstep(r - soft_, r + soft_, off)) * (0.35 + 0.4 * smoothstep(0.3 * r, r, off)) * (0.9 - 0.15 * f32(i)));
+  }
+  return near * some * met;
 }
 // `bed`: the lake's bed as its water shows it there; `rel`: from the eye to it; `to`: the way to the sun along the ground.
 fn platesOver_(bed: vec3f, p: vec2f, rel: vec3f, to: vec2f, px: f32) -> vec3f {
   let in_: vec3f = wayIn_(rel);
   let h: vec2f = in_.xy;
-  var c: vec3f = bed;
+  var c: vec3f = underPlates_(bed, p, in_, px);
   let near: f32 = 1.0 - smoothstep(0.02, 0.08, px);
   let white: vec3f = vec3f(0.93, 0.97, 0.98);
   if (near <= 0.0) {
@@ -129,12 +160,15 @@ fn platesOver_(bed: vec3f, p: vec2f, rel: vec3f, to: vec2f, px: f32) -> vec3f {
     from_ = s;
     a = on;
   }
+  c = mix(c, vec3f(0.80, 0.92, 0.95), 0.75 * discsIn_(p, in_, px));
   c = mix(c, c * left + walls, near);
+  // (The light its walls hold lies in the ice beside them.)
+  c += near * vec3f(0.02, 0.11, 0.13) * exp(-least / 0.16) * partedAt_(p, px);
   c = mix(c, vec3f(0.42, 0.70, 0.82), mist);
   c = mix(c, vec3f(0.80, 0.90, 0.94), 0.18 * (1.0 - near));
   // The frost heaped along its seams: wide here, thin there, ragged, with crumbs beside it; blue on the side away from the sun.
   let parted: f32 = partedAt_(p, px);
-  let wide: f32 = (0.014 + 0.034 * pow(f32(its_) / 9973.0, 2.0)) * (0.35 + 1.2 * alongIt_(v / 0.5, its_ + 6u));
+  let wide: f32 = (0.026 + 0.056 * pow(f32(its_) / 9973.0, 2.0)) * (0.35 + 1.2 * alongIt_(v / 0.5, its_ + 6u));
   let edge: f32 = wide * (1.0 + 2.6 * (fineIn_(vec2f(v, least), 0.09, its_ + 3u, px) - 0.5));
   let seam: f32 = (1.0 - smoothstep(0.6 * edge, edge + 0.7 * px, least)) * min(1.0, 1.6 * wide / max(px, 1e-4)) * (0.12 + 0.88 * parted);
   if (least < wide + 0.11) {

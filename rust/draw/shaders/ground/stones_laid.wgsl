@@ -1,4 +1,4 @@
-//! uses: bound, clusters, ice, iceStands, ground/laid, ground/laid_by, ground/looks, ground/scale, ground/stone, made/crowns, made/ground, made/groundPaint, made/inputs, made/plants, made/relief, stonesUnder, world
+//! uses: bound, clusters, ice, iceStands, iceYears, ground/laid, ground/laid_by, ground/looks, ground/scale, ground/stone, made/crowns, made/ground, made/groundPaint, made/inputs, made/plants, made/relief, stonesUnder, world
 
 // The stones too small to be things, laid on the ground one by one (rust-plan/20, part 16, its fourth piece): as many as the law of its world's stones has there
 // (stonesUnder.wgsl), in the groups its solid ones lie in, of its own stone. Told once a pixel (`stonesTold_`), then laid on its colour (`stonesLaid_`): in the
@@ -19,6 +19,8 @@ var<private> laidMean_: vec3f = vec3f(0.0);
 var<private> laidIce_: bool = false;
 // How far any may stand out of the ground there, m (0: none lies there); how much deeper the ground lies over them.
 var<private> laidTop_: f32 = 0.0;
+// Its warmest month, °C, as cold as its ice keeps it, and its rain, m a year: told before `stonesTold_`.
+var<private> laidYear_: vec2f = vec2f(0.0);
 var<private> laidDeep_: f32 = 0.0;
 // What was laid at the place: how high it stands (under -0.5: none does), how far the ground rises against it; m, over the ground's mean.
 var<private> laidHigh_: f32 = -1.0;
@@ -43,7 +45,8 @@ fn stonesTold_(q: vec3f, p: vec2f, way: vec3f, up: f32, clear: f32, snow: f32, g
     by.z = iceCrowd_(q);
     // (Fallen since the snow: they lie on it.)
     if (iceMost_(by.z) > 0.0) {
-      by.w = select(0.0, iceBreaks_(q, steep, bareIce_), pieceWater_.x < -59.0 || world_.stoneIce_.z > 0.5);
+      let lasts: f32 = select(select(0.0, iceLasts_(laidYear_.x, laidYear_.y, bareIce_), pieceWater_.x < -59.0), 1.0, world_.stoneIce_.z > 0.5);
+      by.w = lasts * iceBreaks_(q, steep, bareIce_);
       laidDeep_ *= 1.0 - 0.8 * by.w * iceMost_(by.z);
     }
   }

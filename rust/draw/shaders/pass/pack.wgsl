@@ -3,6 +3,11 @@
 @fragment
 fn pixels(in: Packed) -> Buffer {
   ownOf_(in);
+  // (Broken ice has no finer relief of its page's: how deep it is, there.)
+  if (cutKept_ != 0u) {
+    g3.y = pack2x16float(vec2f(northTo_(v_north.xy), cutDown_));
+    return Buffer(g0, g1, g2, g3);
+  }
   if (all(in.pages.xy == vec2u(0u))) { return withFiner_(vec2f(0.0), 6e4, 0.0); }
   // (Its finer relief, kept in its piece's page, as far as it has turned into its parent the parent's.)
   let at: vec2f = v_abk.xy / 16.0 - vec2f(vec2u(in.pages.z & 1u, in.pages.z >> 1u));

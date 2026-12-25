@@ -28,5 +28,6 @@ fn lakeLit_(lit: f32, much: f32, p: vec2f, to: vec3f, px: f32) -> f32 {
 }
 // `under`: what its water shows there; `snow`: how much of it is under snow.
 fn lakeIceOf_(under: vec3f, snow: f32) -> vec3f {
-  return mix(mix(mix(under, vec3f(0.42, 0.70, 0.82), 0.08), vec3f(0.80, 0.90, 0.94), 0.18), fr.u_snow * 0.97, snow);
+  // (`under` as dark as `underPlates_` has it on the whole.)
+  return mix(mix(mix(under * vec3f(0.62, 0.73, 0.78), vec3f(0.42, 0.70, 0.82), 0.08), vec3f(0.80, 0.90, 0.94), 0.18), fr.u_snow * 0.97, snow);
 }

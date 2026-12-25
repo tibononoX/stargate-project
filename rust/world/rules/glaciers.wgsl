@@ -1,4 +1,4 @@
-//! uses: fromHigh, hash, lattice, made/blocks, made/pieces, made/relief, made/rivers, world
+//! uses: fromHigh, hash, iceYears, lattice, made/blocks, made/pieces, made/relief, made/rivers, world
 
 // Real glaciers (9b, o; the owner, 2026-12-22, asked whether the near tongues could be paint on the land alone, as the far land's were: "Real glaciers"):
 // where its far land painted ice in tongues down its valleys, its land has them, the same near and far, and one walks on their ice. A glacier fills
@@ -9,12 +9,6 @@
 // how far up it is, as its width (Nye's profile of a glacier's tongue). Its valley's floor worn under it into a trough, its finer crests taken off it,
 // and some way past its snout, as the larger glaciers of its colder past left it. Its ice is its ground's cover: what reads the warmth there reads it
 // as cold as ice keeps it. With world_.glaciers_ none, today's land, and its far land's tongues as 9b's A4 had them.
-
-// How many °C warmer than its snow line its tongues reach down its valleys, by its snow (rain, m a year): the Earth's dry ranges' glaciers end
-// some 400 m under their snow line, its wet coasts' over 1,200 m (New Zealand's into the rain forest).
-fn glacierReach(rain: f32) -> f32 {
-  return 3.0 + 5.0 * smoothstep(0.2, 1.5, rain);
-}
 
 // How far up its tongue a valley's floor so warm in summer is, 0 at its snout, 1 at its snow line and over it; in mountains alone (as the far
 // land's tongues).
@@ -130,7 +124,9 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
   let over: f32 = (reach - 1.0 - summer) / max(fr.u_land.z, 1e-4);
   var ends: vec3f = vec3f(0.0);
   if (over > -3.0 * px && over < 400.0) {
+    // (Only where the land before it is icy too: one that has run down into a green valley thins out there.)
     ends = glacierEnds_(q, px);
+    ends.x *= smoothstep(0.0, 0.35, iceYears_(reach - 1.0));
   }
   let front: f32 = over - APRON_ - ends.z;
   let wall: f32 = ends.x * mix(ends.y, 1.0, smoothstep(1.5, 6.0, front)) * smoothstep(0.0, max(0.5, 0.12 * px), front) * (1.0 - smoothstep(150.0, 400.0, over));

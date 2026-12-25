@@ -9,7 +9,7 @@ use super::breaks::{Cut, Piece, Solid, bedded, between, block, column, laid, lum
 use super::families::{Breaks, Family};
 use super::kinds::{SHOWN, Stone, Way};
 use super::solid::{Side, solid};
-use super::{SUNK, V3, unit};
+use super::{SUNK, V3, spun, unit};
 
 const UP: V3 = [0.0, 1.0, 0.0];
 const ALONG: V3 = [0.0, 0.0, 1.0];
@@ -169,54 +169,43 @@ fn heap(k: &Stone, r: &mut Stream) -> Vec<Piece> {
     out
 }
 
-/// How one spire stands: how high, how wide at its foot; how many times narrower one way than the other; which way that is, radians; how far it leans,
-/// along x and z, a slope.
-struct Spire {
+/// How a slab of ice stands (docs/rust-plan/20, part 15, I5): its foot's middle; half its foot, along its own two ways; how high; how far it is turned, radians;
+/// how far it leans, along x and z, a slope.
+struct Slab {
+    at: [f64; 2],
+    half: [f64; 2],
     high: f64,
-    wide: f64,
-    thin: f64,
     about: f64,
     lean: [f64; 2],
 }
-/// A spire of ice (docs/rust-plan/20, part 15, I5), its foot's middle at `at`: seven flat broken sides that lean in, most hardly, one or two much; its top
-/// broken off aslant, twice.
-fn spire(r: &mut Stream, s: &Spire, at: [f64; 2]) -> Solid {
-    // (A side that faces by `a` in its own measure, where it is as wide each way: `out` from its middle there, leaning in by `up`; narrowed, turned, leant.)
-    let side = |a: f64, up: f64, out: f64| {
-        let (u, v) = (cos(a), s.thin * sin(a));
-        let (x, z) = (u * cos(s.about) - v * sin(s.about), u * sin(s.about) + v * cos(s.about));
-        let raw = [x, up - s.lean[0] * x - s.lean[1] * z, z];
-        let k = 1.0 / base::sums::length(raw);
-        Side { n: raw.map(|v| v * k), d: (out + x * at[0] + z * at[1]) * k }
-    };
-    let (keen, from) = (s.thin > 2.0, r.share() * ROUND);
-    let steep = if keen { 1.1 } else { between(r, 0.5, 0.85) };
-    let mut sides = Vec::new();
-    for i in 0..7 {
-        let a = from + (f64::from(i) + 0.8 * (r.share() - 0.5)) * ROUND / 7.0;
-        let own = r.share();
-        let up = s.wide / s.high * (0.05 + (steep - 0.05) * own * own);
-        sides.push(side(a, up, s.wide * between(r, 0.72, 1.06)));
+/// One: its years' beds, two blocks or three one on another, each a hand's breadth out of line with the one under it, or it was a pile of blocks and no mass; the highest
+/// broken off aslant. (The owner, 2026-12-25,
+/// of the first ones, seven sides leaning in to a point: "Improve them first". They were crystals: thin, sharp, all alike.)
+fn slab(r: &mut Stream, s: &Slab) -> Vec<Solid> {
+    let beds = if s.high > 0.45 { 1 + usize::from(r.share() < 0.7) + usize::from(r.share() < 0.25) } else { 1 + usize::from(r.share() < 0.25) };
+    let mut out = Vec::new();
+    let mut low = -(SUNK + 0.14);
+    for j in 0..beds {
+        let last = j + 1 == beds;
+        let top = if last { s.high } else { s.high * (j as f64 + 1.0 + 0.6 * (r.share() - 0.5)) / beds as f64 };
+        let narrower = 1.0 - 0.07 * j as f64 * r.share();
+        let size = [s.half[0] * narrower, 0.5 * (top - low) + 0.025, s.half[1] * narrower];
+        let (mut sides, up) = block(r, size, (0.05, u32::from(last), 1), 0.6);
+        if last {
+            let (a, steep) = (r.share() * ROUND, between(r, 0.8, 2.6));
+            let n = unit([cos(a), steep, sin(a)]);
+            sides.push(Side { n, d: n[1] * size[1] * between(r, 0.6, 0.96) });
+        }
+        let by = if j == 0 { 0.0 } else { 0.13 * s.half[0].min(s.half[1]) };
+        let own = turned((sides, up), UP, s.about + if j == 0 { 0.0 } else { 0.07 * (r.share() - 0.5) });
+        let mid = 0.5 * (low + top);
+        out.push(moved(own, [s.at[0] + by * (r.share() - 0.5) + s.lean[0] * mid, mid, s.at[1] + by * (r.share() - 0.5) + s.lean[1] * mid]));
+        low = top;
     }
-    for _ in 0..2 {
-        let (a, up) = (r.share() * ROUND, if keen { 0.5 } else { between(r, 1.0, 3.0) });
-        sides.push(side(a, up, up * s.high * between(r, 0.78, 0.98)));
-    }
-    (sides, UP)
+    out
 }
-/// One cracked aslant across, its upper part slid a little down along the crack: no gap opens.
-fn slid(r: &mut Stream, (sides, up): Solid, s: &Spire) -> [Solid; 2] {
-    let (a, by) = (r.share() * ROUND, s.wide * between(r, 0.1, 0.22));
-    let n = unit([0.3 * cos(a), 1.0, 0.3 * sin(a)]);
-    let d = n[1] * s.high * between(r, 0.28, 0.6);
-    let (mut low, mut top) = (sides.clone(), sides);
-    low.push(Side { n, d });
-    top.push(Side { n: n.map(|v| -v), d: -d });
-    let way = [cos(a), -0.3, sin(a)].map(|v| v * by);
-    [(low, up), moved((top, up), way)]
-}
-/// Whether solids together stand about as tall over their ground as they are wide, or taller: what is drawn of them, their foot in the ground too.
-fn tall(all: &[Solid]) -> bool {
+/// From where to where solids reach, along x, y and z: what is drawn of them, their foot in the ground too.
+fn reach(all: &[Solid]) -> [[f64; 2]; 3] {
     let mut held = [[f64::INFINITY, f64::NEG_INFINITY]; 3];
     for (sides, _) in all {
         let over: Vec<Side> = sides.iter().copied().chain([Side { n: [0.0, -1.0, 0.0], d: SUNK + 0.12 }]).collect();
@@ -224,63 +213,84 @@ fn tall(all: &[Solid]) -> bool {
             held = core::array::from_fn(|k| [held[k][0].min(p[k]), held[k][1].max(p[k])]);
         }
     }
-    let [x, y, z] = held;
+    held
+}
+/// Whether what reaches so far stands about as tall over its ground as it is wide, or taller.
+fn tall([x, y, z]: [[f64; 2]; 3]) -> bool {
     y[1] > 0.95 * (x[1] - x[0]).max(z[1] - z[0])
 }
-/// A tower: one spire, on most of its forms cracked across and slid, thin on some; what split from it beside it, lower, leaning on it or away, as near it as the whole
-/// must have it to stay tall, or not at all.
+/// A tower: what stands of a field of ice that broke, broad: two or three slabs of it side by side, no two as high, one alone on every third of its forms; what split
+/// from it beside it, lower, as near it as the whole must have it to stay tall, or not at all.
 fn tower(k: &Stone, nth: usize, r: &mut Stream) -> Vec<Piece> {
-    let mut wide = between(r, 0.2, 0.36);
-    let mut main = Spire { high: 1.0, wide, thin: if nth % 3 == 1 { between(r, 2.1, 2.8) } else { between(r, 1.05, 1.5) }, about: r.share() * ROUND, lean: [between(r, -0.13, 0.13), between(r, -0.13, 0.13)] };
+    let (keen, about) = (nth % 3 == 1, r.share() * ROUND);
+    let many = if keen { 1 + usize::from(r.share() < 0.4) } else { 2 + usize::from(r.share() < 0.55) };
+    let mut long = if keen { between(r, 0.21, 0.28) } else { between(r, 0.36, 0.46) };
     let draws = r.clone();
     let mut out: Vec<Solid> = loop {
-        let whole_ = spire(r, &main, [0.0; 2]);
-        let made: Vec<Solid> = if nth % 4 != 3 { slid(r, whole_, &main).into() } else { vec![whole_] };
-        if wide < 0.15 || tall(&made) {
+        *r = draws.clone();
+        let tallest = (r.share() * many as f64).floor() as usize;
+        let wide: Vec<f64> = (0..many).map(|_| between(r, 0.6, 1.4)).collect();
+        let sum: f64 = wide.iter().sum();
+        let mut from = -long;
+        let mut made = Vec::new();
+        for (i, w) in wide.iter().enumerate() {
+            let half = long * w / sum;
+            let at = spun([from + half, 0.0, 0.16 * long * (r.share() - 0.5)], UP, about);
+            from += 2.0 * half;
+            let high = if i == tallest { 1.0 } else { between(r, 0.42, 0.9) };
+            let deep = long * if keen { between(r, 0.6, 0.95) } else { between(r, 0.5, 0.85) };
+            let its = Slab { at: [at[0], at[2]], half: [1.08 * half, deep], high, about: about + 0.12 * (r.share() - 0.5), lean: [between(r, -0.05, 0.05), between(r, -0.05, 0.05)] };
+            made.extend(slab(r, &its));
+        }
+        if long < 0.2 || tall(reach(&made)) {
             break made;
         }
         // (The same again, slimmer.)
-        (wide, *r) = (0.9 * wide, draws.clone());
-        main.wide = wide;
+        long *= 0.92;
     };
-    let (from, many) = (r.share() * ROUND, 1 + (r.share() * 2.6).floor() as usize);
-    for i in 0..many {
-        let a = from + (i as f64 + 0.4 * (r.share() - 0.5)) * ROUND / many.max(2) as f64;
-        let high = between(r, 0.18, 0.56);
-        let lean = -between(r, -0.3, 0.34);
-        let one = Spire { high, wide: 0.3 * high + 0.03, thin: between(r, 1.0, 1.9), about: r.share() * ROUND, lean: [lean * cos(a), lean * sin(a)] };
-        let beside = spire(r, &one, [cos(a) * wide, sin(a) * wide]);
-        for step in 0..4 {
-            let nearer = -0.22 * wide * f64::from(step);
-            out.push(moved((beside.0.clone(), beside.1), [cos(a) * nearer, 0.0, sin(a) * nearer]));
-            if tall(&out) {
+    let mut held = reach(&out);
+    let from = r.share() * ROUND;
+    for i in 0..1 + (r.share() * 2.6).floor() as usize {
+        let a = from + (i as f64 + 0.4 * (r.share() - 0.5)) * 0.4 * ROUND;
+        let high = between(r, 0.12, 0.42);
+        let lean = between(r, -0.3, 0.3);
+        let its = Slab { at: [cos(a) * long, sin(a) * long], half: [0.3 * high + 0.05, 0.2 * high + 0.05], high, about: r.share() * ROUND, lean: [lean * cos(a), lean * sin(a)] };
+        let beside = slab(r, &its);
+        let its = reach(&beside);
+        for step in 0..5 {
+            let nearer = -0.2 * long * f64::from(step);
+            let to = [cos(a) * nearer, 0.0, sin(a) * nearer];
+            let both = core::array::from_fn(|k| [held[k][0].min(its[k][0] + to[k]), held[k][1].max(its[k][1] + to[k])]);
+            if tall(both) {
+                held = both;
+                out.extend(beside.into_iter().map(|s| moved(s, to)));
                 break;
             }
-            out.pop();
         }
     }
     out.into_iter().map(|s| whole(s, k, 0, between(r, 0.96, 1.04))).collect()
 }
-/// Blades: three to five thin ones side by side, all leaning one way, as the sun cut them; the closer together the row must be to stand tall.
+/// Blades: two to four thin slabs side by side, all leaning one way, as the sun cut them; the closer together the row must be to stand tall.
 fn blades(k: &Stone, r: &mut Stream) -> Vec<Piece> {
-    let (many, lean) = (3 + (r.share() * 3.0).floor() as usize, between(r, 0.1, 0.34));
+    let (many, lean) = (2 + (r.share() * 3.0).floor() as usize, between(r, 0.05, 0.26));
     let tallest = (r.share() * many as f64).floor() as usize;
-    let (draws, mut apart) = (r.clone(), 0.17);
+    let (draws, mut apart) = (r.clone(), 0.2);
     loop {
-        let row: Vec<Solid> = (0..many).map(|i| blade(r, (i, many), i == tallest, lean, apart)).collect();
-        if apart < 0.09 || tall(&row) {
+        *r = draws.clone();
+        let mut row = Vec::new();
+        for i in 0..many {
+            // (Its broad sides to the sun, all alike within a few degrees.)
+            let high = if i == tallest { 1.0 } else { between(r, 0.34, 0.88) };
+            let half = [between(r, 0.19, 0.29) * (0.45 + 0.55 * high), between(r, 0.055, 0.1)];
+            let at = [between(r, -0.1, 0.1), apart * (i as f64 - 0.5 * (many - 1) as f64) + between(r, -0.03, 0.03)];
+            let its = Slab { at, half, high, about: between(r, -0.12, 0.12), lean: [between(r, -0.04, 0.04), lean] };
+            row.extend(slab(r, &its));
+        }
+        if apart < 0.1 || tall(reach(&row)) {
             return row.into_iter().map(|s| whole(s, k, 0, between(r, 0.96, 1.04))).collect();
         }
-        (apart, *r) = (apart - 0.02, draws.clone());
+        apart -= 0.02;
     }
-}
-/// One blade of a row, the `i`th of so many.
-fn blade(r: &mut Stream, (i, many): (usize, usize), tallest: bool, lean: f64, apart: f64) -> Solid {
-    let high = if tallest { 1.0 } else { between(r, 0.3, 0.85) };
-    // (Its broad sides to the sun, all alike within a few degrees.)
-    let one = Spire { high, wide: between(r, 0.2, 0.3) * (0.3 + 0.7 * high), thin: between(r, 2.8, 4.2), about: between(r, -0.12, 0.12), lean: [between(r, -0.05, 0.05), lean] };
-    let at = [between(r, -0.12, 0.12), apart * (i as f64 - 0.5 * (many - 1) as f64) + between(r, -0.03, 0.03)];
-    spire(r, &one, at)
 }
 
 /// The bedrock where it shows: granite and gneiss in heaped blocks still in their places (a tor, one to three tiers), basalt in columns of as many sides

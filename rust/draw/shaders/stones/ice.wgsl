@@ -78,7 +78,7 @@ fn icedStone_(kind: i32, o: On_, n: ptr<function, vec3f>, ground: vec3f, r: f32,
   if (stands) {
     bed = layer_(o.at.y + 0.09 * o.at.x + 0.05 * o.at.z, clamp(0.11 * r, 0.25, 1.1), 0.12, own, px).x;
   }
-  var c: vec3f = mix(vec3f(0.27, 0.52, 0.65), vec3f(0.78, 0.85, 0.90), clamp(0.15 + 0.7 * eaten + 0.4 * bed + 0.2 * (wide.w - 0.5) + 0.9 * tone + 0.35 * scoured_, 0.0, 1.0));
+  var c: vec3f = mix(vec3f(0.33, 0.60, 0.70), vec3f(0.82, 0.88, 0.92), clamp(0.2 + 0.75 * eaten + 0.4 * bed + 0.2 * (wide.w - 0.5) + 0.9 * tone + 0.35 * scoured_, 0.0, 1.0));
   c *= (1.0 + 0.5 * tone) * stoneTold_(kind, 1).xyz / vec3f(0.78, 0.85, 0.90);
   var clear: f32 = mix(1.0, 0.35, eaten);
   if (old) {

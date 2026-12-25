@@ -1,13 +1,16 @@
 //! Real glaciers (9b, o; the owner, 2026-12-22: "Real glaciers"): the ground one stands on is their ice, its cover ice, its water under it.
 #![allow(clippy::unwrap_used)]
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use base::jobs::{Need, Pool};
 use base::table::Id;
-use world::numbers::GLACIERS;
+use world::numbers::{GLACIERS, stones};
 use world::map::crew::Crew;
 use world::numbers::covers::COVERS;
-use world::worlds::{Eye, Ground, Here, Placed, Stand, Which, World, Worlds};
+use world::patch::trees::What;
+use world::strewn::Strewn;
+use world::worlds::{Eye, Facts, Ground, Here, Mapped, Placed, Stand, Which, World, Worlds};
 
 /// Beats, till it is so; a minute at most.
 fn until(worlds: &mut Worlds, eyes: &[(Id<World>, Eye)], pool: &Pool, mut so: impl FnMut(&Worlds) -> bool) {
@@ -164,4 +167,21 @@ fn no_crack_is_shut_by_a_sheer_wall() {
     println!("{walls} walls met, at the most {sheer:.2} m of fall in a centimetre");
     assert!(walls > 20, "no crack there");
     assert!(sheer < 1.2, "a sheer wall: {sheer:.1} m of fall in a centimetre");
+}
+
+/// Ice stands only where it lasts, in icy land (the owner, 2026-12-25: "ice towers etc should only be in icy biomes, places constantly iced, and not on frozen rivers"): none on a
+/// tongue that has run down into a green valley, where five stood that day; some on the ice of a cold land.
+#[test]
+fn ice_stands_only_in_icy_land() {
+    let pool = Pool::for_this_computer();
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
+    let kinds = p.mapped.stones();
+    let mut strewn = Strewn::new(p.mapped.map.size, What::Big);
+    let mut stood = |lat: f64, lon: f64| {
+        strewn.hold(&p, p.globe.from_map(world::other_world::way_on_planet(3000, lat, lon)), 120.0, 99);
+        strewn.lying().filter(|t| stones::which(&p.numbers, t.kind).is_some_and(|k| ["tower", "blade", "block"].contains(&kinds[k].way.name()))).count()
+    };
+    let (green, icy) = (stood(1.325_4, 48.798_374), stood(69.781_95, 50.937_044));
+    println!("{green} over a green valley, {icy} on a cold land's ice");
+    assert!(green == 0 && icy > 5, "{green} over a green valley, {icy} on a cold land's ice");
 }

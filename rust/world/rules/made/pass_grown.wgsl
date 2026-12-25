@@ -308,6 +308,7 @@ fn main_() {
   let wet_: bool = top >= 24 && top <= 29;
   if (fr.u_what > 0) {
     stonyBy(upBig_, steepOver(upBig_, y), shape0.y, 0.0);
+    stoneYear_ = vec2f(summer_, map0.z);
     kind_ = stoneHere_(kind_, top, c, (vec2f(in_) + 0.5) / 256.0, vec2f(upBig_, abs(dot(normalize(cross(own3[1] - own3[0], own3[2] - own3[0])), d))), water0.w, seaOver_);
     if (kind_ < 0) {
       return;

@@ -1,4 +1,4 @@
-//! uses: kit, lattice, made/blocks, made/inputs, made/look, made/turf
+//! uses: falls, iceWalls, kit, lattice, made/blocks, made/inputs, made/look, made/pieces, made/turf
 
 // How ice looks, from the air to one's feet (rust-plan/20, part 15; the owner, 2026-12-24: "Ice can get some improvements"): it was one flat white. A glacier's
 // tongue is bare in summer under its snow line: blue-grey, dust in long streaks down it, bands of stones along it that follow its bends, stones down its two
@@ -23,9 +23,23 @@ var<private> iceWalled_: f32 = 0.0;
 var<private> iceFalls_: f32 = 0.0;
 // How high it lies, m, as its wall's beds are told (the near land's: far, no wall is painted).
 var<private> iceHigh_: f32 = 0.0;
+// Broken ice, as made/pass_pack keeps a pixel of it: how much of the sun comes to it (under 0: it is none); how deep in a crack it is, m; on a wall how far its block stands back,
+// under 0; which way it faces.
+var<private> iceCut_: f32 = -1.0;
+var<private> iceDown_: f32 = 0.0;
+// How much of it no hill keeps from it.
+var<private> iceHills_: f32 = 1.0;
+var<private> iceOut_: vec3f = vec3f(0.0, 1.0, 0.0);
+fn cutRead_(v: u32, down: f32) {
+  if ((v >> 19u) <= ICE_PACKED_ && (v & CUT_BITS_) != 0u) {
+    iceCut_ = f32((v & CUT_BITS_) - 1u) / 14.0;
+    iceDown_ = down;
+  }
+}
 fn iceSteep_(n: vec3f) -> f32 { return length(n.xz) / max(n.y, 0.05); }
 // Read from what a point of the land tells of its water (glaciers.wgsl iceTold_); `rain`: its climate's, m a year; `n`: its way up, its finest.
 fn iceRead(rain: f32, n: vec3f) {
+  iceOut_ = n;
   iceFalls_ = iceSteep_(n);
   iceWalled_ = 0.0;
   iceDry_ = 1.0 - smoothstep(0.2, 0.45, rain);
@@ -59,6 +73,11 @@ fn iceNoise_(i: i32, q: vec3f, n: i32, px: f32) -> f32 {
 // showed through in patches all over it, and in teeth down its cliffs.
 fn iceEdge_(q: vec3f, p: vec2f, px: f32, summer: f32) -> f32 {
   iceBorder_ = 0.0;
+  // (A wall of it is ice to its foot: its triangles hang from ice down to the ground before it, and the warmth told between the two had half of each clear ice, snow or gravel laid
+  // as on level ground, hung down it in flat panels.)
+  if (iceCut_ >= 0.0 && iceFalls_ > 0.9) {
+    return min(0.0, -9.0 - summer);
+  }
   if (bareIce_ < 0.004) {
     return 0.0;
   }
@@ -129,6 +148,11 @@ fn iceLevel_(n: vec3f) -> vec3f {
 }
 // How much of the pixel is a wall of it, where a glacier ends or a crack is open (I6, I7). `falls`: how steep its land's big forms are.
 fn iceWallThere_(px: f32, falls: f32) -> f32 {
+  // (Followed on by the pixel's own way: all of it but what faces up, where snow lies.)
+  if (iceCut_ >= 0.0) {
+    // (Down in a crack all of it: the snow on each ledge was a white flake.)
+    return max(smoothstep(0.7, 1.3, iceFalls_), smoothstep(0.3, 1.0, iceDown_));
+  }
   // (A glacier's or a crack's alone, which are told; on a world with no water nothing is, and any face so steep is its ice's. By how much steeper than its land's big forms;
   // a crack's, told as little bare as can be, from its very lip; and any so steep that nothing lies on it: a high one makes its big forms steep too.)
   let more: f32 = iceFalls_ - falls;
@@ -137,41 +161,65 @@ fn iceWallThere_(px: f32, falls: f32) -> f32 {
   // (Its border's own step, a metre or so high, is none: it was a row of blue teeth, one to each cell of its mesh.)
   return told * (1.0 - iceBorder_) * (1.0 - smoothstep(8.0, 14.0, px));
 }
-// Its own colour: broken in blocks some 5 by 8 m, each its own tone, slid a little from the next; the years' snows one bed on
-// another, straight, the dust of a dry one a thin grey line, broken here and there; blue where it broke lately, white where the sun has eaten it.
+// Its own colour, by the blocks it is broken in (iceWalls.wgsl), each its own tone, its bed slid a little from the next's; the years' snows one bed on another, straight, the dust of
+// a dry one a thin grey line, broken here and there; blue where it broke lately and where it stands back, white where the sun has eaten it. A crack's: snow at its lip, then blue.
 fn iceWall_(q: vec3f, p: vec2f, px: f32) -> vec3f {
-  // (Cut aslant to all three ways, so that no side of theirs is along one.)
-  let at: vec3f = mat3x3f(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64) * vec3f(p.x, 0.62 * iceHigh_, p.y) / 5.0;
-  let from_: vec3f = floor(at - 0.5);
-  var least: f32 = 9.0;
-  var own: vec3i = vec3i(0);
-  for (var k: i32 = 0; k < 8; k++) {
-    let cell: vec3f = from_ + vec3f(f32(k & 1), f32((k >> 1u) & 1), f32(k >> 2u));
-    let id: vec3i = vec3i(cell);
-    let d: vec3f = abs(at - cell - 0.5 - 0.6 * (vec3f(lookHash_(id, 6081), lookHash_(id, 6082), lookHash_(id, 6083)) - 0.5));
-    let far: f32 = max(d.x, max(d.y, d.z)) + 0.25 * lookHash_(id, 6084);
-    if (far < least) {
-      least = far;
-      own = id;
-    }
-  }
-  let blocks: f32 = 1.0 - lost(px, 5.0);
-  let slid: f32 = blocks * (lookHash_(own, 6085) - 0.5);
+  let at: vec3f = vec3f(p.x, iceHigh_, p.y);
+  let b: IceBlock_ = iceBig_(at - 0.08 * iceOut_);
+  let chip: IceBlock_ = iceChip_(at + 0.4 * iceOut_);
+  let blocks: f32 = 1.0 - lost(px, BLOCK_WIDE_);
+  let chips: f32 = 1.0 - lost(px, CHIP_WIDE_);
+  let own: f32 = fract(b.back * 41.0);
+  let slid: f32 = blocks * (own - 0.5);
   let bed: f32 = (iceHigh_ + 0.045 * p.x + 0.03 * p.y + 1.1 * slid) / 1.35;
   let row: i32 = i32(floor(bed));
   let this_: f32 = lookHash_(vec3i(row, 0, 1), 6086);
   let layer: f32 = (mix(this_, lookHash_(vec3i(row + 1, 0, 1), 6086), smoothstep(0.82, 1.0, fract(bed))) - 0.5) * (1.0 - lost(px, 1.35));
-  let fresh: f32 = blocks * smoothstep(0.62, 0.9, lookHash_(own, 6087));
   let lumps: f32 = iceNoise_(3, q, 6089, px);
-  let eaten: f32 = clamp(0.44 + 0.55 * layer - 0.5 * fresh + 0.7 * iceNoise_(22, q, 6088, px) + 0.4 * lumps, 0.0, 1.0);
+  let crack: bool = iceDown_ > 0.0;
+  // (How white: all of it at a crack's lip, none ten metres down.)
+  let lip: f32 = exp(-max(iceDown_ - 0.6, 0.0) / 3.2);
+  let mine: f32 = select(0.52, 1.15 * lip, crack);
+  let eaten: f32 = clamp(mine + 0.32 * layer + 0.5 * slid + 0.3 * chips * (chip.back - 0.5) + 0.45 * iceNoise_(22, q, 6088, px) + 0.25 * lumps + select(0.14 * iceDown_, 0.0, crack), 0.0, 1.0);
   // (One bed in three or so has its line, 4 to 14 cm thick, each as dark as its year was dry; as wide as a pixel at least, as much paler; a stain in the ice beside it.)
   let dry_: f32 = smoothstep(0.62, 1.0, lookHash_(vec3i(row, 1, 1), 6086));
-  let thin: f32 = mix(0.03, 0.10, lookHash_(vec3i(row, 2, 1), 6086));
+  let thin: f32 = mix(0.03, 0.08, lookHash_(vec3i(row, 2, 1), 6086));
   let seen: f32 = max(thin, 0.75 * px);
   let off: f32 = abs(fract(bed) - 0.5 - 0.10 * lumps);
-  let dust: f32 = dry_ * (0.62 * smoothstep(-0.32, 0.02, lumps) * (thin / seen) * (1.0 - smoothstep(0.5 * seen, seen, off)) + 0.10 * (1.0 - smoothstep(0.04, 0.34, off))) * (1.0 - lost(px, 1.35));
-  let ice: vec3f = mix(vec3f(0.22, 0.50, 0.63), vec3f(0.79, 0.86, 0.90), eaten) * (1.0 + 0.2 * slid);
-  return mix(ice, vec3f(0.30, 0.33, 0.34), dust);
+  let dust: f32 = dry_ * (0.5 * smoothstep(-0.32, 0.02, lumps) * (thin / seen) * (1.0 - smoothstep(0.5 * seen, seen, off)) + 0.10 * (1.0 - smoothstep(0.04, 0.34, off))) * (1.0 - lost(px, 1.35));
+  let ice: vec3f = mix(select(vec3f(0.27, 0.54, 0.65), vec3f(0.10, 0.36, 0.54), crack), vec3f(0.81, 0.88, 0.91), eaten);
+  // (Dark in the gaps between them, some wide, most a line.)
+  let wide: f32 = mix(0.05, 0.4, own * own);
+  let shut: f32 = 0.6 * blocks * (1.0 - smoothstep(0.3 * wide, wide + px, b.gap)) * min(1.0, wide / max(px, 1e-3)) + 0.16 * chips * (1.0 - smoothstep(0.0, 0.07 + px, chip.gap));
+  return mix(ice, vec3f(0.30, 0.33, 0.34), dust) * mix(vec3f(1.0), vec3f(0.30, 0.52, 0.62), min(shut, 0.75));
+}
+// Down in a crack: what light there is came through the ice, blue, then none.
+fn iceDark_(c: vec3f) -> vec3f {
+  if (iceCut_ < 0.0) {
+    return c;
+  }
+  if (iceDown_ <= 0.0) {
+    return c * (1.0 + 0.16 * iceDown_);
+  }
+  let blue: vec3f = mix(vec3f(0.10, 0.42, 0.62), vec3f(1.0), exp(-iceDown_ / 12.5));
+  return c * mix(vec3f(1.0), blue, smoothstep(0.3, 3.0, iceDown_)) * mix(0.025, 1.0, exp(-max(iceDown_ - 2.0, 0.0) / 16.0));
+}
+// How far off its own place what stands in the sun's way is asked for, m, in the eye's axes: out over its lip, or before its wall; and how much of the sun comes to it there.
+fn iceOver_(way: vec3f) -> vec3f {
+  return select(vec3f(0.0), select(-3.0 * way, vec3f(0.0, 1.5 + 1.5 * iceDown_, 0.0), iceDown_ > 0.0), iceCut_ >= 0.0);
+}
+fn iceSunned_() -> f32 { return select(1.0, iceCut_, iceCut_ >= 0.0); }
+// What comes out of its wall besides: lit from inside, by the sun after so much ice, blue the longer its way, and by the sky; the sky again off a face seen from low over it.
+fn iceGlow_(l: Falls_, n: vec3f, look: vec3f) -> vec3f {
+  if (iceCut_ < 0.0 || iceWalled_ <= 0.0) {
+    return vec3f(0.0);
+  }
+  let deep: f32 = mix(0.4, 3.6, smoothstep(0.5, -0.6, dot(n, l.to)));
+  let toward: f32 = max(-dot(look, l.to), 0.0);
+  let dim: f32 = exp(-max(iceDown_, 0.0) / 9.0);
+  let glow: vec3f = exp(-vec3f(1.15, 0.30, 0.22) * (deep + 0.35)) * (0.13 + 0.4 * toward * toward) * smoothstep(-0.02, 0.06, l.to.y) * mix(0.45, 1.0, iceCut_);
+  let low: f32 = pow(1.0 - clamp(dot(n, look), 0.0, 1.0), 5.0);
+  return iceWalled_ * dim * (l.direct * iceHills_ * glow * vec3f(0.55, 0.95, 1.0) + l.ambient * (0.3 * vec3f(0.03, 0.40, 0.62) + 0.3 * low));
 }
 
 // `q`: the planet's point; `p`: the chart's; `lean`: how its big forms lean there, along the chart's axes, a slope (none: not told); `snowed`: how much snow of

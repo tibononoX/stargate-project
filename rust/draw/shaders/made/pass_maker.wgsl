@@ -53,6 +53,7 @@ fn main_() {
   var shape0: vec3f = vec3f(0.0);
   var water0: vec4f = vec4f(0.0);
   var rivers0: vec3u = vec3u(0u);
+  var cut0: u32 = 0u;
   for (var i: i32 = 0; i < 3 + fr.u_zero; i++) {
     if (i >= count) {
       break;
@@ -66,10 +67,13 @@ fn main_() {
       shape0 = lastShape;
       water0 = vec4f(lastWater.xyz, select(-1.0 - mapGravel_, mapGravel_, seaHere_));
       rivers0 = lastRivers;
+      if (iceLip_ && lastWater.x < -60.02) {
+        cut0 = cutPacked_(select(iceCutTo_, iceCutBy_, all(odd == vec2i(0))));
+      }
     }
   }
   if (fine && waterKept()) {
-    o = vec4u(bitcast<u32>(hs[0]), bitcast<u32>(select(hs[0], hs[1], count > 1)), waterOfPiece_(water0) | rivers0.z, 0u);
+    o = vec4u(bitcast<u32>(hs[0]), bitcast<u32>(select(hs[0], hs[1], count > 1)), waterOfPiece_(water0) | rivers0.z | cut0, 0u);
     rivers_ = vec4u(rivers0.xy, 0u, 0u);
     return;
   }

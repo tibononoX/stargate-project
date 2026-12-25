@@ -76,6 +76,21 @@ with its blocks at its foot; a crack 5.6 m wide and 30 m deep, a bridge of snow 
 **What fell belongs to the ground it lies on.** That rubble was turquoise and lit from inside even in the shade of a tower, clean, set on a near black ground it had nothing of. So: more than half of its ground's colour in it,
 the more the smaller; its foot in the ground, raggedly; the ground's dust or snow on its flat tops; most of it small, few large; ice lets light through only where the sun reaches it. The same for the cliff's. Drawn again so, the moon's rubble has the owner's yes (2026-12-25: "Yes, it does", asked whether it belongs to its ground now).
 
+## "Improve them first" (the owner, 2026-12-25)
+
+Asked, on eight pictures of the five as built (cliffs, cracks, towers and blades, lakes, small sticks), whether they go in the game: **"Improve them first"**. None is handed over before the owner's yes. Laid beside the drawings that had their yes:
+
+| Of | What was wrong | What is done |
+|---|---|---|
+| **Cracks** | A lip in saw teeth, walls in flat stripes | Its outline is told once (`rules/iceCracks.wgsl`) to the land and to the pixel: each pixel near one follows its own way in, over the true lip and down to its wall or its floor, whatever the mesh's triangles do. White at its lip, deep blue, then dark; the lip's own shadow down its wall |
+| **Cliffs** | Flat blue striped panels, no depth | Blocks some 5 by 8 m set in and out by up to a metre, smaller ones broken off them, dark gaps between: met by the pixel's own way (`rules/iceWalls.wgsl`), lit and shaded by themselves; paler |
+| **Towers, blades** | Thin, sharp, all alike: crystals | Broad slabs side by side, each of two or three beds slid one on another, the highest broken off aslant (`forms/src/rocks/ways.rs` `slab`); twice the blocks round them |
+| **Lakes** | One flat teal, thin walls | Deep and shallow under the ice, sliding as one walks; white discs of gas in stacks; thicker, brighter walls, wider frost; the sky's own colour mirrored that way |
+
+**Where they may be** (the owner, 2026-12-25, as the improving went on): "ice towers etc should only be in icy biomes, places constantly iced, and not on frozen rivers etc (those towaers take time to exist and can only happen under certain conditions)". So: towers, blades, their blocks, cracks and cliffs only on ice that lasts from year to year, of a glacier, a sheet or an airless world's caps, thick enough to break; never on a river's, a lake's or the sea's, whatever the season; nor on a tongue that has run down into a green valley, whose own land has a warmest month over 4 °C (all of them under 2 °C). One rule, `rules/iceYears.wgsl`, asked by the four; a test holds it (`ice_stands_only_in_icy_land`). So the first cliffs shown, over a green valley, are gone: a tongue thins out there.
+
+What a point tells of a crack or a cliff (how much lower its ice is cut) is kept in the bits its water has no use for on ice (`made/pieces.wgsl` `cutPacked_`); what a pixel met, in its water's word (`made/pass_pack.wgsl` `iceMet_`). No room more is taken on the card.
+
 ## How the frozen lakes are made (I8, begun 2026-12-25)
 
 - **Its rule is one** (`iceNear`, `world/rules/fromHigh.wgsl`: summer, warmth now, depth, floes): the card draws by it, and what one stands on asks it too (`icedAt`, `world/rules/ground.wgsl`). One walked through a
@@ -102,7 +117,7 @@ the more the smaller; its foot in the ground, raggedly; the ground's dust or sno
 ## How the ice cliffs and the open cracks are made (I6 and I7, begun 2026-12-25)
 
 - **Both are the land's own heights**, no thing set on it: walked round, met and fallen into as any ground, drawn from as far as the mesh holds them.
-- **A cliff** (`world/rules/glaciers.wgsl` `glacierEnds_`): a glacier thinned out to nothing at its snout; one in two now ends 13 to 48 m high, in blocks some 18 m wide, each its own height and standing out or back. Before it, on some 2 m of its
+- **A cliff** (`world/rules/glaciers.wgsl` `glacierEnds_`): a glacier thinned out to nothing at its snout; where its land is icy too (above, "Where they may be"), one in two now ends 13 to 48 m high, in blocks some 18 m wide, each its own height and standing out or back. Before it, on some 2 m of its
   valley's fall, what it carried and its blocks, by the towers' own rule (`iceBreaks_`).
 - **A crack** (`world/rules/iceOpens.wgsl`): 5 to 11 m wide, 10 to 32 m deep, no deeper than three quarters of its ice, at most 125 m long, all those of 2 km nearly one way; straight runs of some 14 m with sudden kinks. Both its ends rise to the
   ground: one who fell in walks out by them. In sets where a glacier falls steeply, seldom on a sheet; where there is no air, a low ridge along each side. None within 120 m of the gate.

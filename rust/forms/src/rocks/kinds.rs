@@ -365,7 +365,7 @@ fn law_of(way: Way, family: Family, seed: u32) -> (Law, [f64; 2]) {
         // (Where they stand at all, in crowds: how high, m. Of their blocks, few large, most small.)
         Way::Tower => (Law::Middle { many: pick(55.0, 110.0), size: pick(8.0, 14.0), spread: 0.55 }, [4.0, 40.0]),
         Way::Blade => (Law::Middle { many: pick(110.0, 200.0), size: pick(3.5, 7.0), spread: 0.5 }, [1.6, 18.0]),
-        Way::Block => (Law::Power { many: pick(40.0, 90.0), b: pick(2.1, 2.6) }, [0.3, 3.4]),
+        Way::Block => (Law::Power { many: pick(60.0, 115.0), b: pick(2.0, 2.5) }, [0.3, 3.4]),
     }
 }
 /// The share of the ground under a kind's painted ones, large, middle and small, its things beginning at `floor`: by its law, and by a river's and a
