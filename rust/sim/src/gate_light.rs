@@ -184,11 +184,6 @@ pub struct Dim {
     pub chevrons: f32,
 }
 pub const DIMMED: Dim = Dim { horizon: 0.03, kawoosh: 0.06, chevrons: 0.01 };
-/// How bright each is seen to be, cd/m², from those same numbers: the event horizon calm, the kawoosh at its strongest, a chevron's glass (its big lamp's, m²: half of 28 cm
-/// by half of 18): what the shaders draw them by (`draw/shaders/glows.wgsl`), where the picture holds light.
-pub const SHOWN: [f64; 3] =
-    [HORIZON_CD * DIMMED.horizon as f64 / FLICKER_MAX, KAWOOSH_CD * DIMMED.kawoosh as f64, CHEVRON_CD * DIMMED.chevrons as f64 / (PI * 0.5 * CHEVRON_GLASS[0] * 0.5 * CHEVRON_GLASS[1])];
-pub const CHEVRON_GLASS: [f64; 2] = [0.28, 0.177];
 impl Block {
     /// Its lights dimmed so, their colours and places kept.
     pub fn dimmed(mut self, by: &Dim) -> Block {

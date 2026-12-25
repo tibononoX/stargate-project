@@ -9,6 +9,8 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 - 2026-12-23, choosing this to be planned: "The new light"; of the choices below: "Yes, go with all the recommended choices".
 - The plan's law since 2026-12-17 ([RUST_PLAN](../RUST_PLAN.md), 7): one light, one scene in linear light, one tone at the end.
 - 2026-12-24, with L1 done: "Continue onto the plan until it's done, you have my green light": the steps follow one another with no question before each; the look itself is still shown for a yes at L5.
+- 2026-12-25, of the open gate by day with the switch on, with a clip of the show: "Gate's chevrons and event horizon itself looks too dim during the day (it should clearly emit light and be stronger than this)"; "Don't touch the color of
+  the event horizon itself tho". **Done the same day** ([part 05](15-the-new-light/05-what-each-step-came-to.md), "The open gate by day").
 - 2026-12-14, of the web game's light ([the real sky's plan](../real-sky-plan/07-the-light-where-it-began.md)): "I just want REALISTIC light behavior".
 - 2026-12-20, of the gate ([part 06](06-the-phases.md)): its lights "should be much dimmer than the current webgl version"; "Just make its light behave
   realistically, don't make a special rule for the night, just dim it overall".
@@ -25,6 +27,7 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 | [03-the-steps.md](15-the-new-light/03-the-steps.md) | The steps, what done means for each, hours; how a step is judged by numbers; the 16 views, their figures and times, and how one is taken again; risks and the way back |
 | [04-what-l2a-needs.md](15-the-new-light/04-what-l2a-needs.md) | What the next step needs, by file and function: the switch, the picture, the list's second end, each program's last line, the true way back from the screen's numbers, the traps |
 | [05-what-each-step-came-to.md](15-the-new-light/05-what-each-step-came-to.md) | What each step came to, from L2a on: what was built otherwise than planned, its figures before and after, what stays open |
+| [06-on-the-yes.md](15-the-new-light/06-on-the-yes.md) | What leaves the game on the owner's yes at L5, by file and function, in two commits |
 | [RENDER_TRICKS, sections 15 and 16](../RENDER_TRICKS.md) | What others do and what it costs, with sources: metering, the curves beside ours, mixing in light, smoothing, bloom, bands, HDR screens; one light with a painter's answer, lamps by squares, shade in the air |
 
 ## What was found, in short
@@ -69,7 +72,7 @@ the yes at L5 (8), where 2 and 4 are shown both ways. The steps begin in their t
 |---|---|---|
 | 1 | **The curve**: the game's own, or a published one (ACES, AgX, PBR Neutral, Gran Turismo's) | The game's own, kept again once the owner had seen it beside five others on the game's pictures ("let's just keep our tonemapping then", 2026-12-23). Talked of the same day and not in this plan: a LUT after it, local exposure ([section 15.2](../render-tricks/07-light-in-true-amounts.md)) |
 | 2 | **The sun's glare and the aurora**: their true amount, which is weaker than today's picture by a half to two thirds, or today's strength kept by a number | The true amount, both shown at L5; one number brings today's back |
-| 3 | **The event horizon by day**: its glow alone (300 cd/m²: a dim screen in sunlight), or its glow and the sun and sky it reflects as water does | Glow and reflection: a lit pool at noon, glowing at night |
+| 3 | **The event horizon by day**: its glow alone (300 cd/m²: a dim screen in sunlight), or its glow and the sun and sky it reflects as water does | Glow and reflection: a lit pool at noon, glowing at night. **Changed by the owner on 2026-12-25**, seeing it: its own light alone, at noon twice as strong as it is painted, its colour untouched |
 | 4 | **A bloom at all**: the eye's glare round every lamp, chevron, lava and glint, or none as now | Yes, small, one share for all; shown with and without |
 | 5 | **Edges**: exactly today's (dearer) or a little lighter where a dark thing crosses a bright sky | Today's, if the measure gives it for some 0.1 ms; else the lighter |
 | 6 | **The HUD, the menus and the trip through the gate** stay painted, after the curve | Yes |
@@ -81,8 +84,8 @@ DLSS is not chosen here: it waits on NVIDIA's terms (the owner: "It'll wait"); t
 ## What is still unsure
 
 - Every cost of what is to be built: today's alone is measured ([L1's figures](15-the-new-light/03-the-steps.md#l1s-figures)). The float picture's and the smoothing's decide two of the choices above.
-- **When the old way is taken out** (L5): the suns, which come after, count on this switch to keep today's look until their own yes. They need a number of their own by then (`fr.u_light.y` is
-  left free for it), or the taking out waits for them. To be settled between the two sessions before L5.
+- **When the old way is taken out** (L5): the suns, which come after, count on this switch to keep today's look until their own yes. Proposed to their session on
+  2026-12-25: on the yes the old way goes out, `fr.u_light.x` stays, always 1, and theirs go behind `fr.u_light.y`, with a `--new-suns` of their own.
 - **Between L3a and L5 the plants' answer to the light changes on the switch's new side** ([22](22-how-plants-look/07-on-the-light-and-the-ground.md)): from then on a step's "before" is the step before it, not L3a's pictures.
 - Sources not opened: Hillaire's sky paper of 2020 and Frostbite's two talks (HDR, volumes), id's Doom talk, Persson's clustered shading, the two papers
   behind Intel's rays, Uchimura's curve of 2017, Blender's pages on AgX. What rests on them is marked in RENDER_TRICKS.

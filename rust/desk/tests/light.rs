@@ -22,12 +22,23 @@ fn apart(a: &[u8], b: &[u8]) -> (f64, u8) {
     (each().map(f64::from).sum::<f64>() / a.len() as f64, each().max().unwrap_or(0))
 }
 
-/// How wide that glass sees, degrees.
-const NARROW: f32 = 7.0;
+/// How many hours before that dusk it is noon.
+const NOON: f64 = 4.3;
+/// How many hours after that dusk the sun is at its reddest: the ring was plain then (4 % of the picture's numbers darker for the sun in the eye, by 31 at the most).
+const LOW: f64 = 0.9;
 
 /// How many of its numbers are darker than the other's by more than the noise.
 fn darker(a: &[u8], than: &[u8]) -> usize {
     a.iter().zip(than).filter(|(x, y)| x.saturating_add(3) < **y).count()
+}
+
+/// The light the screen gives in the middle of a picture, red, green and blue, where `by` is not near white there: the open gate's pool, its glints left out.
+fn lit(p: &[u8], by: &[u8]) -> [f64; 3] {
+    let mut sum = [0.0; 3];
+    for i in (120..240).flat_map(|y| (240..400).map(move |x| 4 * (640 * y + x))).filter(|i| by[*i] < 150) {
+        sum.iter_mut().zip(&p[i..]).for_each(|(s, v)| *s += (f64::from(*v) / 255.0).powf(2.2));
+    }
+    sum
 }
 
 /// Turned as a window turns it: once the programs of that end are made.
@@ -46,13 +57,30 @@ fn turned(card: &Card, pool: &Pool, scene: &mut Scene, on: bool) {
 fn the_light_is_given_to_the_screen_at_the_end() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 4.0, 1.7, 180.0, -14.0], hour: Some(16.3), now: Some(1_765_000_000_000.0), clear: true, ..From::default() };
+    let from = From { place: [0.0, 4.0, 1.7, 180.0, -14.0], hour: Some(16.3), now: Some(1_765_000_000_000.0), clear: true, dialled: Some(20_000.0), ..From::default() };
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(1_700_000_203), &from, ([640, 360], common::PLAIN), trust).expect("a world");
     scene.smoothing().edges = Edges::Off;
+    // (The open gate at noon, he faces it: it gives off its own light, half as much again as today's painting of it at the least, and its colour stays what it was. The
+    // owner, 2026-12-25: "it should clearly emit light"; "Don't touch the color of the event horizon itself tho".)
+    let away = f.at;
+    (f.at.yaw, f.at.pitch) = (away.yaw + std::f64::consts::PI, 0.0);
+    f.later(-NOON);
+    f.settled(&card, &pool, &mut scene).expect("settled");
+    let today = desk::bench::picture(&card, &mut scene).expect("today's");
+    turned(&card, &pool, &mut scene, true);
+    let new = desk::bench::picture(&card, &mut scene).expect("the new light's");
+    turned(&card, &pool, &mut scene, false);
+    let [was, is] = [lit(&today, &today), lit(&new, &today)];
+    let share = |c: [f64; 3]| c.map(|v| 100.0 * v / c.iter().sum::<f64>());
+    println!("the open gate at noon: {:.2} times today's light, its colours {:.0?} of a hundred for {:.0?}", is[1] / was[1], share(is), share(was));
+    assert!(is[1] > 1.5 * was[1] && was[1] > 1.0, "the open gate by day gives off its light");
+    assert!(share(is).iter().zip(share(was)).all(|(a, b)| (a - b).abs() < 3.0), "the event horizon's colour is not touched");
+    f.later(NOON);
+    f.at = away;
     // (With the whole sun in the view, its glare is what differs: 2.7 of 255.)
     // (The eye's own glow round what is brighter than the screen shows is what the new light adds: by itself, below.)
     scene.glow_as(0.0);
-    for (name, later, lit, glare, most) in [("dusk but for the sun in the eye", 0.0, false, false, 0.25), ("dusk", 0.0, false, true, 4.0), ("night", 5.0, true, true, 0.1)] {
+    for (name, later, lit, glare, most) in [("dusk but for the sun in the eye", 0.0, false, false, 0.25), ("dusk", 0.0, false, true, 4.0), ("night", 5.0 - LOW, true, true, 0.1)] {
         f.later(later);
         scene.hide(Layers::ALL.with(Layer::SunInTheEye, !glare));
         f.torch.lit = lit;
@@ -92,23 +120,17 @@ fn the_light_is_given_to_the_screen_at_the_end() {
         assert_eq!(darker(&glowing, &new), 0, "{name}: darker for its glow");
         scene.glow_as(0.0);
         if later == 0.0 && glare {
-            // (Straight at it through a narrow glass: the ring was a degree or so round it.)
-            let (at, wide) = (f.at, 2.0 * f.wide().atan().to_degrees());
-            let [x, y, z] = f.over.light.hour.sun.at;
-            f.widen(NARROW);
-            (f.at.yaw, f.at.pitch) = ((-x).atan2(z), (-y).asin());
+            f.later(LOW);
             f.settled(&card, &pool, &mut scene).expect("settled");
             let new = desk::bench::picture(&card, &mut scene).expect("the sun in the eye");
-            scene.hide(Layers::ALL.with(Layer::SunInTheEye, false));
+            scene.hide(Layers::ALL.with(Layer::SunInTheEye, true));
             f.settled(&card, &pool, &mut scene).expect("settled");
-            let after = desk::bench::picture(&card, &mut scene).expect("without the sun in the eye");
-            let (_, most) = apart(&new, &after);
-            println!("{name}: {most} at the most for the sun in the eye; {} numbers darker for it", darker(&new, &after));
-            assert!(most > 20, "{name}: the sun is in the view");
-            assert_eq!(darker(&new, &after), 0, "{name}: darker for the sun in the eye");
+            let without = desk::bench::picture(&card, &mut scene).expect("without the sun in the eye");
+            let (_, most) = apart(&new, &without);
+            println!("a sun going down: {most} at the most for the sun in the eye; {} numbers darker for it", darker(&new, &without));
+            assert!(most > 20, "the sun is in the view");
+            assert_eq!(darker(&new, &without), 0, "darker for the sun in the eye");
             scene.hide(Layers::ALL);
-            f.widen(wide);
-            f.at = at;
         }
         turned(&card, &pool, &mut scene, false);
     }

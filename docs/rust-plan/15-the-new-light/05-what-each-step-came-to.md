@@ -27,7 +27,7 @@ Built on 2026-12-24.
 
 ## L2c. What glows, in true amounts
 
-Built on 2026-12-24.
+Built on 2026-12-24. **Its amounts are changed since, on the owner's word**: "The open gate by day", at the end of this page. What follows is what it was.
 
 - **One table of numbers**: the event horizon (206.9 cd/m² calm), the kawoosh (600), a lamp's glass (38.5) are drawn by what they cast on the land (`draw/shaders/glows.wgsl`; a test in `sim/tests/gate_light.rs`
   holds the two together). The painting still tells the colours and which part is brighter.
@@ -67,7 +67,7 @@ At `14512fe5` (2026-12-24), against the game at `a0d3b188`. Of 255, on the mean;
 | 01-gate | 0.37 | 59 | +0.32 | 0.260, 0.263 | the chevrons dimmer by day, a halo round what glints |
 | 03-dusk | 0.44 | 47 | +0.38 | 0.264, 0.264 | the glow of the sky by the sun |
 | 05-kawoosh | 0.72 | 136 | +0.51 | 0.092, 0.089 | its rim, which was cut at the screen's white |
-| 06-horizon | 4.39 | 166 | −3.61 | 0.257, 0.246 | a lit pool by day in place of a lamp, as the owner settled |
+| 06-horizon | 4.39 | 166 | −3.61 | 0.257, 0.246 | a lit pool by day in place of a lamp, as the owner had settled (changed since) |
 | 07-wood | 0.55 | 21 | +0.53 | 0.292, 0.292 | the sky's glow between the crowns |
 | 08-mountains | 0.58 | 28 | +0.28 | 0.028, 0.031 | the limb's air over the sky |
 | 13-lava | 1.36 | 45 | +1.33 | 0.435, 0.424 | the glow round it |
@@ -136,7 +136,8 @@ Built on 2026-12-24, all of it with the switch on alone. Before and after: eight
 - **What a fresh reading found**, mended before it was handed over: the jumper's programs kept asking an empty sun's picture after the edges or the size changed; the near shade on a jumper that flies came and went
   (it is eased in once it stands: a moving one has the wide picture's shade alone); who sits in a shut cabin was lit at his edges by the sun outside; leaves let the sun through in a hill's shade; ice and wet ground
   still mirrored an open sky under crowns.
-- **The pink ring's test held nothing** (found by putting the old sum back: it passed, as world 3000's sun is not red). It has its own world now, a red sun low in an open sky.
+- **The pink ring's test held nothing** (found by putting the old sum back: it passed, as world 3000's sun is not red; then twice more, at a red
+  sun still too high). It looks at that sun an hour later now: with the old sum 4 % of the picture's numbers are darker for the sun in the eye, by 31 at the most; with ours none.
 - **Left as it is**: a parked jumper loses its near shade for some frames when the chart is laid anew under the eye (every 1,500 m).
 - **Not touched**: how many tones grass, people and the gate are lit in. That is their look, not a gap: it changes on the owner's word only.
 
@@ -152,7 +153,48 @@ Built on 2026-12-24 (`sim/src/lamps.rs`, `world/rules/falls/lamps.wgsl` `lampsNe
 - **Held by tests**: a place asks every lamp that reaches it, and none that does not is asked for more than its box; where a light ends none is seen to; one that shows nothing asks for nothing.
 - **Thirty fires round the gate** all light (`fires=30` in a list of views): 24,750 of 40,000 places lit, 17 lamps asked of each and not 30. Nothing in the game burns yet but the gate: the fires are for whoever makes some.
 - **Where today's lists sufficed, the same picture**: the kawoosh, the open gate and the cabin by night differ from L3b's by the ground under the crowns alone, which is L3b's.
-- **What it costs**: COST
+- **What it costs** (2560 x 1440, the card's time): by the gate shut, at its kawoosh and open, 10.3, 11.9 and 13.3 ms with L3b, 10.3, 12.2 and 13.0 with it: nothing one can tell from the noise. Thirty fires: 0.7 ms
+  in an open land, 1.9 in a wood.
 - **What a fresh reading found**, mended: two axes changed over where the sorting pass asked the boxes; the fires of a world went on into the next; the gate's reach could be told as "off"; with the switch off the
   reach was told a hair otherwise.
-- **Molten rock's lamps** are not of it: the Rust game never fills them (the web game's `lavaLight.ts` was not carried over): a ticket.
+- **Molten rock's lamps** are not of it: the Rust game never fills them (the web game's `lavaLight.ts` was not carried over): ticket 154.
+
+
+## L4a. Shade in the air between peaks
+
+Built on 2026-12-25 ([the land's shadow](../../../rust/docs/systems/the-lands-shadow.md), "The far air's own"), with the switch on, in flight alone.
+
+- **A second picture of the land's shade**, 2,048 points a side, wider and coarser than the ground's (100 to 1,000 km), of the pieces that are there, by the star; drawn again as one goes, as the sun turns, as pieces come.
+- **Each step of the far air's sum** loses the star's own light by as much as the land shades of it, asked at four places along the step (at one for a far tree). What the air scatters a second time stays: a valley's
+  air is never black.
+- **What it does** (2.5 km over the mountains of view 8, the sun lower and lower): nothing by day; 0.2 of 255 on the mean and 11 at the most two hours before the night; 1.3 and 17 as its last
+  light is on the peaks; nothing once it has set for all the air in sight. The valleys go dark and blue under the ridges' haze, softly, by the valleys' own shapes.
+- **How high over the ground it is asked** was chosen of three by picture: the far air's table has a row each 800 m, and a pixel of the land lies between two. Asked as high as the upper one, the shade of a valley was
+  all but lost; at its own height, the lower one is under the ground and shades it by day; half a row up keeps two thirds of it.
+- **None with the sun high** (it goes from 20 degrees up to 45): hills shade little air by then, and the table's ways, some 4 degrees apart, run into the hill beside what they are for, whose inside is all shade.
+- **What it costs**: COST4
+- **What a fresh reading found**, mended: the pieces made last stayed as they were half come, for as long as one hovered; back in a world left, its air could be all shade for a moment; drawn four times a second in fast
+  flight for pieces it does not hold; drawn for nothing where there is no air; a test that no longer compiled.
+- **Held by a test**: once nothing is owed, all its pieces are in their own shape, it is not drawn again while nothing moves, and a scene that had none is given it at once.
+
+
+## The open gate by day
+
+The owner, 2026-12-25, of L2c's gate, with a clip of the show: "Gate's chevrons and event horizon itself looks too dim during the day (it should clearly emit light and be stronger than this)"; then "Don't touch the
+color of the event horizon itself tho".
+
+- **What was wrong**: by day each lamp was drawn by the little it casts (their dimming of 2026-12-20), so the pool was lit water, a dull blue with grey glints; and that went against [LOOK_RULES](../../LOOK_RULES.md):
+  it gives off its own light, never lit from outside.
+- **Now** (`draw/shaders/glows.wgsl`): as bright as it is painted, by night as before; twice that by day (`BY_DAY_`); nothing from outside on it. The same for the kawoosh, the chevrons, the DHD's keys and dome. What
+  they cast on the land is not touched.
+- **Twice, by their clip**: its sand in the sun is as bright as Chulak's (0.098 of the screen's light and 0.097), so the pools can be held side by side, from the middle to the rim:
+
+  | | Middle | | | Rim |
+  |---|---|---|---|---|
+  | The show | 0.50 | 0.38 | 0.23 | 0.09 |
+  | L2c's | 0.16 | 0.09 | 0.03 | 0.02 |
+  | Today's | 0.56 | 0.30 | 0.11 | 0.05 |
+  | 1.6 times | 0.65 | 0.39 | 0.17 | 0.08 |
+  | 2.5 times | 0.74 | 0.46 | 0.22 | 0.11 |
+
+- **Its colour**: the shares of red, green and blue in the pool's light are today's within 2 of a hundred, ring by ring (L2c's were off by up to 6). Held by a test, with its strength (`desk/tests/light.rs`).

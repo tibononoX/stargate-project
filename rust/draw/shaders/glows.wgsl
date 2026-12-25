@@ -1,24 +1,20 @@
 //! uses: bound, made/blocks, made/globe
 
-// What glows, in true amounts (docs/rust-plan/15-the-new-light, step L2c), where the scene's picture holds light: the event horizon, its foam, the kawoosh, the gate's
-// chevrons, its DHD's keys and its dome. How bright each is on the whole, cd/m2: the numbers its light on the land is worked out from (sim/src/gate_light.rs `SHOWN`,
-// which holds these to them).
-const HORIZON_CD_: f32 = 206.9;
-const KAWOOSH_CD_: f32 = 600.0;
-const LAMP_CD_: f32 = 38.5;
-// How bright each is on the whole as it is painted, in the eye's own units: the light that is shown so (`painted`; measured on the game's pictures, 2026-12-24, their
-// whites held as below).
-const HORIZON_PAINTED_: f32 = 0.303;
-const KAWOOSH_PAINTED_: f32 = 1.216;
-const LAMP_PAINTED_: f32 = 0.73;
+// What glows, where the scene's picture holds light (docs/rust-plan/15-the-new-light): the event horizon, its foam, the kawoosh, the gate's chevrons, its DHD's keys
+// and its dome. Each is seen as it is painted, by night as by day: the eye that looks at it has settled to it. And by day it is stronger still, to stand out in the
+// sun as the show's does (the owner, 2026-12-25, of these lamps told as bright as they light the land: "it should clearly emit light and be stronger than this"). Its
+// colours are its painting's, whatever the light round it. What it casts is another number, dimmed on their word (sim/src/gate_light.rs `DIMMED`).
+// (Measured on their clip of the show, 2026-12-25: its pool beside sand in the sun, from the middle to the rim, against ours beside the same.)
+const BY_DAY_: f32 = 2.0;
+// From how bright a view on the eye is by day, cd/m2, and from which on wholly.
+const DUSK_CD_: f32 = 3.0;
+const DAY_CD_: f32 = 300.0;
 
-// How much of its painting's light a lamp of so many cd/m2, painted as bright as `mean` on the whole, gives the eye as open as it is now. By day it is what it is, next to
-// nothing in the sun. By night it is seen as it is painted, and no more: the eye that looks at it has settled to it, and each part of an eye settles by what it sees.
-fn lampSeenAs_(mean: f32, cd: f32) -> f32 {
-  let x = cd / max(fr.u_adapted.y, 1e-6) / mean;
-  return x / sqrt(1.0 + x * x);
+// How many times its painting's light a lamp gives this eye.
+fn lampStrong_() -> f32 {
+  return mix(1.0, BY_DAY_, smoothstep(log(DUSK_CD_), log(DAY_CD_), log(max(fr.u_adapted.y, 1e-6))));
 }
 // Its light where it is painted so. (White held a little under, as `paintedOver` has it.)
-fn glows_(painted_: vec3f, mean: f32, cd: f32) -> vec3f {
-  return painted(min(painted_, vec3f(0.98))) * lampSeenAs_(mean, cd);
+fn glows_(painted_: vec3f) -> vec3f {
+  return painted(min(painted_, vec3f(0.98))) * lampStrong_();
 }

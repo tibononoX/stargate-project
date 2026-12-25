@@ -107,7 +107,7 @@ Taken at `b0fd4c57`, on the owner's card, 2560 × 1440. A second run of the same
 | The float picture costs the default game time before the owner has said yes | Measured first, in L2a. If over some 0.3 ms: the old end keeps its 8-bit picture and the programs that draw into the scene get a second pipeline, at the price of their compiling |
 | A number past the ceiling or below 0 spreads through the bloom and the kept picture as black or white squares | The one function every program ends with; a test; the bloom's first halving weighted |
 | Edges and twigs change weight | The smoothing through today's own numbers, if its time allows; view 7 |
-| What glows is too dim by day or too bright at night | Its amounts are the owner's own of 2026-12-20, in one place; the horizon lit as water; views 5, 6 and 15 |
+| What glows is too dim by day or too bright at night | It was, by day (the owner, 2026-12-25): it is drawn as it is painted, twice that by day, one number (`glows.wgsl` `BY_DAY_`); views 5, 6 and 15 |
 | The made shaders are written again by the translator over a change | It cannot run any more, and must not be tried: it deletes them first ([part 01](01-what-there-is.md)). Every change to a made text goes in by `lean.mjs`, or the module leaves `made/` |
 | Sessions that change the ground's and the plants' programs at the same time | L2a changes what two functions give, not those files ([part 04](04-what-l2a-needs.md), 10); L3a, which moves their answers, begins with both told |
 | Another session adds a program meanwhile that tones by itself | The rule in the shaders' page from L2a on: a new program ends in the one function; the text test |

@@ -86,6 +86,7 @@ Players whose graphics card doesn't draw the scene keep the SVG gate and its fla
 
 - Water lit from behind its middle, as in the show: solid white glints scattered over it, merging in the middle, small and close along the ring, where it curves away; soft
   steel blues measured in the clips. Calm, no rings: only what touches it makes some.
+- **By day it clearly gives off light, and so do the chevrons** (the Rust game; the owner, 2026-12-25, with a clip of the show): stronger by day than by night, never dulled by the sun, its colour untouched.
 - Its back kills, in the 2D game and in 3D. In 3D it is a little see-through from behind once calm, never while it is deep water (`seeThrough`, vortex.ts `clearAt`).
 - **In 3D it is a real sheet held by the ring** (gateWorld.ts `SHEET`, vortex.ts `bendAt`): drawn out to the kawoosh, then swinging back, its ripples and its wave standing on
   it, and its calm water's waves, the very ones its picture draws: one function for both (`CALM_WATER`, `TOUCHED`), as high as the editor's "Waves in 3D" (`relief`). Where its
