@@ -101,6 +101,8 @@ impl Voiced for nights::Voice {
             nights::Voice::Frog => "frog",
             nights::Voice::Owl => "owl",
             nights::Voice::Nightjar => "nightjar",
+            nights::Voice::Cicada => "cicada",
+            nights::Voice::Grasshopper => "grasshopper",
         }
     }
     fn nature(self) -> nights::Nature {

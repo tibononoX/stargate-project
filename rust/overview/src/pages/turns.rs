@@ -5,7 +5,7 @@ use egui::{Align2, Color32, Painter, Rect, ScrollArea, Sense, Stroke, StrokeKind
 use ui::look::{self, UNIT};
 
 use super::{Asked, Shown, computer, issues::at_right, jobs, line, past};
-use crate::clock::{near, nearly, now, since};
+use crate::clock::{between, near, now, since};
 use crate::parts::{ALL, OPEN, Shape, YOURS, bar, columns, counting, fading, filled, heading, laid, row, say, tip, under};
 use crate::read::guess::whole;
 use crate::read::turns::Mode;
@@ -216,14 +216,14 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
     let left = inside.left() + jobs::ROOM * UNIT;
     // (The same room for the words whatever the time is, or they would move as it counts.)
     let two = r.height() >= CARD * UNIT - 1.0 && !s.timing;
-    // (Their second row stands beside "for 14min 15s (estimated)".)
-    let words = inside.right() - left - if two { 12.2 } else { 9.4 } * UNIT;
+    // (Their second row stands beside "for 10 to 35min (estimated)".)
+    let words = inside.right() - left - if two { 13.0 } else { 9.4 } * UNIT;
     let doing = laid(p, &s.doing, look::strong(1.12), look::WHITE, words, if two { 2 } else { 1 });
     let below = say(p, pos2(left, inside.top()), doing);
     let second = inside.top() + 1.6 * UNIT;
     // (Past its guess it is reckoned anew: the bar is never full of one that goes on.)
     let long = s.usual.map(|ms| whole(near(ms), ran));
-    p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, long.map_or(String::new(), nearly), look::read(0.95), look::SECOND);
+    p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, s.usual.map_or(String::new(), |ms| between(ms, ran)), look::read(0.95), look::SECOND);
     let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.right() - left - 14.0 * UNIT, 1);
     say(p, pos2(left, second.max(inside.top() + below + 0.1 * UNIT)), who);
     if s.timing || s.kept {

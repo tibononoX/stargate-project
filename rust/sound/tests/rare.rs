@@ -5,7 +5,7 @@ use base::glam::Vec3;
 use rules::environment::{Biome, Season};
 use rules::system::Life as Lives;
 use sound::RATE;
-use sound::beds::{BARE, Land, Of, Patch};
+use sound::beds::{BARE, Land, Of, Patch, Water};
 use sound::clips::{Clips, loudest};
 use sound::covers::COVERS;
 use sound::ears::{Ears, HEADS};
@@ -15,7 +15,7 @@ use sound::loudness::{NOMINAL, Range};
 use sound::made::Gen;
 use sound::mixer::Order;
 use sound::own::Own;
-use sound::place::{EARTH, Nothing};
+use sound::place::{Around, EARTH, Met, Nothing, Trees};
 use sound::rare::{ALL, Event, OF_COVERS, Rare, nature};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::{BREEZE, Spot};
@@ -71,21 +71,26 @@ impl Land for All {
 }
 /// What happens in so many seconds of a land all of one cover: when, what, how far off.
 fn seen(cover: u8, m: &Moment, lives: Lives, seconds: f64) -> Vec<(f64, Event, f32)> {
+    let all = all_of((Biome::Forest, 5 + u32::from(cover)), &All(cover), &Nothing, m, lives, seconds);
+    all.into_iter().map(|(t, e, at)| (t, e, at.length())).collect()
+}
+/// The same of any land, on a world of a biome and a seed: when, what, where from the ear.
+fn all_of((biome, seed): (Biome, u32), land: &dyn Land, around: &dyn Around, m: &Moment, lives: Lives, seconds: f64) -> Vec<(f64, Event, Vec3)> {
     let (tx, mut rx) = rtrb::RingBuffer::<Order>::new(4096);
     let mut h = Hearing::new(tx, Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()));
     h.heard_by(&Own::game());
-    h.world(&World { biome: Biome::Forest, variant: None, lives, habitability: 0.8, seed: 5 + u32::from(cover) });
+    h.world(&World { biome, variant: None, lives, habitability: 0.8, seed });
     let l = Listener { at: [0.0, 1.7, 0.0], ahead: [0.0, 0.0, -1.0], top: [0.0, 1.0, 0.0], up: [0.0, 1.0, 0.0], air: EARTH };
     let spot = Spot { breeze: BREEZE, high: 1.7, rough: 0.03, rise: 0.0, from: Vec3::ZERO };
-    let (mut all, mut last): (Vec<(f64, Event, f32)>, Option<u32>) = (Vec::new(), None);
+    let (mut all, mut last): (Vec<(f64, Event, Vec3)>, Option<u32>) = (Vec::new(), None);
     for k in 0..(5.0 * seconds) as u32 {
         let t = 0.2 * f64::from(k);
-        h.beat(t, &l, &Nothing, &All(cover), m, &spot);
+        h.beat(t, &l, around, land, m, &spot);
         while rx.pop().is_ok() {}
         let was = last;
         for s in h.told().iter().filter(|s| ALL.into_iter().any(|e| nature(e).name == s.row.name) && was.is_none_or(|l| s.id > l)) {
             let (Some(e), Place::At(at)) = (ALL.into_iter().find(|e| nature(*e).name == s.row.name), s.place) else { panic!("{s:?}") };
-            all.push((t, e, at.length()));
+            all.push((t, e, at));
             last = Some(s.id);
         }
     }
@@ -127,4 +132,44 @@ fn ice_cracks_in_the_cold_and_nothing_flies_up_where_nothing_lives() {
     let (woods, still) = (seen(4, &when(4), Lives::Complex, 7200.0), seen(4, &when(4), Lives::None, 7200.0));
     let wings = |all: &[(f64, Event, f32)]| all.iter().filter(|a| a.1 == Event::Wings).count();
     assert!(wings(&woods) > 3 && wings(&still) == 0 && still.len() > 10, "{} and {} wings", wings(&woods), wings(&still));
+}
+
+/// Trees a good way apart: one each 40 m; or none.
+struct Grove(bool);
+impl Around for Grove {
+    fn ray(&self, _: Vec3, _: Vec3, _: f32) -> Option<Met> {
+        None
+    }
+    fn ground(&self, _: f32, _: f32) -> Option<f32> {
+        Some(-1.7)
+    }
+    fn tree(&self, at: [f32; 2], within: f32) -> Trees {
+        let [x, z] = at.map(|v| 40.0 * (v / 40.0).round());
+        if self.0 && (x - at[0]).hypot(z - at[1]) < within { Trees::Tree(Vec3::new(x, -1.7, z), 16.0) } else { Trees::None }
+    }
+}
+struct Lake;
+impl Land for Lake {
+    fn at(&self, _: f32, _: f32) -> Patch {
+        Patch { water: Water::Lake, of: Of::Cover(9), ..BARE }
+    }
+}
+/// A tree's own happens at a tree that stands there, as far off as it does, or not at all; no stone rolls on a lake; where no Earth's kind lives no wing beats.
+#[test]
+fn each_happens_where_it_can() {
+    let trees = |e: &Event| matches!(e, Event::Branch | Event::Cone | Event::TrunkGroan | Event::SnowSlide);
+    let m = Moment { wind: 4.0, ..when(4) };
+    let heard = |biome: Biome, land: &dyn Land, around: &dyn Around| all_of((biome, 9), land, around, &m, Lives::Complex, 7200.0);
+    let there = heard(Biome::Forest, &All(4), &Grove(true));
+    let at = there.iter().filter(|(_, e, _)| trees(e)).collect::<Vec<_>>();
+    println!("{} in two hours in a grove, {} of its trees'", there.len(), at.len());
+    assert!(at.len() > 5);
+    for (_, e, p) in at {
+        let off = |v: f32| (v / 40.0 - (v / 40.0).round()).abs() * 40.0;
+        assert!(off(p.x) < 0.1 && off(p.z) < 0.1 && p.length() > 0.89 * nature(*e).far[0], "{e:?} at {p:?}");
+    }
+    assert!(heard(Biome::Forest, &All(4), &Grove(false)).iter().all(|(_, e, _)| !trees(e)));
+    assert!(heard(Biome::Desert, &Lake, &Grove(false)).is_empty(), "a stone on a lake");
+    let strange = heard(Biome::Fungal, &All(4), &Grove(true));
+    assert!(strange.is_empty(), "{strange:?}");
 }
