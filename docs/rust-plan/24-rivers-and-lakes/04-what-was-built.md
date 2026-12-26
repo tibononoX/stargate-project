@@ -30,12 +30,58 @@ The short steep climbs (part 2, "cause not found") were 2, 4 and 6, and brooks t
 
 (The one of 0.6 m is the walk's: at a confluence it turned from one river up into the other.)
 
-**How far the tiles' own land lies under a river's line**, where one crosses it: on world 3000 by over 0.5 m in 1.1 % of the cells, 3 m in 0.5 %, 10 m in 0.3 %, 30 m in 0.2 %; on world 66 in 0.2, 0.1, 0.1 and 0.0 %. So the tile's rule need not fill as it cuts; the near land lays up what is left (`laidUp_`). In the hollows of lakes with no way out it is 85 % of the cells, half of them by over 10 m: RW2's.
+**How far the tiles' own land lies under a river's line**, where one crosses it: on world 3000 by over 0.5 m in 1.1 % of the cells, 3 m in 0.5 %, 10 m in 0.3 %, 30 m in 0.2 %; on world 66 in 0.2, 0.1, 0.1 and 0.0 %. So the tile's rule need not fill as it cuts; the near land lays up what is left (`laidUp_`). In the hollows of lakes with no way out it was 85 % of the cells, half of them by over 10 m: mended by RW2.
 
 **Dikes**: fewer than before by the water, more a kilometre off, where a greater river's valley lies by. The land's lower side lies under the water by over 5 m, 300 m off its banks, in 1.7 % of the places on world 3000 (3.0 % before) and in 0.7 % on world 66 (1.0 %); 1,000 m off in 7.6 % (5.5 %) and 8.2 % (3.4 %).
 
 **The land is as hilly as it was**, though one place is flatter now and another steeper: how far its heights lie off their mean (rms), within 1, 4 and 15 km of places spread over the land, was 28, 59 and 91 m on world 3000 and is 29, 59 and 84 m; on world 66 29, 69 and 106 m, now 31, 66 and 103 m (314 and 142 places).
 
+**What it costs** (timing turns, 2026-12-26, RTX 4060 Ti, 2560 × 1440, world 3000). The rules themselves nothing: the same land drawn with and without them at five places, 0.03 ms apart at the most (`--tries`). What stands in view changed with the land: over eleven river places seen from 150 m up, the land takes the card 10.3 ms on average for 9.3 before, none over 14.5; two of them 3 to 4 ms more, trees and ground where a bare wall filled the view. Flying low (120 m up, 60 m/s): 17.9 to 18.1 ms a beat along one river for 17.8 to 18.3, 14.9 to 15.7 along another for 10.4, the same trees. A square is made as fast as before (its lists 0.4 to 1.6 ms, its rule 3.1 to 5.2); a world is ready to stand on half a second later (1.3 s for 0.8), each river's bed asked of its land.
+
 **The streams' own test** (`beside.rs` `no_stream_goes_over_another`, 268 cells of world 3000's map, 27,609 streams' ends): 123 end in none, 24 where none is told; 137 hang over another's valley by over 3 m (988 before the ninth), 36 by over 10 m.
 
 **For RW2**: nothing of the above. **For RW3** (its fall, its speed): a river's bed is now straight between its piece's ends as `Chord` has them (`bed_a`, `bed_b`), four pieces a map's cell; a piece's fall over its length is its slope, no more to be worked out from the land. **For RW5**: the beds that come down by hundreds of metres within a cell are where falls and rapids belong: `Beds::new` knows each one (what it took off).
+
+## RW2, no river up a dry hollow (2026-12-26)
+
+**What was wrong**: a hollow is flooded to its rim first, and each place's water sent that way. Where the air takes more than comes in, the lake shrinks and has no way out, but its dry land kept its ways: up to the rim, as wide a river as all that came in, on beds level with the lake.
+
+**Now** the hollow's dry land is drained again once its lake has shrunk (`map/water.rs` `turns`): from the lake's shore outward, each place to the lowest beside it nearer the lake; what flows and what is carried is added again on the way down, and ends in the lake. A lesser hollow on the way is filled level with its way out, as rivers do. These rivers have beds of their own (`map/valleys.rs` `cut`), no more level with the lake.
+
+**Each river runs on to its water.** It ended where it left its last cell of the map, halfway to the lake's: some 50 km short of a lake that had shrunk; seen from orbit, in a pool in its own valley, dry land between it and the lake. On world 3000 300 of 338 rivers into lakes with no way out ended on dry land, and 74 of 84 into the others. Now it goes on to the middle of the lake's cell, under its water, as a river already did past its mouth into the sea (`tiles/chords.rs` `Cutter::chords`, its beds `tiles/beds.rs`): down with the land, at the lake's level where the lake begins; of a lake gone dry, to its lowest ground.
+
+**No stream left over its ground there.** Three things lowered the land once its streams were laid, and cut it from under them: the old shorelines' steps, up to 60 m high, a megaflood's channels, and the lake's own hollow. Each now fades out towards the bed of the stream whose valley a place is in (`rules/tile.wgsl` `letCut_`, `filledAt`, `markedAt`): the steps stay on the slopes. Where the stream is down at its lake's level its banks go under with the rest: it ran on for kilometres through the shallows on a spit of its own. In these hollows the tiles' land lies under a river's line by over 0.5 m in 1.2 % of the cells for 82 % before, by over 10 m in none for 77 %. Lakes to look at: `rivers <threads> <world> lakes` (`world/examples/rivers`) lists them.
+
+Held by `tests/closed_lakes.rs` over six worlds: 400 such lakes, 7,514 places of dry land in their hollows, 1,886 of them filled; no river goes over a rim, none ends on dry land, no bed lies under the next one down. On the map as it was it failed at the first lake asked: a river from 819 m up to 840.
+
+`tests/rivers.rs` `every_river_reaches_its_lake` holds that all 732 of world 3000's rivers that end in a lake go on to its middle, at its level, never climbing nor stopping on the way; `no_stream_is_left_over_its_ground`, that round 24 of them in hollows with no way out hardly a stream lies over 3 m above its ground, and that the land there is a number everywhere (a cut of nothing beside a stream's very bed made none, a dark square some 5 km wide in a river, till it was seen from above).
+
+**For RW6** (lakes' shores): every river now reaches its lake's shore, wherever that is laid: a mouth belongs where its line first meets the level. The river out of a lake still begins half a map's cell from it.
+
+## RW3, a river tells how it runs (2026-12-26)
+
+Nothing is seen of it yet, and no land moved. For any place, `Ground::runs` (`worlds/ground.rs`) answers with the river nearest it (`Runs`): how far off its middle, which side of it, how deep, its fall, its speed, how far its water has still to go, how tight its bend is and which bank is the inside.
+
+- **How far along** is told as how far is left to go, to the sea or to the middle of a lake with no way out, through the lakes on the way: so it is one number from a stream into its river and on, with no jump where they meet. The map's rivers' once a world (`tiles/beds.rs` `to_go`), a stream's from the nearest place on the one it joins (`tiles/twigs.rs` `lay`), kept in each piece (`Chord::far`). Where a lower stream cuts one in two, the upper part may jump by some hundred metres.
+- **Its fall** is its piece's, end to end. Kept with the distance, a number a river, in a new kind of the map's squares (`TileNumbers::runs`, `tileRivers.wgsl` `runsKept`): no room was left in the others. Some 9 MB more on the card for 128 squares, which nothing reads there yet.
+- **Its speed** is Manning's (part 3), its bed rougher the steeper it is, never faster than its own waves (`rules/runs.wgsl` `speedOf_`). Held up level by a lake or the sea it still moves on, as down a centimetre a kilometre.
+- **Its bend** is read off the river as it is drawn, at seven places as far apart as it is wide (12 to 260 m).
+- **Another way than part 3**: it is asked apart, not kept in `Here`, which is read far more often than anything needs a river's run.
+
+| Walked, 60 places a world | World 3000 | World 66 |
+|---|---|---|
+| Rivers | 2,582 km | 2,298 km |
+| Nearer their end by | 2,458 km (the line on the map is shorter than its bends) | 2,276 km |
+| Farther again on the way down, at the most | 15 m | 5 m |
+| Fall walked, fall told | 7,068 m, 7,076 m | 3,381 m, 3,439 m |
+| Speed, falling under 0.3 m a km | 0.36 m/s | 0.31 m/s |
+| 0.3 to 1 | 0.81 | 0.66 |
+| 1 to 3 | 1.19 | 0.97 |
+| 3 to 10 | 1.47 | 1.41 |
+| 10 to 30 | 2.13 | 2.24 |
+| Inside of the bend told right, 3 to 6 widths round; 6 to 12; 12 to 30 | 99 %; 97 %; 90 % | 98 %; 95 %; 87 % |
+
+Bends are told some 1.4 times as tight as walked over six widths, half of them between 1 and 1.9: enough for which bank and how strongly, not for a radius. Where it is told wrong is mostly where one bend turns over into the next. Held by `a_river_tells_how_it_runs` (`tests/rivers.rs`).
+
+**For RW4**: the card has `runs` in the squares' seventh kind but the near land reads no square: a piece's points keep their rivers in three numbers (`made/rivers.wgsl` `riversKept`, read by `riversAt` in `made/inputs.wgsl`), full. The near passes that draw water are `pass_near`, `near_packed`, `near_kept` and `pass_colour` (`waterOver`, then `seaWaved`, whose waves go by `wavesAt` in `sea.wgsl` and know no river: that is where a river's own ripples go, by its distance and its place across). The slower water by the banks is `speedOf_` with the depth there.
+**For RW5**: the fall kept goes up to some 1 m/m; `Runs::fall` tells where a rapid belongs. **For [river flats](../20-the-ground/35-river-flats.md)**: `Runs::inside`, as many widths as the bend's radius has, over 0 on the inside.

@@ -493,11 +493,11 @@ impl Grown {
         }
         scene.trees_afar(queue, &self.afar);
     }
-    /// Whether one of its kinds glows by night, and what of a tree of the pool does.
+    /// Whether a tree of the pool is a dead one.
     pub fn dead(&self, tree: usize) -> bool {
         forms::age::AGES[tree % forms::age::AGES.len()].dead()
     }
-    /// Whether one of them glows by night.
+    /// Whether one of its kinds glows by night, and what of a tree of the pool does.
     pub fn glows(&self) -> bool {
         self.glows.iter().any(Option::is_some)
     }

@@ -1,7 +1,8 @@
 //! Whether a world's rivers run down (docs/rust-plan/24, RW1): walks along them on the land as it is drawn near, both ways from rivers of its map's finest squares,
 //! some 20 km each way, and tells how far their water's top climbs on its way down; and how far the land of its map's finest squares lies under the rivers' own beds,
 //! before the near land is laid on it. No game, no card. `rivers <threads> <seed> <places to begin at>`, 1 GB, a minute.
-//! `rivers <threads> <seed> at <lat,lon> <lat,lon>`: the same from one place to another alone, each step told.
+//! `rivers <threads> <seed> at <lat,lon> <lat,lon>`: the same from one place to another alone, each step told. `… square <lat,lon>`: a finest square's land and rivers.
+//! `… lakes`: the forty lakes most water runs to, and where the greatest river of each comes to it.
 mod walk;
 
 use std::error::Error;
@@ -25,13 +26,16 @@ const WHERE: [&str; 4] =
 /// Of the squares read, one in so many has its rivers walked.
 const WALKED: usize = 1;
 /// A finest square's land over its sea, m, every other cell; then, of the cells by a river, how high that river's bed is.
-fn square_told(p: &Placed, way: V3) {
+fn square_told(p: &Placed, seed: u32, way: V3) {
     let (map, plan) = (&p.mapped.map, &p.mapped.plan);
     let c = cell_of(way, map.size);
+    let [i, j] = [c % map.size, c / map.size % map.size].map(|k| (k as f64 + 0.5) / map.size as f64);
+    let middle = face_way(c / map.size / map.size, i, j);
     let of = |c: usize| (map.cells[4 * c], map.cells[4 * c + 3], plan.water.ground[c], plan.valleys.bed[c], map.water[4 * c], plan.water.lake[c], plan.water.flow[c]);
     println!(
-        "its map: {:?} m, how mountainous; its cell and those round it (height, mountains, ground, bed, water's depth, lake, flow):",
-        world::map::ways::map_at(&map.cells, map.size, way)
+        "its map: {:?} m, how mountainous; its cell, {c}, its middle at {}, and those round it (height, mountains, ground, bed, water's depth, lake, flow):",
+        world::map::ways::map_at(&map.cells, map.size, way),
+        told(seed, middle)
     );
     println!("  {:?}", of(c));
     [c - 1, c + 1, c - map.size, c + map.size].iter().for_each(|b| println!("    {:?}", of(*b)));
@@ -148,6 +152,77 @@ fn summed(seed: u32, radius_km: f64, all: &mut [Stretch], land: &mut Lies) {
     }
 }
 
+/// What its rivers say of how they run, held against what was walked (docs/rust-plan/24, RW3).
+fn runs_told(seed: u32, all: &[Stretch]) {
+    let sum = |of: fn(&Stretch) -> f64| all.iter().map(of).sum::<f64>();
+    println!(
+        "their own word: {:.0} km nearer their ends over {:.0} walked, farther again by {:.0} m at the most; a fall of {:.0} m for the {:.0} walked",
+        sum(|s| s.told.nearer) / 1000.0,
+        sum(|s| s.long) / 1000.0,
+        all.iter().map(|s| s.told.farther).fold(0.0, f64::max),
+        sum(|s| s.told.fall),
+        sum(|s| s.fall)
+    );
+    let mut again: Vec<&Stretch> = all.iter().filter(|s| s.told.farther > 100.0).collect();
+    again.sort_by(|a, b| b.told.farther.total_cmp(&a.told.farther));
+    println!("  {} stretches farther again by over 100 m; the most:", again.len());
+    again.iter().take(8).for_each(|s| println!("    {:.0} m at {}, half as wide {:.1} m", s.told.farther, told(seed, s.told.there), s.half));
+    println!("  by how steep they are, m a km: how many, how long, half as wide as, how fast");
+    for (low, top) in [(0.0, 0.3), (0.3, 1.0), (1.0, 3.0), (3.0, 10.0), (10.0, 30.0), (30.0, 100.0), (100.0, f64::MAX)] {
+        let of: Vec<&Stretch> = all.iter().filter(|s| (low..top).contains(&(1000.0 * s.fall / s.long))).collect();
+        let long = of.iter().map(|s| s.long).sum::<f64>();
+        let mean = |f: fn(&Stretch) -> f64| of.iter().map(|s| f(s) * s.long).sum::<f64>() / long.max(1.0);
+        let [least, most] = [f64::min, f64::max].map(|m| of.iter().map(|s| s.told.speed).reduce(m).unwrap_or(f64::NAN));
+        println!("  from {low:5.1}: {:4} of {:6.1} km, {:6.1} m, {:.2} m a second ({least:.2} to {most:.2})", of.len(), long / 1000.0, mean(|s| s.half), mean(|s| s.told.speed));
+    }
+    let bends: Vec<[f64; 3]> = all.iter().flat_map(|s| s.told.bends.iter().copied()).collect();
+    for (low, top) in [(0.0, 3.0), (3.0, 6.0), (6.0, 12.0), (12.0, 30.0)] {
+        // (By how many of its widths wide its bend is, as walked.)
+        let of: Vec<_> = bends.iter().filter(|[_, walked, half]| (low..top).contains(&(1.0 / (2.0 * half * walked.abs().max(1e-9))))).collect();
+        let right = of.iter().filter(|[told, walked, _]| told * walked > 0.0).count();
+        let mut share: Vec<f64> = of.iter().map(|[told, walked, _]| told / walked).collect();
+        share.sort_by(f64::total_cmp);
+        let at = |q: f64| share.get((q * share.len() as f64) as usize).copied().unwrap_or(f64::NAN);
+        println!(
+            "  bends {low} to {top} widths round: {} steps, their inside told right at {:.1} %; as tight as walked: {:.2} times, half of them {:.2} to {:.2}",
+            of.len(),
+            100.0 * right as f64 / of.len().max(1) as f64,
+            at(0.5),
+            at(0.25),
+            at(0.75)
+        );
+    }
+}
+
+/// The lakes most water runs to, the most first.
+fn lakes_told(p: &Placed, seed: u32) {
+    let (map, w) = (&p.mapped.map, &p.mapped.plan.water);
+    let cut = world::tiles::Cutter::of(&p.mapped.plan, map, &p.mapped.planes, 407.0, true);
+    let mut all: Vec<(usize, usize)> = Vec::new();
+    for c in (0..w.down.len()).filter(|c| cut.leaving(*c).is_some()) {
+        let Some(n) = w.next(c).filter(|d| cut.leaving(*d).is_none()).and_then(|d| usize::try_from(w.lake[d]).ok()) else { continue };
+        match all.iter_mut().find(|l| l.0 == n) {
+            Some(l) if w.flow[c] > w.flow[l.1] => l.1 = c,
+            Some(_) => {}
+            None => all.push((n, c)),
+        }
+    }
+    all.sort_by(|a, b| w.flow[b.1].total_cmp(&w.flow[a.1]));
+    for (n, c) in all.into_iter().take(40) {
+        let (Some(l), Some(from), Some(d)) = (w.lakes.get(n), cut.leaving(c), w.next(c)) else { continue };
+        let stand = l.cells.iter().filter(|c| w.stands(**c as usize)).count();
+        let kind = if l.closed { "no way out" } else { "a way out" };
+        println!(
+            "lake {n}: {kind}, {:.0} m, {stand} of its hollow's {} cells under water; its greatest river, {:.0} m³ a second, at {}, then to {}",
+            l.level,
+            l.cells.len(),
+            w.flow[c],
+            told(seed, from.at),
+            told(seed, cut.grid.ways[d])
+        );
+    }
+}
+
 /// The walk from one place to another, each step told.
 fn from_to(p: &Placed, seed: u32, from: &str, to: &str) -> Told<()> {
     let way = |s: &str| -> Told<V3> {
@@ -159,14 +234,18 @@ fn from_to(p: &Placed, seed: u32, from: &str, to: &str) -> Told<()> {
     let Step::On(first) = w.across(a, unit(core::array::from_fn(|i| b[i] - a[i])), 60.0) else { return Err("no river there".into()) };
     for o in w.walk(first, unit(core::array::from_fn(|i| b[i] - a[i]))).0 {
         println!(
-            "{:7.0} m  {}  top {:8.2}  half {:5.1} kept, {:5.1} seen, of {:2}  {:6.0} m to go",
+            "{:7.0} m  {}  top {:8.2}  half {:5.1} kept, {:5.1} seen, of {:2}  {:6.0} m to go; {:7.0} m to its end, falls {:6.2} m a km, {:4.2} m a second, bends {:7.4}",
             o.along,
             told(seed, o.at),
             o.top,
             o.half,
             o.seen,
             o.which,
-            apart(o.at, b, w.radius)
+            apart(o.at, b, w.radius),
+            o.runs.far,
+            1000.0 * o.runs.fall,
+            o.runs.speed,
+            o.runs.bend
         );
     }
     Ok(())
@@ -189,7 +268,11 @@ fn main() -> Told<()> {
         && square == "square"
     {
         let (lat, lon) = place.split_once(',').ok_or("lat,lon")?;
-        square_told(p, aside(way_on_planet(seed, lat.parse()?, lon.parse()?), p.mapped.map.radius_km));
+        square_told(p, seed, aside(way_on_planet(seed, lat.parse()?, lon.parse()?), p.mapped.map.radius_km));
+        return Ok(());
+    }
+    if rest.first().is_some_and(|r| r == "lakes") {
+        lakes_told(p, seed);
         return Ok(());
     }
     if let [at, from, to] = rest
@@ -253,6 +336,7 @@ fn main() -> Told<()> {
     let (mut all, mut land) = (all.into_inner().unwrap_or_default(), land.into_inner().unwrap_or_default());
     println!("how the walks ended: {:?}", ends.into_inner().unwrap_or_default());
     summed(seed, map.radius_km, &mut all, &mut land);
+    runs_told(seed, &all);
     beside_told(&mut sides.into_inner().unwrap_or_default());
     println!("{:.0} s in all", began.elapsed().as_secs_f64());
     Ok(())

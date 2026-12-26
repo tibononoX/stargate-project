@@ -1,5 +1,8 @@
 # Naming the planets: P3X-421
 
+**Solely for planets with a gate on them** (the owner, 2026-12-26). Stars, other planets and moons: [STAR_NAMES](STAR_NAMES.md), built. The regions of "So", 2, are built
+with them (`rust/rules/src/galaxy/region.rs`), the letters and the codes are not.
+
 A proposal, **not built** (the owner, 2026-12-17: "Make a document to keep this for later"; redone 2026-12-21). How worlds nobody has named ("World 3000") would get a
 name in the show's way, for Play in 3D first. Names are hard to change once players know them: settle "To decide" before building.
 
@@ -70,7 +73,6 @@ Measured 2026-12-21 on the 63 Milky Way worlds of `lore.ts` with a whole address
 
 ## To decide
 
-- The regions' count per ring and their names: in the show's spirit (its peoples, its myths: Ancient, Goa'uld, Asgard words), or plain. The 1, 5, 8, 10 cut is a first guess.
 - Whether the galaxy map draws the regions' borders, as Elite's does.
 - Pegasus: a set of its own, M in front as in the show, if it ever has gates.
 - Whether a name changes if a world's place changes during development (worlds may move until the owner says otherwise; a given name should not).

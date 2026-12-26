@@ -6,7 +6,7 @@ use world::map::ways::{V3, aside, cell_of, cross, face_way, unit};
 use world::patch::held;
 use world::patch::trees::tile_at;
 use world::tiles::{CELLS, Lists, SIDE, TileKey, TileNumbers, cell_km};
-use world::worlds::{Bottom, Ground, Placed, River};
+use world::worlds::{Bottom, Ground, Placed, River, Runs};
 
 /// How far a walk goes each way, m; the shortest stretch of one river judged, m.
 pub const FAR: f64 = 20_000.0;
@@ -28,7 +28,7 @@ pub struct Walker<'a> {
     pub lists: Lists,
     pub radius: f64,
 }
-/// A step on a river: how far along, m, where, its water's top, half its width as its map keeps it, m, which river of those near.
+/// A step on a river: how far along, m, where, its water's top, half its width as its map keeps it, m, which river of those near; how it says it runs there.
 #[derive(Clone, Copy)]
 pub struct On {
     pub along: f64,
@@ -37,6 +37,7 @@ pub struct On {
     pub half: f64,
     pub which: u32,
     pub seen: f64,
+    pub runs: Runs,
 }
 pub enum Step {
     On(On),
@@ -52,6 +53,18 @@ pub struct Stretch {
     pub back: f64,
     pub between: [V3; 2],
     pub high: f64,
+    pub told: Said,
+}
+/// What a stretch's river says of itself on its way down: by how far it comes nearer its end, m; the most it is farther from it again further down, m, where; how far it falls by its own fall, m;
+/// how fast it runs, the mean along it, m a second; then at each step by a bend, its curve as told and as walked, 1/m over 0 to its left, and half as wide as it is, m.
+#[derive(Default)]
+pub struct Said {
+    pub nearer: f64,
+    pub farther: f64,
+    pub there: V3,
+    pub fall: f64,
+    pub speed: f64,
+    pub bends: Vec<[f64; 3]>,
 }
 /// From `c`, so far along `u` and aside of it, m.
 pub fn moved(c: V3, u: V3, [along, aside]: [f64; 2], radius: f64) -> V3 {
@@ -126,9 +139,20 @@ impl<'a> Walker<'a> {
         let (middle, deep) = (moved(c, u, [0.0, (f64::from(from + to) / 2.0 - f64::from(n)) * by], self.radius), read[deepest as usize]);
         match self.river(ways[deepest as usize]) {
             Some((r, which)) => {
+                let d = self.p.globe.from_map(middle);
+                self.hold(d);
+                let runs = self.ground.runs(self.p, d).unwrap_or_default();
                 // (On water that is none of the two a place keeps: past a mouth, up the river that one runs into.)
                 let which = if r.away() > 5.0 { UNTOLD } else { which };
-                Step::On(On { along: 0.0, at: middle, top: deep.bed + deep.deep - self.p.globe.land[0], half: f64::from(r.half), which, seen: f64::from(to - from + 1) * by / 2.0 })
+                Step::On(On {
+                    along: 0.0,
+                    at: middle,
+                    top: deep.bed + deep.deep - self.p.globe.land[0],
+                    half: f64::from(r.half),
+                    which,
+                    seen: f64::from(to - from + 1) * by / 2.0,
+                    runs,
+                })
             }
             None => Step::Ends("standing water"),
         }
@@ -180,6 +204,33 @@ impl<'a> Walker<'a> {
         })
     }
 }
+/// What the river of a stretch says of itself, from its top down.
+fn said(s: &[On]) -> Said {
+    let (mut out, mut far, mut least, mut long) = (Said::default(), 0.0f64, 0.0f64, 0.0);
+    for w in s.windows(2).filter(|w| w[0].runs.half > 0.0 && w[1].runs.half > 0.0 && w[0].runs.which == w[1].runs.which) {
+        let (on, by) = (w[0].runs.further(&w[1].runs), (w[1].along - w[0].along).abs());
+        far += on;
+        least = least.min(far);
+        if far - least > out.farther {
+            (out.farther, out.there) = (far - least, w[1].at);
+        }
+        out.fall -= on * f64::from(w[0].runs.fall + w[1].runs.fall) / 2.0;
+        out.speed += by * f64::from(w[0].runs.speed + w[1].runs.speed) / 2.0;
+        long += by;
+    }
+    (out.nearer, out.speed) = (-far, out.speed / long.max(1.0));
+    for (k, o) in s.iter().enumerate().filter(|(_, o)| o.runs.half >= 6.0) {
+        // (Three places on it, three of its widths apart.)
+        let by = f64::from(6.0 * o.runs.half);
+        let (Some(a), Some(c)) = (s[..k].iter().rev().find(|p| (p.along - o.along).abs() >= by), s[k..].iter().find(|p| (p.along - o.along).abs() >= by)) else { continue };
+        let to = |a: V3, b: V3| core::array::from_fn::<f64, 3, _>(|i| b[i] - a[i]);
+        let (ab, bc, turned) = ((o.along - a.along).abs(), (c.along - o.along).abs(), cross(to(a.at, o.at), to(o.at, c.at)));
+        let of = |v: V3| v.iter().map(|x| x * x).sum::<f64>().sqrt();
+        let sin = (0..3).map(|i| turned[i] * o.at[i]).sum::<f64>() / (of(to(a.at, o.at)) * of(to(o.at, c.at)));
+        out.bends.push([f64::from(o.runs.bend), 2.0 * sin.clamp(-1.0, 1.0).asin() / (ab + bc), f64::from(o.runs.half)]);
+    }
+    out
+}
 /// The stretches of one river in a walk: cut where another's begins (its number, its width kept).
 pub fn stretches(line: &[On]) -> Vec<Stretch> {
     let same = |a: &On, b: &On| a.which == b.which && (a.half.max(0.05) / b.half.max(0.05)).ln().abs() < 0.26;
@@ -191,7 +242,10 @@ pub fn stretches(line: &[On]) -> Vec<Stretch> {
             continue;
         }
         let mut s = s.to_vec();
-        if first.top < last.top {
+        // (Down it; one held up level by its lake, by its own word.)
+        let level = (first.top - last.top).abs() < 0.05;
+        let up = if level { last.runs.further(&first.runs) < 0.0 } else { first.top < last.top };
+        if up {
             s.reverse();
         }
         let mut one = Stretch {
@@ -203,6 +257,7 @@ pub fn stretches(line: &[On]) -> Vec<Stretch> {
             back: 0.0,
             between: [first.at; 2],
             high: s.iter().map(|o| o.top).sum::<f64>() / s.len() as f64,
+            told: said(&s),
         };
         let mut low = s[0];
         for w in s.windows(2) {

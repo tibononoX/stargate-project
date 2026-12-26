@@ -12,23 +12,27 @@ use base::jobs::Pool;
 use walk::{Lies, MAY, On, Walker, beside, stretches};
 use world::map::ways::{V3, face_way};
 use world::other_world::lat_lon_on_planet;
+use world::tiles::Cutter;
 use world::worlds::Which;
 
-fn told(w: V3) -> [f64; 2] {
+fn told_at(w: V3) -> [f64; 2] {
     lat_lon_on_planet(3000, w).map(f64::to_degrees)
 }
 /// So many of its map's squares have their rivers walked.
 const PLACES: usize = 10;
 
-/// (Before it, 16 of 20 came back up by more, the worst by 104 m.)
-#[test]
-fn no_river_climbs() {
+/// The walks, once for both tests that ask for them.
+fn walked() -> &'static [walk::Stretch] {
+    static WALKED: std::sync::OnceLock<Vec<walk::Stretch>> = std::sync::OnceLock::new();
+    WALKED.get_or_init(walked_all)
+}
+fn walked_all() -> Vec<walk::Stretch> {
     let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
     let (map, size) = (&p.mapped.map, p.mapped.map.size);
     let at = |k: usize| (k as f64 + 0.5) / size as f64;
     let runs: Vec<usize> = (0..6 * size * size).filter(|c| (100.0..2500.0).contains(&map.cells[4 * c]) && map.water[4 * c + 2] > 0.7).collect();
     let ways: Vec<V3> = runs.iter().step_by(runs.len() / PLACES).map(|c| face_way(c / size / size, at(c % size), at(c / size % size))).collect();
-    let all: Vec<_> = std::thread::scope(|s| {
+    std::thread::scope(|s| {
         let each: Vec<_> = ways
             .iter()
             .map(|way| {
@@ -46,13 +50,102 @@ fn no_river_climbs() {
             })
             .collect();
         each.into_iter().flat_map(|t| t.join().unwrap()).collect()
-    });
+    })
+}
+/// What it says of itself is what one walks along (RW3): nearer its sea or its lake all the way down, by its own fall as far down as it goes, in its bends' inside.
+#[test]
+fn a_river_tells_how_it_runs() {
+    let all = walked();
+    let sum = |of: fn(&walk::Stretch) -> f64| all.iter().map(of).sum::<f64>();
+    let (long, fall, nearer, told) = (sum(|s| s.long), sum(|s| s.fall), sum(|s| s.told.nearer), sum(|s| s.told.fall));
+    println!("over {long:.0} m walked {nearer:.0} m nearer its end; it falls {fall:.0} m, {told:.0} by its own word");
+    for s in all {
+        let at = [told_at(s.between[0]), told_at(s.between[1])];
+        assert!(s.told.farther < FARTHER, "farther from its end by {:.0} m again on its way down, near {at:.4?}", s.told.farther);
+        assert!((0.03..12.0).contains(&s.told.speed), "it runs {} m a second, falling {:.1} m over {:.0}, near {at:.4?}", s.told.speed, s.fall, s.long);
+    }
+    // (Its line on its map is shorter than the bends one walks.)
+    assert!((0.7..1.02).contains(&(nearer / long)) && (0.85..1.15).contains(&(told / fall)));
+    let bends: Vec<_> = all.iter().flat_map(|s| s.told.bends.iter()).filter(|[_, walked, half]| 2.0 * half * walked.abs() > 1.0 / 6.0).collect();
+    let right = bends.iter().filter(|[told, walked, _]| told * walked > 0.0).count();
+    println!("{} steps in bends of six widths and less, the inside right at {right}", bends.len());
+    assert!(bends.len() > 200 && right as f64 > 0.9 * bends.len() as f64);
+}
+/// How far from its end a river may say it is again, further down, m: a loop of its bends turns back up its line on its map.
+const FARTHER: f64 = 100.0;
+/// (Before it, 16 of 20 came back up by more, the worst by 104 m.)
+#[test]
+fn no_river_climbs() {
+    let all = walked();
     let of = |what: fn(&walk::Stretch) -> f64| all.iter().map(what).sum::<f64>();
     let (long, fall, climb, most) = (of(|s| s.long), of(|s| s.fall), of(|s| s.climb), all.iter().map(|s| s.back).fold(0.0, f64::max));
     if let Some(s) = all.iter().max_by(|a, b| a.back.total_cmp(&b.back)) {
-        println!("the worst, from {:.5?} to {:.5?}", told(s.between[0]), told(s.between[1]));
+        println!("the worst, from {:.5?} to {:.5?}", told_at(s.between[0]), told_at(s.between[1]));
     }
     println!("{} stretches, {:.0} km: they fall {fall:.0} m and climb {climb:.1}, the worst {most:.1}", all.len(), long / 1000.0);
     assert!(all.len() >= 5 && long > 100_000.0, "{} stretches, {long} m", all.len());
     assert!(most <= MAY && climb < 0.001 * fall, "it climbs {climb} m for {fall} down, {most} m at once");
+}
+
+/// Round lakes with no way out no stream is left over its ground: old shorelines, floods' channels and the lake's own hollow cut none from under it (RW2). (Before, 8 in 10 were, half
+/// of them by over 20 m.)
+#[test]
+fn no_stream_is_left_over_its_ground() {
+    let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
+    let (w, planes) = (&p.mapped.plan.water, &p.mapped.planes);
+    let cut = Cutter::of(&p.mapped.plan, &p.mapped.map, planes, 407.0, true);
+    let ends: Vec<V3> =
+        (0..w.down.len()).filter(|c| w.lake_of(*c).is_some_and(|l| l.closed && w.stands(l.cells[0] as usize))).filter_map(|c| cut.leaving(c)).map(|l| l.at).collect();
+    let mut told = Lies::default();
+    let mut each: Vec<Lies> = std::thread::scope(|s| {
+        let all: Vec<_> = (0..8)
+            .map(|n| {
+                let (p, ways) = (&p, ends.iter().skip(n * ends.len() / 24).step_by(ends.len() / 3).copied().collect::<Vec<V3>>());
+                s.spawn(move || {
+                    let mut lies = Lies::default();
+                    beside(p, ways.into_iter(), &mut lies, &mut Vec::new());
+                    lies
+                })
+            })
+            .collect();
+        all.into_iter().map(|t| t.join().unwrap()).collect()
+    });
+    each.iter_mut().for_each(|l| (0..4).for_each(|k| told[k].append(&mut l[k])));
+    let over = &told[1];
+    if let Some(l) = told.iter().flatten().find(|l| !l.0.is_finite()) {
+        panic!("no land at all, at {:.5?}", told_at(l.1));
+    }
+    let under = over.iter().filter(|l| l.0 < -3.0).count();
+    println!("{} places where a stream runs, {under} of them over 3 m under its water", over.len());
+    assert!(over.len() > 200 && under * 20 < over.len(), "{under} of {}", over.len());
+}
+
+/// Every river that ends in a lake runs on under its water, falling all the way, ever nearer its end (RW3), to the lake's middle at its level; in one gone dry, to its lowest ground (RW2). (Before, it ended
+/// half a map's cell short, some 50 km, on dry land wherever the lake had shrunk.)
+#[test]
+fn every_river_reaches_its_lake() {
+    let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
+    let (map, plan, planes) = (&p.mapped.map, &p.mapped.plan, &p.mapped.planes);
+    let cut = Cutter::of(plan, map, planes, 407.0, true);
+    let (w, v) = (&plan.water, &plan.valleys);
+    let (mut reach, mut dry) = (0, 0);
+    for c in (0..w.down.len()).filter(|c| v.runs(*c)) {
+        let Some(d) = w.next(c).filter(|d| cut.leaving(*d).is_none()) else { continue };
+        let mut all = Vec::new();
+        cut.chords(c, &mut all);
+        let [.., before, a, b, e, last] = &all[..] else { panic!("no river of its own, at {c}") };
+        let same = |a: V3, b: V3| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-12);
+        assert!(last.last && same(last.b, cut.grid.ways[d]), "it ends elsewhere, at {c}");
+        let level = w.lake_of(d).filter(|_| w.stands(d)).map_or(f64::from(v.bed[d]), |l| l.level);
+        assert!((last.bed_b - level).abs() < 0.01, "it ends at {} m, its lake at {level}, at {c}", last.bed_b);
+        for [from, to] in [[before, a], [a, b], [b, e], [e, last]] {
+            let further = to.far + (0..3).map(|i| (to.b[i] - to.a[i]).powi(2)).sum::<f64>().sqrt() * cut.radius_m;
+            assert!((from.far - further).abs() < 0.01, "it is {} m from its end, then {further}, at {c}", from.far);
+            assert!(same(from.b, to.a) && from.bed_b == to.bed_a && to.bed_b <= to.bed_a, "it stops on its way, or climbs, at {c}");
+        }
+        assert!(w.lake_of(d).is_none_or(|l| !l.closed) || last.far == 0.0, "{} m still to go in its lake, at {c}", last.far);
+        (reach, dry) = (reach + 1, dry + usize::from(!w.stands(d)));
+    }
+    println!("{reach} rivers run into lakes, {dry} of them into dry ones");
+    assert!(reach > 100, "{reach}");
 }

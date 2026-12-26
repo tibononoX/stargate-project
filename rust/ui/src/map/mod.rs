@@ -22,7 +22,7 @@ use crate::book;
 use crate::look::{self, AMBER, CYAN, SECOND, TEXT, UNIT};
 use crate::settings::Settings;
 pub use grounds::{Kept, Want};
-pub use laid::{kind, radius_km};
+pub use laid::{decimals, kind, radius_km};
 pub use system::Went;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -306,7 +306,7 @@ fn systems(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, level: &mut Leve
     let x = state.sys.as_mut()?;
     let on = m.on.as_ref().filter(|_| x.own).and_then(|id| x.b.bodies.iter().position(|y| y.id == *id));
     let told = system::Told {
-        world: &if x.own { m.world.clone() } else { format!("World {seed}") },
+        world: &if x.own { m.world.clone() } else { rules::names::gate_world(seed) },
         now: m.now,
         on,
         chart: m.chart.as_ref(),

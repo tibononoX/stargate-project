@@ -54,7 +54,7 @@ pub struct Screened {
     hinted: Option<Hinted>,
     fresh: Fresh,
     /// The world last named for the map, and the body its system's map calls it.
-    galaxy: Option<(world::other_world::Which, Option<String>)>,
+    galaxy: Option<crate::whereabouts::Named>,
     /// What the developer's panel is told of the frames and of how fast one goes.
     pub watch: crate::watched::Watch,
     /// The mouse turns the view (the window's catch): the dot in its middle.

@@ -108,7 +108,7 @@ impl Planes {
         let mut bare = lists::numbers(plan, map, TileKey { level: finest(plan.ground.radius_km).max(1), face: 0, i: 0, j: 0 });
         bare.meant = 1;
         Planes {
-            beds: beds::Beds::new(plan, map, &wander, (bare, &cells), crew),
+            beds: beds::Beds::new(plan, map, (&grid, &wander), (bare, &cells), crew),
             cells,
             wander,
             grid,
@@ -164,25 +164,27 @@ impl Standing {
 
 /// A tile: its land (height, m over the sea, warmth, °C, rain, m a year, mountains) and its water (its surface, m, how much of it a river covers, its salt, its
 /// gravel; then the three rivers beside each cell, one after another) and how it lies (the way up its slope on its map's frame, rise over run; how high it
-/// stands over its stream's bed, 0 to 1; nothing for a land held to today's), four numbers a cell, `SIDE` by `SIDE` of them.
+/// stands over its stream's bed, 0 to 1; nothing for a land held to today's) and how those three rivers run (`world/rules/tileRivers.wgsl` `runsKept`), four
+/// numbers a cell, `SIDE` by `SIDE` of them.
 #[derive(Clone, Debug, Default)]
 pub struct TileNumbers {
     pub land: Vec<f32>,
     pub water: Vec<f32>,
     pub lies: Vec<f32>,
+    pub runs: Vec<f32>,
 }
 /// The kinds of four numbers a tile has of each cell.
-pub const KINDS: usize = 3 + RIVERS_KEPT;
+pub const KINDS: usize = 4 + RIVERS_KEPT;
 impl TileNumbers {
     /// As many as a tile has.
     fn room(&mut self) {
-        for (v, kinds) in [(&mut self.land, 1), (&mut self.water, 1 + RIVERS_KEPT), (&mut self.lies, 1)] {
+        for (v, kinds) in [(&mut self.land, 1), (&mut self.water, 1 + RIVERS_KEPT), (&mut self.lies, 1), (&mut self.runs, 1)] {
             v.resize(4 * CELLS * kinds, 0.0);
         }
     }
     /// Each kind's, as the rules read them one after another.
     pub fn kinds(&self) -> impl Iterator<Item = &[f32]> {
-        [&self.land, &self.water, &self.lies].into_iter().flat_map(|v| v.chunks_exact(4 * CELLS))
+        [&self.land, &self.water, &self.lies, &self.runs].into_iter().flat_map(|v| v.chunks_exact(4 * CELLS))
     }
 }
 /// Makes a tile: its lists, then the rule over all its cells; each of its parent's its cells' mean (`levels.rs`) if `held` (a world's own new land,
@@ -203,6 +205,7 @@ pub fn make(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists
             let c = b * SIDE + a;
             put(&mut out.land, c, lanes, s.land_);
             put(seen, c, lanes, s.water_);
+            put(&mut out.runs, c, lanes, s.runs_);
             for (k, v) in s.beside_.into_iter().enumerate() {
                 put(beside, k * CELLS + c, lanes, v);
             }

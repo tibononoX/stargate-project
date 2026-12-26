@@ -18,6 +18,8 @@ const TREADS: f32 = -0.375;
 var<private> land_: vec4f;
 var<private> water_: vec4f;
 var<private> beside_: array<vec4f, 3>;
+// How each of these runs (runsKept), nought where there is none; its fourth free.
+var<private> runs_: vec4f;
 
 // The ground at a place, as `groundAt` leaves it.
 var<private> g_h: f32;
@@ -131,7 +133,9 @@ fn filledAt(d: vec3f, settled: f32) {
   g_lake = lakeAt(d);
   g_still = -30000.0;
   if (g_lake.x > 0.0) {
-    g_h += g_lake.x * min(0.0, settled - g_h);
+    // (Towards the lake whole, and wherever its stream is down at its level: it ran on through the shallows between banks of its own. Further off its streams' beds stay where they run.)
+    let down: f32 = g_lake.x * min(0.0, settled - g_h);
+    g_h += down * mix(letCut_(-down), 1.0, max(smooth_(0.3, 0.7, g_lake.x), 1.0 - smooth_(0.0, 2.0, v_foot - g_lake.y)));
     g_lake.y -= 600.0 * (1.0 - smooth_(0.0, 0.1, g_lake.x));
     g_h = max(g_h, g_lake.y + 2.0 - 1000.0 * smooth_(0.15, 0.3, g_lake.x));
     g_still = g_lake.y;
@@ -158,6 +162,12 @@ fn wobbled(d: vec3f) -> f32 {
   return sum;
 }
 
+// How much of what is cut in its land once its streams are laid, so deep (m), is let be: on their beds nothing, all from half as high again over them. (Old shorelines, a megaflood's
+// channels, a lake's hollow cut under them: a stream was left up to 60 m over the ground round it, on a dike. A cut of nothing is measured against 1 m: against none it is no number.)
+fn letCut_(deep: f32) -> f32 {
+  return select(1.0, smooth_(0.0, max(1.0, 1.5 * deep), g_h - v_foot), tile_.meant > 0 && v_low < 1.0e20);
+}
+
 // Benches, scablands, its volcanoes over all, inselbergs, low coasts.
 fn markedAt(d: vec3f, E: vec4f) {
   let radiusM: f32 = tile_.radiusKm * 1000.0;
@@ -165,16 +175,17 @@ fn markedAt(d: vec3f, E: vec4f) {
   if (D.x > 0.0) {
     let own: vec4f = cell(BENCHES_, cellIn(d, tile_.size));
     if (own.w > 0.0 && g_h > own.y && g_h < own.z) {
-      let much: f32 = smooth_(0.5, 1.0, D.x) * (1.0 - smooth_(0.2, 0.5, g_mount));
+      let much: f32 = smooth_(0.5, 1.0, D.x) * (1.0 - smooth_(0.2, 0.5, g_mount)) * letCut_(own.w);
       let shown: f32 = 1.0 - smooth_(2000.0, 6000.0, tile_.cellM);
       g_h += much * shown * (own.y + stepped(g_h - own.y, own.w) - g_h) + much * unshown(shown, own.w, g_h - own.y);
     }
   }
   if (E.z > 0.0 && g_h > 0.0) {
+    let deep: f32 = E.z * 60.0 * letCut_(60.0);
     if (tile_.cellM < 2400.0) {
-      g_h -= E.z * 60.0 * net(noise3(d * (radiusM / 6000.0), 2083), 0.55, 0.75);
+      g_h -= deep * net(noise3(d * (radiusM / 6000.0), 2083), 0.55, 0.75);
     } else if (tile_.meant > 0) {
-      g_h -= E.z * 60.0 * CHANNELS;
+      g_h -= deep * CHANNELS;
     }
     g_gravel = max(g_gravel, 0.7 * E.z);
   }
@@ -197,13 +208,18 @@ fn laidAt(d: vec3f, loess: f32, B: vec4f) {
   g_h += summitOver(d, g_h, g_mount);
 }
 
-// The land a river told to run by q crosses, before any valley is cut in it, m (g_h): there, or where the way aside leads back from (tiles/beds.rs).
+// The land a river told to run by q crosses, before any valley is cut in it, m (g_h): there, or where the way aside leads back from (tiles/beds.rs). Round a lake it comes down to
+// that lake's floor, as it does once cut; where water stands, its level.
 fn bareAt(q: vec3f) {
   var d: vec3f = q;
   for (var n: i32 = 0; n < 2; n++) { d = unit(q - asideOf(d)); }
   let E: vec4f = plane(MANTLE_, d);
   madeAt(d, E.w);
-  laidAt(d, E.x, plane(WATERS_, d));
+  let B: vec4f = plane(WATERS_, d);
+  laidAt(d, E.x, B);
+  v_low = BIG;
+  filledAt(d, B.y);
+  g_h = max(g_h, g_still);
 }
 
 // The ground at a place, before its lake district's lakes.
@@ -306,10 +322,14 @@ fn besideOf(ponded: bool, share: f32, district: i32) {
   var calm: f32 = 1.0;
   if (ponded) { calm = smooth_(0.0, p_holds - 1.5 * tile_.cellM, p_off); }
   if (g_lake.x > 0.0) { calm = 0.0; }
+  runs_ = vec4f(0.0);
   for (var k: i32 = 0; k < 3; k++) {
     let kept: f32 = select(select(calm, clamp(share / MERE_SHARE_KEPT, 0.0, 1.0), k == 1), f32(district) / 63.0, k == 2);
     beside_[k] = vec4f(5.0 * tile_.cellM, 0.0, 6144000.0 + floor(kept * 63.0 + 0.5), 0.0);
-    if (nearest_[k].y != 0) { beside_[k] = riverKept(nearest_[k].x, nearWay_, tile_.cellM, kept); }
+    if (nearest_[k].y != 0) { 
+      beside_[k] = riverKept(nearest_[k].x, nearWay_, tile_.cellM, kept);
+      runs_[k] = runsKept(nearest_[k].x, nearWay_);
+    }
   }
   // (Past its mouth, as high as the one it runs into there.)
   let told: array<vec4f, 3> = beside_;

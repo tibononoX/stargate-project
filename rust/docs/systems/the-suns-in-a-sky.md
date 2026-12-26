@@ -28,7 +28,7 @@ Each sun of a sky as it truly is, in [the light shown](the-light-shown.md): how 
 
 **Door**: `Sky::rays` (the player's comfort), `Sky::ordered` (`Ordered`: a flare made for a driven copy, `flare`); `Hour::star` (its light now, its flare in it), `Hour::faces` (`SunFace`), `Hour::left`, `Hour::hides` (how much of each sun is hidden from the eye where it is), `Hour::left_there`; `Sky::give_faces` (`Told`, `SunTold`: the block `suns_`); `spots_on`, `spotted`, `Spot`, `SPOTS`. `LandLight::beside` and `Told::lit_beside` (the strongest other sun, for what it lights from its own side). `SunTold::seen_whole` (a star's own, for what measures its disc). In shaders: `whitened_`, `sunWide_`, `sunOff_`, `onSun_`, `sunDisc_`, `sunCorona_`, `sunVeil_`; `besideFalls_` (on what stands), `besideLand_` (on the land).
 
-Door sum: `71239ecc`
+Door sum: `69d83b27`
 
 ## In and out
 
@@ -89,6 +89,11 @@ A thing more on a disc: its numbers in `SunTold` and in `SunFace` of suns.wgsl (
 - The lesser of two suns has its own side, and level ground has no more for it: `the_other_sun_lights_from_its_own_side`; its shadows are drawn apart from the first's: `the_other_suns_is_drawn_apart`.
 - A wide sun's edge and spots are seen, its glow held well under it: `a_wide_sun_is_seen_down_to_the_edge`.
 - However wide it is drawn, a disc has all its light: `a_disc_gives_all_its_light_however_wide`; whatever its kind has on its face: `each_kind_gives_its_own_light` (on the card).
+- However low, its ground has something on it, and it stands still under an eye that goes: `its_ground_is_there_at_every_height` (on the card); low over it a jumper is carried
+  round with it: `a_star_carries_it` (sim/tests/orbit.rs).
+- Low over it, its air presses on a jumper as a world's does, by its height alone: `a_star_makes_it_tremble` (sim/src/felt.rs). Its light is then no beam, but comes from all it fills of
+  the view: `wideShip_`, `wideIn_` (falls/ship.wgsl), looked at from the seat, no test.
+- Low over a star nothing is cut a quarter turn from its middle, and a soft edge fades to the last: `nothing_over_a_star_is_cut` (on the card).
 - A boiling sun gives as much light as a still one: `a_boiling_sun_gives_its_own_light`. A look past a hole ends where the exact sum has it, its shadow is 2.6 of its radii: `a_hole_bends_light_as_it_truly_does`.
 - From orbit the corona is told before the disc, which comes by degrees: `from_orbit_the_corona_rises_first`; the glare is where the disc is seen, at every height, and none is left once it has set: `the_air_raises_a_sun_and_its_glare_as_much`.
 - What a near sun lights has its colour and is no brighter than its disc: `what_a_near_sun_lights_is_of_its_fire`.

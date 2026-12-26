@@ -557,6 +557,7 @@ struct Ship {
   u_turn: vec4f,
   u_up: vec3f,
   u_view: mat4x4f,
+  u_wide: vec4f,
 }
 
 struct Bake {
