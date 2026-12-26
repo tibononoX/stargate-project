@@ -57,7 +57,6 @@ pub const MERGES: &str = "merging";
 /// Who the owner is there, when they play: no session.
 pub const OWNER: &str = "owner";
 const MERGED: [&str; 2] = ["stargate-game", "optimization"];
-pub const GATHER_MS: i64 = 60 * 60_000;
 /// How long a run of pictures lets others go before it while another one runs.
 pub const PASSED_MS: i64 = 5 * 60_000;
 /// A ticket is written again every 2 s as it waits, every 30 s as it runs: one older than this is a dead one's.
@@ -248,8 +247,6 @@ pub struct Turns {
     pub favour: Favour,
     /// What the sessions were last told of the plan's pace.
     pub pace: Option<Pace>,
-    /// Until when at most the timings wait for others to join them.
-    pub gather: Option<i64>,
     /// The last of them, from the oldest.
     pub done: Vec<Done>,
     /// All those of a month, from the oldest.
@@ -308,12 +305,11 @@ pub fn lifted(ids: &[String], tickets: &[Ticket]) -> Vec<String> {
     out
 }
 
-/// Whether the waiting timings hold back the heavy jobs that have not started; one that waits for open copies, only the `opening` of one more.
-/// Beside a timing that runs nothing starts, so the next one follows it at once.
-pub fn door_closed(tickets: &[Ticket], now: i64, opening: bool) -> bool {
-    let timings: Vec<&Ticket> = tickets.iter().filter(|t| t.timing && t.started.is_none() && (opening || t.copies.is_empty())).collect();
-    let Some(first) = timings.iter().map(|t| t.asked).min() else { return false };
-    timings.iter().any(|t| t.put.is_some()) || tickets.iter().all(|t| t.started.is_none() || t.timing) || now - first >= GATHER_MS
+/// Whether a timing that waits holds back the heavy jobs that have not started, but those `with_time` lets by; one that waits for open copies which hold no
+/// turn, only the `opening` of one more.
+pub fn door_closed(tickets: &[Ticket], opening: bool) -> bool {
+    let turn = |who: &String| tickets.iter().any(|o| o.started.is_some() && o.who == *who);
+    tickets.iter().any(|t| t.timing && t.started.is_none() && (opening || t.copies.iter().all(turn)))
 }
 
 /// Those that run the game, the owner's own apart.
@@ -341,7 +337,7 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     let mut room = mode.games().saturating_sub(games(tickets).count());
     // (A timing that waits for its own session's job shuts nobody out.)
     let free: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some() || !tickets.iter().any(|o| uses(t, o))).cloned().collect();
-    let shut = door_closed(&free, now, true);
+    let shut = door_closed(&free, true);
     let mut held: Vec<Ticket> = left.extract_if(.., |t| (room == 0 && plays(t)) || (shut && t.kind == OPENS)).collect();
     let games_out: Vec<String> = held.iter().filter(|t| room == 0 && plays(t)).map(|t| t.id.clone()).collect();
     let mut beside: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some()).cloned().collect();
@@ -365,7 +361,7 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     }
     held.sort_by_key(|t| (t.asked, t.id.clone()));
     let (first, heavy): (Vec<Ticket>, Vec<Ticket>) = beside.split_off(running).into_iter().partition(|t| t.first);
-    let mut all = if door_closed(&free, now, false) { [played, first, timings, heavy, held].concat() } else { [played, first, heavy, timings, held].concat() };
+    let mut all = if door_closed(&free, false) { [played, first, timings, heavy, held].concat() } else { [played, first, heavy, timings, held].concat() };
     all.sort_by_key(|t| if t.play { 0 } else { put(t).saturating_add(1) });
     if shut {
         all = with_time(all, &free, now, mode, &games_out);
@@ -744,8 +740,6 @@ impl Reading {
         let mode = Mode::ALL.into_iter().find(|m| m.word() == told).unwrap_or_default();
         let next = queue(&tickets, now, mode);
         let paused = std::fs::read_to_string(dir.join(PAUSED)).ok().map(|t| serde_json::from_str(&t).ok().and_then(|v| whole(&v, "at")).unwrap_or(now));
-        let timings = next.iter().filter(|t| t.timing && !t.play).map(|t| t.asked).min();
-        let gather = timings.filter(|_| mode.timings() && !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
         Turns {
@@ -757,7 +751,6 @@ impl Reading {
             mode,
             favour,
             pace,
-            gather,
             done: self.done.clone(),
             past: self.past.clone(),
             caught: self.caught.clone(),
