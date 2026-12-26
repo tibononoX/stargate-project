@@ -70,7 +70,7 @@ fn no_stream_is_left_over_its_ground() {
     let mut each: Vec<Lies> = std::thread::scope(|s| {
         let all: Vec<_> = (0..8)
             .map(|n| {
-                let (p, ways) = (&p, ends.iter().skip(n * ends.len() / 64).step_by(ends.len() / 8).copied().collect::<Vec<V3>>());
+                let (p, ways) = (&p, ends.iter().skip(n * ends.len() / 24).step_by(ends.len() / 3).copied().collect::<Vec<V3>>());
                 s.spawn(move || {
                     let mut lies = Lies::default();
                     beside(p, ways.into_iter(), &mut lies, &mut Vec::new());

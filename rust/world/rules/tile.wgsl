@@ -131,9 +131,9 @@ fn filledAt(d: vec3f, settled: f32) {
   g_lake = lakeAt(d);
   g_still = -30000.0;
   if (g_lake.x > 0.0) {
-    // (Towards the lake whole; further off its streams' beds stay where they run.)
+    // (Towards the lake whole, and wherever its stream is down at its level: it ran on through the shallows between banks of its own. Further off its streams' beds stay where they run.)
     let down: f32 = g_lake.x * min(0.0, settled - g_h);
-    g_h += down * mix(letCut_(-down), 1.0, smooth_(0.3, 0.7, g_lake.x));
+    g_h += down * mix(letCut_(-down), 1.0, max(smooth_(0.3, 0.7, g_lake.x), 1.0 - smooth_(0.0, 2.0, v_foot - g_lake.y)));
     g_lake.y -= 600.0 * (1.0 - smooth_(0.0, 0.1, g_lake.x));
     g_h = max(g_h, g_lake.y + 2.0 - 1000.0 * smooth_(0.15, 0.3, g_lake.x));
     g_still = g_lake.y;
