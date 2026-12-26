@@ -23,7 +23,7 @@ Part of [erosion](../25-erosion.md). **[C]** read in the code; **[R]** a page re
 **The map keeps the accounts, the tiles draw the forms.**
 
 - **The map's**: what cannot be known at one point: where each river's falling line lies, how long its rivers have had to cut back, how much rock each carries and where its slope must steepen to carry it, where the old ice lay and how high its snow line stood.
-- **The tiles' own rule's**: every form narrower than a cell of the map, drawn from the numbers the map hands down.
+- **The tiles' own rule's**: every form narrower than a cell of the map, drawn from the numbers the map hands down. Down to some 50 m a point they are Better land's to build; finer, Game - Rust conversion's ([who builds what](../25-erosion.md#who-builds-what)).
 - **The map hands the tiles**: (1) how far each cell's land was lowered towards its river, m: a plane, new; (2) what was laid: lakes' fill and loess, which it has, a range's foot as part of (1); (3) for fans and mouths, their size from the load: the lists it has; (4) the ice age's snow line, m, a number a cell: it has the ice's reach and summer warmth, the tiles work it out the same way (`madeAt`).
 - **The tiles hand the map**: one thing, since 2026-12-26: the land as their rule has it along each river, so that no bed hangs over it (`tiles/beds.rs`, once a world). Nothing more is needed: a lowered cell is lowered in the tile's rule too, so the beds follow by themselves.
 

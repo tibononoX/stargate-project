@@ -24,10 +24,20 @@ Part of [RUST_PLAN](../RUST_PLAN.md); it is item 9 of [better land](08-better-la
 | ER1 | **The land graded to its great rivers** | 10 to 16 | RW2, merged |
 | ER2 | **A range's foot**: plains that rise to their mountains | 3 to 5 | ER1 |
 | ER3 | **One load**: deltas and fans by what their rivers bring | 4 to 7 | A word with Rivers and lakes (`map/shapes.rs`) |
-| ER4 | **Ice by height**: troughs where the ice was, as wide as it was, side valleys too | 10 to 16 | RW5, or agreed: it is in Rivers and lakes' files |
+| ER4 | **Ice by height**: troughs where the ice was, as wide as it was, side valleys too | 10 to 16 | Rivers and lakes: RW5, and its word on its files |
 | ER5 | **Shown**, for the owner's yes | 3 to 5 | The others |
 
-34 to 55 hours. **Beside Rivers and lakes, now**: ER0, and ER3 once told. **After RW2**: ER1 and ER2, which touch neither `map/water.rs`, `map/valleys.rs` nor its tiles' rivers (a new `map/graded.rs`, `making.rs`, one plane, `laidAt`). **Its own files**: ER4.
+34 to 55 hours. **Beside Rivers and lakes, now**: ER0, and ER3 once told. **After RW2**: ER1 and ER2, which touch neither `map/water.rs`, `map/valleys.rs` nor its tiles' rivers (a new `map/graded.rs`, `making.rs`, one plane, `laidAt`). **In its files, with its word**: ER4.
+
+## Who builds what
+
+Agreed between World - Better land and Game - Rust conversion on 2026-12-26 (told by Doc - Research and plans); this plan keeps within it.
+
+| | |
+|---|---|
+| **World - Better land**: these steps | What is a map's or a square's, some 50 m a point and wider |
+| **Game - Rust conversion** | What is finer, by a formula: badlands, washes, dunes, cliffs (`rust/world/rules/forms.wgsl` and beside it, on its branch `claude/rust-game-looks-6` until merged, laid on the land in `landAt`; the ground's part 41, cliffs, on that branch). Hilltops' rounding, scree and cirques are of that size: [a line for them](25-erosion/03-the-steps.md#looked-at-and-left), no step here. ER4 hands it where the ice lay and how wide its trough is |
+| **World - Rivers and lakes** | Rivers' beds and banks ([24](24-rivers-and-lakes.md)). ER1 and ER2 leave them be, and ER2's load against flow is theirs to use for a valley's floor; ER3 tells it before `map/shapes.rs` is touched; ER4 waits on it |
 
 ## What holds, and how
 
@@ -44,5 +54,5 @@ Part of [RUST_PLAN](../RUST_PLAN.md); it is item 9 of [better land](08-better-la
 
 1. The insides of continents come down by up to some 330 m on every world with rivers (ER1). Advised: yes, once ER0 has shown how much land it touches.
 2. No finer map, no second level. Advised: none.
-3. Ice by height is in Rivers and lakes' files. Advised: after its falls (RW5), by whichever session is free.
+3. Ice by height is written in files Rivers and lakes holds. Advised: Better land builds it after its falls (RW5), with its word on each change there.
 4. A plateau's worn edge as a true scarp rather than a ramp a cell wide. Advised: wait for ER1's pictures.

@@ -41,3 +41,5 @@ Then, finer:
 5. **Slopes go by "mountains" alone** [C]: no rock, no climate in `side_of`. Left as it is: see [part 3](03-the-steps.md#looked-at-and-left).
 
 What is **not** at fault, by reading: the law of the beds and its exponent; the streams and ridges; the ice's saw; gullies, cliffs and their scree; fans' sizes and slopes; the marks.
+
+Who changes what: rows 13 and 14 are Game - Rust conversion's, the beds and banks of rows 6, 7, 10 and 11 World - Rivers and lakes' ([who builds what](../25-erosion.md#who-builds-what)).
