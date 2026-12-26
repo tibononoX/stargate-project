@@ -595,7 +595,10 @@ impl Running {
         if !down {
             self.fly.held.remove(&key);
         } else if self.fly.held.insert(key) {
-            self.pressed(key);
+            // (In the jumper with what is under it out, these see it from nearer and farther, and change no hour.)
+            if !matches!(key, KeyCode::PageUp | KeyCode::PageDown) || !self.flown.as_ref().is_some_and(Flown::hud_under) {
+                self.pressed(key);
+            }
             self.screened.book_key(key, self.flown.as_mut());
         }
     }

@@ -186,9 +186,21 @@ impl Called {
         if !self.ringing() {
             return self.tapped();
         }
-        self.ring.to = 0.0;
+        self.settles();
+    }
+    /// The ring goes: what it was pushed towards stays out, or goes if it was out.
+    fn settles(&mut self) {
+        (self.held, self.ring.to) = (None, 0.0);
         if let Some(k) = self.ring.way.filter(|k| self.ring.was[*k as usize]) {
             self.away(k);
+        }
+    }
+    /// One chosen outright, by a controller's stick pushed all but as far as it goes or by one of the ways: out at once and the ring gone, their key still held (the
+    /// owner, 2026-12-26: "it should open it instantly and close that menu instead of waiting for you to release the menu wheel button").
+    pub fn chosen(&mut self, p: P2) {
+        self.pushed(p);
+        if self.ringing() && self.ring.way.is_some() {
+            self.settles();
         }
     }
     /// All let go: the window lost its keys, or the HUD is not up. The ring gone, what it brought gone with it.
@@ -306,6 +318,28 @@ mod tests {
         assert_eq!((out(&c), c.hand), ([false, true, true], Icon::Under));
         c.away(Icon::Under);
         assert_eq!((out(&c), c.hand), ([false, true, false], Icon::Ship));
+    }
+
+    /// Chosen by a stick or a way, one is out at once and the ring is gone, their key still held: let go later, nothing more; one that was out goes.
+    #[test]
+    fn one_chosen_is_out_at_once() {
+        let mut c = Called::default();
+        let hold = |c: &mut Called| {
+            c.key(true);
+            (0..20).for_each(|_| c.step(1.0 / 60.0));
+        };
+        hold(&mut c);
+        c.chosen([0.0, -60.0]);
+        assert!(c.ringing(), "none that way");
+        c.chosen([60.0, 0.0]);
+        assert_eq!((c.ringing(), out(&c)), (false, [false, true, false]));
+        (0..60).for_each(|_| c.step(1.0 / 60.0));
+        assert!(!c.ringing(), "still held: it does not come back");
+        c.key(false);
+        assert_eq!(out(&c), [false, true, false], "let go: nothing more");
+        hold(&mut c);
+        c.chosen([60.0, 0.0]);
+        assert_eq!((c.ringing(), out(&c)), (false, [false; 3]), "it was out");
     }
 
     /// Held, the ring comes: pushed towards one it is out at once, back to the middle all is as it was; let go, it stays; one that was out, let go on, goes.

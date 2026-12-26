@@ -128,6 +128,9 @@ pub const GROW: f64 = 2.0;
 /// The same by a body's ground, s (`drive::grows_in`).
 pub const GROW_NEAR: f64 = 4.5;
 pub const FALL: f64 = 1.0;
+/// Growing, it comes to what is asked in about so long at the last, s; asked for less, it sheds so much of itself a second at the most.
+pub const COMES: f64 = 0.7;
+pub const SHEDS: f64 = 0.5;
 
 /// How far out from its middle a body's edge is (m); the body whose edge a place is within, if any.
 pub fn edge_of(b: &Body) -> f64 {

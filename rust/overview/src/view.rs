@@ -9,6 +9,7 @@ pub mod alerts;
 pub mod branches;
 pub mod came;
 pub mod plans;
+pub mod pace;
 pub mod past;
 pub mod runs;
 pub mod sessions;
@@ -341,12 +342,15 @@ fn turned(r: &Read, who: &str) -> String {
     }
     if named(r, who).is_some_and(|s| !s.called.is_empty() && s.called != who) { first_large(&bare(who).replace('-', " ")) } else { called(r, who) }
 }
+/// Whether a session's title is of a kind, by the tag it begins with.
+fn is_of(title: &str, tag: &str) -> bool {
+    title.strip_prefix(tag).is_some_and(|t| t.starts_with(" - "))
+}
 /// The kinds of sessions there are, whether each is favoured, and those sessions' names as they are now.
 fn favoured(r: &Read) -> (Vec<(&'static str, bool)>, turns::Favour) {
-    let is = |title: &str, tag: &str| title.strip_prefix(tag).is_some_and(|t| t.starts_with(" - "));
     let liked = |tag: &str| r.turns.favour.tags.iter().any(|t| t == tag);
-    let kinds = TAGS.into_iter().filter(|tag| liked(tag) || r.sessions.iter().any(|s| is(&s.title, tag))).map(|tag| (tag, liked(tag))).collect();
-    let mut whos: Vec<String> = r.turns.names.iter().chain(r.turns.next.iter().map(|t| &t.who)).filter(|who| r.turns.favour.tags.iter().any(|tag| is(&turned(r, who), tag))).cloned().collect();
+    let kinds = TAGS.into_iter().filter(|tag| liked(tag) || r.sessions.iter().any(|s| is_of(&s.title, tag))).map(|tag| (tag, liked(tag))).collect();
+    let mut whos: Vec<String> = r.turns.names.iter().chain(r.turns.next.iter().map(|t| &t.who)).filter(|who| r.turns.favour.tags.iter().any(|tag| is_of(&turned(r, who), tag))).cloned().collect();
     whos.sort();
     whos.dedup();
     // (Before the sessions are read nobody has a kind: it is left as it was.)

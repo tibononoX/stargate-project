@@ -413,6 +413,7 @@ fn tab_words(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Opt
         Mode::Hover => "HOVER",
         Mode::Flight => "FLIGHT",
         Mode::Space => "SPACE",
+        Mode::Orbit => "ORBIT",
     };
     let from = start[0] + 14.0 * u;
     // (Bringing itself in, that in the mode's place, closer, its bar shorter.)
@@ -504,7 +505,11 @@ fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Optio
     if let Some([up, top]) = space {
         let said = height(top, &mut words);
         let mut told = Words::default();
-        let _ = core::fmt::Write::write_fmt(&mut told, format_args!("{} {} {said}", if f.mode == Mode::Space { "FLIGHT" } else { "SPACE" }, words.as_str()));
+        let _ = core::fmt::Write::write_fmt(&mut told, format_args!("{} {} {said}", match f.mode {
+            Mode::Space => "FLIGHT",
+            Mode::Orbit => "HOVER",
+            _ => "SPACE",
+        }, words.as_str()));
         let (x0, x1) = ((x + 12.0 * u).max(end[0] - 100.0 * u), end[0] - 12.0 * u);
         bar(p, [x0, x1], line, (up / CLIMB, None), (told.as_str(), 0.0));
         let there = x0 + (x1 - x0) / CLIMB;
