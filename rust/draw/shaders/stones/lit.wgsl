@@ -37,9 +37,13 @@ fn main_() {
   let bank_: vec2f = banked_(v_at, out_, v_over.x, v_over.y, loose_.x, spotPx_);
   let low_: f32 = clamp(0.5 + 2.0 * (0.5 - facedHigh_) + 0.6 * (1.0 - left_) + 0.15 * out_.y, 0.0, 1.0);
   let foot_: vec4f = footed_(c, v_ground.xyz, v_at, v_over.x, low_, n.y + ragged_, stoneFoot_(v_over.y, loose_, spotPx_));
-  c = foot_.xyz * (1.0 - 0.42 * bank_.y);
+  // (Hardly shut in where its soil lies on it: that is its ground, come up to it.)
+  c = foot_.xyz * (1.0 - 0.42 * bank_.y * (1.0 - 0.8 * foot_.w));
   // (What fills its low places has none of them any more.)
   n = normalize(mix(n, out_, 0.6 * foot_.w));
+  // (And near its foot it faces as the ground does there, not as the stone turning in under itself: a dark rim round its foot, it stood on the sand as a lens laid
+  // on it, 2026-12-26.)
+  n = normalize(mix(n, bankWay_(out_, v_to[1], v_over.x, v_over.y), 0.9 * foot_.w * (1.0 - smoothstep(0.0, 0.5, v_over.x / v_over.y))));
   // (The season's snow on it, as on the ground round it.)
   // (What broke off ice did so lately: two in three have hardly any yet.)
   let lately_: f32 = select(1.0, mix(0.2, 1.0, smoothstep(0.6, 0.85, fract(7.3 * v_grows.w))), isIced_(kind) && !icedStands_(kind));

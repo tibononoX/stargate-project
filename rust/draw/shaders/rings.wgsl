@@ -46,10 +46,8 @@ fn ringPast_(k: i32, a: vec2f, b: vec2f) -> i32 {
 }
 // Whether a rock's lip of soil (made/bulges moundAt) may be met from a place of the chart, `off` m from the eye: one of its square's four stands over 1.5 mm
 // somewhere on the way a pixel's ray goes there, from as high as the lip (nearer the eye) down through the ground's depth (farther), or from there up towards the
-// sun (0.5 m each way at the most). None past where they end (stonesEnd_). Where one may, the lip is stood on what is kept (`stoodAt_`) and the covers are asked
-// for: sand against a rock is painted anew, dear, its ripples dying down there. Asked for three widths and half a metre round each, wherever it lay, a stony
-// desert's ground was painted anew nearly all (2.1 ms of its frame, 2026-12-24); then as far on every side as it is along the ray, twice the ground there is to
-// paint (1.5 ms).
+// sun (0.5 m each way at the most). None past where they end (stonesEnd_). Where one may, the lip is stood on what is kept (`stoodAt_`), sand's
+// ripples laid flat against it (made/bulges `sandBy_`). (Till 2026-12-26 that sand was painted anew, up to 2.8 ms of a stony desert's frame.)
 fn lipMet(p: vec2f, off: f32) -> bool {
   if (off > stonesEnd_()) { return false; }
   let near = moundsNear(p);
@@ -66,8 +64,8 @@ fn lipMet(p: vec2f, off: f32) -> bool {
     let m = mounds_.mound_[k - 1];
     // (The place on those two ways nearest its middle: along the one, up the other, then along the first again.)
     let at = m.xy - p;
-    let ends = vec2f(-min(0.5, m.w * along), min(0.5, 0.06 * along));
-    let up = clamp(dot(at - look * clamp(dot(at, look), ends.x, ends.y), sun), 0.0, min(0.5, m.w * sunward));
+    let ends = vec2f(-min(0.5, lipHigh_(m) * along), min(0.5, 0.06 * along));
+    let up = clamp(dot(at - look * clamp(dot(at, look), ends.x, ends.y), sun), 0.0, min(0.5, lipHigh_(m) * sunward));
     let rest = at - sun * up;
     if (length(rest - look * clamp(dot(rest, look), ends.x, ends.y)) - m.z < lipReach_(m)) { return true; }
   }
@@ -79,6 +77,13 @@ fn stoodAt_(p: vec2f, berm: bool, lips: vec4i, left: f32) -> f32 {
   if (berm) { high = bulgeAt(p - fr.u_gateAt); }
   if (lips.x > 0) { high = max(high, left * moundAt(p, lips)); }
   return high;
+}
+// How much of its depth the ground keeps beside the rocks, 0 to 1: it is drawn a few centimetres under its surface, and a rock stands on that surface. Round one
+// it comes up to it, or the rock hung over its ground by as much (the owner, 2026-12-26: "some seem to be floating a little bit over the ground").
+fn lowBy_(p: vec2f, lips: vec4i, left: f32) -> f32 {
+  if (lips.x == 0) { return 1.0; }
+  let by = max(max(stoneBy(lips.x, p).y, stoneBy(lips.y, p).y), max(stoneBy(lips.z, p).y, stoneBy(lips.w, p).y));
+  return 1.0 - 0.9 * left * smoothstep(0.0, 0.8, by);
 }
 fn ringUv(k: i32, p: vec2f) -> vec2f { return p / (RING_SIDE_ * rings.points[k].x); }
 // Read as a pixel sees it, dx and dy its steps on the chart, m.
