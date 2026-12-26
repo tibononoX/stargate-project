@@ -764,7 +764,7 @@ mod tests {
         assert_eq!(does(true), (false, vec![Act::Tab(1)]));
         assert_eq!(does(false), (true, vec![]));
     }
-    /// A controller's left stick turns its nose and rolls it, its right stick yaws it and takes it up and down, its triggers forward and back, its bumpers aside.
+    /// A controller's left stick turns its nose (pulled back, up) and rolls it, its right stick yaws it and takes it up and down, its triggers forward and back, its bumpers aside.
     #[test]
     fn a_controller_flies_it_as_it_is_laid_out() {
         let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 };
@@ -773,7 +773,7 @@ mod tests {
         // (The axis pushed, which way; the button down; the way it asks for, and which way.)
         for (axis, by, down, way, asks) in [
             (0, 1.0, none, 5, 1.0),
-            (1, -1.0, none, 4, 1.0),
+            (1, 1.0, none, 4, 1.0),
             (2, 1.0, none, 3, 1.0),
             (3, -1.0, none, 2, 1.0),
             (0, 0.0, 7, 0, 1.0),
