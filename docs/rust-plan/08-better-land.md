@@ -3,7 +3,7 @@
 Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner, 2026-12-17: how each improvement to the land fits the new architecture, and whether it comes **during** the conversion or **after** it ("instead of writing old code might just be better to
 upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 6 included. Hours are guesses; the table below says what was meant then.
 
-**Where it stands** (2026-12-23):
+**Where it stands** (2026-12-26). 9, 12 and 13 are World - Better land's since that day, on the owner's word ("have a session handle Better land, erosion with tracks and caves"):
 
 | | |
 |---|---|
@@ -12,9 +12,12 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 5 | The new light's (lamps by squares: [15](15-the-new-light.md), L3); till then the ten nearest fires |
 | 6 | The look it was for is met another way, by a finer mesh ([13](13-one-flow-from-space.md), step 4). The mesh split by its error is not made: it would give speed only, and is offered to "Speed" |
 | 8 | Built: [13](13-one-flow-from-space.md), step 6, on all land with air |
-| 9 | Not built. The valleys of mountains are asked for by [18](18-where-mountains-stand.md), steps 5 to 7; the rest in [the backlog](../backlog/03-the-3d-game.md) |
+| 9 | Next: once closed lakes keep their rivers ([rivers and lakes](24-rivers-and-lakes.md), RW2), for both change the same map. The valleys inside mountains are done by [18](18-where-mountains-stand.md), steps 5 to 7 |
 | 10 | In part: moss, small stones, litter and wet hollows |
-| 12, 13 | Not built: [the backlog](../backlog/03-the-3d-game.md) |
+| 12 | **Begun on 2026-12-26**: [how it is built](#12-things-that-last) |
+| 13 | After 9 and 12, a plan of its own first |
+
+**Research first** (the owner, 2026-12-26, in the evening: "Have Doc - Research and plans do a detailed, step by step research on your plans first, so you know what you have to do"): 9, 12 and 13 are researched by Doc - Research and plans before anything more is built. What was written of 12 before that word, not built nor tried, waits on World - Better land's branch.
 
 ## The answer
 
@@ -34,10 +37,10 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 6 | Detail chosen by its error on the screen | **During**, the old choice kept for comparing | phase 5b, with [part 11](11-planets-from-space.md) | in it | yes, a little: agreed |
 | 7 | The ground asked by place and height | **During** (a door for caves) | phase 5, walking | under 1 h | no |
 | 8 | Finer shapes: gullies, ledges, stream beds | **After** | after phase 9 | 3 to 5 h, then | yes |
-| 9 | Richer erosion | **After** | after phase 9, before 8 | 3 to 5 h, then | yes |
+| 9 | Richer erosion | **After** | after phase 9, before 8 | 34 to 55 h ([its steps](25-erosion/03-the-steps.md#the-steps)), then | yes |
 | 10 | New kinds of ground | **After**, one at a time | after phase 9 | under 1 h each, then | yes |
-| 12 | Things that last: tracks, landing marks | **After** | after phase 9 | 3 to 4 h, then | yes |
-| 13 | Caves and overhangs | **After**, a plan of its own | after all the others | 10 to 20 h, then | yes |
+| 12 | Things that last: tracks, landing marks | **After** | after phase 9 | 29 to 45 h ([its steps](26-tracks.md#the-steps)), then | yes |
+| 13 | Caves and overhangs | **After**, a plan of its own | after all the others | 53 to 88 h ([its steps](27-caves.md#the-steps)), then | yes |
 
 In all some 2 to 4 h more during the conversion. 8 to 12 can come sooner, after phase 6, if phase 9's views of the land are compared with today's first: phases 7 and 8 (sound, screens) do not look at the land.
 
@@ -115,6 +118,8 @@ need no second writing.
 A map takes 160 ms where it took 2,200: room for passes over the whole planet. Water that carries soil down and lays it in valleys, fans and deltas; slopes that slide past their angle; ice that widens valleys. **Aim: a map under 500 ms.**
 Before 8, for the gullies follow its valleys. It moves every world: free while the game is in development.
 
+**Researched on 2026-12-26, step by step: [25](25-erosion.md)**, which goes before the lines above where they differ: most of what they name is in the game since; what is lacking is the land graded to its great rivers. Six steps (ER0 to ER5), what each touches, the figures with their sources, four choices of the owner's, none answered yet.
+
 ### 10. New kinds of ground
 
 After 2, a module and a row each: cracked mud, salt crust, moss, scree, black sand, ash, needles under conifers. One family finished at a time, each with its rule of where it may be, its textures, its footsteps' sound, its look from afar (one ground at every distance). **Answered on 2026-12-23 by [the ground's plan](20-the-ground/05-biome-by-biome.md)**: two new kinds (ice, clinker); the others of this list are second faces, tints or states of the kinds there are.
@@ -125,10 +130,21 @@ After 2, a module and a row each: cracked mud, salt crust, moss, scree, black sa
 - Kept by place (`rust/docs/recipes/something-kept-by-place.md`), the oldest let go; what is large (a crash, a landing) saved with the world.
 - It belongs to the game, not to the drawing: the fixed beat writes it, so that players may share it later.
 
+**How it is built** (2026-12-26). Another way than the grid above, for one reason: a grid costs a reading at each pixel of each frame and holds only what lies round it, while a mark is a place, a way and a moment.
+
+1. Each print is kept by its place on the planet (`rust/sim/src/marks.rs`), a list a world, the oldest let go. The player's boots and the jumper's belly write it.
+2. It is painted into the near ground's own kept pictures (the rings, `rust/draw/src/rings.rs`) with the ground itself, by what the ground is there: how deep, how sharp, how soon it heals, wet or not (`rust/draw/shaders/ground/marked.wgsl`). A frame pays nothing for it; a new print paints again the few points it covers.
+3. Its relief, its shade and its wet are the ground's own, seen as stones and ripples are.
+4. Kept with the world: there again on coming back.
+
+It is step G11 of [the ground's plan](20-the-ground/06-the-steps.md).
+
+**Researched on 2026-12-26, step by step: [26](26-tracks.md)**, which goes before the four lines above where they differ: nine steps, what each touches, the figures with their sources, four choices of the owner's.
+
 ### 13. Caves and overhangs
 
 The land is one height a place; a cave is not. The door of 7 is all that is made before. Then, in a plan of its own: a hole marked in the land's pieces, the cave's own mesh made from its seed, its solids, its dark, its echoes (the sound already asks for walls). Research first: which caves, in which rock
-([TERRAIN_PLAN](../TERRAIN_PLAN.md), karst and lava tubes).
+([TERRAIN_PLAN](../TERRAIN_PLAN.md), karst and lava tubes). **That plan is [27](27-caves.md)**, researched on 2026-12-26: a cave as two heights a place, eleven steps; the owner answered its five choices the same day.
 
 ## Decided by the owner, 2026-12-17
 

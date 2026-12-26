@@ -16,6 +16,7 @@ light in space, and how it lights the ground; there realism may give way a littl
 | [04-the-steps.md](19-the-suns/04-the-steps.md) | The steps with what done means, hours as guesses, what to measure first, the risks, what is left out |
 | [05-flares-and-ovals.md](19-the-suns/05-flares-and-ovals.md) | The two rules the owner said yes to on 2026-12-24, ready to build: red dwarfs' daily flares, hot stars' oval; what a player will meet of each; a great flare's figure to put right |
 | [06-from-close.md](19-the-suns/06-from-close.md) | Steps 5 to 5e: the suns from close, P3W-451 as in its episode, the gas a storm throws, the loops that rain after it, neutron stars, pulsars and magnetars from close, all built |
+| [07-down-to-the-surface.md](19-the-suns/07-down-to-the-surface.md) | A flight down to eleven stars' surfaces (2026-12-26): what is broken there, what is poor, its six steps, the first done |
 
 ## In short
 
@@ -79,7 +80,7 @@ Six, the overview's five names kept, one added first, "from close" moved last ([
 5. **From close**: its surface, its edge, its flares; a black hole from near. **Done**, 2026-12-25.
 6. **Before and after, for the owner's yes.** **Done**, 2026-12-25: "make those new suns the default straight away, old ones can be dropped".
 
-They are the game's only suns since. 5d, [dead stars from close](19-the-suns/06-from-close.md), was added on that day and done: nothing of this plan is left.
+They are the game's only suns since. 5d, [dead stars from close](19-the-suns/06-from-close.md), was added on that day and done. [Six steps more](19-the-suns/07-down-to-the-surface.md), down to a star's surface, were asked for by the owner on 2026-12-26 ("Yes go ahead with all steps"): step 1 is done, step 2 begun.
 
 ## What it changes for other plans
 

@@ -43,7 +43,8 @@ fn sunCells_(n: vec3f, many: f32, strong: f32, lives: f32, own: u32, fine: f32) 
   return shows * (sunBoil_(n, many, lives, own) - BOILS_AT);
 }
 // Hot patches of every size, 0 on the whole: they churn, each size by itself, the small ones the faster (a twentieth of a life goes by a second).
-fn sunMottled_(at: vec3f, lives: f32, fine: f32) -> f32 {
+fn sunMottled_(at_: vec3f, lives: f32, fine: f32) -> f32 {
+  var at = at_.zxy;
   var sum = 0.0;
   var size = 7.0;
   var strong = 0.34;
@@ -53,7 +54,9 @@ fn sunMottled_(at: vec3f, lives: f32, fine: f32) -> f32 {
     if (shows <= 0.0) { break; }
     // (Through the ball, not along it: so it changes where it is, and does not slide.)
     let way = vec3f(0.62, -0.51, 0.6) * select(1.0, -1.0, (i & 1u) == 1u);
-    sum += strong * shows * (sunSoft_(at.zxy * size + f32(i) * 7.3 + way * goes) - 0.5);
+    sum += strong * shows * sunStirs_(at * size + f32(i) * 7.3 + way * goes);
+    // (Each size askew to the last: along the same ways they made square patches.)
+    at = ASKEW_ * at;
     size *= 2.3;
     strong *= 0.86;
     goes *= 1.35;
@@ -106,8 +109,8 @@ fn sunPink_(k: i32) -> vec3f { return mix(vec3f(1.0, 0.36, 0.44), vec3f(1.0, 0.3
 fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec3f {
   let much = suns_.sun[k].close.z;
   let many = i32(suns_.sun[k].close.y);
-  let rs = min(told_ * suns_.sun[k].shape.y, 1.55);
-  if (much <= 0.0 || many <= 0 || i32(suns_.sun[k].shape.w) >= HOLE_DISC_ || dot(t, way) <= 0.0) { return vec3f(0.0); }
+  let rs = min(told_ * suns_.sun[k].shape.y, 1.5707);
+  if (much <= 0.0 || many <= 0 || i32(suns_.sun[k].shape.w) >= HOLE_DISC_) { return vec3f(0.0); }
   let far_ = 1.0 / sin(rs);
   let on = onSun_(k, t, way, rs);
   if (on.q > 1.4) { return vec3f(0.0); }
@@ -124,7 +127,10 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
     // (It licks up and down, as flame does.)
     let lick = suns_.sun[k].close.x * vec3f(6.0, -9.0, 7.0);
     let high = max(0.0055 * (0.45 + 1.1 * sunSoft_(on.n * 34.0 + lick) + 0.5 * sunSoft_(on.n * 95.0 - 1.7 * lick)), 1.5 * fine);
-    sum += 0.5 * (0.0055 / high) * exp(-abs(on.q - 1.0) / high);
+    // (So much of it as the look goes through: from low over it, not all lies before one; looking up, the less the higher.)
+    let ahead = far_ * dot(t, way);
+    let through = select(1.0 / (1.0 - ahead * sqrt(1.5708 / high)), 1.0 + tanh(1.2 * ahead / sqrt(2.0 * on.q * high)), ahead > 0.0);
+    sum += 0.25 * through * (0.0055 / high) * exp(-abs(on.q - 1.0) / high);
   }
   // (A great one's loops are `sunRain_`'s.)
   let flares = suns_.sun[k].burns.w > 0.5 && suns_.sun[k].loops.w <= 0.0;
@@ -276,7 +282,7 @@ fn sunLoops_(k: i32, t: vec3f, way: vec3f, told_: f32, px: f32, at_: vec4f, lies
   let high = at_.w;
   if (high <= 0.0) { return vec3f(0.0); }
   let many = i32(shape.z);
-  let rs = min(told_ * suns_.sun[k].shape.y, 1.55);
+  let rs = min(told_ * suns_.sun[k].shape.y, 1.5707);
   let far_ = 1.0 / sin(rs);
   let up = at_.xyz;
   let to = up * (1.0 + 0.45 * high) + way * far_;
@@ -284,7 +290,7 @@ fn sunLoops_(k: i32, t: vec3f, way: vec3f, told_: f32, px: f32, at_: vec4f, lies
   // (Too small to be made out, a few pixels: by degrees none.)
   let fine = px / tan(rs);
   let made_out = smoothstep(4.0, 14.0, high / fine);
-  let aside = (dot(to, to) - nearest * nearest) / (high * high * (1.0 + 0.25 * shape.x * shape.x + 0.12 * shape.y * shape.y));
+  let aside = (dot(to, to) - max(nearest, 0.0) * nearest) / (high * high * (1.0 + 0.25 * shape.x * shape.x + 0.12 * shape.y * shape.y));
   if (aside > 2.2 || made_out <= 0.0) { return vec3f(0.0); }
   let on = onSun_(k, t, way, rs);
   let hit = select(1e9, far_ * dot(t, way) - on.mu, on.q < 1.0);
@@ -355,7 +361,7 @@ fn sunLoops_(k: i32, t: vec3f, way: vec3f, told_: f32, px: f32, at_: vec4f, lies
 // All that rains on it, beside its disc's mean light: the loops its last great flare left, and the small ones that come and go.
 fn sunRain_(k: i32, t: vec3f, way: vec3f, told_: f32, px: f32) -> vec3f {
   let shown = suns_.sun[k].close.z;
-  if (shown <= 0.0 || dot(t, way) <= 0.0) { return vec3f(0.0); }
+  if (shown <= 0.0) { return vec3f(0.0); }
   let own = u32(suns_.sun[k].prime.w) * 64u;
   var light = sunLoops_(k, t, way, told_, px, suns_.sun[k].loops, suns_.sun[k].rain, vec4f(1.0, 0.8, 24.0, 1.0), vec4f(1.0, 1.0, 0.9, 1.0), 0.0, own);
   for (var n = 0; n < 10; n++) {
@@ -372,17 +378,17 @@ struct SunGas_ { light: vec3f, leaves: vec3f }
 fn sunThrown_(k: i32, t: vec3f, way: vec3f, told_: f32, px: f32) -> SunGas_ {
   var gas = SunGas_(vec3f(0.0), vec3f(1.0));
   let bright = suns_.sun[k].gas.w * suns_.sun[k].close.z;
-  if (bright <= 0.0 || dot(t, way) <= 0.0) { return gas; }
+  if (bright <= 0.0) { return gas; }
   // (All in its star's radii, from its middle: the ball the front fills, its foot in the star.)
   let gone = suns_.sun[k].thrown.w;
-  let rs = min(told_ * suns_.sun[k].shape.y, 1.55);
+  let rs = min(told_ * suns_.sun[k].shape.y, 1.5707);
   let far_ = 1.0 / sin(rs);
   let up = suns_.sun[k].thrown.xyz;
   let ball = 0.62 * gone + 0.06;
   let to = up * (1.0 + 0.56 * gone) + way * far_;
   let nearest = dot(to, t);
   let off2 = dot(to, to) - nearest * nearest;
-  if (off2 >= ball * ball) { return gas; }
+  if (off2 >= ball * ball || nearest + sqrt(max(0.0, ball * ball - off2)) <= 0.0) { return gas; }
   let on = onSun_(k, t, way, rs);
   let hit = select(1e9, far_ * dot(t, way) - on.mu, on.q < 1.0);
   let half_ = sqrt(ball * ball - off2);
