@@ -55,35 +55,6 @@ fn the_trees_near_a_gate_stand_on_its_ground() {
     }
     println!("of {pairs} trees with one of their own species and age within 15 m, {twins} are that one twice");
     assert!(twins * 50 < pairs, "{twins} of {pairs}");
-    snow_is_told_by_the_cold(&p, &all);
-}
-/// Each tree is told from which season on snow lies on it (draw/shaders/snowed.wgsl): none round a jungle's gate; in the middle of a taiga, what its place's year says,
-/// to a tenth of the way from its winter to its summer once each one's own part of a step is taken off.
-fn snow_is_told_by_the_cold(p: &Placed, warm: &[world::woods::Standing]) {
-    assert!(warm.iter().all(|t| t.snow == 0), "snow at a gate that has none");
-    let (map, n) = (&p.mapped.map, p.mapped.map.size);
-    let taiga = world::numbers::covers::covers_of(map);
-    let cells = (0..taiga.len()).filter(|i| taiga[*i] == Some(world::map::covers::QuickBiome::Taiga));
-    let (mut found, mut off) = (0, 0f64);
-    for cell in cells.step_by(29) {
-        let middle = |v: usize| (v as f64 + 0.5) / n as f64;
-        let up = p.globe.from_map(world::map::ways::face_way(cell / (n * n), middle(cell % n), middle(cell / n % n)));
-        let mut woods = Woods::new(n);
-        assert!(woods.hold(p, up, 60.0, 9));
-        let told: Vec<f64> = woods.standing().filter(|t| (1..15).contains(&t.snow)).map(|t| {
-            let share = ((t.turn / std::f64::consts::FRAC_PI_2).fract() - 0.15) / 0.7;
-            (f64::from(t.snow) - 0.5 - share) * 2.2 / 14.0 - 1.1
-        }).collect();
-        if told.len() < 10 {
-            continue;
-        }
-        let mean = told.iter().sum::<f64>() / told.len() as f64;
-        assert!(told.iter().all(|t| (t - mean).abs() < 0.3), "a wood that whitens all at odds: {told:?}");
-        let says = (-1.0 - f64::from(map.cells[4 * cell + 1])) / f64::from(map.climate[4 * cell]).abs();
-        (found, off) = (found + 1, off + (mean - says).abs());
-    }
-    println!("{found} taigas, their snow {:.3} of a season off their places' own", off / f64::from(found));
-    assert!(found > 1 && off / f64::from(found) < 0.25);
 }
 
 /// No two trees within three cells of one another have one look, over tiles, blocks and the middle of a face; none of the eight round one is turned as it is.

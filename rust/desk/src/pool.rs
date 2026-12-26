@@ -89,6 +89,9 @@ const JUMPS: f64 = 0.01;
 /// Where a dot's picture's cover ends: with one sample a pixel (today's `cut`).
 const CUT: f32 = 0.4;
 
+/// A model's numbers, as the card holds them.
+pub type Numbers = Tree;
+
 fn three(v: [f64; 3]) -> V3<f32> {
     V3::from(v.map(|c| if c.is_finite() { c as f32 } else { 0.0 }))
 }

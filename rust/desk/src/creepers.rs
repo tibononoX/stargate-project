@@ -2,7 +2,6 @@
 //! the gate's first opening leaves it; the one or the other stood among its world's trees (`forest.rs`).
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
-use draw::bound::made::Tree;
 use forms::climbers::creep::{Land, Season, Where, crept};
 use forms::mesh::packed::Packed;
 use world::worlds::{Placed, Squares};
@@ -20,7 +19,7 @@ type Grew = ([Packed; 2], Season, bool);
 struct Dressed {
     season: Season,
     north: bool,
-    numbers: [Tree; 2],
+    numbers: [crate::pool::Numbers; 2],
     told: Option<f64>,
 }
 impl Dressed {
@@ -111,7 +110,7 @@ impl crate::flown::Flown {
     }
 }
 /// One of them onto the card, standing where its ground was read.
-fn put((card, scene): (&Card, &mut Scene), (p, numbers): (&Packed, &Tree), slot: usize) -> Shown {
+fn put((card, scene): (&Card, &mut Scene), (p, numbers): (&Packed, &crate::pool::Numbers), slot: usize) -> Shown {
     let levels = [&p.full, &p.mid, &p.far].map(|l| (&l.corners[..], &l.index[..], l.twigs));
     scene.tree((&card.device, &card.queue), slot, levels, numbers);
     Shown { slot, at: [0.0; 2], foot: 0.0, size: 1.0, turn: 0.0, centre: p.centre, radius: p.radius, lies: true, south: false }
