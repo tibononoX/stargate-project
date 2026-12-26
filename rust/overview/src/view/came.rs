@@ -28,8 +28,8 @@ const SOON: i64 = 6 * HOUR;
 pub fn says(text: &str) -> String {
     let t = text.strip_prefix("Merge ").and_then(|rest| rest.split_once(": ")).map_or(text, |x| x.1);
     // (What is of the docs stands over it already.)
-    let t = t.split_once("; the docs alone").map_or(t, |x| x.0);
-    super::first_large(t.strip_prefix("The Rust game: ").unwrap_or(t).trim()).replace('`', "")
+    let t = t.split_once("; the docs alone").map_or(t, |x| x.0).replace('`', "");
+    super::first_large(t.strip_prefix("The Rust game: ").unwrap_or(&t).trim())
 }
 
 /// Words that say nothing of what a thing is of.

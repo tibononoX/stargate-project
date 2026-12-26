@@ -201,9 +201,6 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
     counting(p, inside.right_top(), &since(s.since, now()), look::strong(1.15), look::WHITE);
     // (Beside its two lines of words.)
     jobs::before(p, s.job, inside.min, 3.0 * UNIT, false);
-    if s.heavy {
-        jobs::weight(p, inside.min + vec2(jobs::SIZE, 3.75) * UNIT, 0.5 * UNIT, false);
-    }
     let left = inside.left() + jobs::ROOM * UNIT;
     // (The same room for the words whatever the time is, or they would move as it counts.)
     let two = r.height() >= CARD * UNIT - 1.0 && !s.timing;
@@ -215,15 +212,21 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
     // (Past its guess it is reckoned anew: the bar is never full of one that goes on.)
     let long = s.usual.map(|ms| whole(near(ms), ran));
     p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, s.usual.map_or(String::new(), |ms| between(ms, ran)), look::read(0.95), look::SECOND);
-    let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.right() - left - 14.0 * UNIT, 1);
-    let who_wide = who.size().x;
-    say(p, pos2(left, second.max(inside.top() + below + 0.1 * UNIT)), who);
+    let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.right() - left - 15.3 * UNIT, 1);
+    let y = second.max(inside.top() + below + 0.1 * UNIT);
+    // (Under its job's icon; on a card with a line of words alone the bar is there: before its name.)
+    let aside = if s.heavy && !two { 1.3 * UNIT } else { 0.0 };
+    if s.heavy {
+        let at = if two { inside.min + vec2(jobs::SIZE, 3.75) * UNIT } else { pos2(left + 0.5 * UNIT, y + 0.65 * UNIT) };
+        jobs::weight(p, at, 0.5 * UNIT, false);
+    }
+    let who_wide = aside + who.size().x;
+    say(p, pos2(left + aside, y), who);
     if s.timing || s.kept {
         p.text(pos2(left, second + if s.timing { 1.9 } else { 1.5 } * UNIT), Align2::LEFT_TOP, if s.play { YOURS } else if s.timing { ALL } else { OPEN }, look::strong(1.0), look::AMBER);
     }
     if let Some(w) = s.way.as_ref().filter(|_| !s.kept) {
         // (In the row of its name: at the right where that is under the time, else after it.)
-        let y = second.max(inside.top() + below + 0.1 * UNIT);
         let low = y > second + 1.2 * UNIT;
         let room = if low { 14.0 * UNIT } else { inside.right() - left - who_wide - 11.0 * UNIT };
         if room > 6.0 * UNIT {

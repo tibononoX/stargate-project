@@ -75,9 +75,9 @@ fn a_picture_goes_with_the_merge_it_shows() {
     assert_eq!(of(vec![sent("a", 8 * 60, "The waves on the shore")]).concat().len(), 1, "two words are enough");
     let twice = of(vec![sent("a", 90, "The waves at noon"), sent("a", 90, "The waves at noon")]);
     assert_eq!(twice, [["The waves at noon"]], "a conversation copied shows it twice");
-    let handed = Sent { files: vec![("b.jpg".into(), [1600, 900])], note: "Waves: abf4bfa on claude/a, tests passed".into(), ..sent("sea", 1, "") };
+    let handed = Sent { files: vec![("b.jpg".into(), [1600, 900])], note: "Waves: cde4567 on claude/a, tests passed".into(), ..sent("sea", 1, "") };
     assert_eq!(of(vec![handed.clone()]), none, "a commit nobody merged");
-    all.trunk.commits[0].brought[0].id = "abf4bfa12".into();
+    all.trunk.commits[0].brought[0].id = "cde456789".into();
     all.pictured = vec![sent("a", 90, "The waves at noon"), handed];
     let first = all.view(NOW).tree.knots[0].pictures.iter().map(|p| p.words.clone()).collect::<Vec<_>>();
     assert_eq!(first, ["", "The waves at noon"], "what was handed over with it comes first");

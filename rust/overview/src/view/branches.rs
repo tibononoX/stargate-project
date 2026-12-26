@@ -120,6 +120,7 @@ fn about(title: &str, step: &str) -> String {
 }
 /// The first words of a commit that say what it is about: "Clear ice lighter: cracks out of sight let go first" is "Clear ice lighter".
 pub fn brief(text: &str) -> String {
+    let text = text.replace('`', "");
     let mut t = text.trim();
     // (What is said of the work's state comes first, or in the middle: "WIP: the sea", "Not looked at yet: the page Game".)
     while let Some((state, rest)) = t.split_once(": ") {
@@ -129,7 +130,7 @@ pub fn brief(text: &str) -> String {
         t = rest.trim();
     }
     let ends = [": ", "; ", ", ", ". ", " ("].iter().filter_map(|e| t.match_indices(e).map(|m| m.0).find(|at| t[..*at].split(' ').count() > 1)).min();
-    first_large(t[..ends.unwrap_or(t.len())].trim_end_matches('.')).replace('`', "")
+    first_large(t[..ends.unwrap_or(t.len())].trim_end_matches('.'))
 }
 /// What some commits bring, the newest first: what they name themselves, each once; else the first words of the newest that changes the game, or a tool.
 fn features(all: &[Commit]) -> Vec<String> {
