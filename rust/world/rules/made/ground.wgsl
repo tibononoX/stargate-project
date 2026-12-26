@@ -318,7 +318,7 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
 // and the ground's at one's feet alike).
 // (Its patches lost into their mean as they grow too small to see: globeGlsl.ts TUNDRA_SOIL.)
 fn soilOf(tops: f32, px: f32) -> f32 {
-  return cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + cw25_ + cw27_ + cw30_ + cw19_ * mix(0.7 * tone(tops - 0.6, 0.03), 0.18, fades(px, 11.0)) + cw2_ * mix(0.35 * tone(tops - 0.62, 0.03), 0.08, fades(px, 11.0));
+  return cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + cw25_ + cw27_ + cw30_ + cw19_ * mix(0.4 * tone(tops - 0.66, 0.04), 0.07, fades(px, 11.0)) + cw2_ * mix(0.35 * tone(tops - 0.62, 0.03), 0.08, fades(px, 11.0));
 }
 
 fn summerOwn(high: f32) -> f32 {

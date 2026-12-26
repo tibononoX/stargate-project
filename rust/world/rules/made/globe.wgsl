@@ -656,7 +656,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // (Standing as its covers' trees stand, under one roof or in groves (biomeKit.ts stand); where it lies is too small to see from here.)
   let stood_: f32 = woodsBy(q, px, 0.03, standHere(0.0, 0.0, 0.0));
   let woods: f32 = crownsShown(stood_ * wooded, grazes_, 1e9);
-  var bareSoil: f32 = cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + 0.18 * cw19_ + cw25_ + cw27_ + cw30_;
+  var bareSoil: f32 = cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + 0.07 * cw19_ + cw25_ + cw27_ + cw30_;
   bareSoil = mix(bareSoil, 1.0, 0.8 * stony_);
   floor_ = floorShare(stood_ * wooded, bareSoil);
   let tundra_: f32 = 0.08 * cw2_;
