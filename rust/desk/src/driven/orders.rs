@@ -37,7 +37,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   screen [all | \"words\"]  the same, then the screen as text, its controls and its words (all: the compass's too); or its lines with those words alone
   shot a.png [view] the window's picture, or the view's alone, written in the folder the orders come from
   sheet a.png       the pictures taken since the last sheet, small, side by side, each with its name
-  frames [5]        how many frames a second, and the longest, over so many seconds
+  frames [5]        how many frames a second, and the longest, over so many seconds; in a timing alone
   world 3000        another world, opened in place (3000,planet-3000-3-moon-3: another of its bodies)
   go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying; sat at a jumper's controls, the jumper there with one
   near 3            out in space, so many of its sun's radii from that sun's middle, on the side of the world one is on, in the jumper if one sits in it; then face \"the sun\"

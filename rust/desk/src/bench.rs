@@ -7,6 +7,18 @@ use draw::times::Times;
 
 use crate::card::Card;
 
+/// What is told in the place of frame figures where they would be wrong.
+pub const NOT: &str = "not a timing, so no frame figures: ask for the turn with --timing";
+
+/// Whether frame figures may be told: not in an ordinary turn at the computer, whose other jobs make them wrong (scripts/turn.mjs says which it is; the
+/// owner, 2026-12-26: "you reserve a timing slot instead of trying to run it alongside other sessions"). In no turn, as in the owner's own game, they are.
+pub fn counts() -> bool {
+    in_turn(std::env::var("STARGATE_TIMING").ok().as_deref())
+}
+fn in_turn(told: Option<&str>) -> bool {
+    told != Some("0")
+}
+
 /// Each pass's time over some frames, and the frames' own.
 pub struct Timed {
     pub passes: Vec<(&'static str, Vec<f64>)>,
@@ -26,6 +38,9 @@ impl Timed {
         serde_json::json!({ "passes": passes, "frames": self.frames }).to_string()
     }
     pub fn told(&self) -> String {
+        if !counts() {
+            return NOT.into();
+        }
         let of = |sky: bool| -> Vec<f64> {
             let all: Vec<_> = self.passes.iter().filter(|(n, _)| (*n == "sky") == sky).collect();
             (0..all.iter().map(|(_, t)| t.len()).min().unwrap_or(0)).map(|k| all.iter().map(|(_, t)| t[k]).sum()).collect()
@@ -100,4 +115,17 @@ fn drawn(card: &Card, scene: &mut Scene) -> Result<(), String> {
     card.queue.submit([encoder.finish()]);
     crate::shown::frame(card, scene);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_ordinary_turn_tells_no_frame_figures() {
+        assert_eq!([Some("0"), Some("1"), None].map(in_turn), [false, true, true]);
+        let told = Timed { passes: Vec::new(), frames: 61.0 }.told();
+        assert_eq!(told.contains("61 frames a second"), counts());
+        assert_eq!(told == NOT, !counts());
+    }
 }

@@ -214,7 +214,7 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     let said = |all: &All| all.view(NOW).gather.unwrap_or_default();
     let v = all.view(NOW);
     assert!(v.next[0].timing && v.next[0].since == Some(NOW - MINUTE), "marked as one, its wait counted as it is drawn");
-    assert_eq!(said(&all), "The timing is next: nothing else starts until it is done.");
+    assert_eq!(said(&all), "The timing is next: until it is done, only what should be over before it can start does.");
     assert_eq!(v.next[0].starts, None, "how long the one that runs takes is not known");
     let ran = Ticket { started: Some(NOW - 5 * MINUTE), ..all.turns.running[0].clone() };
     all.turns.done = vec![Done { ticket: ran, ended: NOW - MINUTE, good: true, load: None }];
