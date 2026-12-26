@@ -148,7 +148,7 @@ impl Sky {
         (f.u_dustScatters, f.u_dustTakes, f.u_dustG) = (three(a.dust_scatters), three(a.dust_takes), three(a.dust_g));
         (f.u_hazeScatters, f.u_hazeTakes) = (three(a.haze_scatters), three(a.haze_takes));
         (f.u_star, f.u_manyOn) = (three(h.star), 1.0);
-        (f.u_airglow, f.u_night, f.u_glowAt) = (three(self.glow.light), three(self.night), two(self.glow.at[0], self.glow.at[1]));
+        (f.u_airglow, f.u_night, f.u_glowAt) = (three(self.glow.light), three(self.night.map(|c| c * h.clear)), two(self.glow.at[0], self.glow.at[1]));
         f.u_sunAt = three(h.heavens.sun);
         for k in 0..BODIES_LIT {
             let b = h.lights.get(k);

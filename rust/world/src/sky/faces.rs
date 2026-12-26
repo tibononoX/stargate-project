@@ -305,7 +305,7 @@ impl Told {
     /// space, where none of it is spread in a sky's light, by its whole light there (`out_there`: its way, its light).
     pub fn lit_beside(&mut self, l: &LandLight, pictured: bool, out_there: Option<[V3; 2]>) {
         let ([way, light], spread) = out_there.map_or((l.beside, 1.0), |b| (b, 0.0));
-        (self.beside_to, self.beside) = (four(way, if pictured { 1.0 } else { 0.0 }), four(light, spread));
+        (self.beside_to, self.beside) = (four(way, if l.soft && out_there.is_none() { -1.0 } else if pictured { 1.0 } else { 0.0 }), four(light, spread));
     }
 }
 #[repr(C)]

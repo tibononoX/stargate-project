@@ -201,7 +201,8 @@ fn stands(l: &Laid<'_>, e: &Edged, unit: f64) -> Option<([f64; 2], [f64; 2], [f6
 pub fn taken(l: &Laid<'_>, e: &Edged, unit: f64) -> Option<[f64; 4]> {
     let (foot, right, up) = stands(l, e, unit)?;
     let at = |x: f64, y: f64| [0, 1].map(|k| foot[k] + (right[k] * x + up[k] * y) * unit);
-    let [a, b, c, d] = [at(-SIDE, 20.0), at(SIDE, 20.0), at(-SIDE, TOP), at(SIDE, TOP)];
+    let (side, top) = (SIDE + 34.0, TOP + 26.0);
+    let [a, b, c, d] = [at(-side, 20.0), at(side, 20.0), at(-side, top), at(side, top)];
     let of = |k: usize, f: fn(f64, f64) -> f64| f(f(a[k], b[k]), f(c[k], d[k]));
     Some([of(0, f64::min), of(1, f64::min), of(0, f64::max), of(1, f64::max)])
 }
