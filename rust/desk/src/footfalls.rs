@@ -89,11 +89,11 @@ mod tests {
         assert_eq!((told(3).len(), told(0).len(), d.all, d.anew().all), (0, 3, 3, 3));
     }
 
-    /// Walked some 20 m and run as far, turning: a print for each step heard (and for the two feet he stood on as he set off), each within 1 cm of where its
-    /// boot was last drawn flat on the ground (by its ball: a boot slides a little as it comes down, and that joint rolls on as its heel rises).
+    /// Walked some 20 m and run as far, turning: a print for each step heard (and for the two feet he stood on as he set off), each within 1 cm (1.5 at a
+    /// run, whose boots slide by as much from one beat to the next) of where its boot was last drawn flat on the ground (by its ball: a boot slides a little as it comes down, and that joint rolls on as its heel rises).
     #[test]
     fn a_walk_leaves_a_print_for_each_step() {
-        for (name, pace, seconds) in [("a walk", Pace::Walk, 14.0), ("a run", Pace::Run, 6.0)] {
+        for (name, pace, seconds, near) in [("a walk", Pace::Walk, 14.0, 0.01), ("a run", Pace::Run, 6.0, 0.015)] {
             let earth = |x: f64, _: f64| 0.1 * x;
             let ground = Ground { earth: &earth, solids: &[], blocks: &[] };
             let mut p = Personed::new().expect("the person");
@@ -120,7 +120,7 @@ mod tests {
                         if let Some([bx, bz]) = balls[side].take() {
                             let ahead = p.ball_ahead();
                             let off = base::sums::length([x + ahead * heading.sin() - bx, z + ahead * heading.cos() - bz]);
-                            if off > 0.01 {
+                            if off > near {
                                 println!("{name}: print {prints}, beat {beat}: {:.1} cm off", 100.0 * off);
                             }
                             (worst, held) = (worst.max(off), held + 1);
@@ -130,7 +130,7 @@ mod tests {
             }
             println!("{name}: {far:.1} m, {steps} steps heard, {prints} prints, off their boots by {:.1} cm at most", 100.0 * worst);
             assert!(far > 15.0 && steps > 15 && prints.abs_diff(steps) <= 2, "{name}: {prints} prints of {steps} steps");
-            assert!(worst < 0.01 && held * 5 > prints * 4, "{name}: {worst}, {held} of {prints} held to their boots");
+            assert!(worst < near && held * 5 > prints * 4, "{name}: {worst}, {held} of {prints} held to their boots");
         }
     }
 

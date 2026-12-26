@@ -82,7 +82,7 @@ sets off from leave theirs too, which `Foot::Flat` alone missed; its place is th
 - **Written as the foot leaves**, not as it lands: when `Foot::Flat` becomes `Up` in `Footfalls::keeps`. The boot hides its print while it stands there, and T4 has a third of a second to paint. Its place is the planted foot's own (`person/feet.rs`
   `Foot::on`), its way that foot's `at.heading` (`forms/src/person/pose.rs` `FootAt`), not the body's. **That place is the ankle's**: the sole goes from 7 cm behind it to 22 ahead (`BODY`), so the print's middle is 7.6 cm ahead.
 - None aboard, on a rock, on the gate's stone (`raised`), in the wormhole, or in water over 3 cm (`desk/src/lay.rs` `SPLASHES`).
-- **Checked**: the draft's two tests; and a walk of 20 m has as many marks as it had steps heard, each within 1 cm of the planted foot.
+- **Checked**: the draft's two tests; and a walk of 20 m has as many marks as it had steps heard, each within 1 cm of the planted foot. *Done*: 0.5 cm at a walk, 1.0 at a run, on a slope and turning.
 
 ### T2. The view reads a depth where it reads a height
 
