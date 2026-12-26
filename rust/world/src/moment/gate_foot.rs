@@ -162,6 +162,10 @@ impl GateFoot {
     pub fn high_at(&mut self, place: &Placed, squares: &Squares, at: [f64; 2]) -> Option<f64> {
         drawn(&mut self.reader, place, Chart::default().way(at, place.globe.radius), squares)
     }
+    /// The same at a way of its planet, wherever the eye's chart is.
+    pub fn high_under(&mut self, place: &Placed, squares: &Squares, way: V3) -> Option<f64> {
+        drawn(&mut self.reader, place, way, squares)
+    }
     /// How high the land is drawn along the gate's water, `wide` m to each side of its middle: so many heights, evenly from its left to its right.
     pub fn along<const M: usize>(&mut self, place: &Placed, squares: &Squares, wide: f64) -> Option<[f32; M]> {
         self.stands(place, squares)?;
