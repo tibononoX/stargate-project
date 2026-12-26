@@ -162,6 +162,7 @@ impl Scene {
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));
         let Some(w) = &mut self.whole else { return false };
+        self.meadow.lies([m.frame.u_here.x, m.frame.u_here.y]);
         self.climbed |= m.frame.u_farAir.w > 0.5;
         let (shade, airs) = (&o.shade, &o.air_shade);
         if shade.draws && !w.shade.draw(queue, encoder, &self.programs, &self.groups.shared, &self.data, (&shade.quarters, &shade.see)) {

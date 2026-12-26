@@ -280,6 +280,9 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
       soilC_ = mix(soilC_, tonesOf(o, 2), k);
     }
   }
+  // (Peat where its forms leave it bare: told as its soil and its plants alike, or what meets there is blended as if it were green, and thin snow over it was pink.)
+  soilC_ = peated_(soilC_);
+  grassC_ = peated_(grassC_);
   woodedC_ = 1.00 * cw3_ + 1.00 * cw4_ + 0.25 * cw7_ + 1.00 * cw8_ + 0.10 * cw16_ + 1.00 * cw20_ + 0.35 * cw21_ + 0.02 * cw22_ + 1.00 * cw23_ + 0.50 * cw24_ + 0.70 * cw25_ + 0.12 * cw26_ + 1.00 * cw27_ + 0.60 * cw29_ + 0.40 * cw31_;
   // (Its woods thinning towards their limit as their trees do: land.ts woodedAt, docs/LAND_UP_CLOSE_PLAN.md phase 5.)
   // (A marsh's trees a step above its water alone: wetGround.ts MARSH_TREES.)

@@ -81,7 +81,7 @@ pub struct Meadowed {
     steps: Vec<(i32, i32)>,
     /// Those to be made, each ring's, the nearest first; whether before the others (in the view).
     wanted: Vec<Vec<((i32, i32), bool)>>,
-    /// What the cards' numbers were last worked out from, beside where they stand: the year's moment, whether the ground's textures are read.
+    /// What the cards' numbers were last worked out from, beside where they stand and its climate (`draw::meadow::Meadow::grown_old`): the year's moment, whether the ground's textures are read.
     from: Option<(f64, bool)>,
     work: Vec<[u32; 2]>,
     runs: Vec<[u32; 2]>,
@@ -194,7 +194,7 @@ impl Meadowed {
             self.chart = Some(*chart);
             self.rings.iter_mut().for_each(|r| r.fill(None));
         }
-        if self.from.is_none_or(|was| (was.0 - from.0).abs() > 0.002 || was.1 != from.1) {
+        if scene.meadow.grown_old() || self.from.is_none_or(|was| (was.0 - from.0).abs() > 0.002 || was.1 != from.1) {
             self.from = Some(from);
             self.rings.iter_mut().flatten().flatten().for_each(|c| c.done = false);
         }
