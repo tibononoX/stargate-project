@@ -11,6 +11,11 @@ use crate::view::Job;
 pub const ROOM: f32 = 2.5;
 pub const SIZE: f32 = 0.78;
 
+/// Fainter, and still solid: two shapes of an icon that lie over one another, seen through, show it (the owner, 2026-12-26: "transparency shows overlap of the two shapes").
+pub fn dimmed(c: egui::Color32, by: f32) -> egui::Color32 {
+    look::GLASS[0].lerp_to_gamma(c, by)
+}
+
 /// The icon before words that begin at `at` and are `high` points high; what is over is fainter.
 pub fn before(p: &Painter, job: Job, at: Pos2, high: f32, over: bool) {
     icon(p, job, at + vec2(SIZE * UNIT, high / 2.0), SIZE * UNIT, over);
@@ -29,7 +34,7 @@ pub fn padlock(p: &Painter, c: Pos2, size: f32, open: bool, colour: egui::Color3
 
 /// A weight with its ring: a job that builds, on every thread it may have (the owner, 2026-12-26: "maybe little accent icon, small notice but avoid by text").
 pub fn weight(p: &Painter, c: Pos2, size: f32, over: bool) {
-    let amber = if over { look::faded(look::AMBER, 0.55) } else { look::AMBER };
+    let amber = if over { dimmed(look::AMBER, 0.55) } else { look::AMBER };
     let at = |x: f32, y: f32| c + size * vec2(x, y);
     p.circle_stroke(at(0.0, -0.55), 0.34 * size, Stroke::new(0.24 * size, amber));
     p.add(Shape::convex_polygon(vec![at(-0.55, -0.25), at(0.55, -0.25), at(0.95, 0.95), at(-0.95, 0.95)], amber, Stroke::NONE));
@@ -37,7 +42,7 @@ pub fn weight(p: &Painter, c: Pos2, size: f32, over: bool) {
 
 /// One icon, `size` from its middle to its edge.
 pub fn icon(p: &Painter, job: Job, c: Pos2, size: f32, over: bool) {
-    let faint = |colour| if over { look::faded(colour, 0.6) } else { colour };
+    let faint = |colour| if over { dimmed(colour, 0.6) } else { colour };
     let (pen, amber) = (Stroke::new(1.5, faint(look::CYAN)), faint(look::AMBER));
     let at = |x: f32, y: f32| c + size * vec2(x, y);
     let full = |points: Vec<Pos2>| p.add(Shape::convex_polygon(points, amber, Stroke::NONE));
