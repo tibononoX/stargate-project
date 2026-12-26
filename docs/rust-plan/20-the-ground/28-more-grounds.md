@@ -1,12 +1,12 @@
 # The ground, 28: more grounds to give a shape of their own
 
-Part of [the ground](../20-the-ground.md). **Proposed on 2026-12-26** by Doc - Research and plans; the owner, that day: "Also, if we need more grounds like these, you can suggest to add more". **Nothing of it is begun**: the owner picks.
+Part of [the ground](../20-the-ground.md). **Proposed on 2026-12-26** by Doc - Research and plans; the owner, that day: "Also, if we need more grounds like these, you can suggest to add more". **Agreed the same day, all eleven** (the owner, of the second list: "Add them, I want them"). Each is researched first, a page a kind, in this order; then drawn, then built, on the steps of [part 18](18-the-lands-own-shapes.md#the-steps).
 
 Seven kinds have their shapes drawn and researched ([18](18-the-lands-own-shapes.md) to [27](27-savanna.md)): frozen, moor, stony desert, sand sea, badlands, lava, savanna. All are bare or nearly. What is left is where most gates stand: woods, meadows, shores, rock. The order is my judgement: how much of a world it covers, how often one walks it, how flat it is today.
 
 **How sure**: the figures are [part 20](20-the-other-shapes.md)'s, or common knowledge **[c]**; each would be researched as the seven were.
 
-## My pick: these five, in this order
+## The first five
 
 | | Ground | Its shapes | Why there |
 |---|---|---|---|
@@ -16,7 +16,7 @@ Seven kinds have their shapes drawn and researched ([18](18-the-lands-own-shapes
 | 4 | **Shore**: beach, low dunes, and the flats a tide leaves | Berm, points and bays, a first dune cut by gaps; on mud, branching tide creeks and salt marsh; rock platforms with pools | Every sea has one, all round. Creeks reuse the moor's tree, dunes the sand sea's |
 | 5 | **Dried sea bed and cold desert** | A salt or clay floor, dead flat, its plates' raised rims 1 to 10 m apart [c]; wind-cut hulls of rock or clay (yardangs) all one way, 2 to 30 m high [c] | Strange and cheap: the best "another world" for its cost. The one place where flat is the shape |
 
-## Then, if wanted
+## Then these six
 
 | | Ground | Its shapes | Note |
 |---|---|---|---|
