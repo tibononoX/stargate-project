@@ -33,6 +33,15 @@ pub const SUN_LUX: f64 = 127_000.0;
 /// The most chevrons lit; the most patches of molten rock.
 pub const MOST: usize = 9;
 pub const MOST_LAVA: usize = 8;
+/// How bright molten rock is on the whole, cd/m²; its light's colour; how far a patch of it lights, m (today's `LAVA_CD`, `LAVA_REACH`; the shaders' `lavaLit`).
+pub const LAVA_CD: f64 = 3000.0;
+const LAVA_COLOR: [f64; 3] = [1.0, 0.36, 0.08];
+pub const LAVA_REACH: f64 = 140.0;
+/// The light of what is molten on what faces it where the eye is, a share of the Sun's by colour (`lava`: from the eye, m; how much, m²).
+pub fn lava_falls(lava: &[[f64; 4]]) -> [f64; 3] {
+    let e: f64 = lava.iter().map(|[x, y, z, wide]| (x * x + y * y + z * z, wide)).map(|(d2, wide)| wide / (d2 + wide / PI + 1.0) * (2.0 - 2.0 * base::sums::sqrt(d2) / LAVA_REACH).clamp(0.0, 1.0)).sum();
+    LAVA_COLOR.map(|c| c * LAVA_CD * e.min(PI) / SUN_LUX)
+}
 /// Metres a unit of the gate art (today's `gateShine.ts` `UNIT`), and the event horizon's radius, m.
 const UNIT: f64 = 6.7 / 756.0;
 pub const HORIZON_RADIUS: f64 = HORIZON.r * UNIT;
@@ -223,6 +232,17 @@ impl Block {
     /// Its light on level ground `READ_AT` before it, by colour, in the units it was told in: the event horizon's and the kawoosh's, the chevrons'.
     pub fn on_the_ground(&self) -> [[f64; 3]; 2] {
         light_at(self, [0.0, 0.0, READ_AT], [0.0, 1.0, 0.0]).into()
+    }
+    /// What is molten round the eye in it: where from it, how much, m².
+    pub fn with_molten(mut self, lava: &[[f64; 4]]) -> Block {
+        self.lava_on[0] = lava.len().min(MOST_LAVA) as f32;
+        self.lava_at.iter_mut().zip(lava).for_each(|(to, v)| *to = narrow(*v));
+        self
+    }
+    /// What is molten told for an eye used to it: how open it is for what that lights, and how much brighter that truly is (`brighter`), where the shaders read them.
+    pub fn molten_told(mut self, open: f64, cd: f64) -> Block {
+        self.lava_on[2..].copy_from_slice(&[open as f32, cd as f32]);
+        self
     }
     /// How many cd/m² more a thing lit by a 1 of it is than its picture says (`world::moment::Used`), where the shaders read it.
     pub fn brighter(mut self, cd: f64) -> Block {

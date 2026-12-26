@@ -237,6 +237,36 @@ fn mapThere(level: i32) -> vec4f {
 }
 
 // How its land lies at a point x from the middle (m, on the sphere), by the square its map was read from last, its map so high there (overBeds.wgsl).
+// What the map's numbers are more there read by a curve over its nine cells round it, in place of straight lines between four (mapThere's last read): by those
+// its land's slope jumped along each line through its cells' middles, a third of a km apart, and where stones, soil and plants go by the slope that line was an
+// edge drawn with a ruler (ticket 170). None by a lake (calm: how far its land is let be), whose bank is laid by the straight ones; towards a tile's edge,
+// whose next cell but one it does not hold, less and less, as the tile beside has it too. Today's land: none.
+fn curved_(calm: f32) -> vec4f {
+  if (world_.ranges_ <= 0.0 || read_ < 0 || calm <= 0.0) {
+    return vec4f(0.0);
+  }
+  let from_edge: vec2f = min(vec2f(readAt_ - 1) + readIn_, vec2f(64 - readAt_) + 1.0 - readIn_ - 0.5);
+  let k: f32 = calm * smoothstep(0.0, 2.0, min(from_edge.x, from_edge.y));
+  if (k <= 0.0) {
+    return vec4f(0.0);
+  }
+  let mid: vec2i = clamp(readAt_ + vec2i(step(vec2f(0.5), readIn_)), vec2i(1), vec2i(64));
+  let t: vec2f = vec2f(readAt_ - mid) + readIn_;
+  let wx: vec3f = vec3f(0.5 * (0.5 - t.x) * (0.5 - t.x), 0.75 - t.x * t.x, 0.5 * (0.5 + t.x) * (0.5 + t.x));
+  let wy: vec3f = vec3f(0.5 * (0.5 - t.y) * (0.5 - t.y), 0.75 - t.y * t.y, 0.5 * (0.5 + t.y) * (0.5 + t.y));
+  // (The straight ones' shares of the same nine: what is left is the difference alone.)
+  let on: vec2i = readAt_ - mid + 1;
+  let own: vec4f = fetch_u_tiles(vec3i(mid, read_), 0);
+  var sum: vec4f = vec4f(0.0);
+  for (var i: i32 = 0; i < 9 + fr.u_zero; i++) {
+    let o: vec2i = vec2i(i % 3, i / 3);
+    let lx: f32 = select(select(0.0, readIn_.x, o.x == on.x + 1), 1.0 - readIn_.x, o.x == on.x);
+    let ly: f32 = select(select(0.0, readIn_.y, o.y == on.y + 1), 1.0 - readIn_.y, o.y == on.y);
+    sum += (wx[o.x] * wy[o.y] - lx * ly) * (fetch_u_tiles(vec3i(mid + o - 1, read_), 0) - own);
+  }
+  return k * sum;
+}
+
 fn lieThere(x: vec3f, high: f32) {
   if (world_.ranges_ <= 0.0) {
     return;
@@ -272,6 +302,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   var sum: f32 = 0.0;
   var low: f32 = 1e9;
   var water: Water_ = noWater();
+  var curve: vec4f = vec4f(0.0);
   var bends_: bool = false;
   // (Its own place on the map, read aside as the map is: its climate's, for its frost.)
   var mapWay: vec3f = vec3f(0.0);
@@ -313,6 +344,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
         mapWay = way_;
         lieThere(own, r.x + fr.u_high);
         water = read;
+        curve = curved_(read.calm);
         bends_ = met_;
       } else if (read_ >= 0) {
         water.r = read.r;
@@ -329,6 +361,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   glacierDeep_ = sum / 6.0;
   shallowsLow_ = low;
   mereAt(d, own, water, px, level, gate);
+  m += curve;
   lastMap = m + vec4f(fr.u_high, 0.0, 0.0, 0.0);
   let up: vec2f = vec2f(m.w * fr.u_land.y, ruggedHere(own, lastMap));
   // (Each noise kept whole down to some two of the piece's spacings, gone by about a half: GEOMETRY. Faded as a pixel is, from four and a half and

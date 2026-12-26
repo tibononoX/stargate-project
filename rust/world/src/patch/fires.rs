@@ -1,8 +1,9 @@
 //! What fire lies near a place, as the rules of the ground are given it: each live volcano's flows, its ash, its springs' pools, drawn from its own number.
 use base::num::V4;
-use base::sums::{round, sin_cos};
+use base::sums::{round, sin_cos, sqrt};
 
 use crate::map::fire::{Drawn, FLOWS, LiveFire, NO_LAVA, POOL_STEP as STEP, POOLS, REACH, TURNS, across_at};
+use crate::map::lava::{LAKE, rag};
 use crate::map::ways::{V3, dot, long};
 
 /// How many volcanoes a place may have by it; the rows of four one takes: its own, its flows' two each, its pools' a half each.
@@ -59,6 +60,18 @@ impl Fire {
         // (Round the planet's far side too, where its map's plane would have it near.)
         near.max(long(to) - (REACH[0] * self.wide + REACH[1]))
     }
+    /// Whether anything of it is molten now.
+    fn melts(&self) -> bool {
+        self.drawn.flows.iter().flatten().any(|f| f.years <= 0.0)
+    }
+    /// How far inside molten rock a place of it is, `a` m east and `b` north of its middle (under 0: how far from it): the rules' own sum (`made/fire.wgsl`).
+    fn molten(&self, a: f64, b: f64) -> f64 {
+        let at = f64::from(self.seed % 89);
+        let wide = rag(a, b, 230.0, at) * 0.6 + rag(a, b, 87.0, at + 4.1) * 0.4;
+        let fray = rag(a, b, 41.0, at + 1.3) * 0.6 + rag(a, b, 13.0, at + 2.9) * 0.4;
+        let flows = self.drawn.flows.iter().flatten().filter(|f| f.years <= 0.0).map(|f| f.inside(a, b, wide, fray)).fold(-1e5, f64::max);
+        if self.active && self.crater > 0.0 && self.drawn.erupts() { flows.max(LAKE * self.crater * (1.0 + 0.12 * wide) - long([a, b])) } else { flows }
+    }
     fn put(&self, q: V3, to: &mut [V4<f32>]) {
         let mut row = |k: usize, v: [f64; 4]| to[k] = V4::from(v.map(|v| v as f32));
         let (e, n, s) = (self.east, self.north, self.spring);
@@ -76,6 +89,55 @@ impl Fire {
         for (k, p) in self.drawn.pools[..if self.spring[2] > 0.0 { POOLS as usize } else { 0 }].chunks_exact(2).enumerate() {
             let place = |p: &[f64; 3]| (round((p[0] - s[0]) / STEP) + TURNS / 2.0) * TURNS + round((p[1] - s[1]) / STEP) + TURNS / 2.0;
             row(HEAD + 2 * FLOWS as usize + k, [place(&p[0]), p[0][2], place(&p[1]), p[1][2]]);
+        }
+    }
+}
+/// How far apart what is molten round the eye is looked for, m; how far from it; how far apart two of its lamps stand at the least.
+const EVERY: f64 = 16.0;
+const ROUND: i32 = 7;
+const APART: f64 = 36.0;
+/// The most lamps of it.
+pub const MOST_LAMPS: usize = 8;
+
+/// A patch of molten rock told as a lamp: whose, and which place of its lattice (the same one wherever the eye is); where, on the gate's frame; how much of it, m².
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Molten {
+    pub id: [i32; 3],
+    pub at: V3,
+    pub wide: f64,
+}
+/// What is molten round the point q, a few lamps for all of it, the nearest first (today's `lavaLight.ts` `lampsRound`; its lattice lies on the volcano, not on
+/// the chart: laid anew as one goes, its lamps stay where they are). Each place's light is its nearest lamp's.
+pub fn molten_round(all: &[Fire], q: V3, out: &mut Vec<Molten>) {
+    out.clear();
+    let reach = EVERY * f64::from(ROUND);
+    let Some((which, v)) = all.iter().enumerate().filter(|(_, v)| v.melts() && v.off(q) < reach).min_by(|a, b| a.1.off(q).total_cmp(&b.1.off(q))) else { return };
+    let to: V3 = core::array::from_fn(|k| q[k] - v.c[k]);
+    let eye = [dot(to, v.east), dot(to, v.north)];
+    let near = eye.map(|m| round(m / EVERY) as i32);
+    let mut found = [([0i32; 2], 0.0); (2 * ROUND as usize + 1).pow(2)];
+    let mut many = 0;
+    for k in 0..found.len() as i32 {
+        let place = [near[0] + k % (2 * ROUND + 1) - ROUND, near[1] + k / (2 * ROUND + 1) - ROUND];
+        let [a, b] = place.map(|i| f64::from(i) * EVERY);
+        let far = long([a - eye[0], b - eye[1]]);
+        if far < reach && v.molten(a, b) > 0.0 {
+            found[many] = (place, far);
+            many += 1;
+        }
+    }
+    let found = &mut found[..many];
+    found.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+    let apart = |l: &Molten, p: &[i32; 2]| EVERY * sqrt(f64::from((l.id[1] - p[0]).pow(2) + (l.id[2] - p[1]).pow(2)));
+    for (p, _) in found.iter() {
+        if out.len() < MOST_LAMPS && out.iter().all(|l| apart(l, p) >= APART) {
+            let [a, b] = p.map(|i| f64::from(i) * EVERY);
+            out.push(Molten { id: [which as i32, p[0], p[1]], at: core::array::from_fn(|k| v.c[k] + a * v.east[k] + b * v.north[k]), wide: 0.0 });
+        }
+    }
+    for (p, _) in found.iter() {
+        if let Some(l) = out.iter_mut().min_by(|a, b| apart(a, p).total_cmp(&apart(b, p))) {
+            l.wide += EVERY * EVERY;
         }
     }
 }
@@ -120,4 +182,43 @@ pub fn put(all: &[Fire], near: &[usize], q: V3, to: &mut [V4<f32>; EACH * MOST])
 /// Both at once.
 pub fn give(all: &[Fire], q: V3, reach: f64, to: &mut [V4<f32>; EACH * MOST]) -> i32 {
     put(all, &near(all, q, reach), q, to)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A volcano on an Earth's size whose first flow runs now, or not; a point half way down that flow.
+    fn fire(erupts: bool) -> (Fire, V3) {
+        let radius = 6.371e6;
+        let of = |seed| Fire::on(&LiveFire { at: [0.0, 1.0, 0.0], wide: 0.002, crater: 0.000_1, active: true, ashy: false, seed, spring: [0.0; 3] }, radius, [0.0; 3], |v| v);
+        let v = (0..5000).map(of).find(|v| v.drawn.flows[0].is_some() && v.melts() == erupts).expect("one in fifteen does");
+        let f = v.drawn.flows[0].expect("its first flow");
+        let (s, c) = sin_cos(f.way);
+        let inside = (-400..400).map(|k| (f.from + 0.5 * f.long, f64::from(k) * 5.0)).map(|(l, o)| [l * c - o * s, l * s + o * c]).max_by(|a, b| v.molten(a[0], a[1]).total_cmp(&v.molten(b[0], b[1])));
+        let [a, b] = inside.expect("some place of it");
+        let at = core::array::from_fn(|k| v.c[k] + a * v.east[k] + b * v.north[k]);
+        (v, at)
+    }
+
+    #[test]
+    fn what_is_molten_is_a_few_lamps_that_stay_where_they_are() {
+        let (v, at) = fire(true);
+        let (all, mut out, mut next) = ([v], Vec::new(), Vec::new());
+        molten_round(&all, at, &mut out);
+        assert!((2..=MOST_LAMPS).contains(&out.len()), "{}", out.len());
+        for (k, l) in out.iter().enumerate() {
+            let to: V3 = core::array::from_fn(|i| l.at[i] - all[0].c[i]);
+            assert!(all[0].molten(dot(to, all[0].east), dot(to, all[0].north)) > 0.0, "it stands on molten rock");
+            assert!(l.wide >= EVERY * EVERY && out[..k].iter().all(|o| long(core::array::from_fn::<f64, 3, _>(|i| o.at[i] - l.at[i])) >= APART));
+        }
+        // (A few steps on, the places are the same ones: no lamp slides with the eye.)
+        molten_round(&all, core::array::from_fn(|k| at[k] + 3.0 * all[0].east[k]), &mut next);
+        assert!(next.iter().all(|l| (0..3).all(|k| ((l.at[k] - all[0].c[k]) - f64::from(l.id[1]) * EVERY * all[0].east[k] - f64::from(l.id[2]) * EVERY * all[0].north[k]).abs() < 1e-6)));
+        molten_round(&all, core::array::from_fn(|k| at[k] + 60_000.0 * all[0].east[k]), &mut out);
+        assert!(out.is_empty(), "far from it, none");
+        let (cold, at) = fire(false);
+        molten_round(&[cold], at, &mut out);
+        assert!(out.is_empty(), "a flow gone cold lights nothing");
+    }
 }

@@ -14,6 +14,7 @@ What light falls on a place, one text for all that is drawn: the strongest light
 - `draw/shaders/falls/ship.wgsl`
 - `sim/src/lamps.rs`
 - `desk/src/small_lamps.rs`
+- `desk/src/lava_light.rs`
 - `sim/tests/lamps.rs`
 - `draw/shaders/carries.wgsl`
 
@@ -35,6 +36,7 @@ In: the frame's block (`fr.u_direct`, `u_ambient`, `u_groundLight`, `u_sunTo`), 
 - **The lamps**: the flashlight or the headlight, the gate's disc, plume and chevrons, molten rock. The gate's in two halves for what is drawn by the thousand: `gateOn` at a corner, `gateWaved_` at a pixel, its waves thrown over it. `lampsBare_` is the land's, whose molten rock lights it by itself.
 - **The gate's disc at its own foot** (`gateFoot_`): its light is summed from twelve points of it, which gave the ground right by it 3 % of what falls there. Within some 4 m and 1.2 m high it is at least what a wall of light standing on the ground gives, by its form factor (held by hand against the disc cut in 260 x 260: within 2 % before its middle, the two sums the same from 2 m on). `sim::gate_light::light_at` has not that part: it is asked 5 m off and at the eye.
 - **The small lamps** (`lampsNear_`, `sim::lamps`): the chevrons, and whatever else is told in the one list (`Flown::lamps_told`), 128 at most, each lighting as far as its light shows (`reach`). The ground they light is cut in 24 x 24 boxes, each with the list of its own, a bit a lamp: a place asks those alone. The disc and the kawoosh, which are no points, are asked for as far as theirs shows (`as_far_as_it_shows`). Without it, today's: nine chevrons, 100 m.
+- **Molten rock** (`desk/src/lava_light.rs`, 2026-12-26, ticket 154; today's `lavaLight.ts`): up to 8 patches of it round the eye (`world::patch::fires::molten_round`: a lattice 16 m apart on the volcano, 112 m round, two patches 36 m apart at least, each with its nearest places' ground), looked for again every 8 m or 2 s, each coming and going over 0.9 s, on worlds with no gate too, none from 300 m up. Told for an eye used to it (`lavaOn_.z`, `.w`), as the camp's fires are; the land keeps its own share (`.y`).
 - **`carries_`**: what goes from a corner to its pixels with it: the air between it and the eye, and the hills' shade.
 - **Another sun's own side** (`besideFalls_`, `besideLand_`; `falls/suns.wgsl`, [the suns](the-suns-in-a-sky.md)'s): what a place that faces it gets more, or less, than level ground, where the lamps' light is added.
 - **In this order**: `openAt` before `sunMapped_`, the lamps before `asSeen` (which reads how much brighter they truly are).
@@ -49,6 +51,7 @@ In: the frame's block (`fr.u_direct`, `u_ambient`, `u_groundLight`, `u_sunTo`), 
 
 ## What must hold
 
+- A patch of lava comes and goes by degrees, there from the first beat of a place: `a_patch_of_lava_comes_and_goes_by_degrees`; its lamps stand on molten rock and stay where they are as one walks: `what_is_molten_is_a_few_lamps_that_stay_where_they_are`.
 - No other text reads how strong the lights are, the pictures of the shade or the lamps' numbers: `the_light_that_falls_is_read_in_one_place`.
 
 ## Why so

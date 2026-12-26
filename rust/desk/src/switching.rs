@@ -251,6 +251,7 @@ impl Flown {
         // (The far air's shade: a scene's own picture, and both have another from now on, or none.)
         (old.air_shade, self.over.air_shade) = Default::default();
         self.fires.clear();
+        self.lava = Default::default();
         // (The look from high up as it was told, today's kept with --old-look.)
         let mut was_drawn = std::mem::replace(scene, next);
         // (A ride's tunnel goes on over the new one from this very frame.)
