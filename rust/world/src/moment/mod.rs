@@ -234,7 +234,7 @@ impl Over {
             let hills = !self.light.no_hills && self.light.casts();
             (f.u_landSee, f.u_landShaded) = (bytemuck::cast(see), if hills { shows } else { 0.0 });
             self.suns.beat(l.from, bright, [x, at.y, z], at.yaw, v.walks);
-            self.suns.beat_beside(l.beside, bright, [x, at.y, z], v.walks);
+            self.suns.beat_beside(if l.soft { Default::default() } else { l.beside }, bright, [x, at.y, z], v.walks);
             self.suns.give(f);
         }
         *out.sky = *out.frame;
