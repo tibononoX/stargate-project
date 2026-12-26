@@ -11,14 +11,17 @@
 // meet. Each lies at one level, its ground's at its middle with its broadest hills (the map's height there, its rolling land and its hills of 2 km
 // and more, as the near land has them), its water flat over its floor; its finer hills calmed round it to its level, at most some 8 % steep (its
 // hollow, as a kettle's or a thaw lake's), its ground as the map's lakes have theirs (lakeGround: hollows filled, rises held to a slope of 12 %),
-// its finest bumps none at its water's edge and whole 2 m over it, as by the map's water; its land let be towards another's. Walked into as any
+// its finest bumps none at its water's edge and whole 2 m over it, as by the map's water; its land let be towards another's; by the edge of its district it
+// draws back from its shore till there is none (mereThere_). Walked into as any
 // lake (landAt, so heightAt and bedAt on the processor too). Where it lies is told in the planet's own ways, not its map's, which are read aside (placeBy): so that its middle's
 // place, its level and its land round it are worked out alike from each of its points. Where a piece's points are too far apart to hold one, none, and
 // the near paint lays their share over its land as the far land does (meresPaint.wgsl). With world_.meres_ none, today's land.
 
-// Its district there, as the map's tiles keep it (tile.wgsl besideOf): how much of it is lake, of what kind (1 the ice's, 2 the frozen ground's, 0 none).
+// Its district there, as the map's tiles keep it (tile.wgsl besideOf): how much of it is lake, and how much of that the ice's, the rest the frozen ground's (a cell's
+// kind 1 or 2, 0 none), all of it between its cells: by its nearest cell's kind alone, a lake changed its shape along the line between two.
 var<private> mereShare_: f32 = 0.0;
-var<private> mereKind_: f32 = 0.0;
+var<private> mereIced_: f32 = 0.0;
+var<private> mereCell_: f32 = 0.0;
 // The most of a district's share kept, in 63 steps.
 const MERE_SHARE_: f32 = 0.126;
 // The lattice's cells, m; its lakes' hashes' salts, the map's (2053 + 31 * 2); how far round its shore a mere holds its land besides 0.8 of its radius,
@@ -37,21 +40,22 @@ const MERE_FINEST_: f32 = 24576.0;
 fn meresCleared(rivers: bool) {
   if (world_.meres_ > 0.0 && !rivers) {
     mereShare_ = 0.0;
-    mereKind_ = 0.0;
+    mereIced_ = 0.0;
   }
 }
 
-// What it reads of a cell round it: b which of its rivers' layers, o which of the nine (the middle's (1, 1), the nearest), by its weight, z that layer's third.
+// What it reads of a cell round it: b which of its rivers' layers, one after another, o which of the nine, by its weight, z that layer's third.
 fn meresRead(rivers: bool, b: i32, o: vec2i, by: f32, z: f32) {
   if (world_.meres_ <= 0.0 || rivers) {
     return;
   }
   let kept: f32 = z - 64.0 * floor(z / 64.0);
   if (b == 1) {
-    mereShare_ += by * kept * (MERE_SHARE_ / 63.0);
+    mereCell_ = by * kept * (MERE_SHARE_ / 63.0);
   }
-  if (b == 2 && o.x == 1 && o.y == 1) {
-    mereKind_ = kept;
+  if (b == 2 && kept > 0.5) {
+    mereShare_ += mereCell_;
+    mereIced_ += select(0.0, mereCell_, kept < 1.5);
   }
 }
 
@@ -125,15 +129,23 @@ var<private> mereR_: f32 = 0.0;
 var<private> mereAtSt_: vec2f = vec2f(0.0);
 var<private> mereBorder_: f32 = 1.0;
 
+// How much of a cell's mere there is, 0 to 1, by the share of lake where one stands: over some of that share, not at once. A mere was there or not by the share
+// at each place of its own land, and where that passed its number its hollow ended in a wall, up to 15 m high (ticket 116).
+const MERE_FADES_: f32 = 0.08;
+fn mereThere_(id: i32) -> f32 {
+  let share: f32 = 2.0 * mereShare_;
+  return clamp((share - mereHash(id, MERE_SALT_)) / clamp(share, 1e-6, MERE_FADES_) + 0.5, 0.0, 1.0);
+}
+
 // One of the lattice's cells (i, j, on a face of n a side): its mere's place on the face, radius (m) and rank, if it has one (its radius 0: none, or
-// one the finest level of the map draws itself).
+// one the finest level of the map draws itself). Its rank is its fourth; how much of it there is where one stands: mereThere_.
 fn mereOf(face: i32, i: i32, j: i32, n: i32) -> vec4f {
   let G: f32 = f32(n);
   if (i < 0 || j < 0 || i >= n || j >= n) {
     return vec4f(0.0);
   }
   let id: i32 = (face * n + j) * n + i;
-  if (mereHash(id, MERE_SALT_) > 2.0 * mereShare_) {
+  if (mereThere_(id) <= 0.0) {
     return vec4f(0.0);
   }
   let r: f32 = MERE_G_ * (0.15 + 0.15 * mereHash(id, MERE_SALT_ + 3));
@@ -150,17 +162,18 @@ fn mereSteps(st: vec2f) -> vec2f {
   return world_.R_ * 2.0 * sqrt(1.0 + vec2f(ab.y * ab.y, ab.x * ab.x)) / (1.0 + dot(ab, ab));
 }
 
-// Whether a mere (mereOf's, in cell i, j) gives way to one of higher rank so near that their water would meet or their shores come within 300 m:
-// none then, so that each lake has one level.
-fn mereGivesWay(face: i32, i: i32, j: i32, n: i32, own: vec4f) -> bool {
+// How much of a mere (mereOf's, in cell i, j) is left by those of higher rank so near that their water would meet or their shores come within 300 m:
+// none by a whole one, so that each lake has one level.
+fn mereLeft_(face: i32, i: i32, j: i32, n: i32, own: vec4f) -> f32 {
+  var left: f32 = mereThere_((face * n + j) * n + i);
   let js: vec2f = mereSteps(own.xy);
   for (var k: i32 = 0; k < 25; k++) {
     let o: vec4f = mereOf(face, i + k % 5 - 2, j + k / 5 - 2, n);
     if (k != 12 && o.z > 0.0 && o.w < own.w && length((o.xy - own.xy) * js) < 1.3 * (own.z + o.z) + 300.0) {
-      return true;
+      left = min(left, 1.0 - mereThere_((face * n + j + k / 5 - 2) * n + i + k % 5 - 2));
     }
   }
-  return false;
+  return left;
 }
 
 fn mereNearest(dm: vec3f) -> i32 {
@@ -169,7 +182,7 @@ fn mereNearest(dm: vec3f) -> i32 {
   let face: i32 = i32(fs.z);
   let js: vec2f = mereSteps(fs.xy);
   let cell: vec2i = vec2i(floor(fs.xy * world_.meres_));
-  let ice: bool = mereKind_ < 1.5;
+  let ice: f32 = mereIced_ / max(mereShare_, 1e-9);
   var nearest: f32 = 1e9;
   var next: f32 = 1e9;
   for (var k: i32 = 0; k < 25; k++) {
@@ -181,9 +194,14 @@ fn mereNearest(dm: vec3f) -> i32 {
     if (r <= 0.0 || length((m.xy - fs.xy) * js) > 1.3 * r + holds + MERE_REACH_) {
       continue;
     }
-    let edge: f32 = length((m.xy - fs.xy) * js) / r + select(0.15, 0.55, ice) * (mereNoise(dm * (world_.R_ / (0.6 * r)), 2057) - 0.5);
+    var edge: f32 = length((m.xy - fs.xy) * js) / r + mix(0.15, 0.55, ice) * (mereNoise(dm * (world_.R_ / (0.6 * r)), 2057) - 0.5);
+    if ((edge - 1.0) * r >= min(holds + MERE_REACH_, next)) {
+      continue;
+    }
+    // (The less of it there is, the further its shore draws back, till none of its land is held.)
+    edge += (1.0 - mereLeft_(face, i, j, n, m)) * (1.0 + mix(0.075, 0.275, ice) + (holds + MERE_REACH_) / r);
     let off: f32 = (edge - 1.0) * r;
-    if (off >= holds + MERE_REACH_ || off >= next || mereGivesWay(face, i, j, n, m)) {
+    if (off >= holds + MERE_REACH_ || off >= next) {
       continue;
     }
     if (off >= nearest) {
@@ -192,10 +210,11 @@ fn mereNearest(dm: vec3f) -> i32 {
     }
     next = nearest;
     nearest = off;
-    let deep: f32 = select(0.0, select(1.0 + 2.0 * mereHash((face * n + j) * n + i, MERE_SALT_ + 4), 4.0 + 16.0 * mereHash((face * n + j) * n + i, MERE_SALT_ + 4), ice) * (1.0 - edge * edge), edge < 1.0);
+    let deeper: f32 = mereHash((face * n + j) * n + i, MERE_SALT_ + 4);
+    let deep: f32 = select(0.0, mix(1.0 + 2.0 * deeper, 4.0 + 16.0 * deeper, ice) * (1.0 - edge * edge), edge < 1.0);
     var t: f32 = 0.0;
-    if (ice && edge < 1.0) {
-      t = mereNoise(dm * (world_.R_ / (0.25 * r)), 2065);
+    if (ice > 0.0 && edge < 1.0) {
+      t = ice * mereNoise(dm * (world_.R_ / (0.25 * r)), 2065);
     }
     mereOff_ = off;
     mereDeep_ = deep * (1.0 - smoothstep(0.7, 0.8, t));
@@ -206,7 +225,7 @@ fn mereNearest(dm: vec3f) -> i32 {
     mereHeld_ = 1.0;
   }
   // (Slowly from its shore to half way to the other's, whose land ends in its turn: within 50 m, a cliff stood between two of them, ticket 148.)
-  mereBorder_ = select(mix(smoothstep(0.0, 1.0, (next - nearest) / max(next + nearest, 1.0)), 1.0, smoothstep(240.0, 480.0, next)), 1.0, nearest <= 0.0);
+  mereBorder_ = select(mix(smoothstep(0.0, 1.0, (next - nearest) / max(next + nearest, 1.0)), smoothstep(0.0, 60.0, next - nearest), smoothstep(240.0, 480.0, next)), 1.0, nearest <= 0.0);
   return face;
 }
 
@@ -236,7 +255,7 @@ fn mereMiddle() -> vec2f {
 // is put back as it was.
 fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
   mereHeld_ = 0.0;
-  if (world_.meres_ <= 0.0 || mereShare_ <= 0.0 || mereKind_ < 0.5 || w.a.x > -0.5) {
+  if (world_.meres_ <= 0.0 || mereShare_ <= 0.0 || w.a.x > -0.5) {
     return;
   }
   let face: i32 = mereNearest(fr.u_toMap * d);
@@ -262,7 +281,10 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
   local_ = keptIn.xy;
   readIn_ = keptIn.zw;
   let land: vec2f = vec2f(there.w * fr.u_land.y, ruggedHere(x, there + vec4f(fr.u_high, 0.0, 0.0, 0.0)));
-  if (there.x + fr.u_high <= 2.0 || water.x > -0.5 || water.y < 0.999 || land.x > MERE_MOUNTAINS_) {
+  // (Each over a little, not at once: its middle is worked out from wherever one stands, to a few decimetres, and at the very limit it was there or not from
+  // one step to the next.)
+  let may: f32 = smoothstep(2.0, 4.0, there.x + fr.u_high) * smoothstep(0.99, 0.9995, water.y) * (1.0 - smoothstep(0.9 * MERE_MOUNTAINS_, MERE_MOUNTAINS_, land.x));
+  if (may <= 0.0 || water.x > -0.5) {
     mereHeld_ = 0.0;
     return;
   }
@@ -286,7 +308,7 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
   mapHigh_ = high.x;
   bedUnder_ = high.y;
   mereLevel_ = high_ + shored(overWater(high_ + fr.u_high, water.x, water.y), midHere(x, 0.44 * px) * water.y, mereHill_, mereHill_);
-  mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_;
+  mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_ * may;
 }
 
 // Its broadest hills at a step q from the frame's middle (m), its map's land (landAt's up) there and a piece so fine (relief.wgsl reliefOf's, the
