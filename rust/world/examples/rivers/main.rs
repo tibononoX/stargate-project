@@ -148,6 +148,30 @@ fn summed(seed: u32, radius_km: f64, all: &mut [Stretch], land: &mut Lies) {
     }
 }
 
+/// The walk from one place to another, each step told.
+fn from_to(p: &Placed, seed: u32, from: &str, to: &str) -> Told<()> {
+    let way = |s: &str| -> Told<V3> {
+        let (lat, lon) = s.split_once(',').ok_or("lat,lon")?;
+        Ok(way_on_planet(seed, lat.parse()?, lon.parse()?))
+    };
+    let (a, b) = (way(from)?, way(to)?);
+    let mut w = Walker::of(p);
+    let Step::On(first) = w.across(a, unit(core::array::from_fn(|i| b[i] - a[i])), 60.0) else { return Err("no river there".into()) };
+    for o in w.walk(first, unit(core::array::from_fn(|i| b[i] - a[i]))).0 {
+        println!(
+            "{:7.0} m  {}  top {:8.2}  half {:5.1} kept, {:5.1} seen, of {:2}  {:6.0} m to go",
+            o.along,
+            told(seed, o.at),
+            o.top,
+            o.half,
+            o.seen,
+            o.which,
+            apart(o.at, b, w.radius)
+        );
+    }
+    Ok(())
+}
+
 fn main() -> Told<()> {
     let said: Vec<String> = std::env::args().skip(1).collect();
     let [threads, seed, rest @ ..] = &said[..] else { return Err("how many threads, which world, how many places".into()) };
@@ -171,26 +195,7 @@ fn main() -> Told<()> {
     if let [at, from, to] = rest
         && at == "at"
     {
-        let way = |s: &String| -> Told<V3> {
-            let (lat, lon) = s.split_once(',').ok_or("lat,lon")?;
-            Ok(way_on_planet(seed, lat.parse()?, lon.parse()?))
-        };
-        let (a, b) = (way(from)?, way(to)?);
-        let mut w = Walker::of(p);
-        let Step::On(first) = w.across(a, unit(core::array::from_fn(|i| b[i] - a[i])), 60.0) else { return Err("no river there".into()) };
-        for o in w.walk(first, unit(core::array::from_fn(|i| b[i] - a[i]))).0 {
-            println!(
-                "{:7.0} m  {}  top {:8.2}  half {:5.1} kept, {:5.1} seen, of {:2}  {:6.0} m to go",
-                o.along,
-                told(seed, o.at),
-                o.top,
-                o.half,
-                o.seen,
-                o.which,
-                apart(o.at, b, w.radius)
-            );
-        }
-        return Ok(());
+        return from_to(p, seed, from, to);
     }
     let many: usize = rest.first().ok_or("how many places")?.parse()?;
     let (map, size) = (&p.mapped.map, p.mapped.map.size);

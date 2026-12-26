@@ -24,15 +24,17 @@ The short steep climbs (part 2, "cause not found") were 2, 4 and 6, and brooks t
 | Walked (`examples/rivers`, 60 places a world, over 100 m up) | Rivers | Fall | Climb | Uphill | Stretches that come back up by over 0.5 m | The worst |
 |---|---|---|---|---|---|---|
 | World 3000 before | 2,366 km | 8,952 m | **2,902 m** | 18.1 % | 91 of 98 | 164.6 m |
-| World 3000 now | 2,838 km | 14,135 m | **2 m** | 0.0 % | 1 of 142 | 0.6 m |
+| World 3000 now | 2,825 km | 13,975 m | **1 m** | 0.0 % | 1 of 136 | 0.6 m |
 | World 66 before | 2,400 km | 6,813 m | **1,949 m** | 15.4 % | 74 of 80 | 132.6 m |
-| World 66 now | 2,252 km | 3,431 m | **0 m** | 0.0 % | **0 of 78** | 0.2 m |
+| World 66 now | 2,237 km | 3,378 m | **0 m** | 0.0 % | **0 of 79** | 0.2 m |
 
 (The one of 0.6 m is the walk's: at a confluence it turned from one river up into the other.)
 
 **How far the tiles' own land lies under a river's line**, where one crosses it: on world 3000 by over 0.5 m in 1.1 % of the cells, 3 m in 0.5 %, 10 m in 0.3 %, 30 m in 0.2 %; on world 66 in 0.2, 0.1, 0.1 and 0.0 %. So the tile's rule need not fill as it cuts; the near land lays up what is left (`laidUp_`). In the hollows of lakes with no way out it is 85 % of the cells, half of them by over 10 m: RW2's.
 
-**Dikes**: fewer than before by the water, more a kilometre off, where a greater river's valley lies by. The land's lower side lies under the water by over 5 m, 300 m off its banks, in 2.0 % of the places on world 3000 (3.0 % before) and in 0.7 % on world 66 (1.0 %); 1,000 m off in 7.3 % (5.5 %) and 8.0 % (3.4 %).
+**Dikes**: fewer than before by the water, more a kilometre off, where a greater river's valley lies by. The land's lower side lies under the water by over 5 m, 300 m off its banks, in 1.7 % of the places on world 3000 (3.0 % before) and in 0.7 % on world 66 (1.0 %); 1,000 m off in 7.6 % (5.5 %) and 8.2 % (3.4 %).
+
+**The land is as hilly as it was**, though one place is flatter now and another steeper: how far its heights lie off their mean (rms), within 1, 4 and 15 km of places spread over the land, was 28, 59 and 91 m on world 3000 and is 29, 59 and 84 m; on world 66 29, 69 and 106 m, now 31, 66 and 103 m (314 and 142 places).
 
 **The streams' own test** (`beside.rs` `no_stream_goes_over_another`, 268 cells of world 3000's map, 27,609 streams' ends): 123 end in none, 24 where none is told; 137 hang over another's valley by over 3 m (988 before the ninth), 36 by over 10 m.
 
