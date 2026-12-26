@@ -9,7 +9,10 @@ Part of [sessions side by side](../WORKFLOW.md).
   the merge: go on.
 - **Name what it brings**, in the commit, in a line just above `Co-Authored-By`: `Feature: Clear ice` (two to five words, as the owner would say it: what is seen, heard or done in the game or the tool;
   several, with commas; the same words in each commit of one feature; none for docs or a test). The overview's page Game shows those words as it comes in (the owner, 2026-12-24: "This should really
-  show what features are getting in"), else the first words of the commit's title.
+  show what features are getting in"), else the first words of the commit's title. Once merged, a piece that names nothing is upkeep: under its "All work" alone, not among what came in.
+- **Its pictures, if you have some** (the owner, 2026-12-26: "pictures (when available) would be great", "don't make sessions take pics on purpose for this, reuse final test pics IF they exist"): with the note,
+  `--picture="<file>|<what it shows>"`, up to three (.png, .jpg), those of your last check that show best what the player sees. Never one taken for this, nor of a proposal. They are copied:
+  clear yours away as ever. The page Game shows them, and those you sent the owner in the app while you made it.
 - **Docs alone** (all of it under `docs/`) its own session merges, with no note to anyone: `node F:/devWeb/stargate-react/scripts/mergeDocs.mjs --say="<what it changes>"`, from its
   folder (since 2026-12-24, agreed by the owner: they were 50 of a day's 135 merges). It merges only a finished piece that merges by itself and makes nothing wrong in the docs; else it changes
   nothing, says why, and the piece goes to `merging` as code does. `CLAUDE.md` is not docs: it is the owner's rules;
