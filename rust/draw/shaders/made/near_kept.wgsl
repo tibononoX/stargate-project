@@ -228,6 +228,7 @@ fn main_() {
         kDepth = 0.25 * ringShape(ring_, v_at.xz, kdx_, kdy_).w;
       }
       let gAmp: f32 = min(gDeep * kDepth, 0.50 / max(length(gAlong), 1e-4));
+      let gScale: f32 = gAmp / max(kDepth, 1e-5);
       let gTop: f32 = min(gDeep * gStood, 0.50 / max(length(gAlong), 1e-4));
       let gSpan: f32 = gAmp + gTop;
       let gSteps: i32 = min(i32(mix(14.0, 6.0, gDown)), 2 + i32(length(gAlong) * gSpan / px));
@@ -248,7 +249,7 @@ fn main_() {
         if (gTop > 0.0) {
           up = gDeep * stoodAt_(o, kBerm, gLips, gLipsNear_);
         }
-        let surface: f32 = up - gAmp * (1.0 - ringHigh(ring_, o)) * lowBy_(o, gLips, gLipsNear_);
+        let surface: f32 = up - min(gScale * ringDown(ring_, o), gAmp) * lowBy_(o, gLips, gLipsNear_);
         if (gLooking) {
           let gap: f32 = t + surface;
           if (gap >= 0.0 || gI == gSteps) {
