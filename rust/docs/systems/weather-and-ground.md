@@ -2,17 +2,21 @@
 
 ## Job
 
-The weather at a gate at a moment (clouds, what falls, fog, warmth), its wind and gusts, its lightning, and what lies on its ground. The same for every player, from the seed and the time alone.
+The weather of a world, a function of its seed, the shared moment and the place: the one wind all read (what grows, what is heard, the sea and its glint), what the weather keeps of its climate, its clock, its systems (lows and their fronts, blocks, cyclones, easterly waves). The same for every player. And, till the new one is whole, the 2D game's as it was moved here: the weather at a gate, its gusts, its lightning, what lies on its ground.
 **Not its job**: its climate over the planet ([climate](climate.md)); what it looks or sounds like.
 
 ## Owns
 
+- `world/src/weather/*`
+- `world/rules/weather.wgsl`
+- `world/rules/winds.wgsl`
+- `world/examples/weather/*`
 - `rules/src/weather.rs`
 - `rules/src/weather/*`
 - `rules/src/ground.rs`
 - `rules/src/lightning.rs`
 
-**Door**: `Skies` (`of`, `at`, `worked_out`, `between`, `shown`, `round`), `weather_at`, `climate`, `storm_power`, `local_temperature`; `wind_at`, `gust_factor`, `squalls_between`; `ground_since`, `ground_wetness`, `ground_after`; `storm_flashes`, `flashes_of`, `lightning_at`.
+**Door**: `Clock`, `Hours`; `Table` (`land_at`), `Belts` (`give`), `in_season`; `wind_at`, `Wind`, `pushes`; `systems`: `Made` (`at`, `find`), `Systems` (`give`), `over`; of the 2D game's: `Skies` (`of`, `at`, `worked_out`, `between`, `shown`, `round`), `weather_at`, `climate`, `storm_power`, `local_temperature`; `wind_at`, `gust_factor`, `squalls_between`; `ground_since`, `ground_wetness`, `ground_after`; `storm_flashes`, `flashes_of`, `lightning_at`.
 
 Door sum: `e5b79b39`
 
@@ -21,6 +25,12 @@ Door sum: `e5b79b39`
 In: an environment, its seed, the server's ms. Out: a `Weather` (parts from 0 to 1, °C), a `Wind` (m/s, radians in the gate's view), a `Ground`, flashes. Any thread.
 
 ## How it is built
+
+- **The one wind** is one rule, `winds.wgsl` `windOver`: its ways are the climate's own (its trades, its westerlies under its jets, its polar easterlies, a monsoon's turned trades; on a locked world from its night to under its sun), eased where the climate's four moments step, its belts gone with the sun. Four numbers of `World_` tell a world's belts, `u_light.x` how far its sun leans now. The processor asks it for what grows and for the ear, at the middle of the grass's chart (`Meadow::wind`) and by thirty-seconds of its sun's lean: its gusts are counted from there, and would run back and forth if it turned as one went. **Its strength by belt is ours** (4 m/s under the rain belt, 6.5 in the trades, 10 under the jets, 6 beyond, 0.7 of it over land) till the climate has it (docs/rust-weather-plan/12, weather 1b). A tree's lasting bend (`bend.rs`) still goes by its latitude alone.
+- **What it keeps of the climate** is `MapPlan::weather`, copied as the climate is worked out, never in `GlobeMap`. `in_season` reads four moments as a smooth wave whose seasons have their means: for warmth and belts; rain needs another, never under nought (weather 2c).
+- **Its clock** is the worlds' own (`Hours`: an Earth's day in 24 minutes of the rules' clock).
+
+The 2D game's, as moved:
 
 - Four waves pass over, a planet's own; their sum, made even, is how severe a moment is. The biome's climate, in its season, cuts that into clear, cloud, rain, storm; fog, dust, mist and ash have dice of their own in fair weather.
 - It is worked out every half minute and drawn between by a curve through four. `Skies` holds what never changes of a world. At each frame: keep the four of `worked_out`, ask `between`.
@@ -32,6 +42,8 @@ A weather: a name in `WeatherKind`, its parts in `parts_of`, how often in `clima
 
 ## What must hold
 
+- Plants, sound and glint have one wind at a place: `plants_sound_and_glint_have_one_wind`; it blows the climate's own way: `it_blows_as_its_climate_has_it`.
+- Two players at one moment have one weather, and the table is the map's own: `two_players_have_one_weather`.
 - Climates, storms and, at three moments, weather, warmth, wind and gusts of a thousand seeds are today's: `its_weather_is_today_s`.
 - Ground, squalls, flashes and weathers asked for, 300 seeds: `its_ground_and_its_storms_are_today_s`.
 - The table that makes the waves even is their own sums: `the_knots_are_the_waves_sums`.

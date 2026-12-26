@@ -6,7 +6,7 @@ written ([rust-plan 06](../rust-plan/06-the-phases.md)), its line on the status 
 **Weather 2 and 3 are each cut in two since 2026-12-23** (2a and 2c, 3a and 3b), so that a planet's weather is seen from orbit early: "weather 2" and "weather 3" on other pages mean both halves.
 
 **The order and the hours below are the check's of 2026-12-23** ([part 18](18-the-check-of-2026-12-23.md), 5), taken by the owner that day ("Yes, take it": [part 13](13-questions.md), "Changed on 2026-12-23").
-**Begun on 2026-12-26**: the owner gave 1, 2a and 3a that day ("I want a session working on the first few steps of the weather too (1, 2a and 3a)"). Weather 1 is in hand.
+**Begun on 2026-12-26**: the owner gave 1, 2a and 3a that day ("I want a session working on the first few steps of the weather too (1, 2a and 3a)"). **Weather 1 is built** (2026-12-26): its door, its table (`MapPlan::weather`), its clock, one wind for what grows, the ear, the glint and the sea's waves. Left out of it, said on its page: the winds' strength by belt is ours till weather 1b; a tree's lasting bend goes by latitude alone (`bend.rs`, the plants' session's); gusts keep the grass's own clock. Weather 2a is in hand.
 
 **Hours** are Claude's own, **a guess: some 50 to 85 h in all**, whole hours a phase since the owner's overview reads them so. They are the first guesses read at the pace measured since, each phase's figure its share of it, rounded: the Rust plan's phases with a look
 or a feel took 92 % of the middle of their guess, those of rules, sound and screens 21 % ([part 18](18-the-check-of-2026-12-23.md), 5); the time between sessions is not in them.

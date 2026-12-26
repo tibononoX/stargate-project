@@ -12,12 +12,12 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 |---|---|---|
 | `base` | positions, streams, sums, numbers by eights, tables, arena, caches, jobs, profiler, the black box of a run | |
 | `today` | for tests alone: today's answers read, and compared with ours name by name | `base` |
-| `rules` | what a seed is: its planet, its star system, calendar, weather, the gate's machine | `base`, `today` |
+| `rules` | what a seed is: its planet, its star system, calendar, the gate's machine | `base`, `today` |
 | `make` | what runs as the others are built: shaders joined, rules turned into Rust, structs, tables | |
 | `forms` | what grows on a world: its species, all the numbers their trees are made by | `base`, `today`, `rules` |
 | `packet` | an eye, and how the window sees by it | |
 | `sim` | play at a fixed beat: the worlds' clock, walking | `base`, `today`, `rules`, `forms` |
-| `world` | the rules of land: `rules/*.wgsl`, and Rust made from them; a planet's map; its sky; a moment over it | `base`, `today`, `rules`, `make`, `forms`, `packet` |
+| `world` | the rules of land: `rules/*.wgsl`, and Rust made from them; a planet's map; its weather; its sky; a moment over it | `base`, `today`, `rules`, `make`, `forms`, `packet` |
 | `draw` | the passes, the programs, `shaders/`, memory on the card | `base`, `make`, `rules`, `world`, `packet` |
 | `ui` | the menus, the settings, the hints, the star map: laid out into lists of shapes and letters | `base`, `packet`, `rules` (the star map's systems and galaxy), `sim` |
 | `sound` | the mixer, the ways to the ear, the sounds made, what is heard | `base`, `rules` |
