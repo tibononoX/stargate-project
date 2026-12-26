@@ -61,7 +61,7 @@ fn main_() {
   // round the gate where the one gives way to the other. Never under an eighth of its long way: a third of a patch, the finest of them left there.)
   let kFine: f32 = max(0.7 * kNarrow, 0.125 * px);
   let kGate: vec2f = v_at.xz - fr.u_gateAt;
-  let kTop: f32 = groundPlanes(iceFacing_(mesh, n)).x;
+  let kTop: f32 = groundPlanes(paintFacing_(mesh, n)).x;
   // (Round the gate's legs and the DHD's feet their berm stands on what is kept, round a rock its lip, met on the way down as where the ground is worked out.
   // Worked out there too, as it was, those few square metres cost 10 ms of a frame to whoever stood at the DHD: 2026-12-25.)
   let kBerm: bool = length(kGate) < 3.31 || length(kGate - vec2f(-4.10, 4.60)) < 1.19;
@@ -346,7 +346,7 @@ fn main_() {
     gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));
     // (Its small stones: hardly one in the grass and the litter, which hide them; none in mud, in water, on salt: ground/stones_laid.wgsl.)
     laidYear_ = vec2f(own_.x - fr.u_land.z * v_at.y, own_.y);
-    stonesTold_(q_, v_at.xz, normalize(v_way), mesh.y, (1.0 - 0.85 * gGround * (gGrass + gLitter)) * (1.0 - clamp(gMud + waterK_ + saltK_, 0.0, 1.0)), gSnow, bared_ * (1.0 - saltK_), overSea(v_at.y + finerRise_ - fr.u_land.x, sealess_), px);
+    stonesTold_(q_, v_at.xz, normalize(v_way), min(mesh.y, n.y), (1.0 - 0.85 * gGround * (gGrass + gLitter)) * (1.0 - clamp(gMud + waterK_ + saltK_, 0.0, 1.0)), gSnow, bared_ * (1.0 - saltK_), overSea(v_at.y + finerRise_ - fr.u_land.x, sealess_), px);
     let gMoss: f32 = mossed(v_at.xz, own_.y, gBareE * gHum, gGround * gLitter, stony_ * gOpen, px) * (1.0 - gSnow);
     // (Each kind of its ground in two or three looks, by the place: ground/looks.wgsl.)
     if (gGround + gRock + gSnow > 0.01) {
@@ -382,7 +382,7 @@ fn main_() {
     gWa = gPair.by.x;
     gWb = gPair.by.y;
     gKb = kindOfLook_(gB);
-    let gPlanes: vec3f = groundPlanes(iceFacing_(mesh, n));
+    let gPlanes: vec3f = groundPlanes(paintFacing_(mesh, n));
     // (Its relief in depth near, docs/land-up-close-plan/16 phases 2 and 3: its two materials' heights (groundPaint.ts DEPTHS, their smallest size) under its
     // surface, and over it what stands up from the ground near (the berm round the gate's legs and the DHD, bulges.ts; the lips round the rocks, mounds.ts),
     // followed along the view from as high as those reach till the view meets them, where its textures are read: stones, grit and ripples standing out
@@ -511,8 +511,9 @@ fn main_() {
     // (Where its two materials meet, the higher of them shows, by their heights there and their shares (height blending, BLEND): sand between the stones,
     // soil between the grass's clumps, never a blur of both. Their colours so, its own detail kept: the ratio of the blend by heights to the plain one.)
     if (gHa < 0.0 && gWb > 0.01) {
-      gHa = groundHeight(gA, v_at.xz, px);
-      gHb = groundHeight(gB, v_at.xz, px);
+      let on_: vec2f = metOn_(v_at, gPlanes);
+      gHa = groundHeight(gA, on_, px);
+      gHb = groundHeight(gB, on_, px);
     }
     let gLin: f32 = gWa / max(gWa + max(gWb, 0.0), 1e-5);
     var gBy: f32 = gLin;
@@ -538,7 +539,7 @@ fn main_() {
     }
     c = groundToned_(c, stone_, gT.x, gA, gB, gBy, (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, kFine) * (1.0 - 0.15 * gHollow * gDeep);
     stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, kFine);
-    leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, mesh.y), kFine);
+    leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, min(mesh.y, n.y)), kFine);
     // (Shut in where it meets them: a little darker against them.)
     c *= 1.0 - 0.3 * gStones.x;
     // (Its tone and warmth over a few sizes, broad and soft: ground's own patches, stains.wgsl.)

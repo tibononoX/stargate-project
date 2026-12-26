@@ -38,7 +38,7 @@ What a world can have (`kit`): liquid water, plants, ice caps; on a dry world, o
 
 ## What is modular
 
-- A step: between two others in `globe_plan`, reading what those before told. What it adds for who draws is a field of `GlobeMap` or `MapPlan`, and a name more than today's: [leaving today's game](../recipes/leaving-todays-game.md).
+- A step: between two others in `globe_plan`, reading what those before told. What it adds for who draws is a field of `GlobeMap` or `MapPlan`.
 - A loop over cells with no order between them: `Crew::fill`.
 - Another planet of a system: `globe_plan` with its own `MapOrbit`.
 - A step changed in `globe_plan` is changed in `globe_steps` the same (they run the same steps, one keeping copies): `globe_steps_are_globe_plan_s` fails otherwise.
@@ -46,10 +46,8 @@ What a world can have (`kit`): liquid water, plants, ice caps; on a dry world, o
 ## What must hold
 
 - `globe_steps`' map and plan are `globe_plan`'s to the bit, on seven worlds: `globe_steps_are_globe_plan_s`.
-- On the eight kept worlds at 32 cells, and 3000 at 96, every list is today's to the bit, every other number to its last places: `the_maps_are_today_s`.
-- The same where the answers are not: one world (107) name by name, `a_world_kept_is_today_s`; every list of all nine by its sum, `every_list_is_today_s_by_its_sum`;
-  the Rust's own where it left today's on purpose (`given/map/ours`: since 2026-12-22, the warmth's rule fitted on the solar system, [climate](climate.md)).
-- Those sums are the answers': `the_sums_kept_are_the_answers`.
+- On the eight kept worlds at 32 cells, and 3000 at 96, every list is what it was, by its sum: `every_list_is_as_it_was_by_its_sum`; of one world (107) every list and number by its name: `a_world_kept_is_as_it_was`.
+  What moves them on purpose keeps them again, `STARGATE_KEEP=1` (`given/map`, what moved since in `given/map/ours`).
 - A map is the same whoever makes it, one thread or many: `a_map_is_the_same_whoever_makes_it`, `a_list_is_the_same_whoever_makes_it`.
 - A belt lies along itself, a lone height and level land no way: `a_belt_lies_along_itself`.
 - A way is back where it was, every cell has its neighbours: `a_way_is_back_where_it_was`, `every_cell_has_its_neighbours`.

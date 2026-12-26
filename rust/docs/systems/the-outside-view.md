@@ -58,7 +58,6 @@ Another thing to go round is another `Solid`, or another line of `hud_stands::ar
 - It stops a ball short of a trunk, a crown, a rock: `it_stops_before_what_stands_behind`; goes through the gate's ring, not its side: `it_follows_through_the_ring`; never in anything going past a wood, nearing sooner than it leaves:
   `it_nears_before_and_leaves_slower`.
 - It goes over the land between: `it_goes_over_the_land_between`; it is told what is on its way and no more: `what_is_near_their_way_is_told`.
-- The web game's springs are as they were: `its_views_follow_as_today`.
 - No memory asked a frame from outside: `a_frame_at_the_jumper_s_controls_asks_for_no_memory`; the window's HUD there, no words over others, off and on by its key: `it_shows_from_the_pilot_s_seat_in_each_mode`.
 
 ## Why so

@@ -49,7 +49,6 @@ What more is asked of a place: a field of `Ground_`, filled from what the rules 
 ## What must hold
 
 - Steep slopes are stony, gentle ones not, and none in the old look: `steep_slopes_are_stony_and_gentle_ones_are_not`.
-- The ground is today's at 48 places of each kept world: `a_world_s_ground_is_today_s`.
 
 ## Why so
 

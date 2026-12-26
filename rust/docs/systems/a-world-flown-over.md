@@ -94,7 +94,6 @@ Nothing: it is the plainest use there is, and goes when `sim` and `game` come.
 ## What must hold
 
 - The card lost with another world held beside one's own: its scene goes with it, and is made again on the next (without that, the game closed: ticket 151): `a_card_lost_near_a_moon_is_met` (desk/tests/jumper.rs).
-- The land, the sky and the light of ten views, from a seed, a place and an hour alone, are today's: `whole_worlds_are_drawn_as_today` (on a machine that has them).
 - On foot one is always as high over the ground, with no jump: `one_walks_on_the_ground`; down into a river and over its bed too, seen from under water: `one_walks_into_a_river_and_sees_its_bed`. Put on the sea's top he goes down to its floor and stands on it, the camera after him under water too: `he_stands_on_the_sea_s_floor`.
 - The reference drawing's parts: the window halved till each part's squares fit the room, covered once (`a_window_drawn_by_parts_that_fit`); its pixels averaged in linear light (`a_picture_shrunk_in_linear_light`); colours told apart as the eye does (CIELAB, `colours_as_the_eye_sees_them`), part by part (`a_part_that_differs_is_found`).
 - A beat asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory`.

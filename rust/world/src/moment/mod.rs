@@ -198,6 +198,9 @@ impl Over {
         self.under.give(at, v, eye.aloft, squares, self.clock, f);
         self.woods.give((here.0, self.under.high), when.since, f);
         (f.u_paint_rock, f.u_paint_life) = self.stuff;
+        // (Not there: said again each time. The frame is the last world's too, and by its word the near ground of one opened after it was painted from
+        // textures still blank, black for good: ticket 171.)
+        f.u_groundOn = 0.0;
         if let Some(means) = &self.back.ground {
             (f.u_groundMeans, f.u_groundOn) = (*means, 1.0);
         }
@@ -231,7 +234,7 @@ impl Over {
             let hills = !self.light.no_hills && self.light.casts();
             (f.u_landSee, f.u_landShaded) = (bytemuck::cast(see), if hills { shows } else { 0.0 });
             self.suns.beat(l.from, bright, [x, at.y, z], at.yaw, v.walks);
-            self.suns.beat_beside(l.beside, bright, [x, at.y, z], v.walks);
+            self.suns.beat_beside(if l.soft { Default::default() } else { l.beside }, bright, [x, at.y, z], v.walks);
             self.suns.give(f);
         }
         *out.sky = *out.frame;
