@@ -1,5 +1,5 @@
 use core::cmp::Ordering;
-use std::collections::BinaryHeap;
+use std::collections::{BTreeSet, BinaryHeap};
 
 use base::sums;
 use serde::Serialize;
@@ -386,7 +386,24 @@ impl Run<'_> {
                 c = self.w.down[d];
             }
         }
+        if lakes.iter().any(|l| l.closed) {
+            self.reorder();
+        }
         self.w.lakes = lakes;
+    }
+    /// The flood's order again, downstream first, once some hollows' ways were turned: as it was but where a place now comes before the one its water goes to.
+    fn reorder(&mut self) {
+        let (was, mut put) = (core::mem::take(&mut self.w.order), vec![false; self.n]);
+        let mut way = Vec::new();
+        for c in was {
+            let mut at = Some(c as usize);
+            while let Some(a) = at.filter(|a| !put[*a]) {
+                put[a] = true;
+                way.push(a as i32);
+                at = self.w.next(a);
+            }
+            self.w.order.extend(way.drain(..).rev());
+        }
     }
     /// What of its inflow a hollow loses to the air, what of its rivers' rock it keeps.
     fn settle_one(&mut self, l: &mut Lake) -> (f64, f64) {
@@ -409,6 +426,7 @@ impl Run<'_> {
             self.spills(l, &low_first, net, brought)
         } else {
             self.closes(l, &low_first, net);
+            self.turns(l, &low_first);
             (l.inflow, brought)
         }
     }
@@ -453,6 +471,54 @@ impl Run<'_> {
         l.flat = want < FLAT * self.km(lowest);
         if l.flat {
             l.level = self.over(lowest);
+        }
+    }
+    /// Its hollow's dry land drained to it, none of it over its rim any more: from its water in, each place's to the lowest one round it nearer the lake (as `flood`); a lesser
+    /// hollow on the way filled with what its rivers brought, level with its way out. What flows and what is carried there is told anew, down to the lake, where it ends.
+    fn turns(&mut self, l: &Lake, low_first: &[usize]) {
+        let own = |c: usize| self.w.lake[c] == self.w.lake[low_first[0]];
+        // (What came in from outside the hollow, and each place's own: all it had, less what the hollow's places above it gave it.)
+        let gives = |v: &dyn Fn(usize) -> f64| -> Vec<f64> {
+            let mut came: Vec<(usize, f64)> = low_first.iter().map(|c| (*c, v(*c))).collect();
+            came.sort_by_key(|c| c.0);
+            for c in low_first {
+                let below = self.w.next(*c).and_then(|d| came.binary_search_by_key(&d, |c| c.0).ok());
+                below.into_iter().for_each(|k| came[k].1 -= v(*c));
+            }
+            low_first.iter().map(|c| came.binary_search_by_key(c, |c| c.0).map_or(0.0, |k| came[k].1.max(0.0))).collect()
+        };
+        let (flow, silt) = (gives(&|c| f64::from(self.w.flow[c])), gives(&|c| self.silt[c]));
+        let mut heap = BinaryHeap::with_capacity(low_first.len());
+        let mut done = BTreeSet::new();
+        let (mut down, mut order, mut came) = (Vec::new(), Vec::new(), 0);
+        for c in low_first.iter().filter(|c| self.over(**c) <= l.level) {
+            done.insert(*c);
+            down.push((*c, -1));
+            heap.push(Waits { z: l.level, under: self.over(*c), came, cell: *c });
+            came += 1;
+        }
+        while let Some(Waits { cell: c, z, .. }) = heap.pop() {
+            order.push((c, z));
+            for b in beside(&self.f.grid.neighbours, c).filter(|b| own(*b)) {
+                if done.insert(b) {
+                    down.push((b, c as i32));
+                    heap.push(Waits { z: z.max(self.over(b)), under: self.over(b), came, cell: b });
+                    came += 1;
+                }
+            }
+        }
+        down.into_iter().for_each(|(c, d)| (self.w.down[c], self.w.into[c]) = (d, -1));
+        for (k, c) in low_first.iter().enumerate() {
+            (self.w.flow[*c], self.silt[*c]) = (flow[k] as f32, silt[k]);
+        }
+        for (c, z) in order.into_iter().rev() {
+            if z > l.level {
+                self.w.ground[c] = self.w.ground[c].max(z as f32);
+            }
+            if let Some(d) = self.w.next(c) {
+                self.w.flow[d] = (f64::from(self.w.flow[d]) + f64::from(self.w.flow[c])) as f32;
+                self.silt[d] += self.silt[c];
+            }
         }
     }
     /// What each place drains and how far its water has come, never on past a closed lake, where it ends.
