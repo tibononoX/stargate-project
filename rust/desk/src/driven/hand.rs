@@ -229,6 +229,7 @@ impl Hand {
             Act::Turn(by, s) => return self.turns(*by, *s, p, held, (now, gone)),
             Act::Bar(which, to) => return self.bar(which, *to, p, held, gone),
             Act::Till(what, most) => return self.till(what, *most, p, (now, gone)),
+            Act::Frames(_) if !crate::bench::counts() => self.said.push(crate::bench::NOT.into()),
             Act::Frames(s) => {
                 if self.now.frames > 0 {
                     self.now.longest = self.now.longest.max(now - self.now.last);

@@ -85,7 +85,11 @@ pub fn flown(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, seconds
             println!("{name}: {:.1} km up, {left} pieces waiting", f.high() / 1000.0);
         }
     }
+    let waited = format!("pieces waited for in {waits} of them, {most} at most");
+    if !bench::counts() {
+        return Ok(format!("{beats} beats, {waited}; {}", bench::NOT));
+    }
     took.sort_by(f64::total_cmp);
     let at = |share: f64| took[((took.len() - 1) as f64 * share) as usize];
-    Ok(format!("{beats} beats on the processor: {:.2} ms, 99 % under {:.2}, the longest {:.2}; pieces waited for in {waits} of them, {most} at most", at(0.5), at(0.99), at(1.0)))
+    Ok(format!("{beats} beats on the processor: {:.2} ms, 99 % under {:.2}, the longest {:.2}; {waited}", at(0.5), at(0.99), at(1.0)))
 }
