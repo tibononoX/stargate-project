@@ -8,7 +8,7 @@ use super::ways::{V3, dot, long};
 /// Its ash's plume, so many times as long and as wide as it lies round its vent.
 const PLUME: (f64, f64) = (2.6, 0.5);
 /// A lake of lava in an erupting one's crater, of its crater's width.
-const LAKE: f64 = 0.45;
+pub(crate) const LAKE: f64 = 0.45;
 /// How near its vent, its springs' field, its flows' edges anything of it is (its crater's or its ash's widths; m; m), and how far a flow sways, of its length.
 const NEAR_VENT: f64 = 4.2;
 const NEAR_M: f64 = 130.0;
@@ -27,7 +27,7 @@ struct Fire<'a> {
     drawn: Drawn,
 }
 /// A ragged swell over the ground, some `size` m across, -1 to 1: sines bent by one another, no bands.
-fn rag(a: f64, b: f64, size: f64, s: f64) -> f64 {
+pub(crate) fn rag(a: f64, b: f64, size: f64, s: f64) -> f64 {
     0.5 * sums::sin(a / size + 1.9 * sums::sin(b / (1.7 * size) + s) + s) + 0.5 * sums::sin(b / (0.83 * size) + 1.7 * sums::sin(a / (1.3 * size) - s) + 2.1 * s)
 }
 /// A place under a way, m from under the planet's top.
@@ -85,9 +85,13 @@ impl Flow {
         along > -self.half - NEAR_M && along < self.long + self.half + NEAR_M && off.abs() < NEAR_SWAY * self.long + 1.6 * self.half + NEAR_M
     }
     fn covers(&self, a: f64, b: f64, wide: f64, fray: f64) -> bool {
+        self.inside(a, b, wide, fray) > 0.0
+    }
+    /// How far inside its edge a place is, m (under 0: how far from it).
+    pub(crate) fn inside(&self, a: f64, b: f64, wide: f64, fray: f64) -> f64 {
         let (along, off) = self.along(a, b);
         if along < -self.half || along > self.long + self.half {
-            return false;
+            return -1e5;
         }
         let t = (along / self.long).max(0.0).min(1.0);
         let sway = |of: f64, times: f64, phase: f64| of * sums::sin(along / (times * self.long) + phase * 2.0 * PI / TURNS);
@@ -95,7 +99,7 @@ impl Flow {
         let w = self.half * (0.28 + (1.0 - 0.28) * smooth(0.0, 0.75, t)) * (1.0 + 0.5 * wide);
         // (Its front round, its vent's end too.)
         let k = ((along - (self.long - 1.5 * w)) / (1.5 * w)).max(-along / w).max(0.0);
-        w * sums::sqrt((1.0 - k * k).max(0.0)) - off.abs() + 12.0 * fray > 0.0
+        w * sums::sqrt((1.0 - k * k).max(0.0)) - off.abs() + 12.0 * fray
     }
 }
 

@@ -65,6 +65,9 @@ pub fn near(mount: f32) -> f32 {
 }
 /// Where less than so much of a parent's cells is free to take what is left (the rest a lake or beds), they take their share and no more.
 const FREE: f32 = 0.2;
+/// No cell ends further than this under the lowest of its own height and the nine parents' round it, nor over the highest, m: a hole or a peak of nobody's.
+/// (Held to them exactly, a third of the parents were no longer their cells' mean: a crest is over all of them.)
+const AWAY: f32 = 500.0;
 
 /// A tile's heights, as means count them, and its mountains (in thousandths), two cells more all round: what the level under it is held to.
 #[derive(Default)]
@@ -368,8 +371,9 @@ fn hold(room: &mut Room, finest: bool) {
         // (In mountains, whose valleys its parents do not know, a parent is no more than near their mean: a valley's floor falls some metres a km, and
         // moved by a hundred to fit it held hollows all along it. Seen from where the coarser is drawn, that is no third of a pixel.)
         let mount = (0..4).map(|b| room.high[first(p) + b * WIDE..][..4].iter().sum::<f32>()).sum::<f32>() / 16.0;
-        // (Down to a coast, never: its shore is one at every level.)
-        let let_be = 16.0 * near(mount).min((room.above[p] - 100.0).max(0.0));
+        // (Down to a coast, never: its shore is one at every level. A coast is where both have it: a mountain of 1,300 m by the sea whose parent told 107
+        // was dragged down to it, a few cells of it for all, 364 km deep: a sea stood there under a cliff, ticket 178.)
+        let let_be = 16.0 * near(mount).min((room.above[p].max(sum / 16.0) - 100.0).max(0.0));
         *left -= left.clamp(-let_be, let_be);
     }
     room.takes.clear();
@@ -391,11 +395,15 @@ fn hold(room: &mut Room, finest: bool) {
             room.free[cells[k]] * smooth
         });
         let free: f32 = cells.iter().map(|c| room.free[*c]).sum();
+        // (None is taken further than `AWAY` past its own height and its parents' round it: under `DEEP` a metre too far is a hundred.)
+        let round = |k: usize| room.above[p + k / 3 * ABOVE + k % 3 - ABOVE - 1];
+        let (low, high) = (1..9).fold((round(0), round(0)), |(low, high), k| (low.min(round(k)), high.max(round(k))));
         let more = if free >= 16.0 * FREE { (16.0 * left[p] - laid.iter().sum::<f32>()) / free } else { 0.0 };
         for (c, laid) in cells.into_iter().zip(laid) {
             let (x, y) = ((c % WIDE).wrapping_sub(ROUND - KEPT), (c / WIDE).wrapping_sub(ROUND - KEPT));
             if x < KEPT_SIDE && y < KEPT_SIDE {
-                room.last[y * KEPT_SIDE + x] = room.own[c] + if finest { rounded(room, c) } else { 0.0 } + room.takes[c] + laid + more * room.free[c];
+                let own = room.own[c] + if finest { rounded(room, c) } else { 0.0 };
+                room.last[y * KEPT_SIDE + x] = (own + room.takes[c] + laid + more * room.free[c]).clamp(told(height(low.min(own)) - AWAY), told(height(high.max(own)) + AWAY));
             }
         }
     }

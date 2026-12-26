@@ -1,6 +1,6 @@
 # The ground, 21: the lava plain, live lava above all
 
-Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - High Intensity for part 18's drawing 13, on the owner's word of the fourteen drawings: "13 lava plains needs more work, where's the lava?". The cold forms in short are in [part 20](20-the-other-shapes.md).
+Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - High Intensity for part 18's drawing 13, on the owner's word of the fourteen drawings: "13 lava plains needs more work, where's the lava?". The cold forms in short are in [part 20](20-the-other-shapes.md). Drawn again since, and agreed by the owner the same day (told by Game - Rust conversion); built after the savanna.
 
 **How sure**: a letter in brackets is a source, at the end, with how much of it was read. **[c]** is common knowledge, not checked against a paper. **[p]** is my own judgement or my own sum. Nothing here was tried in the game.
 
@@ -17,6 +17,7 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Hig
 - **Flows as tongues** round each volcano: each sways, widens down its length, has a frayed edge, a step of its own thickness and an age in years. A lake in a live crater; ash downwind; a field of hot springs with pools.
 - **A live flow glows over its whole width, the same from vent to toe**: black plates of crust (cells of 1.7 m and of 9 m) with glowing cracks, open melt in round patches of 8 to 23 m; one mean orange from afar; the ground lit within 90 m of it.
 - **Cold lava**: black to grey between 10 and 1,200 years; bare, then its first plants, by a time of 150 years where it is warm and wet, longer in the cold and the dry; bare for ever where nothing grows.
+- **Its light on what is by it** (ticket 154, 2026-12-26, the plain version, to be redone with the rest): up to eight lamps on the molten ground round the eye, lighting trunks, plants, stones, whoever stands there and the ground (`desk/src/lava_light.rs`, [the light that falls](../../../rust/docs/systems/the-light-that-falls.md)); its colour is one orange for all heats.
 - **Not there**: anything that moves; a channel with its banks, a front, a tube, a skylight; any change down a flow's length; smoke or steam of the flow itself; the forms of a cold field (a tongue is smooth but for half a metre of noise).
 
 ## 1. Live lava
@@ -166,8 +167,12 @@ The brightness is my sum from Planck's law, for a body that gives 95 % of a blac
 
 ## What this did not settle
 
-The shares of the forms, the height of a rough flow's edge and of its banks, a skylight's size: common knowledge or my judgement. Two figures are wanted from the game: the unit of the glow in `firePaint.wgsl` (1,200 to 16,000: if cd/m², 3,000 is right for open melt), and whether its rock colour (0.17 for fresh lava) is linear, which would be
-four times too pale.
+The shares of the forms, the height of a rough flow's edge and of its banks, a skylight's size: common knowledge or my judgement.
+
+**Two figures asked of the game's code, looked up the same day** (`firePaint.wgsl`, read by Doc - Research and plans; not looked at in the game):
+
+- **The glow is in cd/m²** (it is divided by the 127,000 of a thing as bright as the sun's light, `SUN_CD`). Its hottest melt is given 16,000, some five times part 1's 3,100 for lava as it erupts; and from afar a whole live flow is given 3,000, as if it were open melt from bank to bank. With a third of it open the mean is some 1,000. Both are the paint's own choice until now: to be judged by eye beside part 1's figures.
+- **The rock's colour is right**: 0.17 is a colour as on the screen, which `reflects` turns into 0.023 of the light sent back, within the 2 to 4 % of young lava.
 
 ## Sources
 

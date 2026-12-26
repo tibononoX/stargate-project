@@ -38,6 +38,22 @@ fn a_level_averaged_is_its_parent() {
         }
     });
 }
+/// No cell stands deeper than a sea can be: where a mountain by a coast was held to a parent that told of less, a few of its cells took all of it, and under
+/// `DEEP` a metre told is a hundred: they lay 364 km under the sea, which stood there under a cliff (ticket 178, world 3000 at 8.0045 S, 47.694 E).
+#[test]
+fn no_cell_is_deeper_than_a_sea() {
+    let m = frame::world(Which::gate(3000), &Pool::for_this_computer()).0.mapped.clone();
+    let (mut lists, mut out, mut least) = (Lists::default(), TileNumbers::default(), 0.0f32);
+    let by_it = [(362, 228), (363, 228), (362, 227), (363, 227)].map(|(i, j)| TileKey { level: LEVELS, face: 0, i, j });
+    for key in by_it.into_iter().chain(some(LEVELS, 24)).chain(some(LEVELS - 1, 24)) {
+        tile(&m, key, true, &mut lists, &mut out);
+        let low = (0..CELLS).map(|c| out.land[4 * c]).fold(f32::MAX, f32::min);
+        assert!(low > -12_000.0, "{key:?}: {low} m");
+        least = least.min(low);
+    }
+    println!("the deepest of them: {least} m");
+}
+
 fn averaged(seed: u32, m: &Mapped) {
     let (mut lists, mut a, mut b) = (Lists::default(), TileNumbers::default(), TileNumbers::default());
     for level in 2..=LEVELS {

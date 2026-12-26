@@ -168,7 +168,8 @@ impl Pads {
             return;
         };
         while let Some(e) = g.next_event() {
-            let pad = g.gamepad(e.id);
+            // (One met this moment may tell of itself before gilrs has written it down, as the game starts above all: `gamepad` ends the game then. Its next events count.)
+            let Some(pad) = g.connected_gamepad(e.id) else { continue };
             if !self.named.iter().any(|n| n.0 == e.id) {
                 let name = name_of(&pad, &self.named);
                 self.named.push((e.id, name));

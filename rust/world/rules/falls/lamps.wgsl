@@ -161,7 +161,7 @@ fn lampsSeen(torch: vec3f, gate: vec3f) -> vec3f {
   return torch + gate;
 }
 
-// Molten rock's light at rel from the eye on what faces n (lavaLight.ts): each a patch of it, its light on what is turned to it, some round what faces away.
+// Molten rock's light at rel from the eye on what faces n (desk/src/lava_light.rs), told for an eye used to it, as the rock itself is (`lavaOn_.y`): each a patch of it, its light on what is turned to it, some round what faces away.
 fn lavaLit(rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
   var e: f32 = 0.0;
   for (var i: i32 = 0; i < 8; i++) {
@@ -179,11 +179,23 @@ fn lavaLit(rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
 fn lampsFall_(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   let lit: vec3f = lampsSeen(torchOn(rel, n, wrap), gate);
   if (gate_.lavaOn_.x > 0.0) {
-    return lit + lavaLit(rel, n, wrap);
+    let molten: vec3f = lavaLit(rel, n, wrap);
+    lampSeen_ += dot(molten, vec3f(0.2126, 0.7152, 0.0722)) * gate_.lavaOn_.z;
+    return lit + molten;
   }
   return lit;
 }
-// The land's: its molten rock lights it by itself (made/firePaint `fireOver`).
+// The land's: its molten rock lights it by itself where it is (made/firePaint `fireOver`), and `lavaMore_` is told apart.
 fn lampsBare_(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
   return lampsSeen(torchOn(rel, n, wrap), gate);
+}
+
+// What molten rock throws on the land over what it has from it by itself (`has`), so that the ground is lit as what lies and stands on it: asked after its lamps.
+fn lavaMore_(rel: vec3f, n: vec3f, has: vec3f) -> vec3f {
+  if (gate_.lavaOn_.x <= 0.0) {
+    return vec3f(0.0);
+  }
+  let more: vec3f = max(vec3f(0.0), lavaLit(rel, n, 0.0) - has);
+  lampSeen_ += dot(more, vec3f(0.2126, 0.7152, 0.0722)) * gate_.lavaOn_.z;
+  return more;
 }

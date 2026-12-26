@@ -8,6 +8,9 @@ var<private> springK_: f32 = 0.0;
 
 var<private> fireGlow_: vec3f = vec3f(0.0);
 
+// What of it is what the molten rock throws there, before the ground gives it back.
+var<private> fireFalls_: vec3f = vec3f(0.0);
+
 fn fireHash(c: vec2f) -> f32 {
   return f32(fireMix(u32(i32(c.x) * 73856093) ^ u32(i32(c.y) * 19349663)) & 0xffffu) / 65535.0;
 }
@@ -127,7 +130,8 @@ fn fireOver(c_in: vec3f, px: f32) -> vec3f {
   c = mix(c, vec3f(0.265, 0.262, 0.268), 0.45 * (1.0 - burnt_) * smoothstep(0.1, 0.5, fireAsh_) * (1.0 - smoothstep(15.0, 120.0, fireAshYears_)) * (1.0 - snowNow_));
   // What is molten lights the ground by it.
   if (fireMolten_ > -90.0) {
-    fireGlow_ += reflects(c) * vec3f(1.0, 0.36, 0.08) * min(1.6, 0.28 * 3000.0 * gate_.lavaOn_.y / 127000.0) * (1.0 - smoothstep(0.0, 5.0, fireMolten_)) * (1.0 - smoothstep(50.0, 90.0, -fireMolten_)) / (1.0 + pow(max(0.0, -fireMolten_) / 8.0, 2.0));
+    fireFalls_ = vec3f(1.0, 0.36, 0.08) * min(1.6, 0.28 * 3000.0 * gate_.lavaOn_.y / 127000.0) * (1.0 - smoothstep(0.0, 5.0, fireMolten_)) * (1.0 - smoothstep(50.0, 90.0, -fireMolten_)) / (1.0 + pow(max(0.0, -fireMolten_) / 8.0, 2.0));
+    fireGlow_ += reflects(c) * fireFalls_;
   }
   return c;
 }
