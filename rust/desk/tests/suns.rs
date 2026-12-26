@@ -212,9 +212,10 @@ fn its_ground_is_there_at_every_height() {
     let axes = [[0.8, 0.0, -0.6], [0.36, 0.8, 0.48], [0.48, -0.6, 0.64]];
     let up = unit([0.3, 0.5, -0.8]);
     let east = unit(cross(up, [0.0, 1.0, 0.0]));
-    for (what, kind) in [("boiling", 1.0f32), ("too hot to boil", 0.0)] {
+    for (what, kind, its_own) in [("boiling", 1.0f32, 0.0f32), ("too hot to boil", 0.0, 0.0), ("streaming", 0.0, 1.0), ("a white dwarf", 0.0, 2.0), ("banks of cloud", 2.0, 0.0)] {
         let mut had: Vec<(f64, f32)> = Vec::new();
-        for high in [0.3, 0.03, 3e-3, 3e-4, 3e-5, 3e-6, 3e-7] {
+        let all = [0.3, 0.03, 3e-3, 3e-4, 3e-5, 3e-6, 3e-7];
+        for &high in if kind == 1.0 { &all[..] } else { &all[1..4] } {
             let fine = high * 1.2e-3;
             // (Two eyes, the second gone some thirty pixels of its ground beside the first: further, its cells hide one another otherwise.)
             let mut seen: Vec<Vec<[f32; 4]>> = Vec::new();
@@ -226,7 +227,7 @@ fn its_ground_is_there_at_every_height() {
                 let its = &mut told.sun[0];
                 (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 2e-4], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, kind]);
                 (its.north, its.prime) = (axes[2].map(|c| c as f32).iter().copied().chain([0.0]).collect::<Vec<_>>().try_into().unwrap(), [0.8, 0.0, -0.6, 77.0]);
-                (its.high, its.close) = ([1.0; 4], [12.3, 0.0, 1.0, 0.0]);
+                (its.low, its.high, its.close) = ([1.0, 1.0, 1.0, its_own], [1.0; 4], [12.3, 0.0, 1.0, 0.0]);
                 let way = eye_up.map(|c| -c);
                 its.lies_under(axes, way, high);
                 // (Forty places in a row of its ground, two pixels apart.)
@@ -259,9 +260,10 @@ fn its_ground_is_there_at_every_height() {
             println!("{what}, {high:e} radii over it: {has:.3} of its light comes and goes, {slid:.3} as the eye goes");
             had.push((high, has));
             // (Slid by all the eye went, it would be 1.4 times as much as comes and goes; its relief alone, a pixel's worth.)
-            assert!(slid < 0.35 * has + 0.005, "{what}, {high:e} over it: its ground slid, {slid} beside {has}");
+            // (What streams comes from the point under each eye.)
+            assert!(its_own == 1.0 || slid < 0.35 * has + 0.005, "{what}, {high:e} over it: its ground slid, {slid} beside {has}");
         }
-        let least = if kind > 0.5 { 0.04 } else { 0.012 };
+        let least = if kind == 1.0 { 0.04 } else { 0.012 };
         assert!(had.iter().all(|h| h.1 > least), "{what}: {had:?}");
     }
 }
