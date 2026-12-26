@@ -70,6 +70,8 @@ RW1 stops the uphill rivers. Hours are of work, for one session; each step ends 
 
 ## The owner's choices
 
+**All four settled as advised on 2026-12-26 ("Yes, plan approved").** As they were put:
+
 1. **Way A, and RW1 at once?** My advice: yes. It moves the land beside every river over some 100 m up (free while in development) and changes how river country looks: gentle valleys where rivers now ride the swells.
 2. **Who makes the water run (RW4)?** "The water is to be made anew" (the owner, 2026-12-25). My advice: RW3 here, since it is the rivers' own numbers, and RW4 as part of that remaking, from this page's figures.
 3. **True falls, or white water first?** A fall needs a step in the land that the mesh can hold. My advice: steepness, white water and sound first, true falls at the few places where they belong (a trough's side valley, a canyon's head).

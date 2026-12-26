@@ -1,6 +1,6 @@
 # Rivers and lakes
 
-**Researched on 2026-12-26, asked for by the owner that day ("how we make them right now, what's wrong with them, and what to do to improve them by a lot (for ex, I saw rivers going uphill and downhill then uphill again, not good)"). Nothing of it is in the game. It waits for the owner's word on the choices below.**
+**Researched on 2026-12-26, asked for by the owner that day ("how we make them right now, what's wrong with them, and what to do to improve them by a lot (for ex, I saw rivers going uphill and downhill then uphill again, not good)"). Agreed by the owner the same day ("Yes, plan approved"), its four choices as advised; **registered only, for now**: no step starts, and no session has it, until the owner says so. Nothing of it is in the game.**
 
 By Doc - High Intensity. Read in the Rust code, measured once with no window, the rest looked up. Three parts:
 
@@ -32,12 +32,12 @@ By Doc - High Intensity. Read in the Rust code, measured once with no window, th
 
 What each shows, touches and how it is checked: [part 3](24-rivers-and-lakes/03-what-to-do.md#steps).
 
-## The owner's choices
+## The owner's choices, settled on 2026-12-26
 
-1. Way A, and RW1 at once? Advised: yes.
-2. Who makes the water run (RW4): this plan, or the water's remaking? Advised: its numbers here (RW3), its drawing with the remaking.
-3. True falls, or white water and sound first? Advised: white water first, true falls at the few places they belong.
-4. Rivers that swell and run dry by the season, and wider bends? Advised: yes, last.
+1. **Way A, RW1 first**, then RW2, once the owner gives the word to build.
+2. **The water runs (RW4) as part of the water's remaking**, from the numbers RW3 gives. That remaking has no page of its own yet: until it has, RW4 is counted here.
+3. **White water and its sound first (RW5)**, true falls after, only at the few places they belong.
+4. **The year (RW8) and wider bends (RW9): yes, last.** So the order is RW1, RW2, RW3, RW4, RW5, RW6, RW7, RW8, RW9.
 
 ## What was not done
 
