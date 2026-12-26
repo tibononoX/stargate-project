@@ -132,7 +132,7 @@ pub struct Binds {
 impl Default for Binds {
     /// As they are until the player changes them: the owner's (W/S, A/D, Space/C, Q/E to roll, the mouse to yaw and pitch, U the power, X the
     /// mode, T the lights, K the ramp, Y to leave a seat, Left Alt to look round, from the seat or round the jumper from outside; H the displays, the arrows and Enter in them, Page Up and Page Down what is under it nearer and farther, O the HUD from outside, L its marks on the land); an Xbox controller's
-    /// left stick for its nose and to roll, its right stick to yaw and to go up and down, its triggers back and forward, its bumpers aside (the owner, 2026-12-25), Y to leave a seat (and, on foot, to use things), X the displays, its cross, A and B in them, its right stick clicked for free view; with no display out its cross up the lights, down the ramp, right the engine.
+    /// left stick for its nose (pulled back, it goes up, as a plane's: the owner, 2026-12-26) and to roll, its right stick to yaw and to go up and down, its triggers back and forward, its bumpers aside (the owner, 2026-12-25), Y to leave a seat (and, on foot, to use things), X the displays, its cross, A and B in them, its right stick clicked for free view; with no display out its cross up the lights, down the ramp, right the engine.
     fn default() -> Binds {
         let key = |code: &str| Press::Key(Key::of(code));
         let keys = |minus: Press, plus: Press| AxisBind::Keys(Some(minus), Some(plus));
@@ -146,7 +146,7 @@ impl Default for Binds {
                 vec![keys(key("KeyA"), key("KeyD")), keys(button(4), button(5))],
                 vec![keys(key("KeyC"), key("Space")), axis(3, true)],
                 vec![mouse(Source::MouseX, false), axis(2, false)],
-                vec![mouse(Source::MouseY, true), axis(1, true)],
+                vec![mouse(Source::MouseY, true), axis(1, false)],
                 vec![keys(key("KeyQ"), key("KeyE")), axis(0, false)],
             ],
             buttons: [
@@ -378,8 +378,7 @@ impl Throttle {
 /// How long the key or button to leave a seat is held before one stands up, s.
 pub const LEAVE_HOLD: f64 = 0.5;
 
-/// A standard controller on foot: its left stick's dead zone and where it gives all; A and B, the left bumper, the left stick pressed, the cross.
-const STICK_DEAD: f64 = 0.18;
+/// A standard controller on foot: where its left stick gives all (its dead zone: `Looks::dead_walk`); A and B, the left bumper, the left stick pressed, the cross.
 const STICK_FULL: f64 = 0.95;
 const CROSS: [(usize, f64, f64); 4] = [(12, 0.0, -1.0), (13, 0.0, 1.0), (14, -1.0, 0.0), (15, 1.0, 0.0)];
 /// The keys held down, as a way to go: 1 long whichever way; sprinting by either Shift while it is a Shift.
@@ -402,13 +401,13 @@ pub fn from_keys(down: &[Key], k: &FootKeys) -> Input {
     Input { x: x / n, z: z / n, pace: if sprints { Pace::Sprint } else { Pace::Run }, jump: down.contains(&k.jump), crouch: down.contains(&k.crouch) }
 }
 /// A controller's left stick (or its cross, unless `cross` is false: something else has it), A and B; it sprints while the stick is pressed.
-pub fn from_pad(pad: &Pad, cross: bool) -> Input {
+pub fn from_pad(pad: &Pad, cross: bool, dead: f64) -> Input {
     let pressed = |i: usize| pad.buttons.get(i).is_some_and(|b| b.0);
     let (sx, sz) = (pad.axes.first().copied().unwrap_or(0.0), pad.axes.get(1).copied().unwrap_or(0.0));
     let tilt = length([sx, sz]);
     let held = Input { pace: if pressed(10) { Pace::Sprint } else { Pace::Run }, jump: pressed(0), crouch: pressed(1), ..STILL };
-    if tilt > STICK_DEAD {
-        let k = ((tilt - STICK_DEAD) / (STICK_FULL - STICK_DEAD)).min(1.0) / tilt;
+    if tilt > dead {
+        let k = ((tilt - dead) / (STICK_FULL - dead)).min(1.0) / tilt;
         return Input { x: sx * k, z: sz * k, ..held };
     }
     if !cross {
@@ -437,8 +436,8 @@ impl Default for Feet {
     }
 }
 impl Feet {
-    /// What he is asked this beat: the strongest way of the keys' and each standard controller's, sprinting if any does, jumping or crouching if any does.
-    pub fn read(&mut self, now: &Now, k: &FootKeys, cross: bool) -> Input {
+    /// What he is asked this beat (`dead`, a controller's left stick's dead zone): the strongest way of the keys' and each standard controller's, sprinting if any does, jumping or crouching if any does.
+    pub fn read(&mut self, now: &Now, k: &FootKeys, cross: bool, dead: f64) -> Input {
         let his = [k.forward, k.back, k.left, k.right, k.sprint, k.jump, k.crouch, k.walk, Key::of("ShiftLeft"), Key::of("ShiftRight")];
         match (now.keys.contains(&k.walk), self.alt) {
             (true, None) => self.alt = Some(true),
@@ -454,7 +453,7 @@ impl Feet {
         self.walking ^= bumper && !self.bumper;
         self.bumper = bumper;
         let led = |i: &Input| i.x != 0.0 || i.z != 0.0;
-        let sticks = || pads().map(|p| from_pad(p, cross));
+        let sticks = || pads().map(|p| from_pad(p, cross, dead));
         self.dash = sticks().any(|i| led(&i)) && (self.dash || sticks().any(|i| led(&i) && i.pace == Pace::Sprint));
         let keys = from_keys(now.keys, k);
         let mut asked = Input { pace: Pace::Run, ..keys };
@@ -475,7 +474,7 @@ impl Feet {
 /// Looking round (today's `rig.ts` settings and `hand.ts`): the mouse's up and down turned the other way; how fast the arrows and a standard
 /// controller's right stick turn the view all of their way, across and up and down, degrees a second; how softly the view follows, s (none
 /// through one's eyes); the right stick's curves across and up and down, and its dead zone (a share of its way); the left stick's, from its tilt
-/// to one's speed.
+/// to one's speed, and its dead zone.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Looks {
     pub invert: bool,
@@ -486,10 +485,11 @@ pub struct Looks {
     pub curve_y: f64,
     pub curve_walk: f64,
     pub dead: f64,
+    pub dead_walk: f64,
 }
 impl Default for Looks {
     fn default() -> Looks {
-        Looks { invert: false, turn: 95.0, turn_up: 57.0, soft: 0.1, curve_x: 2.0, curve_y: 1.8, curve_walk: 1.4, dead: 0.2 }
+        Looks { invert: false, turn: 95.0, turn_up: 57.0, soft: 0.1, curve_x: 2.0, curve_y: 1.8, curve_walk: 1.4, dead: 0.2, dead_walk: 0.18 }
     }
 }
 /// A standard controller's right stick: across, and up and down.
