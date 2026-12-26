@@ -33,6 +33,20 @@ The model leaves out the owner's own game and the memory, and takes each job to 
 Both are in `scripts/turn.mjs` and `scripts/turnLoad.mjs`, which Tool - Overview app keeps. To measure after a day: hours waited over hours run (2.6 now), and the processor's mean.
 If jobs beside one another turn out slower, their run time says so.
 
+## The day after, and two more
+
+25 December from 06:30, against the same hours of the day before: 37 hours of work in place of 32, 56 hours waited in place of 53, 1.5 for each hour of work in place of 1.6. Two jobs ran with a third kept out for 2.2 hours of the day, not 5.
+Fewer jobs ended, 758 in place of 875, and a usual one took 129 s in place of 97. It isn't that builds slow each other: by the steps kept since that day, a crate compiles in its usual time with one other job that builds, or two, as
+with none (1.0 to 1.05 of it in each case, some 1,400 crates looked at). So the jobs themselves had more to do. Built by Tool - Overview app, both by the owner's yes of 2026-12-26 ("Build both"):
+
+| | What | Why |
+|---|---|---|
+| **W3**, built | **A timing waits for the night** (0:00 to 7:00), or until nothing else runs or waits, unless its session says what waits for its figures (`--now="..."`) or the owner puts it first | 65 timings, 2 h 47 of work, waited 20 h 36 by day and held the others for 7.8 h more; that night 51 of them waited 1 h 44 |
+| **W4**, built, on trial | **No third job that builds Rust beside two that do**; the next in line that doesn't takes the place | Agreed before the crates' times above were known: three built at once for 0.8 h of the day only, and no slower for it. Expect little |
+
+To judge from 27 December, by `done.jsonl`: hours waited for each hour of work; the timings asked for with `--now` (`because`) among all; how long the third place stood empty with only builds in line. If that is more than some minutes and
+the crates' times are still the same, W4 goes: `BUILDS` in `scripts/turnRest.mjs`, where both rules are.
+
 ## Looked at, and not worth it
 
 - **A failed turn keeps its place.** 132 turns failed, 93 of them within about a minute, mostly builds and their tests; asking again cost 11.5 hours. But played again, letting them go first makes the
