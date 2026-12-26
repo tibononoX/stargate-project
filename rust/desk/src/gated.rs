@@ -69,6 +69,12 @@ pub(crate) fn splash() -> [f64; 2] {
     let s = sim::vortex::own::roomiest(&sim::vortex::VORTEX_DEFAULTS);
     [s.length, s.head]
 }
+/// What lies on it and its DHD as their programs are told it: `on`, where its plant is; each world's patches begin elsewhere.
+pub(crate) fn worn(l: &world::moment::gate_worn::Lain, on: forms::climbers::creep::Traces, seed: u32) -> draw::worn::Worn {
+    let with = |c: [f64; 3], w: f64| [c[0] as f32, c[1] as f32, c[2] as f32, w as f32];
+    let round = std::array::from_fn(|k| std::array::from_fn(|i| on.round[4 * k + i]));
+    draw::worn::Worn { film: with(l.film, l.filmed), moss: with(l.moss, l.mossy), dust: with(l.dust, l.dusty), cold: with([l.snow, l.rime, f64::from(on.dhd)], f64::from(seed % 97) * 0.37), round }
+}
 impl Gated {
     /// Whether its splash is all out at a moment played, or it is seen open with none.
     pub(crate) fn splashed(&self, played: f64) -> bool {
