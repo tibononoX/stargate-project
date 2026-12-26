@@ -238,9 +238,8 @@ fn mereMiddle() -> vec2f {
   let z: i32 = read_ + 128;
   let a: f32 = mix(mix(fetch_u_tiles(vec3i(readAt_, z), 0).x, fetch_u_tiles(vec3i(readAt_ + vec2i(1, 0), z), 0).x, readIn_.x), mix(fetch_u_tiles(vec3i(readAt_ + vec2i(0, 1), z), 0).x, fetch_u_tiles(vec3i(readAt_ + vec2i(1, 1), z), 0).x, readIn_.x), readIn_.y);
   let mid: vec2i = clamp(readAt_ + vec2i(step(vec2f(0.5), readIn_)), vec2i(1), vec2i(64));
-  let t: vec2f = vec2f(readAt_ - mid) + readIn_;
-  let wx: vec3f = vec3f(0.5 * (0.5 - t.x) * (0.5 - t.x), 0.75 - t.x * t.x, 0.5 * (0.5 + t.x) * (0.5 + t.x));
-  let wy: vec3f = vec3f(0.5 * (0.5 - t.y) * (0.5 - t.y), 0.75 - t.y * t.y, 0.5 * (0.5 + t.y) * (0.5 + t.y));
+  let wx: vec3f = nineBy_(readAt_.x, mid.x, readIn_.x);
+  let wy: vec3f = nineBy_(readAt_.y, mid.y, readIn_.y);
   var calm: f32 = 0.0;
   for (var k: i32 = 0; k < 9 + fr.u_zero; k++) {
     let o: vec2i = vec2i(k % 3, k / 3);
