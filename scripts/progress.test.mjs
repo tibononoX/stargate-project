@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { MOST, PICTURE, checked, site } from '../progress/server.mjs';
+import { MOST, PICTURE, checked, friendsPage } from '../server/src/friends.ts';
 import { address, cards, list, named, send, setUp } from './progress.mjs';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -18,7 +19,7 @@ beforeEach(async () => {
   at = mkdtempSync(path.join(os.tmpdir(), 'friends-'));
   mkdirSync(path.join(at, 'mine'));
   const hash = setUp(path.join(at, 'mine'), 'http://127.0.0.1:1');
-  server = site({ dir: path.join(at, 'theirs'), key: hash, fonts: undefined });
+  server = createServer(friendsPage({ dir: path.join(at, 'theirs'), key: hash }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   url = `http://127.0.0.1:${server.address().port}`;
   expect(setUp(path.join(at, 'mine'), url)).toBe(hash);
@@ -50,7 +51,6 @@ test('only who has the link sees anything', async () => {
   expect((await (await fetch(`${url}/${link()}/list.json`)).json()).cards).toEqual([card()]);
   for (const wrong of ['../link.txt', '..%2flink.txt', 'p/..%2f..%2flink.txt', 'p/none.webp', 'link.txt', 'server.mjs']) expect((await fetch(`${url}/${link()}/${wrong}`)).status).toBe(404);
   expect((await fetch(`${url}/${link()}/list.json`, { method: 'POST' })).status).toBe(405);
-  expect(await (await fetch(`${url}/health`)).text()).toBe('ok');
 });
 
 test('another link shuts the old one', async () => {
@@ -97,7 +97,7 @@ test('what is not theirs, or hidden, or unnamed is left out; what is too old to 
   expect([list(some, told.areas, new Set(), live).live, l.live]).toEqual([{ at: 40, next: true }, null]);
   for (const n of Object.values(named('F:\\x\\5280527e2064ec63-1.JPG'))) expect(n).toMatch(PICTURE);
   expect(() => address('http://friends.example')).toThrow();
-  expect(address('https://friends.example/x')).toBe('https://friends.example');
+  expect(address('https://friends.example/progress/')).toBe('https://friends.example/progress');
 });
 
 test.skipIf(!ffmpeg)('for real: pictures made small and sent once, nothing private with them, and taken back once hidden', async () => {

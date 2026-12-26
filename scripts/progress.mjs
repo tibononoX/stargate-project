@@ -1,4 +1,4 @@
-// What came into the game, sent to the friends' page (progress/server.mjs, docs/FRIENDS_PAGE.md; the owner, 2026-12-26: "send it to friends so that can track
+// What came into the game, sent to the friends' page (server/src/friends.ts, docs/FRIENDS_PAGE.md; the owner, 2026-12-26: "send it to friends so that can track
 // progress"). The owner's overview writes what there is and starts this when it changes. All of it lies in stargate-build/progress/, beside the repository: the key and the link are never in it.
 //   node scripts/progress.mjs                    sends what changed
 //   node scripts/progress.mjs --setup=<address>  the site it goes to: makes its key and its link, and says what the server is to be told
@@ -81,7 +81,7 @@ function made(file, to, name) {
 export function address(url) {
   const at = new URL(url);
   if (at.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(at.hostname)) throw new Error('the address: https://, or this computer');
-  return at.origin;
+  return `${at.origin}${at.pathname.replace(/\/+$/, '')}`;
 }
 /** Another key, or link: 32 letters no one guesses. */
 const secret = () => randomBytes(24).toString('base64url');
@@ -160,7 +160,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const url = process.argv.find((a) => a.startsWith('--setup='))?.slice(8);
   try {
     if (url) {
-      console.log(`Written in ${dir}. The server is to be told KEY_SHA256=${setUp(dir, url)}`);
+      console.log(`Written in ${dir}. The server is to be told FRIENDS_KEY_SHA256=${setUp(dir, url)}`);
     } else {
       if (process.argv.includes('--new-link')) put(path.join(dir, 'site.json'), { ...json(path.join(dir, 'site.json')), link: secret() });
       const did = await alone(dir, () => send(dir));

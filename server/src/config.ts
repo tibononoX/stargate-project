@@ -24,6 +24,8 @@ export type Config = {
   recovery: { publicUrl: string; smtp: SmtpSettings | null } | null;
   /** The super admin's account id (SUPER_ADMIN, set in CapRover): whatever is possible (access.ts). Null: none. */
   superAdmin: number | null;
+  /** The key of whoever sends the friends' page its list (friends.ts), by its SHA-256 alone (FRIENDS_KEY_SHA256, set in CapRover). Null: there is no such page. */
+  friendsKey: string | null;
 };
 
 /** A plausible email address (no spaces, one @, a dot in the domain). */
@@ -90,6 +92,13 @@ function superAdmin(value: string | undefined): number | null {
   return id;
 }
 
+function friendsKey(value: string | undefined): string | null {
+  const text = (value ?? '').trim().toLowerCase();
+  if (!text) return null;
+  if (!/^[0-9a-f]{64}$/.test(text)) throw new Error('FRIENDS_KEY_SHA256: a SHA-256, 64 letters and figures (node scripts/progress.mjs --setup=<address>)');
+  return text;
+}
+
 // server/src or server/dist -> the repo's web/dist
 const defaultWebDir = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
@@ -105,5 +114,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     contactEmail: contactEmail(env.CONTACT_EMAIL),
     recovery: recovery(env),
     superAdmin: superAdmin(env.SUPER_ADMIN),
+    friendsKey: friendsKey(env.FRIENDS_KEY_SHA256),
   };
 }

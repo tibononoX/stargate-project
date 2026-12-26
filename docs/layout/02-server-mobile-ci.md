@@ -22,6 +22,7 @@ server/               @stargate/server: Express 5 + helmet (strict CSP), /api, s
                       src/api: router.ts (REST under /api, rate limits, same-origin writes; PUT /planets/:id = planet
                       editor; GET /accounts, PUT /accounts/:id/role = the super admin's), schemas.ts (zod), views.ts
                       (planet views carry the resolved environment)
+                      src/friends.ts: the friends' page, /progress, for whoever has its link (docs/FRIENDS_PAGE.md)
                       src/access.ts: who may do what. Players: their planet's name; its seed, rolled at sign-up, is final,
                       and with it its world (the pyramid) and its gate address (shared address.ts seededAddress, drawn by
                       the server, never sent by the client). Admins

@@ -3,7 +3,7 @@
 The owner, 2026-12-26, of the overview's page Game: "Do you think we can make a version of it that can update live on the vps, so I can browse it from phone or send it to friends so that can track
 progress?"; "Pictures need to be converted to webp and optimized for saving space"; "only people with the link should be able to open it". Kept by Tool - Overview app.
 
-**On the way** (2026-12-26): built and tried on the owner's computer; on no server yet. The owner is asked before anything is put there.
+A page of the site itself, `/progress/<the link's secret part>/` (the owner, the same day: "as an URL of our current hub, not a separate app").
 
 ## What goes from where to where
 
@@ -13,7 +13,7 @@ progress?"; "Pictures need to be converted to webp and optimized for saving spac
    what the site lacks, then the list. ffmpeg is a program of the owner's computer, no package of ours.
    What is live and what is to come: the branch `rebuild-image` names the commit whose image the test site runs; the trunk's commits it lacks are to come (`rust/overview/src/read/pushed.rs`).
    GitHub is asked for that branch every two minutes while a push has no image yet, by the overview alone.
-3. **The site** (`progress/server.mjs`, Node alone) keeps the list and its pictures, takes them from whoever has the key, gives them under the link. A picture no card shows any more is deleted there.
+3. **The site** (`server/src/friends.ts`) keeps the list and its pictures, takes them from whoever has the key, gives them under the link. A picture no card shows any more is deleted there.
 4. **The page** (`progress/page/`) asks for the list again every minute while it is looked at. On a phone the newest is on top; from 900 by 560 points it is the line of time, from left to right. A green line
    stands where the live build ends, each card says **Live** or **To come** (the owner, 2026-12-26: "so my friends and I know which features are to come live and which are already in").
 
@@ -33,5 +33,7 @@ progress?"; "Pictures need to be converted to webp and optimized for saving spac
 
 ## On the server
 
-An app of its own in CapRover, apart from the game's site, with a folder kept at `/data` and one variable, `KEY_SHA256`, which `node scripts/progress.mjs --setup=<its address>` tells. GitHub builds its image
-(`.github/workflows/progress.yml`, `progress/Dockerfile`) at a push to `rebuild` that changes it, and writes the branch `progress-image`, which the app follows: the VPS downloads, and builds nothing.
+It is mounted by the site's server at `/progress`, before the site's headers and the tools' guard, where `FRIENDS_KEY_SHA256` is set in CapRover: `node scripts/progress.mjs --setup=https://<the site>/progress`
+tells what it is to be. Not set, there is no such page, as on every other server. Its list and pictures lie in `friends/`, beside the database (200 MB of pictures at most); its files are `progress/page/` and
+the game's own letters, both copied by the site's `Dockerfile`. It is in no menu, asks for no account, sets no cookie and keeps nothing of who looks at it. A push of the site alone moves no line of what is
+live: that goes by the last change of the game on the branch pushed.
