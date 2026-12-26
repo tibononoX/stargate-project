@@ -201,16 +201,15 @@ fn hags_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   let o: vec2f = floor(g);
   let f: vec2f = g - o;
   hagsRound_(sheetCell_.xy * HAGS_ + vec2i(o), up, 7113);
-  // (How many run into each: one in four begins none of its own.)
+  // (How many run into each: one in four begins none of its own, but goes on with what comes to it, whoever sent it, so that none stops short.)
   var into: array<f32, 49>;
   for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
     let me: i32 = (i / 5 + 1) * 7 + i % 5 + 1;
     let most: f32 = hagSteepest_(me);
-    let begins: f32 = step(0.25, hagAt_[me].w);
     for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
       let n: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
       if (j != 4) {
-        into[n] += begins * hagRuns_(me, n, most);
+        into[n] += hagRuns_(me, n, most);
       }
     }
   }
