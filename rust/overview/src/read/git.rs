@@ -15,7 +15,7 @@ const LEFT_OUT: [&str; 6] = ["main", "dev", "rebuild", "rust-web", "rust-pages",
 /// A branch nobody has worked on for this long says nothing of the plans any more.
 const LEFT: i64 = 7 * crate::clock::DAY;
 /// How far back the trunk is read, commits; and how many of a branch's own.
-const COMMITS: &str = "-240";
+const COMMITS: &str = "-500";
 const OWN: &str = "-40";
 /// No window of the console's for each (CREATE_NO_WINDOW), and after everything else that runs (IDLE_PRIORITY_CLASS).
 const QUIETLY: u32 = 0x0800_0000 | 0x40;

@@ -16,6 +16,8 @@ pub struct Place {
     /// The Claude app's folder of data, and that of its records.
     pub app: PathBuf,
     pub records: PathBuf,
+    /// Both the turns and what was told are a trial's own, not the owner's.
+    pub own: bool,
 }
 
 impl Place {
@@ -32,6 +34,7 @@ impl Place {
             told,
             app: var("LOCALAPPDATA").unwrap_or_default().join("Claude-Data"),
             records: var("USERPROFILE").unwrap_or_default().join(".claude").join("projects"),
+            own: ["STARGATE_TURNS", "STARGATE_OVERVIEW"].iter().all(|k| var(k).is_some()),
         }
     }
 

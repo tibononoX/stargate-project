@@ -258,7 +258,12 @@ fn one(ui: &mut Ui, n: &Row, when: f32, end: f32) -> (Rect, Response) {
         x + size.x
     };
     put(x, &n.who, look::strong(0.95), look::CYAN, WHO * UNIT);
-    x += (WHO + 0.8) * UNIT;
+    x += (WHO + 1.0) * UNIT;
+    // (A column of its own: no words move for it.)
+    if n.heavy {
+        jobs::weight(p, pos2(x, y), 0.5 * UNIT, n.since.is_none());
+    }
+    x += 1.1 * UNIT;
     if n.timing {
         x = put(x, if n.play { YOURS } else { ALL }, look::read(0.95), look::AMBER, far - x) + 0.8 * UNIT;
     }
