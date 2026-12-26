@@ -37,7 +37,7 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 
 **Door**: `tries::gone_through` (one view with several versions of its shaders, from one start: `--tries`), `views::listed`, `views::seen` (many views from one start: `--views`, each what it says stands in it: `views::With`; with `--time`, each timed; `views::Asks`: what for, whether each as if alone, with which versions of the shaders), `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::next` (the frame after it), `bench::seen` (the frame as it was last drawn); `Card.shown`, by `shown::begins`, `loads`, `anew`, `frame`, `ends`: that run's window, if the owner asks for it (a program with several cards gives them one); the scripts and the examples with no game (`rivers`, `walls`), each told at its head.
 
-Door sum: `2376f895`
+Door sum: `f33e36c1`
 
 ## In and out
 
@@ -66,7 +66,7 @@ so many frames, two on their way at once, the middle time of each pass. None is 
 (threads, world) tells warm rivers wide enough to walk into, with their banks, and sea shallow enough to stand in: put in `desk/tests/sea.rs` when it says there is no river.
 
 **Whether its rivers run down** (`world/examples/rivers`, 2026-12-26, rust-plan/24): in a turn, `cargo run --profile live -p world --example rivers -- 6 3000 60` (threads, world, squares of its map) walks along rivers wide enough
-to see, some 20 km each way, on the land as it is drawn near, and tells how far each one's water climbs on its way down and where the worst are; then how far the squares' own land lies under their beds. `… 6 3000 at <lat,lon> <lat,lon>`
+to see, some 20 km each way, on the land as it is drawn near, and tells how far each one's water climbs on its way down and where the worst are; then how far the squares' own land lies under their beds, and what the rivers say of themselves against what was walked (their fall, their length, their bends; their speed by how steep they are). `… 6 3000 at <lat,lon> <lat,lon>`
 tells every step of one walk; `… 3 3000 square <lat,lon>` prints a finest square's land, and its rivers' beds; `… 3 3000 lakes` the forty lakes most water runs to, and where the greatest river of each comes to it: places to look at one.
 
 **Where plants stand thickest** (`world/examples/plants.rs`, 2026-12-25): in a turn, `cargo run --profile live -p world --example plants -- 5 3000 500 7` (threads, world, places, told a family) goes over a world's

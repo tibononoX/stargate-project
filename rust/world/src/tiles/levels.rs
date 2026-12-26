@@ -303,6 +303,11 @@ fn water(out: &mut TileNumbers, s: &State<'_>, at: [i32; 2], lanes: usize) {
     for (k, a) in (0..lanes).map(|k| (k, at[0] + k as i32)).filter(|(_, a)| (0..SIDE as i32).contains(a)) {
         out.lies[4 * (at[1] as usize * SIDE + a as usize) + 3] = over[k];
     }
+    let runs = [s.runs_.x, s.runs_.y, s.runs_.z, s.runs_.w].map(F8::array);
+    for (k, a) in (0..lanes).map(|k| (k, at[0] + k as i32)).filter(|(_, a)| (0..SIDE as i32).contains(a)) {
+        let c = 4 * (at[1] as usize * SIDE + a as usize);
+        (0..4).for_each(|p| out.runs[c + p] = runs[p][k]);
+    }
 }
 /// How high a tile's cells stand over their streams' beds, m, let rise from the lowest round them no faster than the side of a valley does, and no higher
 /// than those round them are known: each is told by the one stream that keeps it lowest, and a small one's, beside a gorge's, told a few hundred m amid
