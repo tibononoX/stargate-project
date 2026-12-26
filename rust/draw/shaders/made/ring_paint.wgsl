@@ -125,6 +125,7 @@ fn main_() {
   let gdx: vec3f = dpdx(v_at);
   let gdy: vec3f = dpdy(v_at);
   if (fr.u_groundOn > 0.5 && px < 2.58) {
+    let gFarOwn: vec3f = c;
     let gNear: f32 = select(0.0, 1.0 - smoothstep(fr.u_nearGround.x, fr.u_nearGround.y, off), off < fr.u_nearGround.y);
     // (In the order its colours are laid, farLand: its cover's rock, its cover's snow and the season's, then its lines, the bare rock's over the
     // snow. The snow's first, as it was, a plateau of bare rock had the snow's texture, 2026-12-12.)
@@ -387,6 +388,8 @@ fn main_() {
     let gLow: f32 = select(0.5, 1.0 - smoothstep(0.25, 0.6, mix(gHb, gHa, gBy)), gHa >= 0.0);
     let gWet: f32 = clamp(max(gRainy, gSeep) * gSoaks * (0.20 + (1.0 - 0.20) * gLow) + gMud * (1.0 - gBy * f32(gKa != 10)), 0.0, 1.0) * gKeep;
     c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet) * (1.0 - 0.22 * gSeep * gSoaks);
+    // (Lost into the colour it has from farther off, not at a line: fromHigh.wgsl `paintedFar_`.)
+    c = mix(c, gFarOwn, paintedFar_(px));
     // (Its two materials' heights there, by their shares as its depth has them; how deep they stand, m, by four.)
     var rB: f32 = gWb * smoothstep(0.20, 0.40, gWb);
     let rA: f32 = gWa / max(gWa + rB, 1e-6);
@@ -497,7 +500,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
   floor_ = floorShare(stood_ * crownsC_, soil_);
-  let bare_: vec3f = soilC_ * select(bareTint(soilC_, stone_, bared_, saltK_, own_.y), vec3f(1.0), fr.u_groundOn > 0.5 && px < 2.58);
+  let bare_: vec3f = soilC_ * mix(vec3f(1.0), bareTint(soilC_, stone_, bared_, saltK_, own_.y), select(1.0, paintedFar_(px), fr.u_groundOn > 0.5));
   let open: vec3f = peated_(among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_));
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;

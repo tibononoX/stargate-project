@@ -78,7 +78,7 @@ pub fn group_of(cover: usize) -> Option<Group> {
         Cover::Map(Q::Woods | Q::EvergreenForest | Q::TemperateRainforest) => Group::Wood,
         Cover::Map(Q::Steppe | Q::Mediterranean) | Cover::OldLava => Group::Dry,
         Cover::Map(Q::Savanna) => Group::Savanna,
-        Cover::Map(Q::Tundra | Q::HeathAndMoor) | Cover::Bog => Group::Cold,
+        Cover::Map(Q::Tundra | Q::HeathAndMoor | Q::TussockMoor) | Cover::Bog => Group::Cold,
         Cover::Marsh | Cover::GreenRibbon => Group::Wet,
         Cover::SaltMarsh => Group::Salt,
         _ => return None,
@@ -320,9 +320,7 @@ fn read(map: &GlobeMap, covers: &[Option<Q>], lines: &Lines) -> Read {
     let unmet: Vec<usize> = (0..COVERS.len()).filter(|k| GRASSY[*k] > 0.0 && r.sums[*k].iter().all(|s| s.0[0] == 0.0)).collect();
     for (c, on) in covers.iter().enumerate() {
         if let Some(k) = (*on).and_then(|q| number(Cover::Map(q))).filter(|k| unmet.contains(k)) {
-            // (Met where grass hardly grows alone, as a cold moor may be: its kinds are its least place's that has any.)
-            let p = place_at(map, c, 0.0);
-            r.add((k, false), area(c), &Place { summer: p.summer.max(3.5), wets: p.wets.max(0.5), ..p }, lines);
+            r.add((k, false), area(c), &place_at(map, c, 0.0), lines);
         }
     }
     if let Some(lava) = number(Cover::OldLava) {

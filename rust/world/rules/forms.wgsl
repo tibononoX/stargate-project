@@ -21,9 +21,9 @@ fn frozenPlain_(mean: f32, summer: f32, flat_: f32) -> f32 {
   return world_.ownForms_ * (1.0 - smoothstep(-6.0, -3.0, mean)) * smoothstep(-2.0, 0.0, summer) * (1.0 - smoothstep(0.0012, 0.0064, flat_));
 }
 
-// How much of a moor of deep peat: where it is wet and cool all summer and never frozen through, up to some 15 degrees steep. wets: how many times its dry edge it has of rain.
+// How much of a moor of deep peat: where it is wet and cool all summer, never frozen through nor too cold for its moss, up to some 15 degrees steep. wets: how many times its dry edge it has of rain.
 fn moor_(mean: f32, summer: f32, wets: f32, steep: f32) -> f32 {
-  return smoothstep(1.5, 2.5, wets) * (1.0 - smoothstep(9.0, 12.0, summer)) * smoothstep(-3.0, -1.0, mean) * (1.0 - smoothstep(0.04, 0.09, steep));
+  return smoothstep(1.5, 2.5, wets) * smoothstep(2.3, 3.3, summer) * (1.0 - smoothstep(9.0, 12.0, summer)) * smoothstep(-3.0, -1.0, mean) * (1.0 - smoothstep(0.04, 0.09, steep));
 }
 
 // All of them at a place. flat_: its map's slope, squared; steep: its hills' with it.
@@ -34,6 +34,11 @@ fn formsTold_(mean: f32, summer: f32, wets: f32, flat_: f32, steep: f32) {
   }
   let plain: f32 = frozenPlain_(mean, summer, flat_);
   formsBy_ = vec4f(plain, moor_(mean, summer, wets, steep), mounded_(mean, summer, wets, flat_), (1.0 - plain) * creeping_(mean, summer, wets, steep));
+}
+
+// How low and how high a place is told, so much of it bare peat: as both at once, their sum over one by as much as is bare (`formed_`, made/cover.wgsl), however little there is.
+fn sidesTold_(low: f32, high: f32, bare: f32) -> vec2f {
+  return mix(vec2f(low, high), vec2f(0.5 + 0.5 * bare), smoothstep(0.0, 0.1, bare));
 }
 
 // How much its hills are levelled there: a frozen plain's by its ice and its lakes, a mire's by its peat; its small bumps, a moor's too.
@@ -219,7 +224,7 @@ fn hags_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   }
   // (Black peat on its floor too, over two thirds of it, moss and sedge on the rest: as drawn; all of it grown over, they were green strips.)
   let bare: f32 = 0.95 * (1.0 - smoothstep(0.55, 0.68, 0.7 * sheetSoft_(p, 41, 7118).x + 0.3 * sheetSoft_(p, 170, 7119).x));
-  return vec3f(-deep - 0.3 * near, floor_, max(side * (1.0 - floor_), floor_ * bare));
+  return vec3f(-deep - 0.3 * near, sidesTold_(floor_, 0.0, max(side * (1.0 - floor_), floor_ * bare)));
 }
 
 // How much higher they make the land there, m, as `formsTold_` has them. q: its step from its frame's middle; d: its way out; px: how far apart what draws it has its points, m.
@@ -251,8 +256,7 @@ fn formsOf_(q: vec3f, d: vec3f, px: f32) -> f32 {
   }
   if (moor > 0.0) {
     let cut: vec3f = moor * hags_(q, d, p, px);
-    // (A bare side is told as both: `formed_`.)
-    its += vec3f(cut.x, max(cut.y, cut.z), cut.z);
+    its += cut;
   }
   if (mound > 0.0) {
     its += mound * palsas_(p, px);

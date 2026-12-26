@@ -49,7 +49,7 @@ fn palsas_(p: vec2f, px: f32) -> vec3f {
   let ring: f32 = foot * (1.0 - smoothstep(4.0, 9.0, off));
   // (Their sides bare black peat in places, where they broke off: low and high at once, `formed_`.)
   let bare: f32 = smoothstep(-6.0, -3.4, off) * (1.0 - smoothstep(-0.6, 0.8, off)) * smoothstep(0.40, 0.54, sheetSoft_(p, 47, 7136).x);
-  return mire * vec3f(high - 0.25 * foot, max(foot * (0.45 + 0.5 * ring), bare), max(1.0 - smoothstep(-5.0, -2.0, off), bare));
+  return mire * vec3f(high - 0.25 * foot, sidesTold_(foot * (0.45 + 0.5 * ring), 1.0 - smoothstep(-5.0, -2.0, off), bare));
 }
 
 // The tongues: each a tread flatter than its hill and a round front 0.5 to 1.8 m high, short and by itself, three in five of the places it could be; fields of them, larger towards the foot.
