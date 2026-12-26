@@ -138,6 +138,7 @@ pub mod shown {
     pub fn anew(_: &crate::card::Card, _: &str) {}
     pub fn loads(_: &crate::card::Card, _: impl FnOnce() -> ui::loading::Opening) {}
     pub fn frame(_: &crate::card::Card, _: &draw::scene::Scene) {}
+    pub fn stands(_: &crate::card::Card, _: &draw::scene::Scene) {}
     pub fn ends(_: &crate::card::Card) {}
 }
 pub mod sight;

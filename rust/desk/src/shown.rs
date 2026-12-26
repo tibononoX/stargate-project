@@ -22,6 +22,8 @@ use crate::screened::Screened;
 /// Shown so often at the most; the last picture left on so long as a run ends.
 const EACH: Duration = Duration::from_millis(33);
 const RESTS: Duration = Duration::from_secs(3);
+/// Windows fades a new window in for some quarter of a second.
+const OPENS: Duration = Duration::from_millis(600);
 /// The loading screen, drawn so often: its pulse says the run is alive, whatever the run waits for.
 const PULSES: Duration = Duration::from_millis(50);
 /// How large its letters are at the least, pixels: the window is a small one.
@@ -159,6 +161,18 @@ pub fn frame(card: &Card, scene: &Scene) {
     let s = if first { card.shown.0.lock().ok() } else { card.shown.0.try_lock().ok() };
     if let Some(mut s) = s {
         s.shows(card, scene.picture());
+    }
+}
+/// Before frames are timed: a timing's window opened, if it is asked for, and left till Windows has it on the screen. One that opened as a flight began made the
+/// longest of its beats some 1 ms longer; opened before it, no figure moves, though the flight is seen in it (2026-12-26).
+pub fn stands(card: &Card, scene: &Scene) {
+    if crate::bench::timing() {
+        let there = |card: &Card| card.shown.0.lock().is_ok_and(|s| s.seen.is_some());
+        let was = there(card);
+        frame(card, scene);
+        if !was && there(card) {
+            std::thread::sleep(OPENS);
+        }
     }
 }
 /// A run ends: its last picture left on for a moment, then its window shut.

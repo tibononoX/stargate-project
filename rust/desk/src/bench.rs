@@ -72,7 +72,7 @@ pub fn timed(card: &Card, scene: &mut Scene, n: usize) -> Result<Timed, String> 
         let sent = card.queue.submit([encoder.finish()]);
         // (Seen by who asked to, once, long before the first frame that counts.)
         if k == 1 {
-            crate::shown::frame(card, scene);
+            crate::shown::stands(card, scene);
         }
         let before = times.read;
         times.sent();
