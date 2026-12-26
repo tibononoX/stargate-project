@@ -17,7 +17,7 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-25 by Doc - Res
 
 One rule for all [p]: what water makes is a tree of branches, narrow at its tips and wider at each joining; what wind makes is all turned one way; what cracks is straight and ends on another crack.
 
-## Moor: peat gullies
+## Moor: peat gullies ([in depth, part 23](23-moor-and-peat.md), which puts right the sides and the spacing given here)
 
 | | |
 |---|---|
