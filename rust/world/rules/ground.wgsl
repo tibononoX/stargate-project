@@ -139,7 +139,8 @@ fn groundCovers(e: vec2f, wide: f32) {
   groundBy(e, wide);
   let most: f32 = ground_.cover.x;
   let water: vec4f = ground_.bed;
-  let thin: f32 = 0.2 + 0.8 * grownIn(groundGrows_.x, 0.0, groundGrows_.y, groundGrows_.z);
+  // (Hardly any on bare peat: cover.wgsl formBare_.)
+  let thin: f32 = (0.2 + 0.8 * grownIn(groundGrows_.x, 0.0, groundGrows_.y, groundGrows_.z)) * (1.0 - 0.95 * formBare_);
   var bare: bool = fireField_ > 0.0 && groundAbove_ > 0.0;
   if (!bare && isDry() <= 0.5 && water.y > -60.0) {
     let wet: bool = most >= 24.0 && most <= 29.0;

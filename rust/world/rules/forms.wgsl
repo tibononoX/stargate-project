@@ -100,8 +100,8 @@ fn parted_(p: vec2f, n: i32, salt: i32) -> vec4f {
 // The old dry plain: in patches of 100 to 600 m over a third of it, low domes with wide round troughs between; towards a patch's edge they narrow, lie shallower, and drop out one by one.
 // A drained lake's floor (floor_, how much of one) parted all over, more finely, half as deep.
 fn oldPlain_(p: vec2f, floor_: f32, px: f32) -> vec3f {
-  let field: vec2f = sheetSoft_(p, 4, 7101);
-  let patch_: f32 = smoothstep(0.52, 0.70, 0.72 * field.x + 0.28 * sheetSoft_(p, 11, 7102).x);
+  let field: vec2f = sheetSoft_(p, 4, 7102);
+  let patch_: f32 = smoothstep(0.52, 0.70, sheetField_(p, 4, 7101));
   let there: f32 = max(patch_, 0.6 * floor_);
   if (there <= 0.0) {
     return vec3f(0.0);
@@ -160,8 +160,7 @@ fn hagsRound_(c0: vec2i, up: vec2f) {
 }
 
 fn hags_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
-  let field: vec2f = sheetSoft_(p, 2, 7111);
-  let some: f32 = smoothstep(0.48, 0.64, 0.7 * field.x + 0.3 * sheetSoft_(p, 9, 7112).x) * (1.0 - lost(px, 9.0));
+  let some: f32 = smoothstep(0.46, 0.62, sheetField_(p, 2, 7111)) * (1.0 - lost(px, 9.0));
   if (some <= 0.0) {
     return vec3f(0.0);
   }
@@ -215,7 +214,9 @@ fn hags_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
       near = max(near, runs * exp2_(-(off / 9.0) * (off / 9.0)));
     }
   }
-  return vec3f(-deep - 0.3 * near, floor_, side * (1.0 - floor_));
+  // (Black peat on its floor too, over two thirds of it, moss and sedge on the rest: as drawn; all of it grown over, they were green strips.)
+  let bare: f32 = 0.95 * (1.0 - smoothstep(0.55, 0.68, 0.7 * sheetSoft_(p, 41, 7118).x + 0.3 * sheetSoft_(p, 170, 7119).x));
+  return vec3f(-deep - 0.3 * near, floor_, max(side * (1.0 - floor_), floor_ * bare));
 }
 
 // How much higher they make the land there, m, as `formsTold_` has them. q: its step from its frame's middle; d: its way out; px: how far apart what draws it has its points, m.

@@ -56,6 +56,8 @@ fn craterNear(above: f32) -> bool {
 // What its land's own forms make of its covers: low, sedge and wet moss where dwarf shrubs were, those where bare polar ground was; high, frost's stones and thin dry growth.
 // (Low and high at once: a bare side of peat, no plants: formBare_.)
 var<private> formBare_: f32 = 0.0;
+// A ground's colour with the bare peat its forms leave there, near and far.
+fn peated_(c: vec3f) -> vec3f { return mix(c, vec3f(0.040, 0.030, 0.022), 0.9 * formBare_); }
 fn formed_() {
   formBare_ = clamp(formTold_.x + formTold_.y - 1.0, 0.0, 1.0);
   let low: f32 = 0.9 * (formTold_.x - formBare_);

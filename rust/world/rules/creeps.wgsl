@@ -13,7 +13,7 @@ fn creeping_(mean: f32, summer: f32, wets: f32, steep: f32) -> f32 {
 
 // The mounds: 12 to 70 m long, 1 to 4 m high, steep round sides, dry flat tops; a ring of bright sedge at each one's foot, wet moss between; mires of them some hundreds of metres across.
 fn palsas_(p: vec2f, px: f32) -> vec3f {
-  let mire: f32 = smoothstep(0.40, 0.56, sheetSoft_(p, 3, 7131).x);
+  let mire: f32 = smoothstep(0.40, 0.56, sheetField_(p, 3, 7131));
   if (mire <= 0.0) {
     return vec3f(0.0);
   }
@@ -31,8 +31,7 @@ fn palsas_(p: vec2f, px: f32) -> vec3f {
     let r: vec4f = sheetFour_(c0 + k, 7134);
     let more: vec4f = sheetFour_(c0 + k, 7135);
     // (Whether it is there told at its own middle: one of its points must not say yes and the next no.)
-    let its: f32 = smoothstep(0.40, 0.56, sheetSoft_((floor(g) + vec2f(k) + 0.5) * wide, 3, 7131).x);
-    if (more.x > 0.25 + 0.7 * its) {
+    if (more.x > 0.95 || (more.x > 0.25 && more.x > 0.25 + 0.7 * smoothstep(0.40, 0.56, sheetField_((floor(g) + vec2f(k) + 0.5) * wide, 3, 7131)))) {
       continue;
     }
     let long_: f32 = mix(8.0, 36.0, r.z * r.z);
@@ -48,13 +47,15 @@ fn palsas_(p: vec2f, px: f32) -> vec3f {
   }
   let foot: f32 = smoothstep(-0.5, 1.5, off);
   let ring: f32 = foot * (1.0 - smoothstep(4.0, 9.0, off));
-  return vec3f(mire * (high - 0.25 * foot), mire * foot * (0.45 + 0.5 * ring), mire * (1.0 - smoothstep(-5.0, -2.0, off)));
+  // (Their sides bare black peat in places, where they broke off: low and high at once, `formed_`.)
+  let bare: f32 = smoothstep(-6.0, -3.4, off) * (1.0 - smoothstep(-0.6, 0.8, off)) * smoothstep(0.40, 0.54, sheetSoft_(p, 47, 7136).x);
+  return mire * vec3f(high - 0.25 * foot, max(foot * (0.45 + 0.5 * ring), bare), max(1.0 - smoothstep(-5.0, -2.0, off), bare));
 }
 
 // The tongues: each a tread flatter than its hill and a round front 0.5 to 1.8 m high, short and by itself, one in three of the places it could be; fields of them, larger towards the foot.
 // The front green and shaded, its lip dry.
 fn tongues_(p: vec2f, q: vec3f, d: vec3f, px: f32) -> vec3f {
-  let field: f32 = smoothstep(0.46, 0.62, sheetSoft_(p, 5, 7141).x);
+  let field: f32 = smoothstep(0.46, 0.62, sheetField_(p, 5, 7141));
   if (field <= 0.0) {
     return vec3f(0.0);
   }

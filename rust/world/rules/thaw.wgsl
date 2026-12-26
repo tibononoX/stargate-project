@@ -15,7 +15,7 @@ fn thawOf_(c: vec2i, by: f32) -> vec4f {
     return vec4f(0.0);
   }
   let corner: vec2f = vec2f(c - sheetCell_.xy * THAW_) * wide;
-  let many: f32 = mix(0.07, 1.0, smoothstep(0.46, 0.62, sheetSoft_(corner, 1, 7122).x));
+  let many: f32 = mix(0.07, 1.0, smoothstep(0.46, 0.62, sheetField_(corner, 1, 7122)));
   // (Smaller to nothing as its chance goes: by its climate, a line of equal warmth would cut it.)
   let half_: f32 = (32.0 + 46.0 * h.w * h.w) * smoothstep(0.0, 0.12, many * by - h.z - 0.002);
   if (half_ < 3.0) {

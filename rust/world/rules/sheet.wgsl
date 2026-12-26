@@ -61,3 +61,10 @@ fn sheetSoft_(p: vec2f, n: i32, salt: i32) -> vec2f {
   let b: vec2f = mix(sheetFour_(c + vec2i(0, 1), salt).xy, sheetFour_(c + vec2i(1, 1), salt).xy, f.x);
   return mix(a, b, f.y);
 }
+
+// A field of patches over it, 0 to 1, so many of its cells to the sheet's: bent by a finer one and broken by a third. One soft noise alone goes over from cell to cell along its own net: a field of
+// mounds ended at a line drawn with a ruler for 300 m (2026-12-26).
+fn sheetField_(p: vec2f, n: i32, salt: i32) -> f32 {
+  let bent: vec2f = p + 0.45 * SHEET_ / f32(n) * (sheetSoft_(p, 2 * n + 1, salt + 50) - 0.5);
+  return 0.5 + 1.25 * (0.72 * sheetSoft_(bent, n, salt).x + 0.28 * sheetSoft_(p, 4 * n + 1, salt + 51).x - 0.5);
+}
