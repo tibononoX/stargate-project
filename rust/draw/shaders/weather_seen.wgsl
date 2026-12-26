@@ -27,12 +27,12 @@ fn weatherHalf_(d: vec3f, px: f32, half: i32, hours: f32, much: f32, out: ptr<fu
   }
   here.pictures[5] = textureSampleLevel(u_weatherColumns, weatherHolds_, from_, half, lod);
   for (var w: i32 = 0; w < i32(weatherHeld_.hour.w); w++) {
-    let of: mat3x4f = weatherHeld_.windows[w];
-    let up: f32 = dot(from_, of[0].xyz);
-    let at: vec2f = vec2f(dot(from_, of[1].xyz), -dot(from_, of[2].xyz)) / max(up, 1e-3) / of[0].w;
+    let it: mat3x4f = weatherHeld_.windows[w];
+    let up: f32 = dot(from_, it[0].xyz);
+    let at: vec2f = vec2f(dot(from_, it[1].xyz), -dot(from_, it[2].xyz)) / max(up, 1e-3) / it[0].w;
     let near: f32 = 1.0 - smoothstep(0.8, 0.97, max(abs(at.x), abs(at.y)));
     if (up <= 0.0 || near <= 0.0) { continue; }
-    let l: f32 = max(log2(max(px, 1e-4) * f32(textureDimensions(u_weatherNear).x) / (2.0 * of[0].w * km)), 0.0);
+    let l: f32 = max(log2(max(px, 1e-4) * f32(textureDimensions(u_weatherNear).x) / (2.0 * it[0].w * km)), 0.0);
     for (var k: i32 = 0; k < 5; k++) {
       here.pictures[k] = mix(here.pictures[k], textureSampleLevel(u_weatherNear, weatherHolds_, at * 0.5 + 0.5, 10 * w + 5 * half + k, l), near);
     }
