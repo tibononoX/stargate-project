@@ -1,7 +1,8 @@
 //! Whether a world's rivers run down (docs/rust-plan/24, RW1): walks along them on the land as it is drawn near, both ways from rivers of its map's finest squares,
 //! some 20 km each way, and tells how far their water's top climbs on its way down; and how far the land of its map's finest squares lies under the rivers' own beds,
 //! before the near land is laid on it. No game, no card. `rivers <threads> <seed> <places to begin at>`, 1 GB, a minute.
-//! `rivers <threads> <seed> at <lat,lon> <lat,lon>`: the same from one place to another alone, each step told.
+//! `rivers <threads> <seed> at <lat,lon> <lat,lon>`: the same from one place to another alone, each step told. `… square <lat,lon>`: a finest square's land and rivers.
+//! `… lakes`: the forty lakes most water runs to, and where the greatest river of each comes to it.
 mod walk;
 
 use std::error::Error;
@@ -25,13 +26,16 @@ const WHERE: [&str; 4] =
 /// Of the squares read, one in so many has its rivers walked.
 const WALKED: usize = 1;
 /// A finest square's land over its sea, m, every other cell; then, of the cells by a river, how high that river's bed is.
-fn square_told(p: &Placed, way: V3) {
+fn square_told(p: &Placed, seed: u32, way: V3) {
     let (map, plan) = (&p.mapped.map, &p.mapped.plan);
     let c = cell_of(way, map.size);
+    let [i, j] = [c % map.size, c / map.size % map.size].map(|k| (k as f64 + 0.5) / map.size as f64);
+    let middle = face_way(c / map.size / map.size, i, j);
     let of = |c: usize| (map.cells[4 * c], map.cells[4 * c + 3], plan.water.ground[c], plan.valleys.bed[c], map.water[4 * c], plan.water.lake[c], plan.water.flow[c]);
     println!(
-        "its map: {:?} m, how mountainous; its cell and those round it (height, mountains, ground, bed, water's depth, lake, flow):",
-        world::map::ways::map_at(&map.cells, map.size, way)
+        "its map: {:?} m, how mountainous; its cell, {c}, its middle at {}, and those round it (height, mountains, ground, bed, water's depth, lake, flow):",
+        world::map::ways::map_at(&map.cells, map.size, way),
+        told(seed, middle)
     );
     println!("  {:?}", of(c));
     [c - 1, c + 1, c - map.size, c + map.size].iter().for_each(|b| println!("    {:?}", of(*b)));
@@ -148,6 +152,35 @@ fn summed(seed: u32, radius_km: f64, all: &mut [Stretch], land: &mut Lies) {
     }
 }
 
+/// The lakes most water runs to, the most first.
+fn lakes_told(p: &Placed, seed: u32) {
+    let (map, w) = (&p.mapped.map, &p.mapped.plan.water);
+    let cut = world::tiles::Cutter::of(&p.mapped.plan, map, &p.mapped.planes, 407.0, true);
+    let mut all: Vec<(usize, usize)> = Vec::new();
+    for c in (0..w.down.len()).filter(|c| cut.leaving(*c).is_some()) {
+        let Some(n) = w.next(c).filter(|d| cut.leaving(*d).is_none()).and_then(|d| usize::try_from(w.lake[d]).ok()) else { continue };
+        match all.iter_mut().find(|l| l.0 == n) {
+            Some(l) if w.flow[c] > w.flow[l.1] => l.1 = c,
+            Some(_) => {}
+            None => all.push((n, c)),
+        }
+    }
+    all.sort_by(|a, b| w.flow[b.1].total_cmp(&w.flow[a.1]));
+    for (n, c) in all.into_iter().take(40) {
+        let (Some(l), Some(from), Some(d)) = (w.lakes.get(n), cut.leaving(c), w.next(c)) else { continue };
+        let stand = l.cells.iter().filter(|c| w.stands(**c as usize)).count();
+        let kind = if l.closed { "no way out" } else { "a way out" };
+        println!(
+            "lake {n}: {kind}, {:.0} m, {stand} of its hollow's {} cells under water; its greatest river, {:.0} m³ a second, at {}, then to {}",
+            l.level,
+            l.cells.len(),
+            w.flow[c],
+            told(seed, from.at),
+            told(seed, cut.grid.ways[d])
+        );
+    }
+}
+
 /// The walk from one place to another, each step told.
 fn from_to(p: &Placed, seed: u32, from: &str, to: &str) -> Told<()> {
     let way = |s: &str| -> Told<V3> {
@@ -189,7 +222,11 @@ fn main() -> Told<()> {
         && square == "square"
     {
         let (lat, lon) = place.split_once(',').ok_or("lat,lon")?;
-        square_told(p, aside(way_on_planet(seed, lat.parse()?, lon.parse()?), p.mapped.map.radius_km));
+        square_told(p, seed, aside(way_on_planet(seed, lat.parse()?, lon.parse()?), p.mapped.map.radius_km));
+        return Ok(());
+    }
+    if rest.first().is_some_and(|r| r == "lakes") {
+        lakes_told(p, seed);
         return Ok(());
     }
     if let [at, from, to] = rest

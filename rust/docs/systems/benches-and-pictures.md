@@ -67,7 +67,7 @@ so many frames, two on their way at once, the middle time of each pass. None is 
 
 **Whether its rivers run down** (`world/examples/rivers`, 2026-12-26, rust-plan/24): in a turn, `cargo run --profile live -p world --example rivers -- 6 3000 60` (threads, world, squares of its map) walks along rivers wide enough
 to see, some 20 km each way, on the land as it is drawn near, and tells how far each one's water climbs on its way down and where the worst are; then how far the squares' own land lies under their beds. `… 6 3000 at <lat,lon> <lat,lon>`
-tells every step of one walk; `… 3 3000 square <lat,lon>` prints a finest square's land, and its rivers' beds.
+tells every step of one walk; `… 3 3000 square <lat,lon>` prints a finest square's land, and its rivers' beds; `… 3 3000 lakes` the forty lakes most water runs to, and where the greatest river of each comes to it: places to look at one.
 
 **Where plants stand thickest** (`world/examples/plants.rs`, 2026-12-25): in a turn, `cargo run --profile live -p world --example plants -- 5 3000 500 7` (threads, world, places, told a family) goes over a world's
 land evenly and tells, of bushes, small plants, cacti and mushrooms, the places with the most within 40 m, each with its latitude, longitude and hour as a list of views takes them. 90 s for world 3000; world 27 not done in 8 minutes, stopped.
