@@ -5,6 +5,7 @@ use std::time::Duration;
 use web_time::Instant;
 
 use base::jobs::{Pool, Worked};
+use world::other_world::Body;
 use world::worlds::Which;
 
 /// The steps of a world opened, as a loading screen says them (the owner, 2026-12-22: "more explicit like "Generating maps", "Compiling its
@@ -80,9 +81,17 @@ impl Forward {
         }
     }
 }
-/// As the loading screen says it (`ui::loading`): the world's name, as `--world` takes it.
+/// The world's name, as the loading screen says it before its system is made: a gate's its own, a planet by its star, a moon by its planet.
+fn named(w: Which) -> String {
+    match w.body {
+        Body::Gate => rules::names::gate_world(w.seed),
+        Body::Planet(k) => format!("{} {}", rules::names::star_of(w.seed), k + 1),
+        Body::Moon(m) => format!("A moon of {} {}", rules::names::star_of(w.seed), m.planet + 1),
+    }
+}
+/// As the loading screen says it (`ui::loading`).
 pub fn shown(l: Loading) -> ui::loading::Opening {
-    ui::loading::Opening { name: format!("World {}", crate::resume::named(l.which)), steps: &STEPS, shares: &SHARES, step: l.step, within: l.within }
+    ui::loading::Opening { name: named(l.which), steps: &STEPS, shares: &SHARES, step: l.step, within: l.within }
 }
 /// The same, by the steps of a world waited for whole (`WHOLE`).
 pub fn shown_whole(l: Loading) -> ui::loading::Opening {

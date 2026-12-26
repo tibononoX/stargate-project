@@ -592,7 +592,7 @@ mod tests {
             for ((mode, throttle, speed, height, under), runs, left) in said.into_iter().flat_map(|s| [(s, true, None), (s, false, None), (s, true, Some(3_599.0)), (s, true, Some(9.0))]) {
                 let what = format!("seat {side}, {wider} times as wide, {mode:?}, its engine on: {runs}, {speed} m/s, {height:?}, {left:?} s to go");
                 let mut most = Words::default();
-                let _ = core::fmt::Write::write_str(&mut most, if mode == Mode::Space { "Planet 11 VIII" } else { "888.8 km/s" });
+                let _ = core::fmt::Write::write_str(&mut most, if mode == Mode::Space { "CMa 248888 12b" } else { "888.8 km/s" });
                 let set = f64::abs(throttle);
                 let brings = left.filter(|_| mode != Mode::Hover).map(|l| l < 60.0);
                 let read = Read { goes: Some(set), asks: (mode != Mode::Hover).then_some([set, 0.75]), most, left, brings, free: false, climb: (mode == Mode::Flight && height.1 > 50_000.0).then_some([0.9, 98_800.0]), less: 0.0 };

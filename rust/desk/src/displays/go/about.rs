@@ -71,7 +71,7 @@ pub fn known(all: &SystemBodies, b: &SystemBody, name: &str) -> Known {
             let of = if kind == PlanetKind::IceGiant { "ice giant" } else { "gas" };
             write!(fact, "{of} · {moons} moon{}", if moons == 1 { "" } else { "s" })
         }
-        (None, Some(w)) => write!(fact, "{} · {:.2} g", air(w.air), w.gravity),
+        (None, Some(w)) => write!(fact, "{} · {:.*} g", air(w.air), ui::pull_decimals(w.gravity), w.gravity),
         (None, None) => Ok(()),
     };
     let mut what = Words::default();
@@ -131,7 +131,7 @@ pub fn known(all: &SystemBodies, b: &SystemBody, name: &str) -> Known {
     }
     put(Sign::Across, "How wide it is", format_args!("{} km", thousands(2.0 * ui::body_radius_km(b)).as_str()));
     if let Some(w) = world {
-        put(Sign::Pull, "Its gravity", format_args!("{:.2} g", w.gravity));
+        put(Sign::Pull, "Its gravity", format_args!("{:.*} g", ui::pull_decimals(w.gravity), w.gravity));
         match (&w.atmosphere, w.air) {
             (Some(a), BodyAir::Thin | BodyAir::Earthlike | BodyAir::Thick | BodyAir::Hazy) => put(Sign::Air, "Its air", format_args!("{:.2} bar", a.pressure)),
             (_, BodyAir::None) => put(Sign::NoAir, "No air", format_args!("")),
@@ -194,7 +194,11 @@ pub fn about(h: &mut Hand<'_>, s: &State, r: &Row, (v, on): (f64, Option<P2>), n
             let sea = n.here.from.sea;
             (own[0].0, own[0].1) = (Some(Sign::High), if sea.is_some() { "How high over the sea" } else { "How high it is" });
             own[0].2.grouped(length(r.at) - n.here.from.radius - sea.unwrap_or(0.0));
+            // (Not where its own line has it: nothing twice.)
             let _ = own[0].2.write_str(" m");
+            if r.fact.as_str().ends_with(own[0].2.as_str()) {
+                own[0].0 = None;
+            }
             (&r.fact, &own)
         }
     };
@@ -251,7 +255,7 @@ mod tests {
             let env = rules::environment::seeded_planet(seed);
             let b = rules::bodies::system_bodies(&rules::system::star_system(&env, seed), &env, seed);
             for x in &b.bodies {
-                let k = known(&b, x, "Planet 4 II");
+                let k = known(&b, x, "Sgr 142083 4b");
                 let many = k.figures.iter().take_while(|f| f.0.is_some()).count();
                 most = most.max(many);
                 assert!(many >= 5 && !k.what.as_str().is_empty(), "{}: {many} figures", x.id);

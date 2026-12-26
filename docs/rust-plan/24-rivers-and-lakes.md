@@ -22,7 +22,7 @@ By Doc - High Intensity. Read in the Rust code, measured once with no window, th
 | | Step | Hours |
 |---|---|---|
 | RW1 | **The water on its own line**: no river climbs. **Built** on 2026-12-26 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 10 to 16 |
-| RW2 | **No river up a dry hollow**: a closed lake's rivers run down to it | 3 to 5 |
+| RW2 | **No river up a dry hollow**: a closed lake's rivers run down to it. **Built** on 2026-12-26 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 3 to 5 |
 | RW3 | **A river tells how it runs**: fall, speed, distance along, the inside of a bend | 5 to 8 |
 | RW4 | **The water runs**: ripples downstream, white where steep | 10 to 16 |
 | RW5 | **Rapids and falls** | 12 to 20 |

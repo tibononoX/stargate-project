@@ -170,11 +170,11 @@ fn cut(w: &Water, f: &ValleyFacts<'_>, v: &mut Valleys, c: usize) {
     let slope = ks_of(mountains, f.young) * sums::pow(area, -THETA);
     v.side[c] = side_of(mountains, glacial) as f32;
     v.floor[c] = floor_of(f64::from(w.flow[c]), slope, glacial) as f32;
-    // In its lakes' water no river; across its plains and salt flats, level with them.
+    // In its lakes' water no river; across its plains and salt flats, level with them (the dry land of a closed lake's hollow is land like any other: its rivers run down to it).
     if w.stands(c) {
         return;
     }
-    if w.lake_of(c).is_some_and(|l| !l.frozen) {
+    if w.lake_of(c).is_some_and(|l| !l.frozen && (!l.closed || w.next(c).is_none())) {
         v.bed[c] = f.ground[c];
         return;
     }

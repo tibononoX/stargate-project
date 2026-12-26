@@ -79,6 +79,14 @@ fn main_() {
       }
     }
   }
+  // (No ring holds what fire laid, nor what glows: worked out there, by a live volcano alone. Asked of the rings, a flow ended some 300 m from the eye and its river with it.)
+  if (ring_ >= 0 && burns()) {
+    fireAt(v_q, px);
+    if (fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0) {
+      ring_ = -1;
+      kWide_ = -1;
+    }
+  }
   // (Where a ring holds its ground, its water still asks for its season's warmth, which says whether it and its meres are frozen; and for its covers, where
   // wet ground's reach under water (cover.wgsl deep_): some 0.3 m of a river, 2 m of still water, and of any in cool rainy country, where peat stains it; and where
   // a bog may be, whose pools no ring holds: they went as one came near. A river's own number is three of 127 where none of it is in the pixel, 0.023622: at
