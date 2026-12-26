@@ -7,7 +7,7 @@ use super::turns::{column, kinds, lower};
 use super::{Asked, Shown, issues::at_right, jobs, openers};
 use crate::clock::{DAY, HOUR, MINUTE, left, near, now, since, took};
 use crate::paint::FADES;
-use crate::parts::{ALL, Bit, YOURS, heading, laid, none, pointed, say, tip, under};
+use crate::parts::{ALL, Bit, YOURS, heading, laid, none, pointed, say, tip, under, whens};
 use crate::view::{Row, View};
 
 /// A row's height, the room at its ends, whose it is, the measure of time, in how long it starts, what is said at the end of one done: units.
@@ -213,11 +213,12 @@ fn told(n: &Row) -> String {
 
 /// The turns done, as many as stand whole above `bottom`, three at least; how many.
 pub(super) fn done(ui: &mut Ui, all: &[Row], bottom: f32) -> usize {
+    let when = whens(ui.painter(), all.iter().map(|d| d.when.as_str()));
     for (k, d) in all.iter().enumerate() {
         if k >= 3 && ui.cursor().top() + HIGH * UNIT > bottom {
             return k;
         }
-        let (r, seen) = one(ui, d, 3.6, TOOK);
+        let (r, seen) = one(ui, d, when, TOOK);
         ui.painter().text(pos2(r.right() - PAD * UNIT, r.center().y), Align2::RIGHT_CENTER, &d.end, look::read(0.95), if d.good { look::SECOND } else { look::AMBER });
         if !d.whole.is_empty() {
             seen.on_hover_ui(|ui| tip(ui, &d.whole));
