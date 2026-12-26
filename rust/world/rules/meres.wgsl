@@ -183,49 +183,53 @@ fn mereNearest(dm: vec3f) -> i32 {
   let js: vec2f = mereSteps(fs.xy);
   let cell: vec2i = vec2i(floor(fs.xy * world_.meres_));
   let ice: f32 = mereIced_ / max(mereShare_, 1e-9);
-  var nearest: f32 = 1e9;
-  var next: f32 = 1e9;
+  // (How far off each is by how far its land goes, 1 at its end, where one more or less in the list is nothing.)
+  var nearest: f32 = 1.0;
+  var next: f32 = 1.0;
   for (var k: i32 = 0; k < 25; k++) {
     let i: i32 = cell.x + k % 5 - 2;
     let j: i32 = cell.y + k / 5 - 2;
     let m: vec4f = mereOf(face, i, j, n);
     let r: f32 = m.z;
     let holds: f32 = 0.8 * r + MERE_HOLDS_;
-    if (r <= 0.0 || length((m.xy - fs.xy) * js) > 1.3 * r + holds + MERE_REACH_) {
+    let ends: f32 = holds + MERE_REACH_;
+    if (r <= 0.0 || length((m.xy - fs.xy) * js) > 1.3 * r + ends) {
       continue;
     }
     var edge: f32 = length((m.xy - fs.xy) * js) / r + mix(0.15, 0.55, ice) * (mereNoise(dm * (world_.R_ / (0.6 * r)), 2057) - 0.5);
-    if ((edge - 1.0) * r >= min(holds + MERE_REACH_, next)) {
+    if ((edge - 1.0) * r >= next * ends) {
       continue;
     }
     // (The less of it there is, the further its shore draws back, till none of its land is held.)
-    edge += (1.0 - mereLeft_(face, i, j, n, m)) * (1.0 + mix(0.075, 0.275, ice) + (holds + MERE_REACH_) / r);
+    edge += (1.0 - mereLeft_(face, i, j, n, m)) * (1.0 + mix(0.075, 0.275, ice) + ends / r);
     let off: f32 = (edge - 1.0) * r;
-    if (off >= holds + MERE_REACH_ || off >= next) {
+    let share: f32 = off / ends;
+    if (share >= next) {
       continue;
     }
-    if (off >= nearest) {
-      next = off;
+    if (share >= nearest) {
+      next = share;
       continue;
     }
     next = nearest;
-    nearest = off;
+    nearest = share;
     let deeper: f32 = mereHash((face * n + j) * n + i, MERE_SALT_ + 4);
     let deep: f32 = select(0.0, mix(1.0 + 2.0 * deeper, 4.0 + 16.0 * deeper, ice) * (1.0 - edge * edge), edge < 1.0);
     var t: f32 = 0.0;
     if (ice > 0.0 && edge < 1.0) {
       t = ice * mereNoise(dm * (world_.R_ / (0.25 * r)), 2065);
     }
+    // (Its islands' sides no steeper than one climbs, and none by its shore, where one ended as a step.)
     mereOff_ = off;
-    mereDeep_ = deep * (1.0 - smoothstep(0.7, 0.8, t));
-    mereKnob_ = 20.0 * max(0.0, t - 0.8);
+    mereDeep_ = deep * (1.0 - smoothstep(0.55, 0.8, t));
+    mereKnob_ = 20.0 * max(0.0, t - 0.8) * smoothstep(0.0, 0.3, 1.0 - edge);
     mereHolds_ = holds;
     mereR_ = r;
     mereAtSt_ = m.xy;
     mereHeld_ = 1.0;
   }
   // (Slowly from its shore to half way to the other's, whose land ends in its turn: within 50 m, a cliff stood between two of them, ticket 148.)
-  mereBorder_ = select(mix(smoothstep(0.0, 1.0, (next - nearest) / max(next + nearest, 1.0)), smoothstep(0.0, 60.0, next - nearest), smoothstep(240.0, 480.0, next)), 1.0, nearest <= 0.0);
+  mereBorder_ = select(mix(smoothstep(0.0, 1.0, (next - nearest) / max(next + nearest, 1e-3)), smoothstep(0.0, 0.2, next - nearest), smoothstep(0.5, 1.0, next)), 1.0, nearest <= 0.0);
   return face;
 }
 
