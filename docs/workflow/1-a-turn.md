@@ -71,8 +71,9 @@ timing slot instead of trying to run it alongside other sessions"): figures take
 things: an ordinary turn that speaks of frame rates or gives a driven copy the order `frames` is NOT RUN (`scripts/turnTimed.mjs`); the game, a driven copy and the browser's tool tell none in one (`STARGATE_TIMING`,
 `rust/desk/src/bench.rs`); what a test of yours prints by itself is left to you.
 It runs at any hour (the owner, 2026-12-26: "timing runs shouldn't only run during the night, it's okay"; for one day it had waited for it: [part 11](11-where-the-waiting-goes.md), W3), with nothing beside it, and waits until
-the other sessions' driven copies are closed; builds and tests go on meanwhile. Those that wait are gathered: they start once nothing runs, or after an hour (15 minutes, or two of them, until 2026-12-25: part 11, W2). Then the turns shut, but to what
-should be over before the last of those that run is, by the times you all tell (the owner, 2026-12-26: "it should lock up much closer to the supposed end of long job"; `fits`, `scripts/turnTimed.mjs`): a job with no time told waits. So prepare
+the other sessions' driven copies are closed. From when it asks, a job starts only if it
+should be over before the last of those that run is, by the times you all tell (the owner, 2026-12-26: "it should lock up much closer to the supposed end of long job"; and of the hour that let every job go before it: "timings
+basically get stuck in the waiting list", part 11, W5; `fits`, `scripts/turnTimed.mjs`): a job with no time told waits. So prepare
 all you want to time in one command, built beforehand. It names the games still open: close your own; figures taken beside one don't count.
 
 `... turn.mjs list` says who runs and who waits.

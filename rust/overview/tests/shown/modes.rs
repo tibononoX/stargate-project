@@ -147,7 +147,7 @@ fn the_third_turn_says_what_opens_it() {
     ] {
         assert_eq!(told(&turns, &quiet), of(false, words));
     }
-    // (A turn that is free is shut by it too, once others are waited for no more; in Slower no timing starts, so it holds nobody back.)
+    // (A turn that is free is shut by it too; in Slower no timing starts, so it holds nobody back.)
     let mut seen = All::made();
     let mut idle = |turns: Turns| {
         seen.turns = turns;
@@ -156,7 +156,7 @@ fn the_third_turn_says_what_opens_it() {
     };
     let one = |mode| all(mode, &two[..1], std::slice::from_ref(&timing_waits));
     assert_eq!(idle(one(Mode::Normal)), (true, "Locked: a timing is next, alone"));
-    for free in [Turns { gather: Some(NOW + MINUTE), ..one(Mode::Normal) }, one(Mode::Slower), all(Mode::Normal, &two[..1], &[])] {
+    for free in [one(Mode::Slower), all(Mode::Normal, &two[..1], &[])] {
         assert_eq!(idle(free), (false, "Free: the next heavy job starts at once"));
     }
     assert_eq!(idle(Turns { paused: Some(1), ..one(Mode::Normal) }), (true, "Paused: nothing starts here"));
@@ -174,7 +174,7 @@ fn one_in_line_is_put_first_by_hand() {
         let all: Vec<Ticket> = line.iter().map(|t| Ticket { put: put.iter().position(|p| *p == t.id), ..t.clone() }).collect();
         queue(&all, 9, Mode::Normal).into_iter().map(|t| t.id).collect::<String>()
     };
-    assert_eq!([ids(&[]), ids(&["e"]), ids(&["e", "b"]), ids(&["c"]), ids(&["e", "c"])], ["mbec", "embc", "ebmc", "cmbe", "ecmb"]);
+    assert_eq!([ids(&[]), ids(&["e"]), ids(&["e", "b"]), ids(&["c"]), ids(&["e", "c"])], ["mcbe", "emcb", "ebmc", "cmbe", "ecmb"]);
 
     let dir = std::env::temp_dir().join(format!("put-first-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("made");
