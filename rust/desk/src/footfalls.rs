@@ -24,11 +24,14 @@ pub struct Footfalls {
     last: Vec<(Did, bool)>,
     all: u64,
     feet: [Foot; 2],
+    /// Whether each stood on something a beat ago.
+    stood: [bool; 2],
 }
 impl Footfalls {
     /// A beat's. (Two may go by in a picture: what he did in the first is still to be heard.) `soles`: how high each foot's toes are over what they come down
-    /// on, m; none: it is in the air. `over`: how high what holds a place is over the land there.
-    pub fn keeps(&mut self, did: &[Did], soles: [Option<f64>; 2], over: impl Fn([f64; 3]) -> f64) {
+    /// on, m; none: it is in the air. `over`: how high what holds a place is over the land there. Which feet have just left what they stood on: their prints
+    /// are seen from now on (`sim::tracks`).
+    pub fn keeps(&mut self, did: &[Did], soles: [Option<f64>; 2], over: impl Fn([f64; 3]) -> f64) -> [bool; 2] {
         if self.last.len() > DID {
             self.last.drain(..DID / 2);
         }
@@ -53,6 +56,8 @@ impl Footfalls {
                 _ => {}
             }
         }
+        let was = std::mem::replace(&mut self.stood, soles.map(|s| s.is_some()));
+        [0, 1].map(|side| was[side] && !self.stood[side])
     }
     fn told(&mut self, d: Did, over: impl Fn([f64; 3]) -> f64) {
         self.last.push((d, over(d.at) > RAISED));
@@ -87,6 +92,46 @@ mod tests {
         let told = |since: u64| d.since(since).0.iter().map(|d| (d.0.force, d.1)).collect::<Vec<_>>();
         assert_eq!(told(1), [(0.1, false), (0.2, true)]);
         assert_eq!((told(3).len(), told(0).len(), d.all, d.anew().all), (0, 3, 3, 3));
+    }
+
+    /// Walked some 20 m and run as far, turning: a print for each step heard (and for the two feet he stood on as he set off), each where its foot was planted.
+    #[test]
+    fn a_walk_leaves_a_print_for_each_step() {
+        for (name, pace, seconds) in [("a walk", Pace::Walk, 14.0), ("a run", Pace::Run, 6.0)] {
+            let earth = |x: f64, _: f64| 0.1 * x;
+            let ground = Ground { earth: &earth, solids: &[], blocks: &[] };
+            let mut p = Personed::new().expect("the person");
+            let mut m = Mover::standing([0.0; 3], 0.0);
+            let mut heard = Footfalls::default();
+            let (mut steps, mut prints, mut far, mut worst) = (0_usize, 0_usize, 0.0, 0.0_f64);
+            // Where the sole's middle of each foot was drawn as it last stood flat.
+            let mut flat = [None; 2];
+            for beat in 0..(seconds / BEAT) as usize {
+                let turn = 0.4 * (beat as f64 * BEAT);
+                let was = [m.x, m.z];
+                m = moved(&p.drive(&m), &Input { x: turn.sin(), z: turn.cos(), pace, ..STILL }, &ground, BEAT, 1.0);
+                far += base::sums::length([m.x - was[0], m.z - was[1]]);
+                p.walk(&m, &ground, BEAT);
+                let had = heard.all;
+                let gone = heard.keeps(p.did(), p.soles(&earth), |_| 0.0);
+                let force = |d: &Did| d.kind == Cue::Step && (pace != Pace::Walk || d.part == Some(Part::Heel));
+                steps += heard.since(had).0.iter().filter(|(d, _)| force(d)).count();
+                for side in 0..2 {
+                    if gone[side] {
+                        let ([x, y, z], _) = p.left(side).expect("a foot that left");
+                        prints += 1;
+                        assert!((y - earth(x, z)).abs() < 0.03, "{name}: on the ground");
+                        if let Some([fx, fz]) = flat[side] {
+                            worst = worst.max(base::sums::length([x - fx, z - fz]));
+                        }
+                    }
+                    flat[side] = p.planted(side).or(flat[side]);
+                }
+            }
+            println!("{name}: {far:.1} m, {steps} steps heard, {prints} prints, off their feet by {:.1} cm at most", 100.0 * worst);
+            assert!(far > 15.0 && steps > 15 && prints.abs_diff(steps) <= 2, "{name}: {prints} prints of {steps} steps");
+            assert!(worst < 0.01, "{name}: {worst}");
+        }
     }
 
     /// At each pace, on the level and up a slope: every step heard is one foot coming down, its sole right after its heel, nothing between two feet.

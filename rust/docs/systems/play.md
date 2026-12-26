@@ -43,6 +43,7 @@ Play at a fixed beat: what is asked, the state it moves, the clock its worlds go
 - `sim/src/aboard/within.rs`
 - `sim/tests/aboard.rs`, `sim/tests/cabin.rs`
 - `sim/src/torch.rs`
+- `sim/src/tracks.rs`: where each boot left its print, by world
 - `sim/tests/torch.rs`
 - `sim/src/seated.rs`
 - `sim/tests/seated.rs`

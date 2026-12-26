@@ -72,6 +72,9 @@ Each is finished, checked and merged by itself. Before T3, look whether `claude/
 
 ### T1. Where each mark is
 
+**Done, 2026-12-26** (`sim/src/tracks.rs`; kept by world in `Flown::tracks`, `desk/src/beats.rs` `afoot`): nothing is seen of it yet. Two things are not as written below: a print is left by any foot that stood and leaves the ground, so the two feet one sets
+off from leave theirs too, which `Foot::Flat` alone missed; and the sixteen worlds are kept as one plays, not yet in a file (T7). The draft of T3 (its list told to the card, its shader) is in the commit 23445c07a, taken out of the branch till T3 begins.
+
 - The draft's list is good as it is: a place on the planet, a way, what left it, how hard, when; the oldest let go; tested. Take out `Burnt`, and `Slid` until T8.
 - **Written as the foot leaves**, not as it lands: when `Foot::Flat` becomes `Up` in `Footfalls::keeps`. The boot hides its print while it stands there, and T4 has a third of a second to paint. Its place is the planted foot's own (`person/feet.rs`
   `Foot::on`), its way that foot's `at.heading` (`forms/src/person/pose.rs` `FootAt`), not the body's. **That place is the ankle's**: the sole goes from 7 cm behind it to 22 ahead (`BODY`), so the print's middle is 7.6 cm ahead.

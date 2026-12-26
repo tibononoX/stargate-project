@@ -120,6 +120,24 @@ impl Personed {
             Some(y - reference(toes)[1] * self.model.size - stood(x, z))
         })
     }
+    /// The middle of a planted foot's sole, x and z where he is reckoned, as its hold has it; none: it is in the air.
+    #[cfg(test)]
+    pub fn planted(&self, side: usize) -> Option<[f64; 2]> {
+        use sim::person::feet::BODY;
+        let f = self.walker.as_ref().map(|w| &w.feet[side]).filter(|f| f.planted)?;
+        let ahead = 0.5 * (BODY.toe - BODY.heel);
+        Some([f.on.x + ahead * f.at.heading.sin(), f.on.z + ahead * f.at.heading.cos()].map(|v| v * self.model.size))
+    }
+    /// Where a foot that has just left the ground stood, where he is reckoned: the middle of its sole (its place is its ankle's), its ground's height; which way
+    /// it pointed (radians). None: it stands.
+    pub fn left(&self, side: usize) -> Option<([f64; 3], f64)> {
+        use sim::person::feet::BODY;
+        let foot = &self.walker.as_ref()?.feet[side];
+        let from = foot.from.as_ref().filter(|_| !foot.planted)?;
+        let (on, ahead) = (&from.ground, 0.5 * (BODY.toe - BODY.heel));
+        let at = [on.x + ahead * from.heading.sin(), on.y, on.z + ahead * from.heading.cos()];
+        Some((at.map(|v| v * self.model.size), from.heading))
+    }
     /// How high the ground is that each of his feet was put on, his left first.
     pub fn footing(&self) -> Option<[f64; 2]> {
         self.walker.as_ref().map(|w| w.feet.map(|f| f.on.y))
