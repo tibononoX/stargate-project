@@ -385,7 +385,7 @@ fn displays(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool
 /// What each of the jumper's buttons does (today's), then its displays'.
 const BUTTON_HELP: [&str; 25] = [
     "In either pilot's seat: its engine on, or off; the rest of it stays powered. Off in the air, it falls as it was going until it is on again; off in space, it keeps the speed it had and drifts on, round the planet, the moon or the sun that holds it. On again, it is in the mode it had, hover or flight; in hover if it came to rest on the ground.",
-    "In either pilot's seat, its engine on: hover, its pods in, its speeds low near the ground; or flight, its pods out, on ahead at its least speed by itself, faster with its throttle.",
+    "In either pilot's seat, its engine on: hover, its pods in, its speeds low near the ground; or flight, its pods out, on ahead at its least speed by itself, faster with its throttle: up to 500 m/s low over the land, more the higher it climbs.",
     "A throttle with its full range one way (tune it, Full range): ahead, or back, each press, in hover. Bind a key or a button: none by default.",
     "In either pilot's seat: its headlight on, or off.",
     "In either pilot's seat: its ramp raised, or lowered, as looking at it and pressing the use key does. Off the ground, in flight or in space, it asks first: press again within 4 seconds and it goes down.",

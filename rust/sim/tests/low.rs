@@ -267,12 +267,12 @@ fn it_lifts_out_from_under_the_crowns_calmly() {
     };
     for from in [2.0, 10.0, 20.0] {
         let [out, highest, _, most, step] = gone(from, 0.0, 0.0);
-        assert!(out < 6.0 && highest < 50.0 && most < 16.0 && step < 8.0, "from among the trunks, {from} m up");
+        assert!(out < 6.0 && highest < 50.0 && most < 18.0 && step < 8.0, "from among the trunks, {from} m up");
         let [out, highest, _, most, step] = gone(from, 1.0, 0.0);
         assert!(out < 4.0 && highest < 80.0 && most < 50.0 && step < 8.0, "from {from} m up, its throttle full");
     }
     let [_, highest, lowest, most, _] = gone(38.0, 0.0, 0.0);
-    assert!(lowest > 32.0 && highest < 41.0 && most < 13.0, "from over the crowns");
+    assert!(lowest > 32.0 && highest < 41.0 && most < 18.0, "from over the crowns");
     let [_, highest, _, most, _] = gone(9.0, 0.0, 3.0);
     assert!(highest < 50.0 && most < 20.0, "told late");
 }

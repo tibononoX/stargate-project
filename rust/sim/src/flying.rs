@@ -7,10 +7,11 @@ use base::sums::length;
 use crate::air::{Air, space_from};
 use crate::aloft::{Aloft, Other, Pull, Space, aloft_of, chart_of, flown_aloft};
 use crate::drive::{
-    Ball, Carry, Far, GM_EARTH, GroundFrame, Meets, Moon, aloft_of_far, carried_by, carried_v, carry_of, closes_at, drive_to, driven_on, far_of, ground_turn, grows_in, handed_over, hands_at, helping,
-    helps_from, kept_out, let_go, level_at, level_frame, moon_reach, moved_by, own_most, path_of, pull_of, rebased, space_most, space_share, spin_share, squared, stars_way, sun_shown, taken_over, turned_with,
+    Ball, Carry, Far, GM_EARTH, GroundFrame, LOW, Meets, Moon, aloft_of_far, carried_by, carried_v, carry_of, closes_at, drive_to, driven_on, far_of, ground_turn, grows_in, handed_over, hands_at, helping,
+    helps_from, kept_out, let_go, level_at, level_frame, may_go, moon_reach, moved_by, own_most, path_of, pull_of, rebased, space_most, space_share, spin_share, squared, stars_way, stops_over, sun_shown, taken_over,
+    turned_with,
 };
-use crate::ship::{Ask, Body, FIRM, Flight, V3, World, add, chart_field, closing_at, cross, dot, flown, guard_of};
+use crate::ship::{Ask, Body, Flight, V3, World, add, chart_field, closing_at, cross, dot, flown, guard_of};
 use crate::space::{self, FAR_FROM, FAR_TO, Kind, Which, frame_of, within_reach};
 
 /// Coming down out of space, the jumper is on the chart again so much lower, a share of where space begins.
@@ -275,12 +276,15 @@ fn helped(f: &mut Flying, b: &Beat, t: &Tops) {
         return;
     }
     let (at, ahead) = (up.map(|c| c * r), [0, 1, 2].map(|i| (0..3).map(|j| frame[j][i] * path[j]).sum()));
-    let (most, by) = space_most(b.sky.bodies, at, ahead, &|o| b.meets(o, t), b.flight);
+    // (Its engines' part of the most there counts from the land under it, as theirs does: from the sea, over high land its drive went on where it should let go.)
+    let clear = f.ship.at[1] - (b.land.radio)(f.ship.at[0], f.ship.at[2]);
+    let rests = t.home.own.min(closing_at(clear, guard_of(b.flight)));
+    let meets = |o: &space::Body| if o.key == Which::Home { Meets { own: rests, ..b.meets(o, t) } } else { b.meets(o, t) };
+    let (most, by) = space_most(b.sky.bodies, at, ahead, &meets, b.flight);
     // (Coming down, its engines keep what they can stop from over the ground there, and no more; the rest is its drive's, which lets go of it far sooner.)
     let (mut own, down) = (dot(goes, path), -path[1]);
-    let clear = f.ship.at[1] - (b.land.radio)(f.ship.at[0], f.ship.at[2]);
-    let stops = if down > 0.0 { closing_at(clear - (own + f.drive) * down * FIRM, guard_of(b.flight)) / down } else { f64::INFINITY };
-    let sheds = if f.drive > 0.0 { (own - stops).max(0.0) } else { 0.0 };
+    let stops = stops_over(clear, own + f.drive, down, b.flight);
+    let sheds = if f.drive > 0.0 && clear > LOW { (own - stops).max(0.0) } else { 0.0 };
     f.ship.v = add(f.ship.v, [path[0] / k, path[1], path[2] / k], -sheds);
     (f.drive, own) = (f.drive + sheds, own - sheds);
     if flies {
@@ -288,8 +292,10 @@ fn helped(f: &mut Flying, b: &Beat, t: &Tops) {
         f.ship.v = add(f.ship.v, [path[0] / k, path[1], path[2] / k], -given);
         (f.drive, own) = (f.drive + given, own - given);
     }
-    let to = if flies { drive_to(b.throttle, most, own, 0.0) } else { 0.0 };
-    f.drive = driven_on(f.drive, to, own, [most, grows_in(b.sky.bodies, at)], by, b.step);
+    // (Hovering, it lets go of all it carries as soon as it can.)
+    let may = if flies { may_go(most, rests, stops) } else { 0.0 };
+    let to = if flies { drive_to(b.throttle, most, own, 0.0).min((may - own).max(0.0)) } else { 0.0 };
+    f.drive = driven_on(f.drive, to, own, [may, grows_in(b.sky.bodies, at)], by, b.step);
     // (Its last few cm/s let go of.)
     if to <= 0.0 && f.drive < 0.05 {
         f.drive = 0.0;
@@ -444,15 +450,18 @@ fn after(f: &mut Flying, b: &Beat, t: &Tops) {
     // (Coming in, its drive hands its speed on to its own engines, the two together as they were.)
     let own = dot(held.v, path_of(held.q, ship.lags));
     let down = -dot(over.map(|c| c / length(over)), path_of(held.q, ship.lags));
+    // (No faster than they stop from over it, by a moon flown down to from its planet's own frame too; low over it, none of theirs handed to its drive.)
+    let met = moon.as_ref().map_or(t.home, |c| meets_moon(c, b.flight));
+    let high = length(over) - met.ground - moon.map_or(h.radius, |c| c.radius);
+    let by_it = moon.is_some() || f.far.is_none_or(|far| far.of == Which::Home);
+    let stops = if by_it { stops_over(high, own + f.drive, down, b.flight) } else { f64::INFINITY };
     let given = match b.closing(ship.flies, moon.as_ref(), t) {
-        Some(closes) if ship.on => handed_over(own, f.drive, share, down, closes),
+        Some(closes) if ship.on => handed_over(own, f.drive, share, down, closes.min(stops)).max(if by_it && high < LOW { 0.0 } else { f64::NEG_INFINITY }),
         _ => 0.0,
     };
     // (Asked for less, its drive takes over what its engines are too slow to shed.)
     let taken = if ship.on && ship.flies {
         let still = if f.far.is_some() || moon.is_some() { 0.0 } else { dot(stars_way(held.p, h.spin, h.radius), path_of(held.q, ship.lags)) };
-        let met = moon.as_ref().map_or(t.home, |c| meets_moon(c, b.flight));
-        let high = length(over) - met.ground - moon.map_or(h.radius, |c| c.radius);
         taken_over(own + given - still, b.goes_at(high.min(met.top), most), helping(high, met.helps), b.step)
     } else {
         0.0
@@ -464,8 +473,9 @@ fn after(f: &mut Flying, b: &Beat, t: &Tops) {
             far.a.v = add(far.a.v, path_of(far.a.q, ship.lags), given);
         }
     }
-    let to = if ship.flies { drive_to(b.throttle, most, own + given, share) } else { 0.0 };
-    f.drive = if ship.on { driven_on(f.drive - given, to, own + given, [most, grows_in(sky.bodies, aloft.p)], by, b.step) } else { 0.0 };
+    let may = if ship.flies { may_go(most, met.own.min(closing_at(high, guard_of(b.flight))), stops) } else { 0.0 };
+    let to = if ship.flies { drive_to(b.throttle, most, own + given, share).min((may - own - given).max(0.0)) } else { 0.0 };
+    f.drive = if ship.on { driven_on(f.drive - given, to, own + given, [may, grows_in(sky.bodies, aloft.p)], by, b.step) } else { 0.0 };
     f.aloft = Some(aloft);
     if f.far.is_none() && r - h.radius < t.space * (1.0 - ALOFT_BACK) {
         (f.aloft, f.space) = (None, None);

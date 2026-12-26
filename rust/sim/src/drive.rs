@@ -7,7 +7,7 @@
 use base::sums::{acos, asin, cos, exp, length, power, sin};
 
 use crate::aloft::{Aloft, quat_of};
-use crate::ship::{Flight, Q, V3, add, closing_at, cross, dot, guard_of, limits_of, times, unit};
+use crate::ship::{FIRM, Flight, Q, V3, add, closing_at, cross, dot, guard_of, limits_of, times, unit};
 use crate::space::{Body, COMES, CRUISE_LEAST, CRUISE_TOP, FALL, GROW, GROW_NEAR, SHEDS, Which, allowed_in, held_for};
 
 /// Space mode's most comes in from the top of its world's air out to so many times as high again over it.
@@ -180,17 +180,29 @@ const FROM_REST: f64 = 0.05;
 pub fn from_rest(most: f64) -> f64 {
     (FROM_REST * most).min(CRUISE_LEAST)
 }
+/// Lower than so high over the land, m, its engines brake by themselves: they hand its drive no more of their speed, which it could not shed in what is left.
+pub const LOW: f64 = 1_500.0;
+/// The most it may go along its path and still stop over ground so far under it, m/s: how fast it goes, how steeply down (1: straight), its engines' answer reckoned.
+pub fn stops_over(high: f64, goes: f64, down: f64, f: &Flight) -> f64 {
+    if down > 0.0 { closing_at(high - goes * down * FIRM, guard_of(f)) / down } else { f64::INFINITY }
+}
+/// The most it may go with its drive, m/s, near ground it stops over from `stops`: that, and what its drive adds so high (`most` but `rests`, its engines' part of it).
+pub fn may_go(most: f64, rests: f64, stops: f64) -> f64 {
+    most.min(stops + (most - rests).max(0.0))
+}
 /// It takes that over in about so long, s.
 const TAKES: f64 = 0.5;
 /// Its drive's part a beat later (`dt` s), m/s, going for `to`, the most there and how soon its speed grows (`grows_in`) told; `by`: what holds it back.
-/// Up, it comes evenly to it; down, it sheds a share of its speed a second at the most (`SHEDS`), but where it goes faster than it may there.
+/// Up, it comes evenly to it; down, it sheds a share of its speed a second at the most (`SHEDS`), but where it goes faster than it may there: the more over, by a
+/// quarter over as fast as it can.
 pub fn driven_on(drive: f64, to: f64, own: f64, [most, grows]: [f64; 2], by: Option<&Body>, dt: f64) -> f64 {
     if drive <= to {
         return to.min(drive + ((drive + own.max(0.0)).max(from_rest(most)) / grows).min((to - drive) / COMES) * dt);
     }
     let (all, held) = (drive + own.max(0.0), by.map_or(1.0, held_for).min(1.0));
     let falls = to + (drive - to) * exp(-dt / (FALL * held));
-    if all > most { falls } else { falls.max(drive - SHEDS / held * all * dt) }
+    let (evenly, over) = (falls.max(drive - SHEDS / held * all * dt), (4.0 * (all / most.max(1.0) - 1.0)).max(0.0).min(1.0));
+    evenly + (falls - evenly) * over
 }
 /// What its drive hands on to its own speed along its nose as it comes in to where flight mode takes over, m/s.
 pub fn handed_over(own: f64, drive: f64, share: f64, down: f64, closes: f64) -> f64 {

@@ -161,9 +161,10 @@ impl Bring {
         let to = minus(route.at(look).0, s.at);
         let flat = add(to, up, -dot(to, up));
         let ask = turned(s, add(flat, up, dot(to, up).max(self.rise * length(flat))), in_air);
-        // (As fast as brings it there in so long, at the pilot's throttle at the most.)
+        // (As fast as brings it there in so long, at the pilot's throttle at the most. Its engines come to a speed some time after it is asked for: it is
+        // asked for where it will be by then, or it came in too fast, hovered too far off and crept the rest.)
         let high = if in_air { s.high } else { length(s.at) - s.rules.sea() };
-        let nears = if s.to.ground && in_air { s.rules.nears(left, high) } else { left / NEARS_OUT };
+        let nears = if s.to.ground && in_air { s.rules.nears(left - s.rules.flight().settles * speed, high) } else { left / NEARS_OUT };
         let [least, most] = s.flying.space.map_or_else(|| s.rules.level(high), |m| [0.0, m.0]);
         // (Its drive helping it, its throttle is a share of the most with it as well.)
         let driven = s.flying.helped.map_or(1.0, |m| nears / m.max(1.0));
