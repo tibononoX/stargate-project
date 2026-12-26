@@ -58,9 +58,15 @@ fn iceWarms_() -> f32 { return smoothstep(0.0, 0.1, bareIce_) * (7.0 + 5.0 * bar
 fn iceFoot_() -> f32 { return max(smoothstep(0.93, 0.985, bareIce_), iceBorder_); }
 // How near its border it is, 0 to 1 (iceEdge_).
 var<private> iceBorder_: f32 = 0.0;
-// The way up its ground's paint is laid by, seen from above or from its sides: its big forms' (`mesh`), but for a wall of ice its own face's (`n`), which those are too wide to
-// have: its paint, kept as seen from straight above, hung down it in hairs, and in white panels where it leans back, snow lying before it.
-fn iceFacing_(mesh: vec3f, n: vec3f) -> vec3f { return select(mesh, n, bareIce_ > 0.004 && (n.y < 0.7 * mesh.y || n.y < 0.78)); }
+// The way up its ground's paint is laid by, seen from above or from its sides: its big forms' (`mesh`), but its own face's (`n`) where that is steep, which those are too wide
+// to have. By the big forms alone the wall of a gully had its grass and stones pulled long down it (ticket 124); a wall of ice its paint, kept as seen from straight above, hung
+// down it in hairs, and in white panels where it leans back, snow lying before it. Softly, the small bumps' leans (under some 25 degrees) let be.
+fn paintFacing_(mesh: vec3f, n: vec3f) -> vec3f {
+  if (bareIce_ > 0.004 && n.y < 0.7 * mesh.y) {
+    return n;
+  }
+  return normalize(mix(mesh, n, 1.0 - smoothstep(0.78, 0.90, n.y)));
+}
 
 // A noise of the globe's, about 0, by the number of its size (lattice.wgsl SIZE_ALL_).
 fn iceNoise_(i: i32, q: vec3f, n: i32, px: f32) -> f32 {

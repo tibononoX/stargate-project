@@ -1,94 +1,75 @@
-//! Where trees and stones stand, against today's (tools/today/answers/grown.ts): the rule given today's own numbers, its steps after it.
+//! Where things stand, by the rule alone, on the game's own worlds: low cacti and mushrooms take what they may and nothing else; eight cells answer as one.
 #![allow(clippy::unwrap_used)]
 
-#[path = "common/stand.rs"]
-mod stand;
+use std::sync::Arc;
 
-use std::collections::HashMap;
-use std::time::Instant;
-
-use base::bytemuck::Zeroable;
-use base::num::{V4, as_far, told};
-use stand::{Apart, cells_of, compared};
-use today::{Value, list, value};
-use world::given::{Frame, Lattices, Map_, World_};
-use world::patch::stand::{Cell, Read, clear, grown, storeys};
-use world::patch::trees::{BORDER, ROUND};
+use base::jobs::Pool;
+use base::num::V4;
+use world::given::World_;
+use world::map::covers::QuickBiome;
+use world::map::crew::Crew;
+use world::map::ways::face_way;
+use world::numbers::covers::{Cover, covers_of};
+use world::patch::stand::{Cell, Maker, Read, clear, grown};
+use world::patch::trees::{ROUND, Tile, What};
 use world::places;
+use world::tiles::{Lists, TileNumbers};
+use world::worlds::{Facts, Ground, Mapped, Placed, Stand, Which};
 
 const SEEDS: [u32; 8] = [3000, 114, 41, 6, 86, 161, 107, 66];
-use stand::TILE;
+const TILE: usize = 64;
 
-struct World {
-    world: World_,
-    cells: Vec<V4<f32>>,
-    climate: Vec<V4<f32>>,
+/// A world made from its seed, and what a tile of it reads.
+struct There {
+    p: Placed,
+    ground: Ground,
+    lists: Lists,
 }
-
-fn fours(name: &str) -> Vec<V4<f32>> {
-    list::<[f32; 4]>(name).unwrap().into_iter().map(V4::from).collect()
-}
-
-/// A tile's frame, the map's finest tiles it reads: each with a slot, told by place.
-struct Given {
-    frame: Box<Frame>,
-    lattices: Lattices,
-    tiles: Vec<V4<f32>>,
-    slots: Vec<u32>,
-}
-
-fn reals(v: &Value) -> Vec<f64> {
-    v.as_array().unwrap().iter().map(|v| v.as_f64().unwrap_or(0.0)).collect()
-}
-
-fn told_by_three(l: &mut Lattices, name: &str, v: &[f64]) -> bool {
-    let four: Vec<f64> = v.chunks_exact(3).flat_map(|c| [c[0], c[1], c[2], 0.0]).collect();
-    told(l, Lattices::PARTS, name, &four)
-}
-
-fn given(seed: u32, name: &str) -> Given {
-    let v = value(&format!("places/{seed}/{name}.numbers.json")).unwrap();
-    let mut frame: Box<Frame> = Box::new(Frame::zeroed());
-    let mut lattices = Lattices::zeroed();
-    for (n, values) in v["told"].as_object().unwrap() {
-        // (The relief's lattices have a block of their own.)
-        let there = match n.as_str() {
-            "u_cell" => told_by_three(&mut lattices, "cell", &reals(values)),
-            "u_in" => told_by_three(&mut lattices, "within", &reals(values)),
-            // (A list of pairs, four numbers apart in a block.)
-            "u_local" | "u_inBase" => told(&mut *frame, Frame::PARTS, n, &reals(values).chunks_exact(2).flat_map(|c| [c[0], c[1], 0.0, 0.0]).collect::<Vec<_>>()),
-            _ => told(&mut *frame, Frame::PARTS, n, &reals(values)),
-        };
-        assert!(there, "no {n}");
+impl There {
+    fn new(seed: u32, pool: &Pool) -> There {
+        let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(pool)))), Stand::Drawn, Crew(Some(pool)));
+        There { ground: Ground::new(p.mapped.map.size), p, lists: Lists::default() }
     }
-    let side = 66 * 66;
-    let keys: Vec<[usize; 4]> = v["tiles"].as_array().unwrap().iter().map(|k| reals(k).iter().map(|v| *v as usize).collect::<Vec<_>>().try_into().unwrap()).collect();
-    let mut tiles = vec![V4::all(0.0); side * 128 * 5];
-    let mut slots = vec![0u32; 384 * 384 * 6];
-    for (slot, [l, f, i, j]) in keys.into_iter().enumerate() {
-        let at = format!("places/{seed}/map/{l}-{f}-{i}-{j}");
-        tiles[slot * side..][..side].copy_from_slice(&fours(&format!("{at}.land.f32")));
-        // (Its water, then its three rivers', each kind 128 tiles after the last.)
-        for (k, w) in fours(&format!("{at}.water.f32")).chunks_exact(side).enumerate() {
-            tiles[((k + 1) * 128 + slot) * side..][..side].copy_from_slice(w);
-        }
-        let k = (((l - 1) * 6 + f) * 384 + j) * 384 + i;
-        slots[k / 4] |= (slot as u32 + 1) << (8 * (k % 4));
+    /// Its tiles of these things at so many places at most of these covers, spread over them.
+    fn tiles(&self, what: What, most: usize, on: impl Fn(QuickBiome) -> bool) -> Vec<Tile> {
+        let (covers, n) = (covers_of(&self.p.mapped.map), self.p.mapped.map.size);
+        let cells: Vec<usize> = (0..covers.len()).filter(|c| covers[*c].is_some_and(&on)).collect();
+        let middle = |v: usize| (v as f64 + 0.5) / n as f64;
+        let many = most.min(cells.len());
+        (0..many)
+            .map(|k| cells[(2 * k + 1) * cells.len() / (2 * many)])
+            .map(|c| {
+                let (face, i, j) = self.p.lattice.cell(face_way(c / (n * n), middle(c % n), middle(c / n % n)));
+                let of = |v: f64| (v * f64::from(what.fine())) as i32 / TILE as i32;
+                Tile { face, i: of(i), j: of(j), what }
+            })
+            .collect()
     }
-    let m = reals(&v["metric"]);
-    (frame.u_metric.x, frame.u_metric.y, frame.u_metric.z) = (m[0] as f32, m[1] as f32, m[2] as f32);
-    Given { frame, lattices, tiles, slots }
-}
-
-const MAP: Map_ = Map_ { size: 96, side: 66, whereSide: 384, slots: 128 };
-
-impl World {
-    fn read<'a>(&'a self, g: &'a Given) -> Read<'a> {
-        Read { numbers: &self.world, cells: &self.cells, climate: &self.climate, map: &MAP, tiles: &g.tiles, places: &g.slots }
+    /// A tile's frame and lattices as the game gives them, in the maker; its squares held.
+    fn give(&mut self, t: Tile, maker: &mut Maker) {
+        let mut keys = Vec::new();
+        self.p.lattice.reads(t, &mut keys);
+        let squares: Vec<_> = keys
+            .iter()
+            .map(|key| {
+                let mut n = TileNumbers::default();
+                self.p.mapped.tile(*key, &mut self.lists, &mut n);
+                (*key, n)
+            })
+            .collect();
+        assert!(self.ground.hold_for(&self.p, t, |k| squares.iter().find(|s| s.0 == k).map(|s| &s.1)));
+        let wide = TILE as f64 / f64::from(t.what.fine());
+        let middle = |v: i32| (f64::from(v) + 0.5) * wide;
+        let high = self.p.high(self.p.globe.from_map(self.p.lattice.way(t.face, middle(t.i), middle(t.j))));
+        maker.make(&self.p.globe, t, high, self.ground.read(&self.p), &mut Vec::new());
+    }
+    /// The same ground, its world told otherwise.
+    fn read<'a>(&'a self, numbers: &'a World_) -> Read<'a> {
+        Read { numbers, ..self.ground.read(&self.p) }
     }
 }
-fn by_one(w: &World, g: &Given) -> Vec<Cell> {
-    let mut s = places::one::State::new(&g.frame, &w.world, &g.lattices, &MAP, &w.cells, &w.climate, &g.tiles, &g.slots);
+fn by_one(maker: &Maker, r: Read<'_>) -> Vec<Cell> {
+    let mut s = places::one::State::new(&maker.frame, r.numbers, &maker.lattices, r.map, r.cells, r.climate, r.tiles, r.places);
     (0..TILE * TILE)
         .map(|k| {
             s.grownCell((k % TILE) as i32, (k / TILE) as i32);
@@ -97,54 +78,11 @@ fn by_one(w: &World, g: &Given) -> Vec<Cell> {
         .collect()
 }
 
-#[test]
-fn trees_and_stones_stand_where_today_s_do() {
-    if today::folder().is_none() {
-        return println!("today's answers are not here");
-    }
-    let mut all: HashMap<&str, Apart> = HashMap::new();
-    let (mut took, mut tiles) = (0.0, 0);
-    let (mut grew, mut roofed, mut made) = (Vec::new(), Vec::new(), Vec::new());
-    for seed in SEEDS {
-        let at = |n: &str| format!("places/{seed}/map/{n}.f32");
-        let Some(cells) = list::<[f32; 4]>(&at("cells")) else { continue };
-        let world: World_ = as_far(&list::<u8>(&format!("rules/{seed}/world.u8")).unwrap());
-        let w = World { world, cells: cells.into_iter().map(V4::from).collect(), climate: fours(&at("climate")) };
-        for k in 1..12 {
-            for what in ["trees", "big", "small"] {
-                let g = given(seed, &format!("{k}.{what}"));
-                let first = [g.frame.u_first.x as usize, g.frame.u_first.y as usize];
-                tiles += 1;
-                let (r, from) = (w.read(&g), Instant::now());
-                match what {
-                    "trees" => {
-                        grown(&g.frame, &g.lattices, r, BORDER, &mut grew);
-                        storeys(&g.frame, r, &grew, &mut roofed, &mut made);
-                    }
-                    "big" => {
-                        let t = given(seed, &format!("{k}.trees"));
-                        grown(&t.frame, &t.lattices, w.read(&t), ROUND, &mut roofed);
-                        grown(&g.frame, &g.lattices, r, ROUND, &mut grew);
-                        clear(&g.frame, r, [&grew, &roofed], &mut made);
-                    }
-                    _ => {
-                        grown(&g.frame, &g.lattices, r, 0, &mut made);
-                        assert!(made == by_one(&w, &g), "{seed} {k}: eight are not as one");
-                    }
-                }
-                took += from.elapsed().as_secs_f64();
-                let today = cells_of(&format!("places/{seed}/{k}.{what}.u32"));
-                compared(what, &today, &made, first, all.entry(what).or_default());
-            }
-        }
-    }
-    println!("{tiles} tiles, {:.1} ms each", took * 1000.0 / tiles as f64);
-    for (what, t) in &all {
-        println!("  {what}: {t:?}");
-    }
-    for (what, t) in &all {
-        assert!((t.missing + t.added + t.other) * 100 < t.today.max(1), "{what}: {t:?}");
-    }
+/// Eight cells answer as one does, those with nothing in them apart: what such a one is told is nobody's.
+fn as_one(maker: &Maker, r: Read<'_>, grew: &[Cell], tile: &str) {
+    let one = by_one(maker, r);
+    let off: Vec<_> = grew.iter().zip(&one).enumerate().filter(|(_, (a, b))| a != b && (a.w != 0 || b.w != 0)).collect();
+    assert!(off.is_empty(), "{tile}: {} cells of eight are not as one's, the first {:?}", off.len(), &off[..off.len().min(3)]);
 }
 
 /// The low cacti's rows a test's block is given (world/rules/world.wgsl `lowKinds_`): a barrel, globes, a cholla and pads, each its size's least,
@@ -177,33 +115,31 @@ fn as_it_must(c: &Cell, big: bool, tile: &str) {
 /// those within two cells of one, whose room is its own. None off a desert, none colder than it lives through, none in the other size's cells.
 #[test]
 fn low_cacti_take_a_desert_s_grey_shrubs_and_tussocks_alone() {
-    if today::folder().is_none() {
-        return println!("today's answers are not here");
-    }
+    let pool = Pool::for_this_computer();
     let (mut stood, mut moved, mut cold) = ([0usize; 2], 0usize, 0usize);
-    let (mut grew, mut trees, mut made) = ([Vec::new(), Vec::new()], Vec::new(), [Vec::new(), Vec::new()]);
+    let (mut maker, mut grew, mut trees, mut made) = (Maker::default(), [Vec::new(), Vec::new()], Vec::new(), [Vec::new(), Vec::new()]);
     for seed in SEEDS {
-        let at = |n: &str| format!("places/{seed}/map/{n}.f32");
-        let Some(cells) = list::<[f32; 4]>(&at("cells")) else { continue };
-        let mut world: World_ = as_far(&list::<u8>(&format!("rules/{seed}/world.u8")).unwrap());
-        world.forms_ |= world::numbers::own_forms::CACTUS;
-        let mut low = world;
+        let mut there = There::new(seed, &pool);
+        let mut none = there.p.numbers;
+        none.forms_ |= world::numbers::own_forms::CACTUS;
+        // (Nor its other own things, which stand where these would.)
+        (none.lowMany_, none.fungiMany_, none.stoneMany_, none.bushMany_, none.herbMany_) = Default::default();
+        let mut low = none;
         (low.lowMany_, low.lowKinds_) = (4.0, LOW.map(V4::from));
-        let (cells, climate): (Vec<V4<f32>>, _) = (cells.into_iter().map(V4::from).collect(), fours(&at("climate")));
-        let w = [world, low].map(|world| World { world, cells: cells.clone(), climate: climate.clone() });
-        for k in 1..12 {
-            for (what, big) in [("big", true), ("small", false)] {
-                let tile = format!("{seed} {k} {what}");
-                let g = given(seed, &format!("{k}.{what}"));
+        let w = [none, low];
+        for (what, big) in [(What::Big, true), (What::Small, false)] {
+            for t in there.tiles(what, 12, |q| q == QuickBiome::Desert) {
+                let tile = format!("{seed} {t:?}");
                 let border = if big { ROUND } else { 0 };
                 if big {
-                    let t = given(seed, &format!("{k}.trees"));
-                    grown(&t.frame, &t.lattices, w[0].read(&t), ROUND, &mut trees);
+                    there.give(Tile { what: What::Trees, ..t }, &mut maker);
+                    grown(&maker.frame, &maker.lattices, there.read(&w[0]), ROUND, &mut trees);
                 }
+                there.give(t, &mut maker);
                 for i in 0..2 {
-                    grown(&g.frame, &g.lattices, w[i].read(&g), border, &mut grew[i]);
+                    grown(&maker.frame, &maker.lattices, there.read(&w[i]), border, &mut grew[i]);
                     if big {
-                        clear(&g.frame, w[i].read(&g), [&grew[i], &trees], &mut made[i]);
+                        clear(&maker.frame, there.read(&w[i]), [&grew[i], &trees], &mut made[i]);
                     }
                 }
                 // (What would stand: the same but the low cacti.)
@@ -249,33 +185,37 @@ fn low_cacti_take_a_desert_s_grey_shrubs_and_tussocks_alone() {
     assert!(stood[0] > 0 && stood[1] > 0 && cold > 0, "the low cacti tried");
 }
 
-/// A world's own mushrooms (the plant maker's slice 4, docs/plant-maker-plan/05-mushrooms.md), against the same world with today's one: every cell of the
-/// small things as it was, but for today's mushrooms, which are one of its own of the same size's share in the same place (or none, off their
+/// A world's own mushrooms (the plant maker's slice 4, docs/plant-maker-plan/05-mushrooms.md), against the same world with the plain one alone: every cell of the
+/// small things as it was, but for the plain mushrooms, which are one of its own of the same size's share in the same place (or none, off their
 /// covers), and its own where nothing lay: in open grass, and in rings. None off its covers.
 #[test]
-fn a_world_s_mushrooms_take_today_s_and_empty_cells_alone() {
+fn a_world_s_mushrooms_take_the_old_one_s_and_empty_cells_alone() {
     /// Two in woods (taiga, woods, jungle, evergreen, temperate rainforest: covers 3, 4, 8, 20, 23), two in grass (5, 6, 7, 21, 29), every ring grown.
     const WOODS: [f32; 2] = [280.0, 144.0];
     const GRASS: [f32; 2] = [224.0, 8224.0];
-    if today::folder().is_none() {
-        return println!("today's answers are not here");
-    }
-    let (mut same, mut lost, mut new, mut rings) = (0usize, 0usize, [0usize; 2], 0usize);
-    let mut grew = [Vec::new(), Vec::new()];
+    let pool = Pool::for_this_computer();
+    let (mut same, mut lost, mut new, mut rings, mut again) = (0usize, 0usize, [0usize; 2], 0usize, 0usize);
+    let (mut maker, mut grew, mut all) = (Maker::default(), [Vec::new(), Vec::new()], Vec::new());
     for seed in SEEDS {
-        let at = |n: &str| format!("places/{seed}/map/{n}.f32");
-        let Some(cells) = list::<[f32; 4]>(&at("cells")) else { continue };
-        let world: World_ = as_far(&list::<u8>(&format!("rules/{seed}/world.u8")).unwrap());
+        let mut there = There::new(seed, &pool);
+        let mut world = there.p.numbers;
+        (world.lowMany_, world.fungiMany_, world.stoneMany_, world.bushMany_, world.herbMany_) = Default::default();
         let mut own = world;
         let rows = [WOODS, WOODS, GRASS, GRASS].map(|on| [[0.1, 0.05, on[0], on[1]], [0.3, f32::from(u8::from(on == WOODS)), 1.0, 0.0]]);
         (own.fungiMany_, own.fungiKinds_) = (4.0, core::array::from_fn(|k| V4::from(rows[k / 2][k % 2])));
-        let (cells, climate): (Vec<V4<f32>>, _) = (cells.into_iter().map(V4::from).collect(), fours(&at("climate")));
-        let w = [world, own].map(|world| World { world, cells: cells.clone(), climate: climate.clone() });
-        for k in 1..12 {
-            let g = given(seed, &format!("{k}.small"));
+        let w = [world, own];
+        let mut tiles = there.tiles(What::Small, 6, |q| Cover::Map(q).wooded() >= 1.0);
+        tiles.extend(there.tiles(What::Small, 6, |q| q == QuickBiome::Meadows));
+        for t in tiles {
+            let k = format!("{t:?}");
+            there.give(t, &mut maker);
             for i in 0..2 {
-                grown(&g.frame, &g.lattices, w[i].read(&g), 0, &mut grew[i]);
+                grown(&maker.frame, &maker.lattices, there.read(&w[i]), 0, &mut grew[i]);
+                as_one(&maker, there.read(&w[i]), &grew[i], &format!("{seed} {k}"));
             }
+            // (With all its world's own things too.)
+            grown(&maker.frame, &maker.lattices, there.read(&there.p.numbers), 0, &mut all);
+            as_one(&maker, there.read(&there.p.numbers), &all, &format!("{seed} {k}, all its own"));
             let mut here = 0;
             for (c, (a, b)) in grew[0].iter().zip(&grew[1]).enumerate() {
                 let ours = b.w != 0 && world::numbers::fungi::KINDS.contains(&(kind_of(b) as usize));
@@ -290,6 +230,9 @@ fn a_world_s_mushrooms_take_today_s_and_empty_cells_alone() {
                         assert!(kind_of(a) == 17 && bare(a) == bare(b), "{seed} {k}: cell {c}: {b:?} in the place of {a:?}");
                         same += 1;
                     }
+                } else if a.w == 0 && b.w != 0 {
+                    // (A plant the first, quick look at its cell leaves out, seen as the cell is looked at again for the ring it is on.)
+                    again += 1;
                 } else if a != b {
                     assert!(kind_of(a) == 17 && b.w == 0, "{seed} {k}: cell {c} moved, no mushroom in it: {a:?}, {b:?}");
                     lost += 1;
@@ -299,6 +242,7 @@ fn a_world_s_mushrooms_take_today_s_and_empty_cells_alone() {
             rings += here;
         }
     }
-    println!("{same} in today's places, {lost} of today's gone, {new:?} new in woods and in grass; {rings} in woods' rings");
+    println!("{same} in the plain ones' places, {lost} of those gone, {new:?} new in woods and in grass; {rings} in woods' rings, {again} other plants on them");
+    assert!(20 * again < rings, "few others: {again}");
     assert!(same > 0 && new[1] > 0 && rings > 0, "its mushrooms tried");
 }

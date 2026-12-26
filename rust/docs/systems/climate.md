@@ -44,7 +44,7 @@ A pass: between two others in `Seasons::new` or `moments`. A number: a constant 
 
 ## What must hold
 
-- It is today's, through the map's lists: `the_maps_are_today_s` (one locked world among them, 66).
+- It is what it was, through the map's lists: `every_list_is_as_it_was_by_its_sum` (one locked world among them, 66).
 - The Earth has its tropics at 30°, one jet, its winds, its year's swing: `the_earth_has_its_tropics_and_its_jet`.
 - Given the Earth's real heights and seas, orbit, tilt and sun, its classes are as near the real Earth's as first measured, or nearer:
   `the_earth_s_climate_against_the_real_one` (`world/tests/earth`, its data `world/tests/given/earth` made by `scripts/earth`; its score and what

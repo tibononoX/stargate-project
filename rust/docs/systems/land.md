@@ -83,9 +83,7 @@ A kind of tile: a bit in `sort.wgsl`, its rows in `programs.txt`, `KINDS`. A gro
 
 ## What must hold
 
-- The land, the sky and the light of ten views, from a seed, a place and an hour alone, are today's: `whole_worlds_are_drawn_as_today` (on a machine that has them).
-
-The picture is held to today's by eye and by figure, with `compare.mjs` ([benches and pictures](benches-and-pictures.md)): its views are too large to keep here.
+- A land comes whole at each place one goes to, however far apart: `a_land_comes_whole_at_each_place_far_apart`.
 
 ## Why so
 

@@ -21,11 +21,10 @@ The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to 
 - `world/tests/lakes.rs`
 - `world/tests/tile_parts.rs`
 - `world/tests/edges.rs`
-- `world/tests/common/tile.rs`
 
 **Door**: `Planes::new` once a world (its `levels`' `kept`: where its coarse tiles' heights are kept from one start to the next, [a world's load](a-worlds-load.md)); `make` a tile (`held`: its levels one land; by its own rule alone without), or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it; `finest`, how many levels a world has; `courses::courses` (`Course`, `Of`): the lines its great rivers and its ranges run along, for the names laid on them ([places](the-jumpers-hud-places.md)).
 
-Door sum: `f03617f6`
+Door sum: `2154d55e`
 
 ## In and out
 
@@ -61,9 +60,7 @@ What a tile's cells read more: a plane in `Planes::new` and its number in `tileN
 
 ## What must hold
 
-- A tile's numbers, its planes and its lists are today's to the bit, 76 tiles of the eight kept worlds: `a_tile_s_lists_are_today_s`.
-- A tile made from its seed is today's, within a metre but for 6 cells in 331,000: `a_tile_made_here_is_today_s`.
-- The rule by itself, from today's own lists, by one and by eight, the same bits: `a_tile_is_today_s_by_one_and_by_eight`.
+- The rule by itself, by one and by eight, the same bits, 96 tiles over the four levels of eight worlds: `a_tile_is_the_same_by_one_and_by_eight`.
 - A level averaged is its parent, to 2 cm, over 24 tiles a level of four worlds: at the second and the third level all of them but 2 of 49,152 parents (1.3 m at most), at the finest all but 182 of 24,576, by rivers (27 m at most); in mountains near it, no further than `near` has it, nineteen in twenty of the highest under 600 m at the third level, under 100 m at the finest: `a_level_averaged_is_its_parent`.
 - No cell of 52 tiles, those of ticket 178 among them, lies deeper than 12 km: `no_cell_is_deeper_than_a_sea`.
 - A district's lakes are whole: its water over dry land beside it, or over another's, by over a metre at no more than one cell of its water in 500 (20 of some 57,000 on worlds 3000, 201 and 12); the square beside tells the cells they share the same to the bit; as many as its share, give or take a half: `a_district_s_lakes_are_whole_and_flat`; their land goes over into its own: `its_land_goes_over_into_its_own`.

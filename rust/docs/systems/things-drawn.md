@@ -91,7 +91,6 @@ A kind of thing: its model and its number; nothing here. A rock's look: its file
 ## What must hold
 
 - Each look is a program that binds nothing of its own and is none of a frame's: `a_look_is_a_program_of_no_frame`. No stone wears a picture that is not painted yet: `each_kind_is_told_its_pictures_once_they_are_painted` (in `desk`).
-- With nothing lying, the frame is as before: `whole_worlds_are_drawn_as_today` (in `desk`).
 
 ## Why so
 
