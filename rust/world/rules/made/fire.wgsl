@@ -20,6 +20,10 @@ var<private> fireField_: f32 = -1e5;
 
 var<private> firePool_: f32 = -1e5;
 
+// The youngest flow a place is on: how far down it, m; how far to the side of its middle; how far within its edge; half as wide as that. How long it is.
+var<private> lavaOn_: vec4f = vec4f(0.0);
+var<private> lavaLong_: f32 = 1.0;
+
 var<private> firePoolWide_: f32 = 1.0;
 
 // Where it is from the nearest of them, its east and its north, m.
@@ -99,8 +103,9 @@ fn fireAt(q: vec3f, px: f32) {
       let w: f32 = half_ * (0.28 + 0.72 * smoothstep(0.0, 0.75, t)) * (1.0 + 0.5 * wide);
       let k: f32 = max(max((along - (long_ - 1.5 * w)) / (1.5 * w), -along / w), 0.0);
       let e: f32 = w * sqrt(max(0.0, 1.0 - k * k)) - abs(off) + 12.0 * fray;
+      // (Molten in its channel alone, between its banks: rust-plan/20-the-ground, part 21.)
       if (years == 0.0) {
-        fireMolten_ = max(fireMolten_, e);
+        fireMolten_ = max(fireMolten_, lavaChannel_(p, vec4f(along, off, e, w), long_));
       }
       if (e <= 0.0) {
         continue;
@@ -110,6 +115,8 @@ fn fireAt(q: vec3f, px: f32) {
       if (years < fireYears_) {
         fireYears_ = years;
         fireEdge_ = e;
+        lavaOn_ = vec4f(along, off, e, w);
+        lavaLong_ = long_;
       }
     }
     if (live_ && ash_.w == 0.0 && crater > 0.0) {
@@ -182,4 +189,115 @@ fn levelled() -> f32 {
 
 fn pooled(px: f32) -> f32 {
   return select(0.22 * smoothstep(-2.0, -0.3, firePool_) * (1.0 - smoothstep(-0.3, 0.4, firePool_)) - 0.9 * smoothstep(0.0, max(1.5, 0.6 * firePoolWide_), firePool_), 0.0, firePool_ < -2.0 || px > 8.0);
+}
+
+// A lava field's own forms (rust-plan/20-the-ground, part 21), laid on its flows where they lie. A living one's: a channel, narrow and open by its vent, wider and crusted
+// down its length, closed at its toe, between two banks it built itself; the rest rough clinker. A cooled one's: swollen domes split along their tops, sheets tilted one against
+// another, a row of pits where a tube's roof fell in. All of it wears away with its years.
+fn lavaSoft_(p: vec2f, size: f32, salt: f32) -> f32 {
+  let g: vec2f = p / size + salt;
+  let o: vec2f = floor(g);
+  var f: vec2f = g - o;
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(lavaHash_(o), lavaHash_(o + vec2f(1.0, 0.0)), f.x), mix(lavaHash_(o + vec2f(0.0, 1.0)), lavaHash_(o + vec2f(1.0, 1.0)), f.x), f.y);
+}
+fn lavaHash_(c: vec2f) -> f32 {
+  return f32(fireMix(u32(i32(c.x) * 73856093) ^ u32(i32(c.y) * 19349663)) & 0xffffu) / 65535.0;
+}
+
+// How far within its living channel a place is, m (under 0, out of it): on: `lavaOn_` for that flow.
+fn lavaChannel_(p: vec2f, on: vec4f, long_: f32) -> f32 {
+  let t: f32 = on.x / long_;
+  let half_: f32 = clamp(0.15 * on.w, 4.0, 30.0) * mix(0.7, 1.25, lavaSoft_(vec2f(on.x, 3.0), 60.0, 11.0)) * smoothstep(-0.02, 0.03, t);
+  let bends: f32 = 0.3 * on.w * (lavaSoft_(vec2f(on.x, 9.0), 170.0, 13.0) - 0.5);
+  let ends_: f32 = 60.0 * smoothstep(0.84, 0.97, t);
+  return min(half_ - abs(on.y - bends) + 1.2 * (lavaSoft_(p, 4.0, 17.0) - 0.5) - ends_, 0.5 * on.z);
+}
+
+// Ground parted into sheets with straight cracks: how far from the nearest, m; its sheet's own number.
+fn lavaParted_(p: vec2f, size: f32, salt: f32) -> vec2f {
+  let g: vec2f = p / size;
+  let c0: vec2f = floor(g);
+  var at: vec2f = vec2f(0.0);
+  var own: vec2f = vec2f(0.0);
+  var best: f32 = 1e9;
+  for (var i: i32 = 0; i < 9 + fr.u_zero; i++) {
+    let c: vec2f = c0 + vec2f(f32(i % 3 - 1), f32(i / 3 - 1));
+    let m: vec2f = c + 0.5 + 0.6 * (vec2f(lavaHash_(c + salt), lavaHash_(c + salt + 41.0)) - 0.5) - g;
+    if (dot(m, m) < best) {
+      best = dot(m, m);
+      at = m;
+      own = c;
+    }
+  }
+  var near: f32 = 1e9;
+  for (var i: i32 = 0; i < 9 + fr.u_zero; i++) {
+    if (i == 4) {
+      continue;
+    }
+    let c: vec2f = own + vec2f(f32(i % 3 - 1), f32(i / 3 - 1));
+    let m: vec2f = c + 0.5 + 0.6 * (vec2f(lavaHash_(c + salt), lavaHash_(c + salt + 41.0)) - 0.5) - g;
+    let across: vec2f = m - at;
+    near = min(near, 0.5 * dot(m + at, across) / length(across) * size);
+  }
+  return vec2f(near, lavaHash_(own + salt + 83.0));
+}
+
+// How deep a place lies in one of its splits or pits, 0 to 1, as `lavaShape_` found it: dark, damp, the first to be green.
+var<private> lavaLow_: f32 = 0.0;
+// How much higher its forms make it than a smooth flow, m, where `fireAt` was asked last.
+fn lavaShape_(px: f32) -> f32 {
+  lavaLow_ = 0.0;
+  let e: f32 = lavaOn_.z;
+  if (fireYears_ > 1e8 || e <= 0.0 || e != fireEdge_) {
+    return 0.0;
+  }
+  let p: vec2f = firePlace_;
+  let rough: f32 = 1.0 - smoothstep(0.5, 2.6, px);
+  let on_: f32 = smoothstep(2.0, 16.0, e);
+  if (fireYears_ == 0.0) {
+    let within: f32 = lavaChannel_(p, lavaOn_, lavaLong_);
+    let wide: f32 = max(1.0, 1.4 * px);
+    let in_: f32 = smoothstep(-wide, 0.6 * wide, within);
+    let bank: f32 = 3.0 * exp2_(-max(-within, 0.0) / 6.0) * smoothstep(0.0, 0.1, lavaOn_.x / lavaLong_) * (1.0 - smoothstep(0.86, 0.97, lavaOn_.x / lavaLong_));
+    let clinker: f32 = 1.5 * (lavaSoft_(p, 5.0, 23.0) - 0.5) + rough * 1.1 * (lavaSoft_(p, 1.7, 29.0) - 0.5);
+    return on_ * (bank * (1.0 - in_) + 1.1 * in_ + clinker * (1.0 - in_));
+  }
+  let worn: f32 = 1.0 - smoothstep(2500.0, 40000.0, fireYears_);
+  if (worn <= 0.0 || px > 12.0) {
+    return 0.0;
+  }
+  let s: f32 = 43.0;
+  let c0: vec2f = floor(p / s);
+  var dome: f32 = 0.0;
+  var split: f32 = 0.0;
+  for (var i: i32 = 0; i < 9 + fr.u_zero; i++) {
+    let c: vec2f = c0 + vec2f(f32(i % 3 - 1), f32(i / 3 - 1));
+    let own: f32 = lavaHash_(c + 301.0);
+    if (own > 0.42) {
+      continue;
+    }
+    let turn: vec2f = normalize(vec2f(lavaHash_(c + 311.0), lavaHash_(c + 317.0)) - 0.5 + vec2f(1e-3, 0.0));
+    let from_: vec2f = p - (c + 0.5 + 0.6 * (vec2f(lavaHash_(c + 331.0), lavaHash_(c + 337.0)) - 0.5)) * s;
+    let o: vec2f = vec2f(from_.x * turn.y - from_.y * turn.x, dot(from_, turn));
+    let f: vec2f = o / vec2f(6.0 + 4.0 * own, mix(8.0, 19.0, lavaHash_(c + 347.0)));
+    let u: f32 = max(1.0 - dot(f, f), 0.0);
+    let its: f32 = u * sqrt(u);
+    if (its > dome) {
+      dome = its;
+      split = (1.0 - smoothstep(0.12, 0.7 * its + 0.2 + 0.8 * px, abs(o.x + 1.1 * (lavaSoft_(vec2f(o.y, own * 90.0), 3.0, 31.0) - 0.5)))) * smoothstep(0.05, 0.3, its);
+    }
+  }
+  let sheet: vec2f = lavaParted_(p + 0.6 * (vec2f(lavaSoft_(p, 1.6, 37.0), lavaSoft_(p, 1.6, 43.0)) - 0.5), 13.0, 401.0);
+  let joint: f32 = rough * step(0.6, sheet.y) * (1.0 - smoothstep(0.05, 0.35 + 0.5 * px, sheet.x)) * (1.0 - dome);
+  // (Its tube: down a third of its width from its middle, bending; a low back, and where it fell in a pit with steep sides, one place in two or three of each 90 m.)
+  let tube: f32 = lavaOn_.y - 0.33 * lavaOn_.w * (1.0 + 0.5 * (lavaSoft_(vec2f(lavaOn_.x, 5.0), 140.0, 47.0) - 0.5));
+  let k: f32 = floor(lavaOn_.x / 90.0);
+  let r: vec2f = vec2f(lavaHash_(vec2f(k, 353.0)), lavaHash_(vec2f(k, 359.0)));
+  let size: vec2f = vec2f(mix(3.5, 7.0, r.y), mix(4.5, 21.0, r.y * r.y));
+  let pit: f32 = step(r.x, 0.42) * smoothstep(0.0, 1.3 + px, (1.0 - length(vec2f(tube, lavaOn_.x - (k + 0.5) * 90.0) / size)) * size.x + 1.8 * (lavaSoft_(p, 3.4, 53.0) - 0.5)) * smoothstep(60.0, 90.0, lavaOn_.w);
+  lavaLow_ = worn * max(pit, max(split, joint));
+  let ropes: f32 = rough * 0.5 * (abs(lavaSoft_(p, 1.9, 59.0) - 0.5) - 0.2);
+  let gentle: f32 = 1.1 * (lavaSoft_(p, 11.0, 61.0) - 0.5);
+  return on_ * worn * (3.0 * dome - 1.9 * split - 0.5 * joint + 0.45 * (sheet.y - 0.5) * smoothstep(0.0, 1.6, sheet.x) * (1.0 - smoothstep(3.0, 7.0, px)) + 1.6 * exp2_(-tube * tube / 60.0) - 6.0 * pit + ropes + gentle);
 }

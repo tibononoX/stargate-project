@@ -403,7 +403,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   let mereBy_: f32 = mereShore(h);
   // (Its finest bumps evened out round the gate; none at its sea's level: relief.ts BY_SEA.)
   let fine: f32 = fineOf(own, g);
-  h += (fireThick_ + pooled(px)) * off_;
+  h += (fireThick_ + lavaShape_(px) + pooled(px)) * off_;
   let plain: f32 = 1.0 - max(formsLevel_(), 0.6 * formsBy_.y);
   h += bumped(over) * mereBy_ * banks.w * even_ * (fr.u_fine + plain * (fine - fr.u_fine) * smoothstep(20.0, 50.0, gate));
   // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostOf, peatOf, its map's
