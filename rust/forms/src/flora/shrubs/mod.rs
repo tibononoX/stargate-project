@@ -251,7 +251,7 @@ pub type Shrubs = [Ranges; FORMS.len()];
 pub struct Shrub {
     pub form: Form,
     /// The places it grows in, a bit each by its number in `HOMES`.
-    pub homes: u8,
+    pub homes: u16,
     pub seed: u32,
     pub high: f64,
     pub wide: f64,
@@ -266,6 +266,8 @@ pub struct Shrub {
     pub year: LeafYear,
     pub twig: V3,
     pub bloom: V3,
+    /// How steady its place's year is (`TreePlace::steady`): some of its flowers are always open there.
+    pub steady: f64,
     pub fruit: V3,
     pub ranges: Ranges,
     pub tall: f64,
@@ -285,14 +287,16 @@ pub fn shrubs_in(seed: u32, grounds: &Grounds, world: &TreeWorld, table: &Shrubs
     let mut w = Stream::new(seed, WORLD);
     let draws: [[f64; 2]; HOMES.len()] = core::array::from_fn(|_| [w.share(), w.share()]);
     let mut there: Vec<(usize, f64)> = grounds.iter().enumerate().filter_map(|(i, g)| g.map(|(_, area)| (i, area))).collect();
-    there.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    // (The widest first; those that take their likes' bushes after all others, so that none of these goes without.)
+    there.sort_by(|a, b| HOMES[a.0].kin().cmp(&HOMES[b.0].kin()).then(b.1.total_cmp(&a.1)).then(a.0.cmp(&b.0)));
     // (Each its form, its places' bits, the place it is drawn for.)
-    let mut chosen: Vec<(Form, u8, usize)> = Vec::with_capacity(MOST);
+    let mut chosen: Vec<(Form, u16, usize)> = Vec::with_capacity(MOST);
     for turn in 0..2 {
         for (i, _) in &there {
             let home = HOMES[*i];
             let which = (home.first() + turn) % 2;
-            let forms = home.forms()[which];
+            let Some((place, _)) = &grounds[*i] else { continue };
+            let forms: Vec<Form> = home.forms()[which].iter().copied().filter(|f| home.bears(*f, place)).collect();
             if forms.is_empty() {
                 continue;
             }
@@ -300,7 +304,9 @@ pub fn shrubs_in(seed: u32, grounds: &Grounds, world: &TreeWorld, table: &Shrubs
             let by = |k: usize| forms[(from + k) % forms.len()];
             let has = |f: Form| chosen.iter().position(|c| c.0 == f);
             let new = (0..forms.len()).map(by).find(|f| has(*f).is_none());
-            if let Some(f) = new.filter(|_| chosen.len() < MOST) {
+            // (A place that is another's kin takes one of those its world has already, if it bears it.)
+            let kin = home.kin() && forms.iter().any(|f| has(*f).is_some());
+            if let Some(f) = new.filter(|_| chosen.len() < MOST && !kin) {
                 chosen.push((f, 1 << i, *i));
             } else if let Some(k) = (0..forms.len()).find_map(|k| has(by(k))) {
                 chosen[k].1 |= 1 << i;
@@ -309,7 +315,7 @@ pub fn shrubs_in(seed: u32, grounds: &Grounds, world: &TreeWorld, table: &Shrubs
     }
     chosen.sort_unstable_by_key(|c| c.0 as usize);
     let own = seed_in(seed, NTH);
-    let made = |(form, homes, i): (Form, u8, usize)| grounds[i].map(|(place, _)| Shrub::drawn((form, homes), seed_in(own, form as u32), &place, world, &table[form as usize]));
+    let made = |(form, homes, i): (Form, u16, usize)| grounds[i].map(|(place, _)| Shrub::drawn((form, homes), seed_in(own, form as u32), &place, world, &table[form as usize]));
     chosen.into_iter().filter_map(made).collect()
 }
 
@@ -335,7 +341,7 @@ impl Shrub {
         Shrub::drawn((form, 0), seed, place, world, ranges)
     }
 
-    fn drawn((form, homes): (Form, u8), seed: u32, place: &TreePlace, w: &TreeWorld, f: &Ranges) -> Shrub {
+    fn drawn((form, homes): (Form, u16), seed: u32, place: &TreePlace, w: &TreeWorld, f: &Ranges) -> Shrub {
         let mut s = Stream::new(seed, SIZES);
         // (As high as its ground is wet and its world lets it, drawn evenly in its logarithm: g^(-1/3), as the trees' reach.)
         let wet = clamp(place.moist() / 1.5);
@@ -400,6 +406,7 @@ impl Shrub {
             year,
             twig,
             bloom,
+            steady: place.steady(),
             fruit,
             ranges: *f,
             tall: high,
@@ -527,7 +534,8 @@ impl Shrub {
             let off = ((phase - at + 0.5).rem_euclid(1.0) - 0.5).abs() / half;
             if off < 1.0 { 0.5 + 0.5 * cos(0.5 * TAU * off) } else { 0.0 }
         };
-        [hump(self.ranges.flowers.at, 0.16), hump(self.ranges.flowers.at + 0.36, 0.24)]
+        let some = 0.3 * self.steady;
+        [hump(self.ranges.flowers.at, 0.16).max(some), hump(self.ranges.flowers.at + 0.36, 0.24).max(some)]
     }
     /// Its look at `phase` of its year (0 its spring's equinox): its leaves as a tree's of its habit, its flowers and its fruit on its buds.
     pub fn look(&self, phase: f64) -> LookNow {

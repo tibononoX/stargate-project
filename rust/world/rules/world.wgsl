@@ -98,7 +98,8 @@ struct World_ {
   // What stands on its ice and what broke off it (iceStands.wgsl): the most of them a square metre holds, on the small cells and on the big ones; 1 where there is
   // no air, the sun's blades (0 in today's game).
   stoneIce_: vec4f,
-  // Its own creeping plant over its woods' ground (docs/rust-plan/22-how-plants-look/08; 0 in today's game): how much of it, 0 to 1 (creepPlaces.wgsl).
+  // Its own creeping plant over its woods' ground (docs/rust-plan/22-how-plants-look/08; 0 in today's game): how much of it, 0 to 1; 1 where
+  // it sheds its leaves; the coldest season it bears, °C (creepPlaces.wgsl); the coldest its desert's column cacti do (treePlaces.wgsl `columnKept_`).
   creepers_: vec4f,
   // How much its land has of forms of its own (forms.wgsl; 0 in today's game: one net of frost, one of peat).
   ownForms_: f32,

@@ -2,7 +2,7 @@
 //! the gate's first opening leaves it; the one or the other stood among its world's trees (`forest.rs`).
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
-use forms::climbers::creep::{Land, Where, crept};
+use forms::climbers::creep::{Land, Season, Where, crept};
 use forms::mesh::packed::Packed;
 use world::worlds::{Placed, Squares};
 
@@ -13,12 +13,37 @@ use crate::gated::Gated;
 /// Their places on the card, among the trees': whole, cut; past the world's own, before the Ascended Editor's (`ascended::stood::FIRST`).
 const SLOTS: [usize; 2] = [382, 383];
 
+/// As it was grown: whole, cut; its colours and its year; whether its gate has the north's seasons.
+type Grew = ([Packed; 2], Season, bool);
+/// Its year as it was last told the card: when, by its own season; its two models' numbers.
+struct Dressed {
+    season: Season,
+    north: bool,
+    numbers: [crate::pool::Numbers; 2],
+    told: Option<f64>,
+}
+impl Dressed {
+    /// Its look at this moment of its year told again as the season goes on (`phase` the north's, the south's `later` more): nothing where it is green all year.
+    fn told(&mut self, queue: &wgpu::Queue, scene: &Scene, (phase, later): (f64, f64)) {
+        let at = if self.north { phase } else { phase + later };
+        if !self.season.falls() || self.told.is_some_and(|t| (t - at).abs() < 1e-3) {
+            return;
+        }
+        self.told = Some(at);
+        let (tone, leaves) = self.season.at(at);
+        for (n, slot) in self.numbers.iter_mut().zip(SLOTS) {
+            crate::pool::toned(n, 0, tone, leaves);
+            scene.tree_told(queue, slot, n);
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Creepers {
-    asked: Option<Asked<Option<[Packed; 2]>>>,
+    asked: Option<Asked<Option<Grew>>>,
     /// Asked for once: there, or nothing grows there.
     done: bool,
-    stands: Option<[Shown; 2]>,
+    stands: Option<([Shown; 2], Dressed)>,
     /// Whether the gate has opened since: for good.
     cut: bool,
 }
@@ -31,7 +56,7 @@ pub(crate) fn told(value: &str) -> Option<(f64, Option<u32>)> {
 impl Creepers {
     /// The one that stands now.
     fn shown(&self) -> Option<Shown> {
-        self.stands.map(|s| s[usize::from(self.cut)])
+        self.stands.as_ref().map(|s| s.0[usize::from(self.cut)])
     }
     /// Its gate drawn by another scene from now on (its world come back to by ship, a new card), that has none of it: asked for again, cut as it was.
     pub(crate) fn again(&mut self) {
@@ -58,30 +83,35 @@ impl crate::flown::Flown {
             match asked.take() {
                 State::Waiting => {}
                 State::Failed | State::Done(None) => (g.creepers.asked, g.creepers.done) = (None, true),
-                State::Done(Some(both)) => {
+                State::Done(Some((both, season, north))) => {
                     (g.creepers.asked, g.creepers.done) = (None, true);
-                    g.creepers.stands = Some(std::array::from_fn(|k| put((card, scene), &both[k], SLOTS[k])));
+                    let numbers = std::array::from_fn(|k| crate::pool::numbers_of(&both[k]));
+                    let shown = std::array::from_fn(|k| put((card, scene), (&both[k], &numbers[k]), SLOTS[k]));
+                    g.creepers.stands = Some((shown, Dressed { season, north, numbers, told: None }));
                 }
             }
+        }
+        if let Some((_, dressed)) = &mut g.creepers.stands {
+            dressed.told(&card.queue, scene, (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later()));
         }
         g.creepers.shown()
     }
     /// It asked for, once all its ground is there.
-    fn asked(&self, pool: &Pool, place: &Placed, squares: &Squares, g: &mut Gated) -> Option<Asked<Option<[Packed; 2]>>> {
+    fn asked(&self, pool: &Pool, place: &Placed, squares: &Squares, g: &mut Gated) -> Option<Asked<Option<Grew>>> {
         let (ground, dhd_high) = (g.ground.as_mut()?, g.dhd_high?);
         let stands = ground.stands(place, squares)?;
         let high = Land::places().map(|at| ground.high_at(place, squares, at)).collect::<Option<Vec<f64>>>()?;
         let (gate, told, mapped, seed) = (g.horizon.centre(), self.creepers, place.mapped.clone(), place.mapped.facts.seed);
         Some(pool.ask(Need::Ahead, move |_| {
-            let c = world::numbers::creeping::creeping(seed, (&stands.shares, stands.lives), &mapped.trees()?, told.map(|t| t.0))?;
+            let c = world::numbers::creeping::creeping(seed, (&stands.shares, stands.lives, stands.winter), &mapped.trees()?, told.map(|t| t.0))?;
             let at = Where { land: &Land { high }, gate, dhd: dhd_high, splash: crate::gated::splash() };
-            Some(crept(told.and_then(|t| t.1).unwrap_or(seed), &c, &at).map(|m| m.packed()))
+            Some((crept(told.and_then(|t| t.1).unwrap_or(seed), &c, &at).map(|m| m.packed()), c.season, stands.north > 0.5))
         }))
     }
 }
 /// One of them onto the card, standing where its ground was read.
-fn put((card, scene): (&Card, &mut Scene), p: &Packed, slot: usize) -> Shown {
+fn put((card, scene): (&Card, &mut Scene), (p, numbers): (&Packed, &crate::pool::Numbers), slot: usize) -> Shown {
     let levels = [&p.full, &p.mid, &p.far].map(|l| (&l.corners[..], &l.index[..], l.twigs));
-    scene.tree((&card.device, &card.queue), slot, levels, &crate::pool::numbers_of(p));
+    scene.tree((&card.device, &card.queue), slot, levels, numbers);
     Shown { slot, at: [0.0; 2], foot: 0.0, size: 1.0, turn: 0.0, centre: p.centre, radius: p.radius, lies: true, south: false }
 }

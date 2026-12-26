@@ -67,6 +67,8 @@ pub struct Stands {
     pub north: f64,
     pub high: f64,
     pub lives: f64,
+    /// Its coldest season, °C.
+    pub winter: f64,
 }
 
 /// How far a world may bear what grows on stone: all of it from `LIVES` up.
@@ -146,11 +148,13 @@ impl GateFoot {
                 return None;
             }
             let shares = self.reader.covers(place, gate, 0.0).shares;
+            let here = self.reader.here(place, gate);
+            let winter = f64::from(here.summer) - 2.0 * f64::from(here.half);
             // (Its legs on the gate's own chart, whose x is its right.)
             let (chart, r) = (Chart::default(), place.globe.radius);
             let left = drawn(&mut self.reader, place, chart.way([-LEGS, 0.0], r), squares)?;
             let right = drawn(&mut self.reader, place, chart.way([LEGS, 0.0], r), squares)?;
-            self.stands = Some(Stands { shares, north: north_of(place), high: (left + right) / 2.0, lives: lives_of(place.mapped.facts.body.habitability) });
+            self.stands = Some(Stands { shares, north: north_of(place), high: (left + right) / 2.0, lives: lives_of(place.mapped.facts.body.habitability), winter });
         }
         self.stands
     }

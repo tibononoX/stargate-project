@@ -14,7 +14,7 @@ fn pictured_(seen: f32, models: f32) -> f32 { return clamp((seen - models) / PIC
 
 // What a place in its model's frame is times, before it is turned: across it, up it; under 0 along its x, its mirror image: every other look.
 fn shape_(turn: f32) -> vec3f {
-  let look: i32 = clamp(i32(turn / 6.2831853), 0, 15);
+  let look: i32 = max(i32(turn / 6.2831853), 0) & 15;
   let by: vec2f = SHAPES_[look];
   return vec3f(select(by.x, -by.x, ((look ^ (look >> 2u)) & 1) == 1), by.y, by.x);
 }

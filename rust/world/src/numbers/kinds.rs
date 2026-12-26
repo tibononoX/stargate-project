@@ -84,6 +84,10 @@ pub fn cool_cloud(warm: f64, swing: f64, above: f64) -> f64 {
     below((2.0, 3.0), swing) * rise((8.0, 10.0), warm) * rise((700.0, 1100.0), above)
 }
 impl Spot {
+    /// Its coldest season's mean, °C.
+    fn winter(&self) -> f64 {
+        2.0 * self.warm - self.summer
+    }
     fn has(&self, form: i32) -> bool {
         self.forms & form != 0
     }
@@ -93,13 +97,13 @@ impl Spot {
             Cover::Map(Q::Savanna) => self.savanna(u),
             Cover::Map(Q::Desert) => Kind::ColumnCactus,
             Cover::Map(Q::Jungle) => self.jungle(u, giant),
-            Cover::Map(Q::Beach) if u < rise((17.0, 20.0), self.warm) => Kind::Palm,
+            Cover::Map(Q::Beach) if u < rise((17.0, 20.0), self.warm) * rise((2.0, 6.0), self.winter()) => Kind::Palm,
             Cover::Map(Q::Beach) => Kind::Pine,
             Cover::Map(Q::TussockMoor) => Kind::GiantRosette,
             Cover::Map(Q::EvergreenForest) => self.evergreen(u),
             Cover::Map(Q::Mediterranean) => self.mediterranean(u),
             Cover::Map(Q::HeathAndMoor) => parted(u, [(0.4, Kind::Blossom), (0.7, Kind::Birch)], Kind::Cypress),
-            Cover::Map(Q::TemperateRainforest) => parted(u, [(0.4, Kind::GiantFir), (0.9, Kind::Spruce)], Kind::MossMaple),
+            Cover::Map(Q::TemperateRainforest) => self.rainforest(u),
             Cover::FreshLava | Cover::OldLava if self.warm > 15.0 => Kind::BushTree,
             Cover::FreshLava | Cover::OldLava if self.warm > 4.0 && u < 0.4 && self.has(PINE) => Kind::Pine,
             Cover::FreshLava | Cover::OldLava => Kind::Birch,
@@ -115,10 +119,18 @@ impl Spot {
         let r = (u - cloud) / (1.0 - cloud);
         if r < self.firs { self.conifer(r / self.firs) } else { self.broadleaf((r - self.firs) / (1.0 - self.firs)) }
     }
+    /// A temperate rainforest's: where it never turns cold, laurels and tree ferns are half of it.
+    fn rainforest(&self, k: f64) -> Kind {
+        let mild = 0.5 * rise((9.0, 12.0), self.winter());
+        if k < mild {
+            return if k / mild < 0.65 { Kind::Laurel } else { Kind::TreeFern };
+        }
+        parted((k - mild) / (1.0 - mild), [(0.4, Kind::GiantFir), (0.9, Kind::Spruce)], Kind::MossMaple)
+    }
     fn conifer(&self, k: f64) -> Kind {
         let dwarf = if self.warm < 3.0 { below((0.1, 0.35), self.grown) } else { 0.0 };
         let larch = if self.has(LARCH) { below((-9.0, -4.0), self.warm) } else { 0.0 };
-        let pine = if self.has(PINE) { below((1.1, 1.8), self.wets) } else { 0.0 };
+        let pine = if self.has(PINE) { below((1.9, 3.0), self.wets - 0.6 * self.ridge) } else { 0.0 };
         let larches = dwarf + (1.0 - dwarf) * larch;
         let pines = dwarf + (1.0 - dwarf) * (larch + (1.0 - larch) * pine);
         if k < dwarf { Kind::DwarfPine } else { parted(k, [(larches, Kind::Larch), (pines, Kind::Pine)], Kind::Spruce) }
@@ -136,7 +148,7 @@ impl Spot {
     }
     fn savanna(&self, k: f64) -> Kind {
         let wet = rise((0.9, 1.6), self.wets);
-        let baobab = if self.has(BAOBAB) { 0.03 * (1.0 - wet) } else { 0.0 };
+        let baobab = if self.has(BAOBAB) { 0.03 * (1.0 - wet) * rise((10.0, 14.0), self.winter()) } else { 0.0 };
         if k < baobab {
             return Kind::Baobab;
         }
@@ -179,7 +191,8 @@ impl Spot {
         if r < pines {
             return Kind::StonePine;
         }
-        let holm = 1f64.min(0f64.max(0.4 + 0.5 * (self.floor - self.ridge)));
+        // (No olive where the winter is under some 2 to 4 °C: the holm oak has its place.)
+        let holm = 1.0 - (1.0 - 1f64.min(0f64.max(0.4 + 0.5 * (self.floor - self.ridge)))) * rise((2.0, 4.0), self.winter());
         if (r - pines) / (1.0 - pines) < holm { Kind::Laurel } else { Kind::Olive }
     }
     fn wet(&self, k: f64) -> Kind {
@@ -191,7 +204,7 @@ impl Spot {
             _ => {}
         }
         if self.cover == Cover::SwampForest {
-            let hot = rise((17.0, 19.0), 2.0 * self.warm - self.summer);
+            let hot = rise((17.0, 19.0), self.winter());
             return if k >= hot {
                 Kind::SwampCypress
             } else if k / hot < 0.6 {
@@ -200,7 +213,7 @@ impl Spot {
                 Kind::Palm
             };
         }
-        let hot = rise((17.0, 20.0), self.warm);
+        let hot = rise((17.0, 20.0), self.warm) * rise((2.0, 6.0), self.winter());
         if k < hot {
             return if k / hot < 0.9 { Kind::Palm } else { Kind::Acacia };
         }

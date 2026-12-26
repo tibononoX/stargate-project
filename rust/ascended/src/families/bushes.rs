@@ -57,6 +57,10 @@ impl Read {
                 Some(Home::DrySummer) => (16.0, 7.0, 0.5, 0.8),
                 Some(Home::Heath) => (9.0, 5.0, 1.1, 0.95),
                 Some(Home::Jungle) => (25.0, 2.0, 2.5, 0.2),
+                Some(Home::Steppe) => (8.0, 14.0, 0.35, 0.95),
+                Some(Home::ColdDesert) => (5.0, 15.0, 0.12, 0.95),
+                Some(Home::Ribbon) => (20.0, 9.0, 0.5, 0.8),
+                Some(Home::Moor) => (6.0, 2.0, 1.2, 0.95),
                 Some(Home::Mild) | None => (10.0, 8.0, 0.8, 0.6),
             };
             place_of(mean, swing, rain, 0.14, rain, open)

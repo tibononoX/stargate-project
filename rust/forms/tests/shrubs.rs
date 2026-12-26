@@ -26,6 +26,10 @@ fn of(home: Home) -> TreePlace {
         Home::DrySummer => place([25.0, 16.0, 9.0, 17.0], [0.1, 0.6, 1.2, 0.6], 1.1),
         Home::Heath => place([14.0, 9.0, 4.0, 9.0], [1.1; 4], 0.5),
         Home::Jungle => place([27.0, 26.0, 25.0, 26.0], [2.4; 4], 1.4),
+        Home::Steppe => place([22.0, 8.0, -6.0, 8.0], [0.35; 4], 0.8),
+        Home::ColdDesert => place([20.0, 5.0, -10.0, 5.0], [0.12; 4], 0.8),
+        Home::Ribbon => place([29.0, 20.0, 11.0, 20.0], [0.5; 4], 1.4),
+        Home::Moor => place([8.0, 6.0, 4.0, 6.0], [1.2; 4], 0.4),
     }
 }
 /// A world with some of them: which, a bit each; the first the widest.
@@ -92,16 +96,17 @@ fn a_world_s_bushes_hold_their_forms() {
     let from = Instant::now();
     for seed in 0..SEEDS {
         // (Every mix of places in turn.)
-        let which = seed * 37 % 255 + 1;
+        let which = seed * 37 % 4095 + 1;
         let g = grounds(which);
         let all = shrubs(seed, &g, &EARTH);
-        let homes = g.iter().flatten().count();
-        assert!(!all.is_empty() && all.len() <= MOST && all.len() >= homes.min(5), "{seed}: {} for {homes} places", all.len());
-        let mut served = 0u8;
+        // (Four of the places are others' kin, and take a bush of theirs.)
+        let (homes, own) = (g.iter().flatten().count(), g[..8].iter().flatten().count());
+        assert!(!all.is_empty() && all.len() <= MOST && all.len() >= own.min(5), "{seed}: {} for {homes} places", all.len());
+        let mut served = 0u16;
         for (i, k) in all.iter().enumerate() {
             assert!(all[..i].iter().all(|o| o.form != k.form), "{seed}: two of a form");
             assert!(k.homes != 0 && u32::from(k.homes) & !which == 0, "{seed}: {} where its world has no place for it", k.name());
-            assert!((0..8).filter(|h| k.homes >> h & 1 == 1).all(|h| HOMES[h].forms().iter().any(|f| f.contains(&k.form))), "{seed}: {}", k.name());
+            assert!((0..HOMES.len()).filter(|h| k.homes >> h & 1 == 1).all(|h| HOMES[h].forms().iter().any(|f| f.contains(&k.form))), "{seed}: {}", k.name());
             served |= k.homes;
             met[k.form as usize] += 1;
             n += 1;
@@ -109,7 +114,9 @@ fn a_world_s_bushes_hold_their_forms() {
                 holds(k, &format!("{seed}"));
             }
         }
-        assert_eq!(u32::from(served), which, "{seed}: a place without a bush");
+        // (Eight kinds at the most: of more places than that those with kin may go without.)
+        let must = if homes > MOST { which & 255 } else { which };
+        assert!(u32::from(served) & must == must, "{seed}: a place without a bush, {served:b} of {which:b}");
     }
     println!("{n} kinds, {:.2} ms each, the first dozen worlds' made; {met:?} of each form", from.elapsed().as_secs_f64() * 1000.0 / n as f64);
     assert!(FORMS.iter().all(|(_, f)| met[*f as usize] > 0), "every form met: {met:?}");
@@ -151,7 +158,7 @@ fn a_bush_lives_its_year() {
                 assert!(leaves(0.25) > 0.95 && leaves(0.75) < 0.6, "{name} {seed}: {} in summer, {} in winter", leaves(0.25), leaves(0.75));
             }
             let at = k.ranges.flowers.at;
-            assert!((k.look(at).bloom[3] - k.ranges.flowers.share).abs() < 1e-9 && k.look(at + 0.5).bloom[3] == 0.0, "{name}");
+            assert!((k.look(at).bloom[3] - k.ranges.flowers.share).abs() < 1e-9 && k.look(at + 0.5).bloom[3] <= 0.3 * k.steady + 1e-9 && k.steady == 0.0, "{name}");
             let far = k.far(&k.look(at));
             assert!(far.iter().all(|c| (0.0..=1.2).contains(c)), "{name}: {far:?}");
         }

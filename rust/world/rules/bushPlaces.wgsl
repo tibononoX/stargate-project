@@ -57,9 +57,25 @@ fn bushy_() -> f32 {
 const BUSHES_TALL_: array<f32, 32> = array<f32, 32>(0.0, 0.0, 0.35, 0.4, 0.8, 0.08, 0.2, 0.9, 0.9, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.2, 0.7, 1.0, 0.5, 0.9, 0.4, 0.8, 0.15, 0.0, 0.0, 1.0, 0.0, 0.5);
 const BUSHES_LOW_: array<f32, 32> = array<f32, 32>(0.0, 0.0, 0.8, 1.4, 0.2, 0.0, 0.0, 0.0, 0.0, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.2, 0.4, 0.2, 0.5, 1.8, 0.25, 0.0, 0.0, 0.6, 0.0, 0.0, 0.0, 0.0, 0.3);
 
+// How high a bush may stand by its summer, m (docs/terrain/sources.md, S142): a few cm at 3 °C, 15 at 5, 40 at 7, two metres at 9; and none held under some 12.
+fn bushTop_(summer: f32) -> f32 {
+  return select(select(0.4 + 0.8 * (summer - 7.0), mix(0.15, 0.4, 0.5 * (summer - 5.0)), summer < 7.0), max(0.03, 0.075 * (summer - 3.0)), summer < 5.0);
+}
+// How big one is, of its kind's sizes, by the same; whatever is no bush as it was.
+fn bushHeld_(kind: i32, size: f32, summer: f32) -> f32 {
+  if (!isBush_(kind)) {
+    return size;
+  }
+  let s: vec2f = bushSized_(kind);
+  return min(size, clamp((bushTop_(summer) - s.x) / max(s.y, 1e-3), 0.0, 1.0));
+}
+
 // How many of their cells keep one: on its covers' soil, in patches, as many under trees as its kind bears their shade; a savanna's in its trees' clumps and
 // round its termite mounds, a desert's by its rain. None on bare rock, none on a world without life.
-fn bushKept_(kind: i32, q: vec3f, wooded: f32, grows: f32, cover: i32, rock: f32, wets: f32, near: f32, clump: f32) -> f32 {
+// (own_: how rocky it is, its rain over its dry edge, its summer's warmth.)
+fn bushKept_(kind: i32, q: vec3f, wooded: f32, grows: f32, cover: i32, own_: vec3f, near: f32, clump: f32) -> f32 {
+  let rock: f32 = own_.x;
+  let wets: f32 = own_.y;
   let i: i32 = bushNth_(kind);
   let r: vec4f = world_.bushKinds_[2 * i + 1];
   let tall: bool = r.z > 0.0;
@@ -75,5 +91,5 @@ fn bushKept_(kind: i32, q: vec3f, wooded: f32, grows: f32, cover: i32, rock: f32
   if (cover == 9) {
     kept *= 0.3 + 0.7 * smoothstep(0.02, 0.3, wets);
   }
-  return min(1.0, kept);
+  return min(1.0, kept) * smoothstep(0.5, 1.0, bushTop_(own_.z) / max(bushSized_(kind).x, 0.01));
 }

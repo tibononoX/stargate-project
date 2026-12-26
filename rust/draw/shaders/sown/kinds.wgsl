@@ -3,7 +3,7 @@
 // The things of a world's own kinds, made from its seed (the plant maker's, docs/plant-maker-plan/08: its low cacti, its mushrooms, its bushes, its small plants): kinds 43 to 63
 // of a thing's word, after today's 43, and today's a maker has taken over, each its numbers as its world made them (draw/src/sown.rs, told by desk/src/sown.rs): its ball for a model a
 // metre high (its middle over its foot, how far round); what its model is drawn times, how it is turned (0 any way; 1 its tip to the sun's side, a
-// barrel's; 2 its faces east and west, a prickly pear's), by how much it strays from that (radians, one standard deviation), how many of it
+// barrel's; 2 its faces east and west, a prickly pear's; -1 any way, lying as its ground slopes), by how much it strays from that (radians, one standard deviation), how many of it
 // stand all year where there is no winter (0: every one, always); how many pixels wide its model still is drawn, its picture from there on, and as which of today's kinds the snow
 // and the cold hide it; its look far off now in each half of the planet, as today's plants'
 // (`u_plantLooks`), and how many stand now where there is a winter. A kind its world has not: its ball 0, drawn nowhere. Then the way the wind always
@@ -25,6 +25,8 @@ fn sownEarth(i: i32) -> bool { return i == 23 || i == 32 || i == 58; }
 
 // Whether it lies as its ground does, flat on its slope: what creeps over it (world/src/numbers/creeping.rs `KIND`).
 fn sownCreeps(i: i32) -> bool { return i == 63; }
+// Whether near it leans as its ground does: what creeps, and cushions and moss (a round thing stood upright on a slope is cut in a clean oval by it).
+fn sownLies(i: i32) -> bool { return sownCreeps(i) || sownKinds.own[i].y < -0.5; }
 
 // Its leaves' own hue among its kind's, by its chance (0.82 to 1.16): a little yellower or bluer, as light.
 fn sownHue_(chance: f32) -> vec3f {

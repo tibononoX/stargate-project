@@ -1,4 +1,4 @@
-//! A world's bushes as its rules are told of them (the plant maker's slice 6, docs/plant-maker-plan/09-bushes.md): which it grows, by the eight sorts of
+//! A world's bushes as its rules are told of them (the plant maker's slice 6, docs/plant-maker-plan/09-bushes.md): which it grows, by the twelve sorts of
 //! places its covers make (`forms::flora::shrubs::shrubs_in`, its forms as saved); their two rows a kind at the end of its block (`bushMany_`, `bushKinds_`,
 //! world/rules/world.wgsl), which the rules place them by (world/rules/bushPlaces.wgsl); read back from the block by kind, so that the processor's things
 //! are as big as the rules made them (`super::sown`).
@@ -21,14 +21,18 @@ pub const ROWS: usize = 2 * MOST;
 /// The covers a sort of place is: each cover one's at the most.
 fn covers(home: Home) -> &'static [Cover] {
     match home {
-        Home::Mild => &[Cover::Map(Q::Woods), Cover::Map(Q::Meadows), Cover::Map(Q::Steppe), Cover::Map(Q::EvergreenForest), Cover::Map(Q::TemperateRainforest), Cover::OldLava],
-        Home::Cold => &[Cover::Map(Q::Taiga), Cover::Map(Q::Tundra), Cover::Map(Q::TussockMoor)],
-        Home::Wet => &[Cover::Marsh, Cover::SwampForest, Cover::Bog, Cover::GreenRibbon],
+        Home::Mild => &[Cover::Map(Q::Woods), Cover::Map(Q::Meadows), Cover::Map(Q::EvergreenForest), Cover::Map(Q::TemperateRainforest), Cover::OldLava],
+        Home::Cold => &[Cover::Map(Q::Taiga), Cover::Map(Q::Tundra)],
+        Home::Wet => &[Cover::Marsh, Cover::SwampForest, Cover::Bog],
         Home::Savanna => &[Cover::Map(Q::Savanna)],
-        Home::Desert => &[Cover::Map(Q::Desert), Cover::Map(Q::ColdDesert)],
+        Home::Desert => &[Cover::Map(Q::Desert)],
         Home::DrySummer => &[Cover::Map(Q::Mediterranean)],
         Home::Heath => &[Cover::Map(Q::HeathAndMoor)],
         Home::Jungle => &[Cover::Map(Q::Jungle)],
+        Home::Steppe => &[Cover::Map(Q::Steppe)],
+        Home::ColdDesert => &[Cover::Map(Q::ColdDesert)],
+        Home::Ribbon => &[Cover::GreenRibbon],
+        Home::Moor => &[Cover::Map(Q::TussockMoor)],
     }
 }
 /// How much of the cells beside it a cover too narrow for the map's cells takes (~).

@@ -97,8 +97,7 @@ fn main_() {
     // (Its ground's slope, in place of a stone's moss and skin.)
     v_much = a_how.zw;
   }
-  // (A plant's model wears no snow, as the trees' don't; what is left on the ground does, as a stone.)
-  v_snow = select(0.0, snow, sownLeft(i));
+  v_snow = snow;
   v_shown = vec2f(0.0, shown);
   let with_: Carries_ = carries_(centre);
   v_air_specks = with_.air;

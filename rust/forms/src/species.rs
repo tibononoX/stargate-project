@@ -464,6 +464,16 @@ impl Drawing<'_> {
             g.angle = lerp(0.95, 1.25, droop) * mark.reach.sqrt();
             (g.rise, g.rise_side, g.space, g.vigour, g.years) = (0.12, 0.11, 0.42, 1.8, 20.0);
         }
+        // (Asked for low, it is the thicket at the tree line, not a tall one made small: several stems from one foot, leafy from the ground, broader than high;
+        // stout, as what stands under snow is: by its height alone its foot was a thread, and its crown floated over it from afar.)
+        if self.want.tall < 0.5 {
+            g.stems = 3 + u32::from(cone.led);
+            (g.base, g.flat, g.lead) = (0.05, 0.0, lerp(0.485, 0.5, fine));
+            g.wide = s.tall * lerp(1.15, 1.6, droop) * mark.reach.min(1.2);
+            g.foot = 0.026 * s.tall * mark.stout;
+            (g.over, g.under, g.widest, g.angle) = (1.8, 1.8, 0.42, 1.0);
+            (g.rise, g.rise_side, g.space, g.vigour, g.years) = (0.12, 0.11, 0.42, 2.3, 22.0);
+        }
         // (A narrow crown grows by short joints: years enough to reach its top.)
         g.years = g.years.max(round((g.tall / g.step()) * if cone.led && !umbrella { 0.5 } else { 0.62 } + 5.0));
     }

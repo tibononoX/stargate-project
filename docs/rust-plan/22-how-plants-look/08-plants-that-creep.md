@@ -32,3 +32,14 @@ while the splash hides it.
    around the biome": the same leaves and colours as at that world's gate, in floors of metres, four flat patches of some fifty triangles (`forms/src/climbers/creep/patch.rs`), laid by `world/rules/creepPlaces.wgsl`, the last kind of
    small thing (63) rather than a herb. Built the same evening; how: the same page, "Over the ground".
 3. Timed: 0.9 ms in a jungle as thick with it as there is, nothing where a world has none; handed over on 2026-12-25. Left: the gate's own plants not timed apart.
+4. **Coherent, by the year** (2026-12-26). The owner, with two pictures of world 3000: "looks like leaves that fell from trees in autumn"; then "add thin runner stems to the ground patches, and make their outlines less
+   round. Just make it coherent, are colored leaves like these realistic? if yes you can keep them but then paybe show the creepers "trunks" more clearly"; "why would red ones be ONLY on the gate tho?"; and "make sure all
+   vegetation follows seasons WHEN appropriate and if that specie have seasonal changing traits". What was settled: in the wild a creeper is green, its youngest shoots bronze, wherever it grows; crimson is its autumn, where winters
+   are cold (the Virginia creeper, the Boston ivy). So: no kind red all year; an ivy of a cold-winter place sheds its leaves on some worlds, crimson then bare, the same on the ground, at the gate and on the trees
+   (`creep/season.rs`), the one most of its trees carry, of those that live there ([part 9](09-the-right-plants.md)); three runners a patch, with a leaf at each joint; mats whose rims run out in lobes.
+
+## The rest of the vegetation and the year
+
+Read through on 2026-12-26, kind by kind. Right as they were: trees, larches, bushes, bracken, ferns, reeds, water lilies, glasswort, mushrooms, climbers on trees, and all their pictures. Mended with step 4: meadows and
+steppes, whose grass was as green in winter as in summer (`world/src/sky/seasons.rs` `straw_of`); grasses and soft herbs, of which a third to a half stayed green through a dry season, since they were asked as a tree's leaves are
+(`Asks::dies_back`). Left as they are: flowers open at the same share of the year wherever they stand, also where it is as warm all year; a canopy far off shows no blossom.

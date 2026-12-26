@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, carries, dots, falls, falls/airs, falls/lamps, falls/leaves, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, shaped, world
+//! uses: afar, bound, carries, dots, falls, falls/airs, falls/lamps, falls/leaves, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, shaped, snowed, world
 
 fn main_() {
   gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
@@ -145,7 +145,10 @@ fn main_() {
   // (Its pictures' mean colour, its firs' or its broadleaves' (canopy.ts crownsOf, from the eye a little up), times its leaves' tint now, as many of
   // them as are on it, its bare branches seen through the rest (its year, treeYear.ts): what it reflects on the whole. An estimate of a dark crown had
   // made every far tree glow, the curve's share over it, 2026-12-14.)
-  let bright_: f32 = max(dot(reflects(mix(vec3f(0.17, 0.15, 0.13), dts.u_kindTones[kind / 7].xyz * look_.xyz, look_.w)), vec3f(0.2126, 0.7152, 0.0722)), 1e-4);
+  // (Its snow, told its pixels in eight bits; on the whole some quarter of it is white.)
+  let snowy_: f32 = snowOnTree_(own.x, (i32(a_ground.w + 0.5) & 1) == 1);
+  v_group.x |= u32(snowy_ * 255.0 + 0.5) << 8u;
+  let bright_: f32 = max(dot(reflects(mix(mix(vec3f(0.17, 0.15, 0.13), dts.u_kindTones[kind / 7].xyz * look_.xyz, look_.w), snowOver_(), 0.25 * snowy_)), vec3f(0.2126, 0.7152, 0.0722)), 1e-4);
   // (Its light through the air, the air's own with it: the curve's share at their mean.)
   let mean_: f32 = bright_ * dot((shade + 0.5 * more) * left, vec3f(0.2126, 0.7152, 0.0722)) + dot(added, vec3f(0.2126, 0.7152, 0.0722));
   // (The eye's curve linear here, as at the crown's mean; the screen's encoding, which bends each colour apart, at each pixel.)

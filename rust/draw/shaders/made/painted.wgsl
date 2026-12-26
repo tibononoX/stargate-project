@@ -362,6 +362,9 @@ fn cutFlora_sprigged(m: i32, uv: vec2f, is: i32) -> bool {
   if (m >= 69) {
     return offCholla_(m, uv, v_k_sprigged);
   }
+  if (m == 64) {
+    return false;
+  }
   if (m == 65) {
     return climbCut_(m, uv, v_k_sprigged, 1.0);
   }
@@ -487,7 +490,7 @@ fn paintedFlora_sprigged(mat: i32, uv: vec2f, at: vec3f, colour: vec3f, sun: vec
   if (mat >= 69) {
     return chollaPaint_(mat, uv, colour, k, foliage);
   }
-  if (mat == 65) {
+  if (mat == 64 || mat == 65) {
     return climbPaint_(mat, uv, colour, k, vec3f(1.0), foliage);
   }
   if (mat >= 60) {

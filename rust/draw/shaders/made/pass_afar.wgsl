@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, falls, falls/lamps, falls/leaves, falls/shade, falls/suns, made/afar, made/blocks, made/crowns, made/flora, made/globe, shaped
+//! uses: afar, bound, falls, falls/lamps, falls/leaves, falls/shade, falls/suns, made/afar, made/blocks, made/crowns, made/flora, made/globe, shaped, snowed
 
 fn main_() {
   // (How wide a pixel is there, m.)
@@ -68,6 +68,10 @@ fn main_() {
     ao *= stemLeft(leaved_afar);
   }
   own_ *= v_how.y;
+  // (Its snow, as its model's.)
+  let white_: f32 = snowLies_(v_snowy, world.y, spin(at - v_centre, -v_how.x), seen_);
+  own_ = mix(own_, snowOver_(), white_);
+  foliage *= 1.0 - 0.8 * white_;
   if (fa.u_albedo > 0.5) {
     o = vec4f(min(own_, vec3f(1.0)), 1.0);
     return;

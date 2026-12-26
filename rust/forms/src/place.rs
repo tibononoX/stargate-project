@@ -74,6 +74,12 @@ impl TreePlace {
     pub fn coldest(&self) -> f64 {
         self.warmth.iter().fold(f64::INFINITY, |least, t| least.min(*t))
     }
+    /// How steady its year is, 0 to 1: all where neither its warmth nor its rain hardly changes.
+    pub fn steady(&self) -> f64 {
+        let half = (self.warmth.iter().fold(f64::NEG_INFINITY, |m, t| m.max(*t)) - self.coldest()) / 2.0;
+        let least = self.rain.iter().fold(f64::INFINITY, |m, r| m.min(*r)) / mean_of(&self.rain).max(0.01);
+        clamp((4.0 - half) / 2.5) * clamp((least - 0.3) / 0.3)
+    }
     /// Its rain over what its air could dry up.
     pub fn moist(&self) -> f64 {
         mean_of(&self.rain) / 0.05f64.max(self.drying)

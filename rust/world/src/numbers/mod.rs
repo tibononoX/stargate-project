@@ -109,7 +109,7 @@ pub fn cells_of(radius: f64) -> f64 {
     (((PI / 2.0) * radius) / (CELL * BLOCK)).ceil() * BLOCK
 }
 
-/// Each kind's: how far its crown stands for, m, the shade it bears, whether it comes first, how much of it stands in the roof; and two kinds to a row, how many
+/// Each kind's: how far its crown stands for, m, the shade it bears, whether it comes first, how much of it stands in the roof and the winter its climbers bear; and two kinds to a row, how many
 /// are ancient, how many stand dead.
 fn tree_rows(trees: Option<&WorldTrees>) -> ([[f32; 4]; 32], [[f32; 4]; 16]) {
     /// The widest a crown may stand for, m; how much of it does: their last shoots interlock.
@@ -119,7 +119,9 @@ fn tree_rows(trees: Option<&WorldTrees>) -> ([[f32; 4]; 32], [[f32; 4]; 16]) {
     for k in 0..KINDS {
         let reach = trees.map(|t| f64::from(t.reach[k])).filter(|r| *r > 0.0).map_or(CROWN[k], |r| CROWN_OF * r);
         let ways = trees.and_then(|t| t.species(k)).map_or([0.5, 0.5, 1.0], |s| [s.ways.shade, s.ways.first, s.ways.roof]);
-        own[k] = narrow([WIDE.min(reach), ways[0], ways[1], ways[2]]);
+        // (And the winter its climbers bear, two more a step: world/rules/creepPlaces.wgsl `treeCold_`.)
+        let cold = trees.and_then(|t| t.whole(k)).map_or(0.0, |w| 2.0 * w.matter.climbers.map_or(0.0, |c| f64::from(c.tender(w.habit))));
+        own[k] = narrow([WIDE.min(reach), ways[0], ways[1], ways[2].min(0.999) + cold]);
         let old = trees.map_or(if NEVER_DEAD.contains(&k) { [0.0, 0.0] } else { [0.007, 0.04] }, |t| [t.ancient[k], t.dead[k]]);
         elders[k / 2][2 * (k % 2)..][..2].copy_from_slice(&old);
     }

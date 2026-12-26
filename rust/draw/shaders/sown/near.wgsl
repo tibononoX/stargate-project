@@ -18,7 +18,7 @@ fn main_() {
   let snow: f32 = snowOn(cover, now, where_ >> 6u);
   let to: mat3x3f = sownLaid(i, a_how.x, sownBlown(a_own.x));
   var from_: vec3f = to * a_at * (a_place.w * sownKinds.own[i].x);
-  if (sownCreeps(i)) {
+  if (sownLies(i)) {
     from_.y += dot(a_how.zw, from_.xz);
   }
   let at: vec3f = from_ + a_place.xyz;
@@ -41,7 +41,7 @@ fn main_() {
   let with_: Carries_ = carries_(at);
   v_air_plant = with_.air;
   v_shine_plant = with_.shine;
-  v_lain = select(0.0, snow, sownLeft(i));
+  v_lain = snow;
   // (Its leaves in their own colours, made for its star already, each plant's a little its own.)
   v_leaf = sownHue_(a_how.y);
   // (A mound's: its earth in their place, stones/seated: made/pass_plant.)

@@ -3,6 +3,7 @@
 //! opening leaves it, cut at its horizon and where its splash went.
 mod habit;
 pub mod patch;
+mod season;
 pub mod stands;
 
 use std::f64::consts::PI;
@@ -11,6 +12,7 @@ use base::stream::Stream;
 use base::sums::{atan2, cos, length, sin, sqrt};
 
 pub use habit::{much_of, spread_of};
+pub use season::Season;
 use habit::{Habit, Spot, lush};
 pub use stands::Land;
 use stands::Stood;
@@ -36,10 +38,11 @@ const HALVES: [f64; 2] = [0.21, 0.5];
 /// How many leaves' lengths a mat's half-width is, by how many are painted on it (climbers.wgsl `climbMat_`).
 const LOTS: [f64; 3] = [4.0 / 1.9, 7.0 / 1.9, 12.0 / 1.9];
 
-/// What grows at a world's gate: the climber of its woods it is; how much of it, 0 to 1.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// What grows at a world's gate: the climber of its woods it is, its colours and its year; how much of it, 0 to 1.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Creep {
     pub its: Climber,
+    pub season: Season,
     pub much: f64,
 }
 /// Where: the ground, how high the gate's middle is, its DHD's ground; how far out its splash goes and how wide its head is, m.
@@ -517,6 +520,7 @@ fn leaves(m: &mut Mesh, (flats, cards): (&[Flat], &[Card]), c: &Climber, (cols, 
     };
     let (each, bigger) = [(1, 1.0), (4, 1.5), (9, 2.0)][level];
     // (Its kinds of leaves as they are painted on a mat: a big one's as a heart's, a rosette's as an oval.)
+    let stuff = if c.falls { mat::CREEPER_FALLS } else { mat::CREEPER } + 0.449;
     let row = 2.5 * ([0.0, 1.0, 2.0, 1.0, 2.0][c.leaf as usize] - 2.0);
     let squares: &[[usize; 4]] = if level == 0 { &[[0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 7, 6], [4, 5, 8, 7]] } else { &[[0, 2, 8, 6]] };
     for f in flats {
@@ -525,18 +529,18 @@ fn leaves(m: &mut Mesh, (flats, cards): (&[Flat], &[Card]), c: &Climber, (cols, 
         if level == 1 {
             // (Its four corners about its middle.)
             for k in [[0, 2, 4], [2, 8, 4], [8, 6, 4], [6, 0, 4]] {
-                m.tri(k.map(|k| f.at[k].0), k.map(uv), col, mat::CREEPER + 0.449, k.map(|k| f.at[k].1));
+                m.tri(k.map(|k| f.at[k].0), k.map(uv), col, stuff, k.map(|k| f.at[k].1));
             }
             continue;
         }
         for k in squares {
-            m.quad(k.map(|k| f.at[k].0), k.map(uv), col, mat::CREEPER + 0.449, k.map(|k| f.at[k].1));
+            m.quad(k.map(|k| f.at[k].0), k.map(uv), col, stuff, k.map(|k| f.at[k].1));
         }
     }
     for q in cards.iter().step_by(each) {
         let col = of(q.tone, q.light, q.young);
         let (long, from) = (q.long * bigger, m.out.len());
-        card(m, [q.a, add(q.a, mul(q.to, long))], HALF * long, q.face, col, mat::CREEPER + 0.449, |_| unit(add(q.face, [0.0, 0.3, 0.0])));
+        card(m, [q.a, add(q.a, mul(q.to, long))], HALF * long, q.face, col, stuff, |_| unit(add(q.face, [0.0, 0.3, 0.0])));
         for corner in m.out[from..].chunks_exact_mut(STRIDE) {
             corner[10] += 2.0 * f64::from(c.leaf as u8);
         }
@@ -615,7 +619,7 @@ pub fn crept(seed: u32, c: &Creep, at: &Where<'_>) -> [Made; 2] {
     let [long, leaf] = long_of(&c.its, h.leaf);
     let mut g = Growing { s, h, lush: lush(clamp(c.much)), much: clamp(c.much), young: 0.0, big: long, r: Stream::new(seed, GROWN), leaf, girth: c.its.girth.clamp(0.009, 0.02), stems: Vec::new(), cards: Vec::new(), flats: Vec::new(), lie: Default::default(), held: Default::default(), perches: Vec::new() };
     g.all(clamp(c.much));
-    let cols = crate::pigment::crept(c.its.cols, &mut Stream::new(seed, COLOURS));
+    let cols = (c.season.cols, c.season.shoot);
     let whole: [Mesh; 3] = std::array::from_fn(|level| g.laid(&c.its, &cols, level));
     g.cleared(at);
     let left: [Mesh; 3] = std::array::from_fn(|level| cut(&g.laid(&c.its, &cols, level), |p| spared(p, at)));
@@ -647,7 +651,7 @@ mod tests {
             cols: [[0.2, 0.35, 0.12], [0.12, 0.25, 0.08]], wood: [0.4, 0.33, 0.27],
         };
         let land = Land { high: vec![0.0; Land::SIZE[0] * Land::SIZE[1]] };
-        crept(seed, &Creep { its, much }, &Where { land: &land, gate: 2.135, dhd: 0.0, splash: [6.0, 2.3] })
+        crept(seed, &Creep { its, season: Season::of(seed, &its, None), much }, &Where { land: &land, gate: 2.135, dhd: 0.0, splash: [6.0, 2.3] })
     }
     fn corners(m: &Made) -> impl Iterator<Item = V3> {
         m.tree.full.chunks_exact(STRIDE).map(|c| [f64::from(c[0]), f64::from(c[1]), f64::from(c[2])])
