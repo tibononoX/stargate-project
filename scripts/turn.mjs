@@ -20,8 +20,8 @@ import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from
 import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
-import { BUILDS, NIGHT, byNight, compiles, rests } from './turnRest.mjs';
-import { gone, plan, stepNow, swept } from './turnSteps.mjs';
+import { NIGHT, byNight, rests } from './turnRest.mjs';
+import { gone, plan, swept } from './turnSteps.mjs';
 import { asked, brief, ended, long, timeTold, what } from './turnTold.mjs';
 
 /** One more, while there is room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
@@ -204,16 +204,11 @@ export function mayStart(all, id, now, { stopped = false, how = 'normal', most =
   const ahead = rank(me) < Math.min(LAST, ...timed.map(rank));
   if (running.some((t) => t.timing) || (!ahead && doorClosed(tickets, now, me.kind === 'open'))) return false;
   if (plays(me) && gameHeld(tickets, me, games)) return false;
-  // (A third that builds waits too, but not one put before all the others.)
-  const building = running.filter(compiles).length;
-  const builds = (t) => compiles(t) && rank(t) >= LAST;
-  if (builds(me) && building >= BUILDS) return false;
-  const goes = (t) => !t.timing && waiting(t) && !(builds(t) && building >= BUILDS) && !(plays(t) && gameHeld(tickets, t, games)) && !(t.kind === 'open' && doorClosed(tickets, now, true));
+  const goes = (t) => !t.timing && waiting(t) && !(plays(t) && gameHeld(tickets, t, games)) && !(t.kind === 'open' && doorClosed(tickets, now, true));
   // (Those before it that run the game too may take the last place there is for one.)
   const before = line(tickets.filter(goes), running, now);
   const place = before.findIndex((t) => t.id === id);
   if (plays(me) && before.slice(0, place).filter(plays).length + running.filter(plays).length >= games) return false;
-  if (builds(me) && before.slice(0, place).filter(compiles).length + building >= BUILDS) return false;
   return place < most - running.length;
 }
 
@@ -316,7 +311,6 @@ export function read(dir, now, sweep = true) {
       continue;
     }
     if (favours.includes(t.who)) t.fav = true;
-    if (t.started) t.step = stepNow(dir, t.id);
     if (alive(t, now)) out.push(t);
     else if (sweep) rmSync(file, { force: true });
   }

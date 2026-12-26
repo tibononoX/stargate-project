@@ -9,7 +9,7 @@ use draw::bound::made::{Afar, Dots, Tree};
 use draw::pictured::{NEAR_LAYERS, Room};
 use draw::trees::Levels;
 
-use crate::laying::{Laying, beside};
+use crate::laying::{Laying, beside, gives_way};
 use crate::groups::{CONIFERS, PAGES};
 use draw::scene::Scene;
 use forms::age::AGES;
@@ -266,8 +266,8 @@ impl Grown {
                 }
             }
             if let Some(pool) = played.filter(|_| !scene.has_trees_room()) {
-                let (device, layers) = (card.0.clone(), self.all + PAGES as u32);
-                match self.room.get_or_insert_with(|| beside(pool, Need::Ahead, move || Room::of(&device, layers, crate::laying::gives_way))).take() {
+                let (device, queue, layers) = (card.0.clone(), card.1.clone(), self.all + PAGES as u32);
+                match self.room.get_or_insert_with(|| beside(pool, Need::Ahead, move || Room::of(&device, layers, gives_way).blank(&device, &queue, gives_way))).take() {
                     State::Waiting => {}
                     State::Done(room) => {
                         self.room = None;

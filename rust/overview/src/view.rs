@@ -123,7 +123,7 @@ pub struct Slot {
     /// How far it is, by its steps; none, where none was seen.
     pub way: Option<Way>,
     pub timing: bool,
-    /// It builds Rust, on all the threads it may have: two such at most (the owner, 2026-12-26: "have jobs marked as "heavy" display it in the turns tab").
+    /// It builds Rust, on all the threads it may have (the owner, 2026-12-26: "have jobs marked as "heavy" display it in the turns tab").
     pub heavy: bool,
     /// It only holds its turn for the copy it left open.
     pub kept: bool,
@@ -592,7 +592,7 @@ fn about(t: &turns::Ticket) -> String {
 /// What the weight beside a job stands for.
 const HEAVY: &str = "It is heavy: it builds Rust";
 fn weighs(on: bool, says: &str) -> String {
-    if on { format!("\n\n{says}, on every thread there is. No more than two build at once.") } else { String::new() }
+    if on { format!("\n\n{says}, on every thread there is.") } else { String::new() }
 }
 fn waited(t: &turns::Ticket) -> String {
     let long = t.started.unwrap_or(t.asked) - t.asked;

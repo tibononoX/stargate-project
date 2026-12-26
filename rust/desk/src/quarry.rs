@@ -10,7 +10,7 @@ use forms::rocks::whole::Form;
 use world::worlds::Placed;
 
 use crate::card::Card;
-use crate::laying::{Laying, beside};
+use crate::laying::{Laying, beside, gives_way};
 use crate::sown::Own;
 use crate::stones::Stone;
 
@@ -127,8 +127,8 @@ impl Quarry {
             }
         }
         if played && !self.unpainted.is_empty() && !scene.has_things_room() {
-            let device = card.device.clone();
-            match self.room.get_or_insert_with(|| beside(pool, Need::Ahead, move || Room::of(&device, LAYERS as u32))).take() {
+            let (device, queue) = (card.device.clone(), card.queue.clone());
+            match self.room.get_or_insert_with(|| beside(pool, Need::Ahead, move || Room::of(&device, LAYERS as u32).blank(&device, &queue, gives_way))).take() {
                 State::Waiting => {}
                 State::Done(room) => {
                     self.room = None;

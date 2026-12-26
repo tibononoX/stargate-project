@@ -43,6 +43,14 @@ pub struct Suns {
     begun: Option<(wgpu::CommandEncoder, bool)>,
 }
 
+/// What of them is no world's own: the first two maps, the lists of what stands and lies in them, their clock. Handed to the scene gone over to
+/// (`Scene::suns_from`): made anew in the first frame over it, they took 14 ms of it (2026-12-26).
+pub(crate) struct Left {
+    maps: [wgpu::TextureView; 2],
+    places: Option<wgpu::Buffer>,
+    lain: [Option<wgpu::Buffer>; 2],
+    clock: Option<Option<Clock>>,
+}
 /// Two marks a map on the card, each map's read back a few frames later; a map is timed again only once its last time is read.
 struct Clock {
     set: wgpu::QuerySet,
@@ -117,15 +125,32 @@ fn picture(device: &wgpu::Device, side: u32) -> wgpu::TextureView {
         })
         .create_view(&Default::default())
 }
+/// Maps another world's shadows were in, as new ones are: nought all over.
+fn emptied(device: &wgpu::Device, queue: &wgpu::Queue, maps: &[wgpu::TextureView; 2]) {
+    let mut encoder = device.create_command_encoder(&Default::default());
+    for view in maps {
+        let depth = wgpu::RenderPassDepthStencilAttachment { view, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Store }), stencil_ops: None };
+        encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("a sun's map emptied"), depth_stencil_attachment: Some(depth), ..Default::default() });
+    }
+    queue.submit([encoder.finish()]);
+}
 /// What lies in a map: those lying, by lots of a kind.
 pub type Strewn<'a> = (&'a [Lain], &'a [Lot]);
 
 impl Suns {
-    /// Its maps put in `data`, of so many points a side: the groups are to be made again after.
-    pub fn new(device: &wgpu::Device, programs: &Programs, data: &mut Data, points: [u32; 2]) -> Result<Suns, String> {
+    /// Its maps put in `data`, of so many points a side, or those another scene had (`left`), emptied: the groups are to be made again after.
+    pub(crate) fn new((device, queue): (&wgpu::Device, &wgpu::Queue), programs: &Programs, data: &mut Data, points: [u32; 2], left: Option<Left>) -> Result<Suns, String> {
         use wgpu::BufferUsages as U;
         let none = picture(device, 1);
-        let maps = [picture(device, points[0]), picture(device, points[1]), none.clone()];
+        let left = left.filter(|l| [0, 1].iter().all(|k| l.maps[*k].texture().width() == points[*k]));
+        let ([near, far], places, lain, clock) = match left {
+            Some(l) => {
+                emptied(device, queue, &l.maps);
+                (l.maps, l.places, l.lain, l.clock)
+            }
+            None => (points.map(|n| picture(device, n)), None, [None, None], None),
+        };
+        let maps = [near, far, none.clone()];
         let see = |_| device.create_buffer(&wgpu::BufferDescriptor { label: Some("how the light sees"), size: size_of::<made::Draw>() as u64, usage: U::UNIFORM | U::COPY_DST, mapped_at_creation: false });
         let sees = [0, 1].map(see);
         let but = NAMES.map(|n| (n, &none));
@@ -136,7 +161,12 @@ impl Suns {
         for (name, map) in NAMES.iter().zip(&maps) {
             data.pictures.insert((*name).to_string(), map.clone());
         }
-        Ok(Suns { maps, beside: false, sees, groups, places: None, strewn, lain: [None, None], clock: None, begun: None })
+        Ok(Suns { maps, beside: false, sees, groups, places, strewn, lain, clock, begun: None })
+    }
+    /// What the scene gone over to may have of it.
+    fn left(self) -> Left {
+        let [near, far, _] = self.maps;
+        Left { maps: [near, far], places: self.places, lain: self.lain, clock: self.clock }
     }
 
     /// Those lying in a map told to the card.
@@ -260,7 +290,7 @@ impl crate::scene::Scene {
     /// The sun's near map drawn again with the trees standing in it; `points`: the maps' sides, as they are first made. False: not yet (its programs,
     /// or the trees' pictures, which the far one reads, are not there; `treeless`: none will come, its rocks and its things alone throw their shadows).
     pub fn trees_shade_near(&mut self, card: (&wgpu::Device, &wgpu::Queue), points: ([u32; 2], bool), see: &[f32; 16], trees: (&[Stood], &[Run]), lying: Strewn<'_>) -> bool {
-        self.sunned(card.0, points) && self.suns.as_mut().is_some_and(|s| s.near(card, NEAR, (&self.programs, &self.groups.shared, &self.trees, &self.things), see, trees, lying))
+        self.sunned(card, points) && self.suns.as_mut().is_some_and(|s| s.near(card, NEAR, (&self.programs, &self.groups.shared, &self.trees, &self.things), see, trees, lying))
     }
     /// The other sun's, of the same things, of so many points: made the first time one is asked for.
     pub fn trees_shade_beside(&mut self, card: (&wgpu::Device, &wgpu::Queue), points: u32, see: &[f32; 16], trees: (&[Stood], &[Run]), lying: Strewn<'_>) -> bool {
@@ -276,7 +306,7 @@ impl crate::scene::Scene {
     }
     /// The far one, with the tiles of trees within it.
     pub fn trees_shade_far(&mut self, card: (&wgpu::Device, &wgpu::Queue), points: ([u32; 2], bool), see: &[f32; 16], tiles: &[u64], lying: Strewn<'_>) -> bool {
-        self.sunned(card.0, points) && self.suns.as_mut().is_some_and(|s| s.far(card, (&self.programs, &self.groups.shared, &self.trees, &self.things), see, tiles, lying))
+        self.sunned(card, points) && self.suns.as_mut().is_some_and(|s| s.far(card, (&self.programs, &self.groups.shared, &self.trees, &self.things), see, tiles, lying))
     }
     /// What casts its shadow of its own added to the sun's near map (or the other sun's, `onto`), just begun again as the light sees by `see`: the gate, its
     /// DHD, him on foot, the jumper.
@@ -305,15 +335,21 @@ impl crate::scene::Scene {
         self.suns.as_ref().map_or([None; 2], Suns::took)
     }
     /// The maps made, once all that draws into them is there: from then on they are what the shaders read.
-    fn sunned(&mut self, device: &wgpu::Device, (points, treeless): ([u32; 2], bool)) -> bool {
+    fn sunned(&mut self, card: (&wgpu::Device, &wgpu::Queue), (points, treeless): ([u32; 2], bool)) -> bool {
         if self.suns.is_some() {
             return true;
         }
         if (self.pictured.is_none() && !treeless) || ["shady", "shadow", "sownShade", "stoneShade"].iter().any(|n| self.programs.get(n, None).is_none()) {
             return false;
         }
-        let Ok(suns) = Suns::new(device, &self.programs, &mut self.data, points) else { return false };
+        let Ok(suns) = Suns::new(card, &self.programs, &mut self.data, points, self.aside.suns_left.take()) else { return false };
         self.suns = Some(suns);
-        self.regroup(device).is_ok()
+        self.regroup(card.0).is_ok()
+    }
+    /// The sun's maps of the scene it takes the place of, for its own; or those that one was handed and never used.
+    pub(crate) fn suns_from(&mut self, from: &mut crate::scene::Scene) {
+        if self.suns.is_none() {
+            self.aside.suns_left = from.suns.take().map(Suns::left).or_else(|| from.aside.suns_left.take());
+        }
     }
 }

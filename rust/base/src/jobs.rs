@@ -241,6 +241,8 @@ pub struct Pool {
     lost: usize,
     /// How many of them, the first, always work.
     always: usize,
+    /// Whether they end with it (`asker`'s do not).
+    ends: bool,
 }
 
 /// What a thread of a pool does from its start to the pool's end: lived on whatever thread there is for it (`Pool::lives`).
@@ -292,7 +294,7 @@ impl Pool {
             })
         };
         let lives = wake.iter().enumerate().map(life).collect();
-        (Pool { shared, threads: Vec::new(), wake, lost: 0, always }, lives)
+        (Pool { shared, threads: Vec::new(), wake, lost: 0, always, ends: true }, lives)
     }
     /// How many always work and how many more there are, for a computer of so many whole cores and so many threads run at once on them: two left, the
     /// frame's and the sound's.
@@ -322,6 +324,10 @@ impl Pool {
         [always, room - always]
     }
 
+    /// The same threads, to be asked by a job of their own: none is ended as it is let go of.
+    pub fn asker(&self) -> Pool {
+        Pool { shared: self.shared.clone(), threads: Vec::new(), wake: self.wake.clone(), lost: self.lost, always: self.always, ends: false }
+    }
     /// How many of its threads always work.
     pub fn threads(&self) -> usize {
         self.always.min(self.hands())
@@ -441,6 +447,9 @@ impl Pool {
 
 impl Drop for Pool {
     fn drop(&mut self) {
+        if !self.ends {
+            return;
+        }
         self.shared.closing.store(true, Relaxed);
         self.wake(1);
         for t in self.threads.drain(..) {
@@ -499,6 +508,15 @@ mod tests {
         assert_eq!(all.iter_mut().filter_map(wait).sum::<u64>(), 41_541_750);
         assert!(wait(&mut pool.ask(Need::Idle, |_| -> u32 { panic!("on purpose") })).is_none());
         assert_eq!(wait(&mut pool.ask(Need::Idle, |_| 1)), Some(1), "the pool goes on");
+    }
+
+    #[test]
+    fn a_job_may_ask_for_others() {
+        let pool = Pool::new(2);
+        let asks = pool.asker();
+        let mut both = pool.ask(Need::Ahead, move |_| [1, 2].map(|k| asks.ask(Need::Ahead, move |_| 10 * k)));
+        assert_eq!(wait(&mut both).map(|[mut a, mut b]| (wait(&mut a), wait(&mut b))), Some((Some(10), Some(20))));
+        assert_eq!(wait(&mut pool.ask(Need::Idle, |_| 1)), Some(1), "its threads go on");
     }
 
     #[test]

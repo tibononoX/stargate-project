@@ -237,6 +237,12 @@ impl Flown {
         {
             self.parts.push((&crate::ahead::WHOLE, began, took));
         }
+        // (And the pages of its land seen from afar: else made in the first frame over it.)
+        if let Some(a) = self.trip.ahead.ready(ID) {
+            a.wants_whole = true;
+            a.far_land(card, pool)?;
+            a.jumper(card)?;
+        }
         // Far enough in: the wormhole takes one.
         if let (None, Some([x, z]), true, Some(l)) = (&self.trip.going, at, self.crossing.within, leads.filter(|l| l.ready))
             && takes(self.eye_before().unwrap_or(z), z)
@@ -272,7 +278,7 @@ impl Flown {
         // (Behind the white of the first frame of it: what is left to do at once is done unseen.)
         if going.there.is_none()
             && going.tunnel.shown()
-            && self.trip.ahead.get(ID).is_some_and(|a| a.whole)
+            && self.trip.ahead.get(ID).is_some_and(|a| a.laid())
             && let Some(ahead) = self.trip.ahead.take(ID)
         {
             let from = Instant::now();

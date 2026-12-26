@@ -34,18 +34,19 @@ impl Pages {
     /// With them, where there is no table of them yet, a point each in the place of its land's pages baked for afar (`Scene::afar`; made anew
     /// with each world's land, `Ground::new`). By the table: a view given empty has a point for every picture bound, those pages' too (`Given::empty`).
     pub fn new(device: &wgpu::Device, data: &mut Data, layers: usize, fresh: bool) -> Pages {
-        let (pages, whole) = Pages::made(device, layers, fresh);
+        let (pages, whole) = Pages::made(device, layers, fresh, |_| {});
         Pages::put(data, whole);
         if !data.buffers.contains_key(crate::afar::TABLE) {
             crate::afar::stand_ins(device, data);
         }
         pages
     }
-    /// The same, made on any thread (the card's device is shared): its pictures for the shaders apart, put in their places by `put`.
-    pub(crate) fn made(device: &wgpu::Device, layers: usize, fresh: bool) -> (Pages, [wgpu::TextureView; KINDS]) {
+    /// The same, made on any thread (the card's device is shared): its pictures for the shaders apart, put in their places by `put`; `blanks`: how each
+    /// is blanked as it is made, if it is here (`blank.rs`).
+    pub(crate) fn made(device: &wgpu::Device, layers: usize, fresh: bool, blanks: impl Fn(&wgpu::Texture)) -> (Pages, [wgpu::TextureView; KINDS]) {
         let own = [layers as u32, if fresh { layers as u32 } else { 1 }, layers as u32];
         let kinds: [wgpu::Texture; KINDS] = core::array::from_fn(|k| {
-            device.create_texture(&wgpu::TextureDescriptor {
+            let t = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(NAMES[k]),
                 size: wgpu::Extent3d { width: SIDE, height: SIDE, depth_or_array_layers: own[k] },
                 mip_level_count: SIZES,
@@ -55,7 +56,9 @@ impl Pages {
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::RENDER_ATTACHMENT,
                 view_formats: &[],
                 texture_binding_view_dimension: None,
-            })
+            });
+            blanks(&t);
+            t
         });
         let whole = wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() };
         let views = [0, 1, 2].map(|k| kinds[k].create_view(&whole));

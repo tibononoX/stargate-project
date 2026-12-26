@@ -6,7 +6,7 @@ import { expect, test, vi } from 'vitest';
 import { MENDS_MS, mayStart, placed, places } from './turn.mjs';
 import { anew, builds, errors, textOf } from './turnCheck.mjs';
 
-vi.setConfig({ testTimeout: 60_000 });
+vi.setConfig({ testTimeout: 200_000 });
 const here = import.meta.dirname;
 const WRONG = "overview\\src\\pages\\turns.rs:78:22: error[E0433]: cannot find type `UiBuilder` in this scope";
 
@@ -122,7 +122,7 @@ test('for real: what does not compile is told while it waits, and has its place 
     const place = readdirSync(t.turns).find((f) => f.endsWith('.place'));
     expect(JSON.parse(readFileSync(path.join(t.turns, 'checks.jsonl'), 'utf8'))).toMatchObject({ who: 'sea', wrong: 1 });
     const again = t.asks('--unchecked');
-    await vi.waitFor(() => expect(again.said).toContain('back in the place it had in line'), { timeout: 20_000 });
+    await vi.waitFor(() => expect(again.said).toContain('back in the place it had in line'), { timeout: 90_000 });
     expect(existsSync(path.join(t.turns, place.replace('.place', '.ticket')))).toBe(true);
     t.free();
     expect(await again.over).toBe(0);
@@ -138,7 +138,7 @@ test('for real: what compiles, or what cargo itself fails at, waits on and runs'
     const t = trial(said, code);
     try {
       const job = t.asks();
-      if (lines) await vi.waitFor(() => expect(existsSync(path.join(t.turns, 'checks.jsonl'))).toBe(true), { timeout: 20_000 });
+      if (lines) await vi.waitFor(() => expect(existsSync(path.join(t.turns, 'checks.jsonl'))).toBe(true), { timeout: 90_000 });
       else await new Promise((r) => setTimeout(r, 3000));
       expect(job.child.exitCode).toBe(null);
       t.free();

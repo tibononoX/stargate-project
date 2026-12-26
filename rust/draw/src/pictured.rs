@@ -117,6 +117,12 @@ impl Room {
         let deep = picture("a tree's depth", drawn, 1, 1, DEEP, U::RENDER_ATTACHMENT).create_view(&Default::default());
         Room { far, near, fine, deep }
     }
+    /// What the shaders read of it blanked, on the thread that made it (`blank.rs`).
+    pub fn blank(self, device: &wgpu::Device, queue: &wgpu::Queue, between: fn()) -> Room {
+        let ([a, b], [c, d]) = (&self.far, &self.near);
+        crate::blank::blank(device, queue, &[a, b, c, d], || { between(); true });
+        self
+    }
 }
 impl Pictured {
     /// The trees' pictures, made in that room.

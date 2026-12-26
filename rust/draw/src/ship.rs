@@ -7,7 +7,7 @@ use base::bytemuck;
 use wgpu::util::DeviceExt;
 
 use crate::bound::{What, made};
-use crate::groups::Source;
+use crate::groups::{Holds, Source};
 use crate::programs::Made;
 
 /// Its block, its pictures, as the shaders name them; its sun picture's side, px; its glyphs' picture (forms::jumper::told `GLYPH_BOX`).
@@ -42,6 +42,10 @@ pub struct Ship {
     /// A block a draw, made as many are asked for; each program's group for each.
     slots: Vec<wgpu::Buffer>,
     groups: HashMap<(&'static str, usize), (wgpu::BindGroup, bool)>,
+    /// What each program's groups hold but their own block: they are made again only once that is another. Those still to be made of the draws it had in
+    /// the scene that hands it over (`carried.rs`).
+    holds: HashMap<&'static str, Holds>,
+    owed: Vec<(&'static str, usize)>,
     used: usize,
     /// Its own picture from the sun; what is drawn now into it, the sun map, the view.
     sun: Option<wgpu::Texture>,
@@ -55,10 +59,13 @@ pub struct Ship {
     stands: ([[f32; 3]; 2], f32),
 }
 impl Ship {
-    /// As another scene has it on the card: its meshes, its picture from the sun, its block (`carried.rs`).
+    /// As another scene has it on the card: its meshes, its picture from the sun, its block and its draws' own (`carried.rs`).
     pub(crate) fn hands(&mut self, from: &Ship) {
         if from.sun.is_some() {
             (self.meshes, self.sun, self.aboard) = (from.meshes.clone(), from.sun.clone(), from.aboard.clone());
+            self.slots.extend(from.slots.iter().skip(self.slots.len()).cloned());
+            self.owed.clear();
+            self.owed.extend(from.groups.keys().filter(|k| !self.groups.contains_key(*k)));
         }
     }
     fn laid(&self, p: &mut wgpu::RenderPass<'_>, d: &Drawn) {
@@ -185,6 +192,7 @@ impl crate::scene::Scene {
         let made = match (self.programs.own.get(program), self.programs.binds.get(program)) {
             (Some(layout), Some(binds)) => {
                 let source = Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] };
+                self.ship.holds.entry(program).or_insert_with(|| source.holds(binds, BLOCK));
                 source.group(device, program, layout, binds).map(|g| (g, binds.iter().any(|b| b.what == What::Draw)))
             }
             _ => Err(format!("{program}: no such program")),
@@ -195,10 +203,39 @@ impl crate::scene::Scene {
         self.ship.groups.insert((program, slot), made?);
         Ok(())
     }
-    /// All of them made again: a picture they read is another (the sun's, made after its first draws are listed).
+    /// Those made again that hold what is another now (the sun's picture, made after its first draws are listed).
     pub(crate) fn ship_regrouped(&mut self, device: &wgpu::Device) -> Result<(), String> {
-        let all: Vec<_> = self.ship.groups.keys().copied().collect();
+        let mut all: Vec<_> = self.ship.groups.keys().copied().collect();
+        all.sort_unstable();
+        let source = Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] };
+        let (mut of, mut same) = ("", false);
+        let holds = &mut self.ship.holds;
+        all.retain(|&(program, _)| {
+            if program != of {
+                let now = self.programs.binds.get(program).map(|b| source.holds(b, BLOCK));
+                (of, same) = (program, now.as_ref().is_some_and(|h| holds.get(program) == Some(h)));
+                if let Some(h) = now {
+                    holds.insert(program, h);
+                }
+            }
+            !same
+        });
         all.into_iter().try_for_each(|of| self.ship_grouped(device, of))
+    }
+    /// Some of the draws it had in the scene that hands it over got ready here, `most` a frame: made in the first frame over another world, they took 17 ms
+    /// of it (2026-12-26). True: none is left.
+    pub fn ship_ahead(&mut self, device: &wgpu::Device, most: usize) -> Result<bool, String> {
+        for _ in 0..most {
+            let Some(of) = self.ship.owed.pop() else { return Ok(true) };
+            if of.1 < self.ship.slots.len() && !self.ship.groups.contains_key(&of) {
+                self.ship_grouped(device, of)?;
+            }
+        }
+        Ok(self.ship.owed.is_empty())
+    }
+    /// Whether some are left to be got ready so.
+    pub fn ship_owes(&self) -> bool {
+        !self.ship.owed.is_empty()
     }
     /// What was drawn into its own picture from the sun (`clear`: that picture emptied first), or into the sun's near map, sent to the card.
     pub fn ship_sent(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), onto: Onto, clear: bool) {

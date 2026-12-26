@@ -44,7 +44,7 @@ What one sees on a trip through the gate: today's trip moment by moment (the las
 
 **Door**: `sim::trip`: `Trip` (`new`, `expect`, `ready`, `step`, `view`, `state`, `over`, `seed`, `bands`, `bends`), `View` (`from_within`), `Lines`, `LINES`, `WORMHOLE`, `seed_of`, `bands_of`; `sim::trip::told`: `Room`, `draw`, `white`, `tube`, `Step`, `Drawn`; `rules::galaxy::Galaxy::wormhole_way`; `draw::trip`: `put`, `Onto`, `Shape`, `Scene::trip_put`, `Scene::trip_from` (taken over by the scene of the world there, with no seam), `trip_has`, `trip_begun`, `trip_ways`, `trip_walled`, `trip_left`, `trip_drawn`, `trip_covers`, `trip_white`; `WormholeParams::values`; `desk::tunnelled`: `Tunnelled` (`new`, `with` (other numbers than the game's, a world that takes so long, less motion: an editor's), its `numbers` and `lines`, `between`, `ready`, `begin`, `beat`; `trip` and `goes_to`, its trip taken to another moment, [the Wormhole Viewer](the-wormhole-viewer.md)'s; for its sound: `riding`, `passes`, `seed`), `Shows`.
 
-Door sum: `d4214a75`
+Door sum: `ba879265`
 
 ## In and out
 

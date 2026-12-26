@@ -117,6 +117,32 @@ impl<'a> Source<'a> {
         resource.map(|resource| wgpu::BindGroupEntry { binding: b.at, resource }).ok_or_else(|| format!("{label}: {} is not there", b.name))
     }
 }
+/// What a group holds on the card, thing by thing, by which it is known whether one made again would be another.
+#[derive(Clone, PartialEq)]
+pub struct Holds(Vec<(Bind, Thing)>);
+#[derive(Clone, PartialEq)]
+enum Thing {
+    Numbers(wgpu::Buffer),
+    Picture(wgpu::TextureView),
+    /// (A sampler: a scene's never change.)
+    Other,
+}
+impl Source<'_> {
+    /// What a group of these would hold, but the block `but`, its draw's own.
+    pub fn holds(&self, binds: &[Bind], but: &str) -> Holds {
+        let list = |b: &Bind| match made_by_a_pass(b.name) {
+            Some(r) if matches!(b.what, What::List(_)) => self.pictures.and_then(|p| p.lists.get(&r)),
+            _ => self.numbers(b.name),
+        };
+        let thing = |b: &Bind| match b.what {
+            What::Numbers | What::List(_) => list(b).cloned().map(Thing::Numbers),
+            What::Draw => self.draws.cloned().map(Thing::Numbers),
+            What::Picture(..) => self.view(b.name).cloned().map(Thing::Picture),
+            What::Sampler(_) => None,
+        };
+        Holds(binds.iter().filter(|b| b.name != but).map(|b| (*b, thing(b).unwrap_or(Thing::Other))).collect())
+    }
+}
 /// The most bound in a group whose entries are laid out in place.
 const BOUND: usize = 48;
 

@@ -70,29 +70,10 @@ pub const LATELY_MS: i64 = 30_000;
 pub const FREE_GB: f32 = 12.0;
 pub const REST: i64 = 8;
 pub const UNKNOWN: i64 = 26;
-/// So many jobs that build Rust run at once (scripts/turnRest.mjs, as the two below): a third waits, and what else there is takes the place.
-pub const BUILDS: usize = 2;
-/// Whether a job builds Rust: one that runs, by the step it is at; else by what its scripts say, a short one apart.
-pub fn compiles(t: &Ticket) -> bool {
-    let builds = |kind: &str| kind == "build" || kind == "check";
-    match t.steps.last() {
-        _ if t.timing || t.kept => false,
-        Some(at) if t.started.is_some() => builds(&at.kind),
-        _ => !t.brief && t.plan.iter().any(|k| builds(k)),
-    }
-}
 /// Whether it is marked heavy: it builds, or has, whatever it is at now, or its mark would come and go.
 pub fn heavy(t: &Ticket) -> bool {
     let builds = |kind: &str| kind == "build" || kind == "check";
     !(t.timing || t.play || t.kept) && (t.steps.iter().any(|s| builds(&s.kind)) || !t.brief && t.plan.iter().any(|k| builds(k)))
-}
-/// Whether it waits while two others build: not where the owner put it first by hand, nor for a merge of this app.
-fn builds(t: &Ticket) -> bool {
-    compiles(t) && t.put.is_none() && !t.first
-}
-/// Whether nothing more that builds may start beside those that run.
-pub fn building(running: &[Ticket]) -> bool {
-    running.iter().filter(|t| compiles(t)).count() >= BUILDS
 }
 pub fn plays(t: &Ticket) -> bool {
     t.kind == "pictures" || t.kind == OPENS
@@ -389,14 +370,8 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode
     }
     slots.resize(slots.len().max(most), Some(now));
     // When each of those that run the game should be over: with as many as may, another starts after the first of them only.
-    // So for those that build.
-    let pool = |of: Vec<&Ticket>, most: usize| {
-        let mut all: Vec<Option<i64>> = of.into_iter().map(|t| over(done, t, now)).collect();
-        all.resize(all.len().max(most), Some(now));
-        all
-    };
-    let mut played = pool(games(running).collect(), mode.games());
-    let mut built = pool(running.iter().filter(|t| compiles(t)).collect(), BUILDS);
+    let mut played: Vec<Option<i64>> = games(running).map(|t| over(done, t, now)).collect();
+    played.resize(played.len().max(mode.games()), Some(now));
     // When each is over, for those that wait for it.
     let mut ends: Vec<(&Ticket, Option<i64>)> = running.iter().map(|t| (t, over(done, t, now))).collect();
     let mut one = |t: &Ticket, after: Option<i64>| {
@@ -413,17 +388,13 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode
         let soonest = |of: &[Option<i64>]| (0..of.len()).filter(|k| of[*k].is_some()).min_by_key(|k| of[*k]);
         let first = soonest(&slots)?;
         let game = if plays(t) { Some(soonest(&played)?) } else { None };
-        let build = if builds(t) { Some(soonest(&built)?) } else { None };
-        let free = [slots[first], game.and_then(|g| played[g]), build.and_then(|b| built[b])].into_iter().flatten().max();
+        let free = [slots[first], game.and_then(|g| played[g])].into_iter().flatten().max();
         let start = free.zip(after).map(|(a, b)| a.max(b));
         // (Held back, it takes the turn that is free last before it starts: one free sooner is another's.)
         let k = (0..slots.len()).filter(|k| slots[*k].is_some() && slots[*k] <= start).max_by_key(|k| slots[*k]).unwrap_or(first);
         slots[k] = start.zip(long).map(|(s, l)| s + l);
         if let Some(g) = game {
             played[g] = slots[k];
-        }
-        if let Some(b) = build {
-            built[b] = slots[k];
         }
         start
     };

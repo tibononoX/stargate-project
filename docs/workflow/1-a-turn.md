@@ -18,7 +18,7 @@ A build, a test run, a run of pictures, a full check:
 - **What the computer did meanwhile** is written with each turn that ends (`load` in `done.jsonl`, `scripts/turnLoad.mjs`): the processor's mean and height, the same with no other
   turn beside, the memory left, the graphics card, and how long somebody waited while the processor was under 60 %.
 - **A third job** (the owner, 2026-12-24: "make turns more dynamic to have computer loaded more often on average") starts beside two while the processor, by its last half
-  minute and what such a job takes, stays under the mode's limit (in Normal there is none). It is none that builds Rust while two others do (part 11, W4; by your script's words, one told a minute or less apart). Nothing to do for it. From the day's 880 turns: 88 h waited for 35 h of work, 42 % of it for the one copy then allowed.
+  minute and what such a job takes, stays under the mode's limit (in Normal there is none). Nothing to do for it. From the day's 880 turns: 88 h waited for 35 h of work, 42 % of it for the one copy then allowed.
 - **Short jobs first** (the owner's yes, 2026-12-24): one told a minute or less goes before the longer ones, until one of those has waited 15 minutes. By what you tell in `--for`, put right by
   how your last ones turned out: told a minute and taking four, they are short no more. That morning 89 turns under a minute had run 51 minutes and waited 8 hours.
 - **Three modes** (the same day: "there'll be 3 modes "Slow, normal, full" to cap how much the sessions can use from the computer"), which the owner picks beside the pause, theirs alone
