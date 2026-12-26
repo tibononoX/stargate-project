@@ -201,6 +201,38 @@ mod tests {
         assert_eq!(look.dome, forms::dhd::look::DomeLight::Lit, "its dome is lit");
     }
 
+    /// An address dialled lights its chevrons one after another, none twice and none gone out; at the end its wormhole.
+    #[test]
+    fn a_dialling_lights_its_chevrons_one_by_one() {
+        use sim::dhd_use::Spot;
+        let mut d = Dialled::new(3000, None);
+        let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(d.machine.planet(HERE).expect("here is in its book").poo, None));
+        let mut look = forms::dhd::look::look_of(&keys, None, "");
+        // (Its keys pressed one after another, then its dome.)
+        d.pick(HERE + 1);
+        let glyphs: Vec<_> = d.sequence().chars().filter_map(|c| keys.iter().position(|k| rules::glyphs::glyph_by_id(k.glyph.id).is_some_and(|g| g.letter == c))).collect();
+        assert_eq!(glyphs.len(), 7, "an address and the point of origin here");
+        let mut parts = glyphs.into_iter().map(Spot::Key).chain([Spot::Dome]);
+        let mut lit = vec![0];
+        for k in 0..6000 {
+            let now = 1.0e9 + f64::from(k) * 16.0;
+            if k % 100 == 1
+                && let Some(part) = parts.next()
+            {
+                d.press_part(part, &keys, now);
+            }
+            let doing = d.beat(&keys, now, &mut look);
+            if doing.lit != lit[lit.len() - 1] {
+                lit.push(doing.lit);
+            }
+            if d.moves.is_some_and(|m| m.wormhole.is_some()) {
+                break;
+            }
+        }
+        assert!(d.moves.is_some_and(|m| m.wormhole.is_some()), "its wormhole is open");
+        assert!(lit.len() >= 7 && lit.windows(2).all(|w| w[1] == w[0] + 1), "lit one after another: {lit:?}");
+    }
+
     /// He who came through is out: the gate shuts behind him by itself some seconds on, at both ends, not before, nor while he is on his way or stays close to it; the time
     /// up, it shuts as he leaves. One opened by another stays.
     #[test]

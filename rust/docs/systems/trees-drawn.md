@@ -91,7 +91,6 @@ A level more: a slot of `Trees.made` and a `Run`'s word. Another thing drawn by 
 ## What must hold
 
 - From high up less of the ground is within reach, from higher than the reach none: `from_high_up_less_ground_is_within_reach`; a tile let go leaves its move's place to the next: `places_are_used_again`.
-- With no tree put, the frame is the land's as before: `whole_worlds_are_drawn_as_today` (in `desk`: `Flown.bare`, since the far trees show in its views).
 - A beat of the forest asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory` (in `desk`).
 
 ## Why so

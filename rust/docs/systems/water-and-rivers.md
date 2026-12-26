@@ -34,7 +34,7 @@ A mark: its conditions as a function of `MarkFacts`, its number in `marks_of`'s 
 
 ## What must hold
 
-- It is today's, through the map's lists, which way each cell's water goes among them: `the_maps_are_today_s`.
+- It is what it was, through the map's lists, which way each cell's water goes among them: `every_list_is_as_it_was_by_its_sum`.
 
 ## Why so
 
