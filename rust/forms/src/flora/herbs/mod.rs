@@ -111,6 +111,17 @@ impl Form {
     pub fn ranges(self) -> &'static Ranges {
         &RANGES[self as usize]
     }
+    /// How smooth a skin of wax its leaves have, 0 to 1, as a tree's (`Leaf::waxed`).
+    pub fn waxed(self) -> f64 {
+        match self {
+            Form::Paddles | Form::Hearts | Form::Pads => 0.85,
+            Form::Tongue => 0.7,
+            Form::Rosette => 0.4,
+            Form::Swords | Form::Creeper => 0.3,
+            Form::Vase | Form::Shuttlecock | Form::TallHerb => 0.12,
+            _ => 0.0,
+        }
+    }
     /// Whether it is made of the grass of its place.
     pub fn grassy(self) -> bool {
         matches!(self, Form::Tuft | Form::Tussock | Form::Cotton | Form::Feather | Form::Hummock)
@@ -165,7 +176,7 @@ impl Home {
             Home::Cold => &[(20, &[Cushion]), (19, &[Lichen]), (14, &[Cup, Daisy]), (29, &[Cotton]), (31, &[Hummock]), (21, &[Bell, Spire]), (15, &[Globe]), (33, &[TallHerb]), (16, &[Daisy, Umbel]), (25, &[Tussock]), (13, &[Tuft])],
             Home::Desert => &[(25, &[Tussock]), (20, &[Rosette]), (19, &[Lichen])],
             Home::Jungle => &[(26, &[Paddles]), (27, &[Hearts]), (10, &[Vase, Tongue])],
-            Home::Wet => &[(38, &[Reed, Plume]), (37, &[Pads]), (41, &[Swords, Rushes]), (39, &[Clubs]), (10, &[Horsetail, Shuttlecock]), (40, &[Mops])],
+            Home::Wet => &[(38, &[Reed, Plume]), (37, &[Pads]), (41, &[Swords, Rushes]), (39, &[Clubs]), (10, &[Horsetail, Shuttlecock]), (40, &[Mops]), (42, &[Knees])],
             Home::Salt => &[(36, &[Candles])],
             Home::Mangrove => &[(42, &[Pencils, Knees])],
         }
@@ -303,6 +314,8 @@ pub struct Herb {
     pub year: LeafYear,
     pub skin: V3,
     pub bloom: V3,
+    /// How steady its place's year is (`TreePlace::steady`): some of its flowers are always open there.
+    pub steady: f64,
     pub ranges: Ranges,
     pub tall: f64,
     pub scale: f64,
@@ -411,7 +424,7 @@ impl Herb {
         let mut c = Stream::new(seed, CUT);
         let cut = [f.cut.pairs, f.cut.widest, f.cut.foot, f.cut.deep, f.cut.stalk, f.cut.again].map(|r| c.between(r[0], r[1]));
         let here = YearHere::of(place);
-        let habit = if f.end == End::Keeps { Habit::Keeps } else { Asks::of(place).habit(s.share()) };
+        let habit = if f.end == End::Keeps { Habit::Keeps } else { Asks::of(place).dies_back(s.share()) };
         let year = LeafYear::of(&here, habit, 2.0 * s.share() - 1.0);
         let mut greens = Stream::new(seed, GREENS);
         let hue = greens.share();
@@ -450,6 +463,7 @@ impl Herb {
             year,
             skin,
             bloom,
+            steady: place.steady(),
             ranges: *f,
             tall: 0.0,
             scale: 1.0,
@@ -470,6 +484,10 @@ impl Herb {
         self.sized = [0.7 * self.tall, 0.3 * self.tall];
         self.ball = super::cacti::ball_from(&[&p.full], self.scale);
         self.mean = if self.skinned() { mul(self.skin, 0.95) } else { mean_leaf(&p.full) };
+    }
+    /// Whether it is low domes on the ground, that lie as it slopes: moss, lichen, a cushion.
+    pub fn heaped(&self) -> bool {
+        matches!(self.form, Form::Moss | Form::Lichen | Form::Cushion)
     }
     /// Whether it is a skin alone, no leaves: moss, lichen, a cushion, an earth hummock, breathing roots.
     fn skinned(&self) -> bool {
@@ -517,7 +535,8 @@ impl Herb {
             let off = ((phase - at + 0.5).rem_euclid(1.0) - 0.5).abs() / half;
             if off < 1.0 { 0.5 + 0.5 * cos(0.5 * TAU * off) } else { 0.0 }
         };
-        [hump(self.ranges.flowers.at, 0.16), hump(self.ranges.flowers.at + 0.24, 0.24)]
+        let some = 0.3 * self.steady;
+        [hump(self.ranges.flowers.at, 0.16).max(some), hump(self.ranges.flowers.at + 0.24, 0.24).max(some)]
     }
     /// Its look at `phase` of its year (0 its spring's equinox): its leaves as a tree's of its habit, fallen or standing dead at its end, its flowers.
     pub fn look(&self, phase: f64) -> LookNow {
