@@ -47,6 +47,15 @@ it hardly knows its rivers. ER3 is needed too: our deltas are nearly three times
 
 ### ER1. The land graded to its great rivers
 
+**Settled with World - Rivers and lakes on 2026-12-26** (read in the code by it, not tried). Its RW2 is `d0c8c527f`, handed to be merged; it says when it is in.
+
+- **Where**: after `raise` and before `Cut`, as below. `water_of` is not run again there, so: no cell goes under the one its water goes to (`w.next(c)`, else `w.into[c]`), since a dip across a river pulls down all of it below; a lake's own cells are left, and no land beside a lake goes
+  under its level (this in place of point 4's lake that comes down with its outlet); no land crosses the sea's level; `water.ground` is changed with `cells`, the cell cooled as `cooler` does, `summer` taken after.
+- **Beds follow by themselves**: `tiles/beds.rs` asks the finished tile's rule and brings a bed to 4 m under its land, never up; `bareAt` calls `laidAt`, which may be ours for ER2.
+- **Its checks**: `rivers <threads> <world> 60` on 3000 and 66 ("stretches that come back up by over 0.5 m": 0 of 96 and 0 of 80 now), `rivers <threads> 3000 3000 lakes`; `--test rivers --test closed_lakes`, which see what the walk does not. Kept answers made again: map, numbers, place, sky_hours, levels;
+  `tests/shallows.rs` has a fixed shore on world 53 that may have to move.
+- **Its files next**: RW6 `map/valleys.rs` and tile.wgsl `filledAt` (it tells us before), RW7 `map/shapes.rs`, RW8 `map/water.rs`. We tell it before ER3 touches `map/shapes.rs`.
+
 - **The rule**, one sum more up the rivers, in the order `cut` goes (from the mouths):
   1. `G`, the falling line: the sea's level or the lake's a river ends in, then `G = G(next) + ks × A^-0.45 × length`, `ks` and `A` as `cut` has them [C].
   2. `X`, how far a cut has to travel: `X = X(next) + length / A^0.45` (m^0.1). 1,000 km of a river draining 100,000 km² is 11; 100 km more up a branch draining 1,000 km², 9 more [sum].
