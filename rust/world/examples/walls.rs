@@ -14,18 +14,9 @@ const STEP: f64 = 4.0;
 const TALL: f64 = 2.0;
 const WITHIN: f64 = 0.25;
 
-fn main() -> Result<(), Box<dyn Error>> {
-    let said: Vec<f64> = std::env::args().skip(1).map(|a| a.parse()).collect::<Result<_, _>>()?;
-    let [threads, seed, rest @ ..] = &said[..] else { return Err("how many threads, which world: see the top of rust/world/examples/walls.rs".into()) };
-    let seed = *seed as u32;
-    let pool = Pool::new(*threads as usize);
-    let mut worlds = Worlds::new(1, 256, pool.threads());
-    let id = worlds.ask(Which::gate(seed), Need::Ahead, &pool).ok_or("no such world")?;
-    while !worlds.get(id).is_some_and(|w| w.ready()) {
-        worlds.beat(&[], &pool);
-        std::thread::sleep(Duration::from_millis(1));
-    }
-    let (places, side, apart) = match rest {
+/// Where to look, as it was asked: its places' middles (the ways to them on the map), how wide each is and how far apart its lines, m.
+fn asked(seed: u32, rest: &[f64]) -> Result<(Vec<V3>, f64, f64), &'static str> {
+    Ok(match rest {
         [lat, lon, side, apart] => (vec![way_on_planet(seed, *lat, *lon)], *side, *apart),
         [many, ..] => {
             // (A sunflower's places round the ball, those at sea or under a lake let go.)
@@ -37,8 +28,22 @@ fn main() -> Result<(), Box<dyn Error>> {
             };
             ((0..n as usize).map(at).collect(), 2000.0, 400.0)
         }
-        [] => return Err("where: see the top of rust/world/examples/walls.rs".into()),
-    };
+        [] => return Err("where: see the top of rust/world/examples/walls.rs"),
+    })
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let said: Vec<f64> = std::env::args().skip(1).map(|a| a.parse()).collect::<Result<_, _>>()?;
+    let [threads, seed, rest @ ..] = &said[..] else { return Err("how many threads, which world: see the top of rust/world/examples/walls.rs".into()) };
+    let seed = *seed as u32;
+    let pool = Pool::new(*threads as usize);
+    let mut worlds = Worlds::new(1, 256, pool.threads());
+    let id = worlds.ask(Which::gate(seed), Need::Ahead, &pool).ok_or("no such world")?;
+    while !worlds.get(id).is_some_and(|w| w.ready()) {
+        worlds.beat(&[], &pool);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let (places, side, apart) = asked(seed, rest)?;
     let mut ground = Ground::new(96);
     let radius = worlds.get(id).and_then(|w| w.placed()).map_or(6.0e6, |p| f64::from(p.numbers.R_));
     let (mut points, mut walls, mut cracks, mut land) = (0u64, 0, 0, 0);
