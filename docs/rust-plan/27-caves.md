@@ -130,7 +130,7 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 ### C9. The other kinds, one whole at a time
 
 1. **Limestone**: a low tube to a chamber 15 to 40 m wide, a hole in its roof in one of three; drips of stone from roof and floor in pairs, on wet warm worlds alone; a stream's trench. In wet land with life, on a limestone world.
-2. **Sea**: a wedge into a cliff, its floor under the water at its mouth. The sea is level, so it runs in by itself; its waves inside are the risk.
+2. **Sea** (cliffs are Game - Rust conversion's, page 41 of the ground, not in here yet: a mouth in one is talked over with it when it is there): a wedge into a cliff, its floor under the water at its mouth. The sea is level, so it runs in by itself; its waves inside are the risk.
 3. **Ice**: blue by what the light goes through; under glaciers' tongues. After the ice's own look is settled.
 
 ### C10. Arches and rock shelters
