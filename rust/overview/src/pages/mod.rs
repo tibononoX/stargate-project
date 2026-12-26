@@ -105,6 +105,8 @@ pub enum Asked {
     Seen(bool),
     /// The sessions' open copies heard while one's window has the focus, or not.
     Heard(bool),
+    /// What came in with that commit is hidden from the friends' page, or shown there again.
+    Hide(String, bool),
     /// How much of the computer they may take.
     Mode(crate::read::turns::Mode),
     /// A file or a picture, in the program Windows opens it with.
@@ -258,11 +260,12 @@ All is read from the plans' own pages, seconds after a session commits them, on 
         }
         Page::Game => {
             "The game you play, the branch rust-conversion.\n\n\
-What came in: the days from left to right, now at the right; the wheel goes back. A card is a finished piece merged into it: what it brings in white, what it changes under it. Lime: new since you last played, from the lime line on. A click opens it whole, one on its picture the picture.\n\n\
-The big number: the things new since then; it takes you to that line, a part's name beside it to those of that part alone.\n\n\
-Pictures: those its session showed you, or handed over with it. None was taken for this page; many pieces have none.\n\n\
-All work: the tools, the docs and small mends too. What is in it: what you can do or see today, new ones in lime.\n\n\
-On its way, at the foot: work not in the game yet; a click opens it. Waits to be merged: handed over by its session."
+What came in: the days from left to right; the wheel goes back. A card is a finished piece merged into it; a click opens it whole, one on its picture the picture.\n\n\
+Lime: new since you last played, from the lime line on. The big number counts it and takes you there; a part's name beside it, to that part alone.\n\n\
+Live: in the last build pushed, on the test site, up to the green line. To come: not in it yet; the amber number counts it and takes you to the line.\n\n\
+Pictures: those its session showed you or handed over; many pieces have none.\n\n\
+All work: the tools, the docs and small mends too. What is in it: what you can do or see today.\n\n\
+On its way, at the foot: work not in the game yet; a click opens it."
         }
         Page::Issues => {
             "The tickets you and the sessions open. A new one is told to the session you choose, or to the one that looks after them; so is what you say of it. Either of you can close it, and open it again.\n\n\
