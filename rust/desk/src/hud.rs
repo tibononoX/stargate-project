@@ -263,17 +263,6 @@ impl crate::flown::Flown {
     }
 }
 impl crate::flown::Flown {
-    /// The star where the eye sees it, right, up and ahead of it, and the cosine of how wide it is, once it is so wide that words are laid over it; over 1 else.
-    fn star_seen(&self) -> [f32; 4] {
-        let sun = &self.over.light.hour.sun;
-        if sun.radius < 0.05 || self.ship.as_ref().is_none_or(|s| s.flying.aloft.is_none()) {
-            return [0.0, 0.0, 0.0, 2.0];
-        }
-        let to = [sun.at[0], sun.at[1], -sun.at[2]];
-        let [x, y, z] = crate::dhd_hand::view_axes(&self.at).map(|a| dot(a, to) as f32);
-        // (Its third way is back.)
-        [x, y, -z, sun.radius.cos() as f32]
-    }
     /// How many marks its HUD laid this frame.
     pub fn hud_marks(&self) -> usize {
         self.hud.painter.marks.len()

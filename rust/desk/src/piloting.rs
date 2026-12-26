@@ -306,9 +306,7 @@ fn told(system: &rules::heavens::SkySystem, (h, time): (&rules::heavens::Heavens
     bodies.extend(h.suns.iter().enumerate().map(|(i, s)| space::Body { key: Which::Star(i as u8), id: system.stars().1.get(i).and_then(|b| id(*b)), at: scaled(s.way, s.far), radius: s.radius * s.far, mass: s.mass, sphere: 0.0 }));
     let stars = core::iter::once((Which::Sun, system.stars().0)).chain(h.suns.iter().enumerate().filter_map(|(i, _)| Some((Which::Star(i as u8), *system.stars().1.get(i)?))));
     for (key, body) in stars {
-        let b = &system.map.bodies[body];
-        if b.star.as_ref().is_some_and(|s| rules::dead::turns_in(s).is_none()) {
-            let [axis, face] = [b.axis, b.facing(time)].map(|v| h.axes.map(|a| v[0] * a[0] + v[1] * a[1] + v[2] * a[2]));
+        if let Some([axis, face]) = system.star_lies(body, h, time) {
             grounds.push((key, ground_frame_of(axis, face)));
         }
     }
