@@ -262,7 +262,7 @@ All is read from the plans' own pages, seconds after a session commits them, on 
             "The game you play, the branch rust-conversion.\n\n\
 What came in: the days from left to right; the wheel goes back. A card is a finished piece merged into it; a click opens it whole, one on its picture the picture.\n\n\
 Lime: new since you last played, from the lime line on. The big number counts it and takes you there; a part's name beside it, to that part alone.\n\n\
-Live: in the last build pushed, on the test site, up to the green line. To come: not in it yet; the amber number counts it and takes you to the line.\n\n\
+Live: in the last build pushed, on the test site, up to the green line. To come: not in it yet; the amber number, by the page's name too, counts it and takes you to the line.\n\n\
 Pictures: those its session showed you or handed over; many pieces have none.\n\n\
 All work: the tools, the docs and small mends too. What is in it: what you can do or see today.\n\n\
 On its way, at the foot: work not in the game yet; a click opens it."
@@ -393,6 +393,16 @@ fn keys(ui: &Ui, shown: &mut Shown) {
     });
 }
 
+/// What stands over a page's name, and why: tickets to look at; how much of the game is to come live (the owner, 2026-12-26: "Show a "+191" on the game tab title"); the plan, if it warns.
+pub fn mark(page: Page, v: &View) -> Option<(String, String)> {
+    match page {
+        Page::Issues => Some(v.counts.new).filter(|n| *n > 0).map(|n| (if n > 9 { "9+".into() } else { n.to_string() }, issues::news(v))),
+        Page::Game => v.tree.live.as_ref().filter(|l| l.to_come > 0).map(|l| (format!("+{}", l.to_come), format!("{} to come live: not in the build of {} yet", l.to_come, l.when))),
+        Page::Tokens => v.week.as_ref().filter(|w| w.warns()).map(|w| ("!".into(), format!("Your plan: {}", w.says))),
+        _ => None,
+    }
+}
+
 fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
     // (The row moves the window, as a title bar would: first, so what lies on it is pointed at before it.)
     let bar = ui.interact(r, ui.scope_id().with("bar"), Sense::click_and_drag());
@@ -420,14 +430,11 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
         };
         ui.painter().text(place.center(), Align2::CENTER_CENTER, name, look::strong(1.15), colour);
         // (Over its corner, in the room between two names: none moves as it comes and goes.)
-        if page == Page::Issues && v.counts.new > 0 {
-            let n = v.counts.new;
-            parts::badge(ui.painter(), pos2(place.right() - 0.45 * UNIT, place.top() + 0.3 * UNIT), &if n > 9 { "9+".into() } else { n.to_string() });
-            seen.clone().on_hover_ui(|ui| parts::tip(ui, &issues::news(v)));
-        }
-        if let Some(w) = v.week.as_ref().filter(|w| page == Page::Tokens && w.warns()) {
-            parts::badge(ui.painter(), pos2(place.right() - 0.45 * UNIT, place.top() + 0.3 * UNIT), "!");
-            seen.on_hover_ui(|ui| parts::tip(ui, &format!("Your plan: {}", w.says)));
+        if let Some((mark, why)) = mark(page, v) {
+            // (A long one in the middle of that room.)
+            let middle = if mark.len() > 2 { 0.0 } else { 0.45 };
+            parts::badge(ui.painter(), pos2(place.right() - middle * UNIT, place.top() + 0.1 * UNIT), &mark);
+            seen.on_hover_ui(|ui| parts::tip(ui, &why));
         }
         if on {
             ui.painter().rect_filled(

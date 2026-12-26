@@ -149,3 +149,21 @@ fn a_run_is_opened_from_the_summary_and_the_three_views_are_a_click_away() {
     buttons.dedup();
     assert_eq!(buttons, named(&[None, Some("Trends"), Some("Targets")]));
 }
+
+/// Over its page's name stands how much of the game is to come live, whole, as the page itself has it; nothing once all of it is.
+#[test]
+fn the_game_s_name_says_how_much_is_to_come_live() {
+    use overview::pages::{Page, mark};
+    use overview::view::branches::Live;
+    let mut v = All::made().view(NOW);
+    v.tree.live = Some(Live { when: "Thu 24 Dec".into(), to_come: 191, ..Live::default() });
+    let told = |v: &overview::view::View| mark(Page::Game, v);
+    assert_eq!(told(&v), Some(("+191".into(), "191 to come live: not in the build of Thu 24 Dec yet".into())));
+    v.tree.live = Some(Live::default());
+    assert_eq!(told(&v), None);
+    v.tree.live = None;
+    assert_eq!(told(&v), None);
+    v.counts.new = 12;
+    assert_eq!(mark(Page::Issues, &v).map(|m| m.0), Some("9+".into()));
+    assert_eq!(mark(Page::Plans, &v), None);
+}
