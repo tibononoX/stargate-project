@@ -1,4 +1,4 @@
-//! uses: bound, craters, kit, made/blocks, made/cover, made/fire, made/globe, made/look, made/pieces, made/sky, made/wetGround, runs, soils, treePlaces, world
+//! uses: bound, craters, forms, kit, made/blocks, made/cover, made/fire, made/globe, made/look, made/pieces, made/sky, made/wetGround, runs, soils, treePlaces, world
 
 // The ground at a place, `e` cells of the trees' lattice from its tile's middle: what one stands on, what lies on it, what grows there.
 struct Ground_ {
@@ -60,6 +60,7 @@ fn groundBy(e: vec2f, wide: f32) {
   let water: vec4f = lastWater;
   let map: vec4f = lastMap;
   let shape: vec3f = lastShape;
+  let form: vec2f = vec2f(formLow_, formHigh_);
   let tides: bool = seasOwn(-water.x, bed - fr.u_land.x + level_());
   let y: f32 = bed + level_();
   let above: f32 = overSea(y - fr.u_land.x, select(1.0, 0.0, seaHere_));
@@ -99,6 +100,7 @@ fn groundBy(e: vec2f, wide: f32) {
     let by: f32 = wide / 5.6;
     soft = 0.6 * (abs(choiceAt(stepTo(stepIn(e + vec2f(by, 0.0))), 0.0) - field) + abs(choiceAt(stepTo(stepIn(e + vec2f(0.0, by))), 0.0) - field)) + 0.002;
   }
+  formTold_ = form;
   coverWeights(moved.x, warm, warm - k.x, wets, growingWarmth(warm, k.x), dryOf(moved.y, k.z), k.y, 0.0, field, soft, above);
   fireAt(q, wide);
   groundAbove_ = above;
@@ -137,7 +139,8 @@ fn groundCovers(e: vec2f, wide: f32) {
   groundBy(e, wide);
   let most: f32 = ground_.cover.x;
   let water: vec4f = ground_.bed;
-  let thin: f32 = 0.2 + 0.8 * grownIn(groundGrows_.x, 0.0, groundGrows_.y, groundGrows_.z);
+  // (Hardly any on bare peat: cover.wgsl formBare_.)
+  let thin: f32 = (0.2 + 0.8 * grownIn(groundGrows_.x, 0.0, groundGrows_.y, groundGrows_.z)) * (1.0 - 0.95 * formBare_);
   var bare: bool = fireField_ > 0.0 && groundAbove_ > 0.0;
   if (!bare && isDry() <= 0.5 && water.y > -60.0) {
     let wet: bool = most >= 24.0 && most <= 29.0;

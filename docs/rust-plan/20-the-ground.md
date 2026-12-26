@@ -50,6 +50,8 @@ costs and trying to keep it low".
 | [37-hot-springs.md](20-the-ground/37-hot-springs.md) | **Researched on 2026-12-26**, the ninth of the eleven: what the game has and lacks, flint and lime kinds, pools on their own mounds, colours by the water's heat along its runs, terraces with no even levels, rules, what a first drawing must show |
 | [38-limestone-country.md](20-the-ground/38-limestone-country.md) | **Researched on 2026-12-26**, the tenth of the eleven: no streams, sinks in cool lands, cones and towers in hot ones, how many a km², why it belongs with Better land, rules, what a first drawing must show |
 | [39-burnt-ground.md](20-the-ground/39-burnt-ground.md) | **Researched on 2026-12-26**, the last of the eleven: a state and not a shape, what burns and what does not, its look by its years, how it ties to the woods' patches of age, rules, what a first drawing must show |
+| [40-the-land-from-high-up.md](20-the-ground/40-the-land-from-high-up.md) | **In hand, 2026-12-26**: the soft lumps on every ground seen from 300 m up to space gone, patches and a grain of its own for each in their place, the same all the way down |
+| [41-cliffs.md](20-the-ground/41-cliffs.md) | **Asked for on 2026-12-26, not begun**: rock cliffs in the direction of the ice walls: blocks set in and out, a broken lip, what fell at the foot, each by its stone; four steps, drawn first |
 | [render tricks 21](../render-tricks/13-where-things-meet-the-ground.md) | The techniques for it, each with its cost and whether it holds from near to far |
 
 ## In short

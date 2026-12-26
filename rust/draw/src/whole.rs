@@ -82,6 +82,10 @@ impl Scene {
     pub fn kept_ground(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).filter(|r| r.whole()).ok_or("its rings are not painted")?.read(device, queue, ring, which)
     }
+    /// Which of the near ground's rings are kept now, 0 the finest there is; ring k in layer k % `rings::RINGS`: for tests.
+    pub fn rings_kept(&self) -> std::ops::Range<usize> {
+        self.whole.as_ref().and_then(|w| w.rings.as_ref()).map_or(0..0, rings::Rings::kept)
+    }
     /// How many tiles of the near ground's rings were painted so far: for timings.
     pub fn tiles_painted(&self) -> usize {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).map_or(0, |r| r.painted)
@@ -162,6 +166,7 @@ impl Scene {
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));
         let Some(w) = &mut self.whole else { return false };
+        self.meadow.lies([m.frame.u_here.x, m.frame.u_here.y]);
         self.climbed |= m.frame.u_farAir.w > 0.5;
         let (shade, airs) = (&o.shade, &o.air_shade);
         if shade.draws && !w.shade.draw(queue, encoder, &self.programs, &self.groups.shared, &self.data, (&shade.quarters, &shade.see)) {
@@ -190,8 +195,8 @@ impl Scene {
         {
             let (data, triangles) = (&self.data, (self.given.index.len() / 2) as u32);
             let by = rings::By { queue, programs: &self.programs, shared: &self.groups.shared, data };
-            self.land_under.seen(m.frame.u_eyeFrame.map(|a| [a.v.x, a.v.y, a.v.z]));
-            let over = rings::Over { high: w.over.0, pixel: w.over.1, reach: f64::from(m.frame.u_nearGround.x) };
+            self.land_under.seen(m.frame.u_eyeFrame.map(|a| [a.v.x, a.v.y, a.v.z]), rings.reaches());
+            let over = rings::Over { high: w.over.0, pixel: w.over.1 };
             rings.beat(&by, encoder, ([f64::from(m.frame.u_eyeAt.x), f64::from(m.frame.u_eyeAt.z)], self.land_whole, self.land_clear), over, &self.land_under, |p, runs| {
                 p.set_vertex_buffer(0, data.grid.slice(..));
                 p.set_vertex_buffer(1, data.pieces.slice(..));

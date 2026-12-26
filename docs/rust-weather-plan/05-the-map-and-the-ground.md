@@ -1,7 +1,7 @@
 # 05. The weather map on the card, the ground's memory, and how the model is held true
 
-Part of [RUST_WEATHER_PLAN](../RUST_WEATHER_PLAN.md). The model of [part 04](04-the-model.md) as the card needs it, what it leaves on the ground, and its tests. Nothing here is built;
-costs are guesses until measured in the game's window.
+Part of [RUST_WEATHER_PLAN](../RUST_WEATHER_PLAN.md). The model of [part 04](04-the-model.md) as the card needs it, what it leaves on the ground, and its tests. The map is built since 2026-12-26 ([as built](#as-built)); of the rest nothing,
+its costs guesses until measured in the game's window.
 
 ## The weather map
 
@@ -42,6 +42,15 @@ begins. Ours covers the whole world, since it is seen whole from space.
   ahead, unseen, with its land (`Making::keep`), and the switch comes where both draw the same (the owner's rule of seamless travel).
 - **Its cost** (to measure): Red Dead Redemption 2's map of 512² over 32 km cost 0.04 ms on a PlayStation 4 [W74]; ours is some 1.5 million texels a whole make, a
   guessed 0.1 to 0.4 ms on the owner's card, cut into six slices: **under 0.1 ms a frame**; the windows' bands some 0.03 to 0.05 ms.
+
+### As built
+
+2026-12-26, weather 3a ([its page](../../rust/docs/systems/the-weathers-map.md)), where it differs from the above:
+
+- **Two hours held, not three**: a half is made anew as its hour ends, while the other stands alone. 143 MB at 512 a face; at 256 a quarter of that.
+- **Its windows are made whole anew**, not band by band: one costs no more than a face. The processor's cells come into them with weather 2c.
+- **What weather 2c makes is nought in it till then**: kinds, bases and tops, the anvil, what veils the air, the flashes.
+- Held to the processor's rule: 0.1 % of a cover apart in the mean, at its hour and half an hour on.
 
 ## What lies on the ground
 

@@ -104,7 +104,7 @@ fn main_() {
   {
     let nrm: vec3f = mesh;
     crownUp_ = clamp(look_.y, 0.0, 1.0);
-    basesAt(q_, nrm, off, px);
+    basesAt(q_, nrm, grassOff_(off), px);
     let wood: f32 = 0.0;
     if (off > fr.u_nearGround.x) {
       let far_: f32 = smoothstep(fr.u_nearGround.x, fr.u_nearGround.y, off);
@@ -258,6 +258,7 @@ fn fromG() {
     pieceWater_ = waterFrom(b.y);
   }
   v_climate = bitcast<vec2f>(b.zw);
+  pieceForm_ = formOf_(b.zw);
   let kz_: vec2f = unpack2x16float(c.y);
   v_k = vec3f(unpack2x16float(c.x), kz_.x);
   g_lie = vec3f(unpack2x16float(c.z), kz_.y);
@@ -314,8 +315,8 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
   floor_ = floorShare(stood_ * crownsC_, soil_);
-  let bare_: vec3f = soilC_ * select(bareTint(soilC_, stone_, bared_, saltK_, own_.y), vec3f(1.0), fr.u_groundOn > 0.5 && px < 2.58);
-  let open: vec3f = among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_);
+  let bare_: vec3f = soilC_ * mix(vec3f(1.0), bareTint(soilC_, stone_, bared_, saltK_, own_.y), select(1.0, paintedFar_(px), fr.u_groundOn > 0.5));
+  let open: vec3f = peated_(among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_));
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
   var c: vec3f = open;

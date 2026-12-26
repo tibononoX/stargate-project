@@ -10,11 +10,11 @@ The 2D game's weather ([WEATHER_PLAN](WEATHER_PLAN.md)) is the 2D game's own: no
 **Where it stands**: researched 2026-12-22 (the science, how games and papers do it, the engine as it is at `d99a6575`). Separate agents checked the research's figures
 against their sources, then reviewed the plan against the owner's rules, the code, itself and the soundness of its model; their corrections are in. The same day, on the owner's idea,
 the weather was tied to the climate map's averages and given a check against the Earth's records (parts 15 and 16), researched and checked the same way. Figures cited
-**[W…]** were read in their source; **[S]** only in a summary; **[M]** are from memory, unchecked (many in parts 02 and 03); **[D]** our own arithmetic. **Nothing
-built**: 18 phases, **some 50 to 85 h, a guess** ([part 12](rust-weather-plan/12-phases.md)); costs on the card are guesses until timed. **The owner answered its eighteen
+**[W…]** were read in their source; **[S]** only in a summary; **[M]** are from memory, unchecked (many in parts 02 and 03); **[D]** our own arithmetic. **Weather 1, 2a
+and 3a are built** (2026-12-26), of 18 phases, **some 50 to 85 h, a guess** ([part 12](rust-weather-plan/12-phases.md)); costs on the card are guesses until timed. **The owner answered its eighteen
 questions on 2026-12-22** ([part 13](rust-weather-plan/13-questions.md)). **Checked afresh on 2026-12-23** ([part 18](rust-weather-plan/18-the-check-of-2026-12-23.md)): the idea holds; its lows were too few, their fronts
 whirls and not commas, its hours and its order out of date. **The owner took the check's advice that day** ("Yes, take it"), and the parts hold it since: what one can see comes after the new light and the suns, the calculations
-could start earlier, a planet's weather is seen from orbit first, behind a switch, more lows with their shape set from pictures, old snow from the climate. **The line with the ground was drawn that day too** ([the ground's plan](rust-plan/20-the-ground.md)): the weather says what lies, as amounts; how each kind of ground looks under it is that plan's (parts 05, 08 and 12 say so). **No phase has begun**; each keeps its own OK.
+could start earlier, a planet's weather is seen from orbit first, behind a switch, more lows with their shape set from pictures, old snow from the climate. **The line with the ground was drawn that day too** ([the ground's plan](rust-plan/20-the-ground.md)): the weather says what lies, as amounts; how each kind of ground looks under it is that plan's (parts 05, 08 and 12 say so). **Begun on 2026-12-26**: the owner gave phases 1, 2a and 3a that day, one after the other, by a session of its own (World - Weather); every other phase keeps its own OK.
 
 **The index.** Part 01 binds every other; part 04 is the heart of it.
 

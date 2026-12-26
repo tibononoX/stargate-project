@@ -42,7 +42,9 @@ fn main_() {
   v_color = a_tone.xyz;
   v_seen = seenBy_(kind, above);
   // (Melting into its flat colour over the last half of how far they are drawn, as its ground takes it on (glTrial.ts basesAt): no line where they end.)
-  v_grain = 1.0 - smoothstep(0.5, 0.95, off / fr.u_grassReach);
+  // (From above as much by how high the eye is, as its ground: made/ground `grassOff_`; the same as it from some 445 m up, and drawn no more.)
+  v_grain = 1.0 - smoothstep(0.5, 0.95, max(off, 1.6 * to.y) / fr.u_grassReach);
+  v_fade *= 1.0 - smoothstep(0.96, 1.06, 1.6 * to.y / fr.u_grassReach);
   // (Its picture has a foot of 0.74 and a tip of 1.22 painted in it: what its sward makes of that, over it.)
   v_color *= mix(1.0, swardLit_(a_form.x, a_tone.w, a_corner.y) / mix(0.74, 1.22, a_corner.y), v_grain);
   v_card = vec3f(0.5 + 0.5 * a_corner.x * select(1.0, -1.0, fract(a_form.z * 29.3) < 0.5), a_corner.y, f32(kind * 32) + crd.u_picture + floor(fract(a_form.z * 13.7) * 8.0));

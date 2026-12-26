@@ -54,7 +54,7 @@ After the sky and the smoothing, `show` turns it over: rows are kept from the lo
 | what stands on the land, where it is the nearest | 0; the gate 2 | `colour`: no land there; the gate's lines, which keep to it and to the land beside it |
 
 
-**Past one's feet** (`feet.wgsl`, `no_feet.wgsl`), since 2026-12-24: the near ground's rings, its own colours, its relief in depth and the sun's near maps reach 294 m at most (1.25 times `u_nearGround`'s second),
+**Past one's feet** (`feet.wgsl`, `no_feet.wgsl`), since 2026-12-24: the near ground's relief in depth and the sun's near maps reach 294 m at most (1.25 times `u_nearGround`'s second; its rings are read farther since 2026-12-26, in both programs),
 and a program that holds them is slower on land that uses none of them. `sort` tells the near tiles that lie wholly past them (`FEET`, a little wider); their program is the same text with `atFeet()` false: 1.2 ms of 11.1 less
 from 400 m up, 0.4 of 8.2 from 200 m, the same picture to the bit. Until its own are made, the near kind's draws for them.
 

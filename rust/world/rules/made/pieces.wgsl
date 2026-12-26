@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, glaciers, iceOpens, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, sums, world
+//! uses: bound, forms, glaciers, iceOpens, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, sums, world
 
 // The coldest a point keeps its warmth as, °C: nothing is colder. (From -200 on, a moon whose ice begins colder than that had none of it near, all of it from
 // afar: 2026-12-25.)
@@ -39,11 +39,20 @@ fn heightOf(at: vec2i, k: f32) -> f32 {
 }
 
 fn slopesRaw(v: vec2u) -> vec4f {
-  return vec4f(f32(v.x & 65535u), f32(v.x >> 16u), f32(v.y & 65535u), f32(v.y >> 16u));
+  // (Its big forms' in 12 bits each, brought to the others' steps; how low and how high it lies by its own in the last eight: `formFrom_`.)
+  return vec4f(vec2f(f32(v.x & 65535u), f32(v.x >> 16u)), 16.007328 * vec2f(f32(v.y & 4095u), f32((v.y >> 12u) & 4095u)) - 15.008);
 }
 
 fn slopesFrom(raw: vec4f) -> vec4f {
   return raw * 0.00003051850947599719 - 1.000030518509476;
+}
+
+// How low and how high a point lies by its land's own forms (forms.wgsl), from the word its big slopes are in.
+fn formFrom_(v: u32) -> vec2f {
+  return vec2f(f32((v >> 24u) & 15u), f32(v >> 28u)) / 15.0;
+}
+fn formKept_() -> u32 {
+  return (u32(clamp(formLow_, 0.0, 1.0) * 15.0 + 0.5) << 24u) | (u32(clamp(formHigh_, 0.0, 1.0) * 15.0 + 0.5) << 28u);
 }
 
 fn cratersKept() -> bool {
@@ -360,7 +369,8 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   lastShape = shapeFrom(sum / 6.0, low);
   glacierDeep_ = sum / 6.0;
   shallowsLow_ = low;
-  mereAt(d, own, water, px, level, gate);
+  let year: vec4f = look_u_climate(mapWay, 0.0);
+  mereAt(d, own, water, px, level, gate, m.y, m.y + year.x);
   m += curve;
   lastMap = m + vec4f(fr.u_high, 0.0, 0.0, 0.0);
   let up: vec2f = vec2f(m.w * fr.u_land.y, ruggedHere(own, lastMap));
@@ -375,10 +385,14 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   // (Its relief kept to its mean on a valley's floor: docs/LAND_UP_CLOSE_PLAN.md phase 2, relief.ts floored.)
   // (Both less near its sea: relief.ts shored.)
   // (Its hills by its climate, its map's there: relief.ts FORMED.)
-  let year: vec4f = look_u_climate(mapWay, 0.0);
   formBy(lastMap.y, lastMap.z, year.y);
   gullyUp_ = d;
-  let relief: f32 = footed(reliefOf(own, up, held_, held_), mean_);
+  var rises: f32 = reliefOf(own, up, held_, held_);
+  // (Its climate's wets, and how level its forms leave its hills: forms.wgsl.)
+  let wets: f32 = lastMap.z / max(0.02, 0.02 * lastMap.y + year.y);
+  formsTold_(lastMap.y, lastMap.y + year.x, wets, dot(uphill_, uphill_), slopes_);
+  rises = mix(rises, mean_, formsLevel_());
+  let relief: f32 = footed(rises, mean_);
   // (Less of it by its own water, its rivers' plains and its salt flats none: nearWater.ts, land.ts shoredOver.)
   water = linedWater(water, m.x, fr.u_high);
   let banks: vec4f = banksAt(water, m.x, fr.u_high);
@@ -390,12 +404,23 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   // (Its finest bumps evened out round the gate; none at its sea's level: relief.ts BY_SEA.)
   let fine: f32 = fineOf(own, g);
   h += (fireThick_ + pooled(px)) * off_;
-  h += bumped(over) * mereBy_ * banks.w * even_ * (fr.u_fine + (fine - fr.u_fine) * smoothstep(20.0, 50.0, gate));
+  // (Its small bumps let be where its forms are, to their own mean: to the gate's own bump, all such land stood metres off, and an island of a small lake rose sheer from it, 2026-12-26.)
+  let plain: f32 = 1.0 - max(formsLevel_(), 0.6 * formsBy_.y);
+  h += bumped(over) * mereBy_ * banks.w * even_ * mix(fr.u_fine, FINE_MEAN_ + plain * (fine - FINE_MEAN_), smoothstep(20.0, 50.0, gate));
   // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostOf, peatOf, its map's
   // year, summer and rain, globe.ts yearOf; its relief's slopes as reliefOf left them.)
-  let wets: f32 = lastMap.z / max(0.02, 0.02 * lastMap.y + year.y);
   // (Cut into its ground alone, after its glaciers are laid by it: their ice had the same net of cracks over it.)
-  let cut: f32 = (frostOf(own, g, lastMap.y, lastMap.y + year.x) + peatOf(own, g, lastMap.y, lastMap.y + year.x, wets, slopes_)) * clamp(over / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);
+  let kept_: f32 = clamp(over / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);
+  var cut: f32 = 0.0;
+  formLow_ = 0.0;
+  formHigh_ = 0.0;
+  if (world_.ownForms_ > 0.0) {
+    cut = kept_ * formsOf_(own, d, g);
+    formLow_ *= kept_;
+    formHigh_ *= kept_;
+  } else {
+    cut = kept_ * (frostOf(own, g, lastMap.y, lastMap.y + year.x) + peatOf(own, g, lastMap.y, lastMap.y + year.x, wets, slopes_));
+  }
   // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
   h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);
   h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high, own) + cut;
@@ -474,6 +499,12 @@ fn slopeKept(s: vec2f) -> u32 {
   return u.x | (u.y << 16u);
 }
 
+// Its big forms' alone, in 12 bits each.
+fn slopeKeptBig_(s: vec2f) -> u32 {
+  let u: vec2u = vec2u(clamp(s, vec2f(-1.0), vec2f(1.0)) * 2047.0 + 2048.5);
+  return u.x | (u.y << 12u);
+}
+
 fn cratersPacked(high: f32, fresh: f32) -> u32 {
   return (u32(clamp(high, -32000.0, 32000.0) * 256.0 + 8388608.5) << 8u) | u32(clamp(fresh, 0.0, 1.0) * 255.0 + 0.5);
 }
@@ -483,7 +514,8 @@ fn slopeAt(t: vec2i, big: bool) -> u32 {
   let d: vec3f = normalize(fr.u_middle + stepOf(vec2f(t) * 0.5));
   n = normalize(n) * sign(dot(n, d));
   let e1: vec3f = normalize(fr.u_along - d * dot(d, fr.u_along));
-  return slopeKept(vec2f(dot(n, e1), dot(n, cross(d, e1))));
+  let s: vec2f = vec2f(dot(n, e1), dot(n, cross(d, e1)));
+  return select(slopeKept(s), slopeKeptBig_(s), big);
 }
 
 // What a point keeps besides its heights (terrain.ts KEPT): its warmth at the sea's level and its rain; a valley's floor, a ridge, a hollow's depth.

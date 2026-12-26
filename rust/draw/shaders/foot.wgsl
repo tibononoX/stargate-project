@@ -13,17 +13,22 @@ struct Foot_ {
   px: f32,
 }
 
-// The ground's own colour under a place of the chart, from the coarsest of its kept rings (12.5 cm a point: its ripples and its grit their mean); and how far
+// The ground's own colour under a place of the chart, from the coarsest of the rings kept on foot (12.5 cm a point: its ripples and its grit their mean); and how far
 // that is kept there, 0 to 1: none some 80 to 170 m from the eye, or not painted yet, the one going into the other over its last ten metres.
 fn groundKept_(p: vec2f) -> vec4f {
-  let held_: vec4f = rings.held[5];
-  let point_: f32 = rings.points[5].x;
+  // (From some 100 m up, none: a thing's foot is not seen from there.)
+  let k: i32 = 5 - i32(rings.first.y);
+  if (k < 3) {
+    return vec4f(0.0);
+  }
+  let held_: vec4f = rings.held[k];
+  let point_: f32 = rings.points[k].x;
   let in_: vec2f = min(p - held_.xy, held_.zw - p);
   let share_: f32 = clamp((min(in_.x, in_.y) - 2.0 * point_) / 10.0, 0.0, 1.0);
   if (point_ <= 0.0 || share_ <= 0.0) {
     return vec4f(0.0);
   }
-  let c: vec3f = textureSampleLevel(u_ringColour, paint, ringUv(5, p), 5, 0.0).xyz;
+  let c: vec3f = textureSampleLevel(u_ringColour, paint, ringUv(k, p), ringLayer_(k), 0.0).xyz;
   return vec4f(2.0 * c * c, share_);
 }
 

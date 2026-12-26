@@ -1,0 +1,271 @@
+//! uses: creeps, gullies, lattice, meres, relief, sheet, sums, world
+
+// The land's own forms, 5 to 200 m across, by its climate, its slope and its water (rust-plan/20-the-ground, part 18; their figures: parts 19 to 23). They stand in the place of
+// today's one net of frost and one of peat (made/relief.wgsl). Each tells how much higher it makes the land, and how low and wet, how high and dry a place lies by it: what its
+// covers go by (made/cover.wgsl `formed_`), so its paint, its grass, its stones and its snow all follow. What is too fine for whoever asks gives its mean instead, by the
+// climate and the slope alone (`formsMean_`): the far land has that, so nothing appears as one comes down.
+
+// How low and wet, how high and dry the place read last lies by its forms, 0 to 1 each.
+var<private> formLow_: f32 = 0.0;
+var<private> formHigh_: f32 = 0.0;
+// Whether the lake whose land it is has drained, 1 or 0 (thaw.wgsl).
+var<private> formFloor_: f32 = 0.0;
+// How much of a frozen plain the near ground's pixel is, for the share of its lakes its piece leaves out (meresPaint.wgsl).
+var<private> plainHere_: f32 = 0.0;
+
+// How much of each there is where its climate and its slope were told last (`formsTold_`): of a frozen plain, a moor, a mire of frozen mounds, a creeping hillside.
+var<private> formsBy_: vec4f = vec4f(0.0);
+
+// How much of a frozen plain a place is: its year's mean and its summer there, °C; its map's slope, squared (its hills it levels itself: `formsLevel_`).
+fn frozenPlain_(mean: f32, summer: f32, flat_: f32) -> f32 {
+  return world_.ownForms_ * (1.0 - smoothstep(-6.0, -3.0, mean)) * smoothstep(-2.0, 0.0, summer) * (1.0 - smoothstep(0.0012, 0.0064, flat_));
+}
+
+// How much of a moor of deep peat: where it is wet and cool all summer, never frozen through nor too cold for its moss, up to some 15 degrees steep. wets: how many times its dry edge it has of rain.
+fn moor_(mean: f32, summer: f32, wets: f32, steep: f32) -> f32 {
+  return smoothstep(1.5, 2.5, wets) * smoothstep(2.3, 3.3, summer) * (1.0 - smoothstep(9.0, 12.0, summer)) * smoothstep(-3.0, -1.0, mean) * (1.0 - smoothstep(0.04, 0.09, steep));
+}
+
+// All of them at a place. flat_: its map's slope, squared; steep: its hills' with it.
+fn formsTold_(mean: f32, summer: f32, wets: f32, flat_: f32, steep: f32) {
+  formsBy_ = vec4f(0.0);
+  if (world_.ownForms_ <= 0.0 || summer > 18.0 || summer < -2.0 || mean > 12.0) {
+    return;
+  }
+  let plain: f32 = frozenPlain_(mean, summer, flat_);
+  formsBy_ = vec4f(plain, moor_(mean, summer, wets, steep), mounded_(mean, summer, wets, flat_), (1.0 - plain) * creeping_(mean, summer, wets, steep));
+}
+
+// How low and how high a place is told, so much of it bare peat: as both at once, their sum over one by as much as is bare (`formed_`, made/cover.wgsl), however little there is.
+fn sidesTold_(low: f32, high: f32, bare: f32) -> vec2f {
+  return mix(vec2f(low, high), vec2f(0.5 + 0.5 * bare), smoothstep(0.0, 0.1, bare));
+}
+
+// How much its hills are levelled there: a frozen plain's by its ice and its lakes, a mire's by its peat; its small bumps, a moor's too.
+fn formsLevel_() -> f32 {
+  return max(0.85 * formsBy_.x, 0.8 * formsBy_.z);
+}
+
+// How low and how high the ground lies by its forms on the mean.
+fn formsMean_() -> vec2f {
+  return formsBy_.x * vec2f(0.10, 0.13) + formsBy_.y * vec2f(0.04, 0.0) + formsBy_.z * vec2f(0.34, 0.16) + formsBy_.w * vec2f(0.05, 0.03);
+}
+
+// Ground parted by frost into pieces of five or six sides, three cracks meeting: how far from the nearest crack, m; its own number, 0 to 1; its piece's; how far the next one is. Some cracks hardly
+// opened (by their number). `n`: how many cells to the sheet's.
+fn parted_(p: vec2f, n: i32, salt: i32) -> vec4f {
+  let g: vec2f = p * (f32(n) / SHEET_);
+  let o: vec2f = floor(g);
+  let c0: vec2i = sheetCell_.xy * n + vec2i(o);
+  let f: vec2f = g - o;
+  var at: vec2f = vec2f(0.0);
+  var own: vec2i = vec2i(0);
+  var its: vec4f = vec4f(0.0);
+  var best: f32 = 1e9;
+  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
+    let k: vec2i = vec2i(i % 3 - 1, i / 3 - 1);
+    let r: vec4f = sheetFour_(c0 + k, salt);
+    let m: vec2f = vec2f(k) + vec2f(0.25 + 0.5 * f32((c0.y + k.y) & 1), 0.5) + 0.52 * (r.xy - 0.5) - f;
+    let d: f32 = dot(m, m);
+    if (d < best) {
+      best = d;
+      at = m;
+      own = k;
+      its = r;
+    }
+  }
+  var d1: f32 = 1e9;
+  var d2: f32 = 1e9;
+  var who: f32 = 0.0;
+  var who2: f32 = 0.0;
+  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
+    if (i == 4) {
+      continue;
+    }
+    let k: vec2i = own + vec2i(i % 3 - 1, i / 3 - 1);
+    let r: vec4f = sheetFour_(c0 + k, salt);
+    let m: vec2f = vec2f(k) + vec2f(0.25 + 0.5 * f32((c0.y + k.y) & 1), 0.5) + 0.52 * (r.xy - 0.5) - f;
+    let a: f32 = fract(r.z + its.z);
+    let across: vec2f = m - at;
+    let d: f32 = 0.5 * dot(m + at, across) / length(across) * (SHEET_ / f32(n));
+    if (d < d1) {
+      d2 = d1;
+      who2 = who;
+      d1 = d;
+      who = a;
+    } else if (d < d2) {
+      d2 = d;
+      who2 = a;
+    }
+  }
+  // (Where two are as near, the mean of both: no step from one to the other.)
+  return vec4f(d1, mix(who, who2, 0.5 * (1.0 - smoothstep(0.0, 2.4, d2 - d1))), its.w, d2);
+}
+
+// The old dry plain: in patches of 100 to 600 m over a third of it, low domes with wide round troughs between; towards a patch's edge they narrow, lie shallower, and drop out one by one.
+// A drained lake's floor (floor_, how much of one) parted all over, more finely, half as deep.
+fn oldPlain_(p: vec2f, floor_: f32, px: f32) -> vec3f {
+  let field: vec2f = sheetSoft_(p, 4, 7102);
+  let patch_: f32 = smoothstep(0.52, 0.70, sheetField_(p, 4, 7101));
+  let there: f32 = max(patch_, 0.6 * floor_);
+  if (there <= 0.0) {
+    return vec3f(0.0);
+  }
+  let q: vec2f = p + 7.0 * (sheetSoft_(p, 20, 7103) - 0.5) + 2.4 * (sheetSoft_(p, 73, 7104) - 0.5);
+  let c: vec4f = parted_(q, 62, 7105);
+  let open_: f32 = 1.0 - smoothstep(0.25, 0.75, c.y + 1.1 * (1.0 - there) - 0.25);
+  // (No narrower than what draws it can hold, shallower for it by as much.)
+  let own: f32 = mix(1.0, 3.6, open_ * there) * mix(0.8, 1.25, field.y);
+  let wide: f32 = max(own, 1.5 * px);
+  let x: f32 = clamp(c.x / wide, 0.0, 1.0);
+  let cut: f32 = (1.0 - x * x) * (1.0 - x * x);
+  let meets: f32 = 1.0 - smoothstep(2.5, 6.5, c.w);
+  let deep: f32 = there * open_ * (0.62 + 0.4 * meets) * own / wide;
+  let dome: f32 = there * (1.0 - exp2_(-c.x / 3.1)) * (0.4 + 1.1 * c.z);
+  return vec3f(0.42 * dome - deep * cut, there * open_ * smoothstep(0.2, 0.75, cut) * own / wide, there * smoothstep(1.5, 5.5, c.x) * smoothstep(0.15, 0.8, c.z));
+}
+
+// A cut's section: how much of its depth it has so far from its middle, m; half as wide as that at its top and at its flat floor; its sides no narrower than what draws it can hold.
+fn sided_(off: f32, top: f32, floor_: f32, px: f32) -> f32 {
+  let side: f32 = max(top - floor_, 1.3 * px);
+  return clamp((0.5 * (top + floor_ + side) - off) / side, 0.0, 1.0);
+}
+
+// A moor's gullies in its peat, in worn fields over a third of it: each runs down into the next, a net of some 27 m that gathers as a stream's does; a head half a metre deep and 2 m wide, where
+// three have met some 2 m deep and 7 wide. Points strewn on the sheet, each running to whichever of its eight neighbours it falls to fastest, by the land's own slope and a broad swell of its own
+// (a moor lies all but level); where two are as steep, both, each less, so that nothing jumps as the slope turns. Flat floors, most of them grown over; black sides. .x how high, m;
+// .y how much of a floor; .z how much of a bare side: told as both low and high (made/cover.wgsl `formed_`).
+const HAGS_: i32 = 32;
+var<private> hagAt_: array<vec4f, 49>;
+// How much the point i runs to its neighbour n, the steepest of its falls told.
+fn hagRuns_(i: i32, n: i32, most: f32) -> f32 {
+  let fall: f32 = hagFall_(i, n);
+  return smoothstep(most - 0.012, most - 0.002, fall) * smoothstep(0.0, 0.006, fall);
+}
+fn hagFall_(i: i32, n: i32) -> f32 {
+  return (hagAt_[i].z - hagAt_[n].z) / max(length(hagAt_[i].xy - hagAt_[n].xy), 0.05);
+}
+fn hagSteepest_(i: i32) -> f32 {
+  var most: f32 = 0.0;
+  for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+    if (j != 4) {
+      most = max(most, hagFall_(i, i + (j / 3 - 1) * 7 + j % 3 - 1));
+    }
+  }
+  return most;
+}
+// The points round a place on the sheet's net, each its place in cells from the place's own cell, how high it lies (cells) and its number. up: how the land rises there, on the sheet.
+fn hagsRound_(c0: vec2i, up: vec2f) {
+  for (var i: i32 = 0; i < 49 + lattices.zero; i++) {
+    let k: vec2i = vec2i(i % 7 - 3, i / 7 - 3);
+    let r: vec4f = sheetFour_(c0 + k, 7113);
+    let at: vec2f = vec2f(k) + 0.5 + 0.62 * (r.xy - 0.5);
+    hagAt_[i] = vec4f(at, dot(up, at) + 0.035 * r.z, r.w);
+  }
+}
+
+fn hags_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
+  let some: f32 = smoothstep(0.46, 0.62, sheetField_(p, 2, 7111)) * (1.0 - lost(px, 9.0));
+  if (some <= 0.0) {
+    return vec3f(0.0);
+  }
+  let rises: vec3f = along_(slopeWay_);
+  let steep: f32 = length(rises);
+  let swell: vec3f = vec3f(sheetSoft_(p, 3, 7117).x, sheetSoft_(p + vec2f(12.0, 0.0), 3, 7117).x, sheetSoft_(p + vec2f(0.0, 12.0), 3, 7117).x);
+  let bent: vec2f = p + 7.0 * (sheetSoft_(p, 70, 7115) - 0.5) + 1.6 * (sheetSoft_(p, 330, 7116) - 0.5);
+  let up: vec2f = (sheetAt_(q + 8.0 * rises / max(steep, 1e-4), d) - p) * (steep / 8.0) + (9.0 / 12.0) * (swell.yz - swell.x);
+  let wide: f32 = SHEET_ / f32(HAGS_);
+  let g: vec2f = bent / wide;
+  let o: vec2f = floor(g);
+  let f: vec2f = g - o;
+  hagsRound_(sheetCell_.xy * HAGS_ + vec2i(o), up);
+  // (How many run into each: one in four begins none of its own.)
+  var into: array<f32, 49>;
+  for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
+    let me: i32 = (i / 5 + 1) * 7 + i % 5 + 1;
+    let most: f32 = hagSteepest_(me);
+    let begins: f32 = step(0.25, hagAt_[me].w);
+    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+      let n: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
+      if (j != 4) {
+        into[n] += begins * hagRuns_(me, n, most);
+      }
+    }
+  }
+  var deep: f32 = 0.0;
+  var floor_: f32 = 0.0;
+  var side: f32 = 0.0;
+  var near: f32 = 0.0;
+  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
+    let me: i32 = (i / 3 + 2) * 7 + i % 3 + 2;
+    let most: f32 = hagSteepest_(me);
+    let own: f32 = max(step(0.25, hagAt_[me].w), min(1.0, into[me]));
+    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+      let n: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
+      if (j == 4) {
+        continue;
+      }
+      let runs: f32 = some * own * hagRuns_(me, n, most);
+      let a: vec2f = hagAt_[me].xy;
+      let way: vec2f = hagAt_[n].xy - a;
+      let t: f32 = clamp(dot(f - a, way) / dot(way, way), 0.0, 1.0);
+      let off: f32 = length(f - a - t * way) * wide;
+      let met: f32 = smoothstep(0.0, 3.0, mix(into[me], max(into[n], 1.0), t));
+      // (No narrower than what draws it can hold, shallower for it by as much: a row of beads else.)
+      let wants_: f32 = mix(1.0, 3.4, met) * (0.4 + 0.6 * runs);
+      let half_: f32 = max(wants_, 1.4 * px);
+      let keeps_: f32 = wants_ / half_;
+      let cut: f32 = sided_(off, half_ + 0.5, 0.5 * half_, px);
+      deep = max(deep, runs * keeps_ * mix(0.6, 1.9, met) * cut);
+      floor_ = max(floor_, runs * keeps_ * smoothstep(0.75, 1.0, cut));
+      side = max(side, runs * keeps_ * (1.0 - abs(2.0 * cut - 1.0)));
+      near = max(near, runs * exp2_(-(off / 9.0) * (off / 9.0)));
+    }
+  }
+  // (Black peat on its floor too, over two thirds of it, moss and sedge on the rest: as drawn; all of it grown over, they were green strips.)
+  let bare: f32 = 0.95 * (1.0 - smoothstep(0.55, 0.68, 0.7 * sheetSoft_(p, 41, 7118).x + 0.3 * sheetSoft_(p, 170, 7119).x));
+  return vec3f(-deep - 0.3 * near, sidesTold_(floor_, 0.0, max(side * (1.0 - floor_), floor_ * bare)));
+}
+
+// How much higher they make the land there, m, as `formsTold_` has them. q: its step from its frame's middle; d: its way out; px: how far apart what draws it has its points, m.
+fn formsOf_(q: vec3f, d: vec3f, px: f32) -> f32 {
+  formLow_ = 0.0;
+  formHigh_ = 0.0;
+  let plain: f32 = formsBy_.x;
+  let moor: f32 = formsBy_.y;
+  let mound: f32 = formsBy_.z;
+  let creep: f32 = formsBy_.w;
+  if (plain + moor + mound + creep <= 0.0) {
+    return 0.0;
+  }
+  let on_: vec2f = formsMean_();
+  formLow_ = on_.x;
+  formHigh_ = on_.y;
+  let left_: f32 = 1.0 - lost(px, 16.5);
+  if (left_ <= 0.0) {
+    return 0.0;
+  }
+  let p: vec2f = sheetAt_(q, d);
+  let edge: f32 = smoothstep(100.0, 400.0, sheetEdge_);
+  var its: vec3f = vec3f(0.0);
+  if (plain > 0.0) {
+    let floor_: f32 = formFloor_ * mereHeld_ * smoothstep(0.0, 8.0, -mereOff_);
+    its = plain * oldPlain_(p, floor_, px);
+    its.y = max(its.y, 0.6 * floor_ * plain);
+    its.z *= 1.0 - floor_;
+  }
+  if (moor > 0.0) {
+    let cut: vec3f = moor * hags_(q, d, p, px);
+    its += cut;
+  }
+  if (mound > 0.0) {
+    its += mound * palsas_(p, px);
+  }
+  if (creep > 0.0) {
+    its += creep * tongues_(p, q, d, px);
+  }
+  its *= edge;
+  formLow_ = mix(formLow_, min(its.y, 1.0), left_);
+  formHigh_ = mix(formHigh_, min(its.z, 1.0), left_);
+  return left_ * its.x;
+}

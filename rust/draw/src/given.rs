@@ -114,7 +114,7 @@ impl Given {
             gate: as_far(&files.read("Gate_.bin")?),
             torch: block(files, "Torch_.bin")?,
             mounds: Box::new(block(files, "Mounds_.bin").unwrap_or_else(|_| Mounds_::zeroed())),
-            lattices: block(files, "Lattices.bin")?,
+            lattices: as_far(&files.read("Lattices.bin")?),
             lists: Vec::new(),
             pictures: Vec::new(),
             pieces: files.read("pieces.bin")?.chunks_exact(size_of::<Piece>()).map(bytemuck::pod_read_unaligned).collect(),

@@ -8,6 +8,9 @@ var<private> craterUnder_: f32 = 0.0;
 // How fresh its ground is there, 0 to 1 (relief.ts craterFresh): a young crater's bowl, ejecta and rays.
 var<private> craterFresh_: f32 = 0.0;
 
+// How low and wet, how high and dry a place lies by its land's own forms, set before its covers are chosen (forms.wgsl; each asker's own: none, a place that has none).
+var<private> formTold_: vec2f = vec2f(0.0);
+
 var<private> burnt_: f32 = 0.0;
 
 var<private> burntAsh_: f32 = 0.0;
@@ -50,6 +53,32 @@ fn craterNear(above: f32) -> bool {
 // Each cover's share of the spot (cover.ts coverWeights): summer, year and winter warmth so high, rain over the dry edge, the growing season's warmth,
 // what the driest month lacks (mm), how mountainous; the choosing field, -1 to 1; how soft its borders are (a pixel's worth of its margins).
 // (Its last, above: so high over its sea's level, m: a world without water's old high ground over its plains.)
+// What its land's own forms make of its covers: low, sedge and wet moss where dwarf shrubs were, those where bare polar ground was; high, frost's stones and thin dry growth.
+// (Low and high at once: a bare side of peat, no plants: formBare_.)
+var<private> formBare_: f32 = 0.0;
+// A ground's colour with the bare peat its forms leave there, near and far.
+// (Its colour written as all of the ground's are, for the eye.)
+const PEAT_: vec3f = vec3f(0.29, 0.215, 0.17);
+fn peated_(c: vec3f) -> vec3f { return mix(c, PEAT_, 0.9 * formBare_); }
+fn formed_() {
+  // (Its edge broken in patches as the covers' are, soils.wgsl `ragged_`: as its points told it, it lay in soft blots, 2026-12-26.)
+  // (Told so by `sidesTold_`, forms.wgsl.)
+  let both_: f32 = clamp(formTold_.x + formTold_.y - 1.0, 0.0, 1.0);
+  formBare_ = smoothstep(0.0, 0.1, both_) * smoothstep(0.1, 0.36, both_ + 0.3 * ragged_);
+  let low: f32 = 0.9 * max(formTold_.x - formTold_.y, 0.0) * (1.0 - formBare_);
+  let high: f32 = 0.55 * max(formTold_.y - formTold_.x, 0.0) * (1.0 - formBare_);
+  let wet: f32 = low * (cw2_ + cw19_);
+  let dry: f32 = high * (cw2_ + cw17_);
+  let green: f32 = low * cw17_;
+  cw2_ += green - low * cw2_ - high * cw2_;
+  cw19_ -= low * cw19_;
+  cw17_ -= green + high * cw17_;
+  cw26_ += wet;
+  // (Lichens and a moor's dry growth more than bare stones: pale spots all over a green plain else, on a world of pale rock.)
+  cw19_ += 0.7 * dry;
+  cw13_ += 0.3 * dry;
+}
+
 fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dry: f32, term: f32, belts: f32, field: f32, s_in: f32, above: f32) {
   var s = s_in;
   cw0_ = 0.0;
@@ -188,6 +217,10 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
   cw7_ += rest * dry_ * hot;
   cw6_ += rest * dry_ * (1.0 - hot);
   cw5_ += rest * (1.0 - dry_);
+  formBare_ = 0.0;
+  if (formTold_.x + formTold_.y > 0.0) {
+    formed_();
+  }
   // (What the world can have, kit.ts, worldGlsl.ts kit_ and oldSea_: no plants, their place badlands, frost-broken stone where cold; no water, no ice
   // but its caps, its ground by its past.)
   if (isBare() > 0.5) {

@@ -30,7 +30,7 @@ cloudy, rain or snow, storm or blizzard; fog, mist, dust and ash on waves of the
 - **Its clock is the 2D game's.** The rules' clock runs an Earth's day in 24 minutes (`EARTH_PACE` 60). Since 2026-12-23 desk goes through it a
   sixtieth as fast, so that an Earth's day takes a day (`sim::clock`, `desk/src/clocked.rs`; the owner, 2026-12-17: "1day on earth = real day on earth"); what is
   played, the gate and the gusts, goes by real seconds (`When::played`).
-- **Five winds that disagree**: the grass's constant `WIND = [1, 0, 0.2]` "while a world has no weather of its own yet" (`world/src/moment/meadow.rs`:10), its
+- **One wind since 2026-12-26** (weather 1: `world/rules/winds.wgsl`, [its page](../../rust/docs/systems/weather-and-ground.md)), read by what grows, the ear, the glint and the sea's waves, which had a sixth of its own; a tree's lasting bend (`bend.rs` `lee_of`) still goes by latitude. Before, **five winds that disagreed**: the grass's constant `WIND = [1, 0, 0.2]` "while a world has no weather of its own yet" (`world/src/moment/meadow.rs`:10), its
   gusts' phase `u_wind.w` the rules' clock in seconds (mod 100,000); the sound's way `seed % 360` (`desk/src/round.rs`:54-60); the climate's `Winds::at`, a
   way with no speed, used only while the map is made (`map/climate.rs`:368); the sea glint's own belts, 4, 6 and 10 m/s by latitude as on the Earth
   (`glintBy`, `world/rules/fromHigh.wgsl`:281-291); the rules' `wind_at`, unused. Trees did not sway when this was written; **since 2026-12-23 all that grows does**, by the grass's own `u_wind` ([plant maker 21](../plant-maker-plan/21-the-wind.md); (the check of 2026-12-23, [part 18](18-the-check-of-2026-12-23.md))); the near sea has no wind waves.

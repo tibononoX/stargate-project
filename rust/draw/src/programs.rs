@@ -124,13 +124,17 @@ pub(crate) struct Order {
     trust: Trust,
 }
 
+/// What the names of those begin with that no frame draws with (`weather_map.rs`).
+const APART: &str = "weather_";
+
 impl Programs {
     pub fn new(device: &wgpu::Device, kind: &str, near: bool, screen: wgpu::TextureFormat) -> Programs {
         let mine = |p: &&'static Program| {
             let mut parts = p.name.split('.');
             let base = parts.next().unwrap_or("");
             let other = parts.next().is_some_and(|w| w != kind && w.parse::<u32>().is_err());
-            !other && (near || base != "near")
+            // (The weather's map is made only by who asks for one.)
+            !other && (near || base != "near") && !base.starts_with(APART)
         };
         let slots: Vec<Slot> = made::PROGRAMS
             .iter()
@@ -313,6 +317,10 @@ impl Order {
     /// One that no frame's list has (`alone.rs`): it paints a picture as the ground's own layers are painted.
     pub(crate) fn painter(device: &wgpu::Device, name: &'static str, texts: Texts, layout: wgpu::PipelineLayout, own: Arc<[Bind]>, trust: &Trust) -> Order {
         Order { device: device.clone(), name, base: "paint", entry: "", texts, layout, own, tile: None, screen: crate::paint::FORMAT, trust: trust.clone() }
+    }
+    /// One that runs, of no frame's list either: its name and its entry. Its groups are its own, not those `dxil.rs` counts its registers by: compiled anew.
+    pub(crate) fn runner(device: &wgpu::Device, (name, entry): (&'static str, &'static str), texts: Texts, layout: wgpu::PipelineLayout, trust: &Trust) -> Order {
+        Order { device: device.clone(), name, base: name, entry, texts, layout, own: Arc::default(), tile: None, screen: crate::paint::FORMAT, trust: Trust { dxil: None, ..trust.clone() } }
     }
     #[cfg(target_arch = "wasm32")]
     pub(crate) fn device(&self) -> &wgpu::Device {

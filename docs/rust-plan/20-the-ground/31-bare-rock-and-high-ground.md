@@ -101,7 +101,7 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Res
 
 1. From some 100 m up: slabs and steps with two bearings of cracks, green lines in them, blocks of very unequal size.
 2. Humps all one way, smooth one side, broken the other, a tarn between two.
-3. A cliff, its cones side by side below, large blocks at their feet and a few beyond.
+3. A cliff, its cones side by side below, large blocks at their feet and a few beyond. (Cliffs have a page of their own, before this one: [part 41](41-cliffs.md).)
 4. A lone balanced stone, and a tor on the skyline.
 5. A second one in limestone: pale flat slabs, dark gaps, ferns.
 
