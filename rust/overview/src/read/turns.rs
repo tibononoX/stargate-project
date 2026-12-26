@@ -406,11 +406,13 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode
             return start;
         }
         let soonest = |of: &[Option<i64>]| (0..of.len()).filter(|k| of[*k].is_some()).min_by_key(|k| of[*k]);
-        let k = soonest(&slots)?;
+        let first = soonest(&slots)?;
         let game = if plays(t) { Some(soonest(&played)?) } else { None };
         let build = if builds(t) { Some(soonest(&built)?) } else { None };
-        let free = [slots[k], game.and_then(|g| played[g]), build.and_then(|b| built[b])].into_iter().flatten().max();
+        let free = [slots[first], game.and_then(|g| played[g]), build.and_then(|b| built[b])].into_iter().flatten().max();
         let start = free.zip(after).map(|(a, b)| a.max(b));
+        // (Held back, it takes the turn that is free last before it starts: one free sooner is another's.)
+        let k = (0..slots.len()).filter(|k| slots[*k].is_some() && slots[*k] <= start).max_by_key(|k| slots[*k]).unwrap_or(first);
         slots[k] = start.zip(long).map(|(s, l)| s + l);
         if let Some(g) = game {
             played[g] = slots[k];

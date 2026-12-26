@@ -38,9 +38,9 @@ fn a_timing_waits_for_the_night() {
 
     let dir = std::env::temp_dir().join(format!("overview-waits-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("a folder");
-    let ran = |more: &str| format!(r#"{{"who":"load","timing":true,"asked":100,"started":9000,"ended":9500,"code":0{more}}}"#);
-    std::fs::write(dir.join("done.jsonl"), format!("{}\n{}\n", ran(""), ran(r#","rested":8000"#))).expect("done.jsonl");
     let now = overview::clock::now();
+    let ran = |rested: serde_json::Value| json!({"who": "load", "timing": true, "asked": now - 9900, "started": now - 1000, "ended": now - 500, "code": 0, "rested": rested});
+    std::fs::write(dir.join("done.jsonl"), format!("{}\n{}\n", ran(json!(null)), ran(json!(now - 2000)))).expect("done.jsonl");
     std::fs::write(dir.join("t.ticket"), json!({"id": "t", "who": "load", "timing": true, "asked": now - 5 * GATHER_MS, "rests": true, "rested": now}).to_string()).expect("a ticket");
     let read = Reading::default().read(&dir, now);
     std::fs::remove_dir_all(&dir).ok();
