@@ -66,11 +66,12 @@ A build, a test run, a run of pictures, a full check:
   for no other to join it; what a job waits for of its own session goes with it, just before it. `first.json`, beside the turns, is theirs alone as well. By the buttons beside "Next in line" they favour kinds of
   sessions ("UI", "Debug", by their titles' tags): those go before the others, but not before one that has waited 20 minutes (`favour.json`, the same). A job whose command waited since before this was merged does not know of it.
 
-**A timing**: the same with `--timing`. **It waits for the night, 0:00 to 7:00** (the owner's yes, 2026-12-26: [part 11](11-where-the-waiting-goes.md), W3), or until nothing else runs or waits, and holds nobody back
-meanwhile. Ask for it as soon as it is ready and go on: its end wakes you. What it runs must still be there then: time a copy of your build, in a folder you don't build in. Only where your next step waits for its
-figures: `--timing --now="<what waits for them>"`; the reason is kept with the turn. The owner's arrow starts one by day too.
-It runs with nothing beside it, and waits until the other sessions' driven copies are closed; builds and
-tests go on meanwhile. By day those asked for with `--now` are gathered: they start once nothing runs, or after an hour (15 minutes, or two of them, until 2026-12-25: part 11, W2). So prepare
+**A timing**: the same with `--timing`. Any run whose frame rate or times you will tell, compare or write down is a timing, whatever else it checks (the owner, 2026-12-26: "Make sure when you do work like this, you reserve a
+timing slot instead of trying to run it alongside other sessions"): figures taken beside other jobs are wrong. What must not be slow and what is looked at are two runs, the look in an ordinary turn. It is held by three
+things: an ordinary turn that speaks of frame rates or gives a driven copy the order `frames` is NOT RUN (`scripts/turnTimed.mjs`); the game, a driven copy and the browser's tool tell none in one (`STARGATE_TIMING`,
+`rust/desk/src/bench.rs`); what a test of yours prints by itself is left to you.
+It runs at any hour (the owner, 2026-12-26: "timing runs shouldn't only run during the night, it's okay"; for one day it had waited for it: [part 11](11-where-the-waiting-goes.md), W3), with nothing beside it, and waits until
+the other sessions' driven copies are closed; builds and tests go on meanwhile. Those that wait are gathered: they start once nothing runs, or after an hour (15 minutes, or two of them, until 2026-12-25: part 11, W2). So prepare
 all you want to time in one command, built beforehand. It names the games still open: close your own; figures taken beside one don't count.
 
 `... turn.mjs list` says who runs and who waits.

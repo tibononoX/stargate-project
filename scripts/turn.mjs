@@ -20,6 +20,7 @@ import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
+import { asksFrames, refused } from './turnTimed.mjs';
 import { asked, brief, ended, long, timeTold, what } from './turnTold.mjs';
 
 /** One more, while there is room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
@@ -634,6 +635,11 @@ async function main() {
     return 0;
   }
   if (!t.who) throw new Error('--who=<the session\'s short name>');
+  const frames = !t.timing && asksFrames(t.purpose, t.command.join(' '), textOf(t.command));
+  if (frames) {
+    console.error(`[turn] ${refused(frames)}`);
+    return 1;
+  }
   if (!t.play && !tellsTime(t.purpose)) console.log('[turn] say last in --for how long it should take ("..., two minutes"): the owner sees by it when the next ones start');
   const me = { id: `${Date.now()}-${process.pid}`, who: t.who, timing: t.timing, play: t.play || undefined, kept: t.play ? [t.until] : undefined, first: t.first || undefined, kind: t.timing ? undefined : opens(t.command) ? 'open' : (t.kind ?? kindOf(t.purpose, t.command.join(' '))), pid: process.pid, what: t.command.join(' ').slice(0, 300), purpose: t.purpose, root: t.play ? undefined : root(), asked: Date.now() };
   const text = me.root && textOf(t.command);
@@ -720,6 +726,8 @@ async function main() {
   // (A timing keeps the threads the game has for the owner.)
   // (Where the owner's overview says whether hidden runs are seen, rust/desk/src/shown.rs, and open copies heard, ear.rs. A timing is told nothing.)
   for (const [k, file] of [['STARGATE_SHOW', 'show.json'], ['STARGATE_SOUND', 'sound.json']]) t.timing ? delete env[k] : (env[k] = path.join(dir, file));
+  // (By it the game and its tools tell frame figures or none: rust/desk/src/bench.rs. The owner's own game is told nothing.)
+  t.play ? delete env.STARGATE_TIMING : (env.STARGATE_TIMING = t.timing ? '1' : '0');
   if (t.timing) for (const k of ['CARGO_BUILD_JOBS', 'RUST_TEST_THREADS', 'VITEST_MAX_WORKERS']) if (process.env[k] === undefined) delete env[k];
   await holds(dir, t.timing, { ticket: me.id, purpose: me.purpose });
   const beat = setInterval(write, 30_000);
