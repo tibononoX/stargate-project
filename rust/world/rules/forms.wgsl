@@ -126,39 +126,96 @@ fn sided_(off: f32, top: f32, floor_: f32, px: f32) -> f32 {
   return clamp((0.5 * (top + floor_ + side) - off) / side, 0.0, 1.0);
 }
 
-// A moor's gullies in its peat, in worn fields over a third of it: the wide ones some 120 m apart, 9 m wide and 1.7 deep, the moor sunk a little either side; the narrow ones some 60 m apart, 3.6 m
-// wide and a metre deep, run down the sides the wide ones left and open into them, deeper the nearer; their heads between. Flat floors, most of them grown over; black sides. .x how high, m;
+// A moor's gullies in its peat, in worn fields over a third of it: each runs down into the next, a net of some 27 m that gathers as a stream's does; a head half a metre deep and 2 m wide, where
+// three have met some 2 m deep and 7 wide. Points strewn on the sheet, each running to whichever of its eight neighbours it falls to fastest, by the land's own slope and a broad swell of its own
+// (a moor lies all but level); where two are as steep, both, each less, so that nothing jumps as the slope turns. Flat floors, most of them grown over; black sides. .x how high, m;
 // .y how much of a floor; .z how much of a bare side: told as both low and high (made/cover.wgsl `formed_`).
-fn hags_(q: vec3f, p: vec2f, px: f32) -> vec3f {
+const HAGS_: i32 = 32;
+var<private> hagAt_: array<vec4f, 49>;
+// How much the point i runs to its neighbour n, the steepest of its falls told.
+fn hagRuns_(i: i32, n: i32, most: f32) -> f32 {
+  let fall: f32 = hagFall_(i, n);
+  return smoothstep(most - 0.012, most - 0.002, fall) * smoothstep(0.0, 0.006, fall);
+}
+fn hagFall_(i: i32, n: i32) -> f32 {
+  return (hagAt_[i].z - hagAt_[n].z) / max(length(hagAt_[i].xy - hagAt_[n].xy), 0.05);
+}
+fn hagSteepest_(i: i32) -> f32 {
+  var most: f32 = 0.0;
+  for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+    if (j != 4) {
+      most = max(most, hagFall_(i, i + (j / 3 - 1) * 7 + j % 3 - 1));
+    }
+  }
+  return most;
+}
+// The points round a place on the sheet's net, each its place in cells from the place's own cell, how high it lies (cells) and its number. up: how the land rises there, on the sheet.
+fn hagsRound_(c0: vec2i, up: vec2f) {
+  for (var i: i32 = 0; i < 49 + lattices.zero; i++) {
+    let k: vec2i = vec2i(i % 7 - 3, i / 7 - 3);
+    let r: vec4f = sheetFour_(c0 + k, 7113);
+    let at: vec2f = vec2f(k) + 0.5 + 0.62 * (r.xy - 0.5);
+    hagAt_[i] = vec4f(at, dot(up, at) + 0.035 * r.z, r.w);
+  }
+}
+
+fn hags_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   let field: vec2f = sheetSoft_(p, 2, 7111);
-  let worn: f32 = smoothstep(0.50, 0.66, 0.7 * field.x + 0.3 * sheetSoft_(p, 9, 7112).x);
-  let down: vec3f = along_(slopeWay_);
-  let steep: f32 = length(down);
-  let some: f32 = worn * smoothstep(0.008, 0.022, steep);
+  let some: f32 = smoothstep(0.48, 0.64, 0.7 * field.x + 0.3 * sheetSoft_(p, 9, 7112).x) * (1.0 - lost(px, 9.0));
   if (some <= 0.0) {
     return vec3f(0.0);
   }
-  let w1: Wave_ = waveOf_(6, 7113, q, cross(gullyUp_, down) / steep, 123.5, 1.7, false);
-  let bends: vec2f = 5.0 * (sheetSoft_(p, 28, 7115) - 0.5) + 1.6 * (sheetSoft_(p, 97, 7116) - 0.5);
-  let d1: f32 = abs(19.66 * sqrt(max(0.0, 2.0 + 2.0 * waveTrue_.x)) + bends.x);
-  let holds1: f32 = waveTrue_.y;
-  // (Steep enough across them that the small ones turn into them.)
-  let way: vec3f = along_(down + (0.7 * steep / 0.05) * w1.by);
-  let turned: f32 = max(length(way), 1e-4);
-  let w2: Wave_ = waveOf_(21, 7114, q, cross(gullyUp_, way) / turned, 58.8, 1.7, false);
-  let d2: f32 = abs(9.36 * sqrt(max(0.0, 2.0 + 2.0 * waveTrue_.x)) + bends.y);
-  let by: f32 = 1.0 - smoothstep(12.0, 52.0, d1);
-  let left1: f32 = some * holds1 * (1.0 - lost(px, 9.0));
-  let left2: f32 = some * waveTrue_.y * smoothstep(0.0, 0.35, by) * (1.0 - lost(px, 4.5));
-  let one: f32 = sided_(d1, 4.5, 1.9, px);
-  let two: f32 = sided_(d2, mix(1.2, 2.4, by), mix(0.4, 1.1, by), px);
-  let deep1: f32 = 1.7 * left1 * one;
-  let deep2: f32 = mix(0.7, 1.45, by) * left2 * two;
-  let deep: f32 = max(deep1, deep2);
-  let sunk: f32 = 0.45 * some * holds1 * exp2_(-(d1 / 15.0) * (d1 / 15.0));
-  let floor_: f32 = max(left1 * smoothstep(0.75, 1.0, one), left2 * smoothstep(0.75, 1.0, two));
-  let side: f32 = max(left1 * (1.0 - abs(2.0 * one - 1.0)), left2 * (1.0 - abs(2.0 * two - 1.0)));
-  return vec3f(-deep - sunk, floor_, side);
+  let rises: vec3f = along_(slopeWay_);
+  let steep: f32 = length(rises);
+  let swell: vec3f = vec3f(sheetSoft_(p, 3, 7117).x, sheetSoft_(p + vec2f(12.0, 0.0), 3, 7117).x, sheetSoft_(p + vec2f(0.0, 12.0), 3, 7117).x);
+  let bent: vec2f = p + 7.0 * (sheetSoft_(p, 70, 7115) - 0.5) + 1.6 * (sheetSoft_(p, 330, 7116) - 0.5);
+  let up: vec2f = (sheetAt_(q + 8.0 * rises / max(steep, 1e-4), d) - p) * (steep / 8.0) + (9.0 / 12.0) * (swell.yz - swell.x);
+  let wide: f32 = SHEET_ / f32(HAGS_);
+  let g: vec2f = bent / wide;
+  let o: vec2f = floor(g);
+  let f: vec2f = g - o;
+  hagsRound_(sheetCell_.xy * HAGS_ + vec2i(o), up);
+  // (How many run into each: one in four begins none of its own.)
+  var into: array<f32, 49>;
+  for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
+    let me: i32 = (i / 5 + 1) * 7 + i % 5 + 1;
+    let most: f32 = hagSteepest_(me);
+    let begins: f32 = step(0.25, hagAt_[me].w);
+    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+      let n: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
+      if (j != 4) {
+        into[n] += begins * hagRuns_(me, n, most);
+      }
+    }
+  }
+  var deep: f32 = 0.0;
+  var floor_: f32 = 0.0;
+  var side: f32 = 0.0;
+  var near: f32 = 0.0;
+  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
+    let me: i32 = (i / 3 + 2) * 7 + i % 3 + 2;
+    let most: f32 = hagSteepest_(me);
+    let own: f32 = max(step(0.25, hagAt_[me].w), min(1.0, into[me]));
+    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+      let n: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
+      if (j == 4) {
+        continue;
+      }
+      let runs: f32 = some * own * hagRuns_(me, n, most);
+      let a: vec2f = hagAt_[me].xy;
+      let way: vec2f = hagAt_[n].xy - a;
+      let t: f32 = clamp(dot(f - a, way) / dot(way, way), 0.0, 1.0);
+      let off: f32 = length(f - a - t * way) * wide;
+      let met: f32 = smoothstep(0.0, 3.0, mix(into[me], max(into[n], 1.0), t));
+      let half_: f32 = mix(1.0, 3.4, met) * (0.4 + 0.6 * runs);
+      let cut: f32 = sided_(off, half_ + 0.5, 0.5 * half_, px);
+      deep = max(deep, runs * mix(0.6, 1.9, met) * cut);
+      floor_ = max(floor_, runs * smoothstep(0.75, 1.0, cut));
+      side = max(side, runs * (1.0 - abs(2.0 * cut - 1.0)));
+      near = max(near, runs * exp2_(-(off / 9.0) * (off / 9.0)));
+    }
+  }
+  return vec3f(-deep - 0.3 * near, floor_, side * (1.0 - floor_));
 }
 
 // How much higher they make the land there, m, as `formsTold_` has them. q: its step from its frame's middle; d: its way out; px: how far apart what draws it has its points, m.
@@ -189,7 +246,7 @@ fn formsOf_(q: vec3f, d: vec3f, px: f32) -> f32 {
     its.z *= 1.0 - floor_;
   }
   if (moor > 0.0) {
-    let cut: vec3f = moor * hags_(q, p, px);
+    let cut: vec3f = moor * hags_(q, d, p, px);
     // (A bare side is told as both: `formed_`.)
     its += vec3f(cut.x, max(cut.y, cut.z), cut.z);
   }

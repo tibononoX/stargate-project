@@ -299,8 +299,9 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * snowField_;
   fieldC_ = snowField_;
   // (None on a world without water but a Mars's frost, where it is as cold then as its caps are all summer: kit.ts, worldGlsl.ts kit_.)
-  // (Longer in what lies low by its land's own forms, blown off what stands high: forms.wgsl.)
-  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_ - cw0_ * iceWarms_() + 1.6 * pieceForm_.x - 0.8 * pieceForm_.y, 0.3) * (1.0 - 0.45 * pieceForm_.y);
+  // (Longer in what lies low by its land's own forms, blown off what stands high: forms.wgsl. Its edge in patches of 47, 13 and 3 m, as it thaws and as it first falls
+  // (soils.wgsl `ragged_`): it ended in smooth ovals, 2026-12-26; as soft as those are wide where they are too fine to be seen.)
+  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_ - cw0_ * iceWarms_() + 1.6 * pieceForm_.x - 0.8 * pieceForm_.y + 5.0 * ragged_, mix(0.3, 1.4, smoothstep(4.0, 40.0, px))) * (1.0 - 0.45 * pieceForm_.y);
   // (None lies on a hot springs' warm ground, nor on a flow still hot: docs/biomes-plan/04.)
   if (burns()) {
     snowNow_ *= (1.0 - smoothstep(-28.0, -6.0, fireField_)) * select(1.0, 1.0 - clamp(fireEdge_, 0.0, 1.0), fireYears_ < 4.0);
