@@ -223,6 +223,7 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
         herbKinds_: [four([0.0; 4]); herbs::ROWS],
         herbHere_: [four([0.0; 4]); herbs::HERE],
         stoneUnder_: [four([0.0; 4]); stones::KINDS.len()],
+        stoneIce_: four([0.0; 4]),
         creepers_: four([0.0; 4]),
     }
 }

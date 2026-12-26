@@ -371,7 +371,7 @@ impl Flown {
     /// How high the land is at a place of the chart, over the gate's ground, m, as one walks on it; none: not there yet.
     pub fn land_at(&mut self, at: [f64; 2]) -> Option<f64> {
         let way = self.over.under.chart.way(at, self.over.radius());
-        self.over.under.bottom(way, self.made.squares()?)
+        self.over.under.bottom(way, self.made.squares()?, f64::INFINITY)
     }
     /// Its forest: its trees standing near and their models (the Ascended Editor measures a patch's woods by them), read only.
     pub fn forest(&self) -> &crate::forest::Forest {

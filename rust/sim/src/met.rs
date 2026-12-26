@@ -26,6 +26,8 @@ pub fn laid(lies: Lies, turn_in: f64, ground: [f64; 3]) -> [f64; 9] {
     if lies.turned == Turned::Alike {
         g = unit([g[0], g[1] + 1.0, g[2]]);
         turn *= 0.05;
+    } else if lies.turned == Turned::Upright {
+        g = unit([g[0], g[1] + 6.0, g[2]]);
     } else {
         if lies.lean > 0.0 {
             g = unit([g[0] + lies.lean * sin(7.0 * turn), g[1], g[2] + lies.lean * cos(7.0 * turn)]);

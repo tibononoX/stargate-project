@@ -211,7 +211,8 @@ impl Programs {
     /// Those left for later asked for, no more than `most` being made at a time. False: none is left, nor being made.
     pub fn more(&mut self, pool: &Pool, most: usize) -> bool {
         let mut busy = self.slots.iter().filter(|s| s.asked.is_some()).count();
-        for s in self.slots.iter_mut().filter(|s| s.asked.is_none()) {
+        // (The last first: a frozen lake's and clear ice's, the only ones whose stand-in is seen to be one, came after eight others, two minutes on.)
+        for s in self.slots.iter_mut().rev().filter(|s| s.asked.is_none()) {
             if busy >= most {
                 break;
             }
@@ -581,8 +582,8 @@ mod tests {
         for (k, own) in kinds.iter().enumerate() {
             let Some(by) = stand_in("colour", Some(k as u32)).map(|b| &kinds[b as usize]) else { continue };
             assert!(by.iter().all(|m| own.contains(m)), "kind {k} is drawn by one of another ground");
-            // (But clear ice's depth, 11's: its ice is flat till its own program is there, no first view waiting for it.)
-            assert!(own.iter().filter(|m| !by.contains(m)).all(|(_, m)| m.starts_with("no_") || (k == 11 && *m == "ground/ice_deep")), "kind {k} has what the one that draws for it has not");
+            // (But the depth of clear ice, 11's, and of a frozen lake, 12's: flat till its own program is there, no first view waiting for it.)
+            assert!(own.iter().filter(|m| !by.contains(m)).all(|(_, m)| m.starts_with("no_") || matches!((k, *m), (11, "ground/ice_deep") | (12, "ground/lake_deep"))), "kind {k} has what the one that draws for it has not");
         }
         assert_eq!((stand_in("mark", Some(0)), stand_in("colour", Some(7)), stand_in("colour", None)), (None, None, None));
     }

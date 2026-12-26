@@ -8,17 +8,19 @@ tile 1 fires=no_fire made/fire=no_fire made/firePaint=no_fire
 tile 2 planet=no_planet
 tile 3
 # The same four with the near land in them: its ground's textures and their depth.
-tile 4 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet made/pass_colour=made/near_kept
-tile 5 fires=no_fire made/fire=no_fire made/firePaint=no_fire made/pass_colour=made/near_kept
+tile 4 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet lakeIce=no_lake ground/lake_flat=no_lake made/pass_colour=made/near_kept
+tile 5 fires=no_fire made/fire=no_fire made/firePaint=no_fire lakeIce=no_lake ground/lake_flat=no_lake made/pass_colour=made/near_kept
 tile 6 planet=no_planet made/pass_colour=made/near_kept
 tile 7 made/pass_colour=made/near_kept
 # Open sea and nothing else, near or far: none of the land's.
 tile 8 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet made/pass_colour=open_sea
 # 4 and 5 once more, where all of a tile is past the near ground: none of that one's rings, colours and depth.
-tile 9 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet feet=no_feet made/pass_colour=made/near_kept
-tile 10 fires=no_fire made/fire=no_fire made/firePaint=no_fire feet=no_feet made/pass_colour=made/near_kept
+tile 9 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet feet=no_feet lakeIce=no_lake ground/lake_flat=no_lake made/pass_colour=made/near_kept
+tile 10 fires=no_fire made/fire=no_fire made/firePaint=no_fire feet=no_feet lakeIce=no_lake ground/lake_flat=no_lake made/pass_colour=made/near_kept
 # 5 once more, where a glacier's clear ice is near, seen into (7 draws for it meanwhile, its ice flat).
-tile 11 fires=no_fire made/fire=no_fire made/firePaint=no_fire ground/ice_flat=ground/ice_deep made/pass_colour=made/near_kept
+tile 11 fires=no_fire made/fire=no_fire made/firePaint=no_fire ground/ice_flat=ground/ice_deep lakeIce=no_lake ground/lake_flat=no_lake made/pass_colour=made/near_kept
+# 5 once more, where a frozen lake may be: its cracks, its snow, its ice seen into; none of the kinds above but those a volcano reaches has any of it.
+tile 12 fires=no_fire made/fire=no_fire made/firePaint=no_fire ground/lake_flat=ground/lake_deep made/pass_colour=made/near_kept
 # program: its vertices, its pixels, by which kinds; a module in the place of another in it alone, by `a=b`
 draw air pass/window pass/air
 draw pack pass/pack_corners pass/pack
@@ -58,6 +60,8 @@ draw look.slate.a pass/window pass/look stones/look=stones/looks/slate/a
 draw look.slate.b pass/window pass/look stones/look=stones/looks/slate/b
 draw look.quartz.a pass/window pass/look stones/look=stones/looks/quartz/a
 draw look.quartz.b pass/window pass/look stones/look=stones/looks/quartz/b
+draw look.ice.a pass/window pass/look stones/look=stones/looks/ice/a
+draw look.ice.b pass/window pass/look stones/look=stones/looks/ice/b
 draw look.scoria.a pass/window pass/look stones/look=stones/looks/scoria/a
 draw look.scoria.b pass/window pass/look stones/look=stones/looks/scoria/b
 draw look.scoria.c pass/window pass/look stones/look=stones/looks/scoria/c

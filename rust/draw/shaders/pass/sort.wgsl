@@ -9,7 +9,7 @@
 @group(3) @binding(33) var<storage, read_write> tiles: array<vec2u>;
 // How each kind's squares are drawn: their four corners, so many of them.
 struct Drawn { corners: u32, many: atomic<u32>, first: u32, from_: u32 }
-@group(3) @binding(34) var<storage, read_write> drawn: array<Drawn, 12>;
+@group(3) @binding(34) var<storage, read_write> drawn: array<Drawn, 13>;
 // Each tile's volcanoes, by its place in the window.
 @group(3) @binding(36) var<storage, read_write> burning: array<u32>;
 
@@ -26,6 +26,9 @@ const PAST = 9u;
 // Whether any of it is a glacier's bare ice near enough to be seen into (ground/ice_deep.wgsl): a kind of its own, but where a volcano reaches it.
 const ICE = 64u;
 const INTO = 11u;
+// Whether any of it is a lake or a river that may be frozen, near or far (ground/lake_deep.wgsl): a kind of its own too, whatever ice lies beside it.
+const LAKE = 128u;
+const FROZEN = 12u;
 
 var<workgroup> needs: atomic<u32>;
 var<workgroup> fires: atomic<u32>;
@@ -33,6 +36,14 @@ var<workgroup> fires: atomic<u32>;
 fn pagesHold(way: vec3f) -> bool {
   var page: Page_;
   return bakedGround(way, &page) >= 0.9995;
+}
+// Whether the water that stands at a pixel, so high, may be ice: its summer or its season now cold enough, with some 3 °C to spare for how its place lies (`iceNear`, in
+// world/rules/fromHigh.wgsl, says it). Its climate as the land's pieces keep it (`fromG`).
+fn mayFreeze_(p: vec2i, high: f32) -> bool {
+  let half_ = unpack2x16float(textureLoad(u_g, p, 2, 0).x).x;
+  let summer = bitcast<f32>(textureLoad(u_g, p, 1, 0).z) + half_ - fr.u_land.z * (high - fr.u_land.x);
+  let north = smoothstep(-0.05, 0.05, unpack2x16float(textureLoad(u_g, p, 3, 0).z).x);
+  return summer < 9.5 || summer - half_ + half_ * mix(-fr.u_season, fr.u_season, north) < 5.6;
 }
 // The way to the land at a pixel; its square's own where there is none.
 fn wayAt(p: vec2u) -> vec3f {
@@ -89,7 +100,9 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     // (Or held whole by its pages baked for afar, at this pixel and at the tile's corner on its side, so that no edge of a page crosses it unseen.)
     if (!(plain && (sea || (held >= 0.9995 && pagesHold(wayAt(at.xy + select(vec2u(1u), vec2u(0u), local < vec2u(2u)))))))) { mine |= OTHER; }
     // (An ice's water is told more than 60 m under it, the more the barer: world/rules/glaciers.wgsl iceTold_.)
-    if (waterKept() && deep.x < -60.02 && 0.7 * wide < 0.12) { mine |= ICE; }
+    // (A lake's stands over the sea's level, or under it: the sea's ice is not seen into.)
+    if (waterKept() && 0.7 * wide < 0.12 && deep.x < -60.02) { mine |= ICE; }
+    if (waterKept() && deep.x > 0.0 && abs(high - fr.u_land.x) > 1.0 && mayFreeze_(p, high)) { mine |= LAKE; }
     var burn = 0u;
     for (var n = 0; n < fr.u_fireCount; n++) {
       let A = fr.u_fires[21 * n];
@@ -109,6 +122,8 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
   var kind = all_ & 7u;
   if ((all_ & OTHER) == 0u) {
     kind = SEA;
+  } else if ((all_ & (NEAR | FIRES | LAKE)) == (NEAR | LAKE)) {
+    kind = FROZEN;
   } else if ((all_ & (NEAR | FIRES | ICE)) == (NEAR | ICE)) {
     kind = INTO;
   } else if ((all_ & (NEAR | FIRES | FEET)) == NEAR) {
@@ -116,5 +131,5 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
   }
   burning[tile.y * ((textureDimensions(marks).x + 7u) / 8u) + tile.x] = atomicLoad(&fires);
   let n = atomicAdd(&drawn[kind].many, 1u);
-  tiles[kind * (arrayLength(&tiles) / 12u) + n] = vec2u(tile.x | (tile.y << 16u), atomicLoad(&fires));
+  tiles[kind * (arrayLength(&tiles) / 13u) + n] = vec2u(tile.x | (tile.y << 16u), atomicLoad(&fires));
 }

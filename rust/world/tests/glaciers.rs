@@ -1,13 +1,16 @@
 //! Real glaciers (9b, o; the owner, 2026-12-22: "Real glaciers"): the ground one stands on is their ice, its cover ice, its water under it.
 #![allow(clippy::unwrap_used)]
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use base::jobs::{Need, Pool};
 use base::table::Id;
-use world::numbers::GLACIERS;
+use world::numbers::{GLACIERS, stones};
 use world::map::crew::Crew;
 use world::numbers::covers::COVERS;
-use world::worlds::{Eye, Ground, Here, Placed, Stand, Which, World, Worlds};
+use world::patch::trees::What;
+use world::strewn::Strewn;
+use world::worlds::{Eye, Facts, Ground, Here, Mapped, Placed, Stand, Which, World, Worlds};
 
 /// Beats, till it is so; a minute at most.
 fn until(worlds: &mut Worlds, eyes: &[(Id<World>, Eye)], pool: &Pool, mut so: impl FnMut(&Worlds) -> bool) {
@@ -77,6 +80,27 @@ fn the_ground_on_a_glacier_is_its_ice() {
     assert!(thickest < GLACIERS + 80.0 && deepest <= 80.5);
 }
 
+#[test]
+fn a_crack_is_told_by_the_finest_land_s_true_step() {
+    let half = format!("const FINEST_: f32 = {}.0;", 2u64 << world::pieces::nodes::LEAF);
+    assert!(include_str!("../rules/iceOpens.wgsl").contains(&half), "the finest land has changed its depth: {half}");
+}
+
+/// A crack open in a glacier's ice (docs/rust-plan/20, part 15, I7): over 40 m of world 3000's, some 8 m deep at least between its lips, ice from its top to its
+/// floor, never cut into the ground the ice lies on.
+#[test]
+fn a_crack_is_open_in_the_ice_alone() {
+    let pool = Pool::for_this_computer();
+    let all = grounds([-6.9, 47.25], [-6.952_465, 47.308_524], 2.5, &pool);
+    let beds = all.iter().map(|(a, ..)| a.bed).fold([f64::INFINITY, f64::NEG_INFINITY], |m, h| [m[0].min(h), m[1].max(h)]);
+    println!("from {:.1} to {:.1} m; at most {:.1} m into the ground", beds[0], beds[1], all.iter().map(|(a, b, _)| b.bed - a.bed).fold(0.0, f64::max));
+    assert!(beds[1] - beds[0] > 8.0, "no crack there");
+    for (a, b, at) in &all {
+        assert_eq!(a.cover, COVERS[0], "no ice at {at:?}");
+        assert!(a.water <= -59.0 && a.bed > b.bed - 0.5, "at {at:?}: {:.1} m, the ground under its ice {:.1} m", a.bed, b.bed);
+    }
+}
+
 /// Where to stand to look at a tongue's bare ice: the barest points of one, far from its sides (`--ignored --nocapture`; `ICE_AT` a place, latitude then longitude).
 #[test]
 #[ignore = "a look for a spot"]
@@ -94,4 +118,70 @@ fn where_the_ice_is_bare() {
         println!("{:.4},{:.4}: bare {:.2}, across {:.2}, slope {:.2}; without it, its water {:.1} m", at[0], at[1], 0.25 * (-60.0 - a.water), a.salt, a.slope, b.water);
     }
     assert!(!all.is_empty(), "no bare ice round there");
+}
+
+/// No crack is shut by a sheer wall, across it or at its ends: one who fell in walks out (found by reading, 2026-12-25: where fewer cracks may be, and along the sides
+/// of their lattice's cells, one stopped at once, up to 32 m deep). Over 160 m of a glacier with several, by lines both ways: wherever the ground falls fast it still
+/// falls by degrees, looked at every centimetre.
+#[test]
+fn no_crack_is_shut_by_a_sheer_wall() {
+    let pool = Pool::for_this_computer();
+    let mut worlds = Worlds::new(1, 256, pool.threads());
+    let id = worlds.ask_at(Which::gate(3000), Stand::Landing([-6.9, 47.25]), Need::Ahead, &pool).unwrap();
+    until(&mut worlds, &[], &pool, |w| w.get(id).unwrap().ready());
+    let globe = |w: &Worlds| { let p = w.get(id).unwrap().placed().unwrap(); (f64::from(p.numbers.R_), p.globe.from_map(world::other_world::way_on_planet(3000, -6.950_88, 47.307_667))) };
+    let (radius, m) = globe(&worlds);
+    let mut ground = Ground::new(96);
+    let mut bed = |x: f64, z: f64| {
+        let d = [m[0] + x / radius, m[1], m[2] + z / radius];
+        let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+        let d = d.map(|v| v / l);
+        let eye = Eye { at: worlds.get(id).unwrap().placed().unwrap().globe.to_map(d), high: 0.0, reach: 0.4 };
+        until(&mut worlds, &[(id, eye)], &pool, |w| {
+            let world = w.get(id).unwrap();
+            ground.hold(world.placed().unwrap(), d, |k| world.squares.get(k))
+        });
+        ground.bed(worlds.get(id).unwrap().placed().unwrap(), d)
+    };
+    let (mut walls, mut sheer) = (0, 0f64);
+    for line in -20..=20 {
+        for turned in [false, true] {
+            let mut high = |s: f64| { let across = 4.0 * f64::from(line); if turned { bed(across, s) } else { bed(s, across) } };
+            let mut was = high(-80.0);
+            for i in 1..=800 {
+                let s = -80.0 + 0.2 * f64::from(i);
+                let now = high(s);
+                if (now - was).abs() > 2.0 {
+                    walls += 1;
+                    let mut last = was;
+                    for k in 1..=20 {
+                        let h = high(s - 0.2 + 0.01 * f64::from(k));
+                        sheer = sheer.max((h - last).abs());
+                        last = h;
+                    }
+                }
+                was = now;
+            }
+        }
+    }
+    println!("{walls} walls met, at the most {sheer:.2} m of fall in a centimetre");
+    assert!(walls > 20, "no crack there");
+    assert!(sheer < 1.2, "a sheer wall: {sheer:.1} m of fall in a centimetre");
+}
+
+/// Ice stands only where it lasts, in icy land (the owner, 2026-12-25: "ice towers etc should only be in icy biomes, places constantly iced, and not on frozen rivers"): none on a
+/// tongue that has run down into a green valley, where five stood that day; some on the ice of a cold land.
+#[test]
+fn ice_stands_only_in_icy_land() {
+    let pool = Pool::for_this_computer();
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
+    let kinds = p.mapped.stones();
+    let mut strewn = Strewn::new(p.mapped.map.size, What::Big);
+    let mut stood = |lat: f64, lon: f64| {
+        strewn.hold(&p, p.globe.from_map(world::other_world::way_on_planet(3000, lat, lon)), 120.0, 99);
+        strewn.lying().filter(|t| stones::which(&p.numbers, t.kind).is_some_and(|k| ["tower", "blade", "block"].contains(&kinds[k].way.name()))).count()
+    };
+    let (green, icy) = (stood(1.325_4, 48.798_374), stood(69.781_95, 50.937_044));
+    println!("{green} over a green valley, {icy} on a cold land's ice");
+    assert!(green == 0 && icy > 5, "{green} over a green valley, {icy} on a cold land's ice");
 }

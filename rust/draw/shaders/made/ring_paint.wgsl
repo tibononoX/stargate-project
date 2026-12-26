@@ -23,11 +23,13 @@ fn main_() {
   var m_: vec4f = vec4f(0.0);
   var w_: vec4f = vec4f(0.0);
   var t1_: f32;
+  iceHigh_ = v_at.y;
   if (waterKept()) {
-    iceRead(own_.y);
-    own_.x += iceEdge_(v_q, v_at.xz, px);
+    iceRead(own_.y, n);
+    own_.x += iceEdge_(v_q, v_at.xz, px, own_.x - fr.u_land.z * v_at.y);
     t1_ = sealess(pieceWater_.w);
   } else {
+    iceFalls_ = iceSteep_(n);
     t1_ = 0.0;
   }
   sealess_ = t1_;
@@ -183,6 +185,7 @@ fn main_() {
     let gSeep: f32 = seepAt(pieceWater_.x, 0.5 * dDeep_) * (1.0 - gSnow) * (1.0 - saltK_);
     gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));
     // (Its small stones: hardly one in the grass and the litter, which hide them; none in mud, in water, on salt: ground/stones_laid.wgsl.)
+    laidYear_ = vec2f(own_.x - fr.u_land.z * v_at.y, own_.y);
     stonesTold_(q_, v_at.xz, normalize(v_way), mesh.y, (1.0 - 0.85 * gGround * (gGrass + gLitter)) * (1.0 - clamp(gMud + waterK_ + saltK_, 0.0, 1.0)), gSnow, bared_ * (1.0 - saltK_), overSea(v_at.y + finerRise_ - fr.u_land.x, sealess_), px);
     let gMoss: f32 = mossed(v_at.xz, own_.y, gBareE * gHum, gGround * gLitter, stony_ * gOpen, px) * (1.0 - gSnow);
     // (Each kind of its ground in two or three looks, by the place: ground/looks.wgsl.)
@@ -508,7 +511,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
     c = mix(c, ice, cw0_);
   }
   // (Snow lying in its cold season, where its warmth now is under freezing: less of it seen on its woods' canopy.)
-  let lies_: f32 = snowNow_ * mix(1.0, 0.55, woods);
+  let lies_: f32 = snowNow_ * (1.0 - iceWalled_) * mix(1.0, 0.55, woods);
   c = mix(c, fr.u_snow * 0.97, lies_);
   canopy_ = woods * (1.0 - cw1_) * (1.0 - cw0_) * (1.0 - lies_) * (1.0 - lines_.x) * (1.0 - lines_.y);
   c = mix(c, stone, lines_.x);

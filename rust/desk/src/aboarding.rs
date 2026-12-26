@@ -73,7 +73,7 @@ impl crate::flown::Flown {
             let (under, squares) = (&mut self.over.under, self.made.squares());
             boarding.rests_on(&b, |x, z| {
                 let way = chart.way([x, z], r);
-                squares.and_then(|s| under.bed(way, s)).unwrap_or_else(|| under.coarse(way))
+                squares.and_then(|s| under.bed(way, s, b.at[1])).unwrap_or_else(|| under.coarse(way))
             });
         }
         let feet = self.walking.feet().unwrap_or([f64::NAN; 3]);

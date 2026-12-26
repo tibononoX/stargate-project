@@ -92,16 +92,40 @@ fn every_stone_is_whole_and_in_its_ball() {
     }
 }
 
+/// What stands on ice is taller than wide, goes on down into it all round its foot, and is no two alike; its blades stand all one way, side by side.
+#[test]
+fn what_stands_on_ice_is_tall_and_of_its_ice() {
+    for way in [Way::Tower, Way::Blade] {
+        for seed in 0..16 {
+            let k = Stone::of(5200 + seed, (Family::Ice, way), &COLD, (false, true));
+            let mut seen: Vec<[f64; 8]> = Vec::new();
+            for (n, f) in forms(&k).into_iter().enumerate() {
+                let of = |i: usize| f.full.corners.chunks_exact(CORNER).map(move |c| f64::from(c[i])).fold([f64::INFINITY, f64::NEG_INFINITY], |a, v| [a[0].min(v), a[1].max(v)]);
+                let [x, y, z] = [of(0), of(1), of(2)];
+                let (high, wide) = (y[1], (x[1] - x[0]).max(z[1] - z[0]));
+                let middle = |i: usize| f.middle.corners.chunks_exact(CORNER).map(|c| f64::from(c[i])).fold([f64::INFINITY, f64::NEG_INFINITY], |a, v| [a[0].min(v), a[1].max(v)]);
+                assert!([(x, middle(0)), (z, middle(2))].iter().all(|(a, b)| (a[0] - b[0]).abs() < 0.04 && (a[1] - b[1]).abs() < 0.04), "{} {n}, seed {seed}: {x:?} {z:?}, its middle one {:?} {:?}", k.name(), middle(0), middle(2));
+                println!("{} {n}, seed {seed}: {high:.2} high, {wide:.2} wide, from {:.2}; {} triangles", k.name(), y[0], f.full.triangles.len() / 3);
+                assert!(high > 0.3 && high > 0.85 * wide && y[0] < -0.1, "{} {n}, seed {seed}: {high} high, {wide} wide, from {}", k.name(), y[0]);
+                // (By how far it reaches and by where the middle of its corners lies: two single slabs may be as high and as wide, their tops broken off otherwise.)
+                let mean = |i: usize| f.full.corners.chunks_exact(CORNER).map(|c| f64::from(c[i])).sum::<f64>() / (f.full.corners.len() / CORNER) as f64;
+                let its = [high, x[0], x[1], z[0], z[1], mean(0), mean(1), mean(2)];
+                assert!(seen.iter().all(|s| s.iter().zip(its).map(|(a, b)| (a - b).abs()).sum::<f64>() > 0.02), "{} {n}, seed {seed}: seen before", k.name());
+                seen.push(its);
+            }
+        }
+    }
+}
+
 /// Stones look as if they had lain there for long (the owner, 2026-12-24: "way more rocks needs to be a bit burried"): every form in its ground by a tenth
 /// at least, some of a kind deeper than others, most of them by a third and more; heaps and bedrock apart.
 #[test]
 fn stones_lie_well_down_in_their_ground_each_its_own_way() {
     let (mut deep, mut all, mut alike, mut kinds) = (0, 0, 0, 0);
     for (_, family) in FAMILIES {
-        for (_, way) in WAYS.into_iter().filter(|w| w.1 != Way::InPlace) {
+        for (_, way) in WAYS.into_iter().filter(|w| !w.1.rooted()) {
             let k = Stone::of(4100 + family as u32 * 16 + way as u32, (family, way), &WOODS, (false, true));
-            let heaps = matches!(way, Way::Fallen | Way::Lava | Way::Crater);
-            let depths: Vec<f64> = forms(&k).iter().enumerate().filter(|(n, _)| !(heaps && n % 3 == 2)).map(|(_, f)| f.buried).collect();
+            let depths: Vec<f64> = forms(&k).iter().enumerate().filter(|(n, _)| !way.heaped(*n)).map(|(_, f)| f.buried).collect();
             // (A block that leans may lie deeper than its kind's own: none of its ends over its ground.)
             assert!(depths.iter().all(|d| (k.buried[0] - 1e-9..0.95).contains(d) && *d > 0.1), "{}: {depths:?}", k.name());
             kinds += 1;
@@ -122,7 +146,7 @@ fn stones_lie_well_down_in_their_ground_each_its_own_way() {
 fn no_end_of_a_broken_stone_stands_clear_of_its_ground() {
     let (mut worst, mut clear) = ((0.0, String::new()), Vec::new());
     for (_, family) in FAMILIES {
-        for way in [Way::Fallen, Way::Crater, Way::Lava, Way::Field, Way::OldCrater] {
+        for way in [Way::Fallen, Way::Crater, Way::Lava, Way::Field, Way::OldCrater, Way::Block] {
             for seed in 0..3 {
                 let k = Stone::of(4100 + 977 * seed + family as u32 * 16 + way as u32, (family, way), &WOODS, (false, true));
                 for (n, f) in forms(&k).into_iter().enumerate() {
@@ -182,7 +206,9 @@ fn a_world_s_kinds_are_as_its_grounds_call_for() {
             let mut rocks: Vec<u32> = all.iter().map(|k| k.family as u32).collect();
             rocks.sort_unstable();
             rocks.dedup();
-            assert!(rocks.len() <= 3, "{rock:?} {seed}: {} rocks", rocks.len());
+            // (Three rocks, and what stands on its ice: of ice, and nothing else is.)
+            assert!(rocks.len() <= 4, "{rock:?} {seed}: {} rocks", rocks.len());
+            assert!(all.iter().all(|k| (k.family == Family::Ice) == matches!(k.way, Way::Tower | Way::Blade | Way::Block)), "{rock:?} {seed}: ice elsewhere");
             for (i, a) in all.iter().enumerate() {
                 assert!(all[..i].iter().all(|b| a.way != b.way || a.family != b.family || a.wear != b.wear), "{} twice", a.name());
                 for (lot, cap) in a.lots.iter().zip(CAPS) {
@@ -223,9 +249,11 @@ fn under_a_kind_s_floor_its_ground_is_painted_with_it() {
     for (way, least, most) in told {
         println!("{}: {:.1} to {:.1} % of the ground", way.name(), 100.0 * least, 100.0 * most);
         let [lo, hi] = match way {
-            Way::InPlace | Way::Ice => [0.0, 0.0],
+            Way::InPlace | Way::Ice | Way::Tower | Way::Blade => [0.0, 0.0],
             Way::River | Way::Shore => [0.15, 0.5],
             Way::Crater => [0.05, 0.25],
+            // (What fell of ice lies in its own crumbs.)
+            Way::Block => [0.05, 0.4],
             Way::Fallen => [0.005, 0.75],
             _ => [0.005, 0.12],
         };

@@ -56,8 +56,14 @@ pub enum Way {
     Field,
     /// Broken off a lava, or thrown by its vent.
     Lava,
+    /// Ice left standing where a glacier broke: in place, taller than wide (docs/rust-plan/20, part 15, I5).
+    Tower,
+    /// Ice the sun has cut, where there is no air: thin, sharp, leaning.
+    Blade,
+    /// What broke off those.
+    Block,
 }
-pub const WAYS: [(&str, Way); 11] = [
+pub const WAYS: [(&str, Way); 14] = [
     ("in place", Way::InPlace),
     ("fallen", Way::Fallen),
     ("river", Way::River),
@@ -69,10 +75,26 @@ pub const WAYS: [(&str, Way); 11] = [
     ("old crater", Way::OldCrater),
     ("field", Way::Field),
     ("lava", Way::Lava),
+    ("tower", Way::Tower),
+    ("blade", Way::Blade),
+    ("block", Way::Block),
 ];
 impl Way {
     pub fn name(self) -> &'static str {
         WAYS[self as usize].0
+    }
+    /// Of its very ground, never moved: it goes on down into it.
+    pub fn rooted(self) -> bool {
+        matches!(self, Way::InPlace | Way::Tower | Way::Blade)
+    }
+    /// Whether that one of its forms is a heap: every third, of broken ice two in three (one by one its blocks left the foot of a wall bare: a cell of the
+    /// ground, 5.6 m wide, holds but one thing).
+    pub fn heaped(self, nth: usize) -> bool {
+        match self {
+            Way::Fallen | Way::Lava | Way::Crater => nth % 3 == 2,
+            Way::Block => nth % 3 != 0,
+            _ => false,
+        }
     }
 }
 
@@ -108,13 +130,15 @@ pub struct Grounds {
     pub ways: Vec<(Way, Place)>,
 }
 
-/// How a lying stone is turned: any way; all alike, as the beds they are part of; its dip up its slope, a river's; its length down its slope.
+/// How a lying stone is turned: any way; all alike, as the beds they are part of; its dip up its slope, a river's; its length down its slope; any way, upright
+/// however its ground falls.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Turned {
     Any = 0,
     Alike = 1,
     UpSlope = 2,
     DownSlope = 3,
+    Upright = 4,
 }
 /// What is painted on it: its colour as written, its own or how its world's rock is tinted (`of_world`); its rock's sheen; then
 /// its skin: how much varnish it has to the sky, salt at its foot, streaks down its sides, flutes on its tops, scratches along its length, how polished;
@@ -176,8 +200,9 @@ pub struct Stone {
     /// Which of its rock's pictures it wears: a world's own by its world's seed, not by its kind's.
     pub wears: Worn,
 }
-/// How far from a big one's middle nothing else stands, times its size.
-pub const ROOM: f64 = 0.55;
+/// How far from a big one's middle nothing else stands, times its size; from what stands taller than wide, its size its height.
+const ROOM: f64 = 0.55;
+const ROOM_TALL: f64 = 0.28;
 
 const GREY_LICHEN: V3 = [0.63, 0.66, 0.56];
 const MAP_LICHEN: V3 = [0.62, 0.64, 0.3];
@@ -185,6 +210,14 @@ const RUST_LICHEN: V3 = [0.66, 0.5, 0.24];
 const LIME_LICHEN: V3 = [0.76, 0.76, 0.71];
 const ORANGE_LICHEN: V3 = [0.8, 0.47, 0.14];
 
+/// How high its ball's middle is over its foot, of a stone 1 m long that stands so high out of its ground.
+fn middle_of(way: Way, stands: f64) -> f64 {
+    match way {
+        Way::InPlace => 0.3,
+        Way::Tower | Way::Blade => 0.46,
+        _ => (0.5 * stands).clamp(0.05, 0.45),
+    }
+}
 /// The thinnest bed a rock is laid in, of a block's length.
 const THINNEST: f64 = 0.04;
 impl Stone {
@@ -201,21 +234,12 @@ impl Stone {
         let mut pick = |[a, b]: [f64; 2]| a + (b - a) * r.share();
         let (frosty, wet) = (place.frosty(), smooth(0.7, 1.6, place.wets) * smooth(0.0, 10.0, place.mean));
         // (Its axes: its rock's as it breaks, bounded by the way it came: a river's discs and blades, a shore's flatter ones, an erratic's length.)
-        let (wide, thick) = (pick(g.wide), pick(g.thick));
-        let (wide, thick) = match way {
-            Way::River => (pick([0.62, 0.86]), (0.6 * thick + 0.4 * pick([0.4, 0.62])).clamp(0.22, 0.62)),
-            Way::Shore => (pick([0.7, 0.95]), (0.4 * thick + 0.6 * pick([0.22, 0.42])).clamp(0.16, 0.45)),
-            Way::Ice => (wide.min(pick([0.58, 0.78])), thick.clamp(0.42, 0.7)),
-            Way::Wind => (wide.max(0.6), (0.85 * thick).clamp(0.25, 0.6)),
-            Way::OldCrater => (wide.max(0.7), thick.clamp(0.45, 0.75)),
-            Way::Lava if g.breaks == Breaks::Lumps && pick([0.0, 1.0]) < 0.4 => (pick([0.35, 0.6]), pick([0.34, 0.5])),
-            _ => (wide, thick),
-        };
+        let (wide, thick) = axes_of(way, g, &mut pick);
         // (How round: a rock that wears slowly less.)
         let rounds = 0.45 + 0.55 * g.rounds;
         let wear = match way {
             Way::InPlace => rounds * pick([2.0, 4.0]) * (1.0 + 0.8 * wet) * (1.0 - 0.6 * frosty),
-            Way::Fallen | Way::Frost | Way::Crater => 0.0,
+            Way::Fallen | Way::Frost | Way::Crater | Way::Tower | Way::Blade | Way::Block => 0.0,
             Way::River => 5.0 + 3.0 * rounds,
             Way::Shore => 7.0 + 3.0 * rounds,
             Way::Ice => 2.0 + 2.0 * rounds,
@@ -231,6 +255,8 @@ impl Stone {
         // shore's, all alike but in size, four. By threes where some are heaps, `ways::laid_out`: their share stays.)
         let (buried, dip, turned, lean, forms) = match way {
             Way::InPlace => ([0.3, 0.3], [0.0, 0.0], Turned::Alike, 0.0, 6),
+            // (The sun's blades all one way, as the bedrock.)
+            Way::Tower | Way::Blade => ([0.3, 0.3], [0.0, 0.0], if way == Way::Tower { Turned::Upright } else { Turned::Alike }, 0.0, 4),
             Way::Fallen => ([0.2, 0.55], [0.0, 0.14], Turned::DownSlope, 0.12, 6),
             Way::River => ([0.32, 0.62], [0.26, 0.61], Turned::UpSlope, 0.0, 6),
             Way::Shore => ([0.24, 0.62], [0.0, 0.0], Turned::Any, 0.05, 4),
@@ -241,6 +267,7 @@ impl Stone {
             Way::OldCrater => ([0.35, 0.72], [0.0, 0.1], Turned::Any, 0.08, 6),
             Way::Field => ([0.26, 0.7], [0.0, 0.2], Turned::Any, 0.12, 6),
             Way::Lava => ([0.2, 0.55], [0.0, 0.2], Turned::Any, 0.14, 6),
+            Way::Block => ([0.06, 0.28], [0.0, 0.25], Turned::Any, 0.14, 6),
         };
         // (A thin plate lies flatter: leaning as a block does, one end of it stood clear of its ground.)
         let (dip, lean) = if dip[1] > 0.5 { (dip, lean) } else { (dip.map(|d: f64| d.min(0.6 * thick)), f64::min(lean, 0.3 * thick)) };
@@ -258,9 +285,9 @@ impl Stone {
         let tall = sqrt(sin(mean) * sin(mean) + thick * cos(mean) * thick * cos(mean));
         // (A thin plate less deep: enough of it left to be seen.)
         let most = (1.0 - SHOWN / tall).max(0.12);
-        let buried = if way == Way::InPlace { buried } else { [f64::min(buried[0], most), f64::min(buried[1], most)] };
+        let buried = if way.rooted() { buried } else { [f64::min(buried[0], most), f64::min(buried[1], most)] };
         let stands = tall * (1.0 - (buried[0] + buried[1]) / 2.0);
-        let high = if way == Way::InPlace { 0.3 } else { (0.5 * stands).clamp(0.05, 0.45) };
+        let high = middle_of(way, stands);
         let (law, [least, most]) = law_of(way, family, seed);
         let sized = [least.max(floor_of(stands)), most];
         Stone {
@@ -295,9 +322,16 @@ impl Stone {
             wears: worn_by(seed, (family, way), (wide, wear > 0), oxygen),
         }
     }
+    /// How far from a big one's middle nothing else stands, times its size.
+    pub fn room(&self) -> f64 {
+        if matches!(self.way, Way::Tower | Way::Blade) { ROOM_TALL } else { ROOM }
+    }
     /// The form all of its kind are seen as from afar: of middling depth, so that one neither sinks nor rises much as its model gives way to its picture; no
-    /// heap, every third of what fell, was thrown or came out of a vent.
+    /// heap, every third of what fell, was thrown or came out of a vent; but broken ice, most of which is heaps.
     pub fn afar(&self) -> usize {
+        if self.way == Way::Block {
+            return self.forms / 2 + 1;
+        }
         let middling = self.forms / 2;
         if middling % 3 == 2 { middling - 1 } else { middling }
     }
@@ -307,6 +341,21 @@ impl Stone {
     }
 }
 
+/// How wide and how thick one 1 m long is: as its rock breaks, bounded by the way it came.
+fn axes_of(way: Way, g: &Ranges, pick: &mut impl FnMut([f64; 2]) -> f64) -> (f64, f64) {
+    let (wide, thick) = (pick(g.wide), pick(g.thick));
+    match way {
+        Way::River => (pick([0.62, 0.86]), (0.6 * thick + 0.4 * pick([0.4, 0.62])).clamp(0.22, 0.62)),
+        Way::Shore => (pick([0.7, 0.95]), (0.4 * thick + 0.6 * pick([0.22, 0.42])).clamp(0.16, 0.45)),
+        Way::Ice => (wide.min(pick([0.58, 0.78])), thick.clamp(0.42, 0.7)),
+        // (Broken off a wall or a tower: a block, no plate; what splits in beds or plates stays as thin as it is, or it is made of too many.)
+        Way::Block if g.breaks == Breaks::Blocks => (wide.max(0.64), thick.clamp(0.6, 0.86)),
+        Way::Wind => (wide.max(0.6), (0.85 * thick).clamp(0.25, 0.6)),
+        Way::OldCrater => (wide.max(0.7), thick.clamp(0.45, 0.75)),
+        Way::Lava if g.breaks == Breaks::Lumps && pick([0.0, 1.0]) < 0.4 => (pick([0.35, 0.6]), pick([0.34, 0.5])),
+        _ => (wide, thick),
+    }
+}
 /// How many of a way's stones lie, by size, and from which size to which, m (docs/plant-maker-plan/06, "How many, by size").
 fn law_of(way: Way, family: Family, seed: u32) -> (Law, [f64; 2]) {
     let mut r = Stream::new(seed, SIZES);
@@ -327,6 +376,10 @@ fn law_of(way: Way, family: Family, seed: u32) -> (Law, [f64; 2]) {
         Way::OldCrater => (Law::Ground { k: pick(0.02, 0.07) }, [0.3, 3.5]),
         Way::Field => (Law::Ground { k: pick(0.016, 0.04) }, [0.3, 3.0]),
         Way::Lava => (Law::Ground { k: pick(0.04, 0.14) }, [0.3, 3.0]),
+        // (Where they stand at all, in crowds: how high, m. Of their blocks, few large, most small.)
+        Way::Tower => (Law::Middle { many: pick(55.0, 110.0), size: pick(8.0, 14.0), spread: 0.55 }, [4.0, 40.0]),
+        Way::Blade => (Law::Middle { many: pick(110.0, 200.0), size: pick(3.5, 7.0), spread: 0.5 }, [1.6, 18.0]),
+        Way::Block => (Law::Power { many: pick(60.0, 115.0), b: pick(2.0, 2.5) }, [0.3, 6.4]),
     }
 }
 /// The share of the ground under a kind's painted ones, large, middle and small, its things beginning at `floor`: by its law, and by a river's and a
@@ -355,6 +408,12 @@ fn paint_of(seed: u32, (family, way): (Family, Way), place: &Place, (its_own, ox
     let (varnished, big, wet) = (place.varnished(), matches!(way, Way::InPlace | Way::Ice), smooth(0.8, 1.8, place.wets));
     let rolled = matches!(way, Way::River | Way::Shore);
     let broken = matches!(way, Way::Fallen | Way::Frost | Way::Crater | Way::Lava);
+    if family == Family::Ice {
+        // (Nothing grows on it, no varnish; how fresh it is: with no rain at all there is no air, and it is old and grey. Of its scratches, which it has none of,
+        // whether it stands: draw/shaders/stones/ice.wgsl.)
+        let none = Paint { colour: core::array::from_fn(|k| colour[k] * all * tone[k]), of_world: false, sheen: 0.0, varnish: 0.0, salt: 0.0, streaks: 0.0, flutes: 0.0, scratches: 0.0, polish: 0.0, fresh: 0.0, lichens: [GREY_LICHEN; 2], lichen: 0.0, moss: 0.0 };
+        return Paint { fresh: if way == Way::Blade || place.wets < 0.01 { 0.0 } else { 1.0 }, scratches: f64::from(u8::from(way.rooted())), ..none };
+    }
     Paint {
         colour: core::array::from_fn(|k| colour[k] * all * tone[k]),
         of_world: its_own,
@@ -382,7 +441,7 @@ fn paint_of(seed: u32, (family, way): (Family, Way), place: &Place, (its_own, ox
 }
 
 /// A world's own stones, as its grounds call for them: its bedrock's on most of them; a lava's of its lava and what its vents throw; a river's of what
-/// its hills are made of too; an erratic's of a rock from elsewhere, if its crust makes one. Three rocks at the most, no two kinds alike; sixteen at the
+/// its hills are made of too; an erratic's of a rock from elsewhere, if its crust makes one; what stands on its ice, of ice. Three rocks at the most, and ice, no two kinds alike; sixteen at the
 /// most, those of the least land left out.
 pub fn stones(seed: u32, grounds: &Grounds) -> Vec<Stone> {
     stones_in(seed, grounds, &super::families::RANGES)
@@ -391,7 +450,7 @@ pub fn stones(seed: u32, grounds: &Grounds) -> Vec<Stone> {
 pub fn stones_in(seed: u32, grounds: &Grounds, table: &Rocks) -> Vec<Stone> {
     let mut r = Stream::new(seed, WORLD);
     let bedrock = Family::of(grounds.rock);
-    let can = |f: &Family| *f != bedrock && *f != Family::Pyroclastic && f.needs().is_none_or(|n| grounds.makes.contains(&n));
+    let can = |f: &Family| *f != bedrock && !matches!(f, Family::Pyroclastic | Family::Ice) && f.needs().is_none_or(|n| grounds.makes.contains(&n));
     let others: Vec<Family> = super::families::FAMILIES.iter().map(|f| f.1).filter(can).collect();
     let foreign = others.get((r.share() * others.len() as f64) as usize).copied();
     // (A lava of its own, but on a basalt world: there what its vents throw.)
@@ -406,6 +465,7 @@ pub fn stones_in(seed: u32, grounds: &Grounds, table: &Rocks) -> Vec<Stone> {
             Way::Shore => vec![foreign.map_or(bedrock, |f| hardest(bedrock, f))],
             Way::River => core::iter::once(bedrock).chain(foreign).collect(),
             Way::Lava => vec![lava],
+            Way::Tower | Way::Blade | Way::Block => vec![Family::Ice],
             _ => vec![bedrock],
         };
         for (n, family) in families.into_iter().enumerate() {

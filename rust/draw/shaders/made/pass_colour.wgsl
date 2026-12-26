@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, fires, ice, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/look, made/nearWaterPaint, made/pieces, planet, shed, world
+//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, fires, ground/lake_flat, ice, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/look, made/nearWaterPaint, made/pieces, planet, shed, world
 
 var<private> v_at: vec3f;
 
@@ -22,10 +22,13 @@ fn main_() {
   var m_: vec4f = vec4f(0.0);
   var w_: vec4f = vec4f(0.0);
   var t1_: f32;
+  iceHigh_ = v_at.y;
   if (waterKept()) {
-    iceRead(own_.y);
+    iceRead(own_.y, n);
+    own_.x += iceEdge_(v_q, v_at.xz, px, own_.x - fr.u_land.z * v_at.y);
     t1_ = sealess(pieceWater_.w);
   } else {
+    iceFalls_ = iceSteep_(n);
     t1_ = 0.0;
   }
   sealess_ = t1_;
@@ -117,8 +120,9 @@ fn main_() {
   let dryLit_: f32 = lit;
   // (Its water over it, level: nearWaterPaint.ts.)
   if (waterKept() && waterK_ + dampK_ + filmK_ > 0.0) {
-    c = waterOver(c, q_, v_at.y, px);
-    lit = mix(lit, dryLit_, max(waterK_, filmK_));
+    c = waterOver(c, q_, v_at.xz, v_at.y, px);
+    c = lakeIce_(c, v_at.xz, v_rel, px);
+    lit = lakeLit_(mix(lit, dryLit_, max(waterK_, filmK_)), lakeK_ * lakeSnow_, from_, px);
   }
   if (waterKept()) {
     c = meresOver(c, v_at.y, world_.spacing_ / exp2(v_depth));
@@ -135,8 +139,10 @@ fn main_() {
   if (waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5) {
     hills_ = seaOpen(v_rel, normalize(normalize(v_way) * fr.u_eyeFrame));
   } else {
-    hills_ = landOpen(v_rel, n);
+    hills_ = landOpen(v_rel + iceOver_(normalize(v_rel)), n);
   }
+  iceHills_ = hills_;
+  hills_ *= iceSunned_();
   open_ *= hills_;
   let under: Falls_ = underCrowns_(falls_, under_, hills_);
   // (Its woods' floor in their shade, where no map of the sun's has it.)
@@ -152,6 +158,7 @@ fn main_() {
     crownLit_ = crownLight(falls_, -look_, openOver_ * crownsLit(mesh, min(1.0, crownsC_), look_, from_));
     light = mix(light, crownLit_, canopy_);
   }
+  light = iceDark_(light);
   let own_: vec3f = c;
   // (What it reflects, lit by its star and the sky through its air, seen through the eye's curve as the sky is: docs/real-sky-plan/05 phase 2. The 2D's
   // low sun's wash gone with its light.)
@@ -174,8 +181,12 @@ fn main_() {
     o = vec4f(c, 1.0);
     return;
   }
+  c += (1.0 - planet) * iceGlow_(falls_, n, look_);
   // (The star in its water, as in the sea: globeGlsl.ts litGround.)
   // (And a salt flat's film of still water, as much of the sky as its slant gives back: its light all round, no air being dead calm.)
+  if (lakeK_ > 0.0) {
+    c = lakeShone_(c, look_, falls_.ambient, planet);
+  }
   if (filmK_ > 0.0) {
     c = mix(c, under.ambient, filmK_ * (1.0 - planet) * (0.12 + 0.8 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0)));
   }
@@ -258,6 +269,9 @@ fn fromG() {
   let ns: vec2f = unpack2x16float(d.y);
   v_north = vec3f(northFrom_(ns.x), zs.x);
   finerKept_ = ns.y;
+  if (waterKept()) {
+    cutRead_(b.y, ns.y);
+  }
   let ld: vec2f = unpack2x16float(d.w);
   v_depth = ld.y;
   v_shape = vec3f(max(ld.x, 0.0), max(-ld.x, 0.0), zs.y);
@@ -315,7 +329,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
     c = mix(c, ice, cw0_);
   }
   // (Snow lying in its cold season, where its warmth now is under freezing: less of it seen on its woods' canopy.)
-  let lies_: f32 = snowNow_ * mix(1.0, 0.55, woods);
+  let lies_: f32 = snowNow_ * (1.0 - iceWalled_) * mix(1.0, 0.55, woods);
   c = mix(c, fr.u_snow * 0.97, lies_);
   canopy_ = woods * (1.0 - cw1_) * (1.0 - cw0_) * (1.0 - lies_) * (1.0 - lines_.x) * (1.0 - lines_.y);
   c = mix(c, stone, lines_.x);

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, falls, fires, fromHigh, grassSeen, hash, ice, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, northernOn, openSea, overBeds, relief, sea, seaDepth, shed, world
+//! uses: bound, falls, fires, fromHigh, grassSeen, hash, ice, kit, lakeIce, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, northernOn, openSea, overBeds, relief, sea, seaDepth, shed, world
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -415,7 +415,9 @@ fn reflects(c_in: vec3f) -> vec3f {
 // How far past bare rock's slope a slope is whose up is ny, so high over the gate's ground (relief.ts STEEP_ROCK: by its height over the sea, the
 // planet viewer's too, system/surface.ts).
 fn steepOver(ny: f32, high: f32) -> f32 {
-  return 0.81 - ny + 0.00003 * (high - fr.u_sea - 1000.0);
+  // (By its height over its sea alone: a world with none has no such height, and its land, some 7 km and more over what its map counts from, was bare rock all over near,
+  // however flat, its ice under it: an icy moon was white from afar and dark gravel at one's feet.)
+  return 0.81 - ny + 0.00003 * (high - fr.u_sea - 1000.0) * (1.0 - isDry());
 }
 
 // The same for what tints a whole country, sooner (look.ts COUNTRY_GOES): never specks.
@@ -734,13 +736,15 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.
   let river: f32 = clamp(w.y, 0.0, 1.0) * (1.0 - sea);
   let floes: f32 = seaHas_.w;
-  let still: vec3f = mix(seaHas_.xyz, fr.u_snow, floes);
+  // (A lake's ice clear under its snow, as near: lakeIce.wgsl.)
+  let snowed_: f32 = lakeSnowed_(summer);
+  let still: vec3f = mix(seaHas_.xyz, mix(fr.u_snow, lakeIceOf_(seaHas_.xyz, snowed_), lakes), floes);
   c = mix(c, mix(vec3f(0.06, 0.16, 0.24), fr.u_snow, floes), river);
   canopyFar_ *= (1.0 - bare) * (1.0 - ice) * (1.0 - min(1.0, burnt.x + burnt.y + burnt.z)) * (1.0 - gravel) * (1.0 - salt) * (1.0 - river) * (1.0 - sea) * (1.0 - lies * (1.0 - 0.45 * min(1.0, lushWoods)));
   c = farMosaic(c, d, px, woods);
   let ponds_: f32 = pondsFar(sea + river);
   canopyFar_ *= 1.0 - ponds_;
-  return vec4f(mix(mix(c, mix(seaAt(-4.0), fr.u_snow, floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));
+  return vec4f(mix(mix(c, mix(seaAt(-4.0), lakeIceOf_(seaAt(-4.0), snowed_), floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));
 }
 
 // The ground or the sea the way d as it is lit (starLitAt), as the eye has it before its curve (asSeen): what it reflects times its light; open_: how much
