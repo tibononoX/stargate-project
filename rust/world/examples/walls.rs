@@ -106,8 +106,8 @@ fn main() -> Result<(), Box<dyn Error>> {
                 }
                 let ((x, z), (x1, z1)) = (on(a), on(b));
                 let (was, is) = (here(x, z, true)?, here(x1, z1, true)?);
-                // (A glacier's crack: the same water on both its sides.)
-                if (was.2 - is.2 - (was.0 - is.0)).abs() < 0.5 || (was.2 - is.2).abs() < 0.5 {
+                // (A glacier's crack is meant: ice on both its sides.)
+                if was.3.starts_with("Map(Ice)") && is.3.starts_with("Map(Ice)") {
                     cracks += 1;
                     continue;
                 }
@@ -119,6 +119,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
         }
     }
-    println!("world {seed}: {walls} walls where another water is the nearest, {cracks} by one water (a glacier's cracks), {land} places on land, {points} points, {:.0} s", began.elapsed().as_secs_f64());
+    println!("world {seed}: {walls} walls, {cracks} cracks of its glaciers, {land} places on land, {points} points, {:.0} s", began.elapsed().as_secs_f64());
     Ok(())
 }

@@ -362,7 +362,7 @@ impl Lying {
                     continue;
                 }
                 let Some((foot, lies)) = stones.footing(t.kind, t.chance) else { continue };
-                crate::lips::laid(foot, lies, ([x, z], t.size, t.turn, lean)).for_each(&mut *out);
+                crate::lips::laid(foot, lies, ([x, z], t.size, t.turn, lean)).for_each(|l| out(l.on(t.cover)));
             }
         });
         if let Some(block) = told {

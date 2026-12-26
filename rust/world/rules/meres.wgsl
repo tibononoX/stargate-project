@@ -129,12 +129,12 @@ var<private> mereR_: f32 = 0.0;
 var<private> mereAtSt_: vec2f = vec2f(0.0);
 var<private> mereBorder_: f32 = 1.0;
 
-// How much of a cell's mere there is, 0 to 1, by the share of lake where one stands: over some of that share, not at once. A mere was there or not by the share
+// How much of a cell's mere there is, 0 to 1, by the share of lake where one stands: whole up to that share, then less and less, not at once. A mere was there or not by the share
 // at each place of its own land, and where that passed its number its hollow ended in a wall, up to 15 m high (ticket 116).
-const MERE_FADES_: f32 = 0.08;
+const MERE_FADES_: f32 = 0.05;
 fn mereThere_(id: i32) -> f32 {
   let share: f32 = 2.0 * mereShare_;
-  return clamp((share - mereHash(id, MERE_SALT_)) / clamp(share, 1e-6, MERE_FADES_) + 0.5, 0.0, 1.0);
+  return clamp((share - mereHash(id, MERE_SALT_)) / clamp(share, 1e-6, MERE_FADES_) + 1.0, 0.0, 1.0);
 }
 
 // One of the lattice's cells (i, j, on a face of n a side): its mere's place on the face, radius (m) and rank, if it has one (its radius 0: none, or

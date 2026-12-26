@@ -77,7 +77,7 @@ fn main_() {
   let kLips: bool = ring_ >= 0 && lipMet(v_at.xz, off);
   // (Under three metres of water none of its ground shows, its bed or its ice's: neither its covers nor its colours are asked there, a lake's own alone.)
   let hidden_: bool = waterKept() && !drowned() && !burns() && pieceWater_.x > 3.0 + dDeep_ && mesh.y > 0.94;
-  var asks_: bool = (ring_ < 0 && !hidden_) || kLips;
+  var asks_: bool = ring_ < 0 && !hidden_;
   if (!asks_ && waterKept()) {
     north_ = smoothstep(-0.05, 0.05, v_north.z);
     fieldC_ = 0.0;
@@ -92,13 +92,9 @@ fn main_() {
     }
   }
   if (asks_) {
-    tonesToo_ = ring_ < 0 || kLips || off > fr.u_nearGround.x;
+    tonesToo_ = ring_ < 0 || off > fr.u_nearGround.x;
     finerHere(v_q, px, mesh, n);
   coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
-    // (Sand alone is worked out by a rock: its wind's ripples die down there, `stonesBy`, and what is kept has them.)
-    if (kLips && cw9_ + cw15_ + cw16_ > 0.02) {
-      ring_ = -1;
-    }
   }
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken above, where every pixel takes it.)
   if (waterKept()) {
@@ -263,16 +259,20 @@ fn main_() {
     let kColour: vec4f = ringColour(ring_, gAt, kdx_, kdy_);
     let kShape: vec4f = ringShape(ring_, gAt, kdx_, kdy_);
     c = 2.0 * kColour.xyz * kColour.xyz * (1.0 - 0.15 * gHollow * gDeep);
-    // (Shut in against the stones near.)
+    // (Shut in against the stones near; sand's ripples dead there: laid flat, as kept as the rest. Painted anew for it, that ground was up to 2.8 ms of a stony
+    // desert's frame, 2026-12-26.)
+    var kFlat_: f32 = 1.0;
     if (kLips) {
-      c *= 1.0 - 0.3 * stonesBy(gAt).x * stonesNear(off);
+      let kBy_: vec2f = stonesBy(gAt) * stonesNear(off);
+      c *= 1.0 - 0.3 * kBy_.x;
+      kFlat_ = 1.0 - 0.85 * sandBy_(gAt, gLips) * stonesNear(off);
     }
     var gWet: f32 = ringMore(ring_, gAt).x;
     if (iceKeeps_()) {
       iceKept_(ringMoreSeen(ring_, gAt, kdx_, kdy_).x);
       gWet = iceGloss_(0.0, px);
     }
-    let kLean: vec3f = 4.0 * vec3f(kShape.x - 0.5, select(kColour.w - 0.5, 0.0, kTop > 0.9), kShape.y - 0.5);
+    let kLean: vec3f = 4.0 * kFlat_ * vec3f(kShape.x - 0.5, select(kColour.w - 0.5, 0.0, kTop > 0.9), kShape.y - 0.5);
     // (Their bumps: the light as on its finer slopes, R2.)
     let gFacing: f32 = dot(normalize(gN - kLean), fr.u_sunTo);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
