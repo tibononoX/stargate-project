@@ -189,8 +189,9 @@ impl<'a> Cutter<'a> {
         let number = |c: usize| if self.ours { STREAMS_NUMBERS + 1 + v.stem[c] % (1023 - STREAMS_NUMBERS) } else { v.stem[c] };
         // (Its meanders' phase where it leaves the cell, halfway to the next's; each piece's at its lower end, back up from there.)
         let phase = (v.phase[c] + d.map_or(0.0, |d| v.phase[d])) / 2.0;
-        // (Where it runs into a lake, it ends; into its sea, past its mouth, below.)
-        let ends = d.is_some_and(|d| !v.runs(d));
+        // (Where it runs into a lake, it ends in its middle, below; halfway to it on a land held to today's; into its sea, past its mouth.)
+        let into = d.filter(|d| self.ours && self.leaving(*d).is_none());
+        let ends = into.is_none() && d.is_some_and(|d| !v.runs(d));
         // (Which side of the one that goes on another comes in by: by where each comes from.)
         let from = v.main_of(c, &w.flow).map_or(here, |m| mid(self.wander[m], here));
         let ups = v.into_cell(c);
@@ -211,6 +212,13 @@ impl<'a> Cutter<'a> {
             let bed = if self.ours { f64::from(self.beds.begins[c]) } else { bed };
             out.push(Chord { a: here, b: end, bed_a: bed, bed_b: end_bed, phase, stem: number(c), head: true, last: ends, ..all });
         }
+        // On to the middle of the lake it ends in, under its water; of a dry one, to its lowest ground.
+        if let Some(d) = into {
+            let way = Bent::straight(end, self.grid.ways[d]);
+            let phase = phase - (2.0 * PI * (angle(way.start, way.end) * self.radius_m)) / all.wave;
+            let on = self.beds.on[c].map(f64::from);
+            way.cut(Chord { stem: number(c), phase, ..all }, [end_bed, on[0], on[1], on[2], f64::from(self.beds.begins[d])], (false, true), self.radius_m, out);
+        }
         // Its mouth: on under its sea, cut to its low sea of then.
         if d.is_none() {
             out.push(Chord { a: end, b: there, bed_a: end_bed, bed_b: f64::from(v.mouth[c]), stem: number(c), last: true, ..all });
@@ -224,6 +232,9 @@ pub struct Bent {
     pub end: V3,
 }
 impl Bent {
+    pub fn straight(from: V3, to: V3) -> Bent {
+        Bent { start: from, here: mid(from, to), end: to }
+    }
     /// So far along it, 0 to 1.
     pub fn at(&self, t: f64) -> V3 {
         unit(core::array::from_fn(|i| bent(t, [self.start[i], self.here[i], self.end[i]])))
