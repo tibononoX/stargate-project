@@ -1,6 +1,7 @@
 //! uses: bound, suns_told
 
 // What each kind of star has on its face beside its edge and its spots (world/src/sky/looks.rs), by the numbers it is told of it: `shape.w` says which.
+const PLAIN_: i32 = 0;
 const CELLS_: i32 = 1;
 const BANDS_: i32 = 2;
 const POLES_: i32 = 3;
@@ -43,9 +44,8 @@ fn sunSlopes_(h_in: vec4u, x: vec4f, y: vec4f, z: vec4f) -> vec4f {
   let v = select(select(z, x, (h | vec4u(2u)) == vec4u(14u)), y, h < vec4u(4u));
   return select(u, -u, (h & vec4u(1u)) == vec4u(1u)) + select(v, -v, (h & vec4u(2u)) == vec4u(2u));
 }
-fn sunStirs_(p: vec3f) -> f32 {
-  let i = vec3i(floor(p));
-  let g = fract(p);
+fn sunStirs_(p: vec3f) -> f32 { return sunStirsAt_(vec3i(floor(p)), fract(p)); }
+fn sunStirsAt_(i: vec3i, g: vec3f) -> f32 {
   let f = g * g * g * (g * (g * 6.0 - 15.0) + 10.0);
   let h = u32(i.x) * 374761393u + u32(i.y) * 668265263u + u32(i.z) * 1440662683u + vec4u(0u, 668265263u, 1440662683u, 2108927946u);
   let ys = vec4f(g.y, g.y - 1.0, g.y, g.y - 1.0);

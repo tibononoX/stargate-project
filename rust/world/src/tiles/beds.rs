@@ -3,10 +3,10 @@
 //! rule that makes the tiles (`world/rules/tile.wgsl` `bareAt`), and still falls all the way to where it ends.
 use base::num::{M8, V3 as Way, V4, Wide};
 
-use super::chords::{Bent, mid};
+use super::chords::{Bent, mid, sub};
 use crate::given::Tile_;
 use crate::map::crew::Crew;
-use crate::map::ways::{Grid, V3, unit};
+use crate::map::ways::{Grid, V3, long, unit};
 use crate::map::{GlobeMap, MapPlan};
 use crate::tile::eight::State;
 
@@ -32,12 +32,14 @@ impl Bare<'_> {
     }
 }
 
-/// Each cell's river's bed where it leaves the cell, where it begins there (none comes in), and at a quarter, half and three quarters of its way through the next, m over the sea.
+/// Each cell's river's bed where it leaves the cell, where it begins there (none comes in), and at a quarter, half and three quarters of its way through the next, m over the sea; how far
+/// its water has still to go from where it leaves the cell (none runs there: from its middle) to where it ends, in its sea or in a lake with no way out, m.
 pub struct Beds {
     pub tile: Box<Tile_>,
     pub leaves: Vec<f32>,
     pub begins: Vec<f32>,
     pub on: Vec<[f32; 3]>,
+    pub far: Vec<f64>,
 }
 /// A piece of a river: which beds it runs between (`Told`), its land along it from the one to the other.
 #[derive(Clone, Copy, Default)]
@@ -152,8 +154,30 @@ impl Beds {
             leaves: told.beds[..n].iter().map(|v| *v as f32).collect(),
             begins: told.beds[n..2 * n].iter().map(|v| *v as f32).collect(),
             on: told.beds[2 * n..].chunks_exact(3).map(|v| core::array::from_fn(|k| v[k] as f32)).collect(),
+            far: to_go(plan, (grid, wander)),
         }
     }
+}
+/// How far each cell's river has still to go (`Beds::far`), those nearest their end first: through the next cell as its line is laid there (`Cutter::chords`); from the middle of a lake it
+/// runs through, on by the river out of it.
+fn to_go(plan: &MapPlan, (grid, wander): (&Grid, &[V3])) -> Vec<f64> {
+    let (w, v, radius_m) = (&plan.water, &plan.valleys, plan.ground.radius_km * 1000.0);
+    let next = |c: usize| w.next(c).or(usize::try_from(w.into[c]).ok()).filter(|_| v.runs(c));
+    let apart = |a: V3, b: V3| long(sub(b, a)) * radius_m;
+    let mut far = vec![0.0; w.down.len()];
+    for c in w.order.iter().map(|c| *c as usize) {
+        far[c] = match (next(c), w.next(c)) {
+            (Some(to), None) => apart(mid(wander[c], wander[to]), wander[to]),
+            (Some(_), Some(d)) => {
+                let end = mid(wander[c], wander[d]);
+                let way = next(d).map_or(Bent::straight(end, grid.ways[d]), |on| Bent { start: end, here: wander[d], end: mid(wander[d], wander[on]) });
+                far[d] + way.long(radius_m)
+            }
+            (None, Some(d)) => far[d] + next(d).map_or(apart(grid.ways[c], grid.ways[d]), |on| apart(grid.ways[c], wander[d]) + apart(wander[d], mid(wander[d], wander[on]))),
+            (None, None) => 0.0,
+        };
+    }
+    far
 }
 /// So far along a river's way through a cell, its bed, told where it comes in, in the middle and where it leaves.
 pub fn bent(t: f64, beds: [f64; 3]) -> f64 {

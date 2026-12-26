@@ -4,6 +4,12 @@
 
 const PI: f32 = 3.14159265;
 
+// How far a river has still to go is told round and round, m: far wider than three cells of the widest tiles, 80 km. Its fall from so little up, each step that
+// much of its logarithm (runs.wgsl, the same).
+const FAR_ROUND: f32 = 262144.0;
+const FALL_LEAST: f32 = 1e-5;
+const FALL_STEP: f32 = 0.18274421;
+
 // The bed of the one that keeps it so low.
 var<private> v_foot: f32;
 // The lowest its valleys let the ground be; the nearest river's bed, how far off, its floor, its width, its pattern, its phase, its side, its steps, its slope.
@@ -119,6 +125,22 @@ fn riverKept(at: i32, d: vec3f, box: f32, calm: f32) -> vec4f {
   return vec4f(floor(s * 10.0 + 0.5) / 10.0, floor(wide * 10.0 + 0.5) * 128.0 + floor(full * 127.0 + 0.5), floor((p0.w + (p1.w - p0.w) * t - -12000.0) * 8.0 + 0.5) * 64.0 + floor(calm * 63.0 + 0.5), f32((bits >> 7u) & 2047) + 2048.0 * f32(i32(p3.z + 0.5) & 1023) + select(0.0, 2097152.0, (bits & 262144) != 0) + 4194304.0 * threads);
 }
 
+// How one of them runs, as a tile keeps it: how far its water has still to go there, a metre at a time, over its fall, m/m, in 63 steps (runs.wgsl unpacks both).
+fn runsKept(at: i32, d: vec3f) -> f32 {
+  let p0: vec4f = listed(at);
+  let p1: vec4f = listed(at + 1);
+  let bits: i32 = i32(listed(at + 3).x);
+  let ab: vec3f = p1.xyz - p0.xyz;
+  let len2: f32 = dot(ab, ab);
+  let length_: f32 = sqrt(len2) * tile_.radiusKm * 1000.0;
+  let along: f32 = select(0.0, dot(d - p0.xyz, ab) / len2, len2 > 0.0);
+  // (Before its source and past its mouth by its line gone on straight, as riverKept.)
+  let past: bool = (along > 1.0 && (bits & 32) != 0) || (along < 0.0 && (bits & 16) != 0 && (bits >> 19u) == 0);
+  let far: f32 = floor(listed(at + 4).x + (1.0 - select(clamp(along, 0.0, 1.0), along, past)) * length_ + 0.5);
+  let fall: f32 = max(0.0, p0.w - p1.w) / max(1.0, length_);
+  return (far - FAR_ROUND * floor(far / FAR_ROUND)) * 64.0 + floor(clamp(log_(1.0 + fall / FALL_LEAST) / FALL_STEP, 0.0, 63.0) + 0.5);
+}
+
 // How much of a river there still is past its mouth, where one of its place's two others is the one it runs into: which (-1: none of them, or it is not past it), how much.
 // (Its line goes on straight there, for that one's to be reached as that one wanders: where it bent away a dead arm was left, up to two cells long, its end higher than its mouth.)
 fn pastIt_(k: i32, d: vec3f, box: f32) -> vec2f {
@@ -153,7 +175,7 @@ fn rise(x: f32, floor_: f32, side: f32, up: f32) -> f32 {
 fn valleys(list: vec2i, d: vec3f, box: f32, h: f32) {
   let R: f32 = tile_.radiusKm * 1000.0;
   for (var n: i32 = 0; n < list.y; n++) {
-    let at: i32 = list.x + n * 4;
+    let at: i32 = list.x + n * 5;
     let p0: vec4f = listed(at);
     let p1: vec4f = listed(at + 1);
     let p2: vec4f = listed(at + 2);

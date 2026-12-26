@@ -7,7 +7,7 @@ use base::num::{F8, M8, V2, Wide};
 use super::Placed;
 use crate::given::{Frame, Lattices};
 use crate::ground::{eight, one::State};
-use crate::map::ways::V3;
+use crate::map::ways::{V3, cross, unit};
 use crate::numbers::covers::{COVERS, Cover};
 use crate::other_world::Which;
 use crate::patch::held::Reader;
@@ -59,6 +59,24 @@ pub struct Here {
     /// The river nearest it, where its map's finest squares know of one (some 2 km off at least); none on a world without water.
     pub river: Option<River>,
 }
+/// How far apart a river is read to tell its bend, m: as wide as it, between these. Where, in steps so long along two ways square to each other.
+const BENDS: [f32; 2] = [12.0, 260.0];
+const STENCIL: [[f64; 2]; 7] = [[0.0, 0.0], [1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0], [1.0, 1.0], [-1.0, -1.0]];
+/// How a river bends whose middle is so far off these places (`STENCIL`), m, over 0 on its left: how the lines as far off it as the first of them bend, one over the bend's radius,
+/// told at the river itself.
+fn bend_of(s: [f32; 7], by: f32) -> f32 {
+    let (x, y) = ((s[1] - s[2]) / (2.0 * by), (s[3] - s[4]) / (2.0 * by));
+    let (xx, yy) = ((s[1] + s[2] - 2.0 * s[0]) / (by * by), (s[3] + s[4] - 2.0 * s[0]) / (by * by));
+    let xy = (s[5] + s[6] - s[1] - s[2] - s[3] - s[4] + 2.0 * s[0]) / (2.0 * by * by);
+    let steep = x * x + y * y;
+    // (By a fork or a source, where nothing tells which way it runs.)
+    if steep < 0.04 {
+        return 0.0;
+    }
+    let there = -(xx * y * y - 2.0 * x * y * xy + yy * x * x) / (steep * steep.sqrt());
+    // (A bend is tighter nearer its middle, never so far in as that itself.)
+    there / (1.0 + there * s[0]).max(0.25)
+}
 /// What is so far under an ice's top, m, is under it: it holds that up no more.
 const UNDER: f64 = 0.6;
 /// The land at a place, for what comes down on it: its bed, m over the gate's ground; how deep its water is, m (0 or less: none); whether that is ice.
@@ -96,6 +114,34 @@ impl River {
     /// What it carries, m³/s, by how wide it runs (`map::valleys::width_of`).
     pub fn flow(&self) -> f32 {
         (2.0 * self.half / 7.2).powi(2)
+    }
+}
+/// How a river runs by a place (docs/rust-plan/24, RW3): how far off its middle the place is, m, over 0 on its left, looking downstream; half as wide as it runs, m; how deep it is in its
+/// middle, m; its fall, m/m; how fast its middle runs, m a second; how far its water has still to go to its sea or a lake with no way out, m, told round and round (`FAR_ROUND`); how it bends there,
+/// one over the bend's radius, 1/m, over 0 where the bend's inside is on its left; which of those near it is.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Runs {
+    pub off: f32,
+    pub half: f32,
+    pub deep: f32,
+    pub fall: f32,
+    pub speed: f32,
+    pub far: f32,
+    pub bend: f32,
+    pub which: u32,
+}
+/// How far a river has still to go is told again from nought after so many m (`world/rules/runs.wgsl`).
+pub const FAR_ROUND: f64 = 262_144.0;
+impl Runs {
+    /// How much further its water has to go at another place on the same river, m.
+    pub fn further(&self, other: &Runs) -> f64 {
+        let by = f64::from(other.far - self.far);
+        by - FAR_ROUND * (by / FAR_ROUND).round()
+    }
+    /// How tight its bend is there: as many of its widths as the bend's radius has, over 0 on its inside, under it on its outside; none where it is straight.
+    pub fn inside(&self) -> Option<f32> {
+        let turns = 2.0 * self.half * self.bend.abs();
+        (turns > 1e-3).then(|| (self.off * self.bend).signum() / turns)
     }
 }
 /// A place's covers, as the grass on it reads them: each one's share; the only one where there is but one (-1: none); how far north it is (1 the
@@ -241,6 +287,28 @@ impl Ground {
         let one = |slot: u32, rest: u32| River::kept(slot).map(|v| (v, (slot >> 17 & 7) | (rest & 3) << 3));
         let near = [one(r.x, r.z >> 14), one(r.y, r.z >> 16)].into_iter().flatten().min_by(|a, b| a.0.away().total_cmp(&b.0.away()));
         near.filter(|_| !s.seaHere_)
+    }
+    /// How the river nearest it runs there; none where its map's finest squares know of none by it. Its bend is read off the river as it is drawn, at seven places some of its width apart.
+    pub fn runs(&self, p: &Placed, d: V3) -> Option<Runs> {
+        let pull = p.mapped.facts.body.gravity as f32;
+        let one = {
+            let mut s = self.state(p);
+            s.riverRuns(self.on(p, d).0, pull, 0);
+            s.river_
+        };
+        if one.half <= 0.0 {
+            return None;
+        }
+        let by = f64::from((2.0 * one.half).clamp(BENDS[0], BENDS[1]));
+        // (Two ways square to each other along the ground; then the place, one step each way along both, and the two corners between.)
+        let u = unit(cross(d, if d[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
+        let v = cross(d, u);
+        let ways: [V3; 7] = STENCIL.map(|[a, b]| unit(core::array::from_fn(|i| d[i] + by * (a * u[i] + b * v[i]) / f64::from(p.numbers.R_))));
+        let mut s = self.states(p);
+        s.riverRuns(M8::all(true), self.eight(p, &ways).0, pull, one.which);
+        let (off, half) = (s.river_.off.array(), s.river_.half.array());
+        let bend = if half[..7].iter().all(|w| *w > 0.0) { bend_of(core::array::from_fn(|k| off[k]), by as f32) } else { 0.0 };
+        Some(Runs { off: one.off, half: one.half, deep: one.deep, fall: one.fall, speed: one.speed, far: one.far, bend, which: one.which as u32 })
     }
     pub fn here(&self, p: &Placed, d: V3) -> Here {
         let (e, level) = self.on(p, d);

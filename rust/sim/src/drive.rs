@@ -366,6 +366,12 @@ pub fn moon_matching(c: Option<&Carry>, p: V3, v: V3, least: f64) -> Option<(f64
 }
 /// Within so many of a moon's radii of its middle its ground's turning carries the jumper wholly; from twice that, none.
 pub const SPIN_NEAR: f64 = 3.0;
+/// Low over a star its ground carries the jumper: wholly up to a tenth of its radius high, not at all from half of it. (It turns by the worlds' clock: a Sun's went by under a
+/// jumper that hung over it at 120 km a second.)
+pub fn star_share(d: f64, radius: f64) -> f64 {
+    let t = ((1.5 - d / radius) / 0.4).max(0.0).min(1.0);
+    t * t * (3.0 - 2.0 * t)
+}
 pub fn spin_share(d: f64, radius: f64) -> f64 {
     let t = ((2.0 * SPIN_NEAR * radius - d) / (SPIN_NEAR * radius)).max(0.0).min(1.0);
     t * t * (3.0 - 2.0 * t)

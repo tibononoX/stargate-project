@@ -152,6 +152,48 @@ fn summed(seed: u32, radius_km: f64, all: &mut [Stretch], land: &mut Lies) {
     }
 }
 
+/// What its rivers say of how they run, held against what was walked (docs/rust-plan/24, RW3).
+fn runs_told(seed: u32, all: &[Stretch]) {
+    let sum = |of: fn(&Stretch) -> f64| all.iter().map(of).sum::<f64>();
+    println!(
+        "their own word: {:.0} km nearer their ends over {:.0} walked, farther again by {:.0} m at the most; a fall of {:.0} m for the {:.0} walked",
+        sum(|s| s.told.nearer) / 1000.0,
+        sum(|s| s.long) / 1000.0,
+        all.iter().map(|s| s.told.farther).fold(0.0, f64::max),
+        sum(|s| s.told.fall),
+        sum(|s| s.fall)
+    );
+    let mut again: Vec<&Stretch> = all.iter().filter(|s| s.told.farther > 100.0).collect();
+    again.sort_by(|a, b| b.told.farther.total_cmp(&a.told.farther));
+    println!("  {} stretches farther again by over 100 m; the most:", again.len());
+    again.iter().take(8).for_each(|s| println!("    {:.0} m at {}, half as wide {:.1} m", s.told.farther, told(seed, s.told.there), s.half));
+    println!("  by how steep they are, m a km: how many, how long, half as wide as, how fast");
+    for (low, top) in [(0.0, 0.3), (0.3, 1.0), (1.0, 3.0), (3.0, 10.0), (10.0, 30.0), (30.0, 100.0), (100.0, f64::MAX)] {
+        let of: Vec<&Stretch> = all.iter().filter(|s| (low..top).contains(&(1000.0 * s.fall / s.long))).collect();
+        let long = of.iter().map(|s| s.long).sum::<f64>();
+        let mean = |f: fn(&Stretch) -> f64| of.iter().map(|s| f(s) * s.long).sum::<f64>() / long.max(1.0);
+        let [least, most] = [f64::min, f64::max].map(|m| of.iter().map(|s| s.told.speed).reduce(m).unwrap_or(f64::NAN));
+        println!("  from {low:5.1}: {:4} of {:6.1} km, {:6.1} m, {:.2} m a second ({least:.2} to {most:.2})", of.len(), long / 1000.0, mean(|s| s.half), mean(|s| s.told.speed));
+    }
+    let bends: Vec<[f64; 3]> = all.iter().flat_map(|s| s.told.bends.iter().copied()).collect();
+    for (low, top) in [(0.0, 3.0), (3.0, 6.0), (6.0, 12.0), (12.0, 30.0)] {
+        // (By how many of its widths wide its bend is, as walked.)
+        let of: Vec<_> = bends.iter().filter(|[_, walked, half]| (low..top).contains(&(1.0 / (2.0 * half * walked.abs().max(1e-9))))).collect();
+        let right = of.iter().filter(|[told, walked, _]| told * walked > 0.0).count();
+        let mut share: Vec<f64> = of.iter().map(|[told, walked, _]| told / walked).collect();
+        share.sort_by(f64::total_cmp);
+        let at = |q: f64| share.get((q * share.len() as f64) as usize).copied().unwrap_or(f64::NAN);
+        println!(
+            "  bends {low} to {top} widths round: {} steps, their inside told right at {:.1} %; as tight as walked: {:.2} times, half of them {:.2} to {:.2}",
+            of.len(),
+            100.0 * right as f64 / of.len().max(1) as f64,
+            at(0.5),
+            at(0.25),
+            at(0.75)
+        );
+    }
+}
+
 /// The lakes most water runs to, the most first.
 fn lakes_told(p: &Placed, seed: u32) {
     let (map, w) = (&p.mapped.map, &p.mapped.plan.water);
@@ -192,14 +234,18 @@ fn from_to(p: &Placed, seed: u32, from: &str, to: &str) -> Told<()> {
     let Step::On(first) = w.across(a, unit(core::array::from_fn(|i| b[i] - a[i])), 60.0) else { return Err("no river there".into()) };
     for o in w.walk(first, unit(core::array::from_fn(|i| b[i] - a[i]))).0 {
         println!(
-            "{:7.0} m  {}  top {:8.2}  half {:5.1} kept, {:5.1} seen, of {:2}  {:6.0} m to go",
+            "{:7.0} m  {}  top {:8.2}  half {:5.1} kept, {:5.1} seen, of {:2}  {:6.0} m to go; {:7.0} m to its end, falls {:6.2} m a km, {:4.2} m a second, bends {:7.4}",
             o.along,
             told(seed, o.at),
             o.top,
             o.half,
             o.seen,
             o.which,
-            apart(o.at, b, w.radius)
+            apart(o.at, b, w.radius),
+            o.runs.far,
+            1000.0 * o.runs.fall,
+            o.runs.speed,
+            o.runs.bend
         );
     }
     Ok(())
@@ -290,6 +336,7 @@ fn main() -> Told<()> {
     let (mut all, mut land) = (all.into_inner().unwrap_or_default(), land.into_inner().unwrap_or_default());
     println!("how the walks ended: {:?}", ends.into_inner().unwrap_or_default());
     summed(seed, map.radius_km, &mut all, &mut land);
+    runs_told(seed, &all);
     beside_told(&mut sides.into_inner().unwrap_or_default());
     println!("{:.0} s in all", began.elapsed().as_secs_f64());
     Ok(())
