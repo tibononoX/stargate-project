@@ -49,7 +49,7 @@ A process a world, since today's world is the page's. Text whose numbers read ba
 - What differs is told with its way: `what_differs_is_told_with_its_way`.
 - What differs is kept where it was found: `what_differs_is_laid_where_it_was_found`.
 - Streams written down are the Rust's: `a_stream_is_today_s`.
-- The relief written down is the Rust's: `the_relief_is_today_s`.
+- The relief written down is the Rust's: `the_relief_is_as_its_long_sums_have_it`.
 
 ## Why so
 

@@ -1,5 +1,4 @@
-//! A tile made by Rust alone, from its seed: what it is worked out from against today's lists and numbers (tools/today/answers/tiles.ts), then the tile itself
-//! against today's (maps.ts).
+//! How long a tile takes to be made, its lists apart from its rule.
 #![allow(clippy::unwrap_used)]
 
 use std::time::Instant;

@@ -73,14 +73,13 @@ Another size of patch: `PATCH`. What a patch tells its tufts: its 48 numbers, wh
 
 - A patch's grid of heights is its ground: its middle read off its grid's triangles is within centimetres of its middle's own height (2 cm round world 3000's gate): `a_patch_of_grass_has_its_ground`.
 - No patch with a cover that has grass is left out of what the card is told, whatever share it has: `a_patch_none_of_whose_covers_has_grass_is_left_out`.
-- A place's covers as the grass reads them are today's at 384 places of eight worlds, but for the few whose cover is another: `a_world_s_ground_is_today_s` ([worlds](worlds.md)).
 - A kind's 32 pictures are the same by its genes and its seed, to the byte, painted whole or a part at a time: `a_kind_s_pictures_are_the_same_by_its_seed`; two seeds of the same genes apart (over a tenth of their texels' cover a quarter apart): `two_seeds_of_the_same_genes_are_apart`; bunches against a sod and bristles against flat blades apart: `habits_and_sections_are_apart`.
 - No head is cut off at a picture's top, whatever its form and awns: `no_head_is_cut_off_at_the_top`; nothing over its sides: `nothing_over_a_picture_s_sides_nor_top`.
 - A kind's 32 pictures are painted in 16 ms at the most on one thread (the middle of 18 kinds; timed by the test): `thirty_two_pictures_a_kind_are_painted_quickly`.
 - Today's nine, given as genes, are seen far off within 0.04 of what the game showed of them (2026-12-16): `today_s_nine_as_genes_are_seen_as_today`.
 - A walker leaves a place each stride behind them, standing leaves none more, put elsewhere or gone none: `a_walker_leaves_a_way_behind`.
 - The grass's salts (6000 to 6019, docs/plant-maker-plan/01) are written only in its files and each once, none of them outside the block: `the_plant_maker_s_salts_are_its_families_own`.
-- A square's covers are packed as today's, to the number, in its middle and at a place of it (200 made-up squares): `a_squares_covers_are_packed_as_today_s`, where today's answers are at hand.
+- A square's covers are packed whole: its two most, how far north, how many trees left, the first's share at each corner, read back from two numbers: `a_squares_covers_are_packed_whole`.
 
 ## Why so
 

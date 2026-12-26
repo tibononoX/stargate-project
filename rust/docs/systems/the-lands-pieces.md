@@ -42,7 +42,7 @@ How fine: `Detail`. How many are held: `ROOM`, `PAGES` (and a page's number has 
 ## What must hold
 
 - The highest land told round a place is no lower than any of it: `the_highest_land_round_a_place_is_no_less_than_any_of_it`.
-- In four of today's views the very same quarters, in the same order, by the same numbers: `the_pieces_seen_are_today_s`.
+- One land gone over from place to place far apart comes whole at each, whatever those before left it holding: `a_land_comes_whole_at_each_place_far_apart`.
 - A beat asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory`.
 
 ## Why so

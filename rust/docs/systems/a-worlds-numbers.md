@@ -74,8 +74,8 @@ In: `Whose` (a seed, an environment, its star system, its body) and its `GlobeMa
 - A world's small plants the same for the same seed, no number twice, none where nothing grows; its block's rows read back as made: `a_world_s_small_plants_are_its_places_and_its_block_tells_them`.
 - A world's mushrooms four at most, no two of a form, a wood's only where it has woods, a meadow's where it has meadows; the same seed the same; its block's rows read back as made: `a_world_s_mushrooms_are_its_woods_and_meadows_and_its_block_tells_them`.
 - A world's stones its grounds', its block's rows read back as made, sizes as the processor reads them: `a_world_s_stones_are_its_grounds_and_its_block_tells_them`.
-- The blocks of the eight kept worlds are today's, byte by byte, but for their trees' rows, which follow their covers: `the_numbers_of_a_world_are_today_s`.
-- Of 66 worlds (four without plants), every kind's place, every species, every size are today's, from today's covers; and every cell's cover but 126 of 228,096 that stand on a border: `the_plants_of_a_world_are_today_s`.
+- The blocks of two worlds (3000, 107) are what they were, number by number (`given/ours/blocks`, kept again with `STARGATE_KEEP=1`): `the_numbers_of_a_world_are_as_they_were`.
+- Of 66 worlds (four without plants), every kind's place, every species, every size are what they were, from the covers kept; and every cell's cover but one in a thousand, on a border: `the_plants_of_a_world_are_as_they_were`.
 
 ## Why so
 

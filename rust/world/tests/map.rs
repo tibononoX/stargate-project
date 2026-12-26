@@ -1,4 +1,5 @@
-//! A planet's map and its plan against today's TypeScript (tools/today/answers/maps.ts): every list and number of both, by name.
+//! A planet's map and its plan as they were (`given/map`, what moved since in `given/map/ours`, made again with `STARGATE_KEEP`): every list by its sum,
+//! one world's by name.
 #![allow(clippy::unwrap_used)]
 
 use std::path::{Path, PathBuf};
@@ -100,7 +101,7 @@ fn walk(folders: &Folders, today: &Value, ours: &Value, at: &str, wrong: &mut Ve
             }
         }
         Value::String(file) if file.starts_with(at) => {
-            // (One that is not kept has its sum, `every_list_is_today_s_by_its_sum`.)
+            // (One that is not kept has its sum, `every_list_is_as_it_was_by_its_sum`.)
             wrong.extend(list(folders, file, ours));
         }
         _ => {
@@ -120,7 +121,7 @@ fn hold(today: &Value, folders: &Folders, name: &str) {
 }
 
 #[test]
-fn a_world_kept_is_today_s() {
+fn a_world_kept_is_as_it_was() {
     // (The Rust's own where a rule left today's game on purpose: `today::Kept`, `given/map/ours`.)
     let (today, ours, file) = (kept().join("107"), kept().join("ours/107"), Kept::read(&kept(), "107.json"));
     hold(&file.lines()[0], &Folders { today: &today, ours: Some(&ours), kept: Some(&file) }, "107");
@@ -133,7 +134,7 @@ fn sum(numbers: impl Iterator<Item = f64>) -> u64 {
 }
 
 #[test]
-fn every_list_is_today_s_by_its_sum() {
+fn every_list_is_as_it_was_by_its_sum() {
     let text = std::fs::read_to_string(kept().join("sums.txt")).unwrap();
     // (The Rust's own where a rule left today's game on purpose, the lines that differ; while keeping, written again.)
     let own_at = kept().join("ours/sums.txt");

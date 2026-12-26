@@ -1,4 +1,4 @@
-//! A world's sky and light into the shaders' numbers, against what today's game gave the card (rust/worlds/<view>/frame.json, tools/today/writeOut.mjs).
+//! A world's sky and light: what it asks of memory, its year's pace.
 #![allow(clippy::unwrap_used)]
 
 #[path = "common/frame.rs"]

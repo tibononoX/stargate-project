@@ -1,5 +1,4 @@
-//! Worlds made from their seeds alone, eight at once: the ground at 48 places of each against today's (tools/today/answers/samples.ts), its height, its water,
-//! its climate, its cover; each made, kept and let go.
+//! Worlds made from their seeds alone, eight at once; each made, kept and let go.
 #![allow(clippy::unwrap_used)]
 
 use std::time::{Duration, Instant};

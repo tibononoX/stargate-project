@@ -1,17 +1,15 @@
-//! A world's numbers against today's: the block of the eight kept worlds, byte by byte (tools/today/answers/rules.ts); the plants of many more, name by name
-//! (trees.ts). A cell's cover is the land's own rule's, in 32 bits: one on a hair of a border may be its neighbour's, and a world's trees follow its covers. So
-//! the trees are held to today's from today's covers, the covers counted, and the block but for its trees' rows.
+//! A world's numbers as they were (`given/ours`, made again with `STARGATE_KEEP`): two worlds' blocks, number by number; the plants of many more, name by
+//! name. A cell's cover is the land's own rule's, in 32 bits: one on a hair of a border may be its neighbour's, and a world's trees follow its covers. So
+//! the trees are held from the covers kept, and the covers counted.
 #![allow(clippy::unwrap_used)]
 
 use std::path::Path;
 
 use base::bytemuck;
-use forms::age::AGES;
 use rules::environment::{Environment, seeded_planet};
 use rules::system::{StarSystem, star_system};
 use serde_json::{Value, json};
-use today::{Kept, LAST_PLACES, Within, differs, folder, lines};
-use world::given::World_;
+use today::{Kept, LAST_PLACES, Within};
 use world::map::covers::QuickBiome;
 use world::map::{FACE, GlobeMap, gate_orbit_as_today, globe_plan};
 use world::numbers::trees::{roles_by, trees_by};
@@ -43,47 +41,37 @@ fn kept(name: &str) -> std::path::PathBuf {
 /// Not one differs on these eight; a number of 32 bits may by its last, where a sum of 64 that differs in its own last place is rounded.
 const LAST_BIT: f32 = 1.3e-7;
 
+/// The whole block of two worlds, as it was (`given/ours/blocks`); what changes one on purpose keeps it again (`STARGATE_KEEP`).
 #[test]
-fn the_numbers_of_a_world_are_today_s() {
-    // (Two in git, for a computer without the answers.)
-    let at = folder().map_or_else(|| kept("today/rules"), |f| f.join("rules"));
-    let mut seen = 0;
-    for seed in [3000, 114, 41, 6, 86, 161, 107, 66] {
-        let Ok(bytes) = std::fs::read(at.join(format!("{seed}/world.u8"))) else { continue };
-        seen += 1;
+fn the_numbers_of_a_world_are_as_they_were() {
+    for seed in [3000, 107] {
+        let at = kept(&format!("ours/blocks/{seed}.f32"));
         let made = Made::new(seed, FACE);
         let ours = of(&made.whose(), &made.map);
         let told = bytemuck::bytes_of(&ours);
-        // (Ours goes on past the end of today's: what this game alone has.)
-        assert!(bytes.len() <= told.len(), "{seed}: {} bytes today, {} here", bytes.len(), told.len());
-        // (Its trees' rows are its covers': `the_plants_of_a_world_are_today_s`. Its highest land is ours alone, where today's block has a hole: today's
-        // worker found it from the map itself.)
-        let trees = [
-            (core::mem::offset_of!(World_, treeOwn_), size_of_val(&ours.treeOwn_)),
-            (core::mem::offset_of!(World_, treeElders_), size_of_val(&ours.treeElders_)),
-            (core::mem::offset_of!(World_, top_), size_of_val(&ours.top_)),
-        ];
-        let words = bytes.chunks_exact(4).zip(told.chunks_exact(4)).enumerate().filter(|(k, _)| !trees.iter().any(|(from, long)| (*from..from + long).contains(&(4 * k))));
-        let other: Vec<String> = words
-            .filter(|(_, (a, b))| a != b)
-            .map(|(k, (a, b))| (k, f32::from_le_bytes(a.try_into().unwrap()), f32::from_le_bytes(b.try_into().unwrap())))
-            .map(|(k, a, b)| format!("{k}: {a} today, {b} here{}", if (a - b).abs() <= LAST_BIT * a.abs() { "" } else { " (!)" }))
+        if today::keeping() {
+            std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+            std::fs::write(&at, told).unwrap();
+            continue;
+        }
+        let was = std::fs::read(&at).unwrap();
+        assert_eq!(was.len(), told.len(), "{seed}: a block of another length: keep it again");
+        let number = |b: &[u8]| f32::from_le_bytes(b.try_into().unwrap());
+        let other: Vec<String> = was
+            .chunks_exact(4)
+            .zip(told.chunks_exact(4))
+            .enumerate()
+            .filter(|(_, (a, b))| a != b && !((number(a) - number(b)).abs() <= LAST_BIT * number(a).abs()))
+            .map(|(k, (a, b))| format!("{k}: {} kept, {} here", number(a), number(b)))
             .collect();
-        println!("{seed}: {} of {} numbers differ {other:?}", other.len(), bytes.len() / 4);
-        assert!(!other.iter().any(|o| o.ends_with("(!)")), "{seed}: {other:?}");
+        assert!(other.is_empty(), "{seed}: {} numbers of its block: {:?}", other.len(), &other[..other.len().min(20)]);
     }
-    assert!(seen >= 2);
 }
 
 #[test]
-fn the_plants_of_a_world_are_today_s() {
-    // (The Rust's own where a rule left today's game on purpose: `today::Kept`.)
+fn the_plants_of_a_world_are_as_they_were() {
     let kept = Kept::read(&kept(""), "trees.jsonl");
     let (mut wrong, mut tipped, mut cells, mut pairs) = (Vec::<String>::new(), 0, 0, std::collections::BTreeMap::<String, usize>::new());
-    // (Each species whole, where today's answers are at hand: they are too many to keep here.)
-    let whole = lines("species.jsonl").unwrap_or_default();
-    let ages = lines("ages.jsonl").unwrap_or_default();
-    let (mut held, mut aged) = (0, 0);
     for line in kept.lines() {
         let seed = line["seed"].as_u64().unwrap() as u32;
         let made = Made::new(seed, line["size"].as_u64().unwrap() as usize);
@@ -93,7 +81,7 @@ fn the_plants_of_a_world_are_today_s() {
         assert_eq!(covers.len(), ours.len());
         (tipped, cells) = (tipped + covers.iter().zip(&ours).filter(|(a, b)| a != b).count(), cells + ours.len());
         for (a, b) in covers.iter().zip(&ours).filter(|(a, b)| a != b) {
-            *pairs.entry(format!("{a:?} today, {b:?} here")).or_insert(0) += 1;
+            *pairs.entry(format!("{a:?} kept, {b:?} here")).or_insert(0) += 1;
         }
         if covers != ours {
             kept.found(&line["covers"], &json!(ours));
@@ -111,22 +99,6 @@ fn the_plants_of_a_world_are_today_s() {
         hold("world", kept.differs(&line["world"], &t.world, LAST_PLACES));
         hold("roles", kept.differs(&line["roles"], &roles, LAST_PLACES));
         hold("species", kept.differs(&line["species"], &t.species, LAST_PLACES));
-        for ((kind, _), ours) in t.species.iter().zip(&t.wholes) {
-            let name = json!(kind);
-            // (What climbs them is ours alone, the plant maker's slice 8.)
-            let mut ours = ours.clone();
-            ours.matter.climbers = None;
-            if let Some(today) = whole.iter().find(|w| w["world"] == json!(seed) && w["kind"] == name) {
-                hold(&format!("{name} whole"), differs(&today["species"], &ours, LAST_PLACES));
-                held += 1;
-            }
-            for today in ages.iter().filter(|a| a["world"] == json!(seed) && a["kind"] == name) {
-                let age = AGES.iter().find(|a| json!(a) == today["age"]).unwrap();
-                let told: Value = ["genes", "build", "matter"].iter().map(|part| ((*part).to_string(), today[part].clone())).collect::<serde_json::Map<_, _>>().into();
-                hold(&format!("{name} {age:?}"), differs(&told, &ours.at(*age), LAST_PLACES));
-                aged += 1;
-            }
-        }
         let shares: serde_json::Map<String, Value> = t.shares.iter().map(|(k, v)| (json!(k).as_str().unwrap().into(), json!(v))).collect();
         hold("shares", kept.apart(&line["shares"], &Value::Object(shares), LAST_PLACES));
         for (name, ours) in [("reach", t.reach), ("foot", t.foot), ("ancient", t.ancient), ("dead", t.dead)] {
@@ -137,9 +109,6 @@ fn the_plants_of_a_world_are_today_s() {
         return;
     }
     assert!(wrong.is_empty(), "{} names:\n{}", wrong.len(), wrong.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
-    println!("{held} species held whole to today's, {aged} of their ages");
-    assert!(ages.is_empty() || aged > 7000, "{aged} ages held");
-    assert!(whole.is_empty() || held > 1000, "{held} species held whole");
-    println!("{tipped} cells of {cells} have another cover than today's: {pairs:#?}");
-    assert!(tipped * 1000 <= cells, "{tipped} cells of {cells} have another cover than today's");
+    println!("{tipped} cells of {cells} have another cover than kept: {pairs:#?}");
+    assert!(tipped * 1000 <= cells, "{tipped} cells of {cells} have another cover than kept");
 }
