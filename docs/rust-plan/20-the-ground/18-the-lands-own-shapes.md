@@ -86,8 +86,8 @@ One rule at every height, worked from the largest down (docs/rust-plan/13-one-fl
   added (`world/rules/iceOpens.wgsl`: the pattern to follow): it is given the place, its way up, its slope and which way it falls (`slopes_`), its climate, the pixel's width, how far the gate is.
 - **Cracks and polygons**: the lattice's cells as today, but told by how far from the nearest crack in metres (the plane between two cells' middles, along the ground), then each cell cut again by one straight crack or two, which end on the older ones. That gives the crack's own age and
   the piece's own height, so a rim, a dome, a wet middle, for the cost of the cells read once more.
-- **What water cuts** (peat, badlands, a desert's washes): in the pictures each place looks at 81 points round it and at how high they lie, which the game cannot do for every point. There, the gullies' own rule (`gullies.wgsl`: waves lying across the slope, each size running down the
-  sides the larger one left, so that they branch and join) with a flat floor and steep sides in the place of a wave.
+- **What water cuts** (peat, badlands, a desert's washes): each gully runs into the next (`forms.wgsl` `hags_`): 49 points strewn round a place, each running to the neighbour it falls to fastest by the land's
+  slope there and a broad swell; as the slope turns, one run fades as the other grows, so nothing jumps. Tried first with the gullies' own waves (`gullies.wgsl`): loose hooks that led nowhere, seen in the game on 2026-12-26.
 - **Lobes, crescents, flows, mounds**: one thing a cell, or none, the highest of those round a place; turned by the slope or by the wind of the place.
 - **What tells its low and its high to the paint**: a value beside the height, kept as `scree_` and `cliff_` are for the ledges, and worked out again by the pixel near, where a side is sharper than the mesh.
 - **What else must know**: the grass and its kinds, the stones' places, the leaves, the snow (deeper low, thin high), the wet ground. A saved world's land moves: its stored copies made again.
@@ -103,3 +103,6 @@ One rule at every height, worked from the largest down (docs/rust-plan/13-one-fl
 6. **What is finer than the land's points** (a crack a metre wide, a bank's rim) is told again by the pixel, once the rest is seen in the game.
 
 The order: the sheet and the two numbers; the net of cracks; the lakes and old floors; the peat's mounds; the hillsides' tongues; the snow over them; then the moor's gullies.
+
+**Seen in the game, 2026-12-26** (world 3000, `forms_found`: places read by the metre): of 26 places of a creeping hillside's climate 18 had them, of 15 frozen plains 8, of 9 mires of mounds 7, of 15 moors 8. Not there: dried basins, held level.
+The snow's edge went in smooth ovals: broken by the ground's own finer noises (`ragged_`), longer in what lies low.
