@@ -86,7 +86,17 @@ W is the river's width from bank to bank.
 
 ## Rules that work at one point alone
 
-- **What must be had from the rivers' own work**, at each point: the river's **width**, the signed **distance across** to its middle line, which side is **inside** the bend and how tight it is. All below reads those four. Without them this ground cannot be made at one point, and should wait for them.
+- **What must be had from the rivers' own work**, at each point: the river's **width**, the signed **distance across** to its middle line, which side is **inside** the bend and how tight it is. All below reads those four. Without them this ground cannot be made at one point.
+- **What the game gives of them** (`riverKept` in `rust/world/rules/tileRivers.wgsl`, told by Game - Rust conversion and read again, 2026-12-26; not followed into the later passes):
+
+  | | Today |
+  |---|---|
+  | Width | Yes, for the three nearest rivers; `p2.w` is **half** of it |
+  | Distance across | Yes, signed, the river's own wandering taken off |
+  | Inside or outside, how tight | **Not kept.** To be had by a sum for wandering rivers only (pattern 2 with its bit 64), whose bends are one written wave: **one more number to keep**. For the rest, only their traced line's bends: no curve kept |
+  | Old bends, old bars | Nothing: to be made from the same wave |
+
+  That wave is 10 widths long, within the 7 to 14 above, but swings 2.5 widths at most to each side: a band some 6 widths wide where real ones have 15 to 18 [p, sum]. It fades where a tile's cells are too coarse for it. So river flats can be made for wandering rivers once that number is kept.
 - **Height across**, u being the distance over W: outside, a step at 0.5 of 0.05 to 0.1 W; inside, a ramp to the same height over 0.5 to 1 W. Then the bank falls by 0.5 to 3 m over 1 to 4 W to the hollows, then flat to the edge of the flat.
 - **Old bars**: inside the bend only, a wave of 0.5 W across u, a fifth of its height as noise, broken along its length by a noise of 2 W so that no ridge runs whole; 0.1 to 0.3 of the bank's height; gone past 3 W.
 - **Old bends**: one a cell of 6 W beside the river, an arc of 150 to 270° on a radius of 2 to 3 W, W wide; its age by its hash: water, reeds, wet meadow, wood. Never crossing the river, a cell that would is left empty.
@@ -106,7 +116,7 @@ W is the river's width from bank to bank.
 
 ## What this did not settle
 
-Banks' widths and heights, how many old bends a flat holds, braided bars' sizes, shares: my judgement. Whether the Rust game's rivers can give the four numbers above at any point: for Game - Rust conversion to say; I did not read that code for it.
+Banks' widths and heights, how many old bends a flat holds, braided bars' sizes, shares: my judgement. Whether bends should swing wider than the game's wave lets them: for the plan on rivers and lakes, in research since 2026-12-26.
 
 ## Sources
 
