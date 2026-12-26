@@ -104,3 +104,46 @@ fn a_night_s_lights_are_what_they_are_each_beside_the_others() {
     }
     assert!(told > 8);
 }
+
+/// Not a test: when each light is seen the best from a world's gate by night, and which giants' moons are cold enough for snow, for pictures of them
+/// (`cargo test --profile live -p world --test night_lights -- --ignored --nocapture`).
+#[test]
+#[ignore = "told for pictures, holds nothing"]
+fn nights_to_look_at() {
+    let cold = (1..400).filter_map(|seed| {
+        let env = world::worlds::Facts::new(world::worlds::Which::gate(seed)).ok()?.env.clone();
+        let warm = rules::geology::surface_temperature(&env);
+        (env.giant.is_some() && rules::geology::has_water(&env) && warm < 12.0).then(|| format!("{seed} ({warm:.0} °C)"))
+    });
+    println!("giants' cold moons: {}", cold.collect::<Vec<_>>().join(", "));
+    for seed in [128, 167, 114] {
+        let sky = sky_of(seed);
+        let km = sky.radius / 1000.0;
+        let mut h = Hour::default();
+        // (How good, the time, the north's season.)
+        let mut best = [("the stars alone", 0f64, 0f64, 0f64), ("a moon", 0.0, 0.0, 0.0), ("the giant", 0.0, 0.0, 0.0), ("a quiet display", 0.0, 0.0, 0.0), ("a great one", 0.0, 0.0, 0.0), ("a great one, overcast", 0.0, 0.0, 0.0)];
+        for n in 0..12_000 {
+            let time = 1.7972e12 + f64::from(n) * 0.77e6;
+            sky.at(time, None, &Eye::GATE, &mut h);
+            if h.sun.at[1] > -0.31 {
+                continue;
+            }
+            let of = |giant: bool| h.lights.iter().filter(|b| matches!(b.of, LightOf::Giant) == giant).map(|b| SUN_CD * lum(b.light) * b.at[1].max(0.0)).sum::<f64>();
+            let (moons, giant) = (of(false), of(true));
+            let (much, kr) = h.aurora.as_ref().map_or((0.0, 0.0), |a| (a.now.activity, a.now.kr * northern::share(&a.now, Eye::GATE.up, a.pole, a.night, km)));
+            let (clear, dark) = (1.0 - h.overcast, 1.0 / (1.0 + 1000.0 * (moons + giant)));
+            let good = [clear * dark / (1.0 + kr), clear * moons / (1.0 + kr), clear * giant, if (0.2..0.4).contains(&much) { clear * dark * kr } else { 0.0 }, clear * dark * kr, if h.overcast > 0.9 { dark * kr } else { 0.0 }];
+            for (b, g) in best.iter_mut().zip(good) {
+                if g > b.1 {
+                    (b.1, b.2, b.3) = (g, time, h.season);
+                }
+            }
+        }
+        let day = &sky.env.day;
+        println!("world {seed}, its gate's latitude {:.1}, its mean {:.0} °C", day.latitude, rules::geology::surface_temperature(&sky.env));
+        for (name, good, time, season) in best {
+            let hour = (time / (day.minutes * 60_000.0) + day.offset).rem_euclid(1.0) * 24.0;
+            println!("  {name}: {good:.3}, at {hour:.2} h, --now={time:.0}, its north {season:.2} of a year from its summer");
+        }
+    }
+}
