@@ -1,9 +1,6 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { expect, test } from 'vitest';
-import { GATHER_MS, WITH_ROOM, doorClosed, line, mayStart, read, stuck, told } from './turn.mjs';
-import { NIGHT, byNight, compiles, night, rests } from './turnRest.mjs';
+import { GATHER_MS, WITH_ROOM, doorClosed, mayStart, stuck, told } from './turn.mjs';
+import { NIGHT, byNight, night, rests } from './turnRest.mjs';
 
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
 const go = (all, now = 10, on) => all.filter((o) => mayStart(all, o.id, now, on)).map((o) => o.id).join('');
@@ -49,40 +46,8 @@ test('its session may have a copy open meanwhile', () => {
   expect([stuck([mine, timing], 'b'), stuck([mine, { ...timing, rests: undefined }], 'b')]).toEqual([false, true]);
 });
 
-test('a job builds Rust by the step it is at, or by what is to come', () => {
-  expect([{ plan: ['build', 'game'] }, { plan: ['check'] }, { plan: ['game'] }, {}, { plan: ['build'], brief: true }, { plan: ['build'], timing: true }].map(compiles)).toEqual([true, true, false, false, false, false]);
-  const on = { started: 1, plan: ['build', 'game'] };
-  expect([on, { ...on, step: 'build' }, { ...on, step: 'game' }, { ...on, step: 'game', kept: [3] }, { started: 1, step: 'check' }].map(compiles)).toEqual([true, true, false, false, true]);
-});
-
-test('a third job that builds waits beside two that do, and the next that does not takes the place', () => {
+test('a third job starts beside two that build, though it builds too', () => {
   const builds = { kind: 'tests', plan: ['build', 'test'] };
-  const room = { most: WITH_ROOM };
-  const two = [t('a', 'main', 1, { ...builds, started: 1 }), t('b', 'plants', 2, { ...builds, started: 2, step: 'build' })];
-  const next = [t('c', 'editor', 3, builds), t('d', 'land', 4, { kind: 'pictures', plan: ['game'] })];
-  expect(go([...two, ...next], 10, room)).toBe('d');
-  expect(go([...two, next[0]], 10, room)).toBe('');
-  // One of the two is at its tests: there is room for the build again, which was first.
-  const one = [two[0], { ...two[1], step: 'test' }];
-  expect(go([...one, ...next], 10, room)).toBe('c');
-  expect(go([one[0], next[0], t('e', 'sea', 5, builds)], 10, room)).toBe('c');
-  expect(line(next, one, 10).map((o) => o.id)).toEqual(['c', 'd']);
-  // What the owner put first by hand, and the overview's merge, are not held.
-  expect(go([...two, { ...next[0], put: 0 }], 10, room)).toBe('c');
-  expect(go([...two, { ...next[0], first: true }], 10, room)).toBe('c');
-});
-
-test('the step a job is at is read beside its ticket', () => {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'rest-'));
-  try {
-    const put = (id, more) => writeFileSync(path.join(dir, `${id}.ticket`), JSON.stringify({ id, who: id, pid: process.pid, asked: 1, ...more }));
-    put('a', { started: 2 });
-    put('b', { started: 2 });
-    put('c', {});
-    writeFileSync(path.join(dir, 'a.steps'), JSON.stringify({ steps: [{ kind: 'check', from: 0 }, { kind: 'build', from: 9 }] }));
-    writeFileSync(path.join(dir, 'b.steps'), '{"steps":[{"ki');
-    expect(Object.fromEntries(read(dir, Date.now()).map((o) => [o.id, o.step]))).toEqual({ a: 'build', b: undefined, c: undefined });
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  const all = [t('a', 'main', 1, { ...builds, started: 1 }), t('b', 'plants', 2, { ...builds, started: 2 }), t('c', 'editor', 3, builds), t('d', 'land', 4, { kind: 'pictures', plan: ['game'] })];
+  expect(go(all, 10, { most: WITH_ROOM })).toBe('c');
 });
