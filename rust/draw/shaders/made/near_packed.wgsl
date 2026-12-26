@@ -562,6 +562,7 @@ fn fromG() {
     pieceWater_ = waterFrom(b.y);
   }
   v_climate = bitcast<vec2f>(b.zw);
+  pieceForm_ = formOf_(b.zw);
   let kz_: vec2f = unpack2x16float(c.y);
   v_k = vec3f(unpack2x16float(c.x), kz_.x);
   g_lie = vec3f(unpack2x16float(c.z), kz_.y);

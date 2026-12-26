@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, falls, fires, fromHigh, grassSeen, hash, ice, kit, lakeIce, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, northernOn, openSea, overBeds, relief, sea, seaDepth, shed, world
+//! uses: bound, falls, fires, forms, fromHigh, grassSeen, hash, ice, kit, lakeIce, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, northernOn, openSea, overBeds, relief, sea, seaDepth, shed, world
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -579,6 +579,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
     t1_ = 0.0;
   }
   wetTide_ = t1_;
+  formTold_ = formsMean_(warm, summer, wets, wetTan_ * wetTan_);
   coverWeights(summer, warm, winter, wets, growing, dryOf(rain, k.z), k.y, 0.0, field, farBordersBy(farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y), px, warm, k.y), above_);
   // (What fire laid over them, as the near land has read it for this pixel: fire.ts.)
   if (burns()) {
@@ -742,7 +743,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   c = mix(c, mix(vec3f(0.06, 0.16, 0.24), fr.u_snow, floes), river);
   canopyFar_ *= (1.0 - bare) * (1.0 - ice) * (1.0 - min(1.0, burnt.x + burnt.y + burnt.z)) * (1.0 - gravel) * (1.0 - salt) * (1.0 - river) * (1.0 - sea) * (1.0 - lies * (1.0 - 0.45 * min(1.0, lushWoods)));
   c = farMosaic(c, d, px, woods);
-  let ponds_: f32 = pondsFar(sea + river);
+  let ponds_: f32 = max(pondsFar(sea + river), 0.08 * frozenPlain_(warm, summer, wetTan_ * wetTan_) * (1.0 - clamp(sea + river, 0.0, 1.0)));
   canopyFar_ *= 1.0 - ponds_;
   return vec4f(mix(mix(c, mix(seaAt(-4.0), lakeIceOf_(seaAt(-4.0), snowed_), floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));
 }

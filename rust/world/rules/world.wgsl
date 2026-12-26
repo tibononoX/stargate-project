@@ -100,5 +100,7 @@ struct World_ {
   stoneIce_: vec4f,
   // Its own creeping plant over its woods' ground (docs/rust-plan/22-how-plants-look/08; 0 in today's game): how much of it, 0 to 1 (creepPlaces.wgsl).
   creepers_: vec4f,
+  // How much its land has of forms of its own (forms.wgsl; 0 in today's game: one net of frost, one of peat).
+  ownForms_: f32,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

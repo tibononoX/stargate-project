@@ -138,6 +138,16 @@ impl Globe {
             let (cell, within) = split(times(m, q));
             (l.cell[i], l.within[i]) = (V4::new(cell[0], cell[1], cell[2], 0), V4::new(within[0], within[1], within[2], 0.0));
         }
+        // (Its flat sheets: `rules/sheet.wgsl`.)
+        let way: V3 = core::array::from_fn(|k| (q[k] - self.gate[k]) / self.radius + f64::from(u8::from(k == 1)));
+        for k in 0..3 {
+            let out = if way[k].abs() < 0.1 { 0.1f64.copysign(way[k]) } else { way[k] };
+            let on = [way[(k + 1) % 3] / out, way[(k + 2) % 3] / out];
+            let at = on.map(|t| self.radius * t.atan());
+            let cell = at.map(|m| (m / SHEET).floor());
+            l.sheet[k] = V4::new(cell[0] as i32, cell[1] as i32, 2 * k as i32 + i32::from(out < 0.0), 0);
+            l.sheetIn[k] = V4::new((at[0] - SHEET * cell[0]) as f32, (at[1] - SHEET * cell[1]) as f32, on[0] as f32, on[1] as f32);
+        }
     }
     /// The look's noises from the same middle, so that a step from there reads them.
     pub fn look_from(&self, f: &mut Frame, on: V3) {
@@ -150,6 +160,8 @@ impl Globe {
         }
     }
 }
+/// How wide a cell of a flat sheet is, m (`rules/sheet.wgsl` `SHEET_`).
+const SHEET: f64 = 1024.0;
 /// A patch's middle, and what is known of its points.
 pub struct Middle<'a> {
     pub on: V3,

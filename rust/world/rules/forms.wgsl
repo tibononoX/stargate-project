@@ -1,0 +1,192 @@
+//! uses: creeps, gullies, lattice, meres, relief, sheet, sums, world
+
+// The land's own forms, 5 to 200 m across, by its climate, its slope and its water (rust-plan/20-the-ground, part 18; their figures: parts 19 to 23). They stand in the place of
+// today's one net of frost and one of peat (made/relief.wgsl). Each tells how much higher it makes the land, and how low and wet, how high and dry a place lies by it: what its
+// covers go by (made/cover.wgsl `formed_`), so its paint, its grass, its stones and its snow all follow. What is too fine for whoever asks gives its mean instead, by the
+// climate and the slope alone (`formsMean_`): the far land has that, so nothing appears as one comes down.
+
+// How low and wet, how high and dry the place read last lies by its forms, 0 to 1 each.
+var<private> formLow_: f32 = 0.0;
+var<private> formHigh_: f32 = 0.0;
+// Whether the lake whose land it is has drained, 1 or 0 (thaw.wgsl).
+var<private> formFloor_: f32 = 0.0;
+// How much of a frozen plain the near ground's pixel is, for the share of its lakes its piece leaves out (meresPaint.wgsl).
+var<private> plainHere_: f32 = 0.0;
+
+// How much of a frozen plain a place is: its year's mean and its summer there, °C; its broad slope, squared.
+fn frozenPlain_(mean: f32, summer: f32, steep: f32) -> f32 {
+  return world_.ownForms_ * (1.0 - smoothstep(-6.0, -3.0, mean)) * smoothstep(-2.0, 0.0, summer) * (1.0 - smoothstep(0.0012, 0.0064, steep));
+}
+
+// How much of a moor of deep peat: where it is wet and cool all summer and never frozen through, up to some 15 degrees steep. wets: how many times its dry edge it has of rain.
+fn moor_(mean: f32, summer: f32, wets: f32, steep: f32) -> f32 {
+  return world_.ownForms_ * smoothstep(1.5, 2.5, wets) * (1.0 - smoothstep(9.0, 12.0, summer)) * smoothstep(-3.0, -1.0, mean) * (1.0 - smoothstep(0.04, 0.09, steep));
+}
+
+// How much its small bumps are levelled: a frozen plain's by its ice and its lakes, a moor's under its peat.
+fn formsLevel_(mean: f32, summer: f32, wets: f32, steep: f32) -> f32 {
+  return max(max(0.78 * frozenPlain_(mean, summer, steep), 0.75 * mounded_(mean, summer, wets, steep)), 0.6 * moor_(mean, summer, wets, steep));
+}
+
+// How low and how high the ground lies by its forms on the mean.
+fn formsMean_(mean: f32, summer: f32, wets: f32, steep: f32) -> vec2f {
+  return frozenPlain_(mean, summer, steep) * vec2f(0.10, 0.13) + moor_(mean, summer, wets, steep) * vec2f(0.04, 0.0) + creepsMean_(mean, summer, wets, steep);
+}
+
+// Ground parted by frost into pieces of five or six sides, three cracks meeting: how far from the nearest crack, m; its own number, 0 to 1; its piece's; how far the next one is. Some cracks never
+// opened: there two pieces are one. `n`: how many cells to the sheet's.
+fn parted_(p: vec2f, n: i32, salt: i32) -> vec4f {
+  let g: vec2f = p * (f32(n) / SHEET_);
+  let o: vec2f = floor(g);
+  let c0: vec2i = sheetCell_.xy * n + vec2i(o);
+  let f: vec2f = g - o;
+  var at: vec2f = vec2f(0.0);
+  var own: vec2i = vec2i(0);
+  var its: vec4f = vec4f(0.0);
+  var best: f32 = 1e9;
+  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
+    let k: vec2i = vec2i(i % 3 - 1, i / 3 - 1);
+    let r: vec4f = sheetFour_(c0 + k, salt);
+    let m: vec2f = vec2f(k) + vec2f(0.25 + 0.5 * f32((c0.y + k.y) & 1), 0.5) + 0.52 * (r.xy - 0.5) - f;
+    let d: f32 = dot(m, m);
+    if (d < best) {
+      best = d;
+      at = m;
+      own = k;
+      its = r;
+    }
+  }
+  var d1: f32 = 1e9;
+  var d2: f32 = 1e9;
+  var who: f32 = 0.0;
+  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
+    if (i == 4) {
+      continue;
+    }
+    let k: vec2i = own + vec2i(i % 3 - 1, i / 3 - 1);
+    let r: vec4f = sheetFour_(c0 + k, salt);
+    let m: vec2f = vec2f(k) + vec2f(0.25 + 0.5 * f32((c0.y + k.y) & 1), 0.5) + 0.52 * (r.xy - 0.5) - f;
+    let a: f32 = fract(r.z + its.z);
+    if (a < 0.14) {
+      continue;
+    }
+    let across: vec2f = m - at;
+    let d: f32 = 0.5 * dot(m + at, across) / length(across) * (SHEET_ / f32(n));
+    if (d < d1) {
+      d2 = d1;
+      d1 = d;
+      who = a;
+    } else if (d < d2) {
+      d2 = d;
+    }
+  }
+  return vec4f(d1, (who - 0.14) / 0.86, its.w, d2);
+}
+
+// The old dry plain: in patches of 100 to 600 m over a third of it, low domes with wide round troughs between; towards a patch's edge they narrow, lie shallower, and drop out one by one.
+// A drained lake's floor (floor_, how much of one) parted all over, more finely, half as deep.
+fn oldPlain_(p: vec2f, floor_: f32, px: f32) -> vec3f {
+  let field: vec2f = sheetSoft_(p, 4, 7101);
+  let patch_: f32 = smoothstep(0.52, 0.70, 0.72 * field.x + 0.28 * sheetSoft_(p, 11, 7102).x);
+  let there: f32 = max(patch_, 0.6 * floor_);
+  if (there <= 0.0) {
+    return vec3f(0.0);
+  }
+  let q: vec2f = p + 7.0 * (sheetSoft_(p, 20, 7103) - 0.5) + 2.4 * (sheetSoft_(p, 73, 7104) - 0.5);
+  let c: vec4f = parted_(q, 62, 7105);
+  let open_: f32 = 1.0 - smoothstep(0.25, 0.75, c.y + 1.1 * (1.0 - there) - 0.25);
+  // (No narrower than what draws it can hold, shallower for it by as much.)
+  let own: f32 = mix(1.0, 3.6, open_ * there) * mix(0.8, 1.25, field.y);
+  let wide: f32 = max(own, 1.5 * px);
+  let x: f32 = clamp(c.x / wide, 0.0, 1.0);
+  let cut: f32 = (1.0 - x * x) * (1.0 - x * x);
+  let meets: f32 = 1.0 - smoothstep(2.5, 6.5, c.w);
+  let deep: f32 = there * open_ * (0.62 + 0.4 * meets) * own / wide;
+  let dome: f32 = there * (1.0 - exp2_(-c.x / 3.1)) * (0.4 + 1.1 * c.z);
+  return vec3f(0.42 * dome - deep * cut, there * open_ * smoothstep(0.2, 0.75, cut) * own / wide, there * smoothstep(1.5, 5.5, c.x) * smoothstep(0.15, 0.8, c.z));
+}
+
+// A cut's section: how much of its depth it has so far from its middle, m; half as wide as that at its top and at its flat floor; its sides no narrower than what draws it can hold.
+fn sided_(off: f32, top: f32, floor_: f32, px: f32) -> f32 {
+  let side: f32 = max(top - floor_, 1.3 * px);
+  return clamp((0.5 * (top + floor_ + side) - off) / side, 0.0, 1.0);
+}
+
+// A moor's gullies in its peat, in worn fields over a third of it: the wide ones some 120 m apart, 9 m wide and 1.7 deep, the moor sunk a little either side; the narrow ones some 60 m apart, 3.6 m
+// wide and a metre deep, run down the sides the wide ones left and open into them, deeper the nearer; their heads between. Flat floors, most of them grown over; black sides. .x how high, m;
+// .y how much of a floor; .z how much of a bare side: told as both low and high (made/cover.wgsl `formed_`).
+fn hags_(q: vec3f, p: vec2f, px: f32) -> vec3f {
+  let field: vec2f = sheetSoft_(p, 2, 7111);
+  let worn: f32 = smoothstep(0.50, 0.66, 0.7 * field.x + 0.3 * sheetSoft_(p, 9, 7112).x);
+  let down: vec3f = along_(slopeWay_);
+  let steep: f32 = length(down);
+  let some: f32 = worn * smoothstep(0.008, 0.022, steep);
+  if (some <= 0.0) {
+    return vec3f(0.0);
+  }
+  let w1: Wave_ = waveOf_(6, 7113, q, cross(gullyUp_, down) / steep, 123.5, 1.7, false);
+  let bends: vec2f = 5.0 * (sheetSoft_(p, 28, 7115) - 0.5) + 1.6 * (sheetSoft_(p, 97, 7116) - 0.5);
+  let d1: f32 = abs(19.66 * sqrt(max(0.0, 2.0 + 2.0 * w1.up)) + bends.x);
+  // (Steep enough across them that the small ones turn into them.)
+  let way: vec3f = along_(down + (0.7 * steep / 0.05) * w1.by);
+  let turned: f32 = max(length(way), 1e-4);
+  let w2: Wave_ = waveOf_(21, 7114, q, cross(gullyUp_, way) / turned, 58.8, 1.7, false);
+  let d2: f32 = abs(9.36 * sqrt(max(0.0, 2.0 + 2.0 * w2.up)) + bends.y);
+  let by: f32 = 1.0 - smoothstep(12.0, 52.0, d1);
+  let left1: f32 = some * (1.0 - lost(px, 9.0));
+  let left2: f32 = some * smoothstep(0.0, 0.35, by) * (1.0 - lost(px, 4.5));
+  let one: f32 = sided_(d1, 4.5, 1.9, px);
+  let two: f32 = sided_(d2, mix(1.2, 2.4, by), mix(0.4, 1.1, by), px);
+  let deep1: f32 = 1.7 * left1 * one;
+  let deep2: f32 = mix(0.7, 1.45, by) * left2 * two;
+  let deep: f32 = max(deep1, deep2);
+  let sunk: f32 = 0.45 * some * exp2_(-(d1 / 15.0) * (d1 / 15.0));
+  let floor_: f32 = max(left1 * smoothstep(0.75, 1.0, one), left2 * smoothstep(0.75, 1.0, two));
+  let side: f32 = max(left1 * (1.0 - abs(2.0 * one - 1.0)), left2 * (1.0 - abs(2.0 * two - 1.0)));
+  return vec3f(-deep - sunk, floor_, side);
+}
+
+// How much higher they make the land there, m. q: its step from its frame's middle; d: its way out; its year's mean and its summer there, °C; steep: wets: how many times its dry edge it has of rain; steep: its broad slope, squared; px: how far
+// apart what draws it has its points, m.
+fn formsOf_(q: vec3f, d: vec3f, mean: f32, summer: f32, wets: f32, steep: f32, px: f32) -> f32 {
+  formLow_ = 0.0;
+  formHigh_ = 0.0;
+  let plain: f32 = frozenPlain_(mean, summer, steep);
+  let moor: f32 = moor_(mean, summer, wets, steep);
+  let mound: f32 = mounded_(mean, summer, wets, steep);
+  let creep: f32 = creeping_(mean, summer, wets, steep);
+  if (plain + moor + mound + creep <= 0.0) {
+    return 0.0;
+  }
+  let on_: vec2f = formsMean_(mean, summer, wets, steep);
+  formLow_ = on_.x;
+  formHigh_ = on_.y;
+  let left_: f32 = 1.0 - lost(px, 16.5);
+  if (left_ <= 0.0) {
+    return 0.0;
+  }
+  let p: vec2f = sheetAt_(q, d);
+  let edge: f32 = smoothstep(100.0, 400.0, sheetEdge_);
+  var its: vec3f = vec3f(0.0);
+  if (plain > 0.0) {
+    let floor_: f32 = formFloor_ * mereHeld_ * smoothstep(0.0, 8.0, -mereOff_);
+    its = plain * oldPlain_(p, floor_, px);
+    its.y = max(its.y, 0.6 * floor_ * plain);
+    its.z *= 1.0 - floor_;
+  }
+  if (moor > 0.0) {
+    let cut: vec3f = moor * hags_(q, p, px);
+    // (A bare side is told as both: `formed_`.)
+    its += vec3f(cut.x, max(cut.y, cut.z), cut.z);
+  }
+  if (mound > 0.0) {
+    its += mound * palsas_(p, px);
+  }
+  if (creep > 0.0) {
+    its += creep * tongues_(p, q, d, px);
+  }
+  its *= edge;
+  formLow_ = mix(formLow_, min(its.y, 1.0), left_);
+  formHigh_ = mix(formHigh_, min(its.z, 1.0), left_);
+  return left_ * its.x;
+}

@@ -117,6 +117,8 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
     t1_ = 0.0;
   }
   wetTide_ = t1_;
+  formTold_ = pieceForm_;
+  plainHere_ = frozenPlain_(warm, summer, wetTan_ * wetTan_);
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);
   // (Such a moon's ice lies over its rock, as from afar (globe.wgsl groundAt): by how high it stands all its ground was bare rock's (steepOver), and a moon
   // of ice, pale from afar, went dark as one came near.)
@@ -297,7 +299,8 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * snowField_;
   fieldC_ = snowField_;
   // (None on a world without water but a Mars's frost, where it is as cold then as its caps are all summer: kit.ts, worldGlsl.ts kit_.)
-  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_ - cw0_ * iceWarms_(), 0.3);
+  // (Longer in what lies low by its land's own forms, blown off what stands high: forms.wgsl.)
+  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_ - cw0_ * iceWarms_() + 1.6 * pieceForm_.x - 0.8 * pieceForm_.y, 0.3) * (1.0 - 0.45 * pieceForm_.y);
   // (None lies on a hot springs' warm ground, nor on a flow still hot: docs/biomes-plan/04.)
   if (burns()) {
     snowNow_ *= (1.0 - smoothstep(-28.0, -6.0, fireField_)) * select(1.0, 1.0 - clamp(fireEdge_, 0.0, 1.0), fireYears_ < 4.0);

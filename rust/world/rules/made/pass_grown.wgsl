@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, creepPlaces, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treeStands, made/turf, made/wetGround, soils, stonePlaces, sums, treePlaces, world
+//! uses: bound, creepPlaces, forms, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treeStands, made/turf, made/wetGround, soils, stonePlaces, sums, treePlaces, world
 
 fn main_() {
   o = vec4u(0u);
@@ -93,6 +93,7 @@ fn main_() {
         lastWater.z = select(lastWater.z, 0.0, lastWater.x < -60.0);
         map0 = lastMap;
         shape0 = lastShape;
+        formTold_ = vec2f(formLow_, formHigh_);
         salt0 = lastWater.z;
         sea0 = seaHere_;
         // (None on their salt and their gravel: nearWater.ts barredBy; nor in its lakes and its rivers, but a wet cover's, below.)

@@ -9,6 +9,8 @@ var<private> mean_: f32 = 0.0;
 var<private> fineRise_: f32;
 
 var<private> slopes_: f32;
+// Its slope there with its way up, rise over run.
+var<private> slopeWay_: vec3f = vec3f(0.0);
 
 var<private> whole_: f32 = 0.0;
 
@@ -252,6 +254,7 @@ fn laid_(q: vec3f, land: vec2f, px: f32, hills: f32, J: mat3x3f, Q: ptr<function
   fineRise_ += hk * 34.0 * k * (F.x - 0.5);
   z.sq += sq_(hk * 34.0 * k, F.yzw);
   slopes_ = z.sq;
+  slopeWay_ = z.g;
   // (What it adds to its map's height, less near its sea: shored, which needs what it rises about: reliefAbout.)
   whole_ = z.h;
   mean_ += hk * 64.0 + max(0.0, mx) * select(1444.0, 10.0 + 105.0 * steep, ours);

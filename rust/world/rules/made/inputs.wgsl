@@ -41,6 +41,8 @@ var<private> pieceWater_: vec4f = vec4f(-60.0, 0.0, 0.0, 0.0);
 
 // A dry world's craters where its slopes were read last (terrain.ts CRATERS_KEPT_GLSL): how high they lie, m, how fresh they are; 0 elsewhere.
 var<private> pieceCraters_: vec2f = vec2f(0.0);
+// How low, how high the land there lies by its own forms, 0 to 1 each (forms.wgsl).
+var<private> pieceForm_: vec2f = vec2f(0.0);
 
 // Whether a river is near enough there for each pixel to draw it (riverPixels.ts).
 var<private> riversBy_: bool = false;
@@ -132,11 +134,20 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   } else if (cratersKept()) {
     pieceCraters_ = mix(mix(cratersFrom(a_.z), cratersFrom(b_.z), w.x), mix(cratersFrom(c_.z), cratersFrom(e_.z), w.x), w.y);
   }
+  pieceForm_ = mix(mix(formFrom_(a_.y), formFrom_(b_.y), w.x), mix(formFrom_(c_.y), formFrom_(e_.y), w.x), w.y);
   let a: vec2u = a_.xy;
   let b: vec2u = b_.xy;
   let c: vec2u = c_.xy;
   let e: vec2u = e_.xy;
   return slopesFrom(mix(mix(slopesRaw(a), slopesRaw(b), w.x), mix(slopesRaw(c), slopesRaw(e), w.x), w.y));
+}
+
+// The same, kept in the last eight bits of its climate's two numbers, a millionth of them (made/pass_pack.wgsl): laid there, then read.
+fn formedClimate_(climate: vec2f) -> vec2u {
+  return (bitcast<vec2u>(climate) & vec2u(0xffffff00u)) | vec2u(clamp(pieceForm_, vec2f(0.0), vec2f(1.0)) * 255.0 + 0.5);
+}
+fn formOf_(kept: vec2u) -> vec2f {
+  return vec2f(kept & vec2u(255u)) / 255.0;
 }
 
 // How much lower than its ground a crack makes a piece's triangles there, m, by their corners (given.rs `triangles`); how deep it is so far along it, by the points between them.

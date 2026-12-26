@@ -1,4 +1,4 @@
-//! uses: fromHigh, lakeIce, made/blocks, made/cover, made/crowns, made/globe, made/ground, made/nearWaterPaint, meres, world
+//! uses: fromHigh, lakeIce, made/blocks, made/cover, made/crowns, made/globe, made/ground, made/nearWaterPaint, meres, thaw, world
 
 // The meres a piece is too coarse to hold, their share of the near land (9b, q; the owner's even rule: no size of detail appears or vanishes on the way
 // down). The near land draws a lake district's smallest lakes where its pieces' points are near enough to hold them (meres.wgsl: from 1 to 2 of their
@@ -26,15 +26,22 @@ var<private> meresK_: f32 = 0.0;
 // holds none of them, as the far land has it, none over its water. Its way: the near land's (nearWay_), told before its covers are read.
 fn meresOver(c: vec3f, high: f32, spacing: f32) -> vec3f {
   meresK_ = 0.0;
-  if (fr.u_globe.w < 1.5 || world_.meres_ <= 0.0) {
+  if (fr.u_globe.w < 1.5 || (world_.meres_ <= 0.0 && plainHere_ <= 0.0)) {
     return c;
   }
   // (Its water's points are half its spacing apart. None left out, as near: nothing more read.)
-  let left: f32 = meresLeft(0.5 * spacing) * (1.0 - waterK_);
-  if (left <= 0.0) {
+  let thaws: f32 = thawLeft_(plainHere_, 0.5 * spacing) * (1.0 - waterK_);
+  var left: f32 = 0.0;
+  if (world_.meres_ > 0.0) {
+    left = meresLeft(0.5 * spacing) * (1.0 - waterK_);
+  }
+  if (left <= 0.0 && thaws <= 0.0) {
     return c;
   }
-  let share: f32 = left * min(1.0, 2.0 * max(0.0, -look_u_water(asideOf(fr.u_toMap * nearWay_), 0.0).w));
+  var share: f32 = thaws;
+  if (left > 0.0) {
+    share = max(share, left * min(1.0, 2.0 * max(0.0, -look_u_water(asideOf(fr.u_toMap * nearWay_), 0.0).w)));
+  }
   if (share <= 0.0) {
     return c;
   }

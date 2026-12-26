@@ -27,9 +27,11 @@ fn main_() {
     var s: vec4f = slopesAt(v_slots.x, 2.0 * v_abk.xy);
     if (v_slots.y >= 0 && v_abk.z > 0.0) {
       let craters: vec2f = pieceCraters_;
+      let form: vec2f = pieceForm_;
       let water: vec4f = pieceWater_;
       s = mix(s, slopesAt(v_slots.y, vec2f(v_slots.zw) * 32.0 + v_abk.xy), v_abk.z);
       pieceCraters_ = mix(craters, pieceCraters_, v_abk.z);
+      pieceForm_ = mix(form, pieceForm_, v_abk.z);
       pieceWater_ = waterBetween_(water, pieceWater_, v_abk.z);
     }
     if (riversBy_) {
