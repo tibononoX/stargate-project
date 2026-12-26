@@ -4,7 +4,7 @@ use core::f64::consts::PI;
 
 use base::sums::{cos, power, sin, sqrt};
 
-use super::parts::{Rosette, buds, card, limb, path, rosette, turned};
+use super::parts::{Rosette, buds, card, limb, path, rosette};
 use super::{Level, Mesh, Rng, V3, add, mat, mix, mul, unit};
 
 pub(crate) const UP: V3 = [0.0, 1.0, 0.0];

@@ -148,7 +148,11 @@ fn grown(four: &mut [[V3; 3]; 4], cover: Cover, grass: CoverGrass, grassy: f64) 
     if grassy <= 0.0 {
         return;
     }
-    let dry = straw_of(cover).unwrap_or_else(|| dried(four.map(|s| s[0])));
+    let dry = straw_of(cover).unwrap_or_else(|| {
+        // (What autumn turned to straw stays so until spring: the land's winter paint is paler, not greener.)
+        let d = dried(four.map(|s| s[0]));
+        [d[0], d[1], d[2].max(d[1]), d[3]]
+    });
     let year = year_of_plants(cover);
     for (k, season) in four.iter_mut().enumerate() {
         let own = mix(grass.green, grass.straw, dry[k]);

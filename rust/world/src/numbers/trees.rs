@@ -190,7 +190,7 @@ fn ask(map: &GlobeMap, c: usize, cover: Cover, weight: f64, forms: i32, sums: &m
         let its = spot(mean).kind(u, giant);
         add(its, mean, 1.0);
         // (What a cell's valley or its height grows and its mean does not, where a kind goes by its winter: a few, or the card stands trees no species is made for.)
-        if matches!(cover, Cover::Map(Q::Mediterranean | Q::TemperateRainforest | Q::Beach)) {
+        if matches!(cover, Cover::Map(Q::Mediterranean | Q::TemperateRainforest | Q::Beach) | Cover::GreenRibbon) {
             for warm in [mean + LOW_BY, mean - LOW_BY] {
                 let other = spot(warm).kind(u, giant);
                 if other != its {

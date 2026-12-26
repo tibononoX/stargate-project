@@ -18,8 +18,8 @@ A kind is grown by the Rust rules (`rust/world/src/numbers/`) and stood by the c
 | 8 | Oases, warm beaches | Palms under winters of −1 | They need over some 2 °C, 5 by an older reading [S8] | From 6 to 2 °C of winter; then poplar or pine |
 | 9 | Hot desert | Columns under winters of −5 | A saguaro dies of a day at −6 to −8 °C [R: F172], its coldest hours some 13 under the season's mean | From 6 to 4 °C of winter; woolly ones to 1 and −1 (`columnKept_`) |
 | 10 | Mediterranean | Olives under winters of −3 | January over 2 °C [S9]; hurt at −6 [S10] | From 4 to 2 °C; then the holm oak |
-| 11 | Savanna | Baobabs whatever the winter | "Never in wet forest or frost" [R: docs/flora/08] | From 14 to 10 °C [M] |
-| 12 | Everywhere | One load of climbers for all the trees of a kind, those in the cold too | As 2 | Each tree carries less where its own winter is too cold (`Standing::cold`) |
+| 11 | Savanna | Baobabs whatever the winter | "Never in wet forest or frost" [R: docs/flora/08] | From 14 to 10 °C [M]; and seen at last: the world's sums never came upon one, so none was made and its places stood empty |
+| 12 | Everywhere | One load of climbers for all the trees of a kind, those in the cold too | As 2 | Each tree carries less where its own winter is too cold for its own kind's climbers (`Climber::bears`, `treeCold_`, `Standing::cold`); none is green all year where its kind's place has a hard winter |
 | 13 | Cool cloud forest | Neither rosettes nor hanging moss under 14 °C of mean | Perched plants go up to 4,000 m in Bolivia [S11] | By the winter: over 6 °C rosettes and moss, over 9 aerial roots too |
 | 14 | Mild rainforest | Aerial roots under winters of 4 °C | Strangling figs end where it hardly freezes [S12] | The same line |
 | 15 | Rainforest with no winter | Firs and spruces 9 in 10 | Kauri and podocarps do it, firs do not [M] | Half of it laurels and tree ferns over 9 to 12 °C of winter |
@@ -30,6 +30,12 @@ A kind is grown by the Rust rules (`rust/world/src/numbers/`) and stood by the c
 | 20 | Tussock moor | Dwarf pine and krummholz, with no wood near | | Tree heath, broom, willow; heather, hebe and mats under them |
 
 **Read, and right as they were**: the low cacti, tree ferns, lianas, bamboo, papyrus, mangroves, giant rosettes, mosses, lichens, the plants of wet ground.
+
+**What the card stands is what is made**: a kind that goes by its winter is asked for as warm and as cool as a cell's valleys and heights too (`trees.rs` `ask`), or its places there would stand empty.
+
+**Counted** over 158 living worlds: of a cold land's conifers some one in four a pine (13 to 50 in a hundred); 32 worlds whose creeping plant is an ivy, 4 of them one that turns crimson and falls, 95 a big-leaved one.
+
+**Known, not mended**: a meadow's and a steppe's straw goes by the time of year, not by how cold the place gets: where the winter is warm they still go to straw, as today's marshes always have (`sky/seasons.rs` `straw_of`; the ground's shader knows a place's swing, the table does not).
 
 **Eight kinds of bush are still the most a world has.** Steppes, cold deserts, green ribbons and moors take one the world has already where they bear it, before one of their own (`Home::kin`).
 
