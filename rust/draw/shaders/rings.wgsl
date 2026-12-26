@@ -80,6 +80,13 @@ fn stoodAt_(p: vec2f, berm: bool, lips: vec4i, left: f32) -> f32 {
   if (lips.x > 0) { high = max(high, left * moundAt(p, lips)); }
   return high;
 }
+// How much of its depth the ground keeps beside the rocks, 0 to 1: it is drawn a few centimetres under its surface, and a rock stands on that surface. Round one
+// it comes up to it, or the rock hung over its ground by as much (the owner, 2026-12-26: "some seem to be floating a little bit over the ground").
+fn lowBy_(p: vec2f, lips: vec4i, left: f32) -> f32 {
+  if (lips.x == 0) { return 1.0; }
+  let by = max(max(stoneBy(lips.x, p).y, stoneBy(lips.y, p).y), max(stoneBy(lips.z, p).y, stoneBy(lips.w, p).y));
+  return 1.0 - 0.9 * left * smoothstep(0.0, 0.8, by);
+}
 fn ringUv(k: i32, p: vec2f) -> vec2f { return p / (RING_SIDE_ * rings.points[k].x); }
 // Read as a pixel sees it, dx and dy its steps on the chart, m.
 fn ringColour(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec4f {

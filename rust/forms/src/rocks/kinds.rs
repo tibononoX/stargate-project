@@ -258,10 +258,10 @@ impl Stone {
             // (The sun's blades all one way, as the bedrock.)
             Way::Tower | Way::Blade => ([0.3, 0.3], [0.0, 0.0], if way == Way::Tower { Turned::Upright } else { Turned::Alike }, 0.0, 4),
             Way::Fallen => ([0.2, 0.55], [0.0, 0.14], Turned::DownSlope, 0.12, 6),
-            Way::River => ([0.32, 0.62], [0.26, 0.61], Turned::UpSlope, 0.0, 6),
-            Way::Shore => ([0.24, 0.62], [0.0, 0.0], Turned::Any, 0.05, 4),
-            Way::Ice => ([0.24, 0.66], [0.0, 0.12], Turned::Any, 0.08, 6),
-            Way::Wind => ([0.2, 0.6], [0.0, 0.0], Turned::Any, 0.04, 6),
+            Way::River => ([0.38, 0.62], [0.26, 0.61], Turned::UpSlope, 0.0, 6),
+            Way::Shore => ([0.38, 0.62], [0.0, 0.0], Turned::Any, 0.05, 4),
+            Way::Ice => ([0.38, 0.66], [0.0, 0.12], Turned::Any, 0.08, 6),
+            Way::Wind => ([0.38, 0.62], [0.0, 0.0], Turned::Any, 0.04, 6),
             Way::Frost => ([0.25, 0.55], [0.6, 1.35], Turned::Any, 0.1, 6),
             Way::Crater => ([0.22, 0.55], [0.0, 0.25], Turned::Any, 0.14, 6),
             Way::OldCrater => ([0.35, 0.72], [0.0, 0.1], Turned::Any, 0.08, 6),
@@ -269,6 +269,8 @@ impl Stone {
             Way::Lava => ([0.2, 0.55], [0.0, 0.2], Turned::Any, 0.14, 6),
             Way::Block => ([0.06, 0.28], [0.0, 0.25], Turned::Any, 0.14, 6),
         };
+        // (None worn round lies shallower than 0.38: wide at its middle, it turned in under itself at its foot and looked set down on its ground, not in it; the
+        // owner, 2026-12-26: "some seem to be floating".)
         // (A thin plate lies flatter: leaning as a block does, one end of it stood clear of its ground.)
         let (dip, lean) = if dip[1] > 0.5 { (dip, lean) } else { (dip.map(|d: f64| d.min(0.6 * thick)), f64::min(lean, 0.3 * thick)) };
         let facets = match way {

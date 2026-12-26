@@ -233,7 +233,7 @@ fn main_() {
         if (gTop > 0.0) {
           up = gDeep * stoodAt_(o, kBerm, gLips, gLipsNear_);
         }
-        let surface: f32 = up - gAmp * (1.0 - ringHigh(ring_, o));
+        let surface: f32 = up - gAmp * (1.0 - ringHigh(ring_, o)) * lowBy_(o, gLips, gLipsNear_);
         if (gLooking) {
           let gap: f32 = t + surface;
           if (gap >= 0.0 || gI == gSteps) {
@@ -460,7 +460,7 @@ fn main_() {
         }
         let up: f32 = t8_;
         // (How high the relief stands there over the ground's surface, m.)
-        let surface: f32 = up - gAmp * (1.0 - h);
+        let surface: f32 = up - gAmp * (1.0 - h) * lowBy_(o, gLips, gLipsNear_);
         if (gLooking) {
           let gap: f32 = t + surface;
           if (gap >= 0.0 || gI == gSteps) {

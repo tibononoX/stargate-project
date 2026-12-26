@@ -12,7 +12,7 @@ use world::numbers::covers::{COVERS, Cover};
 use world::patch::trees::Tile;
 
 /// How many lips the block holds; its grid's cells a side, how many of them a cell keeps; how far round the eye it reaches, m.
-const MOST: usize = 96;
+const MOST: usize = 240;
 const GRID: usize = 32;
 const SLOTS: usize = 4;
 const HALF: f64 = 12.0;
@@ -21,11 +21,12 @@ const TILES: usize = 256;
 /// A cell's side, m; how far the eye goes before the block is told again.
 const CELL: f64 = 2.0 * HALF / GRID as f64;
 const STEP: f64 = 2.0;
-/// The least lip that counts and the highest, m; how high one is, of how deep its rock lies and of how wide it is.
-const LEAST: f64 = 0.004;
-const TOP: f64 = 0.1;
-const SUNK: f64 = 0.35;
-const BY: f64 = 0.025;
+/// The least lip that counts and the highest, m; how high one is, of how deep its rock lies and of how wide it is. (Low: the ground comes up to its rocks by
+/// itself, `lowBy_`, and a high one over that stretched the small stones painted beside it.)
+const LEAST: f64 = 0.0016;
+const TOP: f64 = 0.04;
+const SUNK: f64 = 0.14;
+const BY: f64 = 0.01;
 /// Where a lip starts, of the way from its rock's middle to its edge: under it. How wide it is, of that, and a little more, m (the shader's).
 const INSET: f64 = 0.8;
 const WIDE: f64 = 0.5625;
