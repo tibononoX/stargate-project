@@ -15,7 +15,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --tries=out/tries   the view again with each version of the shaders in that folder (tools/today/tries.mjs), from this one start: with --time
                     each timed, with --shot=out/x each one's picture (out/x-<its name>.rgba); those built in first, and last again;
                     with --views, so at each view of the list: timed with --time, else its pictures
-  --weigh=near.living   what each of its functions costs its compiler, no window
+  --weigh=colour.living.7   what each of its functions costs its compiler, no window (colour.living.7:groundAt,iceSeen_: those alone); with --world, of that world's
   --quiet           no sound played
   --load            the game opened as it is played, closed once all of it is in round the eye: how long each part of its load took
   --warm            no window: the shaders compiled and the world's slow parts made and kept, so that the next start is short; after a build (with --resume: where one was)

@@ -18,6 +18,17 @@ pub enum Made {
     Runs(wgpu::ComputePipeline),
 }
 
+/// Those that are the same as one before them put last: told of programs of one text laid otherwise, whose code is kept by the time they are come to. The
+/// jumper's three were compiled side by side, 18 s each, the longest but two of a start with nothing kept.
+fn same_last<T>(all: Vec<T>, same: impl Fn(&T, &T) -> bool) -> Vec<T> {
+    let (mut first, mut again): (Vec<T>, Vec<T>) = (Vec::with_capacity(all.len()), Vec::new());
+    for t in all {
+        if first.iter().any(|f| same(f, &t)) { again.push(t) } else { first.push(t) }
+    }
+    first.append(&mut again);
+    first
+}
+
 /// A program's texts, as they were last read.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Texts {
@@ -195,14 +206,19 @@ impl Programs {
                 orders.push((k, order));
             }
         }
-        orders.sort_by_key(|(_, o)| (!crate::ground::MADE_WITH.contains(&o.base), std::cmp::Reverse(o.texts.long())));
+        // (What makes the land first, then by how long each took the last time.)
+        let about = |o: &Order| trust.dxil.as_ref().and_then(|d| d.took(o.name)).unwrap_or(o.texts.long() as f64 * A_BYTE).max(1e-3);
+        orders.sort_by(|(_, a), (_, b)| about(b).total_cmp(&about(a)));
+        orders.sort_by_key(|(_, o)| !crate::ground::MADE_WITH.contains(&o.base));
+        // (Where nothing of ours is kept, by Vulkan, one is no use to another.)
+        let orders = same_last(orders, |(_, a), (_, b)| trust.dxil.is_some() && a.tile == b.tile && a.texts == b.texts);
         let asked = orders.len();
         if !self.waiting() {
             self.since = Some((Instant::now(), pool.at_work()));
         }
         for (k, order) in orders {
             let (s, begun) = (&mut self.slots[k], Arc::<OnceLock<_>>::default());
-            s.about = trust.dxil.as_ref().and_then(|d| d.took(s.program.name)).unwrap_or(s.texts.long() as f64 * A_BYTE).max(1e-3);
+            s.about = about(&order);
             s.begun = begun.clone();
             s.asked = Some(Making::of(order, pool, Need::UnderTheFeet, begun));
         }
@@ -586,6 +602,13 @@ mod tests {
             assert!(own.iter().filter(|m| !by.contains(m)).all(|(_, m)| m.starts_with("no_") || matches!((k, *m), (11, "ground/ice_deep") | (12, "ground/lake_deep"))), "kind {k} has what the one that draws for it has not");
         }
         assert_eq!((stand_in("mark", Some(0)), stand_in("colour", Some(7)), stand_in("colour", None)), (None, None, None));
+    }
+
+    /// One text is compiled once: those that say it again wait till all others are begun, in the order they had.
+    #[test]
+    fn a_text_said_again_is_come_to_last() {
+        let all = vec![("sky", 1), ("ship", 2), ("shipGlass", 2), ("trees", 3), ("shipGlow", 2)];
+        assert_eq!(same_last(all, |a, b| a.1 == b.1).iter().map(|a| a.0).collect::<Vec<_>>(), ["sky", "ship", "trees", "shipGlass", "shipGlow"]);
     }
 
     /// Whatever is drawn before the land takes the place of what is there, and clears the land's mark: laid over it, it would be laid over nothing.

@@ -249,9 +249,12 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
   let falls: f32 = length(lean);
   let wall: f32 = iceWallThere_(px, falls);
   iceWalled_ = wall;
+  // (Asked for at one place: each is a whole copy of it in every program.)
+  var walled: vec3f;
+  if (wall > 0.0) { walled = iceWall_(q, p, px); }
   if (wall >= 1.0) {
     iceGrounds_ = vec3f(1.0, 0.0, 0.0);
-    return iceWall_(q, p, px);
+    return walled;
   }
   let wide: f32 = iceNoise_(13, q, 4701, px);
   let mid: f32 = iceNoise_(21, q, 4702, px);
@@ -311,13 +314,10 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
     // (From afar, how far across not being told, as much as over the whole of its width.)
     clear *= select(0.68, 1.0 - smoothstep(0.6, 0.76, abs(acrossIce_)), acrossIce_ < 1.5);
     ice = mix(mix(ice, ICE_CLEAR_, clear), ground, dusted * (1.0 - clear));
-    var stones: f32 = 0.08;
-    var edge: f32 = 0.0;
-    if (acrossIce_ < 1.5) {
-      let strewn_: vec2f = iceStrewn_(q, px, 0.5 * mid + 0.3 * small, fine, crumbs);
-      stones = strewn_.x;
-      edge = strewn_.y;
-    }
+    var strewn_: vec2f = vec2f(0.08, 0.0);
+    if (acrossIce_ < 1.5) { strewn_ = iceStrewn_(q, px, 0.5 * mid + 0.3 * small, fine, crumbs); }
+    let stones: f32 = strewn_.x;
+    let edge: f32 = strewn_.y;
     ice = mix(ice, mix(ground, stone, edge) * (0.92 + 0.35 * fine), mix(0.85, 1.0, edge) * stones);
     let gritty: f32 = max(smoothstep(0.1, 0.5, dusted), stones);
     clear *= 1.0 - stones;
@@ -338,11 +338,8 @@ fn iceSeen_(q: vec3f, p: vec2f, lean: vec2f, px: f32, stone: vec3f, snowed: f32)
     c = mix(c, mix(vec3f(0.26, 0.55, 0.64), vec3f(0.06, 0.28, 0.39), split.y), into);
     iceGrounds_ = mix(iceGrounds_, vec3f(1.0, 0.0, 0.0), into);
   }
-  if (wall > 0.0) {
-    iceGrounds_ = mix(iceGrounds_, vec3f(1.0, 0.0, 0.0), wall);
-    c = mix(c, iceWall_(q, p, px), wall);
-  }
-  return c;
+  iceGrounds_ = mix(iceGrounds_, vec3f(1.0, 0.0, 0.0), wall);
+  return mix(c, walled, wall);
 }
 // The same as the globe is painted, from its map: how bare and how dry alone are told.
 fn iceFar_(q: vec3f, bare: f32, rain: f32, px: f32, stone: vec3f) -> vec3f {

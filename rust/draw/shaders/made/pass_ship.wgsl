@@ -50,6 +50,10 @@ fn main_() {
     o = vec4f(seen__ship(seen_ship * mirror + reflects(col) * (open__ship(n) + besideShip_(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
     return;
   }
+  // (Its hull's paint: `worn_ship` below.)
+  if (mat == 0 || mat == 2 || mat == 11 || (mat >= 13 && mat <= 16)) {
+    wearsHull_();
+  }
   if (mat == 20) {
     col *= 0.8 + 0.3 * fbm_ship(v_at.xz * 1.4);
     col = mix(col, vec3f(0.5, 0.42, 0.28), smoothstep(0.62, 0.75, fbm_ship(v_at.xz * 0.6 + 4.0)) * 0.5);
