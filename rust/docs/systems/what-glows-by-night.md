@@ -47,8 +47,8 @@ In cd/m² rather than a switch for the night: dusk, a full moon, a torch and the
 
 ## Cost
 
-A world without any reads one number a pixel of a plant. With: see State.
+Timed alone on 2026-12-27, 2560 by 1440, against the game without it, twice each: by night in the woods of world 331, where most of what grows glows, 11.4 to 12.5 ms a frame on foot (86 to 78 a second; half of it the trees' own pass, the rest the lamps on the ground and the things) and 10.9 to 11.2 from 45 m up; on world 3000, which has none, the same in its woods and some 0.15 ms more in its jungle.
 
 ## State
 
-Built on 2026-12-26.
+Built on 2026-12-26. Not run in the browser version.

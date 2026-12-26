@@ -37,5 +37,5 @@ No world without any pays for it but a number read a pixel.
 | G1 | Which worlds and kinds, by seed | A count over a few hundred worlds: how many glow, how many kinds each | Done: of worlds 1 to 400 about a third glow, the strange ones with them; of the ordinary ones that do, most have one kind to three (`world/examples/glows.rs`) |
 | G2 | Near: trees, creepers, bushes, small plants, mushrooms | Looked at by night in an open copy | Done, 2026-12-26: trees and creepers (331, 191, 24), mushrooms (338) |
 | G3 | Far: pictures and dots | The same grove from 20 m and from 500 m, as bright | Done: from 45 m and 400 m up, by eye |
-| G4 | Its light on the ground and on who walks there | Looked at; timed alone, on a world with much of it, against none | Looked at; the timing waits |
+| G4 | Its light on the ground and on who walks there | Looked at; timed alone, on a world with much of it, against none | Done; timed alone on 2026-12-27: some 1.1 ms a frame on foot on a world full of it, 0.4 from above, next to none where none glows |
 | G5 | The owner's look | A few pictures shown before it goes in | Waits |
