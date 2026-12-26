@@ -13,7 +13,7 @@ use crate::map::{GlobeMap, MapPlan};
 /// A piece of a river's curve, from `a` to `b`: its bed at each end, its valley's side and half its floor, how far off it its valley reaches (m), half its
 /// width (m), its pattern, its meanders' phase at its lower end and their wavelength (m; 0 none), its valley's steps (m); which river it is of, which it runs
 /// into in its last stretch (0 none) and by which side (1 its left, looking downstream); whether it begins or ends there, and how much of its width it has at
-/// once from a stream that feeds it (0 none).
+/// once from a stream that feeds it (0 none); how far its water has still to go from its lower end to where it ends, in its sea or in a lake with no way out, m.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Chord {
     pub a: V3,
@@ -28,6 +28,7 @@ pub struct Chord {
     pub wave: f64,
     pub step: f64,
     pub fed: f64,
+    pub far: f64,
     pub pattern: u8,
     pub stem: u16,
     pub into: u16,
@@ -205,19 +206,19 @@ impl<'a> Cutter<'a> {
             };
             let own = v.stem[u] == v.stem[c];
             let left = dot(cross(end, sub(end, here)), sub(start, from)) >= 0.0;
-            let k = Chord { stem: number(u), into: if own { 0 } else { number(c) }, left, phase, ..all };
+            let k = Chord { stem: number(u), into: if own { 0 } else { number(c) }, left, phase, far: self.beds.far[c], ..all };
             Bent { start, here, end }.cut(k, beds, (width_of(flow(u)) / 2.0 < NARROWEST, !own || ends), self.radius_m, out);
         }
         if ups.is_empty() {
             let bed = if self.ours { f64::from(self.beds.begins[c]) } else { bed };
-            out.push(Chord { a: here, b: end, bed_a: bed, bed_b: end_bed, phase, stem: number(c), head: true, last: ends, ..all });
+            out.push(Chord { a: here, b: end, bed_a: bed, bed_b: end_bed, phase, stem: number(c), head: true, last: ends, far: self.beds.far[c], ..all });
         }
         // On to the middle of the lake it ends in, under its water; of a dry one, to its lowest ground.
         if let Some(d) = into {
             let way = Bent::straight(end, self.grid.ways[d]);
             let phase = phase - (2.0 * PI * (angle(way.start, way.end) * self.radius_m)) / all.wave;
             let on = self.beds.on[c].map(f64::from);
-            way.cut(Chord { stem: number(c), phase, ..all }, [end_bed, on[0], on[1], on[2], f64::from(self.beds.begins[d])], (false, true), self.radius_m, out);
+            way.cut(Chord { stem: number(c), phase, far: self.beds.far[d], ..all }, [end_bed, on[0], on[1], on[2], f64::from(self.beds.begins[d])], (false, true), self.radius_m, out);
         }
         // Its mouth: on under its sea, cut to its low sea of then.
         if d.is_none() {
@@ -239,7 +240,11 @@ impl Bent {
     pub fn at(&self, t: f64) -> V3 {
         unit(core::array::from_fn(|i| bent(t, [self.start[i], self.here[i], self.end[i]])))
     }
-    /// Cut in four, its beds from one to the next; `k`: what all four are, their phase where they end.
+    /// How long it is, cut in four, m.
+    pub fn long(&self, radius_m: f64) -> f64 {
+        (0..4).map(|n| long(sub(self.at((n + 1) as f64 / 4.0), self.at(n as f64 / 4.0))) * radius_m).sum()
+    }
+    /// Cut in four, its beds from one to the next; `k`: what all four are, their phase where they end, how far they have still to go from there.
     fn cut(&self, k: Chord, beds: [f64; 5], (head, last): (bool, bool), radius_m: f64, out: &mut Vec<Chord>) {
         let from = out.len();
         let mut p = self.start;
@@ -248,9 +253,10 @@ impl Bent {
             out.push(Chord { a: p, b: q, bed_a: beds[n], bed_b: beds[n + 1], head: n == 0 && head, last: n == 3 && last, ..k });
             p = q;
         }
-        let mut phase = k.phase;
+        let (mut phase, mut far) = (k.phase, k.far);
         for piece in out[from..].iter_mut().rev() {
-            piece.phase = phase;
+            (piece.phase, piece.far) = (phase, far);
+            far += length(piece) * radius_m;
             phase += (2.0 * PI * (angle(piece.a, piece.b) * radius_m)) / k.wave;
         }
     }

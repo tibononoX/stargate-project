@@ -18,6 +18,8 @@ const TREADS: f32 = -0.375;
 var<private> land_: vec4f;
 var<private> water_: vec4f;
 var<private> beside_: array<vec4f, 3>;
+// How each of these runs (runsKept), nought where there is none; its fourth free.
+var<private> runs_: vec4f;
 
 // The ground at a place, as `groundAt` leaves it.
 var<private> g_h: f32;
@@ -320,10 +322,14 @@ fn besideOf(ponded: bool, share: f32, district: i32) {
   var calm: f32 = 1.0;
   if (ponded) { calm = smooth_(0.0, p_holds - 1.5 * tile_.cellM, p_off); }
   if (g_lake.x > 0.0) { calm = 0.0; }
+  runs_ = vec4f(0.0);
   for (var k: i32 = 0; k < 3; k++) {
     let kept: f32 = select(select(calm, clamp(share / MERE_SHARE_KEPT, 0.0, 1.0), k == 1), f32(district) / 63.0, k == 2);
     beside_[k] = vec4f(5.0 * tile_.cellM, 0.0, 6144000.0 + floor(kept * 63.0 + 0.5), 0.0);
-    if (nearest_[k].y != 0) { beside_[k] = riverKept(nearest_[k].x, nearWay_, tile_.cellM, kept); }
+    if (nearest_[k].y != 0) { 
+      beside_[k] = riverKept(nearest_[k].x, nearWay_, tile_.cellM, kept);
+      runs_[k] = runsKept(nearest_[k].x, nearWay_);
+    }
   }
   // (Past its mouth, as high as the one it runs into there.)
   let told: array<vec4f, 3> = beside_;
