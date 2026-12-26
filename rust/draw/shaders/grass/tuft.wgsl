@@ -84,8 +84,8 @@ fn main_() {
     let share_: f32 = clamp(5.0 / off, 0.025, 1.0);
     there = clamp(20.0 / off, 0.1, 1.0) / mix(0.85, 1.0, smoothstep(5.0, 20.0, off));
     fade = smoothstep(0.0, 0.12, 1.12 - order / share_) * (1.0 - smoothstep(0.75 * fr.u_grassReach, fr.u_grassReach, off)) * (1.0 - comes(length(p - fr.u_eyeAt.xz), 22.40, 32.0, fract(chance * 7.7)));
-    // (None from where its cards are no more: `card_corners`.)
-    fade *= 1.0 - smoothstep(0.96, 1.06, 1.6 * (fr.u_eyeAt.y - y) / fr.u_grassReach);
+    // (None from so high that its ground has their colour: made/ground `grassOff_`.)
+    fade *= 1.0 - smoothstep(130.0, 235.0, fr.u_eyeAt.y - y);
   }
   shown = shownOnGround(shown, q_, y, n);
   // (Its colour the ground's there: its meadow's, its dry patches' (nearGround), the tone of its textures under its root; each tuft a little its own.)
