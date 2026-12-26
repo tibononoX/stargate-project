@@ -4899,12 +4899,15 @@ fn grained_ship(col_in: vec3f, much: f32) -> vec3f {
 // The hull's paint_ship (the owner, 2026-12-25: "the same texture improvements to the jumper too after, both inside and out"), worked as the gate's metal is
 // (metal.wgsl), and kept clean as they asked before: one brushed olive bronze, a little warmer here and greener there with no patch to be seen, softly rubbed,
 // grained_ship; a little grimier low down.
-fn worn_ship(col_in: vec3f) -> vec3f {
+// (What it makes of any colour there, worked out at one place, `wearsHull_`, for whichever part of the hull a pixel is: laid out at each of the eight that
+// ask, it was over half of the program's text, and its compilers' time with it.)
+var<private> wornHull_: vec3f = vec3f(1.0);
+fn wearsHull_() {
   let metal: Metal_ = metal_(0.8 * v_at + 2.0, 0.8 * pixel());
   let warm: f32 = 0.6 * metalNoise_(v_at * 1.1 + 3.0).w + 0.4 * metalNoise_(v_at * 2.9 + 17.0).w;
-  let col: vec3f = col_in * mix(vec3f(0.96, 1.0, 0.98), vec3f(1.04, 1.0, 0.95), smoothstep(0.2, 0.8, warm)) * (1.0 + 0.38 * (metal.tones_ - 1.0));
-  return col * mix(0.95, 1.0, smoothstep(0.0, 1.1, v_at.y));
+  wornHull_ = mix(vec3f(0.96, 1.0, 0.98), vec3f(1.04, 1.0, 0.95), smoothstep(0.2, 0.8, warm)) * (1.0 + 0.38 * (metal.tones_ - 1.0)) * mix(0.95, 1.0, smoothstep(0.0, 1.1, v_at.y));
 }
+fn worn_ship(col: vec3f) -> vec3f { return col * wornHull_; }
 
 // The inside's metal: the DHD's bronze, its clouds a third as strong, so that it stays clean.
 fn patina_ship(col_in: vec3f) -> vec3f {

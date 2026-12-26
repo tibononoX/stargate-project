@@ -49,6 +49,7 @@ fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, report
     let window = (t.size.unwrap_or([2560, 1440]), format);
     let start = crate::start::From { cache: Some(root.join("cache")), ..t.from.clone() };
     let (mut flown, mut scene) = Flown::new(card, &pool, which, &start, window, open::trust(card, t.by, &root.join("cache")))?;
+    if let Some(name) = &t.weigh { return crate::weigh::weighed(card, &pool, &mut scene, name) }
     if let Some(view) = &t.crowns {
         let data = std::fs::read(root.join("worlds").join(view).join("card/frame.bin")).map_err(|e| format!("{view}: {e}"))?;
         let f = bytemuck::try_pod_read_unaligned(&data).map_err(|_| format!("{view}: laid out for other shaders: node tools/today/cards.mjs"))?;
@@ -59,8 +60,7 @@ fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, report
     (flown.before_air, flown.creepers) = (t.before_air, t.creepers);
     flown.look_from_high(!t.old_look, card, &scene);
     flown.tint_levels(t.levels);
-    flown.over.suns.reach = t.sunmap;
-    flown.over.light.still = t.lights;
+    (flown.over.suns.reach, flown.over.light.still) = (t.sunmap, t.lights);
     t.quality.iter().for_each(|l| crate::screened::drawn_at(&mut flown, *l));
     scene.smoothing().edges = t.edges.unwrap_or_default();
     scene.glow_as(t.glow.unwrap_or(1.0));

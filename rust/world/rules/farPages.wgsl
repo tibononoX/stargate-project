@@ -165,15 +165,22 @@ fn farGround(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec
   if (k > 0.0) {
     baked = vec4f(unreflected(page_.lies.xyz + page_.stands.xyz), page_.lies.w);
   }
-  if (fr.u_globe.w >= 8.0) {
-    return levelsTinted(d, q, high, n, px, home, m, w, k, baked);
-  }
+  let tinted: bool = fr.u_globe.w >= 8.0;
   if (k >= 0.999) {
     pageShare_ = 1.0;
     canopyFar_ = 0.0;
-    return baked;
+    if (!tinted) {
+      return baked;
+    }
   }
-  let g: vec4f = groundAt(d, q, high, n, px, home, m, w);
+  // (Asked for at this one place: each call is a whole copy of it in every program that reaches it, a fifth of the land's largest.)
+  var g: vec4f = baked;
+  if (k < 0.999) {
+    g = groundAt(d, q, high, n, px, home, m, w);
+  }
+  if (tinted) {
+    return levelsTinted(d, g, k, baked);
+  }
   if (k <= 0.0) {
     return g;
   }
@@ -184,15 +191,14 @@ fn farGround(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec
 // F4, which raises `fr.u_globe.w` by 8, from high up alone): each pixel of the far land tinted by where it comes from. Drawn live: by the finest of the
 // map's levels that holds it (the base map's alone grey, the first level green, the second yellow, the third orange, the fourth red); baked, by the
 // page that gives most of it (6 a face violet, then blue, cyan, white, pink and, the finest, 384, dark green), a share baked mixing
-// the two. Its own colours under the tint, as bright as they are.
+// the two. Its own colours (`g`, live) under the tint, as bright as they are.
 const LIVE_TINTS_: array<vec3f, 5> = array<vec3f, 5>(vec3f(0.5, 0.5, 0.5), vec3f(0.1, 0.9, 0.1), vec3f(1.0, 0.9, 0.0), vec3f(1.0, 0.45, 0.0), vec3f(1.0, 0.0, 0.0));
 const BAKED_TINTS_: array<vec3f, 6> = array<vec3f, 6>(vec3f(0.0, 0.35, 0.15), vec3f(1.0, 0.4, 0.7), vec3f(1.0, 1.0, 1.0), vec3f(0.0, 0.9, 1.0), vec3f(0.1, 0.3, 1.0), vec3f(0.7, 0.1, 1.0));
 // (The page that gave most of what bakedGround read, and how much: its loop's level, 0 the finest.)
 var<private> bakedLevel_: i32 = 0;
 var<private> bakedMost_: f32 = 0.0;
 
-fn levelsTinted(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4f, w: vec4f, k: f32, baked: vec4f) -> vec4f {
-  let g: vec4f = select(groundAt(d, q, high, n, px, home, m, w), baked, k >= 0.999);
+fn levelsTinted(d: vec3f, g: vec4f, k: f32, baked: vec4f) -> vec4f {
   let c: vec4f = mix(g, baked, k);
   let bright: f32 = 0.25 + 0.75 * sqrt(dot(c.xyz, vec3f(0.2126, 0.7152, 0.0722)));
   let tint: vec3f = mix(LIVE_TINTS_[levelHeld(d)], BAKED_TINTS_[bakedLevel_], step(0.5, k));
