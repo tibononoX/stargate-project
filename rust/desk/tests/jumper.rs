@@ -660,7 +660,8 @@ fn a_world_beside_is_the_same_in_its_part_of_the_window() {
 
 /// What a scene beside takes, a world's (its place on the system's map) seen from so far over its ground, the eye within it looking outward,
 /// in a window so large: on the card, ms, pass by pass, its frames 120 to 240 after it is first laid in, by its own clock; and the card's memory
-/// it was given, bytes, when it was opened and since (the allocator's own count, the beats another scene was opened left out).
+/// it was given, bytes, when it was opened (none, where it was made ahead before it was looked at) and since (the allocator's own count, the beats another
+/// scene was opened left out).
 fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (home, target, over): (Which, Option<u32>, f64)) -> (Vec<(&'static str, f64)>, [i64; 2]) {
     let from = From { now: Some(27.15e6), ..From::default() };
     let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
@@ -737,7 +738,7 @@ fn what_a_scene_beside_takes() {
         let moon = Which::named(3000, "planet-3000-3-moon-3").expect("its moon");
         for world in [(Which::gate(107), Some(12), 1.5e6), (Which::gate(107), Some(13), 3.0e6), (moon, None, 9.0e6)] {
             let (passes, memory) = beside_cost(&card, &pool, size, world);
-            assert!(!passes.is_empty() && memory[0] > 0, "{size:?}: its clock and the allocator read");
+            assert!(!passes.is_empty() && memory != [0; 2], "{size:?}: its clock and the allocator read");
         }
     }
 }

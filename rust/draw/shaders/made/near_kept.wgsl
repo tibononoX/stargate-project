@@ -69,7 +69,9 @@ fn main_() {
     ring_ = ringFor(v_at.xz, kNarrow);
   }
   // (Where a ring holds its ground, its water still asks for its season's warmth, which says whether it and its meres are frozen; and for its covers, where
-  // wet ground's reach under water (cover.wgsl deep_): some 0.3 m of a river, 2 m of still water, and of any in cool rainy country, where peat stains it.)
+  // wet ground's reach under water (cover.wgsl deep_): some 0.3 m of a river, 2 m of still water, and of any in cool rainy country, where peat stains it; and where
+  // a bog may be, whose pools no ring holds: they went as one came near. A river's own number is three of 127 where none of it is in the pixel, 0.023622: at
+  // "over 0.0236" all the country round a river asked, the gate's too, 0.4 to 2.4 ms a frame for nothing, 2026-12-26.)
   let dDeep_: f32 = waterStep_();
   let kLips: bool = ring_ >= 0 && lipMet(v_at.xz, off);
   // (Under three metres of water none of its ground shows, its bed or its ice's: neither its covers nor its colours are asked there, a lake's own alone.)
@@ -78,10 +80,15 @@ fn main_() {
   if (!asks_ && waterKept()) {
     north_ = smoothstep(-0.05, 0.05, v_north.z);
     fieldC_ = 0.0;
-    let warm_: f32 = shiftedBy(own_.x - fr.u_land.z * v_at.y, own_.y, v_shape.x, v_shape.y, v_shape.z, sunnyOf(mesh)).x - own_.w;
+    let climate_: vec2f = shiftedBy(own_.x - fr.u_land.z * v_at.y, own_.y, v_shape.x, v_shape.y, v_shape.z, sunnyOf(mesh));
+    let warm_: f32 = climate_.x - own_.w;
     seasonC_ = warm_ + own_.w * mix(-fr.u_season, fr.u_season, north_);
     let reach_: f32 = select(0.37 + 0.6 * dDeep_, 1.95, pieceWater_.y < 0.0118 || warm_ < 15.5);
-    asks_ = pieceWater_.x < reach_ && (pieceWater_.x > -0.5 * dDeep_ - 1e-3 || pieceWater_.y > 0.0236);
+    asks_ = pieceWater_.x < reach_ && (pieceWater_.x > -0.5 * dDeep_ - 1e-3 || pieceWater_.y > 0.0237);
+    // (Within its pools' outlines alone (`groundByWater`); none under its snow, that lies from a degree or so under nothing, its edge 3 either way.)
+    if (!asks_ && seasonC_ > -4.5 && bogMay_(climate_.x, climate_.y, own_.w, own_.z, v_shape.x, mesh.y, select(1000.0, -pieceWater_.x, pieceWater_.y < 0.0118))) {
+      asks_ = poolOf(lookAt_(13, LOOK13_, q_, 43), lookAt_(11, LOOK11_, q_, 41), 0.0) > 0.0;
+    }
   }
   if (asks_) {
     tonesToo_ = ring_ < 0 || kLips || off > fr.u_nearGround.x;
