@@ -97,12 +97,27 @@ pub fn fading(ui: &mut Ui, area: ScrollArea, inside: impl FnOnce(&mut Ui)) -> f3
     let (clip, down) = (out.inner, out.state.clamped_offset().y);
     let top = out.inner_rect.top() - down;
     let past = [clip.top() - top, top + out.content_size.y - clip.bottom()];
-    // (Little by little as it is scrolled, or it would jump.)
-    let fade = Fade { clip, ends: past.map(|p| (p / (FADES * UNIT)).clamp(0.0, 1.0)) };
+    faded(ui, clip, past, false);
+    down
+}
+/// The same scrolled sideways, by the wheel too; how far on it is, points.
+pub fn along(ui: &mut Ui, area: ScrollArea, inside: impl FnOnce(&mut Ui)) -> f32 {
+    ui.style_mut().always_scroll_the_only_direction = true;
+    let out = area.show(ui, |ui| {
+        inside(ui);
+        ui.clip_rect()
+    });
+    let (clip, on) = (out.inner, out.state.clamped_offset().x);
+    let left = out.inner_rect.left() - on;
+    faded(ui, clip, [clip.left() - left, left + out.content_size.x - clip.right()], true);
+    on
+}
+/// So much goes on past each end: it fades there, little by little as it is scrolled.
+fn faded(ui: &Ui, clip: Rect, past: [f32; 2], across: bool) {
+    let fade = Fade { clip, ends: past.map(|p| (p / (FADES * UNIT)).clamp(0.0, 1.0)), across };
     if fade.ends != [0.0; 2] {
         ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<Fade>>(Id::unique(FADING)).push(fade));
     }
-    down
 }
 const FADING: &str = "fading";
 /// The lists that fade, of the page being laid out: none yet, as it begins; all of them, once it is.

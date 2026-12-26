@@ -1,4 +1,4 @@
-//! A ticket's picture opened in the page's place (the owner, 2026-12-23: "Clicking a picture should open it IN the overviewer, not an external app"), as large as there is
+//! A ticket's picture, or one of what came into the game, opened in the page's place (the owner, 2026-12-23: "Clicking a picture should open it IN the overviewer, not an external app"), as large as there is
 //! room for, the others of its ticket at its sides. A film and a log still open in the program Windows has for them.
 use std::path::PathBuf;
 
@@ -9,18 +9,19 @@ use super::Shown;
 use crate::parts::{laid, say};
 use crate::read::issues::Kind;
 
-/// The pictures of a ticket, and which of them is shown.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// The pictures of a ticket or of what came into the game, which of them is shown, and what was said of each; nothing, its file's name tells.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Large {
     pub all: Vec<PathBuf>,
     pub at: usize,
+    pub words: Vec<String>,
 }
 impl Large {
     /// The `k`th of these files with the other pictures among them; none, if it is no picture.
     pub fn of(files: &[PathBuf], k: usize) -> Option<Large> {
         let is = |f: &&PathBuf| f.file_name().is_some_and(|n| Kind::of(&n.to_string_lossy()) == Kind::Picture);
         files.get(k).filter(is)?;
-        Some(Large { at: files[..k].iter().filter(is).count(), all: files.iter().filter(is).cloned().collect() })
+        Some(Large { at: files[..k].iter().filter(is).count(), all: files.iter().filter(is).cloned().collect(), words: Vec::new() })
     }
     /// The next one, or the one before: round and round.
     pub fn step(&mut self, on: bool) {
@@ -39,7 +40,7 @@ pub fn draw(ui: &mut Ui, r: Rect, large: &Large, shown: &mut Shown) {
     let p = ui.painter();
     let count = if many { format!("{} of {}", large.at + 1, large.all.len()) } else { String::new() };
     p.text(r.right_top(), Align2::RIGHT_TOP, count, look::strong(1.0), look::SECOND);
-    let name = file.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned());
+    let name = large.words.get(large.at).cloned().unwrap_or_else(|| file.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned()));
     say(p, r.min, laid(p, &name, look::strong(1.1), look::TEXT, r.width() - 10.0 * UNIT, 1));
     let place = Rect::from_min_max(r.min + vec2(3.2, 2.2) * UNIT, r.max - vec2(3.2, 0.0) * UNIT);
     let ppp = ui.ctx().pixels_per_point();

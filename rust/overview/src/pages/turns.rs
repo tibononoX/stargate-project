@@ -4,6 +4,7 @@ use egui::epaint::{PathShape, PathStroke};
 use egui::{Align2, Color32, Painter, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
+use super::switches::{Switch, switch};
 use super::{Asked, Shown, computer, issues::at_right, jobs, line, past};
 use crate::clock::{between, near, now, since};
 use crate::parts::{ALL, OPEN, YOURS, bar, columns, counting, filled, heading, laid, say, sheet, tip, under};
@@ -44,15 +45,13 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     at_right(ui, Rect::from_min_size(pos2(r.right() - 38.0 * UNIT, r.top()), vec2(38.0, 1.8) * UNIT), |ui| {
         ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
-        let does = if v.paused { "Start" } else { "Pause" };
-        if look::button(ui, does, false, false).on_hover_ui(|ui| tip(ui, if v.paused { STARTS } else { PAUSES })).clicked() {
+        if switch(ui, Switch::Runs, !v.paused, if v.paused { "Start" } else { "Pause" }, if v.paused { STARTS } else { PAUSES }) {
             shown.asked.push(Asked::Pause(!v.paused));
         }
-        ui.add_space(0.35 * UNIT);
-        if choice(ui, "Sound", v.heard, HEARS) {
+        if switch(ui, Switch::Heard, v.heard, if v.heard { "Sound: on" } else { "Sound: off" }, HEARS) {
             shown.asked.push(Asked::Heard(!v.heard));
         }
-        if choice(ui, "Show runs", v.seen, SHOWS) {
+        if switch(ui, Switch::Seen, v.seen, if v.seen { "Show runs: on" } else { "Show runs: off" }, SHOWS) {
             shown.asked.push(Asked::Seen(!v.seen));
         }
         ui.add_space(1.2 * UNIT);
@@ -213,15 +212,21 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
     // (Past its guess it is reckoned anew: the bar is never full of one that goes on.)
     let long = s.usual.map(|ms| whole(near(ms), ran));
     p.text(pos2(inside.right(), second), Align2::RIGHT_TOP, s.usual.map_or(String::new(), |ms| between(ms, ran)), look::read(0.95), look::SECOND);
-    let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.right() - left - 14.0 * UNIT, 1);
-    let who_wide = who.size().x;
-    say(p, pos2(left, second.max(inside.top() + below + 0.1 * UNIT)), who);
+    let who = laid(p, &s.who, look::read(1.0), look::CYAN, inside.right() - left - 15.3 * UNIT, 1);
+    let y = second.max(inside.top() + below + 0.1 * UNIT);
+    // (Under its job's icon; on a card with a line of words alone the bar is there: before its name.)
+    let aside = if s.heavy && !two { 1.3 * UNIT } else { 0.0 };
+    if s.heavy {
+        let at = if two { inside.min + vec2(jobs::SIZE, 3.75) * UNIT } else { pos2(left + 0.5 * UNIT, y + 0.65 * UNIT) };
+        jobs::weight(p, at, 0.5 * UNIT, false);
+    }
+    let who_wide = aside + who.size().x;
+    say(p, pos2(left + aside, y), who);
     if s.timing || s.kept {
         p.text(pos2(left, second + if s.timing { 1.9 } else { 1.5 } * UNIT), Align2::LEFT_TOP, if s.play { YOURS } else if s.timing { ALL } else { OPEN }, look::strong(1.0), look::AMBER);
     }
     if let Some(w) = s.way.as_ref().filter(|_| !s.kept) {
         // (In the row of its name: at the right where that is under the time, else after it.)
-        let y = second.max(inside.top() + below + 0.1 * UNIT);
         let low = y > second + 1.2 * UNIT;
         let room = if low { 14.0 * UNIT } else { inside.right() - left - who_wide - 11.0 * UNIT };
         if room > 6.0 * UNIT {

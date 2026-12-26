@@ -22,6 +22,8 @@ use overview::view::runs::Span;
 use overview::view::{Doing, Job, Kind, Names, Read, Row, Stand, Stem, View, view};
 use serde_json::json;
 
+#[path = "shown/came.rs"]
+mod came;
 #[path = "shown/figures.rs"]
 mod figures;
 #[path = "shown/gate.rs"]
@@ -74,6 +76,7 @@ struct All {
     told: Told,
     machine: Machine,
     issues: Vec<Issue>,
+    pictured: Vec<overview::read::pictured::Sent>,
     bugs: Vec<Bug>,
     runs: Vec<Arc<Run>>,
     written: BTreeMap<PathBuf, Vec<String>>,
@@ -132,6 +135,7 @@ impl All {
             told,
             machine,
             issues: Vec::new(),
+            pictured: Vec::new(),
             bugs: Vec::new(),
             runs: Vec::new(),
             written: BTreeMap::from([("x:/repo/.claude/worktrees/a".into(), vec!["rust/sea.rs".to_string()])]),
@@ -152,6 +156,7 @@ impl All {
             span,
             over: Some(Span::Today),
             tokens: &self.tokens,
+            pictured: &self.pictured,
             spent: Some(Span::Today),
             bugs: &self.bugs,
             later: &[],

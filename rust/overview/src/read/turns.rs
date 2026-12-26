@@ -81,6 +81,11 @@ pub fn compiles(t: &Ticket) -> bool {
         _ => !t.brief && t.plan.iter().any(|k| builds(k)),
     }
 }
+/// Whether it is marked heavy: it builds, or has, whatever it is at now, or its mark would come and go.
+pub fn heavy(t: &Ticket) -> bool {
+    let builds = |kind: &str| kind == "build" || kind == "check";
+    !(t.timing || t.play || t.kept) && (t.steps.iter().any(|s| builds(&s.kind)) || !t.brief && t.plan.iter().any(|k| builds(k)))
+}
 /// Whether it waits while two others build: not where the owner put it first by hand, nor for a merge of this app.
 fn builds(t: &Ticket) -> bool {
     compiles(t) && t.put.is_none() && !t.first

@@ -472,7 +472,7 @@ fn branches(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let all = [(n(0) + n(1), "To merge", false), (n(2), "Committed", false), (n(4), "Left, not merged", true), (n(5), "New to play", false)];
     figures(ui.painter(), top, all.map(|(n, word, look_at)| (n.to_string(), word, some(n, look_at))));
     rows(ui, rest, |ui| {
-        let all = v.tree.knots.iter().filter(|k| k.merge && k.kind == crate::read::git::Kind::Game).take(room(rest));
+        let all = v.tree.knots.iter().filter(|k| k.front).take(room(rest));
         let wide = whens(ui.painter(), all.clone().map(|k| k.row.when.as_str()));
         for k in all {
             let (_, seen) = row(ui, (&k.row.when, wide), &k.features.join(", "), &k.row.who, 0.0);

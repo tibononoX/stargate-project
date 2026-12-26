@@ -10,6 +10,7 @@ pub mod kept;
 pub mod logs;
 pub mod machine;
 pub mod paces;
+pub mod pictured;
 pub mod place;
 pub mod plans;
 pub mod prices;
