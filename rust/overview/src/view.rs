@@ -7,7 +7,9 @@ use std::sync::Arc;
 
 pub mod alerts;
 pub mod branches;
+pub mod came;
 pub mod plans;
+pub mod pace;
 pub mod past;
 pub mod runs;
 pub mod sessions;
@@ -17,7 +19,7 @@ pub mod tickets;
 pub mod tokens;
 pub mod trend;
 pub mod week;
-pub use branches::{Area, Feature, Knot, Stand, Stem, Tree};
+pub use branches::{Area, Feature, Knot, Live, Stand, Stem, Tree};
 
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, counted, span};
 use crate::read::docs::{Budget, Bug, Later, Mend};
@@ -26,6 +28,7 @@ use crate::read::guess::usual;
 use crate::read::issues::{Issue, OWNER, State};
 use crate::read::logs::Log;
 use crate::read::machine::Machine;
+use crate::read::pictured::Sent;
 use crate::read::place::key;
 use crate::read::record::{At, left};
 use crate::read::runs::Run;
@@ -121,6 +124,8 @@ pub struct Slot {
     /// How far it is, by its steps; none, where none was seen.
     pub way: Option<Way>,
     pub timing: bool,
+    /// It builds Rust, on all the threads it may have (the owner, 2026-12-26: "have jobs marked as "heavy" display it in the turns tab").
+    pub heavy: bool,
     /// It only holds its turn for the copy it left open.
     pub kept: bool,
     /// The owner's own game.
@@ -166,6 +171,8 @@ pub struct Row {
     pub long: Option<i64>,
     /// A timing: it takes all turns, and stands out.
     pub timing: bool,
+    /// A turn's that builds Rust: the same as a `Slot`'s.
+    pub heavy: bool,
     /// The owner's own game: the same.
     pub play: bool,
     pub good: bool,
@@ -267,6 +274,8 @@ pub struct Read<'a> {
     /// Over what time the turns are looked back on; none, while their page is not shown.
     pub over: Option<runs::Span>,
     pub tokens: &'a Tokens,
+    /// The sessions' pictures, those kept.
+    pub pictured: &'a [Sent],
     /// Over what time they are told; none, while their page is not shown.
     pub spent: Option<runs::Span>,
     pub bugs: &'a [Bug],
@@ -333,12 +342,15 @@ fn turned(r: &Read, who: &str) -> String {
     }
     if named(r, who).is_some_and(|s| !s.called.is_empty() && s.called != who) { first_large(&bare(who).replace('-', " ")) } else { called(r, who) }
 }
+/// Whether a session's title is of a kind, by the tag it begins with.
+fn is_of(title: &str, tag: &str) -> bool {
+    title.strip_prefix(tag).is_some_and(|t| t.starts_with(" - "))
+}
 /// The kinds of sessions there are, whether each is favoured, and those sessions' names as they are now.
 fn favoured(r: &Read) -> (Vec<(&'static str, bool)>, turns::Favour) {
-    let is = |title: &str, tag: &str| title.strip_prefix(tag).is_some_and(|t| t.starts_with(" - "));
     let liked = |tag: &str| r.turns.favour.tags.iter().any(|t| t == tag);
-    let kinds = TAGS.into_iter().filter(|tag| liked(tag) || r.sessions.iter().any(|s| is(&s.title, tag))).map(|tag| (tag, liked(tag))).collect();
-    let mut whos: Vec<String> = r.turns.names.iter().chain(r.turns.next.iter().map(|t| &t.who)).filter(|who| r.turns.favour.tags.iter().any(|tag| is(&turned(r, who), tag))).cloned().collect();
+    let kinds = TAGS.into_iter().filter(|tag| liked(tag) || r.sessions.iter().any(|s| is_of(&s.title, tag))).map(|tag| (tag, liked(tag))).collect();
+    let mut whos: Vec<String> = r.turns.names.iter().chain(r.turns.next.iter().map(|t| &t.who)).filter(|who| r.turns.favour.tags.iter().any(|tag| is_of(&turned(r, who), tag))).cloned().collect();
     whos.sort();
     whos.dedup();
     // (Before the sessions are read nobody has a kind: it is left as it was.)
@@ -511,6 +523,7 @@ fn in_line(r: &Read, now: i64) -> Vec<Row> {
         who: turned(r, &t.who),
         text: plain(t),
         timing: t.timing,
+        heavy: turns::heavy(t),
         play: t.play,
         since: Some(t.asked),
         // (The one that goes next has nobody to pass; a timing in Slower starts for nobody.)
@@ -522,7 +535,7 @@ fn in_line(r: &Read, now: i64) -> Vec<Row> {
         good: true,
         whole: match r.turns.running.iter().chain(&r.turns.next).find(|o| turns::uses(t, o)) {
             Some(o) => format!("{}\n\nIt waits until its session's own job before it is over: {}", about(t), plain(o)),
-            None => about(t),
+            None => format!("{}{}", about(t), weighs(turns::heavy(t), HEAVY)),
         },
         ..Row::default()
     }).collect()
@@ -549,7 +562,7 @@ pub fn places(before: &[Option<(i64, String)>], slots: &[Slot]) -> Vec<Option<(i
 }
 fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
     let usual = usual(&r.turns.done, t);
-    Slot { job: job(t), who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, way: way(&r.turns.done, t), timing: t.timing, kept: t.kept && !t.play, play: t.play }
+    Slot { job: job(t), who: turned(r, &t.who), doing: plain(t), about: format!("{}{}", about(t), weighs(turns::heavy(t), HEAVY)), since: t.started.unwrap_or(now), usual, way: way(&r.turns.done, t), timing: t.timing, heavy: turns::heavy(t), kept: t.kept && !t.play, play: t.play }
 }
 
 /// A commit's words without what git's own say, and its first ones.
@@ -578,6 +591,11 @@ fn about(t: &turns::Ticket) -> String {
         Job::Other => return plain(t),
     };
     format!("{}\n\n{does}", plain(t))
+}
+/// What the weight beside a job stands for.
+const HEAVY: &str = "It is heavy: it builds Rust";
+fn weighs(on: bool, says: &str) -> String {
+    if on { format!("\n\n{says}, on every thread there is.") } else { String::new() }
 }
 fn waited(t: &turns::Ticket) -> String {
     let long = t.started.unwrap_or(t.asked) - t.asked;
@@ -652,10 +670,11 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         who: turned(r, &d.ticket.who),
         text: plain(&d.ticket),
         timing: d.ticket.timing,
+        heavy: turns::heavy(&d.ticket),
         play: d.ticket.play,
         end: format!("{}{}", if d.good { "" } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
         good: d.good,
-        whole: format!("{}{}{}", about(&d.ticket), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
+        whole: format!("{}{}{}{}", about(&d.ticket), weighs(turns::heavy(&d.ticket), "It was heavy: it built Rust"), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
         ..Row::default()
     });
     let game = |t: &&turns::Ticket| turns::plays(t) && !t.play;
@@ -681,14 +700,14 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         heard: r.turns.heard,
         idle: if r.turns.next.first().is_some_and(|t| t.play) { "Kept for your game" } else if r.turns.paused.is_some() { "Paused: nothing starts here" } else if third::timing_next(r.turns) { "Locked: a timing is next, alone" } else { "Free: the next heavy job starts at once" },
         shut: r.turns.next.first().is_some_and(|t| t.play) || r.turns.paused.is_some() || third::timing_next(r.turns),
-        gather: match r.turns.gather {
+        gather: match () {
             _ if r.turns.next.first().is_some_and(|t| t.play) => Some("Your game opens once what runs is done; nothing else starts before it. To open it at once: Enter, in the window it is started from.".into()),
             _ if r.turns.paused.is_some() => Some(if r.turns.running.is_empty() { "Paused: nothing starts until you press Start." } else { "Paused: what runs ends, then nothing starts until you press Start." }.into()),
-            _ if !alone && !held.is_empty() => Some(format!("The timing waits for an open copy to be closed: {}. Others go on.", held.join(", "))),
-            Some(t) if !alone => Some(format!("Others go on starting as a turn frees, until {} at the latest. Then the timing, alone.", clock.hour(t))),
-            None if !alone && !late && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: nothing else starts until it is done.".into()),
-            None if late => Some("Slower: timings wait until you pick another mode. Others go on.".into()),
-            None if !alone && held_game => Some(if r.turns.mode.games() == 1 { "Slower: one turn at a time runs the game, the next waits for it. Others go on." } else { "Two turns run the game, the most at once: the next waits for one of them. Others go on." }.into()),
+            _ if !alone && !held.is_empty() => Some(format!("The timing waits for an open copy: {}. {}", held.join(", "), if third::shuts(r.turns) { "Only shorter jobs still start." } else { "Others go on." })),
+            _ if !alone && !late && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: until it is done, only what should be over before it can start does.".into()),
+            _ if !alone && !late && third::shuts(r.turns) => Some("The timing is next. What is before it here should be over by the time it can start.".into()),
+            _ if late => Some("Slower: timings wait until you pick another mode. Others go on.".into()),
+            _ if !alone && held_game => Some(if r.turns.mode.games() == 1 { "Slower: one turn at a time runs the game, the next waits for it. Others go on." } else { "Two turns run the game, the most at once: the next waits for one of them. Others go on." }.into()),
             // (While one runs its card says it takes all turns, and the line has what follows.)
             _ => None,
         },

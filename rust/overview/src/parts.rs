@@ -39,6 +39,10 @@ pub fn laid(p: &Painter, text: &str, font: FontId, colour: Color32, width: f32, 
     job.wrap = TextWrapping { max_width: width, max_rows: rows, break_anywhere: false, overflow_character: Some('\u{2026}') };
     p.layout_job(job)
 }
+/// How wide a column of times is, units: an hour's width, or a day's where one of them is another day's (the owner, 2026-12-26, of days written over the icons).
+pub fn whens<'a>(p: &Painter, all: impl Iterator<Item = &'a str>) -> f32 {
+    all.map(|w| p.layout_no_wrap(w.to_string(), look::read(0.95), look::LIME).size().x / UNIT + 0.8).fold(3.6, f32::max)
+}
 /// The same, drawn from `at`; gives how high it is.
 pub fn say(p: &Painter, at: egui::Pos2, laid: Arc<Galley>) -> f32 {
     let high = laid.size().y;
@@ -93,12 +97,27 @@ pub fn fading(ui: &mut Ui, area: ScrollArea, inside: impl FnOnce(&mut Ui)) -> f3
     let (clip, down) = (out.inner, out.state.clamped_offset().y);
     let top = out.inner_rect.top() - down;
     let past = [clip.top() - top, top + out.content_size.y - clip.bottom()];
-    // (Little by little as it is scrolled, or it would jump.)
-    let fade = Fade { clip, ends: past.map(|p| (p / (FADES * UNIT)).clamp(0.0, 1.0)) };
+    faded(ui, clip, past, false);
+    down
+}
+/// The same scrolled sideways, by the wheel too; how far on it is, points.
+pub fn along(ui: &mut Ui, area: ScrollArea, inside: impl FnOnce(&mut Ui)) -> f32 {
+    ui.style_mut().always_scroll_the_only_direction = true;
+    let out = area.show(ui, |ui| {
+        inside(ui);
+        ui.clip_rect()
+    });
+    let (clip, on) = (out.inner, out.state.clamped_offset().x);
+    let left = out.inner_rect.left() - on;
+    faded(ui, clip, [clip.left() - left, left + out.content_size.x - clip.right()], true);
+    on
+}
+/// So much goes on past each end: it fades there, little by little as it is scrolled.
+fn faded(ui: &Ui, clip: Rect, past: [f32; 2], across: bool) {
+    let fade = Fade { clip, ends: past.map(|p| (p / (FADES * UNIT)).clamp(0.0, 1.0)), across };
     if fade.ends != [0.0; 2] {
         ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<Fade>>(Id::unique(FADING)).push(fade));
     }
-    down
 }
 const FADING: &str = "fading";
 /// The lists that fade, of the page being laid out: none yet, as it begins; all of them, once it is.

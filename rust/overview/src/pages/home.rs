@@ -11,7 +11,7 @@ use super::{Asked, Page, Shown, computer::trace, jobs, trends, turns};
 use crate::clock::{left, now};
 use crate::gate;
 use crate::live::Point;
-use crate::parts::{clicked, columns, heading, laid, none, pointed, say, scrolled, steps, tip, under};
+use crate::parts::{clicked, columns, heading, laid, none, pointed, say, scrolled, steps, tip, under, whens};
 use crate::read::issues::State;
 use crate::read::record::At;
 use crate::read::told::{Plan, percent};
@@ -99,13 +99,13 @@ fn some(n: usize, look_at: bool) -> Color32 {
     }
 }
 /// A thing in one line: when, whose, what; the room its last word takes at the right, which is the caller's.
-fn row(ui: &mut Ui, when: &str, who: &str, what: &str, end: f32) -> (Rect, Response) {
+fn row(ui: &mut Ui, (when, wide): (&str, f32), who: &str, what: &str, end: f32) -> (Rect, Response) {
     let (r, seen) = clicked(ui, ROW, false);
     let p = ui.painter();
     let mut x = r.left();
     if !when.is_empty() {
         p.text(r.min, Align2::LEFT_TOP, when, look::read(0.95), look::LIME);
-        x += if when.len() < 3 { 1.4 } else { 3.6 } * UNIT;
+        x += wide * UNIT;
     }
     let far = r.right() - end * UNIT;
     let all = far - x;
@@ -263,7 +263,7 @@ fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
             none(ui, "None today.");
         }
         for s in u.sessions.iter().take(MOST.min(room(rest))) {
-            let (r, seen) = row(ui, "", "", &s.name, 9.0);
+            let (r, seen) = row(ui, ("", 1.4), "", &s.name, 9.0);
             ui.painter().text(r.right_top(), Align2::RIGHT_TOP, format!("{}, {}", money(s.cost.all()), count(s.spent.all())), look::read(0.95), look::SECOND);
             if seen.clicked() {
                 shown.page = Page::Tokens;
@@ -310,7 +310,7 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     rows(ui, rest, |ui| {
         for n in v.next.iter().take(lines) {
             // (Its icon after its place in line, in the room of a time.)
-            let (r, seen) = row(ui, &format!("{:<3}", n.when), &n.who, &n.text, 7.6);
+            let (r, seen) = row(ui, (&n.when, 3.6), &n.who, &n.text, 7.6);
             if let Some(job) = n.job {
                 jobs::icon(ui.painter(), job, pos2(r.left() + 2.15 * UNIT, r.top() + 0.6 * UNIT), 0.6 * UNIT, false);
             }
@@ -394,8 +394,10 @@ fn telemetry(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         (shown.page, shown.span, shown.run, shown.place) = (Page::Telemetry, Span::Today, Some(super::telemetry::TRENDS.into()), None);
     }
     rows(ui, rest, |ui| {
-        for one in runs.each.iter().take(room(rest)) {
-            let (r, seen) = row(ui, if one.going { "Now" } else { &one.when }, &one.who, &one.place, 11.6);
+        let all = runs.each.iter().take(room(rest));
+        let wide = whens(ui.painter(), all.clone().map(|o| o.when.as_str()));
+        for one in all {
+            let (r, seen) = row(ui, (if one.going { "Now" } else { &one.when }, wide), &one.who, &one.place, 11.6);
             rates(ui.painter(), r.right_top(), Align2::RIGHT_TOP, one.run.rates(), 0.95);
             if seen.clicked() {
                 (shown.page, shown.span, shown.run) = (Page::Telemetry, Span::Today, Some(one.run.path.to_string_lossy().into_owned()));
@@ -453,7 +455,7 @@ fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         for (k, h) in hand {
             let of = if h.steps.is_empty() { "In hand".into() } else { format!("{} of {}", h.steps.iter().filter(|s| s.at == At::Done).count(), h.steps.len()) };
             let label = if h.label.is_empty() { h.n.to_string() } else { h.label.clone() };
-            let (r, seen) = row(ui, "", "", &format!("{label}. {}", h.name), 5.0);
+            let (r, seen) = row(ui, ("", 1.4), "", &format!("{label}. {}", h.name), 5.0);
             ui.painter().text(r.right_top(), Align2::RIGHT_TOP, of, look::strong(0.95), look::AMBER);
             if seen.clicked() {
                 (shown.page, shown.plan, shown.phase) = (Page::Plans, Some(d.plan.name.clone()), Some(k));
@@ -470,8 +472,10 @@ fn branches(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let all = [(n(0) + n(1), "To merge", false), (n(2), "Committed", false), (n(4), "Left, not merged", true), (n(5), "New to play", false)];
     figures(ui.painter(), top, all.map(|(n, word, look_at)| (n.to_string(), word, some(n, look_at))));
     rows(ui, rest, |ui| {
-        for k in v.tree.knots.iter().filter(|k| k.merge && k.kind == crate::read::git::Kind::Game).take(room(rest)) {
-            let (_, seen) = row(ui, &k.row.when, &k.features.join(", "), &k.row.who, 0.0);
+        let all = v.tree.knots.iter().filter(|k| k.front).take(room(rest));
+        let wide = whens(ui.painter(), all.clone().map(|k| k.row.when.as_str()));
+        for k in all {
+            let (_, seen) = row(ui, (&k.row.when, wide), &k.features.join(", "), &k.row.who, 0.0);
             if seen.on_hover_ui(|ui| tip(ui, &k.row.whole)).clicked() {
                 (shown.page, shown.branch) = (Page::Game, Some(k.id.clone()));
             }
@@ -489,7 +493,7 @@ fn issues(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     open.sort_by_key(|t| (t.issue.state != State::Hand, -t.issue.last));
     rows(ui, rest, |ui| {
         for t in open.into_iter().take(room(rest)) {
-            let (r, seen) = row(ui, "", "", &format!("{}. {}", t.issue.n, t.issue.title), 5.0);
+            let (r, seen) = row(ui, ("", 1.4), "", &format!("{}. {}", t.issue.n, t.issue.title), 5.0);
             let (word, colour) = if t.issue.state == State::Hand { ("In hand", look::AMBER) } else { ("Open", look::SECOND) };
             ui.painter().text(r.right_top(), Align2::RIGHT_TOP, word, look::read(0.95), colour);
             if seen.clicked() {

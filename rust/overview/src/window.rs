@@ -18,7 +18,7 @@ use overview::parts::fades;
 use overview::pictures::{self, Wanted};
 use overview::read::issues::{self, OWNER};
 use overview::read::place::Place;
-use overview::read::{machine, told, turns};
+use overview::read::{friends, machine, told, turns};
 use overview::reader;
 use overview::renew::{self, Mark, Stands};
 use overview::view::View;
@@ -505,6 +505,10 @@ impl Program {
             }
             Asked::Mode(mode) => {
                 turns::pick(&self.place.turns, mode, now()).ok();
+                self.look();
+            }
+            Asked::Hide(id, on) => {
+                friends::hide(&self.place.web, &id, on).ok();
                 self.look();
             }
             Asked::Page(what) => opens::page(&what),

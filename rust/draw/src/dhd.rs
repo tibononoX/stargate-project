@@ -87,6 +87,7 @@ impl crate::scene::Scene {
     /// The DHD given, as it is kept on the card: from then on its programs have their block and their picture.
     pub fn dhd_given(&mut self, device: &wgpu::Device, dhd: &Kept) -> Result<(), String> {
         self.dhd_kept(dhd);
+        self.worn_held(device);
         self.regroup(device)
     }
     /// The same, its groups not made again.

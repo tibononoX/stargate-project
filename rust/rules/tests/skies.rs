@@ -7,7 +7,7 @@ mod common;
 use common::{Apart, Tell, answers};
 use rules::bodies::system_bodies_as_today;
 use rules::environment::{Environment, seeded_planet};
-use rules::galaxy::{Galaxy, STAR_CELLS, galaxy_sky};
+use rules::galaxy::{Galaxy, galaxy_sky};
 use rules::heavens::{
     Cover, GiantRound, Heavens, MoonNow, Round, Seat, SkySystem, Veil, albedo_of, covered, gate_basis, hill_of, law_of, planet_albedo, planetshine, seen_middle, sun_on_moon,
 };
@@ -190,18 +190,6 @@ fn a_system_s_night_is_today_s() {
         println!("{seed}: {:.0} ms", from.elapsed().as_secs_f64() * 1000.0);
         apart.look(seed, "turn", &line["turn"], &sky.turn, LAST_PLACES);
         apart.look(seed, "galaxies", &line["galaxies"], &sky.galaxies, Within { share: 1e-8, much: 1e-9 });
-        if let Some(today) = today::list::<u8>(&format!("nights/{seed}.u8")) {
-            let other: Vec<usize> = (0..today.len()).filter(|k| today[*k] != sky.picture[*k]).collect();
-            let cells = 6 * STAR_CELLS * STAR_CELLS * 4;
-            println!(
-                "{seed}: {} of {} bytes of its stars other, {} of the Milky Way's",
-                other.iter().filter(|k| **k < cells).count(),
-                cells,
-                other.iter().filter(|k| **k >= cells).count()
-            );
-            assert!(today.len() == sky.picture.len() && other.iter().all(|k| today[*k].abs_diff(sky.picture[*k]) <= 1), "{seed}: {:?}", &other[..other.len().min(8)]);
-            assert!(other.len() < 20, "{seed}: {} bytes", other.len());
-        }
     }
     apart.none();
 }

@@ -111,24 +111,38 @@ fn held(c: V3) -> V3 {
     times(c, 1f64.min((MOST[0] + (MOST[1] - MOST[0]) * pure) / most))
 }
 /// What creeps over a world's ground and its gate: its two tones, from its climbers' own (`cols`), and its young shoots'. Greens from deep to fresh for the most;
-/// golden, silvery or a wine's red now and then; the shoots bronze, pale or a bright green, as those of the Earth's creepers.
+/// golden or silvery now and then; the shoots bronze, pale or a bright green, as those of the Earth's creepers. None red all year: that is a garden's; in the
+/// wild they redden in autumn (`crept_year`), and looked on the ground like fallen leaves (the owner, 2026-12-26).
 pub fn crept(cols: Tones, r: &mut Stream) -> (Tones, V3) {
     let [which, hue, light, young]: [f64; 4] = std::array::from_fn(|_| r.share());
     let own = cols.map(|c| {
         let t = times(turned(c, 34.0 * (hue - 0.5)), 0.78 + 0.5 * light);
         held(match which {
-            w if w < 0.1 => mix(times([1.42, 0.62, 0.62], 1.35 * bright(t)), t, 0.28),
-            w if w < 0.2 => mix(t, times(SILVER, 0.75), 0.5),
-            w if w < 0.34 => std::array::from_fn(|k| t[k] * [1.5, 1.2, 0.95][k]),
+            w if w < 0.12 => mix(t, times(SILVER, 0.6), 0.3),
+            w if w < 0.26 => std::array::from_fn(|k| t[k] * [1.5, 1.2, 0.95][k]),
             _ => t,
         })
     });
     let shoot = match young {
-        y if y < 0.35 => mix(own[0], [0.5, 0.2, 0.14], 0.75),
+        y if y < 0.35 => mix(own[0], [0.44, 0.2, 0.15], 0.62),
         y if y < 0.6 => std::array::from_fn(|k| own[0][k] * [1.75, 1.6, 1.55][k]),
         _ => std::array::from_fn(|k| own[0][k] * [1.4, 1.45, 0.95][k]),
     };
     (own, held(shoot))
+}
+/// Its year where its leaves fall, as its host's do (`host`): where it is for the cold an ivy's crimson (`red`), another's gold; brown for the dry.
+pub fn crept_year(cols: &Tones, host: &Colours, habit: Habit, red: bool) -> Colours {
+    let autumn = match habit {
+        Habit::Cold if red => Autumn::Red,
+        Habit::Cold => Autumn::Gold,
+        _ => Autumn::Brown,
+    };
+    let turns = match autumn {
+        Autumn::Red => RED,
+        Autumn::Gold => GOLD,
+        Autumn::Brown => BROWN,
+    };
+    Colours { cols: *cols, guise: Guise::Plain, autumn, turns: to(cols, turns, 0.12), dead: to(cols, [DEAD, times(DEAD, 0.85)], 0.0), held: 0.0, ..*host }
 }
 /// What its leaves' own colours are multiplied by to come to another, a little of its own left in it.
 fn to(cols: &Tones, want: Tones, left: f64) -> Tones {

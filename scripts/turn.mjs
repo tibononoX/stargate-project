@@ -2,9 +2,10 @@
 // jobs run at once (a build, tests, pictures), a third beside them where the processor has room, while the others wait; a timing runs with nothing beside it, and timings are grouped in one quiet
 // slot. Each call also prints the notes left for its session: a message sent to one is read only once its turn ends, hours later at times.
 //   node F:/devWeb/stargate-react/scripts/turn.mjs --who=<name> -- cargo test -p world      waits for a turn, runs it, gives the turn back
-//   ... --who=<name> --timing -- <command>       alone          ... list       who runs, who waits
+//   ... --who=<name> --timing -- <command>       alone, at any hour          ... list       who runs, who waits
 //   ... --for="<what it is, in plain words>"       told in the owner's overview (rust/docs/systems/the-overview.md), last how long it should take
 //   ... --who=<name>                              its notes      ... --who=<name> --to=<name|all> --say="<a note>"
+//   ... --to=merging --say="..." --picture="<file>|<what it shows>"       with it, pictures of the piece, up to three (scripts/turnPictures.mjs)
 //   ... --who=<name> --wait                       waits for a note to that name, shows it and ends (in the background: it wakes an idle session)
 //   ... --who=<name> --unchecked -- <command>     without the look at its Rust code while it waits (scripts/turnCheck.mjs)
 //   ... --play --until=<a program's number>       the owner's own game, for what starts it alone (rust/tools/launcher.ps1, rust/overview/src/opens.rs)
@@ -17,8 +18,10 @@ import { pathToFileURL } from 'node:url';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from './turnLoad.mjs';
 import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
+import { handOver, pictures } from './turnPictures.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
-import { asked, brief, ended, long, timeTold, what } from './turnTold.mjs';
+import { asksFrames, fits, refused } from './turnTimed.mjs';
+import { asked, brief, ended, lasts, long, timeTold, what } from './turnTold.mjs';
 
 /** One more, while there is room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
 export const WITH_ROOM = 3;
@@ -26,9 +29,6 @@ export const WITH_ROOM = 3;
  *  work and the game itself take more: scripts/turnLoad.mjs measures it.) */
 export const AT_ONCE = 2;
 export const THREADS = 4;
-/** The timings wait this long for others to join them, or until nothing runs (the owner, 2026-12-25: "Yes, make both"; 15 minutes, or two of them, before it: each time
- *  they hold back the others, the jobs that run end with nothing in their place; docs/workflow/11, W2). */
-export const GATHER_MS = 60 * 60_000;
 /** A run of pictures lets others go before it, while another one runs, for this long at most. */
 export const PASSED_MS = 5 * 60_000;
 /** Who may ask to go first: `merging`, for the owner's overview (the owner, 2026-12-23: "it needs to be up to date fast"); and a session whose feature the owner
@@ -90,14 +90,11 @@ const fair = (t, all, now) => (t.fav || now - t.asked >= FAIR_MS || !all.some((o
 export const SOON_MS = 15 * 60_000;
 const quick = (t, all, now) => (t.brief || now - t.asked >= SOON_MS || !all.some((o) => o.brief) ? 0 : 1);
 
-/** Whether the waiting timings hold back the heavy jobs that have not started. One that waits for open copies (`copies`, whose they are) holds back
- *  nothing but the opening of one more: `opening`. Beside a timing that runs nothing starts, so the next one follows it at once. */
-export function doorClosed(tickets, now, opening = false) {
-  const timings = tickets.filter((t) => t.timing && waiting(t) && (opening || !t.copies?.length));
-  if (!timings.length) return false;
-  // (One the owner put first waits for no other to join it.)
-  return timings.some((t) => t.put !== undefined) || !tickets.some((t) => t.started && !t.timing) || now - Math.min(...timings.map((t) => t.asked)) >= GATHER_MS;
-}
+/** Whether a timing that waits holds back the heavy jobs that have not started, but those that `fits` lets by: from when it asked (the owner, 2026-12-26: "when those jobs are long too,
+ *  timings basically get stuck in the waiting list"; for an hour it had let all of them go, docs/workflow/11, W2 and W5). One that waits for open copies (`copies`, whose they are) which hold
+ *  no turn holds back nothing but the opening of one more, `opening`: nobody knows when those end. */
+export const doorClosed = (tickets, opening = false) =>
+  tickets.some((t) => t.timing && waiting(t) && (opening || (t.copies ?? []).every((who) => tickets.some((o) => o.started && o.who === who))));
 
 /** Whether the turn `me`, which runs the game, waits for another that does to end: `games` of them run, its session has a copy open or being opened already,
  *  or it saw that the card holds too much (`full`). The owner's own game is not one of them. */
@@ -195,10 +192,12 @@ export function mayStart(all, id, now, { stopped = false, how = 'normal', most =
   timed.sort((a, b) => rank(a) - rank(b) || fair(a, timed, now) - fair(b, timed, now) || byAsked(a, b));
   const first = tickets.some((t) => !t.timing && waiting(t) && rank(t) < rank(me));
   if (me.timing) return !running.length && !first && !me.copies?.length && timed[0].id === id;
-  const ahead = rank(me) < Math.min(LAST, ...timed.map(rank));
-  if (running.some((t) => t.timing) || (!ahead && doorClosed(tickets, now, me.kind === 'open'))) return false;
+  const ahead = (t) => rank(t) < Math.min(LAST, ...timed.map(rank));
+  // (Shut for a timing, but to what should be over before it could start.)
+  const shut = (t) => !ahead(t) && doorClosed(tickets, t.kind === 'open') && !fits(t, running, now);
+  if (running.some((t) => t.timing) || shut(me)) return false;
   if (plays(me) && gameHeld(tickets, me, games)) return false;
-  const goes = (t) => !t.timing && waiting(t) && !(plays(t) && gameHeld(tickets, t, games)) && !(t.kind === 'open' && doorClosed(tickets, now, true));
+  const goes = (t) => !t.timing && waiting(t) && !(plays(t) && gameHeld(tickets, t, games)) && !shut(t);
   // (Those before it that run the game too may take the last place there is for one.)
   const before = line(tickets.filter(goes), running, now);
   const place = before.findIndex((t) => t.id === id);
@@ -603,6 +602,9 @@ async function main() {
   if (t.keep) return keep(dir, t.keep);
   if (t.say !== undefined) {
     if (!t.who || !t.to) throw new Error('--say needs --who and --to');
+    const seen = pictures(process.argv.slice(2));
+    if (seen.length && t.to !== 'merging') throw new Error('--picture: with a finished piece\'s note, --to=merging');
+    handOver(dir, t.who, t.say, seen, Date.now());
     await locked(dir, () => note(dir, t.who, t.to, t.say));
     return 0;
   }
@@ -629,6 +631,11 @@ async function main() {
     return 0;
   }
   if (!t.who) throw new Error('--who=<the session\'s short name>');
+  const frames = !t.timing && asksFrames(t.purpose, t.command.join(' '), textOf(t.command));
+  if (frames) {
+    console.error(`[turn] ${refused(frames)}`);
+    return 1;
+  }
   if (!t.play && !tellsTime(t.purpose)) console.log('[turn] say last in --for how long it should take ("..., two minutes"): the owner sees by it when the next ones start');
   const me = { id: `${Date.now()}-${process.pid}`, who: t.who, timing: t.timing, play: t.play || undefined, kept: t.play ? [t.until] : undefined, first: t.first || undefined, kind: t.timing ? undefined : opens(t.command) ? 'open' : (t.kind ?? kindOf(t.purpose, t.command.join(' '))), pid: process.pid, what: t.command.join(' ').slice(0, 300), purpose: t.purpose, root: t.play ? undefined : root(), asked: Date.now() };
   const text = me.root && textOf(t.command);
@@ -638,9 +645,12 @@ async function main() {
   swept(dir, me.asked);
   const place = t.play ? undefined : placed(dir, me, Date.now());
   const file = path.join(dir, `${me.id}.ticket`);
-  const write = () => writeFileSync(file, JSON.stringify(me));
+  const write = () => {
+    writeFileSync(file, JSON.stringify(me));
+  };
   const past = doneOf(dir);
   me.brief = brief(past, me);
+  me.lasts = lasts(past, me);
   const off = asked(past, me);
   if (off) console.log(off);
   // (The owner's game: its place goes with its window, not with this program.)
@@ -711,8 +721,10 @@ async function main() {
   if (beside.length) console.log(`[turn] open beside this timing: ${beside.join(', ')}. Its figures count only once they are closed.`);
   const env = { ...process.env, STARGATE_TURN: t.who, STARGATE_TICKET: me.id, STARGATE_TICKETS: `${process.env.STARGATE_TICKETS ?? ';'}${me.id};`, STARGATE_FOR: t.play ? '' : what(me.purpose), CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? String(THREADS), RUST_TEST_THREADS: process.env.RUST_TEST_THREADS ?? String(THREADS), VITEST_MAX_WORKERS: process.env.VITEST_MAX_WORKERS ?? String(THREADS) };
   // (A timing keeps the threads the game has for the owner.)
-  // (Where the owner's overview says whether hidden runs are seen, rust/desk/src/shown.rs, and open copies heard, ear.rs. A timing is told nothing.)
-  for (const [k, file] of [['STARGATE_SHOW', 'show.json'], ['STARGATE_SOUND', 'sound.json']]) t.timing ? delete env[k] : (env[k] = path.join(dir, file));
+  // (Where the owner's overview says whether hidden runs are seen, rust/desk/src/shown.rs, and open copies heard, ear.rs. A timing is seen and not heard; the owner's own game is told nothing.)
+  for (const [k, file] of [['STARGATE_SHOW', 'show.json'], ['STARGATE_SOUND', 'sound.json']]) (k === 'STARGATE_SHOW' ? t.play : t.timing) ? delete env[k] : (env[k] = path.join(dir, file));
+  // (By it the game and its tools tell frame figures or none: rust/desk/src/bench.rs. The owner's own game is told nothing.)
+  t.play ? delete env.STARGATE_TIMING : (env.STARGATE_TIMING = t.timing ? '1' : '0');
   if (t.timing) for (const k of ['CARGO_BUILD_JOBS', 'RUST_TEST_THREADS', 'VITEST_MAX_WORKERS']) if (process.env[k] === undefined) delete env[k];
   await holds(dir, t.timing, { ticket: me.id, purpose: me.purpose });
   const beat = setInterval(write, 30_000);

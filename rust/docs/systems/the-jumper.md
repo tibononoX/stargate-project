@@ -62,13 +62,7 @@ The puddle jumper as Play in 3D draws it (today's `tuner/ships/*`): its model at
 - `forms/src/jumper/weapons/rack.rs`
 - `forms/src/jumper/windshield.rs`
 - `forms/src/jumper/windshield/glyphs.rs`
-- `forms/tests/jumper_told.rs`
-- `forms/tests/jumper_told/drawn.rs`
-- `forms/tests/jumper_told/tally.rs`
-- `forms/tests/jumper_told/walked.rs`
-- `forms/tests/jumper_pods.rs`
 - `forms/tests/jumper_ways.rs`
-- `forms/tests/jumper_cabin.rs`
 - `draw/src/ship.rs`
 - `draw/shaders/ship.wgsl`
 - `draw/shaders/pass/ship_corners.wgsl`
@@ -83,7 +77,7 @@ The puddle jumper as Play in 3D draws it (today's `tuner/ships/*`): its model at
 
 **Door**: `forms::jumper`: `hull::{make_jumper, Jumper (`holds`: the box all of it is in), STEPS, level_for, seen, Seen, ALL, NONE, leaf_at, pod_at}`, `mesh::indexed`, `told::{Room, Step, Pass, Part, State, Table, Parked, turn_of, Look, Eye, WorldLight, parked_matrix, into_ship, out_of_ship, steady_way, sun_view, glows, head_glow, glyphs, GLYPH_BOX, glyph_px, SUN_PX, UNITS}`, `solid::{solid_of, solid_now, ShipSolid (`rests`: its ramp down at another turn), Now, Solid, Floor, clear_for, seat_boxes, plate_of, plate_at, swept_by}`, `ramp` (`ramp_end`: where its end rests), `pods`, `weapons`, `bulkhead`, `trig`, `shape::SHAPE`, `lit` (it cut down and its edges found, for [the HUD's displays](the-jumpers-hud-displays.md)); `draw::ship`: `Onto` (`Cast`: one of the suns' maps), `BLOCK`, `SUN`, `GLYPHS`, `SUN_PX`, `GLYPHS_PX`, `Scene::ship_put`, `ship_has`, `ship_begun`, `ship_drawn`, `ship_sent`, `ship_left` (a program's draws into the view let go, this frame: a test's); `desk::shipped`: `Shipped` (`beat`, `level`), `Seen`; `desk::chased`: `Chased` (`eye`, `reset`); `desk::boarding`: `Boarding` (`beat`, `ramp`, `lowers`, `rests_on`, `look`, `soon`, `ground`, `floors`, `used`, `sounds`: what of it [is heard](the-jumper-heard.md)), `Flown::pilots`, `Piloting::eye_from`, `Sitting`, `ShipGround` (`floor`), `ShipMet` (what of it he meets, it standing as he is reckoned: `floor`, `room`), `parked_of`.
 
-Door sum: `f06369dd`
+Door sum: `64181fda`
 
 ## In and out
 
@@ -101,7 +95,6 @@ Another shape: a `Shape` in the place of `SHAPE`.
 
 ## What must hold
 
-- Its shape, model, drawing and what one walks on are today's, but for its sides ("Why so"): `its_shape_is_today_s`, `its_model_is_today_s`, `its_drawing_is_today_s`, `what_one_walks_on_is_today_s`. Its cabin is today's but its rear wall and what is cut back behind its benches for the pods' arms, its side's rules and faces too: `its_meshes_are_today_s`, `its_rules_are_today_s`, `its_side_s_meshes_are_today_s`, `its_side_s_rules_are_today_s`.
 - Drawn parked by the gate, and seen from outside it 22 m off once sat in and the view key pressed: `the_jumper_is_drawn_by_the_gate`.
 - On hillsides of 5 and 15 degrees walked up into, along to its cockpit and out again, his feet on its floor; at 100 m/s, turning and rolling, got up in, walked in to its back and sat in again; banked and pitched 45 degrees, he sits in it as when it is level: `he_walks_in_it_on_a_slope_and_as_it_flies`. Walked to, its ramp lowered by the use key, walked up and along, its pilot's seat sat down in by the use key, flown, stood up from: `he_walks_aboard_and_sits_down`. Walked to, up its ramp and aboard, sat on a bench (its power asked for in vain), stood up from and walked out, twice, the second time asking for no memory of ours a beat: `a_beat_at_the_jumper_asks_for_no_memory` (`desk/tests/memory.rs`).
 - On their way out no part of a pod or of a weapon bay goes through the hull or another part, but what is held together (`forms/tests/jumper_ways.rs`): `a_pod_goes_out_through_nothing`, `a_weapon_bay_s_panel_goes_out_through_nothing`; a pod's arm goes level, its pinions roll without slipping, its engine's halves end level, its bay is open aft, and closed there but for a seam with the pod in: `its_arm_goes_level_one_length_out_of_another`, `its_pinions_roll_on_their_racks`, `its_engine_s_two_halves_make_one_nozzle`, `its_pods_bays_are_open_at_the_hull_s_rear`, `its_pods_shut_close_their_bays_at_the_rear`; at most 100,000, 70,000, 40,000 and 14,000 triangles by level: `what_it_costs_to_draw`.

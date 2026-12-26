@@ -1,6 +1,6 @@
 # 22. How plants look: at home on the new ground, at no more a frame
 
-Part of [RUST_PLAN](../RUST_PLAN.md). **Researched on 2026-12-24 and agreed by the owner the same day, all five choices as recommended; all of its steps given the owner's word on 2026-12-25 ("you have my go ahead to do it all"): PL1 and PL2 are done, PL3 but for its bark, PL4 begun.** The owner: "Have a high intensity research
+Part of [RUST_PLAN](../RUST_PLAN.md). **Researched on 2026-12-24 and agreed by the owner the same day, all five choices as recommended; all of its steps given the owner's word on 2026-12-25 ("you have my go ahead to do it all"): every step is built but PL7, dropped since there is too little to win.** The owner: "Have a high intensity research
 on how we can improve our current vegetation's look, to make it more inline with [the Rust game's] new ground details, all while staying cheap enough to be playable". Docs only: nothing was built, run or
 timed for it. It builds on [the ground](20-the-ground.md) (its parts 8, 9 and 10), [the plant maker](../PLANT_MAKER_PLAN.md) and [the new light](15-the-new-light.md).
 
@@ -13,7 +13,9 @@ timed for it. It builds on [the ground](20-the-ground.md) (its parts 8, 9 and 10
 | [05-what-it-costs.md](22-how-plants-look/05-what-it-costs.md) | What the plants cost today, as timed by others; each piece's cost as a guess; five ways to pay; where "no more than today" may not hold; the five timings to take first |
 | [06-steps-risks-choices.md](22-how-plants-look/06-steps-risks-choices.md) | The steps PL1 to PL8 with what the owner sees, done when and hours; the risks; what it changes for other plans; the owner's five choices; what was not found or is unsure |
 | [07-on-the-light-and-the-ground.md](22-how-plants-look/07-on-the-light-and-the-ground.md) | **Built on the new light and the ground** (the owner: "make sure this plan build on top of the light plan and ground plan"): what each of the two makes and the plants take; the order of the three; what each is asked for. It holds over the other parts |
-| [08-plants-that-creep.md](22-how-plants-look/08-plants-that-creep.md) | Plants that creep over the ground, up the gate and the DHD (PL9) |
+| [08-plants-that-creep.md](22-how-plants-look/08-plants-that-creep.md) | Plants that creep over the ground, up the gate and the DHD (PL9); the year in all vegetation |
+| [09-the-right-plants.md](22-how-plants-look/09-the-right-plants.md) | Which plants stood where they could not live, twenty points, and what each has become |
+| [10-the-gate-s-wear.md](22-how-plants-look/10-the-gate-s-wear.md) | The gate and the DHD greened by the plant that climbs them, mossy, dusty, sandy, frosted, under snow, by their place |
 | [Render tricks, 22](../render-tricks/14-plants-lit-and-detailed.md) | What Crysis, Unreal, SpeedTree and others do for leaves at a low cost, with their formulas; cut-outs and thin things far off; what fails; what was looked for and not found |
 
 How each fact is marked, in every part: **[C]** read in the code that day; **[P]** seen in the pictures; **[R]** a page read, named in the part's sources; **[S]** a search's summary, the page not
@@ -79,6 +81,11 @@ back (not found); whether the plants' programs can read the ground's layers (not
 
 ## Where it stands
 
+- 2026-12-26, **PL8 built**: the sky's sheen and a soft glint of the sun on the kinds whose leaves are waxed (palms, ivies, evergreen bushes, big leaves), near only, by the rule the ground's own gloss will use
+  (`draw/shaders/gloss.wgsl`, over the ground's `mirrored.wgsl`), ahead of G6. A crown's sheen goes by its mass, so that it stays one shape.
+- 2026-12-26, **PL7 dropped**: the shader already tests only the four leaves of a spray nearest each point (`sprayOf`), and a picture's read costs 0.1 ms in each of its passes: at most some 0.5 ms in a jungle, nothing elsewhere, for 3 MB.
+- 2026-12-26, the owner on the ground's creepers ("looks like leaves that fell from trees in autumn"), on the seasons ("make sure all vegetation follows seasons WHEN appropriate") and on the plants of each biome ("fix all issues the check found"):
+  [part 8](22-how-plants-look/08-plants-that-creep.md), step 4, and [part 9](22-how-plants-look/09-the-right-plants.md). With them the peeling bark, which looked like camouflage: smaller flakes, no dark outline, old cracked plates at a trunk's foot.
 - 2026-12-24: researched and written by Doc - High Intensity, for Doc - Research and plans to read first.
 - 2026-12-24, later: read against the code by Doc - Research and plans. One claim put right: the light rule makes plants stronger in colour, hardly brighter (worked out from the formulas, not measured), so
   "much brighter than the ground" is likely the leaves' own colours, for PL1 to measure. Broad shade under woods is there already; what lacks is shade at one plant's scale.

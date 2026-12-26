@@ -15,7 +15,7 @@ A world's trees on the card and in the picture: each tree of its pool (a kind at
 - `draw/shaders/climbers.wgsl`
 - `draw/shaders/shaped.wgsl`
 - `draw/shaders/bark.wgsl`
-- `draw/shaders/folded.wgsl`
+- `draw/shaders/folded.wgsl`, `draw/shaders/gloss.wgsl`, `draw/shaders/snowed.wgsl`
 - `draw/shaders/pass/trees.wgsl`
 - `draw/shaders/pass/trees_corners.wgsl`
 - `draw/shaders/pass/trees_early.wgsl`
@@ -45,7 +45,7 @@ A world's trees on the card and in the picture: each tree of its pool (a kind at
 
 **Door**: `Scene::tree` (one of the pool: its levels, its own numbers), `Scene::tree_given` (the same, its levels put on the card already, `trees::Levels::of`, on whichever thread), `Scene::tree_told` (its numbers anew), `Scene.trees` (`Trees`): `stand` (those standing this frame, by runs), `has`, `count`; `Stood`, `BEND` (how a tree grew bent: its tip's offset over its height, how much its windward side is shorn, its height; upright with none), `Run`, `LIST`, `MOST`, `RUNS` (every list of runs made this large once: a frame asks for no memory), `PLANTS_AT` (where the plants among the things have their numbers in the list), `CORNER`. Their pictures (`pictured.rs`; room for them made aside, `pictured::Room`, `Scene::has_trees_room`, `Scene::trees_room`): `Scene::tree_pictured` (one of the pool's, into its layer; or its larger ones), `Scene::trees_pictures`, `Scene::trees_afar` (what those drawn by their pictures are told: `made::Afar`), `Scene::trees_dots` (`made::Dots`), `Scene::trees_grouped` (the far groups' pictures made); `Trees::tile_put`, `tile_moved`, `tile_gone`, `tiles_show` (the far trees by the tile: each tile's kept on the card, those shown this frame), `MOVE` (each tile's buffer starts with its move onto the chart now, read by a second slot of no stride), `afar_stand` (those of them drawn by their pictures this frame, a patch of 90 m at a time: only the patches seen), `dots` (how many are told); `frame_at`, `FRAMES`, `PX`, `SIZES`, `NEAR_PX`, `NEAR_LAYERS`, `FORMAT`, `NAMES`, `AFAR`, `FINE`, `FAR_NAMES`, `DOTS`, `SMALL`. Their shadows (`suns.rs`): `Scene::trees_shade_near`, `Scene::trees_shade_beside` (another sun's: `NEAR`, `BESIDE`; `Scene::trees_corners`: how many corners it would draw), `Scene::trees_shade_far` (a sun's map drawn again: its trees, then what lies among them, `suns::Strewn`: [things drawn](things-drawn.md)), `suns::Suns` (`took`: each map's last time on the card, `Scene::suns_took`, F8's print), `suns::NAMES`; how high the woods stand: `crests::Crests` (`along`), `crests::Heights`, `Forest::crests`; `pictured::frame_of` (a picture's way and frame among so many a side: the things' pictures use it too).
 
-Door sum: `03047cce`
+Door sum: `f65ddf29`
 
 ## In and out
 
@@ -61,9 +61,11 @@ Who puts them there is a world flown over ([its page](a-world-flown-over.md): `d
 
 **Its bark** (`bark.wgsl`; docs/rust-plan/22-how-plants-look, PL5, 2026-12-25), the bushes' too: one of five pictures painted from its world's seed with its stones' (`draw/shaders/stones/looks/bark/`: ridges, plates, what peels, smooth, strings; layers 4 to 8 of `u_looks`, desk `dress.rs` `BARKS`), chosen and scaled by its species' own numbers (`barkWorn_`). Ridges, plates and strings are laid along the nearest of thirteen fixed ways to the one its wood runs (`barkWays_`: along its very way they swirled at a bend), from the side that faces there, two where they meet; what peels and what is smooth has no grain and is laid by the three axes. Its colours, dashes, a palm's rings, lichen and moss stay rules over it, moss in its furrows first. Plain until painted. A tree's own pictures from afar are still painted by the old text (`made/flora` `grownBark_bake`), whose mean tone is the same.
 
-**Its leaves** (`shrubs.wgsl`, the bushes' too): a tone a leaf, some worn at their tip, veins and a fold near (half as strong as a bush's: a crown is lit as one mass), and by its place in the crown, paler out in the sun, deeper inside (`sunned_`, in its pictures from afar as well).
+**Its leaves** (`shrubs.wgsl`, the bushes' too): a tone a leaf, some worn at their tip, veins and a fold near (half as strong as a bush's: a crown is lit as one mass), and by its place in the crown, paler out in the sun, deeper inside (`sunned_`, in its pictures from afar as well). Waxed ones (`Leaf::waxed`: palms, ivies, evergreens, big leaves) carry near the sky's sheen and a soft glint of the sun, by the crown's mass (`gloss.wgsl`, over the ground's `mirrored.wgsl`).
 
-**What climbs it** (`climbers.wgsl`; docs/plant-maker-plan/18-climbers-as-built.md) is in its model, materials 64 to 68, each thing with its own number over its material: a corner of a thing this tree does not carry goes to the tree's foot (`climbNot_`, by `climbDraw_`, from its turn and size), near and in the sun's maps alike, so no draw or list is added. Its leaves, strands and shelves are cut and painted by calls put in `made/flora` by `tools/today/lean.mjs`; its pictures have leaves and strands thinned to its kind's mean, ropes and shelves where half its trees or more carry them. Near, its leaves are folded along their rib with a few thin side veins, and its ropes wear the bark's strings (`folded.wgsl`, which big leaves, fronds and dead wood use too; nothing of it where it would be finer than a pixel).
+**Its snow** (`snowed.wgsl`, the bushes' and small plants' too; the owner, 2026-12-26): the season's, on what of it faces the sky, by its crown's mass, in clumps of some 0.4 m; the same near, in its pictures and as a dot (there eight bits of `v_group.x`). From which season on it lies where a tree stands is told in its turn, by so many times sixty-four whole ones: 0 never, 15 all year, each between a part of a step more by its own turn (`snowTold_` in `world/rules/creepPlaces.wgsl`, `Standing::snow`; two bits of its own in its cell, two of its wood's thickness).
+
+**What climbs it** (`climbers.wgsl`; docs/plant-maker-plan/18-climbers-as-built.md) is in its model, materials 64 to 68, each thing with its own number over its material: a corner of a thing this tree does not carry goes to the tree's foot (`climbNot_`, by `climbDraw_`, from its turn and size), near and in the sun's maps alike, so no draw or list is added. Its leaves, strands and shelves are cut and painted by calls put in `made/flora` by `tools/today/lean.mjs`; its pictures have leaves and strands thinned to its kind's mean, ropes and shelves where half its trees or more carry them. Near, its leaves are folded along their rib with a few thin side veins, and its ropes wear the bark's strings (`folded.wgsl`, which big leaves, fronds and dead wood use too; nothing of it where it would be finer than a pixel). Each tree tells how far its own winter is too cold for its kind's climbers (`treeCold_`), in four steps (`Standing::cold`, 16 whole turns each added to its turn): so much the less of it is drawn.
 
 A tree's pictures from all sides (`pictured.rs`, as today's `bakeImpostor`): the full tree drawn flat from 12 by 12 ways over the ground (`frame_at`), its ball filling each, by today's own program for it (`made/pass_bake*`, its pass 2; a side's numbers in a list, `bakesOf`, the draw's own number saying which), into two pictures: its colour and cover, and its surface (its way in the picture's frame, its depth in its ball, the light left in its crown). Its wood and leaves first; then its twigs as far as can be, drawn only where the depth is still as it was begun, each point of them there or not by how much of it they cover (added up, those of a bare crown came to more than a whole and were read as leaves). Drawn four times finer each way, then each point the mean of sixteen (`mean4`) into the tree's layer, 32 points a side of a picture, and each half size from the one before (`mean2`). The pictures' rows are today's turned over: a tree's foot is in the first rows, as where today's are read. One tree's a call, as the pool comes onto the card (`desk/src/pool.rs`).
 
@@ -89,7 +91,6 @@ A level more: a slot of `Trees.made` and a `Run`'s word. Another thing drawn by 
 ## What must hold
 
 - From high up less of the ground is within reach, from higher than the reach none: `from_high_up_less_ground_is_within_reach`; a tile let go leaves its move's place to the next: `places_are_used_again`.
-- With no tree put, the frame is the land's as before: `whole_worlds_are_drawn_as_today` (in `desk`: `Flown.bare`, since the far trees show in its views).
 - A beat of the forest asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory` (in `desk`).
 
 ## Why so
@@ -101,6 +102,8 @@ The pool's numbers in a list read by an index a tree carries, not a block bound 
 2026-12-20, 2560 by 1440, Direct3D 12, at world 3000's gate, some 120 trees in view, most at their middle level: `early` 2.25 ms, `trees` 1.34 ms (lit in one pass, every leaf: 11.6 ms). A world's pool is some 20 species at 7 ages, 76 ms each on one thread: waited for before a picture is taken; a tile of trees some 15 ms the beat it comes near.
 
 2026-12-22, the same view (summer, 15 h), alone, the build before against this one (seeded trees part 10: bends, fallen trees laid, young ones on the dead, sagging boughs, plank roots reshaped): the card's whole frame 10.75 ms against 10.6, its things and trees 1.21 against 1.20; the near trees listed 1.75 ms a beat against 1.6; while the gate's woods are made at once, the slowest beat 152 ms against 101.
+
+2026-12-26, alone, the build before against this one, by turns, twice, 2560 by 1440, world 3000: the snow, the waxed sheen, the bark's lichen and flakes, the creepers' runners together. The land's whole time: a taiga under snow 7.46 ms to 7.85, a wood 7.84 to 8.05, a jungle and the gate the same within 0.1.
 
 ## State
 

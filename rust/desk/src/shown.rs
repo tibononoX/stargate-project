@@ -1,7 +1,8 @@
 //! What a run with no window draws, seen in one all the same while the owner asks for it (2026-12-25: "a switch somewhere to have all sessions show what they
-//! do"): a file their overview writes, named by the turn a session's job runs in (`STARGATE_SHOW`, scripts/turn.mjs; a timing is told none). What was drawn is
+//! do"): a file their overview writes, named by the turn a session's job runs in (`STARGATE_SHOW`, scripts/turn.mjs). What was drawn is
 //! only read: a picture written out is the same to the bit, seen or not. Nothing in here ever stops the run it shows. Till its first picture, the game's own
-//! loading screen, with the steps the run is at (the owner, the same day, of a window left black for three minutes: "Did it hang?").
+//! loading screen, with the steps the run is at (the owner, the same day, of a window left black for three minutes: "Did it hang?"). A timing has the window too
+//! (2026-12-26: "Can timing sessions show their screens too"), without that screen, which draws beside what is timed; and in it nothing is drawn as frames are.
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
@@ -21,6 +22,8 @@ use crate::screened::Screened;
 /// Shown so often at the most; the last picture left on so long as a run ends.
 const EACH: Duration = Duration::from_millis(33);
 const RESTS: Duration = Duration::from_secs(3);
+/// Windows fades a new window in for some quarter of a second.
+const OPENS: Duration = Duration::from_millis(600);
 /// The loading screen, drawn so often: its pulse says the run is alive, whatever the run waits for.
 const PULSES: Duration = Duration::from_millis(50);
 /// How large its letters are at the least, pixels: the window is a small one.
@@ -99,7 +102,7 @@ struct Ask {
 /// A run begins: its window, its loading screen in it till something is drawn, by a thread of its own.
 pub fn begins(card: &Card) {
     let (Ok(s), Ok(mut l)) = (card.shown.0.lock(), card.shown.1.lock()) else { return };
-    if !s.asked.may() || l.on {
+    if !s.asked.may() || l.on || crate::bench::timing() {
         return;
     }
     l.on = true;
@@ -158,6 +161,18 @@ pub fn frame(card: &Card, scene: &Scene) {
     let s = if first { card.shown.0.lock().ok() } else { card.shown.0.try_lock().ok() };
     if let Some(mut s) = s {
         s.shows(card, scene.picture());
+    }
+}
+/// Before frames are timed: a timing's window opened, if it is asked for, and left till Windows has it on the screen. One that opened as a flight began made the
+/// longest of its beats some 1 ms longer; opened before it, no figure moves, though the flight is seen in it (2026-12-26).
+pub fn stands(card: &Card, scene: &Scene) {
+    if crate::bench::timing() {
+        let there = |card: &Card| card.shown.0.lock().is_ok_and(|s| s.seen.is_some());
+        let was = there(card);
+        frame(card, scene);
+        if !was && there(card) {
+            std::thread::sleep(OPENS);
+        }
     }
 }
 /// A run ends: its last picture left on for a moment, then its window shut.

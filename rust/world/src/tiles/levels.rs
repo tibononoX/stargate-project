@@ -30,6 +30,11 @@ const ROOTS: usize = 4;
 /// So many cells round a tile are kept of its heights.
 pub(super) const KEPT: usize = 2;
 const WIDE: usize = TILE as usize + 2 * ROUND;
+/// So many round a coarser one's, for how high they stand over their streams' beds; that rises so fast up a valley's side at most (rise over run), and is
+/// told to so many m at least.
+const BESIDE: usize = 3;
+const SIDE_RISES: f32 = 0.8;
+const NONE_OVER: f32 = 2000.0;
 pub(super) const KEPT_SIDE: usize = TILE as usize + 2 * KEPT;
 /// The parents of all those, along a side.
 const ABOVE: usize = WIDE / 4;
@@ -65,6 +70,9 @@ pub fn near(mount: f32) -> f32 {
 }
 /// Where less than so much of a parent's cells is free to take what is left (the rest a lake or beds), they take their share and no more.
 const FREE: f32 = 0.2;
+/// No cell ends further than this under the lowest of its own height and the nine parents' round it, nor over the highest, m: a hole or a peak of nobody's.
+/// (Held to them exactly, a third of the parents were no longer their cells' mean: a crest is over all of them.)
+const AWAY: f32 = 500.0;
 
 /// A tile's heights, as means count them, and its mountains (in thousandths), two cells more all round: what the level under it is held to.
 #[derive(Default)]
@@ -105,6 +113,8 @@ pub struct Room {
     high: Vec<f32>,
     free: Vec<f32>,
     takes: Vec<f32>,
+    /// How high each stands over its stream's bed, m, those round it too.
+    under: Vec<f32>,
     /// Its heights at last and its mountains, two cells more all round.
     last: Vec<f32>,
     mount: Vec<f32>,
@@ -141,10 +151,16 @@ pub fn make(of: Of<'_>, key: TileKey, lists: &mut Lists, out: &mut TileNumbers) 
         room.mount.clear();
         room.mount.extend(slot.mount.iter().map(|m| f32::from(*m) / 1000.0));
         drop(slot);
-        let t = meant(of, key, lists, 1);
-        ruled(&mut State::new(&t, &of.planes.cells, &lists.texels, &of.plan.summers), (1, [0, 0, SIDE, SIDE]), |s, at, lanes| water(out, s, at, lanes));
+        let t = meant(of, key, lists, BESIDE as u32);
+        let side = TILE as usize + 2 * BESIDE;
+        room.under.clear();
+        ruled(&mut State::new(&t, &of.planes.cells, &lists.texels, &of.plan.summers), (BESIDE, [0, 0, side, side]), |s, at, lanes| {
+            room.under.extend_from_slice(&s.g_under.array()[..lanes]);
+            water(out, s, at, lanes);
+        });
         t
     };
+    eased(&room.under, t.cellM, out);
     if lists.lakes.any() {
         // (By the finest level's ground, whichever this one is: the same stand at every level.)
         let (fine, Lists { texels, lakes, .. }) = (finer(of.plan, &t, last(of)), &mut *lists);
@@ -251,12 +267,14 @@ fn own(of: Of<'_>, key: TileKey, lists: &mut Lists, room: &mut Room, span: Span,
         v.resize(wide * (y1 - y0), 0.0);
     }
     let mut c = 0;
+    room.under.clear();
     ruled(&mut State::new(&t, &of.planes.cells, &lists.texels, &of.plan.summers), span, |s, at, lanes| {
         let (h, mount, free) = (s.g_h.array(), s.g_mount.array(), free(s, if key.level == last { t.cellM } else { 0.0 }));
         for k in 0..lanes {
             (room.own[c], room.high[c], room.free[c]) = (told(h[k]), mount[k], free[k] * inside(&t, at, k));
             c += 1;
         }
+        room.under.extend_from_slice(&s.g_under.array()[..lanes]);
         if let Some(out) = &mut out {
             water(out, s, at, lanes);
         }
@@ -269,7 +287,7 @@ fn own(of: Of<'_>, key: TileKey, lists: &mut Lists, room: &mut Room, span: Span,
     }
     t
 }
-/// The water of those of eight cells that are the tile's own or its border's, and the rivers beside them; how high they stand over their stream's bed.
+/// The water of those of eight cells that are the tile's own or its border's, and the rivers beside them; how much of their stream's side is under them.
 fn water(out: &mut TileNumbers, s: &State<'_>, at: [i32; 2], lanes: usize) {
     if at[1] < 0 || at[1] >= SIDE as i32 {
         return;
@@ -281,11 +299,27 @@ fn water(out: &mut TileNumbers, s: &State<'_>, at: [i32; 2], lanes: usize) {
             (0..4).for_each(|p| out.water[c + p] = parts[p][k]);
         }
     }
-    let (over, under) = (s.g_over.array(), s.g_under.array());
+    let over = s.g_over.array();
     for (k, a) in (0..lanes).map(|k| (k, at[0] + k as i32)).filter(|(_, a)| (0..SIDE as i32).contains(a)) {
-        let c = 4 * (at[1] as usize * SIDE + a as usize);
-        // (How far over it, m, till its slope is laid with it: `land`.)
-        (out.lies[c], out.lies[c + 3]) = (under[k], over[k]);
+        out.lies[4 * (at[1] as usize * SIDE + a as usize) + 3] = over[k];
+    }
+}
+/// How high a tile's cells stand over their streams' beds, m, let rise from the lowest round them no faster than the side of a valley does, and no higher
+/// than those round them are known: each is told by the one stream that keeps it lowest, and a small one's, beside a gorge's, told a few hundred m amid
+/// thousands. The side valleys are as deep as that lets them be (`world/rules/gullies.wgsl` `spursOf`): one cell stood uncut among its neighbours, square, with
+/// cliffs all round it (ticket 181).
+fn eased(under: &[f32], cell: f32, out: &mut TileNumbers) {
+    let across = under.len().isqrt();
+    let round = (across - SIDE) / 2;
+    let reach = round as i32;
+    let rises = cell * SIDE_RISES.max(NONE_OVER / (cell * (round + 1) as f32));
+    let near: Vec<(isize, f32)> = (-reach..=reach)
+        .flat_map(|y| (-reach..=reach).map(move |x| (y as isize * across as isize + x as isize, rises * ((x * x + y * y) as f32).sqrt())))
+        .filter(|n| n.1 < rises * (round + 1) as f32)
+        .collect();
+    for n in 0..CELLS {
+        let c = (n / SIDE + round) * across + n % SIDE + round;
+        out.lies[4 * n] = near.iter().fold(rises * (round + 1) as f32, |low, (off, more)| low.min(under[c.wrapping_add_signed(*off)] + more));
     }
 }
 /// How far inside its face of the cube a cell is, 1 from a parent's side in: at its very edge it takes nothing, and the two faces' lands meet there as their
@@ -368,8 +402,9 @@ fn hold(room: &mut Room, finest: bool) {
         // (In mountains, whose valleys its parents do not know, a parent is no more than near their mean: a valley's floor falls some metres a km, and
         // moved by a hundred to fit it held hollows all along it. Seen from where the coarser is drawn, that is no third of a pixel.)
         let mount = (0..4).map(|b| room.high[first(p) + b * WIDE..][..4].iter().sum::<f32>()).sum::<f32>() / 16.0;
-        // (Down to a coast, never: its shore is one at every level.)
-        let let_be = 16.0 * near(mount).min((room.above[p] - 100.0).max(0.0));
+        // (Down to a coast, never: its shore is one at every level. A coast is where both have it: a mountain of 1,300 m by the sea whose parent told 107
+        // was dragged down to it, a few cells of it for all, 364 km deep: a sea stood there under a cliff, ticket 178.)
+        let let_be = 16.0 * near(mount).min((room.above[p].max(sum / 16.0) - 100.0).max(0.0));
         *left -= left.clamp(-let_be, let_be);
     }
     room.takes.clear();
@@ -391,11 +426,15 @@ fn hold(room: &mut Room, finest: bool) {
             room.free[cells[k]] * smooth
         });
         let free: f32 = cells.iter().map(|c| room.free[*c]).sum();
+        // (None is taken further than `AWAY` past its own height and its parents' round it: under `DEEP` a metre too far is a hundred.)
+        let round = |k: usize| room.above[p + k / 3 * ABOVE + k % 3 - ABOVE - 1];
+        let (low, high) = (1..9).fold((round(0), round(0)), |(low, high), k| (low.min(round(k)), high.max(round(k))));
         let more = if free >= 16.0 * FREE { (16.0 * left[p] - laid.iter().sum::<f32>()) / free } else { 0.0 };
         for (c, laid) in cells.into_iter().zip(laid) {
             let (x, y) = ((c % WIDE).wrapping_sub(ROUND - KEPT), (c / WIDE).wrapping_sub(ROUND - KEPT));
             if x < KEPT_SIDE && y < KEPT_SIDE {
-                room.last[y * KEPT_SIDE + x] = room.own[c] + if finest { rounded(room, c) } else { 0.0 } + room.takes[c] + laid + more * room.free[c];
+                let own = room.own[c] + if finest { rounded(room, c) } else { 0.0 };
+                room.last[y * KEPT_SIDE + x] = (own + room.takes[c] + laid + more * room.free[c]).clamp(told(height(low.min(own)) - AWAY), told(height(high.max(own)) + AWAY));
             }
         }
     }
@@ -434,6 +473,7 @@ fn land(s: &mut State<'_>, room: &Room, out: &mut TileNumbers) {
         put(&mut out.land, b * SIDE + a, lanes, s.land_);
         // (Over the three rows and the three columns round it, the middle one twice: no fold of a cell's own.)
         let by = |way: usize, side: usize| f32::lanes(|k| [at(k) - side, at(k), at(k), at(k) + side].map(|c| room.last[c + way] - room.last[c - way]).iter().sum::<f32>() / 8.0);
+        // (How far over its stream's bed, m, till its slope is laid with it: `eased`.)
         let under = f32::lanes(|k| out.lies[4 * (b * SIDE + along(k))]);
         s.uphillAt(M8::of(core::array::from_fn(|k| k < lanes)), i32::lanes(|k| along(k) as i32), b as i32, by(1, KEPT_SIDE), by(KEPT_SIDE, 1), under);
         for (p, part) in [s.uphill.x, s.uphill.y, s.uphill.z].map(F8::array).into_iter().enumerate() {

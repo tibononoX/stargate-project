@@ -20,9 +20,9 @@ The land at a place: how high it stands, the water on it, its climate there, wha
 - `world/src/patch/fires.rs`
 - `world/src/patch/held.rs`
 
-**Door**: for whoever stands or lands, `worlds::Ground` ([worlds](worlds.md)): it holds what must be there first. Under it, `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `groundCovers(e, wide)` leaves `covered_`, its covers as the grass on it reads them ([grass](grass.md)); `heightAt(e, px)` and `bedAt(e)` the height alone. What it is made of, for its rules and its paint: `raggedAt`, `stonyBy`, `crumbled`, `coverEnds`, `endsWide`, `seepAt` (`soils.wgsl`); its moss: `mossed` (`mossed.wgsl`); what its woods shed: `shedBy_`, `floorNow_` (`shed.wgsl`). What they are given: `patch::Globe` (its `tinted` the sky's, F4), `patch::trees::{tile_at, give}`, `patch::held::Reader`.
+**Door**: for whoever stands or lands, `worlds::Ground` ([worlds](worlds.md)): it holds what must be there first. Under it, `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `groundCovers(e, wide)` leaves `covered_`, its covers as the grass on it reads them ([grass](grass.md)); `heightAt(e, px)` and `bedAt(e)` the height alone. What it is made of, for its rules and its paint: `raggedAt`, `stonyBy`, `crumbled`, `coverEnds`, `endsWide`, `seepAt` (`soils.wgsl`); its moss: `mossed` (`mossed.wgsl`); what its woods shed: `shedBy_`, `floorNow_` (`shed.wgsl`). What they are given: `patch::Globe` (its `tinted` the sky's, F4), `patch::trees::{tile_at, give}`, `patch::held::Reader`. For the lamps, what is molten round a place: `Globe::molten_round` (`patch::fires::Molten`).
 
-Door sum: `4c94473f`
+Door sum: `81e9c17e`
 
 ## In and out
 
@@ -49,7 +49,6 @@ What more is asked of a place: a field of `Ground_`, filled from what the rules 
 ## What must hold
 
 - Steep slopes are stony, gentle ones not, and none in the old look: `steep_slopes_are_stony_and_gentle_ones_are_not`.
-- The ground is today's at 48 places of each kept world: `a_world_s_ground_is_today_s`.
 
 ## Why so
 

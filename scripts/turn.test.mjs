@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, expect, test, vi } from 'vitest';
-import { AT_ONCE, FAIR_MS, GATHER_MS, PASSED_MS, SOON_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, lifted, longest, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
+import { AT_ONCE, FAIR_MS, PASSED_MS, SOON_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, lifted, longest, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, summed, takes } from './turnLoad.mjs';
 
 // (Several start PowerShell or Node: seconds each, where three jobs take all of the processor.)
@@ -55,21 +55,26 @@ test('a timing runs alone, and nothing starts beside it', () => {
   expect(mayStart(timing, 'c', 10)).toBe(false);
   expect(mayStart(timing, 'd', 10)).toBe(false);
   // (The next timing follows it at once, whoever asked before: the line has it first.)
-  expect(doorClosed(timing, 10)).toBe(true);
+  expect(doorClosed(timing)).toBe(true);
   expect(mayStart(timing.slice(1), 'd', 10)).toBe(true);
 });
 
-test('timings are gathered: heavy jobs go on until one has waited long, however many wait', () => {
-  const one = [t('a', 'main', 1, { started: 1 }), t('b', 'load', 2, { timing: true }), t('c', 'plants', 3)];
-  expect(doorClosed(one, 10)).toBe(false);
-  expect(mayStart(one, 'c', 10)).toBe(true);
-  expect(mayStart(one, 'c', 2 + GATHER_MS)).toBe(false);
-  const two = [...one, t('d', 'stones', 4, { timing: true })];
-  expect([mayStart(two, 'c', 10), mayStart(two, 'c', GATHER_MS), mayStart(two, 'c', 2 + GATHER_MS)]).toEqual([true, true, false]);
+// (The owner, 2026-12-26: "when new jobs appear they do that the slot, and when those jobs are long too, timings basically get stuck in the waiting list".)
+test('from when a timing asks, no job starts that would keep it waiting longer than those that run', () => {
+  const MIN = 60_000;
+  const all = [t('a', 'main', 1, { started: 1, lasts: 20 * MIN }), t('b', 'load', 1, { timing: true }), t('c', 'plants', 2, { lasts: 14 * MIN }), t('d', 'hud', 3, { lasts: 3 * MIN }), t('e', 'sea', 4)];
+  const go = (of, now, more) => of.filter((o) => mayStart(of, o.id, now, more)).map((o) => o.id);
+  expect(doorClosed(all)).toBe(true);
+  // Twenty minutes ahead, both go in their turn; ten, only the short one; once it is late, none. One that told no time never does.
+  expect(go(all, 5, { most: WITH_ROOM })).toEqual(['c', 'd']);
+  expect(go(all, 10 * MIN, { most: WITH_ROOM })).toEqual(['d']);
+  expect(go(all, 18 * MIN, { most: WITH_ROOM })).toEqual([]);
+  expect(go(all, 25 * MIN)).toEqual([]);
+  // However many come one after another, the timing starts when the first long one ends.
+  expect(go([{ ...all[3], id: 'x', started: 10 * MIN }, ...all.slice(1, 3)], 11 * MIN)).toEqual([]);
+  expect(go(all.slice(1), 20 * MIN)).toEqual(['b']);
   // The first done, the second goes before the heavy jobs that wait.
-  const next = two.filter((o) => o.id !== 'a' && o.id !== 'b');
-  expect(mayStart(next, 'd', 10)).toBe(true);
-  expect(mayStart(next, 'c', 10)).toBe(false);
+  expect(go([t('f', 'stones', 6, { timing: true }), ...all.slice(2)], 10)).toEqual(['f']);
 });
 
 test('two runs of pictures are kept apart while something else waits, for a while, and never leave a slot empty', () => {
@@ -99,7 +104,7 @@ test('a merge of the overview goes before all that wait, timings too, and beside
 
 test('a timing waits for the open copies, the others go on, and none more is opened', () => {
   const timing = t('b', 'load', 2, { timing: true, copies: ['editor'] });
-  const late = 2 + GATHER_MS;
+  const late = 10;
   const all = [timing, t('c', 'plants', 3), t('d', 'sea', 4, { kind: 'open' }), t('e', 'main', 5)];
   expect(['b', 'c', 'd', 'e'].filter((id) => mayStart(all, id, late))).toEqual(['c', 'e']);
   // Closed: the timing holds the others back again, and goes.
@@ -107,8 +112,9 @@ test('a timing waits for the open copies, the others go on, and none more is ope
   expect(['b', 'c', 'd', 'e'].filter((id) => mayStart(closed, id, late))).toEqual(['b']);
   // One of another session, which has no copy to wait for, goes meanwhile.
   expect(mayStart([timing, t('f', 'editor', 6, { timing: true })], 'f', 10)).toBe(true);
-  // A copy may be opened while a timing only gathers others.
-  expect(mayStart([t('a', 'main', 1, { started: 1 }), timing, all[2]], 'd', 10)).toBe(true);
+  // One that holds a turn is waited for as any job is: what would last longer than it doesn't start.
+  const held = [t('g', 'editor', 1, { started: 1, kind: 'open', lasts: 60_000 }), timing, { ...all[1], lasts: 50_000 }, { ...all[3], lasts: 90_000 }];
+  expect(['b', 'c', 'e'].filter((id) => mayStart(held, id, late, { most: WITH_ROOM }))).toEqual(['c']);
 });
 
 test('a copy is told by who opened it, and forgotten once closed; its own checkout does not wait for it', () => {
@@ -343,12 +349,12 @@ test("the owner's own game goes before all, waits for what runs, then nothing st
   expect(stuck([t('a', 'sea', 1, { started: 1, kept: [7] }), t('g', 'owner', 9, play)], 'g')).toBe(false);
 });
 
-test('a job is told where the owner says whether hidden runs are seen and open copies heard; a timing is not', () => {
+test('a job is told where the owner says whether hidden runs are seen and open copies heard; a timing of the first alone', () => {
   const at = mkdtempSync(path.join(os.tmpdir(), 'seen-'));
   const told = (...more) => execFileSync(process.execPath, [path.join(import.meta.dirname, 'turn.mjs'), '--who=sea', '--for=a trial, one minute', ...more, '--', process.execPath, '-p', '"told "+[process.env.STARGATE_SHOW,process.env.STARGATE_SOUND]'], { env: { ...process.env, STARGATE_TURNS: at, STARGATE_SHOW: 'old', STARGATE_SOUND: 'old' }, encoding: 'utf8' });
   try {
     expect(told()).toContain(`told ${path.join(at, 'show.json')},${path.join(at, 'sound.json')}`);
-    expect(told('--timing')).toMatch(/told ,\s/);
+    expect(told('--timing')).toMatch(/show\.json,\s/);
   } finally {
     rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
@@ -462,9 +468,9 @@ test('a third job starts beside two only where there is room for it, in its turn
   expect(['c', 'd'].filter((id) => mayStart(all, id, 10))).toEqual([]);
   expect(['c', 'd'].filter((id) => mayStart(all, id, 10, room))).toEqual(['c']);
   expect(mayStart([...all.slice(0, 2), { ...all[2], started: 5 }, all[3]], 'd', 10, room)).toBe(false);
-  // Never beside a timing, nor once those have waited long enough, nor paused.
+  // Never beside a timing, nor where one waits, nor paused.
   expect(mayStart([t('z', 'load', 1, { timing: true, started: 1 }), all[2]], 'c', 10, room)).toBe(false);
-  expect([10, 5 + GATHER_MS].map((now) => mayStart([...all, t('y', 'load', 5, { timing: true }), t('z', 'sea', 6, { timing: true })], 'c', now, room))).toEqual([true, false]);
+  expect(mayStart([...all, t('y', 'load', 5, { timing: true })], 'c', 10, room)).toBe(false);
   expect(mayStart(all, 'c', 10, { ...room, stopped: true })).toBe(false);
 });
 
@@ -519,7 +525,7 @@ test('the mode is the one the owner picked, as usual where nothing is told', () 
 
 test("in the owner's slow mode: two jobs, one game among them, no timing starts nor holds the others back", () => {
   const slow = { how: 'slow' };
-  const late = 2 + GATHER_MS;
+  const late = 2 + PASSED_MS;
   const all = [t('a', 'main', 1, { started: 1, kind: 'open' }), t('b', 'load', 2, { timing: true }), t('c', 'sea', 3, { timing: true }), t('d', 'land', 4, { kind: 'pictures' }), t('e', 'hud', 5, { kind: 'build' }), t('f', 'sound', 6, { kind: 'tests' })];
   const go = (tickets) => tickets.filter((o) => mayStart(tickets, o.id, late, slow)).map((o) => o.id);
   expect(go(all)).toEqual(['e']);
@@ -623,8 +629,8 @@ test('a short job goes before the longer ones, but not before one that has waite
   expect(go(all, 2 + SOON_MS)).toEqual(['b']);
   expect(go([...all, t('d', 'sea', 4, { fav: true })])).toEqual(['d']);
   expect(go([...all, t('m', 'merging', 4, { first: true })])).toEqual(['m']);
-  // (A timing whose time has come is passed by none.)
-  expect(go([...all, t('z', 'load', 5, { timing: true })], 5 + GATHER_MS)).toEqual([]);
+  // (A timing is passed by none that would keep it waiting.)
+  expect(go([...all, t('z', 'load', 5, { timing: true })])).toEqual([]);
 });
 
 test('the sessions the owner favours go before the others that wait, but not before one that has waited long, nor a merge of the overview', () => {
@@ -635,10 +641,9 @@ test('the sessions the owner favours go before the others that wait, but not bef
   expect(go(all, 2 + FAIR_MS)).toEqual(['b']);
   expect(go([...all, t('m', 'merging', 4, { first: true })])).toEqual(['m']);
   expect(go([...all, t('p', 'sea', 5, { put: 0 })])).toEqual(['p']);
-  // (Of the timings that wait, theirs first; they hold nobody back sooner for it.)
+  // (Of the timings that wait, theirs first.)
   const timing = { timing: true };
   expect(go([t('b', 'plants', 2, timing), t('c', 'hud', 3, { ...timing, ...fav })])).toEqual(['c']);
-  expect(go([all[0], t('c', 'hud', 3, { ...timing, ...fav }), t('d', 'sea', 4)])).toEqual(['d']);
 });
 
 test('what hangs in a turn is stopped, all of it, and its session told why; what works on is left alone', async () => {
@@ -669,8 +674,26 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
   } finally {
     rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
-}, 40_000);
+  // (Each counts its own looks: on a full computer the seconds are many times as long. It failed at 40 s three times in a day.)
+}, 180_000);
 
 test('a turn goes on for four times what its session told, fifteen minutes at least', () => {
   expect(['two minutes', 'some ten minutes', 'the land'].map((w) => longest(w) / 60_000)).toEqual([15, 40, 30]);
+});
+
+test('a third job starts beside two that build, though it builds too', () => {
+  const builds = { kind: 'tests', plan: ['build', 'test'] };
+  const all = [t('a', 'main', 1, { ...builds, started: 1 }), t('b', 'plants', 2, { ...builds, started: 2 }), t('c', 'editor', 3, builds), t('d', 'land', 4, { kind: 'pictures', plan: ['game'] })];
+  expect(all.filter((o) => mayStart(all, o.id, 10, { most: WITH_ROOM })).map((o) => o.id)).toEqual(['c']);
+});
+
+// (The owner, 2026-12-26: "timing runs shouldn't only run during the night, it's okay". Until then they waited for it by day, unless `--now` said why not.)
+test('a timing runs at any hour, once nothing else does, and still takes the words that said it could not wait', () => {
+  for (const h of [3, 14]) {
+    const now = new Date(2026, 11, 26, h).getTime();
+    const all = [t('a', 'main', now - 9, { started: now - 5 }), t('b', 'load', now - 4, { timing: true }), t('c', 'plants', now - 3)];
+    const go = (of) => of.filter((o) => mayStart(of, o.id, now)).map((o) => o.id);
+    expect([go(all), go(all.slice(1))]).toEqual([[], ['b']]);
+  }
+  expect(told(['--who=load', '--timing', '--now=which of the two ways I keep', '--', 'x']).timing).toBe(true);
 });

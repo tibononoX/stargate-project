@@ -49,7 +49,7 @@ fn foldedClimber_(mat: i32, n: ptr<function, vec3f>, uv: vec2f, at: vec3f, k: f3
     return colour;
   }
   var q: vec4f;
-  let i: i32 = climbLeaf_(uv, &q);
+  let i: i32 = climbLeaf_(uv, k, &q);
   if (i == 20) {
     return colour;
   }

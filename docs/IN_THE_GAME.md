@@ -26,11 +26,11 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Trees of each world's own species**: grown from the world's seed, with ages, old giants and dead wood
 - **Forests seen from the ground to orbit**: they hold all the way up
 - **Grass that bends as you walk**: each world's own kinds, bent by the wind and by who walks there
-- **Bushes, reeds, cacti and mushrooms**: forty forms of bush, small plants, climbers, bamboo, each where the climate has it
+- **Bushes, reeds, cacti and mushrooms**: forty forms of bush, small plants, climbers, bamboo, each only where its winters and summers let it live; waxed leaves shine near
 - **Creeping plants over woods and gates**: up the gate and its DHD too, each world's own amount, leaves and colours; the gate's first opening cuts what is in its way
-- **Leaves that change with the seasons**: spring, summer, autumn and winter by the world's own year
+- **Plants that follow the seasons**: by the world's own year: leaves turn and fall, meadows go to straw, some creepers go crimson; in winter snow lies on trees and bushes
 - **Stumps, fallen trees and driftwood**: and uprooted trees and termite mounds: what lies on the ground
-- To come: richer light (How plants look); glowing trees (Trees from a seed); animals
+- To come: glowing trees (Trees from a seed); animals
 
 ## 3. Light, suns and space
 
@@ -49,6 +49,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 5. The gate and its travellers
 
+- **Gates worn by their world**: the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear
 - **Dial the gate by hand on its DHD**: key by key, with the gate's own symbols; the ring turns, the nine chevrons lock
 - **Step through the wormhole**: it bursts out, settles and closes in time with its sounds; the tunnel lasts as long as the world ahead takes to be ready
 - **A place behind the water**: bright and pale, where one may look round and step back out as long as one's body is not all through; a little further in, the wormhole draws one out into lines. One walks out of the water on the other side, one's outline closing in it
@@ -61,7 +62,8 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 - **Fly from the ground to other worlds**: hover, flight and space, with no cut
 - **Get up and walk about in flight**: walk in, sit, get up; its floor holds as it flies
-- **Speed, height and places on the glass**: heading too, shown on the windshield
+- **Coast in orbit**: in space the mode key keeps its speed, and its orbit is shown on the glass and on the planet itself
+- **Speed, height and places on the glass**: heading and a ladder of angles too, shown on the windshield; the greatest canyons, peaks and volcanoes named
 - **Screens to choose where to go**: the jumper itself, what lies under it, and marks of your own that are kept
 - **It lands itself at the place you pick**: it brings itself in; any touch gives it back
 - **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show

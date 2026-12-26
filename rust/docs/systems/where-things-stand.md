@@ -29,20 +29,19 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/src/patch/around.rs`
 - `world/src/patch/stand.rs`
 - `world/tests/places.rs`
-- `world/tests/common/stand.rs`
-- `world/tests/patch.rs`
 - `world/src/woods.rs`
 - `world/src/strewn.rs`
 - `world/tests/strewn.rs`
 - `world/tests/thick.rs`
 - `world/tests/bamboo_stands.rs`
 - `world/tests/woods.rs`
+- `world/tests/snow_on_trees.rs`
 - `world/src/bend.rs`
 - `world/tests/bend.rs`
 
 **Door**: `world::places`, `roof`, `under`, `lies`: their `State`, then `grownCell`, `roofCell`, `underCell`, `liesCell` of (a, b), each leaving four whole numbers in `o`, the last 0 where nothing stands. What they are given: `world::patch::Globe` (a planet with its gate placed) and `patch::trees::give` (a square of it). The trees standing near an eye, read apart: `woods::Woods` (`hold`, `wants`, `put`, `tile`, `standing`, `tiles` (the same by the tile), `kept` (every tile kept, asked for last or not), `lying` (how those of a tile that lie are laid along the land from end to end, its squares read once; none while the land there is not at its finest), `lean_on` (that rule alone, today's `trees/lay.ts` `leanOn`); `lows`: a tile's ground at its lowest in each of its 16 patches, `PATCH`, `PATCHES`, what hides what is behind it; `round`: the tiles within reach of a place, the nearest first; `tile`: one tile's trees, for a thread of its own; `held`: a number that changes as tiles are made); what lies among them, read apart the same way: `strewn::Strewn` (`new` for big things or small ones, `hold`, `wants`, `put`, `away`, `lying`, `tiles` (the same by the tile), `round`, `tile`, `tile_into`, `held`; its tiles' lists have their room from the first, a tile made asks for no memory), `Lying` (`way`, `on` a chart; its kind, its size, its cover, its year's warmth, how snow lies there), `Standing` (`way`, `on` a chart; its turn, its light, a chance of its own, how thick its wood is round it, how full its wood is there), `draw_of`, `AGES`; `trunk_of`: how thick one of the pool's trunk is at its foot (its world's own species' of its kind, else `numbers::kinds::TRUNK` by hand, at its age: today's `footOfTree`), what whoever walks bumps into. All of it at once: `patch::stand::Maker::make`, a tile and what its world is read by (`worlds::Ground::hold_for`, `read`). How each tree bends for good: `bend::bend` (a `Tree` and its neighbours' places on the chart within `NEAR`: a `Bend`, its way on the chart, the tan of its lean, how much its windward side is shorn and its wind's way), `Here` (`of` a world once, `tree` for one `Standing` on a chart, of a `Habit`, `Habit::of` one of the pool; `round`, what is the same for the trees round a place, a `Round`: its sun's side, its wind's way, its map's height; `with`, a tree by it), `bend::tile` (a tile's trees' bends at once, by its middle's `Round`, its neighbours past its edges mirrored over it), `sun_side` and `lee_of` (on its map's frame).
 
-Door sum: `c4268fba`
+Door sum: `b99dcdb9`
 
 ## In and out
 
@@ -61,8 +60,9 @@ In: a square of 64 cells' numbers (`Frame`: its middle, its map's places, its no
 - **A world's own stones** (`stonePlaces.wgsl`, docs/plant-maker-plan/13-stones-lying-and-drawn.md): each cell, big or small, draws a number of its own (its hash's third, apart from what else it would hold) and holds a stone where that is under what its kinds' laws have there: by its block's five rows a kind, the covers each lies on, and its pattern (in stony stretches; more on a slope, for the bedrock; on slopes and under them; on a river's gravel; by the sea; in frost's rings some 4 m wide; a fresh crater's throw; evenly). None on ground over 45°. Its kind by its share, its size by four knots of its law, on seven bits by its logarithm. Each lies anywhere in its cell, a small one over its edges too (kept inside, they stood in rows: the owner, 2026-12-24); of two small ones that would lie in one another the smaller is left out (`patch/stand.rs` `apart`), but across a tile's edge. What else would lie in a stone's cell gives way to it; nothing else moves.
 
 - **Stones on a slope lie where it is painted stony** (`stoneThere_`, by `stony_` of [the ground](ground.md)'s soils.wgsl and `scree_` of [the shapes water makes](water-s-shapes.md); rust-plan/13, N5): from some 20° up, and under its hard layers' cliffs, where before a slope's steepness alone told. Those of a river's bed lie on its gravel, as before.
-- **A world's own bushes** (`bushPlaces.wgsl`, docs/plant-maker-plan/16-bushes-as-built.md): in the cells of today's six (0, 18, 22, 24, 34, 35), by its block's two rows a kind. A big cell in ten may have a tall one (today three in a hundred), the first three tenths of these keeping what takes a bush's place and is none (a jungle's big leaves, bracken, driftwood, a desert's cacti); the small cells' berries and heather, and the tufts a heath gives up, are its cover's low kind; a bog's heather too. Kept (`bushKept_`) by how thick its kind and its cover stand, its soil, patches, its bearing of shade; a savanna's in its trees' clumps and round its mounds, a desert's by its rain; none on bare rock, off its covers, nor on a world without life. A cactus too cold where it stands is the desert's tall bush again, or nothing.
+- **A world's own bushes** (`bushPlaces.wgsl`, docs/plant-maker-plan/16-bushes-as-built.md): in the cells of today's six (0, 18, 22, 24, 34, 35), by its block's two rows a kind. A big cell in ten may have a tall one (today three in a hundred), the first three tenths of these keeping what takes a bush's place and is none (a jungle's big leaves, bracken, driftwood, a desert's cacti); the small cells' berries and heather, and the tufts a heath gives up, are its cover's low kind; a bog's heather too. Kept (`bushKept_`) by how thick its kind and its cover stand, its soil, patches, its bearing of shade; a savanna's in its trees' clumps and round its mounds, a desert's by its rain; none on bare rock, off its covers, nor on a world without life; none higher than its summer lets it (`bushTop_`: 15 cm where the warmest season is at 5 to 7 °C, two metres to 12). A cactus too cold where it stands is the desert's tall bush again, or nothing.
 
+- **Which trees the winter lets stand** (`treePlaces.wgsl`, the same in `world/src/numbers/kinds.rs`; docs/rust-plan/22-how-plants-look/09, twenty points): palms over 2 to 6 °C in the coldest season, olives over 2 to 4, baobabs over 10 to 14, a desert's columns by what its world's bears (`columnKept_`), pines on the drier side of a wood and on its ridges, laurels and tree ferns in a rainforest with no winter, no tree at all where the growing season is under some 6 °C.
 - **A world's own small plants** (`herbPlaces.wgsl`, docs/plant-maker-plan/17-small-plants-as-built.md): each cell is asked what it holds as today's was, and today's number is a part, which its cover's own kind takes (`herbOf_`, by its block's `herbHere_`); none takes it, none stands. A big cell in seven that may have a bush is a tall herb's or bracken's on woods, meadows, tussock moor, temperate rainforest and green ribbons (`herbBig_`). Kept (`herbKept_`) as its part always was, as thick as its kind stands, or by its kind's law: a creeper on a wood's floor or a sward, in patches; a rosette on dry open ground; a tall herb where the soil is deep and wet; bracken where woods thin out.
 
 - **Where stones gather** (`clusters.wgsl`, 2026-12-24; docs/rust-plan/20, small stones): ragged groups 2 to 6 m wide, read at a place by its way on the globe alone, so that the solid stones and the painted ones find the same ones: how many small ones there and how many large, of as many as their law has (the mean 1: `stones_gather_and_are_as_many`), how near a group's middle is and the way to it. The solid ones are placed by it, but the wind's pavement, frost's and ice's: each cell asks it before its land is read. As many as before, whatever the ground: the nearer it is to full, the less they gather (`stoneGathered_`).
@@ -73,25 +73,21 @@ In: a square of 64 cells' numbers (`Frame`: its middle, its map's places, its no
 
 ## What is modular
 
-A kind more, or where it grows: in today's tables while today's game leads, and the modules made again ([leaving today's game](../recipes/leaving-todays-game.md)). Then here.
+A kind more, or where it grows: its row in its kind's own list (`numbers::cacti`, `fungi`, `bushes`, `creeping`, `stones`), and its rule in `world/rules`.
 
 ## What must hold
 
 - A tile asked whether it is within reach is one of the list's, and none is missing from it: `a_tile_within_reach_is_one_of_the_list_s`.
-- The same things stand in the same cells as in today's game, the same kinds, on the same ground; eight cells answer as one: `trees_and_stones_stand_where_today_s_do`.
-- The same from the seed alone, its map and its squares made here: `what_stands_by_a_seed_alone_is_today_s`.
+- The rule answers eight cells as one: `a_world_s_mushrooms_take_the_old_one_s_and_empty_cells_alone`, at each of its tiles.
 - A ground's small stones as its kinds have them, on ice its own broken bits alone, a river's worn round: `a_ground_is_painted_with_the_stones_too_small_to_be_things`; none lost by gathering: `a_ground_loses_no_stone_by_gathering_them`.
 - Round world 3000's gate a wood stands, each tree's foot on its ground: `the_trees_near_a_gate_stand_on_its_ground`.
-- A square is given what today's is, from the Rust's own map: `a_tile_is_given_what_today_s_is`.
-
-**One stands where it should not?** By layers, each test with today's own below it: the rule (`trees_and_stones_stand_where_today_s_do`), what it is given (`a_tile_is_given_what_today_s_is`), the squares (`a_tile_made_here_is_today_s`), the map (`the_maps_are_today_s`). The first that fails is at fault.
-If it is the rule, ask `grown`, `storeys`, `clear` of `stand.rs` for that cell in turn. Another place or seed: add it in `tools/today/answers/samples.ts` and to the tests' `SEEDS`.
+**One stands where it should not?** Ask `grown`, `storeys`, `clear` of `stand.rs` for that cell in turn, as `world/tests/places.rs` does for a tile of any world.
 - A tree at a wood's edge leans out to the open, under 5°: `at_a_woods_edge_a_tree_leans_out_to_the_open`; in a closed wood barely: `in_a_closed_wood_a_tree_barely_leans`.
 - A lone tree at 60° leans toward the equator by 2° sin 60°: `a_lone_tree_leans_to_the_equator_by_its_latitude`.
 - No wind under 3 m/s, at 9 m/s 25° to the lee and 0.6 shorn, much less in a thick wood: `the_wind_bends_and_shears_as_it_grows`.
 - A palm by the sea leans 10 to 30° out over it, one in four not: `a_palm_by_the_sea_leans_out_over_it`; the same tree the same, never over 35°: `the_same_tree_bends_the_same_and_never_over_the_most`.
 - A world's low cacti take a desert's grey shrubs and tussocks alone, every other cell as it was but those within two cells of one as what lies big is cleared; none off a desert, none colder than it lives through, none in the other size's cells (the eight worlds, given four kinds): `low_cacti_take_a_desert_s_grey_shrubs_and_tussocks_alone`.
-- A world's mushrooms take today's mushrooms' cells and empty ones alone, every other cell as it was, none off their covers, some in rings (the eight worlds, given four kinds): `a_world_s_mushrooms_take_today_s_and_empty_cells_alone`; on world 3000, counted as the game lists them, 25 a hectare on the mean in woods, 29 in meadows: `mushrooms_stand_in_their_own_woods_and_meadows`.
+- A world's mushrooms take the plain mushroom's cells and empty ones alone, every other cell as it was, none off their covers, some in rings (the eight worlds, given four kinds): `a_world_s_mushrooms_take_the_old_one_s_and_empty_cells_alone`; on world 3000, counted as the game lists them, 25 a hectare on the mean in woods, 29 in meadows: `mushrooms_stand_in_their_own_woods_and_meadows`.
 - A world's small plants only on covers where they take a part, in their own size's cells, each of a size its kind has, two worlds: `small_plants_stand_in_their_own_covers`.
 - A world's bushes only on their own covers and in their own size's cells, each of a size its kind has, under 150 tall and 2,500 low a hectare, two worlds: `bushes_stand_in_their_own_covers`.
 - A world's stones as many on each ground as their laws have them, at the caps at the most, none under its least size or in the other size's cells, two worlds: `stones_lie_as_many_and_as_big_as_their_laws_have_them`.
@@ -101,7 +97,7 @@ If it is the rule, ask `grown`, `storeys`, `clear` of `stand.rs` for that cell i
 
 Everything that stands is the planet's, by its place: gone and come back to, it is the same. So it is never kept on the disk, only made again.
 
-The low cacti leave today's game (the plant maker's slice 2, its path B, the owner, 2026-12-22): today's blocks have none (`lowMany_` 0), so `trees_and_stones_stand_where_today_s_do` holds as it was; their own test sets them against the same world without them. So do its mushrooms (slice 4: `fungiMany_` 0 in today's blocks), and its stones (slice 5: `stoneMany_` 0) and its bushes (slice 6: `bushMany_` 0), and its small plants (slice 7: `herbMany_` 0).
+The low cacti and the mushrooms are held against the same world without them: what they take is then seen, cell by cell.
 
 ## Cost
 

@@ -37,6 +37,9 @@ COPY --from=build /app/web/dist web/dist
 # Stargate Galaxy's page, the 3D game, built apart by GitHub (.github/workflows/ci.yml, the job galaxy) and laid in the folder galaxy/. None there, and the
 # site says it was built without it: package.json only gives COPY something to find.
 COPY package.json galaxy* web/dist/assets/tools/galaxy/
+# The friends' page (server/src/friends.ts): its own files, and the game's letters.
+COPY progress/page progress/page
+COPY rust/ui/src/fonts rust/ui/src/fonts
 COPY docker-entrypoint.sh ./
 RUN chmod +x docker-entrypoint.sh && mkdir -p /app/data
 EXPOSE 8000

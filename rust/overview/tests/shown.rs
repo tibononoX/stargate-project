@@ -22,6 +22,8 @@ use overview::view::runs::Span;
 use overview::view::{Doing, Job, Kind, Names, Read, Row, Stand, Stem, View, view};
 use serde_json::json;
 
+#[path = "shown/came.rs"]
+mod came;
 #[path = "shown/figures.rs"]
 mod figures;
 #[path = "shown/gate.rs"]
@@ -74,6 +76,7 @@ struct All {
     told: Told,
     machine: Machine,
     issues: Vec<Issue>,
+    pictured: Vec<overview::read::pictured::Sent>,
     bugs: Vec<Bug>,
     runs: Vec<Arc<Run>>,
     written: BTreeMap<PathBuf, Vec<String>>,
@@ -132,6 +135,7 @@ impl All {
             told,
             machine,
             issues: Vec::new(),
+            pictured: Vec::new(),
             bugs: Vec::new(),
             runs: Vec::new(),
             written: BTreeMap::from([("x:/repo/.claude/worktrees/a".into(), vec!["rust/sea.rs".to_string()])]),
@@ -152,6 +156,7 @@ impl All {
             span,
             over: Some(Span::Today),
             tokens: &self.tokens,
+            pictured: &self.pictured,
             spent: Some(Span::Today),
             bugs: &self.bugs,
             later: &[],
@@ -209,21 +214,19 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     let said = |all: &All| all.view(NOW).gather.unwrap_or_default();
     let v = all.view(NOW);
     assert!(v.next[0].timing && v.next[0].since == Some(NOW - MINUTE), "marked as one, its wait counted as it is drawn");
-    assert_eq!(said(&all), "The timing is next: nothing else starts until it is done.");
+    assert_eq!(said(&all), "The timing is next: until it is done, only what should be over before it can start does.");
     assert_eq!(v.next[0].starts, None, "how long the one that runs takes is not known");
     let ran = Ticket { started: Some(NOW - 5 * MINUTE), ..all.turns.running[0].clone() };
     all.turns.done = vec![Done { ticket: ran, ended: NOW - MINUTE, good: true, load: None }];
     assert_eq!(all.view(NOW).next[0].starts, Some(NOW + MINUTE), "as that one should end: three of its four minutes gone");
     all.turns.done.clear();
-    all.turns.gather = Some(NOW + 14 * MINUTE);
-    assert!(said(&all).starts_with("Others go on starting as a turn frees, until "), "{}", said(&all));
     all.turns.next[0].copies = vec!["sea-waves".into()];
-    assert_eq!(said(&all), "The timing waits for an open copy to be closed: Sea waves. Others go on.");
+    assert_eq!(said(&all), "The timing waits for an open copy: Sea waves. Only shorter jobs still start.", "it holds a turn");
+    all.turns.next[0].copies = vec!["nobody".into()];
+    assert!(said(&all).ends_with(". Others go on."), "it holds none: {}", said(&all));
     all.turns.next[0].copies.clear();
     all.turns.running[0].timing = true;
     assert_eq!(said(&all), "", "one runs already: nothing starts as a turn frees");
-    all.turns.gather = None;
-    assert_eq!(said(&all), "");
 }
 
 /// What the computer did while a turn ran is under the mouse; the time there was room for one more is with the day's.

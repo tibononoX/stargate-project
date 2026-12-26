@@ -35,7 +35,9 @@ impl super::Heard {
         let turn = sim::ship::matrix_of(b.q);
         let along = |v: [f64; 3]| forms::jumper::told::out_of_ship(&Parked { at: [0.0; 3], turn }, v);
         let (ramp, lamps) = f.boarding.as_ref().map_or((sim::ship::Way::default(), [false; 4]), |b| b.sounds());
-        let moves = if b.on && !b.flies && !b.touching { ALOFT + (1.0 - ALOFT) * (base::sums::length(b.v) / HOVERS).min(1.0) } else { 0.0 };
+        // (In orbit mode what it goes by is no work of its engines'.)
+        let works = if p.flying.orbits { 0.0 } else { (base::sums::length(b.v) / HOVERS).min(1.0) };
+        let moves = if b.on && !b.flies && !b.touching { ALOFT + (1.0 - ALOFT) * works } else { 0.0 };
         self.jumper.more(More { left: along([1.0, 0.0, 0.0]), nose: along([0.0, 0.0, 1.0]), pods: Some(b.pods.at as f32), moves: moves as f32, open: ramp.at as f32, followed });
         // (Its strain as its power has come up.)
         let j = JumperNow { up: up as f32, aboard, at: b.at, strain: (feels.strain * b.drive.clamp(0.0, 1.0)) as f32, press: feels.now.pressed as f32 };
@@ -46,7 +48,7 @@ impl super::Heard {
             let hz = match feels.mode {
                 Mode::Hover => 58.0,
                 Mode::Flight => 73.0,
-                Mode::Space => 49.0,
+                Mode::Space | Mode::Orbit => 49.0,
             };
             self.jumper.mode(&mut self.aloud.hearing, hz, feels.changes);
         }

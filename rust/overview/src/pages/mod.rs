@@ -1,9 +1,11 @@
 //! The pages, and what is round them: the heading that moves the window, the pages' names, the keys.
 mod alerts;
+pub mod came;
 mod computer;
 pub mod game;
 mod figures;
 mod home;
+pub mod inside;
 pub mod issues;
 pub mod jobs;
 pub mod large;
@@ -16,6 +18,7 @@ pub mod sessions;
 pub mod telemetry;
 mod together;
 mod tokens;
+mod switches;
 mod ticket;
 mod trends;
 mod turns;
@@ -102,6 +105,8 @@ pub enum Asked {
     Seen(bool),
     /// The sessions' open copies heard while one's window has the focus, or not.
     Heard(bool),
+    /// What came in with that commit is hidden from the friends' page, or shown there again.
+    Hide(String, bool),
     /// How much of the computer they may take.
     Mode(crate::read::turns::Mode),
     /// A file or a picture, in the program Windows opens it with.
@@ -181,8 +186,8 @@ pub struct Shown {
     pub span: Span,
     /// The time the turns are looked back on over, by its menu's line; how far down their page is, units, and how far it is to be taken.
     pub over: usize,
-    /// What came into the game: all of it, the tools' and the docs' too.
-    pub every: bool,
+    /// How the game's page is looked at.
+    pub game: game::Game,
     /// The same of the tokens; and whether what changed in them is looked at.
     pub used: usize,
     pub trends: bool,
@@ -237,13 +242,11 @@ Today: over the line, the tokens it wrote each hour, the highest its busiest; un
 Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
         }
         Page::Turns => {
-            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most; an open copy holds its turn until closed.\n\n\
-Slower: 50 % of the processor at most, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already.\n\n\
-Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
-Show runs, Sound: point at them.\n\n\
+            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most. A weight marks the heavy ones, that build; an open copy holds its turn until closed.\n\n\
+Slower: 50 % of the processor, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already.\n\n\
+Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone.\n\n\
 Next in line: before the line of now, how long each has waited; after it, when it should run, how long. Drag one to move it.\n\n\
-Jobs of a minute go first, until longer ones have waited 15. A timing lets others start for an hour at most.\n\n\
-Finished: point at one for more.\n\n\
+Jobs of a minute go first, until longer ones have waited 15. A timing runs alone: while it waits, only what should be over before it can start does.\n\n\
 Bars: by a job's steps and its time.\n\n\
 Looking back, below: usual waits and runs; a timing counts for two. This week: since your plan's reset.\n\n\
 Task Manager counts raised speed: it tells more."
@@ -257,9 +260,12 @@ All is read from the plans' own pages, seconds after a session commits them, on 
         }
         Page::Game => {
             "The game you play, the branch rust-conversion.\n\n\
-On top, the way of a session's work into it, left to right. The number at a name: its commits not merged yet. Waits to be merged: its session has handed it over to the one that merges.\n\n\
-What is in it: what you can do or see today, the mouse on a line tells more. In lime: new since you last played. Being built: what the plans in hand bring; To come: what is planned after.\n\n\
-What came in: a click opens it whole. The game: what changes it, by its files and by what was said of it; All: the tools and the docs too."
+What came in: the days from left to right; the wheel goes back. A card is a finished piece merged into it; a click opens it whole, one on its picture the picture.\n\n\
+Lime: new since you last played, from the lime line on. The big number counts it and takes you there; a part's name beside it, to that part alone.\n\n\
+Live: in the last build pushed, on the test site, up to the green line. To come: not in it yet; the amber number, by the page's name too, counts it and takes you to the line.\n\n\
+Pictures: those its session showed you or handed over; many pieces have none.\n\n\
+All work: the tools, the docs and small mends too. What is in it: what you can do or see today.\n\n\
+On its way, at the foot: work not in the game yet; a click opens it."
         }
         Page::Issues => {
             "The tickets you and the sessions open. A new one is told to the session you choose, or to the one that looks after them; so is what you say of it. Either of you can close it, and open it again.\n\n\
@@ -298,6 +304,10 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     if shown.page != Page::Turns {
         (shown.at, shown.down) = (0.0, Some(0.0));
     }
+    if shown.page != Page::Game {
+        (shown.game.go, shown.game.at) = (came::Go::Now, None);
+        shown.pictures.none_filled();
+    }
     if let Some(l) = shown.large.clone() {
         large::draw(ui, body, &l, shown);
         let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
@@ -323,7 +333,8 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         shown.asked.push(Asked::Settle(name));
     }
     let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
-    let left = look::hint(ui.painter(), foot, "Esc", "put it away", 0.85);
+    let opened = shown.page == Page::Game && (shown.branch.is_some() || shown.game.way);
+    let left = look::hint(ui.painter(), foot, "Esc", if opened { "back" } else { "put it away" }, 0.85);
     let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "1 to 8", "the pages", 0.85);
     if shown.page == Page::Sessions {
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the sessions", 0.85);
@@ -331,6 +342,9 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     if shown.page == Page::Issues {
         let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Ctrl V", "paste a picture or files, or drop them here", 0.85);
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the tickets", 0.85);
+    }
+    if shown.page == Page::Game && !opened && shown.game.which != game::Which::Inside {
+        look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "through the days", 0.85);
     }
     if shown.page == Page::Turns && shown.at < 1.0 {
         look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "to look back", 0.85);
@@ -372,11 +386,21 @@ fn keys(ui: &Ui, shown: &mut Shown) {
         }
         if i.key_pressed(Key::Escape) && !menu {
             // (What is opened over a page is shut first.)
-            if shown.large.take().is_none() {
+            if shown.large.take().is_none() && !(shown.page == Page::Game && game::shut_one(shown)) {
                 if shown.all { shown.all = false } else { shown.asked.push(Asked::PutAway) }
             }
         }
     });
+}
+
+/// What stands over a page's name, and why: tickets to look at; how much of the game is to come live (the owner, 2026-12-26: "Show a "+191" on the game tab title"); the plan, if it warns.
+pub fn mark(page: Page, v: &View) -> Option<(String, String)> {
+    match page {
+        Page::Issues => Some(v.counts.new).filter(|n| *n > 0).map(|n| (if n > 9 { "9+".into() } else { n.to_string() }, issues::news(v))),
+        Page::Game => v.tree.live.as_ref().filter(|l| l.to_come > 0).map(|l| (format!("+{}", l.to_come), format!("{} to come live: not in the build of {} yet", l.to_come, l.when))),
+        Page::Tokens => v.week.as_ref().filter(|w| w.warns()).map(|w| ("!".into(), format!("Your plan: {}", w.says))),
+        _ => None,
+    }
 }
 
 fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
@@ -406,14 +430,11 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
         };
         ui.painter().text(place.center(), Align2::CENTER_CENTER, name, look::strong(1.15), colour);
         // (Over its corner, in the room between two names: none moves as it comes and goes.)
-        if page == Page::Issues && v.counts.new > 0 {
-            let n = v.counts.new;
-            parts::badge(ui.painter(), pos2(place.right() - 0.45 * UNIT, place.top() + 0.3 * UNIT), &if n > 9 { "9+".into() } else { n.to_string() });
-            seen.clone().on_hover_ui(|ui| parts::tip(ui, &issues::news(v)));
-        }
-        if let Some(w) = v.week.as_ref().filter(|w| page == Page::Tokens && w.warns()) {
-            parts::badge(ui.painter(), pos2(place.right() - 0.45 * UNIT, place.top() + 0.3 * UNIT), "!");
-            seen.on_hover_ui(|ui| parts::tip(ui, &format!("Your plan: {}", w.says)));
+        if let Some((mark, why)) = mark(page, v) {
+            // (A long one in the middle of that room.)
+            let middle = if mark.len() > 2 { 0.0 } else { 0.45 };
+            parts::badge(ui.painter(), pos2(place.right() - middle * UNIT, place.top() + 0.1 * UNIT), &mark);
+            seen.on_hover_ui(|ui| parts::tip(ui, &why));
         }
         if on {
             ui.painter().rect_filled(

@@ -7,7 +7,7 @@ use super::turns::{column, kinds, lower};
 use super::{Asked, Shown, issues::at_right, jobs, openers};
 use crate::clock::{DAY, HOUR, MINUTE, left, near, now, since, took};
 use crate::paint::FADES;
-use crate::parts::{ALL, Bit, YOURS, heading, laid, none, pointed, say, tip, under};
+use crate::parts::{ALL, Bit, YOURS, heading, laid, none, pointed, say, tip, under, whens};
 use crate::view::{Row, View};
 
 /// A row's height, the room at its ends, whose it is, the measure of time, in how long it starts, what is said at the end of one done: units.
@@ -180,6 +180,8 @@ fn waits(ui: &mut Ui, n: &Row, time: &Time, shown: &mut Shown) -> (Rect, Option<
         p.hline(x..=from, y, Stroke::new(1.0, look::faded(look::LINE, 0.45)));
         bar(from, time.x(g, at.max(time.now) + n.long.unwrap_or(0)), if n.timing { look::AMBER } else { look::LINE }, format!("Should run {}{}", left(at - now()), n.long.map_or(String::new(), |l| format!(", for {}", took(near(l))))));
         p.text(pos2(g.right() + (0.8 + SOON) * UNIT, y), Align2::RIGHT_CENTER, left(at - now()), look::read(0.95), look::TEXT);
+    } else if !n.end.is_empty() {
+        p.text(pos2(g.right() + (0.8 + SOON) * UNIT, y), Align2::RIGHT_CENTER, &n.end, look::read(0.95), look::SECOND);
     }
     p.vline(x, r.y_range(), Stroke::new(1.0, look::faded(look::LIME, 0.6)));
     if !seen.dragged() {
@@ -213,11 +215,12 @@ fn told(n: &Row) -> String {
 
 /// The turns done, as many as stand whole above `bottom`, three at least; how many.
 pub(super) fn done(ui: &mut Ui, all: &[Row], bottom: f32) -> usize {
+    let when = whens(ui.painter(), all.iter().map(|d| d.when.as_str()));
     for (k, d) in all.iter().enumerate() {
         if k >= 3 && ui.cursor().top() + HIGH * UNIT > bottom {
             return k;
         }
-        let (r, seen) = one(ui, d, 3.6, TOOK);
+        let (r, seen) = one(ui, d, when, TOOK);
         ui.painter().text(pos2(r.right() - PAD * UNIT, r.center().y), Align2::RIGHT_CENTER, &d.end, look::read(0.95), if d.good { look::SECOND } else { look::AMBER });
         if !d.whole.is_empty() {
             seen.on_hover_ui(|ui| tip(ui, &d.whole));
@@ -253,7 +256,12 @@ fn one(ui: &mut Ui, n: &Row, when: f32, end: f32) -> (Rect, Response) {
         x + size.x
     };
     put(x, &n.who, look::strong(0.95), look::CYAN, WHO * UNIT);
-    x += (WHO + 0.8) * UNIT;
+    x += (WHO + 1.0) * UNIT;
+    // (A column of its own: no words move for it.)
+    if n.heavy {
+        jobs::weight(p, pos2(x, y), 0.5 * UNIT, n.since.is_none());
+    }
+    x += 1.1 * UNIT;
     if n.timing {
         x = put(x, if n.play { YOURS } else { ALL }, look::read(0.95), look::AMBER, far - x) + 0.8 * UNIT;
     }

@@ -1,0 +1,37 @@
+# The ground, 28: more grounds to give a shape of their own
+
+Part of [the ground](../20-the-ground.md). **Proposed on 2026-12-26** by Doc - Research and plans; the owner, that day: "Also, if we need more grounds like these, you can suggest to add more". **Agreed the same day, all eleven** (the owner, of the second list: "Add them, I want them"). Each is researched first, a page a kind, in this order; then drawn, then built, on the steps of [part 18](18-the-lands-own-shapes.md#the-steps). **All eleven researched the same day**, a page each: [29](29-floor-of-woods.md), [30](30-meadow-and-steppe.md), [31](31-bare-rock-and-high-ground.md), [32](32-shore.md), [33](33-dried-sea-and-cold-desert.md), [34](34-airless-ground.md), [35](35-river-flats.md), [36](36-boreal-bog.md), [37](37-hot-springs.md), [38](38-limestone-country.md), [39](39-burnt-ground.md); none drawn yet.
+
+Seven kinds have their shapes drawn and researched ([18](18-the-lands-own-shapes.md) to [27](27-savanna.md)): frozen, moor, stony desert, sand sea, badlands, lava, savanna. All are bare or nearly. What is left is where most gates stand: woods, meadows, shores, rock. The order is my judgement: how much of a world it covers, how often one walks it, how flat it is today.
+
+**How sure**: the figures are [part 20](20-the-other-shapes.md)'s, or common knowledge **[c]**; each would be researched as the seven were.
+
+## The first five
+
+| | Ground | Its shapes | Why there |
+|---|---|---|---|
+| 1 | **Floor of woods** (all woods, jungle and taiga's dry part) | Pits and mounds of fallen trees, on 17 % to near half of a wood; logs that lie one way; old stream beds, the damp head of a hollow; roots and a raised foot round great trunks | The show's own ground, the largest share of a green world, and always seen from a man's height. Under the trees the land is smooth today |
+| 2 | **Meadow and steppe** | Round tops, dry valleys every 30 to 300 m, hollows with tall green grass, shallow round ponds, slips on steep banks | The other half of the green worlds. Quiet shapes, cheap: mostly the gullies' waves with another section, and a colour that knows high from low |
+| 3 | **Bare rock and high ground** | Straight cracks in two sets, slabs and gaps, humps worn smooth by ice on one side and broken on the other, block fields, cones of stones | Every mountain; seen from afar as well as underfoot. The only one where straight lines are right |
+| 4 | **Shore**: beach, low dunes, and the flats a tide leaves | Berm, points and bays, a first dune cut by gaps; on mud, branching tide creeks and salt marsh; rock platforms with pools | Every sea has one, all round. Creeks reuse the moor's tree, dunes the sand sea's |
+| 5 | **Dried sea bed and cold desert** | A salt or clay floor, dead flat, its plates' raised rims 1 to 10 m apart [c]; wind-cut hulls of rock or clay (yardangs) all one way, 2 to 30 m high [c] | Strange and cheap: the best "another world" for its cost. The one place where flat is the shape |
+
+## Then these six
+
+| | Ground | Its shapes | Note |
+|---|---|---|---|
+| 6 | **Airless ground** | Craters of every size down to a metre, the old ones soft; blocks round the fresh ones; no water's mark at all | The game's craters exist (`rules/craters.wgsl`): what lacks is under 200 m. Before it, check what the airless worlds show today |
+| 7 | **River flats** | Bars, old bends as crescents of water and reeds, banks one step up, the silt fans of floods | Goes with the rivers' own work: better there than here |
+| 8 | **Boreal bog** (taiga's wet half) | Islands of low trees in wet lawns; long pools between low ridges | **With care**: its true form is wavy bands across the slope, which the owner refuses. Islands and round pools only |
+| 9 | **Hot springs' ground** | White and orange terraces, mud pools, small cones, dead trees | Small fields of it exist; rare, a landmark more than a ground |
+| 10 | **Limestone country** (dolines, towers) | Round sinks 10 to 200 m across [c], blind valleys, no streams | A whole land's shape: belongs to [Better land](../08-better-land.md) first |
+| 11 | **Burnt ground** | No shape: black, ash rings, then green | A state of woods, savanna and moor, not a ground |
+
+## What they share, so that none is made from nothing
+
+- **The tree of gullies** (moor, badlands, washes) gives dry valleys and tide creeks with another section.
+- **One a cell** (savanna's mounds, pools) gives pits and mounds, ponds, craters, sinks.
+- **The dune's tooth** gives the beach's first dune, and, turned round, the wind-cut hulls.
+- **New**: straight cracks in two directions (rock), which nothing has today.
+
+So the seven's rules first, in the game; then 1 and 2 cost little more than their colours and plants, 3 needs a rule of its own.

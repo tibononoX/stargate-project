@@ -136,8 +136,9 @@ fn why(k: usize, t: &Told<'_>) -> Words {
     let _ = match (k, t.mode) {
         (ENGINE, _) if !t.parts.engine => write!(w, "{}", if t.body.pods.at > 0.5 { "pods out" } else { "pods folded" }),
         (ENGINE, Mode::Hover) => write!(w, "pods folded · hovering"),
+        (ENGINE, Mode::Orbit) => write!(w, "pods folded · in orbit"),
         (ENGINE, _) => write!(w, "pods out · {:.0} %", t.throttle * 100.0),
-        (LIGHTS, Mode::Space) => write!(w, "nothing near to light"),
+        (LIGHTS, Mode::Space | Mode::Orbit) => write!(w, "nothing near to light"),
         (LIGHTS, _) => write!(w, "{} outside", if t.day { "day" } else { "night" }),
         (RAMP, _) if t.parts.waits => write!(w, "press again{}", if t.air.is_none() { " · no air outside" } else { " · in flight" }),
         _ => match t.air {
@@ -164,7 +165,7 @@ pub fn ship(h: &mut Hand<'_>, small: &mut Small, s: &State, (out, form, hand): (
             let points: [P2; N] = core::array::from_fn(|k| [ship_spine(y(k)), y(k)]);
             h.line_by(&points, &Look::of(BLUE, 1.8).op(if hand { 1.0 } else { 0.6 }), &|k| mix(0.45, 1.0, ((614.0 - y(k)) / 50.0).clamp(0.0, 1.0)));
         });
-        let fly = t.mode != Mode::Hover;
+        let fly = !t.mode.folded();
         let model = model(s, t, fly);
         let a = BEHIND + s.turn[0] + t.head[0] * 0.25;
         let view = seen([21.4 * a.sin(), 7.6 - t.head[1] * 2.0, -21.4 * a.cos()], &model, t.parts.ramp[0]);

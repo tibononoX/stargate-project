@@ -27,7 +27,7 @@ A build, a test run, a run of pictures, a full check:
   third job under 120 (what Normal had until 2026-12-25; 70 before). **Normal**: no limit, a third whatever the processor does, while 12 GB of memory are free (the owner's yes, 2026-12-25: [part 11](11-where-the-waiting-goes.md), W1). A timing is not held in the last two. The figures: `MODES` in `scripts/turnLoad.mjs`, where they keep their first
   names (slow, normal, full; "Rename those in Slower, Slow, Normal", 2026-12-24).
 - **Shown and heard** (the owner, 2026-12-25): by two more buttons there the owner sees the game's hidden runs in a window behind the others, and hears the open copy whose window they click (`show.json`,
-  `sound.json`: never write them). Nothing to do for it: your pictures and answers are the same, and a timing has neither. A branch has it once `rust-conversion` is merged in.
+  `sound.json`: never write them). Nothing to do for it: your pictures and answers are the same. A timing is seen, never heard; its window stands still while frames are timed. A branch has it once `rust-conversion` is merged in.
 - **Say last in `--for` how long it should take** ("..., two minutes"): the owner's overview tells by it when it ends and when the next ones start, put right by how your last ones
   turned out. Two in three are then within twice of it; with nothing told, one in two. **Go by how long your last ones like it took**, the wait for its world and its build with it, not by what
   it should take at best (the owner, 2026-12-24: "Make sure the sessions give a more accurate estimate too"): the turn says how long it took beside what you told, and, as you ask for
@@ -66,8 +66,14 @@ A build, a test run, a run of pictures, a full check:
   for no other to join it; what a job waits for of its own session goes with it, just before it. `first.json`, beside the turns, is theirs alone as well. By the buttons beside "Next in line" they favour kinds of
   sessions ("UI", "Debug", by their titles' tags): those go before the others, but not before one that has waited 20 minutes (`favour.json`, the same). A job whose command waited since before this was merged does not know of it.
 
-**A timing**: the same with `--timing`. It runs with nothing beside it, and waits until the other sessions' driven copies are closed; builds and
-tests go on meanwhile. Timings are gathered: they start once nothing runs, or after an hour (15 minutes, or two of them, until 2026-12-25: part 11, W2). So prepare
+**A timing**: the same with `--timing`. Any run whose frame rate or times you will tell, compare or write down is a timing, whatever else it checks (the owner, 2026-12-26: "Make sure when you do work like this, you reserve a
+timing slot instead of trying to run it alongside other sessions"): figures taken beside other jobs are wrong. What must not be slow and what is looked at are two runs, the look in an ordinary turn. It is held by three
+things: an ordinary turn that speaks of frame rates or gives a driven copy the order `frames` is NOT RUN (`scripts/turnTimed.mjs`); the game, a driven copy and the browser's tool tell none in one (`STARGATE_TIMING`,
+`rust/desk/src/bench.rs`); what a test of yours prints by itself is left to you.
+It runs at any hour (the owner, 2026-12-26: "timing runs shouldn't only run during the night, it's okay"; for one day it had waited for it: [part 11](11-where-the-waiting-goes.md), W3), with nothing beside it, and waits until
+the other sessions' driven copies are closed. From when it asks, a job starts only if it
+should be over before the last of those that run is, by the times you all tell (the owner, 2026-12-26: "it should lock up much closer to the supposed end of long job"; and of the hour that let every job go before it: "timings
+basically get stuck in the waiting list", part 11, W5; `fits`, `scripts/turnTimed.mjs`): a job with no time told waits. So prepare
 all you want to time in one command, built beforehand. It names the games still open: close your own; figures taken beside one don't count.
 
 `... turn.mjs list` says who runs and who waits.

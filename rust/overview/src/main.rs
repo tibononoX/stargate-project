@@ -1,9 +1,10 @@
 //! `overview`: the owner's overview of the Rust project in a window of its own (docs/systems/the-overview.md), no console beside it.
-//! `overview --shot=<file.ppm> [--page=sessions|turns|plans|game|issues|telemetry|tokens] [--size=2560x1440] [--all] [--down=<units>] [--read] [--plan=<name>] [--phase=1] [--menu=1] [--ticket=4 [--large=0]] [--new] [--branch=<name or commit>] [--session=<its name in the Claude app>] [--run=<part of its file's way>] [--span=<its place in the menu>] [--point=x,y [--held=x,y]]`: the same drawn once into a picture,
+//! `overview --shot=<file.ppm> [--page=sessions|turns|plans|game|issues|telemetry|tokens] [--size=2560x1440] [--all] [--down=<units>] [--read] [--plan=<name>] [--phase=1] [--menu=1] [--ticket=4 [--large=0]] [--new] [--branch=<name or commit>] [--came=1|2] [--area=<its place>] [--way] [--played|--live] [--session=<its name in the Claude app>] [--run=<part of its file's way>] [--span=<its place in the menu>] [--point=x,y [--held=x,y]]`: the same drawn once into a picture,
 //! the mouse there, no window opened.
 //! `overview --renews=<x,y,wide,high,full,keys>`: opened by an older one, in its place (`renew`).
 //! `overview --time [--size=…]`: how long a look and a picture take, whole, with the mouse going over it and scrolled, ms, written in `overview-time.txt` where it is run (it has no console to say it in).
 //! `overview --tickets --who=<short name>`: the bugs of docs/BUGS.md that are none yet, made tickets; how many, in `overview-tickets.txt`.
+//! `overview --cards=<file.json>`: what friends see of the page Game, as it is written for scripts/progress.mjs.
 //! `overview --icon=<file.ico>`: its shortcut's own picture.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod edges;
@@ -33,6 +34,10 @@ fn main() {
         let mut git = overview::read::git::Reading::default();
         let made = issues::convert(&place.issues, &docs::bugs(&git.read(&place.repo).bugs), &told("who").unwrap_or_else(|| "overview".into()), now());
         return written("overview-tickets.txt", format!("{made:?}\n").as_bytes());
+    }
+    if let Some(file) = told("cards") {
+        let seen = Reader::default().look(&place, now()).unwrap_or_default();
+        return written(&file, overview::read::friends::cards(&seen.tree).map(|c| c.to_string()).unwrap_or_default().as_bytes());
     }
     let mut shown = renew::shown(&args);
     let page = shown.page;

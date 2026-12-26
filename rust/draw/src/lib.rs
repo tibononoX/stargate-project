@@ -52,6 +52,7 @@ pub mod solids;
 pub mod sown;
 pub mod stones;
 pub mod tables;
+pub mod blank;
 pub mod times;
 pub mod moves;
 pub mod trees;
@@ -60,6 +61,7 @@ pub mod ship;
 pub mod through;
 pub mod trip;
 pub mod whole;
+pub mod worn;
 
 /// What the card must be able to do. All of it is in WebGPU too, as `float32-filterable` and `depth32float-stencil8`.
 pub const NEEDS: wgpu::Features = wgpu::Features::FLOAT32_FILTERABLE.union(wgpu::Features::DEPTH32FLOAT_STENCIL8);

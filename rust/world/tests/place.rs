@@ -1,6 +1,5 @@
-//! Where the gate stands on its planet against today's TypeScript: its place as the answers have it, read again at the way they tell (its finest level's
-//! tiles drew it); and places drawn from the map alone, or with a finest level made up (`given/map/draws.jsonl`: web/src/tuner/camera/place.ts `drawPlace`,
-//! at 32 cells a face, without fires; the Rust's own since its maps left today's: `given/ours/map/draws.jsonl`).
+//! Where the gate stands on its planet: places drawn from the map alone, or with a finest level made up, as they were (`given/map/ours.jsonl`,
+//! `given/ours/map/draws.jsonl`, made again with `STARGATE_KEEP`); on level ground as it is drawn.
 #![allow(clippy::unwrap_used)]
 
 use std::collections::{HashMap, HashSet};
@@ -43,34 +42,6 @@ fn told(today: &Value, ours: &Placed) -> Vec<String> {
     wrong
 }
 
-/// A gate's ground is judged as today's on today's land, at the way today's drew: its slopes within a hair (the rule is the land's, in 32 bits; today's judged
-/// by a copy in 64). On those of the eight kept worlds whose map is still today's there: their climate, their mountains and their seas left it on purpose.
-#[test]
-fn a_gate_s_ground_is_judged_as_today_s() {
-    if today::folder().is_none() {
-        return println!("the answers are not written out here: see `a_place_is_drawn_as_it_was`");
-    }
-    let pool = Pool::for_this_computer();
-    let mut held = 0;
-    for seed in [3000, 114, 41, 6, 86, 161, 107, 66] {
-        let place = today::lines(&format!("places/{seed}.jsonl")).unwrap()[0]["place"].clone();
-        let w = today_s(seed, 96, &pool);
-        let from = std::time::Instant::now();
-        let places = w.places(Crew(Some(&pool)));
-        println!("{seed}: {:.0} ms for where it could stand", from.elapsed().as_secs_f64() * 1000.0);
-        let way: [f64; 3] = serde_json::from_value(place["up"].clone()).unwrap();
-        let ours = places.place_at(way, place["facing"].as_f64().unwrap());
-        let [high, steep] = ["above", "steep"].map(|k| place[k].as_f64().unwrap());
-        println!("{seed}: {high:.1} m over its sea today, {:.1} here; its region {steep:.3} degrees today, {:.3} here", ours.above, ours.steep);
-        if (high - ours.above).abs() > 0.5 {
-            continue;
-        }
-        held += 1;
-        assert!((steep - ours.steep).abs() < HAIR, "seed {seed}: its region is {steep} degrees today, {} here", ours.steep);
-    }
-    assert!(held >= 3, "today's map is left on {held} of them alone: hold this to other worlds");
-}
-
 /// How far apart a gate's own ground may be judged, degrees.
 const HAIR: f64 = 0.001;
 
@@ -84,10 +55,10 @@ fn a_gate_s_place_is_drawn_by_its_seed_alone() {
         let text = std::fs::read_to_string(format!("{}/tests/given/map/{name}.jsonl", env!("CARGO_MANIFEST_DIR"))).unwrap_or_default();
         text.lines().map(|l| serde_json::from_str::<Value>(l).unwrap()).map(|v| (v["seed"].as_u64().unwrap() as u32, v["placed"].clone())).collect()
     };
-    let (today, kept) = (read("gates"), read("ours"));
-    let seeds: Vec<u32> = today.iter().map(|g| g.0).chain([3000, 114, 41, 6, 86, 161, 107, 66]).collect();
+    let kept = read("ours");
+    let seeds: Vec<u32> = kept.iter().map(|g| g.0).collect();
     let pool = Pool::for_this_computer();
-    let (mut took, mut tiles, mut as_today, mut wrong, mut out) = (0.0, 0, 0, Vec::new(), String::new());
+    let (mut took, mut tiles, mut wrong, mut out) = (0.0, 0, Vec::new(), String::new());
     for (k, seed) in seeds.iter().enumerate() {
         let w = world(*seed, 96, &pool);
         let from = std::time::Instant::now();
@@ -96,14 +67,11 @@ fn a_gate_s_place_is_drawn_by_its_seed_alone() {
         took += from.elapsed().as_secs_f64() * 1000.0;
         tiles += made.len();
         ours.cells.clear();
-        as_today += usize::from(today.get(k).is_some_and(|(_, place)| told(place, &ours).iter().all(|w| w.starts_with(".places") || w.starts_with(".kind"))));
         out += &format!("{}\n", serde_json::json!({ "seed": seed, "placed": ours }));
-        match kept.get(k) {
-            Some((_, place)) => wrong.extend(Some(told(place, &ours)).filter(|w| !w.is_empty()).map(|w| format!("seed {seed}: {w:#?}"))),
-            None => wrong.push(format!("seed {seed}: not kept")),
-        }
+        wrong.extend(Some(told(&kept[k].1, &ours)).filter(|w| !w.is_empty()).map(|w| format!("seed {seed}: {w:#?}")));
     }
-    println!("{} gates placed, {:.0} ms each, {tiles} tiles in all; {as_today} of {} stand where today's do", seeds.len(), took / seeds.len() as f64, today.len());
+    assert!(seeds.len() > 20, "{} gates kept", seeds.len());
+    println!("{} gates placed, {:.0} ms each, {tiles} tiles in all", seeds.len(), took / seeds.len() as f64);
     if std::env::var_os("STARGATE_KEEP").is_some() {
         return std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/given/map/ours.jsonl"), out).unwrap();
     }

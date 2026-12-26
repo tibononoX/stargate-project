@@ -3,6 +3,8 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+use crate::pages::came::Go;
+use crate::pages::game::{Game, WHICH};
 use crate::pages::issues::Picked;
 use crate::pages::{PAGES, Page, Shown};
 use crate::read::issues::Draft;
@@ -67,6 +69,9 @@ pub fn args(s: &Shown, at: Stands) -> Vec<String> {
     more("plan", s.plan.clone());
     more("phase", s.phase.map(|p| p.to_string()));
     more("branch", s.branch.clone());
+    more("came", WHICH.iter().position(|w| w.0 == s.game.which).filter(|k| *k > 0).map(|k| k.to_string()));
+    more("area", s.game.area.map(|a| a.to_string()));
+    more("along", s.game.at.filter(|_| s.page == Page::Game).map(|x| format!("{x:.0}")));
     more("session", s.session.clone());
     more("opened", s.run.clone());
     more("span", SPANS.iter().position(|(of, _)| *of == s.span).map(|k| k.to_string()));
@@ -75,7 +80,7 @@ pub fn args(s: &Shown, at: Stands) -> Vec<String> {
     more("place", s.place.clone());
     more("down", (s.at >= 1.0).then(|| format!("{:.1}", s.at)));
     more("ticket", if let Some(Picked::Ticket(n)) = &s.issue { Some(n.to_string()) } else { None });
-    out.extend([(s.all, "--all"), (s.trends, "--trends")].into_iter().filter(|w| w.0).map(|w| w.1.to_string()));
+    out.extend([(s.all, "--all"), (s.trends, "--trends"), (s.game.way, "--way")].into_iter().filter(|w| w.0).map(|w| w.1.to_string()));
     out
 }
 fn told(args: &[String], k: &str) -> Option<String> {
@@ -94,6 +99,14 @@ pub fn shown(args: &[String]) -> Shown {
         issue: told("ticket").and_then(|n| n.parse().ok()).map(Picked::Ticket),
         reveal: told("ticket").is_some(),
         branch: told("branch"),
+        game: Game {
+            which: told("came").and_then(|k| WHICH.get(k.parse::<usize>().ok()?)).map(|w| w.0).unwrap_or_default(),
+            area: told("area").and_then(|a| a.parse().ok()),
+            way: args.iter().any(|a| a == "--way"),
+            go: told("along").and_then(|x| x.parse().ok()).map_or_else(|| [("--played", Go::Played), ("--live", Go::Live)].into_iter().find(|(name, _)| args.iter().any(|a| a == name)).map_or(Go::Now, |x| x.1), Go::At),
+            at: None,
+            line: None,
+        },
         session: told("session"),
         run: told("opened"),
         span: told("span").and_then(|k| SPANS.get(k.parse::<usize>().ok()?)).map(|s| s.0).unwrap_or_default(),

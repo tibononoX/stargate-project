@@ -67,14 +67,18 @@ pub mod hud_modes;
 pub mod hud_outside;
 pub mod hud_painter;
 pub mod hud_holo;
+pub mod hud_in_orbit;
+pub mod hud_ladder;
 pub mod hud_land;
 pub mod hud_dock;
 pub mod hud_names;
 pub mod hud_orbit;
 pub mod hud_pictured;
 pub mod hud_places;
+pub mod hud_round;
 pub mod hud_space;
 pub mod hud_relief;
+pub mod hud_sights;
 pub mod hud_solids;
 pub mod hud_stands;
 pub mod hud_words;
@@ -103,6 +107,7 @@ pub mod dress;
 pub mod quarry;
 pub mod specked;
 pub mod sped;
+mod lava_light;
 mod small_lamps;
 pub mod stands;
 pub mod stirring;
@@ -133,6 +138,7 @@ pub mod shown {
     pub fn anew(_: &crate::card::Card, _: &str) {}
     pub fn loads(_: &crate::card::Card, _: impl FnOnce() -> ui::loading::Opening) {}
     pub fn frame(_: &crate::card::Card, _: &draw::scene::Scene) {}
+    pub fn stands(_: &crate::card::Card, _: &draw::scene::Scene) {}
     pub fn ends(_: &crate::card::Card) {}
 }
 pub mod sight;
@@ -156,6 +162,7 @@ pub mod tour;
 pub mod tries;
 #[cfg(feature = "watch")]
 pub mod watch;
+mod weathered;
 pub mod weigh;
 #[cfg(target_arch = "wasm32")]
 pub mod web;

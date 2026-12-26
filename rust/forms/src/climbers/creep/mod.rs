@@ -3,7 +3,9 @@
 //! opening leaves it, cut at its horizon and where its splash went.
 mod habit;
 pub mod patch;
+mod season;
 pub mod stands;
+mod traces;
 
 use std::f64::consts::PI;
 
@@ -11,8 +13,10 @@ use base::stream::Stream;
 use base::sums::{atan2, cos, length, sin, sqrt};
 
 pub use habit::{much_of, spread_of};
+pub use season::Season;
 use habit::{Habit, Spot, lush};
 pub use stands::Land;
+pub use traces::Traces;
 use stands::Stood;
 
 use super::lay::{HALF, Rope, rope};
@@ -28,6 +32,8 @@ const GROWN: u32 = 6145;
 const COLOURS: u32 = 6148;
 /// How far a stem goes a step, m.
 const STEP: f64 = 0.07;
+/// How thick a stem is drawn at the least at each level, its radius, m: a pixel or two from where that level is seen, or its leaves hang from nothing.
+const SEEN: [f64; 3] = [0.012, 0.022, 0.04];
 /// One loose card of leaves at a place so wide, m, at the most.
 const PLACE: f64 = 0.24;
 /// How far apart its mats lie, of their half-width; the least of these, and the most, m.
@@ -36,10 +42,11 @@ const HALVES: [f64; 2] = [0.21, 0.5];
 /// How many leaves' lengths a mat's half-width is, by how many are painted on it (climbers.wgsl `climbMat_`).
 const LOTS: [f64; 3] = [4.0 / 1.9, 7.0 / 1.9, 12.0 / 1.9];
 
-/// What grows at a world's gate: the climber of its woods it is; how much of it, 0 to 1.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// What grows at a world's gate: the climber of its woods it is, its colours and its year; how much of it, 0 to 1.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Creep {
     pub its: Climber,
+    pub season: Season,
     pub much: f64,
 }
 /// Where: the ground, how high the gate's middle is, its DHD's ground; how far out its splash goes and how wide its head is, m.
@@ -303,7 +310,7 @@ impl Growing<'_> {
                 self.cards.push(card);
             }
         }
-        self.stems.push(Stem { pts, hung, girth: 0.35 * self.girth });
+        self.stems.push(Stem { pts, hung, girth: 0.5 * self.girth });
     }
     /// All of it, as its world's habit has it: what climbs and what creeps at each foot of the gate, under its opening, at the DHD, from the spots
     /// it spread from; then what hangs from high up.
@@ -488,21 +495,23 @@ impl Growing<'_> {
         self.flats.retain(|_| is.next().unwrap_or(false));
     }
     /// Laid as corners at a level: its mats, each a square alone from afar; its loose cards fewer and bigger the farther it is seen from; its stems the
-    /// thickest alone, near.
+    /// thickest alone, near; what hangs with its stem at every level (without it its leaves hung in the air before the ring).
     fn laid(&self, c: &Climber, cols: &([V3; 2], V3), level: usize) -> Mesh {
         let mut m = Mesh { out: Vec::new() };
         let seen = [lerp(0.5, 0.9, self.lush), 0.9, 9.0][level];
         // (Under a heap of leaves few of them show.)
         let every = 1 + (3.0 * self.lush) as usize;
-        for s in self.stems.iter().filter(|s| s.girth > seen * self.girth).step_by(every).chain(self.stems.iter().filter(|s| level == 0 && s.hung.is_some())) {
+        for s in self.stems.iter().filter(|s| s.hung.is_none() && s.girth > seen * self.girth).step_by(every).chain(self.stems.iter().filter(|s| s.hung.is_some())) {
+            // (What hangs is young, greener and paler than what climbs: dark as old wood, no one saw it before a wood.)
+            let (thins, col) = if s.hung.is_some() { (0.7, stem_of(c, cols, 0.7)) } else { (0.35, stem_of(c, cols, 0.35)) };
             let step = 5 + 3 * level;
             let mut pts: Vec<V3> = s.pts.iter().step_by(step).copied().collect();
             if let (false, Some(end)) = ((s.pts.len() - 1).is_multiple_of(step), s.pts.last()) {
                 pts.push(*end);
             }
             let n = (pts.len() - 1).max(1) as f64;
-            let radii: Vec<f64> = (0..pts.len()).map(|i| s.girth * lerp(1.0, 0.35, i as f64 / n)).collect();
-            rope(&mut m, &Rope { pts: &pts, radii: &radii, sides: 3, flat: 1.0, twist: 0.0, aside: None }, c.wood, mat::ROPE + 0.449);
+            let radii: Vec<f64> = (0..pts.len()).map(|i| (s.girth * lerp(1.0, thins, i as f64 / n)).max(SEEN[level])).collect();
+            rope(&mut m, &Rope { pts: &pts, radii: &radii, sides: 3, flat: 1.0, twist: 0.0, aside: None }, col, mat::ROPE + 0.449);
         }
         leaves(&mut m, (&self.flats, &self.cards), c, cols, level);
         m
@@ -517,6 +526,7 @@ fn leaves(m: &mut Mesh, (flats, cards): (&[Flat], &[Card]), c: &Climber, (cols, 
     };
     let (each, bigger) = [(1, 1.0), (4, 1.5), (9, 2.0)][level];
     // (Its kinds of leaves as they are painted on a mat: a big one's as a heart's, a rosette's as an oval.)
+    let stuff = if c.falls { mat::CREEPER_FALLS } else { mat::CREEPER } + 0.449;
     let row = 2.5 * ([0.0, 1.0, 2.0, 1.0, 2.0][c.leaf as usize] - 2.0);
     let squares: &[[usize; 4]] = if level == 0 { &[[0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 7, 6], [4, 5, 8, 7]] } else { &[[0, 2, 8, 6]] };
     for f in flats {
@@ -525,18 +535,21 @@ fn leaves(m: &mut Mesh, (flats, cards): (&[Flat], &[Card]), c: &Climber, (cols, 
         if level == 1 {
             // (Its four corners about its middle.)
             for k in [[0, 2, 4], [2, 8, 4], [8, 6, 4], [6, 0, 4]] {
-                m.tri(k.map(|k| f.at[k].0), k.map(uv), col, mat::CREEPER + 0.449, k.map(|k| f.at[k].1));
+                m.tri(k.map(|k| f.at[k].0), k.map(uv), col, stuff, k.map(|k| f.at[k].1));
             }
             continue;
         }
         for k in squares {
-            m.quad(k.map(|k| f.at[k].0), k.map(uv), col, mat::CREEPER + 0.449, k.map(|k| f.at[k].1));
+            m.quad(k.map(|k| f.at[k].0), k.map(uv), col, stuff, k.map(|k| f.at[k].1));
         }
     }
-    for q in cards.iter().step_by(each) {
+    // (What hangs keeps more of its own: a few alone were no shoot.)
+    let hangs = [(1, 1.0), (2, 1.2), (3, 1.5)][level];
+    let loose = cards.iter().filter(|q| q.hung.is_none()).step_by(each).map(|q| (q, bigger));
+    for (q, bigger) in loose.chain(cards.iter().filter(|q| q.hung.is_some()).step_by(hangs.0).map(|q| (q, hangs.1))) {
         let col = of(q.tone, q.light, q.young);
         let (long, from) = (q.long * bigger, m.out.len());
-        card(m, [q.a, add(q.a, mul(q.to, long))], HALF * long, q.face, col, mat::CREEPER + 0.449, |_| unit(add(q.face, [0.0, 0.3, 0.0])));
+        card(m, [q.a, add(q.a, mul(q.to, long))], HALF * long, q.face, col, stuff, |_| unit(add(q.face, [0.0, 0.3, 0.0])));
         for corner in m.out[from..].chunks_exact_mut(STRIDE) {
             corner[10] += 2.0 * f64::from(c.leaf as u8);
         }
@@ -545,6 +558,10 @@ fn leaves(m: &mut Mesh, (flats, cards): (&[Flat], &[Card]), c: &Climber, (cols, 
 /// The half-width a mat may have nearest to one wanted, its leaves so long.
 fn half_of(long: f64, want: f64) -> f64 {
     LOTS.map(|n| n * long).into_iter().min_by(|a, b| (a / want).max(want / a).total_cmp(&(b / want).max(want / b))).unwrap_or(want).clamp(0.15, 0.6)
+}
+/// Its stems' colour: its wood's, so much of its leaves' own in it.
+fn stem_of(its: &Climber, (cols, _): &([V3; 2], V3), green: f64) -> V3 {
+    std::array::from_fn(|k| (1.0 - green) * its.wood[k] + green * cols[0][k])
 }
 /// How many leaves are painted on a mat so wide, as its place tells it.
 fn lot_of(half: f64, long: f64) -> f64 {
@@ -607,19 +624,22 @@ fn spared(p: V3, at: &Where<'_>) -> f64 {
     (-0.012 - p[2]).max(r - wide).max(p[2] - long)
 }
 
-/// A world's plant at its gate, as its numbers grow it: whole; and as the gate's first opening leaves it.
-pub fn crept(seed: u32, c: &Creep, at: &Where<'_>) -> [Made; 2] {
+/// A world's plant at its gate, as its numbers grow it: whole; and as the gate's first opening leaves it; where it is
+/// on the metal, whole.
+pub fn crept(seed: u32, c: &Creep, at: &Where<'_>) -> ([Made; 2], Traces) {
     let dhd = crate::dhd::told::place_at(at.dhd);
     let s = Stood { land: at.land, gate: at.gate, dhd };
     let h = Habit::of(seed, clamp(c.much), &dhd);
     let [long, leaf] = long_of(&c.its, h.leaf);
     let mut g = Growing { s, h, lush: lush(clamp(c.much)), much: clamp(c.much), young: 0.0, big: long, r: Stream::new(seed, GROWN), leaf, girth: c.its.girth.clamp(0.009, 0.02), stems: Vec::new(), cards: Vec::new(), flats: Vec::new(), lie: Default::default(), held: Default::default(), perches: Vec::new() };
     g.all(clamp(c.much));
-    let cols = crate::pigment::crept(c.its.cols, &mut Stream::new(seed, COLOURS));
+    let cols = (c.season.cols, c.season.shoot);
     let whole: [Mesh; 3] = std::array::from_fn(|level| g.laid(&c.its, &cols, level));
+    let leaves = g.cards.iter().map(|k| (k.a, 0.3 * k.long * k.long)).chain(g.flats.iter().map(|f| (f.at[4].0, 0.4 * dot(sub(f.at[8].0, f.at[0].0), sub(f.at[8].0, f.at[0].0)))));
+    let on = traces::traces(leaves, at.gate, [dhd.x, at.dhd, dhd.z]);
     g.cleared(at);
     let left: [Mesh; 3] = std::array::from_fn(|level| cut(&g.laid(&c.its, &cols, level), |p| spared(p, at)));
-    [whole, left].map(|levels| made(levels, c.its.wood))
+    ([whole, left].map(|levels| made(levels, c.its.wood)), on)
 }
 fn made([full, mid, far]: [Mesh; 3], bark: V3) -> Made {
     let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
@@ -647,7 +667,7 @@ mod tests {
             cols: [[0.2, 0.35, 0.12], [0.12, 0.25, 0.08]], wood: [0.4, 0.33, 0.27],
         };
         let land = Land { high: vec![0.0; Land::SIZE[0] * Land::SIZE[1]] };
-        crept(seed, &Creep { its, much }, &Where { land: &land, gate: 2.135, dhd: 0.0, splash: [6.0, 2.3] })
+        crept(seed, &Creep { its, season: Season::of(seed, &its, None), much }, &Where { land: &land, gate: 2.135, dhd: 0.0, splash: [6.0, 2.3] }).0
     }
     fn corners(m: &Made) -> impl Iterator<Item = V3> {
         m.tree.full.chunks_exact(STRIDE).map(|c| [f64::from(c[0]), f64::from(c[1]), f64::from(c[2])])
@@ -665,6 +685,24 @@ mod tests {
         });
         assert!(tops[0] > 0.3 && tops[0] < tops[1] && tops[1] < tops[2] && tops[2] > 4.0, "{tops:?}");
         assert!(grown(3, 0.6)[0].tree.full == grown(3, 0.6)[0].tree.full && grown(3, 0.6)[0].tree.full != grown(4, 0.6)[0].tree.full);
+    }
+    /// Whatever hangs before the ring hangs by a stem one sees, from near, from some way off and from afar.
+    #[test]
+    fn what_hangs_has_its_stem_from_afar_too() {
+        let mut seen = [0; 3];
+        for [whole, _] in (0..16).flat_map(|seed| [0.4, 0.8].map(|much| grown(seed, much))) {
+            let m = &whole.tree;
+            for (level, all) in [&m.full, &m.mid, &m.far].into_iter().enumerate() {
+                let of = |rope: bool| all.chunks_exact(STRIDE).filter(move |c| ((c[9] - mat::ROPE as f32).abs() < 0.5) == rope).map(|c| [f64::from(c[0]), f64::from(c[1]), f64::from(c[2])]);
+                let ropes: Vec<V3> = of(true).filter(|p| p[2].abs() > 0.2).collect();
+                for p in of(false).filter(|p| p[2] > 0.2 && p[1] > 2.2 && length([p[0], p[1] - 2.135]) < 2.2) {
+                    seen[level] += 1;
+                    assert!(ropes.iter().any(|r| length([r[0] - p[0], r[2] - p[2]]) < 0.7 && r[1] > p[1] - 0.7), "level {level}: {p:?} hangs from nothing");
+                }
+            }
+        }
+        println!("corners of what hangs in the ring, by level: {seen:?}");
+        assert!(seen.iter().all(|n| *n > 30), "{seen:?}");
     }
     /// Once the gate has opened nothing of it is left at the horizon nor in the splash's way, on any world; whole, some was.
     #[test]

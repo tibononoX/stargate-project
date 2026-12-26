@@ -32,7 +32,9 @@ fn main_() {
   thingUp_ = normalize(fr.u_middle + stepIn(e));
   var kind_: i32 = -1;
   // (What lies there: none where none would be in full woods, before its land is read; which, once it is known how its trees stand: thingPlaces.ts.)
-  if (fr.u_what > 0 && !stoneMay_(site_ || ringed_(mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0) >= 0 || creepAt_(q), drawOf(h, 12u), !site_, q, thingUp_)) {
+  // (What creeps there is told of each cell first, whatever else may lie in it: `creepsHere_` reads it. Asked last, after an `||`, it was the cell before's.)
+  let creeps: bool = creepAt_(q);
+  if (fr.u_what > 0 && !stoneMay_(site_ || ringed_(mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0) >= 0 || creeps, drawOf(h, 12u), !site_, q, thingUp_)) {
     return;
   }
   // (What lies there, on the finest land's triangle under it, the one walked on: its three corners, how much of each. A tree: its own place alone.)
@@ -126,6 +128,7 @@ fn main_() {
   let summer_: f32 = map0.y + lapse * (map0.x + fr.u_land.x) + k.x - lapse * y;
   let sr: vec2f = shiftedBy(summer_, map0.z, shape0.x, shape0.y, shape0.z, sunny);
   let warm: f32 = sr.x - k.x;
+  winterHere_ = select(100.0, warm - k.x, wintry_());
   var wets: f32 = sr.y / max(0.02, 0.02 * warm + k.y);
   let growing: f32 = growingWarmth(warm, k.x);
   let field: f32 = choiceAt(q, 0.0) + farField(d, 0.0);
@@ -174,7 +177,9 @@ fn main_() {
   let over: f32 = steepOver(dot(n, d), y);
   // (A savanna's trees off its fires' patches; a desert's cacti where its world has them: cover.ts CACTI, FIRE, forms.ts. land.ts woodedAt: the same.)
   let burntTrees: f32 = 0.4 * cw31_;
-  var share: f32 = (1.0 * cw3_ + 1.0 * cw4_ + 0.25 * cw7_ + 1.0 * cw8_ + 0.1 * cw16_ + 1.0 * cw20_ + 0.35 * cw21_ + 0.02 * cw22_ + 1.0 * cw23_ + 0.5 * cw24_ + 0.7 * cw25_ + 0.12 * cw26_ + 1.0 * cw27_ + 0.6 * cw29_ + 0.4 * cw31_ - cw7_ * 0.25 * (1.0 - unburnt_(lookAt_(35, LOOK35_, q, 2091))) + select(0.0, 0.25 * cw9_, (world_.forms_ & 32) != 0) - cw16_ * 0.1 * isBare() + cw19_ * 0.12 * smoothstep(5.0, 8.0, warm) - cw24_ * 0.5 * (1.0 - wetTrees(24, wetLow_)) - cw25_ * 0.7 * (1.0 - wetTrees(25, wetLow_)) - cw20_ * 0.5 * gumsBy(wets)) * (1.0 - smoothstep(-0.01, 0.01, over)) * mix(0.2, 1.0, grown);
+  // (Past the trees' limit, some 6.4 °C of growing season, no beach and no bog has one either.)
+  let polar_: f32 = select(0.0, 1.0 - smoothstep(5.4, 7.4, growing), wintry_());
+  var share: f32 = (1.0 * cw3_ + 1.0 * cw4_ + 0.25 * cw7_ + 1.0 * cw8_ + 0.1 * cw16_ + 1.0 * cw20_ + 0.35 * cw21_ + 0.02 * cw22_ + 1.0 * cw23_ + 0.5 * cw24_ + 0.7 * cw25_ + 0.12 * cw26_ + 1.0 * cw27_ + 0.6 * cw29_ + 0.4 * cw31_ - cw7_ * 0.25 * (1.0 - unburnt_(lookAt_(35, LOOK35_, q, 2091))) + select(0.0, 0.25 * cw9_ * columnKept_(winterHere_), (world_.forms_ & 32) != 0) - cw16_ * 0.1 * max(isBare(), polar_) - cw26_ * 0.12 * polar_ + cw19_ * 0.12 * smoothstep(5.0, 8.0, warm) - cw24_ * 0.5 * (1.0 - wetTrees(24, wetLow_)) - cw25_ * 0.7 * (1.0 - wetTrees(25, wetLow_)) - cw20_ * 0.5 * gumsBy(wets)) * (1.0 - smoothstep(-0.01, 0.01, over)) * mix(0.2, 1.0, grown);
   // (On lava and ash none where no wood would stand, nor where nothing grows; by hot springs dead ones alone: land.ts woodedAt.)
   share += (burntAsh_ * 0.12 * min(1.0 - isBare(), grown) - burntTrees * max(isBare(), 1.0 - grown)) * (1.0 - smoothstep(-0.01, 0.01, over)) * mix(0.2, 1.0, grown);
   let spring_: bool = fireField_ > -14.0;
@@ -337,6 +342,7 @@ fn main_() {
         t4_ = 0.0;
       }
       low_ = wetKind(top, select(wetLow_, seaOver_, tide_), f32((h3 >> 8u) & 255u) / 256.0, water0.y <= 0.0, warm - k.x > 18.0, t4_);
+      low_ = kneesIn_(low_, top, wetLow_, f32((h3 >> 8u) & 255u) / 256.0);
       if (low_ < 0) {
         return;
       }
@@ -409,7 +415,7 @@ fn main_() {
     // (Between the heaps, the small cells' too, 0.4 to 1.7 m, most of them small: under 0.6 m they were crumbs on bare snow.)
     let footed_: f32 = smoothstep(0.0, 0.35, stoneNears_);
     let least_: f32 = select(0.0, footed_ * mix(0.09, 0.57, nth_ * nth_), stoneLand_ == 3 && fr.u_what == 2);
-    let size_: f32 = clamp(max(least_, sizeIn(kind_, select(nth_, mix(nth_, 1.0 - fewer_ * fewer_, footed_), stoneLand_ == 3), grows)), 0.0, 1.0);
+    let size_: f32 = bushHeld_(kind_, clamp(max(least_, sizeIn(kind_, select(nth_, mix(nth_, 1.0 - fewer_ * fewer_, footed_), stoneLand_ == 3), grows)), 0.0, 1.0), sr.x);
     // (Which of its world's rocks or stones it is: as it broke, or worn round; thingPlaces.ts brokenAt, formOf.)
     if (!isStone_(kind_) && (kind_ == 1 || kind_ == 11)) {
       let broken: f32 = min(0.92, 0.12 + 0.55 * (1.0 - smoothstep(0.0, 9.0, warm)) + 0.2 * (1.0 - smoothstep(0.15, 0.5, wets)) + 0.3 * rock + 0.35 * smoothstep(0.2, 0.6, steep.y));
@@ -526,7 +532,7 @@ fn main_() {
     let r: f32 = (u - cloud) / (1.0 - cloud);
     var t32_: u32;
     if (top == 7) {
-      t32_ = savannaOf(u, wets);
+      t32_ = savannaOf(u, wets, winterHere_);
     } else {
       var t31_: u32;
       if (top == 9) {
@@ -538,7 +544,7 @@ fn main_() {
         } else {
           var t29_: u32;
           if (top == 16) {
-            t29_ = select(5u, 15u, u < smoothstep(17.0, 20.0, warm));
+            t29_ = select(5u, 15u, u < smoothstep(17.0, 20.0, warm) * smoothstep(2.0, 6.0, winterHere_));
           } else {
             var t28_: u32;
             if (top == 19) {
@@ -550,7 +556,7 @@ fn main_() {
               } else {
                 var t26_: u32;
                 if (top == 21) {
-                  t26_ = mediterraneanOf(u, shape0.x, shape0.y, y - fr.u_land.x);
+                  t26_ = mediterraneanOf(u, shape0.x, shape0.y, y - fr.u_land.x, winterHere_);
                 } else {
                   var t25_: u32;
                   if (top == 22) {
@@ -558,7 +564,7 @@ fn main_() {
                   } else {
                     var t24_: u32;
                     if (top == 23) {
-                      t24_ = select(select(26u, 0u, u < 0.9), 25u, u < 0.4);
+                      t24_ = rainforestOf(u, winterHere_);
                     } else {
                       var t23_: u32;
                       if (top == 30 || top == 31) {
@@ -574,7 +580,7 @@ fn main_() {
                           } else {
                             var t20_: u32;
                             if (r < firs) {
-                              t20_ = coniferOf(r / firs, warm, wets, grown);
+                              t20_ = coniferOf(r / firs, warm, wets, grown, shape0.y);
                             } else {
                               t20_ = broadleafOf((r - firs) / (1.0 - firs), warm, share);
                             }
@@ -605,7 +611,7 @@ fn main_() {
     let k: i32 = i32(t32_);
     let does: vec4f = world_.treeOwn_[k];
     if (n < 2) {
-      let worth: f32 = select(select(select(f32(1 - n), does.y, stage == 2), does.z, stage == 0), -1.0, byteOf(aside, 4) >= does.w);
+      let worth: f32 = select(select(select(f32(1 - n), does.y, stage == 2), does.z, stage == 0), -1.0, byteOf(aside, 4) >= fract(0.5 * does.w) * 2.0);
       if (worth > most_) {
         most_ = worth;
         roofKind = k;
@@ -674,7 +680,10 @@ fn main_() {
   }
   // (Whose groups it is drawn in, far off; by the equator, either half's seasons by its own chance.)
   let groves: u32 = select(select(select(select(select(select(select(select(0u, 5u, top == 21), 4u, top == 20), 3u, top == 8), 2u, top == 7), 1u, top == 4), 3u, wet_), 1u, heath_ || rainforest_ || (wet_ && (kind < 13 || kind == 27))), 3u, kind >= 13 && kind < 20);
-  o = vec4u(at.x | (at.y << 16u), bitcast<u32>(y), (((min(127u, u32(floor(size / 0.01 + 0.5))) | ((u32(kind) * 7u + age) << 7u)) | (groves << 16u)) | (south << 19u)) | else_, (((1u | lower) | (climbOf(da, d) << 8u)) | (climbOf(db, d) << 16u)) | (u32(255.0 * min(1.0, wood * share) + 0.5) << 24u));
+  // (Its snow in four bits: two of their own, the two lowest of its wood's thickness.)
+  let snow_: u32 = snowTold_(warm + 1.5 * (field - 2.0 * farField(d, 0.0)), k.x, drawOf(at.x | (at.y << 16u), 1u));
+  let round_: u32 = u32(255.0 * min(1.0, wood * share) + 0.5);
+  o = vec4u(at.x | (at.y << 16u), bitcast<u32>(y), (((min(127u, u32(floor(size / 0.01 + 0.5))) | ((u32(kind) * 7u + age) << 7u)) | (groves << 16u)) | (south << 19u)) | else_, (((1u | lower) | (u32(3.0 * treeCold_(kind) + 0.5) << 4u) | ((snow_ >> 2u) << 6u) | (climbOf(da, d) << 8u)) | (climbOf(db, d) << 16u)) | (select(round_, (round_ & 252u) | (snow_ & 3u), wintry_()) << 24u));
 }
 
 var<private> o: vec4u;

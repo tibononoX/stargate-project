@@ -8,7 +8,7 @@ use overview::read::plans::{INDEX, hands, phases, plans, stated};
 use overview::read::record::{At, Followed, Said, ended, said, stepped};
 use overview::read::sessions::{bare, slug};
 use overview::read::told::{self, told};
-use overview::read::turns::{self, AT_ONCE, Done, GATHER_MS, MERGES, Mode, PASSED_MS, Ticket, plain, queue, starts};
+use overview::read::turns::{self, AT_ONCE, Done, MERGES, Mode, PASSED_MS, Ticket, plain, queue, starts};
 use overview::read::written::names;
 use serde_json::{Value, json};
 
@@ -57,8 +57,7 @@ fn the_line_is_in_the_order_it_is_to_start() {
     let timing = Ticket { timing: true, ..ticket("c", "load", 3) };
     let all = [running, ticket("b", "main", 2), timing, ticket("d", "plants", 4)];
     let ids = |now| queue(&all, now, Mode::Slow).into_iter().map(|t| t.id).collect::<Vec<_>>();
-    assert_eq!(ids(10), ["d", "b", "c"]);
-    assert_eq!(ids(3 + GATHER_MS), ["c", "d", "b"]);
+    assert_eq!(ids(10), ["c", "d", "b"]);
     // Beside a timing nothing starts: the next one follows it, whoever asked before.
     let timed = [Ticket { timing: true, started: Some(1), ..ticket("a", "main", 1) }, ticket("b", "other", 2), Ticket { timing: true, ..ticket("c", "load", 3) }];
     assert_eq!(queue(&timed, 10, Mode::Slow).into_iter().map(|t| t.id).collect::<Vec<_>>(), ["c", "b"]);
@@ -75,8 +74,7 @@ fn pictures_are_spread_and_the_overview_s_merge_goes_first() {
     assert_eq!(ids(&all, 2 + PASSED_MS), ["b", "c"]);
     all.push(Ticket { timing: true, ..ticket("d", "load", 4) });
     all.push(Ticket { first: true, ..ticket("z", MERGES, 9) });
-    assert_eq!(ids(&all, 10), ["z", "c", "b", "d"]);
-    assert_eq!(ids(&all, 4 + GATHER_MS), ["z", "d", "b", "c"]);
+    assert_eq!(ids(&all, 10), ["z", "d", "c", "b"]);
 }
 
 /// A timing that waits for open copies holds back only the opening of one more, as in scripts/turn.test.mjs.
@@ -90,12 +88,14 @@ fn a_timing_waits_for_the_open_copies_and_the_others_go_on() {
         f.write(&format!("{id}.ticket"), &t.to_string());
     };
     let ids = || turns::Reading::default().read(&f.0, now).next.into_iter().map(|t| t.id).collect::<Vec<_>>();
-    write("load", json!({"timing": true, "copies": ["editor"], "asked": now - GATHER_MS}));
+    write("load", json!({"timing": true, "copies": ["editor"], "asked": now - 9}));
     write("open", json!({"kind": "open", "asked": now - 5}));
     write("tests", json!({"kind": "tests"}));
     assert_eq!(ids(), ["tests", "load", "open"]);
-    write("load", json!({"timing": true, "asked": now - GATHER_MS}));
+    // (One that holds a turn is waited for as any job is.)
+    write("editor", json!({"kind": "open", "asked": now - 20, "started": now - 20}));
     assert_eq!(ids(), ["load", "tests", "open"]);
+    write("load", json!({"timing": true, "asked": now - 9}));
     // The owner's own game goes before them all.
     write("play", json!({"timing": true, "play": true, "first": true, "asked": now}));
     assert_eq!(ids(), ["play", "load", "tests", "open"]);
@@ -106,7 +106,6 @@ fn a_timing_waits_for_the_open_copies_and_the_others_go_on() {
 fn the_rules_of_the_turns_are_the_scripts_own() {
     let script = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/turn.mjs")).expect("scripts/turn.mjs");
     assert!(script.contains(&format!("export const AT_ONCE = {AT_ONCE};")));
-    assert!(script.contains(&format!("export const GATHER_MS = {} * 60_000;", GATHER_MS / 60_000)));
     assert!(script.contains(&format!("export const PASSED_MS = {} * 60_000;", PASSED_MS / 60_000)));
     assert!(script.contains(&format!("export const SOON_MS = {} * 60_000;", turns::SOON_MS / 60_000)));
     assert!(script.contains(&format!("const FIRST = ['{MERGES}'")));
@@ -680,8 +679,10 @@ fn what_is_asked_for_is_said_at_the_next_look() {
         issues: file("issues"),
         pasted: file("pasted"),
         runs: file("runs.jsonl"),
+        web: file("web"),
         app: file("app"),
         records: file("records"),
+        own: true,
     };
     let (mut reader, now) = (Reader::default(), overview::clock::now());
     assert!(reader.look(&place, now).is_some_and(|v| v.runs.is_none()), "nobody asks for the runs");

@@ -11,6 +11,8 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 - `draw/src/gate_waves.rs`
 - `draw/shaders/gate.wgsl`
 - `draw/shaders/metal.wgsl`
+- `draw/shaders/worn.wgsl`
+- `draw/src/worn.rs`
 - `draw/shaders/pass/gate_corners.wgsl`
 - `draw/shaders/pass/gate.wgsl`
 - `draw/shaders/pass/gateLines_corners.wgsl`
@@ -18,16 +20,17 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 - `draw/shaders/pass/gateshade_corners.wgsl`
 - `desk/src/gated.rs`
 - `desk/src/stands.rs`
+- `desk/src/weathered.rs`
 - `forms/src/gate/told.rs`
 - `forms/src/gate/told/stone.rs`
 - `forms/src/gate/told/lamps.rs`
-- `forms/tests/gate_told.rs`
 - `world/src/moment/gate_foot.rs`
+- `world/src/moment/gate_worn.rs`
 - `world/tests/gate_foot.rs`
 
-**Door**: `draw::gate`: `Gate` (`put`, `tell`, `count`), `Told` (`put`: a uniform laid by today's name), `Piece`, `Cuts`, `BLOCK`, `DRAWN`; `Scene::gate_cast` (its shadow into the sun's near map, or another sun's), `gate_light` (its light's block written), `small_lamps` (the list of [the small lamps](the-light-that-falls.md), in the same block), `torch_light` (the block `Torch_` written: his flashlight or the jumper's headlight, `desk/src/torch.rs`), `gate_put` (its pieces, room for its block, the waves its water throws, `gate_waves`: a scene has none till then, and its programs draw nothing), `gate_has`, `gate_told`, `lips_told` (the lips of soil round the rocks near the eye, `Mounds_`: [a world flown over](a-world-flown-over.md)). `desk::gated`: `Gated` (`new`, `of_seed`, `beat`, `doing`, `dial`: how many of its chevrons are locked and how long it stays open, for [the jumper's displays](the-jumpers-hud-displays.md), `foot`, `hand`: its DHD used by hand; `triangles`), `Doing`, `Seen`, `BALL`; `desk::stands`: `Flown::gate_beat` (whether it is here and in the view, how it is seen; its DHD with it). `forms::gate::told`: `draws` and `told` (the same, each draw given to a `Sink` as it comes, in a `Room` kept; `Table`) (`Now`, `Light`, `Foot`, `Counts`, `Count`, `Draw`, `Program`, `Piece`), `Lamps`, `lit_sectors`, `CHEVRON_SECTORS`, `slid_of`, `swung_of`, `light_on`, `centre_of`, `centre_for`, `Footing`, `reflects`, `seen_grey`, `LINES`, `GLASS`, `stone` (`STONES`, `PATCHES`, `WORN`, `NUMBERS`, `palette`, `shades`). `world::moment::gate_foot`: `GateFoot` (`new`, `foot`, `high_at`: the land's height at a place of the gate's chart), `foot_of`, `tones_of`, `north_of`, `GROWS`, `LEGS`.
+**Door**: `draw::gate`: `Gate` (`put`, `tell`, `count`), `Told` (`put`: a uniform laid by today's name), `Piece`, `Cuts`, `BLOCK`, `DRAWN`; `Scene::gate_cast` (its shadow into the sun's near map, or another sun's), `gate_light` (its light's block written), `small_lamps` (the list of [the small lamps](the-light-that-falls.md), in the same block), `torch_light` (the block `Torch_` written: his flashlight or the jumper's headlight, `desk/src/torch.rs`), `gate_put` (its pieces, room for its block, the waves its water throws, `gate_waves`: a scene has none till then, and its programs draw nothing), `gate_has`, `gate_told`, `lips_told` (the lips of soil round the rocks near the eye, `Mounds_`: [a world flown over](a-world-flown-over.md)). `desk::gated`: `Gated` (`new`, `of_seed`, `beat`, `doing`, `dial`: how many of its chevrons are locked and how long it stays open, for [the jumper's displays](the-jumpers-hud-displays.md), `foot`, `hand`: its DHD used by hand; `triangles`), `Doing`, `Seen`, `BALL`; `world::moment::gate_foot`: `GateFoot` (`high_at`, `high_under`: how high the land is drawn at a place, by the chart or by its way). `desk::stands`: `Flown::gate_beat` (whether it is here and in the view, how it is seen; its DHD with it). `forms::gate::told`: `draws` and `told` (the same, each draw given to a `Sink` as it comes, in a `Room` kept; `Table`) (`Now`, `Light`, `Foot`, `Counts`, `Count`, `Draw`, `Program`, `Piece`), `Lamps`, `lit_sectors`, `CHEVRON_SECTORS`, `slid_of`, `swung_of`, `light_on`, `centre_of`, `centre_for`, `Footing`, `reflects`, `seen_grey`, `LINES`, `GLASS`, `stone` (`STONES`, `PATCHES`, `WORN`, `NUMBERS`, `palette`, `shades`). `world::moment::gate_foot`: `GateFoot` (`new`, `foot`, `high_at`: the land's height at a place of the gate's chart), `foot_of`, `tones_of`, `north_of`, `GROWS`, `LEGS`.
 
-Door sum: `1c7b58a2`
+Door sum: `f54c342c`
 
 ## In and out
 
@@ -45,6 +48,8 @@ In: the gate's four pieces ([made](the-gate-made.md)); what it does now (`Doing`
 
 **Its foot is its ground's** (`world::moment::gate_foot`, today's `groundAtGate`): the colour the land draws for its covers at the gate, how high the land is under its legs, and what its years laid on it (moss and lichens where anything lives, varnish in deserts), read once from its land; the colours follow the season each frame. `GateFoot::along` gives the ground's height at so many places along the plane of its water (`WATER`: how far that goes), read once with the rest and kept in `Gated::along`: where [the water](through-the-water.md) thins out into the ground.
 
+**Its place's wear** (`worn.wgsl` `wornOn_`; the owner, 2026-12-26: [the plan's page](../../../docs/rust-plan/22-how-plants-look/10-the-gate-s-wear.md)): a green film and moss, dust or sand, rime, snow, over all of it and its DHD, over what its ground lays at its foot. How much of each and in what colours is `world::moment::gate_worn` `lain`, by its covers, its warmth and its season, each frame; where its plant's leaves are, by thirty-two parts of the way round, `Traces` of [what creeps at it](what-creeps-at-a-gate.md): one block for the gate, its lines and the DHD (`wrn`, `draw::worn`), told by `desk/src/weathered.rs`. Its patches turn with its ring; its signs take less, its chevrons' glass less still and next to none while lit; what is covered is dull.
+
 **Its shadow** is its own pieces drawn into the sun's near map, their depth alone, each time that map is drawn again (`gateshade`, `Scene::gate_cast`, after the trees and the rocks): where today's lays one mesh of all its triangles there (`glTrial.ts` `built`), never turned; here its ring casts as it is turned and its top chevron as it has slid.
 
 **Left out when unseen**: on another world, on a chart that is not its own, or with its ball (today's `STONES`, 9.5 m round it and its DHD) out of the view, nothing of it is drawn; out of the view alone, it still casts its shadow.
@@ -55,10 +60,9 @@ Another gate's ring: `Gated::new` with its address and point of origin. Another 
 
 ## What must hold
 
-- What it is told is what today's tells: 60 drawings (ring turned, chevron locking, lamps, eyes before, behind, beside and past 90 m, lights, footings), 2,632 draw calls, 45,528 uniforms, to the bit: `the_card_is_told_what_today_s_is`.
-- Its foot's colours are today's: 376 feet on 8 worlds to the bit from today's inputs, and the world's own inputs at 8 gates to the bit, the height under its legs within 0.2 mm (world 66 apart: today's headless run reads its land 320 m off, and its seven outputs are not compared): `the_ground_at_a_gate_s_foot_is_today_s`, `a_world_reads_its_own_gate_s_foot`.
+- Its legs as the ground's shader has them are the ring's own: `the_ground_meets_the_gate_s_legs_by_their_own_outline` (forms' `gate.rs`).
+- Its foot is its own ground, on eight worlds: the height under its legs is the ground's along its water, its covers whole, its colours light it gives back in every season: `a_gate_s_foot_is_its_own_ground`.
 - A frame with it asks for no memory: the draw list is told in a room kept from one frame to the next (`told::Room`), each draw laid as it comes: `a_beat_of_a_whole_world_asks_for_no_memory`.
-- With it in the frame, the ten views of worlds still match today's: `whole_worlds_are_drawn_as_today`.
 
 ## Why so
 
@@ -68,7 +72,7 @@ One block and numbered instances, not thirty small blocks: one write a frame, ei
 
 ## Cost
 
-Some 75,000 triangles and, near, some 33,000 lines; eight draws.
+Some 75,000 triangles and, near, some 33,000 lines; eight draws. Its place's wear: some 0.1 ms, 0.3 at the most (2026-12-26, 2560 x 1440, the gate filling the view or 12 m off).
 
 ## State
 

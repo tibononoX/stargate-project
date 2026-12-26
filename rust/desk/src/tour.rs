@@ -16,6 +16,7 @@ const BEAT: f64 = 1.0 / 60.0;
 pub fn level(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, [seconds, high, fast]: [f64; 3]) -> Result<String, String> {
     let r = f.over.radius();
     let flat = Chart::default().flat(f.at.up, r);
+    crate::shown::stands(card, scene);
     let mut ground = f.over.under.high;
     let mut said = String::new();
     for (name, fast, beats) in [("still", 0.0, 240), ("flying", fast, (seconds / BEAT) as usize)] {
@@ -58,6 +59,7 @@ pub fn flown(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, seconds
     let beats = (seconds / BEAT) as usize;
     let each = seen.map_or(usize::MAX, |(_, n)| (beats / n.max(1)).max(1));
     let (mut took, mut waits, mut most) = (Vec::with_capacity(beats), 0usize, 0usize);
+    crate::shown::stands(card, scene);
     for k in 0..beats {
         let t = k as f64 / beats as f64;
         // (Up for its first half, ahead at first and then level, then down again looking down.)
@@ -85,7 +87,11 @@ pub fn flown(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene, seconds
             println!("{name}: {:.1} km up, {left} pieces waiting", f.high() / 1000.0);
         }
     }
+    let waited = format!("pieces waited for in {waits} of them, {most} at most");
+    if !bench::counts() {
+        return Ok(format!("{beats} beats, {waited}; {}", bench::NOT));
+    }
     took.sort_by(f64::total_cmp);
     let at = |share: f64| took[((took.len() - 1) as f64 * share) as usize];
-    Ok(format!("{beats} beats on the processor: {:.2} ms, 99 % under {:.2}, the longest {:.2}; pieces waited for in {waits} of them, {most} at most", at(0.5), at(0.99), at(1.0)))
+    Ok(format!("{beats} beats on the processor: {:.2} ms, 99 % under {:.2}, the longest {:.2}; {waited}", at(0.5), at(0.99), at(1.0)))
 }

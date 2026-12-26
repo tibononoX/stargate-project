@@ -1,4 +1,4 @@
-//! uses: sway, bound, piece, afar, made/pass_afar_corners
+//! uses: sway, bound, piece, afar, made/pass_afar_corners, snowed
 
 const CORNERS_: array<vec2f, 6> = array<vec2f, 6>(vec2f(-1.0, -1.0), vec2f(1.0, -1.0), vec2f(-1.0, 1.0), vec2f(-1.0, 1.0), vec2f(1.0, -1.0), vec2f(1.0, 1.0));
 
@@ -18,7 +18,7 @@ fn corners(f: Far) -> Sided {
     let sways: vec3f = swayedFar_(a_place.xyz, own.z * a_place.w, suppleOf[f.which] * (1.0 - own.w), a_how.x);
     gl_Position = dr.u_see * vec4f(v_centre + v_p + vec3f(0.0, v_low, 0.0) + sways - fr.u_eyeAt, 1.0);
   }
-  return Sided(nearest(placed(gl_Position)), v_p, v_centre, v_low, v_how, v_radius, v_toward, v_gone, v_look_afar, v_year, v_squash, v_own, v_air_afar, v_shine_afar);
+  return Sided(nearest(placed(gl_Position)), v_p, v_centre, v_low, v_how, v_radius, v_toward, v_gone, v_look_afar, v_year, v_squash, v_own, v_air_afar, v_shine_afar, snowOnTree_(a_how.x, (i32(a_ground.w + 0.5) & 1) == 1));
 }
 var<private> gl_Position: vec4f;
 

@@ -15,7 +15,7 @@ use crate::numbers::covers::COVERS;
 use crate::sky::Colors;
 use crate::sky::light::{Lays, lays};
 use crate::sky::seasons::Now;
-use crate::worlds::{Ground, Placed, Squares};
+use crate::worlds::{Ground, Here, Placed, Squares};
 
 const N: usize = COVERS.len();
 /// Its legs stand so far to each side of its middle, m (today's `GATE_LEGS`).
@@ -67,6 +67,10 @@ pub struct Stands {
     pub north: f64,
     pub high: f64,
     pub lives: f64,
+    /// Its coldest season, °C.
+    pub winter: f64,
+    /// The ground there, for its warmth and its snow.
+    pub here: Here,
 }
 
 /// How far a world may bear what grows on stone: all of it from `LIVES` up.
@@ -146,17 +150,23 @@ impl GateFoot {
                 return None;
             }
             let shares = self.reader.covers(place, gate, 0.0).shares;
+            let here = self.reader.here(place, gate);
+            let winter = f64::from(here.summer) - 2.0 * f64::from(here.half);
             // (Its legs on the gate's own chart, whose x is its right.)
             let (chart, r) = (Chart::default(), place.globe.radius);
             let left = drawn(&mut self.reader, place, chart.way([-LEGS, 0.0], r), squares)?;
             let right = drawn(&mut self.reader, place, chart.way([LEGS, 0.0], r), squares)?;
-            self.stands = Some(Stands { shares, north: north_of(place), high: (left + right) / 2.0, lives: lives_of(place.mapped.facts.body.habitability) });
+            self.stands = Some(Stands { shares, north: north_of(place), high: (left + right) / 2.0, lives: lives_of(place.mapped.facts.body.habitability), winter, here });
         }
         self.stands
     }
     /// How high the land is drawn at a place of the gate's own chart (m east and south of it), once its squares are there.
     pub fn high_at(&mut self, place: &Placed, squares: &Squares, at: [f64; 2]) -> Option<f64> {
         drawn(&mut self.reader, place, Chart::default().way(at, place.globe.radius), squares)
+    }
+    /// The same at a way of its planet, wherever the eye's chart is.
+    pub fn high_under(&mut self, place: &Placed, squares: &Squares, way: V3) -> Option<f64> {
+        drawn(&mut self.reader, place, way, squares)
     }
     /// How high the land is drawn along the gate's water, `wide` m to each side of its middle: so many heights, evenly from its left to its right.
     pub fn along<const M: usize>(&mut self, place: &Placed, squares: &Squares, wide: f64) -> Option<[f32; M]> {

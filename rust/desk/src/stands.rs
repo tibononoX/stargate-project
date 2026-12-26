@@ -18,7 +18,10 @@ impl crate::flown::Flown {
     /// The gate this frame: told as it is seen where the chart is its own and the eye sees it (`sight.rs`), left out anywhere else and on any other world.
     pub(crate) fn gate_beat(&mut self, gated: &mut Option<Gated>, (card, pool): (&Card, &Pool), scene: &mut Scene, focal: f64) {
         let which = self.over.place().mapped.facts.which;
+        self.lava_beat();
         if which.body != world::other_world::Body::Gate {
+            // (No gate here: what is molten alone, as bright as the eye is open.)
+            self.lamps_told(card, scene, sim::gate_light::numbers(None, self.over.light.open()[1], &[]), false);
             return scene.gate_told(&card.queue, None, false);
         }
         if gated.is_none() {
@@ -53,6 +56,9 @@ impl crate::flown::Flown {
             let ground = gated.ground.get_or_insert_with(|| world::moment::gate_foot::GateFoot::new(&place));
             if let Some(foot) = ground.foot(&place, squares, f, &self.over.light.sky.colors) {
                 gated.foot = foot;
+                if let (Some(stands), true) = (ground.stands(&place, squares), in_view) {
+                    self.weathered((card, scene), (&stands, &foot, which.seed), &gated.creepers);
+                }
             }
             if gated.along.is_none() {
                 gated.along = ground.along(&place, squares, world::moment::gate_foot::WATER);

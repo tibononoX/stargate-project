@@ -11,12 +11,14 @@ A world's own creeping plant round its gate: over the ground, up the gate's oute
 - `forms/src/climbers/creep/habit.rs`
 - `forms/src/climbers/creep/stands.rs`
 - `forms/src/climbers/creep/patch.rs`
+- `forms/src/climbers/creep/season.rs`
+- `forms/src/climbers/creep/traces.rs`
 - `world/rules/creepPlaces.wgsl`
 - `desk/src/creepers.rs`
 
 **Door**: `forms::climbers::creep`: `Creep` (which climber, how much of it, 0 to 1), `Land` (`places`: where the ground is read), `Where`, `crept` (whole, and as the first opening leaves it), `much_of`; `patch::Patch`, `spread_of`; `world::numbers::creeping`: `creeping`, `patches`, `laid`, `KIND`; `World::creepers`; `creepsHere_`, `creepAt_`, `creepKept_`; `Forest::creep`; `--creepers=0.6` (`0.6,7`: as world 7 has it).
 
-Door sum: `3127e2c0`
+Door sum: `382a63ad`
 
 ## In and out
 
@@ -24,7 +26,7 @@ In: the world's seed, the climbers of its trees, its covers at the gate and how 
 
 ## How it is built
 
-**Its habit** (`habit.rs`), each world's: how much of it there is (`much_of`: a little under half have none; of the rest anything from a few leaves to all, the more the rarer), at which foot of the gate and from which side, how much climbs and how high, how much lies on the ground and how far it spreads, from none to three spots it came from (more where it is thick), the DHD by itself, what hangs, how the stems wander, its bare patches. **Its leaves** are as long as its kind's on the trees, times a draw of its world's: 6 to 28 cm. **Its colours** (`pigment::crept`) start from that climber's, in its star's pigment: greens from deep to fresh, golden, silvery or a wine's red now and then, its young shoots bronze, pale or bright.
+**Its habit** (`habit.rs`), each world's: how much of it there is (`much_of`: a little under half have none; of the rest anything from a few leaves to all, the more the rarer), at which foot of the gate and from which side, how much climbs and how high, how much lies on the ground and how far it spreads, from none to three spots it came from (more where it is thick), the DHD by itself, what hangs, how the stems wander, its bare patches. **Its leaves** are as long as its kind's on the trees, times a draw of its world's: 6 to 28 cm. **Its colours** (`pigment::crept`) start from that climber's, in its star's pigment: greens from deep to fresh, golden or silvery, its young shoots bronze, pale or bright, or now and then a wine's red; at the gate and over the ground by one rule. **Its year** (`season.rs`, 2026-12-26; the owner: "make sure all vegetation follows seasons WHEN appropriate"): one that sheds (`SHEDS`: a Virginia creeper's sort) is green in summer, crimson in autumn (a twiner gold), on the trees, the ground and the gate alike, its bare stems left in winter, and pale new leaves in spring; the evergreen ones keep their green.
 
 **One skin** (`stands.rs` `Stood`): how far a place is off the ground, the gate's stone and the DHD's legs and dish, rounded where they meet, and which way is out. A stem goes 7 cm a step along it, wavering, brought back onto it: over the ground to a foot of the gate, then up, as what climbs does. Where it may not go (`bare`: the ring that turns, a chevron's face, the DHD's keys) it turns aside or ends.
 
@@ -34,11 +36,11 @@ In: the world's seed, the climbers of its trees, its covers at the gate and how 
 
 **Cut** (`cut`, `spared`): every triangle in the opening from the horizon's plane forward, as wide as the splash and as far, cut at that edge. What hangs ends where it is first cut, all below gone with it, and a mat without its middle or a card without its foot goes whole (`cleared`), as does a mat that laps over none borne by the stone or the ground (`borne`, before the cut too): nothing floats. The whole one is changed for the cut one while the splash hides it, or at once where the gate is seen open already. It stays so till the world is left.
 
-**Which worlds**: those whose woods carry an ivy, a big-leaved climber or a twiner green all year, the gate among woods, jungle or swamp, less in meadows and marshes.
+**Which worlds**: those whose woods carry an ivy, a big-leaved climber or a twiner: the one most of its trees have, at the gate among those that live through its winter (`least`: an ivy to 0 °C, one that sheds to any), the gate among woods, jungle or swamp, less in meadows and marshes.
 
 **On the card** it is a tree that stands still: the trees' programs, levels, culling and sun's maps, no program nor block of its own.
 
-**Over the ground** (`patch.rs`, its second step: "it's a really good looking thing that can be used around the biome"): the last kind of small thing, 63, drawn as the world's other own kinds are ([what lies on the ground, drawn](things-drawn.md), `desk::sown::Own::Creeper`): four patches a metre or two wide, each five or six mats and six loose cards, some fifty triangles, half that at the middle level, the same leaves and colours as at the gate. The rules (`creepPlaces.wgsl`) lay one in each small cell where a pattern of the world's own has it, so that they make floors some metres to some tens of metres wide: how much of the ground by the world's seed (`spread_of`: none on some one in eleven, floors on some; much where its gate is overgrown), none on bare rock, dry or steep ground; it takes the place of what small would grow there, a stone stays. It lies as its ground slopes (`sownCreeps`). Far off its picture is lit where the eye meets the ground, not as if it stood there, and is whole or not there (`made/pass_specks.wgsl`): a flat thing's picture is thin, and was a veil of dots.
+**Over the ground** (`patch.rs`, its second step: "it's a really good looking thing that can be used around the biome"): the last kind of small thing, 63, drawn as the world's other own kinds are ([what lies on the ground, drawn](things-drawn.md), `desk::sown::Own::Creeper`): four patches a metre or two wide, each five or six mats, six loose cards and three runners (its woody stems, thin, bent from joint to joint and seen between the leaves: without them it read as fallen leaves), under two hundred triangles, half that at the middle level, the same leaves and colours as at the gate. The rules (`creepPlaces.wgsl`) lay one in each small cell where a pattern of the world's own has it, so that they make floors some metres to some tens of metres wide: how much of the ground by the world's seed (`spread_of`: none on some one in eleven, floors on some; much where its gate is overgrown), in a jungle in its gaps alone, a sixth of its ground at the most, and never an ivy; none on bare rock, dry or steep ground, nor where the winter kills it, `climbCold_`; it takes the place of what small would grow there, a stone stays. It lies as its ground slopes (`sownCreeps`). Far off its picture is lit where the eye meets the ground, not as if it stood there, and is whole or not there (`made/pass_specks.wgsl`): a flat thing's picture is thin, and was a veil of dots.
 
 ## What is modular
 

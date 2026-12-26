@@ -1,6 +1,6 @@
 //! The turns at the computer (scripts/turn.mjs, docs/WORKFLOW.md): who has one, who waits and in what order, what was done.
-use std::io::{Read, Seek, SeekFrom};
 use std::collections::BTreeMap;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -57,7 +57,6 @@ pub const MERGES: &str = "merging";
 /// Who the owner is there, when they play: no session.
 pub const OWNER: &str = "owner";
 const MERGED: [&str; 2] = ["stargate-game", "optimization"];
-pub const GATHER_MS: i64 = 60 * 60_000;
 /// How long a run of pictures lets others go before it while another one runs.
 pub const PASSED_MS: i64 = 5 * 60_000;
 /// A ticket is written again every 2 s as it waits, every 30 s as it runs: one older than this is a dead one's.
@@ -70,6 +69,11 @@ pub const LATELY_MS: i64 = 30_000;
 pub const FREE_GB: f32 = 12.0;
 pub const REST: i64 = 8;
 pub const UNKNOWN: i64 = 26;
+/// Whether it is marked heavy: it builds, or has, whatever it is at now, or its mark would come and go.
+pub fn heavy(t: &Ticket) -> bool {
+    let builds = |kind: &str| kind == "build" || kind == "check";
+    !(t.timing || t.play || t.kept) && (t.steps.iter().any(|s| builds(&s.kind)) || !t.brief && t.plan.iter().any(|k| builds(k)))
+}
 pub fn plays(t: &Ticket) -> bool {
     t.kind == "pictures" || t.kind == OPENS
 }
@@ -105,6 +109,8 @@ pub struct Ticket {
     pub now: String,
     pub asked: i64,
     pub started: Option<i64>,
+    /// How long it should take, ms, as its ticket says it (`lasts` of scripts/turnTold.mjs).
+    pub lasts: Option<i64>,
     /// What it ran is over, but left a copy of the game or of the editor open: it holds the turn until that is closed.
     pub kept: bool,
     /// The owner's own game: a timing to the others, before all of them, until it is closed.
@@ -160,9 +166,30 @@ pub struct Past {
 impl Done {
     pub fn past(&self) -> Past {
         let t = &self.ticket;
-        let kind = if t.timing { String::new() } else if several(t) { SEVERAL.into() } else if t.kind.is_empty() { guessed(t).into() } else { t.kind.clone() };
+        let kind = if t.timing {
+            String::new()
+        } else if several(t) {
+            SEVERAL.into()
+        } else if t.kind.is_empty() {
+            guessed(t).into()
+        } else {
+            t.kind.clone()
+        };
         let started = t.started.unwrap_or(self.ended);
-        Past { who: t.who.clone(), tree: t.tree().into(), kind, timing: t.timing, play: t.play, asked: t.asked, started, ended: self.ended, good: self.good, load: self.load.clone(), about: plain(t).into(), does: does(t) }
+        Past {
+            who: t.who.clone(),
+            tree: t.tree().into(),
+            kind,
+            timing: t.timing,
+            play: t.play,
+            asked: t.asked,
+            started,
+            ended: self.ended,
+            good: self.good,
+            load: self.load.clone(),
+            about: plain(t).into(),
+            does: does(t),
+        }
     }
 }
 /// A turn that does more than one kind of work: told apart from those of one kind, or their time would seem that kind's.
@@ -220,8 +247,6 @@ pub struct Turns {
     pub favour: Favour,
     /// What the sessions were last told of the plan's pace.
     pub pace: Option<Pace>,
-    /// Until when at most the timings wait for others to join them.
-    pub gather: Option<i64>,
     /// The last of them, from the oldest.
     pub done: Vec<Done>,
     /// All those of a month, from the oldest.
@@ -245,6 +270,7 @@ fn ticket(v: &Value) -> Ticket {
         fav: false,
         kind: text(v, "kind"),
         copies: texts(v, "copies"),
+        lasts: whole(v, "lasts"),
         what: text(v, "what"),
         purpose: text(v, "purpose"),
         root: text(v, "root"),
@@ -279,12 +305,11 @@ pub fn lifted(ids: &[String], tickets: &[Ticket]) -> Vec<String> {
     out
 }
 
-/// Whether the waiting timings hold back the heavy jobs that have not started; one that waits for open copies, only the `opening` of one more.
-/// Beside a timing that runs nothing starts, so the next one follows it at once.
-pub fn door_closed(tickets: &[Ticket], now: i64, opening: bool) -> bool {
-    let timings: Vec<&Ticket> = tickets.iter().filter(|t| t.timing && t.started.is_none() && (opening || t.copies.is_empty())).collect();
-    let Some(first) = timings.iter().map(|t| t.asked).min() else { return false };
-    timings.iter().any(|t| t.put.is_some()) || tickets.iter().all(|t| t.started.is_none() || t.timing) || now - first >= GATHER_MS
+/// Whether a timing that waits holds back the heavy jobs that have not started, but those `with_time` lets by; one that waits for open copies which hold no
+/// turn, only the `opening` of one more.
+pub fn door_closed(tickets: &[Ticket], opening: bool) -> bool {
+    let turn = |who: &String| tickets.iter().any(|o| o.started.is_some() && o.who == *who);
+    tickets.iter().any(|t| t.timing && t.started.is_none() && (opening || t.copies.iter().all(turn)))
 }
 
 /// Those that run the game, the owner's own apart.
@@ -294,14 +319,11 @@ fn games(tickets: &[Ticket]) -> impl Iterator<Item = &Ticket> {
 
 /// Those that wait in the order they are to start, as `line` of scripts/turn.mjs has it: each is chosen beside those before it.
 pub fn queue(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
-    if !mode.timings() {
-        // (Those wait until it is over, behind all the others.)
-        let (late, others): (Vec<Ticket>, Vec<Ticket>) = tickets.iter().cloned().partition(|t| t.timing && !t.play && t.started.is_none());
-        let mut out = in_line(&others, now, mode);
-        out.extend(late);
-        return out;
-    }
-    in_line(tickets, now, mode)
+    // (In Slower those that time something stand behind all the others.)
+    let (late, others): (Vec<Ticket>, Vec<Ticket>) = tickets.iter().cloned().partition(|t| t.timing && !t.play && t.started.is_none() && !mode.timings());
+    let mut out = in_line(&others, now, mode);
+    out.extend(late);
+    out
 }
 fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     let waits = |timing: bool| tickets.iter().filter(|t| t.started.is_none() && t.timing == timing).cloned().collect::<Vec<Ticket>>();
@@ -315,8 +337,9 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     let mut room = mode.games().saturating_sub(games(tickets).count());
     // (A timing that waits for its own session's job shuts nobody out.)
     let free: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some() || !tickets.iter().any(|o| uses(t, o))).cloned().collect();
-    let shut = door_closed(&free, now, true);
+    let shut = door_closed(&free, true);
     let mut held: Vec<Ticket> = left.extract_if(.., |t| (room == 0 && plays(t)) || (shut && t.kind == OPENS)).collect();
+    let games_out: Vec<String> = held.iter().filter(|t| room == 0 && plays(t)).map(|t| t.id.clone()).collect();
     let mut beside: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some()).cloned().collect();
     let running = beside.len();
     let favoured = left.iter().any(|t| t.fav);
@@ -338,8 +361,11 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     }
     held.sort_by_key(|t| (t.asked, t.id.clone()));
     let (first, heavy): (Vec<Ticket>, Vec<Ticket>) = beside.split_off(running).into_iter().partition(|t| t.first);
-    let mut all = if door_closed(&free, now, false) { [played, first, timings, heavy, held].concat() } else { [played, first, heavy, timings, held].concat() };
+    let mut all = if door_closed(&free, false) { [played, first, timings, heavy, held].concat() } else { [played, first, heavy, timings, held].concat() };
     all.sort_by_key(|t| if t.play { 0 } else { put(t).saturating_add(1) });
+    if shut {
+        all = with_time(all, &free, now, mode, &games_out);
+    }
     // (None before what it uses: the first whose own are all told already, each time.)
     let mut out: Vec<Ticket> = Vec::new();
     while !all.is_empty() {
@@ -347,6 +373,38 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
         out.push(all.remove(k));
     }
     out
+}
+
+/// Those that wait, `all`, with what should be over before the last of those that run is put before the timings, which wait for that one anyhow (`fits` of
+/// scripts/turnTimed.mjs; the owner, 2026-12-26: "it should lock up much closer to the supposed end of long job"): as many as the turns that free
+/// themselves until then have room for. `out`: those that wait for a game to be closed.
+fn with_time(mut all: Vec<Ticket>, tickets: &[Ticket], now: i64, mode: Mode, out: &[String]) -> Vec<Ticket> {
+    let ends: Vec<i64> = tickets.iter().filter_map(|t| t.started.filter(|_| !t.timing && !t.play).zip(t.lasts)).map(|(from, long)| from + long).collect();
+    let (Some(last), Some(at)) = (ends.iter().copied().max(), all.iter().position(|t| t.timing && !t.play)) else { return all };
+    if tickets.iter().any(|t| t.play || (t.started.is_some() && t.timing)) {
+        return all;
+    }
+    let running = tickets.iter().filter(|t| t.started.is_some()).count();
+    let most = if mode.third() == FREE { WITH_ROOM } else { AT_ONCE };
+    // (One that runs past its time, or told none, keeps its turn to the end.)
+    let mut turns: Vec<i64> = ends.into_iter().map(|e| if e > now { e } else { last }).collect();
+    turns.resize(running.max(turns.len()), last);
+    turns.resize(turns.len().max(most), now);
+    let mut before: Vec<Ticket> = Vec::new();
+    let mut k = at;
+    while k < all.len() {
+        let t = &all[k];
+        let may = !t.timing && !out.contains(&t.id) && !tickets.iter().any(|o| o.started.is_none() && uses(t, o));
+        let free = (0..turns.len()).min_by_key(|k| turns[*k]).filter(|k| may && t.lasts.is_some_and(|long| long > 0 && turns[*k] + long <= last));
+        if let Some(turn) = free {
+            turns[turn] += t.lasts.unwrap_or(0);
+            before.push(all.remove(k));
+        } else {
+            k += 1;
+        }
+    }
+    all.splice(at..at, before);
+    all
 }
 
 /// When each of those that wait should start, by how long those before it should still take (`guess`); none where that is not known.
@@ -364,7 +422,7 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode
     // When each is over, for those that wait for it.
     let mut ends: Vec<(&Ticket, Option<i64>)> = running.iter().map(|t| (t, over(done, t, now))).collect();
     let mut one = |t: &Ticket, after: Option<i64>| {
-        // (Until its copies are closed: nobody knows, and the others go on.)
+        // (Until its copies are closed: the others go on.)
         if !t.copies.is_empty() || (t.timing && !t.play && !mode.timings()) {
             return None;
         }
@@ -374,13 +432,13 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode
             slots.fill(start.zip(long).map(|(s, l)| s + l));
             return start;
         }
-        let k = (0..slots.len()).filter(|k| slots[*k].is_some()).min_by_key(|k| slots[*k])?;
-        let game = if plays(t) { Some((0..played.len()).filter(|k| played[*k].is_some()).min_by_key(|k| played[*k])?) } else { None };
-        let start = match game {
-            Some(g) => Some(slots[k]?.max(played[g]?)),
-            None => slots[k],
-        };
-        let start = start.zip(after).map(|(a, b)| a.max(b));
+        let soonest = |of: &[Option<i64>]| (0..of.len()).filter(|k| of[*k].is_some()).min_by_key(|k| of[*k]);
+        let first = soonest(&slots)?;
+        let game = if plays(t) { Some(soonest(&played)?) } else { None };
+        let free = [slots[first], game.and_then(|g| played[g])].into_iter().flatten().max();
+        let start = free.zip(after).map(|(a, b)| a.max(b));
+        // (Held back, it takes the turn that is free last before it starts: one free sooner is another's.)
+        let k = (0..slots.len()).filter(|k| slots[*k].is_some() && slots[*k] <= start).max_by_key(|k| slots[*k]).unwrap_or(first);
         slots[k] = start.zip(long).map(|(s, l)| s + l);
         if let Some(g) = game {
             played[g] = slots[k];
@@ -507,6 +565,8 @@ fn put(dir: &Path) -> Vec<String> {
 /// where we should be to hit the target, and slow down a bit when we're ahead"). Its words are scripts/workflowHook.mjs's, which tells them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Level {
+    /// Nearly used up: each ends the piece in hand, and begins nothing.
+    Land,
     Tight,
     Save,
     #[default]
@@ -514,7 +574,7 @@ pub enum Level {
     More,
 }
 impl Level {
-    const WORDS: [(Level, &str); 4] = [(Level::Tight, "tight"), (Level::Save, "save"), (Level::Usual, "usual"), (Level::More, "more")];
+    const WORDS: [(Level, &str); 5] = [(Level::Land, "land"), (Level::Tight, "tight"), (Level::Save, "save"), (Level::Usual, "usual"), (Level::More, "more")];
     pub fn word(self) -> &'static str {
         Self::WORDS[self as usize].1
     }
@@ -529,22 +589,42 @@ pub struct Pace {
     pub figures: [i64; 5],
     /// How much of what goes now may go, percent: 50, half as much.
     pub times: i64,
-    /// What each session took in the last 24 hours, by its id, in tenths of a percent of the plan.
-    pub took: Vec<(String, i64)>,
+    /// The level the Claude app's last figures ask for alone, and when they were told: it turns if the next ones do too.
+    pub asks: Option<(Level, i64)>,
+    /// Since when today's plan is counted; what each session may take of it and has taken, by its id, in tenths of a percent; what one not named may.
+    pub from: i64,
+    pub shares: Vec<(String, [i64; 2])>,
+    pub another: i64,
 }
 impl Pace {
     fn of(v: &Value) -> Option<Pace> {
-        let word = text(v, "level");
-        let level = Level::WORDS.iter().find(|w| w.1 == word)?.0;
-        let took = v.get("took").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, t)| Some((id.clone(), t.as_i64()?))).collect();
-        Some(Pace { level, since: whole(v, "since")?, at: whole(v, "at")?, figures: ["used", "ends", "goal", "day", "may"].map(|k| whole(v, k).unwrap_or(0)), times: whole(v, "times").unwrap_or(100), took })
+        let word = |key: &str| Level::WORDS.iter().find(|w| w.1 == text(v, key)).map(|w| w.0);
+        let level = word("level")?;
+        let shares =
+            v.get("shares").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, t)| Some((id.clone(), [t.get(0)?.as_i64()?, t.get(1)?.as_i64()?]))).collect();
+        Some(Pace {
+            level,
+            since: whole(v, "since")?,
+            at: whole(v, "at")?,
+            figures: ["used", "ends", "goal", "day", "may"].map(|k| whole(v, k).unwrap_or(0)),
+            times: whole(v, "times").unwrap_or(100),
+            asks: word("asks").zip(whole(v, "asked")),
+            from: whole(v, "from").unwrap_or(0),
+            shares,
+            another: whole(v, "another").unwrap_or(0),
+        })
     }
 }
 pub const PACE: &str = "pace.json";
 pub fn pace(dir: &Path, p: &Pace) -> std::io::Result<()> {
     let [used, ends, goal, day, may] = p.figures;
-    let took: serde_json::Map<String, Value> = p.took.iter().map(|(id, t)| (id.clone(), Value::from(*t))).collect();
-    std::fs::write(dir.join(PACE), serde_json::json!({ "level": p.level.word(), "since": p.since, "at": p.at, "used": used, "ends": ends, "goal": goal, "day": day, "may": may, "times": p.times, "took": took }).to_string())
+    let shares: serde_json::Map<String, Value> = p.shares.iter().map(|(id, t)| (id.clone(), Value::from(t.to_vec()))).collect();
+    let asks = p.asks.map(|a| a.0.word());
+    let what = serde_json::json!({
+        "level": p.level.word(), "since": p.since, "at": p.at, "used": used, "ends": ends, "goal": goal, "day": day, "may": may, "times": p.times,
+        "asks": asks, "asked": p.asks.map(|a| a.1), "from": p.from, "shares": shares, "another": p.another,
+    });
+    std::fs::write(dir.join(PACE), what.to_string())
 }
 /// What waited this long is passed no more by the short jobs: scripts/turn.mjs, `SOON_MS`.
 pub const SOON_MS: i64 = 15 * 60_000;
@@ -628,7 +708,12 @@ impl Reading {
                 (self.done, self.past) = Default::default();
             }
             if !added.is_empty() {
-                let done = |v: &Value| Done { ticket: ticket(v), ended: whole(v, "ended").unwrap_or(0), good: whole(v, "code") == Some(0), load: v.get("load").and_then(load).map(|l| Load { alone: l.alone.filter(|_| !yes(v, "slow")), ..l }) };
+                let done = |v: &Value| Done {
+                    ticket: ticket(v),
+                    ended: whole(v, "ended").unwrap_or(0),
+                    good: whole(v, "code") == Some(0),
+                    load: v.get("load").and_then(load).map(|l| Load { alone: l.alone.filter(|_| !yes(v, "slow")), ..l }),
+                };
                 let added: Vec<Done> = added.iter().map(done).collect();
                 let past = Arc::make_mut(&mut self.past);
                 past.extend(added.iter().map(Done::past));
@@ -655,10 +740,22 @@ impl Reading {
         let mode = Mode::ALL.into_iter().find(|m| m.word() == told).unwrap_or_default();
         let next = queue(&tickets, now, mode);
         let paused = std::fs::read_to_string(dir.join(PAUSED)).ok().map(|t| serde_json::from_str(&t).ok().and_then(|v| whole(&v, "at")).unwrap_or(now));
-        let timings = next.iter().filter(|t| t.timing && !t.play).map(|t| t.asked).min();
-        let gather = timings.filter(|_| mode.timings() && !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
-        Turns { running, next, paused, shown: dir.join(SHOWN).exists(), heard: dir.join(HEARD).exists(), mode, favour, pace, gather, done: self.done.clone(), past: self.past.clone(), caught: self.caught.clone(), names: self.names.clone(), notes: self.notes.clone() }
+        Turns {
+            running,
+            next,
+            paused,
+            shown: dir.join(SHOWN).exists(),
+            heard: dir.join(HEARD).exists(),
+            mode,
+            favour,
+            pace,
+            done: self.done.clone(),
+            past: self.past.clone(),
+            caught: self.caught.clone(),
+            names: self.names.clone(),
+            notes: self.notes.clone(),
+        }
     }
 }
