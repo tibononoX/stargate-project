@@ -190,7 +190,6 @@ fn main() -> Told<()> {
                 apart(o.at, b, w.radius)
             );
         }
-        }
         return Ok(());
     }
     let many: usize = rest.first().ok_or("how many places")?.parse()?;

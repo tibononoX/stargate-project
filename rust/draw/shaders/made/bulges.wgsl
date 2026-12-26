@@ -109,6 +109,9 @@ fn moundsNear(p: vec2f) -> vec4i {
   return vec4i(own & 255, (own >> 8u) & 255, (own >> 16u) & 255, (own >> 24u) & 255);
 }
 
+// How high a lip is, m: one on sand is told a metre higher.
+fn lipHigh_(m: vec4f) -> f32 { return fract(m.w); }
+
 fn moundOne(k: i32, p: vec2f) -> f32 {
   if (k == 0) {
     return 0.0;
@@ -116,7 +119,7 @@ fn moundOne(k: i32, p: vec2f) -> f32 {
   let m: vec4f = mounds_.mound_[k - 1];
   let w: f32 = 0.5625 * m.z + 0.03;
   let d: f32 = max(0.0, length(p - m.xy) - m.z);
-  return select(m.w * exp(-(d / w) * (d / w)), 0.0, d > 3.0 * w);
+  return select(lipHigh_(m) * exp(-(d / w) * (d / w)), 0.0, d > 3.0 * w);
 }
 
 // What the ground does round a stone near (docs/plant-maker-plan/23, T5): how shut in it is against it (x), how far its wind's ripples have died down
@@ -142,14 +145,14 @@ fn stonesNear(off: f32) -> f32 {
 
 // How far from where it starts a stone shows on its ground, m: its lip over 1.5 mm, its ripples dying down (desk/src/lips.rs `reach`).
 fn lipReach_(m: vec4f) -> f32 {
-  return max((0.5625 * m.z + 0.03) * sqrt(log(max(m.w / 0.0015, 1.0))), 1.9 * (0.55 * m.z + 0.02));
+  return max((0.5625 * m.z + 0.03) * sqrt(log(max(lipHigh_(m) / 0.0015, 1.0))), 1.9 * (0.55 * m.z + 0.02));
 }
 
 // The highest of a square's lips, m.
 fn lipTop_(near: vec4i) -> f32 {
   var top: f32 = 0.0;
   for (var i = 0; i < 4; i++) {
-    if (near[i] > 0) { top = max(top, mounds_.mound_[near[i] - 1].w); }
+    if (near[i] > 0) { top = max(top, lipHigh_(mounds_.mound_[near[i] - 1])); }
   }
   return top;
 }
@@ -157,6 +160,15 @@ fn lipTop_(near: vec4i) -> f32 {
 fn stonesBy(p: vec2f) -> vec2f {
   let near: vec4i = moundsNear(p);
   return max(max(stoneBy(near.x, p), stoneBy(near.y, p)), max(stoneBy(near.z, p), stoneBy(near.w, p)));
+}
+
+// How far the wind's ripples have died down there, by the stones on sand alone, 0 to 1.
+fn sandBy_(p: vec2f, near: vec4i) -> f32 {
+  var by: f32 = 0.0;
+  for (var i = 0; i < 4; i++) {
+    if (near[i] > 0 && mounds_.mound_[near[i] - 1].w >= 1.0) { by = max(by, stoneBy(near[i], p).y); }
+  }
+  return by;
 }
 
 fn moundAt(p: vec2f, near: vec4i) -> f32 {

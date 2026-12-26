@@ -77,7 +77,7 @@ fn main_() {
   let kLips: bool = ring_ >= 0 && lipMet(v_at.xz, off);
   // (Under three metres of water none of its ground shows, its bed or its ice's: neither its covers nor its colours are asked there, a lake's own alone.)
   let hidden_: bool = waterKept() && !drowned() && !burns() && pieceWater_.x > 3.0 + dDeep_ && mesh.y > 0.94;
-  var asks_: bool = (ring_ < 0 && !hidden_) || kLips;
+  var asks_: bool = ring_ < 0 && !hidden_;
   if (!asks_ && waterKept()) {
     north_ = smoothstep(-0.05, 0.05, v_north.z);
     fieldC_ = 0.0;
@@ -92,13 +92,9 @@ fn main_() {
     }
   }
   if (asks_) {
-    tonesToo_ = ring_ < 0 || kLips || off > fr.u_nearGround.x;
+    tonesToo_ = ring_ < 0 || off > fr.u_nearGround.x;
     finerHere(v_q, px, mesh, n);
   coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
-    // (Sand alone is worked out by a rock: its wind's ripples die down there, `stonesBy`, and what is kept has them.)
-    if (kLips && cw9_ + cw15_ + cw16_ > 0.02) {
-      ring_ = -1;
-    }
   }
   // (Its ground by its lakes, its rivers and its salt: nearWaterPaint.ts. How fast its depth changes taken above, where every pixel takes it.)
   if (waterKept()) {
@@ -233,7 +229,7 @@ fn main_() {
         if (gTop > 0.0) {
           up = gDeep * stoodAt_(o, kBerm, gLips, gLipsNear_);
         }
-        let surface: f32 = up - gAmp * (1.0 - ringHigh(ring_, o));
+        let surface: f32 = up - gAmp * (1.0 - ringHigh(ring_, o)) * lowBy_(o, gLips, gLipsNear_);
         if (gLooking) {
           let gap: f32 = t + surface;
           if (gap >= 0.0 || gI == gSteps) {
@@ -263,16 +259,20 @@ fn main_() {
     let kColour: vec4f = ringColour(ring_, gAt, kdx_, kdy_);
     let kShape: vec4f = ringShape(ring_, gAt, kdx_, kdy_);
     c = 2.0 * kColour.xyz * kColour.xyz * (1.0 - 0.15 * gHollow * gDeep);
-    // (Shut in against the stones near.)
+    // (Shut in against the stones near; sand's ripples dead there: laid flat, as kept as the rest. Painted anew for it, that ground was up to 2.8 ms of a stony
+    // desert's frame, 2026-12-26.)
+    var kFlat_: f32 = 1.0;
     if (kLips) {
-      c *= 1.0 - 0.3 * stonesBy(gAt).x * stonesNear(off);
+      let kBy_: vec2f = stonesBy(gAt) * stonesNear(off);
+      c *= 1.0 - 0.3 * kBy_.x;
+      kFlat_ = 1.0 - 0.85 * sandBy_(gAt, gLips) * stonesNear(off);
     }
     var gWet: f32 = ringMore(ring_, gAt).x;
     if (iceKeeps_()) {
       iceKept_(ringMoreSeen(ring_, gAt, kdx_, kdy_).x);
       gWet = iceGloss_(0.0, px);
     }
-    let kLean: vec3f = 4.0 * vec3f(kShape.x - 0.5, select(kColour.w - 0.5, 0.0, kTop > 0.9), kShape.y - 0.5);
+    let kLean: vec3f = 4.0 * kFlat_ * vec3f(kShape.x - 0.5, select(kColour.w - 0.5, 0.0, kTop > 0.9), kShape.y - 0.5);
     // (Their bumps: the light as on its finer slopes, R2.)
     let gFacing: f32 = dot(normalize(gN - kLean), fr.u_sunTo);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
@@ -313,20 +313,21 @@ fn main_() {
     var gHum: f32 = clamp(cw8_ + 0.5 * cw3_ + 0.5 * cw4_ + 0.6 * cw20_ + 0.4 * cw2_ + cw19_ + cw22_ + cw23_ + cw26_, 0.0, 1.0);
     var gGrav: f32 = clamp(0.5 * cw6_ + 0.6 * cw21_ + cw10_ + cw11_ + cw13_ + 0.6 * cw18_ + 0.6 * cw17_ + 0.5 * cw12_ + cw30_ + 0.5 * cw31_, 0.0, 1.0);
     var gCrust: f32 = clamp(cw9_ + cw14_ + 0.4 * cw18_ + 0.4 * cw17_ + 0.3 * cw7_, 0.0, 1.0);
-    // (Each in patches some metres wide, soft at their edges, never everywhere at once: their shares where each patch is, faded into their mean as a
-    // patch gets small on the screen, PATCHES.)
+    // (Each in patches some metres wide, soft at their edges, never everywhere at once. Their colour fades into their mean as a patch gets small on the screen, below: never their
+    // shares, of which the strongest alone is seen. A patch sinking to its mean went all at once where another kind overtook it: a hard line between two greys, 600 m off, ticket 173.)
+    let gPlain_: vec3f = c;
     var gCrumb: f32 = 0.0;
     if (gHum + gGrav + gCrust > 0.0) {
       gCrumb = crumbled(v_at.xz, px);
     }
     if (gHum > 0.0) {
-      gHum *= mix(0.456, smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91) + gCrumb), 1.0 - smoothstep(0.271, 0.542, px));
+      gHum *= smoothstep(0.42, 0.62, same(v_at.xz / 6.5, 91) + gCrumb);
     }
     if (gGrav > 0.0) {
-      gGrav *= mix(0.504, smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92) + gCrumb), 1.0 - smoothstep(0.333, 0.667, px));
+      gGrav *= smoothstep(0.38, 0.60, same(v_at.xz / 8.0, 92) + gCrumb);
     }
     if (gCrust > 0.0) {
-      gCrust *= mix(0.544, smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93) + gCrumb), 1.0 - smoothstep(0.396, 0.792, px));
+      gCrust *= smoothstep(0.35, 0.58, same(v_at.xz / 9.5, 93) + gCrumb);
     }
     let gKinds: f32 = max(1.0, gHum + gGrav + gCrust);
     gHum /= gKinds;
@@ -460,7 +461,7 @@ fn main_() {
         }
         let up: f32 = t8_;
         // (How high the relief stands there over the ground's surface, m.)
-        let surface: f32 = up - gAmp * (1.0 - h);
+        let surface: f32 = up - gAmp * (1.0 - h) * lowBy_(o, gLips, gLipsNear_);
         if (gLooking) {
           let gap: f32 = t + surface;
           if (gap >= 0.0 || gI == gSteps) {
@@ -552,6 +553,11 @@ fn main_() {
     let gLow: f32 = select(0.5, 1.0 - smoothstep(0.25, 0.6, mix(gHb, gHa, gBy)), gHa >= 0.0);
     let gWet: f32 = clamp(max(gRainy, gSeep) * gSoaks * (0.20 + (1.0 - 0.20) * gLow) + gMud * (1.0 - gBy * f32(gKa != 10)), 0.0, 1.0) * gKeep;
     c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet) * (1.0 - 0.22 * gSeep * gSoaks);
+    // (Its bare ground's kinds into their mean, the far land's own (`bareTint`), their paint's light and dark kept: over by the pixel they are told one by one under.)
+    let gFar_: f32 = smoothstep(0.30, 1.80, px) * clamp(gBareE, 0.0, 1.0);
+    if (gFar_ > 0.0) {
+      c = mix(c, gPlain_ * gT.x * bareTint(soilC_, stone_, bared_, saltK_, own_.y), gFar_);
+    }
     // (Their bumps: the light as on its finer slopes, R2.)
     let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));

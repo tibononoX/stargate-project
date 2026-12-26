@@ -270,7 +270,9 @@ struct Water_ { a: vec4f, calm: f32, r: array<vec4f, 4>, threads: array<f32, 4>,
 
 fn overWater(high: f32, s: f32, calm: f32) -> f32 {
   let own: f32 = min(high - s, abs(high));
-  return select(own, mix(high - s, own, calm), s > -1000.0 && calm < 1.0);
+  // (Over a water far under it its own height alone: a lake's surface falls away under its land at its end, by some 90 m a metre, and told by both the land stood up
+  // to 200 m higher over it than one step on, its hills with it, in walls and fins up to 20 m high.)
+  return mix(high - s, own, max(calm, smoothstep(40.0, 160.0, high - s)));
 }
 
 // Its map's height there (less from_) with its rivers' plains, their lines' own on their beds (lined.wgsl, which keeps how high it stands over them); how much of its relief is let be: its
