@@ -163,7 +163,7 @@ impl crate::flown::Flown {
     /// The HUD this frame, told the scene: none but from the seat the jumper is flown from, its power up or going down (its engine
     /// on or off); seen from outside it, the window's own, as the player has it.
     pub(crate) fn hud_laid(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
-        let started = Instant::now();
+        let (started, star) = (Instant::now(), self.star_seen());
         // (None on a bare world's frames, as no jumper is drawn there: the land and the sky alone, compared frame to frame.)
         let asked = self.controls.displays.take();
         let (outside, much) = self.chased.as_ref().map_or((false, 1.0), |c| c.hud());
@@ -255,6 +255,7 @@ impl crate::flown::Flown {
             origin: f(pane.origin),
             across: f(pane.across),
             up: f(pane.up),
+            star,
         };
         scene.hud_told(&card.queue, &block, if h.hid { &[] } else { &h.painter.marks });
         h.took = started.elapsed();

@@ -4830,7 +4830,7 @@ fn sky_ship(d: vec3f, rough: f32) -> vec3f {
   } else {
     sky = skySeen_(to, l.ambient);
   }
-  return mix(l.ground, overSeen_(l, v_chart, to, sky), smoothstep(-0.04, 0.04, to.y));
+  return mix(l.ground, overSeen_(l, v_chart, to, sky), smoothstep(-0.04, 0.04, to.y)) + wideSeen_(d);
 }
 
 // The light a face open all round takes: the sky_ship's as much as it looks up, the sunlit ground's as much as it looks down.
@@ -4842,7 +4842,7 @@ fn open__ship(n: vec3f) -> vec3f {
 fn paint_ship(col: vec3f, n: vec3f, sheen: f32) -> vec3f {
   let v: vec3f = normalize(shp.u_shipEye - v_world);
   let nl: f32 = dot(n, fallsShip_().to);
-  var lit: vec3f = reflects(col) * (open__ship(n) + besideShip_(n) + fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n));
+  var lit: vec3f = reflects(col) * (open__ship(n) + wideShip_(n) + besideShip_(n) + fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n));
   lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * step(0.0, nl) * sunShip_ + sky_ship(reflect(-v, n), 1.0) * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
   return seen__ship(lit, 1.0);
 }
@@ -5161,7 +5161,7 @@ fn within_ship(col: vec3f, n: vec3f, ramp: bool, sheen: f32, near: vec2f) -> vec
     sun = nl * sunny_ship(v_hull, n) * sunShip_;
   }
   let v: vec3f = normalize(shp.u_shipEye - v_world);
-  var lit: vec3f = reflects(col) * (open__ship(n) * in_.day + fallsShip_().direct * sun + in_.lamp + lamps_(n));
+  var lit: vec3f = reflects(col) * (open__ship(n) * in_.day + wideIn_(n, in_.day) + fallsShip_().direct * sun + in_.lamp + lamps_(n));
   lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * sun + sky_ship(reflect(-v, n), 1.0) * 0.25 * in_.day * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
   return seen__ship(lit, 1.0);
 }
@@ -5177,7 +5177,7 @@ fn fallsAboard_(at: vec3f, n: vec3f, hills: f32, lamp: ptr<function, vec3f>) -> 
   let in_: ShutIn_ = shutIn_(its, v_hull.z < -2.622826178072111, select(NEAR_AFT_, NEAR_FORE_, fore(v_hull) >= 0.0));
   *lamp = in_.lamp;
   let l: Falls_ = fallsShip_();
-  return Falls_(turn * l.to, l.direct * (sunny_ship(v_hull, its) * shipOpen_(v_hull, at, hills)), l.ambient * in_.day, l.ground * in_.day);
+  return Falls_(turn * l.to, l.direct * (sunny_ship(v_hull, its) * shipOpen_(v_hull, at, hills)), l.ambient * in_.day + wideIn_(its, in_.day), l.ground * in_.day + wideIn_(its, in_.day));
 }
 
 // How much of a pixel so wide lies on the bars of a grid, one unit apart, so wide themselves.
