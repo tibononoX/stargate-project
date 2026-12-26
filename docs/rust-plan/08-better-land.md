@@ -40,7 +40,7 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 9 | Richer erosion | **After** | after phase 9, before 8 | 3 to 5 h, then | yes |
 | 10 | New kinds of ground | **After**, one at a time | after phase 9 | under 1 h each, then | yes |
 | 12 | Things that last: tracks, landing marks | **After** | after phase 9 | 29 to 45 h ([its steps](26-tracks.md#the-steps)), then | yes |
-| 13 | Caves and overhangs | **After**, a plan of its own | after all the others | 10 to 20 h, then | yes |
+| 13 | Caves and overhangs | **After**, a plan of its own | after all the others | 53 to 88 h ([its steps](27-caves.md#the-steps)), then | yes |
 
 In all some 2 to 4 h more during the conversion. 8 to 12 can come sooner, after phase 6, if phase 9's views of the land are compared with today's first: phases 7 and 8 (sound, screens) do not look at the land.
 
@@ -142,7 +142,7 @@ It is step G11 of [the ground's plan](20-the-ground/06-the-steps.md).
 ### 13. Caves and overhangs
 
 The land is one height a place; a cave is not. The door of 7 is all that is made before. Then, in a plan of its own: a hole marked in the land's pieces, the cave's own mesh made from its seed, its solids, its dark, its echoes (the sound already asks for walls). Research first: which caves, in which rock
-([TERRAIN_PLAN](../TERRAIN_PLAN.md), karst and lava tubes).
+([TERRAIN_PLAN](../TERRAIN_PLAN.md), karst and lava tubes). **That plan is [27](27-caves.md)**, researched on 2026-12-26: a cave as two heights a place, eleven steps; how it is done and five choices wait for the owner.
 
 ## Decided by the owner, 2026-12-17
 
