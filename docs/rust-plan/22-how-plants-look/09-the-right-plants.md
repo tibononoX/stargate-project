@@ -32,7 +32,9 @@ A kind is grown by the Rust rules (`rust/world/src/numbers/`) and stood by the c
 
 **Snow on what grows** (the owner, 2026-12-26, before a picture of a taiga: "Vegetation is missing a snowy vibe on them here, does vegetation ignores its environment's snow?"). It did: the ground, the stones and the dead wood alone had it. Now every tree, bush and small plant wears
 the season's snow on what of it faces the sky, in clumps, its underside left dark, by one rule near, in its pictures and as a far dot (`draw/shaders/snowed.wgsl`). It comes and goes with the snow of the ground under it: the small plants knew theirs, each tree is told from which season on
-it lies where it stands (`snowTold_`, `Standing::snow`), and a wood whitens tree by tree. And grass that turned in autumn stays straw through the winter: it was greener under the snow than before it (`sky/seasons.rs` `grown`).
+it lies where it stands (`snowTold_`, `Standing::snow`), and a wood whitens tree by tree. And grass that turned in autumn stays straw through the winter: it was greener under the snow than before it (`sky/seasons.rs` `grown`). Cushions, mosses and
+lichens go under the snow, an uprooted tree's mound and its pit wear the ground's own white. Looked at in an open copy: the taiga of world 3000 walked in winter and in summer, winter woods, the overgrown gate. Not done: a blade of grass that stands
+out of the snow has none on it; what it costs is still to be timed.
 
 **Read, and right as they were**: the low cacti, tree ferns, lianas, bamboo, papyrus, mangroves, giant rosettes, mosses, lichens, the plants of wet ground.
 
