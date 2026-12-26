@@ -58,7 +58,7 @@ One rule for all [p]: what water makes is a tree of branches, narrow at its tips
 - **Variants**: crescents on a dark plain; a closed sea of ridges; low domes with no slip face [D]; hoof-shaped dunes held by plants, their arms pointing **into** the wind [D].
 - **Wrong, in order**: the slip faces are short scars on a smooth hill: a dune's crest is its **highest line**, and the face goes down from it to the ground between. Several winds at once. The grey floor climbs the slopes: it is flat and low.
 
-## Badlands
+## Badlands ([in depth, part 26](26-badlands.md))
 
 | | |
 |---|---|
@@ -82,7 +82,7 @@ One rule for all [p]: what water makes is a tree of branches, narrow at its tips
 | Variants | Smooth and swollen; rough blocks; old with moss over all; two ages, black on green |
 | Wrong, in order | Walls on both sides of everything. Red on every wall. The crack net too even: on a flat they are the plates of a crust, on a dome they run along it |
 
-## Savanna
+## Savanna ([in depth, part 27](27-savanna.md))
 
 | | |
 |---|---|
