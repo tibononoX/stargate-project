@@ -56,6 +56,8 @@ impl Genes {
             }
             .to_top(),
             Age::Young => Genes {
+                // (One stem of what is leafy from the ground: several fork a few joints up, all of a height so small, and its leaves hung over a bare foot.)
+                stems: if g.base <= 0.05 { 1 } else { g.stems },
                 tall: g.tall * 0.42,
                 wide: g.wide * 0.36,
                 base: g.base * 0.55,
