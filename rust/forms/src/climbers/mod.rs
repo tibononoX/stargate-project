@@ -25,6 +25,8 @@ const GREENS: u32 = 6141;
 const LOADS: u32 = 6142;
 const OWN: u32 = 6143;
 pub(crate) const LAID: u32 = 6144;
+/// Whether an ivy sheds its leaves.
+const SHEDS: u32 = 6153;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -129,6 +131,18 @@ pub struct Climber {
 pub struct Climbers {
     pub all: [Option<Climber>; 3],
 }
+impl Climbers {
+    /// How tender what a host carries is, by its tenderest: 0 bears any winter, 1 an ivy's or a twiner's, 2 a liana's, 3 a big leaf's (`Climber::bears`).
+    pub fn tender(&self, host: Habit) -> u8 {
+        let of = |c: &Climber| match c.bears(host) {
+            b if b < -30.0 => 0,
+            b if b < 0.0 => 1,
+            b if b < 5.0 => 2,
+            _ => 3,
+        };
+        self.all.iter().flatten().map(of).max().unwrap_or(0)
+    }
+}
 /// What stands there to be climbed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Host {
@@ -156,6 +170,22 @@ impl Climber {
     pub fn of_in(form: Form, seed: u32, place: &TreePlace, world: &TreeWorld, ranges: &Ranges) -> Climber {
         Climber { load: 1.0, ..Climber::drawn(form, seed, place, world, ranges) }
     }
+    /// Whether its leaves fall on such a host: with its host's, so on an evergreen one never.
+    pub fn sheds(&self, host: Habit) -> bool {
+        self.falls && host != Habit::Keeps
+    }
+    /// The coldest season it has all its leaves in on such a host, °C, none of it left where it is 2 colder (an ivy is found under no winter of −2 °C); what sheds them,
+    /// a lichen, a moss or a fungus bears any. Never 0.
+    pub fn bears(&self, host: Habit) -> f64 {
+        match self.form {
+            _ if self.sheds(host) => -60.0,
+            Form::Ivy => -0.1,
+            Form::Twiner => -1.0,
+            Form::Liana => 3.0,
+            Form::Shingles | Form::Nest | Form::Cords => 7.0,
+            _ => -60.0,
+        }
+    }
     fn drawn(form: Form, seed: u32, place: &TreePlace, w: &TreeWorld, f: &Ranges) -> Climber {
         // (Each form's draws its own, whichever others its world has.)
         let own = seed.wrapping_mul(31).wrapping_add(form as u32);
@@ -166,9 +196,13 @@ impl Climber {
         let leaf = s.pick(f.leaves).copied().unwrap_or(Leaf::Oval);
         let section = s.pick(f.sections).copied().unwrap_or(Section::Round);
         let hand = if s.share() < RIGHT { 1.0 } else { -1.0 };
-        // (Evergreen where its rain never fails; with its host's leaves where one season is dry or its winter cold, but ivy, green all year.)
+        // (Evergreen where its rain never fails; with its host's leaves where one season is dry or its winter cold. An ivy green all year, or where winters are
+        // cold one of those that go crimson and bare, as the Virginia creeper and the Boston ivy do.)
         let season = dry_season(place);
         let falls = !form.leafless() && !matches!(form, Form::Ivy | Form::Nest | Form::Shingles) && s.share() < clamp(0.9 * season + if place.coldest() < 6.0 { 0.7 } else { 0.0 });
+        let falls = falls || form == Form::Ivy && place.coldest() < 5.0 && Stream::new(own, SHEDS).share() < 0.55;
+        // (None keeps its leaves where the winter would kill it.)
+        let falls = falls || matches!(form, Form::Ivy | Form::Twiner | Form::Liana) && place.coldest() < -0.5;
         let mut g = Stream::new(own, GREENS);
         let hue = g.share();
         let straw = lerp(0.02, 0.2, hue) + if falls { 0.08 } else { 0.0 };
@@ -224,8 +258,10 @@ pub fn climbers_in(seed: u32, (place, world): (&TreePlace, &TreeWorld), host: Ho
     match host {
         Host::Swamp if mean > 12.0 => all.push((Form::Moss, laden * wet)),
         Host::Swamp => all.push((Form::Beard, 0.6 * laden * wet)),
-        Host::Mossy if tropical || mean > 14.0 => {
-            all.extend([(Form::Nest, 1.2 * laden), (if roots < 0.6 { Form::Cords } else { Form::Shingles }, laden * wet), (Form::Moss, 0.6 * laden * wet)]);
+        // (By its winter, not its mean: perched plants and hanging moss go up a mountain as far as it never freezes; aerial roots not so far.)
+        Host::Mossy if cold > 6.0 => {
+            let second = if cold <= 9.0 { (Form::Beard, 0.6 * wet) } else { (if roots < 0.6 { Form::Cords } else { Form::Shingles }, laden * wet) };
+            all.extend([(Form::Nest, 1.2 * laden), second, (Form::Moss, 0.6 * laden * wet)]);
         }
         Host::Mossy => all.extend([(Form::Beard, 1.2 * wet), (Form::Shelf, 0.8), (Form::Ivy, if mild { 0.4 * laden } else { 0.0 })]),
         Host::Needles => all.extend([(Form::Beard, clamp(1.2 * wet) * if mean < 9.0 { 1.0 } else { 0.4 }), (Form::Shelf, 0.6 * wet)]),

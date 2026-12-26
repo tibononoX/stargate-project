@@ -124,6 +124,9 @@ fn straw_of(c: Cover) -> Option<[f64; 4]> {
     Some(match c {
         Cover::Map(Q::Mediterranean) => [0.85, 0.35, 0.0, 0.1],
         Cover::Marsh => [0.05, 0.4, 0.85, 0.35],
+        // (A meadow stays half green under its winter; a steppe is green in spring, straw from late summer on.)
+        Cover::Map(Q::Meadows) => [0.0, 0.25, 0.55, 0.12],
+        Cover::Map(Q::Steppe) => [0.3, 0.7, 0.85, 0.1],
         Cover::SaltMarsh => [0.12, 0.2, 0.75, 0.3],
         _ => return None,
     })
@@ -145,7 +148,11 @@ fn grown(four: &mut [[V3; 3]; 4], cover: Cover, grass: CoverGrass, grassy: f64) 
     if grassy <= 0.0 {
         return;
     }
-    let dry = straw_of(cover).unwrap_or_else(|| dried(four.map(|s| s[0])));
+    let dry = straw_of(cover).unwrap_or_else(|| {
+        // (What autumn turned to straw stays so until spring: the land's winter paint is paler, not greener.)
+        let d = dried(four.map(|s| s[0]));
+        [d[0], d[1], d[2].max(d[1]), d[3]]
+    });
     let year = year_of_plants(cover);
     for (k, season) in four.iter_mut().enumerate() {
         let own = mix(grass.green, grass.straw, dry[k]);

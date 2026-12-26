@@ -111,6 +111,15 @@ pub struct Leaf {
     pub needles: Option<Needles>,
 }
 impl Leaf {
+    /// How smooth a skin of wax its leaves have, 0 to 1 (draw/shaders/gloss.wgsl): those kept for years, the more the thicker they are and where the rain must run off
+    /// them (a drip's tip); hardly one that falls each year; no needle.
+    pub fn waxed(&self, kept: bool) -> f64 {
+        match (&self.needles, kept) {
+            (Some(_), _) => 0.0,
+            (None, false) => 0.12,
+            (None, true) => (0.3 + 0.45 * ((self.mass - 70.0) / 110.0).clamp(0.0, 1.0) + 0.3 * self.tip).min(1.0),
+        }
+    }
     /// A species' own leaf within its place's ways, by its free draws.
     pub fn of(p: &LeafPlace, r: &mut Stream) -> Leaf {
         let w = p.ways();

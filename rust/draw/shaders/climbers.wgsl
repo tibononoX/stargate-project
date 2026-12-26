@@ -7,9 +7,11 @@
 fn climbDraw_(turn: f32, size: f32) -> f32 {
   return fract(sin(turn * 78.233 + size * 37.719) * 43758.5453);
 }
-// Whether a corner is of a climber its tree has not.
+// Whether a corner is of a climber its tree has not; of its stems and leaves the fewer the colder it stands, told in its turn by so many times sixteen whole ones
+// (world/src/woods.rs `Standing::told`).
 fn climbNot_(mat: i32, k: f32, turn: f32, size: f32) -> bool {
-  return mat >= 64 && climbDraw_(turn, size) > k;
+  let cold: f32 = f32(i32(max(turn, 0.0) / 100.530965) & 3) / 3.0;
+  return mat >= 64 && (climbDraw_(turn, size) > k || (mat < 67 && cold > fract(7.31 * k)));
 }
 
 fn climbHash_(p: vec2f) -> f32 {
@@ -34,15 +36,32 @@ fn climbIn_(shape: i32, p: vec2f) -> bool {
   }
   return abs(p.y) < climbWide_(shape, p.x);
 }
+// How far out a mat's leaves go one way from its middle, of its own reach: at a gate (`k` over 0.9), where they are heaped, all round alike; over the ground in lobes, each of a
+// patch's its own (forms::climbers::creep::patch): round, a lone one lay there like a plate.
+// (`lobes`: which ways they go, `climbLobes_`, the same for a whole mat.)
+fn climbLobes_(k: f32) -> vec4f {
+  let t: f32 = 40.0 * k;
+  return vec4f(cos(t), sin(t), cos(2.3 * t), sin(2.3 * t));
+}
+fn climbRim_(p: vec2f, k: f32, lobes: vec4f) -> f32 {
+  if (k > 0.9) {
+    return 1.0;
+  }
+  let d: vec2f = p / max(length(p), 1e-4);
+  let two: vec2f = vec2f(d.x * d.x - d.y * d.y, 2.0 * d.x * d.y);
+  let three: vec2f = vec2f(d.x * two.x - d.y * two.y, d.x * two.y + d.y * two.x);
+  return 0.8 + 0.2 * dot(two, lobes.xy) + 0.2 * dot(three, lobes.zw);
+}
 // A mat's (what creeps, forms::climbers::creep `Flat`): one low flat piece, its leaves all painted, from two dozen to some hundreds of them each its own way, their tips
 // its rim; the dark of those under them between them. Its place says which kind of leaf (its row) and how many of them across
 // it, so that a kind's leaves are as big on any mat (`LOTS`): under 0 along.
-fn climbMat_(uv: vec2f, q: ptr<function, vec4f>) -> i32 {
+fn climbMat_(uv: vec2f, k_: f32, q: ptr<function, vec4f>) -> i32 {
   let lot: vec2f = round((uv + vec2f(1.5, 0.0)) / 2.5);
   let p: vec2f = uv + vec2f(1.5, 0.0) - 2.5 * lot;
   let shape: i32 = i32(lot.y) + 2;
   let many: f32 = select(select(12.0, 7.0, lot.x > -1.5), 4.0, lot.x > -0.5);
   let cell: vec2f = floor(many * p);
+  let lobes: vec4f = climbLobes_(k_);
   var top: f32 = 0.0;
   var got: i32 = -1;
   for (var k: i32 = 0; k < 9; k++) {
@@ -50,7 +69,7 @@ fn climbMat_(uv: vec2f, q: ptr<function, vec4f>) -> i32 {
     let own: vec3f = vec3f(climbHash_(c + 17.3 * lot), climbHash_(c + 9.1 * lot + 31.7), climbHash_(c + 5.7 * lot + 63.1));
     let mid: vec2f = (c + 0.35 + 0.3 * own.xy) / many;
     // (Those within its rim, a ragged one; the later one over the others.)
-    if (own.z < top || length(mid) > min(0.55 + 0.24 * own.x, 0.98 - 1.07 / many)) {
+    if (own.z < top || length(mid) > min(climbRim_(mid, k_, lobes) * (0.55 + select(0.24, 0.4, k_ < 0.9) * own.x), 0.98 - 1.07 / many)) {
       continue;
     }
     let a: f32 = atan2(mid.y, mid.x) + 2.4 * (own.y - 0.5);
@@ -64,13 +83,13 @@ fn climbMat_(uv: vec2f, q: ptr<function, vec4f>) -> i32 {
       *q = vec4f(l.x, abs(l.y), select(1.0, -1.0, l.y < 0.0), a);
     }
   }
-  return select(got, 20, got < 0 && length(p) < 0.56);
+  return select(got, 20, got < 0 && length(p) < 0.56 * climbRim_(p, k_, lobes));
 }
 // Which leaf of its card a point is in, 0 to 8, 20 its stem, under 0 none; `q` its place in it, along and across, which side of its rib, how it is turned on its card. The card: 1 long, 0.35 to each side; its leaf's shape told
 // by twos along it (forms::climbers `Leaf`): nine to a card, or one, a big leaf's sail or a rosette's strap.
-fn climbLeaf_(uv: vec2f, q: ptr<function, vec4f>) -> i32 {
+fn climbLeaf_(uv: vec2f, k: f32, q: ptr<function, vec4f>) -> i32 {
   if (uv.x < -0.2) {
-    return climbMat_(uv, q);
+    return climbMat_(uv, k, q);
   }
   let shape: i32 = i32(floor(0.5 * uv.x + 0.02));
   let x: f32 = uv.x - 2.0 * f32(shape);
@@ -121,8 +140,12 @@ fn climbStrands_(uv: vec2f) -> f32 {
 fn climbCut_(mat: i32, uv: vec2f, k: f32, on: f32) -> bool {
   if (mat == 65 || mat == 66) {
     var q: vec4f;
-    let i: i32 = climbLeaf_(uv, &q);
-    return i < 0 || (mat == 66 && i != 20 && fract(k * 517.3 + 0.618034 * f32(i)) > on);
+    let i: i32 = climbLeaf_(uv, k, &q);
+    if (i == 20) {
+      // (The dark between a mat's leaves goes with them, in crumbs; a card's stem stays.)
+      return mat == 66 && uv.x < -0.2 && climbHash_(floor(30.0 * uv) + 41.0 * k) > on;
+    }
+    return i < 0 || (mat == 66 && fract(k * 517.3 + 0.618034 * f32(i)) > on);
   }
   return mat == 67 && climbStrands_(uv) < 0.0;
 }
@@ -139,7 +162,15 @@ fn climbCutFar_(mat: i32, uv: vec2f, k: f32, on: f32) -> bool {
     return fract(climbStrands_(uv) * 7.31 + k * 91.7) > k;
   }
   var q: vec4f;
-  return fract(k * 977.1 + 0.618034 * f32(climbLeaf_(uv, &q))) > k;
+  return fract(k * 977.1 + 0.618034 * f32(climbLeaf_(uv, k, &q))) > k;
+}
+
+// The year of what sheds on a tree, `year` its host's: an ivy's crimson while its host turns, whatever that turns to (as on the ground, forms::climbers::creep::season,
+// whose crimson it leaves as it is); a twiner's as its host's.
+fn climbYear_(mat: i32, uv: vec2f, year: vec3f) -> vec3f {
+  let ivy: bool = mat == 66 && select(uv.x < 1.9, round(uv.y / 2.5) < -1.5, uv.x < -0.2);
+  let turns: f32 = smoothstep(1.25, 1.8, year.x / max(year.y, 0.01)) * smoothstep(0.1, 0.2, year.y / max(year.x, 0.01));
+  return select(year, mix(year, year.x * vec3f(0.7, 0.09, 0.25), turns), ivy);
 }
 
 // Its colour, `year`: what its host's leaves' colours are times now.
@@ -162,10 +193,10 @@ fn climbPaint_(mat: i32, uv: vec2f, colour: vec3f, k: f32, year: vec3f, foliage:
     return colour * (0.78 + 0.34 * climbHash_(vec2f(floor(uv.y * 4.5), 2.2))) * (0.86 + 0.22 * uv.x);
   }
   var q: vec4f;
-  let i: i32 = climbLeaf_(uv, &q);
+  let i: i32 = climbLeaf_(uv, k, &q);
   if (i == 20) {
     // (The dark between a mat's leaves: less so in a patch over the ground, thin there, told by its own number, forms::climbers::creep::patch.)
-    return colour * select(0.78, 0.5, k > 0.9);
+    return colour * select(0.78, 0.5, k > 0.9) * select(vec3f(1.0), year, mat == 66 && uv.x < -0.2);
   }
   // (Each leaf a little lighter or darker, paler along its midrib.)
   let c: vec3f = colour * (0.8 + 0.3 * climbHash_(vec2f(f32(i), 3.0 + 40.0 * k)) + 0.1 * q.x + 0.16 * smoothstep(0.035, 0.0, q.y));

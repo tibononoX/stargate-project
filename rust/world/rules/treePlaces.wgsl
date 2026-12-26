@@ -190,7 +190,7 @@ fn keptAt(kind_in: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f3
   if (kind_in == CREEPER_) { return creepKept_(grows, steep, rock); }
   if (kind_in == SMALL_NEST_) { return smallNestKept_(q, cover, rock); }
   if (isFungus_(kind_in)) { return fungusKept(kind_in, wooded, trees, grows, cover, rock, wets); }
-  if (isBush_(kind_in)) { return bushKept_(kind_in, q, wooded, grows, cover, rock, wets, near, clump); }
+  if (isBush_(kind_in)) { return bushKept_(kind_in, q, wooded, grows, cover, vec3f(rock, wets, summer), near, clump); }
   // (A world's own low cacti: a big one kept as the grey shrub it takes the place of, so that no other moves; a small one by its own.)
   if (kind_in >= CACTUS_AT_ && cactusRow(kind_in, 1).z < 0.5) {
     return cactusKept(kind_in, q, summer, rock, cover);
@@ -226,7 +226,8 @@ fn keptToday_(kind: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f
       if (evergreen_) {
         t1_ = 1.0 - gumsBy(wets);
       } else {
-        t1_ = 1.0;
+        // (No fern of damp shade in a savanna.)
+        t1_ = select(1.0, 0.0, cover == 7 && world_.herbMany_ > 0.0);
       }
       t2_ = trees * t1_;
     } else {
@@ -386,6 +387,11 @@ fn cactusWinter(q: vec3f, summer: f32) -> f32 {
   return f32(mean) / 8.0 - 64.0 - f32(half_) / 8.0;
 }
 
+// How many of a desert's column cacti stand by its winter, °C: `creepers_.w`, the coldest season they live through (world/src/numbers/creeping.rs `laid`).
+fn columnKept_(winter: f32) -> f32 {
+  return select(1.0, smoothstep(world_.creepers_.w - 2.0, world_.creepers_.w, winter), wintry_());
+}
+
 // How many of a small low kind's cells keep one (the tussocks' it stands for, which a world with the cacti has none of): none on a world without
 // life, off a desert, nor where its coldest season is colder than it lives through.
 fn cactusKept(kind: i32, q: vec3f, summer: f32, rock: f32, cover: i32) -> f32 {
@@ -477,7 +483,7 @@ fn wetTreeOf(cover: i32, k: f32, warm: f32, winter: f32) -> u32 {
     return select(select(3u, 2u, warm > 4.0 && (world_.forms_ & 1) != 0), 27u, k < 0.5);
   }
   let swamp: bool = cover == 25;
-  let hot: f32 = select(smoothstep(17.0, 20.0, warm), smoothstep(17.0, 19.0, winter), swamp);
+  let hot: f32 = select(smoothstep(17.0, 20.0, warm) * smoothstep(2.0, 6.0, winterHere_), smoothstep(17.0, 19.0, winter), swamp);
   if (k < hot) {
     return select(select(9u, 15u, swamp), select(15u, 13u, swamp), k / hot < select(0.9, 0.6, swamp));
   }
@@ -506,12 +512,12 @@ fn clumpOf_(q: vec3f) -> f32 {
 }
 
 // Which conifer it is (treePlaces.ts coniferOf: the same): dwarf pines where the woods thin out in the cold, larches where winters are coldest, pines
-// on dry ground, spruces else.
+// on drier ground and on ridges, spruces else.
 fn below_(e: vec2f, v: f32) -> f32 {
   return 1.0 - smoothstep(e.x, e.y, v);
 }
 
-fn coniferOf(k: f32, warm: f32, wets: f32, grown: f32) -> u32 {
+fn coniferOf(k: f32, warm: f32, wets: f32, grown: f32, ridge: f32) -> u32 {
   var t1_: f32;
   if (warm < 3.0) {
     t1_ = below_(vec2f(0.1, 0.35), grown);
@@ -528,7 +534,7 @@ fn coniferOf(k: f32, warm: f32, wets: f32, grown: f32) -> u32 {
   let larch: f32 = t2_;
   var t3_: f32;
   if ((world_.forms_ & 4) != 0) {
-    t3_ = below_(vec2f(1.1, 1.8), wets);
+    t3_ = select(below_(vec2f(1.1, 1.8), wets), below_(vec2f(1.9, 3.0), wets - 0.6 * ridge), wintry_());
   } else {
     t3_ = 0.0;
   }
@@ -546,9 +552,9 @@ fn coniferOf(k: f32, warm: f32, wets: f32, grown: f32) -> u32 {
 }
 
 // Which of a savanna's trees (treePlaces.ts savannaOf: the same): thorns in its dry half, bush trees in its wet, a baobab where its world has them.
-fn savannaOf(k: f32, wets: f32) -> u32 {
+fn savannaOf(k: f32, wets: f32, winter: f32) -> u32 {
   let wet: f32 = smoothstep(0.9, 1.6, wets);
-  let baobab: f32 = select(0.0, 0.03 * (1.0 - wet), (world_.forms_ & 16) != 0);
+  let baobab: f32 = select(0.0, 0.03 * (1.0 - wet) * smoothstep(10.0, 14.0, winter), (world_.forms_ & 16) != 0);
   if (k < baobab) {
     return 11u;
   }
@@ -594,7 +600,8 @@ fn evergreenOf(k: f32, wets: f32, floor_: f32) -> u32 {
 }
 
 // Which of a mediterranean's trees (treePlaces.ts mediterraneanOf: the same), by how much its place is a valley's floor and a ridge, how high over its sea.
-fn mediterraneanOf(k: f32, floor_: f32, ridge: f32, above: f32) -> u32 {
+// (No olive where the winter is under some 2 to 4 °C: the holm oak has its place.)
+fn mediterraneanOf(k: f32, floor_: f32, ridge: f32, above: f32, winter: f32) -> u32 {
   if (k < 0.1) {
     return 24u;
   }
@@ -603,8 +610,18 @@ fn mediterraneanOf(k: f32, floor_: f32, ridge: f32, above: f32) -> u32 {
   if (r < pines) {
     return 23u;
   }
-  let holm: f32 = clamp(0.4 + 0.5 * (floor_ - ridge), 0.0, 1.0);
+  let holm: f32 = 1.0 - (1.0 - clamp(0.4 + 0.5 * (floor_ - ridge), 0.0, 1.0)) * smoothstep(2.0, 4.0, winter);
   return select(22u, 20u, (r - pines) / (1.0 - pines) < holm);
+}
+
+// Which of a temperate rainforest's trees: firs, hemlocks, mossy maples; where it never turns cold, laurels and tree ferns are half of it.
+fn rainforestOf(k: f32, winter: f32) -> u32 {
+  let mild: f32 = select(0.0, 0.5 * smoothstep(9.0, 12.0, winter), wintry_());
+  if (k < mild) {
+    return select(16u, 20u, k / mild < 0.65);
+  }
+  let r: f32 = (k - mild) / (1.0 - mild);
+  return select(select(26u, 0u, r < 0.9), 25u, r < 0.4);
 }
 
 // A taiga's patch of one age by its last fire (treePlaces.ts burnOf): 0 young, 1 grown, 2 old.

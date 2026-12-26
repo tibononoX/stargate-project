@@ -4,7 +4,7 @@ use core::f64::consts::PI;
 
 use base::sums::{cos, power, sin, sqrt};
 
-use super::parts::{Rosette, buds, card, limb, path, rosette, turned};
+use super::parts::{Rosette, buds, card, limb, path, rosette};
 use super::{Level, Mesh, Rng, V3, add, mat, mix, mul, unit};
 
 pub(crate) const UP: V3 = [0.0, 1.0, 0.0];
@@ -39,38 +39,6 @@ pub fn palm(seed: f64, o: &Palm, l: &mut Level) -> Mesh {
         rosette(&mut m, l, &mut r, [top[0], top[1] - 0.15, top[2]], skirt);
     }
     rosette(&mut m, l, &mut r, top, &o.crown);
-    m
-}
-
-/// Domes: `domes` lumpy domes `wide` and `high`, the first in the middle, the rest within `spread`.
-#[derive(Clone, Debug, Default)]
-pub struct Domes {
-    pub domes: f64,
-    pub wide: f64,
-    pub high: f64,
-    pub spread: f64,
-    pub lump: f64,
-    pub skin: V3,
-    pub mat: f64,
-}
-pub fn domes(seed: f64, o: &Domes, l: &mut Level) -> Mesh {
-    let (mut m, mut r) = (Mesh { bark: o.skin, ..Mesh::default() }, Rng::new(seed));
-    let (steps, sides) = if l.mid { (3, 8) } else { (5, 14) };
-    let mut i = 0.0;
-    while i < o.domes {
-        let a = r.next() * ROUND;
-        let d = if i != 0.0 { sqrt(r.next()) * o.spread } else { 0.0 };
-        let wide = (o.wide / 2.0) * (0.7 + 0.5 * r.next());
-        let high = o.high * (0.7 + 0.5 * r.next());
-        let profile: Vec<[f64; 2]> = (0..=steps)
-            .map(|s| {
-                let th = (f64::from(s) / f64::from(steps)) * (PI / 2.0);
-                [(wide * cos(th)).max(0.002), -0.005 + high * sin(th)]
-            })
-            .collect();
-        turned(&mut m, [cos(a) * d, 0.0, sin(a) * d], &profile, sides, o.skin, o.mat, (o.lump, i + seed));
-        i += 1.0;
-    }
     m
 }
 

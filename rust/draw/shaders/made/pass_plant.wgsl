@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, made/blocks, made/flora, made/globe
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, gloss, made/blocks, made/flora, made/globe, snowed
 
 var<private> v_at: vec3f;
 
@@ -53,12 +53,15 @@ fn main_() {
       soiled_ = foot_.w * kept_.w * (1.0 - foliage);
     }
   }
-  // (The season's snow on what faces up of what is left on the ground, as on a stone: stones/lit.)
+  // (The season's snow on what faces up: of a plant by its mass, as a tree's (snowed); of what is left on the ground as on a stone, stones/lit.)
   if (v_snowed > 0.0) {
-    let snow_: f32 = v_snowed * smoothstep(0.2, 0.65, normalize(spin(n, v_how.x)).y + 0.5 * (footAt(v_at, 6.0) - 0.5));
-    col = mix(col, fr.u_snow, snow_);
+    let leafy_: f32 = select(foliage, 0.0, earthy_);
+    // (A mound, a pit: under the ground's own blanket, moss and all, their walls alone bare.)
+    let bare_: f32 = select(0.2, -0.1, earthy_);
+    let snow_: f32 = mix(v_snowed * smoothstep(bare_, bare_ + 0.45, normalize(spin(n, v_how.x)).y + 0.5 * (footAt(v_at, 6.0) - 0.5)), snowLies_(v_snowed, normalize(spin(normalize(v_normal), v_how.x)).y, 2.0 * v_at, footPx_), leafy_);
+    col = mix(col, mix(fr.u_snow, snowOver_(), leafy_), snow_);
     foliage *= 1.0 - snow_;
-    soiled_ = max(soiled_, snow_);
+    soiled_ = max(soiled_, snow_ * (1.0 - leafy_));
   }
   // (That ground lit as the ground beside it is, from above: as a wall in the shade, a trunk looked dipped in dark paint.)
   let ao: f32 = mix(select(crownShade(v_local, foliage), keptShade_(v_kept), v_kept < 1.5), 1.0, soiled_);
@@ -71,7 +74,11 @@ fn main_() {
     o = vec4f(min(col, vec3f(1.0)), 1.0);
     return;
   }
-  o = vec4f(dithered(aired(litTree(fallsHere_(), reflects(col), world, foliage, ao, vec4f(0.0), way, open_) + reflects(col) * ao * (lampsFall_(v_at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(v_at, world) + besideFalls_(v_at, world))), v_air_plant, v_shine_plant)), 1.0);
+  // (Its wax's sheen: none on a flower.)
+  let falls_: Falls_ = fallsHere_();
+  let glossy_: f32 = waxOf_(v_mat, tr.u_shares[v_h].y, select(0.0, foliage, is_ == 0));
+  let lit_: vec3f = waxed_(litTree(falls_, reflects(col), world, foliage, ao, vec4f(0.0), way, open_), falls_, v_at, normalize(spin(normalize(v_normal), v_how.x)), world, way, glossy_, ao, open_, (v_mat == 65 || v_mat == 66) && v_uv.x < -0.2);
+  o = vec4f(dithered(aired(lit_ + reflects(col) * ao * (lampsFall_(v_at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(v_at, world) + besideFalls_(v_at, world))), v_air_plant, v_shine_plant)), 1.0);
 }
 
 var<private> o: vec4f;

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, dots, falls/leaves, made/crowns, made/dots, made/flora, made/globe
+//! uses: afar, dots, falls/leaves, made/crowns, made/dots, made/flora, made/globe, snowed
 
 fn main_() {
   let its: u32 = v_its.x;
@@ -86,7 +86,8 @@ fn main_() {
   } else {
     t3_ = c.xyz / c.w;
   }
-  let own_: vec3f = t3_;
+  // (Its snow, as its model's, its clumps finer than a pixel.)
+  let own_: vec3f = mix(t3_, snowOver_(), snowLies_(f32((v_group.x >> 8u) & 255u) / 255.0, up, vec3f(0.0), 1.0));
   if (fa.u_albedo > 0.5) {
     o = vec4f(min(own_, vec3f(1.0)), c.w);
     return;
