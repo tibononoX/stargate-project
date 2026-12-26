@@ -89,7 +89,8 @@ mod tests {
         assert_eq!((told(3).len(), told(0).len(), d.all, d.anew().all), (0, 3, 3, 3));
     }
 
-    /// Walked some 20 m and run as far, turning: a print for each step heard (and for the two feet he stood on as he set off), each where its foot was planted.
+    /// Walked some 20 m and run as far, turning: a print for each step heard (and for the two feet he stood on as he set off), each within 1 cm of where its
+    /// boot was last drawn flat on the ground (by its ball: a boot slides a little as it comes down, and that joint rolls on as its heel rises).
     #[test]
     fn a_walk_leaves_a_print_for_each_step() {
         for (name, pace, seconds) in [("a walk", Pace::Walk, 14.0), ("a run", Pace::Run, 6.0)] {
@@ -99,32 +100,37 @@ mod tests {
             let mut m = Mover::standing([0.0; 3], 0.0);
             let mut heard = Footfalls::default();
             let (mut steps, mut prints, mut far, mut worst) = (0_usize, 0_usize, 0.0, 0.0_f64);
-            // (Its ball stays where it is till it leaves, its heel up before: the last seen of it.)
-            let mut balls: [Option<([f64; 2], f64)>; 2] = [None; 2];
+            // Each foot's ball as it last lay flat, and how many prints were held to one.
+            let (mut balls, mut held): ([Option<[f64; 2]>; 2], usize) = ([None; 2], 0);
             for beat in 0..(seconds / BEAT) as usize {
                 let turn = 0.4 * (beat as f64 * BEAT);
                 let was = [m.x, m.z];
                 m = moved(&p.drive(&m), &Input { x: turn.sin(), z: turn.cos(), pace, ..STILL }, &ground, BEAT, 1.0);
                 far += base::sums::length([m.x - was[0], m.z - was[1]]);
                 p.walk(&m, &ground, BEAT);
-                let had = heard.all;
-                heard.keeps(p.did(), p.soles(&earth), |_| 0.0);
-                let force = |d: &Did| d.kind == Cue::Step && (pace != Pace::Walk || d.part == Some(Part::Heel));
-                steps += heard.since(had).0.iter().filter(|(d, _)| force(d)).count();
+                let (had, high) = (heard.all, p.soles(&earth));
+                heard.keeps(p.did(), high, |_| 0.0);
+                let lands = |d: &Did| d.kind == Cue::Step && (pace != Pace::Walk || d.part == Some(Part::Heel));
+                steps += heard.since(had).0.iter().filter(|(d, _)| lands(d)).count();
                 for side in 0..2 {
+                    balls[side] = p.ball(side).filter(|_| high[side].is_some_and(|h| h < 0.002)).or(balls[side]);
                     if let Some(([x, y, z], heading)) = p.left(side) {
                         prints += 1;
                         assert!((y - earth(x, z)).abs() < 0.03, "{name}: on the ground");
-                        if let Some(([bx, bz], ahead)) = balls[side] {
-                            worst = worst.max(base::sums::length([x + ahead * heading.sin() - bx, z + ahead * heading.cos() - bz]));
+                        if let Some([bx, bz]) = balls[side].take() {
+                            let ahead = p.ball_ahead();
+                            let off = base::sums::length([x + ahead * heading.sin() - bx, z + ahead * heading.cos() - bz]);
+                            if off > 0.01 {
+                                println!("{name}: print {prints}, beat {beat}: {:.1} cm off", 100.0 * off);
+                            }
+                            (worst, held) = (worst.max(off), held + 1);
                         }
                     }
-                    balls[side] = p.ball(side).or(balls[side]);
                 }
             }
-            println!("{name}: {far:.1} m, {steps} steps heard, {prints} prints, off their feet by {:.1} cm at most", 100.0 * worst);
+            println!("{name}: {far:.1} m, {steps} steps heard, {prints} prints, off their boots by {:.1} cm at most", 100.0 * worst);
             assert!(far > 15.0 && steps > 15 && prints.abs_diff(steps) <= 2, "{name}: {prints} prints of {steps} steps");
-            assert!(worst < 0.02, "{name}: {worst}");
+            assert!(worst < 0.01 && held * 5 > prints * 4, "{name}: {worst}, {held} of {prints} held to their boots");
         }
     }
 
