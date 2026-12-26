@@ -17,6 +17,7 @@ Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - Hig
 - **Flows as tongues** round each volcano: each sways, widens down its length, has a frayed edge, a step of its own thickness and an age in years. A lake in a live crater; ash downwind; a field of hot springs with pools.
 - **A live flow glows over its whole width, the same from vent to toe**: black plates of crust (cells of 1.7 m and of 9 m) with glowing cracks, open melt in round patches of 8 to 23 m; one mean orange from afar; the ground lit within 90 m of it.
 - **Cold lava**: black to grey between 10 and 1,200 years; bare, then its first plants, by a time of 150 years where it is warm and wet, longer in the cold and the dry; bare for ever where nothing grows.
+- **Its light on what is by it** (ticket 154, 2026-12-26, the plain version, to be redone with the rest): up to eight lamps on the molten ground round the eye, lighting trunks, plants, stones, whoever stands there and the ground (`desk/src/lava_light.rs`, [the light that falls](../../../rust/docs/systems/the-light-that-falls.md)); its colour is one orange for all heats.
 - **Not there**: anything that moves; a channel with its banks, a front, a tube, a skylight; any change down a flow's length; smoke or steam of the flow itself; the forms of a cold field (a tongue is smooth but for half a metre of noise).
 
 ## 1. Live lava

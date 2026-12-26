@@ -8,6 +8,7 @@ var<private> fireAsh_: f32;
 var<private> fireAshYears_: f32 = 1000000000.0;
 var<private> fireField_: f32 = -1e5;
 var<private> fireGlow_: vec3f;
+var<private> fireFalls_: vec3f;
 fn fireAt(q: vec3f, px: f32) {}
 fn fireShares(warm: f32, wets: f32, field: f32, noPlants: f32) -> vec3f { return vec3f(0.0); }
 fn groundByFire(px: f32) {}
