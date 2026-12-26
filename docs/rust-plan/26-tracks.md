@@ -56,6 +56,9 @@ At a mean of 3 m/s a sand print lasts some 40 hours, at 4 some 8, at 6 some 2.5;
 
 Each is finished, checked and merged by itself. Before T3, look whether `claude/rust-game-looks-6` is in rust-conversion: it changes how many rings are kept and which layer each lies in (`ringLayer_`, `points[k].y`).
 
+**Agreed on 2026-12-26 between World - Better land and Game - Rust conversion**, whose branch that is: a mark is painted by one call before `ring0 =` in `ring_paint.wgsl`; no deeper than a decimetre; and only in the rings that are not wide (`ringWide_`: points over
+10 cm). There are ten rings there, six kept at a time by the eye's height; the first five take marks, points of 4 mm to 6 cm, out to 64 m from the eye on foot [sum].
+
 | | What | Touches | Hours |
 |---|---|---|---|
 | **T1** | Where each mark is | `sim/src/tracks.rs` (new), `desk/src/footfalls.rs`, `flown.rs` | 3 to 5 |
@@ -136,6 +139,8 @@ Each is finished, checked and merged by itself. Before T3, look whether `claude/
 - **Its belly**: a smooth flattened shape, 2.5 by 7.4 m, 1 cm at the most in mud and sand; in fresh snow 3 to 4 cm, for snow gives under so little; ripples, frost and small bumps pressed out; its edge soft. The draft's 1.6 times a boot's depth is wrong by the pressures above.
 - **Its breath**: loose snow and dust swept from a ring of some 3 m round it, in streaks away from it, the ground there darker or barer. None on wet ground.
 - **Dragged as it lands** (it touches with speed along the ground): a scrape as long as it slid.
+- **From how far**: its fifth ring is painted till the eye is some 370 m up [sum, from the heights each is left out at today], so one sees where one stood as one climbs away; from higher, and from over 64 m off on foot, nothing. **Advised: leave it at that.** A mark 7 m long
+  is then a few points of the screen. If its end is seen to jump, half its strength in the fifth ring. Only if the owner misses it: the last few landings told to the far land's colour as soft ovals, which costs every far pixel a little.
 - Its own list, 24 a world, painted by whole tiles over several frames: it is 7 m wide, and nobody sees under it.
 - **Checked**: a landing and a take-off on snow, sand, a meadow and rock, from outside; a timing of the frames after it lands.
 
