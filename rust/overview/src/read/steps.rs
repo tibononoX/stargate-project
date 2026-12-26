@@ -24,7 +24,7 @@ pub fn steps(v: &Value) -> Vec<Step> {
 /// What is known of a turn at the last thing that was over in it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Way {
-    /// "Building the land, 2 of 4".
+    /// "Building the land, 2 of 4", "Testing the land, 3 of 4: walls".
     pub says: String,
     /// When that was; what the step in hand should still have taken then, what those after it should take, ms.
     at: i64,
@@ -87,11 +87,15 @@ pub fn way(done: &[Done], t: &Ticket) -> Option<Way> {
     });
     let (at, step) = met.unwrap_or((s.from, usual_one));
     let place = reached(&t.plan, &t.steps);
+    // (Past the last it was to go through, at another again: scripts that go on by others of theirs. It is not at the last of them.)
+    let over = |k: usize| k + 1 == t.plan.len() && t.plan[k] != s.kind;
     let after = place.map_or(&[][..], |k| &t.plan[k + 1..]);
     let later: Vec<(i64, bool)> = after.iter().map(|k| usual(done, &t.who, k)).collect();
     let known = own && later.iter().all(|l| l.1);
+    // (Its own name, world-saved_families, last: where there is no room, that is what is cut. The crate's own tests have none.)
+    let test = t.now.split_once('-').filter(|_| s.kind == "test").map_or(String::new(), |n| format!(": {}", n.1.replace('_', " ")));
     Some(Way {
-        says: says(s, &t.now) + &place.filter(|_| t.plan.len() > 1).map_or(String::new(), |k| format!(", {} of {}", k + 1, t.plan.len())),
+        says: says(s, &t.now) + &place.filter(|k| t.plan.len() > 1 && !over(*k)).map_or(String::new(), |k| format!(", {} of {}", k + 1, t.plan.len())) + &test,
         at: started + at,
         step,
         later: later.iter().map(|l| l.0).sum(),
@@ -99,7 +103,8 @@ pub fn way(done: &[Done], t: &Ticket) -> Option<Way> {
     })
 }
 fn says(s: &Step, now: &str) -> String {
-    let name = now.trim_end_matches('+');
+    // (A program of tests is its crate's name, then its own.)
+    let name = now.trim_end_matches('+').split('-').next().unwrap_or("");
     let of = PARTS.iter().find(|p| p.0 == name).map_or(String::new(), |p| format!(" {}", p.1));
     match s.kind.as_str() {
         "check" => format!("Checking{}", if of.is_empty() { " the code".into() } else { of }),

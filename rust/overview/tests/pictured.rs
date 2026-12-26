@@ -72,6 +72,15 @@ fn pictures_are_kept_small_once_and_the_oldest_go() {
     let mut again = Reading::default();
     again.read(&place, Vec::new(), ROOM, true);
     assert_eq!(again.kept(), both);
+    // The same one shown and handed over is one picture: told by the file of the first.
+    let (mut same, dir) = (Reading::default(), Dir::made("pictured-same"));
+    draw(&dir.0.join("turns/pictures/8-1.png"), [300, 200]);
+    let told = json!({ "at": 50, "who": "plants", "words": "", "note": "Plants: abc1234", "files": ["8-1.png"] });
+    std::fs::write(dir.0.join("turns/pictures/8-1.json"), told.to_string()).expect("handed over");
+    same.read(&dir.place(), vec![shown(40, &[&wide, &small])], ROOM, true);
+    let all = same.kept();
+    assert_eq!((all.len(), &all[1].files[0]), (2, &all[0].files[1]), "one picture, by one name");
+    assert_ne!(all[0].files[0].0, all[0].files[1].0);
     // With no room for all, the oldest go; the last stays, however large.
     again.read(&place, vec![shown(40, &[&small])], 1, true);
     assert_eq!((again.kept().iter().map(|s| s.at).collect::<Vec<_>>(), kept(&d)), (vec![40], 1));

@@ -91,12 +91,17 @@ pub(super) fn names(words: &str, id: &str) -> bool {
     let mut words = words.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| w.len() >= 7);
     words.any(|w| w.starts_with(id) || id.starts_with(w))
 }
-/// The merge that brought what a note names: one of its commits, or the branch's last as the merge itself writes it.
-fn handed(trunk: &[Commit], note: &str) -> Option<usize> {
-    let ids = note.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| w.len() >= 7 && w.chars().all(|c| c.is_ascii_hexdigit()) && w.chars().any(|c| c.is_ascii_digit()));
+/// The merge that brought what a note names: one of its commits, or the branch's last as the merge itself writes it. It came after the note: those before are what
+/// the piece caught up with (the owner, 2026-12-26: "it's not the right ones"; 8 of 23 stood with another's).
+/// Where it names none that came in as it is (a catching up on top of the piece), its session's next.
+fn handed(r: &Read, merges: &BTreeMap<&str, Vec<(usize, i64, BTreeSet<String>)>>, s: &Sent) -> Option<usize> {
+    let trunk = &r.trunk.commits;
+    let ids = s.note.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| w.len() >= 7 && w.chars().all(|c| c.is_ascii_hexdigit()) && w.chars().any(|c| c.is_ascii_digit()));
     let ids: Vec<&str> = ids.collect();
     // (The oldest that has it: a later merge's words may tell of it again.)
-    trunk.iter().rposition(|c| c.merged.is_some() && ids.iter().any(|id| c.brought.iter().any(|b| names(id, &b.id)) || c.text.split_once(" into ").is_some_and(|t| names(t.0, id))))
+    let named = trunk.iter().rposition(|c| c.merged.is_some() && c.at > s.at && ids.iter().any(|id| c.brought.iter().any(|b| names(id, &b.id)) || c.text.split_once(" into ").is_some_and(|t| names(t.0, id))));
+    let next = || merges.get(super::named(r, &s.who)?.title.as_str())?.iter().find(|m| m.1 > s.at && m.1 - s.at < BEFORE).map(|m| m.0);
+    named.or_else(next)
 }
 /// The merge of its session's that some pictures shown to the owner are of, by the words both have, and how many: the one after them, the next, or the one just before.
 fn shown(merges: &[(usize, i64, BTreeSet<String>)], known: &Known, s: &Sent) -> Option<(usize, usize)> {
@@ -121,11 +126,19 @@ pub fn pictures(r: &Read, known: &Known, who: &[String]) -> Vec<Vec<Picture>> {
         merges.entry(&who[k]).or_default().push((k, c.at, known.roots(&told)));
     }
     let mut found: Vec<Vec<(usize, i64, &Sent)>> = vec![Vec::new(); trunk.len()];
+    // (One shown to the owner that was handed over too is of that piece, whatever its words are like.)
+    let mut given: BTreeMap<&PathBuf, Option<usize>> = BTreeMap::new();
+    for s in r.pictured.iter().filter(|s| !s.note.is_empty()) {
+        let of = handed(r, &merges, s);
+        given.extend(s.files.iter().map(|f| (&f.0, of)));
+    }
     for s in r.pictured {
-        let one = if s.note.is_empty() {
+        let one = if let Some(k) = s.files.iter().filter(|_| s.note.is_empty()).find_map(|f| given.get(&f.0)) {
+            k.map(|k| (k, 1))
+        } else if s.note.is_empty() {
             r.tokens.names.get(&s.who).and_then(|title| shown(merges.get(title.as_str())?, known, s))
         } else {
-            handed(trunk, &s.note).map(|k| (k, usize::MAX))
+            handed(r, &merges, s).map(|k| (k, usize::MAX))
         };
         if let Some((k, alike)) = one {
             found[k].push((alike, s.at, s));
