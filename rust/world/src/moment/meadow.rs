@@ -16,6 +16,13 @@ pub fn fronts(at: [f64; 2], now: f64, by: [f64; 2]) -> (f64, [f64; 2]) {
     let along = (at[0] - by[0]) * to[0] + (at[1] - by[1]) * to[1];
     (along * 0.045 - (now % 100_000.0) * 0.16, [-to[0], -to[1]])
 }
+/// How far into its summer (1) or its winter (-1) a way on the planet is, its north pole's way `pole`: the planet's season in the north, the other way round in the
+/// south. (Told by where the gate stands, far from it in the other half grass was green on the snow, 2026-12-26.)
+fn season_at(pole: V3, way: V3, season: f32) -> f32 {
+    let up: f64 = (0..3).map(|k| pole[k] * way[k]).sum();
+    let north = base::sums::smooth(-0.05, 0.05, up) as f32;
+    north * season - (1.0 - north) * season
+}
 /// Where nobody is: the ship parked by the gate, which this game has not yet.
 const NOWHERE: f32 = 1e6;
 
@@ -45,11 +52,24 @@ impl Meadow {
         f.u_here = V4::new(summer, rain, place.globe.land[2] as f32, dry);
         // (How much colder than its summer the chart's middle is now: half its swing, by its half of the planet's season.)
         let pole = place.globe.from_map(place.mapped.map.sunward.unwrap_or([0.0, 1.0, 0.0]));
-        let north = base::sums::smooth(-0.05, 0.05, pole[1]) as f32;
-        f.u_drop = half * (1.0 - (north * f.u_season - (1.0 - north) * f.u_season));
+        f.u_drop = half * (1.0 - season_at(pole, self.at.unwrap_or([0.0, 1.0, 0.0]), f.u_season));
         f.u_wind = V4::new(WIND[0], WIND[1], WIND[2], (now % 100_000.0) as f32);
         // (Its tufts' chances and its gusts read by where they are on the grass's own chart, the chart now moving or not: today's look.ts u_unrolled.)
         (f.u_shipAt, f.u_shipYaw) = (Three { x: NOWHERE, y: NOWHERE, z: 0.0 }, V2::new(-1.0, 0.0));
         f.u_unrolled = V2::new(-by[0] as f32, -by[1] as f32);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Grass has the season of where it stands, not of where the gate does.
+    #[test]
+    fn each_half_of_the_planet_has_its_own_season() {
+        let pole = [0.0, -0.6, 0.8];
+        assert!((season_at(pole, pole, 1.0) - 1.0).abs() < 1e-6);
+        assert!((season_at(pole, pole.map(|v| -v), 1.0) + 1.0).abs() < 1e-6);
+        assert!(season_at(pole, [1.0, 0.0, 0.0], 1.0).abs() < 1e-6, "none on its equator");
     }
 }
