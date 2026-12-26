@@ -1,7 +1,7 @@
 //! The place of a third turn: shut or open, and by what (the owner, 2026-12-24: "show if it's locked/unavailable or not including concise text for its
 //! conditions to become available"). The rules are the turns' script's own (scripts/turn.mjs, `room`; scripts/turnLoad.mjs, `roomy`, `takes`).
 use crate::live::Live;
-use crate::read::turns::{AT_ONCE, Done, FREE, FREE_GB, LATELY_MS, REST, Ticket, Turns, UNKNOWN, WITH_ROOM, plays};
+use crate::read::turns::{AT_ONCE, Done, FREE, FREE_GB, LATELY_MS, REST, Ticket, Turns, UNKNOWN, WITH_ROOM, door_closed, plays};
 
 /// What keeps it shut, or what the computer has to have for it, which changes every second: `told`.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -11,7 +11,11 @@ pub enum Third {
     Taken,
     Shut(&'static str),
     /// The mode's limit for the processor (`FREE`, none), what the next job takes of it, and those begun of late, each since when: percent.
-    By { limit: i64, needs: i64, young: Vec<(i64, i64)> },
+    By {
+        limit: i64,
+        needs: i64,
+        young: Vec<(i64, i64)>,
+    },
 }
 /// As it stands now.
 #[derive(Clone, Debug, PartialEq)]
@@ -37,6 +41,11 @@ pub fn takes(done: &[Done], t: &Ticket) -> i64 {
 /// Whether nothing starts before the timing that is first in line, not even where a turn is free.
 pub fn timing_next(turns: &Turns) -> bool {
     turns.mode.timings() && turns.gather.is_none() && turns.next.first().is_some_and(|t| t.timing && !t.play && t.copies.is_empty())
+}
+
+/// Whether a timing waits for what runs alone, others short enough before it in line.
+pub fn shuts(turns: &Turns, now: i64) -> bool {
+    turns.mode.timings() && door_closed(&[&turns.running[..], &turns.next[..]].concat(), now, false)
 }
 
 pub fn third(turns: &Turns) -> Third {

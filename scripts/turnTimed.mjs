@@ -10,3 +10,8 @@ const ORDER = /(?:^|['"`;])[ \t]*(frames[ \t]+\d+(?:\.\d+)?)[ \t]*(?=['"`;]|$)/m
 export const asksFrames = (purpose, command, text) => WORDS.exec(`${purpose ?? ''}\n${command}`)?.[0] ?? ORDER.exec(text ?? command)?.[1];
 /** What it is told in place of a turn. */
 export const refused = (said) => `NOT RUN: it speaks of "${said}", and frame figures come from a timing alone: beside other jobs they are wrong. Ask again with --timing: it runs by itself, at any hour. What is only looked at is another run, in an ordinary turn, with no figures; if this one tells none, say so in other words.`;
+
+/** Whether a job that waits should be over before the last of those that run is: it then starts though a timing is next, which waits for that one anyhow (the owner, 2026-12-26: "it should lock up
+ *  much closer to the supposed end of long job"). In the three days before, the turns stood shut so for 638 minutes, 164 times. By what each ticket says it lasts (`lasts`, scripts/turnTold.mjs);
+ *  one that runs past its time is taken for about to end. So nothing let in puts the timing off, but where it takes longer than it should. */
+export const fits = (me, running, now) => me.lasts > 0 && running.some((t) => !t.timing && !t.play && t.lasts > 0 && now + me.lasts <= t.started + t.lasts);

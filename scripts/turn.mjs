@@ -20,8 +20,8 @@ import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
-import { asksFrames, refused } from './turnTimed.mjs';
-import { asked, brief, ended, long, timeTold, what } from './turnTold.mjs';
+import { asksFrames, fits, refused } from './turnTimed.mjs';
+import { asked, brief, ended, lasts, long, timeTold, what } from './turnTold.mjs';
 
 /** One more, while there is room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
 export const WITH_ROOM = 3;
@@ -198,10 +198,12 @@ export function mayStart(all, id, now, { stopped = false, how = 'normal', most =
   timed.sort((a, b) => rank(a) - rank(b) || fair(a, timed, now) - fair(b, timed, now) || byAsked(a, b));
   const first = tickets.some((t) => !t.timing && waiting(t) && rank(t) < rank(me));
   if (me.timing) return !running.length && !first && !me.copies?.length && timed[0].id === id;
-  const ahead = rank(me) < Math.min(LAST, ...timed.map(rank));
-  if (running.some((t) => t.timing) || (!ahead && doorClosed(tickets, now, me.kind === 'open'))) return false;
+  const ahead = (t) => rank(t) < Math.min(LAST, ...timed.map(rank));
+  // (Shut for a timing, but to what should be over before it could start.)
+  const shut = (t) => !ahead(t) && doorClosed(tickets, now, t.kind === 'open') && !fits(t, running, now);
+  if (running.some((t) => t.timing) || shut(me)) return false;
   if (plays(me) && gameHeld(tickets, me, games)) return false;
-  const goes = (t) => !t.timing && waiting(t) && !(plays(t) && gameHeld(tickets, t, games)) && !(t.kind === 'open' && doorClosed(tickets, now, true));
+  const goes = (t) => !t.timing && waiting(t) && !(plays(t) && gameHeld(tickets, t, games)) && !shut(t);
   // (Those before it that run the game too may take the last place there is for one.)
   const before = line(tickets.filter(goes), running, now);
   const place = before.findIndex((t) => t.id === id);
@@ -654,6 +656,7 @@ async function main() {
   };
   const past = doneOf(dir);
   me.brief = brief(past, me);
+  me.lasts = lasts(past, me);
   const off = asked(past, me);
   if (off) console.log(off);
   // (The owner's game: its place goes with its window, not with this program.)

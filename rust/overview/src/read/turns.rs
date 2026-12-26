@@ -1,6 +1,6 @@
 //! The turns at the computer (scripts/turn.mjs, docs/WORKFLOW.md): who has one, who waits and in what order, what was done.
-use std::io::{Read, Seek, SeekFrom};
 use std::collections::BTreeMap;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -110,6 +110,8 @@ pub struct Ticket {
     pub now: String,
     pub asked: i64,
     pub started: Option<i64>,
+    /// How long it should take, ms, as its ticket says it (`lasts` of scripts/turnTold.mjs).
+    pub lasts: Option<i64>,
     /// What it ran is over, but left a copy of the game or of the editor open: it holds the turn until that is closed.
     pub kept: bool,
     /// The owner's own game: a timing to the others, before all of them, until it is closed.
@@ -165,9 +167,30 @@ pub struct Past {
 impl Done {
     pub fn past(&self) -> Past {
         let t = &self.ticket;
-        let kind = if t.timing { String::new() } else if several(t) { SEVERAL.into() } else if t.kind.is_empty() { guessed(t).into() } else { t.kind.clone() };
+        let kind = if t.timing {
+            String::new()
+        } else if several(t) {
+            SEVERAL.into()
+        } else if t.kind.is_empty() {
+            guessed(t).into()
+        } else {
+            t.kind.clone()
+        };
         let started = t.started.unwrap_or(self.ended);
-        Past { who: t.who.clone(), tree: t.tree().into(), kind, timing: t.timing, play: t.play, asked: t.asked, started, ended: self.ended, good: self.good, load: self.load.clone(), about: plain(t).into(), does: does(t) }
+        Past {
+            who: t.who.clone(),
+            tree: t.tree().into(),
+            kind,
+            timing: t.timing,
+            play: t.play,
+            asked: t.asked,
+            started,
+            ended: self.ended,
+            good: self.good,
+            load: self.load.clone(),
+            about: plain(t).into(),
+            does: does(t),
+        }
     }
 }
 /// A turn that does more than one kind of work: told apart from those of one kind, or their time would seem that kind's.
@@ -250,6 +273,7 @@ fn ticket(v: &Value) -> Ticket {
         fav: false,
         kind: text(v, "kind"),
         copies: texts(v, "copies"),
+        lasts: whole(v, "lasts"),
         what: text(v, "what"),
         purpose: text(v, "purpose"),
         root: text(v, "root"),
@@ -319,6 +343,7 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     let free: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some() || !tickets.iter().any(|o| uses(t, o))).cloned().collect();
     let shut = door_closed(&free, now, true);
     let mut held: Vec<Ticket> = left.extract_if(.., |t| (room == 0 && plays(t)) || (shut && t.kind == OPENS)).collect();
+    let games_out: Vec<String> = held.iter().filter(|t| room == 0 && plays(t)).map(|t| t.id.clone()).collect();
     let mut beside: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some()).cloned().collect();
     let running = beside.len();
     let favoured = left.iter().any(|t| t.fav);
@@ -342,6 +367,9 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     let (first, heavy): (Vec<Ticket>, Vec<Ticket>) = beside.split_off(running).into_iter().partition(|t| t.first);
     let mut all = if door_closed(&free, now, false) { [played, first, timings, heavy, held].concat() } else { [played, first, heavy, timings, held].concat() };
     all.sort_by_key(|t| if t.play { 0 } else { put(t).saturating_add(1) });
+    if shut {
+        all = with_time(all, &free, now, mode, &games_out);
+    }
     // (None before what it uses: the first whose own are all told already, each time.)
     let mut out: Vec<Ticket> = Vec::new();
     while !all.is_empty() {
@@ -349,6 +377,38 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
         out.push(all.remove(k));
     }
     out
+}
+
+/// Those that wait, `all`, with what should be over before the last of those that run is put before the timings, which wait for that one anyhow (`fits` of
+/// scripts/turnTimed.mjs; the owner, 2026-12-26: "it should lock up much closer to the supposed end of long job"): as many as the turns that free
+/// themselves until then have room for. `out`: those that wait for a game to be closed.
+fn with_time(mut all: Vec<Ticket>, tickets: &[Ticket], now: i64, mode: Mode, out: &[String]) -> Vec<Ticket> {
+    let ends: Vec<i64> = tickets.iter().filter_map(|t| t.started.filter(|_| !t.timing && !t.play).zip(t.lasts)).map(|(from, long)| from + long).collect();
+    let (Some(last), Some(at)) = (ends.iter().copied().max(), all.iter().position(|t| t.timing && !t.play)) else { return all };
+    if tickets.iter().any(|t| t.play || (t.started.is_some() && t.timing)) {
+        return all;
+    }
+    let running = tickets.iter().filter(|t| t.started.is_some()).count();
+    let most = if mode.third() == FREE { WITH_ROOM } else { AT_ONCE };
+    // (One that runs past its time, or told none, keeps its turn to the end.)
+    let mut turns: Vec<i64> = ends.into_iter().map(|e| if e > now { e } else { last }).collect();
+    turns.resize(running.max(turns.len()), last);
+    turns.resize(turns.len().max(most), now);
+    let mut before: Vec<Ticket> = Vec::new();
+    let mut k = at;
+    while k < all.len() {
+        let t = &all[k];
+        let may = !t.timing && !out.contains(&t.id) && !tickets.iter().any(|o| o.started.is_none() && uses(t, o));
+        let free = (0..turns.len()).min_by_key(|k| turns[*k]).filter(|k| may && t.lasts.is_some_and(|long| long > 0 && turns[*k] + long <= last));
+        if let Some(turn) = free {
+            turns[turn] += t.lasts.unwrap_or(0);
+            before.push(all.remove(k));
+        } else {
+            k += 1;
+        }
+    }
+    all.splice(at..at, before);
+    all
 }
 
 /// When each of those that wait should start, by how long those before it should still take (`guess`); none where that is not known.
@@ -539,7 +599,14 @@ impl Pace {
         let word = text(v, "level");
         let level = Level::WORDS.iter().find(|w| w.1 == word)?.0;
         let took = v.get("took").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, t)| Some((id.clone(), t.as_i64()?))).collect();
-        Some(Pace { level, since: whole(v, "since")?, at: whole(v, "at")?, figures: ["used", "ends", "goal", "day", "may"].map(|k| whole(v, k).unwrap_or(0)), times: whole(v, "times").unwrap_or(100), took })
+        Some(Pace {
+            level,
+            since: whole(v, "since")?,
+            at: whole(v, "at")?,
+            figures: ["used", "ends", "goal", "day", "may"].map(|k| whole(v, k).unwrap_or(0)),
+            times: whole(v, "times").unwrap_or(100),
+            took,
+        })
     }
 }
 pub const PACE: &str = "pace.json";
@@ -630,7 +697,12 @@ impl Reading {
                 (self.done, self.past) = Default::default();
             }
             if !added.is_empty() {
-                let done = |v: &Value| Done { ticket: ticket(v), ended: whole(v, "ended").unwrap_or(0), good: whole(v, "code") == Some(0), load: v.get("load").and_then(load).map(|l| Load { alone: l.alone.filter(|_| !yes(v, "slow")), ..l }) };
+                let done = |v: &Value| Done {
+                    ticket: ticket(v),
+                    ended: whole(v, "ended").unwrap_or(0),
+                    good: whole(v, "code") == Some(0),
+                    load: v.get("load").and_then(load).map(|l| Load { alone: l.alone.filter(|_| !yes(v, "slow")), ..l }),
+                };
                 let added: Vec<Done> = added.iter().map(done).collect();
                 let past = Arc::make_mut(&mut self.past);
                 past.extend(added.iter().map(Done::past));
@@ -661,6 +733,21 @@ impl Reading {
         let gather = timings.filter(|_| mode.timings() && !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
-        Turns { running, next, paused, shown: dir.join(SHOWN).exists(), heard: dir.join(HEARD).exists(), mode, favour, pace, gather, done: self.done.clone(), past: self.past.clone(), caught: self.caught.clone(), names: self.names.clone(), notes: self.notes.clone() }
+        Turns {
+            running,
+            next,
+            paused,
+            shown: dir.join(SHOWN).exists(),
+            heard: dir.join(HEARD).exists(),
+            mode,
+            favour,
+            pace,
+            gather,
+            done: self.done.clone(),
+            past: self.past.clone(),
+            caught: self.caught.clone(),
+            names: self.names.clone(),
+            notes: self.notes.clone(),
+        }
     }
 }
