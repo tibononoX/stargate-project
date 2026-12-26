@@ -24,7 +24,7 @@ pub fn steps(v: &Value) -> Vec<Step> {
 /// What is known of a turn at the last thing that was over in it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Way {
-    /// "Building the land, 2 of 4".
+    /// "Building the land, 2 of 4", "Testing the land: walls, 3 of 4".
     pub says: String,
     /// When that was; what the step in hand should still have taken then, what those after it should take, ms.
     at: i64,
@@ -87,11 +87,13 @@ pub fn way(done: &[Done], t: &Ticket) -> Option<Way> {
     });
     let (at, step) = met.unwrap_or((s.from, usual_one));
     let place = reached(&t.plan, &t.steps);
+    // (Past the last it was to go through, at another again: scripts that go on by others of theirs. It is not at the last of them.)
+    let over = |k: usize| k + 1 == t.plan.len() && t.plan[k] != s.kind;
     let after = place.map_or(&[][..], |k| &t.plan[k + 1..]);
     let later: Vec<(i64, bool)> = after.iter().map(|k| usual(done, &t.who, k)).collect();
     let known = own && later.iter().all(|l| l.1);
     Some(Way {
-        says: says(s, &t.now) + &place.filter(|_| t.plan.len() > 1).map_or(String::new(), |k| format!(", {} of {}", k + 1, t.plan.len())),
+        says: says(s, &t.now) + &place.filter(|k| t.plan.len() > 1 && !over(*k)).map_or(String::new(), |k| format!(", {} of {}", k + 1, t.plan.len())),
         at: started + at,
         step,
         later: later.iter().map(|l| l.0).sum(),
@@ -99,12 +101,13 @@ pub fn way(done: &[Done], t: &Ticket) -> Option<Way> {
     })
 }
 fn says(s: &Step, now: &str) -> String {
-    let name = now.trim_end_matches('+');
+    // (A program of tests is its crate's name, then its own: world-saved_families; its crate's alone, the crate's own tests.)
+    let (name, own) = now.trim_end_matches('+').split_once('-').unwrap_or((now.trim_end_matches('+'), ""));
     let of = PARTS.iter().find(|p| p.0 == name).map_or(String::new(), |p| format!(" {}", p.1));
     match s.kind.as_str() {
         "check" => format!("Checking{}", if of.is_empty() { " the code".into() } else { of }),
         "build" => format!("Building{of}"),
-        "test" => format!("Testing{of}"),
+        "test" => format!("Testing{of}{}{}", if own.is_empty() || of.is_empty() { "" } else { ":" }, if own.is_empty() { String::new() } else { format!(" {}", own.replace('_', " ")) }),
         _ => "In the game".into(),
     }
 }
