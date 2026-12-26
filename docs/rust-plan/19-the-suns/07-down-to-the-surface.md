@@ -1,6 +1,6 @@
 # Down to a star's surface: what a flight found (2026-12-26)
 
-Part of [the suns](../19-the-suns.md). The owner, 2026-12-26: "take a jumper and fly to a few stars, going real close and down to their surface, as close as you can, and figure out issues, bugs, and ways to improve their close up visuals". Then, the same day: "Yes go ahead with all steps". Done one by one, each handed over by itself; step 1 is done, step 2 begun.
+Part of [the suns](../19-the-suns.md). The owner, 2026-12-26: "take a jumper and fly to a few stars, going real close and down to their surface, as close as you can, and figure out issues, bugs, and ways to improve their close up visuals". Then, the same day: "Yes go ahead with all steps". Done one by one, each handed over by itself; steps 1 and 2 are done, step 3 begun.
 
 **Flown and looked at**: world 3000's yellow sun, from the pilot's seat, from three radii to its ground, then level over it; ten more by the free eye, at 3, 1.15 and 1.01 radii, straight down and at the horizon: 5046 (red dwarf), 493 (red supergiant), 254 (giant), 6 (hot blue), 253 (oval), 1 (white dwarf), 410 (brown dwarf), 73 (Wolf-Rayet), 43 (pulsar), 175 (magnetar). No timing was made.
 
@@ -30,7 +30,7 @@ Part of [the suns](../19-the-suns.md). The owner, 2026-12-26: "take a jumper and
 ## The steps
 
 1. **Done, 2026-12-26: the broken things**: the cuts, the Wolf-Rayet's edge, the square patches, the star that stops growing.
-2. **A ground at every height**: finer and finer detail down to the hull's own size, always some of it in view and moving; cells with depth, bright within and dark in their lanes; no wavy lines.
+2. **Done, 2026-12-26: a ground at every height**: finer and finer detail down to the hull's own size, always some of it in view and moving; cells with depth, bright within and dark in their lanes; no wavy lines.
 3. **What stands on it**: a skin of small flames at the horizon and a glowing haze one sinks into; the arches made of the rains' threads (`sunLoops_`), flown under and through; spots sunken, dark and red within, their surroundings drawn toward them.
 4. **Its light in the jumper**: a star lights by as much of the view as it fills, round the hull and into the cabin; the HUD readable before it, its height over the star told (with `hud`).
 5. **A face for each**: hot stars, white dwarfs, the Wolf-Rayet's streaming gas, brown dwarfs' storms and bands, the dead stars' hot crust.

@@ -201,6 +201,69 @@ fn nothing_over_a_star_is_cut() {
     }
 }
 
+/// However low one is over a star its ground has something on it, about as much at every height; and it stands still under an eye that goes: the same place told from two eyes
+/// some way apart is the same.
+#[test]
+fn its_ground_is_there_at_every_height() {
+    type V = [f64; 3];
+    let dot = |a: V, b: V| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let unit = |v: V| { let l = dot(v, v).sqrt(); v.map(|c| c / l) };
+    let cross = |a: V, b: V| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let axes = [[0.8, 0.0, -0.6], [0.36, 0.8, 0.48], [0.48, -0.6, 0.64]];
+    let up = unit([0.3, 0.5, -0.8]);
+    let east = unit(cross(up, [0.0, 1.0, 0.0]));
+    for (what, kind) in [("boiling", 1.0f32), ("too hot to boil", 0.0)] {
+        let mut had: Vec<(f64, f32)> = Vec::new();
+        for high in [0.3, 0.03, 3e-3, 3e-4, 3e-5, 3e-6, 3e-7] {
+            let fine = high * 1.2e-3;
+            // (Two eyes, the second gone some thirty pixels of its ground beside the first: further, its cells hide one another otherwise.)
+            let mut seen: Vec<Vec<[f32; 4]>> = Vec::new();
+            for gone in [0.0, 0.04 * high] {
+                let eye_up = unit([0, 1, 2].map(|i| up[i] + east[i] * gone));
+                let eye = eye_up.map(|c| c * (1.0 + high));
+                let mut told = Told::default();
+                told.white[3] = 1.0;
+                let its = &mut told.sun[0];
+                (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 2e-4], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, kind]);
+                (its.north, its.prime) = (axes[2].map(|c| c as f32).iter().copied().chain([0.0]).collect::<Vec<_>>().try_into().unwrap(), [0.8, 0.0, -0.6, 77.0]);
+                (its.high, its.close) = ([1.0; 4], [12.3, 0.0, 1.0, 0.0]);
+                let way = eye_up.map(|c| -c);
+                its.lies_under(axes, way, high);
+                // (Forty places in a row of its ground, two pixels apart.)
+                let looks = (0..MANY).map(|i| {
+                    let on = unit([0, 1, 2].map(|c| up[c] + east[c] * fine * 2.0 * (i as f64 - 20.0)));
+                    let t = unit([0, 1, 2].map(|c| on[c] - eye[c]));
+                    format!("vec3f({:?}, {:?}, {:?})", t[0] as f32, t[1] as f32, t[2] as f32)
+                });
+                let run = format!(
+                    "
+@compute @workgroup_size(1) fn run(@builtin(global_invocation_id) id: vec3u) {{
+  let looks = array<vec3f, {MANY}>({});
+  let t = looks[id.x];
+  let way = vec3f({:?}, {:?}, {:?});
+  out_[id.x] = vec4f(sunGround_(0, sunAt_(0, t, way, -way), -way, 0.9, {:?}), 1.0);
+}}",
+                    looks.collect::<Vec<_>>().join(", "),
+                    way[0] as f32,
+                    way[1] as f32,
+                    way[2] as f32,
+                    fine as f32
+                );
+                let Some(all) = asked(&told, &run) else { return println!("no card") };
+                seen.push(all);
+            }
+            let mean = seen[0].iter().map(|a| a[1]).sum::<f32>() / MANY as f32;
+            let has = (seen[0].iter().map(|a| (a[1] - mean).powi(2)).sum::<f32>() / MANY as f32).sqrt() / mean;
+            let slid = seen[0].iter().zip(&seen[1]).map(|(a, b)| (a[1] - b[1]).abs()).fold(0.0, f32::max) / mean;
+            println!("{what}, {high:e} radii over it: {has:.3} of its light comes and goes, {slid:.3} as the eye goes");
+            had.push((high, has));
+            assert!(slid < 0.35 * has + 0.02, "{what}, {high:e} over it: its ground slid, {slid} beside {has}");
+        }
+        let least = if kind > 0.5 { 0.04 } else { 0.015 };
+        assert!(had.iter().all(|h| h.1 > least), "{what}: {had:?}");
+    }
+}
+
 /// Past a black hole a star is seen where its light truly comes from, by the exact sum of its bend; and what goes nearer than 2.6 of the hole's radii is lost in it.
 #[test]
 fn a_hole_bends_light_as_it_truly_does() {

@@ -80,7 +80,7 @@ Six, the overview's five names kept, one added first, "from close" moved last ([
 5. **From close**: its surface, its edge, its flares; a black hole from near. **Done**, 2026-12-25.
 6. **Before and after, for the owner's yes.** **Done**, 2026-12-25: "make those new suns the default straight away, old ones can be dropped".
 
-They are the game's only suns since. 5d, [dead stars from close](19-the-suns/06-from-close.md), was added on that day and done. [Six steps more](19-the-suns/07-down-to-the-surface.md), down to a star's surface, were asked for by the owner on 2026-12-26 ("Yes go ahead with all steps"): step 1 is done, step 2 begun.
+They are the game's only suns since. 5d, [dead stars from close](19-the-suns/06-from-close.md), was added on that day and done. [Six steps more](19-the-suns/07-down-to-the-surface.md), down to a star's surface, were asked for by the owner on 2026-12-26 ("Yes go ahead with all steps"): steps 1 and 2 are done, step 3 begun.
 
 ## What it changes for other plans
 
