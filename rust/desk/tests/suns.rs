@@ -157,6 +157,50 @@ fn a_boiling_sun_gives_its_own_light() {
     assert!(off.is_none(), "burning, so many pixels its radius: {off:?}");
 }
 
+/// From low over a star, past the line a quarter turn from its middle, its rim, its arches and its soft edge go on as they were: they were cut there, all black under it.
+#[test]
+fn nothing_over_a_star_is_cut() {
+    let mut told = Told::default();
+    told.white[3] = 1.0;
+    let its = &mut told.sun[0];
+    (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 0.3], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 1.0]);
+    (its.north, its.prime, its.close) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0], [12.3, 9.0, 1.0, 0.0]);
+    // (From so far out; then, for each of forty ways round: just before that line and just past it, and how much of its soft edge there is further and further from its middle.)
+    for far in [1.0001f32, 1.003, 1.02, 1.15, 1.3] {
+        let run = format!(
+            "
+@compute @workgroup_size(1) fn run(@builtin(global_invocation_id) id: vec3u) {{
+  let way = normalize(vec3f(0.3, 0.5, -0.8));
+  let right = normalize(cross(way, vec3f(0.0, 1.0, 0.0)));
+  let round_ = f32(id.x) * 0.157;
+  let side = right * cos(round_) + cross(right, way) * sin(round_);
+  let rs = asin(1.0 / {far:?});
+  let light = vec3f(0.2126, 0.7152, 0.0722);
+  let a = normalize(side + way * 2e-4);
+  let b = normalize(side - way * 2e-4);
+  let before = dot(sunArches_(0, a, way, sunOff_(a, way), rs, 1e-3), light);
+  let past = dot(sunArches_(0, b, way, sunOff_(b, way), rs, 1e-3), light);
+  var last = 1.0;
+  var worse = 0.0;
+  for (var i = 0; i < 300; i++) {{
+    let off = 3.14 * f32(i) / 300.0;
+    let t = way * cos(off) + side * sin(off);
+    let takes = sunDisc_(0, t, way, sunOff_(t, way), rs, 1e-3).w;
+    worse = max(worse, max(takes - last, last - takes - 0.2));
+    last = takes;
+  }}
+  out_[id.x] = vec4f(before, past, worse, 0.0);
+}}"
+        );
+        let Some(all) = asked(&told, &run) else { return println!("no card") };
+        println!("from {far}: {:?}", &all[..4]);
+        for [before, past, worse, _] in all {
+            assert!((before - past).abs() < 0.03 * before.max(past) + 2e-3, "from {far}: {before} then {past}");
+            assert!(worse < 1e-3, "from {far}, its soft edge comes back or stops short by {worse}");
+        }
+    }
+}
+
 /// Past a black hole a star is seen where its light truly comes from, by the exact sum of its bend; and what goes nearer than 2.6 of the hole's radii is lost in it.
 #[test]
 fn a_hole_bends_light_as_it_truly_does() {
