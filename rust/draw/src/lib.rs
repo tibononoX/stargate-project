@@ -52,6 +52,7 @@ pub mod solids;
 pub mod sown;
 pub mod stones;
 pub mod tables;
+pub mod blank;
 pub mod times;
 pub mod moves;
 pub mod trees;

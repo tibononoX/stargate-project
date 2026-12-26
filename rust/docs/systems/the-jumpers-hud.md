@@ -31,7 +31,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 `desk::hud_painter`: `Painter` (`begin`, `own` and `wider`: its width against the player's; `line`, `path`, `path_faded`, `path_by`, `triangle`, `picture`, `ring`, `diamond`, `word`, `cap`, `wide`; the displays': `solid`, `fade`, `round`, `grown`, `pane_piece`, `pane_quad`, `thrown`, `dimmed`, `dimmed_by`), `Pen`
 (`of`, `glowing`, `faded`), `Ink`, `Align` (`turned`), `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `GREEN`, `WHITE`). `desk::hud_words` (the words on the glass read back from its marks, for a copy driven, `here all`, and the tests): `words` (`Said`), `told`, `over_each_other`; `Flown::hud_said`, `hud_crossed`. `ui::letters`: `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `96f3857f`
+Door sum: `e4bbeda5`
 
 ## In and out
 
@@ -90,7 +90,7 @@ drawn by `hud_solids::stands` as a solid of its form.
 - Speed and height are said as the second round shows them, `figures_are_said_as_the_second_round_shows_them`; its pass reads no land,
   `every_renderer_asks_the_sight`; a path's pieces meet, `a_line_s_corners_are_mitred_so_its_pieces_meet`; each letter is drawn, `every_letter_asked_is_drawn`.
 - Sat in, it is laid in hover, flight and space, there still with its engine off, none up from the seat: `it_shows_from_the_pilot_s_seat_in_each_mode`; its hologram goes over 200 m, `hovering_high_its_hologram_goes`.
-- The horizon is the level, `the_horizon_is_the_level`, run into the glass, `the_horizon_runs_into_the_glass_at_any_bank`, never off it, `the_horizon_keeps_to_the_glass`, nothing of it over the sill's figures, `nothing_of_the_compass_is_over_the_sill_s_figures`; a heading from north toward
+- Each rung of the ladder is where its angle is, `each_rung_is_where_its_angle_is`, on the glass and off what is told, `it_is_on_the_glass_and_off_what_is_told`. The horizon is the level, `the_horizon_is_the_level`, run into the glass, `the_horizon_runs_into_the_glass_at_any_bank`, never off it, `the_horizon_keeps_to_the_glass`, nothing of it over the sill's figures, `nothing_of_the_compass_is_over_the_sill_s_figures`; a heading from north toward
   east, `a_heading_is_from_north_toward_east`, `north_leans_to_the_pole_and_east_is_to_its_right`.
 - A pane is darker over bright land alone, `a_pane_is_darker_over_bright_land_alone`.
 - The relief's points are read once, nearest first, `a_point_is_read_once_nearest_first`; over 15° is too steep, `a_slope_over_fifteen_degrees_is_too_steep`;

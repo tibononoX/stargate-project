@@ -151,6 +151,11 @@ impl Room {
         let deep = picture("a thing's depth", drawn, 1, 1, wgpu::TextureFormat::Depth32Float, U::RENDER_ATTACHMENT).create_view(&Default::default());
         Room { pictures, fine, deep }
     }
+    /// What the shaders read of it blanked, on the thread that made it (`blank.rs`).
+    pub fn blank(self, device: &wgpu::Device, queue: &wgpu::Queue, between: fn()) -> Room {
+        crate::blank::blank(device, queue, &self.pictures.each_ref(), || { between(); true });
+        self
+    }
 }
 impl Specks {
     /// The things' pictures, made in that room.
