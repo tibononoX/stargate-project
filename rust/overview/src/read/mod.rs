@@ -13,6 +13,7 @@ pub mod machine;
 pub mod paces;
 pub mod pictured;
 pub mod place;
+pub mod pushed;
 pub mod plans;
 pub mod prices;
 pub mod record;

@@ -9,7 +9,7 @@ use super::came::{self, Go, Laid};
 use super::switches::{Switch, switch};
 use super::{Asked, Shown, inside, openers, ticket};
 use crate::parts::{Shape, clicked, columns, dropdown, laid, none, row, say, scrolled, tip};
-use crate::view::{Knot, Row, Stand, Stem, Tree, View};
+use crate::view::{Knot, Live, Row, Stand, Stem, Tree, View};
 
 /// How high what is new is, and the strip at the foot, units; how far apart the places of the way in are.
 const HEAD: f32 = 4.6;
@@ -143,7 +143,15 @@ fn news(ui: &mut Ui, r: Rect, t: &Tree, shown: &mut Shown) {
             (which, back, shown.game.area, shown.game.go) = (Which::Came, true, None, Go::Played);
         }
     }
-    let room = at.left() - x - UNIT;
+    // (The menu and the link are at the right of it, narrower than what the three choices may take.)
+    let mid = Rect::from_min_max(pos2(x.max(r.left() + 42.0 * UNIT), r.top()), pos2(r.right() - 34.0 * UNIT, r.bottom()));
+    if let Some(l) = t.live.as_ref().filter(|_| mid.width() > 16.0 * UNIT) {
+        if live(ui, mid, l) {
+            (which, back, shown.game.area, shown.game.go) = (Which::Came, true, None, Go::Live);
+        }
+    }
+    let stop = if t.live.is_some() { mid.left().min(at.left()) } else { at.left() };
+    let room = stop - x - UNIT;
     let high = say(ui.painter(), pos2(x, r.top()), laid(ui.painter(), &words, look::strong(1.15), look::WHITE, room, 1));
     let y = r.top() + high + 0.25 * UNIT;
     for (name, n) in &t.news {
@@ -151,7 +159,7 @@ fn news(ui: &mut Ui, r: Rect, t: &Tree, shown: &mut Shown) {
         let on = shown.game.area.is_some() && shown.game.area == of;
         let words = [laid(ui.painter(), &n.to_string(), look::strong(0.98), look::LIME, 4.0 * UNIT, 1), laid(ui.painter(), name, look::read(0.98), if on { look::WHITE } else { look::CYAN }, 20.0 * UNIT, 1)];
         let place = Rect::from_min_size(pos2(x, y), vec2(words[0].size().x + 0.35 * UNIT + words[1].size().x, 1.45 * UNIT));
-        if place.right() > at.left() - UNIT {
+        if place.right() > stop - UNIT {
             break;
         }
         let seen = ui.interact(place, ui.scope_id().with(("new of", name)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -176,6 +184,26 @@ fn news(ui: &mut Ui, r: Rect, t: &Tree, shown: &mut Shown) {
         shown.game.which = which;
         while shut_one(shown) {}
     }
+}
+/// How much of it is not in the build everybody can play, and which build that is. Whether it was clicked.
+fn live(ui: &mut Ui, r: Rect, l: &Live) -> bool {
+    let (many, words) = if l.to_come == 0 { (String::new(), "All of it is live") } else { (l.to_come.to_string(), "to come live") };
+    let build = format!("Live: the build of {}", l.when);
+    let p = ui.painter();
+    let number = laid(p, &many, look::strong(2.9), look::AMBER, 10.0 * UNIT, 1);
+    let x = r.left() + if many.is_empty() { 0.0 } else { number.size().x + 1.1 * UNIT };
+    let (first, second) = (laid(p, words, look::strong(1.15), look::WHITE, r.right() - x, 1), laid(p, &build, look::read(1.0), look::GREEN, r.right() - x, 1));
+    let whole = Rect::from_min_max(r.min, pos2(x + first.size().x.max(second.size().x), r.top() + 3.4 * UNIT));
+    let seen = ui.interact(whole, ui.scope_id().with("live"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+    let p = ui.painter();
+    if seen.hovered() {
+        p.rect_filled(whole.expand(0.3 * UNIT), 0.0, look::faded(look::LINE, 0.12));
+    }
+    say(p, r.min - vec2(0.0, 0.5 * UNIT), number);
+    let y = r.top() + say(p, pos2(x, r.top()), first) + 0.25 * UNIT;
+    say(p, pos2(x, y), second);
+    let next = if l.of.next.is_some() { "\n\nAnother build is pushed, and not live yet." } else { "" };
+    seen.on_hover_ui(|ui| tip(ui, &format!("Where the live build ends\n\nThe last build pushed, on the test site: what came in after it is to come.{next}"))).clicked()
 }
 /// The areas something came in for, how many times each; that all are shown, first.
 fn areas(ui: &mut Ui, r: Rect, t: &Tree, shown: &mut Shown) {

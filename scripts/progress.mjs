@@ -42,22 +42,22 @@ export function named(file) {
 }
 
 /** The cards the friends see: those there are now, and those sent before that are too old for the overview to tell. `said`: what is written by hand for one, by its commit
- *  (`says`, `names`), or `false`, not for them. One that names nothing and has nothing written is none of theirs. */
+ *  (`says`, `names`), or `false`, not for them. One that names nothing and has nothing written is none of theirs. `live`: in the build everybody can play. */
 export function cards(told, before, said, hidden = new Set(told.hidden ?? [])) {
   const now = told.cards.map((c) => {
     const own = said[c.id];
     if (own === false || hidden.has(c.id) || (!c.named && !own?.names)) return undefined;
-    return { id: c.id, at: c.at, area: c.area ?? '', names: (own?.names ?? c.names).slice(0, 12), says: own?.says ?? c.says ?? '', pictures: c.pictures.slice(0, EACH) };
+    return { id: c.id, at: c.at, area: c.area ?? '', names: (own?.names ?? c.names).slice(0, 12), says: own?.says ?? c.says ?? '', live: c.live === true, pictures: c.pictures.slice(0, EACH) };
   });
-  const old = (before ?? []).filter((c) => c.at < told.since && !hidden.has(c.id) && said[c.id] !== false);
+  const old = (before ?? []).filter((c) => c.at < told.since && !hidden.has(c.id) && said[c.id] !== false).map((c) => ({ ...c, live: told.live ? c.at <= told.live.till : c.live === true }));
   return [...now.filter(Boolean), ...old].sort((a, b) => b.at - a.at);
 }
 /** The list as the site is given it, of the pictures it has: a card's name there is not its commit's. */
-export function list(all, areas, has) {
+export function list(all, areas, has, live) {
   const id = (c) => createHash('sha256').update(c.id).digest('hex').slice(0, 12);
   const pictures = (c) => c.pictures.map((p) => ({ ...named(p.file), size: p.size })).filter((p) => has.has(p.small) && has.has(p.large));
-  const each = all.map((c) => ({ id: id(c), at: c.at, area: called(c.area), names: c.names, says: c.says, pictures: pictures(c) }));
-  return { areas: areas.map(called).filter((a) => each.some((c) => c.area === a)), cards: each };
+  const each = all.map((c) => ({ id: id(c), at: c.at, area: called(c.area), names: c.names, says: c.says, live: c.live, pictures: pictures(c) }));
+  return { live: live ? { at: live.at, next: live.next } : null, areas: areas.map(called).filter((a) => each.some((c) => c.area === a)), cards: each };
 }
 
 /** Both of a picture's, by ffmpeg, after everything else the computer does; what it says where it cannot. */
@@ -123,7 +123,7 @@ export async function send(dir, now = Date.now()) {
       }
     };
     await Promise.all([next(), next()]);
-    await ask('PUT', 'list', JSON.stringify({ link: site.link, list: list(all, told.areas, has) }));
+    await ask('PUT', 'list', JSON.stringify({ link: site.link, list: list(all, told.areas, has, told.live) }));
     put(path.join(dir, 'sent.json'), { at: now, cards: all });
   } finally {
     rmSync(work, { recursive: true, force: true });

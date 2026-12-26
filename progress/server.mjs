@@ -56,8 +56,9 @@ function put(file, what) {
 export function checked(list, has) {
   const word = (v, most) => typeof v === 'string' && v.length <= most;
   const picture = (p) => PICTURE.test(p?.small) && PICTURE.test(p?.large) && [p.size?.[0], p.size?.[1]].every((n) => Number.isInteger(n) && n > 0) && has(p.small) && has(p.large);
-  const card = (c) => word(c?.id, 40) && Number.isInteger(c.at) && word(c.area, 60) && word(c.says, 1000) && Array.isArray(c.names) && c.names.every((n) => word(n, 200)) && Array.isArray(c.pictures) && c.pictures.every(picture);
-  return Array.isArray(list?.areas) && list.areas.every((a) => word(a, 60)) && Array.isArray(list.cards) && list.cards.every(card);
+  const card = (c) => word(c?.id, 40) && Number.isInteger(c.at) && word(c.area, 60) && word(c.says, 1000) && typeof c.live === 'boolean' && Array.isArray(c.names) && c.names.every((n) => word(n, 200)) && Array.isArray(c.pictures) && c.pictures.every(picture);
+  const live = list?.live === null || (Number.isInteger(list?.live?.at) && typeof list.live.next === 'boolean');
+  return live && Array.isArray(list?.areas) && list.areas.every((a) => word(a, 60)) && Array.isArray(list.cards) && list.cards.every(card);
 }
 
 export function site({ dir, key, fonts, page = path.join(import.meta.dirname, 'page') }) {

@@ -32,8 +32,8 @@ afterEach(async () => {
 
 const webp = Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBP'), Buffer.alloc(20)]);
 const asks = (method, what, body, by = key) => fetch(`${url}/in/${what}`, { method, body, headers: { Authorization: `Bearer ${by}` } });
-const card = (more = {}) => ({ id: 'a1', at: 5, area: 'The land', names: ['Clear ice'], says: '', pictures: [], ...more });
-const put = (cards, l = link()) => asks('PUT', 'list', JSON.stringify({ link: l, list: { areas: ['The land'], cards } }));
+const card = (more = {}) => ({ id: 'a1', at: 5, area: 'The land', names: ['Clear ice'], says: '', live: false, pictures: [], ...more });
+const put = (cards, l = link()) => asks('PUT', 'list', JSON.stringify({ link: l, list: { live: null, areas: ['The land'], cards } }));
 
 test('only who has the link sees anything', async () => {
   expect((await fetch(`${url}/`)).status).toBe(404);
@@ -69,7 +69,8 @@ test('nothing is taken without the key, nor what is no picture or no list', asyn
   expect((await put([shown])).status, 'one of its pictures is not there').toBe(400);
   expect((await asks('PUT', 'list', 'no JSON')).status).toBe(400);
   const has = () => true;
-  for (const wrong of [{ says: 5 }, { names: ['x'.repeat(201)] }, { pictures: [{ small: '../a.webp', large: 'a-l.webp', size: [1, 1] }] }, { at: 'now' }]) expect(checked({ areas: [], cards: [card(wrong)] }, has)).toBe(false);
+  for (const wrong of [{ says: 5 }, { names: ['x'.repeat(201)] }, { pictures: [{ small: '../a.webp', large: 'a-l.webp', size: [1, 1] }] }, { at: 'now' }, { live: 'yes' }]) expect(checked({ live: null, areas: [], cards: [card(wrong)] }, has)).toBe(false);
+  for (const [live, is] of [[null, true], [{ at: 5, next: false }, true], [{ at: '5', next: false }, false], [undefined, false]]) expect(checked({ live, areas: [], cards: [card()] }, has)).toBe(is);
   // What no card shows any more is gone.
   await asks('PUT', 'pictures/a-l.webp', webp);
   expect(await (await put([shown])).json()).toEqual({ cards: 1, gone: 0 });
@@ -89,6 +90,11 @@ test('what is not theirs, or hidden, or unnamed is left out; what is too old to 
   const l = list(all, told.areas, new Set());
   expect([l.areas, l.cards[0].area], "the plans' own name of a part says nothing to them").toEqual([['The land', 'Smoother to play'], 'Smoother to play']);
   expect(JSON.stringify(l), 'no commit is named').not.toContain('"old1"');
+  // What is live: each card's own word; those too old to be told go by when the newest that is live came in.
+  const live = { at: 40, till: 9, next: true };
+  const some = cards({ ...told, live, cards: [c('a', 30), c('n2', 10, { live: true })] }, [...before, c('old3', 9.5)], {});
+  expect(some.map((x) => [x.id, x.live])).toEqual([['a', false], ['n2', true], ['old3', false], ['old1', true]]);
+  expect([list(some, told.areas, new Set(), live).live, l.live]).toEqual([{ at: 40, next: true }, null]);
   for (const n of Object.values(named('F:\\x\\5280527e2064ec63-1.JPG'))) expect(n).toMatch(PICTURE);
   expect(() => address('http://friends.example')).toThrow();
   expect(address('https://friends.example/x')).toBe('https://friends.example');

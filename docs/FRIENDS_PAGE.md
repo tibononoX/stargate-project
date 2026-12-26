@@ -11,8 +11,11 @@ progress?"; "Pictures need to be converted to webp and optimized for saving spac
    pictures. Once it has stood 30 s, it starts the sender; again after 3 minutes, as long as it isn't there. So it goes on by itself while the overview is open; closed, the page stays as it was.
 2. **The sender** (`scripts/progress.mjs`) makes each new picture twice by ffmpeg, 1600 wide and 640 wide, WebP at quality 70 and 65, one time only and after everything else the computer does; sends
    what the site lacks, then the list. ffmpeg is a program of the owner's computer, no package of ours.
+   What is live and what is to come: the branch `rebuild-image` names the commit whose image the test site runs; the trunk's commits it lacks are to come (`rust/overview/src/read/pushed.rs`).
+   GitHub is asked for that branch every two minutes while a push has no image yet, by the overview alone.
 3. **The site** (`progress/server.mjs`, Node alone) keeps the list and its pictures, takes them from whoever has the key, gives them under the link. A picture no card shows any more is deleted there.
-4. **The page** (`progress/page/`) asks for the list again every minute while it is looked at. On a phone the newest is on top; from 900 by 560 points it is the line of time, from left to right.
+4. **The page** (`progress/page/`) asks for the list again every minute while it is looked at. On a phone the newest is on top; from 900 by 560 points it is the line of time, from left to right. A green line
+   stands where the live build ends, each card says **Live** or **To come** (the owner, 2026-12-26: "so my friends and I know which features are to come live and which are already in").
 
 `stargate-build/progress/`, beside the repository and **never in it** (the repository is public): `site.json` (the address, the key, the link's secret part), `cards.json`, `sent.json` (what is there now),
 `hidden.json` (by the overview's eye), `said.json` (by hand: `{"<commit>": {"says": "...", "names": [...]}}`, or `false`, not for them).

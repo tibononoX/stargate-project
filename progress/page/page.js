@@ -18,6 +18,9 @@ const day = (t) => new Date(t).toLocaleDateString('en-GB', { weekday: 'long', da
 const hour = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const told = (t) => (day(t) === day(Date.now()) ? 'Today' : day(t) === day(Date.now() - 86_400_000) ? 'Yesterday' : day(t));
 
+/** Whether it is in the build everybody can play: nothing is said while no build is known. */
+const stands = (live) => made('i', live ? 'Live' : 'To come', live ? 'live' : 'come');
+
 function card(c) {
   const e = made('article');
   const [first] = c.pictures;
@@ -38,7 +41,7 @@ function card(c) {
   const top = made('div');
   const when = made('time', hour(c.at));
   when.dateTime = new Date(c.at).toISOString();
-  top.append(made('span', c.area || 'The game'), when);
+  top.append(made('span', c.area || 'The game'), ...(list.live ? [stands(c.live)] : []), when);
   tells.append(top, ...c.names.map((n) => made('h3', n)));
   if (c.says) tells.append(made('p', c.says));
   e.append(tells);
@@ -56,19 +59,25 @@ function draw() {
   const days = [];
   // (The newest first, as they are told; from left to right, the oldest.)
   for (const c of wide.matches ? all.toReversed() : all) {
-    if (days.at(-1)?.name !== day(c.at)) days.push({ name: day(c.at), at: c.at, cards: [] });
+    // (The build that is live ends in the middle of a day: that one is told on both sides of it.)
+    if (days.at(-1)?.name !== day(c.at) || days.at(-1).live !== c.live) days.push({ name: day(c.at), at: c.at, live: c.live, cards: [] });
     days.at(-1).cards.push(c);
   }
-  for (const d of days) {
+  // Where it ends: after the last that is live, from left to right; over it on a phone, where all of it is to come at the foot.
+  const after = days.findIndex((d) => d.live !== wide.matches);
+  const ends = made('div', '', 'ends');
+  if (list.live) {
+    const build = `the build of ${told(list.live.at).replace(/^(To|Yes)/, (w) => w.toLowerCase())}`;
+    ends.append(made('b', wide.matches ? `Live: ${build}` : after < 0 ? `Live: ${build}. All of the above is to come` : `Live from here down: ${build}`));
+  }
+  days.forEach((d, k) => {
+    if (list.live && k === after) line.append(ends);
     const e = made('section', '', 'day');
     const head = made('h2');
     head.append(made('b', told(d.at)), made('span', `${d.cards.length} new`));
     e.append(head);
     line.append(e);
-    if (!wide.matches) {
-      e.append(...d.cards.map(card));
-      continue;
-    }
+    if (!wide.matches) return e.append(...d.cards.map(card));
     // One under the other while there is room, then a column more.
     const columns = made('div', '', 'columns');
     e.append(columns);
@@ -82,7 +91,8 @@ function draw() {
         column.append(one);
       }
     }
-  }
+  });
+  if (list.live && after < 0 && all.length) line.append(ends);
   // (Now, or left where it is being read.)
   if (wide.matches) line.scrollLeft = first || ended ? line.scrollWidth : line.scrollWidth - stood;
   else if (!first) scrollTo(0, down);
@@ -91,6 +101,11 @@ function draw() {
 function news() {
   const newest = list.cards[0];
   last.textContent = newest ? `Last news: ${told(newest.at)}, ${hour(newest.at)}` : '';
+  const [come, live] = [false, true].map((l) => list.cards.filter((c) => c.live === l).length);
+  at('state').hidden = !list.live;
+  at('come').textContent = `${come} to come`;
+  at('live').textContent = `${live} live`;
+  at('build').textContent = list.live ? `Live build: ${told(list.live.at)}, ${hour(list.live.at)}${list.live.next ? '. A newer one is on its way.' : ''}` : '';
   const was = area.value;
   area.replaceChildren(new Option('Every part of the game', ''), ...list.areas.map((a) => new Option(`${a}, ${list.cards.filter((c) => c.area === a).length}`, a)));
   area.value = list.areas.includes(was) ? was : '';
@@ -161,6 +176,15 @@ line.addEventListener(
   },
   { passive: false },
 );
+// The newest to come, or the newest that is live.
+for (const which of ['come', 'live']) {
+  at(which).addEventListener('click', () => {
+    const [ends, still] = [line.querySelector('.ends'), matchMedia('(prefers-reduced-motion: reduce)').matches];
+    const behavior = still ? 'auto' : 'smooth';
+    if (!wide.matches) return which === 'come' ? scrollTo({ top: 0, behavior }) : ends?.scrollIntoView({ behavior });
+    line.scrollTo({ left: which === 'come' || !ends ? line.scrollWidth : ends.offsetLeft - line.clientWidth + 60, behavior });
+  });
+}
 area.addEventListener('change', () => {
   line.replaceChildren();
   draw();

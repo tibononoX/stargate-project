@@ -16,6 +16,7 @@ use crate::read::logs::Log;
 use crate::read::machine::{self, Machine};
 use crate::read::pictured::{self, Sent};
 use crate::read::place::Place;
+use crate::read::pushed;
 use crate::read::sessions::Session;
 use crate::read::told::Told;
 use crate::read::tokens::Tokens;
@@ -106,6 +107,8 @@ pub struct Reader {
     budgets: Vec<Budget>,
     machine: Machine,
     web: friends::Telling,
+    /// When GitHub was last asked whether the build pushed last is there.
+    asked: i64,
 }
 
 /// Takes what was read in the place of what it was; whether it differs.
@@ -223,11 +226,15 @@ impl Reader {
         }
         Some(self.to_friends(place, seen, now))
     }
-    /// What the friends' page is to show, sent once it is due: by the window alone.
+    /// What the friends' page is to show, sent once it is due; whether the build pushed last is live, asked: by the window alone.
     fn to_friends(&mut self, place: &Place, mut seen: View, now: i64) -> View {
         seen.tree.web = friends::web(&place.web);
         if self.beside && self.web.due(&place.web, &seen.tree, now) {
             opens::progress(&place.repo);
+        }
+        if self.beside && self.git.1.pushed.as_ref().is_some_and(|p| pushed::due(p, self.asked, now)) {
+            self.asked = now;
+            opens::image(&place.repo);
         }
         seen
     }

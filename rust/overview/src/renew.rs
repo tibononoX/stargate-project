@@ -103,7 +103,7 @@ pub fn shown(args: &[String]) -> Shown {
             which: told("came").and_then(|k| WHICH.get(k.parse::<usize>().ok()?)).map(|w| w.0).unwrap_or_default(),
             area: told("area").and_then(|a| a.parse().ok()),
             way: args.iter().any(|a| a == "--way"),
-            go: told("along").and_then(|x| x.parse().ok()).map_or(if args.iter().any(|a| a == "--played") { Go::Played } else { Go::Now }, Go::At),
+            go: told("along").and_then(|x| x.parse().ok()).map_or_else(|| [("--played", Go::Played), ("--live", Go::Live)].into_iter().find(|(name, _)| args.iter().any(|a| a == name)).map_or(Go::Now, |x| x.1), Go::At),
             at: None,
             line: None,
         },
