@@ -144,7 +144,7 @@ It is step G11 of [the ground's plan](20-the-ground/06-the-steps.md).
 ### 13. Caves and overhangs
 
 The land is one height a place; a cave is not. The door of 7 is all that is made before. Then, in a plan of its own: a hole marked in the land's pieces, the cave's own mesh made from its seed, its solids, its dark, its echoes (the sound already asks for walls). Research first: which caves, in which rock
-([TERRAIN_PLAN](../TERRAIN_PLAN.md), karst and lava tubes). **That plan is [27](27-caves.md)**, researched on 2026-12-26: a cave as two heights a place, eleven steps; how it is done and five choices wait for the owner.
+([TERRAIN_PLAN](../TERRAIN_PLAN.md), karst and lava tubes). **That plan is [27](27-caves.md)**, researched on 2026-12-26: a cave as two heights a place, eleven steps; the owner answered its five choices the same day.
 
 ## Decided by the owner, 2026-12-17
 

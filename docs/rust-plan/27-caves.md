@@ -1,7 +1,7 @@
 # 27. Caves and overhangs
 
 Part of [RUST_PLAN](../RUST_PLAN.md); it is item 13 of [better land](08-better-land.md), which asked for a plan of its own first: this one. Asked by the owner on 2026-12-26 ("a detailed, step by step research on your plans
-first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed: item 13 itself. How it is done, and the five choices at the end, wait for the owner's word.** Nothing was built, tried or timed.
+first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed by the owner on 2026-12-26: the item, and [the five choices at the end](#the-owners-choices-answered). Not begun.** Nothing was built, tried or timed.
 
 Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page read, Wikipedia's of that name; **[S]** told by a search's answer, the page not opened; **[sum]** worked out here; **[M]** from memory or a guess.
 
@@ -141,7 +141,10 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 
 ### C11. Gates in caves
 
-- The seed says `Cavern`: its place is drawn where its rock holds caves, and the gate stands in a chamber 30 to 60 m wide, its floor level for 12 m round, with a hole in the roof or a way out one can walk. `placed_environment` then keeps the cave's biome.
+- The seed says `Cavern`: its place is drawn where its rock holds caves, and the gate stands in a chamber 30 to 60 m wide, its floor level for 12 m round, with a hole in the roof in some. `placed_environment` then keeps the cave's biome.
+- **Always a way out on foot**, "a short one or a long one, or anything in between" (the owner): its length is the seed's, from a few steps, the daylight seen from the gate, to some 500 m in the dark [M], as often short as long. Over 200 m it is several pieces of C1 end to end, each with its own
+  two sheets, made one ahead of whoever walks.
+- **Checked**: over a thousand seeds, whoever walks gets from the gate to the open land, his room and his slopes those of C1; the lengths told, short, middling and long all among them.
 - **Moves some gates' places**, one in 500: free while the game is in development, and all gates are to be reseeded anyway.
 
 ## Looked at and left
@@ -150,13 +153,15 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 - **A door into another place** (an entrance with the cave drawn elsewhere): no hole needed, but the light, the sound and the way out must all be faked, and the owner wants no cover between places.
 - **Cave systems by the way water finds** (Paris and others, 2021 [S]): true networks of many levels. For later, if caves are loved; its outlines of passages are what C9 takes.
 
-## The owner's choices, each with our advice
+## The owner's choices, answered
 
-1. **Which first?** A lava tube, whole, then limestone, sea, ice (**advised**: the simplest shape proves the way); or limestone first, the finer sight, some 10 hours later to be seen.
-2. **How many?** As in nature where the rock is right: one each km or two, none elsewhere (**advised**); or rarer, each a find.
-3. **Gates in caves again?** Yes, last, always with a way out on foot (**advised**); or that rarity is dropped.
-4. **The jumper inside?** Not now (**advised**); on worlds of low pull, tubes 40 m wide could take it one day.
-5. **When?** Arches and shelters at any time; caves after the tracks and the erosion, as said in item 13 (**advised**).
+On 2026-12-26, all five as advised:
+
+1. **Which first**: a lava tube, whole; then limestone, sea and ice.
+2. **How many**: as in nature, one each km or two where the rock is right, none elsewhere.
+3. **Gates in caves**: yes, last, always with a way out on foot, "a short one or a long one, or anything in between".
+4. **The jumper inside**: "no jumper inside either for now".
+5. **When**: "when best suitable": left to the sessions. Ours: after the tracks and the erosion, C1 on; arches and shelters (C10) whenever there is a gap.
 
 ## Sources
 
