@@ -38,7 +38,7 @@ costs and trying to keep it low".
 | [25-sand-sea.md](20-the-ground/25-sand-sea.md) | **Researched on 2026-12-26**, with part 22: the four kinds of dunes in figures, two sizes and nothing between, how a sea begins and ends, its floor and colours, from 300 km to the boot, how large dunes are under other airs, what to change in drawing 11 |
 | [26-badlands.md](20-the-ground/26-badlands.md) | **Researched on 2026-12-26**, with part 22: badlands as a front that eats a plain, its four zones and their shares, sides measured at 36 to 46°, three sizes of ribs, bands by the rock, from 300 km to the boot, other worlds, what to change in drawing 12 |
 | [27-savanna.md](20-the-ground/27-savanna.md) | **Researched on 2026-12-26**, with part 22: the belts of trees by the height above the stream, measured; granite and basalt savannas, three kinds of mounds, hollows, rivers, the year and its fires, from 300 km to the boot, other worlds, what to change in drawing 14 |
-| [28-more-grounds.md](20-the-ground/28-more-grounds.md) | **Proposed on 2026-12-26**, the owner to pick: eleven more grounds that could have shapes of their own, five of them picked and in order (woods' floor, meadow and steppe, bare rock, shore, dried sea bed) |
+| [28-more-grounds.md](20-the-ground/28-more-grounds.md) | **Agreed on 2026-12-26** ("Add them, I want them"): eleven more grounds to have shapes of their own, in order: woods' floor, meadow and steppe, bare rock, shore, dried sea bed; airless ground, river flats, boreal bog, hot springs, limestone, burnt ground |
 | [render tricks 21](../render-tricks/13-where-things-meet-the-ground.md) | The techniques for it, each with its cost and whether it holds from near to far |
 
 ## In short
