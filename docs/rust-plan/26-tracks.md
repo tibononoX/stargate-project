@@ -1,0 +1,172 @@
+# 26. Tracks: what crosses the ground leaves its mark
+
+Part of [RUST_PLAN](../RUST_PLAN.md); it is item 12 of [better land](08-better-land.md), step by step. Asked by the owner on 2026-12-26 ("do a detailed, step by step research on your plans first, so you know what you have to
+do"). Researched the same day by Doc - Research and plans, for World - Better land, who builds it. **Agreed: item 12 itself. The four choices at the end are the owner's, not answered yet**; no step but T6's times and T7's room hangs
+on them. Nothing was built, tried or timed for this page.
+
+Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page read; **[S]** told by a search's answer, the page itself not opened (three refused programs or were gone); **[sum]** worked out here; **[M]** from memory or a guess.
+
+## In short
+
+- **The way in hand is right**: each print kept by its place, and painted into the near ground's kept pictures (the rings) with the ground itself. A frame then pays nothing for it.
+- **One fault to mend first (T2)**: the view reads the ground's depth where it enters it, and its heights elsewhere. A print deeper than its ground would sink the ground round it. The mend reads nothing more.
+- **The jumper presses less than a boot**, not more: 7.5 kPa on its belly against 60 to 80 under a walking man. The draft has it the other way round.
+- **No weather is in the game**, so how long a print lasts comes from its climate, its mean wind above all, by one rule the weather can take over later.
+- Nine steps, 29 to 45 hours; one sees prints after the fourth.
+
+## What there is
+
+| | |
+|---|---|
+| **The rings** (`draw/src/rings.rs`) | Six pictures round the eye, each 2,048 points a side: 8 m across at 3.9 mm a point, then twice as wide each. A boot of 29 cm is 74 points long in the first, 37, 19, 9, then under 5 [sum]. Painted by tiles of 512 points, four a frame at the most, two as one walks on |
+| **What a tile costs** | Some 2.5 ms (four took 10 ms over a moor, 2026-12-23: [the ground, 10](20-the-ground/10-in-layers.md)) |
+| **What a point holds** | Its colour; its slopes; its height, a share of its depth; its depth, up to 25 cm; its wet (`draw/shaders/made/ring_paint.wgsl`, the end of `main_`) |
+| **How deep the ground's own relief goes** | 1.5 to 6 cm by its look; snow 3, mud 3, sand 1.5 (`G_DEPTH`, `world/rules/made/groundPaint.wgsl`) |
+| **How far one sees into it** | 10 m; 0, 6 or 15 by the setting (`desk/src/screened.rs:358`). Past it, its slopes and colours alone |
+| **A step** | `desk/src/footfalls.rs` tells the heel, then the sole; `sim/src/person/feet.rs` `Foot` has where each foot is planted (`on`) |
+| **The boot in soft ground** | It stands on the top of it: nothing sinks |
+| **Grass** | Pushed aside and up again within 8 s (`world/src/moment/trodden.rs`): it stays as it is |
+| **The jumper** | 10 t; six points of its belly, 2 m by 6.5 (`sim/src/ship.rs` `FEET`); `touching` |
+| **Wind** | The prevailing wind at a place, m/s (`world/src/bend.rs`); no rain, snowfall or storm yet |
+| **Crashes, fire on the ground** | None in the game: the draft's "burnt" waits till something burns |
+
+## What a print is: figures
+
+| Ground | A boot goes in | Its edge | How long | From |
+|---|---|---|---|---|
+| **Snow, fresh** | Nine tenths of its depth: 9 cm in 10 | Sharp walls, a small rim | Till it drifts or snows | Depth lying × (1 − density ÷ 1.186), density 0.1 [S: Richmond 2019]. Prints of 26 to 37 cm are measured in deep snow [S] |
+| **Snow, settled** | Three quarters: 7 to 8 cm in 10 | Sharp | The same | The same rule, density 0.3 [R for the density, sum] |
+| **Snow, wind-packed; ice under it** | 0 to 2 cm | Sharp | The same | [M] |
+| **Mud** | 2 to 4 cm; to the ankle where soaked | A raised rim; soaked, it slumps within minutes to hours | **The sole's pattern some 1.3 days; half the prints gone in a week**; two dry weeks change little, rain much | Lengths [S: 188 prints followed; a second study for the dry weeks]; depths [M] |
+| **Damp sand** | 1 cm | Sharp | A day or two, as it dries; then as dry sand | [M] |
+| **Dry sand** | 2 to 3 cm | Slumped: no pattern | By the wind, below | [M]; a study measured it, its figures were not reached |
+| **Dust on an airless world** | **0.8 cm** | Very sharp, the whole sole | **For ever** | 7.6 mm, the mean of 776 of Apollo's prints; the ground gives a mm for 920 Pa [S: Connolly and Carrier 2023] |
+| **Crust (salt, dry mud)** | 0.5 to 1 cm, broken through | Cracked plates | Till it is wet again | [M] |
+| **Earth, humus, moss** | 0.5 to 1.5 cm | Soft | Days | [M] |
+| **Litter, grass** | Pressed, a little darker | None | Hours to a day | [M]: studies of trampling count hundreds of passes and months |
+| **Gravel, scree, rock, ice, clinker** | **None** | | | |
+
+**Pressures**, kPa [R, Wikipedia, "Ground pressure"]: a man standing 17, walking 60 to 80; a car 205. The jumper, its weight spread on 13 m²: **7.5** under the Earth's pull [sum].
+
+**The wind's part** [sum, on the formula of Bagnold, whose constant 1.8 is from memory]. Dry sand moves from a wind of some 6.5 m/s [from a threshold of 0.28 m/s at the ground, S]; snow from 7.5 fresh, 8 old [S: Li and Pomeroy 1997].
+Once it moves, a print 2 cm deep is filled in minutes: six at 8 m/s, three at 10. **So what counts is not how fast it fills but how long till such a wind comes**: the share of hours above that wind, `e^(−0.785 × (that wind ÷ the mean)²)`.
+At a mean of 3 m/s a sand print lasts some 40 hours, at 4 some 8, at 6 some 2.5; a snow print at 4 some 16. That is the whole rule, one line, and each place has its own.
+
+## The steps
+
+Each is finished, checked and merged by itself. Before T3, look whether `claude/rust-game-looks-6` is in rust-conversion: it changes how many rings are kept and which layer each lies in (`ringLayer_`, `points[k].y`).
+
+| | What | Touches | Hours |
+|---|---|---|---|
+| **T1** | Where each mark is | `sim/src/tracks.rs` (new), `desk/src/footfalls.rs`, `flown.rs` | 3 to 5 |
+| **T2** | The view reads a depth where it reads a height | `draw/shaders/rings.wgsl`, `made/near_kept.wgsl` | 2 to 3 |
+| **T3** | Prints painted with the ground | `draw/shaders/ground/tracked.wgsl` (new), `made/ring_paint.wgsl`, `draw/src/tracked.rs` (new) | 6 to 9 |
+| **T4** | A new print paints its own small box | `draw/src/rings.rs` | 5 to 7 |
+| **T5** | The boot goes into soft ground | `desk/src/walking.rs` | 2 to 4 |
+| **T6** | They fade, by the climate | `sim/src/tracks.rs`, `draw/src/tracked.rs` | 3 to 5 |
+| **T7** | There again on coming back | `desk/src/resume.rs` or beside it, `site/page/page.js` | 3 to 5 |
+| **T8** | The jumper's marks | `sim/src/tracks.rs`, `tracked.wgsl`, `flown.rs` | 4 to 5 |
+| **T9** | Heard underfoot | `desk/src/heard.rs` | 1 to 2 |
+
+**Names**: "marks" is taken twice already (`world/src/map/marks.rs`, the mountains' year; `desk/src/displays/marks.rs`, the HUD's places). `tracks` is free.
+
+### T1. Where each mark is
+
+- The draft's list is good as it is: a place on the planet, a way, what left it, how hard, when; the oldest let go; tested. Take out `Burnt`, and `Slid` until T8.
+- **Written as the foot leaves**, not as it lands: when `Foot::Flat` becomes `Up` in `Footfalls::keeps`. The boot hides its print while it stands there, and T4 has a third of a second to paint. Its place is the planted foot's own (`person/feet.rs`
+  `Foot::on`), its way that foot's `at.heading` (`forms/src/person/pose.rs` `FootAt`), not the body's. **That place is the ankle's**: the sole goes from 7 cm behind it to 22 ahead (`BODY`), so the print's middle is 7.6 cm ahead.
+- None aboard, on a rock, on the gate's stone (`raised`), in the wormhole, or in water over 3 cm (`desk/src/lay.rs` `SPLASHES`).
+- **Checked**: the draft's two tests; and a walk of 20 m has as many marks as it had steps heard, each within 1 cm of the planted foot.
+
+### T2. The view reads a depth where it reads a height
+
+- **The fault** [C]: `near_kept.wgsl` takes `kDepth` once, where the ray meets the ground, then reads heights along the ray as shares of that one depth. Where the depth changes on the way, the height is wrong by as much: bare snow 3 cm deep beside a print of 9
+  would look up to three times as deep, a sunken ring round each print that moves as one walks. (Where two kinds of ground meet it does so today, by a centimetre or two.)
+- **The mend**: height and depth lie in the same point of the same picture. `ringHigh` becomes `ringDown(k, p)`: `0.25 × s.w × (1 − s.z)`, in metres. Used in the steps of the view, of the sun's shade and in `ringOpen`. **No reading more.**
+- `kDepth` stays as how far the ray looks. So the ground within some 25 cm of a print must say the print's depth too, its height raised to match (the draft's `near`, 10 cm, is too short: at 25° over the ground a ray goes 19 cm along while it sinks 9).
+- Not taken: heights kept in metres in the 8 bits there are. Steps of 1 mm, an eighth of the sun's shade on sand: it would show in bands.
+- **Checked**: pictures of four grounds before and after (snow, sand, stones on earth, a meadow), at 2 m and lying low: the same but where two kinds meet. A timing: no change.
+
+### T3. Prints painted with the ground
+
+- **Where**: in `ring_paint.wgsl`, after `stonesLaid_` and `leavesLaid_`, before `ring0` to `ring2` are written: a print presses the base, and stones stay ([the ground, 14](20-the-ground/14-what-layers-change.md)).
+- **How a point finds its prints**: the draft's list, by squares of 2 m, sixteen a square, read only while painting. One read tells an empty square, so bare ground pays next to nothing. Leave out the "broad" list till T8.
+- **What each ground takes**: a card a look, from the table above: how deep, how soft its edge, its rim, how much of the sole's pattern it keeps. The draft's own cards are within these figures but for snow's share of what lies: make it `0.9` of the snow's
+  depth there, 9 cm at the most, as snow thins to nothing at its edges.
+- **What one sees of it**: its depth and its slopes, then its colour. Pressed snow a little bluer and darker, damp sand darker, mud shining where wet, dust and frost darker; grass and litter a tone only. No drawn outline: its edge is a slope.
+- **From how far**: the sole's pattern goes when a point is over 6 mm (the second ring), its shape past the fourth ring; beyond, a line of prints is a faint darker way.
+- **Checked**: a test that each of the 28 looks has a card, and that those of stone take none; the numbers the shader and the Rust code share are equal (the draft has it). Pictures of one walk of ten steps over snow, mud, dry sand, damp sand, an airless world
+  and a meadow, at noon and with a low sun, from the eye's height and from 6 m.
+
+### T4. A new print paints its own small box
+
+- Now a tile is painted whole or not at all: 2.5 ms for a 30 cm print, in each ring. **Instead**: a box of 0.8 m round the print, cut out by a scissor in both passes (`lay` and `paint` of `rings.rs`), the tile's own view kept. In the first ring that is 205 points
+  a side, a sixth of a tile, 0.4 ms; a quarter of that in the next; 0.55 ms in all four rings [sum].
+- **A queue of boxes**, the finest ring first, after the tiles that wait and never in a frame that paints two of them. A box over a tile's edge is two, or four. At a sprint three prints a second.
+- Prints of one second are painted together where their boxes touch.
+- **Checked by a strong test**: a tile painted whole with a print in it, and the same tile painted without, then its box: the same to the byte. Then a **timing** of a run over snow: no frame longer by over 0.6 ms, the mean unmoved.
+- **Risk**: the box shows as a square if anything painted depends on when it is painted (a season's turn, a tile painted `rough`). A box in a tile that is rough or waits is dropped: the tile will bring it.
+
+### T5. The boot goes into soft ground
+
+- Without it he stands on top of the snow and leaves a hole behind him: seen at once.
+- In `walking.rs`, `stood` (what the body's feet reach for) is lowered by what the ground there takes, eased over the last 10 cm of a snow's edge; the walker himself, his eyes and what he meets are not. The land's surface then hides the boot up to there,
+  which is how a boot in snow looks. The legs' own rule (`holds.rs` `sinks`) bends to it.
+- The ground's kind under a foot is known roughly on that side (`desk/src/lay.rs` `underfoot`, by the place's cover). So: snow and mud alone, 6 cm and 2 cm at the most.
+- **Checked**: `person` tests as they are; a picture from the side, in snow, mud and on rock; walking from snow onto rock shows no jump.
+
+### T6. They fade, by the climate
+
+- **Worked out for each mark, not for each point**: as the marks are told to the card, each is told how much of it is left, 0 to 1. The draft works it out in the shader, by hours fixed for each ground: that can know neither the place's wind nor, later, a shower.
+- The rule: `left = e^(−age ÷ life)`; `life` from the table, and for dry sand and snow from the wind's line above. No air: for ever. First the sole's pattern goes (at a fifth of the life in mud), then the edge softens, last the depth.
+- A mark's box is painted again when it has lost a quarter, one box a second at the most, only within 16 m.
+- **For the weather, later**: `life` is one function of the place; rain, snowfall and a storm become a loss added to it.
+- **Checked**: tests of the rule at four winds, and that a clock set back makes none older than it is; two pictures a day apart on one beach, the clock moved.
+
+### T7. There again on coming back
+
+- A file a world, beside `settings.json`, written on leaving it and as the game closes, through the way files are kept safely there (`desk/src/files.rs` `keep`). Never each step.
+- **Smaller than the draft's 47 bytes**: a place in two numbers of six bytes, its way in one, what and how hard in one, when in four: 18 bytes. 8,192 marks, six km of walking, are 150 KB; sixteen worlds 2.4 MB, the world left longest ago let go.
+- A world whose land has moved keeps them: they have no height.
+- **The browser's version**: how `site/page/page.js` keeps things was not read. What is kept in a browser is said in /legal in the same change (`web/src/pages/LegalPage.tsx`).
+- **Checked**: written and read back; cut short, it is none; one walks, leaves by the gate, comes back, and a picture shows them.
+
+### T8. The jumper's marks
+
+- **Its belly**: a smooth flattened shape, 2.5 by 7.4 m, 1 cm at the most in mud and sand; in fresh snow 3 to 4 cm, for snow gives under so little; ripples, frost and small bumps pressed out; its edge soft. The draft's 1.6 times a boot's depth is wrong by the pressures above.
+- **Its breath**: loose snow and dust swept from a ring of some 3 m round it, in streaks away from it, the ground there darker or barer. None on wet ground.
+- **Dragged as it lands** (it touches with speed along the ground): a scrape as long as it slid.
+- Its own list, 24 a world, painted by whole tiles over several frames: it is 7 m wide, and nobody sees under it.
+- **Checked**: a landing and a take-off on snow, sand, a meadow and rock, from outside; a timing of the frames after it lands.
+
+### T9. Heard underfoot
+
+- A step on ground already pressed sounds firmer: `tracks.near(way, 0.2)` told with the step in `heard.rs` `body_heard`, the same sound a little shorter and duller for snow, wetter for mud. Straight in, no choice of the owner's.
+
+## Risks, in the order to fear them
+
+1. **The rings are being changed by another session**: T2 to T4 stand on the same three files. Merge first, build once, then begin.
+2. **Too much**: a camp trodden all over turns to noise. Marks take the deepest, never add up; where over ten lie in a square, the ground there is one trodden patch, no pattern.
+3. **A print that floats or is cut** on steep ground: none past 35°, where the kept ground is read by its side.
+4. **The tiles' cost** where many marks lie: held by the sixteen a square, and by T3's timing.
+
+## Looked at and left
+
+- **A picture of marks round the player** (Arkham Origins, Horizon, Red Dead 2: [render tricks 10](../render-tricks/02-snow.md)): a reading more at each pixel of each frame, and it forgets what lies past it. Our ground is painted once: they have no such pictures to paint into.
+- **Marks stamped over the kept ground** with no painting anew: it cannot deepen a height that is a share of a depth, nor heal.
+- **The land's mesh moved**: refused by the owner (relief by parallax, never by the mesh). So knee-deep snow shows prints, no trench: 25 cm is the most there is.
+- **Animals' tracks**: no animal walks yet. **Other players' prints**: the list is ready for it; with [playing together](23-playing-together.md).
+
+## The owner's choices, each with our advice
+
+1. **How long do prints stay?** As they really would, by each world's wind and ground: hours on a windy dune, a week in mud (**advised**); or all of them for as long as one plays.
+2. **On worlds without air, for ever?** Yes (**advised**): one finds one's first steps again, as on the Moon.
+3. **In snow, how deep does the boot go?** To the ankle, some 6 to 9 cm (**advised**); or a light print of 3 cm, and nothing sinks.
+4. **How many are kept?** The last six km on each of the last sixteen worlds (**advised**); more costs little on a computer, but not in a browser.
+
+## Sources
+
+Read on 2026-12-26: [Ground pressure](https://en.wikipedia.org/wiki/Ground_pressure), [Bagnold formula](https://en.wikipedia.org/wiki/Bagnold_formula), [Snow](https://en.wikipedia.org/wiki/Snow) (in part). Told by a search, not opened:
+[Richmond et al. 2019, walking over snow](https://pubmed.ncbi.nlm.nih.gov/30487109/); [Connolly and Carrier 2023, Apollo's prints](https://ntrs.nasa.gov/api/citations/20220018853/downloads/LPSC%202023%20Abstract_Connolly_Carrier_v2.pdf);
+[human tracks in mud, 188 followed](https://pmc.ncbi.nlm.nih.gov/articles/PMC4873780/figure/f3); [prints under dry weather and rain, LJMU](https://researchonline.ljmu.ac.uk/id/eprint/7468/); [snow's threshold wind](https://www.cambridge.org/core/product/A05D76C2F32B1A71D3577B7D0B2FBAC7);
+[sand's threshold in a model of dunes](https://arxiv.org/pdf/cond-mat/0101377). Refused or gone: the study of walking on sand (Grant et al. 2024) and that of tracks in an estuary (Strehlau et al. 2026).
