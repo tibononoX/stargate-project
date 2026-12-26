@@ -1,6 +1,6 @@
 # 15, part 08: the night's light
 
-Part of [the new light](../15-the-new-light.md). Planned on 2026-12-26 by World - New light. **The owner, that day, asked how far it goes: "The full rework"**, all five steps. N1 to N4 built that day; N5, the six nights, taken and shown to the owner that day: **waits for their yes**.
+Part of [the new light](../15-the-new-light.md). Planned on 2026-12-26 by World - New light. **The owner, that day, asked how far it goes: "The full rework"**, all five steps. N1 to N4 built that day; N5, the six nights, shown to the owner that day: "Yes all six are perfect to me". **All done but one timing**, what the light's own side costs (N3).
 
 ## The owner's words
 
@@ -33,7 +33,7 @@ One rule: **what is seen in the sky is what falls on the ground**, for each thin
 | N2, done | The night's lights measured one beside the other on level ground, lux | The table below, held by `world/tests/night_lights.rs`. Nothing else was off |
 | N3, done but for its timing | The side they come from: a second sun's own path (`besideFalls_`), told half a sky wide (`besideFaces_`, `northernTo_`, `northern::side`). The giant already had its side: it is the strongest light of its night, and casts it as the sun does | The gate and the jumper seen from both sides, in an open copy. Its cost waits for a timing by night |
 | N4, done | Thick cloud keeps back as much of each of them, stars and airglow too, by one rule (`CLOUDED`, `Hour::clear`); from orbit the cloud drawn over the land hides it. The northern lights' own picture fades behind cloud as the stars do (`give_aurora`): they shone through it whole | A clear night and an overcast one, side by side: sky and snow dim together |
-| N5, shown | Six nights looked at together: stars alone, a full moon, a giant, a quiet and a great display, snow under each | The owner's yes |
+| N5, done | Six nights looked at together: stars alone, a full moon, a giant, a quiet and a great display, snow under each | The owner's yes, 2026-12-26 |
 
 ## Measured
 
