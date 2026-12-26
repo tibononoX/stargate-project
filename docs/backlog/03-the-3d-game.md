@@ -199,9 +199,6 @@ It ends "one's jumper is found by the gate one walks through". Waits on: the own
 ### What the Rust game's plans left in no phase (found on 2026-12-23, every plan held against the code)
 
 - **Trees that glow at night** ([seeded trees](../SEEDED_TREES_PLAN.md), phase 5; [how](../seeded-trees-plan/03-colours-glow-and-names.md)): flowers, fruit, lures, rotting wood, on few worlds, near and far. After the new light, which gives what glows a true amount.
-- **Erosion over a whole planet** ([better land](../rust-plan/08-better-land.md), 9): soil carried down into valleys, fans and deltas, slopes that slide, ice that widens valleys. The valleys inside mountains are [where mountains stand](../rust-plan/18-where-mountains-stand.md)'s, steps 5 to 7: looked at again after them.
-- **Things that last** (the same, 12): tracks, landing marks, burnt or trodden ground, kept by place. Only the grass one walks through stays pushed aside, for a while.
-- **Caves and overhangs** (the same, 13): a plan of its own, research first. The game asks the ground by place and height already, which is the door for them.
 
 Waits on: the owner.
 

@@ -8,7 +8,6 @@ use std::sync::Arc;
 use web_time::Instant;
 
 use base::jobs::{self, Asked, Need, Pool};
-use rules::bodies::Role;
 use sim::space::{Body, Which as Key};
 use world::worlds::{Placed, Which};
 
@@ -20,6 +19,8 @@ use crate::hud_space::{From, Soon, time};
 
 /// Within this, m, every place is shown; past it, those as big as so many times their size (km) away.
 const NEAR: f64 = 400_000.0;
+/// A name longer than so many letters has no room in a row of the list.
+const LONG: usize = 20;
 const SEEN_BY_SIZE: f64 = 40.0;
 /// Within so far of the view's middle (radians), a place opens: its name and its fact; so many at most.
 const OPENS: f64 = 0.21;
@@ -132,7 +133,7 @@ impl Places {
             None => (self.list, self.names) = find(),
         }
         self.told += 1;
-        self.bodies = (0..bodies.bodies.len()).map(|i| name(bodies, i)).collect();
+        self.bodies = names(bodies, which.seed);
         self.seen = Vec::with_capacity(MOST);
     }
 
@@ -359,28 +360,11 @@ fn coarse(place: &Placed, way: [f64; 3]) -> f64 {
 fn sea(place: &Placed) -> Option<f64> {
     (place.mapped.map.kit.no_water <= 0.5).then_some(place.globe.land[0])
 }
-/// A body's name, as the star map says it: a real one's; else by its order, a moon by what it goes round.
-fn name(b: &rules::bodies::SystemBodies, i: usize) -> String {
-    let x = &b.bodies[i];
-    if let Some(n) = x.name {
-        return n.into();
-    }
-    match x.role {
-        Role::Star => match b.bodies.iter().filter(|y| y.role == Role::Star).count() {
-            0 | 1 => "The star".into(),
-            _ => format!("Star {}", ["A", "B", "C", "D"].get(x.order.wrapping_sub(1)).copied().unwrap_or("E")),
-        },
-        Role::Planet => format!("Planet {}", x.order),
-        Role::Moon => {
-            let up = x.parent.as_ref().and_then(|p| b.bodies.iter().position(|y| y.id == *p));
-            let roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
-            let n = roman.get(x.order.wrapping_sub(1)).map_or_else(|| x.order.to_string(), |s| (*s).to_string());
-            match up {
-                Some(u) if !b.bodies[u].gate => format!("{} {n}", name(b, u)),
-                _ => format!("Moon {n}"),
-            }
-        }
-    }
+/// Its system's bodies' names, as the star map says them (`rules::names`); a gate's world by where it is, where its own name is too long for a row.
+fn names(b: &rules::bodies::SystemBodies, seed: u32) -> Vec<String> {
+    let (star, world) = (rules::names::star_of(seed), rules::names::gate_world(seed));
+    let long = world.chars().count() > LONG;
+    (0..b.bodies.len()).map(|i| if long && b.bodies[i].gate { rules::names::place(b, &star, i) } else { rules::names::body(b, &star, i, &world) }).collect()
 }
 /// A distance as the HUD says it (the owner, 2026-12-22: "The units should be ly, ls, km, m"): m, then km with a tenth, then whole km, then
 /// light-seconds and light-years (`hud_painter::light`).

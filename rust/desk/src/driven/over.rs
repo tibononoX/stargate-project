@@ -4,7 +4,6 @@ use std::task::Poll;
 
 use base::jobs::Pool;
 use ui::told::Screen;
-use world::other_world::Which;
 
 use super::{Facing, Order};
 use crate::flown::Flown;
@@ -19,7 +18,7 @@ const NO_GROUND: (f64, u32) = (60_000.0, 90);
 #[derive(Default)]
 pub struct Over {
     here: ui::Here,
-    galaxy: Option<(Which, Option<String>)>,
+    galaxy: Option<crate::whereabouts::Named>,
     watch: crate::watched::Watch,
     /// Frames an order of the world's own has waited.
     frames: u32,
