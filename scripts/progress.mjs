@@ -1,8 +1,7 @@
 // What came into the game, sent to the friends' page (server/src/friends.ts, docs/FRIENDS_PAGE.md; the owner, 2026-12-26: "send it to friends so that can track
-// progress"). The owner's overview writes what there is and starts this when it changes. All of it lies in stargate-build/progress/, beside the repository: the key and the link are never in it.
+// progress"). The owner's overview writes what there is and starts this when it changes. All of it lies in stargate-build/progress/, beside the repository: the key is never in it.
 //   node scripts/progress.mjs                    sends what changed
-//   node scripts/progress.mjs --setup=<address>  the site it goes to: makes its key and its link, and says what the server is to be told
-//   node scripts/progress.mjs --new-link         another link in the place of the one there is: whoever has the old one sees nothing any more
+//   node scripts/progress.mjs --setup=<address>  the site it goes to: makes its key, and says what the server is to be told
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -83,7 +82,7 @@ export function address(url) {
   if (at.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(at.hostname)) throw new Error('the address: https://, or this computer');
   return `${at.origin}${at.pathname.replace(/\/+$/, '')}`;
 }
-/** Another key, or link: 32 letters no one guesses. */
+/** Another key: 32 letters no one guesses. */
 const secret = () => randomBytes(24).toString('base64url');
 
 /** Sends what `dir` holds to the site it names; what was done. */
@@ -123,6 +122,7 @@ export async function send(dir, now = Date.now()) {
       }
     };
     await Promise.all([next(), next()]);
+    // (`link`: asked for by the site of the page's first day alone.)
     await ask('PUT', 'list', JSON.stringify({ link: site.link, list: list(all, told.areas, has, told.live) }));
     put(path.join(dir, 'sent.json'), { at: now, cards: all });
   } finally {
@@ -150,7 +150,7 @@ async function alone(dir, does) {
 export function setUp(dir, url) {
   mkdirSync(dir, { recursive: true });
   const file = path.join(dir, 'site.json');
-  const site = { key: secret(), link: secret(), ...json(file, {}), url: address(url) };
+  const site = { key: secret(), ...json(file, {}), url: address(url) };
   put(file, site);
   return createHash('sha256').update(site.key).digest('hex');
 }
@@ -162,7 +162,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (url) {
       console.log(`Written in ${dir}. The server is to be told FRIENDS_KEY_SHA256=${setUp(dir, url)}`);
     } else {
-      if (process.argv.includes('--new-link')) put(path.join(dir, 'site.json'), { ...json(path.join(dir, 'site.json')), link: secret() });
       const did = await alone(dir, () => send(dir));
       console.log(typeof did === 'string' ? did : `${did.cards} cards; ${did.pictures} pictures made and sent, ${(did.bytes / 1e6).toFixed(1)} MB${did.wrong.length ? `; not sent: ${did.wrong.join('; ')}` : ''}`);
     }

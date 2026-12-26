@@ -142,28 +142,31 @@ describe('the Android app (Digital Asset Links)', () => {
 
 describe("the friends' page", () => {
   const key = 'a key of this test';
-  const link = 'L'.repeat(32);
   const list = { live: null, areas: [], cards: [] };
   const kept = fs.mkdtempSync(path.join(os.tmpdir(), 'friends-'));
   afterAll(() => fs.rmSync(kept, { recursive: true, force: true }));
   const site = () => testApp({ config: { webDir: web.dir, dataDir: kept, friendsKey: createHash('sha256').update(key).digest('hex') } }).app;
 
-  it('is under its link alone, for whoever has no account, and is none of the site without its key', async () => {
+  it('is at /progress for whoever opens it, with no account, and is not there without its key', async () => {
     const on = site();
-    const sent = await request(on).put('/progress/in/list').set('Authorization', `Bearer ${key}`).set('Content-Type', 'text/plain').send(JSON.stringify({ link, list }));
+    const sent = await request(on).put('/progress/in/list').set('Authorization', `Bearer ${key}`).set('Content-Type', 'text/plain').send(JSON.stringify({ list }));
     expect(sent.body).toEqual({ cards: 0, gone: 0 });
-    const page = await request(on).get(`/progress/${link}/`);
-    expect([page.status, page.text.includes('page.js')]).toEqual([200, true]);
-    expect(page.headers['x-robots-tag']).toContain('noindex');
-    expect(page.headers['set-cookie']).toBeUndefined();
-    expect((await request(on).get(`/progress/${link}/ChakraPetch-Medium.ttf`)).status).toBe(200);
-    expect((await request(on).get(`/progress/${link}`)).headers.location).toBe(`/progress/${link}/`);
-    for (const wrong of ['/progress', '/progress/', `/progress/${link}x/`, `/progress/${link}/link.txt`, '/progress/in/have']) {
+    for (const at of ['/progress', '/progress/']) {
+      const page = await request(on).get(at);
+      expect([page.status, page.text.includes('/progress/page.js')]).toEqual([200, true]);
+      expect(page.headers['x-robots-tag']).toContain('noindex');
+      expect(page.headers['set-cookie']).toBeUndefined();
+    }
+    for (const file of ['page.js', 'page.css', 'icon.svg', 'ChakraPetch-Medium.ttf', 'list.json']) expect([file, (await request(on).get(`/progress/${file}`)).status]).toEqual([file, 200]);
+    // The links of its first day.
+    expect((await request(on).get(`/progress/${'L'.repeat(32)}/`)).headers.location).toBe('/progress');
+    for (const wrong of ['/progress/in/have', '/progress/link.txt', '/progress/play']) {
       const res = await request(on).get(wrong);
       expect([wrong, res.status, res.text]).toEqual([wrong, 404, 'not found']);
     }
     expect((await request(on).get('/play')).text).toContain('<title>Stargate</title>');
-    expect((await request(app()).get(`/progress/${link}/`)).text).toContain('<title>Stargate</title>');
+    const none = await request(app()).get('/progress');
+    expect([none.status, none.text]).toEqual([404, 'not found']);
   });
 
   it('takes its key by a SHA-256 alone', () => {

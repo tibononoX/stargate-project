@@ -9,7 +9,7 @@ import { apiRouter, DEFAULT_LIMITS, type RateLimits } from './api/router.js';
 import { readCookie, SESSION_COOKIE, sessionUser } from './auth/sessions.js';
 import type { Config } from './config.js';
 import type { Repositories } from './db/repositories.js';
-import { FRIENDS_PATH, friendsPage } from './friends.js';
+import { FRIENDS_PATH, friendsPage, noFriends } from './friends.js';
 import { errorHandler, HttpError } from './http.js';
 import { consoleMailer, smtpMailer, type Mailer } from './mail/mailer.js';
 
@@ -55,7 +55,7 @@ export function createApp(config: Config, deps: AppDeps) {
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', 1); // only CapRover's nginx in front
   // (Before the site's own headers and its guard: it has its own.)
-  if (config.friendsKey) app.use(FRIENDS_PATH, friendsPage({ dir: path.join(config.dataDir, 'friends'), key: config.friendsKey }));
+  app.use(FRIENDS_PATH, config.friendsKey ? friendsPage({ dir: path.join(config.dataDir, 'friends'), key: config.friendsKey }) : noFriends);
   app.use(helmet({ contentSecurityPolicy: { useDefaults: false, directives: CSP } }));
   app.use([GALAXY_PATH, GALAXY_CODE], helmet.contentSecurityPolicy({ useDefaults: false, directives: GALAXY_CSP }), helmet.crossOriginEmbedderPolicy());
   app.use(express.json({ limit: '16kb' }));

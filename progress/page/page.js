@@ -31,7 +31,7 @@ function card(c) {
     // (A strip is no line, a tower no wall.)
     b.style.aspectRatio = String(Math.min(4.2, Math.max(1.5, first.size[0] / first.size[1])));
     const img = made('img');
-    Object.assign(img, { loading: 'lazy', decoding: 'async', alt: '', src: `p/${first.small}` });
+    Object.assign(img, { loading: 'lazy', decoding: 'async', alt: '', src: `/progress/p/${first.small}` });
     b.append(img);
     if (c.pictures.length > 1) b.append(made('span', `+${c.pictures.length - 1}`, 'more'));
     b.addEventListener('click', () => open(c));
@@ -115,7 +115,7 @@ function news() {
 async function look() {
   if (document.hidden) return;
   try {
-    const r = await fetch('list.json', { cache: 'no-cache' });
+    const r = await fetch('/progress/list.json', { cache: 'no-cache' });
     if (!r.ok) throw new Error(String(r.status));
     // (The same list, but for "Today", which is another day's once midnight is past.)
     if (list && r.headers.get('ETag') === tag && drawn === day(Date.now())) return;
@@ -134,7 +134,7 @@ function open(c) {
   film.replaceChildren(
     ...c.pictures.map((p) => {
       const img = made('img');
-      Object.assign(img, { alt: c.names.join(', '), decoding: 'async', loading: 'lazy', width: p.size[0], height: p.size[1], src: `p/${p.large}` });
+      Object.assign(img, { alt: c.names.join(', '), decoding: 'async', loading: 'lazy', width: p.size[0], height: p.size[1], src: `/progress/p/${p.large}` });
       return img;
     }),
   );
