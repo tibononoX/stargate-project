@@ -29,9 +29,6 @@ export const WITH_ROOM = 3;
  *  work and the game itself take more: scripts/turnLoad.mjs measures it.) */
 export const AT_ONCE = 2;
 export const THREADS = 4;
-/** The timings wait this long for others to join them, or until nothing runs (the owner, 2026-12-25: "Yes, make both"; 15 minutes, or two of them, before it: each time
- *  they hold back the others, the jobs that run end with nothing in their place; docs/workflow/11, W2). */
-export const GATHER_MS = 60 * 60_000;
 /** A run of pictures lets others go before it, while another one runs, for this long at most. */
 export const PASSED_MS = 5 * 60_000;
 /** Who may ask to go first: `merging`, for the owner's overview (the owner, 2026-12-23: "it needs to be up to date fast"); and a session whose feature the owner
@@ -93,14 +90,11 @@ const fair = (t, all, now) => (t.fav || now - t.asked >= FAIR_MS || !all.some((o
 export const SOON_MS = 15 * 60_000;
 const quick = (t, all, now) => (t.brief || now - t.asked >= SOON_MS || !all.some((o) => o.brief) ? 0 : 1);
 
-/** Whether the waiting timings hold back the heavy jobs that have not started. One that waits for open copies (`copies`, whose they are) holds back
- *  nothing but the opening of one more: `opening`. Beside a timing that runs nothing starts, so the next one follows it at once. */
-export function doorClosed(tickets, now, opening = false) {
-  const timings = tickets.filter((t) => t.timing && waiting(t) && (opening || !t.copies?.length));
-  if (!timings.length) return false;
-  // (One the owner put first waits for no other to join it.)
-  return timings.some((t) => t.put !== undefined) || !tickets.some((t) => t.started && !t.timing) || now - Math.min(...timings.map((t) => t.asked)) >= GATHER_MS;
-}
+/** Whether a timing that waits holds back the heavy jobs that have not started, but those that `fits` lets by: from when it asked (the owner, 2026-12-26: "when those jobs are long too,
+ *  timings basically get stuck in the waiting list"; for an hour it had let all of them go, docs/workflow/11, W2 and W5). One that waits for open copies (`copies`, whose they are) which hold
+ *  no turn holds back nothing but the opening of one more, `opening`: nobody knows when those end. */
+export const doorClosed = (tickets, opening = false) =>
+  tickets.some((t) => t.timing && waiting(t) && (opening || (t.copies ?? []).every((who) => tickets.some((o) => o.started && o.who === who))));
 
 /** Whether the turn `me`, which runs the game, waits for another that does to end: `games` of them run, its session has a copy open or being opened already,
  *  or it saw that the card holds too much (`full`). The owner's own game is not one of them. */
@@ -200,7 +194,7 @@ export function mayStart(all, id, now, { stopped = false, how = 'normal', most =
   if (me.timing) return !running.length && !first && !me.copies?.length && timed[0].id === id;
   const ahead = (t) => rank(t) < Math.min(LAST, ...timed.map(rank));
   // (Shut for a timing, but to what should be over before it could start.)
-  const shut = (t) => !ahead(t) && doorClosed(tickets, now, t.kind === 'open') && !fits(t, running, now);
+  const shut = (t) => !ahead(t) && doorClosed(tickets, t.kind === 'open') && !fits(t, running, now);
   if (running.some((t) => t.timing) || shut(me)) return false;
   if (plays(me) && gameHeld(tickets, me, games)) return false;
   const goes = (t) => !t.timing && waiting(t) && !(plays(t) && gameHeld(tickets, t, games)) && !shut(t);

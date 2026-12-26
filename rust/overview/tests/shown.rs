@@ -220,15 +220,13 @@ fn a_timing_that_waits_says_whether_others_still_start() {
     all.turns.done = vec![Done { ticket: ran, ended: NOW - MINUTE, good: true, load: None }];
     assert_eq!(all.view(NOW).next[0].starts, Some(NOW + MINUTE), "as that one should end: three of its four minutes gone");
     all.turns.done.clear();
-    all.turns.gather = Some(NOW + 14 * MINUTE);
-    assert!(said(&all).starts_with("Others go on starting as a turn frees, until "), "{}", said(&all));
     all.turns.next[0].copies = vec!["sea-waves".into()];
-    assert_eq!(said(&all), "The timing waits for an open copy to be closed: Sea waves. Others go on.");
+    assert_eq!(said(&all), "The timing waits for an open copy: Sea waves. Only shorter jobs still start.", "it holds a turn");
+    all.turns.next[0].copies = vec!["nobody".into()];
+    assert!(said(&all).ends_with(". Others go on."), "it holds none: {}", said(&all));
     all.turns.next[0].copies.clear();
     all.turns.running[0].timing = true;
     assert_eq!(said(&all), "", "one runs already: nothing starts as a turn frees");
-    all.turns.gather = None;
-    assert_eq!(said(&all), "");
 }
 
 /// What the computer did while a turn ran is under the mouse; the time there was room for one more is with the day's.
