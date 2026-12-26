@@ -1,6 +1,6 @@
 # 15, part 08: the night's light
 
-Part of [the new light](../15-the-new-light.md). Planned on 2026-12-26 by World - New light, from the code read, nothing run. **Waits for the owner's word on how far it goes.**
+Part of [the new light](../15-the-new-light.md). Planned on 2026-12-26 by World - New light. **The owner, that day, asked how far it goes: "The full rework"**, all five steps. N1 to N4 built that day; N5, the six nights, is left.
 
 ## The owner's words
 
@@ -20,8 +20,8 @@ The standing rule is the same: no light comes from nowhere ([LOOK_RULES](../../L
 
 One rule: **what is seen in the sky is what falls on the ground**, for each thing in it alike, seen by one eye.
 
-- Their light on the land is that of the curtains as the picture shows them, no more: one number for both (`STRONGER`), no `CAST`. A quiet display leaves the land dark; a great one overhead lights it as a full moon or a few would, a faint tint on snow and pale stone.
-- By place, as now (`northernOn_`): under their ring, none far from it; once, not twice.
+- Their light on the land is that of the curtains as the picture shows them, no more: one number for both (`STRONGER`) and one hold for the brightest (`northern::shown`), no `CAST`. A quiet display leaves the land dark; a great one lights it about half as a full moon does.
+- By place, as before (`northernOn_`): under their ring, none far from it; once, not twice, nor by the gate's place for the whole planet.
 - From their side of the sky, soft: what faces them is lit, what faces away less, no sharp shadow.
 - One night sight for all: colours come back by how much light there truly is.
 
@@ -29,11 +29,28 @@ One rule: **what is seen in the sky is what falls on the ground**, for each thin
 
 | Step | What | Done when |
 |---|---|---|
-| N1 | The northern lights' light on the land brought down to what the sky shows: `CAST` and `COLOURS` out, the double count out | World 128's view, a quiet and a great display, on grass, stone and snow, and from orbit: the land dark or faintly tinted, never brighter than the sky over it. Shown before and after |
-| N2 | The night's lights measured one beside the other on level ground, lux: the stars with the airglow, a new and a full moon, a giant, a planet near, a quiet and a great display; each beside the published figure. What is off is put right | A table here, a test that holds it |
-| N3 | The side they come from: the northern lights and a wide giant light by where they stand, softly | The gate seen from both sides under each; the cost timed |
-| N4 | Thick cloud keeps back as much of each of them, by one rule; the same from orbit | A clear night and an overcast one, side by side |
+| N1, done | The northern lights' light on the land brought down to what the sky shows: `CAST` and `COLOURS` out, the double count out | World 128's view, a quiet and a great display, from the ground and from orbit, before and after: the land dark, its pale stones and the gate faintly seen, never brighter than the sky over it |
+| N2, done | The night's lights measured one beside the other on level ground, lux | The table below, held by `world/tests/night_lights.rs`. Nothing else was off |
+| N3, done but for its timing | The side they come from: a second sun's own path (`besideFalls_`), told half a sky wide (`besideFaces_`, `northernTo_`, `northern::side`). The giant already had its side: it is the strongest light of its night, and casts it as the sun does | The gate and the jumper seen from both sides, in an open copy. Its cost waits for a timing by night |
+| N4, built, to be looked at with N5 | Thick cloud keeps back as much of each of them, stars and airglow too, by one rule (`CLOUDED`, `Hour::clear`); from orbit the cloud drawn over the land hides it | A clear night and an overcast one, side by side |
 | N5 | Six nights looked at together: stars alone, a full moon, a giant, a quiet and a great display, snow under each | The owner's yes |
 
-N1 stands alone and can go into the game first. N2 to N5 are the rework. What N1 needs: `world/src/sky/northern.rs` (`beat`, `give`), `u_auroraLand` (`world/rules/made/blocks.wgsl`; read in `rodded` and at the end of the land's light, `made/globe.wgsl`),
-`Sky::lights` (`hour.rs`), the eye's meter (`eye.rs`, `metered`: it counts the true light, not the light as shown). The world to try it on: 128 at 41.854936,-137.330943, 21 h, `--now=1797289248000`.
+## Measured
+
+On level ground, lux, the most of four thousand moments at five worlds (128, 3000, 167, 7, 114), and how bright a land that gives back a fifth is then shown (by day 0.2 or so). For the northern lights, under their ring, what they truly are; the land shows them as the sky does.
+
+| Light | Here | On Earth | Land as shown |
+|---|---|---|---|
+| The stars and the air's glow | 0.0009 to 0.001 | 0.0002 to 0.002 | under 0.001 |
+| A planet | 0.000004 to 0.0007 | Venus some 0.0001 | none |
+| Northern lights, quiet (0.2 of 1) | 0.0004 to 0.0006 | below what the eye sees colours by | under 0.001 |
+| Northern lights, strong (0.6) | 0.008 to 0.013 | some 0.01 | 0.003 |
+| Northern lights, the greatest (1) | 0.02 to 0.07 | some 0.1 | 0.018 at most as given, of all worlds |
+| Another sun, far | 0.003 | | 0.001 |
+| A moon, full and high | 0.25 to 1.1 (worlds with nearer moons) | 0.3 | 0.04 to 0.05 |
+| A giant that fills its moon's sky | 1,100 | an overcast day's | 0.12 |
+
+## What N5 needs
+
+The pictures only: `night_lights.rs` prints for each world when its lights are at their greatest over the gate (`--now`, the hour). World 128 at 41.854936,-137.330943: quiet at 21 h, `--now=1797289248000`; great at 20.96 h, `--now=1801490840000`. World 167's gate has the greatest (987 kR), 2.49 h,
+`--now=1799857800000`. World 114 has the giant. An overcast night beside a clear one closes N4.
