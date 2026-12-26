@@ -31,10 +31,18 @@ pub struct Sight {
     radius: f64,
     /// What hides, this beat, before it is put in the nearest first: how far it is, then x and z off the eye, how wide round, how high over the eye.
     standing: Vec<(f64, [f64; 4])>,
+    /// Which of those are how far off, by `RING`: where each ring's begin in `order`.
+    rings: Vec<u32>,
+    order: Vec<u32>,
 }
+/// What hides is put in by rings so wide, m: the order within one matters little (what ends farther is never taken to end nearer), and sorted one by one
+/// it took as long as all the rest.
+const RING: f64 = 16.0;
+/// So many rings: past the last, all as one.
+const RINGS: usize = 512;
 impl Default for Sight {
     fn default() -> Sight {
-        Sight { eye: [0.0; 3], frame: [[0.0; 3]; 3], axes: [[0.0; 3]; 3], sides: [[0.0; 4]; 4], looked: false, skyline: Skyline::default(), loose: 0.0, radius: 1.0, standing: Vec::with_capacity(1 << 15) }
+        Sight { eye: [0.0; 3], frame: [[0.0; 3]; 3], axes: [[0.0; 3]; 3], sides: [[0.0; 4]; 4], looked: false, skyline: Skyline::default(), loose: 0.0, radius: 1.0, standing: Vec::with_capacity(1 << 15), rings: vec![0; RINGS + 1], order: Vec::with_capacity(1 << 15) }
     }
 }
 impl Sight {
@@ -62,9 +70,24 @@ impl Sight {
     }
     /// All that hides put in, the nearest first: from now on it is asked.
     pub fn rise(&mut self) {
-        self.standing.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-        for (_, [x, z, half, high]) in &self.standing {
-            self.skyline.stands(*x, *z, *half, *high);
+        let ring = |off: f64| ((off / RING).max(0.0) as usize).min(RINGS - 1);
+        self.rings.fill(0);
+        for (off, _) in &self.standing {
+            self.rings[ring(*off) + 1] += 1;
+        }
+        for k in 0..RINGS {
+            self.rings[k + 1] += self.rings[k];
+        }
+        self.order.clear();
+        self.order.resize(self.standing.len(), 0);
+        for (k, (off, _)) in self.standing.iter().enumerate() {
+            let next = &mut self.rings[ring(*off)];
+            self.order[*next as usize] = k as u32;
+            *next += 1;
+        }
+        for k in &self.order {
+            let [x, z, half, high] = self.standing[*k as usize].1;
+            self.skyline.stands(x, z, half, high);
         }
     }
     /// Whether a ball of the chart is in the view.
