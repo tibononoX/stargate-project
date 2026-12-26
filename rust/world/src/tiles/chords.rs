@@ -1,7 +1,10 @@
 use core::f64::consts::PI;
 
+use base::num::V4;
 use base::sums;
 
+use super::Planes;
+use super::beds::{Bare, Beds, bent};
 use crate::map::crew::Crew;
 use crate::map::valleys::{MEANDER, Valleys, side_of, width_of};
 use crate::map::ways::{Grid, V3, angle, cross, dot, long, noise3, unit};
@@ -80,6 +83,9 @@ pub fn left_of_bend(from: V3, at: V3, to: V3, place: V3) -> bool {
     }
 }
 
+/// How many of the numbers up to 1,023 a world's own streams have (`Spot::number`): its map's rivers have the rest.
+pub const STREAMS_NUMBERS: u16 = 432;
+
 /// What its rivers are cut from: a map, its plan, its cells, where its rivers wander through each.
 #[derive(Clone, Copy)]
 pub struct Cutter<'a> {
@@ -89,6 +95,9 @@ pub struct Cutter<'a> {
     pub wander: &'a [V3],
     pub radius_m: f64,
     pub cell_rad: f64,
+    /// Its rivers' beds as its land lets them be; its first level, as the rule reads it.
+    pub beds: &'a Beds,
+    pub cells: &'a [V4<f32>],
     /// The side of the tile's own cells, m: what its ways aside hang on.
     pub cell_m: f64,
     /// Whether it is a world's own land (`Facts::ranges`): its ridges what its streams leave (rust-plan/18, A5).
@@ -106,7 +115,26 @@ pub fn wanders(grid: &Grid, crew: Crew<'_>) -> Vec<V3> {
     let by = 2.0 * WANDER * (PI / 2.0 / grid.size as f64);
     crew.fill(grid.len(), |c| off_by(grid.ways[c], by * wandering(c as u32, 1), by * wandering(c as u32, 2)))
 }
-impl Cutter<'_> {
+impl<'a> Cutter<'a> {
+    /// A world's, for cells so wide, m.
+    pub fn of(plan: &'a MapPlan, map: &'a GlobeMap, planes: &'a Planes, cell_m: f64, ours: bool) -> Cutter<'a> {
+        Cutter {
+            plan,
+            map,
+            grid: &planes.grid,
+            wander: &planes.wander,
+            radius_m: plan.ground.radius_km * 1000.0,
+            cell_rad: PI / 2.0 / map.size as f64,
+            beds: &planes.beds,
+            cells: &planes.cells,
+            cell_m,
+            ours,
+        }
+    }
+    /// Its land before any valley is cut in it.
+    pub fn bare(&self) -> Bare<'a> {
+        Bare { tile: &self.beds.tile, cells: self.cells, summers: &self.plan.summers }
+    }
     fn valleys(&self) -> &Valleys {
         &self.plan.valleys
     }
@@ -134,7 +162,8 @@ impl Cutter<'_> {
         let d = w.next(c);
         let next = d.or(usize::try_from(w.into[c]).ok()).filter(|_| v.runs(c))?;
         let (from, next) = (self.wander[c], self.wander[next]);
-        Some(Leaving { from, at: mid(from, next), next, bed: d.map_or(f64::from(v.mouth[c]), |d| self.bed_into(c, d)) })
+        let bed = if self.ours { f64::from(self.beds.leaves[c]) } else { d.map_or(f64::from(v.mouth[c]), |d| self.bed_into(c, d)) };
+        Some(Leaving { from, at: mid(from, next), next, bed })
     }
 
     /// The chords of the rivers that run through a cell: each from one coming in (or its source) round its wandering middle to where it leaves.
@@ -153,10 +182,11 @@ impl Cutter<'_> {
             pattern: self.plan.shapes.pattern[c],
             step: f64::from(self.plan.marks.step[c]),
             wave: MEANDER * 2.0 * wide,
-            stem: v.stem[c],
             left: true,
             ..Chord::default()
         };
+        // (Its map's rivers' numbers, past its streams': `Spot::number`.)
+        let number = |c: usize| if self.ours { STREAMS_NUMBERS + 1 + v.stem[c] % (1023 - STREAMS_NUMBERS) } else { v.stem[c] };
         // (Its meanders' phase where it leaves the cell, halfway to the next's; each piece's at its lower end, back up from there.)
         let phase = (v.phase[c] + d.map_or(0.0, |d| v.phase[d])) / 2.0;
         // (Where it runs into a lake, it ends; into its sea, past its mouth, below.)
@@ -166,39 +196,46 @@ impl Cutter<'_> {
         let ups = v.into_cell(c);
         for u in ups.iter().map(|u| *u as usize) {
             let start = mid(self.wander[u], here);
-            let bent = Bent { start, here, end, beds: [(f64::from(v.bed[u]) + bed) / 2.0, bed, end_bed] };
+            let beds = if self.ours {
+                let on = self.beds.on[u].map(f64::from);
+                [f64::from(self.beds.leaves[u]), on[0], on[1], on[2], end_bed]
+            } else {
+                core::array::from_fn(|k| bent(k as f64 / 4.0, [(f64::from(v.bed[u]) + bed) / 2.0, bed, end_bed]))
+            };
             let own = v.stem[u] == v.stem[c];
             let left = dot(cross(end, sub(end, here)), sub(start, from)) >= 0.0;
-            let k = Chord { stem: v.stem[u], into: if own { 0 } else { v.stem[c] }, left, phase, ..all };
-            bent.cut(k, (width_of(flow(u)) / 2.0 < NARROWEST, !own || ends), self.radius_m, out);
+            let k = Chord { stem: number(u), into: if own { 0 } else { number(c) }, left, phase, ..all };
+            Bent { start, here, end }.cut(k, beds, (width_of(flow(u)) / 2.0 < NARROWEST, !own || ends), self.radius_m, out);
         }
         if ups.is_empty() {
-            out.push(Chord { a: here, b: end, bed_a: bed, bed_b: end_bed, phase, head: true, last: ends, ..all });
+            let bed = if self.ours { f64::from(self.beds.begins[c]) } else { bed };
+            out.push(Chord { a: here, b: end, bed_a: bed, bed_b: end_bed, phase, stem: number(c), head: true, last: ends, ..all });
         }
         // Its mouth: on under its sea, cut to its low sea of then.
         if d.is_none() {
-            out.push(Chord { a: end, b: there, bed_a: end_bed, bed_b: f64::from(v.mouth[c]), last: true, ..all });
+            out.push(Chord { a: end, b: there, bed_a: end_bed, bed_b: f64::from(v.mouth[c]), stem: number(c), last: true, ..all });
         }
     }
 }
-/// A river's way through a cell, a curve round its middle, its beds along it.
-struct Bent {
-    start: V3,
-    here: V3,
-    end: V3,
-    beds: [f64; 3],
+/// A river's way through a cell, a curve round its middle.
+pub struct Bent {
+    pub start: V3,
+    pub here: V3,
+    pub end: V3,
 }
 impl Bent {
-    /// Cut in four; `k`: what all four are, their phase where they end.
-    fn cut(&self, k: Chord, (head, last): (bool, bool), radius_m: f64, out: &mut Vec<Chord>) {
-        let (mut p, mut bed, from) = (self.start, self.beds[0], out.len());
-        for n in 1..=4 {
-            let t = f64::from(n) / 4.0;
-            let (a, b, e) = ((1.0 - t) * (1.0 - t), 2.0 * t * (1.0 - t), t * t);
-            let q = unit(core::array::from_fn(|i| a * self.start[i] + b * self.here[i] + e * self.end[i]));
-            let to = a * self.beds[0] + b * self.beds[1] + e * self.beds[2];
-            out.push(Chord { a: p, b: q, bed_a: bed, bed_b: to, head: n == 1 && head, last: n == 4 && last, ..k });
-            (p, bed) = (q, to);
+    /// So far along it, 0 to 1.
+    pub fn at(&self, t: f64) -> V3 {
+        unit(core::array::from_fn(|i| bent(t, [self.start[i], self.here[i], self.end[i]])))
+    }
+    /// Cut in four, its beds from one to the next; `k`: what all four are, their phase where they end.
+    fn cut(&self, k: Chord, beds: [f64; 5], (head, last): (bool, bool), radius_m: f64, out: &mut Vec<Chord>) {
+        let from = out.len();
+        let mut p = self.start;
+        for n in 0..4 {
+            let q = self.at((n + 1) as f64 / 4.0);
+            out.push(Chord { a: p, b: q, bed_a: beds[n], bed_b: beds[n + 1], head: n == 0 && head, last: n == 3 && last, ..k });
+            p = q;
         }
         let mut phase = k.phase;
         for piece in out[from..].iter_mut().rev() {

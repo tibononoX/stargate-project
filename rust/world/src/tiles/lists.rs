@@ -81,8 +81,7 @@ pub(super) fn lay(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey,
     let (g, km) = (f64::from(level_size(key.level)), cell_km(key.level, ground.radius_km));
     // (A world's own land: none of a size its cells are too wide to hold, four of them from one to the next: their valleys stand in the sides of the larger.)
     let streams = TRIBUTARIES.min(key.level - 1 + u32::from(next && !ours));
-    let cut =
-        Cutter { plan, map, grid: &planes.grid, wander: &planes.wander, radius_m: ground.radius_km * 1000.0, cell_rad: PI / 2.0 / map.size as f64, cell_m: km * 1000.0, ours };
+    let cut = Cutter::of(plan, map, planes, km * 1000.0, ours);
     let mut t = numbers(plan, map, key);
     t.streams = streams as i32;
     lists.clear(streams);
@@ -114,7 +113,7 @@ pub(super) fn lay(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey,
 }
 
 /// A tile's numbers that hang on no list.
-fn numbers(plan: &MapPlan, map: &GlobeMap, key: TileKey) -> Tile_ {
+pub(super) fn numbers(plan: &MapPlan, map: &GlobeMap, key: TileKey) -> Tile_ {
     let (ground, s) = (&plan.ground, &plan.standing);
     let (land, km) = (&ground.land, cell_km(key.level, ground.radius_km));
     let mut t: Tile_ = base::bytemuck::Zeroable::zeroed();
@@ -255,6 +254,9 @@ impl Lists {
         let (from, to) = *self.cells.entry(key).or_insert_with(|| {
             let (from, mark) = (self.pieces.len() as u32, self.twigs.mark());
             self.twigs.fed(cut, p);
+            if cut.ours {
+                self.twigs.part(cut, p, mark);
+            }
             self.pieces.extend(self.twigs.told(mark).flat_map(piece));
             self.twigs.forget(mark);
             (from, self.pieces.len() as u32)

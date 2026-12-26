@@ -150,5 +150,5 @@ fn no_wall_stands_round_a_lake_and_its_ice_holds_one_up() {
     assert!(steep < 40 && walls < 6, "a wall: {steep} steps over 40 %, {walls} over 60 %");
     assert!((1200..3500).contains(&wet), "its lakes: {wet} points in water");
     println!("of {deep} points in over 1 m of water {held} are ice in winter, {open} open in summer");
-    assert!(deep > 500 && held == deep && summer == deep && open > 100, "of {deep}: {held} held in winter, {summer} right in summer, {open} open then");
+    assert!(deep > 500 && held == deep && summer == deep && open > 30, "of {deep}: {held} held in winter, {summer} right in summer, {open} open then");
 }

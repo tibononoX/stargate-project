@@ -1,3 +1,5 @@
+mod beside;
+
 use core::f64::consts::PI;
 use core::hash::{BuildHasherDefault, Hasher};
 use core::ops::Range;
@@ -5,6 +7,7 @@ use std::collections::HashMap;
 
 use base::sums::{self, smooth};
 
+use super::beds::{Bare, UNDER};
 use super::chords::*;
 use crate::map::grain::Across;
 use crate::map::valleys::{bed_under, relief_of, ridge_over, river_number, side_of, sides_for, summit_over, wall_of, width_of};
@@ -67,6 +70,12 @@ impl Spot {
         let g = Spot::side(size, self.level);
         ((self.face * g + self.j) * g + self.i) * 4 + self.level
     }
+    /// The number of a stream of a world's own land that ends in it, or of its `n`th part that ends in another it crosses (`Twigs::part`): by where it lies among twelve by twelve cells, so that no
+    /// two a place may be near have the same. (By a hash two had, now and then, and each was told the other's bed.)
+    pub fn number(self, n: u32) -> u16 {
+        let block = if n > 0 { 2 } else { self.level - 1 };
+        (1 + block * STREAMS_NUMBERS as u32 / 3 + (self.i + 5 * n) % 12 + 12 * (self.j % 12)) as u16
+    }
     /// Its first level's cell, by its number.
     pub fn cell(self, size: usize) -> usize {
         let by = SUB.pow(self.level);
@@ -79,6 +88,14 @@ impl Spot {
     fn child(self) -> usize {
         ((self.j % SUB) * SUB + self.i % SUB) as usize
     }
+    /// Whether a stream of it that ends there is told to its end.
+    fn tells(self, size: usize, end: V3, (face, s, t): (usize, f64, f64)) -> bool {
+        let g = f64::from(Spot::side(size, self.level));
+        if face as u32 != self.face {
+            return self.round(size).contains(&Spot::of(size, self.level, end));
+        }
+        [(s, self.i), (t, self.j)].iter().all(|(v, at)| (v * g - f64::from(*at) - 0.5).abs() < TOLD)
+    }
     /// The cells round it, its own in their middle, across its face's edges too; some twice at a cube's corner.
     pub fn round(self, size: usize) -> [Spot; 9] {
         let g = f64::from(Spot::side(size, self.level));
@@ -89,6 +106,9 @@ impl Spot {
         })
     }
 }
+
+/// How far off its cell's middle a stream may end, in cells: past the cells round it no square tells of it (`tiles/lists.rs` `around`), a mouth's width short of that.
+const TOLD: f64 = 1.45;
 
 /// The streams of a cell's children: sixteen from `first`, the one each leaves by; which of them its water goes to (under 0 none); where those they feed begin.
 #[derive(Clone, Debug)]
@@ -105,6 +125,11 @@ struct Fed {
     bed: f64,
     fed: f64,
 }
+/// A finer stream whose land lies so far under what it would run into, m, is none: its water had to climb out of a hollow of its own.
+const HUNG: f64 = 20.0;
+/// Where along it its land is asked after, from its source down.
+const ASKED: [f64; 4] = [0.0, 0.25, 0.5, 0.75];
+
 /// A chord told from where it is kept (`Twigs::all`): its number there, none for one made over.
 type Known = (Chord, Option<u32>);
 
@@ -115,11 +140,17 @@ pub struct Twigs {
     cells: Memo<Range<u32>>,
     groups: Memo<Group>,
     feds: Vec<Fed>,
+    /// Where its streams cross others, and each one's of them (`beside.rs`).
+    cuts: Vec<beside::Cut>,
+    parted: Memo<beside::Parted>,
     /// What is asked for, laid on what asked before.
     told: Vec<Known>,
     /// The finest level of streams the tile shows.
     most: u32,
 }
+
+/// The eight round a cell.
+const ROUND: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
 
 /// What the children of a cell are worked out from.
 struct Children {
@@ -135,8 +166,33 @@ struct Children {
     met: [i8; N],
     along: [f64; N],
     order: [usize; N],
+    /// Whether its cell tells of its way straight to the river it would join, to the end (`Spot::tells`); and to which of these, a bit each.
+    near: [bool; N],
+    may: [u16; N],
+    /// Its land along each, m (`ASKED`).
+    land: [[f32; 4]; N],
 }
 impl Children {
+    /// What its bed may be at its source, running into one so high (m), for its line to lie under its land all along; how far under that one its land lies, m.
+    fn lets(&self, k: usize, base: f64) -> (f64, f64) {
+        ASKED.into_iter().zip(self.land[k]).fold((f64::INFINITY, 0.0), |(most, low): (f64, f64), (t, land)| {
+            let over = f64::from(land) - UNDER - base;
+            (most.min(base + over.max(0.0) / (1.0 - t)), low.max(-over))
+        })
+    }
+    /// Where its land is asked after along it.
+    fn places(&self, k: usize) -> [V3; 4] {
+        let (a, b) = (self.ways[k], self.end(k));
+        ASKED.map(|t| unit(core::array::from_fn(|i| a[i] + t * (b[i] - a[i]))))
+    }
+    /// Its land along them all, once where each ends is known.
+    fn crossed(&mut self, bare: &Bare<'_>) {
+        for two in (0..N).step_by(2) {
+            let by = [self.places(two), self.places(two + 1)];
+            let high = bare.high(&core::array::from_fn(|i| by[i / 4][i % 4]));
+            (0..2).for_each(|j| self.land[two + j].copy_from_slice(&high[4 * j..][..4]));
+        }
+    }
     /// Where a child's stream ends.
     fn end(&self, k: usize) -> V3 {
         if self.down[k] >= 0 { self.ways[self.down[k] as usize] } else { self.join[k] }
@@ -168,6 +224,8 @@ impl Twigs {
         self.cells.clear();
         self.groups.clear();
         self.feds.clear();
+        self.cuts.clear();
+        self.parted.clear();
         self.told.clear();
         self.most = most;
     }
@@ -279,7 +337,10 @@ impl Twigs {
             self.round(cut, parent);
             let mut c = self.children(cut, parent, from..rivers, rivers..self.told.len());
             c.meet(&self.told[rivers..]);
-            g = self.lay(cut, parent, &c, from..rivers);
+            if cut.ours {
+                c.crossed(&cut.bare());
+            }
+            g = self.lay(cut, parent, c, (from..rivers, self.told.len()));
         }
         self.told.truncate(from);
         self.groups.insert(key, g.clone());
@@ -305,6 +366,9 @@ impl Twigs {
             met: [-1; N],
             along: [0.0; N],
             order: core::array::from_fn(|k| k),
+            near: [true; N],
+            may: [u16::MAX; N],
+            land: [[0.0; 4]; N],
         };
         for k in 0..N {
             let p = Spot { level: parent.level + 1, face: parent.face, i: parent.i * SUB + k as u32 % SUB, j: parent.j * SUB + k as u32 / SUB };
@@ -325,14 +389,22 @@ impl Twigs {
                 }
             }
             c.pot[k] = best * cut.radius_m + 0.6 * cell_m * (hashed(p.key(size) % 0x7fff_ffff) - 0.5);
-            (c.ways[k], c.join[k]) = (w, at);
+            (c.ways[k], c.join[k], c.near[k]) = (w, at, !cut.ours || p.tells(size, at, way_face(at)));
+        }
+        if cut.ours {
+            let at = c.ways.map(way_face);
+            for k in 0..N {
+                let p = Spot { level: parent.level + 1, face: parent.face, i: parent.i * SUB + k as u32 % SUB, j: parent.j * SUB + k as u32 / SUB };
+                c.may[k] = (0..N).filter(|m| *m != k && p.tells(size, c.ways[*m], at[*m])).fold(0, |all, m| all | 1 << m);
+            }
+            c.shortened();
         }
         c.fall(parent.key(size), cell_m, grain);
         c
     }
 
     /// Their beds, their widths and which river each is.
-    fn lay(&mut self, cut: &Cutter<'_>, parent: Spot, c: &Children, rivers: Range<usize>) -> Group {
+    fn lay(&mut self, cut: &Cutter<'_>, parent: Spot, mut c: Children, (rivers, round): (Range<usize>, usize)) -> Group {
         let size = cut.map.size;
         let level = parent.level + 1;
         let cell_m = ((PI / 2.0) * cut.radius_m) / f64::from(Spot::side(size, level));
@@ -361,7 +433,7 @@ impl Twigs {
             }
         }
         let (mut bed, mut owns) = ([0.0; N], [Chord::default(); N]);
-        for k in c.order {
+        for (n, k) in c.order.into_iter().enumerate() {
             let (d, m) = (usize::try_from(c.down[k]).ok(), usize::try_from(c.met[k]).ok());
             let (way, to) = (c.ways[k], c.end(k));
             // (What it runs into: the one that goes on where two meet, the one it met on its way, its parent's.)
@@ -374,10 +446,22 @@ impl Twigs {
             let (steep, down) = (steady(c.mount[k], young, area[k]), long(sub(to, way)) * cut.radius_m);
             let ours = cut.ours.then(|| c.ground[k] + summit_over(c.mount[k], c.ground[k], way, cut.radius_m / 1000.0));
             let ridge = c.ground[k] + ridge_over(c.mount[k], c.ground[k]);
+            // (Never over the land it crosses, all along; where that lies far under what it runs into, no water: nor in those that run into it.)
+            let (most, low) = if cut.ours {
+                // (As the valleys of the rivers round it leave it, those of its own level laid already too.)
+                let laid = || self.told[rivers.start..round].iter().map(|r| &r.0).chain(c.order[..n].iter().map(|o| &owns[*o]));
+                let cuts = c.places(k).map(|p| beside::left_by(p, cut.radius_m, laid()));
+                (0..4).for_each(|i| c.land[k][i] = c.land[k][i].min(cuts[i] as f32));
+                c.lets(k, base)
+            } else {
+                (f64::INFINITY, 0.0)
+            };
+            let hung = low > HUNG || (cut.ours && other.wide <= 0.0);
             bed[k] = match ours {
                 Some(summit) => bed_under(summit, c.mount[k], level as usize, (base, down, steep)),
                 None => base.max(ridge.min((base + steep * down).max(ridge - relief_of(c.mount[k]) / f64::from(1 << level)))),
-            };
+            }
+            .min(most);
             let side = match ours {
                 Some(_) if level < self.most => side_of(c.mount[k], false),
                 Some(summit) => wall_of(summit, c.mount[k], bed[k].min(base), cell_m),
@@ -393,17 +477,17 @@ impl Twigs {
                 bed_b: base,
                 side,
                 reach: if cut.ours { NEXT } else { REACH } * cell_m,
-                wide: width_of((runoff * area[k]) / YEAR) / 2.0,
+                wide: if hung { 0.0 } else { width_of((runoff * area[k]) / YEAR) / 2.0 },
                 pattern,
                 step,
-                stem: goes_on.map_or_else(|| river_number(spot.key(size)), |d| owns[d].stem),
+                stem: goes_on.map_or_else(|| if cut.ours { spot.number(0) } else { river_number(spot.key(size)) }, |d| owns[d].stem),
                 into: if goes_on.is_some() { 0 } else { other.stem },
                 left: goes_on.is_some() || left_of_bend(before, to, other.b, way),
                 last: goes_on.is_none(),
                 ..Chord::default()
             };
         }
-        let fed = self.feed(cut, c, &mut owns, parent, rivers);
+        let fed = self.feed(cut, &c, &mut owns, parent, rivers);
         for k in 0..N {
             // (Those nothing runs into, or nothing as wide as a river is told from: where they begin.)
             owns[k].head = !(0..N).any(|u| c.down[u] == k as i8 && owns[u].wide >= NARROWEST);
@@ -452,9 +536,30 @@ impl Twigs {
 }
 
 impl Children {
+    /// None left to join a river too far off for its own cell to tell of all the way (`near`): it goes by its neighbours to one that may, each raised over the one it goes to.
+    /// (Such a stream ended in nothing, in a gorge of its own.)
+    fn shortened(&mut self) {
+        let (n, near) = (SUB as i32, self.near);
+        if near.iter().all(|n| *n) || !near.iter().any(|n| *n) {
+            return;
+        }
+        let mut to: [f64; N] = core::array::from_fn(|k| if near[k] { self.pot[k] } else { f64::INFINITY });
+        let mut done = [false; N];
+        for _ in 0..N {
+            let Some(k) = (0..N).filter(|k| !done[*k]).min_by(|a, b| to[*a].total_cmp(&to[*b])) else { break };
+            done[k] = true;
+            for (da, db) in ROUND {
+                let (x, y) = (k as i32 % n + da, k as i32 / n + db);
+                let m = (y * n + x) as usize;
+                if (0..n).contains(&x) && (0..n).contains(&y) && self.may[m] >> k & 1 == 1 {
+                    to[m] = to[m].min(self.pot[m].max(to[k] + 1.0));
+                }
+            }
+        }
+        self.pot = to;
+    }
     /// Where each child's water goes: to the neighbour that pulls it most nearer its parent's rivers, or straight to them.
     fn fall(&mut self, parent: u32, cell_m: f64, grain: Option<&Across>) {
-        const ROUND: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
         let (n, pot) = (SUB as i32, self.pot);
         for k in 0..N {
             let mut most = 0.0;
@@ -464,7 +569,7 @@ impl Children {
                     continue;
                 }
                 let m = (y * n + x) as usize;
-                if pot[m] >= pot[k] {
+                if pot[m] >= pot[k] || self.may[k] >> m & 1 == 0 {
                     continue;
                 }
                 let hash = (k as u32 + 1).wrapping_mul(0x85eb_ca6b) ^ (m as u32 + 1).wrapping_mul(0xc2b2_ae35) ^ parent;
@@ -480,7 +585,7 @@ impl Children {
                 }
             }
             // (Its parent's river is nearer than any of them: it joins it.)
-            if self.down[k] >= 0 && pot[k] - 0.6 * cell_m < 0.0 {
+            if self.down[k] >= 0 && self.near[k] && pot[k] - 0.6 * cell_m < 0.0 {
                 self.down[k] = -1;
             }
         }

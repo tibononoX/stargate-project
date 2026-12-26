@@ -1,14 +1,15 @@
 # Rivers and lakes
 
-**Researched on 2026-12-26, asked for by the owner that day ("how we make them right now, what's wrong with them, and what to do to improve them by a lot (for ex, I saw rivers going uphill and downhill then uphill again, not good)"). Agreed by the owner the same day ("Yes, plan approved"), its four choices as advised. Begun the same day on the owner's word ("Have a session start the river and lakes plan"), by World - Rivers and lakes: RW1 is in hand, then RW2; RW3 to RW9 wait for the owner's word. Nothing of it is in the game yet.**
+**Researched on 2026-12-26, asked for by the owner that day ("how we make them right now, what's wrong with them, and what to do to improve them by a lot (for ex, I saw rivers going uphill and downhill then uphill again, not good)"). Agreed by the owner the same day ("Yes, plan approved"), its four choices as advised. Begun the same day on the owner's word ("Have a session start the river and lakes plan"), by World - Rivers and lakes: RW1 is built, RW2 comes next; RW3 to RW9 wait for the owner's word.**
 
-By Doc - High Intensity. Read in the Rust code, measured once with no window, the rest looked up. Three parts:
+By Doc - High Intensity. Read in the Rust code, measured once with no window, the rest looked up. Three parts, and what was built:
 
 | Part | What it holds |
 |---|---|
 | [1. How they are made now](24-rivers-and-lakes/01-how-they-are-made.md) | From the planet's map to a pixel, by file and function: where water runs, beds, curves and streams, the tile's rule, the near land, what is drawn, each distance |
 | [2. What is wrong, and why](24-rivers-and-lakes/02-what-is-wrong.md) | The uphill rivers measured and their cause; the cases asked about; lakes and tickets 166 and 178; the rest, each marked proved, seen or suspected |
 | [3. What to do](24-rivers-and-lakes/03-what-to-do.md) | The figures lacking, how others do it, three ways weighed, the steps RW1 to RW9, the owner's choices, the sources |
+| [4. What was built](24-rivers-and-lakes/04-what-was-built.md) | Each step done: what it came to, where it went another way than part 3, its figures, what the next one needs |
 
 ## The three things that matter most
 
@@ -20,7 +21,7 @@ By Doc - High Intensity. Read in the Rust code, measured once with no window, th
 
 | | Step | Hours |
 |---|---|---|
-| RW1 | **The water on its own line**: no river climbs | 10 to 16 |
+| RW1 | **The water on its own line**: no river climbs. **Built** on 2026-12-26 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 10 to 16 |
 | RW2 | **No river up a dry hollow**: a closed lake's rivers run down to it | 3 to 5 |
 | RW3 | **A river tells how it runs**: fall, speed, distance along, the inside of a bend | 5 to 8 |
 | RW4 | **The water runs**: ripples downstream, white where steep | 10 to 16 |
