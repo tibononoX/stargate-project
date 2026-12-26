@@ -25,6 +25,26 @@ Each is finished, checked and merged alone. The first moves nothing; each of the
 - **The map timed again** here, by World - Better land, in a timing turn (`a_map_is_the_same_whoever_makes_it` prints it): the 155 and 360 ms are of 2026-12-17, before plans 18 and 24.
 - **Risk**: none. It decides how much ER1 is worth: if (a) shows few rivers at the most allowed, ER1 shrinks to a ticket.
 
+**Measured on 2026-12-26**, on the seventeen worlds (`world/examples/graded.rs`, a program of its own beside `heights.rs`; `scripts/mountains/steep.mjs` for row (e)). The middle world, then the least and the most; world 3000 beside:
+
+| | The middle one | Least to most | World 3000 |
+|---|---|---|---|
+| (a) Great rivers (over 100,000 km²): their bed under its land, m | 66 | 0 to 117 | 53 |
+| **As deep as they are let, of their cells** | **19 %** | 6 to 34 | 19 |
+| The same, 10,000 to 100,000 km² | 22 % | 6 to 39 | 22 |
+| (b) Quiet land's middle height, m: 0 to 100 km from the sea | 48 | 14 to 173 | 48 |
+| 200 to 300 km | 310 | 78 to 554 | 318 |
+| 500 to 1,000 km | 396 | 190 to 730 | 402 |
+| Quiet land 0 to 100 km from a great river, m | 326 | 98 to 559 | 335 |
+| 300 to 500 km from it | 435 | 166 to 704 | 571 |
+| (c) Rock worn, kept by lakes, brought to the sea, km³ a year | 2.6, 0.5, 1.9 | to 33, 13, 20 | 14.7, 4.5, 10.3 |
+| A delta's reach against what its load builds | 2.8 times | 1.8 to 7.6 | no delta: all drowned or tidal |
+| (d) Glaciers' valleys with their bed under the ice age's snow line, of their length | 48 % | 3 to 81 | 11 |
+| (f) Canyons | 0 | 0 to 7, on seven worlds, 18 in all | 4 |
+
+What it says. **ER1 is worth its hours**: one cell in five of a great river lies as deep as it is let, one in three on the worst worlds, so it does not shrink to a ticket. The land within 100 km of a great river stands at 326 m, only some 110 m under what is 300 km off it:
+it hardly knows its rivers. ER3 is needed too: our deltas are nearly three times too wide for what their rivers bring. ER4: half the length we carve as glaciers' valleys lies under the snow line, where only a glacier's tongue could have reached. No cell of the map drains under 1,000 km² (each is some 10,000 wide), so row (a) has no such class.
+
 ### ER1. The land graded to its great rivers
 
 - **The rule**, one sum more up the rivers, in the order `cut` goes (from the mouths):
