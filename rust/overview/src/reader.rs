@@ -214,10 +214,7 @@ impl Reader {
             names: Names::default(),
         };
         let mut seen = view(&read, self.clock, now);
-        seen.tree.web = friends::web(&place.web);
-        if self.beside && self.web.due(&place.web, &seen.tree, now) {
-            opens::progress(&place.repo);
-        }
+        self.to_friends(place, &mut seen, now);
         // (A session favoured by its kind is new, or named anew: the turns' script knows its name alone. By the window alone, never by a picture of it.)
         if self.beside && seen.favour != self.turns.1.favour {
             turns::favour(&place.turns, &seen.favour).ok();
@@ -226,6 +223,13 @@ impl Reader {
             turns::pace(&place.turns, &pace).ok();
         }
         Some(seen)
+    }
+    /// What the friends' page is to show, sent once it is due: by the window alone.
+    fn to_friends(&mut self, place: &Place, seen: &mut View, now: i64) {
+        seen.tree.web = friends::web(&place.web);
+        if self.beside && self.web.due(&place.web, &seen.tree, now) {
+            opens::progress(&place.repo);
+        }
     }
     /// The sessions' pictures: those shown or handed over since are asked for, if it is time to; whether any more are kept.
     fn pictures(&mut self, place: &Place, due: bool) -> bool {
