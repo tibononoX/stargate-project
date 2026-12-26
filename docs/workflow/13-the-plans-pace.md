@@ -41,7 +41,7 @@ first day, which is right; the more reason to have it hold well.
 | | What | Mends | Work |
 |---|---|---|---|
 | P1 | **"Save" is how everyone works, always**: its rules against waste at every level. "More" no longer asks for helpers: it says only that the next agreed piece may begin | The dearest waste | Texts of the hook |
-| P2 | **A landing.** From 97 %, or when what is left is under three hours of the pace: finish the piece in hand, commit, hand over, begin nothing. The plan read every 20 minutes on its last day | 5 | The hook, a level more in the overview |
+| P2 | **A landing.** From 97 %, or when what is left is under three hours of the pace: finish the piece in hand, commit, hand over, begin nothing. The plan read every 20 minutes on its last day. **Built on 2026-12-26** in the hook (`landing`): played on the week's 49 readings, it is silent up to 89 % and lands at 97. The overview's own word for it comes with P3 | 5 | The hook, a level more in the overview |
 | P3 | **A calmer pace**: two days' use for three quarters, the last six hours for one; a level turns only if two readings say so, but for tight and the landing | 1 | `week.rs`, its tests |
 | P4 | **Who eases first is the owner's to say**: the sessions they favour in the turns' line keep their pace, the others ease. None favoured: all alike | 2 | The hook reads `favour.json`, which it never writes |
 | P5 | **An amount each**: "yours may take 1.5 % today, 0.9 is gone", told again as half and all of it is gone. A share by what it took in the last two days, a favoured one's double | 3 | Overview and hook |

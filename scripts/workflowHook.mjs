@@ -335,12 +335,20 @@ export function gameTold(cwd) {
   return `To put right before you hand your piece over, or the overview's tests fail once it is merged (node scripts/docsCheck.mjs says it again):\n${wrong.map((w) => `- ${w}`).join('\n')}`;
 }
 
-/** How often the plan's figures are asked for: between two, the overview reckons them from what the sessions cost. */
+/** How often the plan's figures are asked for: between two, the overview reckons them from what the sessions cost. On the week's last day, more often: whole percents alone are told. */
 const PLAN_EVERY = 60 * 60_000;
+const PLAN_LAST = 20 * 60_000;
+const DAY = 24 * 60 * 60_000;
+/** What the Claude app said of the whole plan, as the sessions told it, the last one last. */
+const readings = (turns) => jsonl(path.join(path.dirname(turns), 'overview', 'told.jsonl')).filter((l) => l.of === '' && Number.isFinite(l.plan) && Number.isFinite(l.resets));
 /** Asks one session, once an hour while any works, to tell the owner's overview what the Claude app alone knows: how much of the plan is used. */
 export function planAsked(repo, turns, who, now) {
   const mark = path.join(turns, 'plan-asked');
-  if (!existsSync(path.join(path.dirname(turns), 'overview', 'told.jsonl')) || (existsSync(mark) && now - Number(readFileSync(mark, 'utf8')) < PLAN_EVERY)) return undefined;
+  if (!existsSync(path.join(path.dirname(turns), 'overview', 'told.jsonl'))) return undefined;
+  const since = existsSync(mark) ? now - Number(readFileSync(mark, 'utf8')) : Infinity;
+  if (since < PLAN_LAST) return undefined;
+  const ends = (readings(turns).at(-1)?.resets ?? 0) - now;
+  if (since < (ends > 0 && ends < DAY ? PLAN_LAST : PLAN_EVERY)) return undefined;
   writeFileSync(mark, String(now));
   const tell = `node ${slashes(repo)}/scripts/tell.mjs --who=${who ?? '<your short name>'}`;
   return `The owner's overview follows how much of the Claude plan is used, and only a session can read it. With your next calls, in passing: mcp__ccd_session_mgmt__get_usage (by ToolSearch if it is not loaded), then ${tell} --plan=<percentUsed of "Weekly, all models"> --resets=<its resetsAt>, and for each model's own weekly limit the same with --of=<the model>. It needs no report of its own. No such tool, or no figures: leave it.`;
@@ -370,6 +378,25 @@ const PACES = {
   usual: 'back to the usual way of working.',
 };
 const TOLD_AGAIN = 2 * 60 * 60_000;
+/** The landing: at 100 % every session stops where it stands, so from this percent on, or once what is left would last under so many hours, none begins
+ *  anything more. One told so is told otherwise only past the second. */
+const LANDS = { from: 97, hours: 3, back: 5 };
+/** Whether the plan is to be landed, by what the sessions told of it alone (the overview may be closed), and by what the overview reckons since: how much is used, and when it
+ *  starts again; undefined, else. */
+export function landing(told, p, landed, now) {
+  const last = told.at(-1);
+  if (!last || last.resets <= now) return undefined;
+  const used = Math.max(last.plan, p?.at > last.at ? p.used : 0);
+  // (The pace of the day before it, this week's alone, and long enough to say something in whole percents.)
+  const from = told.find((l) => l.at > last.at - DAY && Math.abs(l.resets - last.resets) < 60 * 60_000);
+  const over = (last.at - from.at) / 36e5;
+  const left = over >= LANDS.hours && last.plan > from.plan ? ((100 - used) * over) / (last.plan - from.plan) : Infinity;
+  return used >= LANDS.from || left < (landed ? LANDS.back : LANDS.hours) ? { used, resets: last.resets } : undefined;
+}
+const landed = ({ used, resets }) => `The Claude plan is nearly used up, for every session (docs/workflow/13-the-plans-pace.md): ${used} % of the week. At 100 every session stops where it stands. So land:
+- Finish the piece in hand, as good as ever, its tests and its look in the open copy with it; commit, and hand it over. One too long to end: bring it to where it holds, commit it on your branch, and write in its plan's page what the next one needs.
+- Begin nothing after it: say in one line what is next. What the owner asks of you meanwhile is done, once they are told how little is left.
+- The plan starts again on ${new Date(resets).toLocaleString('en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}: from then on, all as before.`;
 /** How much less or more all of them may take together, and what this one took: the heaviest are the ones to ease first. */
 function share(p, id) {
   if (p.level === 'usual' || !(p.times > 0)) return '';
@@ -383,25 +410,37 @@ function share(p, id) {
 }
 /** What a session is told of the plan's pace (the owner, 2026-12-24: "Some kind of automatic throttling of each sessions"), or undefined: as it starts, `anew`,
  *  unless all is as usual; then each time the level changes, or within one, two hours later at least, what may go has moved by a quarter. The overview reckons it
- *  (rust/overview/src/view/week.rs). */
+ *  (rust/overview/src/view/week.rs); the landing alone is known without it. */
 export function paceTold(turns, id, who, now, anew = false) {
   if (!/^[\w-]+$/.test(id ?? '')) return undefined;
+  const told = readings(turns);
+  const starts = told.at(-1)?.resets ?? 0;
   let p;
   try {
     p = JSON.parse(readFileSync(path.join(turns, 'pace.json'), 'utf8'));
-  } catch {
-    return undefined;
-  }
-  if (!Object.hasOwn(PACES, p.level) || !(now - p.at < PACE_OLD)) return undefined;
+  } catch { /* none written, or in the middle of it */ }
+  // (An old one says nothing, nor one of the week before.)
+  if (p && (!(now - p.at < PACE_OLD) || (p.at < starts && starts <= now))) p = undefined;
   const mark = path.join(turns, 'paced', id);
   // (The level it was told, how much of what went might go, and when; those of before 2026-12-25, the level alone.)
   const [last, times, at] = existsSync(mark) ? readFileSync(mark, 'utf8').split(' ') : ['usual'];
+  const land = landing(told, p, last === 'land', now);
+  if (land) {
+    if (last === 'land' && !anew) return undefined;
+    mkdirSync(path.dirname(mark), { recursive: true });
+    writeFileSync(mark, `land 0 ${now}`);
+    return landed(land);
+  }
+  // (Landed, and nobody reckons a pace: it goes on all the same.)
+  if (!p && last === 'land') p = { level: 'usual', at: now };
+  if (!p || !Object.hasOwn(PACES, p.level)) return undefined;
   const moved = p.level !== 'usual' && now - at > TOLD_AGAIN && Math.abs(p.times - times) > times / 4;
   if (last === p.level && !moved && !(anew && p.level !== 'usual')) return undefined;
   // (`who` is asked only now: it may take git, and this runs before every command.)
   if (now < TRIAL_ENDS && TRIAL.includes(who())) return undefined;
   mkdirSync(path.dirname(mark), { recursive: true });
   writeFileSync(mark, p.times === undefined ? p.level : `${p.level} ${p.times} ${now}`);
+  if (last === 'land') return `The Claude plan is no longer about to be used up: go on with your work.${p.level === 'usual' ? '' : ` Its pace now: ${PACES[p.level]}`}`;
   return `The Claude plan's pace, for every session (the owner's wish, 2026-12-24; docs/workflow/9-tokens.md, "By the plan's pace"): ${p.used} % used, ${p.day} % in the last 24 hours, ${p.may} % a day would reach the owner's goal of ${p.goal} %.${share(p, id)} So ${PACES[p.level]}${p.level === 'usual' ? '' : `\n- ${COMMON}`}`;
 }
 

@@ -158,11 +158,14 @@ turns while it is open. `scripts/workflowHook.mjs` tells it to each session as i
 | **As usual** | Between | Nothing changes |
 | **Save** | Under 0.9 times | The piece in hand finished with all its care; the next if the owner asked for it or waits for it. Waste goes: nothing read twice, nothing begun ahead of need |
 | **Tight** | Under 0.65 times | The same, and the next only if the owner asked for it: otherwise it stops there and says what is next |
+| **Landing** (2026-12-26) | From 97 % used, or with under three hours left of the pace of the day before; back past five | The piece in hand finished, committed, handed over; nothing begun; what the owner asks is done, once they are told how little is left. At 100 all stop where they stand |
 
 - At every level, reading that stands alone goes to a helper: it never fills the main conversation.
 - **Quality never gives**, at any level (the owner, 2026-12-25: "I want to maintain quality that's very important, it's okay if some work take a bit more time"): the same thought, tests, checks and
   looks in the open copy, and a helper where it makes the piece better. What gives is how much is begun, and what is wasted.
 - "More" is for better work, never padding or what nobody asked for. The computer is shorter than the tokens: it goes to reading, checking and planning, not to builds and pictures.
+- **The landing goes by what the sessions told of the plan alone** (`landing`, `told.jsonl`), so it is told with the overview closed too; what the overview reckons since counts where it is newer. The plan is
+  asked for once an hour, every 20 minutes in the week's last 24 hours. Once the week starts again, each is told to go on.
 - A level holds an hour at least, and goes back only past a margin (1.05, 1.0, 0.75), so that it does not come and go; a tighter one begins at once.
 - The percent is of the whole account, other projects too, so the level is one for all. Fable's own limit is left out of it.
 - **Nobody's effort setting is touched.** The trial above showed no saving at `medium`, and it was not kept: "save" does not mean `medium`.

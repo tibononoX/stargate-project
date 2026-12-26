@@ -365,6 +365,11 @@ test('the plan\'s figures are asked of one session an hour, where there is an ov
     expect(planAsked('F:/r', turns, 'sea', 1e12)).toContain('node F:/r/scripts/tell.mjs --who=sea --plan=');
     expect(planAsked('F:/r', turns, 'land', 1e12 + 59 * 60_000)).toBeUndefined();
     expect(planAsked('F:/r', turns, 'land', 1e12 + 60 * 60_000)).toContain('--who=land');
+    // On the week's last day, every twenty minutes.
+    const from = 1e12 + 60 * 60_000;
+    writeFileSync(path.join(at, 'overview', 'told.jsonl'), `${JSON.stringify({ at: 1e12, plan: 89, resets: from + 20 * 36e5, of: '' })}\n`);
+    expect(planAsked('F:/r', turns, 'land', from + 19 * 60_000)).toBeUndefined();
+    expect(planAsked('F:/r', turns, 'land', from + 20 * 60_000)).toContain('--who=land');
   } finally {
     rmSync(at, { recursive: true, force: true });
   }
@@ -407,5 +412,48 @@ test('the plan\'s pace is told as a session starts and once at each change, neve
     expect(paceTold(turns, 'a', () => 'sea', now)).toBeUndefined();
   } finally {
     rmSync(turns, { recursive: true, force: true });
+  }
+});
+
+test('a plan nearly used up is landed, the overview open or not, and once it starts again all go on', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'land-'));
+  const turns = path.join(at, 'turns');
+  const [now, H] = [Date.UTC(2026, 11, 26, 18), 36e5];
+  const resets = now + 10 * H;
+  mkdirSync(turns);
+  mkdirSync(path.join(at, 'overview'));
+  const told = (...plans) => writeFileSync(path.join(at, 'overview', 'told.jsonl'), plans.map(([ago, plan, to = resets]) => `${JSON.stringify({ at: now - ago * H, plan, resets: to, of: '' })}\n{"plan":99,"resets":${to},"of":"Fable"}\n`).join(''));
+  const pace = (level, used, when) => writeFileSync(path.join(turns, 'pace.json'), JSON.stringify({ level, at: when, used, day: 16, may: 4, goal: 100, times: 80 }));
+  const says = (id, when = now, anew = false) => paceTold(turns, id, () => 'sea', when, anew);
+  try {
+    // 16 % a day: three hours of it are 2 %.
+    told([23, 80], [1, 96]);
+    expect(says('a')).toBeUndefined();
+    told([23, 80], [1, 96], [0, 97]);
+    expect(says('a')).toMatch(/97 % of the week[^]*Finish the piece in hand[^]*Begin nothing after it[^]*starts again on (Sat|Sun)[a-z]+/);
+    expect(says('a', now + H)).toBeUndefined();
+    expect(says('a', now + H, true)).toContain('So land');
+    // 40 % a day: 95 is three hours from the end; past it, one told so goes on only five hours from it.
+    told([20, 60], [0, 94]);
+    expect(says('b')).toBeUndefined();
+    told([20, 60], [0, 95]);
+    expect(says('b')).toContain('95 % of the week');
+    told([20, 60], [0, 93]);
+    expect(says('b')).toBeUndefined();
+    told([20, 60], [0, 90]);
+    expect(says('b')).toContain('go on with your work');
+    // What the overview reckons since counts; two readings of one hour say no pace.
+    told([0.5, 94], [0, 96]);
+    expect(says('c')).toBeUndefined();
+    pace('save', 97, now + H / 2);
+    expect(says('c', now + H / 2)).toContain('97 % of the week');
+    // The week starts again: what was reckoned before it is worth nothing.
+    expect(says('c', resets + 1)).toContain('go on with your work');
+    expect(says('c', resets + 1)).toBeUndefined();
+    expect(says('d', resets + 1)).toBeUndefined();
+    pace('save', 0, resets + H);
+    expect(says('a', resets + H)).toContain('Its pace now: go easy');
+  } finally {
+    rmSync(at, { recursive: true, force: true });
   }
 });
