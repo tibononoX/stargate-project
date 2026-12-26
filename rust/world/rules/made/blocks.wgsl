@@ -29,7 +29,7 @@ struct Frame {
   u_aurora_time: vec2f,
   u_aurora_top: vec3f,
   u_auroraOn: vec2f,
-  // (Its first: free. Its second: draw/src/smooth.rs `grain`.)
+  // (Its first: how far north its sun leans for its winds now, 1 its tilt: winds.wgsl. Its second: draw/src/smooth.rs `grain`.)
   u_light: vec2f,
   u_b: vec3f,
   u_bandCount: i32,

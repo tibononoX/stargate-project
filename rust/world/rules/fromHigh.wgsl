@@ -1,4 +1,4 @@
-//! uses: bound, farPages, lattice, made/blocks, made/cover, made/globe, made/look, north, relief, soils, world
+//! uses: bound, farPages, lattice, made/blocks, made/cover, made/globe, made/look, north, relief, soils, winds, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -368,16 +368,20 @@ fn seaBy(under: f32, px: f32, mountains: f32, lakes: f32, d: vec3f) -> vec3f {
 }
 
 // The star in the sea from high up: today's glint (Blinn's, as from a calm sea near by), once a pixel holds many waves, as their slopes are spread
-// by the wind (Cox and Munk: a spread of 0.003 + 0.00512 a m/s): a broad, soft glint, as much light in it. The wind over the sea by its belts: some 4
-// m/s under the sun's path, 6 in the trades, 10 in the westerlies. As bright as a rough sea's facets give it (9b, j): what they reflect, F D / (4 cos of
+// by the wind (Cox and Munk: a spread of 0.003 + 0.00512 a m/s): a broad, soft glint, as much light in it. The wind over the sea is the
+// one wind (winds.wgsl `windOver`, in its season: `u_light.x`); on a world not told it, by the Earth's belts. As bright as a rough sea's facets give it (9b, j): what they reflect, F D / (4 cos of
 // the eye's way off the vertical), of the star's light square on (pi times what the land's light is told by); seen: that cosine, lit: the star's, which the
 // light is multiplied by where it is asked for. Before, 0.81 of the facets' spread, as much light as today's calm sea's glint, two to four times too dim.
 fn glintBy(today: f32, shine: f32, d: vec3f, px: f32, seen: f32, lit: f32) -> f32 {
   if (fr.u_globe.w < 1.5) {
     return today;
   }
-  let lat: f32 = abs((fr.u_toMap * d).y);
-  let wind: f32 = 6.0 + 4.0 * smoothstep(0.5, 0.75, lat) - 2.0 * (1.0 - smoothstep(0.05, 0.2, lat));
+  let at: vec3f = fr.u_toMap * d;
+  let lat: f32 = abs(at.y);
+  var wind: f32 = 6.0 + 4.0 * smoothstep(0.5, 0.75, lat) - 2.0 * (1.0 - smoothstep(0.05, 0.2, lat));
+  if (world_.windBelts_.z != 0.0) {
+    wind = windOver(at, 0.0, fr.u_light.x).w;
+  }
   let s2: f32 = 0.003 + 0.00512 * wind;
   let c2: f32 = max(shine * shine, 1e-4);
   let lobe: f32 = exp(-(1.0 - c2) / (c2 * s2)) / (3.1415927 * s2 * c2 * c2);
