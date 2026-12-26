@@ -595,6 +595,8 @@ const TONE_FIELD_: f32 = 0.45;
 fn stoneIn_() -> f32 { return 0.4 - 0.3 * min(cw17_, 1.0); }
 
 // How much of its ground's near paint is lost into that colour, a pixel px m wide: a line lay across a polar gravel some 800 m off, 15 % darker on its near side, 2026-12-26.
+// How far a ground shows the grain of its main material alone, not of the two that meet there: its colour is of both all the way.
+fn oneFar_(px: f32) -> f32 { return smoothstep(0.18, 0.36, px); }
 const PAINTED_: f32 = 2.58;
 fn paintedFar_(px: f32) -> f32 { return smoothstep(0.46 * PAINTED_, 0.97 * PAINTED_, px); }
 
