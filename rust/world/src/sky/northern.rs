@@ -36,11 +36,11 @@ const TAU: f64 = 1.5;
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Northern(Option<V3>);
 
-/// The way of the middle of their ring at midnight.
-pub(super) fn under_the_ring(now: &AuroraNow, pole: V3, night: V3, km: f64) -> V3 {
+/// The way of the middle of their ring at midnight (nearer the pole where that midnight does not face straight away from the sun, as `lies` has it).
+pub fn under_the_ring(now: &AuroraNow, pole: V3, night: V3, km: f64) -> V3 {
     let flat = sub3(night, scale3(pole, dot3(night, pole)));
     let flat = if dot3(flat, flat) > 1e-9 { unit3(flat) } else { return pole };
-    let lat = now.oval.equatorward * PI / 180.0 + 0.5 * LAST_RIBBON / km;
+    let lat = (now.oval.equatorward + (0.5 - 0.5 * dot3(flat, night)) * now.oval.shift) * PI / 180.0 + 0.5 * LAST_RIBBON / km;
     each(|k| pole[k] * sin(lat) + flat[k] * cos(lat))
 }
 /// How far from its nearer pole a place is as their ring goes, radians from the equator, and how much of the night's side it is on.

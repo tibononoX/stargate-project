@@ -10,21 +10,13 @@ use std::f64::consts::PI;
 
 use base::bytemuck::Zeroable;
 use frame::sky_of;
-use rules::light::aurora::LAST_RIBBON;
 use rules::light::sky_light::SkyLight;
 use rules::light::{SUN_CD, V3, lum};
-use rules::vec3::dot3;
-use world::sky::eye::{Read, Round};
 use world::given::Frame;
+use world::sky::eye::{Read, Round};
 use world::sky::northern::{self, Northern};
 use world::sky::{Eye, Hour, LightOf, Sky, frame_at};
 
-/// The way the northern lights' own ring has over it at midnight, some degrees poleward of its edge.
-fn under(pole: V3, night: V3, lat: f64) -> V3 {
-    let flat: V3 = core::array::from_fn(|k| night[k] - pole[k] * dot3(night, pole));
-    let long = dot3(flat, flat).sqrt();
-    core::array::from_fn(|k| pole[k] * lat.to_radians().sin() + flat[k] / long * lat.to_radians().cos())
-}
 /// How a land that gives back a fifth is told to the screen, in the eye's units, the eye used to so much light (a share of the Sun's) and to its sky.
 fn shown(sky: &Sky, h: &Hour, table: &SkyLight, light: V3) -> [f64; 2] {
     let read = Read { sky: sky.exposure * lum(sky.night) / PI, below: 0.0 };
@@ -35,7 +27,8 @@ fn shown(sky: &Sky, h: &Hour, table: &SkyLight, light: V3) -> [f64; 2] {
 #[test]
 fn a_night_s_lights_are_what_they_are_each_beside_the_others() {
     let mut told = 0;
-    for seed in [128, 3000, 167, 7] {
+    // (The last a giant's moon.)
+    for seed in [128, 3000, 167, 7, 114] {
         let sky = sky_of(seed);
         let table = SkyLight { values: vec![[0.0; 3]; 1024], top: sky.air.top };
         let (mut h, km) = (Hour::default(), sky.radius / 1000.0);
@@ -72,9 +65,9 @@ fn a_night_s_lights_are_what_they_are_each_beside_the_others() {
                 let mut f: Box<Frame> = Box::new(Frame::zeroed());
                 f.u_auroraOn.x = 1.0;
                 let (mut northern, ring) = (Northern::default(), a.ring.unwrap());
-                let whole = northern::share(&a.now, under(a.pole, a.night, a.now.oval.equatorward + 0.5 * LAST_RIBBON / km * 180.0 / PI), a.pole, a.night, km);
+                let whole = northern::share(&a.now, northern::under_the_ring(&a.now, a.pole, a.night, km), a.pole, a.night, km);
                 northern.beat(&h, 2.0);
-                let up = under(a.pole, a.night, a.now.oval.equatorward + 0.5 * LAST_RIBBON / km * 180.0 / PI);
+                let up = northern::under_the_ring(&a.now, a.pole, a.night, km);
                 let here = northern.give(&h, &Eye { up, frame: frame_at(up), ..Eye::GATE }, km, PI, &mut f).unwrap();
                 // (As an eye so open has it.)
                 let open = sky.exposure * shown(&sky, &h, &table, ring)[0];
@@ -98,6 +91,7 @@ fn a_night_s_lights_are_what_they_are_each_beside_the_others() {
         println!("  at the gate the greatest: {:.0} kR, {:.2} of 1, at {hour:.2} h, --now={:.0}", greatest.0, greatest.2, greatest.1);
         println!("  the northern lights' land, as it is shown, at most {brightest:.4}");
         assert!(brightest < 0.08, "a great display lights its land as a full moon does, no more: {brightest}");
+        assert_eq!(most.contains_key("the giant"), seed == 114);
         for (name, (lux, at, [open, land])) in &most {
             println!("  {name}: at most {lux:.2e} lux ({at:.2}); the eye {open:.3e} open, land shown {land:.4}");
             if name.starts_with("northern") {
