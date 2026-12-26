@@ -170,6 +170,9 @@ impl Flown {
         }
         for a in o.ahead.all_mut() {
             a.far_land(card, pool)?;
+            if a.wants_whole {
+                a.jumper(card)?;
+            }
         }
         // Its frame takes the jumper: only one that is ready, with all the switch needs of it made beforehand (some frames later is no matter; made in
         // that frame, one saw it), and only in space.
@@ -253,8 +256,8 @@ impl Flown {
         (self.fires, self.lava) = Default::default();
         // (The look from high up as it was told, today's kept with --old-look.)
         let mut was_drawn = std::mem::replace(scene, next);
-        // (A ride's tunnel goes on over the new one from this very frame.)
-        scene.trip_from(&mut was_drawn);
+        // (A ride's tunnel goes on over the new one from this very frame, the sun's maps are drawn in again.)
+        scene.takes(&mut was_drawn);
         self.look_from_high(old.light.sky.from_high, card, scene);
         self.tint_levels(old.light.sky.tinted);
         if to.is_some() {
