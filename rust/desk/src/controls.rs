@@ -393,7 +393,7 @@ impl Controls {
             self.throttle.on(&self.binds, &flying, dt);
         }
         // (Seated, the walk key is not his: it is the look key by default.)
-        let foot = if seen.walks && !seen.seated { self.feet.read(&now, &self.binds.foot, true) } else { STILL };
+        let foot = if seen.walks && !seen.seated { self.feet.read(&now, &self.binds.foot, true, self.looks.dead_walk) } else { STILL };
         let [fx, fz] = walk_curved([foot.x, foot.z], self.looks.curve_walk);
         let pace = [Pace::Walk, Pace::Run, Pace::Sprint].iter().position(|p| *p == foot.pace).unwrap_or(1) as u8;
         Asked { go: h.go, fast: h.fast > 1.0, speed, walks: seen.walks, yaw, pitch, foot: [fx, fz], pace, jump: foot.jump, crouch: foot.crouch, fly: if piloting { fly } else { [0.0; 6] }, throttle: self.throttle.set, head: [self.look.yaw, self.look.pitch], does, itself: false, map: held.map }
