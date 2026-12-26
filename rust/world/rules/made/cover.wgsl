@@ -57,9 +57,11 @@ fn craterNear(above: f32) -> bool {
 // (Low and high at once: a bare side of peat, no plants: formBare_.)
 var<private> formBare_: f32 = 0.0;
 // A ground's colour with the bare peat its forms leave there, near and far.
-fn peated_(c: vec3f) -> vec3f { return mix(c, vec3f(0.040, 0.030, 0.022), 0.9 * formBare_); }
+fn peated_(c: vec3f) -> vec3f { return mix(c, vec3f(0.085, 0.062, 0.044), 0.9 * formBare_); }
 fn formed_() {
-  formBare_ = clamp(formTold_.x + formTold_.y - 1.0, 0.0, 1.0);
+  // (Its edge broken in patches as the covers' are, soils.wgsl `ragged_`: as its points told it, it lay in soft blots, 2026-12-26.)
+  let both_: f32 = clamp(formTold_.x + formTold_.y - 1.0, 0.0, 1.0);
+  formBare_ = smoothstep(0.0, 0.2, both_) * smoothstep(0.26, 0.56, both_ + 1.5 * ragged_);
   let low: f32 = 0.9 * (formTold_.x - formBare_);
   let high: f32 = 0.55 * (formTold_.y - formBare_);
   let wet: f32 = low * (cw2_ + cw19_);

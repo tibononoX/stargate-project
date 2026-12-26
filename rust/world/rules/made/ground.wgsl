@@ -414,7 +414,7 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, 
   // (Its bare soil, as the far land's open ground has it.)
   c = mix(c, earth, soil_ * (1.0 - under_));
   // (A cut's bare side of peat: forms.wgsl.)
-  c = mix(c, vec3f(0.040, 0.030, 0.022) * (0.75 + 0.5 * grain), 0.9 * formBare_);
+  c = mix(c, vec3f(0.085, 0.062, 0.044) * (0.6 + 0.8 * grain), 0.9 * formBare_);
   if (cw1_ + cw0_ + snowNow_ + lines.x + lines.y > 0.0) {
     let stone: vec3f = stone_;
     let rock: vec3f = stone * (0.9 + 0.2 * grain);

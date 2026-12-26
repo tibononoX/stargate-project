@@ -8,7 +8,7 @@ fn mounded_(mean: f32, summer: f32, wets: f32, flat_: f32) -> f32 {
   return smoothstep(-6.5, -4.5, mean) * (1.0 - smoothstep(-1.0, 0.5, mean)) * smoothstep(4.0, 6.0, summer) * smoothstep(1.2, 1.8, wets) * (1.0 - smoothstep(0.0008, 0.003, flat_));
 }
 fn creeping_(mean: f32, summer: f32, wets: f32, steep: f32) -> f32 {
-  return (1.0 - smoothstep(-2.0, 0.0, mean)) * smoothstep(-1.0, 2.0, summer) * smoothstep(0.7, 1.2, wets) * smoothstep(0.006, 0.016, steep) * (1.0 - smoothstep(0.16, 0.30, steep));
+  return (1.0 - smoothstep(-2.0, 0.0, mean)) * smoothstep(-1.0, 2.0, summer) * smoothstep(0.7, 1.2, wets) * smoothstep(0.014, 0.034, steep) * (1.0 - smoothstep(0.16, 0.30, steep));
 }
 
 // The mounds: 12 to 70 m long, 1 to 4 m high, steep round sides, dry flat tops; a ring of bright sedge at each one's foot, wet moss between; mires of them some hundreds of metres across.
@@ -89,7 +89,7 @@ fn tongues_(p: vec2f, q: vec3f, d: vec3f, px: f32) -> vec3f {
     let h: f32 = its * clamp((y + long_) / long_, 0.0, 1.0) * (1.0 - smoothstep(-0.9 - 0.5 * its - 0.7 * px, 0.35 + 0.7 * px, y));
     if (h > high) {
       high = h;
-      lip = smoothstep(-5.0, -2.4, y) * (1.0 - smoothstep(-2.2, -0.9, y));
+      lip = smoothstep(-0.8 * long_, -0.3 * long_, y) * (1.0 - smoothstep(-2.2, -0.9, y));
     }
     front = max(front, smoothstep(-1.8, -0.4, y) * (1.0 - smoothstep(0.6, 2.2, y)) * smoothstep(0.3, 0.9, its));
   }

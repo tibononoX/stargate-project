@@ -206,11 +206,14 @@ fn hags_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
       let t: f32 = clamp(dot(f - a, way) / dot(way, way), 0.0, 1.0);
       let off: f32 = length(f - a - t * way) * wide;
       let met: f32 = smoothstep(0.0, 3.0, mix(into[me], max(into[n], 1.0), t));
-      let half_: f32 = mix(1.0, 3.4, met) * (0.4 + 0.6 * runs);
+      // (No narrower than what draws it can hold, shallower for it by as much: a row of beads else.)
+      let wants_: f32 = mix(1.0, 3.4, met) * (0.4 + 0.6 * runs);
+      let half_: f32 = max(wants_, 1.4 * px);
+      let keeps_: f32 = wants_ / half_;
       let cut: f32 = sided_(off, half_ + 0.5, 0.5 * half_, px);
-      deep = max(deep, runs * mix(0.6, 1.9, met) * cut);
-      floor_ = max(floor_, runs * smoothstep(0.75, 1.0, cut));
-      side = max(side, runs * (1.0 - abs(2.0 * cut - 1.0)));
+      deep = max(deep, runs * keeps_ * mix(0.6, 1.9, met) * cut);
+      floor_ = max(floor_, runs * keeps_ * smoothstep(0.75, 1.0, cut));
+      side = max(side, runs * keeps_ * (1.0 - abs(2.0 * cut - 1.0)));
       near = max(near, runs * exp2_(-(off / 9.0) * (off / 9.0)));
     }
   }
