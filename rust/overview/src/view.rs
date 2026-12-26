@@ -700,15 +700,14 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         heard: r.turns.heard,
         idle: if r.turns.next.first().is_some_and(|t| t.play) { "Kept for your game" } else if r.turns.paused.is_some() { "Paused: nothing starts here" } else if third::timing_next(r.turns) { "Locked: a timing is next, alone" } else { "Free: the next heavy job starts at once" },
         shut: r.turns.next.first().is_some_and(|t| t.play) || r.turns.paused.is_some() || third::timing_next(r.turns),
-        gather: match r.turns.gather {
+        gather: match () {
             _ if r.turns.next.first().is_some_and(|t| t.play) => Some("Your game opens once what runs is done; nothing else starts before it. To open it at once: Enter, in the window it is started from.".into()),
             _ if r.turns.paused.is_some() => Some(if r.turns.running.is_empty() { "Paused: nothing starts until you press Start." } else { "Paused: what runs ends, then nothing starts until you press Start." }.into()),
-            _ if !alone && !held.is_empty() => Some(format!("The timing waits for an open copy to be closed: {}. Others go on.", held.join(", "))),
-            Some(t) if !alone => Some(format!("Others go on starting as a turn frees, until {} at the latest. Then the timing, alone.", clock.hour(t))),
-            None if !alone && !late && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: until it is done, only what should be over before it can start does.".into()),
-            None if !alone && !late && third::shuts(r.turns, now) => Some("The timing is next. What is before it here should be over by the time it can start.".into()),
-            None if late => Some("Slower: timings wait until you pick another mode. Others go on.".into()),
-            None if !alone && held_game => Some(if r.turns.mode.games() == 1 { "Slower: one turn at a time runs the game, the next waits for it. Others go on." } else { "Two turns run the game, the most at once: the next waits for one of them. Others go on." }.into()),
+            _ if !alone && !held.is_empty() => Some(format!("The timing waits for an open copy: {}. {}", held.join(", "), if third::shuts(r.turns) { "Only shorter jobs still start." } else { "Others go on." })),
+            _ if !alone && !late && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: until it is done, only what should be over before it can start does.".into()),
+            _ if !alone && !late && third::shuts(r.turns) => Some("The timing is next. What is before it here should be over by the time it can start.".into()),
+            _ if late => Some("Slower: timings wait until you pick another mode. Others go on.".into()),
+            _ if !alone && held_game => Some(if r.turns.mode.games() == 1 { "Slower: one turn at a time runs the game, the next waits for it. Others go on." } else { "Two turns run the game, the most at once: the next waits for one of them. Others go on." }.into()),
             // (While one runs its card says it takes all turns, and the line has what follows.)
             _ => None,
         },

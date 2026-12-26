@@ -7,7 +7,7 @@ import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { AT_ONCE, GATHER_MS, doorClosed, folder, line, read } from './turn.mjs';
+import { AT_ONCE, doorClosed, folder, line, read } from './turn.mjs';
 
 export const PORT = 5190;
 const PARTS = { desk: 'the game', ascended: 'the editor', draw: 'the drawing', world: 'the land', forms: 'the plants', tools: 'the docs tool', sim: 'the play', rules: 'the rules', sound: 'the sound', ui: 'the screens' };
@@ -33,7 +33,7 @@ export function queue(tickets, now) {
   const waits = tickets.filter((t) => !t.started);
   const timings = line(waits.filter((t) => t.timing), running);
   const heavy = line(waits.filter((t) => !t.timing), running);
-  return doorClosed(tickets, now) ? [...timings, ...heavy] : [...heavy, ...timings];
+  return doorClosed(tickets) ? [...timings, ...heavy] : [...heavy, ...timings];
 }
 
 /** How long such a turn took before: the middle one of the last seven like it by that session, in ms; none known, undefined. */
@@ -178,13 +178,11 @@ export function state(dir, repo, now = Date.now()) {
   const show = (t) => ({ who: t.who, title: whose(t)?.title ?? t.who, session: whose(t)?.id, doing: plain(t), command: t.what, timing: !!t.timing, asked: t.asked, started: t.started, usual: usual(done, t) });
   const midnight = new Date(now).setHours(0, 0, 0, 0);
   const today = done.filter((d) => d.ended >= midnight);
-  const timings = tickets.filter((t) => t.timing && !t.started);
   return {
     now,
     slots: AT_ONCE,
     running: tickets.filter((t) => t.started).sort((a, b) => a.started - b.started).map(show),
     next: queue(tickets, now).map(show),
-    gather: timings.length && !doorClosed(tickets, now) ? Math.min(...timings.map((t) => t.asked)) + GATHER_MS : undefined,
     done: done.slice(-40).reverse().map((d) => ({ ...show(d), usual: undefined, ended: d.ended, ok: d.code === 0 })),
     today: { turns: today.length, failed: today.filter((d) => d.code !== 0).length, waited: today.reduce((n, d) => n + d.started - d.asked, 0), worked: today.reduce((n, d) => n + d.ended - d.started, 0) },
     sessions: people.sort((a, b) => b.last - a.last).map((s) => ({ id: s.id, title: s.title, last: s.last, listAt: s.at, stopped: s.stopped, plan: s.plan })),
