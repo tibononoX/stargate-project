@@ -108,7 +108,7 @@ impl Planes {
         let mut bare = lists::numbers(plan, map, TileKey { level: finest(plan.ground.radius_km).max(1), face: 0, i: 0, j: 0 });
         bare.meant = 1;
         Planes {
-            beds: beds::Beds::new(plan, map, &wander, (bare, &cells), crew),
+            beds: beds::Beds::new(plan, map, (&grid, &wander), (bare, &cells), crew),
             cells,
             wander,
             grid,
