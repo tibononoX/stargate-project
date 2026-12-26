@@ -131,6 +131,17 @@ pub fn note(repo: &Path, to: &str, words: &str) {
     start("node.exe", &[&script.to_string_lossy(), "--who=overview", &format!("--to={to}"), &format!("--say={words}")], repo);
 }
 
+/// What came into the game sent to the friends' page: scripts/progress.mjs, which goes by what is written for it.
+pub fn progress(repo: &Path) {
+    start("node.exe", &[&repo.join("scripts/progress.mjs").to_string_lossy()], repo);
+}
+
+/// GitHub asked for the branch that names the image of the last build pushed: of this repository's branches it moves that one alone, git's copy of GitHub's.
+pub fn image(repo: &Path) {
+    let what = "+refs/heads/rebuild-image:refs/remotes/origin/rebuild-image";
+    start("git.exe", &["-c", "gc.auto=0", "-c", "credential.interactive=false", "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "origin", what], repo);
+}
+
 /// Windows' word for a program started with no console.
 const NONE: u32 = 0x0800_0000;
 

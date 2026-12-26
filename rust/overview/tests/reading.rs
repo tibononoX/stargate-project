@@ -680,6 +680,7 @@ fn what_is_asked_for_is_said_at_the_next_look() {
         issues: file("issues"),
         pasted: file("pasted"),
         runs: file("runs.jsonl"),
+        web: file("web"),
         app: file("app"),
         records: file("records"),
         own: true,

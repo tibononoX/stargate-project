@@ -9,18 +9,21 @@ use std::time::Duration;
 
 use crate::clock::{Clock, MINUTE, now};
 use crate::read::docs::{self, Budget, Bug, Later};
+use crate::read::friends;
 use crate::read::git::Trunk;
 use crate::read::issues::Issue;
 use crate::read::logs::Log;
 use crate::read::machine::{self, Machine};
 use crate::read::pictured::{self, Sent};
 use crate::read::place::Place;
+use crate::read::pushed;
 use crate::read::sessions::Session;
 use crate::read::told::Told;
 use crate::read::tokens::Tokens;
 use crate::read::mark;
 use crate::read::turns::Turns;
 use crate::read::{git, issues, logs, runs, sessions, told, tokens, turns, written};
+use crate::opens;
 use crate::view::runs::Span;
 use crate::view::{Names, Read, View, branches, view};
 
@@ -103,6 +106,9 @@ pub struct Reader {
     later: Vec<Later>,
     budgets: Vec<Budget>,
     machine: Machine,
+    web: friends::Telling,
+    /// When GitHub was last asked whether the build pushed last is there.
+    asked: i64,
 }
 
 /// Takes what was read in the place of what it was; whether it differs.
@@ -218,7 +224,19 @@ impl Reader {
         if let Some(pace) = seen.week.as_ref().and_then(|w| w.pace.clone()).filter(|p| self.beside && self.turns.1.pace.as_ref() != Some(p)) {
             turns::pace(&place.turns, &pace).ok();
         }
-        Some(seen)
+        Some(self.web_told(place, seen, now))
+    }
+    /// What the friends' page is to show, sent once it is due; whether the build pushed last is live, asked: by the window alone.
+    fn web_told(&mut self, place: &Place, mut seen: View, now: i64) -> View {
+        seen.tree.web = friends::web(&place.web);
+        if self.beside && self.web.due(&place.web, &seen.tree, now) {
+            opens::progress(&place.repo);
+        }
+        if self.beside && self.git.1.pushed.as_ref().is_some_and(|p| pushed::due(p, self.asked, now)) {
+            self.asked = now;
+            opens::image(&place.repo);
+        }
+        seen
     }
     /// The sessions' pictures: those shown or handed over since are asked for, if it is time to; whether any more are kept.
     fn pictures(&mut self, place: &Place, due: bool) -> bool {

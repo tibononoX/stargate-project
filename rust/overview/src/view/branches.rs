@@ -6,8 +6,10 @@ use std::path::PathBuf;
 use super::came::{self, Picture, names};
 use super::{FRESH, Read, Row, called, first_large, many, named, plain, rooted, words};
 use crate::clock::{Clock, DAY, ago};
+use crate::read::friends::Web;
 use crate::read::git::{Branch, Commit, Kind, TRUNK};
 use crate::read::place::key;
+use crate::read::pushed::Pushed;
 use crate::read::record::At;
 use crate::read::sessions::Session;
 use crate::read::told::Under;
@@ -58,6 +60,7 @@ pub struct Stem {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Knot {
     pub id: String,
+    pub at: i64,
     /// What it brought, a few words each: never none.
     pub features: Vec<String>,
     pub row: Row,
@@ -67,9 +70,13 @@ pub struct Knot {
     pub kind: Kind,
     /// Come in since the owner last began to play.
     pub fresh: bool,
+    /// In the build everybody can play.
+    pub live: bool,
     pub brought: Vec<Row>,
     /// What it changes, in a sentence or two; which of the areas it is of, by its place among them; its pictures.
     pub says: String,
+    /// The same for the owner's friends, where its commits say it.
+    pub friends: String,
     pub area: Option<usize>,
     pub pictures: Vec<Picture>,
 }
@@ -103,6 +110,17 @@ pub struct Tree {
     pub counts: Vec<(usize, &'static str)>,
     /// How many of those new to the owner are of each area, the most first.
     pub news: Vec<(String, usize)>,
+    /// What friends see of it on the web.
+    pub web: Web,
+    /// The build everybody can play; none known, none.
+    pub live: Option<Live>,
+}
+/// The build that is live: when it was there, in words too; how much of what came into the game it hasn't.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Live {
+    pub when: String,
+    pub to_come: usize,
+    pub of: Pushed,
 }
 
 /// Whose work a folder holds: the session that has it open, else that known by its branch's name, else by the folder's own.
@@ -163,6 +181,11 @@ pub(super) fn came(c: &Commit) -> Vec<String> {
     let last = c.brought.iter().find(|b| !b.text.starts_with("WIP") && !b.text.starts_with("Not "));
     let both = std::iter::once(c).chain(last).map(|c| brief(&words(&c.text)));
     both.min_by_key(|t| t.chars().count()).into_iter().collect()
+}
+/// What it changes, for the owner's friends: as the merge says it, else as each commit it brought does, the first first.
+fn for_friends(c: &Commit) -> String {
+    let each = || c.brought.iter().rev().map(|b| b.friends.as_str()).filter(|f| !f.is_empty()).collect::<Vec<_>>().join(" ");
+    if c.friends.is_empty() { each() } else { c.friends.clone() }
 }
 fn first_small(t: &str) -> String {
     let mut c = t.chars();
@@ -317,16 +340,20 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
     let pictures = came::pictures(r, &known, &who);
     let began = r.trunk.commits.iter().filter(|c| c.merged.is_some() && named_so(c)).map(|c| c.at).min();
     let place = |n: i64| r.trunk.features.iter().position(|a| a.n == n);
-    let knots = r.trunk.commits.iter().zip(who).zip(pictures).map(|((c, who), pictures)| Knot {
+    let lacks = r.trunk.pushed.as_ref().map(|p| p.lacks);
+    let knots = r.trunk.commits.iter().enumerate().zip(who).zip(pictures).map(|(((k, c), who), pictures)| Knot {
         says: came::says(&c.text),
         area: came::area(r, &known, &who, c).and_then(place),
         pictures,
         id: c.id.clone(),
+        at: c.at,
+        friends: for_friends(c),
         features: came(c),
         named: named_so(c),
         front: c.merged.is_some() && c.kind == Kind::Game && (named_so(c) || began.is_none_or(|b| c.at < b)),
         kind: c.kind,
         fresh: fresh(c.at),
+        live: lacks.is_some_and(|n| k >= n),
         row: Row {
             day: clock.day(c.at),
             when: clock.hour(c.at),
@@ -369,7 +396,11 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
             building: r.trunk.plans.iter().filter(|p| p.under == Under::Category(a.n)).flat_map(|p| p.phases.iter().filter(|x| x.at() == At::Now).map(|x| (p.name.clone(), x.name.clone()))).collect(),
         }
     });
-    Tree { trunk: trunk(r, now), areas: areas.collect(), played: played.map_or(String::new(), |p| clock.when(p, now)), knots, stems, counts, news }
+    let live = r.trunk.pushed.clone().map(|of| {
+        let to_come: std::collections::BTreeSet<&String> = knots.iter().filter(|k| k.front && !k.live).flat_map(|k| &k.features).collect();
+        Live { when: format!("{}, {}", clock.day(of.at), clock.hour(of.at)), to_come: to_come.len(), of }
+    });
+    Tree { live, trunk: trunk(r, now), areas: areas.collect(), played: played.map_or(String::new(), |p| clock.when(p, now)), knots, stems, counts, news, web: Web::default() }
 }
 
 /// What an area lacks: what its plans in hand bring, then what comes later. What a finished plan brought is there; a plan in hand of which nothing is said there, by its name.

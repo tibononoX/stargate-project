@@ -1,0 +1,55 @@
+# The friends' page (docs/FRIENDS_PAGE.md): its image built here, tried, and named on the branch progress-image, which CapRover follows. The VPS builds nothing.
+name: Friends' page
+
+on:
+  push:
+    branches: [rebuild]
+    paths: ['progress/**', 'rust/ui/src/fonts/**', '.github/workflows/progress.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: progress
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/tibononox/stargate
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t friends -f progress/Dockerfile --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" .
+      - name: It starts, and shows nothing without the link
+        run: |
+          docker run -d --name friends -p 8000:8000 -e KEY_SHA256="$(printf x | sha256sum | cut -d' ' -f1)" friends
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8000/health; then
+              test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/)" = 404
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs friends
+          exit 1
+      - env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag friends "$IMAGE:friends-$GITHUB_SHA"
+          docker push "$IMAGE:friends-$GITHUB_SHA"
+      - env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          file=$(printf '{ "schemaVersion": 2, "imageName": "%s" }\n' "$IMAGE:friends-$GITHUB_SHA" | git hash-object -w --stdin)
+          tree=$(printf '100644 blob %s\tcaptain-definition\n' "$file" | git mktree)
+          commit=$(git commit-tree "$tree" -m "Run the friends' page of $GITHUB_SHA")
+          git push --force origin "$commit:refs/heads/progress-image"

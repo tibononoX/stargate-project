@@ -3,6 +3,7 @@
 use egui::{CursorIcon, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui, vec2};
 use ui::look::{self, UNIT};
 
+use super::jobs::dimmed;
 use super::openers::SIDE;
 use crate::parts::tip;
 
@@ -31,7 +32,7 @@ pub fn switch(ui: &mut Ui, what: Switch, on: bool, name: &str, about: &str) -> b
 /// `size` from its middle to its edge.
 fn icon(p: &Painter, what: Switch, on: bool, c: Pos2, size: f32, bright: egui::Color32) {
     let off = !on && what != Switch::Runs;
-    let colour = if off { look::faded(bright, 0.45) } else { bright };
+    let colour = if off { dimmed(bright, 0.45) } else { bright };
     let pen = Stroke::new(1.7, colour);
     let at = |x: f32, y: f32| c + size * vec2(x, y);
     let full = |points: Vec<Pos2>| p.add(Shape::convex_polygon(points, colour, Stroke::NONE));
