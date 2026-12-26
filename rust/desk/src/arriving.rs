@@ -195,9 +195,17 @@ impl Piloting {
         }
         Some(To { on: Which::Home, at: aim.at, from_middle: base::sums::length(aim.at) + OVER_PLACE, ground: true })
     }
+    /// What the way to a place is gone down by, at so much throttle: over the land as high as it is under it and there.
+    pub(crate) fn rules(&self, aim: &Aim, (throttle, radius): (f64, f64)) -> Option<Rules<'_>> {
+        let here = self.here()?;
+        let at = self.from_middle(radius)[0];
+        let over = |p: V3| base::sums::length(p) - radius - here.sea;
+        let there = if matches!(aim.of, Of::Body(_)) { 0.0 } else { over(aim.at) };
+        Some(Rules::of(here, self.bodies(), throttle, &FLIGHT).over_land((at, self.high.map_or(0.0, |h| over(at) - h)), (aim.at, there)))
+    }
     /// How long the way to a place still is, s, at so much throttle.
     pub(crate) fn left_to(&self, aim: &Aim, (throttle, radius): (f64, f64)) -> Option<f64> {
-        let rules = Rules::of(self.here()?, self.bodies(), throttle, &FLIGHT);
+        let rules = self.rules(aim, (throttle, radius))?;
         let to = self.to(aim, &rules)?;
         let [at, v] = self.from_middle(radius);
         let route = Route::told(at, &to, &rules);
@@ -209,11 +217,11 @@ impl Piloting {
             return Some(Most { most, least: Some(0.0), by });
         }
         let here = self.here()?;
-        let (altitude, over) = (self.flying.ship.at[1] - here.sea, self.high.unwrap_or(self.flying.ship.at[1]));
+        let over = self.high.unwrap_or(self.flying.ship.at[1]);
         if !self.flying.ship.flies {
-            return Some(Most { most: limits_of(&FLIGHT, over, altitude, 0.0).0.forward, least: None, by: None });
+            return Some(Most { most: limits_of(&FLIGHT, over, 0.0).0.forward, least: None, by: None });
         }
-        let [least, most] = Rules::of(here, self.bodies(), 1.0, &FLIGHT).level(altitude);
+        let [least, most] = Rules::of(here, self.bodies(), 1.0, &FLIGHT).level(over);
         let most = self.flying.helped.map_or(most, |m| m.max(most));
         Some(Most { most, least: Some((least / most.max(1.0)).min(1.0)), by: None })
     }

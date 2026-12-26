@@ -7,8 +7,8 @@ use base::sums::length;
 use crate::air::{Air, space_from};
 use crate::aloft::{Aloft, Other, Pull, Space, aloft_of, chart_of, flown_aloft};
 use crate::drive::{
-    Ball, Carry, Far, GM_EARTH, GroundFrame, Meets, Moon, aloft_of_far, carried_by, carried_v, carry_of, closes_at, drive_to, driven_on, far_of, ground_turn, grows_in, handed_over, hands_at, helps_from,
-    kept_out, let_go, level_frame, moon_reach, moved_by, own_most, path_of, pull_of, rebased, space_most, space_share, spin_share, squared, stars_way, sun_shown, turned_with,
+    Ball, Carry, Far, GM_EARTH, GroundFrame, Meets, Moon, aloft_of_far, carried_by, carried_v, carry_of, closes_at, drive_to, driven_on, far_of, ground_turn, grows_in, handed_over, hands_at, helping,
+    helps_from, kept_out, let_go, level_at, level_frame, moon_reach, moved_by, own_most, path_of, pull_of, rebased, space_most, space_share, spin_share, squared, stars_way, sun_shown, taken_over, turned_with,
 };
 use crate::ship::{Ask, Body, FIRM, Flight, V3, World, add, chart_field, closing_at, cross, dot, flown, guard_of};
 use crate::space::{self, FAR_FROM, FAR_TO, Kind, Which, frame_of, within_reach};
@@ -154,7 +154,8 @@ fn moon_world(c: Option<Carry>) -> Option<Carry> {
 }
 /// A moon as space mode meets it: its space from its ground, by its size, no air.
 fn meets_moon(c: &Carry, f: &Flight) -> Meets {
-    Meets { top: space_from(None, (c.mu / c.radius).sqrt(), 0.0), helps: helps_from(0.0, c.radius), ground: 0.0, own: own_most(0.0, f), held: 1.0 }
+    let top = space_from(None, (c.mu / c.radius).sqrt(), 0.0);
+    Meets { top, helps: helps_from(0.0, c.radius), ground: 0.0, own: own_most(top, f), held: 1.0 }
 }
 
 /// What a beat is told: what is asked of it (none unless one pilots it), its throttle's setting in flight mode; where it is; the beat, s; its
@@ -185,7 +186,11 @@ pub fn tops(h: &Here, f: &Flight) -> (Meets, f64) {
 /// How it meets any body (`home`: the world it is by, as `tops` has it): the others by their mass, no air told of them.
 pub fn meets(b: &space::Body, home: Meets, f: &Flight) -> Meets {
     let held = space::held_for(b);
-    if b.key == Which::Home { Meets { held, ..home } } else { Meets { top: space_from(None, ((GM_EARTH * b.mass) / b.radius).sqrt(), 0.0), helps: helps_from(0.0, b.radius), ground: 0.0, own: own_most(0.0, f), held } }
+    if b.key == Which::Home {
+        return Meets { held, ..home };
+    }
+    let top = space_from(None, ((GM_EARTH * b.mass) / b.radius).sqrt(), 0.0);
+    Meets { top, helps: helps_from(0.0, b.radius), ground: 0.0, own: own_most(top, f), held }
 }
 impl Beat<'_> {
     fn tops(&self) -> Tops {
@@ -199,7 +204,12 @@ impl Beat<'_> {
         }
         let Some(c) = c else { return Some(closes_at(self.throttle, t.top, t.hands, self.flight)) };
         let moon = meets_moon(c, self.flight);
-        Some(closes_at(self.throttle, 0.0, hands_at(moon.top, moon.own, self.flight), self.flight))
+        Some(closes_at(self.throttle, moon.top, hands_at(moon.top, moon.own, self.flight), self.flight))
+    }
+    /// How fast its engines go for ahead so high over the land, at its throttle, m/s.
+    fn goes_at(&self, height: f64, hands: f64) -> f64 {
+        let [least, most] = level_at(height, hands, self.flight);
+        least + self.throttle.min(1.0).max(0.0) * (most - least)
     }
     fn meets(&self, b: &space::Body, t: &Tops) -> Meets {
         meets(b, t.home, self.flight)
@@ -273,6 +283,11 @@ fn helped(f: &mut Flying, b: &Beat, t: &Tops) {
     let sheds = if f.drive > 0.0 { (own - stops).max(0.0) } else { 0.0 };
     f.ship.v = add(f.ship.v, [path[0] / k, path[1], path[2] / k], -sheds);
     (f.drive, own) = (f.drive + sheds, own - sheds);
+    if flies {
+        let given = taken_over(own, b.goes_at(clear.min(t.top), t.hands), helping(f.ship.at[1] - h.sea, t.home.helps), b.step);
+        f.ship.v = add(f.ship.v, [path[0] / k, path[1], path[2] / k], -given);
+        (f.drive, own) = (f.drive + given, own - given);
+    }
     let to = if flies { drive_to(b.throttle, most, own, 0.0) } else { 0.0 };
     f.drive = driven_on(f.drive, to, own, [most, grows_in(b.sky.bodies, at)], by, b.step);
     // (Its last few cm/s let go of.)
@@ -308,7 +323,7 @@ fn flown_from(f: &Flying, b: &Beat, t: &Tops, (a, path): (Aloft, V3), pull: [f64
     let (body, aloft) = if let Some(c) = by_moon {
         // (From the moon's middle, level over its ground, no air; its pull as much as it carries it, its planet's the rest.)
         let pulls = [Pull { at: c.at.map(|v| -v), mu: pull[0] * (pull[1] * pull[1]) * (1.0 - c.share) }];
-        let world = Space { top: Some(0.0), fastest, closes: b.closing(f.ship.flies, Some(&c), t), bodies: &others[..n], drift: Some(drift), own: Some(c.share), pulls: &pulls, ..Space::plain(c.mu / (c.radius * c.radius), c.radius, [0.0; 3]) };
+        let world = Space { top: Some(meets_moon(&c, b.flight).top), fastest, closes: b.closing(f.ship.flies, Some(&c), t), bodies: &others[..n], drift: Some(drift), own: Some(c.share), pulls: &pulls, ..Space::plain(c.mu / (c.radius * c.radius), c.radius, [0.0; 3]) };
         let (body, next) = flown_aloft(&f.ship, &Aloft { p: add(a.p, c.at, -1.0), ..a }, &b.ask, &world, &level_frame, b.step, b.flight);
         (body, Aloft { p: add(next.p, c.at, 1.0), ..next })
     } else {
@@ -433,6 +448,16 @@ fn after(f: &mut Flying, b: &Beat, t: &Tops) {
         Some(closes) if ship.on => handed_over(own, f.drive, share, down, closes),
         _ => 0.0,
     };
+    // (Asked for less, its drive takes over what its engines are too slow to shed.)
+    let taken = if ship.on && ship.flies {
+        let still = if f.far.is_some() || moon.is_some() { 0.0 } else { dot(stars_way(held.p, h.spin, h.radius), path_of(held.q, ship.lags)) };
+        let met = moon.as_ref().map_or(t.home, |c| meets_moon(c, b.flight));
+        let high = length(over) - met.ground - moon.map_or(h.radius, |c| c.radius);
+        taken_over(own + given - still, b.goes_at(high.min(met.top), most), helping(high, met.helps), b.step)
+    } else {
+        0.0
+    };
+    let given = given - taken;
     if given != 0.0 {
         aloft.v = add(aloft.v, path_of(aloft.q, ship.lags), given);
         if let Some(far) = &mut f.far {

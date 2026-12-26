@@ -162,7 +162,7 @@ impl Bring {
         let flat = add(to, up, -dot(to, up));
         let ask = turned(s, add(flat, up, dot(to, up).max(self.rise * length(flat))), in_air);
         // (As fast as brings it there in so long, at the pilot's throttle at the most.)
-        let high = length(s.at) - s.rules.sea();
+        let high = if in_air { s.high } else { length(s.at) - s.rules.sea() };
         let nears = if s.to.ground && in_air { s.rules.nears(left, high) } else { left / NEARS_OUT };
         let [least, most] = s.flying.space.map_or_else(|| s.rules.level(high), |m| [0.0, m.0]);
         // (Its drive helping it, its throttle is a share of the most with it as well.)
@@ -209,7 +209,7 @@ fn over_place(s: &Sees) -> (Gives, bool) {
     let way = if far > 1.0 { flat.map(|c| c / far) } else { along(s) };
     let ask = turned(s, if far > 2.0 { way } else { along(s) }, true);
     // (Its pods still on their way in, it goes as much faster for the same asked.)
-    let (l, _) = limits_of(s.rules.flight(), s.high, length(s.at) - s.rules.sea(), s.flying.ship.pods.at.clamp(0.0, 1.0));
+    let (l, _) = limits_of(s.rules.flight(), s.high, s.flying.ship.pods.at.clamp(0.0, 1.0));
     // (Till it is nearly there, no lower than takes it over what stands on the way.)
     let sinks = if on > 60.0 { rises.max(CLEARS - s.high) } else { rises };
     let wants = own(s, add(way.map(|c| c * on / EASES), up, sinks / EASES));

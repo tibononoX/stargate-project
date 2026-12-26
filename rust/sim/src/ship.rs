@@ -12,8 +12,10 @@ pub type V3 = [f64; 3];
 pub type Q = [f64; 4];
 
 /// Its numbers: its mass, kg; pods in, how fast it goes each way, m/s, and turns, degrees a second; its speeds grown with its height over the land
-/// (`high`: from so high, once more every so many metres, so many times at the most); pods out (`open`: its least speed ahead, how soon it
-/// reaches a speed, its ease); grown with its altitude (`well`: once more at so many metres, to such a power); how soon it undoes a drift, reaches
+/// (`high`: from so high, once more every so many metres, so many times at the most); pods out (`open`: its least speed ahead, how hard it
+/// goes for a speed (its most in so long), its ease; how soon it comes to the speed asked, evenly, as it nears it); grown with its height over the land (`well`:
+/// a metre a second for each so many metres, coming in gently over so many; the owner, 2026-12-26: "500m/s speed when low, that goes up gradually as you
+/// climb"); how soon it undoes a drift, reaches
 /// a speed, eases its push, reaches a turning, s; how long its power takes to come up; the most its drive pushes, g; in space mode, how long straight at a
 /// body takes at the most it allows, s (`space::WELL_TIME`); its inertia (the owner, 2026-12-24): how fast it goes as half of what it may lose of its turning
 /// is lost, m/s, and what is left of it at the fastest; how long its path trails its nose, s of its turning; while its pods move, how much its push ahead
@@ -27,6 +29,7 @@ pub struct Flight {
     pub least: f64,
     pub open_reach: f64,
     pub open_ease: f64,
+    pub settles: f64,
     pub well: [f64; 2],
     pub grip: f64,
     pub reach: f64,
@@ -43,7 +46,7 @@ pub struct Flight {
 impl Flight {
     /// The same without its inertia nor its gentle change of mode: as the web game's flies.
     pub const fn stiff(self) -> Flight {
-        Flight { turns: [1.0, 1.0], trails: 0.0, shifts: f64::INFINITY, ..self }
+        Flight { turns: [1.0, 1.0], trails: 0.0, shifts: f64::INFINITY, settles: FIRM, ..self }
     }
 }
 #[derive(Clone, Copy, Debug)]
@@ -61,11 +64,12 @@ pub const FLIGHT: Flight = Flight {
     mass: 10000.0,
     closed: Limits { up: 3.0, down: 2.0, forward: 12.0, back: 4.0, side: 3.0, yaw: 30.0, pitch: 20.0, roll: 40.0 },
     high: [7.0, 20.0, 6.0],
-    open: Limits { up: 15.0, down: 15.0, forward: 1000.0, back: 0.0, side: 15.0, yaw: 60.0, pitch: 45.0, roll: 90.0 },
+    open: Limits { up: 15.0, down: 15.0, forward: 500.0, back: 0.0, side: 15.0, yaw: 60.0, pitch: 45.0, roll: 90.0 },
     least: 30.0,
-    open_reach: 10.0,
-    open_ease: 2.0,
-    well: [20_000.0, 2.0],
+    open_reach: 5.0,
+    open_ease: 0.6,
+    settles: 1.6,
+    well: [8.0, 2_000.0],
     grip: 0.35,
     reach: 1.5,
     ease: 0.4,
@@ -298,35 +302,37 @@ pub fn guard_of(f: &Flight) -> f64 {
 pub fn closing_at(height: f64, brake: f64) -> f64 {
     (2.0 * brake.max(0.0) * height.max(0.0)).sqrt()
 }
-/// How many times its speeds near the ground it goes so high over the land; and, pods out, so high over the sea.
+/// How many times its speeds near the ground it goes so high over the land; and, pods out, far higher.
 pub fn speeds_at(height: f64, f: &Flight) -> f64 {
     f.high[2].max(1.0).min(1.0 + (height - f.high[0]).max(0.0) / f.high[1].max(0.1))
 }
-pub fn well_at(altitude: f64, f: &Flight) -> f64 {
-    1.0 + power((altitude - f.high[0]).max(0.0) / f.well[0].max(0.1), f.well[1].max(0.5))
+pub fn well_at(height: f64, f: &Flight) -> f64 {
+    let [each, over] = f.well;
+    1.0 + crate::drive::counted(height, [f.high[0], over]) / each / f.open.forward
 }
 /// What is left of its turning right, left, up and down so fast, m/s: the faster it goes, the less.
 pub fn turns_at(speed: f64, f: &Flight) -> f64 {
     let [half, least] = f.turns;
     least + (1.0 - least) / (1.0 + speed / half)
 }
-/// Its ways' and turns' limits now (m/s, radians a second), its least speed ahead, how soon it reaches a speed, its ease.
+/// Its ways' and turns' limits now (m/s, radians a second), its least speed ahead, how hard it goes for a speed, its ease, how soon it comes to it.
 struct Now {
     l: Limits,
     least: f64,
     reach: f64,
     ease: f64,
+    settles: f64,
 }
-/// Its ways' and turns' limits so high over the land and over the sea, its pods so far out, with nothing else limiting it; and its least speed
-/// ahead there.
-pub fn limits_of(f: &Flight, height: f64, altitude: f64, open: f64) -> (Limits, f64) {
-    let now = limits_at(f, height, altitude, open, f64::INFINITY, f64::INFINITY);
+/// Its ways' and turns' limits so high over the land, its pods so far out, with nothing else limiting it; and its least speed ahead there.
+pub fn limits_of(f: &Flight, height: f64, open: f64) -> (Limits, f64) {
+    let now = limits_at(f, height, height, open, f64::INFINITY, f64::INFINITY);
     (now.l, now.least)
 }
-fn limits_at(f: &Flight, height: f64, altitude: f64, open: f64, fastest: f64, air: f64) -> Now {
+/// (`high`: the same height, no more than where space begins.)
+fn limits_at(f: &Flight, height: f64, high: f64, open: f64, fastest: f64, air: f64) -> Now {
     let (c, o) = (&f.closed, &f.open);
     let rad = core::f64::consts::PI / 180.0;
-    let (k, kw, most) = (speeds_at(height, f), well_at(altitude, f), fastest.min(air));
+    let (k, kw, most) = (speeds_at(height, f), well_at(high, f), fastest.min(air));
     let mix = |a: f64, b: f64| most.min(a + (b - a) * open);
     Now {
         l: Limits {
@@ -342,6 +348,7 @@ fn limits_at(f: &Flight, height: f64, altitude: f64, open: f64, fastest: f64, ai
         least: most.min(f.least * kw) * open,
         reach: f.reach + (f.open_reach - f.reach) * open,
         ease: f.ease + (f.open_ease - f.ease) * open,
+        settles: FIRM + (f.settles - FIRM) * open,
     }
 }
 
@@ -410,6 +417,8 @@ impl Beat<'_> {
         } else {
             ask.throttle * lim.l.back
         };
+        // (What it has of that in a moment: it comes to it evenly, never to stop dead there. What holds it back below is met all the same.)
+        let ahead = nose + (ahead - nose) * (FIRM / lim.settles);
         let mut want = [-ask.strafe * lim.l.side, if ask.lift >= 0.0 { ask.lift * lim.l.up } else { ask.lift * lim.l.down }, ahead];
         if self.trails > 0.0 {
             want = add(want, [-b.lags[1], b.lags[0], 0.0], nose);
@@ -478,10 +487,11 @@ impl Beat<'_> {
         let mut eased = false;
         if self.shifts && !guarded {
             let shifts = if self.flies { f.shifts } else { f.shifts * SLOWS };
-            let most = (2.0 * shifts * (want[2] - own[2]).abs()).sqrt().min(f.bear * G0);
+            let left = (want[2] - own[2]) * lim.settles / FIRM;
+            let most = (2.0 * shifts * left.abs()).sqrt().min(f.bear * G0);
             let soft = ahead + (a[2].min(most).max(-most) - ahead).min(shifts * h).max(-shifts * h);
             // (Slowing for hover, till it is there: its last metres a second went with a jolt.)
-            eased = (soft - a[2]).abs() > 0.01 || !self.flies && (want[2] - own[2]).abs() > 0.5;
+            eased = (soft - a[2]).abs() > 0.01 || !self.flies && left.abs() > 0.5;
             a[2] = soft;
         }
         // (Its path turned with its nose, or trailing it: as fast as it catches it up.)
@@ -519,7 +529,7 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
     let clear = b.height_over(radio);
     let high = clear.max(0.0);
     let altitude = world.sea.map_or(high, |sea| (b.at[1] - STANDS - sea).max(0.0));
-    let limits = |open: f64| limits_at(f, high, altitude.min(world.top.unwrap_or(INF)), open, world.fastest.unwrap_or(INF), world.air.map_or(INF, |a| a(altitude)));
+    let limits = |open: f64| limits_at(f, high, high.min(world.top.unwrap_or(INF)), open, world.fastest.unwrap_or(INF), world.air.map_or(INF, |a| a(altitude)));
     let mut lim = limits(pods.at.max(0.0).min(1.0));
     // (Going to hover, its speeds are hover's at once, its pods still on their way in; its turning goes with them.)
     if !b.flies && f.shifts < INF && pods.at > 0.0 {

@@ -136,7 +136,7 @@ fn a_rise_seen_late_does_not_throw_it_up() {
             let mut b = begun(&land, 54.0);
             let (mut least, mut most) = (f64::INFINITY, 0.0_f64);
             for _ in 0..8 * 120 {
-                b = flown(&b, &Ask { throttle: 0.025, lift: -0.5, ..Ask::default() }, &world, DT, &f);
+                b = flown(&b, &Ask { throttle: 0.051, lift: -0.5, ..Ask::default() }, &world, DT, &f);
                 (least, most) = (least.min(b.height_over(&land)), most.max(b.at[1] - STANDS - 20.0));
             }
             [least, most]
@@ -160,7 +160,7 @@ fn braked_hard_it_sees_each_rim() {
             let mut b = begun(&land, 400.0);
             b.at[1] += 60.0;
             for k in 0..30 * 120 {
-                let throttle = if k < 360 + 7 * fast { 0.38 } else { 0.0 };
+                let throttle = if k < 360 + 7 * fast { 0.787 } else { 0.0 };
                 b = flown(&b, &Ask { throttle, lift: if k < 360 { 0.0 } else { -1.0 }, ..Ask::default() }, &world, DT, &f);
                 least = least.min(b.height_over(&land));
             }

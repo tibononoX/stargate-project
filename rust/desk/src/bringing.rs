@@ -1,9 +1,8 @@
 //! The jumper bringing itself in, at the controls (docs/rust-plan/16-flying-better/05-speed-read-and-the-arrival.md): when it begins, what gives the
 //! hand back, what the HUD says of it. How it flies there is `sim::bring`; what it gives goes the way of any hand's asks, beat by beat, kept with them.
-use sim::arrive::Rules;
 use sim::beat::{Asked, ENGINE, LEAVE, MODE};
 use sim::bring::{ALONE, Bring, LEAST, Sees, Stands, heads};
-use sim::ship::{FLIGHT, V3};
+use sim::ship::V3;
 
 use crate::arriving::Aim;
 use crate::displays::go::Of;
@@ -119,7 +118,7 @@ impl Piloting {
     /// What a hand that brings it to a place sees now.
     fn sees<T>(&self, aim: &Aim, (set, radius): (f64, f64), ground: &dyn Fn(V3) -> f64, then: impl FnOnce(&Sees) -> T) -> Option<T> {
         let here = self.here()?;
-        let rules = Rules::of(here, self.bodies(), set, &FLIGHT);
+        let rules = self.rules(aim, (set, radius))?;
         let [at, v] = self.from_middle(radius);
         let high = self.high.unwrap_or(self.flying.ship.at[1] - here.sea);
         Some(then(&Sees { flying: &self.flying, at, v, frame: self.chart.frame(self.up), high, ground, rules: &rules, to: &self.to(aim, &rules)? }))
