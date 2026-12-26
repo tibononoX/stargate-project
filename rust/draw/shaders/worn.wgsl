@@ -55,11 +55,11 @@ fn wornOn_(c: vec3f, at_: vec3f, up: f32, hollow: f32, over: f32, plant: f32, ta
     let light: f32 = dot(d, grey) / max(dot(wrn.film.xyz, grey), 0.02);
     d = mix(d, wrn.film.xyz * mix(light * 0.92, 0.9, 0.35), 0.68 * film * takes);
     // Moss: its cushions, on what it can hold to, small and many where there is some, one over the other where there is much. Paler on their tops.
-    let holds: f32 = 0.42 * hollow + 0.2 * max(up, 0.0) + 0.14 * low + 0.42 * green;
+    let holds: f32 = 0.42 * hollow + 0.2 * max(up, 0.0) + 0.08 * low + 0.42 * green;
     let lies: f32 = holds + 0.55 * (0.55 * clumps + 0.3 * bits + 0.15 * grit) - 0.27;
     let soft: f32 = 0.05 + min(2.0 * px, 0.2);
     let moss: f32 = wrn.moss.w * smoothstep(0.5 - soft, 0.5 + soft, lies) * takes;
-    d = mix(d, wrn.moss.xyz * (0.55 + 0.75 * smoothstep(0.45, 0.8, lies) + 0.4 * (grit - 0.5)), 0.93 * moss);
+    d = mix(d, wrn.moss.xyz * (0.8 + 0.55 * smoothstep(0.45, 0.8, lies) + 0.4 * (grit - 0.5)), 0.93 * moss);
     whole = max(0.55 * film * takes, moss);
   }
   // Dust, sand: a breath of it all over, more low down and in broad drifts, lying in what holds it and on what faces the sky.

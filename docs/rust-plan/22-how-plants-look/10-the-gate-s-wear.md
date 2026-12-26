@@ -4,8 +4,9 @@ The owner, 2026-12-26, on the plant that climbs the gate: "Can the gate itself g
 possible I'd love a frost and dusty/sandy effect on it too depending on the gate's environment."
 
 **It takes the place of an earlier choice** ([the ground's](../20-the-ground/07-risks-measures-choices.md), 9: dirt no higher than a metre, chevrons, glyphs and the
-inside of the ring always clean). What the ground throws on it keeps that ceiling; what the air and the plants bring goes all over it, and **the signs and the
-chevrons stay to be read**: they take less of it, a chevron's glass none.
+inside of the ring always clean). What the ground throws on it keeps that ceiling, half as high where moss lives, and the moss it used to bring there is gone (the owner: "the old way of weathering … overlaps
+with the new … the bottom part is too strong"); what the air and the plants bring goes all over it, and **the signs and the
+chevrons stay to be read**: they take less of it. A chevron's glass has a thinner coat (the owner: "less than the rest, as their light heats up"), next to none while it is lit.
 
 ## What lies on it
 
@@ -28,5 +29,5 @@ Nothing without its cause: none of it on a world of bare rock without air, but a
 
 ## The steps
 
-1. The paint, its numbers, the plant's traces: **building, 2026-12-26**.
+1. The paint, its numbers, the plant's traces: done, 2026-12-26.
 2. Looked at in a jungle, in snow, in sand, in a temperate wood; the signs read from where one dials; timed.

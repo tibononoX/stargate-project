@@ -91,12 +91,15 @@ fn main_() {
   }
   let sky: f32 = t1_;
   let hollow_: f32 = gateHollow(v_at, n);
-  c = standsIn_(c, v_world, normalize(mat3x3f(gt.u_place[0].xyz, gt.u_place[1].xyz, gt.u_place[2].xyz) * vec3f(n.xy, n.z * gt.u_side)), 0.45, hollow_, 0.7 * length(fwidth(v_world)), gt.u_foot, gt.u_aged, gt.u_moss);
-  // (What its place lays on it, worn.wgsl: on its ring as that turns; hardly any on its signs, on its chevrons, none on their glass.)
+  c = standsIn_(c, v_world, normalize(mat3x3f(gt.u_place[0].xyz, gt.u_place[1].xyz, gt.u_place[2].xyz) * vec3f(n.xy, n.z * gt.u_side)), 0.45, hollow_, 0.7 * length(fwidth(v_world)), gt.u_foot, gt.u_aged);
+  // (What its place lays on it, worn.wgsl: on its ring as that turns; hardly any on its signs, less on its chevrons' glass, next to none once that is lit: its
+  // lamp warms it; the owner, 2026-12-26.)
   let from_: vec3f = v_world - gt.u_place[3].xyz;
   let own_: vec3f = vec3f(select(from_.xy, vec2f(from_.x * gt.u_turn.x - from_.y * gt.u_turn.y, from_.x * gt.u_turn.y + from_.y * gt.u_turn.x), ring_), from_.z);
-  let takes_: f32 = select(select(select(1.0, 0.72, part == 1), 0.6, part >= 7), 0.0, part == 5 || part == 6);
-  let wears_: Wears_ = wornOn_(c, own_, (gt.u_place * vec4f(n.xy, 0.0, 0.0)).y, hollow_, v_world.y - gt.u_foot.w, plantRound_(own_.xy), takes_, 0.7 * length(fwidth(v_world)));
+  let takes_: f32 = select(select(select(1.0, 0.58, part == 1), 0.6, part >= 7), 0.42 * (1.0 - 0.85 * gt.u_lit), part == 5 || part == 6);
+  // (A sign's own strokes, by what they are made of.)
+  let signed_: bool = ring_ && min(distance(v_color, gt.u_stone[gt.u_first + 3].xyz), distance(v_color, gt.u_stone[gt.u_first + 4].xyz)) < 1e-5;
+  let wears_: Wears_ = wornOn_(c, own_, (gt.u_place * vec4f(n.xy, 0.0, 0.0)).y, hollow_, v_world.y - gt.u_foot.w, plantRound_(own_.xy), select(takes_, 0.12, signed_), 0.7 * length(fwidth(v_world)));
   c = wears_.colour;
   var slope_: vec3f = select(vec3f(0.0), metal.slope * (1.0 - 0.8 * wears_.over), part < 5);
   slope_ = vec3f(select(slope_.xy, turned_gate(slope_.xy), ring_), slope_.z);

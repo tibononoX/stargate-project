@@ -12,6 +12,7 @@ A world's own creeping plant round its gate: over the ground, up the gate's oute
 - `forms/src/climbers/creep/stands.rs`
 - `forms/src/climbers/creep/patch.rs`
 - `forms/src/climbers/creep/season.rs`
+- `forms/src/climbers/creep/traces.rs`
 - `world/rules/creepPlaces.wgsl`
 - `desk/src/creepers.rs`
 
